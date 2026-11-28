@@ -888,7 +888,7 @@ function renderVerifiedItems(receipts, t, opts = {}) {
         const itemName = escapeHtml(item.item_name || (t.item_name_unknown || 'Товар'));
         const isSvc = item.item_kind === 'service';
         const svcLang = (window.getValuonLang ? window.getValuonLang() : 'en');
-        const svcBadgeHtml = isSvc ? ` <span class="service-kind-badge">${escapeHtml(svcLang === 'en' ? 'Service' : 'Услуга')}</span>` : '';
+        const svcBadgeHtml = isSvc ? `<span class="service-kind-badge">${escapeHtml(svcLang === 'en' ? 'Service' : 'Услуга')}</span>` : '';
 
         const verifiedLabel = escapeHtml(t.verified_badge || 'Confirmed');
 
@@ -900,8 +900,11 @@ function renderVerifiedItems(receipts, t, opts = {}) {
                         <span class="verified-check" title="${verifiedLabel}" aria-label="${verifiedLabel}"><i class="fa-solid fa-check"></i></span>
                     </div>
                     <div class="mine-item-heading">
-                        <h3 class="mine-item-title" title="${itemName}">${itemName}${svcBadgeHtml}</h3>
-                        <div class="mine-item-brand">${escapeHtml(item.shop_name || '—')}</div>
+                        <h3 class="mine-item-title" title="${itemName}">${itemName}</h3>
+                        <div class="mine-item-subrow">
+                            <span class="mine-item-brand">${escapeHtml(item.shop_name || '—')}</span>
+                            ${svcBadgeHtml}
+                        </div>
                     </div>
                 </div>
 

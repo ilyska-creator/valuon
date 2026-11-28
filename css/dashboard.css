@@ -1032,10 +1032,23 @@ html {
     word-break: break-word;
 }
 
+.mine-item-subrow {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-width: 0;
+    margin-top: 2px;
+}
+
+.mine-item-subrow .service-kind-badge {
+    flex-shrink: 0;
+}
+
 .mine-item-brand {
     font-size: 0.85rem;
     font-weight: 500;
     color: var(--secondary);
+    min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
