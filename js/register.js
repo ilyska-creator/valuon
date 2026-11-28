@@ -479,15 +479,34 @@ document.addEventListener('DOMContentLoaded', async () => {
 
                         otpVerifyBtn?.addEventListener('click', submitOtpCode);
 
+                        let resendWidgetId = null;
+                        mountTurnstile({
+                            containerId: 'resend-turnstile',
+                            sitekey: '0x4AAAAAADxC9yNLOh3uKLe-',
+                            onRender: (id) => { resendWidgetId = id; },
+                        });
+
                         if (resendBtn) {
                             resendBtn.onclick = async () => {
                                 const isRuNow = getLang() === 'ru';
+                                const resendCaptcha = (typeof turnstile !== 'undefined' && resendWidgetId !== null)
+                                    ? turnstile.getResponse(resendWidgetId)
+                                    : '';
+                                if (!resendCaptcha) {
+                                    showToast(isRuNow ? 'Пройдите проверку капчи перед повторной отправкой' : 'Please complete the captcha before resending', 'warning');
+                                    return;
+                                }
                                 resendBtn.disabled = true;
                                 resendBtn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i>';
                                 try {
-                                    const { error: resendErr } = await supabase.auth.resend({ type: 'signup', email });
+                                    const { error: resendErr } = await supabase.auth.resend({
+                                        type: 'signup',
+                                        email,
+                                        options: { captchaToken: resendCaptcha },
+                                    });
                                     if (resendErr) throw resendErr;
                                     showToast(isRuNow ? 'Новый код отправлен на почту!' : 'New code sent to your email!', 'success');
+                                    if (typeof turnstile !== 'undefined' && resendWidgetId !== null) turnstile.reset(resendWidgetId);
                                     let sec = 60;
                                     const tick = () => {
                                         const ruTick = getLang() === 'ru';
@@ -503,6 +522,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                                     tick();
                                 } catch (resendErr) {
                                     logError('reg:resend', resendErr);
+                                    if (typeof turnstile !== 'undefined' && resendWidgetId !== null) turnstile.reset(resendWidgetId);
                                     const ruErr = getLang() === 'ru';
                                     showToast(ruErr ? 'Не удалось отправить код. Попробуйте позже.' : 'Failed to resend code. Try again later.', 'error');
                                     resendBtn.disabled = false;
