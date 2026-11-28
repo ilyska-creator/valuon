@@ -119,7 +119,7 @@ function buildVEventLines(item, lang) {
 
     const lines = [
         'BEGIN:VEVENT',
-        `UID:${safeUidBase}@valuon.app`,
+        `UID:${safeUidBase}@valuon.online`,
         `DTSTAMP:${formatDateTimeStamp(new Date())}`,
         `DTSTART;VALUE=DATE:${formatDateValue(endDate)}`,
         `DTEND;VALUE=DATE:${formatDateValue(endPlusOne)}`,

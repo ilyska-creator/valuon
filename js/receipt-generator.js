@@ -98,7 +98,7 @@ export function getVerifyBaseUrl() {
             return origin;
         }
     }
-    return 'https://valuon.app';
+    return 'https://valuon.online';
 }
 
 export function buildQrPayload(receipt) {

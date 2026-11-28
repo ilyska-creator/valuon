@@ -1801,7 +1801,7 @@ async function initBusinessPanel() {
         } catch (_) { /* fallback below */ }
 
         if (!verifyUrl && receiptData.fiscal_hash) {
-            const origin = (typeof window !== 'undefined' && window.location?.origin) ? window.location.origin : 'https://valuon.app';
+            const origin = (typeof window !== 'undefined' && window.location?.origin) ? window.location.origin : 'https://valuon.online';
             const isLocal = window.location?.hostname === 'localhost' || window.location?.hostname === '127.0.0.1';
             const verifyPath = isLocal ? '/verify.html' : '/verify';
             verifyUrl = `${origin}${verifyPath}#sig=${encodeURIComponent(receiptData.fiscal_hash)}`;
@@ -1914,7 +1914,7 @@ async function initBusinessPanel() {
 
             let verifyUrl = qrData && qrData.startsWith('http') ? qrData : null;
             if (!verifyUrl && receiptData.fiscal_hash) {
-                const origin = (typeof window !== 'undefined' && window.location?.origin) ? window.location.origin : 'https://valuon.app';
+                const origin = (typeof window !== 'undefined' && window.location?.origin) ? window.location.origin : 'https://valuon.online';
                 verifyUrl = `${origin}/verify.html#sig=${encodeURIComponent(receiptData.fiscal_hash)}`;
             }
 

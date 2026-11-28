@@ -2722,7 +2722,7 @@ html.modal-open {
     }
 
     body:has(.bottom-nav) .cookie-banner {
-        bottom: calc(76px + env(safe-area-inset-bottom, 0px));
+        bottom: calc(64px + max(12px, calc(env(safe-area-inset-bottom, 0px) - 18px)));
     }
 
     .cookie-banner.show {
