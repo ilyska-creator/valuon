@@ -15,7 +15,7 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"></noscript>
     <link rel="icon" type="image/png" href="assets/favicon.png">
     <link rel="stylesheet" href="css/style.css?v=202611282243">
-    <link rel="stylesheet" href="css/auth.css?v=202611282243">
+    <link rel="stylesheet" href="css/auth.css?v=202611282250">
     <link rel="stylesheet" href="css/custom-datepicker.css?v=202611282243">
     <link rel="stylesheet" href="css/custom-select.css?v=202611282243">
     <link rel="stylesheet" href="css/toast.css?v=202611282243">
@@ -156,12 +156,14 @@
                 <h3 id="register-confirm-title" data-i18n="reg_confirm_title">Enter verification code</h3>
                 <p id="register-confirm-desc" class="forgot-desc"></p>
                 <div class="otp-inputs" id="register-otp-inputs" role="group" aria-label="Verification code">
-                    <input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="one-time-code" class="otp-digit" data-otp-idx="0" aria-label="Digit 1">
+                    <input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="one-time-code" class="otp-digit" data-otp-idx="0" aria-label="Digit 1">
                     <input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1" autocomplete="off" class="otp-digit" data-otp-idx="1" aria-label="Digit 2">
                     <input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1" autocomplete="off" class="otp-digit" data-otp-idx="2" aria-label="Digit 3">
                     <input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1" autocomplete="off" class="otp-digit" data-otp-idx="3" aria-label="Digit 4">
                     <input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1" autocomplete="off" class="otp-digit" data-otp-idx="4" aria-label="Digit 5">
                     <input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1" autocomplete="off" class="otp-digit" data-otp-idx="5" aria-label="Digit 6">
+                    <input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1" autocomplete="off" class="otp-digit" data-otp-idx="6" aria-label="Digit 7">
+                    <input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1" autocomplete="off" class="otp-digit" data-otp-idx="7" aria-label="Digit 8">
                 </div>
                 <p id="register-otp-error" class="otp-error hidden" role="alert"></p>
                 <button type="button" id="register-otp-verify-btn" class="btn btn-primary auth-btn" style="margin-bottom: 10px;" disabled>Verify code</button>
@@ -206,7 +208,7 @@
     <script src="js/currencies.js?v=202611282243"></script>
     <script src="js/login-lang.js?v=202611282243"></script>
     <script src="js/custom-datepicker.js?v=202611282243"></script>
-    <script type="module" src="js/register.js?v=202611282243"></script>
+    <script type="module" src="js/register.js?v=202611282250"></script>
     <div id="toast-container" class="toast-container"></div>
     <script src="js/cookie-banner.js?v=202611282243"></script>
     <script>  window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };

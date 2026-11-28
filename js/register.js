@@ -339,8 +339,8 @@ document.addEventListener('DOMContentLoaded', async () => {
                             if (titleEl) titleEl.textContent = isRuNow ? 'Введите код из письма' : 'Enter verification code';
                             if (descEl) {
                                 descEl.textContent = isRuNow
-                                    ? `Мы отправили 6-значный код подтверждения на ${email}`
-                                    : `We sent a 6-digit verification code to ${email}`;
+                                    ? `Мы отправили код подтверждения на ${email}`
+                                    : `We sent a verification code to ${email}`;
                             }
                             if (otpVerifyBtn && !otpVerifyBtn.dataset.busy) {
                                 otpVerifyBtn.textContent = isRuNow ? 'Подтвердить код' : 'Verify code';
@@ -354,10 +354,11 @@ document.addEventListener('DOMContentLoaded', async () => {
 
                         let isVerifyingOtp = false;
                         const getOtpCode = () => otpDigits.map((el) => el.value.replace(/\D/g, '')).join('');
+                        const isCodeValid = (c) => c.length === 8 || c.length === 6 || c.length === otpDigits.length;
                         const syncOtpState = () => {
                             const code = getOtpCode();
                             otpDigits.forEach((el) => el.classList.toggle('is-filled', el.value.length === 1));
-                            if (otpVerifyBtn) otpVerifyBtn.disabled = code.length !== 6 || isVerifyingOtp;
+                            if (otpVerifyBtn) otpVerifyBtn.disabled = !isCodeValid(code) || isVerifyingOtp;
                         };
                         const setOtpError = (msg) => {
                             if (!otpErrorEl) return;
@@ -367,7 +368,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
                         async function submitOtpCode() {
                             const code = getOtpCode();
-                            if (code.length !== 6 || isVerifyingOtp) return;
+                            if (!isCodeValid(code) || isVerifyingOtp) return;
                             isVerifyingOtp = true;
                             setOtpError('');
                             const isRuNow = getLang() === 'ru';
@@ -427,7 +428,11 @@ document.addEventListener('DOMContentLoaded', async () => {
                             }
                             setOtpError('');
                             syncOtpState();
-                            if (getOtpCode().length === 6) {
+                            const code = getOtpCode();
+                            if (code.length === 8 || code.length === otpDigits.length) {
+                                otpDigits[otpDigits.length - 1]?.focus();
+                                submitOtpCode();
+                            } else if (digits.length === 6 && code.length === 6) {
                                 otpDigits[5]?.focus();
                                 submitOtpCode();
                             } else if (cursor < otpDigits.length) {
@@ -448,7 +453,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                                 syncOtpState();
                                 if (cleaned && idx < otpDigits.length - 1) {
                                     otpDigits[idx + 1].focus();
-                                } else if (getOtpCode().length === 6) {
+                                } else if (getOtpCode().length === otpDigits.length) {
                                     submitOtpCode();
                                 }
                             });
@@ -464,7 +469,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                                 } else if (e.key === 'ArrowRight' && idx < otpDigits.length - 1) {
                                     e.preventDefault();
                                     otpDigits[idx + 1].focus();
-                                } else if (e.key === 'Enter' && getOtpCode().length === 6) {
+                                } else if (e.key === 'Enter' && isCodeValid(getOtpCode())) {
                                     e.preventDefault();
                                     submitOtpCode();
                                 }

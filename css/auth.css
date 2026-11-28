@@ -1727,25 +1727,25 @@ html.modal-open:has(.auth-body) {
     flex-shrink: 0;
 }
 
-/* --- 6-Digit Email Verification OTP Inputs --- */
+/* --- Email Verification OTP Inputs --- */
 .otp-inputs {
     display: grid;
-    grid-template-columns: repeat(6, 1fr);
-    gap: 8px;
-    max-width: 340px;
+    grid-template-columns: repeat(8, 1fr);
+    gap: 6px;
+    max-width: 380px;
     margin: 1.25rem auto 0.85rem;
 }
 
 .otp-digit {
     width: 100%;
-    height: 54px;
+    height: 52px;
     padding: 0;
-    border-radius: 12px;
+    border-radius: 10px;
     border: 1.5px solid var(--border);
     background: var(--bg-body);
     color: var(--text-main);
     font-family: var(--font-main);
-    font-size: 1.45rem;
+    font-size: 1.35rem;
     font-weight: 800;
     font-variant-numeric: tabular-nums;
     text-align: center;
@@ -1810,13 +1810,14 @@ html.modal-open:has(.auth-body) {
 
 @media (max-width: 400px) {
     .otp-inputs {
-        gap: 6px;
+        gap: 4px;
+        max-width: 100%;
     }
 
     .otp-digit {
-        height: 48px;
-        font-size: 1.25rem;
-        border-radius: 10px;
+        height: 46px;
+        font-size: 1.15rem;
+        border-radius: 8px;
     }
 }
 
