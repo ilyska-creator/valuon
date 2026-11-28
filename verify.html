@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <script src="js/lang-detect.js?v=202611282010"></script>
+    <script src="js/lang-detect.js?v=202611282019"></script>
     <title>Valuon — Receipt Verification</title>
     <meta name="description"
         content="Valuon — Verify receipt authenticity by QR code or PDF using Ed25519 cryptographic verification.">
@@ -27,10 +27,10 @@
             }
         })();
     </script>
-    <link rel="stylesheet" href="css/style.css?v=202611282010">
-    <link rel="stylesheet" href="css/auth.css?v=202611282010">
-    <link rel="stylesheet" href="css/verify.css?v=202611282010">
-    <link rel="stylesheet" href="css/toast.css?v=202611282010">
+    <link rel="stylesheet" href="css/style.css?v=202611282019">
+    <link rel="stylesheet" href="css/auth.css?v=202611282019">
+    <link rel="stylesheet" href="css/verify.css?v=202611282019">
+    <link rel="stylesheet" href="css/toast.css?v=202611282019">
     <script defer src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
     <meta name="theme-color" content="#2563eb">
     <link rel="manifest" href="manifest.webmanifest">
@@ -168,19 +168,19 @@
                     </dl>
                     <details id="verify-crypto-details" class="verify-crypto-details" style="display:none">
                         <summary class="verify-crypto-summary">
-                            <i class="fa-solid fa-shield-halved" aria-hidden="true"></i>
-                            <span data-i18n="crypto_summary">Cryptographic Proof (Ed25519)</span>
+                            <span class="verify-crypto-icon" aria-hidden="true"><i class="fa-solid fa-shield-halved"></i></span>
+                            <span class="verify-crypto-title" data-i18n="crypto_summary">Cryptographic Proof (Ed25519)</span>
                             <i class="fa-solid fa-chevron-down verify-crypto-chevron" aria-hidden="true"></i>
                         </summary>
                         <div class="verify-crypto-body">
                             <div class="verify-crypto-row">
                                 <span class="verify-crypto-label" data-i18n="crypto_algo">Algorithm</span>
-                                <code class="verify-crypto-val">Ed25519</code>
+                                <code class="verify-crypto-chip">Ed25519</code>
                             </div>
                             <div class="verify-crypto-row">
                                 <span class="verify-crypto-label" data-i18n="crypto_sig">Signature</span>
                                 <span class="verify-crypto-sig-wrap">
-                                    <code id="verify-crypto-sig" class="verify-crypto-val">—</code>
+                                    <code id="verify-crypto-sig" class="verify-crypto-code">—</code>
                                     <button type="button" id="verify-crypto-copy-sig" class="verify-crypto-copy-btn" aria-label="Copy signature">
                                         <i class="fa-regular fa-copy"></i>
                                     </button>
@@ -217,9 +217,9 @@
     </div>
 
     <div id="toast-container" class="toast-container"></div>
-    <script src="js/toast.js?v=202611282010"></script>
-    <script src="js/theme.js?v=202611282010"></script>
-    <script src="js/rotating-loader.js?v=202611282010"></script>
+    <script src="js/toast.js?v=202611282019"></script>
+    <script src="js/theme.js?v=202611282019"></script>
+    <script src="js/rotating-loader.js?v=202611282019"></script>
     <script>
         (function () {
             var items = document.querySelectorAll('[data-animate]');
@@ -236,14 +236,14 @@
             });
         })();
     </script>
-    <script src="js/currencies.js?v=202611282010"></script>
-    <script src="js/verify-lang.js?v=202611282010"></script>
-    <script type="module" src="js/verify.js?v=202611282010"></script>
-    <script src="js/cookie-banner.js?v=202611282010"></script>
+    <script src="js/currencies.js?v=202611282019"></script>
+    <script src="js/verify-lang.js?v=202611282019"></script>
+    <script type="module" src="js/verify.js?v=202611282019"></script>
+    <script src="js/cookie-banner.js?v=202611282019"></script>
     <script>  window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
     </script>
     <script defer src="/_vercel/insights/script.js"></script>
-    <script defer src="js/pwa.js?v=202611282010"></script>
+    <script defer src="js/pwa.js?v=202611282019"></script>
 </body>
 
 </html>
