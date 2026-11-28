@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <script src="js/lang-detect.js?v=202611282019"></script>
+    <script src="js/lang-detect.js?v=202611282133"></script>
     <title>Valuon — My Items</title>
     <meta name="description"
         content="Valuon — Personal dashboard for tracking purchases, warranties, and verified digital receipts.">
@@ -16,11 +16,11 @@
         rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"></noscript>
     <link rel="icon" type="image/png" href="assets/favicon.png">
-    <link rel="stylesheet" href="css/style.css?v=202611282019">
-    <link rel="stylesheet" href="css/dashboard.css?v=202611282019">
-    <link rel="stylesheet" href="css/custom-select.css?v=202611282019">
-    <link rel="stylesheet" href="css/custom-datepicker.css?v=202611282019">
-    <link rel="stylesheet" href="css/toast.css?v=202611282019">
+    <link rel="stylesheet" href="css/style.css?v=202611282133">
+    <link rel="stylesheet" href="css/dashboard.css?v=202611282133">
+    <link rel="stylesheet" href="css/custom-select.css?v=202611282133">
+    <link rel="stylesheet" href="css/custom-datepicker.css?v=202611282133">
+    <link rel="stylesheet" href="css/toast.css?v=202611282133">
     <script>(function () { var t = localStorage.getItem('valuon-theme'); if (t === 'dark') document.documentElement.setAttribute('data-theme', 'dark'); })();</script>
     <script>if (/^#view-/i.test(location.hash)) { window.__targetView = location.hash.replace('#', ''); history.replaceState(null, '', location.pathname + location.search); }</script>
     <meta name="theme-color" content="#2563eb">
@@ -364,47 +364,43 @@
                         </div>
 
                         <div class="profile-field">
-                            <label for="settings-phone" data-i18n="label_phone">Phone Number</label>
+                            <div class="phone-label-row">
+                                <label for="settings-phone" data-i18n="label_phone">Phone Number</label>
+                                <span class="phone-verified-pill hidden" id="phone-verified-badge">
+                                    <i class="fa-solid fa-circle-check" aria-hidden="true"></i>
+                                    <span data-i18n="phone_verified_badge">Verified</span>
+                                </span>
+                            </div>
                             <div class="email-row phone-display-row" id="phone-display-row">
                                 <input type="text" id="settings-phone" readonly disabled
                                     data-i18n-placeholder="phone_not_set" placeholder="Not set">
-                                <button type="button" class="btn btn-outline btn-sm" id="change-phone-btn"
-                                    data-i18n="btn_add_phone">Add</button>
-                                <button type="button" class="btn btn-outline btn-sm btn-icon-danger hidden"
-                                    id="remove-phone-btn" aria-label="Remove phone number" data-i18n-title="btn_remove_phone"
-                                    title="Remove phone number">
-                                    <i class="fa-regular fa-trash-can" aria-hidden="true"></i>
-                                </button>
-                            </div>
-                            <p class="setting-desc" data-i18n="phone_settings_hint">Used to sign in with your phone and automatically receive partner receipts</p>
-                            <div class="inline-expand-panel" id="change-phone-form" aria-hidden="true" inert>
-                                <div class="inline-expand-inner">
-                                    <label for="new-phone-input" data-i18n="label_new_phone">New Phone Number</label>
-                                    <div class="email-change-form phone-change-form">
-                                        <div class="settings-phone-pair">
-                                            <select id="settings-phone-country"
-                                                class="custom-select phone-country-select" data-searchable
-                                                data-dropdown-min-width="270"
-                                                data-search-placeholder="phone_country_search"
-                                                data-search-empty="currency_search_empty"
-                                                aria-label="Country code"></select>
-                                            <input type="tel" id="new-phone-input" inputmode="tel"
-                                                placeholder="5555 1234" autocomplete="tel-national">
-                                        </div>
-                                        <div class="email-change-actions">
-                                            <button type="button" class="btn btn-primary btn-sm"
-                                                id="confirm-phone-change">
-                                                <span data-i18n="btn_save">Save</span>
-                                            </button>
-                                            <button type="button" class="btn btn-outline btn-sm"
-                                                id="cancel-phone-change">
-                                                <span data-i18n="btn_cancel">Cancel</span>
-                                            </button>
-                                        </div>
-                                    </div>
-                                    <p class="setting-desc email-hint" data-i18n="phone_change_hint">Changing your phone keeps all previously linked receipts in your account</p>
+                                <div class="phone-row-actions" id="tg-verify-row">
+                                    <button type="button" class="btn btn-telegram btn-sm" id="verify-phone-tg-btn">
+                                        <i class="fa-brands fa-telegram" aria-hidden="true"></i>
+                                        <span data-i18n="btn_link_tg">Link via Telegram</span>
+                                    </button>
+                                    <button type="button" class="btn btn-outline btn-sm btn-icon-danger hidden"
+                                        id="remove-phone-btn" aria-label="Remove phone number" data-i18n-title="btn_remove_phone"
+                                        title="Remove phone number">
+                                        <i class="fa-regular fa-trash-can" aria-hidden="true"></i>
+                                    </button>
                                 </div>
                             </div>
+                            <div class="tg-verify-panel hidden" id="tg-verify-panel" role="status" aria-live="polite">
+                                <div class="tg-verify-panel-top">
+                                    <span class="tg-pulse-dot" aria-hidden="true"></span>
+                                    <span class="tg-verify-panel-text" data-i18n="tg_panel_hint">Tap "Share phone number" in @Valuonbot</span>
+                                </div>
+                                <div class="tg-verify-panel-actions">
+                                    <a id="tg-open-bot-link" class="btn btn-telegram btn-sm" href="#" target="_blank" rel="noopener noreferrer">
+                                        <i class="fa-brands fa-telegram" aria-hidden="true"></i>
+                                        <span data-i18n="tg_open_bot_btn">Open @Valuonbot</span>
+                                        <i class="fa-solid fa-arrow-up-right-from-square tg-ext-icon" aria-hidden="true"></i>
+                                    </a>
+                                    <button type="button" id="tg-cancel-btn" class="btn btn-outline btn-sm" data-i18n="btn_cancel">Cancel</button>
+                                </div>
+                            </div>
+                            <p class="setting-desc" data-i18n="phone_settings_hint">Used to sign in with your phone and automatically receive partner receipts</p>
                         </div>
 
                         <div class="profile-field">
@@ -505,6 +501,17 @@
                         </div>
                         <label class="toggle-switch">
                             <input type="checkbox" id="toggle-push">
+                            <span class="toggle-slider"></span>
+                        </label>
+                    </div>
+
+                    <div class="setting-row" id="setting-row-telegram">
+                        <div class="setting-info">
+                            <span class="setting-label" data-i18n="setting_telegram_alerts">Telegram notifications</span>
+                            <span class="setting-desc" id="toggle-telegram-desc" data-i18n="setting_telegram_desc">Instant alerts in @Valuonbot about new receipts, refunds, and expiring warranties</span>
+                        </div>
+                        <label class="toggle-switch">
+                            <input type="checkbox" id="toggle-telegram" disabled>
                             <span class="toggle-slider"></span>
                         </label>
                     </div>
@@ -954,20 +961,20 @@
     <div id="toast-container" class="toast-container"></div>
 
 
-    <script src="js/theme.js?v=202611282019"></script>
-    <script src="js/toast.js?v=202611282019"></script>
-    <script src="js/devices.js?v=202611282019"></script>
+    <script src="js/theme.js?v=202611282133"></script>
+    <script src="js/toast.js?v=202611282133"></script>
+    <script src="js/devices.js?v=202611282133"></script>
 
-    <script src="js/custom-select.js?v=202611282019"></script>
-    <script src="js/custom-datepicker.js?v=202611282019"></script>
-    <script src="js/currencies.js?v=202611282019"></script>
-    <script src="js/dashboard-lang.js?v=202611282019"></script>
-    <script src="js/rotating-loader.js?v=202611282019"></script>
-    <script type="module" src="js/dashboard-auth.js?v=202611282019"></script>
-    <script type="module" src="js/dashboard-items.js?v=202611282019"></script>
-    <script type="module" src="js/dashboard-notifications.js?v=202611282019"></script>
-    <script src="js/dashboard-nav.js?v=202611282019"></script>
-    <script type="module" src="js/dashboard-settings.js?v=202611282019"></script>
+    <script src="js/custom-select.js?v=202611282133"></script>
+    <script src="js/custom-datepicker.js?v=202611282133"></script>
+    <script src="js/currencies.js?v=202611282133"></script>
+    <script src="js/dashboard-lang.js?v=202611282133"></script>
+    <script src="js/rotating-loader.js?v=202611282133"></script>
+    <script type="module" src="js/dashboard-auth.js?v=202611282133"></script>
+    <script type="module" src="js/dashboard-items.js?v=202611282133"></script>
+    <script type="module" src="js/dashboard-notifications.js?v=202611282133"></script>
+    <script src="js/dashboard-nav.js?v=202611282133"></script>
+    <script type="module" src="js/dashboard-settings.js?v=202611282133"></script>
     <script type="module">
         let receiptsModPromise = null;
         function loadReceiptsView() {
@@ -983,12 +990,12 @@
             loadReceiptsView();
         }
     </script>
-    <script src="js/animations.js?v=202611282019"></script>
-    <script src="js/cookie-banner.js?v=202611282019"></script>
+    <script src="js/animations.js?v=202611282133"></script>
+    <script src="js/cookie-banner.js?v=202611282133"></script>
     <script>  window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
     </script>
     <script defer src="/_vercel/insights/script.js"></script>
-    <script defer src="js/pwa.js?v=202611282019"></script>
+    <script defer src="js/pwa.js?v=202611282133"></script>
 </body>
 
 </html>

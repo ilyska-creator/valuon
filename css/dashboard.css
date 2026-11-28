@@ -5350,3 +5350,262 @@ html {
     background: rgba(139, 92, 246, 0.22);
     color: #c4b5fd;
 }
+
+/* --- Telegram Phone Verification in Settings --- */
+.phone-label-row {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 0.4rem;
+}
+
+.phone-label-row label {
+    margin-bottom: 0;
+}
+
+.phone-verified-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    padding: 0.15rem 0.52rem;
+    border-radius: 999px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    background: rgba(16, 185, 129, 0.13);
+    color: #059669;
+}
+
+[data-theme="dark"] .phone-verified-pill {
+    background: rgba(16, 185, 129, 0.2);
+    color: #34d399;
+}
+
+.btn-telegram {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.45rem;
+    background: rgba(34, 158, 217, 0.12);
+    color: #0284c7;
+    border: 1px solid rgba(34, 158, 217, 0.34);
+    font-weight: 600;
+    transition: background-color 0.18s ease, border-color 0.18s ease, transform 0.12s ease;
+}
+
+.btn-telegram:hover:not(:disabled) {
+    background: rgba(34, 158, 217, 0.2);
+    border-color: rgba(34, 158, 217, 0.55);
+}
+
+.btn-telegram:active:not(:disabled) {
+    transform: scale(0.97);
+}
+
+.btn-telegram i {
+    font-size: 0.95rem;
+}
+
+[data-theme="dark"] .btn-telegram {
+    background: rgba(34, 158, 217, 0.18);
+    color: #38bdf8;
+    border-color: rgba(56, 189, 248, 0.35);
+}
+
+[data-theme="dark"] .btn-telegram:hover:not(:disabled) {
+    background: rgba(34, 158, 217, 0.28);
+}
+
+.btn-telegram.is-subtle {
+    background: transparent;
+    border-color: var(--border);
+    color: var(--text-muted);
+}
+
+.btn-telegram.is-subtle:hover:not(:disabled) {
+    color: #0284c7;
+    border-color: rgba(34, 158, 217, 0.45);
+    background: rgba(34, 158, 217, 0.08);
+}
+
+[data-theme="dark"] .btn-telegram.is-subtle:hover:not(:disabled) {
+    color: #38bdf8;
+    background: rgba(34, 158, 217, 0.14);
+}
+
+.phone-row-actions {
+    display: flex;
+    align-items: stretch;
+    gap: 8px;
+    flex-shrink: 0;
+}
+
+.phone-display-row .btn-icon-danger {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 42px;
+    min-width: 42px;
+    padding: 0;
+    flex: 0 0 42px;
+}
+
+.phone-display-row .btn-icon-danger.is-confirming {
+    width: auto;
+    flex: 0 0 auto;
+    padding: 0 14px;
+}
+
+.phone-display-row .btn-telegram {
+    justify-content: center;
+    padding: 0 14px;
+    min-height: 42px;
+}
+
+@media (max-width: 600px) {
+    .phone-display-row {
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+
+    .phone-display-row > input {
+        flex: 1 1 100%;
+        width: 100%;
+    }
+
+    .phone-row-actions {
+        width: 100%;
+    }
+
+    .phone-row-actions .btn-telegram {
+        flex: 1 1 auto;
+        width: auto;
+    }
+
+    .phone-display-row .btn-icon-danger {
+        width: 42px;
+        flex: 0 0 42px;
+    }
+
+    .phone-display-row .btn-icon-danger.is-confirming {
+        width: auto;
+        flex: 0 0 auto;
+    }
+}
+
+.tg-verify-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+    margin-top: 0.6rem;
+    padding: 0.75rem 0.9rem;
+    border-radius: 12px;
+    border: 1px solid rgba(34, 158, 217, 0.28);
+    background: rgba(34, 158, 217, 0.06);
+    animation: tgPanelIn 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+[data-theme="dark"] .tg-verify-panel {
+    background: rgba(34, 158, 217, 0.1);
+    border-color: rgba(56, 189, 248, 0.26);
+}
+
+@keyframes tgPanelIn {
+    from {
+        opacity: 0;
+        transform: translateY(-4px) scale(0.985);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+.tg-verify-panel-top {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--text-main);
+}
+
+.tg-pulse-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #0ea5e9;
+    flex-shrink: 0;
+    box-shadow: 0 0 0 0 rgba(14, 165, 233, 0.55);
+    animation: tgPulse 1.6s ease-out infinite;
+}
+
+@keyframes tgPulse {
+    0% {
+        box-shadow: 0 0 0 0 rgba(14, 165, 233, 0.55);
+    }
+    70% {
+        box-shadow: 0 0 0 7px rgba(14, 165, 233, 0);
+    }
+    100% {
+        box-shadow: 0 0 0 0 rgba(14, 165, 233, 0);
+    }
+}
+
+.tg-verify-panel-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.tg-verify-panel-actions a.btn-telegram {
+    text-decoration: none;
+}
+
+.tg-ext-icon {
+    font-size: 0.7rem !important;
+    opacity: 0.75;
+}
+
+@keyframes verifiedPillPop {
+    0% {
+        opacity: 0;
+        transform: scale(0.7);
+    }
+    65% {
+        opacity: 1;
+        transform: scale(1.1);
+    }
+    100% {
+        opacity: 1;
+        transform: scale(1);
+    }
+}
+
+.phone-verified-pill.is-popping {
+    animation: verifiedPillPop 0.42s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+@keyframes phoneVerifiedFlash {
+    0% {
+        box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.45);
+        border-color: rgba(16, 185, 129, 0.7);
+    }
+    100% {
+        box-shadow: 0 0 0 6px rgba(16, 185, 129, 0);
+        border-color: var(--border);
+    }
+}
+
+#settings-phone.phone-verified-flash {
+    animation: phoneVerifiedFlash 0.85s ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .tg-verify-panel,
+    .tg-pulse-dot,
+    .phone-verified-pill.is-popping,
+    #settings-phone.phone-verified-flash {
+        animation: none !important;
+    }
+}

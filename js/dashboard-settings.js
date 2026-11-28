@@ -38,8 +38,22 @@ async function initSettings() {
     const newPhoneInput = document.getElementById('new-phone-input');
     const confirmPhoneChange = document.getElementById('confirm-phone-change');
     const cancelPhoneChange = document.getElementById('cancel-phone-change');
+    const phoneVerifiedBadge = document.getElementById('phone-verified-badge');
+    const tgVerifyRow = document.getElementById('tg-verify-row');
+    const verifyPhoneTgBtn = document.getElementById('verify-phone-tg-btn');
+    const tgVerifyPanel = document.getElementById('tg-verify-panel');
+    const tgOpenBotLink = document.getElementById('tg-open-bot-link');
+    const tgCancelBtn = document.getElementById('tg-cancel-btn');
 
     let currentPhoneE164 = null;
+    let currentPhoneVerified = false;
+    let currentTelegramLinked = false;
+    let currentTelegramAlerts = true;
+    let tgPollTimer = null;
+    let tgReturnHandler = null;
+    let tgVerifyStartedAt = null;
+    let tgPrevPhone = null;
+    let tgPrevVerified = false;
     let phonePair = null;
 
     if (userIdInput) userIdInput.value = user.id || '';
@@ -81,6 +95,160 @@ async function initSettings() {
         if (removePhoneBtn) {
             removePhoneBtn.classList.toggle('hidden', !currentPhoneE164);
         }
+        if (phoneVerifiedBadge) {
+            phoneVerifiedBadge.classList.toggle('hidden', !(currentPhoneE164 && currentPhoneVerified));
+        }
+        if (verifyPhoneTgBtn && !tgPollTimer) {
+            const btnKey = !currentPhoneE164
+                ? 'btn_link_tg'
+                : (currentPhoneVerified ? 'btn_change_tg' : 'btn_verify_tg');
+            const fallback = !currentPhoneE164
+                ? 'Привязать через Telegram'
+                : (currentPhoneVerified ? 'Сменить через Telegram' : 'Подтвердить через Telegram');
+            verifyPhoneTgBtn.classList.toggle('is-subtle', Boolean(currentPhoneE164 && currentPhoneVerified));
+            verifyPhoneTgBtn.innerHTML = `<i class="fa-brands fa-telegram" aria-hidden="true"></i> <span data-i18n="${btnKey}">${t[btnKey] || fallback}</span>`;
+        }
+        const tgToggleEl = document.getElementById('toggle-telegram');
+        const tgDescEl = document.getElementById('toggle-telegram-desc');
+        if (tgToggleEl) {
+            tgToggleEl.disabled = !currentTelegramLinked;
+            tgToggleEl.checked = currentTelegramLinked && currentTelegramAlerts;
+        }
+        if (tgDescEl) {
+            const descKey = currentTelegramLinked ? 'setting_telegram_desc' : 'setting_telegram_unlinked';
+            tgDescEl.setAttribute('data-i18n', descKey);
+            tgDescEl.textContent = t[descKey] || (currentTelegramLinked
+                ? 'Мгновенные оповещения в @Valuonbot о новых чеках, возвратах и сроках гарантии'
+                : 'Привяжите номер через Telegram выше, чтобы получать уведомления в @Valuonbot');
+        }
+    }
+
+    function stopTgPolling() {
+        if (tgPollTimer) {
+            clearInterval(tgPollTimer);
+            tgPollTimer = null;
+        }
+        if (tgReturnHandler) {
+            window.removeEventListener('focus', tgReturnHandler);
+            document.removeEventListener('visibilitychange', tgReturnHandler);
+            tgReturnHandler = null;
+        }
+        tgVerifyStartedAt = null;
+        tgPrevPhone = null;
+        tgPrevVerified = false;
+        if (tgVerifyPanel) {
+            tgVerifyPanel.classList.add('hidden');
+        }
+        if (verifyPhoneTgBtn) {
+            verifyPhoneTgBtn.classList.remove('hidden', 'is-waiting');
+            verifyPhoneTgBtn.disabled = false;
+        }
+        syncPhoneDisplayUI();
+    }
+
+    async function checkTgVerificationStatus() {
+        const { data } = await client
+            .from('profiles')
+            .select('phone, phone_verified, telegram_chat_id, updated_at')
+            .eq('id', user.id)
+            .maybeSingle();
+
+        const isFreshVerification = Boolean(
+            data?.phone
+            && data?.phone_verified
+            && (
+                !tgPrevVerified
+                || data.phone !== tgPrevPhone
+                || (tgVerifyStartedAt && data.updated_at && data.updated_at > tgVerifyStartedAt)
+            )
+        );
+
+        if (isFreshVerification) {
+            currentPhoneE164 = data.phone;
+            currentPhoneVerified = true;
+            currentTelegramLinked = Boolean(data.telegram_chat_id);
+            stopTgPolling();
+            syncPhoneDisplayUI();
+
+            // Micro-animations + haptic feedback on success
+            window.haptic?.('success');
+            if (phoneVerifiedBadge) {
+                phoneVerifiedBadge.classList.remove('is-popping');
+                void phoneVerifiedBadge.offsetWidth;
+                phoneVerifiedBadge.classList.add('is-popping');
+                setTimeout(() => phoneVerifiedBadge.classList.remove('is-popping'), 520);
+            }
+            if (phoneDisplayInput) {
+                phoneDisplayInput.classList.remove('phone-verified-flash');
+                void phoneDisplayInput.offsetWidth;
+                phoneDisplayInput.classList.add('phone-verified-flash');
+                setTimeout(() => phoneDisplayInput.classList.remove('phone-verified-flash'), 900);
+            }
+
+            const t = getSettingsT();
+            showToast(t.msg_phone_tg_verified || 'Номер подтверждён через Telegram!', 'success');
+            window.dispatchEvent(new CustomEvent('phone-changed', { detail: { phone: data.phone, boundCount: 0 } }));
+            window.dispatchEvent(new CustomEvent('valuon:receipts-updated', { detail: { source: 'telegram-verify' } }));
+            refreshNotifBadge();
+            return true;
+        }
+        return false;
+    }
+
+    if (tgCancelBtn) {
+        tgCancelBtn.addEventListener('click', () => {
+            window.haptic?.('selection');
+            stopTgPolling();
+        });
+    }
+
+    if (verifyPhoneTgBtn) {
+        verifyPhoneTgBtn.addEventListener('click', async () => {
+            const t = getSettingsT();
+            const lang = getSettingsLang();
+            window.haptic?.('selection');
+            verifyPhoneTgBtn.disabled = true;
+            verifyPhoneTgBtn.innerHTML = `<i class="fa-solid fa-circle-notch fa-spin" aria-hidden="true"></i> <span>${t.btn_verify_tg_waiting || 'Создаём ссылку...'}</span>`;
+            try {
+                tgVerifyStartedAt = new Date().toISOString();
+                tgPrevPhone = currentPhoneE164;
+                tgPrevVerified = currentPhoneVerified;
+
+                const { data, error } = await client.functions.invoke('telegram-verify-start', {
+                    body: { lang, origin: window.location.origin }
+                });
+                if (error || !data?.url) throw error || new Error('no_url');
+
+                // Show inline waiting panel with direct link (works even when iOS Safari blocks async window.open)
+                if (tgOpenBotLink) tgOpenBotLink.href = data.url;
+                verifyPhoneTgBtn.classList.add('hidden');
+                if (tgVerifyPanel) tgVerifyPanel.classList.remove('hidden');
+
+                window.open(data.url, '_blank', 'noopener');
+
+                let checks = 0;
+                if (tgPollTimer) clearInterval(tgPollTimer);
+                tgPollTimer = setInterval(async () => {
+                    checks++;
+                    const done = await checkTgVerificationStatus();
+                    if (done || checks >= 48) {
+                        stopTgPolling();
+                    }
+                }, 2500);
+
+                tgReturnHandler = () => {
+                    if (!document.hidden && tgPollTimer) {
+                        checkTgVerificationStatus();
+                    }
+                };
+                window.addEventListener('focus', tgReturnHandler);
+                document.addEventListener('visibilitychange', tgReturnHandler);
+            } catch (err) {
+                logError('settings:tgVerifyStart', err);
+                showToast(t.msg_phone_tg_error || 'Не удалось создать ссылку Telegram. Попробуйте позже.', 'error');
+                stopTgPolling();
+            }
+        });
     }
 
     if (phoneCountrySelect && newPhoneInput) {
@@ -129,6 +297,9 @@ async function initSettings() {
                 toggleDigest.disabled = false;
             }
             currentPhoneE164 = data.phone || user.user_metadata?.phone || user.phone || null;
+            currentPhoneVerified = Boolean(data.phone_verified && currentPhoneE164);
+            currentTelegramLinked = Boolean(data.telegram_chat_id);
+            currentTelegramAlerts = data.telegram_alerts !== false;
         } else {
             const metaFirstName = user.user_metadata?.first_name || '';
             const metaLastName = user.user_metadata?.last_name || '';
@@ -367,6 +538,15 @@ async function initSettings() {
     const togglePush = document.getElementById('toggle-push');
     const togglePushDesc = document.getElementById('toggle-push-desc');
     const pushRow = document.getElementById('setting-row-push');
+    const toggleTelegram = document.getElementById('toggle-telegram');
+
+    if (toggleTelegram) {
+        toggleTelegram.addEventListener('change', async (e) => {
+            const nextVal = e.target.checked;
+            const ok = await saveToggle('telegram_alerts', nextVal, toggleTelegram);
+            if (ok) currentTelegramAlerts = nextVal;
+        });
+    }
 
     if (toggleExpiry) {
         toggleExpiry.addEventListener('change', async (e) => {
@@ -739,6 +919,7 @@ async function initSettings() {
                 await client.auth.updateUser({ data: { phone: normalized } }).catch(() => { });
 
                 currentPhoneE164 = normalized;
+                currentPhoneVerified = false;
                 syncPhoneDisplayUI();
 
                 let boundCount = 0;
@@ -828,6 +1009,8 @@ async function initSettings() {
                 await client.auth.updateUser({ data: { phone: null } }).catch(() => { });
 
                 currentPhoneE164 = null;
+                currentPhoneVerified = false;
+                currentTelegramLinked = false;
                 syncPhoneDisplayUI();
                 showToast(t.msg_phone_removed || 'Номер телефона удалён. Все ваши чеки остались в аккаунте.', 'success');
                 window.dispatchEvent(new CustomEvent('phone-changed', { detail: { phone: null, boundCount: 0 } }));

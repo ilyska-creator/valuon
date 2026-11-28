@@ -1,0 +1,388 @@
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.49.1';
+import webpush from 'npm:web-push@3.6.7';
+
+const DEFAULT_ALLOWED_ORIGINS = [
+  'https://valuon.online',
+  'https://www.valuon.online',
+  'https://valuon.vercel.app',
+  'https://valuon.app',
+  'https://www.valuon.app',
+  'http://localhost:3000',
+  'http://127.0.0.1:3000',
+];
+
+const APP_BASE_URL = (Deno.env.get('APP_BASE_URL') || 'https://valuon.online').replace(/\/+$/, '');
+
+function buildCorsHeaders(req: Request): Record<string, string> {
+  const origin = req.headers.get('origin') || '';
+  const isVercelPreview = /^https:\/\/[a-z0-9-]+\.vercel\.app$/i.test(origin);
+  const isLocalDev = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(origin);
+  const allowOrigin = (origin && (DEFAULT_ALLOWED_ORIGINS.includes(origin) || isVercelPreview || isLocalDev))
+    ? origin
+    : DEFAULT_ALLOWED_ORIGINS[0];
+
+  return {
+    'Access-Control-Allow-Origin': allowOrigin,
+    'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-push-secret',
+    'Access-Control-Allow-Methods': 'POST, OPTIONS',
+    'Vary': 'Origin',
+  };
+}
+
+function jsonResponse(body: Record<string, unknown>, status: number, corsHeaders: Record<string, string>) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { ...corsHeaders, 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' },
+  });
+}
+
+function timingSafeEqual(a: string, b: string): boolean {
+  if (!a || !b || a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) {
+    diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  }
+  return diff === 0;
+}
+
+function escapeHtml(s: string): string {
+  return String(s || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
+function telegramEmojiForType(type: string): string {
+  switch (type) {
+    case 'receipt_issued': return '🧾';
+    case 'receipt_voided': return '🚫';
+    case 'receipt_refunded':
+    case 'receipt_partially_refunded': return '↩️';
+    case 'weekly_digest': return '📊';
+    case 'warranty_expiring_today':
+    case 'warranty_expired': return '⚠️';
+    default: return '⏰';
+  }
+}
+
+async function sendTelegramAlert(
+  chatId: number,
+  notifType: string,
+  content: { title: string; body: string; url: string },
+  lang: string,
+): Promise<boolean> {
+  const botToken = (Deno.env.get('TELEGRAM_BOT_TOKEN') || '').trim();
+  if (!botToken || !chatId) return false;
+
+  const isRu = lang === 'ru';
+  const emoji = telegramEmojiForType(notifType);
+  const fullUrl = content.url.startsWith('http')
+    ? content.url
+    : `${APP_BASE_URL}${content.url.startsWith('/') ? '' : '/'}${content.url}`;
+  const btnText = notifType === 'receipt_issued'
+    ? (isRu ? '🧾 Открыть чек в Valuon' : '🧾 Open receipt in Valuon')
+    : (isRu ? 'Открыть в Valuon' : 'Open in Valuon');
+
+  const text = `${emoji} <b>${escapeHtml(content.title)}</b>\n${escapeHtml(content.body)}`;
+
+  try {
+    const res = await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        chat_id: chatId,
+        text,
+        parse_mode: 'HTML',
+        disable_web_page_preview: true,
+        reply_markup: {
+          inline_keyboard: [[{ text: btnText, url: fullUrl }]],
+        },
+      }),
+    });
+    if (!res.ok) {
+      console.error('[send-push] telegram send failed:', res.status, await res.text());
+      return false;
+    }
+    return true;
+  } catch (err) {
+    console.error('[send-push] telegram send error:', err);
+    return false;
+  }
+}
+
+function formatPushContent(row: { type: string; payload: Record<string, unknown> }, lang: string) {
+  const isRu = lang === 'ru';
+  const p = row.payload || {};
+  const receiptNum = p.receipt_number ? `#RCP-${p.receipt_number}` : '';
+  const shop = String(p.shop_name || 'Valuon');
+  const item = String(p.item_name || (isRu ? 'Товар' : 'Item'));
+  const currency = String(p.currency || 'EUR');
+  const fmtAmt = (val: unknown) => {
+    const n = Number(val);
+    return Number.isFinite(n) ? `${n.toFixed(2)} ${currency}` : '';
+  };
+
+  switch (row.type) {
+    case 'weekly_digest': {
+      const active = Number(p.active_warranties) || 0;
+      const expiring = Number(p.expiring_30d) || 0;
+      const newReceipts = Number(p.new_receipts_7d) || 0;
+      return {
+        title: isRu ? 'Еженедельная сводка Valuon' : 'Valuon Weekly Digest',
+        body: isRu
+          ? `Активных гарантий: ${active} · Истекают за 30 дн.: ${expiring} · Новых чеков: ${newReceipts}`
+          : `Active warranties: ${active} · Expiring in 30d: ${expiring} · New receipts: ${newReceipts}`,
+        url: '/dashboard#view-notifications',
+      };
+    }
+    case 'receipt_issued':
+      return {
+        title: isRu ? `Новый чек ${receiptNum}`.trim() : `New receipt ${receiptNum}`.trim(),
+        body: isRu
+          ? `Магазин «${shop}» выписал чек на ${fmtAmt(p.gross_total)}.`
+          : `${shop} issued a receipt for ${fmtAmt(p.gross_total)}.`,
+        url: '/dashboard#view-receipts',
+      };
+    case 'receipt_voided':
+      return {
+        title: isRu ? `Чек ${receiptNum} аннулирован`.trim() : `Receipt ${receiptNum} voided`.trim(),
+        body: isRu
+          ? `Магазин «${shop}» аннулировал чек.`
+          : `${shop} voided the receipt.`,
+        url: '/dashboard#view-notifications',
+      };
+    case 'receipt_refunded':
+      return {
+        title: isRu ? `Возврат по чеку ${receiptNum}`.trim() : `Refund on receipt ${receiptNum}`.trim(),
+        body: isRu
+          ? `Магазин «${shop}» оформил полный возврат (${fmtAmt(p.gross_total ?? p.refunded_amount)}).`
+          : `${shop} issued a full refund (${fmtAmt(p.gross_total ?? p.refunded_amount)}).`,
+        url: '/dashboard#view-notifications',
+      };
+    case 'receipt_partially_refunded':
+      return {
+        title: isRu ? `Частичный возврат ${receiptNum}`.trim() : `Partial refund ${receiptNum}`.trim(),
+        body: isRu
+          ? `Магазин «${shop}» вернул часть позиций (${fmtAmt(p.amount_delta ?? p.refunded_amount)}).`
+          : `${shop} refunded part of your order (${fmtAmt(p.amount_delta ?? p.refunded_amount)}).`,
+        url: '/dashboard#view-notifications',
+      };
+    case 'warranty_expiring_today':
+      return {
+        title: isRu ? `Гарантия «${item}» истекает сегодня` : `Warranty for "${item}" expires today`,
+        body: isRu
+          ? 'Последний день гарантии. Проверьте состояние устройства.'
+          : 'Last day of warranty. Check device condition.',
+        url: '/dashboard#view-notifications',
+      };
+    case 'warranty_expired':
+      return {
+        title: isRu ? `Гарантия «${item}» истекла` : `Warranty for "${item}" has expired`,
+        body: isRu
+          ? 'Срок гарантийного обслуживания завершён.'
+          : 'The warranty period has ended.',
+        url: '/dashboard#view-notifications',
+      };
+    case 'warranty_expiring_7d':
+    case 'warranty_expiring_30d':
+    default: {
+      let daysText = isRu ? 'Скоро истекает гарантия.' : 'Warranty is expiring soon.';
+      if (typeof p.warranty_end_date === 'string') {
+        const endMs = Date.parse(`${p.warranty_end_date}T00:00:00Z`);
+        const now = new Date();
+        const todayMs = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
+        const days = Math.round((endMs - todayMs) / 86400000);
+        if (Number.isFinite(days) && days > 0) {
+          daysText = isRu
+            ? `Осталось ${days} дн. Проверьте состояние устройства.`
+            : `${days} days left. Check device condition.`;
+        }
+      }
+      return {
+        title: isRu ? `Гарантия «${item}» истекает` : `Warranty for "${item}" is expiring`,
+        body: daysText,
+        url: '/dashboard#view-notifications',
+      };
+    }
+  }
+}
+
+Deno.serve(async (req: Request) => {
+  const corsHeaders = buildCorsHeaders(req);
+  if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
+  if (req.method !== 'POST') return jsonResponse({ error: 'method_not_allowed' }, 405, corsHeaders);
+
+  try {
+    const supabaseUrl = Deno.env.get('SUPABASE_URL');
+    const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
+    if (!supabaseUrl || !serviceRoleKey) {
+      return jsonResponse({ error: 'server_misconfigured' }, 500, corsHeaders);
+    }
+
+    const serviceClient = createClient(supabaseUrl, serviceRoleKey, {
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+
+    const { data: cfg, error: cfgErr } = await serviceClient.rpc('get_push_config');
+    if (cfgErr || !cfg) {
+      console.error('[send-push] config error:', cfgErr?.message);
+      return jsonResponse({ error: 'config_error' }, 500, corsHeaders);
+    }
+
+    const vapidPublic = Deno.env.get('VAPID_PUBLIC_KEY') || cfg.vapid_public_key;
+    const vapidPrivate = Deno.env.get('VAPID_PRIVATE_KEY') || cfg.vapid_private_key;
+    const vapidSubject = Deno.env.get('VAPID_SUBJECT') || cfg.vapid_subject || 'mailto:support@valuon.online';
+    const webhookSecret = Deno.env.get('PUSH_WEBHOOK_SECRET') || cfg.webhook_secret || '';
+
+    if (vapidPublic && vapidPrivate) {
+      webpush.setVapidDetails(vapidSubject, vapidPublic, vapidPrivate);
+    }
+
+    const body = await req.json().catch(() => ({}));
+    const headerSecret = req.headers.get('x-push-secret') || '';
+
+    if (body?.test === true) {
+      const authHeader = req.headers.get('authorization') || '';
+      const jwt = authHeader.replace(/^Bearer\s+/i, '').trim();
+      if (!jwt) return jsonResponse({ error: 'unauthorized' }, 401, corsHeaders);
+      const { data: userData, error: userErr } = await serviceClient.auth.getUser(jwt);
+      if (userErr || !userData?.user?.id) return jsonResponse({ error: 'unauthorized' }, 401, corsHeaders);
+
+      const { data: subs } = await serviceClient
+        .from('push_subscriptions')
+        .select('id, endpoint, p256dh, auth, lang')
+        .eq('user_id', userData.user.id);
+
+      let sent = 0;
+      const staleIds: string[] = [];
+      for (const sub of subs || []) {
+        const isRu = sub.lang === 'ru';
+        const pushPayload = JSON.stringify({
+          title: isRu ? 'Valuon — уведомления включены' : 'Valuon — notifications enabled',
+          body: isRu
+            ? 'Вы будете получать напоминания о гарантиях и новых чеках.'
+            : 'You will receive warranty reminders and new receipt alerts.',
+          url: '/dashboard#view-notifications',
+          tag: 'valuon-test',
+        });
+        try {
+          await webpush.sendNotification(
+            { endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } },
+            pushPayload,
+          );
+          sent++;
+        } catch (err: unknown) {
+          const status = (err as { statusCode?: number })?.statusCode;
+          if (status === 404 || status === 410) staleIds.push(sub.id);
+          else console.error('[send-push] test send error:', status, (err as Error)?.message);
+        }
+      }
+      if (staleIds.length > 0) {
+        await serviceClient.from('push_subscriptions').delete().in('id', staleIds);
+      }
+      return jsonResponse({ ok: true, sent }, 200, corsHeaders);
+    }
+
+    if (!timingSafeEqual(headerSecret, webhookSecret)) {
+      return jsonResponse({ error: 'forbidden' }, 403, corsHeaders);
+    }
+
+    const notificationId = typeof body?.notification_id === 'string' ? body.notification_id.trim() : '';
+    if (!notificationId) {
+      return jsonResponse({ error: 'missing_notification_id' }, 400, corsHeaders);
+    }
+
+    const { data: notif, error: notifErr } = await serviceClient
+      .from('notifications')
+      .select('id, user_id, type, payload, push_sent_at, dismissed_at')
+      .eq('id', notificationId)
+      .maybeSingle();
+
+    if (notifErr || !notif) {
+      return jsonResponse({ ok: false, reason: 'not_found' }, 200, corsHeaders);
+    }
+    if (notif.push_sent_at || notif.dismissed_at) {
+      return jsonResponse({ ok: true, skipped: true }, 200, corsHeaders);
+    }
+
+    // Fetch user notification preferences + Telegram chat ID
+    let profile: Record<string, unknown> | null = null;
+    const p1 = await serviceClient
+      .from('profiles')
+      .select('expiry_alerts, telegram_chat_id, telegram_alerts, telegram_lang')
+      .eq('id', notif.user_id)
+      .maybeSingle();
+    if (p1.error && String(p1.error.code || '') === '42703') {
+      const p2 = await serviceClient
+        .from('profiles')
+        .select('expiry_alerts, telegram_chat_id')
+        .eq('id', notif.user_id)
+        .maybeSingle();
+      profile = p2.data as Record<string, unknown> | null;
+    } else {
+      profile = p1.data as Record<string, unknown> | null;
+    }
+
+    if (notif.type.startsWith('warranty_') && profile && profile.expiry_alerts === false) {
+      return jsonResponse({ ok: true, skipped: 'expiry_alerts_disabled' }, 200, corsHeaders);
+    }
+
+    let sent = 0;
+    let tgSent = false;
+
+    // 1. Deliver via Telegram if user linked @Valuonbot and alerts are enabled
+    if (profile?.telegram_chat_id && profile?.telegram_alerts !== false) {
+      const tgLang = profile.telegram_lang === 'en' ? 'en' : 'ru';
+      const tgContent = formatPushContent(notif, tgLang);
+      tgSent = await sendTelegramAlert(Number(profile.telegram_chat_id), notif.type, tgContent, tgLang);
+      if (tgSent) sent++;
+    }
+
+    // 2. Deliver via Web Push subscriptions
+    const { data: subs } = await serviceClient
+      .from('push_subscriptions')
+      .select('id, endpoint, p256dh, auth, lang')
+      .eq('user_id', notif.user_id);
+
+    const staleIds: string[] = [];
+    for (const sub of subs || []) {
+      const content = formatPushContent(notif, sub.lang || 'en');
+      const pushPayload = JSON.stringify({
+        title: content.title,
+        body: content.body,
+        url: content.url,
+        tag: `valuon-${notif.id}`,
+      });
+      try {
+        await webpush.sendNotification(
+          { endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } },
+          pushPayload,
+        );
+        sent++;
+      } catch (err: unknown) {
+        const status = (err as { statusCode?: number })?.statusCode;
+        if (status === 404 || status === 410) {
+          staleIds.push(sub.id);
+        } else {
+          console.error('[send-push] delivery error:', status, (err as Error)?.message);
+        }
+      }
+    }
+
+    if (staleIds.length > 0) {
+      await serviceClient.from('push_subscriptions').delete().in('id', staleIds);
+    }
+
+    if (sent > 0) {
+      await serviceClient
+        .from('notifications')
+        .update({ push_sent_at: new Date().toISOString() })
+        .eq('id', notif.id);
+    }
+
+    return jsonResponse({ ok: true, sent, telegram: tgSent, pruned: staleIds.length }, 200, corsHeaders);
+  } catch (err) {
+    console.error('[send-push] unexpected error:', err);
+    return jsonResponse({ error: 'server_error' }, 500, corsHeaders);
+  }
+});
