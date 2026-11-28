@@ -735,6 +735,7 @@ function extractActiveVerifiedItems(receipts) {
         const lc = r.lifecycle_status || 'active';
         if (lc === 'voided' || lc === 'refunded') return;
         (r.receipt_items || []).forEach(it => {
+            if (it.item_kind === 'service' && (!Number(it.warranty_months) || Number(it.warranty_months) <= 0)) return;
             const origQty = Math.max(1, parseInt(it.qty, 10) || 1);
             const refQty = Math.max(0, parseInt(it.refunded_qty, 10) || 0);
             const activeQty = origQty - refQty;
@@ -809,7 +810,7 @@ function renderVerifiedItems(receipts, t, opts = {}) {
     grid.innerHTML = sortedItems.map(item => {
         const iconClass = (item.category && Object.prototype.hasOwnProperty.call(window.DEVICE_ICONS, item.category))
             ? window.DEVICE_ICONS[item.category]
-            : window.DEVICE_ICONS.other;
+            : (item.item_kind === 'service' ? 'fa-screwdriver-wrench' : window.DEVICE_ICONS.other);
         const d = item.purchase_date ? item.purchase_date.slice(0, 10).split('-') : null;
         const dateStr = d ? (lang === 'ru' ? `${d[2]}.${d[1]}.${d[0]}` : `${d[1]}/${d[2]}/${d[0]}`) : '';
         const qty = parseInt(item.qty, 10) || 1;
@@ -885,6 +886,9 @@ function renderVerifiedItems(receipts, t, opts = {}) {
         }
 
         const itemName = escapeHtml(item.item_name || (t.item_name_unknown || 'Товар'));
+        const isSvc = item.item_kind === 'service';
+        const svcLang = (window.getValuonLang ? window.getValuonLang() : 'en');
+        const svcBadgeHtml = isSvc ? ` <span class="service-kind-badge">${escapeHtml(svcLang === 'en' ? 'Service' : 'Услуга')}</span>` : '';
 
         const verifiedLabel = escapeHtml(t.verified_badge || 'Confirmed');
 
@@ -896,7 +900,7 @@ function renderVerifiedItems(receipts, t, opts = {}) {
                         <span class="verified-check" title="${verifiedLabel}" aria-label="${verifiedLabel}"><i class="fa-solid fa-check"></i></span>
                     </div>
                     <div class="mine-item-heading">
-                        <h3 class="mine-item-title" title="${itemName}">${itemName}</h3>
+                        <h3 class="mine-item-title" title="${itemName}">${itemName}${svcBadgeHtml}</h3>
                         <div class="mine-item-brand">${escapeHtml(item.shop_name || '—')}</div>
                     </div>
                 </div>
@@ -978,7 +982,7 @@ async function loadVerifiedItems(userEmail, client, { silent = false } = {}) {
     let res = buyerOrFilter
         ? await client
             .from('business_receipts')
-            .select('id, lifecycle_status, purchase_date, shop_name, receipt_items(id, item_name, qty, refunded_qty, gross_total, currency, warranty_months, warranty_end_date, category)')
+            .select('id, lifecycle_status, purchase_date, shop_name, receipt_items(id, item_name, item_kind, qty, refunded_qty, gross_total, currency, warranty_months, warranty_end_date, category)')
             .or(buyerOrFilter)
             .order('purchase_date', { ascending: false })
         : { data: [], error: null };
@@ -986,7 +990,7 @@ async function loadVerifiedItems(userEmail, client, { silent = false } = {}) {
     if (res.error && res.error.code === '42703' && userEmail) {
         res = await client
             .from('business_receipts')
-            .select('id, lifecycle_status, purchase_date, shop_name, receipt_items(id, item_name, qty, refunded_qty, gross_total, currency, warranty_months, warranty_end_date, category)')
+            .select('id, lifecycle_status, purchase_date, shop_name, receipt_items(id, item_name, item_kind, qty, refunded_qty, gross_total, currency, warranty_months, warranty_end_date, category)')
             .eq('customer_email', userEmail)
             .order('purchase_date', { ascending: false });
     }

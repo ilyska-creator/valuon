@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <script src="js/lang-detect.js?v=202611281848"></script>
+    <script src="js/lang-detect.js?v=202611282003"></script>
     <title>Valuon — Business Panel</title>
     <meta name="description"
         content="Valuon — Seller dashboard for issuing cryptographically signed digital receipts.">
@@ -16,11 +16,11 @@
         rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"></noscript>
     <link rel="icon" type="image/png" href="assets/favicon.png">
-    <link rel="stylesheet" href="css/style.css?v=202611281848">
-    <link rel="stylesheet" href="css/business.css?v=202611281848">
-    <link rel="stylesheet" href="css/toast.css?v=202611281848">
-    <link rel="stylesheet" href="css/custom-select.css?v=202611281848">
-    <link rel="stylesheet" href="css/custom-datepicker.css?v=202611281848">
+    <link rel="stylesheet" href="css/style.css?v=202611282003">
+    <link rel="stylesheet" href="css/business.css?v=202611282003">
+    <link rel="stylesheet" href="css/toast.css?v=202611282003">
+    <link rel="stylesheet" href="css/custom-select.css?v=202611282003">
+    <link rel="stylesheet" href="css/custom-datepicker.css?v=202611282003">
     <script defer src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
     <script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
     <script>
@@ -542,6 +542,16 @@
                                     <div class="receipt-item-top">
                                         <span class="item-index" data-item-index aria-hidden="true"></span>
                                         <span class="item-top-hint" data-i18n="item_position_label">Item</span>
+                                        <div class="item-kind-toggle" data-item-kind-toggle data-kind="product" role="group">
+                                            <input type="hidden" data-field="item_kind" value="product">
+                                            <span class="item-kind-thumb" aria-hidden="true"></span>
+                                            <button type="button" class="item-kind-btn is-active" data-kind="product" aria-pressed="true">
+                                                <i class="fa-solid fa-box" aria-hidden="true"></i> <span data-i18n="kind_product">Product</span>
+                                            </button>
+                                            <button type="button" class="item-kind-btn" data-kind="service" aria-pressed="false">
+                                                <i class="fa-solid fa-screwdriver-wrench" aria-hidden="true"></i> <span data-i18n="kind_service">Service</span>
+                                            </button>
+                                        </div>
                                         <button type="button" class="btn-action delete btn-remove-item"
                                             data-i18n-title="remove_item_title" title="Remove item">
                                             <i class="fa-solid fa-trash"></i>
@@ -970,6 +980,7 @@
                             <i class="fa-solid fa-xmark"></i>
                         </button>
                     </div>
+                    <div id="catalog-kind-chips" class="catalog-kind-chips is-hidden"></div>
                     <div id="catalog-category-chips" class="catalog-category-chips is-hidden"></div>
                 </div>
 
@@ -1133,6 +1144,19 @@
 
                 <form id="product-form" class="modal-form" action="#" novalidate>
                     <div class="input-group">
+                        <div class="item-kind-toggle is-full" id="product-kind-toggle" data-kind="product" role="group">
+                            <input type="hidden" id="product-kind-input" name="item_kind" value="product">
+                            <span class="item-kind-thumb" aria-hidden="true"></span>
+                            <button type="button" class="item-kind-btn is-active" data-kind="product" aria-pressed="true">
+                                <i class="fa-solid fa-box" aria-hidden="true"></i> <span data-i18n="kind_product">Product</span>
+                            </button>
+                            <button type="button" class="item-kind-btn" data-kind="service" aria-pressed="false">
+                                <i class="fa-solid fa-screwdriver-wrench" aria-hidden="true"></i> <span data-i18n="kind_service">Service</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="input-group">
                         <label for="product-name-input" data-i18n="product_name_label">Product Name</label>
                         <input type="text" id="product-name-input" name="name" maxlength="160" required autocomplete="off"
                             data-i18n-placeholder="product_name_placeholder" placeholder="iPhone 16 Pro 256GB">
@@ -1222,6 +1246,7 @@
                             <i class="fa-solid fa-xmark"></i>
                         </button>
                     </div>
+                    <div id="picker-kind-chips" class="catalog-kind-chips is-hidden"></div>
                     <div id="picker-category-chips" class="catalog-category-chips is-hidden"></div>
                 </div>
 
@@ -1339,18 +1364,18 @@
 
     <div id="toast-container" class="toast-container"></div>
 
-    <script src="js/rotating-loader.js?v=202611281848"></script>
-    <script src="js/toast.js?v=202611281848"></script>
-    <script src="js/custom-select.js?v=202611281848"></script>
-    <script src="js/devices.js?v=202611281848"></script>
-    <script src="js/countries.js?v=202611281848"></script>
-    <script src="js/currencies.js?v=202611281848"></script>
-    <script src="js/custom-datepicker.js?v=202611281848"></script>
-    <script src="js/business-lang.js?v=202611281848"></script>
-    <script type="module" src="js/business-panel.js?v=202611281848"></script>
-    <script type="module" src="js/dashboard-notifications.js?v=202611281848"></script>
-    <script src="js/theme.js?v=202611281848"></script>
-    <script src="js/animations.js?v=202611281848"></script>
+    <script src="js/rotating-loader.js?v=202611282003"></script>
+    <script src="js/toast.js?v=202611282003"></script>
+    <script src="js/custom-select.js?v=202611282003"></script>
+    <script src="js/devices.js?v=202611282003"></script>
+    <script src="js/countries.js?v=202611282003"></script>
+    <script src="js/currencies.js?v=202611282003"></script>
+    <script src="js/custom-datepicker.js?v=202611282003"></script>
+    <script src="js/business-lang.js?v=202611282003"></script>
+    <script type="module" src="js/business-panel.js?v=202611282003"></script>
+    <script type="module" src="js/dashboard-notifications.js?v=202611282003"></script>
+    <script src="js/theme.js?v=202611282003"></script>
+    <script src="js/animations.js?v=202611282003"></script>
     <script>
         document.addEventListener('DOMContentLoaded', () => {
             const el = document.getElementById('business-loader');
@@ -1416,11 +1441,11 @@
         });
     </script>
 
-    <script src="js/cookie-banner.js?v=202611281848"></script>
+    <script src="js/cookie-banner.js?v=202611282003"></script>
     <script>  window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
     </script>
     <script defer src="/_vercel/insights/script.js"></script>
-    <script defer src="js/pwa.js?v=202611281848"></script>
+    <script defer src="js/pwa.js?v=202611282003"></script>
 </body>
 
 </html>

@@ -111,6 +111,10 @@ const HEADER_ALIASES = {
         'name', 'title', 'product', 'product_name', 'item', 'item_name', 'goods',
         'название', 'наименование', 'товар', 'позиция', 'название товара', 'наименование товара',
     ],
+    item_kind: [
+        'kind', 'item_kind', 'item_type', 'product_type', 'type',
+        'тип', 'вид', 'тип позиции',
+    ],
     sku: [
         'sku', 'code', 'article', 'barcode', 'ean', 'upc', 'part_number',
         'артикул', 'код', 'код товара', 'штрихкод', 'штрих-код', 'sku / артикул', 'sku/артикул',
@@ -128,8 +132,8 @@ const HEADER_ALIASES = {
         'гарантия', 'гарантия мес', 'гарантия мес.', 'гарантия (мес)', 'гарантия (мес.)', 'срок гарантии',
     ],
     category: [
-        'category', 'type', 'group', 'device_type',
-        'категория', 'тип', 'группа',
+        'category', 'group', 'device_type',
+        'категория', 'группа',
     ],
 };
 
@@ -163,7 +167,7 @@ function buildCategoryLookup() {
     const lookup = new Map();
     if (typeof window.deviceTypeList === 'function') {
         ['en', 'ru'].forEach((lang) => {
-            window.deviceTypeList(lang, { noEmoji: true }).forEach(({ value, label }) => {
+            window.deviceTypeList(lang, { noEmoji: true, kind: 'all' }).forEach(({ value, label }) => {
                 lookup.set(String(value).toLowerCase(), value);
                 lookup.set(String(label).trim().toLowerCase(), value);
             });
@@ -291,6 +295,11 @@ function parseRowsToCatalogEntries(rawRows, existingProducts, lang) {
         const rawCat = String(getCell('category') ?? '').trim().toLowerCase();
         const category = rawCat ? (categoryLookup.get(rawCat) || '') : '';
 
+        const rawKind = String(getCell('item_kind') ?? '').trim().toLowerCase();
+        const item_kind = (rawKind === 'service' || rawKind === 'услуга' || rawKind === 'srv' || category.startsWith('svc_'))
+            ? 'service'
+            : 'product';
+
         const skuKey = sku.toLowerCase();
         const nameKey = name.toLowerCase();
 
@@ -308,6 +317,7 @@ function parseRowsToCatalogEntries(rawRows, existingProducts, lang) {
         const item = {
             rowNum,
             name,
+            item_kind,
             sku,
             price: Math.round(priceVal * 100) / 100,
             vat_rate: Math.round(vatVal * 100) / 100,
@@ -330,18 +340,18 @@ function downloadCsvTemplate(lang) {
     const isRu = lang !== 'en';
     const sep = isRu ? ';' : ',';
     const headers = isRu
-        ? ['Название', 'SKU', 'Цена', 'НДС %', 'Гарантия мес.', 'Категория']
-        : ['Name', 'SKU', 'Price', 'VAT %', 'Warranty months', 'Category'];
+        ? ['Название', 'Тип', 'SKU', 'Цена', 'НДС %', 'Гарантия мес.', 'Категория']
+        : ['Name', 'Type', 'SKU', 'Price', 'VAT %', 'Warranty months', 'Category'];
     const samples = isRu
         ? [
-            ['iPhone 16 Pro 256GB', 'APL-16P-256', '1199.00', '20', '12', 'Смартфон'],
-            ['AirPods Pro 2', 'APL-APP2', '249.50', '20', '12', 'Наушники'],
-            ['Защитное стекло 3D', 'ACC-GL-01', '19.90', '20', '0', 'Другое'],
+            ['iPhone 16 Pro 256GB', 'Товар', 'APL-16P-256', '1199.00', '20', '12', 'Смартфон'],
+            ['AirPods Pro 2', 'Товар', 'APL-APP2', '249.50', '20', '12', 'Наушники'],
+            ['Замена экрана iPhone 15 Pro', 'Услуга', 'SVC-SCR-15P', '240.00', '20', '6', 'Ремонт техники'],
         ]
         : [
-            ['iPhone 16 Pro 256GB', 'APL-16P-256', '1199.00', '20', '12', 'Phone'],
-            ['AirPods Pro 2', 'APL-APP2', '249.50', '20', '12', 'Headphones'],
-            ['3D Screen Protector', 'ACC-GL-01', '19.90', '20', '0', 'Other'],
+            ['iPhone 16 Pro 256GB', 'Product', 'APL-16P-256', '1199.00', '20', '12', 'Phone'],
+            ['AirPods Pro 2', 'Product', 'APL-APP2', '249.50', '20', '12', 'Headphones'],
+            ['iPhone 15 Pro Screen Replacement', 'Service', 'SVC-SCR-15P', '240.00', '20', '6', 'Tech Repair'],
         ];
 
     const escapeCell = (v) => {
@@ -491,11 +501,15 @@ function createController(modal) {
                 const slice = previewRows.slice(0, 50);
                 previewBody.innerHTML = slice.map((it) => {
                     const isUpd = Boolean(it.existingId);
+                    const isSvc = it.item_kind === 'service';
                     const badge = isUpd
                         ? `<span class="cfi-row-badge is-upd">${escapeHtml(lang === 'en' ? 'UPD' : 'ОБН')}</span>`
                         : '';
+                    const svcBadge = isSvc
+                        ? ` <span class="service-kind-badge">${escapeHtml(lang === 'en' ? 'Service' : 'Услуга')}</span>`
+                        : '';
                     return `<tr>
-                        <td class="cfi-td-name">${badge}${escapeHtml(it.name)}${it.sku ? `<span class="cfi-td-sku">${escapeHtml(it.sku)}</span>` : ''}</td>
+                        <td class="cfi-td-name">${badge}${escapeHtml(it.name)}${svcBadge}${it.sku ? `<span class="cfi-td-sku">${escapeHtml(it.sku)}</span>` : ''}</td>
                         <td class="cfi-td-num">${escapeHtml(fmtMoney(it.price))}</td>
                         <td class="cfi-td-num">${it.vat_rate > 0 ? `${it.vat_rate}%` : '—'}</td>
                         <td class="cfi-td-num">${it.warranty_months > 0 ? `${it.warranty_months}${lang === 'en' ? 'm' : 'м'}` : '—'}</td>
@@ -621,6 +635,7 @@ function createController(modal) {
                 const chunk = toInsert.slice(i, i + INSERT_BATCH_SIZE).map((it) => ({
                     shop_id: shop.id,
                     name: it.name,
+                    item_kind: it.item_kind === 'service' ? 'service' : 'product',
                     sku: it.sku,
                     price: it.price,
                     vat_rate: it.vat_rate,
@@ -645,6 +660,7 @@ function createController(modal) {
                             .from('shop_products')
                             .update({
                                 name: it.name,
+                                item_kind: it.item_kind === 'service' ? 'service' : 'product',
                                 sku: it.sku,
                                 price: it.price,
                                 vat_rate: it.vat_rate,

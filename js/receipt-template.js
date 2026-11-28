@@ -307,12 +307,31 @@ function itemRow(item, isLast, moneyFn) {
     const tr = atomic(el('tr', {}));
 
     const nameCell = el('td', { padding: '22px 0', borderBottom: `1px solid ${borderColor}`, verticalAlign: 'top', maxWidth: '0', width: '36%' });
-    nameCell.appendChild(el('div', {
+    const isService = item.item_kind === 'service';
+    const titleWrap = el('div', {
         fontWeight: '600', fontSize: '15.5px', marginBottom: '5px', overflowWrap: 'break-word', minWidth: '0',
-    }, { text: item.item_name || '—' }));
+    });
+    titleWrap.appendChild(document.createTextNode(item.item_name || '—'));
+    if (isService) {
+        titleWrap.appendChild(el('span', {
+            display: 'inline-block',
+            marginLeft: '7px',
+            padding: '2px 7px',
+            borderRadius: '4px',
+            background: '#f3e8ff',
+            color: '#6d28d9',
+            fontFamily: FONT_MONO,
+            fontSize: '9.5px',
+            fontWeight: '700',
+            letterSpacing: '0.05em',
+            verticalAlign: 'middle',
+            whiteSpace: 'nowrap',
+        }, { text: 'SERVICE' }));
+    }
+    nameCell.appendChild(titleWrap);
     if (item.warranty_months) {
         const warrantyDiv = el('div', { fontSize: '12px', color: COLORS.secondary, overflowWrap: 'break-word' });
-        warrantyDiv.appendChild(el('span', { color: COLORS.muted }, { text: 'Warranty · ' }));
+        warrantyDiv.appendChild(el('span', { color: COLORS.muted }, { text: isService ? 'Work warranty · ' : 'Warranty · ' }));
         warrantyDiv.appendChild(document.createTextNode(`${item.warranty_months} months`));
         nameCell.appendChild(warrantyDiv);
     }

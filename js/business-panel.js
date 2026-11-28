@@ -57,8 +57,8 @@ async function initBusinessPanel() {
 
     let currentReceiptsList = [];
     const RECEIPTS_PAGE_SIZE = 25;
-    const RECEIPTS_SELECT_FULL = 'id, receipt_number, status, lifecycle_status, status_changed_at, status_reason, refunded_amount, purchase_date, customer_email, customer_phone, customer_user_id, gross_total, net_total, vat_amount, currency, fiscal_hash, shop_id, created_at, shop_name, payment_method, pos_terminal_id, pos_serial, receipt_items(id, item_name, qty, unit_price, vat_rate, warranty_months, discount_rate, category, net_total, vat_amount, gross_total, sort_order, refunded_qty)';
-    const RECEIPTS_SELECT_NOPHONE = 'id, receipt_number, status, lifecycle_status, status_changed_at, status_reason, refunded_amount, purchase_date, customer_email, gross_total, net_total, vat_amount, currency, fiscal_hash, shop_id, created_at, shop_name, payment_method, pos_terminal_id, pos_serial, receipt_items(id, item_name, qty, unit_price, vat_rate, warranty_months, net_total, vat_amount, gross_total, sort_order, refunded_qty)';
+    const RECEIPTS_SELECT_FULL = 'id, receipt_number, status, lifecycle_status, status_changed_at, status_reason, refunded_amount, purchase_date, customer_email, customer_phone, customer_user_id, gross_total, net_total, vat_amount, currency, fiscal_hash, shop_id, created_at, shop_name, payment_method, pos_terminal_id, pos_serial, receipt_items(id, item_name, item_kind, qty, unit_price, vat_rate, warranty_months, discount_rate, category, net_total, vat_amount, gross_total, sort_order, refunded_qty)';
+    const RECEIPTS_SELECT_NOPHONE = 'id, receipt_number, status, lifecycle_status, status_changed_at, status_reason, refunded_amount, purchase_date, customer_email, gross_total, net_total, vat_amount, currency, fiscal_hash, shop_id, created_at, shop_name, payment_method, pos_terminal_id, pos_serial, receipt_items(id, item_name, item_kind, qty, unit_price, vat_rate, warranty_months, net_total, vat_amount, gross_total, sort_order, refunded_qty)';
     const RECEIPTS_SELECT_LEGACY = 'id, receipt_number, status, purchase_date, customer_email, gross_total, net_total, vat_amount, currency, fiscal_hash, shop_id, created_at, shop_name, payment_method, receipt_items(id, item_name, qty, unit_price, vat_rate, warranty_months, net_total, vat_amount, gross_total, sort_order)';
     let receiptsTotalMatched = 0;
     let receiptsAllCount = 0;
@@ -546,11 +546,15 @@ async function initBusinessPanel() {
                 const linePriceHtml = Number.isFinite(lineGross)
                     ? `<span class="ledger-item-price">${escapeHtml(window.formatCurrency(lineGross, currency, currentLang))}</span>`
                     : `<span class="ledger-item-price">—</span>`;
+                const svcBadgeHtml = it.item_kind === 'service'
+                    ? `<span class="service-kind-badge">${escapeHtml(t.kind_service || (currentLang === 'en' ? 'Service' : 'Услуга'))}</span>`
+                    : '';
                 return `
                                 <li class="ledger-item-row${fullRef ? ' item-row-refunded' : ''}">
                                     <div class="ledger-item-col-name">
                                         <div class="ledger-item-title-line">
                                             <span class="item-name">${highlightMatch(it.item_name, searchQueryTrimmed)}</span>
+                                            ${svcBadgeHtml}
                                             ${refPill}
                                         </div>
                                         ${unitSubHtml}
@@ -910,6 +914,7 @@ async function initBusinessPanel() {
             .filter((it) => it.itemName || it.unitPrice > 0)
             .map((it) => ({
                 item_name: it.itemName,
+                item_kind: it.itemKind || 'product',
                 qty: it.qty || 1,
                 price: it.unitPrice,
                 vat_rate: it.vatRate,
@@ -944,6 +949,7 @@ async function initBusinessPanel() {
             const x = ai[i];
             const y = bi[i];
             if ((x.item_name || '') !== (y.item_name || '')) return false;
+            if ((x.item_kind || 'product') !== (y.item_kind || 'product')) return false;
             if ((Number(x.qty) || 0) !== (Number(y.qty) || 0)) return false;
             if ((Number(x.price) || 0) !== (Number(y.price) || 0)) return false;
             if ((Number(x.vat_rate) || 0) !== (Number(y.vat_rate) || 0)) return false;
@@ -1037,6 +1043,7 @@ async function initBusinessPanel() {
                 addItemRow();
                 const row = itemsList.lastElementChild;
                 if (!row) return;
+                setRowItemKind(row, it.item_kind === 'service' ? 'service' : 'product');
                 row.querySelector('[data-field="item_name"]').value = it.item_name || '';
                 row.querySelector('[data-field="qty"]').value = it.qty || 1;
                 row.querySelector('[data-field="price"]').value = it.price ?? '';
@@ -1049,7 +1056,11 @@ async function initBusinessPanel() {
                     });
                 }
                 row.querySelector('[data-field="discount"]').value = it.discount ?? '';
-                row.querySelector('[data-field="category"]').value = it.category || '';
+                const draftCatEl = row.querySelector('[data-field="category"]');
+                if (draftCatEl) {
+                    draftCatEl.value = it.category || '';
+                    if (draftCatEl._cs) draftCatEl._cs.refresh();
+                }
             });
             updateRemoveButtonsState();
             renumberRows();
@@ -1065,16 +1076,67 @@ async function initBusinessPanel() {
         return t.category_none || (bizLang() === 'en' ? 'No category' : 'Без категории');
     }
 
-    function renderItemCategoryOptions(select) {
+    function renderItemCategoryOptions(select, kind = 'product') {
         if (!select || typeof window.renderDeviceTypeOptions !== 'function') return;
-        window.renderDeviceTypeOptions(select, bizLang(), { withIcons: true, blankLabel: categoryBlankLabel() });
+        window.renderDeviceTypeOptions(select, bizLang(), { withIcons: true, blankLabel: categoryBlankLabel(), kind });
+    }
+
+    function setRowItemKind(row, rawKind, { animate = false, keepCategory = false } = {}) {
+        if (!row) return;
+        const kind = rawKind === 'service' ? 'service' : 'product';
+        const t = bizT();
+        const lang = bizLang();
+        const kindInput = row.querySelector('[data-field="item_kind"]');
+        if (kindInput) kindInput.value = kind;
+        row.dataset.itemKind = kind;
+        const toggleEl = row.querySelector('[data-item-kind-toggle]');
+        if (toggleEl) toggleEl.dataset.kind = kind;
+        row.querySelectorAll('[data-item-kind-toggle] .item-kind-btn').forEach((btn) => {
+            const active = btn.dataset.kind === kind;
+            btn.classList.toggle('is-active', active);
+            btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+        });
+        const nameLabel = row.querySelector('.item-name > label');
+        if (nameLabel) {
+            nameLabel.setAttribute('data-i18n', kind === 'service' ? 'kind_service' : 'item_name_label');
+            nameLabel.textContent = kind === 'service'
+                ? (t.kind_service || (lang === 'en' ? 'Service' : 'Услуга'))
+                : (t.item_name_label || (lang === 'en' ? 'Product' : 'Товар'));
+        }
+        const nameInput = row.querySelector('[data-field="item_name"]');
+        if (nameInput) {
+            nameInput.setAttribute('data-i18n-placeholder', kind === 'service' ? 'service_name_placeholder' : 'item_name_placeholder');
+            nameInput.placeholder = kind === 'service'
+                ? (t.service_name_placeholder || (lang === 'en' ? 'iPhone 15 Pro Screen Replacement' : 'Замена экрана iPhone 15 Pro'))
+                : (t.item_name_placeholder || 'MacBook Air M2');
+        }
+        const warPresets = row.querySelector('.item-warranty .warranty-presets');
+        if (warPresets) {
+            const months = kind === 'service' ? [0, 3, 6, 12] : [0, 12, 24, 36];
+            const unitM = t.unit_m || (lang === 'en' ? 'm' : 'м');
+            const curVal = String(row.querySelector('[data-field="warranty_months"]')?.value || '');
+            warPresets.innerHTML = months.map((m, idx) =>
+                `<button type="button" class="warranty-chip${curVal === String(m) ? ' is-selected' : ''}${animate ? ' is-popping' : ''}"${animate ? ` style="animation-delay:${idx * 28}ms"` : ''} data-months="${m}">${m === 0 ? '0' : `${m}${unitM}`}</button>`
+            ).join('');
+        }
+        const catSelect = row.querySelector('[data-field="category"]');
+        if (catSelect) {
+            const prevCat = keepCategory ? catSelect.value : '';
+            renderItemCategoryOptions(catSelect, kind);
+            if (keepCategory && prevCat) catSelect.value = prevCat;
+            if (catSelect._cs) catSelect._cs.refresh();
+        }
+        const acList = row.querySelector('[data-item-autocomplete]');
+        if (acList && !acList.classList.contains('is-hidden')) {
+            renderRowAutocomplete(row, nameInput?.value || '');
+        }
     }
 
     function refreshItemCategorySelects() {
         if (!itemsList) return;
-        itemsList.querySelectorAll('[data-field="category"]').forEach((select) => {
-            renderItemCategoryOptions(select);
-            if (select._cs) select._cs.refresh();
+        itemsList.querySelectorAll('[data-item-row]').forEach((row) => {
+            const kind = row.querySelector('[data-field="item_kind"]')?.value === 'service' ? 'service' : 'product';
+            setRowItemKind(row, kind, { keepCategory: true });
         });
     }
 
@@ -1084,7 +1146,14 @@ async function initBusinessPanel() {
         const priceSuffix = node.querySelector('.item-price .suffix-hint');
         if (priceSuffix) priceSuffix.textContent = window.currencySymbol(currentShop?.currency || 'EUR');
         const categorySelect = node.querySelector('[data-field="category"]');
-        renderItemCategoryOptions(categorySelect);
+        renderItemCategoryOptions(categorySelect, 'product');
+        node.dataset.itemKind = 'product';
+        node.querySelector('[data-item-kind-toggle]')?.addEventListener('click', (e) => {
+            const kindBtn = e.target.closest('.item-kind-btn');
+            if (!kindBtn || kindBtn.classList.contains('is-active')) return;
+            window.haptic?.('selection');
+            setRowItemKind(node, kindBtn.dataset.kind, { animate: true });
+        });
         node.classList.add('is-row-new');
         itemsList.appendChild(node);
         setTimeout(() => node.classList.remove('is-row-new'), 300);
@@ -1150,6 +1219,7 @@ async function initBusinessPanel() {
         const round2 = (v) => Math.round((v + Number.EPSILON) * 100) / 100;
         return [...itemsList.querySelectorAll('[data-item-row]')].map((row, index) => {
             const itemName = row.querySelector('[data-field="item_name"]').value.trim();
+            const itemKind = row.querySelector('[data-field="item_kind"]')?.value === 'service' ? 'service' : 'product';
             const rawQty = Number(row.querySelector('[data-field="qty"]').value);
             const qty = Number.isFinite(rawQty) && rawQty > 0 ? Math.floor(rawQty) : 0;
             const rawPrice = parseFloat(row.querySelector('[data-field="price"]').value);
@@ -1171,7 +1241,7 @@ async function initBusinessPanel() {
             const vatAmount = round2(netTotal * (vatRate / 100));
             const grossTotal = round2(netTotal + vatAmount);
 
-            return { itemName, qty, unitPrice, vatRate, warrantyMonths, discount, category, discountAmount, netTotal, vatAmount, grossTotal, sortOrder: index };
+            return { itemName, itemKind, qty, unitPrice, vatRate, warrantyMonths, discount, category, discountAmount, netTotal, vatAmount, grossTotal, sortOrder: index };
         });
     }
 
@@ -2681,7 +2751,11 @@ async function initBusinessPanel() {
     const catalogEmptyEl = document.getElementById('no-catalog-msg');
     const catalogSearchInput = document.getElementById('catalog-search-input');
     const catalogSearchClear = document.getElementById('catalog-search-clear');
+    const catalogKindChipsEl = document.getElementById('catalog-kind-chips');
     const catalogCategoryChipsEl = document.getElementById('catalog-category-chips');
+    const productKindToggle = document.getElementById('product-kind-toggle');
+    const productKindInput = document.getElementById('product-kind-input');
+    let catalogKindFilter = 'all';
     const importCatalogBtn = document.getElementById('import-catalog-from-receipts-btn');
 
     const productFormModal = document.getElementById('product-form-modal');
@@ -2701,6 +2775,7 @@ async function initBusinessPanel() {
     const pickerEmptyEl = document.getElementById('picker-empty-msg');
     const pickerSearchInput = document.getElementById('picker-search-input');
     const pickerSearchClear = document.getElementById('picker-search-clear');
+    const pickerKindChipsEl = document.getElementById('picker-kind-chips');
     const pickerCategoryChipsEl = document.getElementById('picker-category-chips');
     const pickerApplyBtn = document.getElementById('apply-catalog-picker');
     const pickerApplyLabel = document.getElementById('apply-catalog-picker-label');
@@ -2710,6 +2785,7 @@ async function initBusinessPanel() {
     let catalogSearchQuery = '';
     let catalogCategoryFilter = 'all';
     let pickerSearchQuery = '';
+    let pickerKindFilter = 'all';
     let pickerCategoryFilter = 'all';
     let pickerQuantities = new Map();
     let productSubmitting = false;
@@ -2729,12 +2805,89 @@ async function initBusinessPanel() {
         return 'fa-box';
     }
 
-    function refreshProductCategorySelect() {
+    function refreshProductCategorySelect(kind) {
         if (!productCategorySelect) return;
-        renderItemCategoryOptions(productCategorySelect);
+        const resolvedKind = kind || (productKindInput?.value === 'service' ? 'service' : 'product');
+        renderItemCategoryOptions(productCategorySelect, resolvedKind);
         if (productCategorySelect._cs) productCategorySelect._cs.refresh();
         else if (typeof CustomSelect !== 'undefined' && productFormModal) CustomSelect.init(productFormModal);
     }
+
+    function setProductFormKind(rawKind, { animate = false, keepCategory = false } = {}) {
+        const kind = rawKind === 'service' ? 'service' : 'product';
+        const t = bizT();
+        const lang = bizLang();
+        if (productKindInput) productKindInput.value = kind;
+        if (productKindToggle) productKindToggle.dataset.kind = kind;
+        productKindToggle?.querySelectorAll('.item-kind-btn').forEach((btn) => {
+            const active = btn.dataset.kind === kind;
+            btn.classList.toggle('is-active', active);
+            btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+        });
+        if (productFormTitle) {
+            if (editingProductId) {
+                productFormTitle.textContent = kind === 'service'
+                    ? (t.service_form_title_edit || (lang === 'en' ? 'Edit Service' : 'Редактировать услугу'))
+                    : (t.product_form_title_edit || (lang === 'en' ? 'Edit Product' : 'Редактировать товар'));
+            } else {
+                productFormTitle.textContent = kind === 'service'
+                    ? (t.service_form_title_new || (lang === 'en' ? 'New Service' : 'Новая услуга'))
+                    : (t.product_form_title_new || (lang === 'en' ? 'New Product' : 'Новый товар'));
+            }
+        }
+        const formHeadingIcon = productFormModal?.querySelector('.modal-heading-icon i');
+        if (formHeadingIcon) {
+            formHeadingIcon.className = kind === 'service' ? 'fa-solid fa-screwdriver-wrench' : 'fa-solid fa-box';
+        }
+        const nameLabel = productForm?.querySelector('label[for="product-name-input"]');
+        if (nameLabel) {
+            nameLabel.setAttribute('data-i18n', kind === 'service' ? 'kind_service' : 'product_name_label');
+            nameLabel.textContent = kind === 'service'
+                ? (t.kind_service || (lang === 'en' ? 'Service' : 'Услуга'))
+                : (t.product_name_label || (lang === 'en' ? 'Product Name' : 'Название товара'));
+        }
+        if (productNameInput) {
+            productNameInput.setAttribute('data-i18n-placeholder', kind === 'service' ? 'service_name_placeholder' : 'product_name_placeholder');
+            productNameInput.placeholder = kind === 'service'
+                ? (t.service_name_placeholder || (lang === 'en' ? 'iPhone 15 Pro Screen Replacement' : 'Замена экрана iPhone 15 Pro'))
+                : (t.product_name_placeholder || 'iPhone 16 Pro 256GB');
+        }
+        const warLabel = productForm?.querySelector('label[for="product-warranty-input"]');
+        if (warLabel) {
+            warLabel.setAttribute('data-i18n', kind === 'service' ? 'service_warranty_label' : 'warranty_months_label');
+            warLabel.textContent = kind === 'service'
+                ? (t.service_warranty_label || (lang === 'en' ? 'Work warranty (mo.)' : 'Гарантия на работу (мес.)'))
+                : (t.warranty_months_label || (lang === 'en' ? 'Warranty, months' : 'Гарантия, мес.'));
+        }
+        const skuLabel = productForm?.querySelector('label[for="product-sku-input"]');
+        if (skuLabel) {
+            skuLabel.setAttribute('data-i18n', kind === 'service' ? 'service_sku_label' : 'product_sku_label');
+            skuLabel.textContent = kind === 'service'
+                ? (t.service_sku_label || (lang === 'en' ? 'Service code (optional)' : 'Код услуги (необязательно)'))
+                : (t.product_sku_label || (lang === 'en' ? 'SKU (optional)' : 'Артикул / SKU (необязательно)'));
+        }
+        if (productWarrantyPresets) {
+            const months = kind === 'service' ? [0, 3, 6, 12] : [0, 6, 12, 24, 36];
+            const unitM = t.unit_m || (lang === 'en' ? 'm' : 'м');
+            productWarrantyPresets.innerHTML = months.map((m, idx) =>
+                `<button type="button" class="warranty-chip${animate ? ' is-popping' : ''}"${animate ? ` style="animation-delay:${idx * 28}ms"` : ''} data-months="${m}">${m === 0 ? '0' : `${m}${unitM}`}</button>`
+            ).join('');
+            syncProductWarrantyChips();
+        }
+        const prevCat = keepCategory && productCategorySelect ? productCategorySelect.value : '';
+        refreshProductCategorySelect(kind);
+        if (keepCategory && prevCat && productCategorySelect) {
+            productCategorySelect.value = prevCat;
+            if (productCategorySelect._cs) productCategorySelect._cs.refresh();
+        }
+    }
+
+    productKindToggle?.addEventListener('click', (e) => {
+        const btn = e.target.closest('.item-kind-btn');
+        if (!btn || btn.classList.contains('is-active')) return;
+        window.haptic?.('selection');
+        setProductFormKind(btn.dataset.kind, { animate: true });
+    });
 
     function formatCatalogCount(n) {
         const t = bizT();
@@ -2764,7 +2917,7 @@ async function initBusinessPanel() {
         try {
             const { data, error } = await currentClient
                 .from('shop_products')
-                .select('id, shop_id, name, sku, price, vat_rate, warranty_months, category, is_active')
+                .select('id, shop_id, name, item_kind, sku, price, vat_rate, warranty_months, category, is_active')
                 .eq('shop_id', shopId)
                 .eq('is_active', true)
                 .order('name', { ascending: true })
@@ -2795,6 +2948,7 @@ async function initBusinessPanel() {
                 seen.set(key, {
                     id: `hist_${key}`,
                     name,
+                    item_kind: it.item_kind === 'service' ? 'service' : 'product',
                     sku: '',
                     price: Math.max(0, Math.round(price * 100) / 100),
                     vat_rate: Number.isFinite(parseFloat(it.vat_rate)) ? parseFloat(it.vat_rate) : 0,
@@ -2809,16 +2963,76 @@ async function initBusinessPanel() {
         return Array.from(seen.values());
     }
 
-    function renderCategoryChips(containerEl, activeCat, onSelect) {
+    function renderKindSegmentedControl(containerEl, activeKind, products, onSelect) {
         if (!containerEl) return;
-        const cats = [...new Set(currentShopProducts.map(p => (p.category || '').trim()).filter(Boolean))];
+        const list = products || [];
+        const serviceCount = list.filter((p) => p.item_kind === 'service').length;
+        if (serviceCount === 0) {
+            containerEl.classList.add('is-hidden');
+            containerEl.innerHTML = '';
+            delete containerEl.dataset.activeKind;
+            return;
+        }
+        const productCount = list.length - serviceCount;
+        const t = bizT();
+        const lang = bizLang();
+        const opts = [
+            { val: 'all', icon: 'fa-layer-group', label: t.kind_all || (lang === 'en' ? 'All' : 'Все'), count: list.length },
+            { val: 'product', icon: 'fa-box', label: t.kind_products_plural || (lang === 'en' ? 'Products' : 'Товары'), count: productCount },
+            { val: 'service', icon: 'fa-screwdriver-wrench', label: t.kind_services_plural || (lang === 'en' ? 'Services' : 'Услуги'), count: serviceCount },
+        ];
+
+        containerEl.classList.remove('is-hidden');
+        // Reuse existing DOM nodes so the sliding thumb transitions smoothly on click
+        const existingBtns = containerEl.querySelectorAll('.catalog-kind-seg-btn');
+        if (existingBtns.length !== 3) {
+            containerEl.innerHTML = `
+                <span class="catalog-kind-thumb" aria-hidden="true"></span>
+                ${opts.map((o) => `
+                    <button type="button" class="catalog-kind-seg-btn" data-kind-val="${o.val}" aria-pressed="false">
+                        <i class="fa-solid ${o.icon}" aria-hidden="true"></i>
+                        <span class="catalog-kind-seg-label">${escapeHtml(o.label)}</span>
+                        <span class="catalog-kind-seg-count">${o.count}</span>
+                    </button>
+                `).join('')}`;
+        } else {
+            opts.forEach((o, i) => {
+                const btn = existingBtns[i];
+                const lbl = btn.querySelector('.catalog-kind-seg-label');
+                const cnt = btn.querySelector('.catalog-kind-seg-count');
+                if (lbl) lbl.textContent = o.label;
+                if (cnt) cnt.textContent = String(o.count);
+            });
+        }
+
+        containerEl.dataset.activeKind = activeKind;
+        containerEl.querySelectorAll('.catalog-kind-seg-btn').forEach((btn) => {
+            const isAct = btn.dataset.kindVal === activeKind;
+            btn.classList.toggle('is-active', isAct);
+            btn.setAttribute('aria-pressed', isAct ? 'true' : 'false');
+        });
+        containerEl.onclick = (e) => {
+            const btn = e.target.closest('.catalog-kind-seg-btn');
+            if (!btn) return;
+            const next = btn.dataset.kindVal || 'all';
+            if (next === containerEl.dataset.activeKind) return;
+            window.haptic?.('selection');
+            onSelect(next);
+        };
+    }
+
+    function renderCategoryChips(containerEl, activeCat, onSelect, sourceProducts = currentShopProducts, kindAccent = 'all') {
+        if (!containerEl) return;
+        const cats = [...new Set((sourceProducts || []).map(p => (p.category || '').trim()).filter(Boolean))];
         if (cats.length < 2) {
             containerEl.classList.add('is-hidden');
             containerEl.innerHTML = '';
             return;
         }
         const t = bizT();
-        const allLabel = t.catalog_filter_all || (bizLang() === 'en' ? 'All' : 'Все');
+        const lang = bizLang();
+        const allLabel = t.catalog_filter_all_cats || (lang === 'en' ? 'All categories' : 'Все категории');
+        containerEl.dataset.kindAccent = kindAccent;
         containerEl.innerHTML = [
             `<button type="button" class="catalog-cat-chip${activeCat === 'all' ? ' active' : ''}" data-cat="all">${escapeHtml(allLabel)}</button>`,
             ...cats.map(cat => `<button type="button" class="catalog-cat-chip${activeCat === cat ? ' active' : ''}" data-cat="${escapeHtml(cat)}"><i class="fa-solid ${getCategoryIconClass(cat)}" aria-hidden="true"></i> ${escapeHtml(getCategoryLabel(cat))}</button>`)
@@ -2854,11 +3068,21 @@ async function initBusinessPanel() {
 
     function renderCatalogList({ animate = false } = {}) {
         if (!catalogListEl) return;
+        const hasServices = currentShopProducts.some((p) => p.item_kind === 'service');
+        if (!hasServices) catalogKindFilter = 'all';
+        renderKindSegmentedControl(catalogKindChipsEl, catalogKindFilter, currentShopProducts, (next) => {
+            catalogKindFilter = next;
+            catalogCategoryFilter = 'all';
+            renderCatalogList({ animate: true });
+        });
+        const kindScoped = catalogKindFilter === 'all'
+            ? currentShopProducts
+            : currentShopProducts.filter((p) => (p.item_kind === 'service' ? 'service' : 'product') === catalogKindFilter);
         renderCategoryChips(catalogCategoryChipsEl, catalogCategoryFilter, (nextCat) => {
             if (nextCat === catalogCategoryFilter) return;
             catalogCategoryFilter = nextCat;
             renderCatalogList({ animate: true });
-        });
+        }, kindScoped, catalogKindFilter);
 
         const hasPastItems = getPastReceiptProducts().length > 0;
         if (importCatalogBtn) {
@@ -2869,7 +3093,7 @@ async function initBusinessPanel() {
             openImportFooterBtn.classList.toggle('is-hidden', currentShopProducts.length === 0 || !hasPastItems);
         }
 
-        const filtered = filterProducts(currentShopProducts, catalogSearchQuery, catalogCategoryFilter);
+        const filtered = filterProducts(kindScoped, catalogSearchQuery, catalogCategoryFilter);
         if (currentShopProducts.length === 0) {
             catalogListEl.innerHTML = '';
             catalogListEl.style.display = 'none';
@@ -2886,16 +3110,20 @@ async function initBusinessPanel() {
         }
 
         const t = bizT();
+        const lang = bizLang();
+        const svcLabel = t.kind_service || (lang === 'en' ? 'Service' : 'Услуга');
         catalogListEl.innerHTML = filtered.map((p, idx) => {
+            const isSvc = p.item_kind === 'service';
             const meta = buildProductMetaText(p);
-            const iconCls = getCategoryIconClass(p.category);
+            const iconCls = p.category ? getCategoryIconClass(p.category) : (isSvc ? 'fa-screwdriver-wrench' : 'fa-box');
+            const svcBadge = isSvc ? ` <span class="service-kind-badge">${escapeHtml(svcLabel)}</span>` : '';
             const animAttr = animate ? ` style="animation-delay:${Math.min(idx, 10) * 24}ms"` : '';
             return `
                 <div class="catalog-item-card${animate ? ' is-entering' : ''}"${animAttr} data-product-id="${escapeHtml(p.id)}">
                     <div class="catalog-item-left">
                         <span class="catalog-item-icon"><i class="fa-solid ${iconCls}" aria-hidden="true"></i></span>
                         <div class="catalog-item-info">
-                            <span class="catalog-item-name" title="${escapeHtml(p.name)}">${escapeHtml(p.name)}</span>
+                            <span class="catalog-item-name" title="${escapeHtml(p.name)}">${escapeHtml(p.name)}${svcBadge}</span>
                             ${meta ? `<span class="catalog-item-meta">${escapeHtml(meta)}</span>` : ''}
                         </div>
                     </div>
@@ -2970,7 +3198,10 @@ async function initBusinessPanel() {
         if (productPriceCurrency) {
             productPriceCurrency.textContent = window.currencySymbol(currentShop?.currency || 'EUR');
         }
-        refreshProductCategorySelect();
+        const defaultKind = product
+            ? (product.item_kind === 'service' ? 'service' : 'product')
+            : (catalogKindFilter === 'service' ? 'service' : 'product');
+        setProductFormKind(defaultKind);
         setProductFormError('name', '');
         setProductFormError('price', '');
 
@@ -3056,6 +3287,7 @@ async function initBusinessPanel() {
             const payload = {
                 shop_id: currentShop.id,
                 name,
+                item_kind: productKindInput?.value === 'service' ? 'service' : 'product',
                 sku,
                 price: Math.round(rawPrice * 100) / 100,
                 vat_rate: Math.round(vatRate * 100) / 100,
@@ -3213,10 +3445,15 @@ async function initBusinessPanel() {
 
     function renderCatalogImportList({ animate = false } = {}) {
         if (!catalogImportListEl) return;
+        const t = bizT();
+        const lang = bizLang();
+        const svcLabel = t.kind_service || (lang === 'en' ? 'Service' : 'Услуга');
         catalogImportListEl.innerHTML = importCandidates.map((p, idx) => {
             const checked = importSelectedIds.has(p.id);
+            const isSvc = p.item_kind === 'service';
             const meta = buildProductMetaText(p);
-            const iconCls = getCategoryIconClass(p.category);
+            const iconCls = p.category ? getCategoryIconClass(p.category) : (isSvc ? 'fa-screwdriver-wrench' : 'fa-box');
+            const svcBadge = isSvc ? ` <span class="service-kind-badge">${escapeHtml(svcLabel)}</span>` : '';
             const animAttr = animate ? ` style="animation-delay:${Math.min(idx, 10) * 22}ms"` : '';
             return `
                 <div class="catalog-item-card${checked ? ' is-picked' : ''}${animate ? ' is-entering' : ''}"${animAttr} data-import-id="${escapeHtml(p.id)}">
@@ -3224,7 +3461,7 @@ async function initBusinessPanel() {
                         <input type="checkbox" class="lifecycle-item-check" ${checked ? 'checked' : ''} aria-label="${escapeHtml(p.name)}">
                         <span class="catalog-item-icon"><i class="fa-solid ${iconCls}" aria-hidden="true"></i></span>
                         <div class="catalog-item-info">
-                            <span class="catalog-item-name" title="${escapeHtml(p.name)}">${escapeHtml(p.name)}</span>
+                            <span class="catalog-item-name" title="${escapeHtml(p.name)}">${escapeHtml(p.name)}${svcBadge}</span>
                             ${meta ? `<span class="catalog-item-meta">${escapeHtml(meta)}</span>` : ''}
                         </div>
                     </div>
@@ -3305,6 +3542,7 @@ async function initBusinessPanel() {
             const rows = chosen.map(p => ({
                 shop_id: currentShop.id,
                 name: p.name.slice(0, 160),
+                item_kind: p.item_kind === 'service' ? 'service' : 'product',
                 sku: '',
                 price: p.price,
                 vat_rate: p.vat_rate,
@@ -3400,6 +3638,7 @@ async function initBusinessPanel() {
     // --- Helper: apply a catalog/history product to a receipt row ---
     function fillReceiptItemRow(row, prod, qty = null) {
         if (!row || !prod) return;
+        setRowItemKind(row, prod.item_kind === 'service' ? 'service' : 'product');
         const nameEl = row.querySelector('[data-field="item_name"]');
         const qtyEl = row.querySelector('[data-field="qty"]');
         const priceEl = row.querySelector('[data-field="price"]');
@@ -3432,11 +3671,14 @@ async function initBusinessPanel() {
     }
 
     // --- Receipt Row Item-Name Autocomplete (Catalog + Past Receipts) ---
-    function getItemAutocompleteCandidates(query) {
+    function getItemAutocompleteCandidates(query, kind = 'product') {
         const q = String(query || '').trim().toLowerCase();
+        const targetKind = kind === 'service' ? 'service' : 'product';
         const catalogPool = currentShopProducts.map(p => ({ ...p, _source: 'catalog' }));
         const historyPool = getPastReceiptProducts();
-        const combined = [...catalogPool, ...historyPool];
+        const combined = [...catalogPool, ...historyPool].filter(
+            (p) => (p.item_kind === 'service' ? 'service' : 'product') === targetKind
+        );
         if (!q) return combined.slice(0, 6);
         const starts = [];
         const contains = [];
@@ -3458,7 +3700,8 @@ async function initBusinessPanel() {
     function renderRowAutocomplete(row, query) {
         const listEl = row?.querySelector('[data-item-autocomplete]');
         if (!listEl) return;
-        const candidates = getItemAutocompleteCandidates(query);
+        const rowKind = row.querySelector('[data-field="item_kind"]')?.value === 'service' ? 'service' : 'product';
+        const candidates = getItemAutocompleteCandidates(query, rowKind);
         if (candidates.length === 0) {
             listEl.classList.add('is-hidden');
             return;
@@ -3467,17 +3710,21 @@ async function initBusinessPanel() {
         const lang = bizLang();
         listEl._candidates = candidates;
         listEl._activeIndex = -1;
+        const svcLabel = t.kind_service || (lang === 'en' ? 'Service' : 'Услуга');
         listEl.innerHTML = candidates.map((p, idx) => {
             const isHist = p._source === 'history';
+            const isSvc = p.item_kind === 'service';
             const badgeText = isHist
                 ? (t.ac_source_history || (lang === 'en' ? 'Past receipts' : 'Из чеков'))
                 : (t.ac_source_catalog || (lang === 'en' ? 'Catalog' : 'Каталог'));
+            const svcBadge = isSvc ? `<span class="service-kind-badge">${escapeHtml(svcLabel)}</span>` : '';
             const meta = buildProductMetaText(p);
             return `
                 <button type="button" class="item-ac-option" data-ac-idx="${idx}" role="option">
                     <span class="item-ac-main">
                         <span class="item-ac-name">${escapeHtml(p.name)}</span>
                         <span class="item-ac-meta">
+                            ${svcBadge}
                             <span class="item-ac-badge${isHist ? ' is-history' : ''}">${escapeHtml(badgeText)}</span>
                             ${meta ? `<span>${escapeHtml(meta)}</span>` : ''}
                         </span>
@@ -3592,11 +3839,25 @@ async function initBusinessPanel() {
 
     function renderCatalogPickerList({ animate = false } = {}) {
         if (!pickerListEl) return;
+        const t = bizT();
+        const lang = bizLang();
+        const hasServices = currentShopProducts.some((p) => p.item_kind === 'service');
+        if (!hasServices) pickerKindFilter = 'all';
+        renderKindSegmentedControl(pickerKindChipsEl, pickerKindFilter, currentShopProducts, (next) => {
+            pickerKindFilter = next;
+            pickerCategoryFilter = 'all';
+            renderCatalogPickerList({ animate: true });
+        });
+
+        const kindScoped = pickerKindFilter === 'all'
+            ? currentShopProducts
+            : currentShopProducts.filter((p) => (p.item_kind === 'service' ? 'service' : 'product') === pickerKindFilter);
+
         renderCategoryChips(pickerCategoryChipsEl, pickerCategoryFilter, (nextCat) => {
             if (nextCat === pickerCategoryFilter) return;
             pickerCategoryFilter = nextCat;
             renderCatalogPickerList({ animate: true });
-        });
+        }, kindScoped, pickerKindFilter);
 
         const pool = currentShopProducts;
         if (pool.length === 0) {
@@ -3609,18 +3870,20 @@ async function initBusinessPanel() {
         if (pickerEmptyEl) pickerEmptyEl.style.display = 'none';
         pickerListEl.style.display = '';
 
-        const filtered = filterProducts(pool, pickerSearchQuery, pickerCategoryFilter);
+        const filtered = filterProducts(kindScoped, pickerSearchQuery, pickerCategoryFilter);
         if (filtered.length === 0) {
-            const lang = bizLang();
-            pickerListEl.innerHTML = `<div class="empty-state" style="padding:1.5rem 0;"><p>${escapeHtml(lang === 'en' ? 'No matching products' : 'Товары не найдены')}</p></div>`;
+            pickerListEl.innerHTML = `<div class="empty-state" style="padding:1.5rem 0;"><p>${escapeHtml(lang === 'en' ? 'No matching items' : 'Ничего не найдено')}</p></div>`;
             updatePickerApplyButton();
             return;
         }
 
+        const svcLabel = t.kind_service || (lang === 'en' ? 'Service' : 'Услуга');
         pickerListEl.innerHTML = filtered.map((p, idx) => {
             const qty = pickerQuantities.get(p.id) || 0;
+            const isSvc = p.item_kind === 'service';
             const meta = buildProductMetaText(p);
-            const iconCls = getCategoryIconClass(p.category);
+            const iconCls = p.category ? getCategoryIconClass(p.category) : (isSvc ? 'fa-screwdriver-wrench' : 'fa-box');
+            const svcBadge = isSvc ? ` <span class="service-kind-badge">${escapeHtml(svcLabel)}</span>` : '';
             const animAttr = animate ? ` style="animation-delay:${Math.min(idx, 8) * 20}ms"` : '';
             const controlsHtml = buildPickerControlsHtml(p.id, qty);
             return `
@@ -3628,7 +3891,7 @@ async function initBusinessPanel() {
                     <div class="catalog-item-left">
                         <span class="catalog-item-icon"><i class="fa-solid ${iconCls}" aria-hidden="true"></i></span>
                         <div class="catalog-item-info">
-                            <span class="catalog-item-name" title="${escapeHtml(p.name)}">${escapeHtml(p.name)}</span>
+                            <span class="catalog-item-name" title="${escapeHtml(p.name)}">${escapeHtml(p.name)}${svcBadge}</span>
                             ${meta ? `<span class="catalog-item-meta">${escapeHtml(meta)}</span>` : ''}
                         </div>
                     </div>
@@ -3683,6 +3946,7 @@ async function initBusinessPanel() {
     function openCatalogPickerModal() {
         if (!catalogPickerModal) return;
         pickerSearchQuery = '';
+        pickerKindFilter = 'all';
         pickerCategoryFilter = 'all';
         pickerQuantities.clear();
         if (pickerSearchInput) pickerSearchInput.value = '';
@@ -4665,6 +4929,7 @@ async function initBusinessPanel() {
                     pos_terminal_id: posTerm ? posTerm.id : null,
                     items: items.map((it) => ({
                         item_name: it.itemName,
+                        item_kind: it.itemKind || 'product',
                         qty: it.qty,
                         unit_price: it.unitPrice,
                         vat_rate: it.vatRate,
@@ -4940,11 +5205,15 @@ async function initBusinessPanel() {
                     <button type="button" class="lifecycle-qty-btn" data-qty-delta="1" ${selQty >= remaining ? 'disabled' : ''} aria-label="+">+</button>
                 </div>` : '';
 
+            const svcBadgeHtml = it.item_kind === 'service'
+                ? ` <span class="service-kind-badge">${escapeHtml(t.kind_service || (lang === 'en' ? 'Service' : 'Услуга'))}</span>`
+                : '';
+
             return `
                 <div class="lifecycle-item-row${checked ? ' is-selected' : ''}${exhausted ? ' is-exhausted' : ''}" data-item-id="${escapeHtml(id)}">
                     <input type="checkbox" class="lifecycle-item-check" data-item-id="${escapeHtml(id)}" ${checked ? 'checked' : ''} ${exhausted ? 'disabled' : ''}>
                     <div class="lifecycle-item-info">
-                        <span class="lifecycle-item-name" title="${escapeHtml(it.item_name)}">${escapeHtml(it.item_name)}</span>
+                        <span class="lifecycle-item-name" title="${escapeHtml(it.item_name)}">${escapeHtml(it.item_name)}${svcBadgeHtml}</span>
                         <span class="lifecycle-item-sub">${escapeHtml(subText)}</span>
                     </div>
                     ${stepperHtml}
@@ -5518,6 +5787,9 @@ async function initBusinessPanel() {
                     const discountRate = it.discount_rate != null && Number.isFinite(parseFloat(it.discount_rate))
                         ? parseFloat(it.discount_rate)
                         : 0;
+                    const itemKindLabel = it.item_kind === 'service'
+                        ? (t.kind_service || (currentLang === 'en' ? 'Service' : 'Услуга'))
+                        : (t.kind_product || (currentLang === 'en' ? 'Product' : 'Товар'));
                     const categoryVal = it.category || '';
                     const warrantyMonths = Math.max(0, parseInt(it.warranty_months, 10) || 0);
 
@@ -5527,6 +5799,7 @@ async function initBusinessPanel() {
                         r.customer_email || '',
                         phoneExport,
                         it.item_name || '',
+                        itemKindLabel,
                         categoryVal,
                         qty,
                         refQty,
@@ -5574,7 +5847,8 @@ async function initBusinessPanel() {
                         { header: t.csv_col_date || 'Date', minWidth: 13 },
                         { header: t.csv_col_email || 'Customer Email', minWidth: 24 },
                         { header: t.csv_col_phone || 'Customer Phone', minWidth: 18 },
-                        { header: t.xlsx_item_col_name || 'Product', minWidth: 26 },
+                        { header: t.xlsx_item_col_name || (currentLang === 'en' ? 'Item' : 'Позиция'), minWidth: 26 },
+                        { header: t.xlsx_item_col_type || (currentLang === 'en' ? 'Type' : 'Тип'), minWidth: 12 },
                         { header: t.xlsx_item_col_category || (currentLang === 'en' ? 'Category' : 'Категория'), minWidth: 16 },
                         { header: t.xlsx_item_col_qty || 'Qty', type: 'int', minWidth: 10 },
                         { header: t.xlsx_item_col_refunded_qty || 'Refunded Qty', type: 'int', minWidth: 14 },
@@ -6667,7 +6941,7 @@ async function initBusinessPanel() {
         updateShopInfo(currentShop);
         renderTerminalsWidget();
         renderCatalogWidget();
-        refreshProductCategorySelect();
+        setProductFormKind(productKindInput?.value === 'service' ? 'service' : 'product', { keepCategory: true });
         if (terminalsModal && !terminalsModal.classList.contains('is-hidden')) {
             renderTerminalsList();
         }

@@ -1348,3 +1348,13 @@ code.verify-crypto-val {
     border-color: rgba(16, 185, 129, 0.4);
     background: rgba(16, 185, 129, 0.1);
 }
+
+.verify-item-pill.is-service {
+    background: rgba(139, 92, 246, 0.14);
+    color: #7c3aed;
+}
+
+[data-theme="dark"] .verify-item-pill.is-service {
+    background: rgba(139, 92, 246, 0.24);
+    color: #c4b5fd;
+}

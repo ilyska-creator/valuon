@@ -5319,3 +5319,21 @@ html {
     border-color: var(--primary);
     background: rgba(59, 130, 246, 0.08);
 }
+
+.service-kind-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.1rem 0.42rem;
+    margin-left: 0.35rem;
+    border-radius: 6px;
+    font-size: 0.68rem;
+    font-weight: 700;
+    background: rgba(139, 92, 246, 0.13);
+    color: #7c3aed;
+    vertical-align: middle;
+}
+
+[data-theme="dark"] .service-kind-badge {
+    background: rgba(139, 92, 246, 0.22);
+    color: #c4b5fd;
+}

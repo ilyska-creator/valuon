@@ -182,6 +182,14 @@ const businessTranslations = {
 
         items_section_title: 'Позиции товара',
         item_position_label: 'Позиция',
+        kind_product: 'Товар',
+        kind_service: 'Услуга',
+        kind_all: 'Все',
+        kind_products_plural: 'Товары',
+        kind_services_plural: 'Услуги',
+        service_warranty_label: 'Гарантия на работу (мес.)',
+        service_name_placeholder: 'Замена экрана iPhone 15 Pro',
+        service_sku_label: 'Код услуги (необязательно)',
 
         qty_label: 'Кол-во',
         qty_default: '1',
@@ -619,6 +627,14 @@ const businessTranslations = {
 
         items_section_title: 'Line items',
         item_position_label: 'Item',
+        kind_product: 'Product',
+        kind_service: 'Service',
+        kind_all: 'All',
+        kind_products_plural: 'Products',
+        kind_services_plural: 'Services',
+        service_warranty_label: 'Work warranty (mo.)',
+        service_name_placeholder: 'iPhone 15 Pro Screen Replacement',
+        service_sku_label: 'Service code (optional)',
 
         qty_label: 'Quantity',
         qty_default: '1',

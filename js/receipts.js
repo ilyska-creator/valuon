@@ -965,10 +965,14 @@ function renderBusinessCard(r, t) {
         const warrantyHtml = (it.warranty_months && !fullRef && !closed)
             ? `<span class="receipt-doc-item-warranty">${escapeHtml(String(it.warranty_months))} ${escapeHtml(t.months_short || 'mo')}.</span>`
             : '';
+        const svcBadgeHtml = it.item_kind === 'service'
+            ? `<span class="service-kind-badge">${escapeHtml(lang === 'en' ? 'Service' : 'Услуга')}</span>`
+            : '';
         return `
             <li class="receipt-doc-item-row${fullRef ? ' item-row-refunded' : ''}">
                 <div class="receipt-doc-item-left">
                     <span class="item-name">${escapeHtml(it.item_name)}</span>
+                    ${svcBadgeHtml}
                     <span class="item-qty">×${qty}</span>
                     ${refPill}
                 </div>

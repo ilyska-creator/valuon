@@ -665,6 +665,14 @@ function showResult(status, data) {
                     nameSpan.textContent = `${it.item_name || '—'} × ${qty}`;
                     mainRow.appendChild(nameSpan);
 
+                    if (it.item_kind === 'service') {
+                        const svcPill = document.createElement('span');
+                        svcPill.className = 'verify-item-pill is-service';
+                        const isRu = (window.getValuonLang ? window.getValuonLang() : 'en') === 'ru';
+                        svcPill.textContent = isRu ? 'Услуга' : 'Service';
+                        mainRow.appendChild(svcPill);
+                    }
+
                     if (isItemVoided) {
                         const pill = document.createElement('span');
                         pill.className = 'verify-item-pill is-void';
