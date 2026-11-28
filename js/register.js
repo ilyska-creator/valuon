@@ -329,18 +329,157 @@ document.addEventListener('DOMContentLoaded', async () => {
                         const titleEl = document.getElementById('register-confirm-title');
                         const descEl = document.getElementById('register-confirm-desc');
                         const resendBtn = document.getElementById('register-resend-btn');
-                        const goLoginEl = document.getElementById('register-go-login');
-                        const updateConfirmDesc = (curLang) => {
-                            if (!descEl) return;
-                            descEl.textContent = curLang === 'ru'
-                                ? `Мы отправили письмо со ссылкой подтверждения на ${email}. Перейдите по ссылке в письме, чтобы завершить регистрацию.`
-                                : `We sent a confirmation link to ${email}. Click the link in the email to finish signing up.`;
+                        const otpWrap = document.getElementById('register-otp-inputs');
+                        const otpDigits = Array.from(otpWrap?.querySelectorAll('.otp-digit') || []);
+                        const otpErrorEl = document.getElementById('register-otp-error');
+                        const otpVerifyBtn = document.getElementById('register-otp-verify-btn');
+
+                        const updateConfirmCopy = (curLang) => {
+                            const isRuNow = curLang === 'ru';
+                            if (titleEl) titleEl.textContent = isRuNow ? 'Введите код из письма' : 'Enter verification code';
+                            if (descEl) {
+                                descEl.textContent = isRuNow
+                                    ? `Мы отправили 6-значный код подтверждения на ${email}`
+                                    : `We sent a 6-digit verification code to ${email}`;
+                            }
+                            if (otpVerifyBtn && !otpVerifyBtn.dataset.busy) {
+                                otpVerifyBtn.textContent = isRuNow ? 'Подтвердить код' : 'Verify code';
+                            }
+                            if (resendBtn && !resendBtn.disabled) {
+                                resendBtn.textContent = isRuNow ? 'Отправить код повторно' : 'Resend code';
+                            }
                         };
-                        if (titleEl) titleEl.textContent = lang === 'ru' ? 'Проверьте почту' : 'Check your email';
-                        updateConfirmDesc(lang);
-                        window.addEventListener('lang-changed', () => updateConfirmDesc(getLang()));
+                        updateConfirmCopy(lang);
+                        window.addEventListener('lang-changed', () => updateConfirmCopy(getLang()));
+
+                        let isVerifyingOtp = false;
+                        const getOtpCode = () => otpDigits.map((el) => el.value.replace(/\D/g, '')).join('');
+                        const syncOtpState = () => {
+                            const code = getOtpCode();
+                            otpDigits.forEach((el) => el.classList.toggle('is-filled', el.value.length === 1));
+                            if (otpVerifyBtn) otpVerifyBtn.disabled = code.length !== 6 || isVerifyingOtp;
+                        };
+                        const setOtpError = (msg) => {
+                            if (!otpErrorEl) return;
+                            otpErrorEl.textContent = msg || '';
+                            otpErrorEl.classList.toggle('hidden', !msg);
+                        };
+
+                        async function submitOtpCode() {
+                            const code = getOtpCode();
+                            if (code.length !== 6 || isVerifyingOtp) return;
+                            isVerifyingOtp = true;
+                            setOtpError('');
+                            const isRuNow = getLang() === 'ru';
+                            if (otpVerifyBtn) {
+                                otpVerifyBtn.dataset.busy = '1';
+                                otpVerifyBtn.disabled = true;
+                                otpVerifyBtn.innerHTML = `<i class="fa-solid fa-circle-notch fa-spin"></i> ${isRuNow ? 'Проверяем...' : 'Verifying...'}`;
+                            }
+                            otpDigits.forEach((el) => { el.disabled = true; });
+                            try {
+                                const { data: verifyData, error: verifyErr } = await supabase.auth.verifyOtp({
+                                    email,
+                                    token: code,
+                                    type: 'signup',
+                                });
+                                if (verifyErr || !verifyData?.session) {
+                                    throw verifyErr || new Error('invalid_otp');
+                                }
+                                otpWrap?.classList.add('is-verified');
+                                try {
+                                    await supabase.rpc('bind_pending_receipts');
+                                } catch (bindErr) {
+                                    logError('reg:otpBind', bindErr);
+                                }
+                                showToast(isRuNow ? 'Почта подтверждена! Добро пожаловать в Valuon' : 'Email verified! Welcome to Valuon', 'success');
+                                setTimeout(() => { window.location.href = 'dashboard.html'; }, 450);
+                            } catch (otpErr) {
+                                logError('reg:verifyOtp', otpErr);
+                                isVerifyingOtp = false;
+                                if (otpVerifyBtn) {
+                                    delete otpVerifyBtn.dataset.busy;
+                                    otpVerifyBtn.textContent = isRuNow ? 'Подтвердить код' : 'Verify code';
+                                }
+                                otpDigits.forEach((el) => {
+                                    el.disabled = false;
+                                    el.value = '';
+                                    el.classList.remove('is-filled');
+                                });
+                                syncOtpState();
+                                otpWrap?.classList.remove('is-error');
+                                void otpWrap?.offsetWidth;
+                                otpWrap?.classList.add('is-error');
+                                setTimeout(() => otpWrap?.classList.remove('is-error'), 450);
+                                setOtpError(isRuNow ? 'Неверный или просроченный код. Попробуйте ещё раз.' : 'Invalid or expired code. Please try again.');
+                                otpDigits[0]?.focus();
+                            }
+                        }
+
+                        const fillFromString = (raw, startIdx = 0) => {
+                            const digits = String(raw || '').replace(/\D/g, '');
+                            if (!digits) return;
+                            let cursor = startIdx;
+                            for (const ch of digits) {
+                                if (cursor >= otpDigits.length) break;
+                                otpDigits[cursor].value = ch;
+                                cursor++;
+                            }
+                            setOtpError('');
+                            syncOtpState();
+                            if (getOtpCode().length === 6) {
+                                otpDigits[5]?.focus();
+                                submitOtpCode();
+                            } else if (cursor < otpDigits.length) {
+                                otpDigits[cursor]?.focus();
+                            }
+                        };
+
+                        otpDigits.forEach((input, idx) => {
+                            input.addEventListener('input', (e) => {
+                                const cleaned = input.value.replace(/\D/g, '');
+                                if (cleaned.length > 1) {
+                                    input.value = '';
+                                    fillFromString(cleaned, idx);
+                                    return;
+                                }
+                                input.value = cleaned;
+                                setOtpError('');
+                                syncOtpState();
+                                if (cleaned && idx < otpDigits.length - 1) {
+                                    otpDigits[idx + 1].focus();
+                                } else if (getOtpCode().length === 6) {
+                                    submitOtpCode();
+                                }
+                            });
+                            input.addEventListener('keydown', (e) => {
+                                if (e.key === 'Backspace' && !input.value && idx > 0) {
+                                    e.preventDefault();
+                                    otpDigits[idx - 1].value = '';
+                                    otpDigits[idx - 1].focus();
+                                    syncOtpState();
+                                } else if (e.key === 'ArrowLeft' && idx > 0) {
+                                    e.preventDefault();
+                                    otpDigits[idx - 1].focus();
+                                } else if (e.key === 'ArrowRight' && idx < otpDigits.length - 1) {
+                                    e.preventDefault();
+                                    otpDigits[idx + 1].focus();
+                                } else if (e.key === 'Enter' && getOtpCode().length === 6) {
+                                    e.preventDefault();
+                                    submitOtpCode();
+                                }
+                            });
+                            input.addEventListener('paste', (e) => {
+                                e.preventDefault();
+                                const pasted = (e.clipboardData || window.clipboardData)?.getData('text') || '';
+                                fillFromString(pasted, idx);
+                            });
+                            input.addEventListener('focus', () => input.select());
+                        });
+
+                        otpVerifyBtn?.addEventListener('click', submitOtpCode);
+
                         if (resendBtn) {
-                            resendBtn.textContent = lang === 'ru' ? 'Отправить письмо повторно' : 'Resend confirmation email';
                             resendBtn.onclick = async () => {
                                 const isRuNow = getLang() === 'ru';
                                 resendBtn.disabled = true;
@@ -348,13 +487,13 @@ document.addEventListener('DOMContentLoaded', async () => {
                                 try {
                                     const { error: resendErr } = await supabase.auth.resend({ type: 'signup', email });
                                     if (resendErr) throw resendErr;
-                                    showToast(isRuNow ? 'Письмо отправлено повторно!' : 'Confirmation email resent!', 'success');
+                                    showToast(isRuNow ? 'Новый код отправлен на почту!' : 'New code sent to your email!', 'success');
                                     let sec = 60;
                                     const tick = () => {
                                         const ruTick = getLang() === 'ru';
                                         if (sec <= 0) {
                                             resendBtn.disabled = false;
-                                            resendBtn.textContent = ruTick ? 'Отправить письмо повторно' : 'Resend confirmation email';
+                                            resendBtn.textContent = ruTick ? 'Отправить код повторно' : 'Resend code';
                                             return;
                                         }
                                         resendBtn.textContent = ruTick ? `Повторно через ${sec} с` : `Resend in ${sec}s`;
@@ -365,19 +504,21 @@ document.addEventListener('DOMContentLoaded', async () => {
                                 } catch (resendErr) {
                                     logError('reg:resend', resendErr);
                                     const ruErr = getLang() === 'ru';
-                                    showToast(ruErr ? 'Не удалось отправить письмо. Попробуйте позже.' : 'Failed to resend email. Try again later.', 'error');
+                                    showToast(ruErr ? 'Не удалось отправить код. Попробуйте позже.' : 'Failed to resend code. Try again later.', 'error');
                                     resendBtn.disabled = false;
-                                    resendBtn.textContent = ruErr ? 'Отправить письмо повторно' : 'Resend confirmation email';
+                                    resendBtn.textContent = ruErr ? 'Отправить код повторно' : 'Resend code';
                                 }
                             };
                         }
-                        if (goLoginEl) goLoginEl.textContent = lang === 'ru' ? 'Перейти ко входу' : 'Go to Login';
                         registerForm.classList.add('hidden');
                         const authCard = registerForm.closest('.auth-card');
                         authCard?.querySelector('.auth-logo h1')?.classList.add('hidden');
                         authCard?.querySelector('.auth-subtitle')?.classList.add('hidden');
+                        authCard?.querySelector('#google-oauth-btn')?.classList.add('hidden');
+                        authCard?.querySelector('.auth-divider')?.classList.add('hidden');
                         confirmScreen.classList.remove('hidden');
                         confirmScreen.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'center' });
+                        setTimeout(() => otpDigits[0]?.focus(), 180);
                     } else {
                         const msg = lang === 'ru'
                             ? 'Регистрация успешна! Проверьте почту для подтверждения.'
