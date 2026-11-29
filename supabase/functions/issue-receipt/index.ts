@@ -244,6 +244,8 @@ Deno.serve(async (req: Request) => {
     }
   }
 
+  const round2 = (v: number): number => Math.round((v + Number.EPSILON) * 100) / 100;
+
   const computedItems = items.map((it, index) => {
     const qty = Number(it.qty);
     const unitPrice = Number(it.unit_price);
@@ -255,11 +257,11 @@ Deno.serve(async (req: Request) => {
     if (!Number.isFinite(discount) || discount < 0) discount = 0;
     if (discount > 100) discount = 100;
 
-    const baseTotal = qty * unitPrice;
-    const discountAmount = baseTotal * (discount / 100);
-    const netTotal = baseTotal - discountAmount;
-    const vatAmount = netTotal * (vatRate / 100);
-    const grossTotal = netTotal + vatAmount;
+    const baseTotal = round2(qty * unitPrice);
+    const discountAmount = round2(baseTotal * (discount / 100));
+    const netTotal = round2(baseTotal - discountAmount);
+    const vatAmount = round2(netTotal * (vatRate / 100));
+    const grossTotal = round2(netTotal + vatAmount);
 
     return {
       item_name: String(it.item_name).trim(),
@@ -277,9 +279,9 @@ Deno.serve(async (req: Request) => {
     };
   });
 
-  const netTotal = computedItems.reduce((s, it) => s + it.net_total, 0);
-  const vatAmount = computedItems.reduce((s, it) => s + it.vat_amount, 0);
-  const grossTotal = netTotal + vatAmount;
+  const netTotal = round2(computedItems.reduce((s, it) => s + it.net_total, 0));
+  const vatAmount = round2(computedItems.reduce((s, it) => s + it.vat_amount, 0));
+  const grossTotal = round2(netTotal + vatAmount);
   const shopCurrency = String(shop.currency || "EUR").trim().toUpperCase();
 
   const serviceClient = createClient(SUPABASE_URL, SERVICE_ROLE_KEY, {

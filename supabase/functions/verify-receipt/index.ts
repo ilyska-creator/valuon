@@ -184,7 +184,7 @@ Deno.serve(async (req: Request) => {
       }));
 
       signData = buildSignaturePayloadV2({
-        taxId: shop.tax_id,
+        taxId: receipt.tax_id ?? shop.tax_id,
         receiptNumber: receipt.receipt_number,
         currency: receipt.currency,
         posSerial: receipt.pos_serial ?? null,
@@ -207,7 +207,7 @@ Deno.serve(async (req: Request) => {
       }));
 
       signData = buildSignaturePayloadV1({
-        taxId: shop.tax_id,
+        taxId: receipt.tax_id ?? shop.tax_id,
         purchaseDate: receipt.purchase_date,
         items: itemsV1,
         netTotal: receipt.net_total,
