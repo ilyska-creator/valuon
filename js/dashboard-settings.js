@@ -6,12 +6,7 @@ import {
     initPasswordStrength,
     initPasswordMatch
 } from './password-strength.js';
-import {
-    populateDialCodeSelect,
-    wirePhoneInputPair,
-    formatPhoneDisplay,
-    getDefaultPhoneCountry
-} from './phone-utils.js';
+import { formatPhoneDisplay } from './phone-utils.js';
 
 function getSettingsLang() {
     return (window.getValuonLang ? window.getValuonLang() : 'en');
@@ -31,13 +26,7 @@ async function initSettings() {
     const userIdInput = document.getElementById('settings-user-id');
     const copyUserIdBtn = document.getElementById('copy-user-id-btn');
     const phoneDisplayInput = document.getElementById('settings-phone');
-    const changePhoneBtn = document.getElementById('change-phone-btn');
     const removePhoneBtn = document.getElementById('remove-phone-btn');
-    const changePhoneForm = document.getElementById('change-phone-form');
-    const phoneCountrySelect = document.getElementById('settings-phone-country');
-    const newPhoneInput = document.getElementById('new-phone-input');
-    const confirmPhoneChange = document.getElementById('confirm-phone-change');
-    const cancelPhoneChange = document.getElementById('cancel-phone-change');
     const phoneVerifiedBadge = document.getElementById('phone-verified-badge');
     const tgVerifyRow = document.getElementById('tg-verify-row');
     const verifyPhoneTgBtn = document.getElementById('verify-phone-tg-btn');
@@ -54,7 +43,6 @@ async function initSettings() {
     let tgVerifyStartedAt = null;
     let tgPrevPhone = null;
     let tgPrevVerified = false;
-    let phonePair = null;
 
     if (userIdInput) userIdInput.value = user.id || '';
 
@@ -86,11 +74,6 @@ async function initSettings() {
         if (phoneDisplayInput) {
             phoneDisplayInput.value = currentPhoneE164 ? formatPhoneDisplay(currentPhoneE164) : '';
             phoneDisplayInput.placeholder = t.phone_not_set || 'Не указан';
-        }
-        if (changePhoneBtn) {
-            const key = currentPhoneE164 ? 'btn_change_phone' : 'btn_add_phone';
-            changePhoneBtn.setAttribute('data-i18n', key);
-            changePhoneBtn.textContent = t[key] || (currentPhoneE164 ? 'Изменить' : 'Добавить');
         }
         if (removePhoneBtn) {
             removePhoneBtn.classList.toggle('hidden', !currentPhoneE164);
@@ -289,12 +272,6 @@ async function initSettings() {
         });
     }
 
-    if (phoneCountrySelect && newPhoneInput) {
-        populateDialCodeSelect(phoneCountrySelect, getSettingsLang(), getDefaultPhoneCountry(null, getSettingsLang()));
-        if (typeof CustomSelect !== 'undefined') CustomSelect.init(changePhoneForm);
-        phonePair = wirePhoneInputPair(phoneCountrySelect, newPhoneInput);
-    }
-
     async function loadProfile() {
         const emailInput = document.getElementById('settings-email');
         const firstNameInput = document.getElementById('settings-first-name');
@@ -375,16 +352,6 @@ async function initSettings() {
                 if (birthdateInput._cdp) birthdateInput._cdp.syncDisplay();
             }
         }
-
-        // Backfill profiles.phone if the signup trigger created the row without copying phone from auth metadata
-        if (data && !data.phone && currentPhoneE164) {
-            try {
-                await client
-                    .from('profiles')
-                    .update({ phone: currentPhoneE164, updated_at: new Date().toISOString() })
-                    .eq('id', user.id);
-            } catch (_) { /* ignore */ }
-        }
     }
 
     await loadProfile();
@@ -435,9 +402,6 @@ async function initSettings() {
         const nextLang = e.detail?.lang || getSettingsLang();
         if (currencySelect && typeof window.renderCurrencyOptions === 'function') {
             window.renderCurrencyOptions(currencySelect, nextLang);
-        }
-        if (phoneCountrySelect) {
-            populateDialCodeSelect(phoneCountrySelect, nextLang, phoneCountrySelect.value || getDefaultPhoneCountry(null, nextLang));
         }
         syncPhoneDisplayUI();
         if (typeof CustomSelect !== 'undefined') CustomSelect.refreshAll();
@@ -697,12 +661,12 @@ async function initSettings() {
 
                     showToast(t.msg_push_enabled || 'Push notifications enabled', 'success');
                     // Fire a welcome confirmation push in background
-                    client.functions.invoke('send-push', { body: { test: true } }).catch(() => {});
+                    client.functions.invoke('send-push', { body: { test: true } }).catch(() => { });
                 } else {
                     const sub = await reg.pushManager.getSubscription();
                     if (sub) {
                         const endpoint = sub.endpoint;
-                        await sub.unsubscribe().catch(() => {});
+                        await sub.unsubscribe().catch(() => { });
                         await client
                             .from('push_subscriptions')
                             .delete()
@@ -734,7 +698,7 @@ async function initSettings() {
                         .eq('endpoint', sub.endpoint)
                         .eq('user_id', user.id);
                 }
-            } catch (_) {}
+            } catch (_) { }
         });
     }
 
@@ -872,117 +836,6 @@ async function initSettings() {
         const label = t.btn_remove_phone || 'Удалить номер';
         removePhoneBtn.setAttribute('aria-label', label);
         removePhoneBtn.setAttribute('title', label);
-    }
-
-    function resetPhoneForm() {
-        resetRemovePhoneConfirm();
-        setExpandPanel(changePhoneForm, false);
-        changePhoneBtn?.classList.remove('hidden');
-        if (removePhoneBtn) removePhoneBtn.classList.toggle('hidden', !currentPhoneE164);
-        if (newPhoneInput) newPhoneInput.value = '';
-        restoreSaveButton(confirmPhoneChange);
-    }
-
-    if (newPhoneInput) {
-        newPhoneInput.addEventListener('keydown', (e) => {
-            if (e.key === 'Enter') {
-                e.preventDefault();
-                confirmPhoneChange?.click();
-            } else if (e.key === 'Escape') {
-                e.preventDefault();
-                resetPhoneForm();
-            }
-        });
-    }
-
-    if (changePhoneBtn && changePhoneForm) {
-        changePhoneBtn.addEventListener('click', () => {
-            resetRemovePhoneConfirm();
-            setExpandPanel(changePhoneForm, true);
-            changePhoneBtn.classList.add('hidden');
-            removePhoneBtn?.classList.add('hidden');
-            if (currentPhoneE164 && phonePair) {
-                phonePair.setFromE164(currentPhoneE164);
-            } else {
-                phonePair?.syncTrigger();
-            }
-            newPhoneInput?.focus();
-        });
-
-        cancelPhoneChange?.addEventListener('click', resetPhoneForm);
-
-        confirmPhoneChange?.addEventListener('click', async () => {
-            const t = getSettingsT();
-            const normalized = phonePair ? phonePair.getNormalized() : null;
-
-            if (!normalized) {
-                showToast(t.msg_valid_phone || 'Введите корректный номер телефона', 'warning');
-                newPhoneInput?.focus();
-                return;
-            }
-
-            if (normalized === currentPhoneE164) {
-                showToast(t.msg_same_phone || 'Это ваш текущий номер телефона', 'warning');
-                return;
-            }
-
-            confirmPhoneChange.disabled = true;
-            const originalHTML = confirmPhoneChange.innerHTML;
-            confirmPhoneChange.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
-
-            try {
-                const { error: updErr } = await client
-                    .from('profiles')
-                    .update({
-                        phone: normalized,
-                        updated_at: new Date().toISOString()
-                    })
-                    .eq('id', user.id);
-
-                if (updErr) throw updErr;
-
-                await client.auth.updateUser({ data: { phone: normalized } }).catch(() => { });
-
-                currentPhoneE164 = normalized;
-                currentPhoneVerified = false;
-                syncPhoneDisplayUI();
-
-                let boundCount = 0;
-                try {
-                    const { data: bindRes } = await client.rpc('bind_pending_receipts');
-                    if (typeof bindRes === 'number') boundCount = bindRes;
-                } catch (bindErr) {
-                    logError('settings:bindAfterPhone', bindErr);
-                }
-
-                window.dispatchEvent(new CustomEvent('phone-changed', {
-                    detail: { phone: normalized, boundCount }
-                }));
-
-                confirmPhoneChange.innerHTML = '<i class="fa-solid fa-check"></i>';
-                setTimeout(() => {
-                    resetPhoneForm();
-                    const tSuccess = getSettingsT();
-                    if (boundCount > 0) {
-                        const tpl = tSuccess.msg_phone_saved_bound || 'Номер сохранён! Привязано новых чеков: {count}';
-                        showToast(tpl.replace('{count}', String(boundCount)), 'success');
-                    } else {
-                        showToast(tSuccess.msg_phone_saved || 'Номер телефона сохранён', 'success');
-                    }
-                    refreshNotifBadge();
-                }, 600);
-            } catch (err) {
-                logError('settings:phoneChange', err);
-                const tErr = getSettingsT();
-                if (err?.code === '23505') {
-                    showToast(tErr.msg_phone_in_use || 'Этот номер телефона уже привязан к другому аккаунту', 'error');
-                } else {
-                    showToast(tErr.msg_save_error || 'Ошибка сохранения', 'error');
-                }
-                confirmPhoneChange.innerHTML = originalHTML;
-                confirmPhoneChange.disabled = false;
-            }
-        });
     }
 
     if (removePhoneBtn) {

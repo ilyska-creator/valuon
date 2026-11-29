@@ -634,16 +634,16 @@ html.verify-auto-hash .verify-hash-loading,
     border: 1px solid rgba(239, 68, 68, 0.2);
 }
 
-.verify-result > i {
+.verify-result>i {
     font-size: 2.5rem;
     margin-bottom: var(--space-3);
 }
 
-.verify-result.success > i {
+.verify-result.success>i {
     color: var(--success);
 }
 
-.verify-result.failure > i {
+.verify-result.failure>i {
     color: var(--error);
 }
 
@@ -1008,7 +1008,7 @@ html.verify-auto-hash .verify-hash-loading,
         padding: var(--space-5);
     }
 
-    .verify-result > i {
+    .verify-result>i {
         font-size: 2rem;
     }
 
@@ -1320,6 +1320,7 @@ html.verify-auto-hash .verify-hash-loading,
         opacity: 0;
         transform: translateY(-4px);
     }
+
     to {
         opacity: 1;
         transform: translateY(0);
@@ -1347,7 +1348,7 @@ html.verify-auto-hash .verify-hash-loading,
     padding: 0.5rem 0;
 }
 
-.verify-crypto-row + .verify-crypto-row {
+.verify-crypto-row+.verify-crypto-row {
     border-top: 1px dashed rgba(148, 163, 184, 0.18);
 }
 
@@ -1382,6 +1383,27 @@ html.verify-auto-hash .verify-hash-loading,
 [data-theme="dark"] .verify-crypto-chip {
     background: rgba(16, 185, 129, 0.18);
     color: #34d399;
+}
+
+.verify-crypto-chip--legacy {
+    background: rgba(148, 163, 184, 0.16);
+    color: var(--text-muted);
+}
+
+[data-theme="dark"] .verify-crypto-chip--legacy {
+    background: rgba(148, 163, 184, 0.18);
+    color: var(--text-muted);
+}
+
+.verify-crypto-row--scope {
+    align-items: flex-start;
+}
+
+.verify-crypto-scope-val {
+    max-width: 68%;
+    line-height: 1.35;
+    font-weight: 500;
+    color: var(--text-muted);
 }
 
 .verify-crypto-sig-wrap {
@@ -1452,6 +1474,7 @@ html.verify-auto-hash .verify-hash-loading,
 }
 
 @media (prefers-reduced-motion: reduce) {
+
     .verify-crypto-body,
     .verify-crypto-chevron {
         animation: none !important;

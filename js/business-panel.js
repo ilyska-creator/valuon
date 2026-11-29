@@ -4168,7 +4168,7 @@ async function initBusinessPanel() {
 
     // --- Shop Registration & Edit Contacts Phone/Email Wiring ---
     function wireClearButton(inputEl, clearBtnEl, onClear) {
-        if (!inputEl || !clearBtnEl) return { sync: () => {} };
+        if (!inputEl || !clearBtnEl) return { sync: () => { } };
         const sync = () => {
             clearBtnEl.classList.toggle('is-hidden', !inputEl.value.trim());
         };
@@ -4740,7 +4740,7 @@ async function initBusinessPanel() {
                 if (phoneInput) phoneInput.value = '';
                 ensureBizPhoneSelect(getDefaultBizCountry());
                 setContactMode(getSavedShopContactMode(), { instant: true });
-                    expandClientSection();
+                expandClientSection();
             }
 
             const dateInput = forms.receipt?.querySelector('[name="purchase_date"]');
@@ -4994,22 +4994,65 @@ async function initBusinessPanel() {
                     let code = null;
                     try { code = (await issueError.context.json())?.error; } catch (_) { /* no body */ }
                     const errLang = (window.getValuonLang ? window.getValuonLang() : 'en');
-                    if (isUnauth || code === 'unauthorized') {
-                        window.showToast(
-                            errLang === 'en'
-                                ? 'Session expired — please sign in again'
-                                : 'Сессия истекла — войдите заново',
-                            'error'
-                        );
-                    } else if (code === 'invalid_purchase_date') {
-                        window.showToast(
-                            errLang === 'en'
-                                ? 'Purchase date cannot be in the future'
-                                : 'Дата покупки не может быть в будущем',
-                            'warning'
-                        );
+                    const isEn = errLang === 'en';
+                    const resolvedCode = (isUnauth || code === 'unauthorized') ? 'unauthorized' : code;
+                    const issueErrorMap = {
+                        unauthorized: {
+                            en: 'Session expired — please sign in again',
+                            ru: 'Сессия истекла — войдите заново',
+                            type: 'error',
+                        },
+                        forbidden: {
+                            en: 'You do not have permission to issue receipts for this shop',
+                            ru: 'Нет прав на выписку чеков для этого магазина',
+                            type: 'error',
+                        },
+                        shop_not_found: {
+                            en: 'Shop not found',
+                            ru: 'Магазин не найден',
+                            type: 'error',
+                        },
+                        invalid_purchase_date: {
+                            en: 'Purchase date cannot be in the future',
+                            ru: 'Дата покупки не может быть в будущем',
+                            type: 'warning',
+                        },
+                        invalid_payment_method: {
+                            en: 'Unsupported payment method',
+                            ru: 'Неподдерживаемый способ оплаты',
+                            type: 'warning',
+                        },
+                        no_items: {
+                            en: 'Add at least one item to the receipt',
+                            ru: 'Добавьте хотя бы одну позицию в чек',
+                            type: 'warning',
+                        },
+                        too_many_items: {
+                            en: 'Too many items in one receipt (max 200)',
+                            ru: 'Слишком много позиций в одном чеке (максимум 200)',
+                            type: 'warning',
+                        },
+                        validation_failed: {
+                            en: 'Check receipt fields (prices, quantities, warranty, customer contact)',
+                            ru: 'Проверьте поля чека (цены, количество, гарантию, контакт покупателя)',
+                            type: 'warning',
+                        },
+                        shop_key_missing: {
+                            en: 'Digital signature error — please contact support',
+                            ru: 'Ошибка криптоподписи — обратитесь в поддержку',
+                            type: 'error',
+                        },
+                        signing_failed: {
+                            en: 'Digital signature error — please contact support',
+                            ru: 'Ошибка криптоподписи — обратитесь в поддержку',
+                            type: 'error',
+                        },
+                    };
+                    const mapped = resolvedCode ? issueErrorMap[resolvedCode] : null;
+                    if (mapped) {
+                        window.showToast(isEn ? mapped.en : mapped.ru, mapped.type);
                     } else {
-                        window.showToast(errLang === 'en' ? 'Receipt issue error' : 'Ошибка выписки чека', 'error');
+                        window.showToast(isEn ? 'Receipt issue error' : 'Ошибка выписки чека', 'error');
                     }
                     logError('biz:issueReceipt', issueError || code);
                     return;

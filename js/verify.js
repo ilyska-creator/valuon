@@ -19,6 +19,8 @@ const ctaBtn = document.getElementById('verify-cta-btn');
 const ctaIcon = document.getElementById('verify-cta-icon');
 const ctaLabel = document.getElementById('verify-cta-label');
 const cryptoDetailsEl = document.getElementById('verify-crypto-details');
+const cryptoVersionEl = document.getElementById('verify-crypto-version');
+const cryptoScopeEl = document.getElementById('verify-crypto-scope');
 const cryptoSigEl = document.getElementById('verify-crypto-sig');
 const cryptoTimeEl = document.getElementById('verify-crypto-time');
 const cryptoCopySigBtn = document.getElementById('verify-crypto-copy-sig');
@@ -135,7 +137,7 @@ function setHashLoading(active) {
         verifyTabsWrap?.classList.add('is-hidden');
         Object.values(panels).forEach(p => p?.classList.add('done'));
         resultBlockWrapper?.classList.remove('active');
-    updateVerifyCta(false);
+        updateVerifyCta(false);
         hashLoadingBlock?.classList.add('active');
         if (hashLoadingLoader) {
             if (hashLoadingLoader._rotatingLoader) {
@@ -183,7 +185,7 @@ tabs.forEach(tab => {
         const target = panels[tab.dataset.tab];
         if (target) target.classList.add('active');
         resultBlockWrapper?.classList.remove('active');
-    updateVerifyCta(false);
+        updateVerifyCta(false);
         lastResultState = null;
         lastResultData = null;
         sessionStorage.setItem('verify-active-tab', tab.dataset.tab);
@@ -201,6 +203,11 @@ function resetAll() {
         cryptoDetailsEl.open = false;
         cryptoDetailsEl.style.display = 'none';
     }
+    if (cryptoVersionEl) {
+        cryptoVersionEl.textContent = '—';
+        cryptoVersionEl.classList.remove('verify-crypto-chip--legacy');
+    }
+    if (cryptoScopeEl) cryptoScopeEl.textContent = '—';
     Object.values(panels).forEach(p => p?.classList.remove('done'));
     resultBlockWrapper?.classList.remove('active');
     updateVerifyCta(false);
@@ -277,7 +284,7 @@ function extractFiscalSignature(raw) {
             const parsed = JSON.parse(text);
             const val = parsed.fiscal_hash || parsed.sig || parsed.signature || parsed.hash;
             if (val) return String(val).trim();
-        } catch (_) {}
+        } catch (_) { }
     }
 
     // 3. Legacy pipe-delimited format (RECEIPT:...|SELLER:...|SIG:...)
@@ -749,6 +756,18 @@ function showResult(status, data) {
         if (cryptoDetailsEl) {
             cryptoDetailsEl.open = false;
             if (sigVal) {
+                const sigVer = Number(data?.receipt?.sigVersion ?? data?.receipt?.sig_version) === 2 ? 2 : 1;
+                if (cryptoVersionEl) {
+                    cryptoVersionEl.textContent = sigVer === 2
+                        ? window.t('crypto_version_v2')
+                        : window.t('crypto_version_v1');
+                    cryptoVersionEl.classList.toggle('verify-crypto-chip--legacy', sigVer !== 2);
+                }
+                if (cryptoScopeEl) {
+                    cryptoScopeEl.textContent = sigVer === 2
+                        ? window.t('crypto_scope_v2')
+                        : window.t('crypto_scope_v1');
+                }
                 if (cryptoSigEl) cryptoSigEl.textContent = formatShortSig(sigVal);
                 if (cryptoTimeEl) {
                     const loc = (window.getValuonLang && window.getValuonLang() === 'ru') ? 'ru-RU' : 'en-GB';
@@ -816,7 +835,7 @@ async function startCamera() {
         scanBtn.classList.remove('btn-primary');
         scanBtn.classList.add('btn-outline');
         resultBlockWrapper?.classList.remove('active');
-    updateVerifyCta(false);
+        updateVerifyCta(false);
         startScanLoop();
     } catch (err) {
         logError('verify:camera', err);
