@@ -36,17 +36,32 @@
     <script type="application/ld+json">
     {
         "@context": "https://schema.org",
-        "@type": "WebApplication",
-        "name": "Valuon",
-        "url": "https://valuon.online/",
-        "applicationCategory": "FinanceApplication",
-        "operatingSystem": "All",
-        "description": "Unified digital receipt system with Ed25519 cryptographic signatures and automatic warranty tracking.",
-        "offers": {
-            "@type": "Offer",
-            "price": "0",
-            "priceCurrency": "EUR"
-        }
+        "@graph": [
+            {
+                "@type": "WebSite",
+                "name": "Valuon",
+                "url": "https://valuon.online/"
+            },
+            {
+                "@type": "Organization",
+                "name": "Valuon",
+                "url": "https://valuon.online/",
+                "logo": "https://valuon.online/assets/icons/icon-512.png"
+            },
+            {
+                "@type": "WebApplication",
+                "name": "Valuon",
+                "url": "https://valuon.online/",
+                "applicationCategory": "FinanceApplication",
+                "operatingSystem": "All",
+                "description": "Unified digital receipt system with Ed25519 cryptographic signatures and automatic warranty tracking.",
+                "offers": {
+                    "@type": "Offer",
+                    "price": "0",
+                    "priceCurrency": "EUR"
+                }
+            }
+        ]
     }
     </script>
 
