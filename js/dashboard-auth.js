@@ -50,6 +50,7 @@ export function setupLogout(currentClient) {
 }
 
 let authListenerBound = false;
+const bindInFlight = new Map();
 
 async function bindPendingReceiptsOnce(client, user) {
     if (!client || !user?.id) return;
@@ -57,9 +58,26 @@ async function bindPendingReceiptsOnce(client, user) {
     const bindKey = `valuon-bound-pending:${user.id}:${emailPart}`;
     try {
         if (sessionStorage.getItem(bindKey)) return;
-        await client.rpc('bind_pending_receipts');
-        sessionStorage.setItem(bindKey, '1');
-    } catch (_) { /* non-critical */ }
+    } catch (_) { /* storage unavailable */ }
+
+    if (bindInFlight.has(bindKey)) {
+        return bindInFlight.get(bindKey);
+    }
+
+    const promise = (async () => {
+        try {
+            const { error } = await client.rpc('bind_pending_receipts');
+            if (!error) {
+                try { sessionStorage.setItem(bindKey, '1'); } catch (_) { /* ignore */ }
+            }
+        } catch (_) { /* non-critical */ }
+        finally {
+            bindInFlight.delete(bindKey);
+        }
+    })();
+
+    bindInFlight.set(bindKey, promise);
+    return promise;
 }
 
 export async function requireAuth() {

@@ -170,7 +170,11 @@ async function initSettings() {
 
             let boundCount = 0;
             try {
-                const { data: tokInfo } = await client.rpc('get_latest_telegram_verify_status');
+                let { data: tokInfo } = await client.rpc('get_latest_telegram_verify_status');
+                if (tokInfo?.status === 'pending') {
+                    await new Promise((r) => setTimeout(r, 400));
+                    ({ data: tokInfo } = await client.rpc('get_latest_telegram_verify_status'));
+                }
                 boundCount = Number(tokInfo?.bound_count || 0) || 0;
             } catch (_) { /* optional */ }
 
@@ -327,8 +331,9 @@ async function initSettings() {
         const metaNames = extractMetaNames(user.user_metadata);
 
         if (data) {
-            if (firstNameInput) firstNameInput.value = data.first_name || metaNames.first || '';
-            if (lastNameInput) lastNameInput.value = data.last_name || metaNames.last || '';
+            const useMetaNames = !data.first_name && !data.last_name;
+            if (firstNameInput) firstNameInput.value = useMetaNames ? (metaNames.first || '') : (data.first_name || '');
+            if (lastNameInput) lastNameInput.value = useMetaNames ? (metaNames.last || '') : (data.last_name || '');
             if (birthdateInput && data.birthdate) {
                 birthdateInput.value = data.birthdate;
                 if (birthdateInput._cdp) birthdateInput._cdp.syncDisplay();

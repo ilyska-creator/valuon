@@ -385,14 +385,6 @@ Deno.serve(async (req: Request) => {
         return new Response("OK", { status: 200 });
       }
 
-      try {
-        await admin.auth.admin.updateUserById(userId, {
-          user_metadata: { ...prevMeta, phone: normalizedPhone },
-        });
-      } catch (metaErr) {
-        console.error("[telegram-webhook] metadata sync error:", metaErr);
-      }
-
       let boundCount = 0;
       try {
         const { data: boundRows } = await admin
@@ -423,6 +415,14 @@ Deno.serve(async (req: Request) => {
         .from("telegram_verify_tokens")
         .update({ used_at: nowIso, bound_count: boundCount })
         .eq("token", tokenValue);
+
+      try {
+        await admin.auth.admin.updateUserById(userId, {
+          user_metadata: { ...prevMeta, phone: normalizedPhone },
+        });
+      } catch (metaErr) {
+        console.error("[telegram-webhook] metadata sync error:", metaErr);
+      }
 
       const boundNote = boundCount > 0
         ? (isEn
