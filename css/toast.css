@@ -235,7 +235,7 @@
     }
 
     body:has(.bottom-nav) .toast-container {
-        bottom: calc(88px + env(safe-area-inset-bottom, 0px));
+        bottom: calc(max(12px, calc(env(safe-area-inset-bottom, 0px) - 18px)) + 68px);
     }
 
     .toast {

@@ -1,0 +1,132 @@
+// supabase/functions/_shared/receipt-signature.ts
+//
+// Shared canonical Ed25519 signature payload builders for Valuon receipts.
+// v1: legacy format (used only to verify receipts with sig_version = 1).
+// v2: hardened format including receipt_number, currency, pos_serial,
+//     payment_method, item_kind, and discount_rate.
+
+export const canonicalAmount = (value: unknown): string => {
+  const num = typeof value === "number" ? value : parseFloat(String(value));
+  return Number.isFinite(num) ? num.toFixed(2) : "0.00";
+};
+
+export const canonicalDate = (value: unknown): string => {
+  if (!value) return "";
+  const str = String(value);
+  const isoLike = str.match(/^\d{4}-\d{2}-\d{2}/);
+  if (isoLike) return isoLike[0];
+  const parsed = new Date(str);
+  return Number.isNaN(parsed.getTime()) ? str : parsed.toISOString().slice(0, 10);
+};
+
+export const canonicalText = (value: unknown): string =>
+  encodeURIComponent(String(value ?? "").trim()).replace(/~/g, "%7E");
+
+export const canonicalQty = (value: unknown): string => {
+  const num = typeof value === "number" ? value : parseFloat(String(value));
+  if (!Number.isFinite(num)) return "0";
+  return Number(num.toFixed(4)).toString();
+};
+
+export const canonicalInt = (value: unknown): string => {
+  const num = Math.trunc(Number(value));
+  return Number.isFinite(num) && num >= 0 ? String(num) : "0";
+};
+
+export const canonicalItemKind = (value: unknown): string =>
+  value === "service" ? "service" : "product";
+
+export const canonicalCurrency = (value: unknown): string =>
+  String(value || "EUR").trim().toUpperCase();
+
+export const canonicalPaymentMethod = (value: unknown): string =>
+  canonicalText(String(value || "").trim().toLowerCase());
+
+export const canonicalPosSerial = (value: unknown): string =>
+  value ? canonicalText(String(value).trim()) : "";
+
+export interface CanonicalItemV1 {
+  itemName: unknown;
+  qty: unknown;
+  unitPrice: unknown;
+  vatRate: unknown;
+  warrantyMonths: unknown;
+  netTotal: unknown;
+  vatAmount: unknown;
+}
+
+export interface CanonicalItemV2 extends CanonicalItemV1 {
+  itemKind?: unknown;
+  discountRate?: unknown;
+}
+
+const canonicalItemLineV1 = (item: CanonicalItemV1): string =>
+  [
+    canonicalText(item.itemName),
+    String(item.qty ?? ""),
+    canonicalAmount(item.unitPrice),
+    canonicalAmount(item.vatRate ?? 0),
+    String(item.warrantyMonths ?? 0),
+    canonicalAmount(item.netTotal),
+    canonicalAmount(item.vatAmount),
+  ].join("~");
+
+export function buildSignaturePayloadV1(params: {
+  taxId: unknown;
+  purchaseDate: unknown;
+  items: CanonicalItemV1[];
+  netTotal: unknown;
+  vatAmount: unknown;
+  grossTotal: unknown;
+}): string {
+  const itemsPart = (params.items || []).map(canonicalItemLineV1).join(";");
+  return [
+    String(params.taxId ?? ""),
+    itemsPart,
+    canonicalAmount(params.netTotal),
+    canonicalAmount(params.vatAmount),
+    canonicalAmount(params.grossTotal),
+    canonicalDate(params.purchaseDate),
+  ].join("|");
+}
+
+const canonicalItemLineV2 = (item: CanonicalItemV2): string =>
+  [
+    canonicalText(item.itemName),
+    canonicalItemKind(item.itemKind),
+    canonicalQty(item.qty),
+    canonicalAmount(item.unitPrice),
+    canonicalAmount(item.discountRate ?? 0),
+    canonicalAmount(item.vatRate ?? 0),
+    canonicalInt(item.warrantyMonths ?? 0),
+    canonicalAmount(item.netTotal),
+    canonicalAmount(item.vatAmount),
+  ].join("~");
+
+export function buildSignaturePayloadV2(params: {
+  taxId: unknown;
+  receiptNumber: unknown;
+  currency: unknown;
+  posSerial: unknown;
+  paymentMethod: unknown;
+  purchaseDate: unknown;
+  items: CanonicalItemV2[];
+  netTotal: unknown;
+  vatAmount: unknown;
+  grossTotal: unknown;
+}): string {
+  const itemsPart = (params.items || []).map(canonicalItemLineV2).join(";");
+  return [
+    "v2",
+    canonicalText(params.taxId),
+    String(params.receiptNumber ?? ""),
+    canonicalCurrency(params.currency),
+    canonicalPosSerial(params.posSerial),
+    canonicalPaymentMethod(params.paymentMethod),
+    itemsPart,
+    canonicalAmount(params.netTotal),
+    canonicalAmount(params.vatAmount),
+    canonicalAmount(params.grossTotal),
+    canonicalDate(params.purchaseDate),
+  ].join("|");
+}

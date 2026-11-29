@@ -192,6 +192,44 @@ async function initSettings() {
             refreshNotifBadge();
             return true;
         }
+
+        // Check if the Telegram bot recorded a failure (e.g. phone/chat already linked) or token expired
+        const { data: tokStatus, error: tokErr } = await client.rpc('get_latest_telegram_verify_status');
+        if (!tokErr && tokStatus && tokStatus.status === 'error') {
+            stopTgPolling();
+            window.haptic?.('error');
+            const t = getSettingsT();
+            const isEn = getSettingsLang() === 'en';
+            const errMessages = {
+                phone_taken: t.msg_phone_tg_taken || (isEn
+                    ? 'This phone number is already linked to another Valuon account.'
+                    : 'Этот номер телефона уже привязан к другому аккаунту Valuon.'),
+                telegram_taken: t.msg_phone_tg_chat_taken || (isEn
+                    ? 'This Telegram account is already linked to another Valuon account.'
+                    : 'Этот Telegram-аккаунт уже привязан к другому аккаунту Valuon.'),
+                invalid_phone: t.msg_phone_tg_invalid || (isEn
+                    ? 'Could not read phone number format. Please try again.'
+                    : 'Не удалось распознать формат номера. Попробуйте ещё раз.'),
+                save_failed: t.msg_phone_tg_save_failed || (isEn
+                    ? 'Failed to save your phone number. Please try again later.'
+                    : 'Не удалось сохранить номер. Попробуйте позже.'),
+            };
+            showToast(errMessages[tokStatus.error_code] || errMessages.save_failed, 'error');
+            return true;
+        }
+        if (!tokErr && tokStatus && tokStatus.status === 'expired') {
+            stopTgPolling();
+            const t = getSettingsT();
+            const isEn = getSettingsLang() === 'en';
+            showToast(
+                t.msg_phone_tg_expired || (isEn
+                    ? 'Verification link expired. Please try again.'
+                    : 'Ссылка подтверждения истекла. Попробуйте ещё раз.'),
+                'warning'
+            );
+            return true;
+        }
+
         return false;
     }
 
@@ -215,7 +253,7 @@ async function initSettings() {
                 tgPrevVerified = currentPhoneVerified;
 
                 const { data, error } = await client.functions.invoke('telegram-verify-start', {
-                    body: { lang, origin: window.location.origin }
+                    body: { lang }
                 });
                 if (error || !data?.url) throw error || new Error('no_url');
 

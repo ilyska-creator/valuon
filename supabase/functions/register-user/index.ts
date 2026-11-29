@@ -1,40 +1,9 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.49.1';
+import { buildCorsHeaders } from '../_shared/cors.ts';
 
-const E164_RE = /^\+[1-9]\d{6,14}$/;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const CURRENCY_RE = /^[A-Z]{3}$/;
-
-const DEFAULT_ALLOWED_ORIGINS = [
-  'https://valuon.online',
-  'https://www.valuon.online',
-  'https://valuon.vercel.app',
-  'https://valuon.app',
-  'https://www.valuon.app',
-  'http://localhost:3000',
-  'http://127.0.0.1:3000',
-];
-
-function buildCorsHeaders(req: Request): Record<string, string> {
-  const origin = req.headers.get('origin') || '';
-  const allowEnv = Deno.env.get('ALLOWED_ORIGINS') || '';
-  const allowedList = allowEnv
-    ? allowEnv.split(',').map((s) => s.trim()).filter(Boolean)
-    : DEFAULT_ALLOWED_ORIGINS;
-
-  const isVercelPreview = !allowEnv && /^https:\/\/[a-z0-9-]+\.vercel\.app$/i.test(origin);
-  const isLocalDev = !allowEnv && /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(origin);
-  const allowOrigin = (origin && (allowedList.includes(origin) || isVercelPreview || isLocalDev))
-    ? origin
-    : allowedList[0];
-
-  return {
-    'Access-Control-Allow-Origin': allowOrigin,
-    'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-    'Access-Control-Allow-Methods': 'POST, OPTIONS',
-    'Vary': 'Origin',
-  };
-}
 
 function jsonResponse(
   body: Record<string, unknown>,
@@ -118,8 +87,8 @@ Deno.serve(async (req: Request) => {
     if (!isStrongPassword(password)) {
       return jsonResponse({ error: 'weak_password' }, 400, corsHeaders);
     }
-    if (rawPhone && !E164_RE.test(rawPhone)) {
-      return jsonResponse({ error: 'invalid_phone' }, 400, corsHeaders);
+    if (rawPhone) {
+      return jsonResponse({ error: 'phone_verification_required' }, 400, corsHeaders);
     }
     if (!firstName || firstName.length > 100 || !lastName || lastName.length > 100) {
       return jsonResponse({ error: 'invalid_name' }, 400, corsHeaders);
@@ -153,22 +122,6 @@ Deno.serve(async (req: Request) => {
       auth: { persistSession: false, autoRefreshToken: false },
     });
 
-    if (rawPhone) {
-      const { data: existingPhone, error: phoneLookupErr } = await serviceClient
-        .from('profiles')
-        .select('id')
-        .eq('phone', rawPhone)
-        .maybeSingle();
-
-      if (phoneLookupErr && phoneLookupErr.code !== '42703') {
-        console.error('[register-user] phone lookup error:', phoneLookupErr.message);
-        return jsonResponse({ error: 'server_error' }, 500, corsHeaders);
-      }
-      if (existingPhone?.id) {
-        return jsonResponse({ error: 'phone_taken' }, 409, corsHeaders);
-      }
-    }
-
     const displayName = `${firstName} ${lastName}`;
     const authClient = createClient(supabaseUrl, supabaseAnonKey, {
       auth: { persistSession: false, autoRefreshToken: false },
@@ -179,7 +132,6 @@ Deno.serve(async (req: Request) => {
         display_name: displayName,
         first_name: firstName,
         last_name: lastName,
-        phone: rawPhone || null,
         birthdate: birthdate || null,
         currency,
         created_at: new Date().toISOString(),
@@ -218,7 +170,7 @@ Deno.serve(async (req: Request) => {
     }
 
     if (signUpData?.user?.id) {
-      const baseProfile: Record<string, unknown> = {
+      const profilePayload: Record<string, unknown> = {
         id: signUpData.user.id,
         email,
         first_name: firstName,
@@ -226,15 +178,12 @@ Deno.serve(async (req: Request) => {
         birthdate: birthdate || null,
         currency,
       };
-      const profilePayload = rawPhone ? { ...baseProfile, phone: rawPhone } : baseProfile;
 
       const { error: profileErr } = await serviceClient
         .from('profiles')
         .upsert(profilePayload, { onConflict: 'id' });
 
-      if (profileErr && profileErr.code === '42703') {
-        await serviceClient.from('profiles').upsert(baseProfile, { onConflict: 'id' });
-      } else if (profileErr) {
+      if (profileErr) {
         console.error('[register-user] profile upsert error:', profileErr.message);
       }
     }

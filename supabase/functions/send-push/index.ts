@@ -1,32 +1,11 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.49.1';
 import webpush from 'npm:web-push@3.6.7';
-
-const DEFAULT_ALLOWED_ORIGINS = [
-  'https://valuon.online',
-  'https://www.valuon.online',
-  'https://valuon.vercel.app',
-  'https://valuon.app',
-  'https://www.valuon.app',
-  'http://localhost:3000',
-  'http://127.0.0.1:3000',
-];
+import { buildCorsHeaders as buildBaseCorsHeaders } from '../_shared/cors.ts';
 
 const APP_BASE_URL = (Deno.env.get('APP_BASE_URL') || 'https://valuon.online').replace(/\/+$/, '');
 
 function buildCorsHeaders(req: Request): Record<string, string> {
-  const origin = req.headers.get('origin') || '';
-  const isVercelPreview = /^https:\/\/[a-z0-9-]+\.vercel\.app$/i.test(origin);
-  const isLocalDev = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(origin);
-  const allowOrigin = (origin && (DEFAULT_ALLOWED_ORIGINS.includes(origin) || isVercelPreview || isLocalDev))
-    ? origin
-    : DEFAULT_ALLOWED_ORIGINS[0];
-
-  return {
-    'Access-Control-Allow-Origin': allowOrigin,
-    'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-push-secret',
-    'Access-Control-Allow-Methods': 'POST, OPTIONS',
-    'Vary': 'Origin',
-  };
+  return buildBaseCorsHeaders(req, { extraHeaders: ['x-push-secret'] });
 }
 
 function jsonResponse(body: Record<string, unknown>, status: number, corsHeaders: Record<string, string>) {

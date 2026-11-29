@@ -1,7 +1,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
-
-const DEFAULT_APP_ORIGIN = "https://valuon.online";
+import { sanitizeReturnOrigin } from "../_shared/cors.ts";
 
 async function sendTelegramMessage(
   botToken: string,
@@ -34,10 +33,7 @@ function normalizeE164(raw: string): string | null {
 }
 
 function safeOrigin(raw: unknown): string {
-  if (typeof raw === "string" && /^https:\/\/[a-z0-9.-]+$/i.test(raw.trim())) {
-    return raw.trim();
-  }
-  return (Deno.env.get("APP_BASE_URL") || DEFAULT_APP_ORIGIN).replace(/\/+$/, "");
+  return sanitizeReturnOrigin(raw);
 }
 
 Deno.serve(async (req: Request) => {
@@ -262,8 +258,17 @@ Deno.serve(async (req: Request) => {
         return new Response("OK", { status: 200 });
       }
 
+      const tokenValue = String(tokRow.token);
+      const markTokenError = async (code: string) => {
+        await admin
+          .from("telegram_verify_tokens")
+          .update({ error_code: code, used_at: nowIso })
+          .eq("token", tokenValue);
+      };
+
       const normalizedPhone = normalizeE164(contact.phone_number);
       if (!normalizedPhone) {
+        await markTokenError("invalid_phone");
         await sendTelegramMessage(
           botToken,
           chatId,
@@ -281,10 +286,12 @@ Deno.serve(async (req: Request) => {
         .from("profiles")
         .select("id")
         .eq("phone", normalizedPhone)
+        .eq("phone_verified", true)
         .neq("id", userId)
         .maybeSingle();
 
       if (existingPhone) {
+        await markTokenError("phone_taken");
         await sendTelegramMessage(
           botToken,
           chatId,
@@ -296,6 +303,14 @@ Deno.serve(async (req: Request) => {
         return new Response("OK", { status: 200 });
       }
 
+      // Clear any stale unverified claim on this number so it cannot block the verified owner
+      await admin
+        .from("profiles")
+        .update({ phone: null, updated_at: nowIso })
+        .eq("phone", normalizedPhone)
+        .eq("phone_verified", false)
+        .neq("id", userId);
+
       const { data: existingChat } = await admin
         .from("profiles")
         .select("id")
@@ -304,6 +319,7 @@ Deno.serve(async (req: Request) => {
         .maybeSingle();
 
       if (existingChat) {
+        await markTokenError("telegram_taken");
         await sendTelegramMessage(
           botToken,
           chatId,
@@ -342,6 +358,7 @@ Deno.serve(async (req: Request) => {
 
       if (updErr) {
         console.error("[telegram-webhook] profile update error:", updErr);
+        await markTokenError("save_failed");
         await sendTelegramMessage(
           botToken,
           chatId,

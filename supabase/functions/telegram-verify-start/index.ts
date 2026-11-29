@@ -1,33 +1,15 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { buildCorsHeaders, sanitizeReturnOrigin } from "../_shared/cors.ts";
 
-const CORS_HEADERS = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
-};
-
-const DEFAULT_RETURN_ORIGIN = "https://valuon.online";
-
-function sanitizeReturnOrigin(raw: unknown): string {
-  if (typeof raw !== "string") return DEFAULT_RETURN_ORIGIN;
-  const trimmed = raw.trim().replace(/\/+$/, "");
-  if (
-    trimmed === "https://valuon.online" ||
-    trimmed === "https://www.valuon.online" ||
-    trimmed === "https://valuon.vercel.app" ||
-    trimmed === "https://valuon.app" ||
-    /^https:\/\/[a-z0-9-]+\.vercel\.app$/i.test(trimmed)
-  ) {
-    return trimmed;
-  }
-  return DEFAULT_RETURN_ORIGIN;
-}
-
-function json(data: unknown, status = 200) {
+function json(data: unknown, status: number, corsHeaders: Record<string, string>) {
   return new Response(JSON.stringify(data), {
     status,
-    headers: { ...CORS_HEADERS, "Content-Type": "application/json" },
+    headers: {
+      ...corsHeaders,
+      "Content-Type": "application/json",
+      "Cache-Control": "no-store",
+    },
   });
 }
 
@@ -40,11 +22,13 @@ function generateToken(bytesLen = 24): string {
 }
 
 Deno.serve(async (req: Request) => {
+  const corsHeaders = buildCorsHeaders(req);
+
   if (req.method === "OPTIONS") {
-    return new Response("ok", { headers: CORS_HEADERS });
+    return new Response("ok", { headers: corsHeaders });
   }
   if (req.method !== "POST") {
-    return json({ error: "method_not_allowed" }, 405);
+    return json({ error: "method_not_allowed" }, 405, corsHeaders);
   }
 
   try {
@@ -59,15 +43,16 @@ Deno.serve(async (req: Request) => {
     });
     const { data: { user }, error: userErr } = await userClient.auth.getUser();
     if (userErr || !user) {
-      return json({ error: "unauthorized" }, 401);
+      return json({ error: "unauthorized" }, 401, corsHeaders);
     }
 
     let lang = "ru";
-    let returnOrigin = sanitizeReturnOrigin(req.headers.get("origin"));
+    // Derive return_origin strictly from the HTTP Origin header (never body.origin)
+    // and validate against the exact production domain allowlist.
+    const returnOrigin = sanitizeReturnOrigin(req.headers.get("origin"));
     try {
       const body = await req.json();
       if (body?.lang === "en") lang = "en";
-      if (body?.origin) returnOrigin = sanitizeReturnOrigin(body.origin);
     } catch { /* optional body */ }
 
     const admin = createClient(supabaseUrl, supabaseServiceKey);
@@ -109,15 +94,15 @@ Deno.serve(async (req: Request) => {
 
     if (insertErr) {
       console.error("[telegram-verify-start] insert error:", insertErr);
-      return json({ error: "token_create_failed" }, 500);
+      return json({ error: "token_create_failed" }, 500, corsHeaders);
     }
 
     return json({
       url: `https://t.me/${botUsername}?start=${token}`,
       expires_at: expiresAt,
-    });
+    }, 200, corsHeaders);
   } catch (err) {
     console.error("[telegram-verify-start] error:", err);
-    return json({ error: "internal_error" }, 500);
+    return json({ error: "internal_error" }, 500, corsHeaders);
   }
 });

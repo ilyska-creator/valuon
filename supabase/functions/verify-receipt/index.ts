@@ -1,100 +1,22 @@
 // supabase/functions/verify-receipt/index.ts
 //
-// Серверная верификация чека Valuon по криптографической подписи Ed25519.
+// Серверная верификация чека Valuon по криптографической подписи Ed25519
+// (поддержка sig_version = 1 и sig_version = 2 без downgrade).
 //
 // Деплой: supabase functions deploy verify-receipt --no-verify-jwt
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { buildCorsHeaders } from "../_shared/cors.ts";
+import {
+  buildSignaturePayloadV1,
+  buildSignaturePayloadV2,
+  type CanonicalItemV1,
+  type CanonicalItemV2,
+} from "../_shared/receipt-signature.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-
-const DEFAULT_ALLOWED_ORIGINS = [
-  "https://valuon.online",
-  "https://www.valuon.online",
-  "https://valuon.vercel.app",
-  "https://valuon.app",
-  "https://www.valuon.app",
-  "http://localhost:3000",
-  "http://127.0.0.1:3000",
-];
-
-function buildCorsHeaders(req: Request): Record<string, string> {
-  const origin = req.headers.get("origin") || "";
-  const allowEnv = Deno.env.get("ALLOWED_ORIGINS") || "";
-  const allowedList = allowEnv
-    ? allowEnv.split(",").map((s) => s.trim()).filter(Boolean)
-    : DEFAULT_ALLOWED_ORIGINS;
-
-  const isVercelPreview = !allowEnv && /^https:\/\/[a-z0-9-]+\.vercel\.app$/i.test(origin);
-  const allowOrigin = (origin && (allowedList.includes(origin) || isVercelPreview))
-    ? origin
-    : allowedList[0];
-
-  return {
-    "Access-Control-Allow-Origin": allowOrigin,
-    "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-    "Access-Control-Allow-Methods": "POST, OPTIONS",
-    "Vary": "Origin",
-  };
-}
-
-const canonicalAmount = (value: unknown): string => {
-  const num = typeof value === "number" ? value : parseFloat(String(value));
-  return Number.isFinite(num) ? num.toFixed(2) : "0.00";
-};
-
-const canonicalDate = (value: unknown): string => {
-  if (!value) return "";
-  const str = String(value);
-  const isoLike = str.match(/^\d{4}-\d{2}-\d{2}/);
-  if (isoLike) return isoLike[0];
-  const parsed = new Date(str);
-  return Number.isNaN(parsed.getTime()) ? str : parsed.toISOString().slice(0, 10);
-};
-
-const canonicalItemName = (value: unknown): string =>
-  encodeURIComponent(String(value ?? "").trim()).replace(/~/g, "%7E");
-
-interface CanonicalItem {
-  itemName: unknown;
-  qty: unknown;
-  unitPrice: unknown;
-  vatRate: unknown;
-  warrantyMonths: unknown;
-  netTotal: unknown;
-  vatAmount: unknown;
-}
-
-const canonicalItemLine = (item: CanonicalItem): string =>
-  [
-    canonicalItemName(item.itemName),
-    String(item.qty ?? ""),
-    canonicalAmount(item.unitPrice),
-    canonicalAmount(item.vatRate ?? 0),
-    String(item.warrantyMonths ?? 0),
-    canonicalAmount(item.netTotal),
-    canonicalAmount(item.vatAmount),
-  ].join("~");
-
-function buildSignaturePayload(params: {
-  taxId: unknown;
-  purchaseDate: unknown;
-  items: CanonicalItem[];
-  netTotal: unknown;
-  vatAmount: unknown;
-  grossTotal: unknown;
-}): string {
-  const itemsPart = (params.items || []).map(canonicalItemLine).join(";");
-  return [
-    String(params.taxId ?? ""),
-    itemsPart,
-    canonicalAmount(params.netTotal),
-    canonicalAmount(params.vatAmount),
-    canonicalAmount(params.grossTotal),
-    canonicalDate(params.purchaseDate),
-  ].join("|");
-}
+const FISCAL_HASH_REGEX = /^[A-Za-z0-9+/=_-]{40,256}$/;
 
 function base64ToArrayBuffer(base64: string): ArrayBuffer {
   const binary = atob(base64);
@@ -185,16 +107,22 @@ Deno.serve(async (req: Request) => {
   if (!fiscalHash) {
     return json({ valid: false, error: "missing_fiscal_hash" }, 200, corsHeaders);
   }
+  if (!FISCAL_HASH_REGEX.test(fiscalHash)) {
+    return json({ valid: false, error: "invalid_fiscal_hash" }, 200, corsHeaders);
+  }
 
   const supabase = createClient(SUPABASE_URL, SERVICE_ROLE_KEY);
 
-  // --- Rate limit по IP ------------------------------------------------
-  const xff = req.headers.get("x-forwarded-for");
-  const xffParts = xff ? xff.split(",").map((p) => p.trim()).filter(Boolean) : [];
-  const ip = xffParts.length > 0
-    ? xffParts[xffParts.length - 1]
-    : req.headers.get("cf-connecting-ip") || "unknown";
-  const ipHash = await sha256Hex(ip);
+  // --- Rate limit по доверенному IP (fail-closed) -----------------------
+  const cfIp = (req.headers.get("cf-connecting-ip") || "").trim();
+  const realIp = (req.headers.get("x-real-ip") || "").trim();
+  const xffFirst = (req.headers.get("x-forwarded-for") || "")
+    .split(",")
+    .map((p) => p.trim())
+    .find(Boolean) || "";
+  const ip = cfIp || realIp || xffFirst || "unknown";
+  const ipSalt = Deno.env.get("VERIFY_IP_SALT") || "";
+  const ipHash = await sha256Hex(`${ipSalt}:${ip}`);
 
   const { data: allowed, error: rlError } = await supabase.rpc(
     "check_and_log_verify_attempt",
@@ -203,7 +131,9 @@ Deno.serve(async (req: Request) => {
 
   if (rlError) {
     console.error("[verify-receipt] rate limit rpc error:", rlError);
-  } else if (allowed === false) {
+    return json({ valid: false, error: "rate_limit_unavailable" }, 503, corsHeaders);
+  }
+  if (allowed !== true) {
     return json({ valid: false, error: "rate_limited" }, 200, corsHeaders);
   }
 
@@ -237,25 +167,57 @@ Deno.serve(async (req: Request) => {
 
   try {
     const publicKey = await importPublicKey(shop.public_key);
+    const sigVersion = Number(receipt.sig_version ?? 1);
 
-    const items: CanonicalItem[] = receipt.items.map((it: Record<string, unknown>) => ({
-      itemName: it.item_name,
-      qty: it.qty,
-      unitPrice: it.unit_price,
-      vatRate: it.vat_rate,
-      warrantyMonths: it.warranty_months,
-      netTotal: it.net_total,
-      vatAmount: it.vat_amount,
-    }));
+    let signData: string;
+    if (sigVersion === 2) {
+      const itemsV2: CanonicalItemV2[] = receipt.items.map((it: Record<string, unknown>) => ({
+        itemName: it.item_name,
+        itemKind: it.item_kind,
+        qty: it.qty,
+        unitPrice: it.unit_price,
+        discountRate: it.discount_rate,
+        vatRate: it.vat_rate,
+        warrantyMonths: it.warranty_months,
+        netTotal: it.net_total,
+        vatAmount: it.vat_amount,
+      }));
 
-    const signData = buildSignaturePayload({
-      taxId: shop.tax_id,
-      purchaseDate: receipt.purchase_date,
-      items,
-      netTotal: receipt.net_total,
-      vatAmount: receipt.vat_amount,
-      grossTotal: receipt.gross_total,
-    });
+      signData = buildSignaturePayloadV2({
+        taxId: shop.tax_id,
+        receiptNumber: receipt.receipt_number,
+        currency: receipt.currency,
+        posSerial: receipt.pos_serial ?? null,
+        paymentMethod: receipt.payment_method,
+        purchaseDate: receipt.purchase_date,
+        items: itemsV2,
+        netTotal: receipt.net_total,
+        vatAmount: receipt.vat_amount,
+        grossTotal: receipt.gross_total,
+      });
+    } else if (sigVersion === 1) {
+      const itemsV1: CanonicalItemV1[] = receipt.items.map((it: Record<string, unknown>) => ({
+        itemName: it.item_name,
+        qty: it.qty,
+        unitPrice: it.unit_price,
+        vatRate: it.vat_rate,
+        warrantyMonths: it.warranty_months,
+        netTotal: it.net_total,
+        vatAmount: it.vat_amount,
+      }));
+
+      signData = buildSignaturePayloadV1({
+        taxId: shop.tax_id,
+        purchaseDate: receipt.purchase_date,
+        items: itemsV1,
+        netTotal: receipt.net_total,
+        vatAmount: receipt.vat_amount,
+        grossTotal: receipt.gross_total,
+      });
+    } else {
+      await safeMark(supabase, ipHash, false);
+      return json({ valid: false, error: "unsupported_sig_version" }, 200, corsHeaders);
+    }
 
     const isValid = await verifySignature(signData, receipt.fiscal_hash, publicKey);
     await safeMark(supabase, ipHash, isValid);
@@ -273,7 +235,7 @@ Deno.serve(async (req: Request) => {
     let refundedAmount = Number(receipt.refunded_amount ?? 0) || 0;
     let responseItems: Array<Record<string, unknown>> = receipt.items.map((it: Record<string, unknown>) => ({
       item_name: it.item_name,
-      item_kind: it.item_kind === 'service' ? 'service' : 'product',
+      item_kind: it.item_kind === "service" ? "service" : "product",
       qty: it.qty,
       unit_price: it.unit_price,
       warranty_months: it.warranty_months,
@@ -306,7 +268,7 @@ Deno.serve(async (req: Request) => {
           );
           responseItems = sorted.map((it: Record<string, unknown>) => ({
             item_name: it.item_name,
-            item_kind: it.item_kind === 'service' ? 'service' : 'product',
+            item_kind: it.item_kind === "service" ? "service" : "product",
             qty: it.qty,
             unit_price: it.unit_price,
             warranty_months: it.warranty_months,
@@ -325,6 +287,7 @@ Deno.serve(async (req: Request) => {
       valid: true,
       receipt: {
         receiptNumber: receipt.receipt_number,
+        sigVersion,
         purchaseDate: receipt.purchase_date,
         paymentMethod: receipt.payment_method,
         status: receipt.status,

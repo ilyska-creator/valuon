@@ -1,100 +1,15 @@
 // supabase/functions/issue-receipt/index.ts
 //
-// Серверная выписка и подпись чека Valuon
+// Серверная выписка и подпись чека Valuon (Ed25519, sig_version = 2)
 // Деплой: supabase functions deploy issue-receipt
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
+import { buildCorsHeaders } from "../_shared/cors.ts";
+import { buildSignaturePayloadV2 } from "../_shared/receipt-signature.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY")!;
 const SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-
-const DEFAULT_ALLOWED_ORIGINS = [
-  "https://valuon.online",
-  "https://www.valuon.online",
-  "https://valuon.vercel.app",
-  "https://valuon.app",
-  "https://www.valuon.app",
-];
-
-function buildCorsHeaders(req: Request): Record<string, string> {
-  const origin = req.headers.get("origin") || "";
-  const allowEnv = Deno.env.get("ALLOWED_ORIGINS") || "";
-  const allowedList = allowEnv
-    ? allowEnv.split(",").map((s) => s.trim()).filter(Boolean)
-    : DEFAULT_ALLOWED_ORIGINS;
-
-  const isLocalDev = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(origin);
-  const isVercelPreview = !allowEnv && /^https:\/\/[a-z0-9-]+\.vercel\.app$/i.test(origin);
-
-  const allowOrigin = (origin && (allowedList.includes(origin) || isVercelPreview || isLocalDev))
-    ? origin
-    : allowedList[0];
-
-  return {
-    "Access-Control-Allow-Origin": allowOrigin,
-    "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-    "Access-Control-Allow-Methods": "POST, OPTIONS",
-    "Vary": "Origin",
-  };
-}
-
-const canonicalAmount = (value: unknown): string => {
-  const num = typeof value === "number" ? value : parseFloat(String(value));
-  return Number.isFinite(num) ? num.toFixed(2) : "0.00";
-};
-
-const canonicalDate = (value: unknown): string => {
-  if (!value) return "";
-  const str = String(value);
-  const isoLike = str.match(/^\d{4}-\d{2}-\d{2}/);
-  if (isoLike) return isoLike[0];
-  const parsed = new Date(str);
-  return Number.isNaN(parsed.getTime()) ? str : parsed.toISOString().slice(0, 10);
-};
-
-const canonicalItemName = (value: unknown): string =>
-  encodeURIComponent(String(value ?? "").trim()).replace(/~/g, "%7E");
-
-interface CanonicalItem {
-  itemName: unknown;
-  qty: unknown;
-  unitPrice: unknown;
-  vatRate: unknown;
-  warrantyMonths: unknown;
-  netTotal: unknown;
-  vatAmount: unknown;
-}
-
-const canonicalItemLine = (item: CanonicalItem): string =>
-  [
-    canonicalItemName(item.itemName),
-    String(item.qty ?? ""),
-    canonicalAmount(item.unitPrice),
-    canonicalAmount(item.vatRate ?? 0),
-    String(item.warrantyMonths ?? 0),
-    canonicalAmount(item.netTotal),
-    canonicalAmount(item.vatAmount),
-  ].join("~");
-
-function buildSignaturePayload(params: {
-  taxId: unknown;
-  purchaseDate: unknown;
-  items: CanonicalItem[];
-  netTotal: unknown;
-  vatAmount: unknown;
-  grossTotal: unknown;
-}): string {
-  const itemsPart = (params.items || []).map(canonicalItemLine).join(";");
-  return [
-    String(params.taxId ?? ""),
-    itemsPart,
-    canonicalAmount(params.netTotal),
-    canonicalAmount(params.vatAmount),
-    canonicalAmount(params.grossTotal),
-    canonicalDate(params.purchaseDate),
-  ].join("|");
-}
 
 function base64ToArrayBuffer(base64: string): ArrayBuffer {
   const binary = atob(base64);
@@ -155,7 +70,49 @@ interface MatchedProfile {
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const E164_REGEX = /^\+[1-9]\d{6,14}$/;
+const ISO_PURCHASE_DATE_REGEX =
+  /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::(\d{2})(?:\.\d{1,3})?)?(?:Z|[+-]\d{2}:\d{2})?)?$/;
+const ALLOWED_PAYMENT_METHODS = new Set([
+  "card",
+  "cash",
+  "transfer",
+  "bank_transfer",
+  "online",
+  "other",
+]);
+const MAX_ITEMS = 200;
+const MAX_ITEM_NAME_LEN = 200;
+const MAX_CATEGORY_LEN = 100;
+const MAX_QTY = 10_000;
+const MAX_UNIT_PRICE = 10_000_000;
+const MAX_WARRANTY_MONTHS = 1200;
 const PENDING_PHONE_EMAIL_PLACEHOLDER = "phone-pending@valuon.invalid";
+
+function isValidPurchaseDate(raw: string): boolean {
+  const m = raw.match(ISO_PURCHASE_DATE_REGEX);
+  if (!m) return false;
+  const year = Number(m[1]);
+  const month = Number(m[2]);
+  const day = Number(m[3]);
+  if (year < 2000 || year > 2100 || month < 1 || month > 12 || day < 1 || day > 31) {
+    return false;
+  }
+  const dt = new Date(Date.UTC(year, month - 1, day));
+  if (
+    dt.getUTCFullYear() !== year ||
+    dt.getUTCMonth() !== month - 1 ||
+    dt.getUTCDate() !== day
+  ) {
+    return false;
+  }
+  if (m[4] !== undefined) {
+    const hour = Number(m[4]);
+    const minute = Number(m[5]);
+    const second = m[6] !== undefined ? Number(m[6]) : 0;
+    if (hour > 23 || minute > 59 || second > 59) return false;
+  }
+  return !Number.isNaN(new Date(raw).getTime());
+}
 
 function json(body: unknown, status: number, corsHeaders: Record<string, string>): Response {
   return new Response(JSON.stringify(body), {
@@ -193,6 +150,7 @@ Deno.serve(async (req: Request) => {
     console.error("[issue-receipt] auth.getUser failed:", userError?.message);
     return json({ error: "unauthorized" }, 401, corsHeaders);
   }
+  const callerUserId = userData.user.id;
 
   let body: Partial<IssuePayload>;
   try {
@@ -208,8 +166,8 @@ Deno.serve(async (req: Request) => {
   const customerPhone = typeof body.customer_phone === "string"
     ? body.customer_phone.trim()
     : "";
-  const purchaseDate = String(body.purchase_date || "");
-  const paymentMethod = String(body.payment_method || "");
+  const purchaseDate = String(body.purchase_date || "").trim();
+  const paymentMethod = String(body.payment_method || "").trim().toLowerCase();
   const items = Array.isArray(body.items) ? body.items : [];
 
   const hasEmail = customerEmail.length > 0;
@@ -218,7 +176,13 @@ Deno.serve(async (req: Request) => {
   if (!shopId || !purchaseDate || !paymentMethod || (!hasEmail && !hasPhone)) {
     return json({ error: "validation_failed" }, 400, corsHeaders);
   }
-  if (hasEmail && !EMAIL_REGEX.test(customerEmail)) {
+  if (!isValidPurchaseDate(purchaseDate)) {
+    return json({ error: "invalid_purchase_date" }, 400, corsHeaders);
+  }
+  if (!ALLOWED_PAYMENT_METHODS.has(paymentMethod)) {
+    return json({ error: "invalid_payment_method" }, 400, corsHeaders);
+  }
+  if (hasEmail && (customerEmail.length > 254 || !EMAIL_REGEX.test(customerEmail))) {
     return json({ error: "validation_failed" }, 400, corsHeaders);
   }
   if (hasPhone && !E164_REGEX.test(customerPhone)) {
@@ -227,15 +191,23 @@ Deno.serve(async (req: Request) => {
   if (items.length === 0) {
     return json({ error: "no_items" }, 400, corsHeaders);
   }
+  if (items.length > MAX_ITEMS) {
+    return json({ error: "too_many_items" }, 400, corsHeaders);
+  }
   for (const it of items) {
-    const qty = Number(it.qty);
-    const unitPrice = Number(it.unit_price);
-    const warranty = Number(it.warranty_months);
+    const itemName = typeof it?.item_name === "string" ? it.item_name.trim() : "";
+    const category = typeof it?.category === "string" ? it.category.trim() : "";
+    const qty = Number(it?.qty);
+    const unitPrice = Number(it?.unit_price);
+    const warranty = Number(it?.warranty_months);
     if (
-      !it.item_name ||
-      !Number.isFinite(qty) || qty <= 0 ||
-      !Number.isFinite(unitPrice) || unitPrice < 0 ||
-      !Number.isFinite(warranty) || warranty < 0
+      !itemName ||
+      itemName.length > MAX_ITEM_NAME_LEN ||
+      category.length > MAX_CATEGORY_LEN ||
+      !Number.isFinite(qty) || qty <= 0 || qty > MAX_QTY ||
+      !Number.isFinite(unitPrice) || unitPrice < 0 || unitPrice > MAX_UNIT_PRICE ||
+      !Number.isFinite(warranty) || !Number.isInteger(warranty) ||
+      warranty < 0 || warranty > MAX_WARRANTY_MONTHS
     ) {
       return json({ error: "validation_failed" }, 400, corsHeaders);
     }
@@ -251,16 +223,25 @@ Deno.serve(async (req: Request) => {
     return json({ error: "shop_not_found" }, 404, corsHeaders);
   }
 
+  if (shop.owner_id !== callerUserId) {
+    console.warn("[issue-receipt] forbidden shop access:", { shopId, callerUserId });
+    return json({ error: "forbidden" }, 403, corsHeaders);
+  }
+
   let posSerial: string | null = null;
-  const posTerminalId = body.pos_terminal_id ? String(body.pos_terminal_id) : null;
-  if (posTerminalId) {
+  let validatedPosTerminalId: string | null = null;
+  const rawPosTerminalId = body.pos_terminal_id ? String(body.pos_terminal_id).trim() : null;
+  if (rawPosTerminalId) {
     const { data: term } = await userClient
       .from("pos_terminals")
       .select("id, serial_number, is_active")
-      .eq("id", posTerminalId)
+      .eq("id", rawPosTerminalId)
       .eq("shop_id", shopId)
       .maybeSingle();
-    if (term?.is_active) posSerial = term.serial_number;
+    if (term?.is_active) {
+      validatedPosTerminalId = term.id;
+      posSerial = term.serial_number;
+    }
   }
 
   const computedItems = items.map((it, index) => {
@@ -269,8 +250,7 @@ Deno.serve(async (req: Request) => {
     let vatRate = Number(it.vat_rate);
     if (!Number.isFinite(vatRate) || vatRate < 0) vatRate = 0;
     if (vatRate > 100) vatRate = 100;
-    let warrantyMonths = Number(it.warranty_months);
-    if (!Number.isFinite(warrantyMonths) || warrantyMonths < 0) warrantyMonths = 0;
+    const warrantyMonths = Math.trunc(Number(it.warranty_months));
     let discount = Number(it.discount);
     if (!Number.isFinite(discount) || discount < 0) discount = 0;
     if (discount > 100) discount = 100;
@@ -283,7 +263,7 @@ Deno.serve(async (req: Request) => {
 
     return {
       item_name: String(it.item_name).trim(),
-      item_kind: it.item_kind === 'service' ? 'service' : 'product',
+      item_kind: it.item_kind === "service" ? "service" : "product",
       qty,
       unit_price: unitPrice,
       vat_rate: vatRate,
@@ -300,6 +280,7 @@ Deno.serve(async (req: Request) => {
   const netTotal = computedItems.reduce((s, it) => s + it.net_total, 0);
   const vatAmount = computedItems.reduce((s, it) => s + it.vat_amount, 0);
   const grossTotal = netTotal + vatAmount;
+  const shopCurrency = String(shop.currency || "EUR").trim().toUpperCase();
 
   const serviceClient = createClient(SUPABASE_URL, SERVICE_ROLE_KEY, {
     auth: { persistSession: false, autoRefreshToken: false },
@@ -332,6 +313,7 @@ Deno.serve(async (req: Request) => {
           .from("profiles")
           .select("id, email, phone")
           .eq("phone", customerPhone)
+          .eq("phone_verified", true)
           .maybeSingle();
         if (byPhone?.id) matchedProfile = byPhone as MatchedProfile;
       }
@@ -363,10 +345,12 @@ Deno.serve(async (req: Request) => {
   const resolvedPhone: string | null =
     (matchedProfile?.phone || (hasPhone ? customerPhone : "")).trim() || null;
 
+  // Defense in depth: re-check owner_id when fetching private_key via service_role
   const { data: keyRow, error: keyError } = await serviceClient
     .from("shops")
     .select("private_key")
     .eq("id", shopId)
+    .eq("owner_id", callerUserId)
     .single();
 
   if (keyError || !keyRow?.private_key) {
@@ -374,16 +358,32 @@ Deno.serve(async (req: Request) => {
     return json({ error: "shop_key_missing" }, 500, corsHeaders);
   }
 
+  // Allocate receipt_number upfront so it is covered by the Ed25519 v2 signature
+  const { data: allocatedNumber, error: allocError } = await serviceClient.rpc(
+    "allocate_receipt_number",
+  );
+  const receiptNumber = Number(allocatedNumber);
+  if (allocError || !Number.isFinite(receiptNumber) || receiptNumber <= 0) {
+    console.error("[issue-receipt] allocate_receipt_number failed:", allocError);
+    return json({ error: "db_error" }, 500, corsHeaders);
+  }
+
   let fiscalSignature: string;
   try {
     const privateKey = await importPrivateKey(keyRow.private_key);
-    const signData = buildSignaturePayload({
+    const signData = buildSignaturePayloadV2({
       taxId: shop.tax_id,
+      receiptNumber,
+      currency: shopCurrency,
+      posSerial,
+      paymentMethod,
       purchaseDate,
       items: computedItems.map((it) => ({
         itemName: it.item_name,
+        itemKind: it.item_kind,
         qty: it.qty,
         unitPrice: it.unit_price,
+        discountRate: it.discount_rate,
         vatRate: it.vat_rate,
         warrantyMonths: it.warranty_months,
         netTotal: it.net_total,
@@ -414,10 +414,12 @@ Deno.serve(async (req: Request) => {
     p_address: shop.address,
     p_logo_path: shop.logo_path,
     p_country: shop.country,
-    p_currency: shop.currency || "EUR",
-    p_pos_terminal_id: posTerminalId,
+    p_currency: shopCurrency,
+    p_pos_terminal_id: validatedPosTerminalId,
     p_pos_serial: posSerial,
     p_items: computedItems,
+    p_receipt_number: receiptNumber,
+    p_sig_version: 2,
   };
 
   let { data: result, error: rpcError } = await serviceClient.rpc("issue_business_receipt", rpcParams);
@@ -464,6 +466,7 @@ Deno.serve(async (req: Request) => {
   return json({
     id: result.id,
     receipt_number: result.receipt_number,
+    sig_version: 2,
     status,
     customer_email: resolvedEmail,
     customer_phone: resolvedPhone,
