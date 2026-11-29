@@ -51,6 +51,17 @@ export function setupLogout(currentClient) {
 
 let authListenerBound = false;
 
+async function bindPendingReceiptsOnce(client, user) {
+    if (!client || !user?.id) return;
+    const emailPart = String(user.email || '').trim().toLowerCase();
+    const bindKey = `valuon-bound-pending:${user.id}:${emailPart}`;
+    try {
+        if (sessionStorage.getItem(bindKey)) return;
+        await client.rpc('bind_pending_receipts');
+        sessionStorage.setItem(bindKey, '1');
+    } catch (_) { /* non-critical */ }
+}
+
 export async function requireAuth() {
     let { session, client } = await getAuthSession();
 
@@ -83,7 +94,11 @@ export async function requireAuth() {
     }
     if (!authListenerBound) {
         authListenerBound = true;
-        client.auth.onAuthStateChange((event) => {
+        client.auth.onAuthStateChange((event, nextSession) => {
+            if (event === 'USER_UPDATED' && nextSession?.user) {
+                bindPendingReceiptsOnce(client, nextSession.user);
+                return;
+            }
             if (event === 'SIGNED_OUT') {
                 if (isExplicitLogout) return;
                 // Re-check after a short grace window in case another tab just rotated the refresh token
@@ -98,5 +113,6 @@ export async function requireAuth() {
             }
         });
     }
+    await bindPendingReceiptsOnce(client, session.user);
     return { user: session.user, client };
 }

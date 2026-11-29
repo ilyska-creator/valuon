@@ -84,14 +84,6 @@ async function initDashboardItems() {
     setupItemsTabs(auth.user.id, auth.user.email, auth.client);
     setupItemsSort();
     setupItemsSearch();
-    // Bind any pending partner receipts issued before first sign-in (e.g. Google OAuth) once per session
-    const bindSessionKey = `valuon-bound-pending:${auth.user.id}`;
-    if (!sessionStorage.getItem(bindSessionKey)) {
-        try {
-            await auth.client.rpc('bind_pending_receipts');
-            sessionStorage.setItem(bindSessionKey, '1');
-        } catch (_) { /* non-critical */ }
-    }
     await Promise.all([
         loadItems(auth.user.id, auth.client),
         loadVerifiedItems(auth.user.email, auth.client)

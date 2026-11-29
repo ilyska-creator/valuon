@@ -168,10 +168,21 @@ async function initSettings() {
                 setTimeout(() => phoneDisplayInput.classList.remove('phone-verified-flash'), 900);
             }
 
+            let boundCount = 0;
+            try {
+                const { data: tokInfo } = await client.rpc('get_latest_telegram_verify_status');
+                boundCount = Number(tokInfo?.bound_count || 0) || 0;
+            } catch (_) { /* optional */ }
+
             const t = getSettingsT();
-            showToast(t.msg_phone_tg_verified || 'Номер подтверждён через Telegram!', 'success');
-            window.dispatchEvent(new CustomEvent('phone-changed', { detail: { phone: data.phone, boundCount: 0 } }));
-            window.dispatchEvent(new CustomEvent('valuon:receipts-updated', { detail: { source: 'telegram-verify' } }));
+            const isEn = getSettingsLang() === 'en';
+            const baseMsg = t.msg_phone_tg_verified || (isEn ? 'Phone verified via Telegram!' : 'Номер подтверждён через Telegram!');
+            const finalMsg = boundCount > 0
+                ? `${baseMsg} ${isEn ? `Linked receipts: ${boundCount}` : `Привязано чеков: ${boundCount}`}`
+                : baseMsg;
+            showToast(finalMsg, 'success');
+            window.dispatchEvent(new CustomEvent('phone-changed', { detail: { phone: data.phone, boundCount } }));
+            window.dispatchEvent(new CustomEvent('valuon:receipts-updated', { detail: { source: 'telegram-verify', boundCount } }));
             refreshNotifBadge();
             return true;
         }
@@ -298,9 +309,26 @@ async function initSettings() {
             return;
         }
 
+        function extractMetaNames(meta) {
+            const m = meta || {};
+            let first = String(m.first_name || m.given_name || '').trim();
+            let last = String(m.last_name || m.family_name || '').trim();
+            if (!first && !last) {
+                const full = String(m.full_name || m.name || m.display_name || '').trim();
+                if (full) {
+                    const parts = full.split(/\s+/);
+                    first = parts[0] || '';
+                    last = parts.slice(1).join(' ');
+                }
+            }
+            return { first, last };
+        }
+
+        const metaNames = extractMetaNames(user.user_metadata);
+
         if (data) {
-            if (firstNameInput && data.first_name) firstNameInput.value = data.first_name;
-            if (lastNameInput && data.last_name) lastNameInput.value = data.last_name;
+            if (firstNameInput) firstNameInput.value = data.first_name || metaNames.first || '';
+            if (lastNameInput) lastNameInput.value = data.last_name || metaNames.last || '';
             if (birthdateInput && data.birthdate) {
                 birthdateInput.value = data.birthdate;
                 if (birthdateInput._cdp) birthdateInput._cdp.syncDisplay();
@@ -316,8 +344,8 @@ async function initSettings() {
             currentTelegramLinked = Boolean(data.telegram_chat_id);
             currentTelegramAlerts = data.telegram_alerts !== false;
         } else {
-            const metaFirstName = user.user_metadata?.first_name || '';
-            const metaLastName = user.user_metadata?.last_name || '';
+            const metaFirstName = metaNames.first;
+            const metaLastName = metaNames.last;
             const metaBirthdate = user.user_metadata?.birthdate || null;
 
             const baseInsert = {

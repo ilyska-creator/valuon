@@ -338,33 +338,41 @@ Deno.serve(async (req: Request) => {
         return new Response("OK", { status: 200 });
       }
 
+      let authUserEmail: string | null = null;
+      let prevMeta: Record<string, unknown> = {};
+      try {
+        const { data: uData } = await admin.auth.admin.getUserById(userId);
+        authUserEmail = uData?.user?.email ? String(uData.user.email).trim().toLowerCase() : null;
+        prevMeta = (uData?.user?.user_metadata || {}) as Record<string, unknown>;
+      } catch (metaFetchErr) {
+        console.error("[telegram-webhook] getUserById error:", metaFetchErr);
+      }
+
       const langVal = isEn ? "en" : "ru";
+      const upsertPayload: Record<string, unknown> = {
+        id: userId,
+        phone: normalizedPhone,
+        phone_verified: true,
+        telegram_chat_id: chatId,
+        telegram_lang: langVal,
+        updated_at: nowIso,
+      };
+      if (authUserEmail) upsertPayload.email = authUserEmail;
+
       let { error: updErr } = await admin
         .from("profiles")
-        .update({
-          phone: normalizedPhone,
-          phone_verified: true,
-          telegram_chat_id: chatId,
-          telegram_lang: langVal,
-          updated_at: nowIso,
-        })
-        .eq("id", userId);
+        .upsert(upsertPayload, { onConflict: "id" });
 
       if (updErr && String(updErr.code || "") === "42703") {
+        const { telegram_lang: _omit, ...fallbackPayload } = upsertPayload;
         const fb = await admin
           .from("profiles")
-          .update({
-            phone: normalizedPhone,
-            phone_verified: true,
-            telegram_chat_id: chatId,
-            updated_at: nowIso,
-          })
-          .eq("id", userId);
+          .upsert(fallbackPayload, { onConflict: "id" });
         updErr = fb.error;
       }
 
       if (updErr) {
-        console.error("[telegram-webhook] profile update error:", updErr);
+        console.error("[telegram-webhook] profile upsert error:", updErr);
         await markTokenError("save_failed");
         await sendTelegramMessage(
           botToken,
@@ -378,8 +386,6 @@ Deno.serve(async (req: Request) => {
       }
 
       try {
-        const { data: uData } = await admin.auth.admin.getUserById(userId);
-        const prevMeta = uData?.user?.user_metadata || {};
         await admin.auth.admin.updateUserById(userId, {
           user_metadata: { ...prevMeta, phone: normalizedPhone },
         });
@@ -400,14 +406,23 @@ Deno.serve(async (req: Request) => {
           .is("customer_user_id", null)
           .select("id");
         boundCount = Array.isArray(boundRows) ? boundRows.length : 0;
+
+        if (boundCount > 0 && authUserEmail) {
+          const boundIds = boundRows.map((r: { id: string }) => r.id);
+          await admin
+            .from("business_receipts")
+            .update({ customer_email: authUserEmail })
+            .in("id", boundIds)
+            .is("customer_email", null);
+        }
       } catch (bindErr) {
         console.error("[telegram-webhook] bind receipts error:", bindErr);
       }
 
       await admin
         .from("telegram_verify_tokens")
-        .update({ used_at: nowIso })
-        .eq("token", String(tokRow.token));
+        .update({ used_at: nowIso, bound_count: boundCount })
+        .eq("token", tokenValue);
 
       const boundNote = boundCount > 0
         ? (isEn

@@ -710,21 +710,15 @@ export async function fetchCurrentUserPhone(client, userId) {
     try {
         const { data, error } = await client
             .from('profiles')
-            .select('phone')
+            .select('phone, phone_verified')
             .eq('id', userId)
             .maybeSingle();
-        if (!error && data?.phone) {
+        if (!error && data?.phone_verified === true && data?.phone) {
             return String(data.phone).trim();
         }
     } catch (_) {
-        // fall through to auth metadata fallback
-    }
-    try {
-        const { data: { user } } = await client.auth.getUser();
-        const metaPhone = user?.user_metadata?.phone || user?.phone || '';
-        return metaPhone ? String(metaPhone).trim() : null;
-    } catch (_) {
         return null;
     }
+    return null;
 }
 
