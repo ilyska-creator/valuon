@@ -1,0 +1,15 @@
+User-agent: *
+Allow: /
+
+Disallow: /dashboard
+Disallow: /dashboard.html
+Disallow: /business
+Disallow: /business.html
+Disallow: /receipts
+Disallow: /receipts.html
+Disallow: /reset-password
+Disallow: /reset-password.html
+Disallow: /offline
+Disallow: /offline.html
+
+Sitemap: https://valuon.online/sitemap.xml
