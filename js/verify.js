@@ -19,6 +19,8 @@ const ctaBtn = document.getElementById('verify-cta-btn');
 const ctaIcon = document.getElementById('verify-cta-icon');
 const ctaLabel = document.getElementById('verify-cta-label');
 const cryptoDetailsEl = document.getElementById('verify-crypto-details');
+const cryptoSummaryEl = cryptoDetailsEl?.querySelector('.verify-crypto-summary');
+const cryptoBodyEl = cryptoDetailsEl?.querySelector('.verify-crypto-body');
 const cryptoVersionEl = document.getElementById('verify-crypto-version');
 const cryptoScopeEl = document.getElementById('verify-crypto-scope');
 const cryptoSigEl = document.getElementById('verify-crypto-sig');
@@ -26,6 +28,96 @@ const cryptoTimeEl = document.getElementById('verify-crypto-time');
 const cryptoCopySigBtn = document.getElementById('verify-crypto-copy-sig');
 let lastVerifiedSig = '';
 let isUserSignedIn = false;
+let cryptoHeightAnim = null;
+let cryptoBodyAnim = null;
+let cryptoClosing = false;
+let cryptoExpanding = false;
+
+function resetCryptoDetailsAnim() {
+    if (cryptoHeightAnim) {
+        cryptoHeightAnim.cancel();
+        cryptoHeightAnim = null;
+    }
+    if (cryptoBodyAnim) {
+        cryptoBodyAnim.cancel();
+        cryptoBodyAnim = null;
+    }
+    cryptoClosing = false;
+    cryptoExpanding = false;
+    if (cryptoDetailsEl) {
+        cryptoDetailsEl.classList.remove('is-closing');
+        cryptoDetailsEl.style.height = '';
+    }
+}
+
+cryptoSummaryEl?.addEventListener('click', (e) => {
+    if (!cryptoDetailsEl || !cryptoBodyEl) return;
+    const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (reducedMotion || typeof cryptoDetailsEl.animate !== 'function') return;
+
+    e.preventDefault();
+
+    const currentlyClosed = !cryptoDetailsEl.open || cryptoClosing;
+    const currentHeight = cryptoDetailsEl.getBoundingClientRect().height;
+    const currentBodyOpacity = parseFloat(getComputedStyle(cryptoBodyEl).opacity) || (currentlyClosed ? 0 : 1);
+
+    if (cryptoHeightAnim) cryptoHeightAnim.cancel();
+    if (cryptoBodyAnim) cryptoBodyAnim.cancel();
+
+    if (currentlyClosed) {
+        cryptoClosing = false;
+        cryptoExpanding = true;
+        cryptoDetailsEl.classList.remove('is-closing');
+        cryptoDetailsEl.style.height = '';
+        cryptoDetailsEl.open = true;
+
+        const targetHeight = cryptoDetailsEl.offsetHeight;
+        cryptoHeightAnim = cryptoDetailsEl.animate(
+            [{ height: `${currentHeight}px` }, { height: `${targetHeight}px` }],
+            { duration: 280, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
+        );
+        cryptoBodyAnim = cryptoBodyEl.animate(
+            [
+                { opacity: Math.min(currentBodyOpacity, 0.99), transform: 'translateY(-6px)' },
+                { opacity: 1, transform: 'translateY(0)' }
+            ],
+            { duration: 240, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
+        );
+        cryptoHeightAnim.onfinish = () => {
+            cryptoHeightAnim = null;
+            cryptoBodyAnim = null;
+            cryptoExpanding = false;
+            cryptoDetailsEl.style.height = '';
+        };
+    } else {
+        cryptoExpanding = false;
+        cryptoClosing = true;
+        cryptoDetailsEl.classList.add('is-closing');
+
+        const borderY = cryptoDetailsEl.offsetHeight - cryptoDetailsEl.clientHeight;
+        const targetHeight = Math.round(cryptoSummaryEl.getBoundingClientRect().height + borderY);
+        cryptoHeightAnim = cryptoDetailsEl.animate(
+            [{ height: `${currentHeight}px` }, { height: `${targetHeight}px` }],
+            { duration: 230, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
+        );
+        cryptoBodyAnim = cryptoBodyEl.animate(
+            [
+                { opacity: currentBodyOpacity, transform: 'translateY(0)' },
+                { opacity: 0, transform: 'translateY(-4px)' }
+            ],
+            { duration: 170, easing: 'ease-out', fill: 'forwards' }
+        );
+        cryptoHeightAnim.onfinish = () => {
+            cryptoDetailsEl.open = false;
+            cryptoDetailsEl.classList.remove('is-closing');
+            cryptoDetailsEl.style.height = '';
+            cryptoBodyAnim?.cancel();
+            cryptoHeightAnim = null;
+            cryptoBodyAnim = null;
+            cryptoClosing = false;
+        };
+    }
+});
 
 function formatShortSig(sig) {
     const s = String(sig || '').trim();
@@ -200,6 +292,7 @@ function resetAll() {
     lastResultData = null;
     lastVerifiedSig = '';
     if (cryptoDetailsEl) {
+        resetCryptoDetailsAnim();
         cryptoDetailsEl.open = false;
         cryptoDetailsEl.style.display = 'none';
     }
@@ -745,6 +838,7 @@ function showResult(status, data) {
     if (status !== 'success') {
         copyBtn && (copyBtn.style.display = 'none');
         if (cryptoDetailsEl) {
+            resetCryptoDetailsAnim();
             cryptoDetailsEl.open = false;
             cryptoDetailsEl.style.display = 'none';
         }
@@ -754,6 +848,7 @@ function showResult(status, data) {
         const sigVal = data?.receipt?.fiscal_hash || lastVerifiedSig || '';
         if (sigVal) lastVerifiedSig = sigVal;
         if (cryptoDetailsEl) {
+            resetCryptoDetailsAnim();
             cryptoDetailsEl.open = false;
             if (sigVal) {
                 const sigVer = Number(data?.receipt?.sigVersion ?? data?.receipt?.sig_version) === 2 ? 2 : 1;

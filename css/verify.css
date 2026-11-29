@@ -1236,7 +1236,7 @@ html.verify-auto-hash .verify-hash-loading,
     transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
 }
 
-.verify-crypto-details[open] {
+.verify-crypto-details[open]:not(.is-closing) {
     border-color: rgba(16, 185, 129, 0.3);
     box-shadow: 0 4px 16px -6px rgba(16, 185, 129, 0.14);
 }
@@ -1246,7 +1246,7 @@ html.verify-auto-hash .verify-hash-loading,
     border-color: rgba(255, 255, 255, 0.09);
 }
 
-[data-theme="dark"] .verify-crypto-details[open] {
+[data-theme="dark"] .verify-crypto-details[open]:not(.is-closing) {
     border-color: rgba(16, 185, 129, 0.34);
     box-shadow: 0 6px 20px -8px rgba(16, 185, 129, 0.24);
 }
@@ -1310,21 +1310,9 @@ html.verify-auto-hash .verify-hash-loading,
     transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), color 0.16s ease;
 }
 
-.verify-crypto-details[open] .verify-crypto-chevron {
+.verify-crypto-details[open]:not(.is-closing) .verify-crypto-chevron {
     transform: rotate(180deg);
     color: #10b981;
-}
-
-@keyframes cryptoBodyReveal {
-    from {
-        opacity: 0;
-        transform: translateY(-4px);
-    }
-
-    to {
-        opacity: 1;
-        transform: translateY(0);
-    }
 }
 
 .verify-crypto-body {
@@ -1333,7 +1321,6 @@ html.verify-auto-hash .verify-hash-loading,
     padding: 0.25rem 0.85rem 0.35rem;
     border-top: 1px solid var(--border);
     font-size: 0.78rem;
-    animation: cryptoBodyReveal 0.2s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 [data-theme="dark"] .verify-crypto-body {
