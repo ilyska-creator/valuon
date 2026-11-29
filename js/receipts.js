@@ -1,10 +1,10 @@
-import { requireAuth, setupLogout } from './dashboard-auth.js';
-import { escapeHtml, logError, pluralRu } from './security.js';
-import { attachModalA11y } from './modal-a11y.js';
-import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js';
-import { createSegmentedIndicator } from './segmented-indicator.js';
-import { parseLocalDate } from './warranty-utils.js';
-import { collapseAndRemove, haptic, pulseHighlight } from './ui-effects.js';
+import { requireAuth, setupLogout } from './dashboard-auth.js?v=202611291411';
+import { escapeHtml, logError, pluralRu } from './security.js?v=202611291411';
+import { attachModalA11y } from './modal-a11y.js?v=202611291411';
+import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202611291411';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202611291411';
+import { parseLocalDate } from './warranty-utils.js?v=202611291411';
+import { collapseAndRemove, haptic, pulseHighlight } from './ui-effects.js?v=202611291411';
 
 let pendingDeleteId = null;
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
@@ -1337,7 +1337,7 @@ function restoreListeners(client, userId) {
             btn.disabled = true;
             btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
             try {
-                const { ensurePdfLibsLoaded, downloadReceiptPDF } = await import('./receipt-generator.js?v=20261126l');
+                const { ensurePdfLibsLoaded, downloadReceiptPDF } = await import('./receipt-generator.js?v=202611291411');
                 await ensurePdfLibsLoaded();
                 const userPhoneForPdf = await fetchCurrentUserPhone(client, userId);
                 const pdfOrFilter = buildBuyerReceiptOrFilter({ userId, email: currentUserEmail, phone: userPhoneForPdf });
@@ -1419,7 +1419,7 @@ function restoreListeners(client, userId) {
     });
 }
 
-async function populateItemSelect(userId, client) {
+async function populateItemSelect(userId, client, { currentItemId = null } = {}) {
     const select = document.getElementById('linked-item-select');
     if (!select) return;
 
@@ -1436,8 +1436,11 @@ async function populateItemSelect(userId, client) {
             .not('item_id', 'is', null),
     ]);
 
+    const currentItemIdStr = currentItemId ? String(currentItemId) : null;
     const linkedItemIds = new Set(
-        (linkedReceipts || []).map(r => String(r.item_id)).filter(Boolean)
+        (linkedReceipts || [])
+            .map(r => String(r.item_id))
+            .filter(id => id && id !== currentItemIdStr)
     );
 
     // Keep only the placeholder option (value="")
@@ -1463,6 +1466,10 @@ async function populateItemSelect(userId, client) {
             }
             select.appendChild(opt);
         });
+    }
+
+    if (currentItemIdStr && Array.from(select.options).some(opt => String(opt.value) === currentItemIdStr)) {
+        select.value = currentItemIdStr;
     }
 
     if (select._cs) {
@@ -1547,6 +1554,7 @@ function setupDeleteModal(client, userId) {
 
             await loadAllReceipts(currentUserEmail, userId, client);
             await populateItemSelect(userId, client);
+            window.dispatchEvent(new CustomEvent('valuon:items-receipt-link-changed'));
 
         } catch (err) {
             logError('receipts:delete', err);
@@ -1580,9 +1588,8 @@ function createUploadModal(client, userId) {
 
     const modalTitleEl = modal.querySelector('.modal-header h2');
     const modalSubmitBtn = form.querySelector('button[type="submit"]');
-    const filesGroupEl = miniDropZone?.closest('.input-group') || null;
-    const linkGroupEl = linkedItemSelect?.closest('.input-group') || null;
     let editingReceiptId = null;
+    let editOpenSeq = 0;
 
     const receiptNameInput = form.querySelector('[name="receipt_name"]');
     const amountInput = form.querySelector('[name="amount"]');
@@ -1632,6 +1639,7 @@ function createUploadModal(client, userId) {
         if (currencySelect) {
             currencySelect.disabled = locked;
             currencySelect.closest('.input-group')?.querySelector('.lock-icon')?.classList.toggle('hidden', !locked);
+            if (typeof CustomSelect !== 'undefined') CustomSelect.refreshAll();
         }
         if (!locked) {
             lockIcons.forEach(icon => icon.classList.add('hidden'));
@@ -1639,34 +1647,56 @@ function createUploadModal(client, userId) {
         updateHintText(locked);
     }
 
-    function fillFromItem(selected) {
-        const nameVal = (selected.dataset.name || '').trim();
-        const priceVal = (selected.dataset.price || '').trim();
-        const dateVal = (selected.dataset.date || '').trim();
-        const storeVal = (selected.dataset.store || '').trim();
-        const currVal = (selected.dataset.currency || '').trim();
+    function applyLinkedItemValues(vals, { preserveUnfilled = false } = {}) {
+        const nameVal = String(vals?.name ?? '').trim();
+        const priceVal = (vals?.price !== null && vals?.price !== undefined && String(vals.price).trim() !== '')
+            ? String(vals.price).trim()
+            : '';
+        const dateVal = vals?.purchase_date ? String(vals.purchase_date).slice(0, 10).trim() : '';
+        const storeVal = String(vals?.store_name ?? '').trim();
+        const currVal = String(vals?.currency ?? '').trim();
 
-        receiptNameInput.value = nameVal;
-        setFieldLock(receiptNameInput, Boolean(nameVal));
+        if (receiptNameInput) {
+            if (nameVal || !preserveUnfilled) receiptNameInput.value = nameVal;
+            setFieldLock(receiptNameInput, Boolean(nameVal));
+        }
 
-        amountInput.value = priceVal;
-        setFieldLock(amountInput, Boolean(priceVal));
+        if (amountInput) {
+            if (priceVal || !preserveUnfilled) amountInput.value = priceVal;
+            setFieldLock(amountInput, Boolean(priceVal));
+        }
 
-        dateInput.value = dateVal;
-        if (dateInput._cdp) dateInput._cdp.syncDisplay();
-        setFieldLock(dateInput, Boolean(dateVal));
+        if (dateInput) {
+            if (dateVal || !preserveUnfilled) {
+                dateInput.value = dateVal;
+                if (dateInput._cdp) dateInput._cdp.syncDisplay();
+            }
+            setFieldLock(dateInput, Boolean(dateVal));
+        }
 
-        storeInput.value = storeVal;
-        setFieldLock(storeInput, Boolean(storeVal));
+        if (storeInput) {
+            if (storeVal || !preserveUnfilled) storeInput.value = storeVal;
+            setFieldLock(storeInput, Boolean(storeVal));
+        }
 
         if (currencySelect) {
-            currencySelect.value = currVal || userDefaultCurrency;
+            if (currVal || !preserveUnfilled) currencySelect.value = currVal || userDefaultCurrency;
             currencySelect.disabled = Boolean(currVal);
             currencySelect.closest('.input-group')?.querySelector('.lock-icon')?.classList.toggle('hidden', !currVal);
             if (typeof CustomSelect !== 'undefined') CustomSelect.refreshAll();
             updateAmountSuffix();
         }
         updateHintText(Boolean(nameVal || priceVal || dateVal || storeVal || currVal));
+    }
+
+    function fillFromItem(selected, opts = {}) {
+        applyLinkedItemValues({
+            name: selected.dataset.name || '',
+            price: selected.dataset.price || '',
+            purchase_date: selected.dataset.date || '',
+            store_name: selected.dataset.store || '',
+            currency: selected.dataset.currency || '',
+        }, opts);
     }
 
     function clearLockedFields() {
@@ -1681,8 +1711,6 @@ function createUploadModal(client, userId) {
     function setUploadModalMode(isEdit) {
         const lang = getLang();
         const t = window.dashboardTranslations?.[lang] || window.dashboardTranslations?.ru || {};
-        if (filesGroupEl) filesGroupEl.style.display = isEdit ? 'none' : '';
-        if (linkGroupEl) linkGroupEl.style.display = isEdit ? 'none' : '';
         if (modalTitleEl) {
             modalTitleEl.textContent = isEdit
                 ? (lang === 'ru' ? 'Редактировать чек' : 'Edit Receipt')
@@ -1696,6 +1724,7 @@ function createUploadModal(client, userId) {
     }
 
     function open() {
+        editOpenSeq++;
         editingReceiptId = null;
         if (modal._closeTimer) {
             clearTimeout(modal._closeTimer);
@@ -1705,6 +1734,7 @@ function createUploadModal(client, userId) {
         modal.classList.add('active');
         document.documentElement.classList.add('modal-open');
         setUploadModalMode(false);
+        clearSelectedFile();
         clearLockedFields();
         setFieldsLocked(false);
         if (dateInput) {
@@ -1726,6 +1756,7 @@ function createUploadModal(client, userId) {
 
     function openEdit(rec) {
         if (!rec) return;
+        const openSeq = ++editOpenSeq;
         editingReceiptId = rec.id;
         if (modal._closeTimer) {
             clearTimeout(modal._closeTimer);
@@ -1737,6 +1768,24 @@ function createUploadModal(client, userId) {
         setUploadModalMode(true);
         setFieldsLocked(false);
         clearSelectedFile();
+
+        const existingAtts = getReceiptAttachments(rec);
+        selectedFiles = existingAtts.slice(0, MAX_RECEIPT_ATTACHMENTS).map((att, idx) => {
+            const type = att.type || '';
+            const isImg = type.startsWith('image/');
+            const fallbackName = att.path
+                ? String(att.path).split('/').pop()
+                : `${rec.receipt_name || 'receipt'}_${idx + 1}`;
+            return {
+                kind: 'existing',
+                path: att.path || '',
+                url: att.url || '',
+                type,
+                name: att.name || fallbackName,
+                previewUrl: isImg ? (att.url || '') : '',
+            };
+        });
+        renderSelectedFiles();
 
         if (receiptNameInput) receiptNameInput.value = rec.receipt_name || '';
         if (storeInput) storeInput.value = rec.store_name || '';
@@ -1752,6 +1801,22 @@ function createUploadModal(client, userId) {
             if (typeof CustomSelect !== 'undefined') CustomSelect.refreshAll();
         }
         updateAmountSuffix();
+
+        if (rec.items) {
+            applyLinkedItemValues(rec.items, { preserveUnfilled: true });
+        }
+
+        populateItemSelect(userId, client, { currentItemId: rec.item_id || null })
+            .then(() => {
+                if (openSeq !== editOpenSeq || editingReceiptId !== rec.id) return;
+                if (linkedItemSelect && rec.item_id) {
+                    const selected = linkedItemSelect.options[linkedItemSelect.selectedIndex];
+                    if (selected && selected.value) {
+                        fillFromItem(selected, { preserveUnfilled: true });
+                    }
+                }
+            })
+            .catch(() => { });
     }
 
     let isSubmitting = false;
@@ -1759,6 +1824,7 @@ function createUploadModal(client, userId) {
     function close(force = false) {
         if (isSubmitting && !force) return;
         if (modal.classList.contains('closing')) return;
+        editOpenSeq++;
         modal.classList.add('closing');
         modal._closeTimer = setTimeout(() => {
             modal._closeTimer = null;
@@ -1784,7 +1850,8 @@ function createUploadModal(client, userId) {
     const pickerRowEl = document.getElementById('modal-file-picker-row');
     const filesListEl = document.getElementById('modal-files-list');
     const filesCounterEl = document.getElementById('modal-files-counter');
-    let selectedFiles = []; // [{ file, previewUrl }]
+    let selectedFiles = []; // [{ kind: 'existing', path, url, type, name, previewUrl } | { kind: 'new', file, previewUrl }]
+    let pendingRemovalPaths = new Set();
 
     function formatFileSize(bytes) {
         if (!bytes) return '';
@@ -1794,6 +1861,7 @@ function createUploadModal(client, userId) {
 
     function renderSelectedFiles() {
         const count = selectedFiles.length;
+        const lang = getLang();
         if (filesCounterEl) {
             filesCounterEl.textContent = `${count} / ${MAX_RECEIPT_ATTACHMENTS}`;
             filesCounterEl.classList.toggle('is-full', count >= MAX_RECEIPT_ATTACHMENTS);
@@ -1802,7 +1870,6 @@ function createUploadModal(client, userId) {
         miniDropZone?.classList.toggle('has-file', count > 0);
 
         if (fileNameDisplay) {
-            const lang = getLang();
             const t = window.dashboardTranslations?.[lang] || window.dashboardTranslations?.ru || {};
             if (count === 0) {
                 fileNameDisplay.textContent = t.upload_select_hint || (lang === 'ru' ? 'Нажмите для выбора файлов (до 3)' : 'Click to select files (up to 3)');
@@ -1823,16 +1890,25 @@ function createUploadModal(client, userId) {
         }
         filesListEl.classList.remove('hidden');
         filesListEl.innerHTML = selectedFiles.map((entry, idx) => {
-            const isPdf = entry.file.type === 'application/pdf';
+            const isExisting = entry.kind === 'existing';
+            const mimeType = isExisting ? (entry.type || '') : (entry.file?.type || '');
+            const fileName = isExisting ? (entry.name || 'file') : (entry.file?.name || 'file');
+            const isPdf = mimeType === 'application/pdf';
+            const isImage = mimeType.startsWith('image/');
             const thumbHtml = isPdf
                 ? '<span class="receipt-photo-pdf-thumb"><i class="fa-solid fa-file-pdf"></i></span>'
-                : `<img src="${escapeHtml(entry.previewUrl || '')}" alt="">`;
+                : (isImage && entry.previewUrl)
+                    ? `<img src="${escapeHtml(entry.previewUrl)}" alt="">`
+                    : '<span class="receipt-photo-pdf-thumb"><i class="fa-solid fa-file-invoice"></i></span>';
+            const metaText = isExisting
+                ? (isPdf ? 'PDF' : isImage ? (lang === 'ru' ? 'Сохранённое фото' : 'Saved photo') : (lang === 'ru' ? 'Сохранённый файл' : 'Saved file'))
+                : formatFileSize(entry.file?.size);
             return `
                 <div class="receipt-photo-preview" data-file-idx="${idx}">
                     ${thumbHtml}
                     <div class="receipt-photo-preview-info">
-                        <span class="receipt-photo-preview-name">${escapeHtml(entry.file.name)}</span>
-                        <span class="receipt-photo-preview-meta">${escapeHtml(formatFileSize(entry.file.size))}</span>
+                        <span class="receipt-photo-preview-name">${escapeHtml(fileName)}</span>
+                        <span class="receipt-photo-preview-meta">${escapeHtml(metaText)}</span>
                     </div>
                     <button type="button" class="receipt-photo-remove-btn" data-remove-file-idx="${idx}" aria-label="Remove">
                         <i class="fa-solid fa-xmark"></i>
@@ -1843,9 +1919,10 @@ function createUploadModal(client, userId) {
 
     function clearSelectedFile() {
         selectedFiles.forEach(entry => {
-            if (entry.previewUrl) URL.revokeObjectURL(entry.previewUrl);
+            if (entry.kind === 'new' && entry.previewUrl) URL.revokeObjectURL(entry.previewUrl);
         });
         selectedFiles = [];
+        pendingRemovalPaths = new Set();
         if (fileInput) fileInput.value = '';
         if (modalCameraInput) modalCameraInput.value = '';
         if (quickCameraInput) quickCameraInput.value = '';
@@ -1910,7 +1987,7 @@ function createUploadModal(client, userId) {
             const previewUrl = String(file.type || '').startsWith('image/')
                 ? URL.createObjectURL(file)
                 : '';
-            selectedFiles.push({ file, previewUrl });
+            selectedFiles.push({ kind: 'new', file, previewUrl });
             addedAny = true;
         }
         renderSelectedFiles();
@@ -1919,6 +1996,41 @@ function createUploadModal(client, userId) {
 
     async function setFile(rawFile) {
         return addFiles(rawFile ? [rawFile] : []);
+    }
+
+    async function uploadNewFileBatch(filesToUpload, uploadedPaths) {
+        const ts = Date.now();
+        return Promise.all(filesToUpload.map(async (file, idx) => {
+            const ext = ALLOWED_RECEIPT_MIME_EXT[file.type];
+            const baseName = file.name
+                .replace(/\.[^/.]+$/, '')
+                .normalize('NFKD')
+                .replace(/[\u0300-\u036f]/g, '')
+                .replace(/[^a-zA-Z0-9_-]/g, '_')
+                .replace(/_+/g, '_')
+                .replace(/^_|_$/g, '')
+                .slice(0, 50)
+                .toLowerCase() || 'receipt';
+            const filePath = `${userId}/${ts}_${idx + 1}_${baseName}.${ext}`;
+
+            const { error: uploadError } = await client.storage
+                .from('receipts')
+                .upload(filePath, file, { upsert: false, contentType: file.type });
+            if (uploadError) throw uploadError;
+            uploadedPaths.push(filePath);
+
+            const { data: signedData, error: signError } = await client.storage
+                .from('receipts')
+                .createSignedUrl(filePath, SIGNED_URL_TTL);
+            if (signError) throw signError;
+
+            return {
+                path: filePath,
+                url: signedData.signedUrl,
+                type: file.type,
+                name: file.name,
+            };
+        }));
     }
 
     closeBtn?.addEventListener('click', close);
@@ -1931,14 +2043,14 @@ function createUploadModal(client, userId) {
         miniDropZone.addEventListener('dragenter', (e) => {
             e.preventDefault();
             e.stopPropagation();
-            if (!editingReceiptId && selectedFiles.length < MAX_RECEIPT_ATTACHMENTS) {
+            if (selectedFiles.length < MAX_RECEIPT_ATTACHMENTS) {
                 miniDropZone.classList.add('drag-over');
             }
         });
         miniDropZone.addEventListener('dragover', (e) => {
             e.preventDefault();
             e.stopPropagation();
-            if (!editingReceiptId && selectedFiles.length < MAX_RECEIPT_ATTACHMENTS) {
+            if (selectedFiles.length < MAX_RECEIPT_ATTACHMENTS) {
                 miniDropZone.classList.add('drag-over');
             }
         });
@@ -1953,7 +2065,7 @@ function createUploadModal(client, userId) {
             e.preventDefault();
             e.stopPropagation();
             miniDropZone.classList.remove('drag-over');
-            if (!editingReceiptId && e.dataTransfer?.files?.length) {
+            if (e.dataTransfer?.files?.length) {
                 await addFiles(e.dataTransfer.files);
             }
         });
@@ -1965,7 +2077,7 @@ function createUploadModal(client, userId) {
     modal.addEventListener('drop', async (e) => {
         e.preventDefault();
         miniDropZone?.classList.remove('drag-over');
-        if (!editingReceiptId && e.dataTransfer?.files?.length) {
+        if (e.dataTransfer?.files?.length) {
             await addFiles(e.dataTransfer.files);
         }
     });
@@ -1978,7 +2090,11 @@ function createUploadModal(client, userId) {
         const idx = parseInt(rmBtn.dataset.removeFileIdx, 10);
         if (!isNaN(idx) && idx >= 0 && idx < selectedFiles.length) {
             const [removed] = selectedFiles.splice(idx, 1);
-            if (removed?.previewUrl) URL.revokeObjectURL(removed.previewUrl);
+            if (removed?.kind === 'new' && removed.previewUrl) {
+                URL.revokeObjectURL(removed.previewUrl);
+            } else if (removed?.kind === 'existing' && removed.path) {
+                pendingRemovalPaths.add(removed.path);
+            }
             renderSelectedFiles();
         }
     });
@@ -2011,11 +2127,11 @@ function createUploadModal(client, userId) {
         linkedItemSelect.addEventListener('change', () => {
             const selected = linkedItemSelect.options[linkedItemSelect.selectedIndex];
             if (!selected || !selected.value) {
-                clearLockedFields();
+                if (!editingReceiptId) clearLockedFields();
                 setFieldsLocked(false);
                 return;
             }
-            fillFromItem(selected);
+            fillFromItem(selected, { preserveUnfilled: Boolean(editingReceiptId) });
         });
     }
 
@@ -2042,30 +2158,117 @@ function createUploadModal(client, userId) {
             const amount = form.querySelector('[name="amount"]').value;
             const rawAmount = parseFloat(amount);
             const parsedAmount = isNaN(rawAmount) ? null : Math.max(0, rawAmount);
-            if (!receiptName || !storeName) {
+            const selectedItemId = linkedItemSelect?.value || null;
+
+            if (!receiptName || (!storeName && !selectedItemId)) {
                 showToast(lang === 'ru' ? 'Заполните название и магазин' : 'Fill in name and store', 'warning');
                 return;
             }
+            if (selectedFiles.length === 0) {
+                showToast(
+                    lang === 'ru' ? 'У чека должен остаться хотя бы один файл' : 'Receipt must have at least one file',
+                    'warning'
+                );
+                return;
+            }
+
+            const entriesSnapshot = selectedFiles.slice(0, MAX_RECEIPT_ATTACHMENTS);
+            const newEntries = entriesSnapshot.filter(entry => entry.kind === 'new');
+            for (const entry of newEntries) {
+                if (!validateReceiptFile(entry.file)) return;
+            }
+
             isSubmitting = true;
             btn.disabled = true;
             btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
+
+            const uploadedPaths = [];
             try {
+                for (const entry of newEntries) {
+                    const magicOk = await verifyReceiptMagicBytes(entry.file);
+                    if (!magicOk) {
+                        showToast(
+                            lang === 'ru'
+                                ? 'Содержимое файла не соответствует формату JPG, PNG, WebP или PDF.'
+                                : 'File contents do not match a valid JPG, PNG, WebP, or PDF file.',
+                            'error'
+                        );
+                        return;
+                    }
+                }
+
+                if (selectedItemId) {
+                    const { data: existingLink } = await client
+                        .from('receipts')
+                        .select('id')
+                        .eq('user_id', userId)
+                        .eq('item_id', selectedItemId)
+                        .neq('id', editingReceiptId)
+                        .limit(1);
+                    if (existingLink && existingLink.length > 0) {
+                        showToast(
+                            lang === 'ru'
+                                ? 'К этому товару уже привязан другой чек.'
+                                : 'Another receipt is already linked to this item.',
+                            'warning'
+                        );
+                        await populateItemSelect(userId, client, { currentItemId: selectedItemId });
+                        return;
+                    }
+                }
+
+                const uploadedNew = newEntries.length > 0
+                    ? await uploadNewFileBatch(newEntries.map(entry => entry.file), uploadedPaths)
+                    : [];
+
+                let uploadCursor = 0;
+                const finalAttachments = entriesSnapshot.map(entry => {
+                    if (entry.kind === 'existing') {
+                        return {
+                            path: entry.path,
+                            url: entry.url,
+                            type: entry.type,
+                            name: entry.name,
+                        };
+                    }
+                    return uploadedNew[uploadCursor++];
+                });
+
+                const primary = finalAttachments[0];
                 const { error: updError } = await client
                     .from('receipts')
                     .update({
+                        item_id: selectedItemId,
                         receipt_name: receiptName,
                         store_name: storeName,
                         amount: parsedAmount,
                         purchase_date: purchaseDateVal || null,
                         currency: currencySelect?.value || userDefaultCurrency,
+                        file_url: primary.url || '',
+                        file_path: primary.path || '',
+                        file_type: primary.type || '',
+                        attachments: finalAttachments.map(({ path, type, name }) => ({ path, type, name })),
                     })
                     .eq('id', editingReceiptId)
                     .eq('user_id', userId);
                 if (updError) throw updError;
+
+                const finalPathSet = new Set(finalAttachments.map(a => a.path).filter(Boolean));
+                const pathsToDelete = [...pendingRemovalPaths].filter(p => p && !finalPathSet.has(p));
+                if (pathsToDelete.length > 0) {
+                    const { error: rmErr } = await client.storage.from('receipts').remove(pathsToDelete);
+                    if (rmErr) logError('receipts:editStorageDelete', rmErr);
+                }
+
                 showToast(lang === 'ru' ? 'Чек обновлён' : 'Receipt updated', 'success');
                 close(true);
                 await loadAllReceipts(currentUserEmail, userId, client, { silent: true });
+                await populateItemSelect(userId, client);
+                window.dispatchEvent(new CustomEvent('valuon:items-receipt-link-changed'));
             } catch (err) {
+                if (uploadedPaths.length > 0) {
+                    await client.storage.from('receipts').remove(uploadedPaths).catch(() => { });
+                }
                 logError('receipts:edit', err);
                 showToast(lang === 'ru' ? 'Не удалось сохранить изменения' : 'Failed to save changes', 'error');
             } finally {
@@ -2076,12 +2279,13 @@ function createUploadModal(client, userId) {
             return;
         }
 
-        if (selectedFiles.length === 0) {
+        const newFilesOnly = selectedFiles.filter(entry => entry.kind === 'new');
+        if (newFilesOnly.length === 0) {
             showToast(lang === 'ru' ? 'Прикрепите файл чека' : 'Please attach a receipt file', 'warning');
             return;
         }
 
-        const filesToUpload = selectedFiles.slice(0, MAX_RECEIPT_ATTACHMENTS).map(e => e.file);
+        const filesToUpload = newFilesOnly.slice(0, MAX_RECEIPT_ATTACHMENTS).map(e => e.file);
         for (const f of filesToUpload) {
             if (!validateReceiptFile(f)) return;
         }
@@ -2125,38 +2329,7 @@ function createUploadModal(client, userId) {
                 }
             }
 
-            const ts = Date.now();
-            const uploadedAttachments = await Promise.all(filesToUpload.map(async (file, idx) => {
-                const ext = ALLOWED_RECEIPT_MIME_EXT[file.type];
-                const baseName = file.name
-                    .replace(/\.[^/.]+$/, '')
-                    .normalize('NFKD')
-                    .replace(/[\u0300-\u036f]/g, '')
-                    .replace(/[^a-zA-Z0-9_-]/g, '_')
-                    .replace(/_+/g, '_')
-                    .replace(/^_|_$/g, '')
-                    .slice(0, 50)
-                    .toLowerCase() || 'receipt';
-                const filePath = `${userId}/${ts}_${idx + 1}_${baseName}.${ext}`;
-
-                const { error: uploadError } = await client.storage
-                    .from('receipts')
-                    .upload(filePath, file, { upsert: false, contentType: file.type });
-                if (uploadError) throw uploadError;
-                uploadedPaths.push(filePath);
-
-                const { data: signedData, error: signError } = await client.storage
-                    .from('receipts')
-                    .createSignedUrl(filePath, SIGNED_URL_TTL);
-                if (signError) throw signError;
-
-                return {
-                    path: filePath,
-                    url: signedData.signedUrl,
-                    type: file.type,
-                    name: file.name,
-                };
-            }));
+            const uploadedAttachments = await uploadNewFileBatch(filesToUpload, uploadedPaths);
 
             const primary = uploadedAttachments[0];
             const receiptName = form.querySelector('[name="receipt_name"]').value.trim();
@@ -2182,20 +2355,21 @@ function createUploadModal(client, userId) {
                 currency: currencySelect?.value || userDefaultCurrency
             });
 
-            if (dbError) {
-                if (uploadedPaths.length > 0) {
-                    await client.storage.from('receipts').remove(uploadedPaths).catch(() => { });
-                }
-                throw dbError;
-            }
+            if (dbError) throw dbError;
 
             showToast(lang === 'ru' ? 'Чек успешно загружен!' : 'Receipt uploaded successfully!', 'success');
             close(true);
             activateReceiptsTab('personal');
             await loadAllReceipts(currentUserEmail, userId, client);
             await populateItemSelect(userId, client);
+            if (itemId) {
+                window.dispatchEvent(new CustomEvent('valuon:items-receipt-link-changed'));
+            }
 
         } catch (err) {
+            if (uploadedPaths.length > 0) {
+                await client.storage.from('receipts').remove(uploadedPaths).catch(() => { });
+            }
             logError('receipts:upload', err);
             showToast(
                 lang === 'ru'

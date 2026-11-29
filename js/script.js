@@ -1,4 +1,4 @@
-import { getAuthSession } from './dashboard-auth.js';
+import { getAuthSession } from './dashboard-auth.js?v=202611291411';
 
 // Переводы, мобильное меню, плавный скролл и состояние шапки работают
 // в js/index-lang.js (не-модульный скрипт, не зависит от Supabase CDN).
