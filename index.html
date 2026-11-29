@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <script src="js/lang-detect.js?v=202611290958"></script>
+    <script src="js/lang-detect.js?v=202611291009"></script>
     <title>Valuon — Digital Receipts & Warranty Tracking</title>
     <meta name="description"
         content="Valuon — Unified digital receipt system with Ed25519 cryptographic signatures and warranty tracking.">
@@ -33,6 +33,23 @@
     <meta name="twitter:image" content="https://valuon.online/assets/og-image.png">
     <meta name="twitter:image:alt" content="Valuon — unified digital receipt and warranty system">
 
+    <script type="application/ld+json">
+    {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "Valuon",
+        "url": "https://valuon.online/",
+        "applicationCategory": "FinanceApplication",
+        "operatingSystem": "All",
+        "description": "Unified digital receipt system with Ed25519 cryptographic signatures and automatic warranty tracking.",
+        "offers": {
+            "@type": "Offer",
+            "price": "0",
+            "priceCurrency": "EUR"
+        }
+    }
+    </script>
+
     <meta name="theme-color" content="#3b82f6">
     <script>
         (function () { const t = localStorage.getItem('valuon-theme'); if (t === 'dark') document.documentElement.setAttribute('data-theme', 'dark'); })();
@@ -41,11 +58,15 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
     <link rel="preconnect" href="https://qjnzawjivqvgupbgxdao.supabase.co" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800&family=Manrope:wght@400;500;600;700;800&display=swap"
+    <link
+        href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800&family=Manrope:wght@400;500;600;700;800&display=swap"
         rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"></noscript>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
+        media="print" onload="this.media='all'"><noscript>
+        <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    </noscript>
 
-    <link rel="stylesheet" href="css/style.css?v=202611290958">
+    <link rel="stylesheet" href="css/style.css?v=202611291009">
     <link rel="icon" type="image/png" href="assets/favicon.png">
     <link rel="manifest" href="manifest.webmanifest">
     <link rel="apple-touch-icon" sizes="180x180" href="assets/icons/apple-touch-icon.png">
@@ -56,6 +77,7 @@
 </head>
 
 <body>
+    <a href="#main-content" class="skip-link">Skip to content</a>
 
     <nav class="navbar">
         <div class="container nav-wrapper">
@@ -64,8 +86,10 @@
             <ul class="nav-list">
                 <li><a href="#features"><i class="fa-regular fa-star nav-icon"></i> <span
                             data-i18n="nav_features">Features</span></a></li>
-                <li><a href="#verify"><i class="fa-solid fa-qrcode nav-icon"></i> <span data-i18n="nav_verify">Verify Receipt</span></a></li>
-                <li><a href="#business"><i class="fa-solid fa-store nav-icon"></i> <span data-i18n="nav_business">For Business</span></a></li>
+                <li><a href="#verify"><i class="fa-solid fa-qrcode nav-icon"></i> <span data-i18n="nav_verify">Verify
+                            Receipt</span></a></li>
+                <li><a href="#business"><i class="fa-solid fa-store nav-icon"></i> <span data-i18n="nav_business">For
+                            Business</span></a></li>
                 <li><a href="#process"><i class="fa-regular fa-rectangle-list nav-icon"></i> <span
                             data-i18n="nav_how">How it works</span></a></li>
                 <li><a href="#vision"><i class="fa-regular fa-flag nav-icon"></i> <span
@@ -82,315 +106,340 @@
         </div>
     </nav>
 
-    <header class="hero-section">
-        <div class="hero-blob hero-blob-1" aria-hidden="true"></div>
-        <div class="hero-blob hero-blob-2" aria-hidden="true"></div>
-        <div class="container hero-grid">
-            <div class="hero-text fade-in-up">
-                <h1 data-i18n="hero_title">A unified system <br>for digital receipts</h1>
+    <main id="main-content" tabindex="-1">
+        <header class="hero-section">
+            <div class="hero-blob hero-blob-1" aria-hidden="true"></div>
+            <div class="hero-blob hero-blob-2" aria-hidden="true"></div>
+            <div class="container hero-grid">
+                <div class="hero-text fade-in-up">
+                    <h1 data-i18n="hero_title">A unified system <br>for digital receipts</h1>
 
-                <p data-i18n="hero_desc">Every receipt is cryptographically signed and verifiable in seconds. Impossible to forge, impossible to lose.</p>
+                    <p data-i18n="hero_desc">Every receipt is cryptographically signed and verifiable in seconds.
+                        Impossible to forge, impossible to lose.</p>
 
-                <div class="hero-actions">
-                    <a href="register.html" class="btn btn-primary large">
-                        <span data-i18n="hero_btn_start">Get Started Free</span> <i class="fa-solid fa-arrow-right"></i>
-                    </a>
-                    <a href="login.html" class="btn btn-outline large" data-i18n="hero_btn_login">Sign In</a>
-                    <a href="verify.html" class="btn btn-outline large">
-                        <i class="fa-solid fa-qrcode"></i> <span data-i18n="hero_btn_verify">Verify Receipt</span>
-                    </a>
-                </div>
-                <p class="hero-subtext" data-i18n="hero_subtext_social">We're just getting started — your feedback will shape what Valuon becomes</p>
-            </div>
-
-            <div class="hero-visual fade-in-up delay-1">
-                <div class="iphone-frame demo-card">
-                    <div class="iphone-notch"></div>
-                    <div class="iphone-status-bar">
-                        <span class="status-time">9:41</span>
-                        <div class="status-icons">
-                            <i class="fa-solid fa-signal"></i>
-                            <i class="fa-solid fa-wifi"></i>
-                            <i class="fa-solid fa-battery-three-quarters"></i>
-                        </div>
+                    <div class="hero-actions">
+                        <a href="register.html" class="btn btn-primary large">
+                            <span data-i18n="hero_btn_start">Get Started Free</span> <i
+                                class="fa-solid fa-arrow-right"></i>
+                        </a>
+                        <a href="login.html" class="btn btn-outline large" data-i18n="hero_btn_login">Sign In</a>
+                        <a href="verify.html" class="btn btn-outline large">
+                            <i class="fa-solid fa-qrcode"></i> <span data-i18n="hero_btn_verify">Verify Receipt</span>
+                        </a>
                     </div>
-                    <div class="iphone-screen">
-                        <div class="scan-area">
-                            <div class="scan-corner tl"></div>
-                            <div class="scan-corner tr"></div>
-                            <div class="scan-corner bl"></div>
-                            <div class="scan-corner br"></div>
-                            <div class="qr-mock">
-                                <svg viewBox="0 0 88 88" class="qr-svg" fill="currentColor">
-                                    <rect x="0" y="0" width="8" height="8" />
-                                    <rect x="8" y="0" width="8" height="8" />
-                                    <rect x="16" y="0" width="8" height="8" />
-                                    <rect x="24" y="0" width="8" height="8" />
-                                    <rect x="32" y="0" width="8" height="8" />
-                                    <rect x="48" y="0" width="8" height="8" />
-                                    <rect x="56" y="0" width="8" height="8" />
-                                    <rect x="64" y="0" width="8" height="8" />
-                                    <rect x="72" y="0" width="8" height="8" />
-                                    <rect x="80" y="0" width="8" height="8" />
-                                    <rect x="0" y="8" width="8" height="8" />
-                                    <rect x="32" y="8" width="8" height="8" />
-                                    <rect x="48" y="8" width="8" height="8" />
-                                    <rect x="80" y="8" width="8" height="8" />
-                                    <rect x="0" y="16" width="8" height="8" />
-                                    <rect x="16" y="16" width="8" height="8" />
-                                    <rect x="32" y="16" width="8" height="8" />
-                                    <rect x="48" y="16" width="8" height="8" />
-                                    <rect x="64" y="16" width="8" height="8" />
-                                    <rect x="80" y="16" width="8" height="8" />
-                                    <rect x="0" y="24" width="8" height="8" />
-                                    <rect x="32" y="24" width="8" height="8" />
-                                    <rect x="48" y="24" width="8" height="8" />
-                                    <rect x="80" y="24" width="8" height="8" />
-                                    <rect x="0" y="32" width="8" height="8" />
-                                    <rect x="8" y="32" width="8" height="8" />
-                                    <rect x="16" y="32" width="8" height="8" />
-                                    <rect x="24" y="32" width="8" height="8" />
-                                    <rect x="32" y="32" width="8" height="8" />
-                                    <rect x="48" y="32" width="8" height="8" />
-                                    <rect x="56" y="32" width="8" height="8" />
-                                    <rect x="64" y="32" width="8" height="8" />
-                                    <rect x="72" y="32" width="8" height="8" />
-                                    <rect x="80" y="32" width="8" height="8" />
-                                    <rect x="0" y="48" width="8" height="8" />
-                                    <rect x="8" y="48" width="8" height="8" />
-                                    <rect x="16" y="48" width="8" height="8" />
-                                    <rect x="24" y="48" width="8" height="8" />
-                                    <rect x="32" y="48" width="8" height="8" />
-                                    <rect x="56" y="48" width="8" height="8" />
-                                    <rect x="64" y="48" width="8" height="8" />
-                                    <rect x="72" y="48" width="8" height="8" />
-                                    <rect x="0" y="56" width="8" height="8" />
-                                    <rect x="32" y="56" width="8" height="8" />
-                                    <rect x="64" y="56" width="8" height="8" />
-                                    <rect x="80" y="56" width="8" height="8" />
-                                    <rect x="0" y="64" width="8" height="8" />
-                                    <rect x="16" y="64" width="8" height="8" />
-                                    <rect x="32" y="64" width="8" height="8" />
-                                    <rect x="48" y="64" width="8" height="8" />
-                                    <rect x="64" y="64" width="8" height="8" />
-                                    <rect x="72" y="64" width="8" height="8" />
-                                    <rect x="0" y="72" width="8" height="8" />
-                                    <rect x="32" y="72" width="8" height="8" />
-                                    <rect x="56" y="72" width="8" height="8" />
-                                    <rect x="80" y="72" width="8" height="8" />
-                                    <rect x="0" y="80" width="8" height="8" />
-                                    <rect x="8" y="80" width="8" height="8" />
-                                    <rect x="16" y="80" width="8" height="8" />
-                                    <rect x="24" y="80" width="8" height="8" />
-                                    <rect x="32" y="80" width="8" height="8" />
-                                    <rect x="64" y="80" width="8" height="8" />
-                                    <rect x="72" y="80" width="8" height="8" />
-                                </svg>
-                                <div class="qr-scan-line"></div>
+                    <p class="hero-subtext" data-i18n="hero_subtext_social">We're just getting started — your feedback
+                        will shape what Valuon becomes</p>
+                </div>
+
+                <div class="hero-visual fade-in-up delay-1">
+                    <div class="iphone-frame demo-card">
+                        <div class="iphone-notch"></div>
+                        <div class="iphone-status-bar">
+                            <span class="status-time">9:41</span>
+                            <div class="status-icons">
+                                <i class="fa-solid fa-signal"></i>
+                                <i class="fa-solid fa-wifi"></i>
+                                <i class="fa-solid fa-battery-three-quarters"></i>
                             </div>
-                            <div class="scan-particle p1"></div>
-                            <div class="scan-particle p2"></div>
-                            <div class="scan-particle p3"></div>
-                            <div class="scan-particle p4"></div>
-                            <div class="scan-ripple r1"></div>
-                            <div class="scan-ripple r2"></div>
                         </div>
-
-                        <div class="qr-demo-arrow"><i class="fa-solid fa-chevron-down"></i></div>
-
-                        <div class="qr-demo-stage">
-                            <div class="qr-demo-processing" id="qr-demo-loader-wrap">
-                                <div class="rotating-loader rotating-loader--inline" id="qr-demo-loader"></div>
-                                <div class="qr-demo-skel" aria-hidden="true">
-                                    <div class="qr-skel-line is-mid"></div>
-                                    <div class="qr-skel-line"></div>
-                                    <div class="qr-skel-line is-short"></div>
+                        <div class="iphone-screen">
+                            <div class="scan-area">
+                                <div class="scan-corner tl"></div>
+                                <div class="scan-corner tr"></div>
+                                <div class="scan-corner bl"></div>
+                                <div class="scan-corner br"></div>
+                                <div class="qr-mock">
+                                    <svg viewBox="0 0 88 88" class="qr-svg" fill="currentColor">
+                                        <rect x="0" y="0" width="8" height="8" />
+                                        <rect x="8" y="0" width="8" height="8" />
+                                        <rect x="16" y="0" width="8" height="8" />
+                                        <rect x="24" y="0" width="8" height="8" />
+                                        <rect x="32" y="0" width="8" height="8" />
+                                        <rect x="48" y="0" width="8" height="8" />
+                                        <rect x="56" y="0" width="8" height="8" />
+                                        <rect x="64" y="0" width="8" height="8" />
+                                        <rect x="72" y="0" width="8" height="8" />
+                                        <rect x="80" y="0" width="8" height="8" />
+                                        <rect x="0" y="8" width="8" height="8" />
+                                        <rect x="32" y="8" width="8" height="8" />
+                                        <rect x="48" y="8" width="8" height="8" />
+                                        <rect x="80" y="8" width="8" height="8" />
+                                        <rect x="0" y="16" width="8" height="8" />
+                                        <rect x="16" y="16" width="8" height="8" />
+                                        <rect x="32" y="16" width="8" height="8" />
+                                        <rect x="48" y="16" width="8" height="8" />
+                                        <rect x="64" y="16" width="8" height="8" />
+                                        <rect x="80" y="16" width="8" height="8" />
+                                        <rect x="0" y="24" width="8" height="8" />
+                                        <rect x="32" y="24" width="8" height="8" />
+                                        <rect x="48" y="24" width="8" height="8" />
+                                        <rect x="80" y="24" width="8" height="8" />
+                                        <rect x="0" y="32" width="8" height="8" />
+                                        <rect x="8" y="32" width="8" height="8" />
+                                        <rect x="16" y="32" width="8" height="8" />
+                                        <rect x="24" y="32" width="8" height="8" />
+                                        <rect x="32" y="32" width="8" height="8" />
+                                        <rect x="48" y="32" width="8" height="8" />
+                                        <rect x="56" y="32" width="8" height="8" />
+                                        <rect x="64" y="32" width="8" height="8" />
+                                        <rect x="72" y="32" width="8" height="8" />
+                                        <rect x="80" y="32" width="8" height="8" />
+                                        <rect x="0" y="48" width="8" height="8" />
+                                        <rect x="8" y="48" width="8" height="8" />
+                                        <rect x="16" y="48" width="8" height="8" />
+                                        <rect x="24" y="48" width="8" height="8" />
+                                        <rect x="32" y="48" width="8" height="8" />
+                                        <rect x="56" y="48" width="8" height="8" />
+                                        <rect x="64" y="48" width="8" height="8" />
+                                        <rect x="72" y="48" width="8" height="8" />
+                                        <rect x="0" y="56" width="8" height="8" />
+                                        <rect x="32" y="56" width="8" height="8" />
+                                        <rect x="64" y="56" width="8" height="8" />
+                                        <rect x="80" y="56" width="8" height="8" />
+                                        <rect x="0" y="64" width="8" height="8" />
+                                        <rect x="16" y="64" width="8" height="8" />
+                                        <rect x="32" y="64" width="8" height="8" />
+                                        <rect x="48" y="64" width="8" height="8" />
+                                        <rect x="64" y="64" width="8" height="8" />
+                                        <rect x="72" y="64" width="8" height="8" />
+                                        <rect x="0" y="72" width="8" height="8" />
+                                        <rect x="32" y="72" width="8" height="8" />
+                                        <rect x="56" y="72" width="8" height="8" />
+                                        <rect x="80" y="72" width="8" height="8" />
+                                        <rect x="0" y="80" width="8" height="8" />
+                                        <rect x="8" y="80" width="8" height="8" />
+                                        <rect x="16" y="80" width="8" height="8" />
+                                        <rect x="24" y="80" width="8" height="8" />
+                                        <rect x="32" y="80" width="8" height="8" />
+                                        <rect x="64" y="80" width="8" height="8" />
+                                        <rect x="72" y="80" width="8" height="8" />
+                                    </svg>
+                                    <div class="qr-scan-line"></div>
                                 </div>
+                                <div class="scan-particle p1"></div>
+                                <div class="scan-particle p2"></div>
+                                <div class="scan-particle p3"></div>
+                                <div class="scan-particle p4"></div>
+                                <div class="scan-ripple r1"></div>
+                                <div class="scan-ripple r2"></div>
                             </div>
 
-                            <div class="qr-demo-result">
-                                <div class="qr-result-header">
-                                    <div class="qr-result-icon"><i class="fa-solid fa-circle-check"></i></div>
-                                    <div class="qr-result-text">
-                                        <strong data-i18n="demo_qr_verified">Receipt is authentic</strong>
-                                        <span class="result-store" data-i18n="demo_store">TechStore Tallinn</span>
+                            <div class="qr-demo-arrow"><i class="fa-solid fa-chevron-down"></i></div>
+
+                            <div class="qr-demo-stage">
+                                <div class="qr-demo-processing" id="qr-demo-loader-wrap">
+                                    <div class="rotating-loader rotating-loader--inline" id="qr-demo-loader"></div>
+                                    <div class="qr-demo-skel" aria-hidden="true">
+                                        <div class="qr-skel-line is-mid"></div>
+                                        <div class="qr-skel-line"></div>
+                                        <div class="qr-skel-line is-short"></div>
                                     </div>
                                 </div>
-                            <div class="qr-signature-badge">
-                                <i class="fa-solid fa-lock"></i> <span data-i18n="demo_signature_verified">Ed25519 signature confirmed</span>
-                            </div>
-                            <div class="qr-result-divider"></div>
-                            <div class="qr-result-items">
-                                <div class="result-item">
-                                    <span class="ri-name" data-i18n="demo_item1">MacBook Air M2</span>
-                                    <span class="ri-qty">1 × <span class="ri-price">€1,249</span></span>
+
+                                <div class="qr-demo-result">
+                                    <div class="qr-result-header">
+                                        <div class="qr-result-icon"><i class="fa-solid fa-circle-check"></i></div>
+                                        <div class="qr-result-text">
+                                            <strong data-i18n="demo_qr_verified">Receipt is authentic</strong>
+                                            <span class="result-store" data-i18n="demo_store">TechStore Tallinn</span>
+                                        </div>
+                                    </div>
+                                    <div class="qr-signature-badge">
+                                        <i class="fa-solid fa-lock"></i> <span
+                                            data-i18n="demo_signature_verified">Ed25519 signature confirmed</span>
+                                    </div>
+                                    <div class="qr-result-divider"></div>
+                                    <div class="qr-result-items">
+                                        <div class="result-item">
+                                            <span class="ri-name" data-i18n="demo_item1">MacBook Air M2</span>
+                                            <span class="ri-qty">1 × <span class="ri-price">€1,249</span></span>
+                                        </div>
+                                        <div class="result-item">
+                                            <span class="ri-name" data-i18n="demo_item2">Magic Cover</span>
+                                            <span class="ri-qty">1 × <span class="ri-price">€99</span></span>
+                                        </div>
+                                        <div class="result-item">
+                                            <span class="ri-name" data-i18n="demo_item3">AppleCare+</span>
+                                            <span class="ri-qty">1 × <span class="ri-price">€249</span></span>
+                                        </div>
+                                    </div>
+                                    <div class="qr-result-total">
+                                        <span data-i18n="demo_total_label">Total:</span>
+                                        <span class="total-amount">€1,597</span>
+                                    </div>
                                 </div>
-                                <div class="result-item">
-                                    <span class="ri-name" data-i18n="demo_item2">Magic Cover</span>
-                                    <span class="ri-qty">1 × <span class="ri-price">€99</span></span>
-                                </div>
-                                <div class="result-item">
-                                    <span class="ri-name" data-i18n="demo_item3">AppleCare+</span>
-                                    <span class="ri-qty">1 × <span class="ri-price">€249</span></span>
-                                </div>
-                            </div>
-                            <div class="qr-result-total">
-                                <span data-i18n="demo_total_label">Total:</span>
-                                <span class="total-amount">€1,597</span>
                             </div>
                         </div>
+                        <div class="iphone-home-bar"></div>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <section id="features" class="section features-section">
+            <div class="container">
+                <div class="section-header" data-animate>
+                    <span class="section-eyebrow" data-i18n="feat_eyebrow">For Buyers</span>
+                    <h2 data-i18n="feat_title">Everything you need <br>for your purchases and receipts</h2>
+                    <p data-i18n="feat_desc">Works right away for receipts from any store — and unlocks automatic
+                        verification at Valuon partner stores.</p>
+                </div>
+
+                <div class="features-grid" data-animate-group data-animate-step="100">
+                    <div class="feature-item" data-animate>
+                        <div class="f-icon"><i class="fa-solid fa-cloud-arrow-up"></i></div>
+                        <h3 data-i18n="feat_1_title">Personal Receipt Vault</h3>
+                        <p data-i18n="feat_1_desc">Store receipt photos and PDFs from any store alongside serial numbers
+                            and prices with instant search. No more faded paper.</p>
+                    </div>
+                    <div class="feature-item" data-animate>
+                        <div class="f-icon"><i class="fa-solid fa-calendar-check"></i></div>
+                        <h3 data-i18n="feat_3_title">Smart Warranty Tracking</h3>
+                        <p data-i18n="feat_3_desc">Automatic countdown of remaining warranty days, alerts in your
+                            dashboard 30 days before expiry, and one-click export to your calendar.</p>
+                    </div>
+                    <div class="feature-item" data-animate>
+                        <div class="f-icon"><i class="fa-solid fa-file-signature"></i></div>
+                        <h3 data-i18n="feat_2_title">Verified Partner Receipts</h3>
+                        <p data-i18n="feat_2_desc">When a store uses Valuon, your receipt arrives automatically by email
+                            or phone with an Ed25519 signature that cannot be altered.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="verify" class="section verify-section">
+            <div class="container">
+                <div class="section-header" data-animate>
+                    <span class="section-eyebrow" data-i18n="ver_eyebrow">Verification</span>
+                    <h2 data-i18n="ver_title">Verify Valuon Receipts in Seconds</h2>
+                    <p data-i18n="ver_desc">No app required. Open your browser camera to verify any receipt issued
+                        through Valuon and check its live status.</p>
+                </div>
+
+                <div class="verify-scanner-grid" data-animate-group data-animate-step="100">
+                    <div class="verify-scanner-card" data-animate>
+                        <div class="vs-icon"><i class="fa-solid fa-camera"></i></div>
+                        <h3 data-i18n="ver_1_title">Scan the Valuon QR</h3>
+                        <p data-i18n="ver_1_desc">Point your camera at the QR code on a Valuon receipt. Works right in
+                            the browser on phone and desktop.</p>
+                    </div>
+                    <div class="verify-scanner-card" data-animate>
+                        <div class="vs-icon"><i class="fa-solid fa-shield-halved"></i></div>
+                        <h3 data-i18n="ver_2_title">Signature & Live Status</h3>
+                        <p data-i18n="ver_2_desc">Ed25519 signature confirms the receipt is authentic and shows in real
+                            time whether it is active, refunded, or voided.</p>
+                    </div>
+                    <div class="verify-scanner-card" data-animate>
+                        <div class="vs-icon"><i class="fa-solid fa-user"></i></div>
+                        <h3 data-i18n="ver_3_title">No Registration Needed</h3>
+                        <p data-i18n="ver_3_desc">No account required. Verification is open to buyers, stores, and
+                            anyone checking a receipt.</p>
+                    </div>
+                </div>
+
+                <div class="verify-scanner-cta" data-animate>
+                    <a href="verify.html" class="btn btn-primary large">
+                        <i class="fa-solid fa-qrcode"></i> <span data-i18n="ver_btn">Verify Receipt</span>
+                    </a>
+                    <p class="section-scope-note" data-i18n="ver_scope_note">Works for digital receipts issued with a
+                        Valuon QR code — not legacy paper receipts from unconnected stores.</p>
+                </div>
+            </div>
+        </section>
+
+        <section id="business" class="section business-section">
+            <div class="container">
+                <div class="section-header" data-animate>
+                    <span class="section-eyebrow" data-i18n="biz_eyebrow">For Business</span>
+                    <h2 data-i18n="biz_title">Valuon for Shops & Sellers</h2>
+                    <p data-i18n="biz_desc">Issue verified digital receipts in seconds — built for electronics stores,
+                        showrooms, repair shops, and independent retail.</p>
+                </div>
+
+                <div class="business-grid" data-animate-group data-animate-step="100">
+                    <div class="business-card" data-animate>
+                        <div class="b-icon"><i class="fa-solid fa-bolt"></i></div>
+                        <h3 data-i18n="biz_1_title">Issue in 15 Seconds</h3>
+                        <p data-i18n="biz_1_desc">Line items, VAT, discounts, and per-item warranty. Send via email,
+                            phone, WhatsApp, Telegram, or PDF with QR — no complex POS integration needed.</p>
+                    </div>
+                    <div class="business-card" data-animate>
+                        <div class="b-icon"><i class="fa-solid fa-shield-halved"></i></div>
+                        <h3 data-i18n="biz_2_title">Verified Receipts That Build Trust</h3>
+                        <p data-i18n="biz_2_desc">Ed25519 cryptographic signature and instant QR verification. Customers
+                            know their purchase is genuine, and your store stands out with transparent service.</p>
+                    </div>
+                    <div class="business-card" data-animate>
+                        <div class="b-icon"><i class="fa-solid fa-rotate-left"></i></div>
+                        <h3 data-i18n="biz_3_title">Smart Refunds & Voiding</h3>
+                        <p data-i18n="biz_3_desc">Full or partial per-item refunds and one-click voiding. Receipt status
+                            updates live in the registry and on the QR page, so a refunded receipt cannot be reused.</p>
+                    </div>
+                    <div class="business-card" data-animate>
+                        <div class="b-icon"><i class="fa-solid fa-chart-line"></i></div>
+                        <h3 data-i18n="biz_4_title">Analytics, Registers & Export</h3>
+                        <p data-i18n="biz_4_desc">Revenue, average ticket, period charts, multiple POS registers, and
+                            full Excel/CSV export.</p>
+                    </div>
+                </div>
+
+                <div class="business-cta" data-animate>
+                    <a href="business.html" class="btn btn-primary large">
+                        <i class="fa-solid fa-store"></i> <span data-i18n="biz_btn">Open Shop</span>
+                    </a>
+                    <p class="business-subtext" data-i18n="biz_subtext">Free for first 20 shops</p>
+                </div>
+            </div>
+        </section>
+
+        <section id="process" class="section process-section bg-dark">
+            <div class="container">
+                <div class="section-header white" data-animate>
+                    <h2 data-i18n="proc_title">The life of a receipt — from checkout to your account</h2>
+                </div>
+
+                <div class="timeline" data-animate-group data-animate-step="140">
+                    <div class="timeline-item" data-animate="left">
+                        <div class="t-number">1</div>
+                        <div class="t-content">
+                            <h3 data-i18n="proc_1_title">Receipt is issued</h3>
+                            <p data-i18n="proc_1_desc">The store issues a digital receipt to your email or phone number
+                                — signed with Ed25519, so it can't be forged or quietly altered.</p>
                         </div>
                     </div>
-                    <div class="iphone-home-bar"></div>
-                </div>
-            </div>
-        </div>
-    </header>
-
-    <section id="features" class="section features-section">
-        <div class="container">
-            <div class="section-header" data-animate>
-                <span class="section-eyebrow" data-i18n="feat_eyebrow">For Buyers</span>
-                <h2 data-i18n="feat_title">Everything you need <br>for your purchases and receipts</h2>
-                <p data-i18n="feat_desc">Works right away for receipts from any store — and unlocks automatic verification at Valuon partner stores.</p>
-            </div>
-
-            <div class="features-grid" data-animate-group data-animate-step="100">
-                <div class="feature-item" data-animate>
-                    <div class="f-icon"><i class="fa-solid fa-cloud-arrow-up"></i></div>
-                    <h3 data-i18n="feat_1_title">Personal Receipt Vault</h3>
-                    <p data-i18n="feat_1_desc">Store receipt photos and PDFs from any store alongside serial numbers and prices with instant search. No more faded paper.</p>
-                </div>
-                <div class="feature-item" data-animate>
-                    <div class="f-icon"><i class="fa-solid fa-calendar-check"></i></div>
-                    <h3 data-i18n="feat_3_title">Smart Warranty Tracking</h3>
-                    <p data-i18n="feat_3_desc">Automatic countdown of remaining warranty days, alerts in your dashboard 30 days before expiry, and one-click export to your calendar.</p>
-                </div>
-                <div class="feature-item" data-animate>
-                    <div class="f-icon"><i class="fa-solid fa-file-signature"></i></div>
-                    <h3 data-i18n="feat_2_title">Verified Partner Receipts</h3>
-                    <p data-i18n="feat_2_desc">When a store uses Valuon, your receipt arrives automatically by email or phone with an Ed25519 signature that cannot be altered.</p>
-                </div>
-            </div>
-        </div>
-    </section>
-
-    <section id="verify" class="section verify-section">
-        <div class="container">
-            <div class="section-header" data-animate>
-                <span class="section-eyebrow" data-i18n="ver_eyebrow">Verification</span>
-                <h2 data-i18n="ver_title">Verify Valuon Receipts in Seconds</h2>
-                <p data-i18n="ver_desc">No app required. Open your browser camera to verify any receipt issued through Valuon and check its live status.</p>
-            </div>
-
-            <div class="verify-scanner-grid" data-animate-group data-animate-step="100">
-                <div class="verify-scanner-card" data-animate>
-                    <div class="vs-icon"><i class="fa-solid fa-camera"></i></div>
-                    <h3 data-i18n="ver_1_title">Scan the Valuon QR</h3>
-                    <p data-i18n="ver_1_desc">Point your camera at the QR code on a Valuon receipt. Works right in the browser on phone and desktop.</p>
-                </div>
-                <div class="verify-scanner-card" data-animate>
-                    <div class="vs-icon"><i class="fa-solid fa-shield-halved"></i></div>
-                    <h3 data-i18n="ver_2_title">Signature & Live Status</h3>
-                    <p data-i18n="ver_2_desc">Ed25519 signature confirms the receipt is authentic and shows in real time whether it is active, refunded, or voided.</p>
-                </div>
-                <div class="verify-scanner-card" data-animate>
-                    <div class="vs-icon"><i class="fa-solid fa-user"></i></div>
-                    <h3 data-i18n="ver_3_title">No Registration Needed</h3>
-                    <p data-i18n="ver_3_desc">No account required. Verification is open to buyers, stores, and anyone checking a receipt.</p>
-                </div>
-            </div>
-
-            <div class="verify-scanner-cta" data-animate>
-                <a href="verify.html" class="btn btn-primary large">
-                    <i class="fa-solid fa-qrcode"></i> <span data-i18n="ver_btn">Verify Receipt</span>
-                </a>
-                <p class="section-scope-note" data-i18n="ver_scope_note">Works for digital receipts issued with a Valuon QR code — not legacy paper receipts from unconnected stores.</p>
-            </div>
-        </div>
-    </section>
-
-    <section id="business" class="section business-section">
-        <div class="container">
-            <div class="section-header" data-animate>
-                <span class="section-eyebrow" data-i18n="biz_eyebrow">For Business</span>
-                <h2 data-i18n="biz_title">Valuon for Shops & Sellers</h2>
-                <p data-i18n="biz_desc">Issue verified digital receipts in seconds — built for electronics stores, showrooms, repair shops, and independent retail.</p>
-            </div>
-
-            <div class="business-grid" data-animate-group data-animate-step="100">
-                <div class="business-card" data-animate>
-                    <div class="b-icon"><i class="fa-solid fa-bolt"></i></div>
-                    <h3 data-i18n="biz_1_title">Issue in 15 Seconds</h3>
-                    <p data-i18n="biz_1_desc">Line items, VAT, discounts, and per-item warranty. Send via email, phone, WhatsApp, Telegram, or PDF with QR — no complex POS integration needed.</p>
-                </div>
-                <div class="business-card" data-animate>
-                    <div class="b-icon"><i class="fa-solid fa-shield-halved"></i></div>
-                    <h3 data-i18n="biz_2_title">Verified Receipts That Build Trust</h3>
-                    <p data-i18n="biz_2_desc">Ed25519 cryptographic signature and instant QR verification. Customers know their purchase is genuine, and your store stands out with transparent service.</p>
-                </div>
-                <div class="business-card" data-animate>
-                    <div class="b-icon"><i class="fa-solid fa-rotate-left"></i></div>
-                    <h3 data-i18n="biz_3_title">Smart Refunds & Voiding</h3>
-                    <p data-i18n="biz_3_desc">Full or partial per-item refunds and one-click voiding. Receipt status updates live in the registry and on the QR page, so a refunded receipt cannot be reused.</p>
-                </div>
-                <div class="business-card" data-animate>
-                    <div class="b-icon"><i class="fa-solid fa-chart-line"></i></div>
-                    <h3 data-i18n="biz_4_title">Analytics, Registers & Export</h3>
-                    <p data-i18n="biz_4_desc">Revenue, average ticket, period charts, multiple POS registers, and full Excel/CSV export.</p>
-                </div>
-            </div>
-
-            <div class="business-cta" data-animate>
-                <a href="business.html" class="btn btn-primary large">
-                    <i class="fa-solid fa-store"></i> <span data-i18n="biz_btn">Open Shop</span>
-                </a>
-                <p class="business-subtext" data-i18n="biz_subtext">Free for first 20 shops</p>
-            </div>
-        </div>
-    </section>
-
-    <section id="process" class="section process-section bg-dark">
-        <div class="container">
-            <div class="section-header white" data-animate>
-                <h2 data-i18n="proc_title">The life of a receipt — from checkout to your account</h2>
-            </div>
-
-            <div class="timeline" data-animate-group data-animate-step="140">
-                <div class="timeline-item" data-animate="left">
-                    <div class="t-number">1</div>
-                    <div class="t-content">
-                        <h3 data-i18n="proc_1_title">Receipt is issued</h3>
-                        <p data-i18n="proc_1_desc">The store issues a digital receipt to your email or phone number — signed with Ed25519, so it can't be forged or quietly altered.</p>
+                    <div class="timeline-item" data-animate="fade">
+                        <div class="t-number">2</div>
+                        <div class="t-content">
+                            <h3 data-i18n="proc_2_title">It lands in your account</h3>
+                            <p data-i18n="proc_2_desc">If you're registered with Valuon under that email or phone, the
+                                receipt appears in your account automatically — no QR scanning, no extra steps.</p>
+                        </div>
                     </div>
-                </div>
-                <div class="timeline-item" data-animate="fade">
-                    <div class="t-number">2</div>
-                    <div class="t-content">
-                        <h3 data-i18n="proc_2_title">It lands in your account</h3>
-                        <p data-i18n="proc_2_desc">If you're registered with Valuon under that email or phone, the receipt appears in your account automatically — no QR scanning, no extra steps.</p>
-                    </div>
-                </div>
-                <div class="timeline-item" data-animate="right">
-                    <div class="t-number">3</div>
-                    <div class="t-content">
-                        <h3 data-i18n="proc_3_title">Warranty tracks itself</h3>
-                        <p data-i18n="proc_3_desc">The warranty period is calculated automatically and the receipt stays in your profile — nothing to remember or track by hand.</p>
+                    <div class="timeline-item" data-animate="right">
+                        <div class="t-number">3</div>
+                        <div class="t-content">
+                            <h3 data-i18n="proc_3_title">Warranty tracks itself</h3>
+                            <p data-i18n="proc_3_desc">The warranty period is calculated automatically and the receipt
+                                stays in your profile — nothing to remember or track by hand.</p>
+                        </div>
                     </div>
                 </div>
             </div>
-        </div>
-    </section>
+        </section>
 
-    <section id="vision" class="vision-section">
-        <div class="container vision-wrapper" data-animate="zoom">
-            <div class="vision-content">
-                <h2 data-i18n="vision_title">A unified system for digital receipts — what's next?</h2>
-                <p data-i18n="vision_desc">A unified platform where every receipt is cryptographically signed and every warranty is tracked automatically. Today — a working MVP. Next — international markets, POS integrations, and trust between buyers and stores.</p>
-                <a href="roadmap.html" class="btn btn-outline" data-i18n="vision_btn">Read Roadmap</a>
+        <section id="vision" class="vision-section">
+            <div class="container vision-wrapper" data-animate="zoom">
+                <div class="vision-content">
+                    <h2 data-i18n="vision_title">A unified system for digital receipts — what's next?</h2>
+                    <p data-i18n="vision_desc">A unified platform where every receipt is cryptographically signed and
+                        every warranty is tracked automatically. Today — a working MVP. Next — international markets,
+                        POS integrations, and trust between buyers and stores.</p>
+                    <a href="roadmap.html" class="btn btn-outline" data-i18n="vision_btn">Read Roadmap</a>
+                </div>
             </div>
-        </div>
-    </section>
+        </section>
+    </main>
 
     <footer class="footer">
         <div class="container footer-grid">
@@ -428,16 +477,16 @@
         </div>
     </footer>
 
-    <script src="js/theme.js?v=202611290958"></script>
-    <script src="js/rotating-loader.js?v=202611290958"></script>
-    <script src="js/animations.js?v=202611290958"></script>
-    <script src="js/index-lang.js?v=202611290958"></script>
-    <script type="module" src="js/script.js?v=202611290958"></script>
-    <script src="js/cookie-banner.js?v=202611290958"></script>
-<script>  window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
-</script>
-<script defer src="/_vercel/insights/script.js"></script>
-    <script defer src="js/pwa.js?v=202611290958"></script>
+    <script src="js/theme.js?v=202611291009"></script>
+    <script src="js/rotating-loader.js?v=202611291009"></script>
+    <script src="js/animations.js?v=202611291009"></script>
+    <script src="js/index-lang.js?v=202611291009"></script>
+    <script type="module" src="js/script.js?v=202611291009"></script>
+    <script src="js/cookie-banner.js?v=202611291009"></script>
+    <script>  window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+    </script>
+    <script defer src="/_vercel/insights/script.js"></script>
+    <script defer src="js/pwa.js?v=202611291009"></script>
 </body>
 
 </html>

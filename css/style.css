@@ -11,16 +11,27 @@
 }
 
 @keyframes vtFadeOut {
-    from { opacity: 1; }
-    to { opacity: 0; }
+    from {
+        opacity: 1;
+    }
+
+    to {
+        opacity: 0;
+    }
 }
 
 @keyframes vtFadeIn {
-    from { opacity: 0; }
-    to { opacity: 1; }
+    from {
+        opacity: 0;
+    }
+
+    to {
+        opacity: 1;
+    }
 }
 
 @media (prefers-reduced-motion: reduce) {
+
     ::view-transition-old(root),
     ::view-transition-new(root) {
         animation: none !important;
@@ -1314,7 +1325,7 @@ select:-webkit-autofill:focus {
         gap: 0;
     }
 
-    .nav-list > li:not(.controls) {
+    .nav-list>li:not(.controls) {
         display: none;
     }
 
@@ -2164,49 +2175,68 @@ select:-webkit-autofill:focus {
 }
 
 @keyframes qrPhrase1 {
-    0%, 15% {
+
+    0%,
+    15% {
         opacity: 1;
         transform: translateY(0);
     }
-    19%, 91% {
+
+    19%,
+    91% {
         opacity: 0;
         transform: translateY(-4px);
     }
+
     92% {
         opacity: 0;
         transform: translateY(4px);
     }
-    96%, 100% {
+
+    96%,
+    100% {
         opacity: 1;
         transform: translateY(0);
     }
 }
 
 @keyframes qrPhrase2 {
-    0%, 16% {
+
+    0%,
+    16% {
         opacity: 0;
         transform: translateY(4px);
     }
-    20%, 33% {
+
+    20%,
+    33% {
         opacity: 1;
         transform: translateY(0);
     }
-    37%, 100% {
+
+    37%,
+    100% {
         opacity: 0;
         transform: translateY(-4px);
     }
 }
 
 @keyframes qrPhrase3 {
-    0%, 34% {
+
+    0%,
+    34% {
         opacity: 0;
         transform: translateY(4px);
     }
-    38%, 51% {
+
+    38%,
+    51% {
         opacity: 1;
         transform: translateY(0);
     }
-    55%, 100% {
+
+    55%,
+    100% {
         opacity: 0;
         transform: translateY(-4px);
     }
@@ -2801,9 +2831,19 @@ button,
 }
 
 @keyframes valuonHighlightPulse {
-    0% { box-shadow: 0 0 0 0 rgba(37, 99, 235, 0.45); border-color: var(--primary, #2563eb); }
-    45% { box-shadow: 0 0 0 8px rgba(37, 99, 235, 0.14); border-color: var(--primary, #2563eb); }
-    100% { box-shadow: 0 0 0 0 rgba(37, 99, 235, 0); }
+    0% {
+        box-shadow: 0 0 0 0 rgba(37, 99, 235, 0.45);
+        border-color: var(--primary, #2563eb);
+    }
+
+    45% {
+        box-shadow: 0 0 0 8px rgba(37, 99, 235, 0.14);
+        border-color: var(--primary, #2563eb);
+    }
+
+    100% {
+        box-shadow: 0 0 0 0 rgba(37, 99, 235, 0);
+    }
 }
 
 .is-highlighted {
@@ -2811,12 +2851,31 @@ button,
 }
 
 @keyframes valuonBellRing {
-    0%, 100% { transform: rotate(0deg); }
-    15% { transform: rotate(15deg); }
-    30% { transform: rotate(-13deg); }
-    45% { transform: rotate(10deg); }
-    60% { transform: rotate(-7deg); }
-    75% { transform: rotate(4deg); }
+
+    0%,
+    100% {
+        transform: rotate(0deg);
+    }
+
+    15% {
+        transform: rotate(15deg);
+    }
+
+    30% {
+        transform: rotate(-13deg);
+    }
+
+    45% {
+        transform: rotate(10deg);
+    }
+
+    60% {
+        transform: rotate(-7deg);
+    }
+
+    75% {
+        transform: rotate(4deg);
+    }
 }
 
 .bell-ring {
@@ -2826,9 +2885,17 @@ button,
 }
 
 @keyframes valuonCopyPop {
-    0% { transform: scale(0.65); }
-    55% { transform: scale(1.16); }
-    100% { transform: scale(1); }
+    0% {
+        transform: scale(0.65);
+    }
+
+    55% {
+        transform: scale(1.16);
+    }
+
+    100% {
+        transform: scale(1);
+    }
 }
 
 .is-copied {
@@ -2841,11 +2908,13 @@ button,
 }
 
 @media (prefers-reduced-motion: reduce) {
+
     .is-highlighted,
     .bell-ring,
     .is-copied i {
         animation: none !important;
     }
+
     .is-collapsing {
         transition: none !important;
     }
@@ -2884,4 +2953,38 @@ button,
 .net-status-pill.is-online {
     background: rgba(16, 185, 129, 0.95);
     color: #ffffff;
+}
+
+/* === Skip to Content Link (A11y) === */
+.skip-link {
+    position: fixed;
+    top: -120px;
+    left: 16px;
+    z-index: 10060;
+    padding: 10px 18px;
+    border-radius: 10px;
+    background: var(--primary, #2563eb);
+    color: #ffffff;
+    font-size: 0.9rem;
+    font-weight: 700;
+    text-decoration: none;
+    box-shadow: 0 8px 24px rgba(37, 99, 235, 0.35);
+    transition: top 0.18s ease;
+}
+
+.skip-link:focus,
+.skip-link:focus-visible {
+    top: max(12px, env(safe-area-inset-top, 12px));
+    outline: 3px solid rgba(59, 130, 246, 0.45);
+    outline-offset: 2px;
+}
+
+main#main-content:focus {
+    outline: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .skip-link {
+        transition: none;
+    }
 }

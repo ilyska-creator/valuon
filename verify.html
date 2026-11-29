@@ -4,10 +4,32 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <script src="js/lang-detect.js?v=202611290958"></script>
+    <script src="js/lang-detect.js?v=202611291009"></script>
     <title>Valuon — Receipt Verification</title>
     <meta name="description"
         content="Valuon — Verify receipt authenticity by QR code or PDF using Ed25519 cryptographic verification.">
+    <link rel="canonical" href="https://valuon.online/verify">
+
+    <meta property="og:site_name" content="Valuon">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://valuon.online/verify">
+    <meta property="og:locale" content="en_US">
+    <meta property="og:locale:alternate" content="ru_RU">
+    <meta property="og:title" content="Valuon — Receipt Verification">
+    <meta property="og:description"
+        content="Verify receipt authenticity by QR code or PDF using Ed25519 cryptographic verification.">
+    <meta property="og:image" content="https://valuon.online/assets/og-image.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Valuon — unified digital receipt and warranty system">
+
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:url" content="https://valuon.online/verify">
+    <meta name="twitter:title" content="Valuon — Receipt Verification">
+    <meta name="twitter:description"
+        content="Verify receipt authenticity by QR code or PDF using Ed25519 cryptographic verification.">
+    <meta name="twitter:image" content="https://valuon.online/assets/og-image.png">
+    <meta name="twitter:image:alt" content="Valuon — unified digital receipt and warranty system">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
@@ -31,10 +53,10 @@
             }
         })();
     </script>
-    <link rel="stylesheet" href="css/style.css?v=202611290958">
-    <link rel="stylesheet" href="css/auth.css?v=202611290958">
-    <link rel="stylesheet" href="css/verify.css?v=202611290958">
-    <link rel="stylesheet" href="css/toast.css?v=202611290958">
+    <link rel="stylesheet" href="css/style.css?v=202611291009">
+    <link rel="stylesheet" href="css/auth.css?v=202611291009">
+    <link rel="stylesheet" href="css/verify.css?v=202611291009">
+    <link rel="stylesheet" href="css/toast.css?v=202611291009">
     <script defer src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
     <meta name="theme-color" content="#2563eb">
     <link rel="manifest" href="manifest.webmanifest">
@@ -46,8 +68,9 @@
 </head>
 
 <body class="auth-body verify-body">
+    <a href="#main-content" class="skip-link">Skip to content</a>
 
-    <div class="verify-container">
+    <main id="main-content" class="verify-container" tabindex="-1">
         <div class="verify-card" data-animate-group data-animate-step="80">
 
             <div class="verify-top-bar">
@@ -236,12 +259,12 @@
             </div>
 
         </div>
-    </div>
+    </main>
 
     <div id="toast-container" class="toast-container"></div>
-    <script src="js/toast.js?v=202611290958"></script>
-    <script src="js/theme.js?v=202611290958"></script>
-    <script src="js/rotating-loader.js?v=202611290958"></script>
+    <script src="js/toast.js?v=202611291009"></script>
+    <script src="js/theme.js?v=202611291009"></script>
+    <script src="js/rotating-loader.js?v=202611291009"></script>
     <script>
         (function () {
             var items = document.querySelectorAll('[data-animate]');
@@ -258,14 +281,14 @@
             });
         })();
     </script>
-    <script src="js/currencies.js?v=202611290958"></script>
-    <script src="js/verify-lang.js?v=202611290958"></script>
-    <script type="module" src="js/verify.js?v=202611290958"></script>
-    <script src="js/cookie-banner.js?v=202611290958"></script>
+    <script src="js/currencies.js?v=202611291009"></script>
+    <script src="js/verify-lang.js?v=202611291009"></script>
+    <script type="module" src="js/verify.js?v=202611291009"></script>
+    <script src="js/cookie-banner.js?v=202611291009"></script>
     <script>  window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
     </script>
     <script defer src="/_vercel/insights/script.js"></script>
-    <script defer src="js/pwa.js?v=202611290958"></script>
+    <script defer src="js/pwa.js?v=202611291009"></script>
 </body>
 
 </html>

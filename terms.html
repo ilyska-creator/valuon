@@ -4,21 +4,44 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <script src="js/lang-detect.js?v=202611290958"></script>
+    <script src="js/lang-detect.js?v=202611291009"></script>
     <title>Valuon — Terms of Service</title>
-    <meta name="description"
-        content="Valuon Terms of Service for buyers and partner merchants.">
+    <meta name="description" content="Valuon Terms of Service for buyers and partner merchants.">
+    <link rel="canonical" href="https://valuon.online/terms">
+
+    <meta property="og:site_name" content="Valuon">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://valuon.online/terms">
+    <meta property="og:locale" content="en_US">
+    <meta property="og:locale:alternate" content="ru_RU">
+    <meta property="og:title" content="Valuon — Terms of Service">
+    <meta property="og:description" content="Valuon Terms of Service for buyers and partner merchants.">
+    <meta property="og:image" content="https://valuon.online/assets/og-image.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Valuon — unified digital receipt and warranty system">
+
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:url" content="https://valuon.online/terms">
+    <meta name="twitter:title" content="Valuon — Terms of Service">
+    <meta name="twitter:description" content="Valuon Terms of Service for buyers and partner merchants.">
+    <meta name="twitter:image" content="https://valuon.online/assets/og-image.png">
+    <meta name="twitter:image:alt" content="Valuon — unified digital receipt and warranty system">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800&family=Manrope:wght@400;500;600;700;800&display=swap"
+    <link
+        href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800&family=Manrope:wght@400;500;600;700;800&display=swap"
         rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"></noscript>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
+        media="print" onload="this.media='all'"><noscript>
+        <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    </noscript>
     <link rel="icon" type="image/png" href="assets/favicon.png">
     <script>
         (function () { var t = localStorage.getItem('valuon-theme'); if (t === 'dark') document.documentElement.setAttribute('data-theme', 'dark'); if (window.getValuonLang) document.documentElement.lang = window.getValuonLang(); })();
     </script>
-    <link rel="stylesheet" href="css/style.css?v=202611290958">
-    <link rel="stylesheet" href="css/privacy.css?v=202611290958">
+    <link rel="stylesheet" href="css/style.css?v=202611291009">
+    <link rel="stylesheet" href="css/privacy.css?v=202611291009">
     <meta name="theme-color" content="#2563eb">
     <link rel="manifest" href="manifest.webmanifest">
     <link rel="apple-touch-icon" sizes="180x180" href="assets/icons/apple-touch-icon.png">
@@ -29,6 +52,7 @@
 </head>
 
 <body>
+    <a href="#main-content" class="skip-link">Skip to content</a>
     <nav class="navbar">
         <div class="container nav-wrapper">
             <a href="index.html" class="brand">VALUON</a>
@@ -42,125 +66,181 @@
         </div>
     </nav>
 
-    <header class="legal-header section">
-        <div class="container">
-            <h1 class="fade-in-up" data-i18n="terms_title">Terms of Service</h1>
-            <p class="fade-in-up delay-1" data-i18n="terms_subtitle">Rules for using the Valuon service for buyers and merchants.</p>
-            <span class="legal-updated fade-in-up delay-1" data-i18n="terms_updated">Last updated: July 18, 2026</span>
-        </div>
-    </header>
-
-    <section class="section">
-        <div class="container legal-container">
-
-            <nav class="legal-toc fade-in-up" aria-label="Table of contents">
-                <a href="#who-we-are" data-i18n="terms_toc_1">Who we are</a>
-                <a href="#the-service" data-i18n="terms_toc_2">The service</a>
-                <a href="#account" data-i18n="terms_toc_3">Account</a>
-                <a href="#buyer-rules" data-i18n="terms_toc_4">For buyers</a>
-                <a href="#merchant-rules" data-i18n="terms_toc_5">For merchants</a>
-                <a href="#receipt-status" data-i18n="terms_toc_6">Receipt status</a>
-                <a href="#ip" data-i18n="terms_toc_7">Intellectual property</a>
-                <a href="#disclaimer" data-i18n="terms_toc_8">Disclaimer</a>
-                <a href="#liability" data-i18n="terms_toc_9">Liability</a>
-                <a href="#termination" data-i18n="terms_toc_10">Termination</a>
-                <a href="#changes" data-i18n="terms_toc_11">Changes</a>
-                <a href="#governing-law" data-i18n="terms_toc_12">Governing law</a>
-                <a href="#contact" data-i18n="terms_toc_13">Contact</a>
-            </nav>
-
-            <div class="legal-card fade-in-up" id="who-we-are" data-animate="up">
-                <h2><i class="fa-solid fa-circle-info"></i> <span data-i18n="terms_s1_title">1. Who we are and what this document is</span></h2>
-                <p data-i18n="terms_s1_p1">These Terms of Service ("Terms") govern your use of the Valuon website and app — a digital receipt and warranty tracking service. By registering for or using Valuon, you agree to these Terms. If you do not agree, please do not use the service.</p>
-                <p><span data-i18n="terms_s1_p2a">We are currently in an early pilot stage. Matters related to personal data processing are described separately in our</span>
-                    <a href="privacy.html" data-i18n="terms_s1_privacy_link">Privacy Policy</a>
-                    <span data-i18n="terms_s1_p2b">— this document governs the rules of using the service itself.</span>
-                </p>
+    <main id="main-content" tabindex="-1">
+        <header class="legal-header section">
+            <div class="container">
+                <h1 class="fade-in-up" data-i18n="terms_title">Terms of Service</h1>
+                <p class="fade-in-up delay-1" data-i18n="terms_subtitle">Rules for using the Valuon service for buyers
+                    and merchants.</p>
+                <span class="legal-updated fade-in-up delay-1" data-i18n="terms_updated">Last updated: July 18,
+                    2026</span>
             </div>
+        </header>
 
-            <div class="legal-card fade-in-up" id="the-service" data-animate="up">
-                <h2><i class="fa-solid fa-layer-group"></i> <span data-i18n="terms_s2_title">2. What the service is</span></h2>
-                <p data-i18n="terms_s2_p1">Valuon lets merchants issue cryptographically signed digital receipts, and lets buyers store those receipts, track warranty periods, and verify a receipt's authenticity via the verification page.</p>
-                <p data-i18n="terms_s2_p2">The service is provided "as is," is in active development and pilot stage, and its feature set may change, expand, or be temporarily unavailable.</p>
+        <section class="section">
+            <div class="container legal-container">
+
+                <nav class="legal-toc fade-in-up" aria-label="Table of contents">
+                    <a href="#who-we-are" data-i18n="terms_toc_1">Who we are</a>
+                    <a href="#the-service" data-i18n="terms_toc_2">The service</a>
+                    <a href="#account" data-i18n="terms_toc_3">Account</a>
+                    <a href="#buyer-rules" data-i18n="terms_toc_4">For buyers</a>
+                    <a href="#merchant-rules" data-i18n="terms_toc_5">For merchants</a>
+                    <a href="#receipt-status" data-i18n="terms_toc_6">Receipt status</a>
+                    <a href="#ip" data-i18n="terms_toc_7">Intellectual property</a>
+                    <a href="#disclaimer" data-i18n="terms_toc_8">Disclaimer</a>
+                    <a href="#liability" data-i18n="terms_toc_9">Liability</a>
+                    <a href="#termination" data-i18n="terms_toc_10">Termination</a>
+                    <a href="#changes" data-i18n="terms_toc_11">Changes</a>
+                    <a href="#governing-law" data-i18n="terms_toc_12">Governing law</a>
+                    <a href="#contact" data-i18n="terms_toc_13">Contact</a>
+                </nav>
+
+                <div class="legal-card fade-in-up" id="who-we-are" data-animate="up">
+                    <h2><i class="fa-solid fa-circle-info"></i> <span data-i18n="terms_s1_title">1. Who we are and what
+                            this document is</span></h2>
+                    <p data-i18n="terms_s1_p1">These Terms of Service ("Terms") govern your use of the Valuon website
+                        and app — a digital receipt and warranty tracking service. By registering for or using Valuon,
+                        you agree to these Terms. If you do not agree, please do not use the service.</p>
+                    <p><span data-i18n="terms_s1_p2a">We are currently in an early pilot stage. Matters related to
+                            personal data processing are described separately in our</span>
+                        <a href="privacy.html" data-i18n="terms_s1_privacy_link">Privacy Policy</a>
+                        <span data-i18n="terms_s1_p2b">— this document governs the rules of using the service
+                            itself.</span>
+                    </p>
+                </div>
+
+                <div class="legal-card fade-in-up" id="the-service" data-animate="up">
+                    <h2><i class="fa-solid fa-layer-group"></i> <span data-i18n="terms_s2_title">2. What the service
+                            is</span></h2>
+                    <p data-i18n="terms_s2_p1">Valuon lets merchants issue cryptographically signed digital receipts,
+                        and lets buyers store those receipts, track warranty periods, and verify a receipt's
+                        authenticity via the verification page.</p>
+                    <p data-i18n="terms_s2_p2">The service is provided "as is," is in active development and pilot
+                        stage, and its feature set may change, expand, or be temporarily unavailable.</p>
+                </div>
+
+                <div class="legal-card fade-in-up" id="account" data-animate="up">
+                    <h2><i class="fa-solid fa-user"></i> <span data-i18n="terms_s3_title">3. Registration and
+                            account</span>
+                    </h2>
+                    <ul>
+                        <li data-i18n="terms_s3_i1">The service is intended for individuals aged 16 or older.</li>
+                        <li data-i18n="terms_s3_i2">You agree to provide accurate information at registration and to
+                            keep it up to date.</li>
+                        <li data-i18n="terms_s3_i3">You are responsible for keeping your password secure and for all
+                            activity under your account.</li>
+                        <li data-i18n="terms_s3_i4">If you suspect unauthorized access to your account, notify us
+                            immediately using the contact details in section 13.</li>
+                    </ul>
+                </div>
+
+                <div class="legal-card fade-in-up" id="buyer-rules" data-animate="up">
+                    <h2><i class="fa-solid fa-bag-shopping"></i> <span data-i18n="terms_s4_title">4. Rules for
+                            buyers</span></h2>
+                    <ul>
+                        <li data-i18n="terms_s4_i1">You may store receipts of your own purchases in Valuon and upload
+                            files (photos/PDFs) that you own or are otherwise entitled to use.</li>
+                        <li data-i18n="terms_s4_i2">You may not upload forged, third-party, or misleading receipts while
+                            representing them as genuine.</li>
+                        <li data-i18n="terms_s4_i3">Valuon is not a party to the sale transaction between you and the
+                            merchant and is not responsible for product quality, warranty service provided by the
+                            merchant, or resolving disputes between you and the merchant.</li>
+                    </ul>
+                </div>
+
+                <div class="legal-card fade-in-up" id="merchant-rules" data-animate="up">
+                    <h2><i class="fa-solid fa-store"></i> <span data-i18n="terms_s5_title">5. Rules for merchants
+                            (business panel)</span></h2>
+                    <ul>
+                        <li data-i18n="terms_s5_i1">You agree to provide accurate store information and accurate receipt
+                            data — amounts, line items, date, and payment method.</li>
+                        <li data-i18n="terms_s5_i2">The private signing key is generated and stored within the service's
+                            secure infrastructure and is tied to your store. You are responsible for safeguarding your
+                            merchant account credentials (password and active sessions) used to authorize receipt
+                            issuance and signing.</li>
+                        <li data-i18n="terms_s5_i3">You may not issue receipts for transactions that did not occur, or
+                            use the service for fraudulent purposes.</li>
+                        <li data-i18n="terms_s5_i4">You agree that Valuon may suspend or terminate a store's access to
+                            the service on reasonable suspicion of abuse.</li>
+                    </ul>
+                </div>
+
+                <div class="legal-card fade-in-up" id="receipt-status" data-animate="up">
+                    <h2><i class="fa-solid fa-stamp"></i> <span data-i18n="terms_s6_title">6. What the receipt's digital
+                            signature actually guarantees</span></h2>
+                    <p data-i18n="terms_s6_p1">Valuon's cryptographic signature (Ed25519) confirms that the receipt's
+                        data — amount, line items, date — has not been altered since issuance, and that the receipt was
+                        signed with a specific store's key. It is not a government fiscalization or certification in
+                        jurisdictions that require a separate certified provider for that purpose.</p>
+                    <p data-i18n="terms_s6_p2">In countries where the law requires merchants to use a certified cash
+                        register system, a Valuon receipt may complement, but does not replace, the official fiscal
+                        document, unless explicitly stated otherwise in the interface for a specific store.</p>
+                </div>
+
+                <div class="legal-card fade-in-up" id="ip" data-animate="up">
+                    <h2><i class="fa-solid fa-copyright"></i> <span data-i18n="terms_s7_title">7. Intellectual
+                            property</span></h2>
+                    <p data-i18n="terms_s7_p1">Valuon's design, code, logo, and trademark belong to us or our licensors.
+                        Using the service does not grant you any rights to them beyond the right to use the service as
+                        intended.</p>
+                    <p data-i18n="terms_s7_p2">Data and files you upload (receipts, photos, item information) remain
+                        your property. You grant us a limited right to store and process them solely to provide you the
+                        service.</p>
+                </div>
+
+                <div class="legal-card fade-in-up" id="disclaimer" data-animate="up">
+                    <h2><i class="fa-solid fa-triangle-exclamation"></i> <span data-i18n="terms_s8_title">8. Disclaimer
+                            of warranties</span></h2>
+                    <p data-i18n="terms_s8_p1">The service is provided "as is" and "as available," without warranties of
+                        any kind, express or implied, including warranties of uninterrupted operation, error-free
+                        performance, or fitness for a particular purpose. We are in a pilot stage and functionality may
+                        change.</p>
+                </div>
+
+                <div class="legal-card fade-in-up" id="liability" data-animate="up">
+                    <h2><i class="fa-solid fa-gavel"></i> <span data-i18n="terms_s9_title">9. Limitation of
+                            liability</span></h2>
+                    <p data-i18n="terms_s9_p1">To the maximum extent permitted by law, Valuon is not liable for
+                        indirect, incidental, or consequential damages arising from use or inability to use the service,
+                        including loss of warranty data or disputes between a buyer and a merchant.</p>
+                    <p data-i18n="terms_s9_p2">Nothing in these Terms limits liability where such limitation is not
+                        permitted under applicable law (e.g. consumer protection rights).</p>
+                </div>
+
+                <div class="legal-card fade-in-up" id="termination" data-animate="up">
+                    <h2><i class="fa-solid fa-power-off"></i> <span data-i18n="terms_s10_title">10. Termination of
+                            access</span></h2>
+                    <p data-i18n="terms_s10_p1">You may delete your account at any time via settings or, temporarily, by
+                        contacting us using the details below. We may suspend or terminate account access for violations
+                        of these Terms or on reasonable suspicion of fraud.</p>
+                </div>
+
+                <div class="legal-card fade-in-up" id="changes" data-animate="up">
+                    <h2><i class="fa-solid fa-file-pen"></i> <span data-i18n="terms_s11_title">11. Changes to these
+                            Terms</span></h2>
+                    <p data-i18n="terms_s11_p1">We may update these Terms as the service evolves. The last-updated date
+                        is shown at the top of the page. For material changes, we will notify you additionally (e.g. by
+                        email or an on-site banner). Continued use of the service after changes constitutes acceptance
+                        of the revised Terms.</p>
+                </div>
+
+                <div class="legal-card fade-in-up" id="governing-law" data-animate="up">
+                    <h2><i class="fa-solid fa-landmark"></i> <span data-i18n="terms_s12_title">12. Governing law</span>
+                    </h2>
+                    <p data-i18n="terms_s12_p1">These Terms are interpreted in accordance with the law of Valuon's
+                        jurisdiction of incorporation.</p>
+                </div>
+
+                <div class="legal-card fade-in-up" id="contact" data-animate="up">
+                    <h2><i class="fa-solid fa-envelope"></i> <span data-i18n="terms_s13_title">13. Contact</span></h2>
+                    <p data-i18n="terms_s13_p1">For any questions about these Terms, contact us at:</p>
+                    <p><a href="mailto:valuonguard@proton.me">valuonguard@proton.me</a></p>
+                </div>
+
             </div>
-
-            <div class="legal-card fade-in-up" id="account" data-animate="up">
-                <h2><i class="fa-solid fa-user"></i> <span data-i18n="terms_s3_title">3. Registration and account</span>
-                </h2>
-                <ul>
-                    <li data-i18n="terms_s3_i1">The service is intended for individuals aged 16 or older.</li>
-                    <li data-i18n="terms_s3_i2">You agree to provide accurate information at registration and to keep it up to date.</li>
-                    <li data-i18n="terms_s3_i3">You are responsible for keeping your password secure and for all activity under your account.</li>
-                    <li data-i18n="terms_s3_i4">If you suspect unauthorized access to your account, notify us immediately using the contact details in section 13.</li>
-                </ul>
-            </div>
-
-            <div class="legal-card fade-in-up" id="buyer-rules" data-animate="up">
-                <h2><i class="fa-solid fa-bag-shopping"></i> <span data-i18n="terms_s4_title">4. Rules for buyers</span></h2>
-                <ul>
-                    <li data-i18n="terms_s4_i1">You may store receipts of your own purchases in Valuon and upload files (photos/PDFs) that you own or are otherwise entitled to use.</li>
-                    <li data-i18n="terms_s4_i2">You may not upload forged, third-party, or misleading receipts while representing them as genuine.</li>
-                    <li data-i18n="terms_s4_i3">Valuon is not a party to the sale transaction between you and the merchant and is not responsible for product quality, warranty service provided by the merchant, or resolving disputes between you and the merchant.</li>
-                </ul>
-            </div>
-
-            <div class="legal-card fade-in-up" id="merchant-rules" data-animate="up">
-                <h2><i class="fa-solid fa-store"></i> <span data-i18n="terms_s5_title">5. Rules for merchants (business panel)</span></h2>
-                <ul>
-                    <li data-i18n="terms_s5_i1">You agree to provide accurate store information and accurate receipt data — amounts, line items, date, and payment method.</li>
-                    <li data-i18n="terms_s5_i2">The private signing key is generated and stored within the service's secure infrastructure and is tied to your store. You are responsible for safeguarding your merchant account credentials (password and active sessions) used to authorize receipt issuance and signing.</li>
-                    <li data-i18n="terms_s5_i3">You may not issue receipts for transactions that did not occur, or use the service for fraudulent purposes.</li>
-                    <li data-i18n="terms_s5_i4">You agree that Valuon may suspend or terminate a store's access to the service on reasonable suspicion of abuse.</li>
-                </ul>
-            </div>
-
-            <div class="legal-card fade-in-up" id="receipt-status" data-animate="up">
-                <h2><i class="fa-solid fa-stamp"></i> <span data-i18n="terms_s6_title">6. What the receipt's digital signature actually guarantees</span></h2>
-                <p data-i18n="terms_s6_p1">Valuon's cryptographic signature (Ed25519) confirms that the receipt's data — amount, line items, date — has not been altered since issuance, and that the receipt was signed with a specific store's key. It is not a government fiscalization or certification in jurisdictions that require a separate certified provider for that purpose.</p>
-                <p data-i18n="terms_s6_p2">In countries where the law requires merchants to use a certified cash register system, a Valuon receipt may complement, but does not replace, the official fiscal document, unless explicitly stated otherwise in the interface for a specific store.</p>
-            </div>
-
-            <div class="legal-card fade-in-up" id="ip" data-animate="up">
-                <h2><i class="fa-solid fa-copyright"></i> <span data-i18n="terms_s7_title">7. Intellectual property</span></h2>
-                <p data-i18n="terms_s7_p1">Valuon's design, code, logo, and trademark belong to us or our licensors. Using the service does not grant you any rights to them beyond the right to use the service as intended.</p>
-                <p data-i18n="terms_s7_p2">Data and files you upload (receipts, photos, item information) remain your property. You grant us a limited right to store and process them solely to provide you the service.</p>
-            </div>
-
-            <div class="legal-card fade-in-up" id="disclaimer" data-animate="up">
-                <h2><i class="fa-solid fa-triangle-exclamation"></i> <span data-i18n="terms_s8_title">8. Disclaimer of warranties</span></h2>
-                <p data-i18n="terms_s8_p1">The service is provided "as is" and "as available," without warranties of any kind, express or implied, including warranties of uninterrupted operation, error-free performance, or fitness for a particular purpose. We are in a pilot stage and functionality may change.</p>
-            </div>
-
-            <div class="legal-card fade-in-up" id="liability" data-animate="up">
-                <h2><i class="fa-solid fa-gavel"></i> <span data-i18n="terms_s9_title">9. Limitation of liability</span></h2>
-                <p data-i18n="terms_s9_p1">To the maximum extent permitted by law, Valuon is not liable for indirect, incidental, or consequential damages arising from use or inability to use the service, including loss of warranty data or disputes between a buyer and a merchant.</p>
-                <p data-i18n="terms_s9_p2">Nothing in these Terms limits liability where such limitation is not permitted under applicable law (e.g. consumer protection rights).</p>
-            </div>
-
-            <div class="legal-card fade-in-up" id="termination" data-animate="up">
-                <h2><i class="fa-solid fa-power-off"></i> <span data-i18n="terms_s10_title">10. Termination of access</span></h2>
-                <p data-i18n="terms_s10_p1">You may delete your account at any time via settings or, temporarily, by contacting us using the details below. We may suspend or terminate account access for violations of these Terms or on reasonable suspicion of fraud.</p>
-            </div>
-
-            <div class="legal-card fade-in-up" id="changes" data-animate="up">
-                <h2><i class="fa-solid fa-file-pen"></i> <span data-i18n="terms_s11_title">11. Changes to these Terms</span></h2>
-                <p data-i18n="terms_s11_p1">We may update these Terms as the service evolves. The last-updated date is shown at the top of the page. For material changes, we will notify you additionally (e.g. by email or an on-site banner). Continued use of the service after changes constitutes acceptance of the revised Terms.</p>
-            </div>
-
-            <div class="legal-card fade-in-up" id="governing-law" data-animate="up">
-                <h2><i class="fa-solid fa-landmark"></i> <span data-i18n="terms_s12_title">12. Governing law</span>
-                </h2>
-                <p data-i18n="terms_s12_p1">These Terms are interpreted in accordance with the law of Valuon's jurisdiction of incorporation.</p>
-            </div>
-
-            <div class="legal-card fade-in-up" id="contact" data-animate="up">
-                <h2><i class="fa-solid fa-envelope"></i> <span data-i18n="terms_s13_title">13. Contact</span></h2>
-                <p data-i18n="terms_s13_p1">For any questions about these Terms, contact us at:</p>
-                <p><a href="mailto:valuonguard@proton.me">valuonguard@proton.me</a></p>
-            </div>
-
-        </div>
-    </section>
+        </section>
+    </main>
 
     <footer class="footer">
         <div class="container copyright">
@@ -175,14 +255,14 @@
         </div>
     </footer>
 
-    <script src="js/terms-lang.js?v=202611290958"></script>
-    <script src="js/animations.js?v=202611290958"></script>
+    <script src="js/terms-lang.js?v=202611291009"></script>
+    <script src="js/animations.js?v=202611291009"></script>
     <script>document.addEventListener('DOMContentLoaded', () => { const n = document.querySelector('.navbar'); if (n) { const t = () => n.classList.toggle('scrolled', window.scrollY > 12); t(); window.addEventListener('scroll', t, { passive: !0 }) } })</script>
-    <script src="js/cookie-banner.js?v=202611290958"></script>
-<script>  window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
-</script>
-<script defer src="/_vercel/insights/script.js"></script>
-    <script defer src="js/pwa.js?v=202611290958"></script>
+    <script src="js/cookie-banner.js?v=202611291009"></script>
+    <script>  window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+    </script>
+    <script defer src="/_vercel/insights/script.js"></script>
+    <script defer src="js/pwa.js?v=202611291009"></script>
 </body>
 
 </html>

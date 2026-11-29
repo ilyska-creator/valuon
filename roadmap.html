@@ -2,242 +2,441 @@
 <html lang="en">
 
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <script src="js/lang-detect.js?v=202611290958"></script>
-    <title>Valuon — Roadmap</title>
-    <meta name="description"
-        content="Valuon product roadmap — milestones, upcoming features, and rollout stages.">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800&family=Manrope:wght@400;500;600;700;800&display=swap"
-        rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"></noscript>
-    <link rel="icon" type="image/png" href="assets/favicon.png">
-    <script>
-        (function () { var t = localStorage.getItem('valuon-theme'); if (t === 'dark') document.documentElement.setAttribute('data-theme', 'dark'); if (window.getValuonLang) document.documentElement.lang = window.getValuonLang(); })();
-    </script>
-    <link rel="stylesheet" href="css/style.css?v=202611290958">
-    <link rel="stylesheet" href="css/roadmap.css?v=202611290958">
-    <meta name="theme-color" content="#2563eb">
-    <link rel="manifest" href="manifest.webmanifest">
-    <link rel="apple-touch-icon" sizes="180x180" href="assets/icons/apple-touch-icon.png">
-    <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-status-bar-style" content="default">
-    <meta name="apple-mobile-web-app-title" content="Valuon">
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <script src="js/lang-detect.js?v=202611291009"></script>
+        <title>Valuon — Roadmap</title>
+        <meta name="description" content="Valuon product roadmap — milestones, upcoming features, and rollout stages.">
+        <link rel="canonical" href="https://valuon.online/roadmap">
+
+        <meta property="og:site_name" content="Valuon">
+        <meta property="og:type" content="website">
+        <meta property="og:url" content="https://valuon.online/roadmap">
+        <meta property="og:locale" content="en_US">
+        <meta property="og:locale:alternate" content="ru_RU">
+        <meta property="og:title" content="Valuon — Roadmap">
+        <meta property="og:description"
+                content="Valuon product roadmap — milestones, upcoming features, and rollout stages.">
+        <meta property="og:image" content="https://valuon.online/assets/og-image.png">
+        <meta property="og:image:width" content="1200">
+        <meta property="og:image:height" content="630">
+        <meta property="og:image:alt" content="Valuon — unified digital receipt and warranty system">
+
+        <meta name="twitter:card" content="summary_large_image">
+        <meta name="twitter:url" content="https://valuon.online/roadmap">
+        <meta name="twitter:title" content="Valuon — Roadmap">
+        <meta name="twitter:description"
+                content="Valuon product roadmap — milestones, upcoming features, and rollout stages.">
+        <meta name="twitter:image" content="https://valuon.online/assets/og-image.png">
+        <meta name="twitter:image:alt" content="Valuon — unified digital receipt and warranty system">
+        <link rel="preconnect" href="https://fonts.googleapis.com">
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800&family=Manrope:wght@400;500;600;700;800&display=swap"
+                rel="stylesheet">
+        <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
+                media="print" onload="this.media='all'"><noscript>
+                <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+        </noscript>
+        <link rel="icon" type="image/png" href="assets/favicon.png">
+        <script>
+                (function () { var t = localStorage.getItem('valuon-theme'); if (t === 'dark') document.documentElement.setAttribute('data-theme', 'dark'); if (window.getValuonLang) document.documentElement.lang = window.getValuonLang(); })();
+        </script>
+        <link rel="stylesheet" href="css/style.css?v=202611291009">
+        <link rel="stylesheet" href="css/roadmap.css?v=202611291009">
+        <meta name="theme-color" content="#2563eb">
+        <link rel="manifest" href="manifest.webmanifest">
+        <link rel="apple-touch-icon" sizes="180x180" href="assets/icons/apple-touch-icon.png">
+        <meta name="apple-mobile-web-app-capable" content="yes">
+        <meta name="mobile-web-app-capable" content="yes">
+        <meta name="apple-mobile-web-app-status-bar-style" content="default">
+        <meta name="apple-mobile-web-app-title" content="Valuon">
 </head>
 
 <body>
-    <nav class="navbar">
-        <div class="container nav-wrapper">
-            <a href="index.html" class="brand">VALUON</a>
-            <div class="nav-actions">
-                <button type="button" id="theme-toggle" class="icon-btn" aria-label="Toggle Theme"><i
-                        class="fa-solid fa-moon"></i></button>
-                <button type="button" id="lang-toggle" class="icon-btn"
-                    aria-label="Toggle Language"><span>EN</span></button>
-                <a href="index.html" class="btn btn-outline small" data-i18n="roadmap_back">← Back to Home</a>
-            </div>
-        </div>
-    </nav>
-
-    <header class="roadmap-header section">
-        <div class="container">
-            <h1 class="fade-in-up" data-i18n="roadmap_title">Valuon Roadmap: a unified platform for official digital receipts</h1>
-            <p class="fade-in-up delay-1" data-i18n="roadmap_desc">Development plan from a working MVP to a unified access platform for official receipts across countries.</p>
-        </div>
-    </header>
-
-    <section class="roles-section section">
-        <div class="container">
-            <h2 class="roles-heading fade-in-up" data-i18n="roles_section_title">Two roles for Valuon, not one universal one</h2>
-            <div class="role-grid">
-                <div class="role-card role-card-a fade-in-up" data-animate="up">
-                    <div class="role-icon role-icon-a"><i class="fa-solid fa-stamp"></i></div>
-                    <span class="role-tag role-tag-a" data-i18n="role_a_tag">Role A</span>
-                    <h3 data-i18n="role_a_title">Primary issuer</h3>
-                    <p data-i18n="role_a_desc">Estonia, Ireland, Malta, Finland, Liechtenstein, the US — where receipt fiscalization isn't mandatory, a Valuon receipt can be a genuine official digital receipt, not an imitation of one.</p>
+        <a href="#main-content" class="skip-link">Skip to content</a>
+        <nav class="navbar">
+                <div class="container nav-wrapper">
+                        <a href="index.html" class="brand">VALUON</a>
+                        <div class="nav-actions">
+                                <button type="button" id="theme-toggle" class="icon-btn" aria-label="Toggle Theme"><i
+                                                class="fa-solid fa-moon"></i></button>
+                                <button type="button" id="lang-toggle" class="icon-btn"
+                                        aria-label="Toggle Language"><span>EN</span></button>
+                                <a href="index.html" class="btn btn-outline small" data-i18n="roadmap_back">← Back to
+                                        Home</a>
+                        </div>
                 </div>
-                <div class="role-card role-card-b fade-in-up" data-animate="up">
-                    <div class="role-icon role-icon-b"><i class="fa-solid fa-layer-group"></i></div>
-                    <span class="role-tag role-tag-b" data-i18n="role_b_tag">Role B</span>
-                    <h3 data-i18n="role_b_title">Registry on top of the official one</h3>
-                    <p data-i18n="role_b_desc">Germany, France, Italy, Spain and others — the receipt is already signed by a certified fiscal cash register. Valuon connects to that data and gives the receipt a second life for the buyer.</p>
+        </nav>
+
+        <main id="main-content" tabindex="-1">
+                <header class="roadmap-header section">
+                        <div class="container">
+                                <h1 class="fade-in-up" data-i18n="roadmap_title">Valuon Roadmap: a unified platform for
+                                        official digital receipts</h1>
+                                <p class="fade-in-up delay-1" data-i18n="roadmap_desc">Development plan from a working
+                                        MVP to a unified access platform for official receipts across countries.</p>
+                        </div>
+                </header>
+
+                <section class="roles-section section">
+                        <div class="container">
+                                <h2 class="roles-heading fade-in-up" data-i18n="roles_section_title">Two roles for
+                                        Valuon, not one universal one</h2>
+                                <div class="role-grid">
+                                        <div class="role-card role-card-a fade-in-up" data-animate="up">
+                                                <div class="role-icon role-icon-a"><i class="fa-solid fa-stamp"></i>
+                                                </div>
+                                                <span class="role-tag role-tag-a" data-i18n="role_a_tag">Role A</span>
+                                                <h3 data-i18n="role_a_title">Primary issuer</h3>
+                                                <p data-i18n="role_a_desc">Estonia, Ireland, Malta, Finland,
+                                                        Liechtenstein, the US — where receipt fiscalization isn't
+                                                        mandatory, a Valuon receipt can be a genuine official digital
+                                                        receipt, not an imitation of one.</p>
+                                        </div>
+                                        <div class="role-card role-card-b fade-in-up" data-animate="up">
+                                                <div class="role-icon role-icon-b"><i
+                                                                class="fa-solid fa-layer-group"></i></div>
+                                                <span class="role-tag role-tag-b" data-i18n="role_b_tag">Role B</span>
+                                                <h3 data-i18n="role_b_title">Registry on top of the official one</h3>
+                                                <p data-i18n="role_b_desc">Germany, France, Italy, Spain and others —
+                                                        the receipt is already signed by a certified fiscal cash
+                                                        register. Valuon connects to that data and gives the receipt a
+                                                        second life for the buyer.</p>
+                                        </div>
+                                        <div class="role-card role-card-c fade-in-up" data-animate="up">
+                                                <div class="role-icon role-icon-c"><i
+                                                                class="fa-solid fa-hourglass-half"></i></div>
+                                                <span class="role-tag role-tag-c" data-i18n="role_c_tag">Role C —
+                                                        deferred</span>
+                                                <h3 data-i18n="role_c_title">Becoming a certified provider</h3>
+                                                <p data-i18n="role_c_desc">Becoming a certified fiscal middleware
+                                                        provider ourselves (like fiskaly/efsta) is an expensive,
+                                                        multi-year path. Decided no earlier than 2028, once scale is
+                                                        proven.</p>
+                                        </div>
+                                </div>
+                                <p class="roles-note" data-i18n="roles_note">Warranty tracking, ownership history and
+                                        resale work on top of both roles as an add-on layer — they make returning to the
+                                        app meaningful, but they aren't the goal on their own.</p>
+                        </div>
+                </section>
+
+                <section class="roadmap-section">
+                        <div class="container timeline-container">
+
+                                <div class="timeline-card" data-animate="left">
+                                        <div class="card-status current" data-i18n="step0_badge"><i
+                                                        class="fa-solid fa-rocket"></i> Уже готово
+                                        </div>
+                                        <span class="role-tag role-tag-neutral" data-i18n="step0_role_tag">Role A + Role
+                                                B — foundation</span>
+                                        <h2 data-i18n="step0_title">MVP: current stage — what's already built</h2>
+                                        <p class="stage-context" data-i18n="step0_context">A working product you can
+                                                open, sign up for, and start using today. All further stages build on
+                                                this foundation.</p>
+                                        <ul class="feature-list">
+                                                <li><i class="fa-solid fa-check"></i> <span
+                                                                data-i18n="step0_item_1">Email/password registration,
+                                                                email confirmation, password recovery</span></li>
+                                                <li><i class="fa-solid fa-check"></i> <span data-i18n="step0_item_2">Bot
+                                                                protection on login and registration</span></li>
+                                                <li><i class="fa-solid fa-check"></i> <span
+                                                                data-i18n="step0_item_3">Email change, name editing in
+                                                                settings</span></li>
+                                                <li><i class="fa-solid fa-check"></i> <span
+                                                                data-i18n="step0_item_4">Manual item entry: name, type,
+                                                                brand, price, serial number, purchase date, warranty
+                                                                term</span></li>
+                                                <li><i class="fa-solid fa-check"></i> <span
+                                                                data-i18n="step0_item_5">Automatic warranty end date
+                                                                calculation</span></li>
+                                                <li><i class="fa-solid fa-check"></i> <span
+                                                                data-i18n="step0_item_6">Notifications section: warranty
+                                                                ≤30 days or expired</span></li>
+                                                <li><i class="fa-solid fa-check"></i> <span
+                                                                data-i18n="step0_item_7">Receipt photo/PDF upload,
+                                                                drag&amp;drop, attachment to item</span></li>
+                                                <li><i class="fa-solid fa-check"></i> <span
+                                                                data-i18n="step0_item_8">Business: store creation,
+                                                                Ed25519 key generation</span></li>
+                                                <li><i class="fa-solid fa-check"></i> <span
+                                                                data-i18n="step0_item_9">Business: multi-item receipt
+                                                                issuance with digital signature</span></li>
+                                                <li><i class="fa-solid fa-check"></i> <span
+                                                                data-i18n="step0_item_10">Business: PDF with QR code,
+                                                                sales chart</span></li>
+                                                <li><i class="fa-solid fa-check"></i> <span
+                                                                data-i18n="step0_item_11">Verification: QR camera scan,
+                                                                PDF upload, Ed25519 check</span></li>
+                                                <li><i class="fa-solid fa-check"></i> <span
+                                                                data-i18n="step0_item_12">Dark/light theme, RU/EN
+                                                                multilingual support</span></li>
+                                                <li><i class="fa-solid fa-check"></i> <span
+                                                                data-i18n="step0_item_13">Server-side signature
+                                                                verification: Edge Function with per-IP rate limiting,
+                                                                anonymous verification page</span></li>
+                                                <li><i class="fa-solid fa-check"></i> <span
+                                                                data-i18n="step0_item_14">Business: revenue, average
+                                                                receipt, period charts, filters, receipt deletion</span>
+                                                </li>
+                                                <li><i class="fa-solid fa-check"></i> <span
+                                                                data-i18n="step0_item_15">Receipt draft: auto-save of
+                                                                the form and restore</span></li>
+                                                <li><i class="fa-solid fa-check"></i> <span
+                                                                data-i18n="step0_item_16">Customer autocomplete by email
+                                                                with customer history</span></li>
+                                                <li><i class="fa-solid fa-check"></i> <span
+                                                                data-i18n="step0_item_17">Business: shop logo upload and
+                                                                display in PDF receipts</span></li>
+                                                <li><i class="fa-solid fa-check"></i> <span
+                                                                data-i18n="step0_item_18">Warranty calendar export to
+                                                                the user's device</span></li>
+                                        </ul>
+                                </div>
+
+                                <div class="timeline-card" data-animate="right">
+                                        <div class="card-status upcoming" data-i18n="step1_badge"><i
+                                                        class="fa-solid fa-shield"></i> Текущая
+                                                работа</div>
+                                        <span class="role-tag role-tag-neutral"
+                                                data-i18n="step1_role_tag">Infrastructure</span>
+                                        <h2 data-i18n="step1_title">Stage 1: strengthen the technical foundation</h2>
+                                        <p class="stage-context" data-i18n="step1_context">Before inviting more stores
+                                                and users — strengthen what's already built.</p>
+                                        <ul class="feature-list">
+                                                <li><i class="fa-regular fa-circle"></i> <span
+                                                                data-i18n="step1_item_3">Automated versioning of
+                                                                database schema and access policies</span></li>
+                                                <li><i class="fa-solid fa-check"></i> <span
+                                                                data-i18n="step1_item_4">Enable password strength check
+                                                                on registration and reset</span></li>
+                                                <li><i class="fa-regular fa-circle"></i> <span
+                                                                data-i18n="step1_item_5">Enhanced browser protection
+                                                                policies and security headers</span></li>
+                                                <li><i class="fa-regular fa-circle"></i> <span
+                                                                data-i18n="step1_item_7">Additional server-side
+                                                                validation for uploaded receipt files</span></li>
+                                                <li><i class="fa-regular fa-circle"></i> <span
+                                                                data-i18n="step1_item_8">Versioning for the
+                                                                cryptographic receipt signature format</span></li>
+                                                <li><i class="fa-regular fa-circle"></i> <span
+                                                                data-i18n="step1_item_9">Snapshot store details at
+                                                                receipt issuance time for verification</span></li>
+                                                <li><i class="fa-regular fa-circle"></i> <span
+                                                                data-i18n="step1_item_10">Unified total calculations and
+                                                                formatting in PDF receipts</span></li>
+                                                <li><i class="fa-regular fa-circle"></i> <span
+                                                                data-i18n="step1_item_11">Additional data integrity
+                                                                rules for receipt line items</span></li>
+                                                <li><i class="fa-solid fa-check"></i> <span
+                                                                data-i18n="step1_item_12">Shop and receipt currency
+                                                                selection (multicurrency, EUR by default)</span></li>
+                                                <li><i class="fa-regular fa-circle"></i> <span
+                                                                data-i18n="step1_item_13">Estonian interface language
+                                                                (ET)</span></li>
+                                                <li><i class="fa-solid fa-check"></i> <span
+                                                                data-i18n="step1_item_14">Server-side receipt signing:
+                                                                private key stored only in Edge Function (Vault), never
+                                                                sent to the user's device</span></li>
+                                                <li><i class="fa-regular fa-circle"></i> <span
+                                                                data-i18n="step1_item_15">Bulk historical receipt import
+                                                                via CSV</span></li>
+                                                <li><i class="fa-solid fa-check"></i> <span
+                                                                data-i18n="step1_item_16">Receipt export (CSV / Excel
+                                                                for accounting)</span></li>
+                                        </ul>
+                                        <div class="decision-gate">
+                                                <i class="fa-solid fa-signs-post"></i>
+                                                <span data-i18n="step1_gate">This stage establishes a solid technical
+                                                        foundation ahead of onboarding more stores and scaling receipt
+                                                        volume.</span>
+                                        </div>
+                                </div>
+
+                                <div class="timeline-card" data-animate="left">
+                                        <div class="card-status upcoming" data-i18n="step2_badge"><i
+                                                        class="fa-solid fa-user-plus"></i> Месяцы
+                                                1–3</div>
+                                        <span class="role-tag role-tag-a" data-i18n="step2_role_tag">Role A +
+                                                activation</span>
+                                        <h2 data-i18n="step2_title">Stage 2: customer activation — D30 retention</h2>
+                                        <p class="stage-context" data-i18n="step2_context">Manual receipt entry is the
+                                                #1 barrier to return. OCR, email import, and push notifications should
+                                                turn the app into a habit, not a one-time experiment.</p>
+                                        <ul class="feature-list">
+                                                <li><i class="fa-regular fa-circle"></i> <span
+                                                                data-i18n="step2_item_1">Auto-fill item fields from
+                                                                receipt photo (OCR)</span></li>
+                                                <li><i class="fa-regular fa-circle"></i> <span
+                                                                data-i18n="step2_item_2">Import receipts from email
+                                                                (Amazon, Ozon, AliExpress, etc.)</span></li>
+                                                <li><i class="fa-regular fa-circle"></i> <span
+                                                                data-i18n="step2_item_3">Push notifications for warranty
+                                                                expiry</span></li>
+                                                <li><i class="fa-regular fa-circle"></i> <span
+                                                                data-i18n="step2_item_4">Actual weekly newsletter
+                                                                delivery (cron / Edge Function)</span></li>
+                                                <li><i class="fa-solid fa-check"></i> <span
+                                                                data-i18n="step2_item_5">Export warranty end date to
+                                                                calendar (.ics for Google/Apple Calendar)</span></li>
+                                                <li><i class="fa-regular fa-circle"></i> <span
+                                                                data-i18n="step2_item_6">Service history log for each
+                                                                item (repairs, dates, cost)</span></li>
+                                                <li><i class="fa-regular fa-circle"></i> <span
+                                                                data-i18n="step2_item_7">Warranty claim wizard:
+                                                                pre-filled email to seller with receipt link</span></li>
+                                                <li><i class="fa-regular fa-circle"></i> <span
+                                                                data-i18n="step2_item_9">Transfer item to new owner on
+                                                                resale (QR with ownership history)</span></li>
+                                                <li><i class="fa-regular fa-circle"></i> <span
+                                                                data-i18n="step2_item_10">PWA with one-tap camera
+                                                                access</span></li>
+                                        </ul>
+                                </div>
+
+                                <div class="timeline-card" data-animate="right">
+                                        <div class="card-status future" data-i18n="step3_badge"><i
+                                                        class="fa-solid fa-store"></i> Месяцы 3–6
+                                        </div>
+                                        <span class="role-tag role-tag-b" data-i18n="step3_role_tag">Role B + business
+                                                tools</span>
+                                        <h2 data-i18n="step3_title">Stage 3: tools for business</h2>
+                                        <p class="stage-context" data-i18n="step3_context">Stores won't issue receipts
+                                                manually. We need POS integrations, an API, and seamless onboarding —
+                                                only then does receipt issuance become a natural part of the sale.</p>
+                                        <ul class="feature-list">
+                                                <li><i class="fa-regular fa-circle"></i> <span
+                                                                data-i18n="step3_item_1">Plugins for POS and e-commerce
+                                                                (Shopify, WooCommerce, Lightspeed)</span></li>
+                                                <li><i class="fa-regular fa-circle"></i> <span
+                                                                data-i18n="step3_item_2">Public REST API for
+                                                                programmatic receipt issuance</span></li>
+                                                <li><i class="fa-regular fa-circle"></i> <span
+                                                                data-i18n="step3_item_3">Webhooks for events (receipt
+                                                                issued, receipt verified)</span></li>
+                                                <li><i class="fa-regular fa-circle"></i> <span
+                                                                data-i18n="step3_item_4">Multi-user store accounts with
+                                                                employee roles</span></li>
+                                                <li><i class="fa-regular fa-circle"></i> <span
+                                                                data-i18n="step3_item_5">Custom receipt and verification
+                                                                page branding</span></li>
+                                                <li><i class="fa-solid fa-check"></i> <span
+                                                                data-i18n="step3_item_6">Return/exchange/void workflow
+                                                                for issued receipts</span></li>
+                                                <li><i class="fa-regular fa-circle"></i> <span
+                                                                data-i18n="step3_item_7">Store key rotation and
+                                                                revocation</span></li>
+                                                <li><i class="fa-regular fa-circle"></i> <span
+                                                                data-i18n="step3_item_8">Advanced analytics: LTV,
+                                                                average order, warranty claim rate, % of returning
+                                                                customers</span></li>
+                                                <li><i class="fa-regular fa-circle"></i> <span
+                                                                data-i18n="step3_item_9">Extended warranty upsell at
+                                                                receipt issuance time (commission)</span></li>
+                                        </ul>
+                                </div>
+
+                                <div class="timeline-card" data-animate="left">
+                                        <div class="card-status future" data-i18n="step4_badge"><i
+                                                        class="fa-solid fa-chart-line"></i> Месяцы
+                                                6–12</div>
+                                        <span class="role-tag role-tag-both" data-i18n="step4_role_tag">B2B2C
+                                                infrastructure</span>
+                                        <h2 data-i18n="step4_title">Stage 4: monetization and network effects</h2>
+                                        <p class="stage-context" data-i18n="step4_context">The product currently has no
+                                                payment functionality at all. First paid tiers only launch after pilot
+                                                stores confirm willingness to pay.</p>
+                                        <ul class="feature-list">
+                                                <li><i class="fa-regular fa-circle"></i> <span
+                                                                data-i18n="step4_item_1">Pricing plans and billing
+                                                                (currently no payment functionality)</span></li>
+                                                <li><i class="fa-regular fa-circle"></i> <span
+                                                                data-i18n="step4_item_2">Public 'Verified by Valuon'
+                                                                widget for merchant websites</span></li>
+                                                <li><i class="fa-regular fa-circle"></i> <span
+                                                                data-i18n="step4_item_3">Paid verification API for
+                                                                insurers and resale marketplaces</span></li>
+                                                <li><i class="fa-regular fa-circle"></i> <span
+                                                                data-i18n="step4_item_4">Onboarding checklist for new
+                                                                stores in the dashboard</span></li>
+                                        </ul>
+                                        <div class="decision-gate">
+                                                <i class="fa-solid fa-signs-post"></i>
+                                                <span data-i18n="step4_gate">Paid tier launches only after written
+                                                        merchant confirmation, not at the same time as the pilot.</span>
+                                        </div>
+                                </div>
+
+                                <div class="timeline-card" data-animate="right">
+                                        <div class="card-status vision" data-i18n="step5_badge"><i
+                                                        class="fa-solid fa-earth-europe"></i> Год 2
+                                        </div>
+                                        <span class="role-tag role-tag-both" data-i18n="step5_role_tag">A + B → C
+                                                decision</span>
+                                        <h2 data-i18n="step5_title">Stage 5: geographic and legal expansion</h2>
+                                        <p class="stage-context" data-i18n="step5_context">From one country and one role
+                                                to multiple jurisdictions. Each new market launches only after
+                                                measurable success in the previous one.</p>
+                                        <ul class="feature-list">
+                                                <li><i class="fa-regular fa-circle"></i> <span
+                                                                data-i18n="step5_item_1">Role A pilot in Estonia (5–10
+                                                                merchants) — Valuon as their only receipt system</span>
+                                                </li>
+                                                <li><i class="fa-regular fa-circle"></i> <span
+                                                                data-i18n="step5_item_2">Parallel small-scale Role A
+                                                                pilot in the US</span></li>
+                                                <li><i class="fa-regular fa-circle"></i> <span
+                                                                data-i18n="step5_item_3">First Role B integration:
+                                                                TSE/cash register API connector (Germany)</span></li>
+                                                <li><i class="fa-regular fa-circle"></i> <span
+                                                                data-i18n="step5_item_4">Legal consultation: can an
+                                                                imported receipt be called 'official'</span></li>
+                                                <li><i class="fa-regular fa-circle"></i> <span
+                                                                data-i18n="step5_item_7">Choose primary legal
+                                                                jurisdiction (Estonia)</span></li>
+                                                <li><i class="fa-regular fa-circle"></i> <span
+                                                                data-i18n="step5_item_5">Expand Role A to
+                                                                Ireland/Finland on Estonia success</span></li>
+                                                <li><i class="fa-regular fa-circle"></i> <span
+                                                                data-i18n="step5_item_6">Expand Role B to France (cash
+                                                                register certification from Sep 2026)</span></li>
+                                                <li><i class="fa-regular fa-circle"></i> <span
+                                                                data-i18n="step5_item_8">Role C decision — only under
+                                                                confirmed demand, not before 2028</span></li>
+                                        </ul>
+                                        <div class="decision-gate">
+                                                <i class="fa-solid fa-signs-post"></i>
+                                                <span data-i18n="step5_gate">Key metric: D30 retention ≥ 25%. If
+                                                        retention is low, consider an embeddable widget instead of a
+                                                        standalone app.</span>
+                                        </div>
+                                </div>
+
+                        </div>
+                </section>
+        </main>
+
+        <footer class="footer">
+                <div class="container copyright">
+                        <nav class="footer-nav-links" aria-label="Navigation">
+                                <a href="index.html" data-i18n="footer_nav_home">Home</a>
+                                <a href="about.html" data-i18n="footer_nav_about">About</a>
+                                <a href="verify.html" data-i18n="footer_nav_verify">Verify Receipt</a>
+                                <a href="privacy.html" data-i18n="footer_nav_privacy">Privacy</a>
+                                <a href="terms.html" data-i18n="footer_nav_terms">Terms</a>
+                        </nav>
+                        <p data-i18n="footer_copyright">© 2026 Valuon. All rights reserved.</p>
                 </div>
-                <div class="role-card role-card-c fade-in-up" data-animate="up">
-                    <div class="role-icon role-icon-c"><i class="fa-solid fa-hourglass-half"></i></div>
-                    <span class="role-tag role-tag-c" data-i18n="role_c_tag">Role C — deferred</span>
-                    <h3 data-i18n="role_c_title">Becoming a certified provider</h3>
-                    <p data-i18n="role_c_desc">Becoming a certified fiscal middleware provider ourselves (like fiskaly/efsta) is an expensive, multi-year path. Decided no earlier than 2028, once scale is proven.</p>
-                </div>
-            </div>
-            <p class="roles-note" data-i18n="roles_note">Warranty tracking, ownership history and resale work on top of both roles as an add-on layer — they make returning to the app meaningful, but they aren't the goal on their own.</p>
-        </div>
-    </section>
+        </footer>
 
-    <section class="roadmap-section">
-        <div class="container timeline-container">
-
-            <div class="timeline-card" data-animate="left">
-                <div class="card-status current" data-i18n="step0_badge"><i class="fa-solid fa-rocket"></i> Уже готово
-                </div>
-                <span class="role-tag role-tag-neutral" data-i18n="step0_role_tag">Role A + Role B — foundation</span>
-                <h2 data-i18n="step0_title">MVP: current stage — what's already built</h2>
-                <p class="stage-context" data-i18n="step0_context">A working product you can open, sign up for, and start using today. All further stages build on this foundation.</p>
-                <ul class="feature-list">
-                    <li><i class="fa-solid fa-check"></i> <span data-i18n="step0_item_1">Email/password registration, email confirmation, password recovery</span></li>
-                    <li><i class="fa-solid fa-check"></i> <span data-i18n="step0_item_2">Bot protection on login and registration</span></li>
-                    <li><i class="fa-solid fa-check"></i> <span data-i18n="step0_item_3">Email change, name editing in settings</span></li>
-                    <li><i class="fa-solid fa-check"></i> <span data-i18n="step0_item_4">Manual item entry: name, type, brand, price, serial number, purchase date, warranty term</span></li>
-                    <li><i class="fa-solid fa-check"></i> <span data-i18n="step0_item_5">Automatic warranty end date calculation</span></li>
-                    <li><i class="fa-solid fa-check"></i> <span data-i18n="step0_item_6">Notifications section: warranty ≤30 days or expired</span></li>
-                    <li><i class="fa-solid fa-check"></i> <span data-i18n="step0_item_7">Receipt photo/PDF upload, drag&amp;drop, attachment to item</span></li>
-                    <li><i class="fa-solid fa-check"></i> <span data-i18n="step0_item_8">Business: store creation, Ed25519 key generation</span></li>
-                    <li><i class="fa-solid fa-check"></i> <span data-i18n="step0_item_9">Business: multi-item receipt issuance with digital signature</span></li>
-                    <li><i class="fa-solid fa-check"></i> <span data-i18n="step0_item_10">Business: PDF with QR code, sales chart</span></li>
-                    <li><i class="fa-solid fa-check"></i> <span data-i18n="step0_item_11">Verification: QR camera scan, PDF upload, Ed25519 check</span></li>
-                    <li><i class="fa-solid fa-check"></i> <span data-i18n="step0_item_12">Dark/light theme, RU/EN multilingual support</span></li>
-                    <li><i class="fa-solid fa-check"></i> <span data-i18n="step0_item_13">Server-side signature verification: Edge Function with per-IP rate limiting, anonymous verification page</span></li>
-                    <li><i class="fa-solid fa-check"></i> <span data-i18n="step0_item_14">Business: revenue, average receipt, period charts, filters, receipt deletion</span></li>
-                    <li><i class="fa-solid fa-check"></i> <span data-i18n="step0_item_15">Receipt draft: auto-save of the form and restore</span></li>
-                    <li><i class="fa-solid fa-check"></i> <span data-i18n="step0_item_16">Customer autocomplete by email with customer history</span></li>
-                    <li><i class="fa-solid fa-check"></i> <span data-i18n="step0_item_17">Business: shop logo upload and display in PDF receipts</span></li>
-                    <li><i class="fa-solid fa-check"></i> <span data-i18n="step0_item_18">Warranty calendar export to the user's device</span></li>
-                </ul>
-            </div>
-
-            <div class="timeline-card" data-animate="right">
-                <div class="card-status upcoming" data-i18n="step1_badge"><i class="fa-solid fa-shield"></i> Текущая
-                    работа</div>
-                <span class="role-tag role-tag-neutral" data-i18n="step1_role_tag">Infrastructure</span>
-                <h2 data-i18n="step1_title">Stage 1: strengthen the technical foundation</h2>
-                <p class="stage-context" data-i18n="step1_context">Before inviting more stores and users — strengthen what's already built.</p>
-                <ul class="feature-list">
-                    <li><i class="fa-regular fa-circle"></i> <span data-i18n="step1_item_3">Automated versioning of database schema and access policies</span></li>
-                    <li><i class="fa-solid fa-check"></i> <span data-i18n="step1_item_4">Enable password strength check on registration and reset</span></li>
-                    <li><i class="fa-regular fa-circle"></i> <span data-i18n="step1_item_5">Enhanced browser protection policies and security headers</span></li>
-                    <li><i class="fa-regular fa-circle"></i> <span data-i18n="step1_item_7">Additional server-side validation for uploaded receipt files</span></li>
-                    <li><i class="fa-regular fa-circle"></i> <span data-i18n="step1_item_8">Versioning for the cryptographic receipt signature format</span></li>
-                    <li><i class="fa-regular fa-circle"></i> <span data-i18n="step1_item_9">Snapshot store details at receipt issuance time for verification</span></li>
-                    <li><i class="fa-regular fa-circle"></i> <span data-i18n="step1_item_10">Unified total calculations and formatting in PDF receipts</span></li>
-                    <li><i class="fa-regular fa-circle"></i> <span data-i18n="step1_item_11">Additional data integrity rules for receipt line items</span></li>
-                    <li><i class="fa-solid fa-check"></i> <span data-i18n="step1_item_12">Shop and receipt currency selection (multicurrency, EUR by default)</span></li>
-                    <li><i class="fa-regular fa-circle"></i> <span data-i18n="step1_item_13">Estonian interface language (ET)</span></li>
-                    <li><i class="fa-solid fa-check"></i> <span data-i18n="step1_item_14">Server-side receipt signing: private key stored only in Edge Function (Vault), never sent to the user's device</span></li>
-                    <li><i class="fa-regular fa-circle"></i> <span data-i18n="step1_item_15">Bulk historical receipt import via CSV</span></li>
-                    <li><i class="fa-solid fa-check"></i> <span data-i18n="step1_item_16">Receipt export (CSV / Excel for accounting)</span></li>
-                </ul>
-                <div class="decision-gate">
-                    <i class="fa-solid fa-signs-post"></i>
-                    <span data-i18n="step1_gate">This stage establishes a solid technical foundation ahead of onboarding more stores and scaling receipt volume.</span>
-                </div>
-            </div>
-
-            <div class="timeline-card" data-animate="left">
-                <div class="card-status upcoming" data-i18n="step2_badge"><i class="fa-solid fa-user-plus"></i> Месяцы
-                    1–3</div>
-                <span class="role-tag role-tag-a" data-i18n="step2_role_tag">Role A + activation</span>
-                <h2 data-i18n="step2_title">Stage 2: customer activation — D30 retention</h2>
-                <p class="stage-context" data-i18n="step2_context">Manual receipt entry is the #1 barrier to return. OCR, email import, and push notifications should turn the app into a habit, not a one-time experiment.</p>
-                <ul class="feature-list">
-                    <li><i class="fa-regular fa-circle"></i> <span data-i18n="step2_item_1">Auto-fill item fields from receipt photo (OCR)</span></li>
-                    <li><i class="fa-regular fa-circle"></i> <span data-i18n="step2_item_2">Import receipts from email (Amazon, Ozon, AliExpress, etc.)</span></li>
-                    <li><i class="fa-regular fa-circle"></i> <span data-i18n="step2_item_3">Push notifications for warranty expiry</span></li>
-                    <li><i class="fa-regular fa-circle"></i> <span data-i18n="step2_item_4">Actual weekly newsletter delivery (cron / Edge Function)</span></li>
-                    <li><i class="fa-solid fa-check"></i> <span data-i18n="step2_item_5">Export warranty end date to calendar (.ics for Google/Apple Calendar)</span></li>
-                    <li><i class="fa-regular fa-circle"></i> <span data-i18n="step2_item_6">Service history log for each item (repairs, dates, cost)</span></li>
-                    <li><i class="fa-regular fa-circle"></i> <span data-i18n="step2_item_7">Warranty claim wizard: pre-filled email to seller with receipt link</span></li>
-                    <li><i class="fa-regular fa-circle"></i> <span data-i18n="step2_item_9">Transfer item to new owner on resale (QR with ownership history)</span></li>
-                    <li><i class="fa-regular fa-circle"></i> <span data-i18n="step2_item_10">PWA with one-tap camera access</span></li>
-                </ul>
-            </div>
-
-            <div class="timeline-card" data-animate="right">
-                <div class="card-status future" data-i18n="step3_badge"><i class="fa-solid fa-store"></i> Месяцы 3–6
-                </div>
-                <span class="role-tag role-tag-b" data-i18n="step3_role_tag">Role B + business tools</span>
-                <h2 data-i18n="step3_title">Stage 3: tools for business</h2>
-                <p class="stage-context" data-i18n="step3_context">Stores won't issue receipts manually. We need POS integrations, an API, and seamless onboarding — only then does receipt issuance become a natural part of the sale.</p>
-                <ul class="feature-list">
-                    <li><i class="fa-regular fa-circle"></i> <span data-i18n="step3_item_1">Plugins for POS and e-commerce (Shopify, WooCommerce, Lightspeed)</span></li>
-                    <li><i class="fa-regular fa-circle"></i> <span data-i18n="step3_item_2">Public REST API for programmatic receipt issuance</span></li>
-                    <li><i class="fa-regular fa-circle"></i> <span data-i18n="step3_item_3">Webhooks for events (receipt issued, receipt verified)</span></li>
-                    <li><i class="fa-regular fa-circle"></i> <span data-i18n="step3_item_4">Multi-user store accounts with employee roles</span></li>
-                    <li><i class="fa-regular fa-circle"></i> <span data-i18n="step3_item_5">Custom receipt and verification page branding</span></li>
-                    <li><i class="fa-solid fa-check"></i> <span data-i18n="step3_item_6">Return/exchange/void workflow for issued receipts</span></li>
-                    <li><i class="fa-regular fa-circle"></i> <span data-i18n="step3_item_7">Store key rotation and revocation</span></li>
-                    <li><i class="fa-regular fa-circle"></i> <span data-i18n="step3_item_8">Advanced analytics: LTV, average order, warranty claim rate, % of returning customers</span></li>
-                    <li><i class="fa-regular fa-circle"></i> <span data-i18n="step3_item_9">Extended warranty upsell at receipt issuance time (commission)</span></li>
-                </ul>
-            </div>
-
-            <div class="timeline-card" data-animate="left">
-                <div class="card-status future" data-i18n="step4_badge"><i class="fa-solid fa-chart-line"></i> Месяцы
-                    6–12</div>
-                <span class="role-tag role-tag-both" data-i18n="step4_role_tag">B2B2C infrastructure</span>
-                <h2 data-i18n="step4_title">Stage 4: monetization and network effects</h2>
-                <p class="stage-context" data-i18n="step4_context">The product currently has no payment functionality at all. First paid tiers only launch after pilot stores confirm willingness to pay.</p>
-                <ul class="feature-list">
-                    <li><i class="fa-regular fa-circle"></i> <span data-i18n="step4_item_1">Pricing plans and billing (currently no payment functionality)</span></li>
-                    <li><i class="fa-regular fa-circle"></i> <span data-i18n="step4_item_2">Public 'Verified by Valuon' widget for merchant websites</span></li>
-                    <li><i class="fa-regular fa-circle"></i> <span data-i18n="step4_item_3">Paid verification API for insurers and resale marketplaces</span></li>
-                    <li><i class="fa-regular fa-circle"></i> <span data-i18n="step4_item_4">Onboarding checklist for new stores in the dashboard</span></li>
-                </ul>
-                <div class="decision-gate">
-                    <i class="fa-solid fa-signs-post"></i>
-                    <span data-i18n="step4_gate">Paid tier launches only after written merchant confirmation, not at the same time as the pilot.</span>
-                </div>
-            </div>
-
-            <div class="timeline-card" data-animate="right">
-                <div class="card-status vision" data-i18n="step5_badge"><i class="fa-solid fa-earth-europe"></i> Год 2
-                </div>
-                <span class="role-tag role-tag-both" data-i18n="step5_role_tag">A + B → C decision</span>
-                <h2 data-i18n="step5_title">Stage 5: geographic and legal expansion</h2>
-                <p class="stage-context" data-i18n="step5_context">From one country and one role to multiple jurisdictions. Each new market launches only after measurable success in the previous one.</p>
-                <ul class="feature-list">
-                    <li><i class="fa-regular fa-circle"></i> <span data-i18n="step5_item_1">Role A pilot in Estonia (5–10 merchants) — Valuon as their only receipt system</span></li>
-                    <li><i class="fa-regular fa-circle"></i> <span data-i18n="step5_item_2">Parallel small-scale Role A pilot in the US</span></li>
-                    <li><i class="fa-regular fa-circle"></i> <span data-i18n="step5_item_3">First Role B integration: TSE/cash register API connector (Germany)</span></li>
-                    <li><i class="fa-regular fa-circle"></i> <span data-i18n="step5_item_4">Legal consultation: can an imported receipt be called 'official'</span></li>
-                    <li><i class="fa-regular fa-circle"></i> <span data-i18n="step5_item_7">Choose primary legal jurisdiction (Estonia)</span></li>
-                    <li><i class="fa-regular fa-circle"></i> <span data-i18n="step5_item_5">Expand Role A to Ireland/Finland on Estonia success</span></li>
-                    <li><i class="fa-regular fa-circle"></i> <span data-i18n="step5_item_6">Expand Role B to France (cash register certification from Sep 2026)</span></li>
-                    <li><i class="fa-regular fa-circle"></i> <span data-i18n="step5_item_8">Role C decision — only under confirmed demand, not before 2028</span></li>
-                </ul>
-                <div class="decision-gate">
-                    <i class="fa-solid fa-signs-post"></i>
-                    <span data-i18n="step5_gate">Key metric: D30 retention ≥ 25%. If retention is low, consider an embeddable widget instead of a standalone app.</span>
-                </div>
-            </div>
-
-        </div>
-    </section>
-
-
-
-    <footer class="footer">
-        <div class="container copyright">
-            <nav class="footer-nav-links" aria-label="Navigation">
-                <a href="index.html" data-i18n="footer_nav_home">Home</a>
-                <a href="about.html" data-i18n="footer_nav_about">About</a>
-                <a href="verify.html" data-i18n="footer_nav_verify">Verify Receipt</a>
-                <a href="privacy.html" data-i18n="footer_nav_privacy">Privacy</a>
-                <a href="terms.html" data-i18n="footer_nav_terms">Terms</a>
-            </nav>
-            <p data-i18n="footer_copyright">© 2026 Valuon. All rights reserved.</p>
-        </div>
-    </footer>
-
-    <script src="js/roadmap-lang.js?v=202611290958"></script>
-    <script src="js/animations.js?v=202611290958"></script>
-    <script>document.addEventListener('DOMContentLoaded', () => { const n = document.querySelector('.navbar'); if (n) { const t = () => n.classList.toggle('scrolled', window.scrollY > 12); t(); window.addEventListener('scroll', t, { passive: !0 }) } })</script>
-    <script src="js/cookie-banner.js?v=202611290958"></script>
-<script>  window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
-</script>
-<script defer src="/_vercel/insights/script.js"></script>
-    <script defer src="js/pwa.js?v=202611290958"></script>
+        <script src="js/roadmap-lang.js?v=202611291009"></script>
+        <script src="js/animations.js?v=202611291009"></script>
+        <script>document.addEventListener('DOMContentLoaded', () => { const n = document.querySelector('.navbar'); if (n) { const t = () => n.classList.toggle('scrolled', window.scrollY > 12); t(); window.addEventListener('scroll', t, { passive: !0 }) } })</script>
+        <script src="js/cookie-banner.js?v=202611291009"></script>
+        <script>  window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+        </script>
+        <script defer src="/_vercel/insights/script.js"></script>
+        <script defer src="js/pwa.js?v=202611291009"></script>
 </body>
 
 </html>

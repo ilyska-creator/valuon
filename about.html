@@ -4,21 +4,47 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <script src="js/lang-detect.js?v=202611290958"></script>
+    <script src="js/lang-detect.js?v=202611291009"></script>
     <title data-i18n="about_title">Valuon — About Us</title>
     <meta name="description" data-i18n="about_desc"
         content="Valuon — Digital Purchase Profile. Cryptographically verified receipts, automatic warranty tracking, and full purchase history in one place.">
+    <link rel="canonical" href="https://valuon.online/about">
+
+    <meta property="og:site_name" content="Valuon">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://valuon.online/about">
+    <meta property="og:locale" content="en_US">
+    <meta property="og:locale:alternate" content="ru_RU">
+    <meta property="og:title" content="Valuon — About Us">
+    <meta property="og:description"
+        content="Valuon — Digital Purchase Profile. Cryptographically verified receipts, automatic warranty tracking, and full purchase history in one place.">
+    <meta property="og:image" content="https://valuon.online/assets/og-image.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Valuon — unified digital receipt and warranty system">
+
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:url" content="https://valuon.online/about">
+    <meta name="twitter:title" content="Valuon — About Us">
+    <meta name="twitter:description"
+        content="Valuon — Digital Purchase Profile. Cryptographically verified receipts, automatic warranty tracking, and full purchase history in one place.">
+    <meta name="twitter:image" content="https://valuon.online/assets/og-image.png">
+    <meta name="twitter:image:alt" content="Valuon — unified digital receipt and warranty system">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800&family=Manrope:wght@400;500;600;700;800&display=swap"
+    <link
+        href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800&family=Manrope:wght@400;500;600;700;800&display=swap"
         rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"></noscript>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
+        media="print" onload="this.media='all'"><noscript>
+        <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    </noscript>
     <link rel="icon" type="image/png" href="assets/favicon.png">
     <script>
         (function () { var t = localStorage.getItem('valuon-theme'); if (t === 'dark') document.documentElement.setAttribute('data-theme', 'dark'); if (window.getValuonLang) document.documentElement.lang = window.getValuonLang(); })();
     </script>
-    <link rel="stylesheet" href="css/style.css?v=202611290958">
-    <link rel="stylesheet" href="css/roadmap.css?v=202611290958">
+    <link rel="stylesheet" href="css/style.css?v=202611291009">
+    <link rel="stylesheet" href="css/roadmap.css?v=202611291009">
     <meta name="theme-color" content="#2563eb">
     <link rel="manifest" href="manifest.webmanifest">
     <link rel="apple-touch-icon" sizes="180x180" href="assets/icons/apple-touch-icon.png">
@@ -29,6 +55,7 @@
 </head>
 
 <body>
+    <a href="#main-content" class="skip-link">Skip to content</a>
     <nav class="navbar">
         <div class="container nav-wrapper">
             <a href="index.html" class="brand">VALUON</a>
@@ -42,71 +69,82 @@
         </div>
     </nav>
 
-    <header class="roadmap-header section">
-        <div class="container">
-            <h1 class="fade-in-up" data-i18n="about_heading">About Valuon</h1>
-            <p class="fade-in-up delay-1" data-i18n="about_subtitle">Digital receipts you can trust.</p>
-        </div>
-    </header>
-
-    <section class="roadmap-section">
-        <div class="container timeline-container">
-
-            <div class="timeline-card" data-animate="up">
-                <h2 data-i18n="about_mission_title">Mission</h2>
-                <p class="stage-context" data-i18n="about_mission_text">Make every receipt digital, cryptographically secure, and always accessible. No more faded thermal paper, lost warranties, or disputes with the store.</p>
+    <main id="main-content" tabindex="-1">
+        <header class="roadmap-header section">
+            <div class="container">
+                <h1 class="fade-in-up" data-i18n="about_heading">About Valuon</h1>
+                <p class="fade-in-up delay-1" data-i18n="about_subtitle">Digital receipts you can trust.</p>
             </div>
+        </header>
 
-            <div class="timeline-card" data-animate="up">
-                <h2 data-i18n="about_how_title">How It Works</h2>
-                <div class="stage-context" data-i18n="about_how_text">The seller issues a receipt with an Ed25519 digital signature. The buyer gets a PDF with a QR code — anyone can scan it to verify the receipt's authenticity. Warranty dates are tracked in your dashboard with one-click calendar export.</div>
-            </div>
+        <section class="roadmap-section">
+            <div class="container timeline-container">
 
-            <div class="timeline-card" data-animate="up">
-                <h2 data-i18n="about_why_title">Why Valuon</h2>
-                <ul class="feature-list">
-                    <li>
-                        <i class="fa-solid fa-check"></i>
-                        <span data-i18n="about_why_1">Ed25519 cryptographic signature — receipts cannot be forged</span>
-                    </li>
-                    <li>
-                        <i class="fa-solid fa-check"></i>
-                        <span data-i18n="about_why_2">Automatic warranty calculation and tracking</span>
-                    </li>
-                    <li>
-                        <i class="fa-solid fa-check"></i>
-                        <span data-i18n="about_why_3">Receipts never fade or get lost — always in the cloud</span>
-                    </li>
-                    <li>
-                        <i class="fa-solid fa-check"></i>
-                        <span data-i18n="about_why_4">Instant QR verification without registration</span>
-                    </li>
-                    <li>
-                        <i class="fa-solid fa-check"></i>
-                        <span data-i18n="about_why_5">Free for buyers</span>
-                    </li>
-                </ul>
-            </div>
-
-            <div class="timeline-card" data-animate="up">
-                <h2 data-i18n="about_contact_title">Contact</h2>
-                <p class="stage-context" data-i18n="about_contact_text">For any questions, write to our email or Telegram channel.</p>
-                <div style="display:flex;flex-direction:column;gap:var(--space-3);margin-top:var(--space-4)">
-                    <a href="mailto:valuonguard@proton.me"
-                        style="display:flex;align-items:center;gap:var(--space-3);color:var(--text-main);text-decoration:none;font-weight:600">
-                        <i class="fa-solid fa-envelope" style="color:var(--primary);width:24px;text-align:center"></i>
-                        valuonguard@proton.me
-                    </a>
-                    <a href="https://t.me/valuonapp" target="_blank" rel="noopener"
-                        style="display:flex;align-items:center;gap:var(--space-3);color:var(--text-main);text-decoration:none;font-weight:600">
-                        <i class="fa-brands fa-telegram" style="color:var(--primary);width:24px;text-align:center"></i>
-                        t.me/valuonapp
-                    </a>
+                <div class="timeline-card" data-animate="up">
+                    <h2 data-i18n="about_mission_title">Mission</h2>
+                    <p class="stage-context" data-i18n="about_mission_text">Make every receipt digital,
+                        cryptographically secure, and always accessible. No more faded thermal paper, lost warranties,
+                        or disputes with the store.</p>
                 </div>
-            </div>
 
-        </div>
-    </section>
+                <div class="timeline-card" data-animate="up">
+                    <h2 data-i18n="about_how_title">How It Works</h2>
+                    <div class="stage-context" data-i18n="about_how_text">The seller issues a receipt with an Ed25519
+                        digital signature. The buyer gets a PDF with a QR code — anyone can scan it to verify the
+                        receipt's authenticity. Warranty dates are tracked in your dashboard with one-click calendar
+                        export.</div>
+                </div>
+
+                <div class="timeline-card" data-animate="up">
+                    <h2 data-i18n="about_why_title">Why Valuon</h2>
+                    <ul class="feature-list">
+                        <li>
+                            <i class="fa-solid fa-check"></i>
+                            <span data-i18n="about_why_1">Ed25519 cryptographic signature — receipts cannot be
+                                forged</span>
+                        </li>
+                        <li>
+                            <i class="fa-solid fa-check"></i>
+                            <span data-i18n="about_why_2">Automatic warranty calculation and tracking</span>
+                        </li>
+                        <li>
+                            <i class="fa-solid fa-check"></i>
+                            <span data-i18n="about_why_3">Receipts never fade or get lost — always in the cloud</span>
+                        </li>
+                        <li>
+                            <i class="fa-solid fa-check"></i>
+                            <span data-i18n="about_why_4">Instant QR verification without registration</span>
+                        </li>
+                        <li>
+                            <i class="fa-solid fa-check"></i>
+                            <span data-i18n="about_why_5">Free for buyers</span>
+                        </li>
+                    </ul>
+                </div>
+
+                <div class="timeline-card" data-animate="up">
+                    <h2 data-i18n="about_contact_title">Contact</h2>
+                    <p class="stage-context" data-i18n="about_contact_text">For any questions, write to our email or
+                        Telegram channel.</p>
+                    <div style="display:flex;flex-direction:column;gap:var(--space-3);margin-top:var(--space-4)">
+                        <a href="mailto:valuonguard@proton.me"
+                            style="display:flex;align-items:center;gap:var(--space-3);color:var(--text-main);text-decoration:none;font-weight:600">
+                            <i class="fa-solid fa-envelope"
+                                style="color:var(--primary);width:24px;text-align:center"></i>
+                            valuonguard@proton.me
+                        </a>
+                        <a href="https://t.me/valuonapp" target="_blank" rel="noopener"
+                            style="display:flex;align-items:center;gap:var(--space-3);color:var(--text-main);text-decoration:none;font-weight:600">
+                            <i class="fa-brands fa-telegram"
+                                style="color:var(--primary);width:24px;text-align:center"></i>
+                            t.me/valuonapp
+                        </a>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+    </main>
 
     <footer class="footer">
         <div class="container copyright">
@@ -121,14 +159,14 @@
         </div>
     </footer>
 
-    <script src="js/about-lang.js?v=202611290958"></script>
-    <script src="js/animations.js?v=202611290958"></script>
+    <script src="js/about-lang.js?v=202611291009"></script>
+    <script src="js/animations.js?v=202611291009"></script>
     <script>document.addEventListener('DOMContentLoaded', () => { const n = document.querySelector('.navbar'); if (n) { const t = () => n.classList.toggle('scrolled', window.scrollY > 12); t(); window.addEventListener('scroll', t, { passive: !0 }) } })</script>
-    <script src="js/cookie-banner.js?v=202611290958"></script>
-<script>  window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
-</script>
-<script defer src="/_vercel/insights/script.js"></script>
-    <script defer src="js/pwa.js?v=202611290958"></script>
+    <script src="js/cookie-banner.js?v=202611291009"></script>
+    <script>  window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+    </script>
+    <script defer src="/_vercel/insights/script.js"></script>
+    <script defer src="js/pwa.js?v=202611291009"></script>
 </body>
 
 </html>
