@@ -54,6 +54,7 @@ interface ItemInput {
 
 interface IssuePayload {
   shop_id: string;
+  idempotency_key?: string | null;
   customer_email?: string | null;
   customer_phone?: string | null;
   purchase_date: string;
@@ -70,8 +71,9 @@ interface MatchedProfile {
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const E164_REGEX = /^\+[1-9]\d{6,14}$/;
+const IDEMPOTENCY_KEY_REGEX = /^[A-Za-z0-9_-]{16,128}$/;
 const ISO_PURCHASE_DATE_REGEX =
-  /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::(\d{2})(?:\.\d{1,3})?)?(?:Z|[+-]\d{2}:\d{2})?)?$/;
+  /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::(\d{2})(?:\.\d{1,3})?)?(Z|[+-]\d{2}:\d{2})?)?$/;
 const ALLOWED_PAYMENT_METHODS = new Set([
   "card",
   "cash",
@@ -86,15 +88,16 @@ const MAX_CATEGORY_LEN = 100;
 const MAX_QTY = 10_000;
 const MAX_UNIT_PRICE = 10_000_000;
 const MAX_WARRANTY_MONTHS = 1200;
+const MAX_FUTURE_PURCHASE_MS = 24 * 60 * 60 * 1000;
 const PENDING_PHONE_EMAIL_PLACEHOLDER = "phone-pending@valuon.invalid";
 
-function isValidPurchaseDate(raw: string): boolean {
+function isValidPurchaseDate(raw: string, nowMs: number = Date.now()): boolean {
   const m = raw.match(ISO_PURCHASE_DATE_REGEX);
   if (!m) return false;
   const year = Number(m[1]);
   const month = Number(m[2]);
   const day = Number(m[3]);
-  if (year < 2000 || year > 2100 || month < 1 || month > 12 || day < 1 || day > 31) {
+  if (year < 2000 || month < 1 || month > 12 || day < 1 || day > 31) {
     return false;
   }
   const dt = new Date(Date.UTC(year, month - 1, day));
@@ -105,13 +108,17 @@ function isValidPurchaseDate(raw: string): boolean {
   ) {
     return false;
   }
-  if (m[4] !== undefined) {
-    const hour = Number(m[4]);
-    const minute = Number(m[5]);
-    const second = m[6] !== undefined ? Number(m[6]) : 0;
-    if (hour > 23 || minute > 59 || second > 59) return false;
-  }
-  return !Number.isNaN(new Date(raw).getTime());
+  const hour = m[4] !== undefined ? Number(m[4]) : 0;
+  const minute = m[5] !== undefined ? Number(m[5]) : 0;
+  const second = m[6] !== undefined ? Number(m[6]) : 0;
+  if (hour > 23 || minute > 59 || second > 59) return false;
+
+  const parsedMs = m[7]
+    ? Date.parse(raw)
+    : Date.UTC(year, month - 1, day, hour, minute, second);
+  if (!Number.isFinite(parsedMs)) return false;
+  if (parsedMs > nowMs + MAX_FUTURE_PURCHASE_MS) return false;
+  return true;
 }
 
 function json(body: unknown, status: number, corsHeaders: Record<string, string>): Response {
@@ -125,8 +132,31 @@ function json(body: unknown, status: number, corsHeaders: Record<string, string>
   });
 }
 
+async function findExistingIdempotentReceipt(
+  serviceClient: ReturnType<typeof createClient>,
+  shopId: string,
+  idempotencyKey: string,
+): Promise<Record<string, unknown> | null> {
+  const { data, error } = await serviceClient
+    .from("business_receipts")
+    .select(
+      "id, receipt_number, sig_version, status, customer_email, customer_phone, customer_user_id, fiscal_hash, net_total, vat_amount, gross_total, pos_serial",
+    )
+    .eq("shop_id", shopId)
+    .eq("idempotency_key", idempotencyKey)
+    .maybeSingle();
+
+  if (error) {
+    if (String(error.code || "") !== "42703") {
+      console.error("[issue-receipt] idempotency lookup failed:", error);
+    }
+    return null;
+  }
+  return data ? (data as Record<string, unknown>) : null;
+}
+
 Deno.serve(async (req: Request) => {
-  const corsHeaders = buildCorsHeaders(req);
+  const corsHeaders = buildCorsHeaders(req, { extraHeaders: ["idempotency-key"] });
 
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
   if (req.method !== "POST") return json({ error: "method_not_allowed" }, 405, corsHeaders);
@@ -160,6 +190,11 @@ Deno.serve(async (req: Request) => {
   }
 
   const shopId = String(body.shop_id || "").trim();
+  const rawIdempotencyKey = (
+    req.headers.get("idempotency-key") ||
+    (typeof body.idempotency_key === "string" ? body.idempotency_key : "")
+  ).trim();
+  const idempotencyKey = rawIdempotencyKey || null;
   const customerEmail = typeof body.customer_email === "string"
     ? body.customer_email.trim().toLowerCase()
     : "";
@@ -175,6 +210,9 @@ Deno.serve(async (req: Request) => {
 
   if (!shopId || !purchaseDate || !paymentMethod || (!hasEmail && !hasPhone)) {
     return json({ error: "validation_failed" }, 400, corsHeaders);
+  }
+  if (idempotencyKey && !IDEMPOTENCY_KEY_REGEX.test(idempotencyKey)) {
+    return json({ error: "invalid_idempotency_key" }, 400, corsHeaders);
   }
   if (!isValidPurchaseDate(purchaseDate)) {
     return json({ error: "invalid_purchase_date" }, 400, corsHeaders);
@@ -226,6 +264,32 @@ Deno.serve(async (req: Request) => {
   if (shop.owner_id !== callerUserId) {
     console.warn("[issue-receipt] forbidden shop access:", { shopId, callerUserId });
     return json({ error: "forbidden" }, 403, corsHeaders);
+  }
+
+  const serviceClient = createClient(SUPABASE_URL, SERVICE_ROLE_KEY, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+
+  // Fast-path idempotency replay before allocating a receipt number or signing
+  if (idempotencyKey) {
+    const existing = await findExistingIdempotentReceipt(serviceClient, shopId, idempotencyKey);
+    if (existing?.id) {
+      return json({
+        id: existing.id,
+        receipt_number: existing.receipt_number,
+        sig_version: Number(existing.sig_version ?? 2),
+        status: existing.status,
+        customer_email: existing.customer_email ?? null,
+        customer_phone: existing.customer_phone ?? null,
+        customer_user_id: existing.customer_user_id ?? null,
+        fiscal_hash: existing.fiscal_hash,
+        net_total: Number(existing.net_total),
+        vat_amount: Number(existing.vat_amount),
+        gross_total: Number(existing.gross_total),
+        pos_serial: existing.pos_serial ?? null,
+        idempotent_replay: true,
+      }, 200, corsHeaders);
+    }
   }
 
   let posSerial: string | null = null;
@@ -283,10 +347,6 @@ Deno.serve(async (req: Request) => {
   const vatAmount = round2(computedItems.reduce((s, it) => s + it.vat_amount, 0));
   const grossTotal = round2(netTotal + vatAmount);
   const shopCurrency = String(shop.currency || "EUR").trim().toUpperCase();
-
-  const serviceClient = createClient(SUPABASE_URL, SERVICE_ROLE_KEY, {
-    auth: { persistSession: false, autoRefreshToken: false },
-  });
 
   let matchedProfile: MatchedProfile | null = null;
   let lookupFallbackVerified = false;
@@ -422,12 +482,13 @@ Deno.serve(async (req: Request) => {
     p_items: computedItems,
     p_receipt_number: receiptNumber,
     p_sig_version: 2,
+    p_idempotency_key: idempotencyKey,
   };
 
   let { data: result, error: rpcError } = await serviceClient.rpc("issue_business_receipt", rpcParams);
 
   let usedEmailPlaceholder = false;
-  if (rpcError && !resolvedEmail && resolvedPhone) {
+  if (rpcError && String(rpcError.code || "") !== "23505" && !resolvedEmail && resolvedPhone) {
     usedEmailPlaceholder = true;
     const retry = await serviceClient.rpc("issue_business_receipt", {
       ...rpcParams,
@@ -435,6 +496,28 @@ Deno.serve(async (req: Request) => {
     });
     result = retry.data;
     rpcError = retry.error;
+  }
+
+  // Concurrent race handling: another identical request won the unique idempotency index
+  if (rpcError && String(rpcError.code || "") === "23505" && idempotencyKey) {
+    const existing = await findExistingIdempotentReceipt(serviceClient, shopId, idempotencyKey);
+    if (existing?.id) {
+      return json({
+        id: existing.id,
+        receipt_number: existing.receipt_number,
+        sig_version: Number(existing.sig_version ?? 2),
+        status: existing.status,
+        customer_email: existing.customer_email ?? resolvedEmail,
+        customer_phone: existing.customer_phone ?? resolvedPhone,
+        customer_user_id: existing.customer_user_id ?? customerUserId,
+        fiscal_hash: existing.fiscal_hash,
+        net_total: Number(existing.net_total),
+        vat_amount: Number(existing.vat_amount),
+        gross_total: Number(existing.gross_total),
+        pos_serial: existing.pos_serial ?? null,
+        idempotent_replay: true,
+      }, 200, corsHeaders);
+    }
   }
 
   if (rpcError || !result?.id) {

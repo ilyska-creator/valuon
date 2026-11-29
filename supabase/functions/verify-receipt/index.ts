@@ -137,7 +137,7 @@ Deno.serve(async (req: Request) => {
     return json({ valid: false, error: "rate_limited" }, 200, corsHeaders);
   }
 
-  // --- Получаем чек + открытый ключ магазина через безопасную RPC -------
+  // --- Получаем чек, позиции (с sort_order и refunded_qty), lifecycle и открытый ключ ---
   const { data, error } = await supabase
     .rpc("verify_get_receipt", { p_fiscal_hash: fiscalHash })
     .maybeSingle();
@@ -226,14 +226,7 @@ Deno.serve(async (req: Request) => {
       return json({ valid: false, error: "signature_invalid" }, 200, corsHeaders);
     }
 
-    // Добираем актуальный lifecycle_status, причину, сумму возврата, pos_serial
-    // и refunded_qty по позициям напрямую через service_role.
-    let posSerial: string | null = receipt.pos_serial ?? null;
-    let lifecycleStatus: string = receipt.lifecycle_status ?? "active";
-    let statusChangedAt: string | null = receipt.status_changed_at ?? null;
-    let statusReason: string | null = receipt.status_reason ?? null;
-    let refundedAmount = Number(receipt.refunded_amount ?? 0) || 0;
-    let responseItems: Array<Record<string, unknown>> = receipt.items.map((it: Record<string, unknown>) => ({
+    const responseItems = receipt.items.map((it: Record<string, unknown>) => ({
       item_name: it.item_name,
       item_kind: it.item_kind === "service" ? "service" : "product",
       qty: it.qty,
@@ -242,44 +235,6 @@ Deno.serve(async (req: Request) => {
       gross_total: it.gross_total,
       refunded_qty: Number(it.refunded_qty ?? 0) || 0,
     }));
-
-    try {
-      const { data: liveMeta } = await supabase
-        .from("business_receipts")
-        .select(
-          "pos_serial, lifecycle_status, status_changed_at, status_reason, refunded_amount, receipt_items(item_name, item_kind, qty, unit_price, warranty_months, gross_total, sort_order, refunded_qty)",
-        )
-        .eq("fiscal_hash", fiscalHash)
-        .maybeSingle();
-
-      if (liveMeta) {
-        if (posSerial === null && liveMeta.pos_serial) {
-          posSerial = liveMeta.pos_serial;
-        }
-        lifecycleStatus = liveMeta.lifecycle_status ?? lifecycleStatus;
-        statusChangedAt = liveMeta.status_changed_at ?? statusChangedAt;
-        statusReason = liveMeta.status_reason ?? statusReason;
-        refundedAmount = Number(liveMeta.refunded_amount ?? 0) || 0;
-
-        if (Array.isArray(liveMeta.receipt_items) && liveMeta.receipt_items.length > 0) {
-          const sorted = [...liveMeta.receipt_items].sort(
-            (a: Record<string, unknown>, b: Record<string, unknown>) =>
-              (Number(a.sort_order) || 0) - (Number(b.sort_order) || 0),
-          );
-          responseItems = sorted.map((it: Record<string, unknown>) => ({
-            item_name: it.item_name,
-            item_kind: it.item_kind === "service" ? "service" : "product",
-            qty: it.qty,
-            unit_price: it.unit_price,
-            warranty_months: it.warranty_months,
-            gross_total: it.gross_total,
-            refunded_qty: Number(it.refunded_qty ?? 0) || 0,
-          }));
-        }
-      }
-    } catch (e) {
-      console.error("[verify-receipt] live metadata fetch failed:", e);
-    }
 
     // Клиенту отдаём только то, что нужно для отображения результата —
     // без public_key, без сырой подписи, без внутренних id и контактов покупателя.
@@ -291,11 +246,11 @@ Deno.serve(async (req: Request) => {
         purchaseDate: receipt.purchase_date,
         paymentMethod: receipt.payment_method,
         status: receipt.status,
-        lifecycleStatus,
-        statusChangedAt,
-        statusReason,
-        refundedAmount,
-        posSerial,
+        lifecycleStatus: receipt.lifecycle_status ?? "active",
+        statusChangedAt: receipt.status_changed_at ?? null,
+        statusReason: receipt.status_reason ?? null,
+        refundedAmount: Number(receipt.refunded_amount ?? 0) || 0,
+        posSerial: receipt.pos_serial ?? null,
         netTotal: receipt.net_total,
         vatAmount: receipt.vat_amount,
         grossTotal: receipt.gross_total,

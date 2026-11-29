@@ -21,6 +21,8 @@ function generateToken(bytesLen = 24): string {
   return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
 }
 
+const EXPIRED_TOKEN_GRACE_MS = 15 * 60 * 1000;
+
 Deno.serve(async (req: Request) => {
   const corsHeaders = buildCorsHeaders(req);
 
@@ -56,10 +58,10 @@ Deno.serve(async (req: Request) => {
     } catch { /* optional body */ }
 
     const admin = createClient(supabaseUrl, supabaseServiceKey);
-    const nowIso = new Date().toISOString();
+    const cleanupCutoffIso = new Date(Date.now() - EXPIRED_TOKEN_GRACE_MS).toISOString();
 
-    // Opportunistically clean up expired tokens and previous unused tokens for this user
-    await admin.from("telegram_verify_tokens").delete().lt("expires_at", nowIso);
+    // Clean up only tokens expired > 15m ago so other users' active UI pollers still see 'expired'
+    await admin.from("telegram_verify_tokens").delete().lt("expires_at", cleanupCutoffIso);
     await admin
       .from("telegram_verify_tokens")
       .delete()

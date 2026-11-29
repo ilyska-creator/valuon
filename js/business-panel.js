@@ -4824,7 +4824,27 @@ async function initBusinessPanel() {
         onClose: () => requestClose()
     });
 
-    modal.openBtn?.addEventListener('click', () => toggleModal(true, { resumeDraft: false }));
+    let pendingIssueIdempotencyKey = null;
+    let pendingIssueFingerprint = null;
+
+    function generateIssueIdempotencyKey() {
+        if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+            return crypto.randomUUID();
+        }
+        const bytes = new Uint8Array(16);
+        crypto.getRandomValues(bytes);
+        return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+    }
+
+    function resetPendingIssueKey() {
+        pendingIssueIdempotencyKey = null;
+        pendingIssueFingerprint = null;
+    }
+
+    modal.openBtn?.addEventListener('click', () => {
+        resetPendingIssueKey();
+        toggleModal(true, { resumeDraft: false });
+    });
     continueDraftBtn?.addEventListener('click', () => toggleModal(true, { resumeDraft: true }));
     document.getElementById('header-save-draft-btn')?.addEventListener('click', handleExplicitSaveDraft);
     syncDraftButton();
@@ -4850,6 +4870,7 @@ async function initBusinessPanel() {
         forceClose();
     });
     document.getElementById('draft-discard-btn')?.addEventListener('click', () => {
+        resetPendingIssueKey();
         clearDraft();
         hideGuard();
         forceClose();
@@ -4941,6 +4962,13 @@ async function initBusinessPanel() {
                 if (email) invokeBody.customer_email = email;
                 if (normalizedPhone) invokeBody.customer_phone = normalizedPhone;
 
+                const payloadFingerprint = JSON.stringify(invokeBody);
+                if (!pendingIssueIdempotencyKey || pendingIssueFingerprint !== payloadFingerprint) {
+                    pendingIssueIdempotencyKey = generateIssueIdempotencyKey();
+                    pendingIssueFingerprint = payloadFingerprint;
+                }
+                invokeBody.idempotency_key = pendingIssueIdempotencyKey;
+
                 // Signing, totals, customer lookup and the receipt/items write all
                 // happen server-side (Edge Function issue-receipt): the shop's
                 // private key is read only inside that function, by a service_role
@@ -4973,6 +5001,13 @@ async function initBusinessPanel() {
                                 : 'Сессия истекла — войдите заново',
                             'error'
                         );
+                    } else if (code === 'invalid_purchase_date') {
+                        window.showToast(
+                            errLang === 'en'
+                                ? 'Purchase date cannot be in the future'
+                                : 'Дата покупки не может быть в будущем',
+                            'warning'
+                        );
                     } else {
                         window.showToast(errLang === 'en' ? 'Receipt issue error' : 'Ошибка выписки чека', 'error');
                     }
@@ -4984,6 +5019,7 @@ async function initBusinessPanel() {
                 const receiptLabel = issued.receipt_number ? ` #RCP-${issued.receipt_number}` : '';
                 window.showToast(succLang === 'en' ? `Receipt${receiptLabel} issued!` : `Чек${receiptLabel} выписан!`, 'success');
                 saveShopContactMode(contactMode);
+                resetPendingIssueKey();
                 clearDraft();
 
                 const resolvedEmail = issued.customer_email || email || null;
