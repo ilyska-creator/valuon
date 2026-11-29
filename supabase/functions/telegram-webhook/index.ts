@@ -55,8 +55,6 @@ Deno.serve(async (req: Request) => {
   if (!timingSafeEqual(incomingSecret, webhookSecret)) {
     console.error("[telegram-webhook] secret mismatch", {
       hasEnvSecret: Boolean(webhookSecret),
-      envLen: webhookSecret.length,
-      incomingLen: incomingSecret.length,
     });
     return new Response("Forbidden", { status: 403 });
   }
