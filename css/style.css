@@ -2810,6 +2810,7 @@ button,
 }
 
 .is-collapsing {
+    align-self: start !important;
     opacity: 0 !important;
     transform: translateX(18px) !important;
     height: 0 !important;

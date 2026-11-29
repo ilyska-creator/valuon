@@ -50,7 +50,7 @@ window.addEventListener('currency-changed', (e) => {
 
 function applySavedItemsTab() {
     let saved = 'verified';
-    try { saved = localStorage.getItem('valuon-items-tab') || 'verified'; } catch (_) {}
+    try { saved = localStorage.getItem('valuon-items-tab') || 'verified'; } catch (_) { }
     if (saved === 'verified') return;
 
     document.querySelector('#items-tabs .items-tab[data-items-tab="verified"]')?.classList.remove('active');
@@ -89,7 +89,7 @@ async function initDashboardItems() {
         loadVerifiedItems(auth.user.email, auth.client)
     ]);
     let hasSavedItemsTab = false;
-    try { hasSavedItemsTab = Boolean(localStorage.getItem('valuon-items-tab')); } catch (_) {}
+    try { hasSavedItemsTab = Boolean(localStorage.getItem('valuon-items-tab')); } catch (_) { }
     if (!hasSavedItemsTab && lastVerifiedReceipts.length === 0 && lastMineItems.length > 0) {
         activateItemsTab('mine', { instant: false });
     }
@@ -98,12 +98,8 @@ async function initDashboardItems() {
     if (highlightItemId) {
         urlParams.delete('highlight_item');
         const nextQs = urlParams.toString();
-        try { history.replaceState(null, '', `${window.location.pathname}${nextQs ? `?${nextQs}` : ''}${window.location.hash}`); } catch (_) {}
-        activateItemsTab('mine', { instant: true });
-        setTimeout(() => {
-            const card = document.querySelector(`#items-grid-mine [data-id="${CSS.escape(highlightItemId)}"]`)?.closest('.item-card');
-            if (card) pulseHighlight(card);
-        }, 140);
+        try { history.replaceState(null, '', `${window.location.pathname}${nextQs ? `?${nextQs}` : ''}${window.location.hash}`); } catch (_) { }
+        focusAndHighlightItemCard(highlightItemId);
     }
     window.addEventListener('phone-changed', () => {
         verifiedReceiptPdfCache.clear();
@@ -191,6 +187,50 @@ function setupItemsSearch() {
         applySearch('');
         input.focus();
     });
+}
+
+function clearItemsSearch() {
+    if (!currentItemsSearch) return false;
+    currentItemsSearch = '';
+    const input = document.getElementById('items-search-input');
+    const clearBtn = document.getElementById('items-search-clear');
+    if (input) input.value = '';
+    if (clearBtn) clearBtn.style.display = 'none';
+    const lang = (window.getValuonLang ? window.getValuonLang() : 'en');
+    const t = window.dashboardTranslations?.[lang] || window.dashboardTranslations?.en || {};
+    renderItems(lastMineItems, { animateCount: false });
+    renderVerifiedItems(lastVerifiedReceipts, t, { animateCount: false });
+    return true;
+}
+
+function findItemCard(itemId, gridSelector) {
+    if (!itemId) return null;
+    const escaped = CSS.escape(String(itemId));
+    const direct = document.querySelector(`${gridSelector} .mine-item-card[data-item-id="${escaped}"]`);
+    if (direct) return direct;
+    return document.querySelector(`${gridSelector} [data-item-id="${escaped}"], ${gridSelector} [data-id="${escaped}"]`)?.closest('.mine-item-card') || null;
+}
+
+function focusAndHighlightItemCard(itemId) {
+    if (!itemId) return false;
+    const locate = () => {
+        const mineCard = findItemCard(itemId, '#items-grid-mine');
+        if (mineCard) return { card: mineCard, tab: 'mine' };
+        const verifiedCard = findItemCard(itemId, '#items-grid-verified');
+        if (verifiedCard) return { card: verifiedCard, tab: 'verified' };
+        return null;
+    };
+    let found = locate();
+    if (!found && clearItemsSearch()) {
+        found = locate();
+    }
+    if (!found) return false;
+    activateItemsTab(found.tab, { instant: true });
+    requestAnimationFrame(() => {
+        _itemsTabsIndicator?.update(true);
+        setTimeout(() => pulseHighlight(found.card), 120);
+    });
+    return true;
 }
 
 function matchesItemSearch(item, isVerified) {
@@ -1073,7 +1113,7 @@ function activateItemsTab(target, { instant = false } = {}) {
     tab.setAttribute('aria-selected', 'true');
     if (_itemsTabsIndicator) _itemsTabsIndicator.update(instant);
 
-    try { localStorage.setItem('valuon-items-tab', target); } catch (_) {}
+    try { localStorage.setItem('valuon-items-tab', target); } catch (_) { }
     const mineGrid = document.querySelector('#items-grid-mine');
     const verifiedGrid = document.querySelector('#items-grid-verified');
     if (instant) {
@@ -1106,6 +1146,11 @@ function setupItemsTabs(userId, userEmail, client) {
     });
 
     window.addEventListener('lang-changed', () => _itemsTabsIndicator?.update(true));
+    window.addEventListener('dashboard-view-changed', (e) => {
+        if (e.detail?.viewId === 'view-items') {
+            requestAnimationFrame(() => _itemsTabsIndicator?.update(true));
+        }
+    });
 }
 
 function updateStats(items) {
@@ -1463,7 +1508,7 @@ function setupDeleteItemModal(client, userId) {
             const deletedId = pendingDeleteItemId;
             showToast(t.msg_item_deleted || 'Item deleted', 'success');
             closeDeleteModal();
-            const deletedCard = document.querySelector(`#items-grid-mine [data-id="${CSS.escape(String(deletedId))}"]`)?.closest('.item-card');
+            const deletedCard = findItemCard(deletedId, '#items-grid-mine');
             if (deletedCard) {
                 await new Promise((resolve) => collapseAndRemove(deletedCard, resolve));
             }
@@ -1673,7 +1718,7 @@ function setupModal(client, userId) {
     });
 }
 
-initDashboardItems().catch(e => {
+const itemsInitPromise = initDashboardItems().catch(e => {
     logError('init:dashboardItems', e);
     const lang = (window.getValuonLang ? window.getValuonLang() : 'en');
     const t = window.dashboardTranslations?.[lang] || window.dashboardTranslations?.ru || {};
@@ -1683,3 +1728,15 @@ initDashboardItems().catch(e => {
         || document.querySelector('#items-grid-mine');
     if (el) el.innerHTML = `<p class="empty-state error">${msg}</p>`;
 });
+
+export async function highlightItemCard(itemId) {
+    if (!itemId) return false;
+    try {
+        await itemsInitPromise;
+    } catch (_) { /* ignore init errors */ }
+    return focusAndHighlightItemCard(itemId);
+}
+
+if (typeof window !== 'undefined') {
+    window.__valuonHighlightItem = highlightItemCard;
+}

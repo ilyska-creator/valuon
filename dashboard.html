@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <script src="js/lang-detect.js?v=202611291243"></script>
+    <script src="js/lang-detect.js?v=202611291351"></script>
     <title>Valuon — My Items</title>
     <meta name="description"
         content="Valuon — Personal dashboard for tracking purchases, warranties, and verified digital receipts.">
@@ -12,19 +12,23 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
     <link rel="preconnect" href="https://qjnzawjivqvgupbgxdao.supabase.co" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800&family=Manrope:wght@400;500;600;700;800&display=swap"
+    <link
+        href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800&family=Manrope:wght@400;500;600;700;800&display=swap"
         rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"></noscript>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
+        media="print" onload="this.media='all'"><noscript>
+        <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    </noscript>
     <link rel="icon" href="/favicon.ico" sizes="any">
     <link rel="icon" type="image/png" sizes="48x48" href="/assets/icons/favicon-48.png">
     <link rel="icon" type="image/png" sizes="32x32" href="/assets/icons/favicon-32.png">
     <link rel="icon" type="image/png" sizes="16x16" href="/assets/icons/favicon-16.png">
     <link rel="icon" type="image/png" sizes="192x192" href="/assets/icons/icon-192.png">
-    <link rel="stylesheet" href="css/style.css?v=202611291243">
-    <link rel="stylesheet" href="css/dashboard.css?v=202611291243">
-    <link rel="stylesheet" href="css/custom-select.css?v=202611291243">
-    <link rel="stylesheet" href="css/custom-datepicker.css?v=202611291243">
-    <link rel="stylesheet" href="css/toast.css?v=202611291243">
+    <link rel="stylesheet" href="css/style.css?v=202611291351">
+    <link rel="stylesheet" href="css/dashboard.css?v=202611291351">
+    <link rel="stylesheet" href="css/custom-select.css?v=202611291351">
+    <link rel="stylesheet" href="css/custom-datepicker.css?v=202611291351">
+    <link rel="stylesheet" href="css/toast.css?v=202611291351">
     <script>(function () { var t = localStorage.getItem('valuon-theme'); if (t === 'dark') document.documentElement.setAttribute('data-theme', 'dark'); })();</script>
     <script>if (/^#view-/i.test(location.hash)) { window.__targetView = location.hash.replace('#', ''); history.replaceState(null, '', location.pathname + location.search); }</script>
     <meta name="theme-color" content="#2563eb">
@@ -83,12 +87,14 @@
                     <i class="fa-solid fa-gear"></i>
                     <span data-i18n="nav_settings">Settings</span>
                 </button>
-                <button type="button" id="theme-toggle" class="sidebar-menu-item" role="menuitem" aria-label="Toggle Theme">
+                <button type="button" id="theme-toggle" class="sidebar-menu-item" role="menuitem"
+                    aria-label="Toggle Theme">
                     <i class="fa-solid fa-moon"></i>
                     <span data-i18n="ui_theme">Theme</span>
                     <span class="sidebar-menu-pill" id="sidebar-theme-pill">Light</span>
                 </button>
-                <button type="button" id="lang-toggle" class="sidebar-menu-item" role="menuitem" aria-label="Toggle Language">
+                <button type="button" id="lang-toggle" class="sidebar-menu-item" role="menuitem"
+                    aria-label="Toggle Language">
                     <i class="fa-solid fa-globe"></i>
                     <span data-i18n="ui_language">Language</span>
                     <span class="sidebar-menu-pill" data-lang-code>EN</span>
@@ -100,7 +106,8 @@
                 </button>
             </div>
 
-            <button type="button" class="sidebar-profile-card" id="sidebar-profile-trigger" aria-haspopup="menu" aria-expanded="false">
+            <button type="button" class="sidebar-profile-card" id="sidebar-profile-trigger" aria-haspopup="menu"
+                aria-expanded="false">
                 <span class="sidebar-profile-avatar" id="sidebar-profile-avatar" aria-hidden="true">U</span>
                 <span class="sidebar-profile-info">
                     <span class="sidebar-profile-name" id="sidebar-profile-name">Account</span>
@@ -152,12 +159,15 @@
             </div>
 
             <button type="button" class="warranty-calendar-bar hidden" id="export-all-calendar-btn">
-                <span class="warranty-calendar-icon" aria-hidden="true"><i class="fa-regular fa-calendar-plus"></i></span>
+                <span class="warranty-calendar-icon" aria-hidden="true"><i
+                        class="fa-regular fa-calendar-plus"></i></span>
                 <span class="warranty-calendar-text">
-                    <span class="warranty-calendar-title" data-i18n="calendar_all_title">Add all warranties to calendar</span>
+                    <span class="warranty-calendar-title" data-i18n="calendar_all_title">Add all warranties to
+                        calendar</span>
                     <span class="warranty-calendar-sub" id="export-all-calendar-sub"></span>
                 </span>
-                <span class="warranty-calendar-action" id="export-all-calendar-icon" aria-hidden="true"><i class="fa-solid fa-download"></i></span>
+                <span class="warranty-calendar-action" id="export-all-calendar-icon" aria-hidden="true"><i
+                        class="fa-solid fa-download"></i></span>
             </button>
 
             <section class="items-section" data-animate>
@@ -168,11 +178,10 @@
                             <i class="fa-solid fa-magnifying-glass receipt-search-icon" aria-hidden="true"></i>
                             <input type="search" id="items-search-input" class="receipt-search-input"
                                 data-i18n-placeholder="items_search_placeholder"
-                                placeholder="Search by name, brand, store..." autocomplete="off"
-                                spellcheck="false">
+                                placeholder="Search by name, brand, store..." autocomplete="off" spellcheck="false">
                             <button type="button" id="items-search-clear" class="receipt-search-clear"
-                                data-i18n-title="search_clear_title" title="Clear search"
-                                aria-label="Clear search" style="display: none;">
+                                data-i18n-title="search_clear_title" title="Clear search" aria-label="Clear search"
+                                style="display: none;">
                                 <i class="fa-solid fa-xmark" aria-hidden="true"></i>
                             </button>
                         </div>
@@ -193,7 +202,8 @@
                             <i class="fa-solid fa-arrow-down-wide-short sort-control-icon" aria-hidden="true"></i>
                             <select id="items-sort-select" class="custom-select" aria-label="Sort">
                                 <option value="newest" data-i18n="sort_newest">Newest first</option>
-                                <option value="warranty_asc" data-i18n="sort_warranty_soon">Warranty expiring soon</option>
+                                <option value="warranty_asc" data-i18n="sort_warranty_soon">Warranty expiring soon
+                                </option>
                                 <option value="price_desc" data-i18n="sort_price_desc">Price ↓</option>
                                 <option value="price_asc" data-i18n="sort_price_asc">Price ↑</option>
                             </select>
@@ -208,8 +218,8 @@
         <section id="view-receipts" class="dashboard-view hidden">
             <header class="content-header" data-animate>
                 <h1 data-i18n="nav_receipts">Receipts &amp; Docs</h1>
-                <button type="button" class="btn btn-primary" id="upload-receipt-btn"><i class="fa-solid fa-upload"></i> <span
-                        data-i18n="btn_upload">Upload Receipt</span></button>
+                <button type="button" class="btn btn-primary" id="upload-receipt-btn"><i class="fa-solid fa-upload"></i>
+                    <span data-i18n="btn_upload">Upload Receipt</span></button>
             </header>
 
             <button type="button" class="camera-upload-zone" id="take-photo-receipt-btn" data-animate>
@@ -239,11 +249,10 @@
                             <i class="fa-solid fa-magnifying-glass receipt-search-icon" aria-hidden="true"></i>
                             <input type="search" id="receipts-search-input" class="receipt-search-input"
                                 data-i18n-placeholder="receipts_search_placeholder"
-                                placeholder="Search by store, item, #RCP..." autocomplete="off"
-                                spellcheck="false">
+                                placeholder="Search by store, item, #RCP..." autocomplete="off" spellcheck="false">
                             <button type="button" id="receipts-search-clear" class="receipt-search-clear"
-                                data-i18n-title="search_clear_title" title="Clear search"
-                                aria-label="Clear search" style="display: none;">
+                                data-i18n-title="search_clear_title" title="Clear search" aria-label="Clear search"
+                                style="display: none;">
                                 <i class="fa-solid fa-xmark" aria-hidden="true"></i>
                             </button>
                         </div>
@@ -295,17 +304,21 @@
             </header>
 
             <div class="notif-filter-bar" id="notif-filter-bar" role="tablist">
-                <button type="button" class="notif-filter-chip active" data-notif-filter="all" role="tab" aria-selected="true">
+                <button type="button" class="notif-filter-chip active" data-notif-filter="all" role="tab"
+                    aria-selected="true">
                     <span data-i18n="notif_filter_all">All</span>
                 </button>
-                <button type="button" class="notif-filter-chip" data-notif-filter="unread" role="tab" aria-selected="false">
+                <button type="button" class="notif-filter-chip" data-notif-filter="unread" role="tab"
+                    aria-selected="false">
                     <span data-i18n="notif_filter_unread">Unread</span>
                     <span class="notif-chip-count hidden" id="notif-unread-chip-count">0</span>
                 </button>
-                <button type="button" class="notif-filter-chip" data-notif-filter="receipts" role="tab" aria-selected="false">
+                <button type="button" class="notif-filter-chip" data-notif-filter="receipts" role="tab"
+                    aria-selected="false">
                     <span data-i18n="notif_filter_receipts">Receipts</span>
                 </button>
-                <button type="button" class="notif-filter-chip" data-notif-filter="warranties" role="tab" aria-selected="false">
+                <button type="button" class="notif-filter-chip" data-notif-filter="warranties" role="tab"
+                    aria-selected="false">
                     <span data-i18n="notif_filter_warranties">Warranties</span>
                 </button>
             </div>
@@ -338,7 +351,8 @@
                                     <span data-i18n="btn_copy_id">Copy</span>
                                 </button>
                             </div>
-                            <p class="setting-desc" data-i18n="user_id_hint">Unique account identifier — your receipts stay permanently linked to it</p>
+                            <p class="setting-desc" data-i18n="user_id_hint">Unique account identifier — your receipts
+                                stay permanently linked to it</p>
                         </div>
 
                         <div class="profile-field">
@@ -354,15 +368,18 @@
                                     <div class="email-change-form">
                                         <input type="email" id="new-email-input" placeholder="new@email.com">
                                         <div class="email-change-actions">
-                                            <button type="button" class="btn btn-primary btn-sm" id="confirm-email-change">
+                                            <button type="button" class="btn btn-primary btn-sm"
+                                                id="confirm-email-change">
                                                 <span data-i18n="btn_save">Save</span>
                                             </button>
-                                            <button type="button" class="btn btn-outline btn-sm" id="cancel-email-change">
+                                            <button type="button" class="btn btn-outline btn-sm"
+                                                id="cancel-email-change">
                                                 <span data-i18n="btn_cancel">Cancel</span>
                                             </button>
                                         </div>
                                     </div>
-                                    <p class="setting-desc email-hint" data-i18n="email_change_hint">A confirmation link will be sent to the new address</p>
+                                    <p class="setting-desc email-hint" data-i18n="email_change_hint">A confirmation link
+                                        will be sent to the new address</p>
                                 </div>
                             </div>
                         </div>
@@ -384,8 +401,8 @@
                                         <span data-i18n="btn_link_tg">Link via Telegram</span>
                                     </button>
                                     <button type="button" class="btn btn-outline btn-sm btn-icon-danger hidden"
-                                        id="remove-phone-btn" aria-label="Remove phone number" data-i18n-title="btn_remove_phone"
-                                        title="Remove phone number">
+                                        id="remove-phone-btn" aria-label="Remove phone number"
+                                        data-i18n-title="btn_remove_phone" title="Remove phone number">
                                         <i class="fa-regular fa-trash-can" aria-hidden="true"></i>
                                     </button>
                                 </div>
@@ -393,18 +410,23 @@
                             <div class="tg-verify-panel hidden" id="tg-verify-panel" role="status" aria-live="polite">
                                 <div class="tg-verify-panel-top">
                                     <span class="tg-pulse-dot" aria-hidden="true"></span>
-                                    <span class="tg-verify-panel-text" data-i18n="tg_panel_hint">Tap "Share phone number" in @Valuonbot</span>
+                                    <span class="tg-verify-panel-text" data-i18n="tg_panel_hint">Tap "Share phone
+                                        number" in @Valuonbot</span>
                                 </div>
                                 <div class="tg-verify-panel-actions">
-                                    <a id="tg-open-bot-link" class="btn btn-telegram btn-sm" href="#" target="_blank" rel="noopener noreferrer">
+                                    <a id="tg-open-bot-link" class="btn btn-telegram btn-sm" href="#" target="_blank"
+                                        rel="noopener noreferrer">
                                         <i class="fa-brands fa-telegram" aria-hidden="true"></i>
                                         <span data-i18n="tg_open_bot_btn">Open @Valuonbot</span>
-                                        <i class="fa-solid fa-arrow-up-right-from-square tg-ext-icon" aria-hidden="true"></i>
+                                        <i class="fa-solid fa-arrow-up-right-from-square tg-ext-icon"
+                                            aria-hidden="true"></i>
                                     </a>
-                                    <button type="button" id="tg-cancel-btn" class="btn btn-outline btn-sm" data-i18n="btn_cancel">Cancel</button>
+                                    <button type="button" id="tg-cancel-btn" class="btn btn-outline btn-sm"
+                                        data-i18n="btn_cancel">Cancel</button>
                                 </div>
                             </div>
-                            <p class="setting-desc" data-i18n="phone_settings_hint">Used to sign in with your phone and automatically receive partner receipts</p>
+                            <p class="setting-desc" data-i18n="phone_settings_hint">Used to sign in with your phone and
+                                automatically receive partner receipts</p>
                         </div>
 
                         <div class="profile-field">
@@ -426,7 +448,8 @@
                             <select id="settings-currency" name="currency" class="custom-select" data-searchable
                                 data-search-placeholder="currency_search_placeholder"
                                 data-search-empty="currency_search_empty"></select>
-                            <p class="setting-desc" data-i18n="currency_settings_hint">Applies to new items and receipts — existing records are not changed</p>
+                            <p class="setting-desc" data-i18n="currency_settings_hint">Applies to new items and receipts
+                                — existing records are not changed</p>
                         </div>
                     </div>
 
@@ -437,36 +460,46 @@
                 </div>
 
                 <div class="settings-section" id="settings-security-section" data-animate>
-                    <h2><i class="fa-solid fa-shield-halved"></i> <span data-i18n="settings_security">Security</span></h2>
+                    <h2><i class="fa-solid fa-shield-halved"></i> <span data-i18n="settings_security">Security</span>
+                    </h2>
 
                     <div class="setting-row">
                         <div class="setting-info">
                             <span class="setting-label" data-i18n="setting_password">Password</span>
-                            <span class="setting-desc" data-i18n="setting_password_desc">Change your account password</span>
+                            <span class="setting-desc" data-i18n="setting_password_desc">Change your account
+                                password</span>
                         </div>
-                        <button type="button" class="btn btn-outline btn-sm" id="change-password-btn" data-i18n="btn_change_password">Change</button>
+                        <button type="button" class="btn btn-outline btn-sm" id="change-password-btn"
+                            data-i18n="btn_change_password">Change</button>
                     </div>
 
                     <div class="password-change-collapse" id="password-change-wrap" aria-hidden="true">
                         <div class="password-change-inner">
                             <form id="password-change-form" class="password-change-form" novalidate>
                                 <div class="profile-field">
-                                    <label for="settings-new-password" data-i18n="new_password_label">New password</label>
+                                    <label for="settings-new-password" data-i18n="new_password_label">New
+                                        password</label>
                                     <div class="password-wrapper">
                                         <input type="password" id="settings-new-password" autocomplete="new-password"
-                                            data-i18n-placeholder="new_password_placeholder" placeholder="Enter new password">
-                                        <button type="button" class="pw-eye-btn" data-pw-toggle="settings-new-password" aria-label="Show password">
+                                            data-i18n-placeholder="new_password_placeholder"
+                                            placeholder="Enter new password">
+                                        <button type="button" class="pw-eye-btn" data-pw-toggle="settings-new-password"
+                                            aria-label="Show password">
                                             <i class="fa-regular fa-eye"></i>
                                         </button>
                                     </div>
                                 </div>
 
                                 <div class="profile-field">
-                                    <label for="settings-confirm-password" data-i18n="confirm_password_label">Confirm new password</label>
+                                    <label for="settings-confirm-password" data-i18n="confirm_password_label">Confirm
+                                        new password</label>
                                     <div class="password-wrapper">
-                                        <input type="password" id="settings-confirm-password" autocomplete="new-password"
-                                            data-i18n-placeholder="confirm_password_placeholder" placeholder="Repeat new password">
-                                        <button type="button" class="pw-eye-btn" data-pw-toggle="settings-confirm-password" aria-label="Show password">
+                                        <input type="password" id="settings-confirm-password"
+                                            autocomplete="new-password"
+                                            data-i18n-placeholder="confirm_password_placeholder"
+                                            placeholder="Repeat new password">
+                                        <button type="button" class="pw-eye-btn"
+                                            data-pw-toggle="settings-confirm-password" aria-label="Show password">
                                             <i class="fa-regular fa-eye"></i>
                                         </button>
                                     </div>
@@ -475,8 +508,10 @@
                                 <p class="password-change-error" id="settings-password-error" role="alert"></p>
 
                                 <div class="password-change-actions">
-                                    <button type="button" class="btn btn-outline btn-sm" id="cancel-password-btn" data-i18n="btn_cancel">Cancel</button>
-                                    <button type="submit" class="btn btn-primary btn-sm" id="save-password-btn" data-i18n="btn_save">Save</button>
+                                    <button type="button" class="btn btn-outline btn-sm" id="cancel-password-btn"
+                                        data-i18n="btn_cancel">Cancel</button>
+                                    <button type="submit" class="btn btn-primary btn-sm" id="save-password-btn"
+                                        data-i18n="btn_save">Save</button>
                                 </div>
                             </form>
                         </div>
@@ -489,8 +524,10 @@
 
                     <div class="setting-row">
                         <div class="setting-info">
-                            <span class="setting-label" data-i18n="setting_expiry_alerts">Warranty expiry reminders</span>
-                            <span class="setting-desc" data-i18n="setting_expiry_desc">Alerts in dashboard starting 30 days before expiry</span>
+                            <span class="setting-label" data-i18n="setting_expiry_alerts">Warranty expiry
+                                reminders</span>
+                            <span class="setting-desc" data-i18n="setting_expiry_desc">Alerts in dashboard starting 30
+                                days before expiry</span>
                         </div>
                         <label class="toggle-switch">
                             <input type="checkbox" id="toggle-expiry" checked>
@@ -500,8 +537,10 @@
 
                     <div class="setting-row" id="setting-row-push">
                         <div class="setting-info">
-                            <span class="setting-label" data-i18n="setting_push_alerts">Browser push notifications</span>
-                            <span class="setting-desc" id="toggle-push-desc" data-i18n="setting_push_desc">Instant alerts about new receipts, refunds, and expiring warranties</span>
+                            <span class="setting-label" data-i18n="setting_push_alerts">Browser push
+                                notifications</span>
+                            <span class="setting-desc" id="toggle-push-desc" data-i18n="setting_push_desc">Instant
+                                alerts about new receipts, refunds, and expiring warranties</span>
                         </div>
                         <label class="toggle-switch">
                             <input type="checkbox" id="toggle-push">
@@ -511,8 +550,11 @@
 
                     <div class="setting-row" id="setting-row-telegram">
                         <div class="setting-info">
-                            <span class="setting-label" data-i18n="setting_telegram_alerts">Telegram notifications</span>
-                            <span class="setting-desc" id="toggle-telegram-desc" data-i18n="setting_telegram_desc">Instant alerts in @Valuonbot about new receipts, refunds, and expiring warranties</span>
+                            <span class="setting-label" data-i18n="setting_telegram_alerts">Telegram
+                                notifications</span>
+                            <span class="setting-desc" id="toggle-telegram-desc"
+                                data-i18n="setting_telegram_desc">Instant alerts in @Valuonbot about new receipts,
+                                refunds, and expiring warranties</span>
                         </div>
                         <label class="toggle-switch">
                             <input type="checkbox" id="toggle-telegram" disabled>
@@ -523,7 +565,8 @@
                     <div class="setting-row">
                         <div class="setting-info">
                             <span class="setting-label" data-i18n="setting_email_digest">Weekly digest</span>
-                            <span class="setting-desc" data-i18n="setting_digest_desc">Overview of your assets every Monday</span>
+                            <span class="setting-desc" data-i18n="setting_digest_desc">Overview of your assets every
+                                Monday</span>
                         </div>
                         <label class="toggle-switch">
                             <input type="checkbox" id="toggle-digest" disabled aria-disabled="true">
@@ -561,25 +604,32 @@
                     <div class="setting-row">
                         <div class="setting-info">
                             <span class="setting-label" data-i18n="setting_install_title">Install Valuon</span>
-                            <span class="setting-desc" data-i18n="setting_install_desc">Launch straight from your home screen like a native app</span>
-                            <span class="setting-desc hidden" id="pwa-ios-hint" data-i18n="setting_install_ios_hint" style="margin-top:6px;color:var(--primary);font-weight:500;">In Safari tap Share (↑) → Add to Home Screen</span>
+                            <span class="setting-desc" data-i18n="setting_install_desc">Launch straight from your home
+                                screen like a native app</span>
+                            <span class="setting-desc hidden" id="pwa-ios-hint" data-i18n="setting_install_ios_hint"
+                                style="margin-top:6px;color:var(--primary);font-weight:500;">In Safari tap Share (↑) →
+                                Add to Home Screen</span>
                         </div>
                         <button type="button" class="btn btn-primary btn-sm hidden" id="pwa-install-btn">
                             <i class="fa-solid fa-download"></i> <span data-i18n="btn_install_app">Install</span>
                         </button>
-                        <span class="hidden" id="pwa-installed-badge" data-i18n="pwa_installed_badge" style="font-size:0.85rem;font-weight:600;color:var(--success);white-space:nowrap;">Installed</span>
+                        <span class="hidden" id="pwa-installed-badge" data-i18n="pwa_installed_badge"
+                            style="font-size:0.85rem;font-weight:600;color:var(--success);white-space:nowrap;">Installed</span>
                     </div>
                 </div>
 
                 <div class="settings-section danger-zone disabled-section" data-animate>
-                    <h2><i class="fa-solid fa-triangle-exclamation"></i> <span data-i18n="settings_danger">Danger Zone</span></h2>
+                    <h2><i class="fa-solid fa-triangle-exclamation"></i> <span data-i18n="settings_danger">Danger
+                            Zone</span></h2>
 
                     <div class="setting-row">
                         <div class="setting-info">
                             <span class="setting-label" data-i18n="setting_delete_all">Delete all my data</span>
-                            <span class="setting-desc" data-i18n="setting_delete_disabled_desc">Feature coming in the next update</span>
+                            <span class="setting-desc" data-i18n="setting_delete_disabled_desc">Feature coming in the
+                                next update</span>
                         </div>
-                        <button class="btn-danger btn-disabled" disabled data-i18n="btn_unavailable">Unavailable</button>
+                        <button class="btn-danger btn-disabled" disabled
+                            data-i18n="btn_unavailable">Unavailable</button>
                     </div>
 
                     <div class="disabled-overlay">
@@ -642,8 +692,7 @@
                         <p data-i18n="modal_title_subtitle">Purchase and warranty details</p>
                     </div>
                 </div>
-                <button id="close-modal" class="btn-close" aria-label="Close"><i
-                        class="fa-solid fa-xmark"></i></button>
+                <button id="close-modal" class="btn-close" aria-label="Close"><i class="fa-solid fa-xmark"></i></button>
             </div>
             <form class="modal-form" action="#">
                 <div class="input-group">
@@ -673,7 +722,8 @@
                     </div>
                     <div class="input-group">
                         <label data-i18n="label_store">Store / Seller</label>
-                        <input type="text" name="store_name" data-i18n-placeholder="ph_store" placeholder="Apple Store, Amazon, Best Buy...">
+                        <input type="text" name="store_name" data-i18n-placeholder="ph_store"
+                            placeholder="Apple Store, Amazon, Best Buy...">
                     </div>
                 </div>
 
@@ -684,7 +734,8 @@
                     </div>
                     <div class="input-group">
                         <label data-i18n="label_location">Storage Location</label>
-                        <input type="text" name="location" data-i18n-placeholder="ph_location" placeholder="Home, Office, Storage...">
+                        <input type="text" name="location" data-i18n-placeholder="ph_location"
+                            placeholder="Home, Office, Storage...">
                     </div>
                 </div>
                 <div class="input-row">
@@ -696,9 +747,12 @@
                         </span>
                         <div class="warranty-presets" role="group" aria-label="Warranty period">
                             <button type="button" class="warranty-chip" data-months="0">0</button>
-                            <button type="button" class="warranty-chip" data-months="12">12<span data-i18n="unit_m">m</span></button>
-                            <button type="button" class="warranty-chip" data-months="24">24<span data-i18n="unit_m">m</span></button>
-                            <button type="button" class="warranty-chip" data-months="36">36<span data-i18n="unit_m">m</span></button>
+                            <button type="button" class="warranty-chip" data-months="12">12<span
+                                    data-i18n="unit_m">m</span></button>
+                            <button type="button" class="warranty-chip" data-months="24">24<span
+                                    data-i18n="unit_m">m</span></button>
+                            <button type="button" class="warranty-chip" data-months="36">36<span
+                                    data-i18n="unit_m">m</span></button>
                         </div>
                     </div>
                     <div class="input-group">
@@ -761,7 +815,8 @@
                     </div>
                     <div class="input-group">
                         <label data-i18n="label_store">Store / Seller</label>
-                        <input type="text" name="store_name" data-i18n-placeholder="ph_store" placeholder="Apple Store, Amazon, Best Buy...">
+                        <input type="text" name="store_name" data-i18n-placeholder="ph_store"
+                            placeholder="Apple Store, Amazon, Best Buy...">
                     </div>
                 </div>
                 <div class="input-row">
@@ -771,7 +826,8 @@
                     </div>
                     <div class="input-group">
                         <label data-i18n="label_location">Storage Location</label>
-                        <input type="text" name="location" data-i18n-placeholder="ph_location" placeholder="Home, Office, Storage...">
+                        <input type="text" name="location" data-i18n-placeholder="ph_location"
+                            placeholder="Home, Office, Storage...">
                     </div>
                 </div>
                 <div class="input-row">
@@ -783,9 +839,12 @@
                         </span>
                         <div class="warranty-presets" role="group" aria-label="Warranty period">
                             <button type="button" class="warranty-chip" data-months="0">0</button>
-                            <button type="button" class="warranty-chip" data-months="12">12<span data-i18n="unit_m">m</span></button>
-                            <button type="button" class="warranty-chip" data-months="24">24<span data-i18n="unit_m">m</span></button>
-                            <button type="button" class="warranty-chip" data-months="36">36<span data-i18n="unit_m">m</span></button>
+                            <button type="button" class="warranty-chip" data-months="12">12<span
+                                    data-i18n="unit_m">m</span></button>
+                            <button type="button" class="warranty-chip" data-months="24">24<span
+                                    data-i18n="unit_m">m</span></button>
+                            <button type="button" class="warranty-chip" data-months="36">36<span
+                                    data-i18n="unit_m">m</span></button>
                         </div>
                     </div>
                     <div class="input-group">
@@ -861,16 +920,19 @@
                     <div class="receipt-file-picker-row" id="modal-file-picker-row">
                         <div class="upload-zone-mini" id="modal-drop-zone">
                             <i class="fa-solid fa-cloud-arrow-up"></i>
-                            <span id="file-name-display" data-i18n="upload_select_hint">Click to select files (up to 3, max 10 MB)</span>
+                            <span id="file-name-display" data-i18n="upload_select_hint">Click to select files (up to 3,
+                                max 10 MB)</span>
                             <input type="file" id="modal-file-input" multiple
                                 accept="image/jpeg,image/png,image/webp,application/pdf,.jpg,.jpeg,.png,.webp,.pdf"
                                 style="display: none;">
                         </div>
-                        <button type="button" class="btn-modal-camera" id="modal-camera-btn" data-i18n-title="btn_take_photo" title="Take Photo">
+                        <button type="button" class="btn-modal-camera" id="modal-camera-btn"
+                            data-i18n-title="btn_take_photo" title="Take Photo">
                             <i class="fa-solid fa-camera" aria-hidden="true"></i>
                             <span data-i18n="btn_camera_short">Camera</span>
                         </button>
-                        <input type="file" id="modal-camera-input" accept="image/*" capture="environment" style="display: none;">
+                        <input type="file" id="modal-camera-input" accept="image/*" capture="environment"
+                            style="display: none;">
                     </div>
                     <div class="receipt-files-list hidden" id="modal-files-list"></div>
                 </div>
@@ -878,7 +940,8 @@
                 <div class="input-group">
                     <label data-i18n="label_store_name">Store</label>
                     <div class="input-with-lock">
-                        <input type="text" name="store_name" data-i18n-placeholder="ph_store" placeholder="Apple Store, Amazon, Best Buy..." required>
+                        <input type="text" name="store_name" data-i18n-placeholder="ph_store"
+                            placeholder="Apple Store, Amazon, Best Buy..." required>
                         <i class="fa-solid fa-lock lock-icon hidden"></i>
                     </div>
                 </div>
@@ -953,7 +1016,8 @@
 
             <div class="modal-actions att-viewer-actions">
                 <a href="#" id="att-viewer-open-btn" target="_blank" rel="noopener noreferrer" class="btn btn-outline">
-                    <i class="fa-solid fa-arrow-up-right-from-square"></i> <span data-i18n="attachments_open_file">Open</span>
+                    <i class="fa-solid fa-arrow-up-right-from-square"></i> <span
+                        data-i18n="attachments_open_file">Open</span>
                 </a>
                 <button type="button" id="att-viewer-download-btn" class="btn btn-primary">
                     <i class="fa-solid fa-download"></i> <span data-i18n="btn_download">Download</span>
@@ -965,27 +1029,30 @@
     <div id="toast-container" class="toast-container"></div>
 
 
-    <script src="js/theme.js?v=202611291243"></script>
-    <script src="js/toast.js?v=202611291243"></script>
-    <script src="js/devices.js?v=202611291243"></script>
+    <script src="js/theme.js?v=202611291351"></script>
+    <script src="js/toast.js?v=202611291351"></script>
+    <script src="js/devices.js?v=202611291351"></script>
 
-    <script src="js/custom-select.js?v=202611291243"></script>
-    <script src="js/custom-datepicker.js?v=202611291243"></script>
-    <script src="js/currencies.js?v=202611291243"></script>
-    <script src="js/dashboard-lang.js?v=202611291243"></script>
-    <script src="js/rotating-loader.js?v=202611291243"></script>
-    <script type="module" src="js/dashboard-auth.js?v=202611291243"></script>
-    <script type="module" src="js/dashboard-items.js?v=202611291243"></script>
-    <script type="module" src="js/dashboard-notifications.js?v=202611291243"></script>
-    <script src="js/dashboard-nav.js?v=202611291243"></script>
-    <script type="module" src="js/dashboard-settings.js?v=202611291243"></script>
+    <script src="js/custom-select.js?v=202611291351"></script>
+    <script src="js/custom-datepicker.js?v=202611291351"></script>
+    <script src="js/currencies.js?v=202611291351"></script>
+    <script src="js/dashboard-lang.js?v=202611291351"></script>
+    <script src="js/rotating-loader.js?v=202611291351"></script>
+    <script type="module" src="js/dashboard-auth.js?v=202611291351"></script>
+    <script type="module" src="js/dashboard-items.js?v=202611291351"></script>
+    <script type="module" src="js/dashboard-notifications.js?v=202611291351"></script>
+    <script src="js/dashboard-nav.js?v=202611291351"></script>
+    <script type="module" src="js/dashboard-settings.js?v=202611291351"></script>
     <script type="module">
         let receiptsModPromise = null;
-        function loadReceiptsView() {
+        window.__valuonLoadReceipts = () => {
             if (!receiptsModPromise) {
-                receiptsModPromise = import('./js/receipts.js?v=20261128a');
+                receiptsModPromise = import('./js/receipts.js?v=202611291243');
             }
-            return receiptsModPromise.then((m) => m.ensureReceiptsLoaded());
+            return receiptsModPromise;
+        };
+        function loadReceiptsView() {
+            return window.__valuonLoadReceipts().then((m) => m.ensureReceiptsLoaded());
         }
         window.addEventListener('dashboard-view-changed', (e) => {
             if (e.detail?.viewId === 'view-receipts') loadReceiptsView();
@@ -994,12 +1061,12 @@
             loadReceiptsView();
         }
     </script>
-    <script src="js/animations.js?v=202611291243"></script>
-    <script src="js/cookie-banner.js?v=202611291243"></script>
+    <script src="js/animations.js?v=202611291351"></script>
+    <script src="js/cookie-banner.js?v=202611291351"></script>
     <script>  window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
     </script>
     <script defer src="/_vercel/insights/script.js"></script>
-    <script defer src="js/pwa.js?v=202611291243"></script>
+    <script defer src="js/pwa.js?v=202611291351"></script>
 </body>
 
 </html>

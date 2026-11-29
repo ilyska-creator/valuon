@@ -4,7 +4,7 @@ import { attachModalA11y } from './modal-a11y.js';
 import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js';
 import { createSegmentedIndicator } from './segmented-indicator.js';
 import { parseLocalDate } from './warranty-utils.js';
-import { pulseHighlight } from './ui-effects.js';
+import { collapseAndRemove, haptic, pulseHighlight } from './ui-effects.js';
 
 let pendingDeleteId = null;
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
@@ -47,7 +47,7 @@ function getLang() {
 // без пересборки разметки и, соответственно, без мигания текста.
 function applySavedReceiptsTab() {
     let saved = 'personal';
-    try { saved = localStorage.getItem('valuon-receipts-tab') || 'personal'; } catch (_) {}
+    try { saved = localStorage.getItem('valuon-receipts-tab') || 'personal'; } catch (_) { }
     if (saved === 'personal') return;
 
     document.querySelector('#receipts-tabs .items-tab[data-receipts-tab="personal"]')?.classList.remove('active');
@@ -185,7 +185,7 @@ async function initReceipts() {
 
     await loadAllReceipts(currentUserEmail, currentUserId, client);
     let hasSavedReceiptsTab = false;
-    try { hasSavedReceiptsTab = Boolean(localStorage.getItem('valuon-receipts-tab')); } catch (_) {}
+    try { hasSavedReceiptsTab = Boolean(localStorage.getItem('valuon-receipts-tab')); } catch (_) { }
     if (!hasSavedReceiptsTab && lastPersonalReceipts.length === 0 && lastBusinessReceipts.length > 0) {
         activateReceiptsTab('business', { instant: false });
     }
@@ -235,6 +235,49 @@ function setupReceiptsSearch() {
         applySearch('');
         input.focus();
     });
+}
+
+function clearReceiptsSearch() {
+    if (!currentReceiptsSearch) return false;
+    currentReceiptsSearch = '';
+    const input = document.getElementById('receipts-search-input');
+    const clearBtn = document.getElementById('receipts-search-clear');
+    if (input) input.value = '';
+    if (clearBtn) clearBtn.style.display = 'none';
+    if (receiptsLoaded) {
+        renderSplitReceipts(lastBusinessReceipts, lastPersonalReceipts, currentClient, currentUserId, { animateCounts: false, skipLangApply: true });
+    }
+    return true;
+}
+
+function findReceiptCard(receiptId, gridSelector) {
+    if (!receiptId) return null;
+    const escaped = CSS.escape(String(receiptId));
+    const direct = document.querySelector(`${gridSelector} .receipt-doc-card[data-id="${escaped}"]`);
+    if (direct) return direct;
+    return document.querySelector(`${gridSelector} [data-receipt-id="${escaped}"], ${gridSelector} [data-id="${escaped}"]`)?.closest('.receipt-doc-card') || null;
+}
+
+function focusAndHighlightReceiptCard(receiptId) {
+    if (!receiptId) return false;
+    const locate = () => {
+        const bizCard = findReceiptCard(receiptId, '#receipts-grid-business');
+        if (bizCard) return { card: bizCard, tab: 'business' };
+        const persCard = findReceiptCard(receiptId, '#receipts-grid-personal');
+        if (persCard) return { card: persCard, tab: 'personal' };
+        return null;
+    };
+    let found = locate();
+    if (!found && clearReceiptsSearch()) {
+        found = locate();
+    }
+    if (!found) return false;
+    if (typeof activateReceiptsTab === 'function') activateReceiptsTab(found.tab, { instant: true });
+    requestAnimationFrame(() => {
+        _receiptsTabsIndicator?.update(true);
+        setTimeout(() => pulseHighlight(found.card), 120);
+    });
+    return true;
 }
 
 function matchesPersonalReceiptSearch(r) {
@@ -700,19 +743,8 @@ async function loadAllReceipts(userEmail, userId, client, { silent = false } = {
             params.delete('highlight');
             const nextQs = params.toString();
             const nextUrl = `${window.location.pathname}${nextQs ? `?${nextQs}` : ''}${window.location.hash}`;
-            try { history.replaceState(null, '', nextUrl); } catch (_) {}
-
-            const bizCard = document.querySelector(`#receipts-grid-business [data-receipt-id="${CSS.escape(highlightId)}"], #receipts-grid-business [data-id="${CSS.escape(highlightId)}"]`)?.closest('.receipt-card, .biz-receipt-card, .item-card');
-            if (bizCard) {
-                if (typeof activateReceiptsTab === 'function') activateReceiptsTab('business');
-                setTimeout(() => pulseHighlight(bizCard), 120);
-            } else {
-                const persCard = document.querySelector(`#receipts-grid-personal [data-receipt-id="${CSS.escape(highlightId)}"], #receipts-grid-personal [data-id="${CSS.escape(highlightId)}"]`)?.closest('.receipt-card, .item-card');
-                if (persCard) {
-                    if (typeof activateReceiptsTab === 'function') activateReceiptsTab('personal');
-                    setTimeout(() => pulseHighlight(persCard), 120);
-                }
-            }
+            try { history.replaceState(null, '', nextUrl); } catch (_) { }
+            focusAndHighlightReceiptCard(highlightId);
         }
     } catch (e) {
         logError('receipts:load', e);
@@ -760,7 +792,7 @@ function updateReceiptsSummary() {
     if (!summaryStrip || !totalEl || !countEl) return;
 
     let activeTab = 'personal';
-    try { activeTab = localStorage.getItem('valuon-receipts-tab') || 'personal'; } catch (_) {}
+    try { activeTab = localStorage.getItem('valuon-receipts-tab') || 'personal'; } catch (_) { }
     const rawReceipts = activeTab === 'personal' ? lastPersonalReceipts : lastBusinessReceipts;
     const receipts = currentReceiptsSearch
         ? rawReceipts.filter(r => activeTab === 'personal' ? matchesPersonalReceiptSearch(r) : matchesBusinessReceiptSearch(r))
@@ -902,7 +934,7 @@ function activateReceiptsTab(target, { instant = false } = {}) {
     tab.setAttribute('aria-selected', 'true');
     if (_receiptsTabsIndicator) _receiptsTabsIndicator.update(instant);
 
-    try { localStorage.setItem('valuon-receipts-tab', target); } catch (_) {}
+    try { localStorage.setItem('valuon-receipts-tab', target); } catch (_) { }
     const personalGrid = document.getElementById('receipts-grid-personal');
     const businessGrid = document.getElementById('receipts-grid-business');
     if (instant) {
@@ -1503,8 +1535,15 @@ function setupDeleteModal(client, userId) {
                 }
             }
 
+            const deletedId = pendingDeleteId;
+            haptic(10);
             showToast(lang === 'ru' ? 'Чек удалён' : 'Receipt deleted', 'success');
             closeDeleteModal();
+
+            const deletedCard = findReceiptCard(deletedId, '#receipts-grid-personal');
+            if (deletedCard) {
+                await new Promise((resolve) => collapseAndRemove(deletedCard, resolve));
+            }
 
             await loadAllReceipts(currentUserEmail, userId, client);
             await populateItemSelect(userId, client);
@@ -1682,7 +1721,7 @@ function createUploadModal(client, userId) {
             if (typeof CustomSelect !== 'undefined') CustomSelect.refreshAll();
         }
         updateAmountSuffix();
-        populateItemSelect(userId, client).catch(() => {});
+        populateItemSelect(userId, client).catch(() => { });
     }
 
     function openEdit(rec) {
@@ -2179,8 +2218,8 @@ let receiptsInitialized = false;
 
 export async function ensureReceiptsLoaded() {
     if (receiptsInitialized) {
-        if (typeof receiptsTabsIndicator !== 'undefined' && receiptsTabsIndicator?.update) {
-            requestAnimationFrame(() => receiptsTabsIndicator.update(true));
+        if (_receiptsTabsIndicator?.update) {
+            requestAnimationFrame(() => _receiptsTabsIndicator.update(true));
         }
         return;
     }
@@ -2205,20 +2244,9 @@ export async function ensureReceiptsLoaded() {
 }
 
 export async function highlightReceiptCard(receiptId) {
-    if (!receiptId) return;
+    if (!receiptId) return false;
     await ensureReceiptsLoaded();
-    const idStr = String(receiptId);
-    const bizCard = document.querySelector(`#receipts-grid-business [data-receipt-id="${CSS.escape(idStr)}"], #receipts-grid-business [data-id="${CSS.escape(idStr)}"]`)?.closest('.receipt-card, .biz-receipt-card, .item-card');
-    if (bizCard) {
-        if (typeof activateReceiptsTab === 'function') activateReceiptsTab('business');
-        setTimeout(() => pulseHighlight(bizCard), 120);
-        return;
-    }
-    const persCard = document.querySelector(`#receipts-grid-personal [data-receipt-id="${CSS.escape(idStr)}"], #receipts-grid-personal [data-id="${CSS.escape(idStr)}"]`)?.closest('.receipt-card, .item-card');
-    if (persCard) {
-        if (typeof activateReceiptsTab === 'function') activateReceiptsTab('personal');
-        setTimeout(() => pulseHighlight(persCard), 120);
-    }
+    return focusAndHighlightReceiptCard(receiptId);
 }
 
 // Auto-run only if loaded on a standalone receipts page (not inside dashboard.html)

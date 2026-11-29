@@ -482,24 +482,54 @@ function bindNotificationActions(container) {
             return;
         }
 
+        const navigateToReceipt = (receiptId) => {
+            if (!receiptId) return;
+            haptic(8);
+            const receiptsNav = document.querySelector('[data-view="receipts"]');
+            if (receiptsNav) {
+                receiptsNav.click();
+                const loadMod = typeof window.__valuonLoadReceipts === 'function'
+                    ? window.__valuonLoadReceipts()
+                    : import('./receipts.js?v=202611291243');
+                loadMod
+                    .then((m) => m.highlightReceiptCard(receiptId))
+                    .catch((err) => logError('notif:openReceipt', err));
+            } else {
+                window.location.href = `dashboard.html?highlight=${encodeURIComponent(receiptId)}#view-receipts`;
+            }
+        };
+
+        const navigateToItem = (itemId) => {
+            if (!itemId) return;
+            haptic(8);
+            const itemsNav = document.querySelector('[data-view="items"]');
+            if (itemsNav) {
+                itemsNav.click();
+                if (typeof window.__valuonHighlightItem === 'function') {
+                    window.__valuonHighlightItem(itemId)
+                        .catch((err) => logError('notif:openItem', err));
+                } else {
+                    const mineTab = document.querySelector('[data-items-tab="mine"]');
+                    if (mineTab) mineTab.click();
+                    setTimeout(() => {
+                        const escaped = CSS.escape(String(itemId));
+                        const itemCard = document.querySelector(`#items-grid-mine .mine-item-card[data-item-id="${escaped}"], #items-grid-verified .mine-item-card[data-item-id="${escaped}"]`)
+                            || document.querySelector(`#items-grid-mine [data-id="${escaped}"]`)?.closest('.mine-item-card');
+                        if (itemCard) pulseHighlight(itemCard);
+                    }, 120);
+                }
+            } else {
+                window.location.href = `dashboard.html?highlight_item=${encodeURIComponent(itemId)}`;
+            }
+        };
+
         const openRecBtn = e.target.closest('[data-notif-open-receipt]');
         if (openRecBtn) {
             e.stopPropagation();
             const receiptId = openRecBtn.getAttribute('data-notif-open-receipt');
             const notifId = openRecBtn.getAttribute('data-notif-id-ref');
             if (notifId) markOneRead(notifId);
-            if (receiptId) {
-                haptic(8);
-                const receiptsNav = document.querySelector('[data-view="receipts"]');
-                if (receiptsNav) {
-                    receiptsNav.click();
-                    import('./receipts.js?v=20261128a')
-                        .then((m) => m.highlightReceiptCard(receiptId))
-                        .catch((err) => logError('notif:openReceipt', err));
-                } else {
-                    window.location.href = `dashboard.html?highlight=${encodeURIComponent(receiptId)}#view-receipts`;
-                }
-            }
+            navigateToReceipt(receiptId);
             return;
         }
 
@@ -522,33 +552,12 @@ function bindNotificationActions(container) {
             if (id) markOneRead(id);
 
             if ((entityType === 'business_receipt' || entityType === 'receipt_item') && receiptId) {
-                haptic(8);
-                const receiptsNav = document.querySelector('[data-view="receipts"]');
-                if (receiptsNav) {
-                    receiptsNav.click();
-                    import('./receipts.js?v=20261128a')
-                        .then((m) => m.highlightReceiptCard(receiptId))
-                        .catch((err) => logError('notif:openReceipt', err));
-                } else {
-                    window.location.href = `dashboard.html?highlight=${encodeURIComponent(receiptId)}#view-receipts`;
-                }
+                navigateToReceipt(receiptId);
                 return;
             }
 
-            if (entityType === 'item' && entityId) {
-                haptic(8);
-                const itemsNav = document.querySelector('[data-view="items"]');
-                if (itemsNav) {
-                    itemsNav.click();
-                    const mineTab = document.querySelector('[data-items-tab="mine"]');
-                    if (mineTab) mineTab.click();
-                    setTimeout(() => {
-                        const itemCard = document.querySelector(`#items-grid-mine .item-card[data-item-id="${CSS.escape(entityId)}"], #items-grid-mine [data-id="${CSS.escape(entityId)}"]`)?.closest('.item-card');
-                        if (itemCard) pulseHighlight(itemCard);
-                    }, 120);
-                } else {
-                    window.location.href = `dashboard.html?highlight_item=${encodeURIComponent(entityId)}`;
-                }
+            if ((entityType === 'item' || entityType === 'receipt_item') && entityId) {
+                navigateToItem(entityId);
             }
         }
     });
