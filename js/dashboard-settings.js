@@ -334,15 +334,14 @@ async function initSettings() {
                 toggleDigest.checked = Boolean(data.weekly_digest);
                 toggleDigest.disabled = false;
             }
-            currentPhoneE164 = data.phone || user.user_metadata?.phone || user.phone || null;
-            currentPhoneVerified = Boolean(data.phone_verified && currentPhoneE164);
+            currentPhoneE164 = (data.phone_verified && data.phone) ? data.phone : null;
+            currentPhoneVerified = Boolean(data.phone_verified && data.phone);
             currentTelegramLinked = Boolean(data.telegram_chat_id);
             currentTelegramAlerts = data.telegram_alerts !== false;
         } else {
             const metaFirstName = user.user_metadata?.first_name || '';
             const metaLastName = user.user_metadata?.last_name || '';
             const metaBirthdate = user.user_metadata?.birthdate || null;
-            const metaPhone = user.user_metadata?.phone || user.phone || null;
 
             const baseInsert = {
                 id: user.id,
@@ -354,12 +353,7 @@ async function initSettings() {
                 weekly_digest: false,
                 updated_at: new Date().toISOString()
             };
-            const { error: insErr } = await client
-                .from('profiles')
-                .insert(metaPhone ? { ...baseInsert, phone: metaPhone } : baseInsert);
-            if (insErr && insErr.code === '42703') {
-                await client.from('profiles').insert(baseInsert);
-            }
+            await client.from('profiles').insert(baseInsert);
 
             if (firstNameInput) firstNameInput.value = metaFirstName;
             if (lastNameInput) lastNameInput.value = metaLastName;
@@ -367,25 +361,18 @@ async function initSettings() {
                 birthdateInput.value = metaBirthdate;
                 if (birthdateInput._cdp) birthdateInput._cdp.syncDisplay();
             }
-            currentPhoneE164 = metaPhone;
+            currentPhoneE164 = null;
+            currentPhoneVerified = false;
         }
 
         syncPhoneDisplayUI();
 
         const needsBirthdateFallback = Boolean(birthdateInput && !birthdateInput.value);
-        const needsPhoneFallback = !currentPhoneE164;
-        if (needsBirthdateFallback || needsPhoneFallback) {
+        if (needsBirthdateFallback) {
             const { data: { user: freshUser } } = await client.auth.getUser();
-            if (needsBirthdateFallback && freshUser?.user_metadata?.birthdate) {
+            if (freshUser?.user_metadata?.birthdate) {
                 birthdateInput.value = freshUser.user_metadata.birthdate;
                 if (birthdateInput._cdp) birthdateInput._cdp.syncDisplay();
-            }
-            if (needsPhoneFallback) {
-                const freshPhone = freshUser?.user_metadata?.phone || freshUser?.phone || null;
-                if (freshPhone) {
-                    currentPhoneE164 = String(freshPhone).trim();
-                    syncPhoneDisplayUI();
-                }
             }
         }
 

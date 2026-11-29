@@ -36,6 +36,15 @@ function safeOrigin(raw: unknown): string {
   return sanitizeReturnOrigin(raw);
 }
 
+function timingSafeEqual(a: string, b: string): boolean {
+  if (!a || !b || a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) {
+    diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  }
+  return diff === 0;
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method !== "POST") {
     return new Response("OK", { status: 200 });
@@ -43,7 +52,7 @@ Deno.serve(async (req: Request) => {
 
   const webhookSecret = (Deno.env.get("TELEGRAM_WEBHOOK_SECRET") || "").trim();
   const incomingSecret = (req.headers.get("x-telegram-bot-api-secret-token") || "").trim();
-  if (!webhookSecret || incomingSecret !== webhookSecret) {
+  if (!timingSafeEqual(incomingSecret, webhookSecret)) {
     console.error("[telegram-webhook] secret mismatch", {
       hasEnvSecret: Boolean(webhookSecret),
       envLen: webhookSecret.length,
