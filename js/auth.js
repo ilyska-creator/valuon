@@ -1,8 +1,8 @@
-import { supabase, setSessionOnly } from './supabase-client.js?v=202611291411';
-import { checkLoginRateLimit, resetLoginRateLimit, setLoadingButton, resetLoadingButton, isValidEmail, logError, mountTurnstile } from './security.js?v=202611291411';
-import { populateDialCodeSelect, wirePhoneInputPair, getDefaultPhoneCountry } from './phone-utils.js?v=202611291411';
-import { createSegmentedIndicator, prefersReducedMotion } from './segmented-indicator.js?v=202611291411';
-import { attachModalA11y } from './modal-a11y.js?v=202611291411';
+import { supabase, setSessionOnly } from './supabase-client.js?v=202611302310';
+import { checkLoginRateLimit, resetLoginRateLimit, setLoadingButton, resetLoadingButton, isValidEmail, logError, mountTurnstile } from './security.js?v=202611302310';
+import { populateDialCodeSelect, wirePhoneInputPair, getDefaultPhoneCountry } from './phone-utils.js?v=202611302310';
+import { createSegmentedIndicator, prefersReducedMotion } from './segmented-indicator.js?v=202611302310';
+import { attachModalA11y } from './modal-a11y.js?v=202611302310';
 
 document.addEventListener('DOMContentLoaded', async () => {
     const getSafeRedirect = () => {

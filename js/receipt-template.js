@@ -5,7 +5,7 @@
 // are in different trust domains (a shop's item/store name ends up
 // rendered in a *buyer's* browser when they download their receipt).
 
-import { getCustomerContactLines, formatPhoneDisplay } from './phone-utils.js?v=202611291411';
+import { getCustomerContactLines, formatPhoneDisplay } from './phone-utils.js?v=202611302310';
 
 const FONTS_LINK_ID = 'valuon-receipt-fonts';
 const CARD_WIDTH = 800; // css px — the layout units below assume this width
@@ -513,7 +513,7 @@ function buildFooter() {
     block.appendChild(document.createElement('br'));
     block.appendChild(document.createTextNode('This document complies with international fiscal standards, signed by the Valuon digital infrastructure.'));
     block.appendChild(document.createElement('br'));
-    block.appendChild(document.createTextNode('Verification questions — valuonguard@proton.me'));
+    block.appendChild(document.createTextNode('Verification questions — support@valuon.online'));
     return block;
 }
 

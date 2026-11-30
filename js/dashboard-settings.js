@@ -1,12 +1,12 @@
-import { requireAuth } from './dashboard-auth.js?v=202611291411';
-import { isValidEmail, logError } from './security.js?v=202611291411';
-import { refreshNotifBadge } from './dashboard-notifications.js?v=202611291411';
+import { requireAuth } from './dashboard-auth.js?v=202611302310';
+import { isValidEmail, logError } from './security.js?v=202611302310';
+import { refreshNotifBadge } from './dashboard-notifications.js?v=202611302310';
 import {
     checkPasswordStrength,
     initPasswordStrength,
     initPasswordMatch
-} from './password-strength.js?v=202611291411';
-import { formatPhoneDisplay } from './phone-utils.js?v=202611291411';
+} from './password-strength.js?v=202611302310';
+import { formatPhoneDisplay } from './phone-utils.js?v=202611302310';
 
 function getSettingsLang() {
     return (window.getValuonLang ? window.getValuonLang() : 'en');
