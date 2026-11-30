@@ -8,6 +8,7 @@
     <title>Valuon — Create Account</title>
     <meta name="description"
         content="Create a free Valuon account to store digital receipts and track product warranties.">
+    <meta name="robots" content="noindex, follow">
     <link rel="canonical" href="https://valuon.online/register">
 
     <meta property="og:site_name" content="Valuon">
@@ -41,8 +42,6 @@
     </noscript>
     <link rel="icon" href="/favicon.ico" sizes="any">
     <link rel="icon" type="image/png" sizes="48x48" href="/assets/icons/favicon-48.png">
-    <link rel="icon" type="image/png" sizes="32x32" href="/assets/icons/favicon-32.png">
-    <link rel="icon" type="image/png" sizes="16x16" href="/assets/icons/favicon-16.png">
     <link rel="icon" type="image/png" sizes="192x192" href="/assets/icons/icon-192.png">
     <link rel="stylesheet" href="css/style.css?v=202611291411">
     <link rel="stylesheet" href="css/auth.css?v=202611291411">
@@ -64,7 +63,7 @@
 
 <body class="auth-body">
     <a href="#main-content" class="skip-link">Skip to content</a>
-    <a href="index.html" class="back-link" data-i18n="back_home" data-animate="fade">← Back to Home</a>
+    <a href="/" class="back-link" data-i18n="back_home" data-animate="fade">← Back to Home</a>
     <div class="auth-top-actions" data-animate="fade">
         <button type="button" id="theme-toggle" class="icon-btn" title="Toggle Theme"
             aria-label="Toggle theme / Переключить тему"><i class="fa-solid fa-moon"></i></button>
@@ -225,13 +224,13 @@
 
             <div class="auth-footer" data-animate>
                 <span data-i18n="footer_have_account">Already have an account?</span>
-                <a href="login.html" data-i18n="footer_link_login">Sign In</a>
+                <a href="/login" data-i18n="footer_link_login">Sign In</a>
             </div>
 
             <div class="auth-footer" data-animate>
-                <a href="privacy.html" data-i18n="login_privacy_link">Privacy Policy</a>
+                <a href="/privacy" data-i18n="login_privacy_link">Privacy Policy</a>
                 <span style="margin:0 6px;color:var(--text-muted)">·</span>
-                <a href="terms.html" data-i18n="login_terms_link">Terms of Use</a>
+                <a href="/terms" data-i18n="login_terms_link">Terms of Use</a>
             </div>
         </div>
     </main>

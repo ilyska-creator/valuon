@@ -5,9 +5,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <script src="js/lang-detect.js?v=202611291411"></script>
-    <title data-i18n="about_title">Valuon — About Us</title>
+    <title data-i18n="about_title">About Valuon — Digital Receipts &amp; Warranty Platform</title>
     <meta name="description" data-i18n="about_desc"
-        content="Valuon — Digital Purchase Profile. Cryptographically verified receipts, automatic warranty tracking, and full purchase history in one place.">
+        content="Learn how Valuon replaces paper receipts with Ed25519 cryptographically signed digital receipts, automatic warranty tracking, and instant QR checks.">
     <link rel="canonical" href="https://valuon.online/about">
 
     <meta property="og:site_name" content="Valuon">
@@ -15,9 +15,9 @@
     <meta property="og:url" content="https://valuon.online/about">
     <meta property="og:locale" content="en_US">
     <meta property="og:locale:alternate" content="ru_RU">
-    <meta property="og:title" content="Valuon — About Us">
+    <meta property="og:title" content="About Valuon — Digital Receipts &amp; Warranty Platform">
     <meta property="og:description"
-        content="Valuon — Digital Purchase Profile. Cryptographically verified receipts, automatic warranty tracking, and full purchase history in one place.">
+        content="Learn how Valuon replaces paper receipts with Ed25519 cryptographically signed digital receipts, automatic warranty tracking, and instant QR checks.">
     <meta property="og:image" content="https://valuon.online/assets/og-image.png">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
@@ -25,11 +25,46 @@
 
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:url" content="https://valuon.online/about">
-    <meta name="twitter:title" content="Valuon — About Us">
+    <meta name="twitter:title" content="About Valuon — Digital Receipts &amp; Warranty Platform">
     <meta name="twitter:description"
-        content="Valuon — Digital Purchase Profile. Cryptographically verified receipts, automatic warranty tracking, and full purchase history in one place.">
+        content="Learn how Valuon replaces paper receipts with Ed25519 cryptographically signed digital receipts, automatic warranty tracking, and instant QR checks.">
     <meta name="twitter:image" content="https://valuon.online/assets/og-image.png">
     <meta name="twitter:image:alt" content="Valuon — unified digital receipt and warranty system">
+
+    <script type="application/ld+json">
+    {
+        "@context": "https://schema.org",
+        "@graph": [
+            {
+                "@type": "AboutPage",
+                "name": "About Valuon",
+                "url": "https://valuon.online/about",
+                "description": "Learn how Valuon replaces paper receipts with Ed25519 cryptographically signed digital receipts, automatic warranty tracking, and instant QR checks.",
+                "isPartOf": {
+                    "@id": "https://valuon.online/#website"
+                }
+            },
+            {
+                "@type": "BreadcrumbList",
+                "itemListElement": [
+                    {
+                        "@type": "ListItem",
+                        "position": 1,
+                        "name": "Valuon",
+                        "item": "https://valuon.online/"
+                    },
+                    {
+                        "@type": "ListItem",
+                        "position": 2,
+                        "name": "About",
+                        "item": "https://valuon.online/about"
+                    }
+                ]
+            }
+        ]
+    }
+    </script>
+
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link
@@ -41,8 +76,6 @@
     </noscript>
     <link rel="icon" href="/favicon.ico" sizes="any">
     <link rel="icon" type="image/png" sizes="48x48" href="/assets/icons/favicon-48.png">
-    <link rel="icon" type="image/png" sizes="32x32" href="/assets/icons/favicon-32.png">
-    <link rel="icon" type="image/png" sizes="16x16" href="/assets/icons/favicon-16.png">
     <link rel="icon" type="image/png" sizes="192x192" href="/assets/icons/icon-192.png">
     <script>
         (function () { var t = localStorage.getItem('valuon-theme'); if (t === 'dark') document.documentElement.setAttribute('data-theme', 'dark'); if (window.getValuonLang) document.documentElement.lang = window.getValuonLang(); })();
@@ -62,13 +95,13 @@
     <a href="#main-content" class="skip-link">Skip to content</a>
     <nav class="navbar">
         <div class="container nav-wrapper">
-            <a href="index.html" class="brand">VALUON</a>
+            <a href="/" class="brand">VALUON</a>
             <div class="nav-actions">
                 <button type="button" id="theme-toggle" class="icon-btn" aria-label="Toggle Theme"><i
                         class="fa-solid fa-moon"></i></button>
                 <button type="button" id="lang-toggle" class="icon-btn"
                     aria-label="Toggle Language"><span>EN</span></button>
-                <a href="index.html" class="btn btn-outline small" data-i18n="about_back">← Back to Home</a>
+                <a href="/" class="btn btn-outline small" data-i18n="about_back">← Back to Home</a>
             </div>
         </div>
     </nav>
@@ -153,11 +186,11 @@
     <footer class="footer">
         <div class="container copyright">
             <nav class="footer-nav-links" aria-label="Navigation">
-                <a href="index.html" data-i18n="footer_nav_home">Home</a>
-                <a href="roadmap.html" data-i18n="footer_nav_roadmap">Roadmap</a>
-                <a href="verify.html" data-i18n="footer_nav_verify">Verify Receipt</a>
-                <a href="privacy.html" data-i18n="footer_nav_privacy">Privacy</a>
-                <a href="terms.html" data-i18n="footer_nav_terms">Terms</a>
+                <a href="/" data-i18n="footer_nav_home">Home</a>
+                <a href="/roadmap" data-i18n="footer_nav_roadmap">Roadmap</a>
+                <a href="/verify" data-i18n="footer_nav_verify">Verify Receipt</a>
+                <a href="/privacy" data-i18n="footer_nav_privacy">Privacy</a>
+                <a href="/terms" data-i18n="footer_nav_terms">Terms</a>
             </nav>
             <p data-i18n="footer_copyright">© 2026 Valuon. All rights reserved.</p>
         </div>

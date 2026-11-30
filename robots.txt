@@ -11,5 +11,7 @@ Disallow: /reset-password
 Disallow: /reset-password.html
 Disallow: /offline
 Disallow: /offline.html
+Disallow: /supabase/
+Disallow: /scripts/
 
 Sitemap: https://valuon.online/sitemap.xml

@@ -5,11 +5,10 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Valuon — Offline</title>
+    <meta name="robots" content="noindex, nofollow">
     <meta name="theme-color" content="#2563eb">
     <link rel="icon" href="/favicon.ico" sizes="any">
     <link rel="icon" type="image/png" sizes="48x48" href="/assets/icons/favicon-48.png">
-    <link rel="icon" type="image/png" sizes="32x32" href="/assets/icons/favicon-32.png">
-    <link rel="icon" type="image/png" sizes="16x16" href="/assets/icons/favicon-16.png">
     <link rel="icon" type="image/png" sizes="192x192" href="/assets/icons/icon-192.png">
     <style>
         :root {
@@ -137,7 +136,7 @@
     <script>
         (function () {
             var saved = null;
-            try { saved = localStorage.getItem('valuon-lang'); } catch (_) {}
+            try { saved = localStorage.getItem('valuon-lang'); } catch (_) { }
             var rawNav = (navigator.languages && navigator.languages[0]) || navigator.language || '';
             var lang = (saved === 'ru' || saved === 'en') ? saved : (String(rawNav).toLowerCase().startsWith('ru') ? 'ru' : 'en');
             if (lang === 'ru') {

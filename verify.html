@@ -5,9 +5,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <script src="js/lang-detect.js?v=202611291411"></script>
-    <title>Valuon — Receipt Verification</title>
+    <title>Verify Digital Receipt by QR or PDF — Valuon</title>
     <meta name="description"
-        content="Valuon — Verify receipt authenticity by QR code or PDF using Ed25519 cryptographic verification.">
+        content="Verify the authenticity of any Valuon digital receipt in seconds by scanning a QR code or uploading a photo or PDF. Powered by Ed25519 cryptography.">
     <link rel="canonical" href="https://valuon.online/verify">
 
     <meta property="og:site_name" content="Valuon">
@@ -15,9 +15,9 @@
     <meta property="og:url" content="https://valuon.online/verify">
     <meta property="og:locale" content="en_US">
     <meta property="og:locale:alternate" content="ru_RU">
-    <meta property="og:title" content="Valuon — Receipt Verification">
+    <meta property="og:title" content="Verify Digital Receipt by QR or PDF — Valuon">
     <meta property="og:description"
-        content="Verify receipt authenticity by QR code or PDF using Ed25519 cryptographic verification.">
+        content="Verify the authenticity of any Valuon digital receipt in seconds by scanning a QR code or uploading a photo or PDF. Powered by Ed25519 cryptography.">
     <meta property="og:image" content="https://valuon.online/assets/og-image.png">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
@@ -25,11 +25,46 @@
 
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:url" content="https://valuon.online/verify">
-    <meta name="twitter:title" content="Valuon — Receipt Verification">
+    <meta name="twitter:title" content="Verify Digital Receipt by QR or PDF — Valuon">
     <meta name="twitter:description"
-        content="Verify receipt authenticity by QR code or PDF using Ed25519 cryptographic verification.">
+        content="Verify the authenticity of any Valuon digital receipt in seconds by scanning a QR code or uploading a photo or PDF. Powered by Ed25519 cryptography.">
     <meta name="twitter:image" content="https://valuon.online/assets/og-image.png">
     <meta name="twitter:image:alt" content="Valuon — unified digital receipt and warranty system">
+
+    <script type="application/ld+json">
+    {
+        "@context": "https://schema.org",
+        "@graph": [
+            {
+                "@type": "WebPage",
+                "name": "Verify Digital Receipt by QR or PDF — Valuon",
+                "url": "https://valuon.online/verify",
+                "description": "Verify the authenticity of any Valuon digital receipt in seconds by scanning a QR code or uploading a photo or PDF. Powered by Ed25519 cryptography.",
+                "isPartOf": {
+                    "@id": "https://valuon.online/#website"
+                }
+            },
+            {
+                "@type": "BreadcrumbList",
+                "itemListElement": [
+                    {
+                        "@type": "ListItem",
+                        "position": 1,
+                        "name": "Valuon",
+                        "item": "https://valuon.online/"
+                    },
+                    {
+                        "@type": "ListItem",
+                        "position": 2,
+                        "name": "Verify Receipt",
+                        "item": "https://valuon.online/verify"
+                    }
+                ]
+            }
+        ]
+    }
+    </script>
+
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
@@ -43,8 +78,6 @@
     </noscript>
     <link rel="icon" href="/favicon.ico" sizes="any">
     <link rel="icon" type="image/png" sizes="48x48" href="/assets/icons/favicon-48.png">
-    <link rel="icon" type="image/png" sizes="32x32" href="/assets/icons/favicon-32.png">
-    <link rel="icon" type="image/png" sizes="16x16" href="/assets/icons/favicon-16.png">
     <link rel="icon" type="image/png" sizes="192x192" href="/assets/icons/icon-192.png">
     <script>
         (function () {
@@ -78,7 +111,7 @@
         <div class="verify-card" data-animate-group data-animate-step="80">
 
             <div class="verify-top-bar">
-                <a id="verify-back-btn" class="verify-back-link" href="index.html">
+                <a id="verify-back-btn" class="verify-back-link" href="/">
                     <i class="fa-solid fa-arrow-left"></i> <span data-i18n="back">Back</span>
                 </a>
                 <div class="verify-top-actions">
@@ -242,8 +275,7 @@
                         <i class="fa-solid fa-copy"></i> <span data-i18n="copy_btn">Copy result</span>
                     </button>
                 </div>
-                <a id="verify-cta-btn" href="login.html?redirect=%2Fdashboard.html"
-                    class="btn btn-primary verify-auth-btn"
+                <a id="verify-cta-btn" href="/login?redirect=%2Fdashboard" class="btn btn-primary verify-auth-btn"
                     style="display:none;margin-bottom:10px;text-decoration:none;">
                     <i id="verify-cta-icon" class="fa-solid fa-right-to-bracket"></i> <span id="verify-cta-label"
                         data-i18n="cta_login_track">Sign in to save receipt</span>
@@ -256,9 +288,9 @@
             <div class="verify-footer" data-animate="fade">
                 <p data-i18n="footer_text">All data is verified against a secure registry.</p>
                 <p class="brand-highlight" data-i18n="footer_brand">Valuon — guaranteed authenticity</p>
-                <p style="margin-top:24px;"><a href="privacy.html" data-i18n="verify_privacy_link"
+                <p style="margin-top:24px;"><a href="/privacy" data-i18n="verify_privacy_link"
                         style="color:var(--text-muted); font-size:0.85rem;">Privacy Policy</a></p>
-                <p><a href="terms.html" data-i18n="verify_terms_link"
+                <p><a href="/terms" data-i18n="verify_terms_link"
                         style="color:var(--text-muted); font-size:0.85rem;">Terms of Use</a></p>
             </div>
 

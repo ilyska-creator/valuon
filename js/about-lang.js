@@ -1,7 +1,7 @@
 const aboutTranslations = {
     ru: {
-        about_title: "Valuon — О нас",
-        about_desc: "Valuon — Цифровой профиль покупки. Криптографически заверенные чеки, автоматический расчёт гарантий, история всех покупок в одном месте.",
+        about_title: "О Valuon — Платформа цифровых чеков и гарантий",
+        about_desc: "Узнайте, как Valuon заменяет бумажные чеки цифровыми с криптоподписью Ed25519, автоматическим учётом гарантий и мгновенной проверкой по QR.",
         about_back: "← На главную",
         about_heading: "О Valuon",
         about_subtitle: "Цифровые чеки, которым можно доверять.",
@@ -28,8 +28,8 @@ const aboutTranslations = {
         cookie_btn: "Принять"
     },
     en: {
-        about_title: "Valuon — About Us",
-        about_desc: "Valuon — Digital purchase profile. Cryptographically signed receipts, automatic warranty calculation, all purchase history in one place.",
+        about_title: "About Valuon — Digital Receipts & Warranty Platform",
+        about_desc: "Learn how Valuon replaces paper receipts with Ed25519 cryptographically signed digital receipts, automatic warranty tracking, and instant QR checks.",
         about_back: "← Back to Home",
         about_heading: "About Valuon",
         about_subtitle: "Digital receipts you can trust.",
@@ -81,7 +81,7 @@ function applyAboutTranslations(lang) {
 
     const cookieText = document.getElementById('cookie-text');
     if (cookieText) {
-        const link = `<a href="privacy.html">${t.cookie_link}</a>`;
+        const link = `<a href="/privacy">${t.cookie_link}</a>`;
         cookieText.innerHTML = `${t.cookie_text}${link}.`;
     }
     const cookieBtn = document.getElementById('cookie-btn');

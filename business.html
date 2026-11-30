@@ -6,19 +6,21 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <script src="js/lang-detect.js?v=202611291411"></script>
     <title>Valuon — Business Panel</title>
-    <meta name="description"
-        content="Valuon — Seller dashboard for issuing cryptographically signed digital receipts.">
+    <meta name="description" content="Valuon — Seller dashboard for issuing cryptographically signed digital receipts.">
+    <meta name="robots" content="noindex, nofollow">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
     <link rel="preconnect" href="https://qjnzawjivqvgupbgxdao.supabase.co" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800&family=Manrope:wght@400;500;600;700;800&display=swap"
+    <link
+        href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800&family=Manrope:wght@400;500;600;700;800&display=swap"
         rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"></noscript>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
+        media="print" onload="this.media='all'"><noscript>
+        <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    </noscript>
     <link rel="icon" href="/favicon.ico" sizes="any">
     <link rel="icon" type="image/png" sizes="48x48" href="/assets/icons/favicon-48.png">
-    <link rel="icon" type="image/png" sizes="32x32" href="/assets/icons/favicon-32.png">
-    <link rel="icon" type="image/png" sizes="16x16" href="/assets/icons/favicon-16.png">
     <link rel="icon" type="image/png" sizes="192x192" href="/assets/icons/icon-192.png">
     <link rel="stylesheet" href="css/style.css?v=202611291411">
     <link rel="stylesheet" href="css/business.css?v=202611291411">
@@ -71,12 +73,14 @@
                 <div class="shop-setup-header">
                     <div class="large-icon"><i class="fa-solid fa-store"></i></div>
                     <h1 data-i18n="shop_registration_title">Shop Registration</h1>
-                    <p class="setup-subtitle" data-i18n="shop_registration_desc">Create a digital profile for your business to automatically issue receipts to customers.</p>
+                    <p class="setup-subtitle" data-i18n="shop_registration_desc">Create a digital profile for your
+                        business to automatically issue receipts to customers.</p>
                 </div>
 
                 <form id="create-shop-form" class="mt-6" action="#">
                     <div class="input-group">
-                        <label><span data-i18n="logo_label">Logo</span> <span class="label-optional" data-i18n="optional_badge">(optional)</span></label>
+                        <label><span data-i18n="logo_label">Logo</span> <span class="label-optional"
+                                data-i18n="optional_badge">(optional)</span></label>
                         <div class="logo-drop-zone" id="logo-drop-zone">
                             <input type="file" id="reg-logo-input" name="logo" accept="image/png,image/jpeg" hidden>
                             <div class="logo-drop-content" id="logo-drop-content">
@@ -115,7 +119,8 @@
                             data-search-placeholder="country_search_placeholder"
                             data-search-empty="country_search_empty">
                         </select>
-                        <small class="field-hint" data-i18n="country_hint">Country of business registration — shown on the receipt</small>
+                        <small class="field-hint" data-i18n="country_hint">Country of business registration — shown on
+                            the receipt</small>
                     </div>
 
                     <div class="input-group">
@@ -125,7 +130,8 @@
                             data-search-placeholder="currency_search_placeholder"
                             data-search-empty="currency_search_empty">
                         </select>
-                        <small class="field-hint" data-i18n="currency_hint">Currency used for issuing receipts — cannot be changed later</small>
+                        <small class="field-hint" data-i18n="currency_hint">Currency used for issuing receipts — cannot
+                            be changed later</small>
                     </div>
 
                     <div class="input-group">
@@ -137,7 +143,9 @@
                     </div>
 
                     <div class="input-group">
-                        <label for="shop-contact-email"><span data-i18n="shop_contact_email_label">Shop Contact Email</span> <span class="label-optional" data-i18n="optional_badge">(optional)</span></label>
+                        <label for="shop-contact-email"><span data-i18n="shop_contact_email_label">Shop Contact
+                                Email</span> <span class="label-optional"
+                                data-i18n="optional_badge">(optional)</span></label>
                         <div class="input-clear-wrap">
                             <input type="email" id="shop-contact-email" name="contact_email"
                                 placeholder="support@store.com" autocomplete="email"
@@ -147,17 +155,18 @@
                                 <i class="fa-solid fa-xmark"></i>
                             </button>
                         </div>
-                        <small class="field-hint" data-i18n="shop_contact_email_hint">Shown on receipts for customer support</small>
+                        <small class="field-hint" data-i18n="shop_contact_email_hint">Shown on receipts for customer
+                            support</small>
                     </div>
 
                     <div class="input-group">
-                        <label for="shop-contact-phone"><span data-i18n="shop_contact_phone_label">Shop Contact Phone</span> <span class="label-optional" data-i18n="optional_badge">(optional)</span></label>
+                        <label for="shop-contact-phone"><span data-i18n="shop_contact_phone_label">Shop Contact
+                                Phone</span> <span class="label-optional"
+                                data-i18n="optional_badge">(optional)</span></label>
                         <div class="shop-phone-pair">
                             <select id="shop-phone-country" class="custom-select phone-country-select" data-searchable
-                                data-dropdown-min-width="260"
-                                data-search-placeholder="phone_country_search"
-                                data-search-empty="currency_search_empty"
-                                aria-label="Country code"></select>
+                                data-dropdown-min-width="260" data-search-placeholder="phone_country_search"
+                                data-search-empty="currency_search_empty" aria-label="Country code"></select>
                             <div class="input-clear-wrap">
                                 <input type="tel" id="shop-contact-phone" name="contact_phone" inputmode="tel"
                                     placeholder="5555 1234" autocomplete="tel-national">
@@ -167,7 +176,8 @@
                                 </button>
                             </div>
                         </div>
-                        <small class="field-hint" data-i18n="shop_contact_phone_hint">Shown on receipts so customers can reach your store</small>
+                        <small class="field-hint" data-i18n="shop_contact_phone_hint">Shown on receipts so customers can
+                            reach your store</small>
                     </div>
 
                     <button type="submit" class="btn btn-primary w-full mt-4 btn-lg" data-i18n="register_shop_btn">
@@ -221,7 +231,8 @@
                                         aria-hidden="true"></i></span>
                                 <span class="export-item-text">
                                     <span class="export-item-title" data-i18n="export_xlsx_title">Excel (.xlsx)</span>
-                                    <span class="export-item-desc" data-i18n="export_xlsx_desc">2 sheets: Receipts &amp; Line Items</span>
+                                    <span class="export-item-desc" data-i18n="export_xlsx_desc">2 sheets: Receipts &amp;
+                                        Line Items</span>
                                 </span>
                             </button>
                             <button type="button" id="export-receipts-csv-btn" class="export-dropdown-item"
@@ -229,8 +240,10 @@
                                 <span class="export-item-icon is-csv"><i class="fa-solid fa-file-csv"
                                         aria-hidden="true"></i></span>
                                 <span class="export-item-text">
-                                    <span class="export-item-title" data-i18n="export_csv_title">CSV for Excel (;)</span>
-                                    <span class="export-item-desc" data-i18n="export_csv_desc">Semicolon-delimited table</span>
+                                    <span class="export-item-title" data-i18n="export_csv_title">CSV for Excel
+                                        (;)</span>
+                                    <span class="export-item-desc" data-i18n="export_csv_desc">Semicolon-delimited
+                                        table</span>
                                 </span>
                             </button>
                         </div>
@@ -239,10 +252,14 @@
                 <div class="shop-meta">
                     <div class="meta-item"><i class="fa-solid fa-globe"></i> <span id="display-country">—</span></div>
                     <div class="meta-item"><i class="fa-solid fa-coins"></i> <span id="display-currency">—</span></div>
-                    <div class="meta-item meta-item-tax"><i class="fa-solid fa-hashtag"></i> <span id="display-tax-id">—</span></div>
-                    <div class="meta-item meta-item-address"><i class="fa-solid fa-location-dot"></i> <span id="display-address">—</span></div>
-                    <div class="meta-item is-hidden" id="display-contact-phone-wrap"><i class="fa-solid fa-phone"></i> <span id="display-contact-phone"></span></div>
-                    <div class="meta-item is-hidden" id="display-contact-email-wrap"><i class="fa-solid fa-envelope"></i> <span id="display-contact-email"></span></div>
+                    <div class="meta-item meta-item-tax"><i class="fa-solid fa-hashtag"></i> <span
+                            id="display-tax-id">—</span></div>
+                    <div class="meta-item meta-item-address"><i class="fa-solid fa-location-dot"></i> <span
+                            id="display-address">—</span></div>
+                    <div class="meta-item is-hidden" id="display-contact-phone-wrap"><i class="fa-solid fa-phone"></i>
+                        <span id="display-contact-phone"></span></div>
+                    <div class="meta-item is-hidden" id="display-contact-email-wrap"><i
+                            class="fa-solid fa-envelope"></i> <span id="display-contact-email"></span></div>
                     <button type="button" class="btn-edit-shop-contacts" id="edit-shop-contacts-btn">
                         <i class="fa-solid fa-pen" aria-hidden="true"></i>
                         <span data-i18n="edit_shop_contacts_btn">Contacts</span>
@@ -261,7 +278,8 @@
                 </button>
 
                 <button type="button" class="terminals-widget catalog-widget" id="open-catalog-btn">
-                    <span class="terminals-widget-icon catalog-widget-icon"><i class="fa-solid fa-boxes-stacked"></i></span>
+                    <span class="terminals-widget-icon catalog-widget-icon"><i
+                            class="fa-solid fa-boxes-stacked"></i></span>
                     <span class="terminals-widget-info">
                         <span class="terminals-widget-title" data-i18n="catalog_widget_title">Product Catalog</span>
                         <span class="terminals-widget-count" id="catalog-count-label">—</span>
@@ -353,8 +371,8 @@
                                 placeholder="Поиск по #RCP, email, товару, кассе..." autocomplete="off"
                                 spellcheck="false">
                             <button type="button" id="receipt-search-clear" class="receipt-search-clear"
-                                data-i18n-title="receipt_search_clear" title="Clear search"
-                                aria-label="Clear search" style="display: none;">
+                                data-i18n-title="receipt_search_clear" title="Clear search" aria-label="Clear search"
+                                style="display: none;">
                                 <i class="fa-solid fa-xmark" aria-hidden="true"></i>
                             </button>
                         </div>
@@ -395,15 +413,18 @@
                 </div>
                 <div id="no-filtered-receipts-msg" class="empty-state" style="display: none;">
                     <div class="empty-icon" id="no-filtered-receipts-icon"><i class="fa-solid fa-filter"></i></div>
-                    <h3 id="no-filtered-receipts-title" data-i18n="no_filtered_receipts_title">No receipts in this category</h3>
-                    <p id="no-filtered-receipts-desc" data-i18n="no_filtered_receipts_desc">Try selecting another filter.</p>
+                    <h3 id="no-filtered-receipts-title" data-i18n="no_filtered_receipts_title">No receipts in this
+                        category</h3>
+                    <p id="no-filtered-receipts-desc" data-i18n="no_filtered_receipts_desc">Try selecting another
+                        filter.</p>
                     <button type="button" id="reset-receipt-filters-btn" class="btn btn-outline mt-4"
                         data-i18n="search_reset_btn">Reset search</button>
                 </div>
                 <div id="no-receipts-msg" class="empty-state" style="display: none;">
                     <div class="empty-icon"><i class="fa-solid fa-receipt"></i></div>
                     <h3 data-i18n="no_receipts_title">You have no receipts yet</h3>
-                    <p data-i18n="no_receipts_desc">Click the "Create Receipt" button to issue your first digital document to a customer.</p>
+                    <p data-i18n="no_receipts_desc">Click the "Create Receipt" button to issue your first digital
+                        document to a customer.</p>
                     <button id="create-first-receipt-btn" class="btn btn-outline mt-4"
                         data-i18n="create_first_receipt_btn">
                         <i class="fa-solid fa-plus"></i> Создать первый чек
@@ -420,11 +441,13 @@
                         <span class="modal-heading-icon"><i class="fa-solid fa-receipt"></i></span>
                         <div class="modal-heading-text">
                             <h2 id="receipt-modal-title" data-i18n="issue_receipt_title">Issue New Receipt</h2>
-                            <p id="receipt-modal-subtitle" data-i18n="issue_receipt_subtitle">Customer details and line items</p>
+                            <p id="receipt-modal-subtitle" data-i18n="issue_receipt_subtitle">Customer details and line
+                                items</p>
                         </div>
                     </div>
                     <div class="modal-header-actions">
-                        <button type="button" id="header-save-draft-btn" class="btn-header-draft" data-i18n-title="draft_save" title="Save draft" aria-label="Save draft">
+                        <button type="button" id="header-save-draft-btn" class="btn-header-draft"
+                            data-i18n-title="draft_save" title="Save draft" aria-label="Save draft">
                             <i class="fa-regular fa-bookmark" aria-hidden="true"></i>
                         </button>
                         <button id="close-receipt-modal" class="btn-close" aria-label="Close"><i
@@ -435,12 +458,14 @@
                 <div class="modal-body" id="receipt-modal-body">
                     <form id="issue-receipt-form" class="modal-form" action="#" novalidate>
                         <div class="receipt-section" id="receipt-client-section">
-                            <div class="receipt-client-chip is-hidden" id="receipt-client-chip" role="region" aria-label="Customer contact">
+                            <div class="receipt-client-chip is-hidden" id="receipt-client-chip" role="region"
+                                aria-label="Customer contact">
                                 <div class="client-chip-info">
                                     <i class="fa-solid fa-circle-check" aria-hidden="true"></i>
                                     <span id="client-chip-text"></span>
                                 </div>
-                                <button type="button" class="client-chip-edit-btn" id="client-chip-edit-btn" aria-label="Edit customer details">
+                                <button type="button" class="client-chip-edit-btn" id="client-chip-edit-btn"
+                                    aria-label="Edit customer details">
                                     <i class="fa-solid fa-pen" aria-hidden="true"></i>
                                     <span data-i18n="edit_btn">Edit</span>
                                 </button>
@@ -448,92 +473,98 @@
                             <div class="receipt-client-expanded" id="receipt-client-expanded">
                                 <span class="receipt-section-label" data-i18n="section_client">Client</span>
                                 <div class="receipt-layout">
-                                <div class="input-group" id="customer-email-group">
-                                    <div class="contact-mode-header">
-                                        <label for="customer-email" id="customer-contact-label"
-                                            data-i18n="customer_email_label">Customer Email</label>
-                                        <div class="contact-mode-switch" role="tablist" aria-label="Customer contact">
-                                            <span class="segmented-indicator contact-mode-indicator"
-                                                id="contact-mode-indicator" aria-hidden="true"></span>
-                                            <button type="button" class="contact-mode-btn active" role="tab"
-                                                aria-selected="true" data-contact-mode="email">
-                                                <i class="fa-regular fa-envelope" aria-hidden="true"></i>
-                                                <span data-i18n="customer_mode_email">Email</span>
-                                            </button>
-                                            <button type="button" class="contact-mode-btn" role="tab"
-                                                aria-selected="false" data-contact-mode="phone">
-                                                <i class="fa-solid fa-phone" aria-hidden="true"></i>
-                                                <span data-i18n="customer_mode_phone">Phone</span>
-                                            </button>
-                                        </div>
-                                    </div>
-                                    <div class="biz-contact-panels">
-                                        <div id="customer-email-wrap" class="biz-contact-panel is-active"
-                                            aria-hidden="false">
-                                            <span class="input-affix autocomplete-anchor">
-                                                <i class="fa-regular fa-envelope" aria-hidden="true"></i>
-                                                <input type="text" id="customer-email" name="customer_email"
-                                                    inputmode="email" data-i18n-placeholder="customer_email_placeholder"
-                                                    placeholder="client@example.com" autocomplete="off"
-                                                    autocorrect="off" autocapitalize="off" spellcheck="false"
-                                                    data-lpignore="true" data-1p-ignore data-bwignore="true"
-                                                    data-form-type="other" required>
-                                                <ul class="customer-autocomplete is-hidden" id="customer-autocomplete"
-                                                    role="listbox" aria-label="Customers"></ul>
-                                            </span>
-                                        </div>
-                                        <div id="customer-phone-wrap" class="biz-contact-panel" aria-hidden="true"
-                                            inert>
-                                            <div class="biz-phone-input-group">
-                                                <select id="customer-phone-country"
-                                                    class="custom-select phone-country-select" data-searchable
-                                                    data-dropdown-min-width="270"
-                                                    data-search-placeholder="phone_country_search"
-                                                    data-search-empty="country_search_empty"
-                                                    aria-label="Country code"></select>
-                                                <span class="autocomplete-anchor biz-phone-anchor">
-                                                    <input type="tel" id="customer-phone" name="customer_phone"
-                                                        inputmode="tel" placeholder="5555 1234" autocomplete="off"
-                                                        autocorrect="off" autocapitalize="off" spellcheck="false"
-                                                        data-lpignore="true" data-1p-ignore data-bwignore="true"
-                                                        data-form-type="other">
-                                                    <ul class="customer-autocomplete is-hidden"
-                                                        id="customer-phone-autocomplete" role="listbox"
-                                                        aria-label="Customer phones"></ul>
-                                                </span>
+                                    <div class="input-group" id="customer-email-group">
+                                        <div class="contact-mode-header">
+                                            <label for="customer-email" id="customer-contact-label"
+                                                data-i18n="customer_email_label">Customer Email</label>
+                                            <div class="contact-mode-switch" role="tablist"
+                                                aria-label="Customer contact">
+                                                <span class="segmented-indicator contact-mode-indicator"
+                                                    id="contact-mode-indicator" aria-hidden="true"></span>
+                                                <button type="button" class="contact-mode-btn active" role="tab"
+                                                    aria-selected="true" data-contact-mode="email">
+                                                    <i class="fa-regular fa-envelope" aria-hidden="true"></i>
+                                                    <span data-i18n="customer_mode_email">Email</span>
+                                                </button>
+                                                <button type="button" class="contact-mode-btn" role="tab"
+                                                    aria-selected="false" data-contact-mode="phone">
+                                                    <i class="fa-solid fa-phone" aria-hidden="true"></i>
+                                                    <span data-i18n="customer_mode_phone">Phone</span>
+                                                </button>
                                             </div>
                                         </div>
+                                        <div class="biz-contact-panels">
+                                            <div id="customer-email-wrap" class="biz-contact-panel is-active"
+                                                aria-hidden="false">
+                                                <span class="input-affix autocomplete-anchor">
+                                                    <i class="fa-regular fa-envelope" aria-hidden="true"></i>
+                                                    <input type="text" id="customer-email" name="customer_email"
+                                                        inputmode="email"
+                                                        data-i18n-placeholder="customer_email_placeholder"
+                                                        placeholder="client@example.com" autocomplete="off"
+                                                        autocorrect="off" autocapitalize="off" spellcheck="false"
+                                                        data-lpignore="true" data-1p-ignore data-bwignore="true"
+                                                        data-form-type="other" required>
+                                                    <ul class="customer-autocomplete is-hidden"
+                                                        id="customer-autocomplete" role="listbox"
+                                                        aria-label="Customers"></ul>
+                                                </span>
+                                            </div>
+                                            <div id="customer-phone-wrap" class="biz-contact-panel" aria-hidden="true"
+                                                inert>
+                                                <div class="biz-phone-input-group">
+                                                    <select id="customer-phone-country"
+                                                        class="custom-select phone-country-select" data-searchable
+                                                        data-dropdown-min-width="270"
+                                                        data-search-placeholder="phone_country_search"
+                                                        data-search-empty="country_search_empty"
+                                                        aria-label="Country code"></select>
+                                                    <span class="autocomplete-anchor biz-phone-anchor">
+                                                        <input type="tel" id="customer-phone" name="customer_phone"
+                                                            inputmode="tel" placeholder="5555 1234" autocomplete="off"
+                                                            autocorrect="off" autocapitalize="off" spellcheck="false"
+                                                            data-lpignore="true" data-1p-ignore data-bwignore="true"
+                                                            data-form-type="other">
+                                                        <ul class="customer-autocomplete is-hidden"
+                                                            id="customer-phone-autocomplete" role="listbox"
+                                                            aria-label="Customer phones"></ul>
+                                                    </span>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <small class="field-hint" data-i18n="customer_email_hint">If customer is
+                                            registered, receipt will be linked automatically</small>
+                                        <small class="field-error" id="customer-email-error" role="alert"></small>
                                     </div>
-                                    <small class="field-hint" data-i18n="customer_email_hint">If customer is registered, receipt will be linked automatically</small>
-                                    <small class="field-error" id="customer-email-error" role="alert"></small>
-                                </div>
-                                <div class="receipt-meta-col">
-                                    <div class="input-group" id="receipt-pos-group">
-                                        <label data-i18n="pos_select_label">Cash Register</label>
-                                        <select name="pos_terminal_id" class="custom-select" id="receipt-pos-select">
-                                            <option value="" data-i18n="pos_no_terminal">No register</option>
-                                        </select>
-                                        <small class="field-hint" id="pos-select-hint" data-i18n="pos_select_empty"
-                                            style="display:none;">Add a register in the "Cash Registers" section</small>
-                                    </div>
-                                    <div class="input-group">
-                                        <label data-i18n="payment_method_label">Payment Method</label>
-                                        <select name="payment_method" class="custom-select">
-                                            <option value="card" data-i18n="payment_card">Card</option>
-                                            <option value="cash" data-i18n="payment_cash">Cash</option>
-                                        </select>
-                                    </div>
-                                    <div class="input-group">
-                                        <label data-i18n="purchase_date_label">Purchase Date</label>
-                                        <input type="datetime-local" name="purchase_date" class="custom-datepicker"
-                                            required>
+                                    <div class="receipt-meta-col">
+                                        <div class="input-group" id="receipt-pos-group">
+                                            <label data-i18n="pos_select_label">Cash Register</label>
+                                            <select name="pos_terminal_id" class="custom-select"
+                                                id="receipt-pos-select">
+                                                <option value="" data-i18n="pos_no_terminal">No register</option>
+                                            </select>
+                                            <small class="field-hint" id="pos-select-hint" data-i18n="pos_select_empty"
+                                                style="display:none;">Add a register in the "Cash Registers"
+                                                section</small>
+                                        </div>
+                                        <div class="input-group">
+                                            <label data-i18n="payment_method_label">Payment Method</label>
+                                            <select name="payment_method" class="custom-select">
+                                                <option value="card" data-i18n="payment_card">Card</option>
+                                                <option value="cash" data-i18n="payment_cash">Cash</option>
+                                            </select>
+                                        </div>
+                                        <div class="input-group">
+                                            <label data-i18n="purchase_date_label">Purchase Date</label>
+                                            <input type="datetime-local" name="purchase_date" class="custom-datepicker"
+                                                required>
+                                        </div>
                                     </div>
                                 </div>
                             </div>
                         </div>
-                    </div>
 
-                    <div class="receipt-items">
+                        <div class="receipt-items">
                             <div class="receipt-items-bar">
                                 <span class="receipt-section-label" data-i18n="section_items">Line items</span>
                                 <span class="items-count-pill" id="receipt-items-count" aria-hidden="true">1</span>
@@ -546,14 +577,19 @@
                                     <div class="receipt-item-top">
                                         <span class="item-index" data-item-index aria-hidden="true"></span>
                                         <span class="item-top-hint" data-i18n="item_position_label">Item</span>
-                                        <div class="item-kind-toggle" data-item-kind-toggle data-kind="product" role="group">
+                                        <div class="item-kind-toggle" data-item-kind-toggle data-kind="product"
+                                            role="group">
                                             <input type="hidden" data-field="item_kind" value="product">
                                             <span class="item-kind-thumb" aria-hidden="true"></span>
-                                            <button type="button" class="item-kind-btn is-active" data-kind="product" aria-pressed="true">
-                                                <i class="fa-solid fa-box" aria-hidden="true"></i> <span data-i18n="kind_product">Product</span>
+                                            <button type="button" class="item-kind-btn is-active" data-kind="product"
+                                                aria-pressed="true">
+                                                <i class="fa-solid fa-box" aria-hidden="true"></i> <span
+                                                    data-i18n="kind_product">Product</span>
                                             </button>
-                                            <button type="button" class="item-kind-btn" data-kind="service" aria-pressed="false">
-                                                <i class="fa-solid fa-screwdriver-wrench" aria-hidden="true"></i> <span data-i18n="kind_service">Service</span>
+                                            <button type="button" class="item-kind-btn" data-kind="service"
+                                                aria-pressed="false">
+                                                <i class="fa-solid fa-screwdriver-wrench" aria-hidden="true"></i> <span
+                                                    data-i18n="kind_service">Service</span>
                                             </button>
                                         </div>
                                         <button type="button" class="btn-action delete btn-remove-item"
@@ -565,9 +601,10 @@
                                         <label data-i18n="item_name_label">Product</label>
                                         <div class="item-name-autocomplete-wrap">
                                             <input type="text" data-field="item_name" autocomplete="off"
-                                                data-i18n-placeholder="item_name_placeholder" placeholder="MacBook Air M2"
-                                                required>
-                                            <div class="item-autocomplete-list is-hidden" data-item-autocomplete role="listbox"></div>
+                                                data-i18n-placeholder="item_name_placeholder"
+                                                placeholder="MacBook Air M2" required>
+                                            <div class="item-autocomplete-list is-hidden" data-item-autocomplete
+                                                role="listbox"></div>
                                         </div>
                                     </div>
                                     <div class="item-fields">
@@ -602,9 +639,12 @@
                                             </span>
                                             <div class="warranty-presets" role="group" aria-label="Warranty period">
                                                 <button type="button" class="warranty-chip" data-months="0">0</button>
-                                                <button type="button" class="warranty-chip" data-months="12">12<span data-i18n="unit_m">m</span></button>
-                                                <button type="button" class="warranty-chip" data-months="24">24<span data-i18n="unit_m">m</span></button>
-                                                <button type="button" class="warranty-chip" data-months="36">36<span data-i18n="unit_m">m</span></button>
+                                                <button type="button" class="warranty-chip" data-months="12">12<span
+                                                        data-i18n="unit_m">m</span></button>
+                                                <button type="button" class="warranty-chip" data-months="24">24<span
+                                                        data-i18n="unit_m">m</span></button>
+                                                <button type="button" class="warranty-chip" data-months="36">36<span
+                                                        data-i18n="unit_m">m</span></button>
                                             </div>
                                         </div>
                                         <div class="input-group item-discount">
@@ -664,7 +704,8 @@
                                 <button type="submit" class="btn btn-primary btn-issue" id="issue-receipt-submit-btn">
                                     <span class="btn-issue-content">
                                         <i class="fa-solid fa-paper-plane" aria-hidden="true"></i>
-                                        <span data-i18n="issue_receipt_submit" id="issue-receipt-submit-label">Issue Receipt</span>
+                                        <span data-i18n="issue_receipt_submit" id="issue-receipt-submit-label">Issue
+                                            Receipt</span>
                                     </span>
                                     <span class="btn-issue-spinner" aria-hidden="true">
                                         <i class="fa-solid fa-circle-notch fa-spin"></i>
@@ -681,8 +722,10 @@
                     <div class="receipt-success-icon" aria-hidden="true">
                         <span class="receipt-success-ring"></span>
                         <svg class="receipt-success-svg" viewBox="0 0 52 52" width="34" height="34" fill="none">
-                            <circle class="receipt-success-circle" cx="26" cy="26" r="23" stroke="currentColor" stroke-width="2.6" />
-                            <path class="receipt-success-check" d="M15.5 27.2L22.6 34.2L36.8 19.2" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" />
+                            <circle class="receipt-success-circle" cx="26" cy="26" r="23" stroke="currentColor"
+                                stroke-width="2.6" />
+                            <path class="receipt-success-check" d="M15.5 27.2L22.6 34.2L36.8 19.2" stroke="currentColor"
+                                stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" />
                         </svg>
                     </div>
                     <h3 data-i18n="success_title">Receipt issued!</h3>
@@ -696,28 +739,36 @@
                                     <span data-i18n="success_qr_title">Customer QR</span>
                                 </span>
                             </div>
-                            <div class="receipt-success-qr-box" id="receipt-success-qr-box" title="Click to open receipt">
-                                <img id="receipt-success-qr-img" class="receipt-success-qr-img" alt="QR Code" width="150" height="150" />
+                            <div class="receipt-success-qr-box" id="receipt-success-qr-box"
+                                title="Click to open receipt">
+                                <img id="receipt-success-qr-img" class="receipt-success-qr-img" alt="QR Code"
+                                    width="150" height="150" />
                             </div>
-                            <p class="receipt-success-qr-hint" data-i18n="success_qr_hint">Scan with phone camera to open and save receipt</p>
+                            <p class="receipt-success-qr-hint" data-i18n="success_qr_hint">Scan with phone camera to
+                                open and save receipt</p>
                             <div class="receipt-success-qr-tools">
-                                <button type="button" class="btn-qr-action is-hidden" id="success-share-btn" title="Share receipt">
+                                <button type="button" class="btn-qr-action is-hidden" id="success-share-btn"
+                                    title="Share receipt">
                                     <i class="fa-solid fa-share-nodes" aria-hidden="true"></i>
                                     <span data-i18n="success_share_btn">Share</span>
                                 </button>
-                                <button type="button" class="btn-qr-action" id="success-copy-url-btn" title="Copy link to share">
+                                <button type="button" class="btn-qr-action" id="success-copy-url-btn"
+                                    title="Copy link to share">
                                     <i class="fa-solid fa-copy" aria-hidden="true"></i>
                                     <span id="success-copy-url-label" data-i18n="success_copy_link">Copy</span>
                                 </button>
-                                <a href="#" target="_blank" rel="noopener noreferrer" class="btn-qr-action is-tg is-hidden" id="success-tg-btn" title="Send via Telegram">
+                                <a href="#" target="_blank" rel="noopener noreferrer"
+                                    class="btn-qr-action is-tg is-hidden" id="success-tg-btn" title="Send via Telegram">
                                     <i class="fa-brands fa-telegram" aria-hidden="true"></i>
                                     <span>Telegram</span>
                                 </a>
-                                <a href="#" target="_blank" rel="noopener noreferrer" class="btn-qr-action is-wa is-hidden" id="success-wa-btn" title="Send via WhatsApp">
+                                <a href="#" target="_blank" rel="noopener noreferrer"
+                                    class="btn-qr-action is-wa is-hidden" id="success-wa-btn" title="Send via WhatsApp">
                                     <i class="fa-brands fa-whatsapp" aria-hidden="true"></i>
                                     <span>WhatsApp</span>
                                 </a>
-                                <a href="#" target="_blank" rel="noopener noreferrer" class="btn-qr-action" id="success-open-url-btn" title="Open receipt in a new tab">
+                                <a href="#" target="_blank" rel="noopener noreferrer" class="btn-qr-action"
+                                    id="success-open-url-btn" title="Open receipt in a new tab">
                                     <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>
                                     <span data-i18n="success_open_receipt">Open</span>
                                 </a>
@@ -767,7 +818,8 @@
                     <div class="modal-guard-card">
                         <div class="modal-guard-icon"><i class="fa-solid fa-file-pen"></i></div>
                         <h3 id="receipt-guard-title" data-i18n="draft_title">Unsaved Draft</h3>
-                        <p data-i18n="draft_desc">You have made changes to the receipt. Save a draft to continue later?</p>
+                        <p data-i18n="draft_desc">You have made changes to the receipt. Save a draft to continue later?
+                        </p>
                         <div class="modal-guard-actions">
                             <button type="button" id="draft-save-btn" class="btn btn-primary w-full"
                                 data-i18n="draft_save">Save Draft</button>
@@ -821,14 +873,16 @@
                     <div id="lifecycle-refund-section" class="lifecycle-refund-section">
                         <div class="lifecycle-collapse-inner">
                             <div class="lifecycle-items-header">
-                                <span class="lifecycle-section-label" data-i18n="lifecycle_select_items">Items to refund</span>
+                                <span class="lifecycle-section-label" data-i18n="lifecycle_select_items">Items to
+                                    refund</span>
                                 <button type="button" id="lifecycle-select-all-btn" class="lifecycle-text-btn"
                                     data-i18n="lifecycle_select_all">Select all</button>
                             </div>
                             <div id="lifecycle-items-list" class="lifecycle-items-list"></div>
                             <div class="lifecycle-refund-summary">
                                 <div class="lifecycle-summary-left">
-                                    <span class="lifecycle-summary-label" data-i18n="lifecycle_refund_amount">Refund amount</span>
+                                    <span class="lifecycle-summary-label" data-i18n="lifecycle_refund_amount">Refund
+                                        amount</span>
                                     <span id="lifecycle-refund-kind-badge" class="lifecycle-kind-badge"></span>
                                 </div>
                                 <strong id="lifecycle-refund-total">€0.00</strong>
@@ -840,13 +894,15 @@
                         <label for="lifecycle-reason-input" data-i18n="lifecycle_reason_label">Reason</label>
                         <div id="lifecycle-reason-presets" class="lifecycle-reason-presets"></div>
                         <textarea id="lifecycle-reason-input" name="reason" rows="2" maxlength="300" required
-                            data-i18n-placeholder="lifecycle_reason_placeholder" placeholder="Specify a reason (visible to the customer)"></textarea>
+                            data-i18n-placeholder="lifecycle_reason_placeholder"
+                            placeholder="Specify a reason (visible to the customer)"></textarea>
                         <small class="field-error" id="lifecycle-error" role="alert"></small>
                     </div>
 
                     <div class="lifecycle-warning-box">
                         <i class="fa-solid fa-shield-halved" aria-hidden="true"></i>
-                        <span data-i18n="lifecycle_irreversible_note">The receipt stays in the registry and the customer’s account with its updated status. This action cannot be undone.</span>
+                        <span data-i18n="lifecycle_irreversible_note">The receipt stays in the registry and the
+                            customer’s account with its updated status. This action cannot be undone.</span>
                     </div>
 
                     <div class="modal-actions confirm-actions">
@@ -854,7 +910,8 @@
                             data-i18n="cancel_btn">Cancel</button>
                         <button type="submit" id="confirm-lifecycle-btn" class="btn btn-danger w-full">
                             <i class="fa-solid fa-rotate-left" aria-hidden="true"></i>
-                            <span id="confirm-lifecycle-label" data-i18n="lifecycle_confirm_refund">Confirm Refund</span>
+                            <span id="confirm-lifecycle-label" data-i18n="lifecycle_confirm_refund">Confirm
+                                Refund</span>
                         </button>
                     </div>
                 </form>
@@ -918,7 +975,8 @@
                         <label for="terminal-serial" data-i18n="terminal_serial_label">Serial Number</label>
                         <input type="text" id="terminal-serial" name="serial_number" required autocomplete="off"
                             data-i18n-placeholder="terminal_serial_placeholder" placeholder="CR-2026-001">
-                        <small class="field-hint" data-i18n="terminal_serial_hint">Printed on every receipt (Reg. S/N)</small>
+                        <small class="field-hint" data-i18n="terminal_serial_hint">Printed on every receipt (Reg.
+                            S/N)</small>
                         <small class="field-error" data-terminal-error="serial" role="alert"></small>
                     </div>
                     <div class="input-group">
@@ -948,7 +1006,8 @@
                     <i class="fa-solid fa-triangle-exclamation"></i>
                 </div>
                 <h2 data-i18n="delete_terminal_title">Delete Cash Register?</h2>
-                <p data-i18n="delete_terminal_desc">Receipts already issued from this register will remain. The device itself will be removed from the system.</p>
+                <p data-i18n="delete_terminal_desc">Receipts already issued from this register will remain. The device
+                    itself will be removed from the system.</p>
 
                 <div class="modal-actions confirm-actions">
                     <button type="button" id="cancel-delete-terminal-btn" class="btn btn-outline w-full"
@@ -965,7 +1024,8 @@
             <div class="modal-content max-w-lg catalog-modal-card">
                 <div class="modal-header">
                     <div class="modal-heading">
-                        <span class="modal-heading-icon catalog-heading-icon"><i class="fa-solid fa-boxes-stacked"></i></span>
+                        <span class="modal-heading-icon catalog-heading-icon"><i
+                                class="fa-solid fa-boxes-stacked"></i></span>
                         <div class="modal-heading-text">
                             <h2 data-i18n="catalog_modal_title">Product Catalog</h2>
                             <p data-i18n="catalog_modal_subtitle">Quick-fill items when issuing receipts</p>
@@ -980,7 +1040,8 @@
                         <i class="fa-solid fa-magnifying-glass receipt-search-icon" aria-hidden="true"></i>
                         <input type="text" id="catalog-search-input" class="receipt-search-input" autocomplete="off"
                             data-i18n-placeholder="catalog_search_placeholder" placeholder="Search by name or SKU...">
-                        <button type="button" id="catalog-search-clear" class="receipt-search-clear" style="display:none;" aria-label="Clear">
+                        <button type="button" id="catalog-search-clear" class="receipt-search-clear"
+                            style="display:none;" aria-label="Clear">
                             <i class="fa-solid fa-xmark"></i>
                         </button>
                     </div>
@@ -994,14 +1055,17 @@
                     <div class="empty-icon"><i class="fa-solid fa-boxes-stacked"></i></div>
                     <h3 data-i18n="no_catalog_title">No products in catalog yet</h3>
                     <p data-i18n="no_catalog_desc">Add your regular items once to fill receipts in one tap.</p>
-                    <button type="button" id="import-catalog-from-receipts-btn" class="btn btn-outline btn-sm is-hidden" style="margin-top: 0.75rem;">
-                        <i class="fa-solid fa-file-import"></i> <span data-i18n="import_catalog_btn">Import from past receipts</span>
+                    <button type="button" id="import-catalog-from-receipts-btn" class="btn btn-outline btn-sm is-hidden"
+                        style="margin-top: 0.75rem;">
+                        <i class="fa-solid fa-file-import"></i> <span data-i18n="import_catalog_btn">Import from past
+                            receipts</span>
                     </button>
                 </div>
 
                 <div class="modal-actions catalog-modal-actions">
                     <button type="button" id="open-import-catalog-btn" class="btn btn-outline is-hidden">
-                        <i class="fa-solid fa-file-import"></i> <span data-i18n="import_catalog_short_btn">From receipts</span>
+                        <i class="fa-solid fa-file-import"></i> <span data-i18n="import_catalog_short_btn">From
+                            receipts</span>
                     </button>
                     <button type="button" id="open-file-import-catalog-btn" class="btn btn-outline">
                         <i class="fa-solid fa-file-csv"></i> <span data-i18n="file_import_short_btn">CSV / Excel</span>
@@ -1018,7 +1082,8 @@
             <div class="modal-content max-w-lg catalog-modal-card">
                 <div class="modal-header">
                     <div class="modal-heading">
-                        <span class="modal-heading-icon catalog-heading-icon"><i class="fa-solid fa-file-import"></i></span>
+                        <span class="modal-heading-icon catalog-heading-icon"><i
+                                class="fa-solid fa-file-import"></i></span>
                         <div class="modal-heading-text">
                             <h2 data-i18n="import_modal_title">Import from Past Receipts</h2>
                             <p data-i18n="import_modal_subtitle">Choose which items to add to your catalog</p>
@@ -1040,7 +1105,8 @@
                     <button type="button" id="cancel-catalog-import" class="btn btn-outline"
                         data-i18n="cancel_btn">Cancel</button>
                     <button type="button" id="confirm-catalog-import" class="btn btn-primary" disabled>
-                        <i class="fa-solid fa-check"></i> <span id="confirm-catalog-import-label" data-i18n="import_confirm_btn">Import selected</span>
+                        <i class="fa-solid fa-check"></i> <span id="confirm-catalog-import-label"
+                            data-i18n="import_confirm_btn">Import selected</span>
                     </button>
                 </div>
             </div>
@@ -1051,10 +1117,12 @@
             <div class="modal-content max-w-lg catalog-modal-card">
                 <div class="modal-header">
                     <div class="modal-heading">
-                        <span class="modal-heading-icon catalog-heading-icon"><i class="fa-solid fa-file-csv"></i></span>
+                        <span class="modal-heading-icon catalog-heading-icon"><i
+                                class="fa-solid fa-file-csv"></i></span>
                         <div class="modal-heading-text">
                             <h2 data-i18n="file_import_modal_title">Import Catalog from File</h2>
-                            <p data-i18n="file_import_modal_subtitle">Upload a CSV or Excel (.xlsx, .xls) spreadsheet</p>
+                            <p data-i18n="file_import_modal_subtitle">Upload a CSV or Excel (.xlsx, .xls) spreadsheet
+                            </p>
                         </div>
                     </div>
                     <button type="button" id="close-catalog-file-import" class="btn-close" aria-label="Close"><i
@@ -1063,17 +1131,23 @@
 
                 <div class="cfi-body">
                     <div class="cfi-template-bar">
-                        <span class="cfi-template-hint" data-i18n="file_import_columns_hint">Columns: Name, SKU, Price, VAT %, Warranty months, Category</span>
+                        <span class="cfi-template-hint" data-i18n="file_import_columns_hint">Columns: Name, SKU, Price,
+                            VAT %, Warranty months, Category</span>
                         <button type="button" id="catalog-download-template-btn" class="lifecycle-text-btn">
-                            <i class="fa-solid fa-download"></i> <span data-i18n="file_import_download_tpl">Download template</span>
+                            <i class="fa-solid fa-download"></i> <span data-i18n="file_import_download_tpl">Download
+                                template</span>
                         </button>
                     </div>
 
-                    <input type="file" id="catalog-file-input" accept=".csv,.xlsx,.xls,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel" hidden>
+                    <input type="file" id="catalog-file-input"
+                        accept=".csv,.xlsx,.xls,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel"
+                        hidden>
                     <div id="catalog-file-dropzone" class="cfi-dropzone" role="button" tabindex="0">
                         <i class="fa-solid fa-cloud-arrow-up cfi-dropzone-icon" aria-hidden="true"></i>
-                        <div class="cfi-dropzone-title" data-i18n="file_import_drop_title">Click to choose a file or drag &amp; drop</div>
-                        <div class="cfi-dropzone-sub" data-i18n="file_import_drop_sub">CSV, XLSX, XLS • up to 2,000 rows (max 5 MB)</div>
+                        <div class="cfi-dropzone-title" data-i18n="file_import_drop_title">Click to choose a file or
+                            drag &amp; drop</div>
+                        <div class="cfi-dropzone-sub" data-i18n="file_import_drop_sub">CSV, XLSX, XLS • up to 2,000 rows
+                            (max 5 MB)</div>
                     </div>
 
                     <div id="catalog-file-selected" class="cfi-file-chip is-hidden">
@@ -1125,7 +1199,8 @@
                     <button type="button" id="cancel-catalog-file-import" class="btn btn-outline"
                         data-i18n="cancel_btn">Cancel</button>
                     <button type="button" id="confirm-catalog-file-import" class="btn btn-primary" disabled>
-                        <i class="fa-solid fa-check"></i> <span id="confirm-catalog-file-import-label" data-i18n="file_import_confirm">Import</span>
+                        <i class="fa-solid fa-check"></i> <span id="confirm-catalog-file-import-label"
+                            data-i18n="file_import_confirm">Import</span>
                     </button>
                 </div>
             </div>
@@ -1139,7 +1214,8 @@
                         <span class="modal-heading-icon catalog-heading-icon"><i class="fa-solid fa-box"></i></span>
                         <div class="modal-heading-text">
                             <h2 id="product-form-title" data-i18n="product_form_title_new">New Product</h2>
-                            <p data-i18n="product_form_subtitle">Will be available in autocomplete and catalog picker</p>
+                            <p data-i18n="product_form_subtitle">Will be available in autocomplete and catalog picker
+                            </p>
                         </div>
                     </div>
                     <button type="button" id="close-product-form" class="btn-close" aria-label="Close"><i
@@ -1151,19 +1227,23 @@
                         <div class="item-kind-toggle is-full" id="product-kind-toggle" data-kind="product" role="group">
                             <input type="hidden" id="product-kind-input" name="item_kind" value="product">
                             <span class="item-kind-thumb" aria-hidden="true"></span>
-                            <button type="button" class="item-kind-btn is-active" data-kind="product" aria-pressed="true">
-                                <i class="fa-solid fa-box" aria-hidden="true"></i> <span data-i18n="kind_product">Product</span>
+                            <button type="button" class="item-kind-btn is-active" data-kind="product"
+                                aria-pressed="true">
+                                <i class="fa-solid fa-box" aria-hidden="true"></i> <span
+                                    data-i18n="kind_product">Product</span>
                             </button>
                             <button type="button" class="item-kind-btn" data-kind="service" aria-pressed="false">
-                                <i class="fa-solid fa-screwdriver-wrench" aria-hidden="true"></i> <span data-i18n="kind_service">Service</span>
+                                <i class="fa-solid fa-screwdriver-wrench" aria-hidden="true"></i> <span
+                                    data-i18n="kind_service">Service</span>
                             </button>
                         </div>
                     </div>
 
                     <div class="input-group">
                         <label for="product-name-input" data-i18n="product_name_label">Product Name</label>
-                        <input type="text" id="product-name-input" name="name" maxlength="160" required autocomplete="off"
-                            data-i18n-placeholder="product_name_placeholder" placeholder="iPhone 16 Pro 256GB">
+                        <input type="text" id="product-name-input" name="name" maxlength="160" required
+                            autocomplete="off" data-i18n-placeholder="product_name_placeholder"
+                            placeholder="iPhone 16 Pro 256GB">
                         <small class="field-error" data-product-error="name" role="alert"></small>
                     </div>
 
@@ -1196,10 +1276,14 @@
                         </span>
                         <div class="warranty-presets" id="product-warranty-presets" role="group">
                             <button type="button" class="warranty-chip" data-months="0">0</button>
-                            <button type="button" class="warranty-chip" data-months="6">6<span data-i18n="unit_m">m</span></button>
-                            <button type="button" class="warranty-chip" data-months="12">12<span data-i18n="unit_m">m</span></button>
-                            <button type="button" class="warranty-chip" data-months="24">24<span data-i18n="unit_m">m</span></button>
-                            <button type="button" class="warranty-chip" data-months="36">36<span data-i18n="unit_m">m</span></button>
+                            <button type="button" class="warranty-chip" data-months="6">6<span
+                                    data-i18n="unit_m">m</span></button>
+                            <button type="button" class="warranty-chip" data-months="12">12<span
+                                    data-i18n="unit_m">m</span></button>
+                            <button type="button" class="warranty-chip" data-months="24">24<span
+                                    data-i18n="unit_m">m</span></button>
+                            <button type="button" class="warranty-chip" data-months="36">36<span
+                                    data-i18n="unit_m">m</span></button>
                         </div>
                     </div>
 
@@ -1220,7 +1304,8 @@
                     <div class="modal-actions">
                         <button type="button" id="cancel-product-form" class="btn btn-outline"
                             data-i18n="cancel_btn">Cancel</button>
-                        <button type="submit" id="save-product-btn" class="btn btn-primary" data-i18n="save_product_btn">Save</button>
+                        <button type="submit" id="save-product-btn" class="btn btn-primary"
+                            data-i18n="save_product_btn">Save</button>
                     </div>
                 </form>
             </div>
@@ -1231,7 +1316,8 @@
             <div class="modal-content max-w-lg catalog-modal-card">
                 <div class="modal-header">
                     <div class="modal-heading">
-                        <span class="modal-heading-icon catalog-heading-icon"><i class="fa-solid fa-boxes-stacked"></i></span>
+                        <span class="modal-heading-icon catalog-heading-icon"><i
+                                class="fa-solid fa-boxes-stacked"></i></span>
                         <div class="modal-heading-text">
                             <h2 data-i18n="catalog_picker_title">Add from Catalog</h2>
                             <p data-i18n="catalog_picker_subtitle">Tap items to add them to this receipt</p>
@@ -1246,7 +1332,8 @@
                         <i class="fa-solid fa-magnifying-glass receipt-search-icon" aria-hidden="true"></i>
                         <input type="text" id="picker-search-input" class="receipt-search-input" autocomplete="off"
                             data-i18n-placeholder="catalog_search_placeholder" placeholder="Search by name or SKU...">
-                        <button type="button" id="picker-search-clear" class="receipt-search-clear" style="display:none;" aria-label="Clear">
+                        <button type="button" id="picker-search-clear" class="receipt-search-clear"
+                            style="display:none;" aria-label="Clear">
                             <i class="fa-solid fa-xmark"></i>
                         </button>
                     </div>
@@ -1260,7 +1347,8 @@
                     <div class="empty-icon"><i class="fa-solid fa-boxes-stacked"></i></div>
                     <h3 data-i18n="no_catalog_title">No products in catalog yet</h3>
                     <p data-i18n="catalog_picker_empty">Add products to your catalog to pick them in one tap.</p>
-                    <button type="button" id="picker-open-catalog-btn" class="btn btn-outline btn-sm" style="margin-top: 0.75rem;">
+                    <button type="button" id="picker-open-catalog-btn" class="btn btn-outline btn-sm"
+                        style="margin-top: 0.75rem;">
                         <i class="fa-solid fa-plus"></i> <span data-i18n="catalog_picker_manage_btn">Open Catalog</span>
                     </button>
                 </div>
@@ -1269,7 +1357,8 @@
                     <button type="button" id="cancel-catalog-picker" class="btn btn-outline"
                         data-i18n="cancel_btn">Cancel</button>
                     <button type="button" id="apply-catalog-picker" class="btn btn-primary" disabled>
-                        <i class="fa-solid fa-check"></i> <span id="apply-catalog-picker-label" data-i18n="catalog_picker_apply">Add to receipt</span>
+                        <i class="fa-solid fa-check"></i> <span id="apply-catalog-picker-label"
+                            data-i18n="catalog_picker_apply">Add to receipt</span>
                     </button>
                 </div>
             </div>
@@ -1283,7 +1372,8 @@
                         <span class="modal-heading-icon"><i class="fa-solid fa-address-book"></i></span>
                         <div class="modal-heading-text">
                             <h2 data-i18n="shop_contacts_modal_title">Shop Contacts</h2>
-                            <p data-i18n="shop_contacts_modal_subtitle">Printed on digital receipts for customer support</p>
+                            <p data-i18n="shop_contacts_modal_subtitle">Printed on digital receipts for customer support
+                            </p>
                         </div>
                     </div>
                     <button type="button" id="close-shop-contacts-modal" class="btn-close" aria-label="Close"><i
@@ -1292,7 +1382,9 @@
 
                 <form id="shop-contacts-form" class="modal-form" action="#" novalidate>
                     <div class="input-group">
-                        <label for="edit-shop-contact-email"><span data-i18n="shop_contact_email_label">Shop Contact Email</span> <span class="label-optional" data-i18n="optional_badge">(optional)</span></label>
+                        <label for="edit-shop-contact-email"><span data-i18n="shop_contact_email_label">Shop Contact
+                                Email</span> <span class="label-optional"
+                                data-i18n="optional_badge">(optional)</span></label>
                         <div class="input-clear-wrap">
                             <input type="email" id="edit-shop-contact-email" name="contact_email"
                                 data-i18n-placeholder="shop_contact_email_placeholder" placeholder="support@store.com"
@@ -1306,18 +1398,20 @@
                     </div>
 
                     <div class="input-group">
-                        <label for="edit-shop-contact-phone"><span data-i18n="shop_contact_phone_label">Shop Contact Phone</span> <span class="label-optional" data-i18n="optional_badge">(optional)</span></label>
+                        <label for="edit-shop-contact-phone"><span data-i18n="shop_contact_phone_label">Shop Contact
+                                Phone</span> <span class="label-optional"
+                                data-i18n="optional_badge">(optional)</span></label>
                         <div class="shop-phone-pair">
-                            <select id="edit-shop-phone-country" class="custom-select phone-country-select" data-searchable
-                                data-dropdown-min-width="260"
-                                data-search-placeholder="phone_country_search"
-                                data-search-empty="currency_search_empty"
+                            <select id="edit-shop-phone-country" class="custom-select phone-country-select"
+                                data-searchable data-dropdown-min-width="260"
+                                data-search-placeholder="phone_country_search" data-search-empty="currency_search_empty"
                                 aria-label="Country code"></select>
                             <div class="input-clear-wrap">
                                 <input type="tel" id="edit-shop-contact-phone" name="contact_phone" inputmode="tel"
                                     placeholder="5555 1234" autocomplete="tel-national">
-                                <button type="button" id="clear-edit-shop-contact-phone" class="input-clear-btn is-hidden"
-                                    data-i18n-title="clear_field_title" title="Clear field" aria-label="Clear phone">
+                                <button type="button" id="clear-edit-shop-contact-phone"
+                                    class="input-clear-btn is-hidden" data-i18n-title="clear_field_title"
+                                    title="Clear field" aria-label="Clear phone">
                                     <i class="fa-solid fa-xmark"></i>
                                 </button>
                             </div>

@@ -14,7 +14,8 @@
 
 const translations = {
     ru: {
-        page_title: "Valuon — Главная",
+        page_title: "Valuon — Цифровые чеки и учёт гарантий",
+        meta_description: "Храните цифровые чеки в облаке, отслеживайте сроки гарантии автоматически и проверяйте QR-чеки с подписью Ed25519 за секунду. Бесплатно для покупателей.",
         nav_features: "Возможности", nav_business: "Для бизнеса", nav_how: "Как это работает", nav_mission: "Миссия", nav_login: "Вход", nav_dashboard: "В кабинет", nav_verify: "Проверить чек",
         hero_title: 'Единая система <br>электронных чеков',
         hero_desc: "Каждый чек подписан криптографически и проверяется за секунду. Подделать — невозможно, потерять — тоже.",
@@ -78,12 +79,13 @@ const translations = {
         vision_title: "Единая система электронных чеков — что дальше?",
         vision_desc: "Единая платформа, где каждый чек подписан цифровой подписью, а гарантия отслеживается автоматически. Сейчас — работающий MVP. Дальше — международные рынки, интеграция с кассами и доверие между покупателем и магазином.",
         vision_btn: "Читать Roadmap", footer_tagline: "Цифровые чеки, которым можно доверять.",
-        footer_prod: "Продукт", footer_biz: "Для бизнеса",
+        footer_prod: "Продукт", footer_biz: "Для бизнеса", footer_roadmap: "Дорожная карта",
         footer_comp: "Компания", footer_about: "О нас", footer_privacy: "Политика конфиденциальности", footer_terms: "Условия пользования", footer_social: "Соцсети",
         footer_copyright: "© 2026 Valuon. Все права защищены."
     },
     en: {
-        page_title: "Valuon — Home",
+        page_title: "Valuon — Digital Receipts & Warranty Tracking",
+        meta_description: "Store digital receipts in the cloud, track warranties automatically, and verify Ed25519-signed QR receipts in seconds. Free for buyers, built for stores.",
         nav_features: "Features", nav_business: "For Business", nav_how: "How it works", nav_mission: "Mission", nav_login: "Login", nav_dashboard: "Dashboard", nav_verify: "Verify Receipt",
         hero_title: 'A unified system <br>for digital receipts',
         hero_desc: "Every receipt is cryptographically signed and verifiable in seconds. Impossible to forge, impossible to lose.",
@@ -146,7 +148,7 @@ const translations = {
         vision_title: "A unified system for digital receipts — what's next?",
         vision_desc: "A unified platform where every receipt is cryptographically signed and every warranty is tracked automatically. Today — a working MVP. Next — international markets, POS integrations, and trust between buyers and stores.",
         vision_btn: "Read Roadmap", footer_tagline: "Digital receipts you can trust.",
-        footer_prod: "Product", footer_biz: "For Business",
+        footer_prod: "Product", footer_biz: "For Business", footer_roadmap: "Roadmap",
         footer_comp: "Company", footer_about: "About Us", footer_privacy: "Privacy Policy", footer_terms: "Terms of Use", footer_social: "Socials",
         footer_copyright: "© 2026 Valuon. All rights reserved."
     }
@@ -168,6 +170,8 @@ function applyTranslations() {
     const t = getDict(currentLang);
     document.documentElement.lang = currentLang === 'en' ? 'en' : 'ru';
     document.title = t.page_title;
+    const descEl = document.querySelector('meta[name="description"]');
+    if (descEl && t.meta_description) descEl.content = t.meta_description;
     const htmlKeys = ['hero_title', 'feat_title'];
 
     document.querySelectorAll('[data-i18n]').forEach(el => {
@@ -224,18 +228,18 @@ function hasLocalAuthSession() {
 function setHomeAuthUI(isLoggedIn) {
     const navCta = document.querySelector('.nav-list .controls a.btn');
     if (navCta) {
-        navCta.href = isLoggedIn ? 'dashboard.html' : 'login.html';
+        navCta.href = isLoggedIn ? '/dashboard' : '/login';
         navCta.setAttribute('data-i18n', isLoggedIn ? 'nav_dashboard' : 'nav_login');
     }
 
     const heroPrimary = document.querySelector('.hero-actions a.btn-primary');
     if (heroPrimary) {
-        heroPrimary.href = isLoggedIn ? 'dashboard.html' : 'register.html';
+        heroPrimary.href = isLoggedIn ? '/dashboard' : '/register';
         const labelEl = heroPrimary.querySelector('[data-i18n]') || heroPrimary;
         labelEl.setAttribute('data-i18n', isLoggedIn ? 'hero_btn_dashboard' : 'hero_btn_start');
     }
 
-    document.querySelectorAll('.hero-actions a[href="login.html"]').forEach(link => {
+    document.querySelectorAll('.hero-actions a[href="/login"], .hero-actions a[href="login.html"]').forEach(link => {
         link.hidden = isLoggedIn;
         link.style.display = isLoggedIn ? 'none' : '';
     });

@@ -5,9 +5,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <script src="js/lang-detect.js?v=202611291411"></script>
-    <title>Valuon — Digital Receipts & Warranty Tracking</title>
+    <title>Valuon — Digital Receipts &amp; Warranty Tracking</title>
     <meta name="description"
-        content="Valuon — Unified digital receipt system with Ed25519 cryptographic signatures and warranty tracking.">
+        content="Store digital receipts in the cloud, track warranties automatically, and verify Ed25519-signed QR receipts in seconds. Free for buyers, built for stores.">
     <link rel="canonical" href="https://valuon.online/">
 
     <meta property="og:site_name" content="Valuon">
@@ -15,9 +15,9 @@
     <meta property="og:url" content="https://valuon.online/">
     <meta property="og:locale" content="en_US">
     <meta property="og:locale:alternate" content="ru_RU">
-    <meta property="og:title" content="Valuon — Unified Digital Receipt System">
+    <meta property="og:title" content="Valuon — Digital Receipts &amp; Warranty Tracking">
     <meta property="og:description"
-        content="Store receipts in the cloud, track warranty deadlines, and get reminded before your free-repair window closes. Every receipt is cryptographically signed.">
+        content="Store digital receipts in the cloud, track warranties automatically, and verify Ed25519-signed QR receipts in seconds. Free for buyers, built for stores.">
     <meta property="og:image" content="https://valuon.online/assets/og-image.png">
     <meta property="og:image:secure_url" content="https://valuon.online/assets/og-image.png">
     <meta property="og:image:type" content="image/png">
@@ -27,9 +27,9 @@
 
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:url" content="https://valuon.online/">
-    <meta name="twitter:title" content="Valuon — Unified Digital Receipt System">
+    <meta name="twitter:title" content="Valuon — Digital Receipts &amp; Warranty Tracking">
     <meta name="twitter:description"
-        content="Store receipts in the cloud, track warranty deadlines, and get reminded before your free-repair window closes.">
+        content="Store digital receipts in the cloud, track warranties automatically, and verify Ed25519-signed QR receipts in seconds. Free for buyers, built for stores.">
     <meta name="twitter:image" content="https://valuon.online/assets/og-image.png">
     <meta name="twitter:image:alt" content="Valuon — unified digital receipt and warranty system">
 
@@ -39,22 +39,49 @@
         "@graph": [
             {
                 "@type": "WebSite",
+                "@id": "https://valuon.online/#website",
                 "name": "Valuon",
-                "url": "https://valuon.online/"
+                "alternateName": ["VALUON", "valuon.online"],
+                "url": "https://valuon.online/",
+                "inLanguage": ["en", "ru"],
+                "publisher": {
+                    "@id": "https://valuon.online/#organization"
+                }
             },
             {
                 "@type": "Organization",
+                "@id": "https://valuon.online/#organization",
                 "name": "Valuon",
                 "url": "https://valuon.online/",
-                "logo": "https://valuon.online/assets/icons/icon-512.png"
+                "description": "Valuon is a unified digital receipt and warranty tracking platform using Ed25519 cryptographic signatures.",
+                "email": "mailto:valuonguard@proton.me",
+                "sameAs": [
+                    "https://t.me/valuonapp"
+                ],
+                "logo": {
+                    "@type": "ImageObject",
+                    "url": "https://valuon.online/assets/icons/icon-512.png",
+                    "width": 512,
+                    "height": 512
+                }
             },
             {
                 "@type": "WebApplication",
+                "@id": "https://valuon.online/#app",
                 "name": "Valuon",
                 "url": "https://valuon.online/",
                 "applicationCategory": "FinanceApplication",
                 "operatingSystem": "All",
-                "description": "Unified digital receipt system with Ed25519 cryptographic signatures and automatic warranty tracking.",
+                "description": "Unified digital receipt system with Ed25519 cryptographic signatures, instant QR verification, and automatic warranty tracking.",
+                "featureList": [
+                    "Ed25519 cryptographically signed digital receipts",
+                    "Instant QR code and PDF receipt verification",
+                    "Automatic warranty countdown and calendar reminders",
+                    "Business panel for issuing verified receipts and handling refunds"
+                ],
+                "publisher": {
+                    "@id": "https://valuon.online/#organization"
+                },
                 "offers": {
                     "@type": "Offer",
                     "price": "0",
@@ -84,8 +111,6 @@
     <link rel="stylesheet" href="css/style.css?v=202611291411">
     <link rel="icon" href="/favicon.ico" sizes="any">
     <link rel="icon" type="image/png" sizes="48x48" href="/assets/icons/favicon-48.png">
-    <link rel="icon" type="image/png" sizes="32x32" href="/assets/icons/favicon-32.png">
-    <link rel="icon" type="image/png" sizes="16x16" href="/assets/icons/favicon-16.png">
     <link rel="icon" type="image/png" sizes="192x192" href="/assets/icons/icon-192.png">
     <link rel="manifest" href="manifest.webmanifest">
     <link rel="apple-touch-icon" sizes="180x180" href="assets/icons/apple-touch-icon.png">
@@ -119,7 +144,7 @@
                         aria-label="Switch language">EN</button>
                     <button type="button" id="theme-toggle" class="icon-btn" title="Toggle Theme"
                         aria-label="Toggle theme / Переключить тему"><i class="fa-solid fa-moon"></i></button>
-                    <a href="login.html" class="btn btn-primary small" data-i18n="nav_login">Login</a>
+                    <a href="/login" class="btn btn-primary small" data-i18n="nav_login">Login</a>
                 </li>
             </ul>
         </div>
@@ -137,12 +162,12 @@
                         Impossible to forge, impossible to lose.</p>
 
                     <div class="hero-actions">
-                        <a href="register.html" class="btn btn-primary large">
+                        <a href="/register" class="btn btn-primary large">
                             <span data-i18n="hero_btn_start">Get Started Free</span> <i
                                 class="fa-solid fa-arrow-right"></i>
                         </a>
-                        <a href="login.html" class="btn btn-outline large" data-i18n="hero_btn_login">Sign In</a>
-                        <a href="verify.html" class="btn btn-outline large">
+                        <a href="/login" class="btn btn-outline large" data-i18n="hero_btn_login">Sign In</a>
+                        <a href="/verify" class="btn btn-outline large">
                             <i class="fa-solid fa-qrcode"></i> <span data-i18n="hero_btn_verify">Verify Receipt</span>
                         </a>
                     </div>
@@ -358,7 +383,7 @@
                 </div>
 
                 <div class="verify-scanner-cta" data-animate>
-                    <a href="verify.html" class="btn btn-primary large">
+                    <a href="/verify" class="btn btn-primary large">
                         <i class="fa-solid fa-qrcode"></i> <span data-i18n="ver_btn">Verify Receipt</span>
                     </a>
                     <p class="section-scope-note" data-i18n="ver_scope_note">Works for digital receipts issued with a
@@ -404,7 +429,7 @@
                 </div>
 
                 <div class="business-cta" data-animate>
-                    <a href="business.html" class="btn btn-primary large">
+                    <a href="/business" rel="nofollow" class="btn btn-primary large">
                         <i class="fa-solid fa-store"></i> <span data-i18n="biz_btn">Open Shop</span>
                     </a>
                     <p class="business-subtext" data-i18n="biz_subtext">Free for first 20 shops</p>
@@ -454,7 +479,7 @@
                     <p data-i18n="vision_desc">A unified platform where every receipt is cryptographically signed and
                         every warranty is tracked automatically. Today — a working MVP. Next — international markets,
                         POS integrations, and trust between buyers and stores.</p>
-                    <a href="roadmap.html" class="btn btn-outline" data-i18n="vision_btn">Read Roadmap</a>
+                    <a href="/roadmap" class="btn btn-outline" data-i18n="vision_btn">Read Roadmap</a>
                 </div>
             </div>
         </section>
@@ -463,20 +488,21 @@
     <footer class="footer">
         <div class="container footer-grid">
             <div class="footer-col">
-                <a href="#" class="brand">VALUON</a>
+                <a href="/" class="brand">VALUON</a>
                 <p data-i18n="footer_tagline">Digital receipts you can trust.</p>
             </div>
             <div class="footer-col">
                 <h4 data-i18n="footer_prod">Product</h4>
                 <a href="#features" data-i18n="nav_features">Features</a>
-                <a href="#verify" data-i18n="nav_verify">Verify Receipt</a>
+                <a href="/verify" data-i18n="nav_verify">Verify Receipt</a>
                 <a href="#business" data-i18n="footer_biz">For Business</a>
+                <a href="/roadmap" data-i18n="footer_roadmap">Roadmap</a>
             </div>
             <div class="footer-col">
                 <h4 data-i18n="footer_comp">Company</h4>
-                <a href="about.html" data-i18n="footer_about">About Us</a>
-                <a href="privacy.html" data-i18n="footer_privacy">Privacy Policy</a>
-                <a href="terms.html" data-i18n="footer_terms">Terms of Use</a>
+                <a href="/about" data-i18n="footer_about">About Us</a>
+                <a href="/privacy" data-i18n="footer_privacy">Privacy Policy</a>
+                <a href="/terms" data-i18n="footer_terms">Terms of Use</a>
             </div>
             <div class="footer-col">
                 <h4 data-i18n="footer_social">Socials</h4>

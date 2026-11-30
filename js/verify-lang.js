@@ -1,7 +1,7 @@
 const verifyTranslations = {
     ru: {
-        page_title: 'Valuon — Верификация чека',
-        meta_description: 'Valuon — Проверьте подлинность чека по QR-коду. Криптографическая верификация Ed25519.',
+        page_title: 'Проверка цифрового чека по QR или PDF — Valuon',
+        meta_description: 'Проверьте подлинность цифрового чека Valuon за секунду по QR-коду или загрузив фото и PDF. Криптографическая проверка подписи Ed25519 без регистрации.',
         title: 'Верификация чека',
         subtitle: 'Проверьте подлинность чека по QR-коду или загрузите фото/PDF',
         tab_scan: 'Сканировать',
@@ -96,8 +96,8 @@ const verifyTranslations = {
         back: 'Назад',
     },
     en: {
-        page_title: 'Valuon — Receipt Verification',
-        meta_description: 'Valuon — Verify receipt authenticity by QR code. Cryptographic Ed25519 verification.',
+        page_title: 'Verify Digital Receipt by QR or PDF — Valuon',
+        meta_description: 'Verify the authenticity of any Valuon digital receipt in seconds by scanning a QR code or uploading a photo or PDF. Powered by Ed25519 cryptography.',
         title: 'Receipt Verification',
         subtitle: 'Verify a receipt by scanning its QR code or uploading a photo/PDF',
         tab_scan: 'Scan',
