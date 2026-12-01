@@ -2,14 +2,19 @@ export function parseLocalDate(dateInput) {
     if (dateInput instanceof Date) {
         return Number.isNaN(dateInput.getTime()) ? null : new Date(dateInput.getFullYear(), dateInput.getMonth(), dateInput.getDate());
     }
-    if (typeof dateInput === 'string' && /^\d{4}-\d{2}-\d{2}/.test(dateInput.trim())) {
-        const [year, month, day] = dateInput.trim().slice(0, 10).split('-').map(Number);
-        const dt = new Date(year, month - 1, day);
-        if (dt.getFullYear() === year && dt.getMonth() === month - 1 && dt.getDate() === day) return dt;
-        return null;
+    if (typeof dateInput === 'string') {
+        const trimmed = dateInput.trim();
+        if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) {
+            const [year, month, day] = trimmed.split('-').map(Number);
+            const dt = new Date(year, month - 1, day);
+            if (dt.getFullYear() === year && dt.getMonth() === month - 1 && dt.getDate() === day) return dt;
+            return null;
+        }
+        const parsed = new Date(trimmed);
+        return Number.isNaN(parsed.getTime()) ? null : new Date(parsed.getFullYear(), parsed.getMonth(), parsed.getDate());
     }
     const parsed = new Date(dateInput);
-    return Number.isNaN(parsed.getTime()) ? null : parsed;
+    return Number.isNaN(parsed.getTime()) ? null : new Date(parsed.getFullYear(), parsed.getMonth(), parsed.getDate());
 }
 
 export function calculateDaysLeft(warrantyEndDate) {
@@ -18,11 +23,18 @@ export function calculateDaysLeft(warrantyEndDate) {
     if (warrantyEndDate instanceof Date) {
         if (Number.isNaN(warrantyEndDate.getTime())) return -999;
         endUtcMs = Date.UTC(warrantyEndDate.getFullYear(), warrantyEndDate.getMonth(), warrantyEndDate.getDate());
-    } else if (typeof warrantyEndDate === 'string' && /^\d{4}-\d{2}-\d{2}/.test(warrantyEndDate)) {
-        const [year, month, day] = warrantyEndDate.slice(0, 10).split('-').map(Number);
-        const check = new Date(year, month - 1, day);
-        if (check.getFullYear() !== year || check.getMonth() !== month - 1 || check.getDate() !== day) return -999;
-        endUtcMs = Date.UTC(year, month - 1, day);
+    } else if (typeof warrantyEndDate === 'string') {
+        const trimmed = warrantyEndDate.trim();
+        if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) {
+            const [year, month, day] = trimmed.split('-').map(Number);
+            const check = new Date(year, month - 1, day);
+            if (check.getFullYear() !== year || check.getMonth() !== month - 1 || check.getDate() !== day) return -999;
+            endUtcMs = Date.UTC(year, month - 1, day);
+        } else {
+            const parsed = new Date(trimmed);
+            if (Number.isNaN(parsed.getTime())) return -999;
+            endUtcMs = Date.UTC(parsed.getFullYear(), parsed.getMonth(), parsed.getDate());
+        }
     } else {
         return -999;
     }

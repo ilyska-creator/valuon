@@ -1,10 +1,10 @@
-import { requireAuth, setupLogout } from './dashboard-auth.js?v=202612011943';
-import { escapeHtml, logError, pluralRu } from './security.js?v=202612011943';
-import { attachModalA11y } from './modal-a11y.js?v=202612011943';
-import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612011943';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612011943';
-import { parseLocalDate } from './warranty-utils.js?v=202612011943';
-import { collapseAndRemove, haptic, pulseHighlight } from './ui-effects.js?v=202612011943';
+import { requireAuth, setupLogout } from './dashboard-auth.js?v=202612011953';
+import { escapeHtml, logError, pluralRu } from './security.js?v=202612011953';
+import { attachModalA11y } from './modal-a11y.js?v=202612011953';
+import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612011953';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612011953';
+import { parseLocalDate } from './warranty-utils.js?v=202612011953';
+import { collapseAndRemove, haptic, pulseHighlight } from './ui-effects.js?v=202612011953';
 
 let pendingDeleteId = null;
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
@@ -205,6 +205,12 @@ async function initReceipts() {
     };
     window.addEventListener('valuon:receipts-updated', scheduleLiveReceiptsRefresh);
     window.addEventListener('phone-changed', scheduleLiveReceiptsRefresh);
+    window.addEventListener('valuon:items-updated', () => {
+        if (currentClient && currentUserId) {
+            populateItemSelect(currentUserId, currentClient);
+        }
+        scheduleLiveReceiptsRefresh();
+    });
 }
 
 const VALID_RECEIPTS_SORTS = new Set(['newest', 'oldest', 'price_desc', 'price_asc']);
@@ -517,6 +523,13 @@ function initAttachmentsViewer() {
             dlBtn.disabled = false;
         }
     });
+}
+
+export async function openPersonalReceiptViewer(receipt, client) {
+    if (!receipt) return;
+    const atts = getReceiptAttachments(receipt);
+    if (!atts.length) throw new Error('Missing receipt attachments');
+    await openAttachmentsViewer(receipt, atts, client || currentClient);
 }
 
 async function openAttachmentsViewer(receipt, attachments, client) {
@@ -1235,9 +1248,12 @@ function setupUploadListeners(modal) {
         dropZone.classList.remove('drag-over');
         const files = e.dataTransfer?.files;
         if (files && files.length > 0) {
-            if (!validateReceiptFile(files[0])) return;
             modal.open();
-            modal.setFile(files[0]);
+            if (typeof modal.addFiles === 'function') {
+                modal.addFiles(files);
+            } else {
+                modal.setFile(files[0]);
+            }
         }
     });
 }
@@ -1285,7 +1301,7 @@ function restoreListeners(client, userId) {
                 ? (lastPersonalReceipts || []).find(x => String(x.id) === String(receiptId))
                 : null;
             const atts = rec ? getReceiptAttachments(rec) : [];
-            if (atts.length > 1) {
+            if (atts.length >= 1) {
                 openAttachmentsViewer(rec, atts, client);
                 return;
             }
@@ -1337,7 +1353,7 @@ function restoreListeners(client, userId) {
             btn.disabled = true;
             btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
             try {
-                const { ensurePdfLibsLoaded, downloadReceiptPDF } = await import('./receipt-generator.js?v=202612011943');
+                const { ensurePdfLibsLoaded, downloadReceiptPDF } = await import('./receipt-generator.js?v=202612011953');
                 await ensurePdfLibsLoaded();
                 const userPhoneForPdf = await fetchCurrentUserPhone(client, userId);
                 const pdfOrFilter = buildBuyerReceiptOrFilter({ userId, email: currentUserEmail, phone: userPhoneForPdf });
@@ -1583,7 +1599,7 @@ function createUploadModal(client, userId) {
     const linkedItemSelect = document.getElementById('linked-item-select');
 
     if (!modal || !form) {
-        return { open: () => { }, openEdit: () => { }, setFile: () => { } };
+        return { open: () => { }, openEdit: () => { }, setFile: () => { }, addFiles: () => { } };
     }
 
     const modalTitleEl = modal.querySelector('.modal-header h2');
@@ -2384,7 +2400,7 @@ function createUploadModal(client, userId) {
         }
     });
 
-    return { open, openEdit, setFile };
+    return { open, openEdit, setFile, addFiles };
 }
 
 let receiptsInitPromise = null;

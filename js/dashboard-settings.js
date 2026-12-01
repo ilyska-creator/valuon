@@ -1,12 +1,12 @@
-import { requireAuth } from './dashboard-auth.js?v=202612011943';
-import { isValidEmail, logError } from './security.js?v=202612011943';
-import { refreshNotifBadge } from './dashboard-notifications.js?v=202612011943';
+import { requireAuth } from './dashboard-auth.js?v=202612011953';
+import { isValidEmail, logError } from './security.js?v=202612011953';
+import { refreshNotifBadge } from './dashboard-notifications.js?v=202612011953';
 import {
     checkPasswordStrength,
     initPasswordStrength,
     initPasswordMatch
-} from './password-strength.js?v=202612011943';
-import { formatPhoneDisplay } from './phone-utils.js?v=202612011943';
+} from './password-strength.js?v=202612011953';
+import { formatPhoneDisplay } from './phone-utils.js?v=202612011953';
 
 function getSettingsLang() {
     return (window.getValuonLang ? window.getValuonLang() : 'en');
@@ -106,6 +106,10 @@ async function initSettings() {
         }
     }
 
+    let isCheckingTg = false;
+    let tgVerifyHandled = false;
+    let tgPrevUpdatedAt = null;
+
     function stopTgPolling() {
         if (tgPollTimer) {
             clearInterval(tgPollTimer);
@@ -119,6 +123,7 @@ async function initSettings() {
         tgVerifyStartedAt = null;
         tgPrevPhone = null;
         tgPrevVerified = false;
+        tgPrevUpdatedAt = null;
         if (tgVerifyPanel) {
             tgVerifyPanel.classList.add('hidden');
         }
@@ -130,110 +135,124 @@ async function initSettings() {
     }
 
     async function checkTgVerificationStatus() {
-        const { data } = await client
-            .from('profiles')
-            .select('phone, phone_verified, telegram_chat_id, updated_at')
-            .eq('id', user.id)
-            .maybeSingle();
+        if (isCheckingTg || tgVerifyHandled) return false;
+        isCheckingTg = true;
+        try {
+            const [{ data }, { data: tokStatus, error: tokErr }] = await Promise.all([
+                client
+                    .from('profiles')
+                    .select('phone, phone_verified, telegram_chat_id, updated_at')
+                    .eq('id', user.id)
+                    .maybeSingle(),
+                client.rpc('get_latest_telegram_verify_status'),
+            ]);
 
-        const isFreshVerification = Boolean(
-            data?.phone
-            && data?.phone_verified
-            && (
-                !tgPrevVerified
-                || data.phone !== tgPrevPhone
-                || (tgVerifyStartedAt && data.updated_at && data.updated_at > tgVerifyStartedAt)
-            )
-        );
+            if (tgVerifyHandled) return true;
 
-        if (isFreshVerification) {
-            currentPhoneE164 = data.phone;
-            currentPhoneVerified = true;
-            currentTelegramLinked = Boolean(data.telegram_chat_id);
-            stopTgPolling();
-            syncPhoneDisplayUI();
-
-            // Micro-animations + haptic feedback on success
-            window.haptic?.('success');
-            if (phoneVerifiedBadge) {
-                phoneVerifiedBadge.classList.remove('is-popping');
-                void phoneVerifiedBadge.offsetWidth;
-                phoneVerifiedBadge.classList.add('is-popping');
-                setTimeout(() => phoneVerifiedBadge.classList.remove('is-popping'), 520);
-            }
-            if (phoneDisplayInput) {
-                phoneDisplayInput.classList.remove('phone-verified-flash');
-                void phoneDisplayInput.offsetWidth;
-                phoneDisplayInput.classList.add('phone-verified-flash');
-                setTimeout(() => phoneDisplayInput.classList.remove('phone-verified-flash'), 900);
-            }
-
-            let boundCount = 0;
-            try {
-                let { data: tokInfo } = await client.rpc('get_latest_telegram_verify_status');
-                if (tokInfo?.status === 'pending') {
-                    await new Promise((r) => setTimeout(r, 400));
-                    ({ data: tokInfo } = await client.rpc('get_latest_telegram_verify_status'));
-                }
-                boundCount = Number(tokInfo?.bound_count || 0) || 0;
-            } catch (_) { /* optional */ }
-
-            const t = getSettingsT();
-            const isEn = getSettingsLang() === 'en';
-            const baseMsg = t.msg_phone_tg_verified || (isEn ? 'Phone verified via Telegram!' : 'Номер подтверждён через Telegram!');
-            const finalMsg = boundCount > 0
-                ? `${baseMsg} ${isEn ? `Linked receipts: ${boundCount}` : `Привязано чеков: ${boundCount}`}`
-                : baseMsg;
-            showToast(finalMsg, 'success');
-            window.dispatchEvent(new CustomEvent('phone-changed', { detail: { phone: data.phone, boundCount } }));
-            window.dispatchEvent(new CustomEvent('valuon:receipts-updated', { detail: { source: 'telegram-verify', boundCount } }));
-            refreshNotifBadge();
-            return true;
-        }
-
-        // Check if the Telegram bot recorded a failure (e.g. phone/chat already linked) or token expired
-        const { data: tokStatus, error: tokErr } = await client.rpc('get_latest_telegram_verify_status');
-        if (!tokErr && tokStatus && tokStatus.status === 'error') {
-            stopTgPolling();
-            window.haptic?.('error');
-            const t = getSettingsT();
-            const isEn = getSettingsLang() === 'en';
-            const errMessages = {
-                phone_taken: t.msg_phone_tg_taken || (isEn
-                    ? 'This phone number is already linked to another Valuon account.'
-                    : 'Этот номер телефона уже привязан к другому аккаунту Valuon.'),
-                telegram_taken: t.msg_phone_tg_chat_taken || (isEn
-                    ? 'This Telegram account is already linked to another Valuon account.'
-                    : 'Этот Telegram-аккаунт уже привязан к другому аккаунту Valuon.'),
-                invalid_phone: t.msg_phone_tg_invalid || (isEn
-                    ? 'Could not read phone number format. Please try again.'
-                    : 'Не удалось распознать формат номера. Попробуйте ещё раз.'),
-                save_failed: t.msg_phone_tg_save_failed || (isEn
-                    ? 'Failed to save your phone number. Please try again later.'
-                    : 'Не удалось сохранить номер. Попробуйте позже.'),
-            };
-            showToast(errMessages[tokStatus.error_code] || errMessages.save_failed, 'error');
-            return true;
-        }
-        if (!tokErr && tokStatus && tokStatus.status === 'expired') {
-            stopTgPolling();
-            const t = getSettingsT();
-            const isEn = getSettingsLang() === 'en';
-            showToast(
-                t.msg_phone_tg_expired || (isEn
-                    ? 'Verification link expired. Please try again.'
-                    : 'Ссылка подтверждения истекла. Попробуйте ещё раз.'),
-                'warning'
+            const isTokenVerified = !tokErr && tokStatus?.status === 'verified';
+            const isFreshVerification = Boolean(
+                data?.phone
+                && data?.phone_verified
+                && (
+                    isTokenVerified
+                    || !tgPrevVerified
+                    || data.phone !== tgPrevPhone
+                    || (tgPrevUpdatedAt && data.updated_at && data.updated_at !== tgPrevUpdatedAt)
+                )
             );
-            return true;
-        }
 
-        return false;
+            if (isFreshVerification) {
+                tgVerifyHandled = true;
+                currentPhoneE164 = data.phone;
+                currentPhoneVerified = true;
+                currentTelegramLinked = Boolean(data.telegram_chat_id);
+                stopTgPolling();
+                syncPhoneDisplayUI();
+
+                // Micro-animations + haptic feedback on success
+                window.valuonHaptic?.([12, 30, 18]);
+                if (phoneVerifiedBadge) {
+                    phoneVerifiedBadge.classList.remove('is-popping');
+                    void phoneVerifiedBadge.offsetWidth;
+                    phoneVerifiedBadge.classList.add('is-popping');
+                    setTimeout(() => phoneVerifiedBadge.classList.remove('is-popping'), 520);
+                }
+                if (phoneDisplayInput) {
+                    phoneDisplayInput.classList.remove('phone-verified-flash');
+                    void phoneDisplayInput.offsetWidth;
+                    phoneDisplayInput.classList.add('phone-verified-flash');
+                    setTimeout(() => phoneDisplayInput.classList.remove('phone-verified-flash'), 900);
+                }
+
+                let boundCount = Number(tokStatus?.bound_count || 0) || 0;
+                if (!isTokenVerified) {
+                    try {
+                        await new Promise((r) => setTimeout(r, 400));
+                        const { data: tokRetry } = await client.rpc('get_latest_telegram_verify_status');
+                        boundCount = Number(tokRetry?.bound_count || 0) || boundCount;
+                    } catch (_) { /* optional */ }
+                }
+
+                const t = getSettingsT();
+                const isEn = getSettingsLang() === 'en';
+                const baseMsg = t.msg_phone_tg_verified || (isEn ? 'Phone verified via Telegram!' : 'Номер подтверждён через Telegram!');
+                const finalMsg = boundCount > 0
+                    ? `${baseMsg} ${isEn ? `Linked receipts: ${boundCount}` : `Привязано чеков: ${boundCount}`}`
+                    : baseMsg;
+                showToast(finalMsg, 'success');
+                window.dispatchEvent(new CustomEvent('phone-changed', { detail: { phone: data.phone, boundCount } }));
+                window.dispatchEvent(new CustomEvent('valuon:receipts-updated', { detail: { source: 'telegram-verify', boundCount } }));
+                refreshNotifBadge();
+                return true;
+            }
+
+            // Check if the Telegram bot recorded a failure (e.g. phone/chat already linked) or token expired
+            if (!tokErr && tokStatus && tokStatus.status === 'error') {
+                tgVerifyHandled = true;
+                stopTgPolling();
+                window.valuonHaptic?.([24, 40, 24]);
+                const t = getSettingsT();
+                const isEn = getSettingsLang() === 'en';
+                const errMessages = {
+                    phone_taken: t.msg_phone_tg_taken || (isEn
+                        ? 'This phone number is already linked to another Valuon account.'
+                        : 'Этот номер телефона уже привязан к другому аккаунту Valuon.'),
+                    telegram_taken: t.msg_phone_tg_chat_taken || (isEn
+                        ? 'This Telegram account is already linked to another Valuon account.'
+                        : 'Этот Telegram-аккаунт уже привязан к другому аккаунту Valuon.'),
+                    invalid_phone: t.msg_phone_tg_invalid || (isEn
+                        ? 'Could not read phone number format. Please try again.'
+                        : 'Не удалось распознать формат номера. Попробуйте ещё раз.'),
+                    save_failed: t.msg_phone_tg_save_failed || (isEn
+                        ? 'Failed to save your phone number. Please try again later.'
+                        : 'Не удалось сохранить номер. Попробуйте позже.'),
+                };
+                showToast(errMessages[tokStatus.error_code] || errMessages.save_failed, 'error');
+                return true;
+            }
+            if (!tokErr && tokStatus && tokStatus.status === 'expired') {
+                tgVerifyHandled = true;
+                stopTgPolling();
+                const t = getSettingsT();
+                const isEn = getSettingsLang() === 'en';
+                showToast(
+                    t.msg_phone_tg_expired || (isEn
+                        ? 'Verification link expired. Please try again.'
+                        : 'Ссылка подтверждения истекла. Попробуйте ещё раз.'),
+                    'warning'
+                );
+                return true;
+            }
+
+            return false;
+        } finally {
+            isCheckingTg = false;
+        }
     }
 
     if (tgCancelBtn) {
         tgCancelBtn.addEventListener('click', () => {
-            window.haptic?.('selection');
+            window.valuonHaptic?.(8);
             stopTgPolling();
         });
     }
@@ -242,13 +261,20 @@ async function initSettings() {
         verifyPhoneTgBtn.addEventListener('click', async () => {
             const t = getSettingsT();
             const lang = getSettingsLang();
-            window.haptic?.('selection');
+            window.valuonHaptic?.(8);
             verifyPhoneTgBtn.disabled = true;
-            verifyPhoneTgBtn.innerHTML = `<i class="fa-solid fa-circle-notch fa-spin" aria-hidden="true"></i> <span>${t.btn_verify_tg_waiting || 'Создаём ссылку...'}</span>`;
+            verifyPhoneTgBtn.innerHTML = `<i class="fa-solid fa-circle-notch fa-spin" aria-hidden="true"></i> <span>${t.btn_verify_tg_waiting || (lang === 'en' ? 'Creating link...' : 'Создаём ссылку...')}</span>`;
             try {
+                tgVerifyHandled = false;
                 tgVerifyStartedAt = new Date().toISOString();
                 tgPrevPhone = currentPhoneE164;
                 tgPrevVerified = currentPhoneVerified;
+                const { data: prevProf } = await client
+                    .from('profiles')
+                    .select('updated_at')
+                    .eq('id', user.id)
+                    .maybeSingle();
+                tgPrevUpdatedAt = prevProf?.updated_at || null;
 
                 const { data, error } = await client.functions.invoke('telegram-verify-start', {
                     body: { lang }
@@ -267,8 +293,17 @@ async function initSettings() {
                 tgPollTimer = setInterval(async () => {
                     checks++;
                     const done = await checkTgVerificationStatus();
-                    if (done || checks >= 48) {
+                    if (done) {
                         stopTgPolling();
+                    } else if (checks >= 48) {
+                        stopTgPolling();
+                        const curEn = getSettingsLang() === 'en';
+                        showToast(
+                            curEn
+                                ? 'Verification timed out. If you already confirmed in Telegram, refresh the page or try again.'
+                                : 'Время ожидания истекло. Если вы уже подтвердили номер в Telegram, обновите страницу или попробуйте снова.',
+                            'warning'
+                        );
                     }
                 }, 2500);
 
@@ -359,6 +394,7 @@ async function initSettings() {
                 first_name: metaFirstName,
                 last_name: metaLastName,
                 birthdate: metaBirthdate,
+                default_currency: 'EUR',
                 expiry_alerts: true,
                 weekly_digest: false,
                 updated_at: new Date().toISOString()
@@ -367,6 +403,10 @@ async function initSettings() {
 
             if (firstNameInput) firstNameInput.value = metaFirstName;
             if (lastNameInput) lastNameInput.value = metaLastName;
+            if (currencySelect) {
+                currencySelect.value = 'EUR';
+                if (typeof CustomSelect !== 'undefined') CustomSelect.refreshAll();
+            }
             if (birthdateInput && metaBirthdate) {
                 birthdateInput.value = metaBirthdate;
                 if (birthdateInput._cdp) birthdateInput._cdp.syncDisplay();
@@ -551,7 +591,9 @@ async function initSettings() {
             showToast(getSettingsT().msg_save_error || 'Save failed', 'error');
             return false;
         } finally {
-            if (toggleEl) toggleEl.disabled = false;
+            if (toggleEl) {
+                toggleEl.disabled = (toggleEl.id === 'toggle-telegram') ? !currentTelegramLinked : false;
+            }
         }
     }
 
@@ -912,6 +954,8 @@ async function initSettings() {
                     .from('profiles')
                     .update({
                         phone: null,
+                        phone_verified: false,
+                        telegram_chat_id: null,
                         updated_at: new Date().toISOString()
                     })
                     .eq('id', user.id);

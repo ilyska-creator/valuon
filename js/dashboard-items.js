@@ -1,11 +1,11 @@
-import { requireAuth, setupLogout } from './dashboard-auth.js?v=202612011943';
-import { escapeHtml, logError } from './security.js?v=202612011943';
-import { refreshNotifBadge } from './dashboard-notifications.js?v=202612011943';
-import { attachModalA11y } from './modal-a11y.js?v=202612011943';
-import { calculateDaysLeft, isNoWarranty, parseLocalDate } from './warranty-utils.js?v=202612011943';
-import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612011943';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612011943';
-import { collapseAndRemove, haptic, pulseHighlight } from './ui-effects.js?v=202612011943';
+import { requireAuth, setupLogout } from './dashboard-auth.js?v=202612011953';
+import { escapeHtml, logError } from './security.js?v=202612011953';
+import { refreshNotifBadge } from './dashboard-notifications.js?v=202612011953';
+import { attachModalA11y } from './modal-a11y.js?v=202612011953';
+import { calculateDaysLeft, isNoWarranty, parseLocalDate } from './warranty-utils.js?v=202612011953';
+import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612011953';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612011953';
+import { collapseAndRemove, haptic, pulseHighlight } from './ui-effects.js?v=202612011953';
 
 let currentClient = null;
 let currentUserId = null;
@@ -37,8 +37,18 @@ function renderItemTypeSelects() {
     if (typeof CustomSelect !== 'undefined') CustomSelect.refreshAll();
 }
 
-window.addEventListener('lang-changed', renderItemCurrencySelects);
-window.addEventListener('lang-changed', renderItemTypeSelects);
+window.addEventListener('lang-changed', () => {
+    renderItemCurrencySelects();
+    renderItemTypeSelects();
+    const lang = (window.getValuonLang ? window.getValuonLang() : 'en');
+    const t = window.dashboardTranslations?.[lang] || window.dashboardTranslations?.en || {};
+    if (Array.isArray(lastMineItems) && document.getElementById('items-grid-mine')) {
+        renderItems(lastMineItems, { animateCount: false });
+    }
+    if (Array.isArray(lastVerifiedReceipts) && document.getElementById('items-grid-verified')) {
+        renderVerifiedItems(lastVerifiedReceipts, t, { animateCount: false });
+    }
+});
 
 // Настройки — отдельная вкладка того же SPA (dashboard.html), которая
 // подгружается один раз при заходе на страницу. Без этого слушателя смена
@@ -211,7 +221,10 @@ function findItemCard(itemId, gridSelector) {
     const escaped = CSS.escape(String(itemId));
     const direct = document.querySelector(`${gridSelector} .mine-item-card[data-item-id="${escaped}"]`);
     if (direct) return direct;
-    return document.querySelector(`${gridSelector} [data-item-id="${escaped}"], ${gridSelector} [data-id="${escaped}"]`)?.closest('.mine-item-card') || null;
+    const byAttr = document.querySelector(`${gridSelector} [data-item-id="${escaped}"], ${gridSelector} [data-id="${escaped}"]`)?.closest('.mine-item-card');
+    if (byAttr) return byAttr;
+    const unitPrefix = CSS.escape(`${String(itemId)}__unit_`);
+    return document.querySelector(`${gridSelector} .mine-item-card[data-item-id^="${unitPrefix}"]`) || null;
 }
 
 function focusAndHighlightItemCard(itemId) {
@@ -331,36 +344,15 @@ async function openLinkedPersonalReceipt(itemId, btn) {
     const receipt = linkedReceiptsByItemId.get(String(itemId));
     if (!receipt || !currentClient) return;
     const lang = (window.getValuonLang ? window.getValuonLang() : 'en');
-    const t = window.dashboardTranslations?.[lang] || window.dashboardTranslations?.ru || {};
+    const t = window.dashboardTranslations?.[lang] || window.dashboardTranslations?.en || {};
 
     const originalHTML = btn.innerHTML;
     btn.disabled = true;
     btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
 
     try {
-        let targetUrl = receipt.file_url || '';
-        const expiresAt = receipt.created_at
-            ? new Date(receipt.created_at).getTime() + SIGNED_URL_TTL * 1000
-            : 0;
-        const needsRefresh = receipt.file_path && (!targetUrl || Date.now() >= expiresAt);
-
-        if (needsRefresh) {
-            const { data, error } = await currentClient.storage
-                .from('receipts')
-                .createSignedUrl(receipt.file_path, SIGNED_URL_TTL);
-            if (error || !data?.signedUrl) throw error || new Error('Failed to create signed URL');
-            targetUrl = data.signedUrl;
-            receipt.file_url = targetUrl;
-            receipt.created_at = new Date().toISOString();
-        }
-
-        if (!targetUrl) throw new Error('Missing receipt URL');
-        const parsed = new URL(targetUrl, window.location.origin);
-        if (parsed.protocol === 'https:' || (parsed.protocol === 'http:' && parsed.origin === window.location.origin)) {
-            window.open(parsed.href, '_blank', 'noopener,noreferrer');
-        } else {
-            throw new Error('Unsupported URL protocol');
-        }
+        const { openPersonalReceiptViewer } = await import('./receipts.js?v=202612011953');
+        await openPersonalReceiptViewer(receipt, currentClient);
     } catch (e) {
         logError('items:openLinkedReceipt', e);
         showToast(t.receipt_open_error || (lang === 'ru' ? 'Не удалось открыть файл чека' : 'Failed to open receipt file'), 'error');
@@ -403,7 +395,7 @@ async function downloadVerifiedReceiptPDF(receiptId, btn) {
     btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
 
     try {
-        const { ensurePdfLibsLoaded, downloadReceiptPDF } = await import('./receipt-generator.js?v=202612011943');
+        const { ensurePdfLibsLoaded, downloadReceiptPDF } = await import('./receipt-generator.js?v=202612011953');
         await ensurePdfLibsLoaded();
         let receipt = verifiedReceiptPdfCache.get(String(receiptId));
 
@@ -512,7 +504,7 @@ async function loadItems(userId, client, { silent = false } = {}) {
             .order('created_at', { ascending: false }),
         client
             .from('receipts')
-            .select('id, item_id, file_url, file_path, file_type, receipt_name, created_at')
+            .select('id, item_id, file_url, file_path, file_type, receipt_name, attachments, created_at')
             .eq('user_id', userId)
             .not('item_id', 'is', null)
             .order('created_at', { ascending: false })
@@ -636,9 +628,9 @@ function renderItems(items, opts = {}) {
                             </div>
                         </div>`).join('');
 
-        const btnEditText = escapeHtml(t.btn_edit || 'Изменить');
-        const btnDeleteText = escapeHtml(t.btn_delete || 'Удалить');
-        const btnCalendarText = escapeHtml(t.add_to_calendar || 'В календарь');
+        const btnEditText = escapeHtml(t.btn_edit || (lang === 'ru' ? 'Изменить' : 'Edit'));
+        const btnDeleteText = escapeHtml(t.btn_delete || (lang === 'ru' ? 'Удалить' : 'Delete'));
+        const btnCalendarText = escapeHtml(t.add_to_calendar || (lang === 'ru' ? 'В календарь' : 'Add to calendar'));
         const btnOpenReceiptText = escapeHtml(t.btn_open_receipt || (lang === 'ru' ? 'Открыть чек' : 'Open receipt'));
         const hasLinkedReceipt = linkedReceiptsByItemId.has(String(item.id));
         const linkedReceiptButtonHtml = hasLinkedReceipt ? `
@@ -646,7 +638,7 @@ function renderItems(items, opts = {}) {
                                 title="${btnOpenReceiptText}" aria-label="${btnOpenReceiptText}">
                             <i class="fa-solid fa-receipt"></i>
                         </button>` : '';
-        const calendarButtonHtml = item.warranty_end_date && daysLeft >= 0 ? `
+        const calendarButtonHtml = !noWarranty && item.warranty_end_date && daysLeft !== null && daysLeft >= 0 ? `
                         <button type="button" class="btn-action btn-add-calendar btn-calendar-wide" data-id="${escapeHtml(item.id)}"
                                 title="${btnCalendarText}" aria-label="${btnCalendarText}">
                             <i class="fa-solid fa-calendar-plus" aria-hidden="true"></i>
@@ -748,7 +740,7 @@ function renderItems(items, opts = {}) {
                 showToast(t.msg_calendar_error || 'Не удалось создать событие календаря', 'error');
                 return;
             }
-            const { downloadICS } = await import('./calendar-export.js?v=202612011943');
+            const { downloadICS } = await import('./calendar-export.js?v=202612011953');
             downloadICS(item);
         });
     });
@@ -879,9 +871,9 @@ function renderVerifiedItems(receipts, t, opts = {}) {
                             </div>
                         </div>`).join('');
 
-        const btnCalendarText = escapeHtml(t.add_to_calendar || 'В календарь');
+        const btnCalendarText = escapeHtml(t.add_to_calendar || (lang === 'ru' ? 'В календарь' : 'Add to calendar'));
         const btnReceiptPdfText = escapeHtml(t.btn_receipt_pdf || (lang === 'ru' ? 'Чек PDF' : 'PDF Receipt'));
-        const calendarButtonHtml = item.warranty_end_date && daysLeft >= 0 ? `
+        const calendarButtonHtml = !noWarranty && item.warranty_end_date && daysLeft !== null && daysLeft >= 0 ? `
                         <button type="button" class="btn-action btn-add-calendar btn-calendar-wide" data-id="${escapeHtml(item.id)}"
                                 title="${btnCalendarText}" aria-label="${btnCalendarText}">
                             <i class="fa-solid fa-calendar-plus" aria-hidden="true"></i>
@@ -977,7 +969,7 @@ function renderVerifiedItems(receipts, t, opts = {}) {
                 showToast(t.msg_calendar_error || 'Не удалось создать событие календаря', 'error');
                 return;
             }
-            const { downloadICS } = await import('./calendar-export.js?v=202612011943');
+            const { downloadICS } = await import('./calendar-export.js?v=202612011953');
             downloadICS(item);
         });
     });
@@ -1238,7 +1230,7 @@ function updateExportAllCalendarBar() {
     let resetTimer = null;
     btn?.addEventListener('click', async () => {
         const active = getActiveWarrantyItems();
-        const { downloadAllICS } = await import('./calendar-export.js?v=202612011943');
+        const { downloadAllICS } = await import('./calendar-export.js?v=202612011953');
         const exported = downloadAllICS(active);
         if (exported > 0 && iconWrap) {
             if (resetTimer) clearTimeout(resetTimer);
@@ -1292,8 +1284,9 @@ async function openEditModal(itemId, client, userId) {
     const dateInput = form.querySelector('[name="purchase_date"]');
     dateInput.value = item.purchase_date || '';
     if (dateInput._cdp) dateInput._cdp.syncDisplay();
-    form.querySelector('[name="warranty_months"]').value = item.warranty_months ?? 12;
-    syncWarrantyChips(modal.querySelector('.warranty-presets'), item.warranty_months ?? 12);
+    const warrantyMonthsVal = item.warranty_months ?? 0;
+    form.querySelector('[name="warranty_months"]').value = warrantyMonthsVal;
+    syncWarrantyChips(modal.querySelector('.warranty-presets'), warrantyMonthsVal);
     form.querySelector('[name="location"]').value = item.location || '';
 
     const currencySelect = form.querySelector('[name="currency"]');
@@ -1519,6 +1512,7 @@ function setupDeleteItemModal(client, userId) {
             }
             await loadItems(userId, client);
             refreshNotifBadge();
+            window.dispatchEvent(new CustomEvent('valuon:items-updated', { detail: { action: 'delete', itemId: deletedId } }));
 
         } catch (err) {
             logError('items:delete', err);

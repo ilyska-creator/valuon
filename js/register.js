@@ -1,9 +1,9 @@
-import { supabase, setSessionOnly } from './supabase-client.js?v=202612011943';
-import { checkSignupRateLimit, isValidEmail, logError, mountTurnstile, executeTurnstileOnDemand, clearTurnstileOnDemand, getResendCooldownLeft, setResendCooldown } from './security.js?v=202612011943';
-import { initPasswordStrength, checkPasswordStrength, initPasswordMatch } from './password-strength.js?v=202612011943';
-import { getAuthSession } from './dashboard-auth.js?v=202612011943';
-import { populateDialCodeSelect, wirePhoneInputPair, getDefaultPhoneCountry } from './phone-utils.js?v=202612011943';
-import { prefersReducedMotion } from './segmented-indicator.js?v=202612011943';
+import { supabase, setSessionOnly } from './supabase-client.js?v=202612011953';
+import { checkSignupRateLimit, isValidEmail, logError, mountTurnstile, executeTurnstileOnDemand, clearTurnstileOnDemand, getResendCooldownLeft, setResendCooldown } from './security.js?v=202612011953';
+import { initPasswordStrength, checkPasswordStrength, initPasswordMatch } from './password-strength.js?v=202612011953';
+import { getAuthSession } from './dashboard-auth.js?v=202612011953';
+import { populateDialCodeSelect, wirePhoneInputPair, getDefaultPhoneCountry } from './phone-utils.js?v=202612011953';
+import { prefersReducedMotion } from './segmented-indicator.js?v=202612011953';
 
 const getLang = () => (window.getValuonLang ? window.getValuonLang() : 'en');
 

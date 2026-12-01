@@ -1,7 +1,7 @@
-import { requireAuth } from './dashboard-auth.js?v=202612011943';
-import { escapeHtml, logError } from './security.js?v=202612011943';
-import { calculateDaysLeft, parseLocalDate } from './warranty-utils.js?v=202612011943';
-import { collapseAndRemove, haptic, pulseHighlight, ringNotificationBell } from './ui-effects.js?v=202612011943';
+import { requireAuth } from './dashboard-auth.js?v=202612011953';
+import { escapeHtml, logError } from './security.js?v=202612011953';
+import { calculateDaysLeft, parseLocalDate } from './warranty-utils.js?v=202612011953';
+import { collapseAndRemove, haptic, pulseHighlight, ringNotificationBell } from './ui-effects.js?v=202612011953';
 
 function getNotifLang() {
     return (window.getValuonLang ? window.getValuonLang() : 'en');
@@ -290,9 +290,12 @@ function renderNotificationsList(container) {
         const row = visibleRows[idx];
         const eType = row?.entity_type || '';
         const eId = row?.entity_id || '';
+        const nType = row?.type || '';
         const rId = row?.payload?.receipt_id || (eType === 'business_receipt' ? eId : '');
-        const isWarrantyActive = row?.type?.startsWith('warranty_expiring_') && row?.payload?.warranty_end_date;
-        const isReceiptNotif = row?.type?.startsWith('receipt_') && rId;
+        const isWarrantyActive = nType.startsWith('warranty_expiring_')
+            && Boolean(row?.payload?.warranty_end_date)
+            && calculateDaysLeft(row.payload.warranty_end_date) >= 0;
+        const isReceiptNotif = nType.startsWith('receipt_') && rId;
 
         let actionsHtml = '';
         if (isWarrantyActive) {
@@ -314,7 +317,7 @@ function renderNotificationsList(container) {
         }
 
         return `
-        <div class="notification-card ${n.cardClass} ${n.isUnread ? 'is-unread' : 'is-read'}" data-notif-id="${escapeHtml(n.id)}" data-entity-type="${escapeHtml(eType)}" data-entity-id="${escapeHtml(eId)}" data-receipt-id="${escapeHtml(rId)}">
+        <div class="notification-card ${n.cardClass} ${n.isUnread ? 'is-unread' : 'is-read'}" data-notif-id="${escapeHtml(n.id)}" data-notif-type="${escapeHtml(nType)}" data-entity-type="${escapeHtml(eType)}" data-entity-id="${escapeHtml(eId)}" data-receipt-id="${escapeHtml(rId)}">
             <div class="notif-icon"><i class="fa-solid ${n.icon}"></i></div>
             <div class="notif-content">
                 <h4>${n.title}</h4>
@@ -469,7 +472,7 @@ function bindNotificationActions(container) {
             haptic(10);
             markOneRead(id);
             try {
-                const { downloadICS } = await import('./calendar-export.js?v=202612011943');
+                const { downloadICS } = await import('./calendar-export.js?v=202612011953');
                 downloadICS({
                     name: row.payload.item_name || 'Item',
                     warranty_end_date: row.payload.warranty_end_date,
@@ -490,7 +493,7 @@ function bindNotificationActions(container) {
                 receiptsNav.click();
                 const loadMod = typeof window.__valuonLoadReceipts === 'function'
                     ? window.__valuonLoadReceipts()
-                    : import('./receipts.js?v=202612011943');
+                    : import('./receipts.js?v=202612011953');
                 loadMod
                     .then((m) => m.highlightReceiptCard(receiptId))
                     .catch((err) => logError('notif:openReceipt', err));
@@ -545,11 +548,17 @@ function bindNotificationActions(container) {
         const card = e.target.closest('.notification-card[data-notif-id]');
         if (card) {
             const id = card.getAttribute('data-notif-id');
+            const notifType = card.getAttribute('data-notif-type') || '';
             const entityType = card.getAttribute('data-entity-type') || '';
             const entityId = card.getAttribute('data-entity-id') || '';
             const receiptId = card.getAttribute('data-receipt-id') || '';
 
             if (id) markOneRead(id);
+
+            if ((entityType === 'item' || (entityType === 'receipt_item' && notifType.startsWith('warranty_'))) && entityId) {
+                navigateToItem(entityId);
+                return;
+            }
 
             if ((entityType === 'business_receipt' || entityType === 'receipt_item') && receiptId) {
                 navigateToReceipt(receiptId);
@@ -575,10 +584,16 @@ function bindNotificationActions(container) {
         renderNotificationsList(container);
 
         try {
-            const { error } = await cachedClient
+            let updateQuery = cachedClient
                 .from('notifications')
                 .update({ read_at: nowIso })
-                .in('id', unreadIds);
+                .is('read_at', null);
+            if (cachedUserId) {
+                updateQuery = updateQuery.eq('user_id', cachedUserId);
+            } else {
+                updateQuery = updateQuery.in('id', unreadIds);
+            }
+            const { error } = await updateQuery;
             if (error) throw error;
             const t = getNotifT();
             if (typeof window.showToast === 'function') {
@@ -630,6 +645,7 @@ async function loadNotifications(userId, client) {
     let query = client
         .from('notifications')
         .select('id, type, severity, entity_type, entity_id, payload, read_at, created_at')
+        .eq('user_id', userId)
         .is('dismissed_at', null)
         .order('created_at', { ascending: false })
         .limit(50);
