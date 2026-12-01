@@ -1,7 +1,7 @@
-import { requireAuth } from './dashboard-auth.js?v=202611302310';
-import { escapeHtml, logError } from './security.js?v=202611302310';
-import { calculateDaysLeft, parseLocalDate } from './warranty-utils.js?v=202611302310';
-import { collapseAndRemove, haptic, pulseHighlight, ringNotificationBell } from './ui-effects.js?v=202611302310';
+import { requireAuth } from './dashboard-auth.js?v=202612011943';
+import { escapeHtml, logError } from './security.js?v=202612011943';
+import { calculateDaysLeft, parseLocalDate } from './warranty-utils.js?v=202612011943';
+import { collapseAndRemove, haptic, pulseHighlight, ringNotificationBell } from './ui-effects.js?v=202612011943';
 
 function getNotifLang() {
     return (window.getValuonLang ? window.getValuonLang() : 'en');
@@ -469,7 +469,7 @@ function bindNotificationActions(container) {
             haptic(10);
             markOneRead(id);
             try {
-                const { downloadICS } = await import('./calendar-export.js?v=202611302310');
+                const { downloadICS } = await import('./calendar-export.js?v=202612011943');
                 downloadICS({
                     name: row.payload.item_name || 'Item',
                     warranty_end_date: row.payload.warranty_end_date,
@@ -490,7 +490,7 @@ function bindNotificationActions(container) {
                 receiptsNav.click();
                 const loadMod = typeof window.__valuonLoadReceipts === 'function'
                     ? window.__valuonLoadReceipts()
-                    : import('./receipts.js?v=202611302310');
+                    : import('./receipts.js?v=202612011943');
                 loadMod
                     .then((m) => m.highlightReceiptCard(receiptId))
                     .catch((err) => logError('notif:openReceipt', err));

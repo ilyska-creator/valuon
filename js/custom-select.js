@@ -313,25 +313,54 @@ class CustomSelect {
         });
     }
 
+    static _openSheets = new Set();
+
+    static _syncSheetScrollLock() {
+        document.documentElement.classList.toggle('cs-sheet-lock', CustomSelect._openSheets.size > 0);
+    }
+
     get isSheetMode() {
         return this.searchable && window.matchMedia('(max-width: 900px)').matches;
     }
 
     lockPageScroll() {
-        if (!document.documentElement.classList.contains('cs-sheet-lock')) {
-            document.documentElement.classList.add('cs-sheet-lock');
-            this._lockedScroll = true;
-        }
+        CustomSelect._openSheets.add(this);
+        CustomSelect._syncSheetScrollLock();
     }
 
     unlockPageScroll() {
-        if (this._lockedScroll) {
-            const otherSheetOpen = window.__valuonActivePicker && window.__valuonActivePicker !== this && window.__valuonActivePicker.isOpen && window.__valuonActivePicker._sheetMode;
-            if (!otherSheetOpen) {
-                document.documentElement.classList.remove('cs-sheet-lock');
-            }
-            this._lockedScroll = false;
+        CustomSelect._openSheets.delete(this);
+        CustomSelect._syncSheetScrollLock();
+    }
+
+    _syncSheetViewport() {
+        if (!this._sheetMode || !this.dropdown) return;
+        const vv = window.visualViewport;
+        if (vv) {
+            this.dropdown.style.setProperty('--cs-vh', `${Math.round(vv.height)}px`);
+            this.dropdown.style.setProperty('--cs-vtop', `${Math.max(0, Math.round(vv.offsetTop))}px`);
+        } else {
+            this.dropdown.style.removeProperty('--cs-vh');
+            this.dropdown.style.removeProperty('--cs-vtop');
         }
+    }
+
+    _finishClose() {
+        if (this._closeTimer) {
+            clearTimeout(this._closeTimer);
+            this._closeTimer = null;
+        }
+        this.wrapper.classList.remove('open');
+        this.trigger.setAttribute('aria-expanded', 'false');
+        this.dropdown.classList.remove('closing', 'cs-sheet');
+        this.dropdown.style.display = 'none';
+        this.dropdown.style.removeProperty('--cs-vh');
+        this.dropdown.style.removeProperty('--cs-vtop');
+        this.wrapper.appendChild(this.dropdown);
+        if (this._backdrop && this._backdrop.parentNode) {
+            this._backdrop.parentNode.removeChild(this._backdrop);
+        }
+        this.unlockPageScroll();
     }
 
     open() {
@@ -345,7 +374,7 @@ class CustomSelect {
             this._focusTimer = null;
         }
         if (window.__valuonActivePicker && window.__valuonActivePicker !== this) {
-            window.__valuonActivePicker.close();
+            window.__valuonActivePicker.close({ immediate: true });
         }
         window.__valuonActivePicker = this;
         this.isOpen = true;
@@ -371,12 +400,28 @@ class CustomSelect {
         void this.dropdown.offsetHeight;
         this.dropdown.classList.add('visible');
 
+        if (this.searchable && this.search) {
+            this.search.setAttribute('aria-expanded', 'true');
+            this.search.value = '';
+            this.applyFilter();
+            this.dropdown.querySelectorAll('.custom-select-option').forEach((l) => l.classList.remove('highlighted'));
+            const sel = this._allOptions.find((o) => o.value === this.select.value);
+            if (sel) sel.li.classList.add('highlighted');
+        }
+
         if (sheetMode) {
             this.dropdown.style.top = '';
             this.dropdown.style.left = '';
             this.dropdown.style.width = '';
             this.dropdown.style.transformOrigin = '';
             this.lockPageScroll();
+            this._syncSheetViewport();
+
+            if (window.visualViewport) {
+                this._vvHandler = () => this._syncSheetViewport();
+                window.visualViewport.addEventListener('resize', this._vvHandler);
+                window.visualViewport.addEventListener('scroll', this._vvHandler);
+            }
 
             this._sheetTouchY = 0;
             this._sheetTouchStart = (e) => {
@@ -412,12 +457,6 @@ class CustomSelect {
         this.trigger.setAttribute('aria-expanded', 'true');
 
         if (this.searchable && this.search) {
-            this.search.setAttribute('aria-expanded', 'true');
-            this.search.value = '';
-            this.applyFilter();
-            this.dropdown.querySelectorAll('.custom-select-option').forEach((l) => l.classList.remove('highlighted'));
-            const sel = this._allOptions.find((o) => o.value === this.select.value);
-            if (sel) sel.li.classList.add('highlighted');
             if (sheetMode) {
                 this._focusTimer = setTimeout(() => {
                     this._focusTimer = null;
@@ -467,8 +506,11 @@ class CustomSelect {
         }
     }
 
-    close({ restoreFocus = false } = {}) {
-        if (!this.isOpen) return;
+    close({ restoreFocus = false, immediate = false } = {}) {
+        if (!this.isOpen) {
+            if (immediate && this._closeTimer) this._finishClose();
+            return;
+        }
         this.isOpen = false;
 
         if (window.__valuonActivePicker === this) {
@@ -491,7 +533,9 @@ class CustomSelect {
         }
 
         this.dropdown.classList.remove('visible');
-        this.dropdown.classList.add('closing');
+        if (!immediate) {
+            this.dropdown.classList.add('closing');
+        }
         if (this._backdrop) {
             this._backdrop.classList.remove('visible');
         }
@@ -500,6 +544,11 @@ class CustomSelect {
         document.removeEventListener('keydown', this._keyHandler, true);
         if (restoreFocus && this.trigger && typeof this.trigger.focus === 'function') {
             this.trigger.focus();
+        }
+        if (this._vvHandler && window.visualViewport) {
+            window.visualViewport.removeEventListener('resize', this._vvHandler);
+            window.visualViewport.removeEventListener('scroll', this._vvHandler);
+            this._vvHandler = null;
         }
         if (this._sheetTouchStart) {
             this.dropdown.removeEventListener('touchstart', this._sheetTouchStart);
@@ -519,17 +568,13 @@ class CustomSelect {
         this._resizeHandler = null;
         this._scrollParent = null;
 
+        if (immediate) {
+            this._finishClose();
+            return;
+        }
+
         this._closeTimer = setTimeout(() => {
-            this._closeTimer = null;
-            this.wrapper.classList.remove('open');
-            this.trigger.setAttribute('aria-expanded', 'false');
-            this.dropdown.classList.remove('closing', 'cs-sheet');
-            this.dropdown.style.display = 'none';
-            this.wrapper.appendChild(this.dropdown);
-            if (this._backdrop && this._backdrop.parentNode) {
-                this._backdrop.parentNode.removeChild(this._backdrop);
-            }
-            this.unlockPageScroll();
+            this._finishClose();
         }, this._sheetMode ? 230 : 130);
     }
 
@@ -650,11 +695,7 @@ class CustomSelect {
     }
 
     destroy() {
-        if (this._closeTimer) {
-            clearTimeout(this._closeTimer);
-            this._closeTimer = null;
-        }
-        this.close();
+        this.close({ immediate: true });
         this.unlockPageScroll();
         if (this._disabledObserver) this._disabledObserver.disconnect();
         if (this._invalidHandler) this.select.removeEventListener('invalid', this._invalidHandler);

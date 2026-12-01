@@ -379,7 +379,11 @@ html.cs-sheet-lock body {
 
 .custom-select-dropdown.cs-sheet {
     position: fixed;
-    inset: 0;
+    top: var(--cs-vtop, 0px);
+    left: 0;
+    right: 0;
+    bottom: auto;
+    height: var(--cs-vh, 100dvh);
     z-index: var(--z-picker, 20000);
     max-height: none;
     width: auto;

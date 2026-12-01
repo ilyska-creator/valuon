@@ -353,3 +353,112 @@ export function mountTurnstile({ containerId, skeletonId, sitekey, theme = 'auto
 
     attempt();
 }
+
+const onDemandTurnstileWidgets = new Map();
+
+/**
+ * Removes any on-demand Turnstile widget rendered in the given container.
+ */
+export function clearTurnstileOnDemand(containerId) {
+    const prevId = onDemandTurnstileWidgets.get(containerId);
+    if (prevId !== undefined && typeof turnstile !== 'undefined') {
+        try { turnstile.remove(prevId); } catch (_) { /* ignore */ }
+    }
+    onDemandTurnstileWidgets.delete(containerId);
+    const container = document.getElementById(containerId);
+    if (container) container.innerHTML = '';
+}
+
+/**
+ * Executes a Cloudflare Turnstile check on demand (interaction-only).
+ * Invisible for ~95% of real users; reveals the challenge inline only when needed.
+ */
+export async function executeTurnstileOnDemand({ containerId, sitekey, theme = 'auto', timeoutMs = 45000 }) {
+    const container = document.getElementById(containerId);
+    if (!container) throw new Error('turnstile_container_missing');
+
+    let ready = await waitForTurnstileReady(6000);
+    if (!ready) {
+        ready = await reloadTurnstileScript();
+    }
+    if (!ready || typeof turnstile === 'undefined') {
+        throw new Error('turnstile_unavailable');
+    }
+
+    clearTurnstileOnDemand(containerId);
+
+    const resolvedTheme = theme === 'auto'
+        ? (document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light')
+        : theme;
+    const resolvedLang = ((window.getValuonLang ? window.getValuonLang() : 'en')) === 'en' ? 'en' : 'ru';
+
+    return new Promise((resolve, reject) => {
+        let settled = false;
+        const timer = setTimeout(() => {
+            if (settled) return;
+            settled = true;
+            clearTurnstileOnDemand(containerId);
+            reject(new Error('turnstile_timeout'));
+        }, timeoutMs);
+
+        const done = (fn, val) => {
+            if (settled) return;
+            settled = true;
+            clearTimeout(timer);
+            fn(val);
+        };
+
+        try {
+            const widgetId = turnstile.render(`#${containerId}`, {
+                sitekey,
+                theme: resolvedTheme,
+                language: resolvedLang,
+                execution: 'execute',
+                appearance: 'interaction-only',
+                callback: (token) => done(resolve, token),
+                'error-callback': () => {
+                    clearTurnstileOnDemand(containerId);
+                    done(reject, new Error('turnstile_error'));
+                },
+                'expired-callback': () => {
+                    clearTurnstileOnDemand(containerId);
+                    done(reject, new Error('turnstile_expired'));
+                },
+                'timeout-callback': () => {
+                    clearTurnstileOnDemand(containerId);
+                    done(reject, new Error('turnstile_timeout'));
+                },
+            });
+            onDemandTurnstileWidgets.set(containerId, widgetId);
+            turnstile.execute(widgetId);
+        } catch (err) {
+            clearTurnstileOnDemand(containerId);
+            done(reject, err);
+        }
+    });
+}
+
+const RESEND_COOLDOWN_PREFIX = 'valuon_resend_cd:';
+
+export function getResendCooldownLeft(email) {
+    if (!email) return 0;
+    try {
+        const key = RESEND_COOLDOWN_PREFIX + String(email).trim().toLowerCase();
+        const until = Number(sessionStorage.getItem(key) || '0');
+        if (!Number.isFinite(until) || until <= Date.now()) {
+            if (until) sessionStorage.removeItem(key);
+            return 0;
+        }
+        return Math.ceil((until - Date.now()) / 1000);
+    } catch (_) {
+        return 0;
+    }
+}
+
+export function setResendCooldown(email, seconds = 60) {
+    if (!email) return;
+    try {
+        const key = RESEND_COOLDOWN_PREFIX + String(email).trim().toLowerCase();
+        sessionStorage.setItem(key, String(Date.now() + seconds * 1000));
+    } catch (_) { /* ignore */ }
+}

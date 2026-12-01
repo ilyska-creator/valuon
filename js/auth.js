@@ -1,8 +1,8 @@
-import { supabase, setSessionOnly } from './supabase-client.js?v=202611302310';
-import { checkLoginRateLimit, resetLoginRateLimit, setLoadingButton, resetLoadingButton, isValidEmail, logError, mountTurnstile } from './security.js?v=202611302310';
-import { populateDialCodeSelect, wirePhoneInputPair, getDefaultPhoneCountry } from './phone-utils.js?v=202611302310';
-import { createSegmentedIndicator, prefersReducedMotion } from './segmented-indicator.js?v=202611302310';
-import { attachModalA11y } from './modal-a11y.js?v=202611302310';
+import { supabase, setSessionOnly } from './supabase-client.js?v=202612011943';
+import { checkLoginRateLimit, resetLoginRateLimit, setLoadingButton, resetLoadingButton, isValidEmail, logError, mountTurnstile, executeTurnstileOnDemand, clearTurnstileOnDemand, getResendCooldownLeft, setResendCooldown } from './security.js?v=202612011943';
+import { populateDialCodeSelect, wirePhoneInputPair, getDefaultPhoneCountry } from './phone-utils.js?v=202612011943';
+import { createSegmentedIndicator, prefersReducedMotion } from './segmented-indicator.js?v=202612011943';
+import { attachModalA11y } from './modal-a11y.js?v=202612011943';
 
 document.addEventListener('DOMContentLoaded', async () => {
     const getSafeRedirect = () => {
@@ -381,43 +381,81 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         const resendConfirmBtn = document.getElementById('resend-confirm-btn');
         if (resendConfirmBtn) {
+            let loginResendTimer = null;
+            let loginResendEmail = '';
+
+            const renderLoginResendCooldown = () => {
+                const left = getResendCooldownLeft(loginResendEmail);
+                const ruNow = ((window.getValuonLang ? window.getValuonLang() : 'en')) === 'ru';
+                if (left <= 0) {
+                    if (loginResendTimer) {
+                        clearInterval(loginResendTimer);
+                        loginResendTimer = null;
+                    }
+                    resendConfirmBtn.disabled = false;
+                    resendConfirmBtn.textContent = ruNow ? 'Отправить письмо повторно' : 'Resend confirmation email';
+                    return;
+                }
+                resendConfirmBtn.disabled = true;
+                resendConfirmBtn.textContent = ruNow ? `Повторно через ${left} с` : `Resend in ${left}s`;
+            };
+
+            const startLoginResendCooldown = (targetEmail, seconds) => {
+                loginResendEmail = targetEmail;
+                if (seconds > 0) setResendCooldown(targetEmail, seconds);
+                renderLoginResendCooldown();
+                if (loginResendTimer) clearInterval(loginResendTimer);
+                if (getResendCooldownLeft(targetEmail) > 0) {
+                    loginResendTimer = setInterval(renderLoginResendCooldown, 1000);
+                }
+            };
+
+            window.addEventListener('lang-changed', () => {
+                if (loginResendEmail && getResendCooldownLeft(loginResendEmail) > 0) {
+                    renderLoginResendCooldown();
+                }
+            });
+
             resendConfirmBtn.addEventListener('click', async () => {
                 const targetEmail = resendConfirmBtn.dataset.email || emailInput?.value.trim();
                 const isRuNow = ((window.getValuonLang ? window.getValuonLang() : 'en')) === 'ru';
                 if (!targetEmail) return;
+                if (getResendCooldownLeft(targetEmail) > 0) {
+                    startLoginResendCooldown(targetEmail, 0);
+                    return;
+                }
                 resendConfirmBtn.disabled = true;
                 const prevText = resendConfirmBtn.textContent;
                 resendConfirmBtn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i>';
                 try {
+                    const captchaToken = await executeTurnstileOnDemand({
+                        containerId: 'login-resend-turnstile',
+                        sitekey: '0x4AAAAAADxC9yNLOh3uKLe-',
+                    });
                     const { error: resendErr } = await supabase.auth.resend({
                         type: 'signup',
-                        email: targetEmail
+                        email: targetEmail,
+                        options: { captchaToken },
                     });
                     if (resendErr) throw resendErr;
                     showToast(
                         isRuNow ? 'Письмо подтверждения отправлено повторно!' : 'Confirmation email resent!',
                         'success'
                     );
-                    let cooldown = 60;
-                    const tick = () => {
-                        if (cooldown <= 0) {
-                            resendConfirmBtn.disabled = false;
-                            resendConfirmBtn.textContent = isRuNow ? 'Отправить письмо повторно' : 'Resend confirmation email';
-                            return;
-                        }
-                        resendConfirmBtn.textContent = isRuNow ? `Повторно через ${cooldown} с` : `Resend in ${cooldown}s`;
-                        cooldown--;
-                        setTimeout(tick, 1000);
-                    };
-                    tick();
+                    startLoginResendCooldown(targetEmail, 60);
                 } catch (resendErr) {
                     logError('auth:resendConfirm', resendErr);
+                    const isCaptchaErr = resendErr?.message?.startsWith('turnstile_');
                     showToast(
-                        isRuNow ? 'Не удалось отправить письмо. Попробуйте позже.' : 'Failed to resend email. Try again later.',
+                        isCaptchaErr
+                            ? (isRuNow ? 'Не удалось пройти проверку безопасности. Попробуйте ещё раз.' : 'Security check failed. Please try again.')
+                            : (isRuNow ? 'Не удалось отправить письмо. Попробуйте позже.' : 'Failed to resend email. Try again later.'),
                         'error'
                     );
                     resendConfirmBtn.disabled = false;
                     resendConfirmBtn.textContent = prevText;
+                } finally {
+                    clearTurnstileOnDemand('login-resend-turnstile');
                 }
             });
         }

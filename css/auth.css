@@ -1063,6 +1063,17 @@ html.modal-open:has(.auth-body) {
     min-height: 65px;
 }
 
+.turnstile-on-demand {
+    display: flex;
+    justify-content: center;
+    margin: 10px auto;
+}
+
+.turnstile-on-demand:empty {
+    display: none;
+    margin: 0;
+}
+
 .turnstile-skel {
     position: absolute;
     inset: 0;

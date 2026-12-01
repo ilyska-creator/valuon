@@ -1,6 +1,6 @@
-import { SUPABASE_URL } from './supabase-client.js?v=202611302310';
-import { logError } from './security.js?v=202611302310';
-import { buildReceiptCard, ensureReceiptFontsLoaded } from './receipt-template.js?v=202611302310';
+import { SUPABASE_URL } from './supabase-client.js?v=202612011943';
+import { logError } from './security.js?v=202612011943';
+import { buildReceiptCard, ensureReceiptFontsLoaded } from './receipt-template.js?v=202612011943';
 
 let pdfLibsPromise = null;
 
@@ -215,6 +215,14 @@ export async function downloadReceiptPDF(receipt, shop) {
     const toastError = (msg) => {
         if (typeof window.showToast === 'function') window.showToast(msg, 'error');
     };
+
+    if (typeof window.jspdf === 'undefined' || typeof window.html2canvas === 'undefined' || typeof qrcode === 'undefined') {
+        try {
+            await ensurePdfLibsLoaded();
+        } catch (loadErr) {
+            logError('receipt:ensurePdfLibsLoaded', loadErr);
+        }
+    }
 
     if (typeof window.jspdf === 'undefined' || typeof window.html2canvas === 'undefined') {
         console.error('jsPDF or html2canvas is not loaded');

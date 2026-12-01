@@ -1,7 +1,7 @@
-import { requireAuth } from './dashboard-auth.js?v=202611302310';
-import { downloadReceiptPDF, generateQRDataURL, buildQrPayload } from './receipt-generator.js?v=202611302310';
-import { escapeHtml, logError, pluralRu } from './security.js?v=202611302310';
-import { attachModalA11y } from './modal-a11y.js?v=202611302310';
+import { requireAuth } from './dashboard-auth.js?v=202612011943';
+import { ensurePdfLibsLoaded, downloadReceiptPDF, generateQRDataURL, buildQrPayload } from './receipt-generator.js?v=202612011943';
+import { escapeHtml, logError, pluralRu } from './security.js?v=202612011943';
+import { attachModalA11y } from './modal-a11y.js?v=202612011943';
 import {
     normalizePhone,
     splitPhone,
@@ -15,10 +15,10 @@ import {
     escapeIlikePattern,
     quotePostgrestLiteral,
     fetchCurrentUserPhone
-} from './phone-utils.js?v=202611302310';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202611302310';
-import { parseLocalDate } from './warranty-utils.js?v=202611302310';
-import { haptic, morphCopyButton } from './ui-effects.js?v=202611302310';
+} from './phone-utils.js?v=202612011943';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612011943';
+import { parseLocalDate } from './warranty-utils.js?v=202612011943';
+import { haptic, morphCopyButton } from './ui-effects.js?v=202612011943';
 
 function toSafeIsoDate(raw) {
     if (!raw) return '';
@@ -133,48 +133,6 @@ async function initBusinessPanel() {
             ? Math.round(gross * 100) / 100
             : Math.round((gross * (already + safeDelta) / qty) * 100) / 100;
         return Math.max(0, Math.round((nextCum - prevCum) * 100) / 100);
-    }
-
-    function matchesReceiptSearch(r, query, payMethodMap) {
-        const q = (query || '').trim().toLowerCase();
-        if (!q) return true;
-        const receiptNum = r.receipt_number ? `#rcp-${r.receipt_number} rcp-${r.receipt_number} ${r.receipt_number}` : String(r.id || '');
-        const payRaw = (r.payment_method || '').toLowerCase();
-        const payLocalized = payMethodMap?.[payRaw] || '';
-        const itemNames = Array.isArray(r.receipt_items)
-            ? r.receipt_items.map(it => it.item_name || '').join(' ')
-            : '';
-        const phoneFormatted = r.customer_phone ? formatPhoneDisplay(r.customer_phone) : '';
-        const haystack = [
-            receiptNum,
-            r.customer_email || '',
-            r.customer_phone || '',
-            phoneFormatted,
-            r.pos_serial || '',
-            payRaw,
-            payLocalized,
-            r.status_reason || '',
-            itemNames
-        ].join(' ').toLowerCase();
-        if (haystack.includes(q)) return true;
-        const qDigits = phoneDigitsKey(q);
-        if (qDigits.length >= 3 && r.customer_phone) {
-            return phoneDigitsKey(r.customer_phone).includes(qDigits);
-        }
-        return false;
-    }
-
-    function filterReceiptsList(receiptsList, payMethodMap) {
-        let result = receiptsList || [];
-        if (receiptFilter === 'active') {
-            result = result.filter(r => getLifecycleStatus(r) === 'active');
-        } else if (receiptFilter === 'closed') {
-            result = result.filter(r => getLifecycleStatus(r) !== 'active');
-        }
-        if (receiptSearchQuery.trim()) {
-            result = result.filter(r => matchesReceiptSearch(r, receiptSearchQuery, payMethodMap));
-        }
-        return result;
     }
 
     let lockedReceiptsMinHeight = 0;
@@ -1897,6 +1855,7 @@ async function initBusinessPanel() {
             statusEl.className = 'receipt-success-status-value ' + (receiptData.status === 'verified' ? 'status-ok' : 'status-wait');
         }
         if (totalEl) totalEl.textContent = fmtMoney(receiptData.gross_total || 0);
+        ensurePdfLibsLoaded().catch(() => {});
 
         try {
             const { data: qrData } = buildQrPayload({
@@ -2118,15 +2077,33 @@ async function initBusinessPanel() {
         if (lastIssuedReceipt) shareReceiptViaSystemOrCopy(lastIssuedReceipt);
     });
 
+    let copyUrlResetTimer = null;
+    let copyUrlOriginalLabel = null;
+
     document.getElementById('success-copy-url-btn')?.addEventListener('click', async (e) => {
         const btn = e.currentTarget;
         const url = btn.dataset.url;
         if (!url) return;
         try {
-            await navigator.clipboard.writeText(url);
+            if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+                await navigator.clipboard.writeText(url);
+            } else {
+                const ta = document.createElement('textarea');
+                ta.value = url;
+                ta.setAttribute('readonly', '');
+                ta.style.position = 'fixed';
+                ta.style.opacity = '0';
+                document.body.appendChild(ta);
+                ta.select();
+                const ok = document.execCommand('copy');
+                document.body.removeChild(ta);
+                if (!ok) throw new Error('Clipboard copy failed');
+            }
             morphCopyButton(btn, 1800);
             const labelEl = document.getElementById('success-copy-url-label');
-            const originalText = labelEl ? labelEl.textContent : '';
+            if (labelEl && copyUrlOriginalLabel === null) {
+                copyUrlOriginalLabel = labelEl.textContent;
+            }
             const t = bizT();
             const copiedText = t.success_link_copied || (bizLang() === 'en' ? 'Copied!' : 'Скопировано!');
             if (labelEl) labelEl.textContent = copiedText;
@@ -2136,9 +2113,13 @@ async function initBusinessPanel() {
                 window.showToast(bizLang() === 'en' ? 'Receipt link copied!' : 'Ссылка на чек скопирована!', 'success');
             }
 
-            setTimeout(() => {
-                if (labelEl) labelEl.textContent = originalText;
-                if (iconEl) iconEl.className = 'fa-solid fa-copy';
+            if (copyUrlResetTimer) clearTimeout(copyUrlResetTimer);
+            copyUrlResetTimer = setTimeout(() => {
+                copyUrlResetTimer = null;
+                if (labelEl && copyUrlOriginalLabel !== null) {
+                    labelEl.textContent = copyUrlOriginalLabel;
+                }
+                copyUrlOriginalLabel = null;
                 btn.classList.remove('copied');
             }, 2000);
         } catch (err) {
@@ -3573,7 +3554,7 @@ async function initBusinessPanel() {
     document.getElementById('open-file-import-catalog-btn')?.addEventListener('click', async () => {
         if (!currentShop || !currentClient) return;
         try {
-            const { openCatalogFileImportModal } = await import('./catalog-import.js?v=202611302310');
+            const { openCatalogFileImportModal } = await import('./catalog-import.js?v=202612011943');
             openCatalogFileImportModal({
                 getShop: () => currentShop,
                 getClient: () => currentClient,
@@ -5096,6 +5077,7 @@ async function initBusinessPanel() {
                     shop_name: currentShop.shop_name,
                     receipt_items: items.map((it) => ({
                         item_name: it.itemName,
+                        item_kind: it.itemKind,
                         qty: it.qty,
                         unit_price: it.unitPrice,
                         vat_rate: it.vatRate,
@@ -5895,7 +5877,7 @@ async function initBusinessPanel() {
                 }
             }
 
-            const { buildXlsxBlob } = await import('./xlsx-export.js?v=202611302310');
+            const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612011943');
             const blob = buildXlsxBlob([
                 {
                     name: t.export_sheet_receipts || (currentLang === 'en' ? 'Receipts' : 'Чеки'),
@@ -6176,7 +6158,7 @@ async function initBusinessPanel() {
         }
     }
 
-    function applyServerReceiptFilters(query, { filter = 'all', search = '', hasPhoneCol = true, hasLifecycleCol = true } = {}) {
+    function applyServerReceiptFilters(query, { filter = 'all', search = '', hasPhoneCol = true, hasLifecycleCol = true, matchedItemReceiptIds = [] } = {}) {
         let q = query;
         if (hasLifecycleCol) {
             if (filter === 'active') {
@@ -6193,6 +6175,9 @@ async function initBusinessPanel() {
                 `customer_email.ilike.${quotedPattern}`,
                 `pos_serial.ilike.${quotedPattern}`,
             ];
+            if (hasLifecycleCol) {
+                clauses.push(`status_reason.ilike.${quotedPattern}`);
+            }
             if (hasPhoneCol) {
                 clauses.push(`customer_phone.ilike.${quotedPattern}`);
                 const phoneDigits = trimmed.replace(/\D/g, '');
@@ -6204,12 +6189,39 @@ async function initBusinessPanel() {
             if (/^\d+$/.test(rcpDigits)) {
                 clauses.push(`receipt_number.eq.${rcpDigits}`);
             }
+            if (Array.isArray(matchedItemReceiptIds) && matchedItemReceiptIds.length > 0) {
+                const safeIds = matchedItemReceiptIds
+                    .map((id) => String(id).trim())
+                    .filter((id) => /^[0-9a-f-]+$/i.test(id));
+                if (safeIds.length > 0) {
+                    clauses.push(`id.in.(${safeIds.join(',')})`);
+                }
+            }
             q = q.or(clauses.join(','));
         }
         return q;
     }
 
     async function fetchReceiptsPage(sbClient, shopId, { offset = 0, limit = RECEIPTS_PAGE_SIZE, filter = receiptFilter, search = receiptSearchQuery } = {}) {
+        let matchedItemReceiptIds = [];
+        const trimmedSearch = String(search || '').trim();
+        if (trimmedSearch) {
+            try {
+                const escaped = escapeIlikePattern(trimmedSearch);
+                const { data: matchedItems } = await sbClient
+                    .from('receipt_items')
+                    .select('receipt_id, business_receipts!inner(shop_id)')
+                    .eq('business_receipts.shop_id', shopId)
+                    .ilike('item_name', `%${escaped}%`)
+                    .limit(200);
+                if (Array.isArray(matchedItems) && matchedItems.length > 0) {
+                    matchedItemReceiptIds = [...new Set(matchedItems.map((it) => it.receipt_id).filter(Boolean))];
+                }
+            } catch (itemSearchErr) {
+                logError('biz:searchReceiptItems', itemSearchErr);
+            }
+        }
+
         const runQuery = (selectCols, hasPhoneCol, hasLifecycleCol) => {
             let q = sbClient.from('business_receipts')
                 .select(selectCols, { count: 'exact' })
@@ -6217,7 +6229,7 @@ async function initBusinessPanel() {
                 .order('created_at', { ascending: false })
                 .order('sort_order', { referencedTable: 'receipt_items', ascending: true })
                 .range(offset, offset + limit - 1);
-            q = applyServerReceiptFilters(q, { filter, search, hasPhoneCol, hasLifecycleCol });
+            q = applyServerReceiptFilters(q, { filter, search, hasPhoneCol, hasLifecycleCol, matchedItemReceiptIds });
             return q;
         };
 

@@ -271,65 +271,13 @@ window.addEventListener('storage', (e) => {
     }
 });
 
-// Mobile navigation, smooth anchor scroll & navbar scroll state (independent of Supabase CDN)
+// Smooth anchor scroll & navbar scroll state (independent of Supabase CDN)
 (function initLandingNav() {
-    let scrollPos = 0;
-    const mobileMenu = document.getElementById('mobile-menu');
-    const navList = document.querySelector('.nav-list');
     const navbar = document.querySelector('.navbar');
-
-    function unlockScroll(restorePosition = true) {
-        const root = document.documentElement;
-        if (!root.classList.contains('scroll-locked')) return;
-        root.classList.remove('scroll-locked');
-        if (restorePosition) window.scrollTo(0, scrollPos);
-    }
-
-    function closeMobileNav(restorePosition = true) {
-        if (!navList?.classList.contains('active')) return;
-        navList.classList.remove('active');
-        navbar?.classList.remove('nav-open');
-        mobileMenu?.classList.remove('is-active');
-        unlockScroll(restorePosition);
-    }
-
-    if (mobileMenu && navList) {
-        mobileMenu.addEventListener('click', () => {
-            const willOpen = !navList.classList.contains('active');
-            navList.classList.toggle('active', willOpen);
-            mobileMenu.classList.toggle('is-active', willOpen);
-            navbar?.classList.toggle('nav-open', willOpen);
-            if (willOpen) {
-                scrollPos = window.scrollY;
-                document.documentElement.classList.add('scroll-locked');
-            } else {
-                unlockScroll(true);
-            }
-        });
-    }
-
-    document.addEventListener('click', (e) => {
-        if (!navList?.classList.contains('active')) return;
-        if (navList.contains(e.target) || mobileMenu?.contains(e.target)) return;
-        closeMobileNav(true);
-    });
-
-    document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape' && navList?.classList.contains('active')) {
-            closeMobileNav(true);
-        }
-    });
-
-    window.addEventListener('resize', () => {
-        if (window.innerWidth > 768 && navList?.classList.contains('active')) {
-            closeMobileNav(false);
-        }
-    }, { passive: true });
 
     document.querySelectorAll('a[href^="#"]').forEach(anchor => {
         anchor.addEventListener('click', function (e) {
             e.preventDefault();
-            closeMobileNav(false);
 
             const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
             const targetId = this.getAttribute('href');

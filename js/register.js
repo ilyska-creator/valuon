@@ -1,9 +1,9 @@
-import { supabase, setSessionOnly } from './supabase-client.js?v=202611302310';
-import { checkSignupRateLimit, isValidEmail, logError, mountTurnstile } from './security.js?v=202611302310';
-import { initPasswordStrength, checkPasswordStrength, initPasswordMatch } from './password-strength.js?v=202611302310';
-import { getAuthSession } from './dashboard-auth.js?v=202611302310';
-import { populateDialCodeSelect, wirePhoneInputPair, getDefaultPhoneCountry } from './phone-utils.js?v=202611302310';
-import { prefersReducedMotion } from './segmented-indicator.js?v=202611302310';
+import { supabase, setSessionOnly } from './supabase-client.js?v=202612011943';
+import { checkSignupRateLimit, isValidEmail, logError, mountTurnstile, executeTurnstileOnDemand, clearTurnstileOnDemand, getResendCooldownLeft, setResendCooldown } from './security.js?v=202612011943';
+import { initPasswordStrength, checkPasswordStrength, initPasswordMatch } from './password-strength.js?v=202612011943';
+import { getAuthSession } from './dashboard-auth.js?v=202612011943';
+import { populateDialCodeSelect, wirePhoneInputPair, getDefaultPhoneCountry } from './phone-utils.js?v=202612011943';
+import { prefersReducedMotion } from './segmented-indicator.js?v=202612011943';
 
 const getLang = () => (window.getValuonLang ? window.getValuonLang() : 'en');
 
@@ -484,26 +484,54 @@ document.addEventListener('DOMContentLoaded', async () => {
 
                         otpVerifyBtn?.addEventListener('click', submitOtpCode);
 
-                        let resendWidgetId = null;
-                        mountTurnstile({
-                            containerId: 'resend-turnstile',
-                            sitekey: '0x4AAAAAADxC9yNLOh3uKLe-',
-                            onRender: (id) => { resendWidgetId = id; },
+                        let resendCooldownTimer = null;
+                        const renderResendCooldown = () => {
+                            if (!resendBtn) return;
+                            const left = getResendCooldownLeft(email);
+                            const ruNow = getLang() === 'ru';
+                            if (left <= 0) {
+                                if (resendCooldownTimer) {
+                                    clearInterval(resendCooldownTimer);
+                                    resendCooldownTimer = null;
+                                }
+                                resendBtn.disabled = false;
+                                resendBtn.textContent = ruNow ? 'Отправить код повторно' : 'Resend code';
+                                return;
+                            }
+                            resendBtn.disabled = true;
+                            resendBtn.textContent = ruNow ? `Повторно через ${left} с` : `Resend in ${left}s`;
+                        };
+                        const startResendCooldown = (seconds) => {
+                            if (seconds > 0) setResendCooldown(email, seconds);
+                            renderResendCooldown();
+                            if (resendCooldownTimer) clearInterval(resendCooldownTimer);
+                            if (getResendCooldownLeft(email) > 0) {
+                                resendCooldownTimer = setInterval(renderResendCooldown, 1000);
+                            }
+                        };
+
+                        window.addEventListener('lang-changed', () => {
+                            if (getResendCooldownLeft(email) > 0) renderResendCooldown();
                         });
+
+                        if (getResendCooldownLeft(email) > 0) {
+                            startResendCooldown(0);
+                        }
 
                         if (resendBtn) {
                             resendBtn.onclick = async () => {
-                                const isRuNow = getLang() === 'ru';
-                                const resendCaptcha = (typeof turnstile !== 'undefined' && resendWidgetId !== null)
-                                    ? turnstile.getResponse(resendWidgetId)
-                                    : '';
-                                if (!resendCaptcha) {
-                                    showToast(isRuNow ? 'Пройдите проверку капчи перед повторной отправкой' : 'Please complete the captcha before resending', 'warning');
+                                if (getResendCooldownLeft(email) > 0) {
+                                    startResendCooldown(0);
                                     return;
                                 }
+                                const isRuNow = getLang() === 'ru';
                                 resendBtn.disabled = true;
                                 resendBtn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i>';
                                 try {
+                                    const resendCaptcha = await executeTurnstileOnDemand({
+                                        containerId: 'resend-turnstile',
+                                        sitekey: '0x4AAAAAADxC9yNLOh3uKLe-',
+                                    });
                                     const { error: resendErr } = await supabase.auth.resend({
                                         type: 'signup',
                                         email,
@@ -511,27 +539,21 @@ document.addEventListener('DOMContentLoaded', async () => {
                                     });
                                     if (resendErr) throw resendErr;
                                     showToast(isRuNow ? 'Новый код отправлен на почту!' : 'New code sent to your email!', 'success');
-                                    if (typeof turnstile !== 'undefined' && resendWidgetId !== null) turnstile.reset(resendWidgetId);
-                                    let sec = 60;
-                                    const tick = () => {
-                                        const ruTick = getLang() === 'ru';
-                                        if (sec <= 0) {
-                                            resendBtn.disabled = false;
-                                            resendBtn.textContent = ruTick ? 'Отправить код повторно' : 'Resend code';
-                                            return;
-                                        }
-                                        resendBtn.textContent = ruTick ? `Повторно через ${sec} с` : `Resend in ${sec}s`;
-                                        sec--;
-                                        setTimeout(tick, 1000);
-                                    };
-                                    tick();
+                                    startResendCooldown(60);
                                 } catch (resendErr) {
                                     logError('reg:resend', resendErr);
-                                    if (typeof turnstile !== 'undefined' && resendWidgetId !== null) turnstile.reset(resendWidgetId);
                                     const ruErr = getLang() === 'ru';
-                                    showToast(ruErr ? 'Не удалось отправить код. Попробуйте позже.' : 'Failed to resend code. Try again later.', 'error');
+                                    const isCaptchaErr = resendErr?.message?.startsWith('turnstile_');
+                                    showToast(
+                                        isCaptchaErr
+                                            ? (ruErr ? 'Не удалось пройти проверку безопасности. Попробуйте ещё раз.' : 'Security check failed. Please try again.')
+                                            : (ruErr ? 'Не удалось отправить код. Попробуйте позже.' : 'Failed to resend code. Try again later.'),
+                                        'error'
+                                    );
                                     resendBtn.disabled = false;
                                     resendBtn.textContent = ruErr ? 'Отправить код повторно' : 'Resend code';
+                                } finally {
+                                    clearTurnstileOnDemand('resend-turnstile');
                                 }
                             };
                         }
