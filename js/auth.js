@@ -1,8 +1,8 @@
-import { supabase, setSessionOnly } from './supabase-client.js?v=202612011953';
-import { checkLoginRateLimit, resetLoginRateLimit, setLoadingButton, resetLoadingButton, isValidEmail, logError, mountTurnstile, executeTurnstileOnDemand, clearTurnstileOnDemand, getResendCooldownLeft, setResendCooldown } from './security.js?v=202612011953';
-import { populateDialCodeSelect, wirePhoneInputPair, getDefaultPhoneCountry } from './phone-utils.js?v=202612011953';
-import { createSegmentedIndicator, prefersReducedMotion } from './segmented-indicator.js?v=202612011953';
-import { attachModalA11y } from './modal-a11y.js?v=202612011953';
+import { supabase, setSessionOnly } from './supabase-client.js?v=202612012003';
+import { checkLoginRateLimit, resetLoginRateLimit, setLoadingButton, resetLoadingButton, isValidEmail, logError, mountTurnstile, executeTurnstileOnDemand, clearTurnstileOnDemand, getResendCooldownLeft, setResendCooldown } from './security.js?v=202612012003';
+import { populateDialCodeSelect, wirePhoneInputPair, getDefaultPhoneCountry } from './phone-utils.js?v=202612012003';
+import { createSegmentedIndicator, prefersReducedMotion } from './segmented-indicator.js?v=202612012003';
+import { attachModalA11y } from './modal-a11y.js?v=202612012003';
 
 document.addEventListener('DOMContentLoaded', async () => {
     const getSafeRedirect = () => {

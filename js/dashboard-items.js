@@ -1,11 +1,11 @@
-import { requireAuth, setupLogout } from './dashboard-auth.js?v=202612011953';
-import { escapeHtml, logError } from './security.js?v=202612011953';
-import { refreshNotifBadge } from './dashboard-notifications.js?v=202612011953';
-import { attachModalA11y } from './modal-a11y.js?v=202612011953';
-import { calculateDaysLeft, isNoWarranty, parseLocalDate } from './warranty-utils.js?v=202612011953';
-import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612011953';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612011953';
-import { collapseAndRemove, haptic, pulseHighlight } from './ui-effects.js?v=202612011953';
+import { requireAuth, setupLogout } from './dashboard-auth.js?v=202612012003';
+import { escapeHtml, logError } from './security.js?v=202612012003';
+import { refreshNotifBadge } from './dashboard-notifications.js?v=202612012003';
+import { attachModalA11y } from './modal-a11y.js?v=202612012003';
+import { calculateDaysLeft, isNoWarranty, parseLocalDate } from './warranty-utils.js?v=202612012003';
+import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612012003';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612012003';
+import { collapseAndRemove, haptic, pulseHighlight } from './ui-effects.js?v=202612012003';
 
 let currentClient = null;
 let currentUserId = null;
@@ -37,16 +37,29 @@ function renderItemTypeSelects() {
     if (typeof CustomSelect !== 'undefined') CustomSelect.refreshAll();
 }
 
+let lastHandledItemsLang = (window.getValuonLang ? window.getValuonLang() : 'en');
+let isHandlingItemsLangChange = false;
+
 window.addEventListener('lang-changed', () => {
-    renderItemCurrencySelects();
-    renderItemTypeSelects();
+    if (isHandlingItemsLangChange) return;
     const lang = (window.getValuonLang ? window.getValuonLang() : 'en');
-    const t = window.dashboardTranslations?.[lang] || window.dashboardTranslations?.en || {};
-    if (Array.isArray(lastMineItems) && document.getElementById('items-grid-mine')) {
-        renderItems(lastMineItems, { animateCount: false });
-    }
-    if (Array.isArray(lastVerifiedReceipts) && document.getElementById('items-grid-verified')) {
-        renderVerifiedItems(lastVerifiedReceipts, t, { animateCount: false });
+    const langActuallyChanged = lang !== lastHandledItemsLang;
+    lastHandledItemsLang = lang;
+    isHandlingItemsLangChange = true;
+    try {
+        renderItemCurrencySelects();
+        renderItemTypeSelects();
+        if (langActuallyChanged) {
+            const t = window.dashboardTranslations?.[lang] || window.dashboardTranslations?.en || {};
+            if (Array.isArray(lastMineItems) && document.getElementById('items-grid-mine')) {
+                renderItems(lastMineItems, { animateCount: false, skipLangApply: true });
+            }
+            if (Array.isArray(lastVerifiedReceipts) && document.getElementById('items-grid-verified')) {
+                renderVerifiedItems(lastVerifiedReceipts, t, { animateCount: false, skipLangApply: true });
+            }
+        }
+    } finally {
+        isHandlingItemsLangChange = false;
     }
 });
 
@@ -351,7 +364,7 @@ async function openLinkedPersonalReceipt(itemId, btn) {
     btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
 
     try {
-        const { openPersonalReceiptViewer } = await import('./receipts.js?v=202612011953');
+        const { openPersonalReceiptViewer } = await import('./receipts.js?v=202612012003');
         await openPersonalReceiptViewer(receipt, currentClient);
     } catch (e) {
         logError('items:openLinkedReceipt', e);
@@ -395,7 +408,7 @@ async function downloadVerifiedReceiptPDF(receiptId, btn) {
     btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
 
     try {
-        const { ensurePdfLibsLoaded, downloadReceiptPDF } = await import('./receipt-generator.js?v=202612011953');
+        const { ensurePdfLibsLoaded, downloadReceiptPDF } = await import('./receipt-generator.js?v=202612012003');
         await ensurePdfLibsLoaded();
         let receipt = verifiedReceiptPdfCache.get(String(receiptId));
 
@@ -740,7 +753,7 @@ function renderItems(items, opts = {}) {
                 showToast(t.msg_calendar_error || 'Не удалось создать событие календаря', 'error');
                 return;
             }
-            const { downloadICS } = await import('./calendar-export.js?v=202612011953');
+            const { downloadICS } = await import('./calendar-export.js?v=202612012003');
             downloadICS(item);
         });
     });
@@ -751,7 +764,7 @@ function renderItems(items, opts = {}) {
         });
     });
 
-    if (typeof window.applyDashboardLang === 'function') {
+    if (!opts.skipLangApply && typeof window.applyDashboardLang === 'function') {
         window.applyDashboardLang(lang);
     }
 }
@@ -969,7 +982,7 @@ function renderVerifiedItems(receipts, t, opts = {}) {
                 showToast(t.msg_calendar_error || 'Не удалось создать событие календаря', 'error');
                 return;
             }
-            const { downloadICS } = await import('./calendar-export.js?v=202612011953');
+            const { downloadICS } = await import('./calendar-export.js?v=202612012003');
             downloadICS(item);
         });
     });
@@ -980,7 +993,7 @@ function renderVerifiedItems(receipts, t, opts = {}) {
         });
     });
 
-    if (typeof window.applyDashboardLang === 'function') {
+    if (!opts.skipLangApply && typeof window.applyDashboardLang === 'function') {
         window.applyDashboardLang(lang);
     }
 }
@@ -1230,7 +1243,7 @@ function updateExportAllCalendarBar() {
     let resetTimer = null;
     btn?.addEventListener('click', async () => {
         const active = getActiveWarrantyItems();
-        const { downloadAllICS } = await import('./calendar-export.js?v=202612011953');
+        const { downloadAllICS } = await import('./calendar-export.js?v=202612012003');
         const exported = downloadAllICS(active);
         if (exported > 0 && iconWrap) {
             if (resetTimer) clearTimeout(resetTimer);

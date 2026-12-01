@@ -1,7 +1,7 @@
-import { requireAuth } from './dashboard-auth.js?v=202612011953';
-import { ensurePdfLibsLoaded, downloadReceiptPDF, generateQRDataURL, buildQrPayload } from './receipt-generator.js?v=202612011953';
-import { escapeHtml, logError, pluralRu } from './security.js?v=202612011953';
-import { attachModalA11y } from './modal-a11y.js?v=202612011953';
+import { requireAuth } from './dashboard-auth.js?v=202612012003';
+import { ensurePdfLibsLoaded, downloadReceiptPDF, generateQRDataURL, buildQrPayload } from './receipt-generator.js?v=202612012003';
+import { escapeHtml, logError, pluralRu } from './security.js?v=202612012003';
+import { attachModalA11y } from './modal-a11y.js?v=202612012003';
 import {
     normalizePhone,
     splitPhone,
@@ -15,10 +15,10 @@ import {
     escapeIlikePattern,
     quotePostgrestLiteral,
     fetchCurrentUserPhone
-} from './phone-utils.js?v=202612011953';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612011953';
-import { parseLocalDate } from './warranty-utils.js?v=202612011953';
-import { haptic, morphCopyButton } from './ui-effects.js?v=202612011953';
+} from './phone-utils.js?v=202612012003';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612012003';
+import { parseLocalDate } from './warranty-utils.js?v=202612012003';
+import { haptic, morphCopyButton } from './ui-effects.js?v=202612012003';
 
 function toSafeIsoDate(raw) {
     if (!raw) return '';
@@ -3554,7 +3554,7 @@ async function initBusinessPanel() {
     document.getElementById('open-file-import-catalog-btn')?.addEventListener('click', async () => {
         if (!currentShop || !currentClient) return;
         try {
-            const { openCatalogFileImportModal } = await import('./catalog-import.js?v=202612011953');
+            const { openCatalogFileImportModal } = await import('./catalog-import.js?v=202612012003');
             openCatalogFileImportModal({
                 getShop: () => currentShop,
                 getClient: () => currentClient,
@@ -5877,7 +5877,7 @@ async function initBusinessPanel() {
                 }
             }
 
-            const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612011953');
+            const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612012003');
             const blob = buildXlsxBlob([
                 {
                     name: t.export_sheet_receipts || (currentLang === 'en' ? 'Receipts' : 'Чеки'),

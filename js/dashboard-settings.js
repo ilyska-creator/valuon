@@ -1,12 +1,12 @@
-import { requireAuth } from './dashboard-auth.js?v=202612011953';
-import { isValidEmail, logError } from './security.js?v=202612011953';
-import { refreshNotifBadge } from './dashboard-notifications.js?v=202612011953';
+import { requireAuth } from './dashboard-auth.js?v=202612012003';
+import { isValidEmail, logError } from './security.js?v=202612012003';
+import { refreshNotifBadge } from './dashboard-notifications.js?v=202612012003';
 import {
     checkPasswordStrength,
     initPasswordStrength,
     initPasswordMatch
-} from './password-strength.js?v=202612011953';
-import { formatPhoneDisplay } from './phone-utils.js?v=202612011953';
+} from './password-strength.js?v=202612012003';
+import { formatPhoneDisplay } from './phone-utils.js?v=202612012003';
 
 function getSettingsLang() {
     return (window.getValuonLang ? window.getValuonLang() : 'en');
@@ -394,7 +394,7 @@ async function initSettings() {
                 first_name: metaFirstName,
                 last_name: metaLastName,
                 birthdate: metaBirthdate,
-                default_currency: 'EUR',
+                currency: 'EUR',
                 expiry_alerts: true,
                 weekly_digest: false,
                 updated_at: new Date().toISOString()
