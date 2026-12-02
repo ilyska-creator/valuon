@@ -1,7 +1,7 @@
-import { supabase, SUPABASE_URL } from './supabase-client.js?v=202612021627';
-import { logError } from './security.js?v=202612021627';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612021627';
-import { morphCopyButton, haptic } from './ui-effects.js?v=202612021627';
+import { supabase, SUPABASE_URL } from './supabase-client.js?v=202612021651';
+import { logError } from './security.js?v=202612021651';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612021651';
+import { morphCopyButton, haptic } from './ui-effects.js?v=202612021651';
 
 const verifyTabsWrap = document.querySelector('.verify-tabs');
 const verifyTabIndicatorEl = document.getElementById('verify-tab-indicator');
@@ -9,6 +9,7 @@ const tabs = document.querySelectorAll('.verify-tab');
 const panels = {
     scan: document.getElementById('scan-panel'),
     upload: document.getElementById('upload-panel'),
+    code: document.getElementById('code-panel'),
 };
 const hashLoadingBlock = document.getElementById('hash-loading-block');
 const hashLoadingLoader = document.getElementById('hash-loading-loader');
@@ -152,19 +153,26 @@ const refreshAuthState = async () => {
 };
 
 function updateVerifyCta(visible) {
+    const ctaHint = document.getElementById('verify-cta-hint');
     if (!ctaBtn) return;
     if (!visible) {
         ctaBtn.style.display = 'none';
+        if (ctaHint) ctaHint.style.display = 'none';
         return;
     }
     if (isUserSignedIn) {
         ctaBtn.href = '/dashboard';
         if (ctaIcon) ctaIcon.className = 'fa-solid fa-table-columns';
         if (ctaLabel) ctaLabel.textContent = window.t('cta_open_dashboard');
+        if (ctaHint) ctaHint.style.display = 'none';
     } else {
-        ctaBtn.href = '/login?redirect=%2Fdashboard';
-        if (ctaIcon) ctaIcon.className = 'fa-solid fa-right-to-bracket';
+        ctaBtn.href = '/register?redirect=%2Fdashboard';
+        if (ctaIcon) ctaIcon.className = 'fa-solid fa-user-plus';
         if (ctaLabel) ctaLabel.textContent = window.t('cta_login_track');
+        if (ctaHint) {
+            ctaHint.textContent = window.t('cta_login_hint');
+            ctaHint.style.display = '';
+        }
     }
     ctaBtn.style.display = '';
 }
@@ -825,6 +833,14 @@ function showResult(status, data, { isRerender = false } = {}) {
             resultTitle.textContent = window.t('result_not_found_title');
             resultDesc.textContent = window.t('result_not_found_desc');
             resultBadge.textContent = window.t('result_not_found_badge');
+        } else if (status === 'not-valuon') {
+            resultBlock.classList.remove('failure');
+            resultBlock.classList.add('warning');
+            resultIcon.className = 'fa-solid fa-circle-exclamation';
+            resultBadge.className = 'verify-badge warning';
+            resultTitle.textContent = window.t('result_not_valuon_title');
+            resultDesc.textContent = window.t('result_not_valuon_desc');
+            resultBadge.textContent = window.t('result_not_valuon_badge');
         } else if (status === 'invalid') {
             resultTitle.textContent = window.t('result_invalid_title');
             resultDesc.textContent = window.t('result_invalid_desc');
@@ -902,7 +918,7 @@ async function verifyReceiptFromQRData(qrRaw) {
         const parsed = parseQRData(qrRaw);
 
         if (!parsed.signature) {
-            showResult('invalid');
+            showResult('not-valuon');
             return;
         }
 
@@ -1345,6 +1361,49 @@ document.getElementById('verify-upload-btn')?.addEventListener('click', async ()
     }
 });
 
+const codeInput = document.getElementById('verify-code-input');
+const codeVerifyBtn = document.getElementById('verify-code-btn');
+const codePasteBtn = document.getElementById('verify-code-paste-btn');
+
+const submitManualCode = async () => {
+    const rawVal = String(codeInput?.value || '').trim();
+    if (!rawVal) {
+        window.showToast?.(window.t('code_empty_err'), 'warning');
+        codeInput?.focus();
+        return;
+    }
+    showLoading(codeVerifyBtn, true);
+    try {
+        await verifyReceiptFromQRData(rawVal);
+    } finally {
+        showLoading(codeVerifyBtn, false);
+    }
+};
+
+codeVerifyBtn?.addEventListener('click', submitManualCode);
+codeInput?.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+        e.preventDefault();
+        submitManualCode();
+    }
+});
+codePasteBtn?.addEventListener('click', async () => {
+    if (!navigator.clipboard || typeof navigator.clipboard.readText !== 'function') {
+        codeInput?.focus();
+        return;
+    }
+    try {
+        const text = (await navigator.clipboard.readText() || '').trim();
+        if (text && codeInput) {
+            codeInput.value = text;
+            codeInput.focus();
+            haptic(8);
+        }
+    } catch (_) {
+        codeInput?.focus();
+    }
+});
+
 window.addEventListener('verify-lang-changed', () => {
     window.applyVerifyTranslations();
     updatePreviewRemoveLabel();
@@ -1442,6 +1501,10 @@ async function verifyReceiptByHash(fiscalHash) {
         }
         if (data?.error === 'shop_key_missing') {
             showResult('error', window.t('shop_not_found'));
+            return;
+        }
+        if (data?.error === 'invalid_fiscal_hash') {
+            showResult('not-valuon');
             return;
         }
         if (!data?.valid) {

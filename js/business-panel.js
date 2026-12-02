@@ -1,7 +1,7 @@
-import { requireAuth } from './dashboard-auth.js?v=202612021627';
-import { ensurePdfLibsLoaded, downloadReceiptPDF, generateQRDataURL, buildQrPayload } from './receipt-generator.js?v=202612021627';
-import { escapeHtml, logError, pluralRu } from './security.js?v=202612021627';
-import { attachModalA11y } from './modal-a11y.js?v=202612021627';
+import { requireAuth } from './dashboard-auth.js?v=202612021651';
+import { ensurePdfLibsLoaded, downloadReceiptPDF, generateQRDataURL, buildQrPayload } from './receipt-generator.js?v=202612021651';
+import { escapeHtml, logError, pluralRu } from './security.js?v=202612021651';
+import { attachModalA11y } from './modal-a11y.js?v=202612021651';
 import {
     normalizePhone,
     splitPhone,
@@ -15,10 +15,10 @@ import {
     escapeIlikePattern,
     quotePostgrestLiteral,
     fetchCurrentUserPhone
-} from './phone-utils.js?v=202612021627';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612021627';
-import { parseLocalDate } from './warranty-utils.js?v=202612021627';
-import { haptic, morphCopyButton } from './ui-effects.js?v=202612021627';
+} from './phone-utils.js?v=202612021651';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612021651';
+import { parseLocalDate } from './warranty-utils.js?v=202612021651';
+import { haptic, morphCopyButton } from './ui-effects.js?v=202612021651';
 
 function toSafeIsoDate(raw) {
     if (!raw) return '';
@@ -1588,7 +1588,9 @@ async function initBusinessPanel() {
 
     itemsList?.addEventListener('focusout', (e) => {
         const row = e.target.closest?.('[data-item-row]');
-        if (row) validateItemRow(row, true);
+        if (!row) return;
+        if (e.relatedTarget && row.contains(e.relatedTarget)) return;
+        validateItemRow(row, true);
     });
     itemsList?.addEventListener('input', (e) => {
         if (e.target.matches('[data-field="warranty_months"]')) {
@@ -3631,7 +3633,7 @@ async function initBusinessPanel() {
     document.getElementById('open-file-import-catalog-btn')?.addEventListener('click', async () => {
         if (!currentShop || !currentClient) return;
         try {
-            const { openCatalogFileImportModal } = await import('./catalog-import.js?v=202612021627');
+            const { openCatalogFileImportModal } = await import('./catalog-import.js?v=202612021651');
             openCatalogFileImportModal({
                 getShop: () => currentShop,
                 getClient: () => currentClient,
@@ -5982,7 +5984,7 @@ async function initBusinessPanel() {
                 }
             }
 
-            const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612021627');
+            const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612021651');
             const blob = buildXlsxBlob([
                 {
                     name: t.export_sheet_receipts || (currentLang === 'en' ? 'Receipts' : 'Чеки'),

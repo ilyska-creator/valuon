@@ -351,6 +351,16 @@ export function mountTurnstile({ containerId, skeletonId, sitekey, theme = 'auto
         await attempt();
     };
 
+    const handleContextChange = () => {
+        if (!container.isConnected || widgetId === null || typeof turnstile === 'undefined') return;
+        try {
+            if (turnstile.getResponse(widgetId)) return; // keep already-solved captcha
+        } catch (_) { /* ignore */ }
+        renderWidget();
+    };
+    window.addEventListener('themeChange', handleContextChange);
+    window.addEventListener('lang-changed', handleContextChange);
+
     attempt();
 }
 

@@ -323,6 +323,89 @@
     display: block;
 }
 
+.code-input-card {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 1.25rem;
+    margin-bottom: 1rem;
+    text-align: left;
+}
+
+.code-input-label {
+    display: block;
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--text-main);
+    margin-bottom: 0.65rem;
+}
+
+.code-input-row {
+    display: flex;
+    align-items: stretch;
+    gap: 0.5rem;
+}
+
+.code-input-field {
+    flex: 1;
+    min-width: 0;
+    padding: 0.75rem 0.9rem;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--bg-color, transparent);
+    color: var(--text-main);
+    font: inherit;
+    font-size: 0.92rem;
+    outline: none;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.code-input-field:focus {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.16);
+}
+
+.code-paste-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0 0.9rem;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: transparent;
+    color: var(--text-main);
+    font: inherit;
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: border-color 0.2s ease, background 0.2s ease;
+}
+
+.code-paste-btn:hover {
+    border-color: var(--primary);
+    background: rgba(59, 130, 246, 0.08);
+}
+
+.code-input-hint {
+    margin: 0.65rem 0 0;
+    font-size: 0.8rem;
+    line-height: 1.4;
+    color: var(--text-muted);
+}
+
+@media (max-width: 420px) {
+    .verify-tab {
+        padding-left: 0.55rem;
+        padding-right: 0.55rem;
+        font-size: 0.82rem;
+    }
+
+    .code-paste-btn span {
+        display: none;
+    }
+}
+
 .scanner-area .scan-corner {
     position: absolute;
     z-index: 3;

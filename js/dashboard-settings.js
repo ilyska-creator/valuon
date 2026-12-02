@@ -1,12 +1,12 @@
-import { requireAuth } from './dashboard-auth.js?v=202612021627';
-import { isValidEmail, logError } from './security.js?v=202612021627';
-import { refreshNotifBadge } from './dashboard-notifications.js?v=202612021627';
+import { requireAuth } from './dashboard-auth.js?v=202612021651';
+import { isValidEmail, logError } from './security.js?v=202612021651';
+import { refreshNotifBadge } from './dashboard-notifications.js?v=202612021651';
 import {
     checkPasswordStrength,
     initPasswordStrength,
     initPasswordMatch
-} from './password-strength.js?v=202612021627';
-import { formatPhoneDisplay } from './phone-utils.js?v=202612021627';
+} from './password-strength.js?v=202612021651';
+import { formatPhoneDisplay } from './phone-utils.js?v=202612021651';
 
 function getSettingsLang() {
     return (window.getValuonLang ? window.getValuonLang() : 'en');
@@ -459,8 +459,9 @@ async function initSettings() {
         const currentCurrency = currencySelect?.value || '';
         const hasChanges = currentFirst !== originalFirstName || currentLast !== originalLastName
             || currentBirthdate !== originalBirthdate || currentCurrency !== originalCurrency;
-        const isValid = currentFirst.length > 0 && currentLast.length > 0;
-        saveBtn.disabled = !hasChanges || !isValid;
+        const clearedRequiredName = (originalFirstName.length > 0 && currentFirst.length === 0)
+            || (originalLastName.length > 0 && currentLast.length === 0);
+        saveBtn.disabled = !hasChanges || clearedRequiredName;
     }
 
     if (firstNameInput) firstNameInput.addEventListener('input', updateSaveButtonState);

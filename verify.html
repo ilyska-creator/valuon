@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <script src="js/lang-detect.js?v=202612021627"></script>
+    <script src="js/lang-detect.js?v=202612021651"></script>
     <title>Verify Digital Receipt by QR or PDF — Valuon</title>
     <meta name="description"
         content="Verify the authenticity of any Valuon digital receipt in seconds by scanning a QR code or uploading a photo or PDF. Powered by Ed25519 cryptography.">
@@ -90,10 +90,10 @@
             }
         })();
     </script>
-    <link rel="stylesheet" href="css/style.css?v=202612021627">
-    <link rel="stylesheet" href="css/auth.css?v=202612021627">
-    <link rel="stylesheet" href="css/verify.css?v=202612021627">
-    <link rel="stylesheet" href="css/toast.css?v=202612021627">
+    <link rel="stylesheet" href="css/style.css?v=202612021651">
+    <link rel="stylesheet" href="css/auth.css?v=202612021651">
+    <link rel="stylesheet" href="css/verify.css?v=202612021651">
+    <link rel="stylesheet" href="css/toast.css?v=202612021651">
     <script defer src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
     <meta name="theme-color" content="#2563eb">
     <link rel="manifest" href="manifest.webmanifest">
@@ -142,9 +142,13 @@
                     <i class="fa-solid fa-camera"></i>
                     <span data-i18n="tab_scan">Scan</span>
                 </button>
-                <button class="verify-tab" data-tab="upload">
+                <button type="button" class="verify-tab" data-tab="upload">
                     <i class="fa-solid fa-image"></i>
                     <span data-i18n="tab_upload">Photo / PDF</span>
+                </button>
+                <button type="button" class="verify-tab" data-tab="code">
+                    <i class="fa-solid fa-link"></i>
+                    <span data-i18n="tab_code">Code / Link</span>
                 </button>
             </div>
 
@@ -186,6 +190,26 @@
                 </div>
                 <button id="verify-upload-btn" class="btn btn-primary verify-auth-btn" data-animate>
                     <i class="fa-solid fa-qrcode"></i> <span data-i18n="upload_btn">Verify</span>
+                </button>
+            </div>
+
+            <div id="code-panel" class="verify-panel">
+                <div class="code-input-card" data-animate>
+                    <label for="verify-code-input" class="code-input-label" data-i18n="code_title">Paste verification link or signature code</label>
+                    <div class="code-input-row">
+                        <input type="text" id="verify-code-input" class="code-input-field" autocomplete="off"
+                            spellcheck="false" data-i18n-placeholder="code_placeholder"
+                            placeholder="https://valuon.online/verify#sig=...">
+                        <button type="button" id="verify-code-paste-btn" class="code-paste-btn"
+                            data-i18n-title="code_paste" title="Paste">
+                            <i class="fa-regular fa-paste" aria-hidden="true"></i>
+                            <span data-i18n="code_paste">Paste</span>
+                        </button>
+                    </div>
+                    <p class="code-input-hint" data-i18n="code_hint">Supports a Valuon verification URL or a raw Ed25519 signature code.</p>
+                </div>
+                <button type="button" id="verify-code-btn" class="btn btn-primary verify-auth-btn" data-animate>
+                    <i class="fa-solid fa-shield-check"></i> <span data-i18n="upload_btn">Verify</span>
                 </button>
             </div>
 
@@ -275,11 +299,15 @@
                         <i class="fa-solid fa-copy"></i> <span data-i18n="copy_btn">Copy result</span>
                     </button>
                 </div>
-                <a id="verify-cta-btn" href="/login?redirect=%2Fdashboard" class="btn btn-primary verify-auth-btn"
-                    style="display:none;margin-bottom:10px;text-decoration:none;">
-                    <i id="verify-cta-icon" class="fa-solid fa-right-to-bracket"></i> <span id="verify-cta-label"
-                        data-i18n="cta_login_track">Sign in to save receipt</span>
+                <a id="verify-cta-btn" href="/register?redirect=%2Fdashboard" class="btn btn-primary verify-auth-btn"
+                    style="display:none;margin-bottom:6px;text-decoration:none;">
+                    <i id="verify-cta-icon" class="fa-solid fa-user-plus"></i> <span id="verify-cta-label"
+                        data-i18n="cta_login_track">Create free account to track warranty</span>
                 </a>
+                <p id="verify-cta-hint" data-i18n="cta_login_hint"
+                    style="display:none;font-size:0.8rem;color:var(--text-muted);text-align:center;margin:0 0 12px;line-height:1.4;">
+                    Use the email or phone from your receipt — it will appear in your dashboard automatically.
+                </p>
                 <button id="verify-retry-btn" class="btn btn-outline verify-auth-btn" data-animate style="display:none">
                     <i class="fa-solid fa-rotate"></i> <span data-i18n="retry_btn">Check another receipt</span>
                 </button>
@@ -298,9 +326,9 @@
     </main>
 
     <div id="toast-container" class="toast-container"></div>
-    <script src="js/toast.js?v=202612021627"></script>
-    <script src="js/theme.js?v=202612021627"></script>
-    <script src="js/rotating-loader.js?v=202612021627"></script>
+    <script src="js/toast.js?v=202612021651"></script>
+    <script src="js/theme.js?v=202612021651"></script>
+    <script src="js/rotating-loader.js?v=202612021651"></script>
     <script>
         (function () {
             var items = document.querySelectorAll('[data-animate]');
@@ -317,14 +345,14 @@
             });
         })();
     </script>
-    <script src="js/currencies.js?v=202612021627"></script>
-    <script src="js/verify-lang.js?v=202612021627"></script>
-    <script type="module" src="js/verify.js?v=202612021627"></script>
-    <script src="js/cookie-banner.js?v=202612021627"></script>
+    <script src="js/currencies.js?v=202612021651"></script>
+    <script src="js/verify-lang.js?v=202612021651"></script>
+    <script type="module" src="js/verify.js?v=202612021651"></script>
+    <script src="js/cookie-banner.js?v=202612021651"></script>
     <script>  window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
     </script>
     <script defer src="/_vercel/insights/script.js"></script>
-    <script defer src="js/pwa.js?v=202612021627"></script>
+    <script defer src="js/pwa.js?v=202612021651"></script>
 </body>
 
 </html>

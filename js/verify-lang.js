@@ -6,6 +6,12 @@ const verifyTranslations = {
         subtitle: 'Проверьте подлинность чека по QR-коду или загрузите фото/PDF',
         tab_scan: 'Сканировать',
         tab_upload: 'Фото / PDF',
+        tab_code: 'Код / ссылка',
+        code_title: 'Вставьте ссылку проверки или код подписи',
+        code_placeholder: 'https://valuon.online/verify#sig=...',
+        code_hint: 'Поддерживается ссылка проверки Valuon или код цифровой подписи Ed25519.',
+        code_paste: 'Вставить',
+        code_empty_err: 'Вставьте ссылку проверки или код подписи',
         scan_hint: 'Наведите камеру на QR-код',
         scan_btn_open: 'Открыть камеру',
         scan_btn_stop: 'Остановить',
@@ -69,8 +75,12 @@ const verifyTranslations = {
         crypto_verified_at: 'Проверено',
         crypto_sig_copied: 'Подпись скопирована',
         copied: 'Скопировано',
+        result_not_valuon_title: 'Это не QR-код Valuon',
+        result_not_valuon_desc: 'Отсканированный код не содержит цифровую подпись Valuon. Убедитесь, что вы сканируете QR-код с чека Valuon.',
+        result_not_valuon_badge: 'Не чек Valuon',
         cta_open_dashboard: 'Открыть в личном кабинете',
-        cta_login_track: 'Войти и сохранить чек',
+        cta_login_track: 'Создать аккаунт и отслеживать гарантию',
+        cta_login_hint: 'Используйте email или телефон с чека — он появится в кабинете автоматически.',
         drop_hint: 'Отпустите файл для загрузки',
         preview_img_alt: 'Превью чека',
         preview_remove: 'Удалить превью',
@@ -102,6 +112,12 @@ const verifyTranslations = {
         subtitle: 'Verify a receipt by scanning its QR code or uploading a photo/PDF',
         tab_scan: 'Scan',
         tab_upload: 'Photo / PDF',
+        tab_code: 'Code / Link',
+        code_title: 'Paste verification link or signature code',
+        code_placeholder: 'https://valuon.online/verify#sig=...',
+        code_hint: 'Supports a Valuon verification URL or a raw Ed25519 signature code.',
+        code_paste: 'Paste',
+        code_empty_err: 'Paste a verification link or signature code first',
         scan_hint: 'Point camera at the QR code',
         scan_btn_open: 'Open Camera',
         scan_btn_stop: 'Stop',
@@ -165,8 +181,12 @@ const verifyTranslations = {
         crypto_verified_at: 'Verified at',
         crypto_sig_copied: 'Signature copied',
         copied: 'Copied',
+        result_not_valuon_title: 'Not a Valuon QR Code',
+        result_not_valuon_desc: 'This code does not contain a Valuon digital signature. Make sure you are scanning the QR code from a Valuon receipt.',
+        result_not_valuon_badge: 'Not Valuon',
         cta_open_dashboard: 'View in Dashboard',
-        cta_login_track: 'Sign in to save receipt',
+        cta_login_track: 'Create free account to track warranty',
+        cta_login_hint: 'Use the email or phone from your receipt — it will appear in your dashboard automatically.',
         drop_hint: 'Drop file to upload',
         preview_img_alt: 'Receipt preview',
         preview_remove: 'Remove preview',
@@ -225,6 +245,10 @@ function applyStaticTranslations() {
     document.querySelectorAll('[data-i18n-aria-label]').forEach(el => {
         const key = el.getAttribute('data-i18n-aria-label');
         if (verifyTranslations.ru[key]) el.setAttribute('aria-label', t(key));
+    });
+    document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
+        const key = el.getAttribute('data-i18n-placeholder');
+        if (verifyTranslations.ru[key]) el.setAttribute('placeholder', t(key));
     });
 }
 

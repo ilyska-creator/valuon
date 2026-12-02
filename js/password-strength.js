@@ -36,10 +36,13 @@ export function checkPasswordStrength(password) {
     const checks = REQUIREMENTS.map(r => ({ key: r.key, passed: r.test(password) }));
     const rawScore = checks.filter(c => c.passed).length;
     const hasMinLength = password.length >= 8;
+    const hasLetter = /[A-Za-z]/.test(password);
+    const hasNumber = /[0-9]/.test(password);
+    const tooLong = password.length > 128;
     const score = hasMinLength ? rawScore : Math.min(rawScore, 2);
     const pct = (score / checks.length) * 100;
-    const isValid = hasMinLength && password.length <= 128 && rawScore >= 3;
-    return { score, pct, checks, hasMinLength, isValid };
+    const isValid = hasMinLength && !tooLong && hasLetter && hasNumber;
+    return { score, pct, checks, hasMinLength, hasLetter, hasNumber, tooLong, isValid };
 }
 
 function getStrengthText(score, lang = 'ru') {

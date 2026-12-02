@@ -21,6 +21,7 @@ const translations = {
         label_password: "Пароль",
         btn_login: "Войти",
         btn_google_continue: "Продолжить через Google",
+        google_terms_note: "Продолжая через Google, вы принимаете <a href='/terms' target='_blank' rel='noopener noreferrer'>Условия пользования</a> и <a href='/privacy' target='_blank' rel='noopener noreferrer'>Политику конфиденциальности</a>.",
         auth_or: "или",
         login_remember: "Запомнить меня",
         login_forgot: "Забыли пароль?",
@@ -100,6 +101,7 @@ const translations = {
         label_password: "Password",
         btn_login: "Sign In",
         btn_google_continue: "Continue with Google",
+        google_terms_note: "By continuing with Google, you agree to our <a href='/terms' target='_blank' rel='noopener noreferrer'>Terms of Use</a> and <a href='/privacy' target='_blank' rel='noopener noreferrer'>Privacy Policy</a>.",
         auth_or: "or",
         login_remember: "Remember me",
         login_forgot: "Forgot password?",
@@ -190,7 +192,7 @@ window.authTranslations = translations;
         if (path.includes('reset-password')) descKey = 'meta_description_reset';
         const desc = document.querySelector('meta[name="description"]');
         if (desc) desc.content = translations[currentLang][descKey];
-        const htmlKeys = ['reg_terms'];
+        const htmlKeys = ['reg_terms', 'google_terms_note'];
 
         document.querySelectorAll('[data-i18n]').forEach(el => {
             const key = el.getAttribute('data-i18n');

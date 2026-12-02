@@ -1,8 +1,8 @@
-import { supabase, setSessionOnly } from './supabase-client.js?v=202612021627';
-import { checkSignupRateLimit, isValidEmail, logError, mountTurnstile, executeTurnstileOnDemand, clearTurnstileOnDemand, getResendCooldownLeft, setResendCooldown } from './security.js?v=202612021627';
-import { initPasswordStrength, checkPasswordStrength, initPasswordMatch } from './password-strength.js?v=202612021627';
-import { getAuthSession } from './dashboard-auth.js?v=202612021627';
-import { prefersReducedMotion } from './segmented-indicator.js?v=202612021627';
+import { supabase, setSessionOnly } from './supabase-client.js?v=202612021651';
+import { checkSignupRateLimit, isValidEmail, logError, mountTurnstile, executeTurnstileOnDemand, clearTurnstileOnDemand, getResendCooldownLeft, setResendCooldown } from './security.js?v=202612021651';
+import { initPasswordStrength, checkPasswordStrength, initPasswordMatch } from './password-strength.js?v=202612021651';
+import { getAuthSession } from './dashboard-auth.js?v=202612021651';
+import { prefersReducedMotion } from './segmented-indicator.js?v=202612021651';
 
 const getLang = () => (window.getValuonLang ? window.getValuonLang() : 'en');
 
@@ -209,7 +209,9 @@ document.addEventListener('DOMContentLoaded', async () => {
             else if (check(password !== confirmPassword, lang === 'ru' ? 'Пароли не совпадают' : 'Passwords do not match', confirmEl)) { }
             else {
                 var strength = checkPasswordStrength(password);
-                if (check(!strength.isValid, lang === 'ru' ? 'Пароль слишком слабый. Используйте минимум 8 символов, буквы и цифры.' : 'Password is too weak. Use at least 8 characters, letters and numbers.', passwordEl)) { }
+                if (strength.tooLong) {
+                    check(true, lang === 'ru' ? 'Пароль не должен превышать 128 символов' : 'Password must be 128 characters or fewer', passwordEl);
+                } else if (check(!strength.isValid, lang === 'ru' ? 'Пароль слишком слабый. Используйте минимум 8 символов, буквы и цифры.' : 'Password is too weak. Use at least 8 characters, letters and numbers.', passwordEl)) { }
             }
 
             if (check(!termsEl.checked, lang === 'ru' ? 'Примите условия использования' : 'Accept the terms of use', termsEl)) { }
