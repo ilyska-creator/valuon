@@ -599,6 +599,37 @@ html {
     color: var(--error, #ef4444);
 }
 
+.sidebar-profile-card.is-profile-loading .sidebar-profile-avatar {
+    background: rgba(148, 163, 184, 0.22);
+    color: transparent;
+    animation: sidebarProfilePulse 1.3s ease-in-out infinite;
+}
+
+.sidebar-profile-card.is-profile-loading .sidebar-profile-name,
+.sidebar-profile-card.is-profile-loading .sidebar-profile-email {
+    display: block;
+    border-radius: 6px;
+    background: rgba(148, 163, 184, 0.2);
+    color: transparent;
+    animation: sidebarProfilePulse 1.3s ease-in-out infinite;
+}
+
+.sidebar-profile-card.is-profile-loading .sidebar-profile-name {
+    height: 13px;
+    width: 96px;
+    margin-bottom: 5px;
+}
+
+.sidebar-profile-card.is-profile-loading .sidebar-profile-email {
+    height: 10px;
+    width: 128px;
+}
+
+@keyframes sidebarProfilePulse {
+    0%, 100% { opacity: 0.45; }
+    50% { opacity: 0.9; }
+}
+
 @media (prefers-reduced-motion: reduce) {
     .sidebar-profile-menu,
     .sidebar-profile-menu.is-open,
@@ -1731,9 +1762,11 @@ html {
 }
 
 /* Кнопки формы растягиваются поровну на всю ширину футера (50/50). */
-.modal-actions:not(.confirm-actions) button {
+.modal-actions:not(.confirm-actions) button,
+.modal-actions:not(.confirm-actions) a.btn {
     flex: 1 1 0;
     padding: var(--space-4) var(--space-6);
+    justify-content: center;
 }
 
 @media (max-width: 900px) {
@@ -1865,8 +1898,10 @@ html {
         gap: 0.75rem;
     }
 
-    .modal-actions button {
+    .modal-actions button,
+    .modal-actions a.btn {
         width: 100%;
+        justify-content: center;
     }
 
     /* Крупные модалки с формой (добавление/редактирование вещи, загрузка
@@ -1875,6 +1910,7 @@ html {
     #add-modal.modal-overlay,
     #edit-modal.modal-overlay,
     #upload-modal.modal-overlay,
+    #attachments-viewer-modal.modal-overlay,
     #delete-item-modal.modal-overlay,
     #delete-receipt-modal.modal-overlay {
         align-items: flex-end;
@@ -1883,7 +1919,8 @@ html {
 
     #add-modal .modal-content,
     #edit-modal .modal-content,
-    #upload-modal .modal-content {
+    #upload-modal .modal-content,
+    #attachments-viewer-modal .modal-content {
         width: 100%;
         max-width: 100%;
         max-height: calc(100dvh - env(safe-area-inset-bottom, 0) - 15px);
@@ -2108,7 +2145,7 @@ html {
     transform: rotate(180deg);
 }
 
-#logout-btn {
+#logout-btn:not(.sidebar-menu-item) {
     margin-top: 8px;
     background: rgba(239, 68, 68, 0.2);
     color: var(--error);
@@ -2116,12 +2153,12 @@ html {
     justify-content: center;
 }
 
-[data-theme="dark"] #logout-btn {
+[data-theme="dark"] #logout-btn:not(.sidebar-menu-item) {
     background: rgba(239, 68, 68, 0.1);
     border-color: rgba(239, 68, 68, 0.2);
 }
 
-#logout-btn:hover {
+#logout-btn:not(.sidebar-menu-item):hover {
     background: var(--error) !important;
     color: #ffffff !important;
     border-color: var(--error) !important;
@@ -3931,7 +3968,7 @@ html {
     border-radius: 10px;
     border: 1px solid var(--border);
     background: var(--card-bg);
-    color: var(--text);
+    color: var(--text-main);
     font-size: 0.875rem;
     font-weight: 500;
     cursor: pointer;
@@ -4002,7 +4039,7 @@ html {
 
 .notif-dismiss-btn:hover {
     background: rgba(148, 163, 184, 0.16);
-    color: var(--text);
+    color: var(--text-main);
 }
 
 .notif-filter-bar {
@@ -4030,7 +4067,7 @@ html {
 
 .notif-filter-chip:hover {
     border-color: var(--primary);
-    color: var(--text);
+    color: var(--text-main);
 }
 
 .notif-filter-chip.active {
@@ -4078,7 +4115,7 @@ html {
     border-radius: 8px;
     border: 1px solid var(--border);
     background: var(--bg-subtle, rgba(148, 163, 184, 0.08));
-    color: var(--text);
+    color: var(--text-main);
     font-size: 0.78rem;
     font-weight: 600;
     cursor: pointer;
@@ -5062,7 +5099,7 @@ html {
     transform: scale(0.985);
 }
 
-@media (max-width: 768px), (hover: none) and (pointer: coarse) {
+@media (max-width: 900px), (hover: none) and (pointer: coarse) {
     .camera-upload-zone {
         display: flex;
     }

@@ -55,6 +55,8 @@ export function createSegmentedIndicator(container, indicator, options = {}) {
         initialized = true;
     };
 
+    let pendingAnimated = false;
+
     const update = (instant = false) => {
         if (destroyed) return;
         if (rafId !== null) {
@@ -62,10 +64,13 @@ export function createSegmentedIndicator(container, indicator, options = {}) {
             rafId = null;
         }
         if (instant) {
+            pendingAnimated = false;
             applyPosition(true);
         } else {
+            pendingAnimated = true;
             rafId = requestAnimationFrame(() => {
                 rafId = null;
+                pendingAnimated = false;
                 applyPosition(false);
             });
         }
@@ -77,7 +82,7 @@ export function createSegmentedIndicator(container, indicator, options = {}) {
     let resizeObserver = null;
     if (typeof ResizeObserver !== 'undefined') {
         resizeObserver = new ResizeObserver(() => {
-            if (destroyed) return;
+            if (destroyed || pendingAnimated) return;
             if (rafId !== null) cancelAnimationFrame(rafId);
             rafId = requestAnimationFrame(() => {
                 rafId = null;

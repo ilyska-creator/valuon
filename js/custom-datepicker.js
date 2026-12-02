@@ -575,7 +575,10 @@ class CustomDatePicker {
     position() {
         const trigRect = this.trigger.getBoundingClientRect();
         const gap = 4;
-        const panelH = this.panel.scrollHeight;
+        const maxPanelH = Math.max(180, window.innerHeight - 16);
+        this.panel.style.maxHeight = maxPanelH + 'px';
+        this.panel.style.overflowY = 'auto';
+        const panelH = Math.min(this.panel.scrollHeight, maxPanelH);
         const spaceBelow = window.innerHeight - trigRect.bottom;
         const spaceAbove = trigRect.top;
 
@@ -589,7 +592,7 @@ class CustomDatePicker {
             top = trigRect.top - panelH - gap;
             origin = 'bottom';
         }
-        top = Math.max(8, top);
+        top = Math.max(8, Math.min(top, window.innerHeight - panelH - 8));
 
         const panelW = Math.min(Math.max(trigRect.width, 260), 320);
         let left;

@@ -1,5 +1,5 @@
-import { supabase, SUPABASE_URL, SUPABASE_ANON_KEY } from './supabase-client.js?v=202612021358';
-import { logError } from './security.js?v=202612021358';
+import { supabase, SUPABASE_URL, SUPABASE_ANON_KEY } from './supabase-client.js?v=202612021411';
+import { logError } from './security.js?v=202612021411';
 
 if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
     console.error('Missing VITE_SUPABASE_URL or VITE_SUPABASE_ANON_KEY');
@@ -42,6 +42,7 @@ export function setupLogout(currentClient) {
             } finally {
                 localStorage.removeItem('valuon-remember-email');
                 localStorage.removeItem('valuon-remember-login');
+                localStorage.removeItem('valuon-sidebar-profile');
                 sessionStorage.clear();
                 window.location.href = 'index.html';
             }

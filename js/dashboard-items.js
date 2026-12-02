@@ -1,11 +1,11 @@
-import { requireAuth, setupLogout } from './dashboard-auth.js?v=202612021358';
-import { escapeHtml, logError } from './security.js?v=202612021358';
-import { refreshNotifBadge } from './dashboard-notifications.js?v=202612021358';
-import { attachModalA11y } from './modal-a11y.js?v=202612021358';
-import { calculateDaysLeft, isNoWarranty, parseLocalDate } from './warranty-utils.js?v=202612021358';
-import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612021358';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612021358';
-import { collapseAndRemove, haptic, pulseHighlight } from './ui-effects.js?v=202612021358';
+import { requireAuth, setupLogout } from './dashboard-auth.js?v=202612021411';
+import { escapeHtml, logError } from './security.js?v=202612021411';
+import { refreshNotifBadge } from './dashboard-notifications.js?v=202612021411';
+import { attachModalA11y } from './modal-a11y.js?v=202612021411';
+import { calculateDaysLeft, isNoWarranty, parseLocalDate } from './warranty-utils.js?v=202612021411';
+import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612021411';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612021411';
+import { collapseAndRemove, haptic, pulseHighlight } from './ui-effects.js?v=202612021411';
 
 let currentClient = null;
 let currentUserId = null;
@@ -94,12 +94,70 @@ async function initDashboardItems() {
     currentUserEmail = auth.user.email;
     setupLogout(auth.client);
 
+    const renderSidebarProfile = (override) => {
+        const triggerEl = document.getElementById('sidebar-profile-trigger');
+        const avatarEl = document.getElementById('sidebar-profile-avatar');
+        const nameEl = document.getElementById('sidebar-profile-name');
+        const emailEl = document.getElementById('sidebar-profile-email');
+        if (!avatarEl && !nameEl && !emailEl) return;
+        const email = auth.user?.email || '';
+        const meta = auth.user?.user_metadata || {};
+        const googleFull = String(meta.full_name || meta.name || '').trim();
+        const spacePos = googleFull.indexOf(' ');
+        const fallbackFirst = spacePos > 0 ? googleFull.slice(0, spacePos).trim() : googleFull;
+        const fallbackLast = spacePos > 0 ? googleFull.slice(spacePos + 1).trim() : '';
+        const firstName = String(override?.firstName !== undefined && override.firstName !== null ? override.firstName : (meta.first_name || meta.given_name || fallbackFirst || '')).trim();
+        const lastName = String(override?.lastName !== undefined && override.lastName !== null ? override.lastName : (meta.last_name || meta.family_name || fallbackLast || '')).trim();
+        const combined = [firstName, lastName].filter(Boolean).join(' ');
+        const rawName = String(override?.displayName !== undefined ? override.displayName : (combined || meta.display_name || googleFull || '')).trim();
+        const fallbackName = email ? email.split('@')[0] : 'Account';
+        const displayName = rawName || fallbackName;
+
+        let initials = '';
+        if (firstName && lastName) {
+            initials = (Array.from(firstName)[0] + Array.from(lastName)[0]).toUpperCase();
+        } else if (firstName) {
+            initials = Array.from(firstName)[0].toUpperCase();
+        } else if (lastName) {
+            initials = Array.from(lastName)[0].toUpperCase();
+        } else {
+            const parts = displayName.split(/\s+/).filter(Boolean);
+            initials = parts.length >= 2
+                ? (Array.from(parts[0])[0] + Array.from(parts[parts.length - 1])[0]).toUpperCase()
+                : (Array.from(displayName)[0] || 'U').toUpperCase();
+        }
+        const safeInitials = initials || 'U';
+        if (avatarEl) avatarEl.textContent = safeInitials;
+        if (nameEl) nameEl.textContent = displayName;
+        if (emailEl) emailEl.textContent = email;
+        if (triggerEl) triggerEl.classList.remove('is-profile-loading');
+        try {
+            localStorage.setItem('valuon-sidebar-profile', JSON.stringify({
+                initials: safeInitials,
+                displayName,
+                email,
+            }));
+        } catch (_) { /* storage unavailable */ }
+    };
+
+    // Paint sidebar immediately from auth session (before profile/items/receipts queries)
+    renderSidebarProfile();
+    window.addEventListener('valuon:profile-updated', (e) => {
+        renderSidebarProfile(e.detail || {});
+    });
+
     const { data: profile } = await auth.client
         .from('profiles')
-        .select('currency')
+        .select('currency, first_name, last_name')
         .eq('id', auth.user.id)
         .single();
     userDefaultCurrency = profile?.currency || 'EUR';
+    if (profile && (profile.first_name || profile.last_name)) {
+        renderSidebarProfile({
+            firstName: profile.first_name || '',
+            lastName: profile.last_name || '',
+        });
+    }
     renderItemCurrencySelects();
     renderItemTypeSelects();
 
@@ -129,45 +187,6 @@ async function initDashboardItems() {
         loadVerifiedItems(auth.user.email, auth.client);
     });
 
-    const renderSidebarProfile = (override) => {
-        const avatarEl = document.getElementById('sidebar-profile-avatar');
-        const nameEl = document.getElementById('sidebar-profile-name');
-        const emailEl = document.getElementById('sidebar-profile-email');
-        if (!avatarEl && !nameEl && !emailEl) return;
-        const email = auth.user?.email || '';
-        const meta = auth.user?.user_metadata || {};
-        const googleFull = String(meta.full_name || meta.name || '').trim();
-        const spacePos = googleFull.indexOf(' ');
-        const fallbackFirst = spacePos > 0 ? googleFull.slice(0, spacePos).trim() : googleFull;
-        const fallbackLast = spacePos > 0 ? googleFull.slice(spacePos + 1).trim() : '';
-        const firstName = String(override?.firstName !== undefined ? override.firstName : (meta.first_name || meta.given_name || fallbackFirst || '')).trim();
-        const lastName = String(override?.lastName !== undefined ? override.lastName : (meta.last_name || meta.family_name || fallbackLast || '')).trim();
-        const combined = [firstName, lastName].filter(Boolean).join(' ');
-        const rawName = String(override?.displayName !== undefined ? override.displayName : (combined || meta.display_name || googleFull || '')).trim();
-        const fallbackName = email ? email.split('@')[0] : 'Account';
-        const displayName = rawName || fallbackName;
-
-        let initials = '';
-        if (firstName && lastName) {
-            initials = (Array.from(firstName)[0] + Array.from(lastName)[0]).toUpperCase();
-        } else if (firstName) {
-            initials = Array.from(firstName)[0].toUpperCase();
-        } else if (lastName) {
-            initials = Array.from(lastName)[0].toUpperCase();
-        } else {
-            const parts = displayName.split(/\s+/).filter(Boolean);
-            initials = parts.length >= 2
-                ? (Array.from(parts[0])[0] + Array.from(parts[parts.length - 1])[0]).toUpperCase()
-                : (Array.from(displayName)[0] || 'U').toUpperCase();
-        }
-        if (avatarEl) avatarEl.textContent = initials || 'U';
-        if (nameEl) nameEl.textContent = displayName;
-        if (emailEl) emailEl.textContent = email;
-    };
-    renderSidebarProfile();
-    window.addEventListener('valuon:profile-updated', (e) => {
-        renderSidebarProfile(e.detail || {});
-    });
     let liveReceiptsRefreshTimer = null;
     window.addEventListener('valuon:receipts-updated', () => {
         clearTimeout(liveReceiptsRefreshTimer);
@@ -364,7 +383,7 @@ async function openLinkedPersonalReceipt(itemId, btn) {
     btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
 
     try {
-        const { openPersonalReceiptViewer } = await import('./receipts.js?v=202612021358');
+        const { openPersonalReceiptViewer } = await import('./receipts.js?v=202612021411');
         await openPersonalReceiptViewer(receipt, currentClient);
     } catch (e) {
         logError('items:openLinkedReceipt', e);
@@ -408,7 +427,7 @@ async function downloadVerifiedReceiptPDF(receiptId, btn) {
     btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
 
     try {
-        const { ensurePdfLibsLoaded, downloadReceiptPDF } = await import('./receipt-generator.js?v=202612021358');
+        const { ensurePdfLibsLoaded, downloadReceiptPDF } = await import('./receipt-generator.js?v=202612021411');
         await ensurePdfLibsLoaded();
         let receipt = verifiedReceiptPdfCache.get(String(receiptId));
 
@@ -753,7 +772,7 @@ function renderItems(items, opts = {}) {
                 showToast(t.msg_calendar_error || 'Не удалось создать событие календаря', 'error');
                 return;
             }
-            const { downloadICS } = await import('./calendar-export.js?v=202612021358');
+            const { downloadICS } = await import('./calendar-export.js?v=202612021411');
             downloadICS(item);
         });
     });
@@ -982,7 +1001,7 @@ function renderVerifiedItems(receipts, t, opts = {}) {
                 showToast(t.msg_calendar_error || 'Не удалось создать событие календаря', 'error');
                 return;
             }
-            const { downloadICS } = await import('./calendar-export.js?v=202612021358');
+            const { downloadICS } = await import('./calendar-export.js?v=202612021411');
             downloadICS(item);
         });
     });
@@ -1243,7 +1262,7 @@ function updateExportAllCalendarBar() {
     let resetTimer = null;
     btn?.addEventListener('click', async () => {
         const active = getActiveWarrantyItems();
-        const { downloadAllICS } = await import('./calendar-export.js?v=202612021358');
+        const { downloadAllICS } = await import('./calendar-export.js?v=202612021411');
         const exported = downloadAllICS(active);
         if (exported > 0 && iconWrap) {
             if (resetTimer) clearTimeout(resetTimer);

@@ -2580,8 +2580,16 @@ select:-webkit-autofill:focus {
         transform: none;
     }
 
-    .iphone-frame {
-        animation: none;
+    .iphone-frame,
+    .demo-card,
+    .hero-text h1 {
+        animation: none !important;
+    }
+
+    .result-item {
+        animation: none !important;
+        opacity: 1 !important;
+        transform: none !important;
     }
 }
 

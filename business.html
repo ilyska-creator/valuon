@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <script src="js/lang-detect.js?v=202612021358"></script>
+    <script src="js/lang-detect.js?v=202612021411"></script>
     <title>Valuon — Business Panel</title>
     <meta name="description" content="Valuon — Seller dashboard for issuing cryptographically signed digital receipts.">
     <meta name="robots" content="noindex, nofollow">
@@ -22,11 +22,11 @@
     <link rel="icon" href="/favicon.ico" sizes="any">
     <link rel="icon" type="image/png" sizes="48x48" href="/assets/icons/favicon-48.png">
     <link rel="icon" type="image/png" sizes="192x192" href="/assets/icons/icon-192.png">
-    <link rel="stylesheet" href="css/style.css?v=202612021358">
-    <link rel="stylesheet" href="css/business.css?v=202612021358">
-    <link rel="stylesheet" href="css/toast.css?v=202612021358">
-    <link rel="stylesheet" href="css/custom-select.css?v=202612021358">
-    <link rel="stylesheet" href="css/custom-datepicker.css?v=202612021358">
+    <link rel="stylesheet" href="css/style.css?v=202612021411">
+    <link rel="stylesheet" href="css/business.css?v=202612021411">
+    <link rel="stylesheet" href="css/toast.css?v=202612021411">
+    <link rel="stylesheet" href="css/custom-select.css?v=202612021411">
+    <link rel="stylesheet" href="css/custom-datepicker.css?v=202612021411">
     <script defer src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
     <script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
     <script>
@@ -180,8 +180,8 @@
                             reach your store</small>
                     </div>
 
-                    <button type="submit" class="btn btn-primary w-full mt-4 btn-lg" data-i18n="register_shop_btn">
-                        <i class="fa-solid fa-check-circle"></i> Зарегистрировать магазин
+                    <button type="submit" class="btn btn-primary w-full mt-4 btn-lg">
+                        <i class="fa-solid fa-check-circle" aria-hidden="true"></i> <span data-i18n="register_shop_btn">Register Shop</span>
                     </button>
                 </form>
             </div>
@@ -194,8 +194,8 @@
                         <i class="fa-solid fa-pen-to-square" aria-hidden="true"></i>
                         <span data-i18n="continue_draft_btn">Continue draft</span>
                     </button>
-                    <button id="open-create-receipt-btn" class="btn btn-primary" data-i18n="create_receipt_btn">
-                        <i class="fa-solid fa-plus"></i> Создать чек
+                    <button id="open-create-receipt-btn" class="btn btn-primary">
+                        <i class="fa-solid fa-plus" aria-hidden="true"></i> <span data-i18n="create_receipt_btn">Create Receipt</span>
                     </button>
                     <a href="verify.html?from=business.html" class="btn btn-outline verify-btn">
                         <i class="fa-solid fa-qrcode"></i> <span data-i18n="verify_btn">Verify Receipt</span>
@@ -425,9 +425,8 @@
                     <h3 data-i18n="no_receipts_title">You have no receipts yet</h3>
                     <p data-i18n="no_receipts_desc">Click the "Create Receipt" button to issue your first digital
                         document to a customer.</p>
-                    <button id="create-first-receipt-btn" class="btn btn-outline mt-4"
-                        data-i18n="create_first_receipt_btn">
-                        <i class="fa-solid fa-plus"></i> Создать первый чек
+                    <button id="create-first-receipt-btn" class="btn btn-outline mt-4">
+                        <i class="fa-solid fa-plus" aria-hidden="true"></i> <span data-i18n="create_first_receipt_btn">Create First Receipt</span>
                     </button>
                 </div>
             </div>
@@ -1468,18 +1467,18 @@
 
     <div id="toast-container" class="toast-container"></div>
 
-    <script src="js/rotating-loader.js?v=202612021358"></script>
-    <script src="js/toast.js?v=202612021358"></script>
-    <script src="js/custom-select.js?v=202612021358"></script>
-    <script src="js/devices.js?v=202612021358"></script>
-    <script src="js/countries.js?v=202612021358"></script>
-    <script src="js/currencies.js?v=202612021358"></script>
-    <script src="js/custom-datepicker.js?v=202612021358"></script>
-    <script src="js/business-lang.js?v=202612021358"></script>
-    <script type="module" src="js/business-panel.js?v=202612021358"></script>
-    <script type="module" src="js/dashboard-notifications.js?v=202612021358"></script>
-    <script src="js/theme.js?v=202612021358"></script>
-    <script src="js/animations.js?v=202612021358"></script>
+    <script src="js/rotating-loader.js?v=202612021411"></script>
+    <script src="js/toast.js?v=202612021411"></script>
+    <script src="js/custom-select.js?v=202612021411"></script>
+    <script src="js/devices.js?v=202612021411"></script>
+    <script src="js/countries.js?v=202612021411"></script>
+    <script src="js/currencies.js?v=202612021411"></script>
+    <script src="js/custom-datepicker.js?v=202612021411"></script>
+    <script src="js/business-lang.js?v=202612021411"></script>
+    <script type="module" src="js/business-panel.js?v=202612021411"></script>
+    <script type="module" src="js/dashboard-notifications.js?v=202612021411"></script>
+    <script src="js/theme.js?v=202612021411"></script>
+    <script src="js/animations.js?v=202612021411"></script>
     <script>
         document.addEventListener('DOMContentLoaded', () => {
             const el = document.getElementById('business-loader');
@@ -1545,11 +1544,11 @@
         });
     </script>
 
-    <script src="js/cookie-banner.js?v=202612021358"></script>
+    <script src="js/cookie-banner.js?v=202612021411"></script>
     <script>  window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
     </script>
     <script defer src="/_vercel/insights/script.js"></script>
-    <script defer src="js/pwa.js?v=202612021358"></script>
+    <script defer src="js/pwa.js?v=202612021411"></script>
 </body>
 
 </html>

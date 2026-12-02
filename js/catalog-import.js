@@ -1,7 +1,7 @@
 // Lazy-loaded CSV / Excel product catalog importer for Business Panel
 
-import { escapeHtml } from './security.js?v=202612021358';
-import { attachModalA11y } from './modal-a11y.js?v=202612021358';
+import { escapeHtml } from './security.js?v=202612021411';
+import { attachModalA11y } from './modal-a11y.js?v=202612021411';
 
 const MAX_FILE_BYTES = 5 * 1024 * 1024; // 5 MB
 const MAX_ROWS = 2000;
