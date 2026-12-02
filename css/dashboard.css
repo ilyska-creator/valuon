@@ -4694,6 +4694,27 @@ html {
 
 /* === Settings: In-App Password Change === */
 
+#settings-security-section .setting-row-divider {
+    margin-top: 1rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--border);
+}
+
+.settings-export-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+    flex-shrink: 0;
+}
+
+.settings-export-actions .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    white-space: nowrap;
+}
+
 #settings-security-section .setting-row {
     border-bottom: none;
     padding-bottom: 0;

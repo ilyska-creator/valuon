@@ -1,12 +1,13 @@
-import { requireAuth, invalidateProfileCache } from './dashboard-auth.js?v=202612021754';
-import { isValidEmail, logError } from './security.js?v=202612021754';
-import { refreshNotifBadge } from './dashboard-notifications.js?v=202612021754';
+import { requireAuth, invalidateProfileCache } from './dashboard-auth.js?v=202612021809';
+import { isValidEmail, logError } from './security.js?v=202612021809';
+import { refreshNotifBadge } from './dashboard-notifications.js?v=202612021809';
 import {
     checkPasswordStrength,
     initPasswordStrength,
     initPasswordMatch
-} from './password-strength.js?v=202612021754';
-import { formatPhoneDisplay } from './phone-utils.js?v=202612021754';
+} from './password-strength.js?v=202612021809';
+import { formatPhoneDisplay, buildBuyerReceiptOrFilter } from './phone-utils.js?v=202612021809';
+import { attachModalA11y } from './modal-a11y.js?v=202612021809';
 
 function getSettingsLang() {
     return (window.getValuonLang ? window.getValuonLang() : 'en');
@@ -1137,6 +1138,352 @@ async function initSettings() {
             }
         });
     }
+
+    // --- Sign Out on All Devices (scope: 'global') ---
+    const signoutAllBtn = document.getElementById('signout-all-devices-btn');
+    const signoutAllModal = document.getElementById('signout-all-modal');
+    const closeSignoutAllBtn = document.getElementById('close-signout-all-modal');
+    const cancelSignoutAllBtn = document.getElementById('cancel-signout-all-btn');
+    const confirmSignoutAllBtn = document.getElementById('confirm-signout-all-btn');
+
+    if (signoutAllBtn && signoutAllModal) {
+        const closeSignoutModal = () => {
+            signoutAllModal.classList.add('hidden');
+        };
+        const openSignoutModal = () => {
+            signoutAllModal.classList.remove('hidden');
+            setTimeout(() => cancelSignoutAllBtn?.focus(), 40);
+        };
+
+        attachModalA11y(signoutAllModal, { onClose: closeSignoutModal });
+        signoutAllBtn.addEventListener('click', openSignoutModal);
+        closeSignoutAllBtn?.addEventListener('click', closeSignoutModal);
+        cancelSignoutAllBtn?.addEventListener('click', closeSignoutModal);
+        signoutAllModal.addEventListener('click', (e) => {
+            if (e.target === signoutAllModal) closeSignoutModal();
+        });
+
+        let signingOutAll = false;
+        confirmSignoutAllBtn?.addEventListener('click', async () => {
+            if (signingOutAll) return;
+            signingOutAll = true;
+            confirmSignoutAllBtn.disabled = true;
+            const t = getSettingsT();
+            const lang = getSettingsLang();
+
+            try {
+                // Best-effort: remove push subscriptions so other devices stop receiving alerts
+                try {
+                    await client.from('push_subscriptions').delete().eq('user_id', user.id);
+                } catch (_) { /* non-critical */ }
+                try {
+                    if ('serviceWorker' in navigator) {
+                        const reg = await navigator.serviceWorker.getRegistration();
+                        const sub = await reg?.pushManager?.getSubscription();
+                        if (sub) await sub.unsubscribe();
+                    }
+                } catch (_) { /* non-critical */ }
+
+                const { error: signOutErr } = await client.auth.signOut({ scope: 'global' });
+                if (signOutErr) throw signOutErr;
+
+                invalidateProfileCache();
+                try {
+                    localStorage.removeItem('valuon-remember-email');
+                    localStorage.removeItem('valuon-remember-login');
+                    localStorage.removeItem('valuon-sidebar-profile');
+                    sessionStorage.clear();
+                } catch (_) { /* ignore */ }
+
+                if (typeof window.showToast === 'function') {
+                    window.showToast(t.signout_all_success || (lang === 'en' ? 'Signed out on all devices' : 'Вы вышли на всех устройствах'), 'success');
+                }
+                window.location.href = 'login.html';
+            } catch (err) {
+                logError('settings:signOutAll', err);
+                if (typeof window.showToast === 'function') {
+                    window.showToast(t.signout_all_failed || (lang === 'en' ? 'Failed to sign out everywhere' : 'Не удалось завершить сессии'), 'error');
+                }
+                signingOutAll = false;
+                confirmSignoutAllBtn.disabled = false;
+            }
+        });
+    }
+
+    // --- GDPR Data Export (Art. 15 & Art. 20: JSON + Excel .xlsx) ---
+    const exportJsonBtn = document.getElementById('export-data-json-btn');
+    const exportXlsxBtn = document.getElementById('export-data-xlsx-btn');
+
+    function triggerBlobDownload(blob, filename) {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 10000);
+    }
+
+    async function collectGdprExportData() {
+        const profileRes = await client
+            .from('profiles')
+            .select('id, email, first_name, last_name, birthdate, currency, phone, phone_verified, expiry_alerts, telegram_alerts, email_digest, created_at, updated_at')
+            .eq('id', user.id)
+            .maybeSingle();
+
+        const prof = profileRes.data || {};
+        const verifiedPhone = prof.phone_verified === true && prof.phone ? String(prof.phone).trim() : null;
+        const buyerOrFilter = buildBuyerReceiptOrFilter({
+            userId: user.id,
+            email: user.email,
+            phone: verifiedPhone,
+        });
+
+        const [itemsRes, receiptsRes, verifiedRes, notifsRes, shopRes] = await Promise.all([
+            client
+                .from('items')
+                .select('id, name, type, price, currency, purchase_date, warranty_months, warranty_end_date, store_name, serial_number, notes, created_at')
+                .eq('user_id', user.id)
+                .order('created_at', { ascending: false }),
+            client
+                .from('receipts')
+                .select('id, item_id, receipt_name, store_name, purchase_date, amount, currency, file_type, attachments, created_at')
+                .eq('user_id', user.id)
+                .order('created_at', { ascending: false }),
+            buyerOrFilter
+                ? client
+                    .from('business_receipts')
+                    .select('id, receipt_number, shop_name, tax_id, address, country, currency, purchase_date, payment_method, status, lifecycle_status, refunded_amount, net_total, vat_amount, gross_total, created_at, receipt_items(item_name, item_kind, qty, unit_price, discount_rate, vat_rate, warranty_months, warranty_end_date, net_total, vat_amount, gross_total, refunded_qty, category)')
+                    .or(buyerOrFilter)
+                    .order('purchase_date', { ascending: false })
+                : Promise.resolve({ data: [], error: null }),
+            client
+                .from('notifications')
+                .select('id, type, payload, read_at, dismissed_at, created_at')
+                .eq('user_id', user.id)
+                .order('created_at', { ascending: false })
+                .limit(500),
+            client
+                .from('shops')
+                .select('id, shop_name, tax_id, address, country, currency, contact_email, contact_phone, created_at')
+                .eq('owner_id', user.id)
+                .maybeSingle(),
+        ]);
+
+        let businessBlock = null;
+        if (shopRes?.data?.id) {
+            const [termRes, prodRes] = await Promise.all([
+                client
+                    .from('pos_terminals')
+                    .select('id, name, serial_number, is_active, created_at')
+                    .eq('shop_id', shopRes.data.id)
+                    .order('created_at', { ascending: true }),
+                client
+                    .from('shop_products')
+                    .select('id, name, item_kind, sku, price, vat_rate, warranty_months, category, is_active')
+                    .eq('shop_id', shopRes.data.id)
+                    .order('name', { ascending: true })
+                    .limit(5000),
+            ]);
+            businessBlock = {
+                shop: shopRes.data,
+                pos_terminals: termRes?.data || [],
+                catalog_products: prodRes?.data || [],
+            };
+        }
+
+        const personalReceipts = (receiptsRes?.data || []).map((r) => ({
+            ...r,
+            attachments_count: Array.isArray(r.attachments) ? r.attachments.length : (r.file_type ? 1 : 0),
+        }));
+
+        return {
+            exported_at: new Date().toISOString(),
+            schema_version: '1.0',
+            gdpr_articles: ['Art. 15 (Right of Access)', 'Art. 20 (Data Portability)'],
+            account: {
+                id: user.id,
+                email: user.email || null,
+                created_at: user.created_at || null,
+                providers: Array.isArray(user.app_metadata?.providers) ? user.app_metadata.providers : [],
+            },
+            profile: prof,
+            items: itemsRes?.data || [],
+            personal_receipts: personalReceipts,
+            verified_receipts: verifiedRes?.data || [],
+            notifications: notifsRes?.data || [],
+            ...(businessBlock ? { business: businessBlock } : {}),
+        };
+    }
+
+    let isExportingData = false;
+    async function handleGdprExport(format) {
+        if (isExportingData) return;
+        isExportingData = true;
+        const t = getSettingsT();
+        const lang = getSettingsLang();
+        const isRu = lang === 'ru';
+        const btn = format === 'xlsx' ? exportXlsxBtn : exportJsonBtn;
+        const origHtml = btn ? btn.innerHTML : '';
+
+        if (exportJsonBtn) exportJsonBtn.disabled = true;
+        if (exportXlsxBtn) exportXlsxBtn.disabled = true;
+        if (btn) {
+            btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i> <span>${t.export_data_preparing || (isRu ? 'Собираем данные…' : 'Preparing export…')}</span>`;
+        }
+
+        try {
+            const payload = await collectGdprExportData();
+            const dateStamp = new Date().toISOString().slice(0, 10);
+
+            if (format === 'json') {
+                const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8' });
+                triggerBlobDownload(blob, `valuon-data-export-${dateStamp}.json`);
+                if (typeof window.showToast === 'function') {
+                    window.showToast(t.export_data_success_json || (isRu ? 'Данные экспортированы в JSON' : 'Data exported to JSON'), 'success');
+                }
+            } else {
+                const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612021809');
+                const p = payload.profile || {};
+                const sheets = [
+                    {
+                        name: isRu ? 'Профиль' : 'Profile',
+                        columns: [
+                            { header: isRu ? 'Поле' : 'Field', minWidth: 22 },
+                            { header: isRu ? 'Значение' : 'Value', minWidth: 32 },
+                        ],
+                        rows: [
+                            ['User ID', payload.account.id || ''],
+                            ['Email', p.email || payload.account.email || ''],
+                            [isRu ? 'Имя' : 'First name', p.first_name || ''],
+                            [isRu ? 'Фамилия' : 'Last name', p.last_name || ''],
+                            [isRu ? 'Дата рождения' : 'Birthdate', p.birthdate || ''],
+                            [isRu ? 'Телефон' : 'Phone', p.phone || ''],
+                            [isRu ? 'Телефон подтверждён' : 'Phone verified', p.phone_verified ? (isRu ? 'Да' : 'Yes') : (isRu ? 'Нет' : 'No')],
+                            [isRu ? 'Валюта' : 'Currency', p.currency || 'EUR'],
+                            [isRu ? 'Напоминания о гарантии' : 'Warranty alerts', p.expiry_alerts !== false ? (isRu ? 'Вкл' : 'On') : (isRu ? 'Выкл' : 'Off')],
+                            [isRu ? 'Telegram-уведомления' : 'Telegram alerts', p.telegram_alerts ? (isRu ? 'Вкл' : 'On') : (isRu ? 'Выкл' : 'Off')],
+                            [isRu ? 'Дата создания аккаунта' : 'Account created', payload.account.created_at || ''],
+                            [isRu ? 'Дата экспорта' : 'Exported at', payload.exported_at],
+                        ],
+                    },
+                    {
+                        name: isRu ? 'Мои вещи' : 'My Items',
+                        columns: [
+                            { header: isRu ? 'Название' : 'Name', minWidth: 24 },
+                            { header: isRu ? 'Категория' : 'Category', minWidth: 14 },
+                            { header: isRu ? 'Магазин' : 'Store', minWidth: 18 },
+                            { header: isRu ? 'Дата покупки' : 'Purchase date', minWidth: 14 },
+                            { header: isRu ? 'Цена' : 'Price', type: 'currency', minWidth: 12 },
+                            { header: isRu ? 'Валюта' : 'Currency', minWidth: 10 },
+                            { header: isRu ? 'Гарантия (мес.)' : 'Warranty (mo)', type: 'int', minWidth: 14 },
+                            { header: isRu ? 'Гарантия до' : 'Warranty until', minWidth: 14 },
+                            { header: isRu ? 'Серийный №' : 'Serial No', minWidth: 16 },
+                            { header: isRu ? 'Заметки' : 'Notes', minWidth: 24 },
+                        ],
+                        rows: (payload.items || []).map((it) => [
+                            it.name || '',
+                            it.type || '',
+                            it.store_name || '',
+                            it.purchase_date || '',
+                            Number(it.price) || 0,
+                            it.currency || '',
+                            Number(it.warranty_months) || 0,
+                            it.warranty_end_date || '',
+                            it.serial_number || '',
+                            it.notes || '',
+                        ]),
+                    },
+                    {
+                        name: isRu ? 'Чеки партнёров' : 'Verified Receipts',
+                        columns: [
+                            { header: isRu ? '№ чека' : 'Receipt #', minWidth: 14 },
+                            { header: isRu ? 'Магазин' : 'Shop', minWidth: 20 },
+                            { header: isRu ? 'Дата покупки' : 'Purchase date', minWidth: 16 },
+                            { header: isRu ? 'Статус' : 'Status', minWidth: 14 },
+                            { header: isRu ? 'Позиции' : 'Items', minWidth: 32 },
+                            { header: isRu ? 'Итого' : 'Total', type: 'currency', minWidth: 12 },
+                            { header: isRu ? 'Валюта' : 'Currency', minWidth: 10 },
+                            { header: isRu ? 'Оплата' : 'Payment', minWidth: 12 },
+                        ],
+                        rows: (payload.verified_receipts || []).map((r) => [
+                            r.receipt_number ? `RCP-${r.receipt_number}` : String(r.id || '').slice(0, 8),
+                            r.shop_name || '',
+                            r.purchase_date || '',
+                            r.lifecycle_status || r.status || 'active',
+                            (r.receipt_items || []).map((ri) => `${ri.item_name} ×${ri.qty}`).join('; '),
+                            Number(r.gross_total) || 0,
+                            r.currency || 'EUR',
+                            r.payment_method || '',
+                        ]),
+                    },
+                    {
+                        name: isRu ? 'Личные чеки' : 'Personal Receipts',
+                        columns: [
+                            { header: isRu ? 'Название' : 'Title', minWidth: 24 },
+                            { header: isRu ? 'Магазин' : 'Store', minWidth: 20 },
+                            { header: isRu ? 'Дата' : 'Date', minWidth: 14 },
+                            { header: isRu ? 'Сумма' : 'Amount', type: 'currency', minWidth: 12 },
+                            { header: isRu ? 'Валюта' : 'Currency', minWidth: 10 },
+                            { header: isRu ? 'Файлов' : 'Files', type: 'int', minWidth: 10 },
+                            { header: isRu ? 'Добавлен' : 'Created', minWidth: 18 },
+                        ],
+                        rows: (payload.personal_receipts || []).map((r) => [
+                            r.receipt_name || '',
+                            r.store_name || '',
+                            r.purchase_date || '',
+                            Number(r.amount) || 0,
+                            r.currency || '',
+                            Number(r.attachments_count) || 0,
+                            r.created_at || '',
+                        ]),
+                    },
+                ];
+
+                if (payload.business?.shop) {
+                    const s = payload.business.shop;
+                    sheets.push({
+                        name: isRu ? 'Магазин' : 'Business Shop',
+                        columns: [
+                            { header: isRu ? 'Поле' : 'Field', minWidth: 22 },
+                            { header: isRu ? 'Значение' : 'Value', minWidth: 34 },
+                        ],
+                        rows: [
+                            [isRu ? 'Название магазина' : 'Shop name', s.shop_name || ''],
+                            ['Tax ID', s.tax_id || ''],
+                            [isRu ? 'Адрес' : 'Address', s.address || ''],
+                            [isRu ? 'Страна' : 'Country', s.country || ''],
+                            [isRu ? 'Валюта' : 'Currency', s.currency || ''],
+                            ['Contact email', s.contact_email || ''],
+                            ['Contact phone', s.contact_phone || ''],
+                            [isRu ? 'Терминалов' : 'POS terminals', String(payload.business.pos_terminals.length)],
+                            [isRu ? 'Товаров в каталоге' : 'Catalog products', String(payload.business.catalog_products.length)],
+                        ],
+                    });
+                }
+
+                const blob = buildXlsxBlob(sheets);
+                triggerBlobDownload(blob, `valuon-data-export-${dateStamp}.xlsx`);
+                if (typeof window.showToast === 'function') {
+                    window.showToast(t.export_data_success_xlsx || (isRu ? 'Данные экспортированы в Excel (.xlsx)' : 'Data exported to Excel (.xlsx)'), 'success');
+                }
+            }
+        } catch (err) {
+            logError('settings:gdprExport', err);
+            if (typeof window.showToast === 'function') {
+                window.showToast(t.export_data_failed || (isRu ? 'Не удалось экспортировать данные' : 'Failed to export data'), 'error');
+            }
+        } finally {
+            isExportingData = false;
+            if (exportJsonBtn) exportJsonBtn.disabled = false;
+            if (exportXlsxBtn) exportXlsxBtn.disabled = false;
+            if (btn) btn.innerHTML = origHtml;
+        }
+    }
+
+    exportJsonBtn?.addEventListener('click', () => handleGdprExport('json'));
+    exportXlsxBtn?.addEventListener('click', () => handleGdprExport('xlsx'));
 }
 
 let settingsInitialized = false;
