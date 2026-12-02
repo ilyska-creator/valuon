@@ -1,5 +1,5 @@
 // Valuon Service Worker — Stage 1 (App Shell + Static Cache + Offline Fallback + Web Push)
-const CACHE_VERSION = 'valuon-static-202612021705';
+const CACHE_VERSION = 'valuon-static-202612021735';
 const OFFLINE_URL = '/offline.html';
 
 // Public HTML routes safe to cache (normalized by pathname, never with query strings).
@@ -89,14 +89,23 @@ self.addEventListener('push', (event) => {
 
 self.addEventListener('notificationclick', (event) => {
     event.notification.close();
-    const targetPath = event.notification?.data?.url || '/dashboard#view-notifications';
-    const targetUrl = new URL(targetPath, self.location.origin).href;
+    const rawTarget = event.notification?.data?.url || '/dashboard#view-notifications';
+    let parsedTarget;
+    try {
+        parsedTarget = new URL(rawTarget, self.location.origin);
+    } catch (_) {
+        parsedTarget = new URL('/dashboard#view-notifications', self.location.origin);
+    }
+    if (parsedTarget.origin !== self.location.origin) {
+        parsedTarget = new URL('/dashboard#view-notifications', self.location.origin);
+    }
+    const targetUrl = parsedTarget.href;
 
     event.waitUntil(
-        self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clientList) => {
+        self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(async (clientList) => {
             for (const client of clientList) {
                 if (client.url.startsWith(self.location.origin) && 'focus' in client) {
-                    client.navigate(targetUrl).catch(() => {});
+                    try { await client.navigate(targetUrl); } catch (_) {}
                     return client.focus();
                 }
             }
@@ -132,7 +141,7 @@ self.addEventListener('fetch', (event) => {
     // HTML navigations: Network-First; cache only allowlisted public pages by pathname (no query strings)
     if (req.mode === 'navigate') {
         const canCacheNav = CACHEABLE_NAV_PATHS.has(url.pathname);
-        const navCacheKey = url.pathname;
+        const navCacheKey = url.pathname === '/' ? '/index.html' : url.pathname;
         event.respondWith(
             fetch(req)
                 .then((res) => {
@@ -144,7 +153,7 @@ self.addEventListener('fetch', (event) => {
                 })
                 .catch(async () => {
                     if (canCacheNav) {
-                        const cached = await caches.match(navCacheKey);
+                        const cached = (await caches.match(navCacheKey)) || (await caches.match(url.pathname));
                         if (cached) return cached;
                     }
                     return (await caches.match(OFFLINE_URL)) || Response.error();
@@ -177,7 +186,7 @@ self.addEventListener('fetch', (event) => {
         }
         event.respondWith(
             caches.open(CACHE_VERSION).then(async (cache) => {
-                const cached = await cache.match(req);
+                const cached = await cache.match(req, { ignoreSearch: true });
                 const networkPromise = fetch(req)
                     .then((res) => {
                         if (res && res.ok && res.type === 'basic') {
@@ -185,7 +194,7 @@ self.addEventListener('fetch', (event) => {
                         }
                         return res;
                     })
-                    .catch(() => cached);
+                    .catch(() => cached || Response.error());
                 return cached || networkPromise;
             })
         );

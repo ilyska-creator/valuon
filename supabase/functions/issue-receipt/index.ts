@@ -89,7 +89,6 @@ const MAX_QTY = 10_000;
 const MAX_UNIT_PRICE = 10_000_000;
 const MAX_WARRANTY_MONTHS = 1200;
 const MAX_FUTURE_PURCHASE_MS = 24 * 60 * 60 * 1000;
-const PENDING_PHONE_EMAIL_PLACEHOLDER = "phone-pending@valuon.invalid";
 
 function isValidPurchaseDate(raw: string, nowMs: number = Date.now()): boolean {
   const m = raw.match(ISO_PURCHASE_DATE_REGEX);
@@ -483,20 +482,11 @@ Deno.serve(async (req: Request) => {
     p_receipt_number: receiptNumber,
     p_sig_version: 2,
     p_idempotency_key: idempotencyKey,
+    p_customer_phone: resolvedPhone,
+    p_customer_user_id: customerUserId,
   };
 
-  let { data: result, error: rpcError } = await serviceClient.rpc("issue_business_receipt", rpcParams);
-
-  let usedEmailPlaceholder = false;
-  if (rpcError && String(rpcError.code || "") !== "23505" && !resolvedEmail && resolvedPhone) {
-    usedEmailPlaceholder = true;
-    const retry = await serviceClient.rpc("issue_business_receipt", {
-      ...rpcParams,
-      p_customer_email: PENDING_PHONE_EMAIL_PLACEHOLDER,
-    });
-    result = retry.data;
-    rpcError = retry.error;
-  }
+  const { data: result, error: rpcError } = await serviceClient.rpc("issue_business_receipt", rpcParams);
 
   // Concurrent race handling: another identical request won the unique idempotency index
   if (rpcError && String(rpcError.code || "") === "23505" && idempotencyKey) {
@@ -523,29 +513,6 @@ Deno.serve(async (req: Request) => {
   if (rpcError || !result?.id) {
     console.error("[issue-receipt] db write failed:", rpcError);
     return json({ error: "db_error" }, 500, corsHeaders);
-  }
-
-  if (resolvedPhone || customerUserId || usedEmailPlaceholder) {
-    const updateFields: Record<string, string | null> = {
-      customer_phone: resolvedPhone,
-      customer_user_id: customerUserId,
-    };
-    if (usedEmailPlaceholder) {
-      updateFields.customer_email = resolvedEmail;
-    }
-
-    const { error: contactUpdateError } = await serviceClient
-      .from("business_receipts")
-      .update(updateFields)
-      .eq("id", result.id);
-
-    if (contactUpdateError) {
-      console.error("[issue-receipt] contact update failed:", contactUpdateError);
-      if (usedEmailPlaceholder) {
-        await serviceClient.from("business_receipts").delete().eq("id", result.id);
-        return json({ error: "db_migration_required" }, 500, corsHeaders);
-      }
-    }
   }
 
   return json({

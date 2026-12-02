@@ -100,7 +100,11 @@ Deno.serve(async (req: Request) => {
   if (fiscalHash.includes("sig=") || fiscalHash.includes("seg=")) {
     const match = fiscalHash.match(/[?&#](?:sig|seg)=([^&#]+)/i);
     if (match && match[1]) {
-      fiscalHash = decodeURIComponent(match[1]).trim();
+      try {
+        fiscalHash = decodeURIComponent(match[1]).trim();
+      } catch {
+        return json({ valid: false, error: "invalid_fiscal_hash" }, 200, corsHeaders);
+      }
     }
   }
 

@@ -36,7 +36,7 @@ const adaptiveStorage = {
             const sessionVal = sessionStorage.getItem(key);
             const localVal = localStorage.getItem(key);
             if (sessionStorage.getItem(SESSION_ONLY_KEY) === '1') {
-                return pickFresherAuthValue(sessionVal, localVal);
+                return sessionVal !== null ? sessionVal : localVal;
             }
             return pickFresherAuthValue(localVal, sessionVal);
         } catch (_) {
@@ -47,7 +47,6 @@ const adaptiveStorage = {
         try {
             if (sessionStorage.getItem(SESSION_ONLY_KEY) === '1') {
                 sessionStorage.setItem(key, value);
-                localStorage.removeItem(key);
             } else {
                 localStorage.setItem(key, value);
                 sessionStorage.removeItem(key);

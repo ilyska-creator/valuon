@@ -45,7 +45,8 @@ export function buildCorsHeaders(
 ): Record<string, string> {
   const origin = (req.headers.get("origin") || "").trim().replace(/\/+$/, "");
   const allowedList = getAllowedOrigins();
-  const allowLocalDev = options?.allowLocalDev ?? true;
+  const allowLocalDev = options?.allowLocalDev
+    ?? (Deno.env.get("ALLOW_LOCAL_DEV_ORIGINS") === "true");
 
   const isAllowed = Boolean(origin) && (
     allowedList.includes(origin) ||

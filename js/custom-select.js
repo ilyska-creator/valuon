@@ -156,7 +156,15 @@ class CustomSelect {
                 li.classList.add('cs-option-with-icon');
                 const icon = document.createElement('span');
                 icon.className = 'cs-option-icon';
-                icon.innerHTML = iconHTML;
+                const safeIconMatch = /^\s*<i\s+class="([a-zA-Z0-9 _-]+)"(?:\s+aria-hidden="true")?\s*><\/i>\s*$/.exec(iconHTML);
+                if (safeIconMatch) {
+                    const iEl = document.createElement('i');
+                    iEl.className = safeIconMatch[1];
+                    iEl.setAttribute('aria-hidden', 'true');
+                    icon.appendChild(iEl);
+                } else {
+                    icon.textContent = iconHTML;
+                }
                 li.appendChild(icon);
             }
             const selected = opt.value === val;
@@ -303,7 +311,15 @@ class CustomSelect {
             el.textContent = '';
             const icon = document.createElement('span');
             icon.className = 'cs-value-icon';
-            icon.innerHTML = iconHTML;
+            const safeIconMatch = /^\s*<i\s+class="([a-zA-Z0-9 _-]+)"(?:\s+aria-hidden="true")?\s*><\/i>\s*$/.exec(iconHTML);
+            if (safeIconMatch) {
+                const iEl = document.createElement('i');
+                iEl.className = safeIconMatch[1];
+                iEl.setAttribute('aria-hidden', 'true');
+                icon.appendChild(iEl);
+            } else {
+                icon.textContent = iconHTML;
+            }
             el.appendChild(icon);
             el.appendChild(document.createTextNode(' ' + displayLabel));
         } else {

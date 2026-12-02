@@ -105,11 +105,11 @@ Deno.serve(async (req: Request) => {
             [
               {
                 text: isEn ? "🧾 Open Valuon" : "🧾 Открыть Valuon",
-                url: `${appOrigin}/dashboard.html#view-receipts`,
+                url: `${appOrigin}/dashboard#view-receipts`,
               },
               {
                 text: isEn ? "⚙️ Settings" : "⚙️ Настройки",
-                url: `${appOrigin}/dashboard.html#view-settings`,
+                url: `${appOrigin}/dashboard#view-settings`,
               },
             ],
           ],
@@ -124,7 +124,7 @@ Deno.serve(async (req: Request) => {
             [
               {
                 text: isEn ? "⚙️ Open Valuon Settings" : "⚙️ Открыть настройки Valuon",
-                url: `${appOrigin}/dashboard.html#view-settings`,
+                url: `${appOrigin}/dashboard#view-settings`,
               },
             ],
           ],
@@ -171,7 +171,7 @@ Deno.serve(async (req: Request) => {
               [
                 {
                   text: isEn ? "⚙️ Open Valuon Settings" : "⚙️ Открыть настройки Valuon",
-                  url: `${appOrigin}/dashboard.html#view-settings`,
+                  url: `${appOrigin}/dashboard#view-settings`,
                 },
               ],
             ],
@@ -262,6 +262,19 @@ Deno.serve(async (req: Request) => {
             ? "⚠️ Please share your own phone number using the button below."
             : "⚠️ Пожалуйста, отправьте именно свой номер через кнопку ниже.",
         );
+        return new Response("OK", { status: 200 });
+      }
+
+      // Atomically claim token to prevent duplicate webhook retries from running concurrently
+      const { data: claimedTok } = await admin
+        .from("telegram_verify_tokens")
+        .update({ used_at: nowIso })
+        .eq("token", String(tokRow.token))
+        .is("used_at", null)
+        .select("token")
+        .maybeSingle();
+
+      if (!claimedTok) {
         return new Response("OK", { status: 200 });
       }
 
@@ -413,7 +426,7 @@ Deno.serve(async (req: Request) => {
 
       await admin
         .from("telegram_verify_tokens")
-        .update({ used_at: nowIso, bound_count: boundCount })
+        .update({ bound_count: boundCount })
         .eq("token", tokenValue);
 
       try {
@@ -442,8 +455,8 @@ Deno.serve(async (req: Request) => {
 
       // Message 2: return-to-site inline button
       const returnUrl = boundCount > 0
-        ? `${appOrigin}/dashboard.html#view-receipts`
-        : `${appOrigin}/dashboard.html#view-settings`;
+        ? `${appOrigin}/dashboard#view-receipts`
+        : `${appOrigin}/dashboard#view-settings`;
       const returnLabel = boundCount > 0
         ? (isEn ? "🧾 Open my receipts" : "🧾 Открыть мои чеки")
         : (isEn ? "← Return to Valuon" : "← Вернуться в Valuon");

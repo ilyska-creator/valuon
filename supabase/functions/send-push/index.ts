@@ -44,14 +44,17 @@ function telegramEmojiForType(type: string): string {
   }
 }
 
+const testPushCooldownByUser = new Map<string, number>();
+const TEST_PUSH_COOLDOWN_MS = 15_000;
+
 async function sendTelegramAlert(
   chatId: number,
   notifType: string,
   content: { title: string; body: string; url: string },
   lang: string,
-): Promise<boolean> {
+): Promise<{ sent: boolean; blocked: boolean }> {
   const botToken = (Deno.env.get('TELEGRAM_BOT_TOKEN') || '').trim();
-  if (!botToken || !chatId) return false;
+  if (!botToken || !chatId) return { sent: false, blocked: false };
 
   const isRu = lang === 'ru';
   const emoji = telegramEmojiForType(notifType);
@@ -80,12 +83,12 @@ async function sendTelegramAlert(
     });
     if (!res.ok) {
       console.error('[send-push] telegram send failed:', res.status, await res.text());
-      return false;
+      return { sent: false, blocked: res.status === 403 };
     }
-    return true;
+    return { sent: true, blocked: false };
   } catch (err) {
     console.error('[send-push] telegram send error:', err);
-    return false;
+    return { sent: false, blocked: false };
   }
 }
 
@@ -227,6 +230,13 @@ Deno.serve(async (req: Request) => {
       const { data: userData, error: userErr } = await serviceClient.auth.getUser(jwt);
       if (userErr || !userData?.user?.id) return jsonResponse({ error: 'unauthorized' }, 401, corsHeaders);
 
+      const nowMs = Date.now();
+      const prevTestMs = testPushCooldownByUser.get(userData.user.id) || 0;
+      if (nowMs - prevTestMs < TEST_PUSH_COOLDOWN_MS) {
+        return jsonResponse({ error: 'rate_limited' }, 429, corsHeaders);
+      }
+      testPushCooldownByUser.set(userData.user.id, nowMs);
+
       const { data: subs } = await serviceClient
         .from('push_subscriptions')
         .select('id, endpoint, p256dh, auth, lang')
@@ -234,7 +244,7 @@ Deno.serve(async (req: Request) => {
 
       let sent = 0;
       const staleIds: string[] = [];
-      for (const sub of subs || []) {
+      await Promise.allSettled((subs || []).map(async (sub) => {
         const isRu = sub.lang === 'ru';
         const pushPayload = JSON.stringify({
           title: isRu ? 'Valuon — уведомления включены' : 'Valuon — notifications enabled',
@@ -255,7 +265,7 @@ Deno.serve(async (req: Request) => {
           if (status === 404 || status === 410) staleIds.push(sub.id);
           else console.error('[send-push] test send error:', status, (err as Error)?.message);
         }
-      }
+      }));
       if (staleIds.length > 0) {
         await serviceClient.from('push_subscriptions').delete().in('id', staleIds);
       }
@@ -271,16 +281,21 @@ Deno.serve(async (req: Request) => {
       return jsonResponse({ error: 'missing_notification_id' }, 400, corsHeaders);
     }
 
+    // Atomically claim notification before dispatching external requests (prevents duplicate sends)
     const { data: notif, error: notifErr } = await serviceClient
       .from('notifications')
-      .select('id, user_id, type, payload, push_sent_at, dismissed_at')
+      .update({ push_sent_at: new Date().toISOString() })
       .eq('id', notificationId)
+      .is('push_sent_at', null)
+      .is('dismissed_at', null)
+      .select('id, user_id, type, payload')
       .maybeSingle();
 
-    if (notifErr || !notif) {
-      return jsonResponse({ ok: false, reason: 'not_found' }, 200, corsHeaders);
+    if (notifErr) {
+      console.error('[send-push] claim error:', notifErr.message);
+      return jsonResponse({ error: 'db_error' }, 500, corsHeaders);
     }
-    if (notif.push_sent_at || notif.dismissed_at) {
+    if (!notif) {
       return jsonResponse({ ok: true, skipped: true }, 200, corsHeaders);
     }
 
@@ -313,18 +328,26 @@ Deno.serve(async (req: Request) => {
     if (profile?.telegram_chat_id && profile?.telegram_alerts !== false) {
       const tgLang = profile.telegram_lang === 'en' ? 'en' : 'ru';
       const tgContent = formatPushContent(notif, tgLang);
-      tgSent = await sendTelegramAlert(Number(profile.telegram_chat_id), notif.type, tgContent, tgLang);
+      const tgRes = await sendTelegramAlert(Number(profile.telegram_chat_id), notif.type, tgContent, tgLang);
+      tgSent = tgRes.sent;
       if (tgSent) sent++;
+      if (tgRes.blocked) {
+        // User blocked @Valuonbot — pause telegram_alerts so we don't keep hitting 403
+        await serviceClient
+          .from('profiles')
+          .update({ telegram_alerts: false, updated_at: new Date().toISOString() })
+          .eq('id', notif.user_id);
+      }
     }
 
-    // 2. Deliver via Web Push subscriptions
+    // 2. Deliver via Web Push subscriptions in parallel
     const { data: subs } = await serviceClient
       .from('push_subscriptions')
       .select('id, endpoint, p256dh, auth, lang')
       .eq('user_id', notif.user_id);
 
     const staleIds: string[] = [];
-    for (const sub of subs || []) {
+    await Promise.allSettled((subs || []).map(async (sub) => {
       const content = formatPushContent(notif, sub.lang || 'en');
       const pushPayload = JSON.stringify({
         title: content.title,
@@ -346,17 +369,10 @@ Deno.serve(async (req: Request) => {
           console.error('[send-push] delivery error:', status, (err as Error)?.message);
         }
       }
-    }
+    }));
 
     if (staleIds.length > 0) {
       await serviceClient.from('push_subscriptions').delete().in('id', staleIds);
-    }
-
-    if (sent > 0) {
-      await serviceClient
-        .from('notifications')
-        .update({ push_sent_at: new Date().toISOString() })
-        .eq('id', notif.id);
     }
 
     return jsonResponse({ ok: true, sent, telegram: tgSent, pruned: staleIds.length }, 200, corsHeaders);

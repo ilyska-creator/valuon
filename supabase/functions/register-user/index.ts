@@ -108,7 +108,8 @@ Deno.serve(async (req: Request) => {
     const turnstileSecret = Deno.env.get('TURNSTILE_SECRET_KEY') || '';
     let forwardCaptchaToAuth = true;
     if (turnstileSecret) {
-      const clientIp = req.headers.get('cf-connecting-ip') || req.headers.get('x-forwarded-for');
+      const xffFirst = (req.headers.get('x-forwarded-for') || '').split(',')[0]?.trim() || '';
+      const clientIp = (req.headers.get('cf-connecting-ip') || '').trim() || xffFirst || null;
       const captchaOk = await verifyTurnstile(turnstileSecret, captchaToken, clientIp);
       if (!captchaOk) {
         return jsonResponse({ error: 'captcha_failed' }, 400, corsHeaders);
