@@ -1,7 +1,7 @@
-import { requireAuth } from './dashboard-auth.js?v=202612021748';
-import { ensurePdfLibsLoaded, ensureQrLibLoaded, downloadReceiptPDF, generateQRDataURL, buildQrPayload } from './receipt-generator.js?v=202612021748';
-import { escapeHtml, logError, pluralRu } from './security.js?v=202612021748';
-import { attachModalA11y } from './modal-a11y.js?v=202612021748';
+import { requireAuth } from './dashboard-auth.js?v=202612021754';
+import { ensurePdfLibsLoaded, ensureQrLibLoaded, downloadReceiptPDF, generateQRDataURL, buildQrPayload } from './receipt-generator.js?v=202612021754';
+import { escapeHtml, logError, pluralRu } from './security.js?v=202612021754';
+import { attachModalA11y } from './modal-a11y.js?v=202612021754';
 import {
     normalizePhone,
     splitPhone,
@@ -15,10 +15,10 @@ import {
     escapeIlikePattern,
     quotePostgrestLiteral,
     fetchCurrentUserPhone
-} from './phone-utils.js?v=202612021748';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612021748';
-import { parseLocalDate } from './warranty-utils.js?v=202612021748';
-import { haptic, morphCopyButton } from './ui-effects.js?v=202612021748';
+} from './phone-utils.js?v=202612021754';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612021754';
+import { parseLocalDate } from './warranty-utils.js?v=202612021754';
+import { haptic, morphCopyButton } from './ui-effects.js?v=202612021754';
 
 function toSafeIsoDate(raw) {
     if (!raw) return '';
@@ -68,6 +68,7 @@ async function initBusinessPanel() {
     let serverAnalyticsByPeriod = {};
     let receiptsChartInstance = null;
     let revenueChartInstance = null;
+    let chartLibPromise = null;
     let chartPeriod = 'week';
 
     const crosshairPlugin = {
@@ -3638,7 +3639,7 @@ async function initBusinessPanel() {
     document.getElementById('open-file-import-catalog-btn')?.addEventListener('click', async () => {
         if (!currentShop || !currentClient) return;
         try {
-            const { openCatalogFileImportModal } = await import('./catalog-import.js?v=202612021748');
+            const { openCatalogFileImportModal } = await import('./catalog-import.js?v=202612021754');
             openCatalogFileImportModal({
                 getShop: () => currentShop,
                 getClient: () => currentClient,
@@ -5989,7 +5990,7 @@ async function initBusinessPanel() {
                 }
             }
 
-            const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612021748');
+            const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612021754');
             const blob = buildXlsxBlob([
                 {
                     name: t.export_sheet_receipts || (currentLang === 'en' ? 'Receipts' : 'Чеки'),
@@ -7103,7 +7104,6 @@ async function initBusinessPanel() {
         updateChangeBadge('change-revenue', aggregated.change);
     }
 
-    let chartLibPromise = null;
     function ensureChartLibLoaded() {
         if (window.Chart) return Promise.resolve();
         if (!chartLibPromise) {

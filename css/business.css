@@ -1029,8 +1029,8 @@
         padding: 0 20px;
         transition: background 0.3s ease, border-color 0.3s ease;
 
-        backdrop-filter: blur(16px) saturate(180%);
-        -webkit-backdrop-filter: blur(16px) saturate(180%);
+        backdrop-filter: blur(10px);
+        -webkit-backdrop-filter: blur(10px);
         will-change: transform;
         border-bottom: 1px solid transparent;
     }
@@ -3396,8 +3396,8 @@
     z-index: var(--z-bottom-nav);
     height: 56px;
     padding-bottom: 0;
-    backdrop-filter: blur(16px) saturate(180%);
-    -webkit-backdrop-filter: blur(16px) saturate(180%);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
     border-radius: 28px;
     border: 1px solid transparent;
     will-change: transform;

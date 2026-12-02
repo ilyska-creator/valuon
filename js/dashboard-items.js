@@ -1,11 +1,11 @@
-import { requireAuth, setupLogout, getCurrentProfile } from './dashboard-auth.js?v=202612021748';
-import { escapeHtml, logError } from './security.js?v=202612021748';
-import { refreshNotifBadge } from './dashboard-notifications.js?v=202612021748';
-import { attachModalA11y } from './modal-a11y.js?v=202612021748';
-import { calculateDaysLeft, isNoWarranty, parseLocalDate } from './warranty-utils.js?v=202612021748';
-import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612021748';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612021748';
-import { collapseAndRemove, haptic, pulseHighlight } from './ui-effects.js?v=202612021748';
+import { requireAuth, setupLogout, getCurrentProfile } from './dashboard-auth.js?v=202612021754';
+import { escapeHtml, logError } from './security.js?v=202612021754';
+import { refreshNotifBadge } from './dashboard-notifications.js?v=202612021754';
+import { attachModalA11y } from './modal-a11y.js?v=202612021754';
+import { calculateDaysLeft, isNoWarranty, parseLocalDate } from './warranty-utils.js?v=202612021754';
+import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612021754';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612021754';
+import { collapseAndRemove, haptic, pulseHighlight } from './ui-effects.js?v=202612021754';
 
 let currentClient = null;
 let currentUserId = null;
@@ -202,29 +202,56 @@ async function initDashboardItems() {
 
 const VALID_ITEMS_SORTS = new Set(['newest', 'warranty_asc', 'price_desc', 'price_asc']);
 let currentItemsSearch = '';
+const dirtySearchTabs = { mine: false, verified: false };
+
+function getActiveItemsTab() {
+    const active = document.querySelector('#items-tabs .items-tab.active');
+    return active?.dataset?.itemsTab === 'mine' ? 'mine' : 'verified';
+}
+
+function renderActiveItemsTabForSearch() {
+    const lang = (window.getValuonLang ? window.getValuonLang() : 'en');
+    const t = window.dashboardTranslations?.[lang] || window.dashboardTranslations?.en || {};
+    const activeTab = getActiveItemsTab();
+    if (activeTab === 'mine') {
+        renderItems(lastMineItems, { animateCount: false });
+        dirtySearchTabs.mine = false;
+        dirtySearchTabs.verified = true;
+    } else {
+        renderVerifiedItems(lastVerifiedReceipts, t, { animateCount: false });
+        dirtySearchTabs.verified = false;
+        dirtySearchTabs.mine = true;
+    }
+}
 
 function setupItemsSearch() {
     const input = document.getElementById('items-search-input');
     const clearBtn = document.getElementById('items-search-clear');
     if (!input) return;
 
+    let searchDebounceTimer = null;
+
     const applySearch = (val) => {
         currentItemsSearch = String(val || '').trim().toLowerCase();
         if (clearBtn) clearBtn.style.display = currentItemsSearch ? '' : 'none';
-        const lang = (window.getValuonLang ? window.getValuonLang() : 'en');
-        const t = window.dashboardTranslations?.[lang] || window.dashboardTranslations?.en || {};
-        renderItems(lastMineItems, { animateCount: false });
-        renderVerifiedItems(lastVerifiedReceipts, t, { animateCount: false });
+        renderActiveItemsTabForSearch();
     };
 
-    input.addEventListener('input', () => applySearch(input.value));
+    input.addEventListener('input', () => {
+        const val = input.value;
+        if (clearBtn) clearBtn.style.display = String(val || '').trim() ? '' : 'none';
+        clearTimeout(searchDebounceTimer);
+        searchDebounceTimer = setTimeout(() => applySearch(val), 120);
+    });
     input.addEventListener('keydown', (e) => {
         if (e.key === 'Escape' && input.value) {
+            clearTimeout(searchDebounceTimer);
             input.value = '';
             applySearch('');
         }
     });
     clearBtn?.addEventListener('click', () => {
+        clearTimeout(searchDebounceTimer);
         input.value = '';
         applySearch('');
         input.focus();
@@ -238,10 +265,7 @@ function clearItemsSearch() {
     const clearBtn = document.getElementById('items-search-clear');
     if (input) input.value = '';
     if (clearBtn) clearBtn.style.display = 'none';
-    const lang = (window.getValuonLang ? window.getValuonLang() : 'en');
-    const t = window.dashboardTranslations?.[lang] || window.dashboardTranslations?.en || {};
-    renderItems(lastMineItems, { animateCount: false });
-    renderVerifiedItems(lastVerifiedReceipts, t, { animateCount: false });
+    renderActiveItemsTabForSearch();
     return true;
 }
 
@@ -380,7 +404,7 @@ async function openLinkedPersonalReceipt(itemId, btn) {
     btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
 
     try {
-        const { openPersonalReceiptViewer } = await import('./receipts.js?v=202612021748');
+        const { openPersonalReceiptViewer } = await import('./receipts.js?v=202612021754');
         await openPersonalReceiptViewer(receipt, currentClient);
     } catch (e) {
         logError('items:openLinkedReceipt', e);
@@ -424,7 +448,7 @@ async function downloadVerifiedReceiptPDF(receiptId, btn) {
     btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
 
     try {
-        const { ensurePdfLibsLoaded, downloadReceiptPDF } = await import('./receipt-generator.js?v=202612021748');
+        const { ensurePdfLibsLoaded, downloadReceiptPDF } = await import('./receipt-generator.js?v=202612021754');
         await ensurePdfLibsLoaded();
         let receipt = verifiedReceiptPdfCache.get(String(receiptId));
 
@@ -769,7 +793,7 @@ function renderItems(items, opts = {}) {
                 showToast(t.msg_calendar_error || 'Не удалось создать событие календаря', 'error');
                 return;
             }
-            const { downloadICS } = await import('./calendar-export.js?v=202612021748');
+            const { downloadICS } = await import('./calendar-export.js?v=202612021754');
             downloadICS(item);
         });
     });
@@ -998,7 +1022,7 @@ function renderVerifiedItems(receipts, t, opts = {}) {
                 showToast(t.msg_calendar_error || 'Не удалось создать событие календаря', 'error');
                 return;
             }
-            const { downloadICS } = await import('./calendar-export.js?v=202612021748');
+            const { downloadICS } = await import('./calendar-export.js?v=202612021754');
             downloadICS(item);
         });
     });
@@ -1140,6 +1164,15 @@ function activateItemsTab(target, { instant = false } = {}) {
     if (_itemsTabsIndicator) _itemsTabsIndicator.update(instant);
 
     try { localStorage.setItem('valuon-items-tab', target); } catch (_) { }
+    if (target === 'mine' && dirtySearchTabs.mine) {
+        renderItems(lastMineItems, { animateCount: false });
+        dirtySearchTabs.mine = false;
+    } else if (target === 'verified' && dirtySearchTabs.verified) {
+        const lang = (window.getValuonLang ? window.getValuonLang() : 'en');
+        const t = window.dashboardTranslations?.[lang] || window.dashboardTranslations?.en || {};
+        renderVerifiedItems(lastVerifiedReceipts, t, { animateCount: false });
+        dirtySearchTabs.verified = false;
+    }
     const mineGrid = document.querySelector('#items-grid-mine');
     const verifiedGrid = document.querySelector('#items-grid-verified');
     if (instant) {
@@ -1259,7 +1292,7 @@ function updateExportAllCalendarBar() {
     let resetTimer = null;
     btn?.addEventListener('click', async () => {
         const active = getActiveWarrantyItems();
-        const { downloadAllICS } = await import('./calendar-export.js?v=202612021748');
+        const { downloadAllICS } = await import('./calendar-export.js?v=202612021754');
         const exported = downloadAllICS(active);
         if (exported > 0 && iconWrap) {
             if (resetTimer) clearTimeout(resetTimer);

@@ -671,7 +671,6 @@ html {
     backdrop-filter: blur(5px);
     -webkit-backdrop-filter: blur(5px);
     border-bottom: 1px solid transparent;
-    will-change: transform;
 }
 
 [data-theme="dark"] .content-header {
@@ -2251,8 +2250,8 @@ html {
     padding: 0 20px;
     transition: background 0.3s ease, border-color 0.3s ease;
 
-    backdrop-filter: blur(16px) saturate(180%);
-    -webkit-backdrop-filter: blur(16px) saturate(180%);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
     will-change: transform;
     border-bottom: 1px solid transparent;
 }
