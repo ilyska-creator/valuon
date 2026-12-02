@@ -663,8 +663,8 @@ class CustomDatePicker {
         const d = String(this.selectedDate.getDate()).padStart(2, '0');
 
         if (this.isDatetime) {
-            const hSel = this.panel.querySelector('.cal-hour');
-            const mSel = this.panel.querySelector('.cal-min');
+            const hSel = this.isOpen ? this.panel.querySelector('.cal-hour') : null;
+            const mSel = this.isOpen ? this.panel.querySelector('.cal-min') : null;
             const h = hSel ? hSel.value : String(this.selectedDate.getHours()).padStart(2, '0');
             const mi = mSel ? mSel.value : String(this.selectedDate.getMinutes()).padStart(2, '0');
             this.input.value = `${y}-${m}-${d}T${h}:${mi}`;

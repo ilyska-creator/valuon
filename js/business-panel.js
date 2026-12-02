@@ -1,7 +1,7 @@
-import { requireAuth } from './dashboard-auth.js?v=202612012003';
-import { ensurePdfLibsLoaded, downloadReceiptPDF, generateQRDataURL, buildQrPayload } from './receipt-generator.js?v=202612012003';
-import { escapeHtml, logError, pluralRu } from './security.js?v=202612012003';
-import { attachModalA11y } from './modal-a11y.js?v=202612012003';
+import { requireAuth } from './dashboard-auth.js?v=202612021358';
+import { ensurePdfLibsLoaded, downloadReceiptPDF, generateQRDataURL, buildQrPayload } from './receipt-generator.js?v=202612021358';
+import { escapeHtml, logError, pluralRu } from './security.js?v=202612021358';
+import { attachModalA11y } from './modal-a11y.js?v=202612021358';
 import {
     normalizePhone,
     splitPhone,
@@ -15,10 +15,10 @@ import {
     escapeIlikePattern,
     quotePostgrestLiteral,
     fetchCurrentUserPhone
-} from './phone-utils.js?v=202612012003';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612012003';
-import { parseLocalDate } from './warranty-utils.js?v=202612012003';
-import { haptic, morphCopyButton } from './ui-effects.js?v=202612012003';
+} from './phone-utils.js?v=202612021358';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612021358';
+import { parseLocalDate } from './warranty-utils.js?v=202612021358';
+import { haptic, morphCopyButton } from './ui-effects.js?v=202612021358';
 
 function toSafeIsoDate(raw) {
     if (!raw) return '';
@@ -911,14 +911,19 @@ async function initBusinessPanel() {
             if ((Number(x.qty) || 0) !== (Number(y.qty) || 0)) return false;
             if ((Number(x.price) || 0) !== (Number(y.price) || 0)) return false;
             if ((Number(x.vat_rate) || 0) !== (Number(y.vat_rate) || 0)) return false;
+            if ((Number(x.discount) || 0) !== (Number(y.discount) || 0)) return false;
             if ((Number(x.warranty_months) || 0) !== (Number(y.warranty_months) || 0)) return false;
+            if ((x.category || '') !== (y.category || '')) return false;
         }
         return true;
     }
 
+    let loadedDraftBaseline = null;
+
     function isFormDirty() {
         const d = collectFormData();
         if (!d) return false;
+        if (loadedDraftBaseline && draftEquals(d, loadedDraftBaseline)) return false;
         return draftHasContent(d);
     }
 
@@ -938,6 +943,7 @@ async function initBusinessPanel() {
     }
 
     function clearDraft() {
+        loadedDraftBaseline = null;
         try { sessionStorage.removeItem(DRAFT_KEY); } catch (e) { }
         syncDraftButton();
         expandClientSection();
@@ -977,6 +983,7 @@ async function initBusinessPanel() {
 
     function applyDraft(d) {
         if (!forms.receipt || !d) return;
+        loadSavedVatMode();
         const mode = d.contact_mode === 'phone' ? 'phone' : 'email';
         if (d.phone_country) ensureBizPhoneSelect(d.phone_country);
         else ensureBizPhoneSelect(getDefaultBizCountry());
@@ -1025,6 +1032,7 @@ async function initBusinessPanel() {
         } else {
             resetItemRows();
         }
+        loadedDraftBaseline = collectFormData();
     }
 
     // --- Динамические позиции чека ---------------------------------
@@ -1136,6 +1144,51 @@ async function initBusinessPanel() {
         }
     }
 
+    const pricesInclVatCheckbox = document.getElementById('receipt-prices-incl-vat');
+
+    function getVatModeStorageKey() {
+        return currentShop?.id ? `valuon_biz_vat_incl:${currentShop.id}` : 'valuon_biz_vat_incl:default';
+    }
+
+    function isPricesInclVat() {
+        return Boolean(pricesInclVatCheckbox?.checked);
+    }
+
+    function syncVatModeLabels() {
+        if (!itemsList) return;
+        const incl = isPricesInclVat();
+        const lang = bizLang();
+        const t = bizT();
+        const key = incl ? 'price_label_incl' : 'price_label';
+        const fallback = incl
+            ? (lang === 'en' ? 'Price (incl. VAT)' : 'Цена (с НДС)')
+            : (lang === 'en' ? 'Price (excl. VAT)' : 'Цена (без НДС)');
+        const text = t[key] || fallback;
+        itemsList.querySelectorAll('[data-item-row] .item-price > label').forEach((lbl) => {
+            lbl.setAttribute('data-i18n', key);
+            lbl.textContent = text;
+        });
+    }
+
+    function loadSavedVatMode() {
+        if (!pricesInclVatCheckbox) return;
+        try {
+            const saved = localStorage.getItem(getVatModeStorageKey());
+            if (saved === '1' || saved === '0') {
+                pricesInclVatCheckbox.checked = saved === '1';
+            }
+        } catch (_) { /* ignore */ }
+        syncVatModeLabels();
+    }
+
+    pricesInclVatCheckbox?.addEventListener('change', () => {
+        try {
+            localStorage.setItem(getVatModeStorageKey(), pricesInclVatCheckbox.checked ? '1' : '0');
+        } catch (_) { /* ignore */ }
+        syncVatModeLabels();
+        updateTotalPreview();
+    });
+
     function renumberRows() {
         if (!itemsList) return;
         const rows = itemsList.querySelectorAll('[data-item-row]');
@@ -1143,6 +1196,7 @@ async function initBusinessPanel() {
             const idx = row.querySelector('[data-item-index]');
             if (idx) idx.textContent = String(i + 1);
         });
+        syncVatModeLabels();
         const pill = document.getElementById('receipt-items-count');
         if (pill) {
             const count = String(rows.length);
@@ -1166,6 +1220,7 @@ async function initBusinessPanel() {
 
     function resetItemRows() {
         if (!itemsList) return;
+        loadSavedVatMode();
         resetReceiptRowDeleteConfirm();
         itemsList.innerHTML = '';
         addItemRow();
@@ -1181,10 +1236,13 @@ async function initBusinessPanel() {
             const rawQty = Number(row.querySelector('[data-field="qty"]').value);
             const qty = Number.isFinite(rawQty) && rawQty > 0 ? Math.floor(rawQty) : 0;
             const rawPrice = parseFloat(row.querySelector('[data-field="price"]').value);
-            const unitPrice = Number.isFinite(rawPrice) && rawPrice > 0 ? rawPrice : 0;
+            const enteredPrice = Number.isFinite(rawPrice) && rawPrice > 0 ? rawPrice : 0;
             let vatRate = parseFloat(row.querySelector('[data-field="vat_rate"]').value);
             if (isNaN(vatRate) || vatRate < 0) vatRate = 0;
             if (vatRate > 100) vatRate = 100;
+            const unitPrice = (isPricesInclVat() && vatRate > 0 && enteredPrice > 0)
+                ? Math.round((enteredPrice / (1 + vatRate / 100)) * 10000) / 10000
+                : enteredPrice;
             let warrantyMonths = parseInt(row.querySelector('[data-field="warranty_months"]').value, 10);
             if (isNaN(warrantyMonths) || warrantyMonths < 1) warrantyMonths = 0;
             if (warrantyMonths > 600) warrantyMonths = 600;
@@ -1459,10 +1517,16 @@ async function initBusinessPanel() {
         let message = '';
         if (!name) {
             message = t.error_item_name || (isEn ? 'Enter a product name' : 'Укажите название товара');
-        } else if (qtyRaw === '' || !Number.isInteger(qty) || qty < 1) {
-            message = t.error_item_qty || (isEn ? 'Quantity must be a whole number of at least 1' : 'Количество должно быть целым числом не меньше 1');
-        } else if (priceRaw === '' || !Number.isFinite(price) || price < 0) {
-            message = t.error_item_price || (isEn ? 'Enter a valid price (0 or more)' : 'Укажите корректную цену (не меньше 0)');
+        } else if (name.length > 200) {
+            message = isEn ? 'Product name must be 200 characters or fewer' : 'Название товара не должно превышать 200 символов';
+        } else if (qtyRaw === '' || !Number.isInteger(qty) || qty < 1 || qty > 10000) {
+            message = qty > 10000
+                ? (isEn ? 'Quantity cannot exceed 10,000' : 'Количество не может превышать 10 000')
+                : (t.error_item_qty || (isEn ? 'Quantity must be a whole number of at least 1' : 'Количество должно быть целым числом не меньше 1'));
+        } else if (priceRaw === '' || !Number.isFinite(price) || price < 0 || price > 10000000) {
+            message = price > 10000000
+                ? (isEn ? 'Price cannot exceed 10,000,000' : 'Цена не может превышать 10 000 000')
+                : (t.error_item_price || (isEn ? 'Enter a valid price (0 or more)' : 'Укажите корректную цену (не меньше 0)'));
         } else if (!Number.isFinite(vat) || vat < 0 || vat > 100) {
             message = t.error_item_vat || (isEn ? 'Tax rate must be between 0 and 100%' : 'Ставка налога должна быть от 0 до 100%');
         } else if (!Number.isFinite(discount) || discount < 0 || discount > 100) {
@@ -2896,15 +2960,23 @@ async function initBusinessPanel() {
             return;
         }
         try {
-            const { data, error } = await currentClient
-                .from('shop_products')
-                .select('id, shop_id, name, item_kind, sku, price, vat_rate, warranty_months, category, is_active')
-                .eq('shop_id', shopId)
-                .eq('is_active', true)
-                .order('name', { ascending: true })
-                .limit(500);
-            if (error) throw error;
-            currentShopProducts = Array.isArray(data) ? data : [];
+            const allProducts = [];
+            const PAGE_SIZE = 1000;
+            const MAX_PRODUCTS = 5000;
+            for (let offset = 0; offset < MAX_PRODUCTS; offset += PAGE_SIZE) {
+                const { data, error } = await currentClient
+                    .from('shop_products')
+                    .select('id, shop_id, name, item_kind, sku, price, vat_rate, warranty_months, category, is_active')
+                    .eq('shop_id', shopId)
+                    .eq('is_active', true)
+                    .order('name', { ascending: true })
+                    .range(offset, offset + PAGE_SIZE - 1);
+                if (error) throw error;
+                if (!Array.isArray(data) || data.length === 0) break;
+                allProducts.push(...data);
+                if (data.length < PAGE_SIZE) break;
+            }
+            currentShopProducts = allProducts;
         } catch (err) {
             logError('biz:loadShopProducts', err);
             currentShopProducts = [];
@@ -2912,10 +2984,13 @@ async function initBusinessPanel() {
         renderCatalogWidget();
     }
 
+    let recentUnfilteredReceipts = [];
+
     function getPastReceiptProducts() {
         const catalogNames = new Set(currentShopProducts.map(p => String(p.name || '').trim().toLowerCase()));
         const seen = new Map();
-        for (const r of (currentReceiptsList || [])) {
+        const sourceReceipts = recentUnfilteredReceipts.length > 0 ? recentUnfilteredReceipts : (currentReceiptsList || []);
+        for (const r of sourceReceipts) {
             const items = Array.isArray(r.receipt_items) ? r.receipt_items : [];
             for (const it of items) {
                 const name = String(it.item_name || '').trim();
@@ -3554,7 +3629,7 @@ async function initBusinessPanel() {
     document.getElementById('open-file-import-catalog-btn')?.addEventListener('click', async () => {
         if (!currentShop || !currentClient) return;
         try {
-            const { openCatalogFileImportModal } = await import('./catalog-import.js?v=202612012003');
+            const { openCatalogFileImportModal } = await import('./catalog-import.js?v=202612021358');
             openCatalogFileImportModal({
                 getShop: () => currentShop,
                 getClient: () => currentClient,
@@ -3609,7 +3684,9 @@ async function initBusinessPanel() {
     attachModalA11y(catalogModal, {
         mode: 'hidden',
         onClose: () => {
-            if (productFormModal?.classList.contains('is-hidden') && catalogImportModal?.classList.contains('is-hidden')) {
+            const fileImportModal = document.getElementById('catalog-file-import-modal');
+            const fileImportHidden = !fileImportModal || fileImportModal.classList.contains('is-hidden');
+            if (productFormModal?.classList.contains('is-hidden') && catalogImportModal?.classList.contains('is-hidden') && fileImportHidden) {
                 closeCatalogModal();
             }
         }
@@ -4910,7 +4987,28 @@ async function initBusinessPanel() {
                     }
                 }
 
+                const rawPurchaseDate = String(fd.get('purchase_date') || '').trim();
+                if (!rawPurchaseDate || Number.isNaN(new Date(rawPurchaseDate).getTime())) {
+                    window.showToast(
+                        valLang === 'en'
+                            ? 'Please select a valid purchase date and time'
+                            : 'Укажите корректную дату и время покупки',
+                        'warning'
+                    );
+                    forms.receipt?.querySelector('[name="purchase_date"]')?.focus();
+                    return;
+                }
+
                 const items = readItemRows();
+                if (items.length > 200) {
+                    window.showToast(
+                        valLang === 'en'
+                            ? 'A receipt cannot contain more than 200 line items'
+                            : 'В одном чеке не может быть более 200 позиций',
+                        'warning'
+                    );
+                    return;
+                }
                 if (items.length === 0 || items.some(it => !it.itemName || it.qty <= 0 || it.warrantyMonths < 0 || Number.isNaN(it.warrantyMonths))) {
                     window.showToast(
                         valLang === 'en'
@@ -4924,9 +5022,14 @@ async function initBusinessPanel() {
                 const fdPosId = fd.get('pos_terminal_id');
                 const posTerm = currentTerminals.find((x) => x.id === fdPosId && x.is_active) || null;
 
+                const hasTzSuffix = /(?:Z|[+-]\d{2}:\d{2})$/i.test(rawPurchaseDate);
+                const isoPurchaseDate = hasTzSuffix
+                    ? rawPurchaseDate
+                    : new Date(rawPurchaseDate).toISOString();
+
                 const invokeBody = {
                     shop_id: currentShop.id,
-                    purchase_date: fd.get('purchase_date'),
+                    purchase_date: isoPurchaseDate,
                     payment_method: fd.get('payment_method'),
                     pos_terminal_id: posTerm ? posTerm.id : null,
                     items: items.map((it) => ({
@@ -5066,7 +5169,7 @@ async function initBusinessPanel() {
                     customer_email: resolvedEmail,
                     customer_phone: resolvedPhone,
                     payment_method: fd.get('payment_method'),
-                    purchase_date: fd.get('purchase_date'),
+                    purchase_date: issued.purchase_date || isoPurchaseDate,
                     status: issued.status,
                     net_total: issued.net_total,
                     vat_amount: issued.vat_amount,
@@ -5877,7 +5980,7 @@ async function initBusinessPanel() {
                 }
             }
 
-            const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612012003');
+            const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612021358');
             const blob = buildXlsxBlob([
                 {
                     name: t.export_sheet_receipts || (currentLang === 'en' ? 'Receipts' : 'Чеки'),
@@ -6394,6 +6497,9 @@ async function initBusinessPanel() {
             const receipts = pageResult.rows || [];
             receiptsTotalMatched = pageResult.total;
             currentReceiptsList = receipts;
+            if (receiptFilter === 'all' && !String(receiptSearchQuery || '').trim()) {
+                recentUnfilteredReceipts = receipts.slice();
+            }
 
             const statsLang = (window.getValuonLang ? window.getValuonLang() : 'en');
             const statsCurrency = currentShop?.currency || 'EUR';
@@ -6405,14 +6511,12 @@ async function initBusinessPanel() {
                 const avgReceipt = Number(analytics.avg_receipt) || 0;
                 receiptsAllCount = totalCount;
 
-                if (statsEl.total) { statsEl.total.textContent = '0'; window.animateCount(statsEl.total, totalCount); }
-                if (statsEl.pending) { statsEl.pending.textContent = '0'; window.animateCount(statsEl.pending, pendingCount); }
+                if (statsEl.total) window.animateCount(statsEl.total, totalCount);
+                if (statsEl.pending) window.animateCount(statsEl.pending, pendingCount);
                 if (statsEl.revenue) {
-                    statsEl.revenue.textContent = window.formatCurrency(0, statsCurrency, statsLang);
                     window.animateAmount(statsEl.revenue, totalRevenue, null, statsCurrency);
                 }
                 if (statsEl.avgReceipt) {
-                    statsEl.avgReceipt.textContent = window.formatCurrency(0, statsCurrency, statsLang);
                     window.animateAmount(statsEl.avgReceipt, avgReceipt, null, statsCurrency);
                 }
 
@@ -6429,14 +6533,12 @@ async function initBusinessPanel() {
                 const totalRevenue = Math.round(netRevenues.reduce((s, v) => s + v, 0) * 100) / 100;
                 const avgReceipt = netRevenues.length > 0 ? totalRevenue / netRevenues.length : 0;
 
-                if (statsEl.total) { statsEl.total.textContent = '0'; window.animateCount(statsEl.total, receiptsAllCount); }
-                if (statsEl.pending) { statsEl.pending.textContent = '0'; window.animateCount(statsEl.pending, pendingCount); }
+                if (statsEl.total) window.animateCount(statsEl.total, receiptsAllCount);
+                if (statsEl.pending) window.animateCount(statsEl.pending, pendingCount);
                 if (statsEl.revenue) {
-                    statsEl.revenue.textContent = window.formatCurrency(0, statsCurrency, statsLang);
                     window.animateAmount(statsEl.revenue, totalRevenue, null, statsCurrency);
                 }
                 if (statsEl.avgReceipt) {
-                    statsEl.avgReceipt.textContent = window.formatCurrency(0, statsCurrency, statsLang);
                     window.animateAmount(statsEl.avgReceipt, avgReceipt, null, statsCurrency);
                 }
                 updateReceiptFilterCounts(receipts);

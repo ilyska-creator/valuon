@@ -42,10 +42,10 @@
         var btn = document.getElementById('cookie-btn');
         if (!text || !btn) return;
         if (l === 'ru') {
-            text.innerHTML = 'Мы используем cookies для работы сайта. Продолжая использовать сайт, вы соглашаетесь с <a href="privacy.html">Политикой конфиденциальности</a>.';
+            text.innerHTML = 'Мы используем cookies для работы сайта. Продолжая использовать сайт, вы соглашаетесь с <a href="/privacy">Политикой конфиденциальности</a>.';
             btn.textContent = 'Принять';
         } else {
-            text.innerHTML = 'We use cookies to operate the site. By continuing, you agree to our <a href="privacy.html">Privacy Policy</a>.';
+            text.innerHTML = 'We use cookies to operate the site. By continuing, you agree to our <a href="/privacy">Privacy Policy</a>.';
             btn.textContent = 'Accept';
         }
     }

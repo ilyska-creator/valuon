@@ -1,7 +1,7 @@
-import { supabase, SUPABASE_URL } from './supabase-client.js?v=202612012003';
-import { logError } from './security.js?v=202612012003';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612012003';
-import { morphCopyButton, haptic } from './ui-effects.js?v=202612012003';
+import { supabase, SUPABASE_URL } from './supabase-client.js?v=202612021358';
+import { logError } from './security.js?v=202612021358';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612021358';
+import { morphCopyButton, haptic } from './ui-effects.js?v=202612021358';
 
 const verifyTabsWrap = document.querySelector('.verify-tabs');
 const verifyTabIndicatorEl = document.getElementById('verify-tab-indicator');
@@ -158,11 +158,11 @@ function updateVerifyCta(visible) {
         return;
     }
     if (isUserSignedIn) {
-        ctaBtn.href = 'dashboard.html';
+        ctaBtn.href = '/dashboard';
         if (ctaIcon) ctaIcon.className = 'fa-solid fa-table-columns';
         if (ctaLabel) ctaLabel.textContent = window.t('cta_open_dashboard');
     } else {
-        ctaBtn.href = 'login.html?redirect=%2Fdashboard.html';
+        ctaBtn.href = '/login?redirect=%2Fdashboard';
         if (ctaIcon) ctaIcon.className = 'fa-solid fa-right-to-bracket';
         if (ctaLabel) ctaLabel.textContent = window.t('cta_login_track');
     }
@@ -663,11 +663,16 @@ function buildViewDataFromVerified(receipt, shop) {
     };
 }
 
-function showResult(status, data) {
+let lastVerifiedAt = null;
+
+function showResult(status, data, { isRerender = false } = {}) {
     if (!resultBlock) return;
-    stopCamera();
-    clearScanLoader();
-    setHashLoading(false);
+    if (!isRerender) {
+        stopCamera();
+        clearScanLoader();
+        setHashLoading(false);
+        lastVerifiedAt = new Date();
+    }
 
     Object.values(panels).forEach(p => p?.classList.add('done'));
     resultBlockWrapper?.classList.add('active');
@@ -843,13 +848,14 @@ function showResult(status, data) {
             cryptoDetailsEl.style.display = 'none';
         }
         updateVerifyCta(false);
-        haptic([30, 50, 30]);
+        if (!isRerender) haptic([30, 50, 30]);
     } else {
         const sigVal = data?.receipt?.fiscal_hash || lastVerifiedSig || '';
         if (sigVal) lastVerifiedSig = sigVal;
         if (cryptoDetailsEl) {
-            resetCryptoDetailsAnim();
-            cryptoDetailsEl.open = false;
+            const wasOpen = isRerender && cryptoDetailsEl.open;
+            if (!isRerender) resetCryptoDetailsAnim();
+            cryptoDetailsEl.open = wasOpen;
             if (sigVal) {
                 const sigVer = Number(data?.receipt?.sigVersion ?? data?.receipt?.sig_version) === 2 ? 2 : 1;
                 if (cryptoVersionEl) {
@@ -866,7 +872,8 @@ function showResult(status, data) {
                 if (cryptoSigEl) cryptoSigEl.textContent = formatShortSig(sigVal);
                 if (cryptoTimeEl) {
                     const loc = (window.getValuonLang && window.getValuonLang() === 'ru') ? 'ru-RU' : 'en-GB';
-                    cryptoTimeEl.textContent = new Date().toLocaleString(loc, {
+                    const ts = lastVerifiedAt || new Date();
+                    cryptoTimeEl.textContent = ts.toLocaleString(loc, {
                         year: 'numeric', month: '2-digit', day: '2-digit',
                         hour: '2-digit', minute: '2-digit', second: '2-digit'
                     });
@@ -877,13 +884,15 @@ function showResult(status, data) {
             }
         }
         const lcStatus = lastResultData?.lifecycleStatus;
-        haptic(lcStatus === 'voided' ? [30, 50, 30] : [10, 40, 15]);
+        if (!isRerender) haptic(lcStatus === 'voided' ? [30, 50, 30] : [10, 40, 15]);
         updateVerifyCta(true);
-        refreshAuthState().then(() => {
-            if (lastResultState?.status === 'success' && resultBlockWrapper?.classList.contains('active')) {
-                updateVerifyCta(true);
-            }
-        });
+        if (!isRerender) {
+            refreshAuthState().then(() => {
+                if (lastResultState?.status === 'success' && resultBlockWrapper?.classList.contains('active')) {
+                    updateVerifyCta(true);
+                }
+            });
+        }
     }
 }
 
@@ -1291,14 +1300,17 @@ fileInput?.addEventListener('change', async () => {
             const ctx = c.getContext('2d');
             await page.render({ canvasContext: ctx, viewport: vp }).promise;
             if (seq !== filePreviewSeq) return;
+            previewImg.style.display = '';
             previewImg.src = c.toDataURL();
         } catch (e) {
             if (seq !== filePreviewSeq) return;
             logError('verify:pdfPreview', e);
             previewImg.removeAttribute('src');
+            previewImg.style.display = 'none';
         }
     } else {
         activePreviewObjectUrl = URL.createObjectURL(file);
+        previewImg.style.display = '';
         previewImg.src = activePreviewObjectUrl;
     }
 
@@ -1350,7 +1362,7 @@ window.addEventListener('verify-lang-changed', () => {
             : '<i class="fa-solid fa-camera"></i> ' + window.t('scan_btn_open');
     }
     if (lastResultState && resultBlockWrapper?.classList.contains('active')) {
-        showResult(lastResultState.status, lastResultState.raw);
+        showResult(lastResultState.status, lastResultState.raw, { isRerender: true });
     }
     if (copyBtn && lastResultData) {
         copyBtn.style.display = '';

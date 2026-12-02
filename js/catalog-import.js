@@ -1,7 +1,7 @@
 // Lazy-loaded CSV / Excel product catalog importer for Business Panel
 
-import { escapeHtml } from './security.js?v=202612012003';
-import { attachModalA11y } from './modal-a11y.js?v=202612012003';
+import { escapeHtml } from './security.js?v=202612021358';
+import { attachModalA11y } from './modal-a11y.js?v=202612021358';
 
 const MAX_FILE_BYTES = 5 * 1024 * 1024; // 5 MB
 const MAX_ROWS = 2000;
@@ -251,7 +251,7 @@ function parseRowsToCatalogEntries(rawRows, existingProducts, lang) {
         const rowNum = i + 2; // 1-based Excel row (row 1 = headers)
         const getCell = (field) => (colMap[field] !== undefined ? cells[colMap[field]] : '');
 
-        const name = String(getCell('name') ?? '').trim().slice(0, 200);
+        const name = String(getCell('name') ?? '').trim().slice(0, 160);
         if (!name) {
             rowErrors.push({
                 row: rowNum,
@@ -260,7 +260,7 @@ function parseRowsToCatalogEntries(rawRows, existingProducts, lang) {
             return;
         }
 
-        const sku = String(getCell('sku') ?? '').trim().slice(0, 80);
+        const sku = String(getCell('sku') ?? '').trim().slice(0, 64);
 
         const priceParsed = parseNumberCell(getCell('price'));
         const priceVal = priceParsed.empty ? 0 : priceParsed.value;
@@ -325,7 +325,15 @@ function parseRowsToCatalogEntries(rawRows, existingProducts, lang) {
             category,
         };
 
-        const existingMatch = (skuKey && existingBySku.get(skuKey)) || existingByName.get(nameKey);
+        let existingMatch = skuKey ? existingBySku.get(skuKey) : null;
+        if (!existingMatch) {
+            const byName = existingByName.get(nameKey);
+            const existingSkuKey = String(byName?.sku || '').trim().toLowerCase();
+            // Do not overwrite an existing product that has a different non-empty SKU
+            if (byName && (!skuKey || !existingSkuKey || existingSkuKey === skuKey)) {
+                existingMatch = byName;
+            }
+        }
         if (existingMatch) {
             duplicateItems.push({ ...item, existingId: existingMatch.id });
         } else {
@@ -625,11 +633,11 @@ function createController(modal) {
         isImporting = true;
         syncConfirmButton();
 
-        try {
-            const nowIso = new Date().toISOString();
-            const insertedRows = [];
-            const updatedMap = new Map();
+        const nowIso = new Date().toISOString();
+        const insertedRows = [];
+        const updatedMap = new Map();
 
+        try {
             // 1. Insert new rows in batches of INSERT_BATCH_SIZE
             for (let i = 0; i < toInsert.length; i += INSERT_BATCH_SIZE) {
                 const chunk = toInsert.slice(i, i + INSERT_BATCH_SIZE).map((it) => ({
@@ -692,8 +700,16 @@ function createController(modal) {
             close();
         } catch (err) {
             console.error('[catalog-import] save error:', err);
+            const partialTotal = insertedRows.length + updatedMap.size;
+            if (partialTotal > 0) {
+                currentCtx.onImported?.({ insertedRows, updatedMap });
+            }
             window.showToast?.(
-                lang === 'en' ? 'Failed to import catalog' : 'Не удалось импортировать ассортимент',
+                partialTotal > 0
+                    ? (lang === 'en'
+                        ? `Import interrupted after saving ${partialTotal} items. Remaining rows were not saved.`
+                        : `Импорт прервался после сохранения ${partialTotal} позиций. Остальные строки не сохранены.`)
+                    : (lang === 'en' ? 'Failed to import catalog' : 'Не удалось импортировать ассортимент'),
                 'error'
             );
             isImporting = false;

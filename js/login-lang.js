@@ -37,7 +37,7 @@ const translations = {
         footer_link_login: "Войти",
         login_privacy_link: "Политика конфиденциальности",
         login_terms_link: "Условия пользования",
-        reg_terms: "Я согласен с <a href='terms.html' style='color:var(--primary)'>условиями пользования</a> и <a href='privacy.html' style='color:var(--primary)'>политикой конфиденциальности</a>",
+        reg_terms: "Я согласен с <a href='/terms' target='_blank' rel='noopener noreferrer' style='color:var(--primary)'>условиями пользования</a> и <a href='/privacy' target='_blank' rel='noopener noreferrer' style='color:var(--primary)'>политикой конфиденциальности</a>",
 
         forgot_title: "Восстановление пароля",
         forgot_desc: "Введите email, привязанный к аккаунту. Мы отправим ссылку для сброса пароля.",
@@ -116,7 +116,7 @@ const translations = {
         footer_link_login: "Sign In",
         login_privacy_link: "Privacy Policy",
         login_terms_link: "Terms of Use",
-        reg_terms: "I agree to the <a href='terms.html' style='color:var(--primary)'>Terms of Use</a> and <a href='privacy.html' style='color:var(--primary)'>Privacy Policy</a>",
+        reg_terms: "I agree to the <a href='/terms' target='_blank' rel='noopener noreferrer' style='color:var(--primary)'>Terms of Use</a> and <a href='/privacy' target='_blank' rel='noopener noreferrer' style='color:var(--primary)'>Privacy Policy</a>",
 
         forgot_title: "Reset Password",
         forgot_desc: "Enter the email linked to your account. We'll send a password reset link.",

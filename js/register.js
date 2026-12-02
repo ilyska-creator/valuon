@@ -1,11 +1,23 @@
-import { supabase, setSessionOnly } from './supabase-client.js?v=202612012003';
-import { checkSignupRateLimit, isValidEmail, logError, mountTurnstile, executeTurnstileOnDemand, clearTurnstileOnDemand, getResendCooldownLeft, setResendCooldown } from './security.js?v=202612012003';
-import { initPasswordStrength, checkPasswordStrength, initPasswordMatch } from './password-strength.js?v=202612012003';
-import { getAuthSession } from './dashboard-auth.js?v=202612012003';
-import { populateDialCodeSelect, wirePhoneInputPair, getDefaultPhoneCountry } from './phone-utils.js?v=202612012003';
-import { prefersReducedMotion } from './segmented-indicator.js?v=202612012003';
+import { supabase, setSessionOnly } from './supabase-client.js?v=202612021358';
+import { checkSignupRateLimit, isValidEmail, logError, mountTurnstile, executeTurnstileOnDemand, clearTurnstileOnDemand, getResendCooldownLeft, setResendCooldown } from './security.js?v=202612021358';
+import { initPasswordStrength, checkPasswordStrength, initPasswordMatch } from './password-strength.js?v=202612021358';
+import { getAuthSession } from './dashboard-auth.js?v=202612021358';
+import { prefersReducedMotion } from './segmented-indicator.js?v=202612021358';
 
 const getLang = () => (window.getValuonLang ? window.getValuonLang() : 'en');
+
+function getSafeRedirect() {
+    const raw = (new URLSearchParams(window.location.search).get('redirect') || '').trim();
+    if (!raw || raw.includes('\\') || raw.startsWith('//')) return '/dashboard';
+    try {
+        const parsed = new URL(raw, window.location.origin);
+        if (parsed.origin !== window.location.origin) return '/dashboard';
+        if (/^\/(login|register)(\.html)?$/i.test(parsed.pathname)) return '/dashboard';
+        return `${parsed.pathname}${parsed.search}${parsed.hash}`;
+    } catch (_) {
+        return '/dashboard';
+    }
+}
 
 function parseLocalIsoDate(iso) {
     if (typeof iso !== 'string') return null;
@@ -61,20 +73,11 @@ if (typeof window.renderCurrencyOptions === 'function') {
     window.renderCurrencyOptions(document.getElementById('currency'), getLang());
 }
 
-const regPhoneCountryEl = document.getElementById('register-phone-country');
-if (regPhoneCountryEl) {
-    populateDialCodeSelect(regPhoneCountryEl, getLang(), getDefaultPhoneCountry(null, getLang()));
-}
-
 window.addEventListener('lang-changed', (e) => {
     const nextLang = e.detail?.lang || getLang();
     const curEl = document.getElementById('currency');
     if (curEl && typeof window.renderCurrencyOptions === 'function') {
         window.renderCurrencyOptions(curEl, nextLang);
-    }
-    if (regPhoneCountryEl) {
-        const prevPhoneCode = regPhoneCountryEl.value;
-        populateDialCodeSelect(regPhoneCountryEl, nextLang, prevPhoneCode || getDefaultPhoneCountry(null, nextLang));
     }
     if (typeof CustomSelect !== 'undefined') CustomSelect.refreshAll();
     if (typeof CustomDatePicker !== 'undefined') CustomDatePicker.refreshAll();
@@ -83,9 +86,17 @@ window.addEventListener('lang-changed', (e) => {
 let registerWidgetId = null;
 
 document.addEventListener('DOMContentLoaded', async () => {
+    const rawRedirectParam = (new URLSearchParams(window.location.search).get('redirect') || '').trim();
+    if (rawRedirectParam) {
+        const loginLink = document.querySelector('.auth-footer a[href="/login"], .auth-footer a[href="login.html"]');
+        if (loginLink) {
+            loginLink.href = `/login?redirect=${encodeURIComponent(rawRedirectParam)}`;
+        }
+    }
+
     let { session } = await getAuthSession();
     if (session) {
-        window.location.href = 'dashboard.html';
+        window.location.href = getSafeRedirect();
         return;
     }
 
@@ -98,11 +109,6 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     initPasswordStrength('password', { getLang });
     initPasswordMatch('password', 'confirm-password', { getLang });
-
-    const regPhoneInput = document.getElementById('register-phone');
-    const regPhonePair = (regPhoneCountryEl && regPhoneInput)
-        ? wirePhoneInputPair(regPhoneCountryEl, regPhoneInput)
-        : null;
 
     const setupPasswordToggle = (btnClass, inputId) => {
         const toggleBtn = document.querySelector(btnClass);
@@ -162,7 +168,6 @@ document.addEventListener('DOMContentLoaded', async () => {
             }
 
             var emailEl = document.getElementById('email');
-            var phoneEl = document.getElementById('register-phone');
             var passwordEl = document.getElementById('password');
             var confirmEl = document.getElementById('confirm-password');
             var firstNameEl = document.getElementById('first-name');
@@ -172,8 +177,6 @@ document.addEventListener('DOMContentLoaded', async () => {
             var termsEl = document.getElementById('terms');
 
             var email = emailEl.value.trim().toLowerCase();
-            var hasPhone = regPhonePair ? regPhonePair.hasInput() : false;
-            var normalizedPhone = hasPhone ? regPhonePair.getNormalized() : null;
             var password = passwordEl.value;
             var confirmPassword = confirmEl.value;
             var firstName = firstNameEl.value.trim();
@@ -194,7 +197,6 @@ document.addEventListener('DOMContentLoaded', async () => {
 
             if (check(!email, lang === 'ru' ? 'Введите email' : 'Enter your email', emailEl)) { }
             else if (check(!isValidEmail(email), lang === 'ru' ? 'Введите корректный email' : 'Enter a valid email', emailEl)) { }
-            else if (check(hasPhone && !normalizedPhone, lang === 'ru' ? 'Введите корректный номер телефона' : 'Enter a valid phone number', phoneEl)) { }
             else if (check(!firstName, lang === 'ru' ? 'Введите ваше имя' : 'Please enter your first name', firstNameEl)) { }
             else if (check(!lastName, lang === 'ru' ? 'Введите вашу фамилию' : 'Please enter your last name', lastNameEl)) { }
             else if (check(Boolean(birthdate) && !birthDateObj, lang === 'ru' ? 'Проверьте корректность даты рождения' : 'Please check the birth date', birthdateEl)) { }
@@ -243,7 +245,6 @@ document.addEventListener('DOMContentLoaded', async () => {
                     body: {
                         email,
                         password,
-                        phone: normalizedPhone || null,
                         firstName,
                         lastName,
                         birthdate: birthdate || null,
@@ -262,12 +263,6 @@ document.addEventListener('DOMContentLoaded', async () => {
 
                 if (fnErrorCode) {
                     const errorMap = {
-                        phone_taken: {
-                            el: phoneEl,
-                            msg: lang === 'ru'
-                                ? 'Этот номер телефона уже привязан к другому аккаунту'
-                                : 'This phone number is already linked to another account',
-                        },
                         email_taken: {
                             el: emailEl,
                             msg: lang === 'ru' ? 'Этот email уже зарегистрирован' : 'This email is already registered',
@@ -286,13 +281,13 @@ document.addEventListener('DOMContentLoaded', async () => {
                                 ? 'Пароль слишком слабый. Используйте минимум 8 символов, буквы и цифры.'
                                 : 'Password is too weak. Use at least 8 characters, letters and numbers.',
                         },
-                        invalid_phone: {
-                            el: phoneEl,
-                            msg: lang === 'ru' ? 'Введите корректный номер телефона' : 'Enter a valid phone number',
-                        },
                         invalid_email: {
                             el: emailEl,
                             msg: lang === 'ru' ? 'Введите корректный email' : 'Enter a valid email',
+                        },
+                        invalid_name: {
+                            el: firstNameEl,
+                            msg: lang === 'ru' ? 'Имя и фамилия не должны превышать 100 символов' : 'First and last name must be 100 characters or fewer',
                         },
                         invalid_birthdate: {
                             el: birthdateEl,
@@ -322,7 +317,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                         showToast(lang === 'ru' ? 'Не удалось привязать старые чеки от партнёров' : 'Failed to link old partner receipts', 'warning');
                     }
 
-                    window.location.href = 'dashboard.html';
+                    window.location.href = getSafeRedirect();
                 } else {
                     const confirmScreen = document.getElementById('register-confirm-screen');
                     if (confirmScreen) {
@@ -394,7 +389,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                                     logError('reg:otpBind', bindErr);
                                 }
                                 showToast(isRuNow ? 'Почта подтверждена! Добро пожаловать в Valuon' : 'Email verified! Welcome to Valuon', 'success');
-                                setTimeout(() => { window.location.href = 'dashboard.html'; }, 450);
+                                setTimeout(() => { window.location.href = getSafeRedirect(); }, 450);
                             } catch (otpErr) {
                                 logError('reg:verifyOtp', otpErr);
                                 isVerifyingOtp = false;
@@ -571,7 +566,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                             ? 'Регистрация успешна! Проверьте почту для подтверждения.'
                             : 'Registration successful! Check your email to confirm.';
                         showToast(msg, 'success');
-                        setTimeout(() => { window.location.href = 'login.html'; }, 2000);
+                        setTimeout(() => { window.location.href = '/login'; }, 2000);
                     }
                 }
             } catch (err) {
@@ -594,7 +589,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             googleOAuthBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
             try {
                 setSessionOnly(false);
-                const redirectTo = new URL('dashboard.html', window.location.href).href;
+                const redirectTo = new URL(getSafeRedirect(), window.location.origin).href;
                 const { error } = await supabase.auth.signInWithOAuth({
                     provider: 'google',
                     options: { redirectTo },

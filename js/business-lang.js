@@ -194,7 +194,9 @@ const businessTranslations = {
         qty_label: 'Кол-во',
         qty_default: '1',
 
-        price_label: 'Цена за ед.',
+        price_label: 'Цена (без НДС)',
+        price_label_incl: 'Цена (с НДС)',
+        prices_incl_vat_toggle: 'Цены с НДС',
         price_placeholder: '0.00',
 
         vat_rate_label: 'Налог',
@@ -639,7 +641,9 @@ const businessTranslations = {
         qty_label: 'Quantity',
         qty_default: '1',
 
-        price_label: 'Price per Unit',
+        price_label: 'Price (excl. VAT)',
+        price_label_incl: 'Price (incl. VAT)',
+        prices_incl_vat_toggle: 'Prices incl. VAT',
         price_placeholder: '0.00',
 
         vat_rate_label: 'Tax Rate',

@@ -107,7 +107,7 @@
     </style>
     <script>
         (function () {
-            if (localStorage.getItem('valuon-theme') === 'dark') {
+            let _t = null; try { _t = localStorage.getItem('valuon-theme'); } catch (_) {} if (_t === 'dark') {
                 document.documentElement.setAttribute('data-theme', 'dark');
             }
         })();

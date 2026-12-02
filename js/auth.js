@@ -1,22 +1,30 @@
-import { supabase, setSessionOnly } from './supabase-client.js?v=202612012003';
-import { checkLoginRateLimit, resetLoginRateLimit, setLoadingButton, resetLoadingButton, isValidEmail, logError, mountTurnstile, executeTurnstileOnDemand, clearTurnstileOnDemand, getResendCooldownLeft, setResendCooldown } from './security.js?v=202612012003';
-import { populateDialCodeSelect, wirePhoneInputPair, getDefaultPhoneCountry } from './phone-utils.js?v=202612012003';
-import { createSegmentedIndicator, prefersReducedMotion } from './segmented-indicator.js?v=202612012003';
-import { attachModalA11y } from './modal-a11y.js?v=202612012003';
+import { supabase, setSessionOnly } from './supabase-client.js?v=202612021358';
+import { checkLoginRateLimit, resetLoginRateLimit, setLoadingButton, resetLoadingButton, isValidEmail, logError, mountTurnstile, executeTurnstileOnDemand, clearTurnstileOnDemand, getResendCooldownLeft, setResendCooldown } from './security.js?v=202612021358';
+import { populateDialCodeSelect, wirePhoneInputPair, getDefaultPhoneCountry } from './phone-utils.js?v=202612021358';
+import { createSegmentedIndicator, prefersReducedMotion } from './segmented-indicator.js?v=202612021358';
+import { attachModalA11y } from './modal-a11y.js?v=202612021358';
 
 document.addEventListener('DOMContentLoaded', async () => {
     const getSafeRedirect = () => {
         const raw = (new URLSearchParams(window.location.search).get('redirect') || '').trim();
-        if (!raw || raw.includes('\\') || raw.startsWith('//')) return 'dashboard.html';
+        if (!raw || raw.includes('\\') || raw.startsWith('//')) return '/dashboard';
         try {
             const parsed = new URL(raw, window.location.origin);
-            if (parsed.origin !== window.location.origin) return 'dashboard.html';
-            if (/^\/(login|register)(\.html)?$/i.test(parsed.pathname)) return 'dashboard.html';
+            if (parsed.origin !== window.location.origin) return '/dashboard';
+            if (/^\/(login|register)(\.html)?$/i.test(parsed.pathname)) return '/dashboard';
             return `${parsed.pathname}${parsed.search}${parsed.hash}`;
         } catch (_) {
-            return 'dashboard.html';
+            return '/dashboard';
         }
     };
+
+    const rawRedirectParam = (new URLSearchParams(window.location.search).get('redirect') || '').trim();
+    if (rawRedirectParam) {
+        const regLink = document.querySelector('.auth-footer a[href="/register"], .auth-footer a[href="register.html"]');
+        if (regLink) {
+            regLink.href = `/register?redirect=${encodeURIComponent(rawRedirectParam)}`;
+        }
+    }
 
     const { data: { session } } = await supabase.auth.getSession();
 

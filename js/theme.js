@@ -1,5 +1,6 @@
 (function () {
-    const savedTheme = localStorage.getItem('valuon-theme');
+    let savedTheme = null;
+    try { savedTheme = localStorage.getItem('valuon-theme'); } catch (_) {}
     if (savedTheme === 'dark') {
         document.documentElement.setAttribute('data-theme', 'dark');
     } else {

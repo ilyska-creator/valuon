@@ -36,11 +36,23 @@ function triggerIosTaptic() {
     iosHapticLabel.click();
 }
 
+const HAPTIC_PRESETS = {
+    selection: 8,
+    light: 10,
+    medium: 14,
+    success: [12, 30, 18],
+    warning: [15, 25, 15],
+    error: [24, 40, 24],
+};
+
 export function haptic(pattern = 12) {
     if (prefersReducedMotion()) return;
+    const resolved = typeof pattern === 'string'
+        ? (HAPTIC_PRESETS[pattern] ?? 12)
+        : pattern;
     try {
         if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
-            navigator.vibrate(pattern);
+            navigator.vibrate(resolved);
             return;
         }
         if (isIosTouchDevice()) {
@@ -51,6 +63,7 @@ export function haptic(pattern = 12) {
 
 if (typeof window !== 'undefined') {
     window.valuonHaptic = haptic;
+    window.haptic = haptic;
     if (!window.__valuonNavHapticBound) {
         window.__valuonNavHapticBound = true;
         document.addEventListener('click', (e) => {

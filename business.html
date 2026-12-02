@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <script src="js/lang-detect.js?v=202612012003"></script>
+    <script src="js/lang-detect.js?v=202612021358"></script>
     <title>Valuon — Business Panel</title>
     <meta name="description" content="Valuon — Seller dashboard for issuing cryptographically signed digital receipts.">
     <meta name="robots" content="noindex, nofollow">
@@ -22,16 +22,16 @@
     <link rel="icon" href="/favicon.ico" sizes="any">
     <link rel="icon" type="image/png" sizes="48x48" href="/assets/icons/favicon-48.png">
     <link rel="icon" type="image/png" sizes="192x192" href="/assets/icons/icon-192.png">
-    <link rel="stylesheet" href="css/style.css?v=202612012003">
-    <link rel="stylesheet" href="css/business.css?v=202612012003">
-    <link rel="stylesheet" href="css/toast.css?v=202612012003">
-    <link rel="stylesheet" href="css/custom-select.css?v=202612012003">
-    <link rel="stylesheet" href="css/custom-datepicker.css?v=202612012003">
+    <link rel="stylesheet" href="css/style.css?v=202612021358">
+    <link rel="stylesheet" href="css/business.css?v=202612021358">
+    <link rel="stylesheet" href="css/toast.css?v=202612021358">
+    <link rel="stylesheet" href="css/custom-select.css?v=202612021358">
+    <link rel="stylesheet" href="css/custom-datepicker.css?v=202612021358">
     <script defer src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
     <script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
     <script>
         (function () {
-            const savedTheme = localStorage.getItem('valuon-theme');
+            let savedTheme = null; try { savedTheme = localStorage.getItem('valuon-theme'); } catch (_) {}
             if (savedTheme === 'dark') {
                 document.documentElement.setAttribute('data-theme', 'dark');
             }
@@ -566,8 +566,14 @@
 
                         <div class="receipt-items">
                             <div class="receipt-items-bar">
-                                <span class="receipt-section-label" data-i18n="section_items">Line items</span>
-                                <span class="items-count-pill" id="receipt-items-count" aria-hidden="true">1</span>
+                                <div class="receipt-items-bar-left">
+                                    <span class="receipt-section-label" data-i18n="section_items">Line items</span>
+                                    <span class="items-count-pill" id="receipt-items-count" aria-hidden="true">1</span>
+                                </div>
+                                <label class="vat-mode-toggle" id="receipt-vat-mode-wrap">
+                                    <input type="checkbox" id="receipt-prices-incl-vat">
+                                    <span data-i18n="prices_incl_vat_toggle">Prices incl. VAT</span>
+                                </label>
                             </div>
 
                             <div id="receipt-items-list"></div>
@@ -1462,18 +1468,18 @@
 
     <div id="toast-container" class="toast-container"></div>
 
-    <script src="js/rotating-loader.js?v=202612012003"></script>
-    <script src="js/toast.js?v=202612012003"></script>
-    <script src="js/custom-select.js?v=202612012003"></script>
-    <script src="js/devices.js?v=202612012003"></script>
-    <script src="js/countries.js?v=202612012003"></script>
-    <script src="js/currencies.js?v=202612012003"></script>
-    <script src="js/custom-datepicker.js?v=202612012003"></script>
-    <script src="js/business-lang.js?v=202612012003"></script>
-    <script type="module" src="js/business-panel.js?v=202612012003"></script>
-    <script type="module" src="js/dashboard-notifications.js?v=202612012003"></script>
-    <script src="js/theme.js?v=202612012003"></script>
-    <script src="js/animations.js?v=202612012003"></script>
+    <script src="js/rotating-loader.js?v=202612021358"></script>
+    <script src="js/toast.js?v=202612021358"></script>
+    <script src="js/custom-select.js?v=202612021358"></script>
+    <script src="js/devices.js?v=202612021358"></script>
+    <script src="js/countries.js?v=202612021358"></script>
+    <script src="js/currencies.js?v=202612021358"></script>
+    <script src="js/custom-datepicker.js?v=202612021358"></script>
+    <script src="js/business-lang.js?v=202612021358"></script>
+    <script type="module" src="js/business-panel.js?v=202612021358"></script>
+    <script type="module" src="js/dashboard-notifications.js?v=202612021358"></script>
+    <script src="js/theme.js?v=202612021358"></script>
+    <script src="js/animations.js?v=202612021358"></script>
     <script>
         document.addEventListener('DOMContentLoaded', () => {
             const el = document.getElementById('business-loader');
@@ -1539,11 +1545,11 @@
         });
     </script>
 
-    <script src="js/cookie-banner.js?v=202612012003"></script>
+    <script src="js/cookie-banner.js?v=202612021358"></script>
     <script>  window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
     </script>
     <script defer src="/_vercel/insights/script.js"></script>
-    <script defer src="js/pwa.js?v=202612012003"></script>
+    <script defer src="js/pwa.js?v=202612021358"></script>
 </body>
 
 </html>
