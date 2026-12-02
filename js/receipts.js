@@ -1,10 +1,10 @@
-import { requireAuth, setupLogout } from './dashboard-auth.js?v=202612021411';
-import { escapeHtml, logError, pluralRu } from './security.js?v=202612021411';
-import { attachModalA11y } from './modal-a11y.js?v=202612021411';
-import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612021411';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612021411';
-import { parseLocalDate } from './warranty-utils.js?v=202612021411';
-import { collapseAndRemove, haptic, pulseHighlight } from './ui-effects.js?v=202612021411';
+import { requireAuth, setupLogout } from './dashboard-auth.js?v=202612021627';
+import { escapeHtml, logError, pluralRu } from './security.js?v=202612021627';
+import { attachModalA11y } from './modal-a11y.js?v=202612021627';
+import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612021627';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612021627';
+import { parseLocalDate } from './warranty-utils.js?v=202612021627';
+import { collapseAndRemove, haptic, pulseHighlight } from './ui-effects.js?v=202612021627';
 
 let pendingDeleteId = null;
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
@@ -872,7 +872,7 @@ function buildPersonalGridHTML(receipts, t, lang) {
     const flatData = filtered.map(r => ({
         ...r,
         item_name: r.items?.name || null,
-        display_name: r.items?.name || r.receipt_name || r.store_name || 'Untitled Receipt',
+        display_name: r.items?.name || r.receipt_name || r.store_name || (getLang() === 'ru' ? 'Чек без названия' : 'Untitled Receipt'),
         display_amount: r.items?.price ?? r.amount,
         display_currency: r.items?.currency ?? r.currency,
         display_date: r.items?.purchase_date || r.purchase_date,
@@ -1353,7 +1353,7 @@ function restoreListeners(client, userId) {
             btn.disabled = true;
             btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
             try {
-                const { ensurePdfLibsLoaded, downloadReceiptPDF } = await import('./receipt-generator.js?v=202612021411');
+                const { ensurePdfLibsLoaded, downloadReceiptPDF } = await import('./receipt-generator.js?v=202612021627');
                 await ensurePdfLibsLoaded();
                 const userPhoneForPdf = await fetchCurrentUserPhone(client, userId);
                 const pdfOrFilter = buildBuyerReceiptOrFilter({ userId, email: currentUserEmail, phone: userPhoneForPdf });
@@ -1726,16 +1726,20 @@ function createUploadModal(client, userId) {
 
     function setUploadModalMode(isEdit) {
         const lang = getLang();
-        const t = window.dashboardTranslations?.[lang] || window.dashboardTranslations?.ru || {};
+        const t = window.dashboardTranslations?.[lang] || window.dashboardTranslations?.en || {};
         if (modalTitleEl) {
+            const titleKey = isEdit ? 'modal_edit_receipt' : 'modal_upload_receipt';
+            modalTitleEl.setAttribute('data-i18n', titleKey);
             modalTitleEl.textContent = isEdit
-                ? (lang === 'ru' ? 'Редактировать чек' : 'Edit Receipt')
-                : (t.modal_upload_title || (lang === 'ru' ? 'Загрузить чек' : 'Upload Receipt'));
+                ? (t.modal_edit_receipt || (lang === 'ru' ? 'Редактировать чек' : 'Edit Receipt'))
+                : (t.modal_upload_receipt || (lang === 'ru' ? 'Загрузить чек' : 'Upload Receipt'));
         }
         if (modalSubmitBtn) {
+            const btnKey = isEdit ? 'btn_save' : 'btn_submit_upload';
+            modalSubmitBtn.setAttribute('data-i18n', btnKey);
             modalSubmitBtn.textContent = isEdit
                 ? (t.btn_save || (lang === 'ru' ? 'Сохранить' : 'Save'))
-                : (t.btn_upload_submit || (lang === 'ru' ? 'Загрузить' : 'Upload'));
+                : (t.btn_submit_upload || (lang === 'ru' ? 'Загрузить' : 'Upload'));
         }
     }
 

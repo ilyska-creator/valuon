@@ -216,7 +216,7 @@ const privacyTranslations = {
 let currentLang = (window.getValuonLang ? window.getValuonLang() : 'en');
 
 function applyPrivacyTranslations(lang) {
-    const t = privacyTranslations[lang] || privacyTranslations.ru;
+    const t = privacyTranslations[lang] || privacyTranslations.en;
     currentLang = lang;
 
     document.title = 'Valuon — ' + t.privacy_title;
@@ -226,7 +226,17 @@ function applyPrivacyTranslations(lang) {
     document.querySelectorAll('[data-i18n]').forEach(el => {
         const key = el.getAttribute('data-i18n');
         if (!t[key]) return;
-        el.textContent = t[key];
+        const val = String(t[key]);
+        if (/^privacy_s[57]_i\d+$/.test(key) && val.includes(' — ')) {
+            const idx = val.indexOf(' — ');
+            el.textContent = '';
+            const strong = document.createElement('strong');
+            strong.textContent = val.slice(0, idx);
+            el.appendChild(strong);
+            el.appendChild(document.createTextNode(val.slice(idx)));
+        } else {
+            el.textContent = val;
+        }
     });
 
     const langBtn = document.getElementById('lang-toggle');
