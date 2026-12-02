@@ -6255,8 +6255,8 @@ mark.search-hit {
 .catalog-modal-card {
     display: flex;
     flex-direction: column;
-    height: min(76dvh, 620px);
-    max-height: min(86dvh, 720px);
+    height: min(88dvh, 840px);
+    max-height: min(92dvh, 900px);
 }
 
 @media (max-width: 768px) {
