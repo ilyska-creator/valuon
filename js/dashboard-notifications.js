@@ -1,7 +1,7 @@
-import { requireAuth, getCurrentProfile } from './dashboard-auth.js?v=202612021818';
-import { escapeHtml, logError } from './security.js?v=202612021818';
-import { calculateDaysLeft, parseLocalDate } from './warranty-utils.js?v=202612021818';
-import { collapseAndRemove, haptic, pulseHighlight, ringNotificationBell } from './ui-effects.js?v=202612021818';
+import { requireAuth, getCurrentProfile } from './dashboard-auth.js?v=202612021837';
+import { escapeHtml, logError } from './security.js?v=202612021837';
+import { calculateDaysLeft, parseLocalDate } from './warranty-utils.js?v=202612021837';
+import { collapseAndRemove, haptic, pulseHighlight, ringNotificationBell } from './ui-effects.js?v=202612021837';
 
 function getNotifLang() {
     return (window.getValuonLang ? window.getValuonLang() : 'en');
@@ -75,6 +75,34 @@ function formatDbNotification(row, t) {
                 .replace('{active}', String(active))
                 .replace('{expiring}', String(expiring))
                 .replace('{receipts}', String(receipts)),
+            date: formatDate(row.created_at),
+            quickAction: null,
+        };
+    }
+
+    if (type === 'phone_linked' || type === 'phone_unlinked') {
+        const phoneStr = escapeHtml(p.phone || '');
+        if (type === 'phone_linked') {
+            return {
+                id: row.id,
+                isUnread,
+                cardClass: 'receipt-issued',
+                icon: 'fa-phone-volume',
+                title: t.notif_phone_linked_title || 'Номер телефона привязан',
+                text: (t.notif_phone_linked_text || 'Номер {phone} подтверждён через Telegram. Чеки по этому номеру будут приходить автоматически.')
+                    .replace('{phone}', () => phoneStr || '—'),
+                date: formatDate(row.created_at),
+                quickAction: null,
+            };
+        }
+        return {
+            id: row.id,
+            isUnread,
+            cardClass: 'lifecycle-voided',
+            icon: 'fa-phone-slash',
+            title: t.notif_phone_unlinked_title || 'Номер телефона удалён',
+            text: (t.notif_phone_unlinked_text || 'Номер {phone} отвязан от вашего аккаунта.')
+                .replace('{phone}', () => phoneStr || '—'),
             date: formatDate(row.created_at),
             quickAction: null,
         };
@@ -476,7 +504,7 @@ function bindNotificationActions(container) {
             haptic(10);
             markOneRead(id);
             try {
-                const { downloadICS } = await import('./calendar-export.js?v=202612021818');
+                const { downloadICS } = await import('./calendar-export.js?v=202612021837');
                 downloadICS({
                     name: row.payload.item_name || 'Item',
                     warranty_end_date: row.payload.warranty_end_date,
@@ -497,7 +525,7 @@ function bindNotificationActions(container) {
                 receiptsNav.click();
                 const loadMod = typeof window.__valuonLoadReceipts === 'function'
                     ? window.__valuonLoadReceipts()
-                    : import('./receipts.js?v=202612021818');
+                    : import('./receipts.js?v=202612021837');
                 loadMod
                     .then((m) => m.highlightReceiptCard(receiptId))
                     .catch((err) => logError('notif:openReceipt', err));
@@ -711,9 +739,12 @@ window.addEventListener('dashboard-view-changed', (e) => {
     }
 });
 
-const startsOnNotifView = window.location.hash === '#view-notifications'
+const hasNotifContainer = Boolean(document.getElementById('notifications-container'));
+const startsOnNotifView = hasNotifContainer && (
+    window.location.hash === '#view-notifications'
     || window.__targetView === 'view-notifications'
-    || sessionStorage.getItem('dashboard-view') === 'view-notifications';
+    || sessionStorage.getItem('dashboard-view') === 'view-notifications'
+);
 
 let realtimeNotifChannel = null;
 

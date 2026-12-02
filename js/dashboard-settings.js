@@ -1,13 +1,13 @@
-import { requireAuth, invalidateProfileCache } from './dashboard-auth.js?v=202612021818';
-import { isValidEmail, logError } from './security.js?v=202612021818';
-import { refreshNotifBadge } from './dashboard-notifications.js?v=202612021818';
+import { requireAuth, invalidateProfileCache } from './dashboard-auth.js?v=202612021837';
+import { isValidEmail, logError } from './security.js?v=202612021837';
+import { refreshNotifBadge } from './dashboard-notifications.js?v=202612021837';
 import {
     checkPasswordStrength,
     initPasswordStrength,
     initPasswordMatch
-} from './password-strength.js?v=202612021818';
-import { formatPhoneDisplay, buildBuyerReceiptOrFilter } from './phone-utils.js?v=202612021818';
-import { attachModalA11y } from './modal-a11y.js?v=202612021818';
+} from './password-strength.js?v=202612021837';
+import { formatPhoneDisplay, buildBuyerReceiptOrFilter } from './phone-utils.js?v=202612021837';
+import { attachModalA11y } from './modal-a11y.js?v=202612021837';
 
 function getSettingsLang() {
     return (window.getValuonLang ? window.getValuonLang() : 'en');
@@ -1148,10 +1148,10 @@ async function initSettings() {
 
     if (signoutAllBtn && signoutAllModal) {
         const closeSignoutModal = () => {
-            signoutAllModal.classList.add('hidden');
+            signoutAllModal.classList.remove('active');
         };
         const openSignoutModal = () => {
-            signoutAllModal.classList.remove('hidden');
+            signoutAllModal.classList.add('active');
             setTimeout(() => cancelSignoutAllBtn?.focus(), 40);
         };
 
@@ -1392,7 +1392,7 @@ async function initSettings() {
                     window.showToast(t.export_data_success_json || (isRu ? 'Данные экспортированы в JSON' : 'Data exported to JSON'), 'success');
                 }
             } else {
-                const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612021818');
+                const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612021837');
                 const p = payload.profile || {};
                 const sheets = [
                     {

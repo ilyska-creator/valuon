@@ -279,6 +279,10 @@ const dashboardTranslations = {
         notif_action_open_receipt: "Открыть чек",
         notif_digest_title: "Еженедельная сводка",
         notif_digest_text: "Активных гарантий: {active} · Истекают за 30 дн.: {expiring} · Новых чеков: {receipts}",
+        notif_phone_linked_title: "Номер телефона привязан",
+        notif_phone_linked_text: "Номер {phone} подтверждён через Telegram. Чеки по этому номеру будут приходить автоматически.",
+        notif_phone_unlinked_title: "Номер телефона удалён",
+        notif_phone_unlinked_text: "Номер {phone} отвязан от вашего аккаунта.",
 
         btn_edit: "Изменить",
         delete_item_title: "Удалить товар?",
@@ -621,6 +625,10 @@ const dashboardTranslations = {
         notif_action_open_receipt: "Open receipt",
         notif_digest_title: "Weekly Digest",
         notif_digest_text: "Active warranties: {active} · Expiring in 30d: {expiring} · New receipts: {receipts}",
+        notif_phone_linked_title: "Phone number linked",
+        notif_phone_linked_text: "Phone {phone} verified via Telegram. Partner receipts for this number will arrive automatically.",
+        notif_phone_unlinked_title: "Phone number removed",
+        notif_phone_unlinked_text: "Phone {phone} has been unlinked from your account.",
 
         btn_edit: "Edit",
         delete_item_title: "Delete item?",

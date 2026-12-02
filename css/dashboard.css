@@ -113,7 +113,7 @@ html {
     transform: scale(0.9);
 }
 
-.bottom-nav-item span {
+.bottom-nav-item > span:not(.icon-badge-wrap) {
     font-size: 10px;
     line-height: 1;
     margin-top: 1px;
@@ -128,7 +128,7 @@ html {
 }
 
 @media (max-width: 480px) {
-    .bottom-nav-item span {
+    .bottom-nav-item > span:not(.icon-badge-wrap) {
         display: none;
     }
 
@@ -137,7 +137,7 @@ html {
     }
 
     .bottom-nav-item .nav-badge {
-        display: inline-block;
+        display: inline-flex;
     }
 
     .bottom-nav-item .nav-badge.hidden {
@@ -154,12 +154,15 @@ html {
     display: inline-flex;
     align-items: center;
     justify-content: center;
+    line-height: 1;
+    margin: 0;
 }
 
+.bottom-nav-item .nav-badge,
 .nav-badge {
     position: absolute;
     top: -6px;
-    right: -8px;
+    right: -9px;
     min-width: 16px;
     height: 16px;
     padding: 0 4px;
@@ -168,12 +171,18 @@ html {
     color: #fff;
     font-size: 10px;
     font-weight: 700;
-    line-height: 16px;
+    line-height: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     text-align: center;
     box-shadow: 0 0 0 2px var(--card-bg);
     margin: 0;
+    z-index: 3;
+    pointer-events: none;
 }
 
+.bottom-nav-item .nav-badge.hidden,
 .nav-badge.hidden {
     display: none;
 }

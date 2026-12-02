@@ -38,6 +38,8 @@ function telegramEmojiForType(type: string): string {
     case 'receipt_refunded':
     case 'receipt_partially_refunded': return '↩️';
     case 'weekly_digest': return '📊';
+    case 'phone_linked': return '📱';
+    case 'phone_unlinked': return '🔕';
     case 'warranty_expiring_today':
     case 'warranty_expired': return '⚠️';
     default: return '⏰';
@@ -115,6 +117,26 @@ function formatPushContent(row: { type: string; payload: Record<string, unknown>
           ? `Активных гарантий: ${active} · Истекают за 30 дн.: ${expiring} · Новых чеков: ${newReceipts}`
           : `Active warranties: ${active} · Expiring in 30d: ${expiring} · New receipts: ${newReceipts}`,
         url: '/dashboard#view-notifications',
+      };
+    }
+    case 'phone_linked': {
+      const ph = String(p.phone || '');
+      return {
+        title: isRu ? 'Номер телефона привязан' : 'Phone number linked',
+        body: isRu
+          ? `Номер ${ph} подтверждён через Telegram.`
+          : `Phone ${ph} verified via Telegram.`,
+        url: '/dashboard#view-settings',
+      };
+    }
+    case 'phone_unlinked': {
+      const ph = String(p.phone || '');
+      return {
+        title: isRu ? 'Номер телефона удалён' : 'Phone number removed',
+        body: isRu
+          ? `Номер ${ph} отвязан от вашего аккаунта.`
+          : `Phone ${ph} has been unlinked from your account.`,
+        url: '/dashboard#view-settings',
       };
     }
     case 'receipt_issued':

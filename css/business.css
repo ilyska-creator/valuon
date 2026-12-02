@@ -1853,25 +1853,96 @@
     gap: 0.5rem;
 }
 
+.btn:disabled,
+.btn-primary:disabled,
+.btn-outline:disabled,
+.btn-danger:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+    pointer-events: none;
+    box-shadow: none !important;
+    transform: none !important;
+    filter: saturate(0.6);
+}
+
 .vat-mode-toggle {
     display: inline-flex;
     align-items: center;
-    gap: 0.4rem;
-    font-size: 0.75rem;
+    gap: 0.45rem;
+    font-size: 0.78rem;
     font-weight: 600;
     letter-spacing: 0;
     text-transform: none;
     color: var(--text-secondary, var(--text-muted));
     cursor: pointer;
     user-select: none;
+    position: relative;
 }
 
 .vat-mode-toggle input[type="checkbox"] {
-    width: 15px;
-    height: 15px;
-    accent-color: var(--primary);
-    cursor: pointer;
-    margin: 0;
+    position: absolute;
+    opacity: 0;
+    width: 0;
+    height: 0;
+    pointer-events: none;
+}
+
+.vat-mode-toggle .checkbox-custom {
+    width: 17px;
+    height: 17px;
+    border: 2px solid var(--border);
+    border-radius: 5px;
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: border-color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
+    background: var(--light);
+    position: relative;
+}
+
+[data-theme="dark"] .vat-mode-toggle .checkbox-custom {
+    background: rgba(255, 255, 255, 0.04);
+    border-color: rgba(255, 255, 255, 0.18);
+}
+
+.vat-mode-toggle:hover .checkbox-custom {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+}
+
+.vat-mode-toggle input[type="checkbox"]:focus-visible + .checkbox-custom {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+}
+
+.vat-mode-toggle input[type="checkbox"]:checked + .checkbox-custom {
+    background: var(--primary);
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.16);
+}
+
+.vat-mode-toggle .checkbox-custom .check-icon {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    transform: scale(0);
+    transition: opacity 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+    color: #fff;
+}
+
+.vat-mode-toggle input[type="checkbox"]:checked + .checkbox-custom .check-icon {
+    opacity: 1;
+    transform: scale(1);
+}
+
+.vat-mode-toggle .checkbox-custom .check-icon svg {
+    width: 10px;
+    height: 8px;
+    display: block;
 }
 
 .items-count-pill {
@@ -3454,7 +3525,7 @@
     transform: scale(0.9);
 }
 
-.bottom-nav-item span {
+.bottom-nav-item > span:not(.icon-badge-wrap) {
     position: relative;
     z-index: 1;
     font-size: 10px;
@@ -3485,7 +3556,7 @@
 }
 
 @media (max-width: 480px) {
-    .bottom-nav-item span {
+    .bottom-nav-item > span:not(.icon-badge-wrap) {
         display: none;
     }
 
@@ -3494,7 +3565,7 @@
     }
 
     .bottom-nav-item .nav-badge {
-        display: inline-block;
+        display: inline-flex;
     }
 
     .bottom-nav-item .nav-badge.hidden {
@@ -3511,12 +3582,15 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
+    line-height: 1;
+    margin: 0;
 }
 
+.bottom-nav-item .nav-badge,
 .nav-badge {
     position: absolute;
     top: -6px;
-    right: -8px;
+    right: -9px;
     min-width: 16px;
     height: 16px;
     padding: 0 4px;
@@ -3525,12 +3599,18 @@
     color: #fff;
     font-size: 10px;
     font-weight: 700;
-    line-height: 16px;
+    line-height: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     text-align: center;
     box-shadow: 0 0 0 2px var(--card-bg);
     margin: 0;
+    z-index: 3;
+    pointer-events: none;
 }
 
+.bottom-nav-item .nav-badge.hidden,
 .nav-badge.hidden {
     display: none;
 }
@@ -6201,14 +6281,7 @@ mark.search-hit {
     }
 
     #catalog-modal .catalog-modal-actions {
-        gap: 0.45rem;
-    }
-
-    #catalog-modal .catalog-modal-actions .btn-outline {
-        flex: 1 1 0;
-        padding: 0.58rem 0.65rem;
-        font-size: 0.82rem;
-        justify-content: center;
+        gap: 0.5rem;
     }
 
     #catalog-modal .catalog-modal-actions .btn-primary {
@@ -6218,13 +6291,39 @@ mark.search-hit {
 
 .catalog-modal-actions {
     display: flex;
-    gap: 0.65rem;
-    align-items: center;
+    flex-direction: column;
+    gap: 0.55rem;
+    align-items: stretch;
 }
 
-.catalog-modal-actions .btn-outline {
+.catalog-import-subactions {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+}
+
+.catalog-import-subactions .btn-outline {
+    flex: 1 1 0;
+    min-width: 0;
+    padding: 0.42rem 0.72rem;
+    font-size: 0.78rem;
+    font-weight: 600;
+    border-radius: 10px;
+    gap: 0.35rem;
     white-space: nowrap;
-    flex-shrink: 0;
+    justify-content: center;
+    color: var(--text-muted);
+}
+
+.catalog-import-subactions .btn-outline i {
+    font-size: 0.76rem;
+    opacity: 0.85;
+}
+
+.catalog-import-subactions .btn-outline:hover {
+    color: var(--text-main);
 }
 
 .catalog-import-bar {

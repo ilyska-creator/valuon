@@ -1,7 +1,7 @@
-import { requireAuth } from './dashboard-auth.js?v=202612021818';
-import { ensurePdfLibsLoaded, ensureQrLibLoaded, downloadReceiptPDF, generateQRDataURL, buildQrPayload } from './receipt-generator.js?v=202612021818';
-import { escapeHtml, logError, pluralRu } from './security.js?v=202612021818';
-import { attachModalA11y } from './modal-a11y.js?v=202612021818';
+import { requireAuth } from './dashboard-auth.js?v=202612021837';
+import { ensurePdfLibsLoaded, ensureQrLibLoaded, downloadReceiptPDF, generateQRDataURL, buildQrPayload } from './receipt-generator.js?v=202612021837';
+import { escapeHtml, logError, pluralRu } from './security.js?v=202612021837';
+import { attachModalA11y } from './modal-a11y.js?v=202612021837';
 import {
     normalizePhone,
     splitPhone,
@@ -15,10 +15,10 @@ import {
     escapeIlikePattern,
     quotePostgrestLiteral,
     fetchCurrentUserPhone
-} from './phone-utils.js?v=202612021818';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612021818';
-import { parseLocalDate } from './warranty-utils.js?v=202612021818';
-import { haptic, morphCopyButton } from './ui-effects.js?v=202612021818';
+} from './phone-utils.js?v=202612021837';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612021837';
+import { parseLocalDate } from './warranty-utils.js?v=202612021837';
+import { haptic, morphCopyButton } from './ui-effects.js?v=202612021837';
 
 function toSafeIsoDate(raw) {
     if (!raw) return '';
@@ -1174,7 +1174,8 @@ async function initBusinessPanel() {
     function loadSavedVatMode() {
         if (!pricesInclVatCheckbox) return;
         try {
-            const saved = localStorage.getItem(getVatModeStorageKey());
+            const saved = localStorage.getItem(getVatModeStorageKey())
+                ?? localStorage.getItem('valuon_biz_vat_incl:default');
             if (saved === '1' || saved === '0') {
                 pricesInclVatCheckbox.checked = saved === '1';
             }
@@ -1182,9 +1183,14 @@ async function initBusinessPanel() {
         syncVatModeLabels();
     }
 
+    // Restore immediately on init before shop finishes loading
+    loadSavedVatMode();
+
     pricesInclVatCheckbox?.addEventListener('change', () => {
         try {
-            localStorage.setItem(getVatModeStorageKey(), pricesInclVatCheckbox.checked ? '1' : '0');
+            const val = pricesInclVatCheckbox.checked ? '1' : '0';
+            localStorage.setItem(getVatModeStorageKey(), val);
+            localStorage.setItem('valuon_biz_vat_incl:default', val);
         } catch (_) { /* ignore */ }
         syncVatModeLabels();
         updateTotalPreview();
@@ -3639,7 +3645,7 @@ async function initBusinessPanel() {
     document.getElementById('open-file-import-catalog-btn')?.addEventListener('click', async () => {
         if (!currentShop || !currentClient) return;
         try {
-            const { openCatalogFileImportModal } = await import('./catalog-import.js?v=202612021818');
+            const { openCatalogFileImportModal } = await import('./catalog-import.js?v=202612021837');
             openCatalogFileImportModal({
                 getShop: () => currentShop,
                 getClient: () => currentClient,
@@ -5990,7 +5996,7 @@ async function initBusinessPanel() {
                 }
             }
 
-            const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612021818');
+            const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612021837');
             const blob = buildXlsxBlob([
                 {
                     name: t.export_sheet_receipts || (currentLang === 'en' ? 'Receipts' : 'Чеки'),
