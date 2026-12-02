@@ -1,12 +1,12 @@
-import { requireAuth } from './dashboard-auth.js?v=202612021735';
-import { isValidEmail, logError } from './security.js?v=202612021735';
-import { refreshNotifBadge } from './dashboard-notifications.js?v=202612021735';
+import { requireAuth, invalidateProfileCache } from './dashboard-auth.js?v=202612021748';
+import { isValidEmail, logError } from './security.js?v=202612021748';
+import { refreshNotifBadge } from './dashboard-notifications.js?v=202612021748';
 import {
     checkPasswordStrength,
     initPasswordStrength,
     initPasswordMatch
-} from './password-strength.js?v=202612021735';
-import { formatPhoneDisplay } from './phone-utils.js?v=202612021735';
+} from './password-strength.js?v=202612021748';
+import { formatPhoneDisplay } from './phone-utils.js?v=202612021748';
 
 function getSettingsLang() {
     return (window.getValuonLang ? window.getValuonLang() : 'en');
@@ -617,7 +617,10 @@ async function initSettings() {
     if (toggleExpiry) {
         toggleExpiry.addEventListener('change', async (e) => {
             const ok = await saveToggle('expiry_alerts', e.target.checked, toggleExpiry);
-            if (ok) await refreshNotifBadge();
+            if (ok) {
+                invalidateProfileCache();
+                await refreshNotifBadge();
+            }
         });
     }
 
@@ -1153,7 +1156,7 @@ updateThemeLabelSync();
 window.addEventListener('lang-changed', updateThemeLabelSync);
 window.addEventListener('themeChange', updateThemeLabelSync);
 
-async function ensureSettingsLoaded() {
+export async function ensureSettingsLoaded() {
     requestAnimationFrame(() => {
         document.querySelectorAll('#view-settings [data-animate]').forEach(el => el.classList.add('is-visible'));
     });

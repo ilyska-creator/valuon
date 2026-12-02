@@ -1,5 +1,5 @@
 // Valuon Service Worker — Stage 1 (App Shell + Static Cache + Offline Fallback + Web Push)
-const CACHE_VERSION = 'valuon-static-202612021735';
+const CACHE_VERSION = 'valuon-static-202612021748';
 const OFFLINE_URL = '/offline.html';
 
 // Public HTML routes safe to cache (normalized by pathname, never with query strings).
@@ -33,7 +33,6 @@ const PRECACHE_URLS = [
     '/css/toast.css',
     '/css/custom-select.css',
     '/css/custom-datepicker.css',
-    '/js/lang-detect.js',
     '/js/theme.js',
     '/js/toast.js',
     '/js/pwa.js',
@@ -162,10 +161,34 @@ self.addEventListener('fetch', (event) => {
         return;
     }
 
-    // Same-origin static assets: Network-First for JS/CSS (always fresh on deploy), Stale-While-Revalidate for images/icons
+    // Same-origin static assets:
+    // - Versioned JS/CSS (?v=...): Cache-First (immutable per version, instant load)
+    // - Unversioned JS/CSS: Network-First with cache fallback
+    // - Images/icons: Stale-While-Revalidate
     if (isCacheableStaticAsset(url)) {
         const isCodeAsset = url.pathname.startsWith('/js/') || url.pathname.startsWith('/css/');
         if (isCodeAsset) {
+            if (url.searchParams.has('v')) {
+                const versionedKey = url.pathname + url.search;
+                event.respondWith(
+                    caches.open(CACHE_VERSION).then(async (cache) => {
+                        const cached = await cache.match(versionedKey);
+                        if (cached) return cached;
+                        try {
+                            const res = await fetch(req);
+                            if (res && res.ok && res.type === 'basic') {
+                                cache.put(versionedKey, res.clone()).catch(() => {});
+                            }
+                            return res;
+                        } catch (_) {
+                            const fallback = await cache.match(url.pathname)
+                                || await caches.match(req, { ignoreSearch: true });
+                            return fallback || Response.error();
+                        }
+                    })
+                );
+                return;
+            }
             const cacheKey = url.pathname;
             event.respondWith(
                 fetch(req, { cache: 'no-cache' })

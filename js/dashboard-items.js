@@ -1,11 +1,11 @@
-import { requireAuth, setupLogout } from './dashboard-auth.js?v=202612021735';
-import { escapeHtml, logError } from './security.js?v=202612021735';
-import { refreshNotifBadge } from './dashboard-notifications.js?v=202612021735';
-import { attachModalA11y } from './modal-a11y.js?v=202612021735';
-import { calculateDaysLeft, isNoWarranty, parseLocalDate } from './warranty-utils.js?v=202612021735';
-import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612021735';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612021735';
-import { collapseAndRemove, haptic, pulseHighlight } from './ui-effects.js?v=202612021735';
+import { requireAuth, setupLogout, getCurrentProfile } from './dashboard-auth.js?v=202612021748';
+import { escapeHtml, logError } from './security.js?v=202612021748';
+import { refreshNotifBadge } from './dashboard-notifications.js?v=202612021748';
+import { attachModalA11y } from './modal-a11y.js?v=202612021748';
+import { calculateDaysLeft, isNoWarranty, parseLocalDate } from './warranty-utils.js?v=202612021748';
+import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612021748';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612021748';
+import { collapseAndRemove, haptic, pulseHighlight } from './ui-effects.js?v=202612021748';
 
 let currentClient = null;
 let currentUserId = null;
@@ -146,11 +146,17 @@ async function initDashboardItems() {
         renderSidebarProfile(e.detail || {});
     });
 
-    const { data: profile } = await auth.client
-        .from('profiles')
-        .select('currency, first_name, last_name')
-        .eq('id', auth.user.id)
-        .single();
+    applySavedItemsTab();
+    setupItemsTabs(auth.user.id, auth.user.email, auth.client);
+    setupItemsSort();
+    setupItemsSearch();
+
+    // Fetch profile, personal items, and verified receipts in parallel (shared profile cache)
+    const [profile] = await Promise.all([
+        getCurrentProfile(auth.client, auth.user.id),
+        loadItems(auth.user.id, auth.client),
+        loadVerifiedItems(auth.user.email, auth.client)
+    ]);
     userDefaultCurrency = profile?.currency || 'EUR';
     if (profile && (profile.first_name || profile.last_name)) {
         renderSidebarProfile({
@@ -160,15 +166,6 @@ async function initDashboardItems() {
     }
     renderItemCurrencySelects();
     renderItemTypeSelects();
-
-    applySavedItemsTab();
-    setupItemsTabs(auth.user.id, auth.user.email, auth.client);
-    setupItemsSort();
-    setupItemsSearch();
-    await Promise.all([
-        loadItems(auth.user.id, auth.client),
-        loadVerifiedItems(auth.user.email, auth.client)
-    ]);
     let hasSavedItemsTab = false;
     try { hasSavedItemsTab = Boolean(localStorage.getItem('valuon-items-tab')); } catch (_) { }
     if (!hasSavedItemsTab && lastVerifiedReceipts.length === 0 && lastMineItems.length > 0) {
@@ -383,7 +380,7 @@ async function openLinkedPersonalReceipt(itemId, btn) {
     btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
 
     try {
-        const { openPersonalReceiptViewer } = await import('./receipts.js?v=202612021735');
+        const { openPersonalReceiptViewer } = await import('./receipts.js?v=202612021748');
         await openPersonalReceiptViewer(receipt, currentClient);
     } catch (e) {
         logError('items:openLinkedReceipt', e);
@@ -427,7 +424,7 @@ async function downloadVerifiedReceiptPDF(receiptId, btn) {
     btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
 
     try {
-        const { ensurePdfLibsLoaded, downloadReceiptPDF } = await import('./receipt-generator.js?v=202612021735');
+        const { ensurePdfLibsLoaded, downloadReceiptPDF } = await import('./receipt-generator.js?v=202612021748');
         await ensurePdfLibsLoaded();
         let receipt = verifiedReceiptPdfCache.get(String(receiptId));
 
@@ -772,7 +769,7 @@ function renderItems(items, opts = {}) {
                 showToast(t.msg_calendar_error || 'Не удалось создать событие календаря', 'error');
                 return;
             }
-            const { downloadICS } = await import('./calendar-export.js?v=202612021735');
+            const { downloadICS } = await import('./calendar-export.js?v=202612021748');
             downloadICS(item);
         });
     });
@@ -1001,7 +998,7 @@ function renderVerifiedItems(receipts, t, opts = {}) {
                 showToast(t.msg_calendar_error || 'Не удалось создать событие календаря', 'error');
                 return;
             }
-            const { downloadICS } = await import('./calendar-export.js?v=202612021735');
+            const { downloadICS } = await import('./calendar-export.js?v=202612021748');
             downloadICS(item);
         });
     });
@@ -1262,7 +1259,7 @@ function updateExportAllCalendarBar() {
     let resetTimer = null;
     btn?.addEventListener('click', async () => {
         const active = getActiveWarrantyItems();
-        const { downloadAllICS } = await import('./calendar-export.js?v=202612021735');
+        const { downloadAllICS } = await import('./calendar-export.js?v=202612021748');
         const exported = downloadAllICS(active);
         if (exported > 0 && iconWrap) {
             if (resetTimer) clearTimeout(resetTimer);

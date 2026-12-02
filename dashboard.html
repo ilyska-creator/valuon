@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <script src="js/lang-detect.js?v=202612021735"></script>
+    <script>(function(){function d(){try{var r=(navigator.languages&&navigator.languages[0])||navigator.language||"";return String(r).toLowerCase().startsWith("ru")?"ru":"en";}catch(_){return"en";}}function g(){try{var s=localStorage.getItem("valuon-lang");if(s==="ru"||s==="en")return s;}catch(_){}return d();}window.getValuonLang=g;try{document.documentElement.lang=g();}catch(_){}})();</script>
     <title>Valuon — My Items</title>
     <meta name="description"
         content="Valuon — Personal dashboard for tracking purchases, warranties, and verified digital receipts.">
@@ -12,7 +12,9 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
+    <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
     <link rel="preconnect" href="https://qjnzawjivqvgupbgxdao.supabase.co" crossorigin>
+    <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.111.0/+esm">
     <link
         href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800&family=Manrope:wght@400;500;600;700;800&display=swap"
         rel="stylesheet">
@@ -23,11 +25,11 @@
     <link rel="icon" href="/favicon.ico" sizes="any">
     <link rel="icon" type="image/png" sizes="48x48" href="/assets/icons/favicon-48.png">
     <link rel="icon" type="image/png" sizes="192x192" href="/assets/icons/icon-192.png">
-    <link rel="stylesheet" href="css/style.css?v=202612021735">
-    <link rel="stylesheet" href="css/dashboard.css?v=202612021735">
-    <link rel="stylesheet" href="css/custom-select.css?v=202612021735">
-    <link rel="stylesheet" href="css/custom-datepicker.css?v=202612021735">
-    <link rel="stylesheet" href="css/toast.css?v=202612021735">
+    <link rel="stylesheet" href="css/style.css?v=202612021748">
+    <link rel="stylesheet" href="css/dashboard.css?v=202612021748">
+    <link rel="stylesheet" href="css/custom-select.css?v=202612021748">
+    <link rel="stylesheet" href="css/custom-datepicker.css?v=202612021748">
+    <link rel="stylesheet" href="css/toast.css?v=202612021748">
     <script>(function () { try { var t = localStorage.getItem('valuon-theme'); if (t === 'dark') document.documentElement.setAttribute('data-theme', 'dark'); } catch (_) {} })();</script>
     <script>if (/^#view-/i.test(location.hash)) { window.__targetView = location.hash.replace('#', ''); history.replaceState(null, '', location.pathname + location.search); }</script>
     <meta name="theme-color" content="#2563eb">
@@ -1046,25 +1048,50 @@
     <div id="toast-container" class="toast-container"></div>
 
 
-    <script src="js/theme.js?v=202612021735"></script>
-    <script src="js/toast.js?v=202612021735"></script>
-    <script src="js/devices.js?v=202612021735"></script>
+    <script defer src="js/theme.js?v=202612021748"></script>
+    <script defer src="js/toast.js?v=202612021748"></script>
+    <script defer src="js/devices.js?v=202612021748"></script>
 
-    <script src="js/custom-select.js?v=202612021735"></script>
-    <script src="js/custom-datepicker.js?v=202612021735"></script>
-    <script src="js/currencies.js?v=202612021735"></script>
-    <script src="js/dashboard-lang.js?v=202612021735"></script>
-    <script src="js/rotating-loader.js?v=202612021735"></script>
-    <script type="module" src="js/dashboard-auth.js?v=202612021735"></script>
-    <script type="module" src="js/dashboard-items.js?v=202612021735"></script>
-    <script type="module" src="js/dashboard-notifications.js?v=202612021735"></script>
-    <script src="js/dashboard-nav.js?v=202612021735"></script>
-    <script type="module" src="js/dashboard-settings.js?v=202612021735"></script>
+    <script defer src="js/custom-select.js?v=202612021748"></script>
+    <script defer src="js/custom-datepicker.js?v=202612021748"></script>
+    <script defer src="js/currencies.js?v=202612021748"></script>
+    <script defer src="js/dashboard-lang.js?v=202612021748"></script>
+    <script defer src="js/rotating-loader.js?v=202612021748"></script>
+    <script type="module" src="js/dashboard-auth.js?v=202612021748"></script>
+    <script type="module" src="js/dashboard-items.js?v=202612021748"></script>
+    <script type="module" src="js/dashboard-notifications.js?v=202612021748"></script>
+    <script defer src="js/dashboard-nav.js?v=202612021748"></script>
+    <script type="module">
+        let settingsModPromise = null;
+        window.__valuonLoadSettings = () => {
+            if (!settingsModPromise) {
+                settingsModPromise = import('./js/dashboard-settings.js?v=202612021748');
+            }
+            return settingsModPromise;
+        };
+        function loadSettingsView() {
+            return window.__valuonLoadSettings().then((m) => m.ensureSettingsLoaded());
+        }
+        document.querySelectorAll('[data-view="settings"]').forEach((el) => {
+            el.addEventListener('click', loadSettingsView);
+        });
+        window.addEventListener('dashboard-view-changed', (e) => {
+            if (e.detail?.viewId === 'view-settings') loadSettingsView();
+        });
+        if (
+            document.getElementById('view-settings')?.classList.contains('active') ||
+            window.location.hash === '#view-settings' ||
+            window.__targetView === 'view-settings' ||
+            sessionStorage.getItem('dashboard-view') === 'view-settings'
+        ) {
+            loadSettingsView();
+        }
+    </script>
     <script type="module">
         let receiptsModPromise = null;
         window.__valuonLoadReceipts = () => {
             if (!receiptsModPromise) {
-                receiptsModPromise = import('./js/receipts.js?v=202612021735');
+                receiptsModPromise = import('./js/receipts.js?v=202612021748');
             }
             return receiptsModPromise;
         };
@@ -1078,12 +1105,12 @@
             loadReceiptsView();
         }
     </script>
-    <script src="js/animations.js?v=202612021735"></script>
-    <script src="js/cookie-banner.js?v=202612021735"></script>
+    <script defer src="js/animations.js?v=202612021748"></script>
+    <script defer src="js/cookie-banner.js?v=202612021748"></script>
     <script>  window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
     </script>
     <script defer src="/_vercel/insights/script.js"></script>
-    <script defer src="js/pwa.js?v=202612021735"></script>
+    <script defer src="js/pwa.js?v=202612021748"></script>
 </body>
 
 </html>

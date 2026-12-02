@@ -1,8 +1,9 @@
-import { SUPABASE_URL } from './supabase-client.js?v=202612021735';
-import { logError } from './security.js?v=202612021735';
-import { buildReceiptCard, ensureReceiptFontsLoaded } from './receipt-template.js?v=202612021735';
+import { SUPABASE_URL } from './supabase-client.js?v=202612021748';
+import { logError } from './security.js?v=202612021748';
+import { buildReceiptCard, ensureReceiptFontsLoaded } from './receipt-template.js?v=202612021748';
 
 let pdfLibsPromise = null;
+let qrLibPromise = null;
 
 function loadScriptOnce(src, checkFn) {
     if (checkFn()) return Promise.resolve();
@@ -15,11 +16,25 @@ function loadScriptOnce(src, checkFn) {
     });
 }
 
+export function ensureQrLibLoaded() {
+    if (typeof qrcode !== 'undefined') return Promise.resolve();
+    if (!qrLibPromise) {
+        qrLibPromise = loadScriptOnce(
+            'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js',
+            () => typeof qrcode !== 'undefined'
+        ).catch((err) => {
+            qrLibPromise = null;
+            throw err;
+        });
+    }
+    return qrLibPromise;
+}
+
 export function ensurePdfLibsLoaded() {
     if (!pdfLibsPromise) {
         pdfLibsPromise = Promise.all([
             loadScriptOnce('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js', () => typeof window.jspdf !== 'undefined'),
-            loadScriptOnce('https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js', () => typeof qrcode !== 'undefined'),
+            ensureQrLibLoaded(),
             loadScriptOnce('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js', () => typeof window.html2canvas !== 'undefined')
         ]).catch((err) => {
             pdfLibsPromise = null;

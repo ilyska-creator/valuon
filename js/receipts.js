@@ -1,10 +1,10 @@
-import { requireAuth, setupLogout } from './dashboard-auth.js?v=202612021735';
-import { escapeHtml, logError, pluralRu } from './security.js?v=202612021735';
-import { attachModalA11y } from './modal-a11y.js?v=202612021735';
-import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612021735';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612021735';
-import { parseLocalDate } from './warranty-utils.js?v=202612021735';
-import { collapseAndRemove, haptic, pulseHighlight } from './ui-effects.js?v=202612021735';
+import { requireAuth, setupLogout, getCurrentProfile } from './dashboard-auth.js?v=202612021748';
+import { escapeHtml, logError, pluralRu } from './security.js?v=202612021748';
+import { attachModalA11y } from './modal-a11y.js?v=202612021748';
+import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612021748';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612021748';
+import { parseLocalDate } from './warranty-utils.js?v=202612021748';
+import { collapseAndRemove, haptic, pulseHighlight } from './ui-effects.js?v=202612021748';
 
 let pendingDeleteId = null;
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
@@ -162,11 +162,7 @@ async function initReceipts() {
     currentUserId = user.id;
     currentUserEmail = user.email;
 
-    const { data: profile } = await client
-        .from('profiles')
-        .select('currency')
-        .eq('id', user.id)
-        .single();
+    const profile = await getCurrentProfile(client, user.id);
     userDefaultCurrency = profile?.currency || 'EUR';
 
     const uploadCurrencySelect = document.getElementById('upload-receipt-currency');
@@ -1353,7 +1349,7 @@ function restoreListeners(client, userId) {
             btn.disabled = true;
             btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
             try {
-                const { ensurePdfLibsLoaded, downloadReceiptPDF } = await import('./receipt-generator.js?v=202612021735');
+                const { ensurePdfLibsLoaded, downloadReceiptPDF } = await import('./receipt-generator.js?v=202612021748');
                 await ensurePdfLibsLoaded();
                 const userPhoneForPdf = await fetchCurrentUserPhone(client, userId);
                 const pdfOrFilter = buildBuyerReceiptOrFilter({ userId, email: currentUserEmail, phone: userPhoneForPdf });

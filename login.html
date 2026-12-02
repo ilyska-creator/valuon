@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <script src="js/lang-detect.js?v=202612021735"></script>
+    <script>(function(){function d(){try{var r=(navigator.languages&&navigator.languages[0])||navigator.language||"";return String(r).toLowerCase().startsWith("ru")?"ru":"en";}catch(_){return"en";}}function g(){try{var s=localStorage.getItem("valuon-lang");if(s==="ru"||s==="en")return s;}catch(_){}return d();}window.getValuonLang=g;try{document.documentElement.lang=g();}catch(_){}})();</script>
     <title>Valuon — Sign In</title>
     <meta name="description" content="Sign in to your Valuon account to manage digital receipts and warranties.">
     <meta name="robots" content="noindex, follow">
@@ -31,6 +31,9 @@
     <meta name="twitter:image:alt" content="Valuon — unified digital receipt and warranty system">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+    <link rel="preconnect" href="https://qjnzawjivqvgupbgxdao.supabase.co" crossorigin>
+    <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.111.0/+esm">
     <link
         href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800&family=Manrope:wght@400;500;600;700;800&display=swap"
         rel="stylesheet">
@@ -41,10 +44,10 @@
     <link rel="icon" href="/favicon.ico" sizes="any">
     <link rel="icon" type="image/png" sizes="48x48" href="/assets/icons/favicon-48.png">
     <link rel="icon" type="image/png" sizes="192x192" href="/assets/icons/icon-192.png">
-    <link rel="stylesheet" href="css/style.css?v=202612021735">
-    <link rel="stylesheet" href="css/auth.css?v=202612021735">
-    <link rel="stylesheet" href="css/custom-select.css?v=202612021735">
-    <link rel="stylesheet" href="css/toast.css?v=202612021735">
+    <link rel="stylesheet" href="css/style.css?v=202612021748">
+    <link rel="stylesheet" href="css/auth.css?v=202612021748">
+    <link rel="stylesheet" href="css/custom-select.css?v=202612021748">
+    <link rel="stylesheet" href="css/toast.css?v=202612021748">
     <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
     <script>
         (function () { try { const t = localStorage.getItem('valuon-theme'); if (t === 'dark') document.documentElement.setAttribute('data-theme', 'dark'); } catch (_) {} if (window.getValuonLang) document.documentElement.lang = window.getValuonLang(); })();
@@ -226,11 +229,11 @@
         </div>
     </div>
 
-    <script src="js/custom-select.js?v=202612021735"></script>
-    <script src="js/login-lang.js?v=202612021735"></script>
-    <script src="js/toast.js?v=202612021735"></script>
-    <script type="module" src="js/auth.js?v=202612021735"></script>
-    <script src="js/theme.js?v=202612021735"></script>
+    <script src="js/custom-select.js?v=202612021748"></script>
+    <script src="js/login-lang.js?v=202612021748"></script>
+    <script src="js/toast.js?v=202612021748"></script>
+    <script type="module" src="js/auth.js?v=202612021748"></script>
+    <script src="js/theme.js?v=202612021748"></script>
     <script>
         (function () {
             var items = document.querySelectorAll('[data-animate]');
@@ -248,11 +251,11 @@
         })();
     </script>
     <div id="toast-container" class="toast-container"></div>
-    <script src="js/cookie-banner.js?v=202612021735"></script>
+    <script src="js/cookie-banner.js?v=202612021748"></script>
     <script>  window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
     </script>
     <script defer src="/_vercel/insights/script.js"></script>
-    <script defer src="js/pwa.js?v=202612021735"></script>
+    <script defer src="js/pwa.js?v=202612021748"></script>
 </body>
 
 </html>

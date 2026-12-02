@@ -1,5 +1,5 @@
-import { supabase, SUPABASE_URL, SUPABASE_ANON_KEY } from './supabase-client.js?v=202612021735';
-import { logError } from './security.js?v=202612021735';
+import { supabase, SUPABASE_URL, SUPABASE_ANON_KEY } from './supabase-client.js?v=202612021748';
+import { logError } from './security.js?v=202612021748';
 
 if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
     console.error('Missing VITE_SUPABASE_URL or VITE_SUPABASE_ANON_KEY');
@@ -12,6 +12,55 @@ export async function getAuthSession() {
 
 let logoutBound = false;
 let isExplicitLogout = false;
+let requireAuthInFlight = null;
+let profileCache = { userId: null, data: null, promise: null };
+
+export function invalidateProfileCache() {
+    profileCache = { userId: null, data: null, promise: null };
+}
+
+if (typeof window !== 'undefined') {
+    ['phone-changed', 'currency-changed', 'valuon:profile-updated'].forEach((evt) => {
+        window.addEventListener(evt, invalidateProfileCache);
+    });
+}
+
+/**
+ * Shared per-page-load cached profile fetch so dashboard-items, dashboard-notifications,
+ * phone-utils, and receipts don't each fire redundant SELECTs against `profiles`.
+ */
+export async function getCurrentProfile(client, userId, { force = false } = {}) {
+    if (!client || !userId) return null;
+    if (!force && profileCache.userId === userId) {
+        if (profileCache.data !== null) return profileCache.data;
+        if (profileCache.promise) return profileCache.promise;
+    }
+
+    const fetchPromise = (async () => {
+        try {
+            const { data, error } = await client
+                .from('profiles')
+                .select('id, first_name, last_name, currency, phone, phone_verified, expiry_alerts')
+                .eq('id', userId)
+                .maybeSingle();
+            if (error) return null;
+            const resolved = data || {};
+            if (profileCache.userId === userId) {
+                profileCache.data = resolved;
+                profileCache.promise = null;
+            }
+            return resolved;
+        } catch (_) {
+            if (profileCache.userId === userId) {
+                profileCache.promise = null;
+            }
+            return null;
+        }
+    })();
+
+    profileCache = { userId, data: null, promise: fetchPromise };
+    return fetchPromise;
+}
 
 function hasStoredRefreshToken() {
     try {
@@ -40,6 +89,7 @@ export function setupLogout(currentClient) {
             } catch (err) {
                 logError('auth:logout', err);
             } finally {
+                invalidateProfileCache();
                 localStorage.removeItem('valuon-remember-email');
                 localStorage.removeItem('valuon-remember-login');
                 localStorage.removeItem('valuon-sidebar-profile');
@@ -67,9 +117,13 @@ async function bindPendingReceiptsOnce(client, user) {
 
     const promise = (async () => {
         try {
-            const { error } = await client.rpc('bind_pending_receipts');
+            const { data, error } = await client.rpc('bind_pending_receipts');
             if (!error) {
                 try { sessionStorage.setItem(bindKey, '1'); } catch (_) { /* ignore */ }
+                const boundNum = typeof data === 'number' ? data : (Array.isArray(data) ? data.length : Number(data?.bound_count || 0));
+                if (boundNum > 0 && typeof window !== 'undefined') {
+                    window.dispatchEvent(new CustomEvent('valuon:receipts-updated', { detail: { source: 'bind_pending_receipts', count: boundNum } }));
+                }
             }
         } catch (_) { /* non-critical */ }
         finally {
@@ -81,7 +135,7 @@ async function bindPendingReceiptsOnce(client, user) {
     return promise;
 }
 
-export async function requireAuth() {
+async function resolveAuthInternal() {
     let { session, client } = await getAuthSession();
 
     // If session is temporarily null on wake-up / flaky network but a refresh token exists, retry once before redirecting
@@ -115,10 +169,12 @@ export async function requireAuth() {
         authListenerBound = true;
         client.auth.onAuthStateChange((event, nextSession) => {
             if (event === 'USER_UPDATED' && nextSession?.user) {
+                invalidateProfileCache();
                 bindPendingReceiptsOnce(client, nextSession.user);
                 return;
             }
             if (event === 'SIGNED_OUT') {
+                invalidateProfileCache();
                 if (isExplicitLogout) return;
                 // Re-check after a short grace window in case another tab just rotated the refresh token
                 setTimeout(async () => {
@@ -132,6 +188,16 @@ export async function requireAuth() {
             }
         });
     }
-    await bindPendingReceiptsOnce(client, session.user);
+    // Run pending receipt binding in background so initial dashboard/business render isn't blocked
+    bindPendingReceiptsOnce(client, session.user).catch(() => {});
     return { user: session.user, client };
+}
+
+export async function requireAuth() {
+    if (!requireAuthInFlight) {
+        requireAuthInFlight = resolveAuthInternal().finally(() => {
+            requireAuthInFlight = null;
+        });
+    }
+    return requireAuthInFlight;
 }

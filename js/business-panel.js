@@ -1,7 +1,7 @@
-import { requireAuth } from './dashboard-auth.js?v=202612021735';
-import { ensurePdfLibsLoaded, downloadReceiptPDF, generateQRDataURL, buildQrPayload } from './receipt-generator.js?v=202612021735';
-import { escapeHtml, logError, pluralRu } from './security.js?v=202612021735';
-import { attachModalA11y } from './modal-a11y.js?v=202612021735';
+import { requireAuth } from './dashboard-auth.js?v=202612021748';
+import { ensurePdfLibsLoaded, ensureQrLibLoaded, downloadReceiptPDF, generateQRDataURL, buildQrPayload } from './receipt-generator.js?v=202612021748';
+import { escapeHtml, logError, pluralRu } from './security.js?v=202612021748';
+import { attachModalA11y } from './modal-a11y.js?v=202612021748';
 import {
     normalizePhone,
     splitPhone,
@@ -15,10 +15,10 @@ import {
     escapeIlikePattern,
     quotePostgrestLiteral,
     fetchCurrentUserPhone
-} from './phone-utils.js?v=202612021735';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612021735';
-import { parseLocalDate } from './warranty-utils.js?v=202612021735';
-import { haptic, morphCopyButton } from './ui-effects.js?v=202612021735';
+} from './phone-utils.js?v=202612021748';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612021748';
+import { parseLocalDate } from './warranty-utils.js?v=202612021748';
+import { haptic, morphCopyButton } from './ui-effects.js?v=202612021748';
 
 function toSafeIsoDate(raw) {
     if (!raw) return '';
@@ -1933,9 +1933,14 @@ async function initBusinessPanel() {
             });
 
             if (qrImg && qrData) {
-                const qrDataUrl = generateQRDataURL(qrData, 220);
-                if (qrDataUrl) {
-                    qrImg.src = qrDataUrl;
+                const renderQr = () => {
+                    const qrDataUrl = generateQRDataURL(qrData, 220);
+                    if (qrDataUrl) qrImg.src = qrDataUrl;
+                };
+                if (typeof qrcode !== 'undefined') {
+                    renderQr();
+                } else {
+                    ensureQrLibLoaded().then(renderQr).catch(() => {});
                 }
             }
 
@@ -3633,7 +3638,7 @@ async function initBusinessPanel() {
     document.getElementById('open-file-import-catalog-btn')?.addEventListener('click', async () => {
         if (!currentShop || !currentClient) return;
         try {
-            const { openCatalogFileImportModal } = await import('./catalog-import.js?v=202612021735');
+            const { openCatalogFileImportModal } = await import('./catalog-import.js?v=202612021748');
             openCatalogFileImportModal({
                 getShop: () => currentShop,
                 getClient: () => currentClient,
@@ -5984,7 +5989,7 @@ async function initBusinessPanel() {
                 }
             }
 
-            const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612021735');
+            const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612021748');
             const blob = buildXlsxBlob([
                 {
                     name: t.export_sheet_receipts || (currentLang === 'en' ? 'Receipts' : 'Чеки'),
@@ -7098,8 +7103,33 @@ async function initBusinessPanel() {
         updateChangeBadge('change-revenue', aggregated.change);
     }
 
+    let chartLibPromise = null;
+    function ensureChartLibLoaded() {
+        if (window.Chart) return Promise.resolve();
+        if (!chartLibPromise) {
+            chartLibPromise = new Promise((resolve, reject) => {
+                const s = document.createElement('script');
+                s.src = 'https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js';
+                s.onload = resolve;
+                s.onerror = reject;
+                document.head.appendChild(s);
+            }).catch((err) => {
+                chartLibPromise = null;
+                throw err;
+            });
+        }
+        return chartLibPromise;
+    }
+
     function updateChart() {
         updatePeriodLabel('analytics-period', chartPeriod);
+        if (!window.Chart) {
+            ensureChartLibLoaded().then(() => {
+                renderReceiptChart(chartPeriod);
+                renderRevenueChart(chartPeriod);
+            }).catch(() => {});
+            return;
+        }
         renderReceiptChart(chartPeriod);
         renderRevenueChart(chartPeriod);
     }

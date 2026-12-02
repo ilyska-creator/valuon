@@ -702,18 +702,17 @@ export function buildBuyerReceiptOrFilter({ userId, email, phone }) {
     return clauses.join(',');
 }
 
+import { getCurrentProfile } from './dashboard-auth.js?v=202612021748';
+
 /**
  * Safely fetches the authenticated user's E.164 phone from profiles (returns null if not set or column not migrated yet).
+ * Reuses the shared profile cache in dashboard-auth.js to avoid duplicate DB queries.
  */
 export async function fetchCurrentUserPhone(client, userId) {
     if (!client || !userId) return null;
     try {
-        const { data, error } = await client
-            .from('profiles')
-            .select('phone, phone_verified')
-            .eq('id', userId)
-            .maybeSingle();
-        if (!error && data?.phone_verified === true && data?.phone) {
+        const data = await getCurrentProfile(client, userId);
+        if (data?.phone_verified === true && data?.phone) {
             return String(data.phone).trim();
         }
     } catch (_) {
