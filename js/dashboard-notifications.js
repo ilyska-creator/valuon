@@ -1,7 +1,7 @@
-import { requireAuth, getCurrentProfile } from './dashboard-auth.js?v=202612021842';
-import { escapeHtml, logError } from './security.js?v=202612021842';
-import { calculateDaysLeft, parseLocalDate } from './warranty-utils.js?v=202612021842';
-import { collapseAndRemove, haptic, pulseHighlight, ringNotificationBell } from './ui-effects.js?v=202612021842';
+import { requireAuth, getCurrentProfile } from './dashboard-auth.js?v=202612022013';
+import { escapeHtml, logError } from './security.js?v=202612022013';
+import { calculateDaysLeft, parseLocalDate } from './warranty-utils.js?v=202612022013';
+import { collapseAndRemove, haptic, pulseHighlight, ringNotificationBell } from './ui-effects.js?v=202612022013';
 
 function getNotifLang() {
     return (window.getValuonLang ? window.getValuonLang() : 'en');
@@ -225,6 +225,79 @@ async function getExpiryAlertsEnabled(userId, client) {
     return data?.expiry_alerts ?? true;
 }
 
+function getActivePwaPromptMode() {
+    const pwa = window.ValuonPWA;
+    if (!pwa) return null;
+    if (typeof pwa.shouldShowInstallPrompt === 'function' && pwa.shouldShowInstallPrompt(cachedUser)) {
+        return 'install';
+    }
+    if (typeof pwa.shouldShowPushPhase2Prompt === 'function' && pwa.shouldShowPushPhase2Prompt(cachedUser)) {
+        return 'push';
+    }
+    return null;
+}
+
+function buildPwaPromptCardHtml(mode, t) {
+    if (!mode) return '';
+    const isRu = getNotifLang() === 'ru';
+    const hasCal = typeof window.__valuonExportAllCalendar === 'function';
+
+    if (mode === 'push') {
+        const title = escapeHtml(t.notif_pwa_push_title || (isRu ? 'Valuon установлен! Включите уведомления' : 'Valuon is installed! Enable alerts'));
+        const desc = escapeHtml(t.notif_pwa_push_desc || (isRu
+            ? 'Включите пуш-уведомления в 1 тап, чтобы не пропускать сроки гарантий и новые чеки. Настроить можно и позже в Настройках → Уведомления.'
+            : 'Turn on push alerts in 1 tap so you never miss warranty deadlines or new receipts. You can also change this anytime in Settings → Notifications.'));
+        const enableLbl = escapeHtml(t.notif_pwa_push_btn || (isRu ? 'Включить пуши' : 'Enable push'));
+        const laterLbl = escapeHtml(t.notif_pwa_later || (isRu ? 'Позже' : 'Later'));
+        return `
+            <div class="notification-card pwa-prompt is-unread" data-pwa-prompt-card="push">
+                <div class="notif-icon"><i class="fa-solid fa-bell" aria-hidden="true"></i></div>
+                <div class="notif-content">
+                    <h4>${title}</h4>
+                    <p>${desc}</p>
+                    <div class="notif-pwa-actions">
+                        <button type="button" class="notif-quick-btn" data-notif-pwa-enable-push>
+                            <i class="fa-solid fa-bell" aria-hidden="true"></i>
+                            <span>${enableLbl}</span>
+                        </button>
+                        <button type="button" class="notif-pwa-link-btn" data-notif-pwa-dismiss-push>${laterLbl}</button>
+                    </div>
+                </div>
+            </div>`;
+    }
+
+    const title = escapeHtml(t.notif_pwa_install_title || (isRu ? 'Установите Valuon на экран «Домой»' : 'Install Valuon to your Home Screen'));
+    const desc = escapeHtml(t.notif_pwa_install_desc || (isRu
+        ? 'Получайте пуш-напоминания о гарантиях и новых чеках без App Store (также работает Telegram). Установить можно и позже в Настройках → Приложение.'
+        : 'Get instant push reminders for warranties & receipts — no App Store needed (or export to Apple/Google Calendar; Telegram is also optional). You can install anytime later in Settings → App.'));
+    const installLbl = escapeHtml(t.notif_pwa_install_btn || (isRu ? 'Установить на экран' : 'Install app'));
+    const calLbl = escapeHtml(t.notif_pwa_cal_btn || (isRu ? 'В календарь' : 'Add to Calendar'));
+    const laterLbl = escapeHtml(t.notif_pwa_later || (isRu ? 'Позже' : 'Later'));
+    const neverLbl = escapeHtml(t.notif_pwa_never || (isRu ? 'Больше не напоминать' : 'Don’t remind again'));
+
+    return `
+        <div class="notification-card pwa-prompt is-unread" data-pwa-prompt-card="install">
+            <div class="notif-icon"><i class="fa-solid fa-mobile-screen-button" aria-hidden="true"></i></div>
+            <div class="notif-content">
+                <h4>${title}</h4>
+                <p>${desc}</p>
+                <div class="notif-pwa-actions">
+                    <button type="button" class="notif-quick-btn" data-notif-pwa-install>
+                        <i class="fa-solid fa-download" aria-hidden="true"></i>
+                        <span>${installLbl}</span>
+                    </button>
+                    ${hasCal ? `
+                    <button type="button" class="notif-quick-btn" data-notif-pwa-calendar>
+                        <i class="fa-regular fa-calendar-plus" aria-hidden="true"></i>
+                        <span>${calLbl}</span>
+                    </button>` : ''}
+                    <button type="button" class="notif-pwa-link-btn" data-notif-pwa-snooze>${laterLbl}</button>
+                    <button type="button" class="notif-pwa-link-btn" data-notif-pwa-forever>${neverLbl}</button>
+                </div>
+            </div>
+        </div>`;
+}
+
 async function computeActiveAlertsCount(userId, client) {
     const expiryAlertsEnabled = await getExpiryAlertsEnabled(userId, client);
     let query = client
@@ -238,11 +311,12 @@ async function computeActiveAlertsCount(userId, client) {
     }
 
     const { count, error } = await query;
+    const pwaBonus = getActivePwaPromptMode() ? 1 : 0;
     if (error) {
         logError('notif:unreadCount', error);
-        return 0;
+        return pwaBonus;
     }
-    return count || 0;
+    return (count || 0) + pwaBonus;
 }
 
 let cachedNotifications = [];
@@ -259,12 +333,19 @@ function matchesNotifFilter(row) {
 function renderNotificationsList(container) {
     const t = getNotifT();
     const dismissTitle = escapeHtml(t.notif_dismiss_title || 'Dismiss');
-    const unreadCount = cachedNotifications.filter(n => !n.read_at).length;
+    const pwaMode = getActivePwaPromptMode();
+    const showPwaCard = Boolean(pwaMode) && (currentNotifFilter === 'all' || currentNotifFilter === 'unread');
+    const pwaBannerHtml = showPwaCard ? buildPwaPromptCardHtml(pwaMode, t) : '';
+    const unreadCount = cachedNotifications.filter(n => !n.read_at).length + (pwaMode ? 1 : 0);
     updateNotifBadge(unreadCount);
 
     const visibleRows = cachedNotifications.filter(matchesNotifFilter);
 
     if (visibleRows.length === 0) {
+        if (pwaBannerHtml) {
+            container.innerHTML = pwaBannerHtml;
+            return;
+        }
         if (cachedNotifications.length > 0 && currentNotifFilter !== 'all') {
             container.innerHTML = `
                 <div class="notification-card info">
@@ -309,8 +390,15 @@ function renderNotificationsList(container) {
 
     const calLabel = escapeHtml(t.notif_action_calendar || 'Add to calendar');
     const openRecLabel = escapeHtml(t.notif_action_open_receipt || 'Open receipt');
+    const installShortLabel = escapeHtml(t.notif_pwa_install_short || (getNotifLang() === 'ru' ? 'На экран «Домой»' : 'Install app'));
+    const pwaQuickChip = pwaMode === 'install'
+        ? `<button type="button" class="notif-quick-btn" data-notif-pwa-install>
+                <i class="fa-solid fa-mobile-screen-button" aria-hidden="true"></i>
+                <span>${installShortLabel}</span>
+           </button>`
+        : '';
 
-    container.innerHTML = disabledBanner + cards.map((n, idx) => {
+    container.innerHTML = pwaBannerHtml + disabledBanner + cards.map((n, idx) => {
         const row = visibleRows[idx];
         const eType = row?.entity_type || '';
         const eId = row?.entity_id || '';
@@ -329,6 +417,7 @@ function renderNotificationsList(container) {
                         <i class="fa-regular fa-calendar-plus" aria-hidden="true"></i>
                         <span>${calLabel}</span>
                     </button>
+                    ${pwaQuickChip}
                 </div>`;
         } else if (isReceiptNotif) {
             actionsHtml = `
@@ -337,6 +426,7 @@ function renderNotificationsList(container) {
                         <i class="fa-solid fa-receipt" aria-hidden="true"></i>
                         <span>${openRecLabel}</span>
                     </button>
+                    ${pwaQuickChip}
                 </div>`;
         }
 
@@ -504,7 +594,7 @@ function bindNotificationActions(container) {
             haptic(10);
             markOneRead(id);
             try {
-                const { downloadICS } = await import('./calendar-export.js?v=202612021842');
+                const { downloadICS } = await import('./calendar-export.js?v=202612022013');
                 downloadICS({
                     name: row.payload.item_name || 'Item',
                     warranty_end_date: row.payload.warranty_end_date,
@@ -525,7 +615,7 @@ function bindNotificationActions(container) {
                 receiptsNav.click();
                 const loadMod = typeof window.__valuonLoadReceipts === 'function'
                     ? window.__valuonLoadReceipts()
-                    : import('./receipts.js?v=202612021842');
+                    : import('./receipts.js?v=202612022013');
                 loadMod
                     .then((m) => m.highlightReceiptCard(receiptId))
                     .catch((err) => logError('notif:openReceipt', err));
@@ -557,6 +647,56 @@ function bindNotificationActions(container) {
                 window.location.href = `dashboard.html?highlight_item=${encodeURIComponent(itemId)}`;
             }
         };
+
+        const pwaInstallBtn = e.target.closest('[data-notif-pwa-install]');
+        if (pwaInstallBtn) {
+            e.stopPropagation();
+            haptic(8);
+            window.ValuonPWA?.openInstallModal?.();
+            return;
+        }
+        const pwaCalBtn = e.target.closest('[data-notif-pwa-calendar]');
+        if (pwaCalBtn) {
+            e.stopPropagation();
+            haptic(8);
+            window.__valuonExportAllCalendar?.();
+            return;
+        }
+        const pwaSnoozeBtn = e.target.closest('[data-notif-pwa-snooze]');
+        if (pwaSnoozeBtn) {
+            e.stopPropagation();
+            window.ValuonPWA?.snoozeInstallPrompt?.(cachedUser, cachedClient);
+            return;
+        }
+        const pwaForeverBtn = e.target.closest('[data-notif-pwa-forever]');
+        if (pwaForeverBtn) {
+            e.stopPropagation();
+            window.ValuonPWA?.dismissInstallPromptForever?.(cachedUser, cachedClient);
+            return;
+        }
+        const pwaEnablePushBtn = e.target.closest('[data-notif-pwa-enable-push]');
+        if (pwaEnablePushBtn) {
+            e.stopPropagation();
+            haptic(10);
+            const settingsNav = document.querySelector('[data-view="settings"]');
+            if (settingsNav) settingsNav.click();
+            const loadSettings = typeof window.__valuonLoadSettings === 'function'
+                ? window.__valuonLoadSettings().then((m) => m.ensureSettingsLoaded())
+                : Promise.resolve();
+            loadSettings.then(() => {
+                const togglePush = document.getElementById('toggle-push');
+                if (togglePush && !togglePush.checked) {
+                    togglePush.click();
+                }
+            }).catch(() => {});
+            return;
+        }
+        const pwaDismissPushBtn = e.target.closest('[data-notif-pwa-dismiss-push]');
+        if (pwaDismissPushBtn) {
+            e.stopPropagation();
+            window.ValuonPWA?.dismissPushPhase2Prompt?.(cachedUser);
+            return;
+        }
 
         const openRecBtn = e.target.closest('[data-notif-open-receipt]');
         if (openRecBtn) {
@@ -706,6 +846,7 @@ let notifLoadPromise = null;
 let currentNotifLang = getNotifLang();
 
 let cachedUserId = null;
+let cachedUser = null;
 let cachedClient = null;
 
 async function ensureNotifLoaded() {
@@ -716,6 +857,7 @@ async function ensureNotifLoaded() {
             const auth = await requireAuth();
             if (!auth) return;
             cachedUserId = auth.user.id;
+            cachedUser = auth.user;
             cachedClient = auth.client;
             await loadNotifications(auth.user.id, auth.client);
             currentNotifLang = getNotifLang();
@@ -822,12 +964,22 @@ window.addEventListener('phone-changed', async () => {
     }
 });
 
+window.addEventListener('valuon:pwa-prompt-changed', () => {
+    if (notifInitialized) {
+        const container = document.getElementById('notifications-container');
+        if (container) renderNotificationsList(container);
+    } else if (cachedUserId && cachedClient) {
+        computeActiveAlertsCount(cachedUserId, cachedClient).then(updateNotifBadge).catch(() => {});
+    }
+});
+
 if (!startsOnNotifView) {
     (async function initNotifBadge() {
         try {
             const auth = await requireAuth();
             if (!auth) return;
             cachedUserId = auth.user.id;
+            cachedUser = auth.user;
             cachedClient = auth.client;
             cachedExpiryAlertsEnabled = await getExpiryAlertsEnabled(auth.user.id, auth.client);
             const count = await computeActiveAlertsCount(auth.user.id, auth.client);

@@ -1,14 +1,15 @@
-import { requireAuth, setupLogout, getCurrentProfile } from './dashboard-auth.js?v=202612021842';
-import { escapeHtml, logError } from './security.js?v=202612021842';
-import { refreshNotifBadge } from './dashboard-notifications.js?v=202612021842';
-import { attachModalA11y } from './modal-a11y.js?v=202612021842';
-import { calculateDaysLeft, isNoWarranty, parseLocalDate } from './warranty-utils.js?v=202612021842';
-import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612021842';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612021842';
-import { collapseAndRemove, haptic, pulseHighlight } from './ui-effects.js?v=202612021842';
+import { requireAuth, setupLogout, getCurrentProfile } from './dashboard-auth.js?v=202612022013';
+import { escapeHtml, logError } from './security.js?v=202612022013';
+import { refreshNotifBadge } from './dashboard-notifications.js?v=202612022013';
+import { attachModalA11y } from './modal-a11y.js?v=202612022013';
+import { calculateDaysLeft, isNoWarranty, parseLocalDate } from './warranty-utils.js?v=202612022013';
+import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612022013';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612022013';
+import { collapseAndRemove, haptic, pulseHighlight } from './ui-effects.js?v=202612022013';
 
 let currentClient = null;
 let currentUserId = null;
+let currentUserObj = null;
 let currentUserEmail = null;
 let pendingDeleteItemId = null;
 let verifiedStats = { total: 0, active: 0, expiring: 0, expired: 0 };
@@ -91,6 +92,7 @@ async function initDashboardItems() {
 
     currentClient = auth.client;
     currentUserId = auth.user.id;
+    currentUserObj = auth.user;
     currentUserEmail = auth.user.email;
     setupLogout(auth.client);
 
@@ -404,7 +406,7 @@ async function openLinkedPersonalReceipt(itemId, btn) {
     btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
 
     try {
-        const { openPersonalReceiptViewer } = await import('./receipts.js?v=202612021842');
+        const { openPersonalReceiptViewer } = await import('./receipts.js?v=202612022013');
         await openPersonalReceiptViewer(receipt, currentClient);
     } catch (e) {
         logError('items:openLinkedReceipt', e);
@@ -448,7 +450,7 @@ async function downloadVerifiedReceiptPDF(receiptId, btn) {
     btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
 
     try {
-        const { ensurePdfLibsLoaded, downloadReceiptPDF } = await import('./receipt-generator.js?v=202612021842');
+        const { ensurePdfLibsLoaded, downloadReceiptPDF } = await import('./receipt-generator.js?v=202612022013');
         await ensurePdfLibsLoaded();
         let receipt = verifiedReceiptPdfCache.get(String(receiptId));
 
@@ -793,7 +795,7 @@ function renderItems(items, opts = {}) {
                 showToast(t.msg_calendar_error || 'Не удалось создать событие календаря', 'error');
                 return;
             }
-            const { downloadICS } = await import('./calendar-export.js?v=202612021842');
+            const { downloadICS } = await import('./calendar-export.js?v=202612022013');
             downloadICS(item);
         });
     });
@@ -1022,7 +1024,7 @@ function renderVerifiedItems(receipts, t, opts = {}) {
                 showToast(t.msg_calendar_error || 'Не удалось создать событие календаря', 'error');
                 return;
             }
-            const { downloadICS } = await import('./calendar-export.js?v=202612021842');
+            const { downloadICS } = await import('./calendar-export.js?v=202612022013');
             downloadICS(item);
         });
     });
@@ -1290,11 +1292,11 @@ function updateExportAllCalendarBar() {
     const btn = document.getElementById('export-all-calendar-btn');
     const iconWrap = document.getElementById('export-all-calendar-icon');
     let resetTimer = null;
-    btn?.addEventListener('click', async () => {
+    async function runExportAllCalendar() {
         const active = getActiveWarrantyItems();
-        const { downloadAllICS } = await import('./calendar-export.js?v=202612021842');
+        const { downloadAllICS } = await import('./calendar-export.js?v=202612022013');
         const exported = downloadAllICS(active);
-        if (exported > 0 && iconWrap) {
+        if (exported > 0 && iconWrap && btn) {
             if (resetTimer) clearTimeout(resetTimer);
             btn.classList.add('is-exported');
             iconWrap.innerHTML = '<i class="fa-solid fa-check"></i>';
@@ -1304,9 +1306,70 @@ function updateExportAllCalendarBar() {
                 resetTimer = null;
             }, 1500);
         }
-    });
+        return exported;
+    }
+    window.__valuonExportAllCalendar = runExportAllCalendar;
+    btn?.addEventListener('click', runExportAllCalendar);
     window.addEventListener('lang-changed', updateExportAllCalendarBar);
 })();
+
+function showPwaAhaBanner(itemName) {
+    if (!window.ValuonPWA?.shouldShowInstallPrompt?.(currentUserObj)) return;
+    const mineGrid = document.getElementById('items-grid-mine');
+    if (!mineGrid || !mineGrid.parentNode) return;
+
+    document.getElementById('pwa-aha-banner')?.remove();
+    const isRu = (window.getValuonLang ? window.getValuonLang() : 'en') === 'ru';
+    const safeName = escapeHtml(itemName || '');
+    const title = isRu
+        ? `Напомнить о гарантии на «${safeName}»?`
+        : `Get warranty alerts for “${safeName}”?`;
+    const sub = isRu
+        ? 'Установите Valuon на экран «Домой» для пуш-уведомлений или добавьте напоминание в календарь. Установить можно и позже в Настройках → Приложение.'
+        : 'Install Valuon to your Home Screen for push reminders, or add to Apple/Google Calendar. You can also install later in Settings → App.';
+
+    const banner = document.createElement('div');
+    banner.id = 'pwa-aha-banner';
+    banner.className = 'pwa-aha-banner';
+    banner.innerHTML = `
+        <div class="pwa-aha-left">
+            <span class="pwa-aha-icon"><i class="fa-solid fa-bell" aria-hidden="true"></i></span>
+            <div class="pwa-aha-text">
+                <strong>${title}</strong>
+                <span>${sub}</span>
+            </div>
+        </div>
+        <div class="pwa-aha-actions">
+            <button type="button" class="btn btn-primary btn-sm" data-aha-install>
+                <i class="fa-solid fa-mobile-screen-button" aria-hidden="true"></i>
+                <span>${isRu ? 'Установить' : 'Install app'}</span>
+            </button>
+            <button type="button" class="btn btn-outline btn-sm" data-aha-cal>
+                <i class="fa-regular fa-calendar-plus" aria-hidden="true"></i>
+                <span>${isRu ? 'В календарь' : 'Calendar'}</span>
+            </button>
+            <button type="button" class="notif-pwa-link-btn" data-aha-later>${isRu ? 'Позже' : 'Later'}</button>
+        </div>`;
+
+    banner.querySelector('[data-aha-install]')?.addEventListener('click', () => {
+        window.ValuonPWA?.openInstallModal?.();
+    });
+    banner.querySelector('[data-aha-cal]')?.addEventListener('click', () => {
+        window.__valuonExportAllCalendar?.();
+    });
+    banner.querySelector('[data-aha-later]')?.addEventListener('click', () => {
+        banner.remove();
+        window.ValuonPWA?.snoozeInstallPrompt?.(currentUserObj, currentClient);
+    });
+
+    mineGrid.parentNode.insertBefore(banner, mineGrid);
+}
+
+window.addEventListener('valuon:pwa-prompt-changed', () => {
+    if (!window.ValuonPWA?.shouldShowInstallPrompt?.(currentUserObj)) {
+        document.getElementById('pwa-aha-banner')?.remove();
+    }
+});
 
 async function openEditModal(itemId, client, userId) {
     const modal = document.getElementById('edit-modal');
@@ -1738,14 +1801,17 @@ function setupModal(client, userId) {
             const priceInput = form.querySelector('input[name="price"]');
             const storeInput = form.querySelector('input[name="store_name"]');
 
+            const addedName = nameInput.value.trim();
+            const addedWarrantyMonths = parseWarrantyMonthsInput(monthsInput.value);
+
             const { error } = await client.from('items').insert([{
                 user_id: userId,
-                name: nameInput.value.trim(),
+                name: addedName,
                 type: typeSelect ? typeSelect.value : 'other',
                 brand: brandInput ? brandInput.value.trim() : '',
                 serial_number: serialInput ? serialInput.value.trim() : '',
                 purchase_date: dateInput.value,
-                warranty_months: parseWarrantyMonthsInput(monthsInput.value),
+                warranty_months: addedWarrantyMonths,
                 location: locationInput ? locationInput.value.trim() : '',
                 price: Math.max(0, parseFloat(priceInput?.value) || 0),
                 store_name: storeInput ? storeInput.value.trim() : '',
@@ -1759,6 +1825,9 @@ function setupModal(client, userId) {
             showToast(t.msg_item_added || 'Товар добавлен', 'success');
             pendingReloadUserId = userId;
             activateItemsTab('mine');
+            if (addedWarrantyMonths > 0) {
+                showPwaAhaBanner(addedName);
+            }
 
             successCloseTimer = setTimeout(() => {
                 successCloseTimer = null;
