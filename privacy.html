@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <script src="js/lang-detect.js?v=202612021651"></script>
+    <script src="js/lang-detect.js?v=202612021705"></script>
     <title>Valuon — Privacy Policy</title>
     <meta name="description"
         content="Valuon Privacy Policy — what data we collect, why, how long we keep it, and your GDPR rights.">
@@ -45,8 +45,8 @@
     <script>
         (function () { try { var t = localStorage.getItem('valuon-theme'); if (t === 'dark') document.documentElement.setAttribute('data-theme', 'dark'); } catch (_) {} if (window.getValuonLang) document.documentElement.lang = window.getValuonLang(); })();
     </script>
-    <link rel="stylesheet" href="css/style.css?v=202612021651">
-    <link rel="stylesheet" href="css/privacy.css?v=202612021651">
+    <link rel="stylesheet" href="css/style.css?v=202612021705">
+    <link rel="stylesheet" href="css/privacy.css?v=202612021705">
     <meta name="theme-color" content="#2563eb">
     <link rel="manifest" href="manifest.webmanifest">
     <link rel="apple-touch-icon" sizes="180x180" href="assets/icons/apple-touch-icon.png">
@@ -77,8 +77,7 @@
                 <h1 class="fade-in-up" data-i18n="privacy_title">Privacy Policy</h1>
                 <p class="fade-in-up delay-1" data-i18n="privacy_subtitle">What data we collect, why, how long we keep
                     it, and what rights you have.</p>
-                <span class="legal-updated fade-in-up delay-1" data-i18n="privacy_updated">Last updated: July 18,
-                    2026</span>
+                <span class="legal-updated fade-in-up delay-1" data-i18n="privacy_updated">Last updated: December 2026</span>
             </div>
         </header>
 
@@ -120,8 +119,7 @@
 
                     <h3 data-i18n="privacy_s2_h1">If you are a buyer</h3>
                     <ul>
-                        <li data-i18n="privacy_s2_c1">Account data: email, first and last name, date of birth (to verify
-                            minimum age), phone number (optional), password (stored encrypted, we never see it)</li>
+                        <li data-i18n="privacy_s2_c1">Account data: email, first and last name, date of birth (optional, to verify minimum age 16+), phone number (optional, verified via Telegram), password (stored encrypted, we never see it)</li>
                         <li data-i18n="privacy_s2_c2">Data about your items: name, type, brand, price, serial number,
                             purchase date, warranty period</li>
                         <li data-i18n="privacy_s2_c3">Files you upload: photos or PDFs of receipts</li>
@@ -205,16 +203,19 @@
                         <li data-i18n="privacy_s5_i1"><strong>Supabase</strong> — database, authentication, and file storage</li>
                         <li data-i18n="privacy_s5_i2"><strong>Cloudflare Turnstile</strong> — bot protection during registration and sign-in</li>
                         <li data-i18n="privacy_s5_i3"><strong>Vercel</strong> — website hosting and cookieless anonymous traffic analytics (Vercel Web Analytics)</li>
+                        <li data-i18n="privacy_s5_i4"><strong>Google (Google OAuth)</strong> — optional one-click sign-in and sign-up using your Google account</li>
+                        <li data-i18n="privacy_s5_i5"><strong>Telegram (@Valuonbot)</strong> — optional phone number verification and instant receipt/warranty alerts</li>
                     </ul>
                     <p data-i18n="privacy_s5_p2">We do not share your data with ad networks or sell it to third parties.
                         If new processors are added in the future (e.g. an email delivery provider), this section will
                         be updated in advance.</p>
 
                     <h3 data-i18n="privacy_s5_h1">International data transfers</h3>
-                    <p data-i18n="privacy_s5_p3">Personal data is stored on Supabase servers located in Germany —
-                        physically within the European Economic Area (EEA). No additional international transfer
-                        mechanism (such as Standard Contractual Clauses) is required, since the data never leaves the
-                        EEA.</p>
+                    <p data-i18n="privacy_s5_p3">Core personal data and uploaded files are stored on Supabase servers in
+                        Germany — physically within the European Economic Area (EEA). Certain third-party processors
+                        (Cloudflare, Vercel, Google, Telegram) operate global infrastructure and may process technical
+                        or authentication data outside the EEA under appropriate GDPR safeguards, including EU Standard
+                        Contractual Clauses (SCCs) and the EU–US Data Privacy Framework.</p>
                 </div>
 
                 <div class="legal-card fade-in-up" id="retention" data-animate="up">
@@ -309,15 +310,15 @@
         </div>
     </footer>
 
-    <script src="js/theme.js?v=202612021651"></script>
-    <script src="js/privacy-lang.js?v=202612021651"></script>
-    <script src="js/animations.js?v=202612021651"></script>
+    <script src="js/theme.js?v=202612021705"></script>
+    <script src="js/privacy-lang.js?v=202612021705"></script>
+    <script src="js/animations.js?v=202612021705"></script>
     <script>document.addEventListener('DOMContentLoaded', () => { const n = document.querySelector('.navbar'); if (n) { const t = () => n.classList.toggle('scrolled', window.scrollY > 12); t(); window.addEventListener('scroll', t, { passive: !0 }) } })</script>
-    <script src="js/cookie-banner.js?v=202612021651"></script>
+    <script src="js/cookie-banner.js?v=202612021705"></script>
     <script>  window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
     </script>
     <script defer src="/_vercel/insights/script.js"></script>
-    <script defer src="js/pwa.js?v=202612021651"></script>
+    <script defer src="js/pwa.js?v=202612021705"></script>
 </body>
 
 </html>

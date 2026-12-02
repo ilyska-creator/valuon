@@ -1,7 +1,7 @@
-import { supabase, SUPABASE_URL } from './supabase-client.js?v=202612021651';
-import { logError } from './security.js?v=202612021651';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612021651';
-import { morphCopyButton, haptic } from './ui-effects.js?v=202612021651';
+import { supabase, SUPABASE_URL } from './supabase-client.js?v=202612021705';
+import { logError } from './security.js?v=202612021705';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612021705';
+import { morphCopyButton, haptic } from './ui-effects.js?v=202612021705';
 
 const verifyTabsWrap = document.querySelector('.verify-tabs');
 const verifyTabIndicatorEl = document.getElementById('verify-tab-indicator');
@@ -262,10 +262,16 @@ function setHashLoading(active) {
 
 const savedTab = sessionStorage.getItem('verify-active-tab');
 if (savedTab && savedTab !== 'scan' && panels[savedTab]) {
-    tabs.forEach(t => t.classList.remove('active'));
+    tabs.forEach(t => {
+        t.classList.remove('active');
+        t.setAttribute('aria-selected', 'false');
+    });
     Object.values(panels).forEach(p => p?.classList.remove('active'));
     const tab = [...tabs].find(t => t.dataset.tab === savedTab);
-    if (tab) tab.classList.add('active');
+    if (tab) {
+        tab.classList.add('active');
+        tab.setAttribute('aria-selected', 'true');
+    }
     if (panels[savedTab]) panels[savedTab].classList.add('active');
 }
 
@@ -276,8 +282,12 @@ const verifyTabsIndicator = createSegmentedIndicator(verifyTabsWrap, verifyTabIn
 tabs.forEach(tab => {
     tab.addEventListener('click', () => {
         stopCamera();
-        tabs.forEach(t => t.classList.remove('active'));
+        tabs.forEach(t => {
+            t.classList.remove('active');
+            t.setAttribute('aria-selected', 'false');
+        });
         tab.classList.add('active');
+        tab.setAttribute('aria-selected', 'true');
         verifyTabsIndicator.update();
         Object.values(panels).forEach(p => {
             p?.classList.remove('active', 'done');

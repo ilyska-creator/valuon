@@ -1,12 +1,12 @@
-import { requireAuth } from './dashboard-auth.js?v=202612021651';
-import { isValidEmail, logError } from './security.js?v=202612021651';
-import { refreshNotifBadge } from './dashboard-notifications.js?v=202612021651';
+import { requireAuth } from './dashboard-auth.js?v=202612021705';
+import { isValidEmail, logError } from './security.js?v=202612021705';
+import { refreshNotifBadge } from './dashboard-notifications.js?v=202612021705';
 import {
     checkPasswordStrength,
     initPasswordStrength,
     initPasswordMatch
-} from './password-strength.js?v=202612021651';
-import { formatPhoneDisplay } from './phone-utils.js?v=202612021651';
+} from './password-strength.js?v=202612021705';
+import { formatPhoneDisplay } from './phone-utils.js?v=202612021705';
 
 function getSettingsLang() {
     return (window.getValuonLang ? window.getValuonLang() : 'en');
@@ -378,6 +378,7 @@ async function initSettings() {
             if (toggleDigest) {
                 toggleDigest.checked = Boolean(data.weekly_digest);
                 toggleDigest.disabled = false;
+                toggleDigest.removeAttribute('aria-disabled');
             }
             currentPhoneE164 = (data.phone_verified && data.phone) ? data.phone : null;
             currentPhoneVerified = Boolean(data.phone_verified && data.phone);
@@ -1049,6 +1050,7 @@ async function initSettings() {
         const setPasswordFormOpen = (open) => {
             passwordChangeWrap.classList.toggle('is-open', open);
             passwordChangeWrap.setAttribute('aria-hidden', String(!open));
+            passwordChangeWrap.inert = !open;
             changePasswordBtn.classList.toggle('hidden', open);
             if (!open) {
                 passwordChangeForm.reset();

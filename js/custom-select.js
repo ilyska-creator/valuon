@@ -58,10 +58,12 @@ class CustomSelect {
 
         this.dropdown = this.wrapper.querySelector('.custom-select-dropdown');
         if (!this.dropdown) {
-            this.dropdown = document.createElement('ul');
+            this.dropdown = document.createElement('div');
             this.dropdown.className = 'custom-select-dropdown';
-            this.dropdown.setAttribute('role', 'listbox');
             this.wrapper.appendChild(this.dropdown);
+        }
+        if (!this._listboxId) {
+            this._listboxId = 'cs-listbox-' + Math.random().toString(36).slice(2, 9);
         }
 
         this.render();
@@ -94,6 +96,7 @@ class CustomSelect {
             this.search.className = 'custom-select-search';
             this.search.setAttribute('role', 'combobox');
             this.search.setAttribute('aria-autocomplete', 'list');
+            this.search.setAttribute('aria-controls', this._listboxId);
             this.search.setAttribute('aria-expanded', 'false');
             this.search.setAttribute('autocomplete', 'chrome-off');
             this.search.setAttribute('autocorrect', 'off');
@@ -129,14 +132,18 @@ class CustomSelect {
             });
         }
 
-        this.list = document.createElement('div');
+        this.list = document.createElement('ul');
+        this.list.id = this._listboxId;
         this.list.className = 'custom-select-options';
+        this.list.setAttribute('role', 'listbox');
         this.dropdown.appendChild(this.list);
 
         const val = this.select.value;
+        let optIdx = 0;
         this.select.querySelectorAll('option').forEach((opt) => {
             if (opt.disabled) return;
             const li = document.createElement('li');
+            li.id = `${this._listboxId}-opt-${optIdx++}`;
             li.className = 'custom-select-option';
             li.setAttribute('role', 'option');
             li.dataset.value = opt.value;

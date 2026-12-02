@@ -48,7 +48,10 @@ export function attachModalA11y(modal, { mode = 'active', onClose, beforeClose }
                 return;
             }
             const focusables = getFocusable();
-            if (focusables.length === 0) return;
+            if (focusables.length === 0) {
+                e.preventDefault();
+                return;
+            }
             const first = focusables[0];
             const last = focusables[focusables.length - 1];
             const activeInside = modal.contains(document.activeElement);
@@ -94,7 +97,7 @@ export function attachModalA11y(modal, { mode = 'active', onClose, beforeClose }
             if (window.innerWidth > 768 || e.touches.length > 1) return;
             const target = e.target;
             // Ignore touches on interactive controls like inputs, selects, range sliders, or buttons
-            if (target.closest('input, select, textarea, button, a, .custom-select, .custom-datepicker')) {
+            if (target.closest('input, select, textarea, button, a, .custom-select, .custom-select-wrapper, .custom-datepicker, .custom-datepicker-wrapper')) {
                 // If it's a close button or drag handle, allow gesture
                 if (!target.closest('.sheet-drag-handle, .sheet-drag-pill')) {
                     canSwipe = false;

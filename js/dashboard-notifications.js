@@ -1,7 +1,7 @@
-import { requireAuth } from './dashboard-auth.js?v=202612021651';
-import { escapeHtml, logError } from './security.js?v=202612021651';
-import { calculateDaysLeft, parseLocalDate } from './warranty-utils.js?v=202612021651';
-import { collapseAndRemove, haptic, pulseHighlight, ringNotificationBell } from './ui-effects.js?v=202612021651';
+import { requireAuth } from './dashboard-auth.js?v=202612021705';
+import { escapeHtml, logError } from './security.js?v=202612021705';
+import { calculateDaysLeft, parseLocalDate } from './warranty-utils.js?v=202612021705';
+import { collapseAndRemove, haptic, pulseHighlight, ringNotificationBell } from './ui-effects.js?v=202612021705';
 
 function getNotifLang() {
     return (window.getValuonLang ? window.getValuonLang() : 'en');
@@ -317,7 +317,7 @@ function renderNotificationsList(container) {
         }
 
         return `
-        <div class="notification-card ${n.cardClass} ${n.isUnread ? 'is-unread' : 'is-read'}" data-notif-id="${escapeHtml(n.id)}" data-notif-type="${escapeHtml(nType)}" data-entity-type="${escapeHtml(eType)}" data-entity-id="${escapeHtml(eId)}" data-receipt-id="${escapeHtml(rId)}">
+        <div class="notification-card ${n.cardClass} ${n.isUnread ? 'is-unread' : 'is-read'}" role="button" tabindex="0" data-notif-id="${escapeHtml(n.id)}" data-notif-type="${escapeHtml(nType)}" data-entity-type="${escapeHtml(eType)}" data-entity-id="${escapeHtml(eId)}" data-receipt-id="${escapeHtml(rId)}">
             <div class="notif-icon"><i class="fa-solid ${n.icon}"></i></div>
             <div class="notif-content">
                 <h4>${n.title}</h4>
@@ -460,6 +460,14 @@ function bindNotificationActions(container) {
     container.addEventListener('touchend', finishSwipe, { passive: true });
     container.addEventListener('touchcancel', finishSwipe, { passive: true });
 
+    container.addEventListener('keydown', (e) => {
+        if (e.key !== 'Enter' && e.key !== ' ') return;
+        const card = e.target.closest('.notification-card[data-notif-id]');
+        if (!card || e.target.closest('button, a')) return;
+        e.preventDefault();
+        card.click();
+    });
+
     container.addEventListener('click', async (e) => {
         if (!cachedClient) return;
 
@@ -472,7 +480,7 @@ function bindNotificationActions(container) {
             haptic(10);
             markOneRead(id);
             try {
-                const { downloadICS } = await import('./calendar-export.js?v=202612021651');
+                const { downloadICS } = await import('./calendar-export.js?v=202612021705');
                 downloadICS({
                     name: row.payload.item_name || 'Item',
                     warranty_end_date: row.payload.warranty_end_date,
@@ -493,7 +501,7 @@ function bindNotificationActions(container) {
                 receiptsNav.click();
                 const loadMod = typeof window.__valuonLoadReceipts === 'function'
                     ? window.__valuonLoadReceipts()
-                    : import('./receipts.js?v=202612021651');
+                    : import('./receipts.js?v=202612021705');
                 loadMod
                     .then((m) => m.highlightReceiptCard(receiptId))
                     .catch((err) => logError('notif:openReceipt', err));

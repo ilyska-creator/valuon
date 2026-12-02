@@ -65,7 +65,6 @@ class CustomDatePicker {
         this.panel = document.createElement('div');
         this.panel.className = 'custom-datepicker-panel';
         this.panel.setAttribute('role', 'dialog');
-        this.panel.setAttribute('aria-modal', 'true');
         this.panel.setAttribute('tabindex', '-1');
         this.wrapper.appendChild(this.panel);
 
@@ -178,18 +177,18 @@ class CustomDatePicker {
         const monthName = monthNames[month];
         const footer = this.selectedDate
             ? `<div class="cal-footer">
-                <button class="cal-btn cal-today" type="button" tabindex="-1">${this.lang === 'ru' ? 'Сегодня' : 'Today'}</button>
-                <button class="cal-btn cal-clear" type="button" tabindex="-1">${this.lang === 'ru' ? 'Очистить' : 'Clear'}</button>
+                <button class="cal-btn cal-today" type="button">${this.lang === 'ru' ? 'Сегодня' : 'Today'}</button>
+                <button class="cal-btn cal-clear" type="button">${this.lang === 'ru' ? 'Очистить' : 'Clear'}</button>
                </div>`
             : `<div class="cal-footer cal-footer-single">
-                <button class="cal-btn cal-today" type="button" tabindex="-1">${this.lang === 'ru' ? 'Сегодня' : 'Today'}</button>
+                <button class="cal-btn cal-today" type="button">${this.lang === 'ru' ? 'Сегодня' : 'Today'}</button>
                </div>`;
 
         this.panel.innerHTML = `
             <div class="cal-header">
-                <button class="cal-nav cal-prev" type="button" tabindex="-1" aria-label="${this.lang === 'ru' ? 'Предыдущий месяц' : 'Previous month'}">◀</button>
+                <button class="cal-nav cal-prev" type="button" aria-label="${this.lang === 'ru' ? 'Предыдущий месяц' : 'Previous month'}">◀</button>
                 <button class="cal-title-btn" type="button" aria-label="${this.lang === 'ru' ? 'Выбрать месяц и год' : 'Pick month and year'}">${monthName} ${year}</button>
-                <button class="cal-nav cal-next" type="button" tabindex="-1" aria-label="${this.lang === 'ru' ? 'Следующий месяц' : 'Next month'}">▶</button>
+                <button class="cal-nav cal-next" type="button" aria-label="${this.lang === 'ru' ? 'Следующий месяц' : 'Next month'}">▶</button>
             </div>
             <div class="cal-day-names">
                 ${dayNames.map(n => `<span class="cal-day-name">${n}</span>`).join('')}
@@ -221,9 +220,9 @@ class CustomDatePicker {
 
         this.panel.innerHTML = `
             <div class="cal-header">
-                <button class="cal-nav cal-prev" type="button" tabindex="-1" aria-label="${this.lang === 'ru' ? 'Предыдущий год' : 'Previous year'}">◀</button>
+                <button class="cal-nav cal-prev" type="button" aria-label="${this.lang === 'ru' ? 'Предыдущий год' : 'Previous year'}">◀</button>
                 <button class="cal-title-btn" type="button" aria-label="${this.lang === 'ru' ? 'Выбрать год' : 'Pick year'}">${year}</button>
-                <button class="cal-nav cal-next" type="button" tabindex="-1" aria-label="${this.lang === 'ru' ? 'Следующий год' : 'Next year'}">▶</button>
+                <button class="cal-nav cal-next" type="button" aria-label="${this.lang === 'ru' ? 'Следующий год' : 'Next year'}">▶</button>
             </div>
             <div class="cal-grid">${cells}</div>
         `;
@@ -242,9 +241,9 @@ class CustomDatePicker {
 
         this.panel.innerHTML = `
             <div class="cal-header">
-                <button class="cal-nav cal-prev" type="button" tabindex="-1" aria-label="${this.lang === 'ru' ? 'Предыдущий диапазон' : 'Previous range'}">◀</button>
+                <button class="cal-nav cal-prev" type="button" aria-label="${this.lang === 'ru' ? 'Предыдущий диапазон' : 'Previous range'}">◀</button>
                 <span class="cal-month-year">${base} — ${base + 11}</span>
-                <button class="cal-nav cal-next" type="button" tabindex="-1" aria-label="${this.lang === 'ru' ? 'Следующий диапазон' : 'Next range'}">▶</button>
+                <button class="cal-nav cal-next" type="button" aria-label="${this.lang === 'ru' ? 'Следующий диапазон' : 'Next range'}">▶</button>
             </div>
             <div class="cal-grid">${cells}</div>
         `;
@@ -280,9 +279,9 @@ class CustomDatePicker {
         }
 
         timeDiv.innerHTML = `
-            <select class="cal-hour" tabindex="-1">${hoursOpts}</select>
+            <select class="cal-hour">${hoursOpts}</select>
             <span class="cal-time-sep">:</span>
-            <select class="cal-min" tabindex="-1">${minsOpts}</select>
+            <select class="cal-min">${minsOpts}</select>
         `;
 
         this.panel.appendChild(timeDiv);
