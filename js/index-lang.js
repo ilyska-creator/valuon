@@ -24,9 +24,6 @@ const translations = {
         hero_btn_dashboard: "Перейти в кабинет",
         hero_btn_login: "Войти в аккаунт",
         hero_btn_verify: "Проверить чек",
-        hero_trust_eu: "Серверы в ЕС (Франкфурт)",
-        hero_trust_gdpr: "GDPR и DPA (ст. 28)",
-        hero_trust_free: "Бесплатно для покупателей",
         scen_eyebrow: "Где Valuon экономит ваши деньги",
         scen_title: "Создан для ситуаций, где бумага подводит",
         scen_desc: "Термобумага выцветает, а PDF из почты подделывается за 30 секунд. Valuon решает обе проблемы.",
@@ -53,8 +50,6 @@ const translations = {
         cmp_r3: "Живой статус возврата и аннулирования",
         cmp_r4: "Автоматический отсчёт гарантии и напоминания",
         cmp_r5: "Проверка в браузере без приложения",
-        cmp_r6: "Хранение в ЕС (Франкфурт) и GDPR Art. 28 DPA",
-        cmp_varies: "Зависит",
         faq_eyebrow: "Частые вопросы",
         faq_title: "Ответы на главные вопросы",
         faq_1_q: "Заменяет ли Valuon сертифицированную налоговую кассу?",
@@ -102,7 +97,7 @@ const translations = {
         biz_4_title: "Аналитика, кассы и экспорт",
         biz_4_desc: "Выручка, средний чек, графики по периодам, несколько касс и полная выгрузка отчётов в Excel и CSV.",
         biz_btn: "Открыть магазин",
-        biz_subtext: "Бесплатно для первых 20 магазинов",
+        biz_subtext: "Бесплатно на этапе раннего доступа · Без привязки карты",
         ver_eyebrow: "Верификация",
         ver_title: "Проверка чеков Valuon за секунду",
         ver_desc: "Не нужно устанавливать приложения. Откройте камеру в браузере, чтобы проверить подлинность чека, выпущенного в Valuon, и его актуальный статус.",
@@ -137,9 +132,6 @@ const translations = {
         hero_btn_dashboard: "Go to Dashboard",
         hero_btn_login: "Sign In",
         hero_btn_verify: "Verify Receipt",
-        hero_trust_eu: "EU-hosted (Frankfurt)",
-        hero_trust_gdpr: "GDPR & DPA ready",
-        hero_trust_free: "Free for buyers",
         scen_eyebrow: "Where Valuon saves you money",
         scen_title: "Built for real situations where paper fails",
         scen_desc: "Thermal paper fades and email PDFs can be forged in 30 seconds. Valuon solves both.",
@@ -166,8 +158,6 @@ const translations = {
         cmp_r3: "Live refund & void status check",
         cmp_r4: "Automatic warranty countdown & alerts",
         cmp_r5: "Browser verification without an app",
-        cmp_r6: "EU hosting (Frankfurt) & GDPR Art. 28 DPA",
-        cmp_varies: "Varies",
         faq_eyebrow: "FAQ",
         faq_title: "Common questions",
         faq_1_q: "Does Valuon replace a certified fiscal cash register?",
@@ -214,7 +204,7 @@ const translations = {
         biz_4_title: "Analytics, Registers & Export",
         biz_4_desc: "Revenue, average ticket, period charts, multiple POS registers, and full Excel/CSV export.",
         biz_btn: "Start Issuing Receipts",
-        biz_subtext: "Free for first 20 shops",
+        biz_subtext: "Free during Early Access · No credit card required",
         ver_eyebrow: "Verification",
         ver_title: "Verify Valuon Receipts in Seconds",
         ver_desc: "No app required. Open your browser camera to verify any receipt issued through Valuon and check its live status.",
@@ -403,4 +393,14 @@ window.addEventListener('storage', (e) => {
             setTimeout(() => banner.remove(), 5500);
         }
     } catch (_) { /* ignore */ }
+    // Smooth FAQ accordion toggle
+    document.querySelectorAll('.faq-trigger').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const item = btn.closest('.faq-item');
+            if (!item) return;
+            const willOpen = !item.classList.contains('is-open');
+            item.classList.toggle('is-open', willOpen);
+            btn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+        });
+    });
 })();

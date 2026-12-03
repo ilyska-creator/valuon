@@ -1,13 +1,13 @@
-import { requireAuth, invalidateProfileCache } from './dashboard-auth.js?v=202612031744';
-import { isValidEmail, logError } from './security.js?v=202612031744';
-import { refreshNotifBadge } from './dashboard-notifications.js?v=202612031744';
+import { requireAuth, invalidateProfileCache } from './dashboard-auth.js?v=202612031752';
+import { isValidEmail, logError } from './security.js?v=202612031752';
+import { refreshNotifBadge } from './dashboard-notifications.js?v=202612031752';
 import {
     checkPasswordStrength,
     initPasswordStrength,
     initPasswordMatch
-} from './password-strength.js?v=202612031744';
-import { formatPhoneDisplay, buildBuyerReceiptOrFilter } from './phone-utils.js?v=202612031744';
-import { attachModalA11y } from './modal-a11y.js?v=202612031744';
+} from './password-strength.js?v=202612031752';
+import { formatPhoneDisplay, buildBuyerReceiptOrFilter } from './phone-utils.js?v=202612031752';
+import { attachModalA11y } from './modal-a11y.js?v=202612031752';
 
 function getSettingsLang() {
     return (window.getValuonLang ? window.getValuonLang() : 'en');
@@ -1398,7 +1398,7 @@ async function initSettings() {
                     window.showToast(t.export_data_success_json || (isRu ? 'Данные экспортированы в JSON' : 'Data exported to JSON'), 'success');
                 }
             } else {
-                const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612031744');
+                const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612031752');
                 const p = payload.profile || {};
                 const sheets = [
                     {
