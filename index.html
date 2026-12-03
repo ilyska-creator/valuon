@@ -104,7 +104,7 @@
         <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     </noscript>
 
-    <link rel="stylesheet" href="css/style.css?v=202612031718">
+    <link rel="stylesheet" href="css/style.css?v=202612031744">
     <link rel="icon" href="/favicon.ico" sizes="any">
     <link rel="icon" type="image/png" sizes="48x48" href="/assets/icons/favicon-48.png">
     <link rel="icon" type="image/png" sizes="192x192" href="/assets/icons/icon-192.png">
@@ -148,8 +148,6 @@
 
     <main id="main-content" tabindex="-1">
         <header class="hero-section">
-            <div class="hero-blob hero-blob-1" aria-hidden="true"></div>
-            <div class="hero-blob hero-blob-2" aria-hidden="true"></div>
             <div class="container hero-grid">
                 <div class="hero-text fade-in-up">
                     <h1 data-i18n="hero_title">Tamper-proof <br>digital receipts</h1>
@@ -162,13 +160,15 @@
                             <span data-i18n="hero_btn_start">Get Started Free</span> <i
                                 class="fa-solid fa-arrow-right"></i>
                         </a>
-                        <a href="/login" class="btn btn-outline large" data-i18n="hero_btn_login">Sign In</a>
                         <a href="/verify" class="btn btn-outline large">
                             <i class="fa-solid fa-qrcode"></i> <span data-i18n="hero_btn_verify">Verify Receipt</span>
                         </a>
                     </div>
-                    <p class="hero-subtext" data-i18n="hero_subtext_social">We're just getting started — your feedback
-                        will shape what Valuon becomes</p>
+                    <div class="hero-trust-bar" aria-label="Key guarantees">
+                        <span class="hero-trust-item"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> <span data-i18n="hero_trust_eu">EU-hosted (Frankfurt)</span></span>
+                        <span class="hero-trust-item"><i class="fa-solid fa-file-contract" aria-hidden="true"></i> <span data-i18n="hero_trust_gdpr">GDPR &amp; DPA ready</span></span>
+                        <span class="hero-trust-item"><i class="fa-solid fa-check" aria-hidden="true"></i> <span data-i18n="hero_trust_free">Free for buyers</span></span>
+                    </div>
                 </div>
 
                 <div class="hero-visual fade-in-up delay-1">
@@ -316,6 +316,48 @@
             </div>
         </header>
 
+        <section id="scenarios" class="section scenarios-section">
+            <div class="container">
+                <div class="section-header" data-animate>
+                    <span class="section-eyebrow" data-i18n="scen_eyebrow">Where Valuon saves you money</span>
+                    <h2 data-i18n="scen_title">Built for real situations where paper fails</h2>
+                    <p data-i18n="scen_desc">Thermal paper fades and email PDFs can be forged in 30 seconds. Valuon solves both.</p>
+                </div>
+
+                <div class="scenarios-grid" data-animate-group data-animate-step="55">
+                    <div class="scenario-card" data-animate>
+                        <div class="scenario-top">
+                            <div class="scenario-icon"><i class="fa-solid fa-clock-rotate-left"></i></div>
+                            <span class="scenario-tag" data-i18n="scen_1_tag">Warranty</span>
+                        </div>
+                        <h3 data-i18n="scen_1_title">Faded receipt before a warranty claim</h3>
+                        <p class="scenario-pain" data-i18n="scen_1_pain">A laptop or headphone fails 2 months before the 2-year EU warranty ends — and the paper receipt is unreadable or lost.</p>
+                        <p class="scenario-solution" data-i18n="scen_1_solution">Valuon stores every receipt, serial number, and PDF in one searchable vault with automatic 30-day expiry alerts.</p>
+                    </div>
+
+                    <div class="scenario-card" data-animate>
+                        <div class="scenario-top">
+                            <div class="scenario-icon"><i class="fa-solid fa-arrows-rotate"></i></div>
+                            <span class="scenario-tag" data-i18n="scen_2_tag">Resale</span>
+                        </div>
+                        <h3 data-i18n="scen_2_title">Fake receipts on used electronics</h3>
+                        <p class="scenario-pain" data-i18n="scen_2_pain">Buying a used iPhone or GPU on eBay or Kleinanzeigen? A PDF receipt is trivial to fake or edit in Photoshop.</p>
+                        <p class="scenario-solution" data-i18n="scen_2_solution">Scan the Valuon QR in any browser to verify the store's digital signature and live refund status — no app or account needed.</p>
+                    </div>
+
+                    <div class="scenario-card" data-animate>
+                        <div class="scenario-top">
+                            <div class="scenario-icon"><i class="fa-solid fa-store-slash"></i></div>
+                            <span class="scenario-tag" data-i18n="scen_3_tag">Retail</span>
+                        </div>
+                        <h3 data-i18n="scen_3_title">Return fraud with old receipts</h3>
+                        <p class="scenario-pain" data-i18n="scen_3_pain">Customers screenshot or print a receipt after a refund and try to claim a warranty or second return later.</p>
+                        <p class="scenario-solution" data-i18n="scen_3_solution">When a shop refunds or voids a receipt in Valuon Business, its live QR verification status updates immediately.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
         <section id="features" class="section features-section">
             <div class="container">
                 <div class="section-header" data-animate>
@@ -325,7 +367,7 @@
                         verification at Valuon partner stores.</p>
                 </div>
 
-                <div class="features-grid" data-animate-group data-animate-step="100">
+                <div class="features-grid" data-animate-group data-animate-step="55">
                     <div class="feature-item" data-animate>
                         <div class="f-icon"><i class="fa-solid fa-cloud-arrow-up"></i></div>
                         <h3 data-i18n="feat_1_title">All Your Receipts, Organized</h3>
@@ -358,7 +400,7 @@
                         through Valuon and check its live status.</p>
                 </div>
 
-                <div class="verify-scanner-grid" data-animate-group data-animate-step="100">
+                <div class="verify-scanner-grid" data-animate-group data-animate-step="55">
                     <div class="verify-scanner-card" data-animate>
                         <div class="vs-icon"><i class="fa-solid fa-camera"></i></div>
                         <h3 data-i18n="ver_1_title">Scan the Valuon QR</h3>
@@ -398,7 +440,7 @@
                         showrooms, repair shops, and independent retail.</p>
                 </div>
 
-                <div class="business-grid" data-animate-group data-animate-step="100">
+                <div class="business-grid" data-animate-group data-animate-step="55">
                     <div class="business-card" data-animate>
                         <div class="b-icon"><i class="fa-solid fa-bolt"></i></div>
                         <h3 data-i18n="biz_1_title">Issue in 15 Seconds</h3>
@@ -434,14 +476,75 @@
             </div>
         </section>
 
+        <section id="comparison" class="section comparison-section">
+            <div class="container">
+                <div class="section-header" data-animate>
+                    <span class="section-eyebrow" data-i18n="cmp_eyebrow">Comparison</span>
+                    <h2 data-i18n="cmp_title">Paper Receipt vs Email PDF vs Valuon</h2>
+                    <p data-i18n="cmp_desc">Why a cryptographically verified digital receipt beats thermal paper and static PDFs.</p>
+                </div>
+
+                <div class="comparison-table-wrap" data-animate>
+                    <table class="comparison-table">
+                        <thead>
+                            <tr>
+                                <th data-i18n="cmp_col_feature">Feature</th>
+                                <th data-i18n="cmp_col_paper">Paper Receipt</th>
+                                <th data-i18n="cmp_col_pdf">Email PDF</th>
+                                <th class="col-valuon">Valuon</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td data-i18n="cmp_r1">Never fades or gets lost</td>
+                                <td><i class="fa-solid fa-xmark cmp-no" aria-label="No"></i></td>
+                                <td><i class="fa-solid fa-check cmp-yes" aria-label="Yes"></i></td>
+                                <td class="col-valuon"><i class="fa-solid fa-check cmp-yes" aria-label="Yes"></i></td>
+                            </tr>
+                            <tr>
+                                <td data-i18n="cmp_r2">Tamper-proof digital signature</td>
+                                <td><i class="fa-solid fa-xmark cmp-no" aria-label="No"></i></td>
+                                <td><i class="fa-solid fa-xmark cmp-no" aria-label="No"></i></td>
+                                <td class="col-valuon"><i class="fa-solid fa-check cmp-yes" aria-label="Yes"></i></td>
+                            </tr>
+                            <tr>
+                                <td data-i18n="cmp_r3">Live refund &amp; void status check</td>
+                                <td><i class="fa-solid fa-xmark cmp-no" aria-label="No"></i></td>
+                                <td><i class="fa-solid fa-xmark cmp-no" aria-label="No"></i></td>
+                                <td class="col-valuon"><i class="fa-solid fa-check cmp-yes" aria-label="Yes"></i></td>
+                            </tr>
+                            <tr>
+                                <td data-i18n="cmp_r4">Automatic warranty countdown &amp; alerts</td>
+                                <td><i class="fa-solid fa-xmark cmp-no" aria-label="No"></i></td>
+                                <td><i class="fa-solid fa-xmark cmp-no" aria-label="No"></i></td>
+                                <td class="col-valuon"><i class="fa-solid fa-check cmp-yes" aria-label="Yes"></i></td>
+                            </tr>
+                            <tr>
+                                <td data-i18n="cmp_r5">Browser verification without an app</td>
+                                <td><i class="fa-solid fa-xmark cmp-no" aria-label="No"></i></td>
+                                <td><i class="fa-solid fa-xmark cmp-no" aria-label="No"></i></td>
+                                <td class="col-valuon"><i class="fa-solid fa-check cmp-yes" aria-label="Yes"></i></td>
+                            </tr>
+                            <tr>
+                                <td data-i18n="cmp_r6">EU hosting (Frankfurt) &amp; GDPR Art. 28 DPA</td>
+                                <td><span class="cmp-no">—</span></td>
+                                <td><span class="cmp-partial" data-i18n="cmp_varies">Varies</span></td>
+                                <td class="col-valuon"><i class="fa-solid fa-check cmp-yes" aria-label="Yes"></i></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
         <section id="process" class="section process-section bg-dark">
             <div class="container">
                 <div class="section-header white" data-animate>
                     <h2 data-i18n="proc_title">The life of a receipt — from checkout to your account</h2>
                 </div>
 
-                <div class="timeline" data-animate-group data-animate-step="140">
-                    <div class="timeline-item" data-animate="left">
+                <div class="timeline" data-animate-group data-animate-step="55">
+                    <div class="timeline-item" data-animate>
                         <div class="t-number">1</div>
                         <div class="t-content">
                             <h3 data-i18n="proc_1_title">Receipt is issued</h3>
@@ -449,7 +552,7 @@
                                 — protected by a tamper-proof signature, so it can't be forged or quietly altered.</p>
                         </div>
                     </div>
-                    <div class="timeline-item" data-animate="fade">
+                    <div class="timeline-item" data-animate>
                         <div class="t-number">2</div>
                         <div class="t-content">
                             <h3 data-i18n="proc_2_title">It lands in your account</h3>
@@ -457,7 +560,7 @@
                                 receipt appears in your account automatically — no QR scanning, no extra steps.</p>
                         </div>
                     </div>
-                    <div class="timeline-item" data-animate="right">
+                    <div class="timeline-item" data-animate>
                         <div class="t-number">3</div>
                         <div class="t-content">
                             <h3 data-i18n="proc_3_title">Warranty tracks itself</h3>
@@ -469,8 +572,44 @@
             </div>
         </section>
 
+        <section id="faq" class="section faq-section">
+            <div class="container">
+                <div class="section-header" data-animate>
+                    <span class="section-eyebrow" data-i18n="faq_eyebrow">FAQ</span>
+                    <h2 data-i18n="faq_title">Common questions</h2>
+                </div>
+
+                <div class="faq-list" data-animate-group data-animate-step="50">
+                    <details class="faq-item" data-animate>
+                        <summary><span data-i18n="faq_1_q">Does Valuon replace a certified fiscal cash register?</span><i class="fa-solid fa-chevron-down" aria-hidden="true"></i></summary>
+                        <div class="faq-answer" data-i18n="faq_1_a">No. Valuon's digital signature proves that a receipt was issued by the merchant and has not been altered, and shows its live refund or void status. In countries that legally require a certified fiscal cash register, Valuon complements — rather than replaces — the official fiscal receipt.</div>
+                    </details>
+
+                    <details class="faq-item" data-animate>
+                        <summary><span data-i18n="faq_2_q">Does the buyer need to install an app to verify a receipt?</span><i class="fa-solid fa-chevron-down" aria-hidden="true"></i></summary>
+                        <div class="faq-answer" data-i18n="faq_2_a">No app and no account are required to verify a Valuon receipt. Anyone can scan the QR code or open the verification link directly in their mobile or desktop browser. Creating a free account unlocks automatic receipt sync and 30-day warranty expiry alerts.</div>
+                    </details>
+
+                    <details class="faq-item" data-animate>
+                        <summary><span data-i18n="faq_3_q">How does Valuon help when buying or selling used electronics?</span><i class="fa-solid fa-chevron-down" aria-hidden="true"></i></summary>
+                        <div class="faq-answer" data-i18n="faq_3_a">Unlike a static PDF that can be edited in seconds, a Valuon receipt carries a verifiable store signature and live status. A secondhand buyer can scan the QR code to confirm the purchase date, items, and that the receipt was never refunded or voided.</div>
+                    </details>
+
+                    <details class="faq-item" data-animate>
+                        <summary><span data-i18n="faq_4_q">Where is data stored and is Valuon GDPR-compliant?</span><i class="fa-solid fa-chevron-down" aria-hidden="true"></i></summary>
+                        <div class="faq-answer"><span data-i18n="faq_4_a1">Core database and receipt files are hosted in the European Union (Frankfurt, Germany). Users can export all their data (JSON/Excel) or delete their account at any time in Settings, and partner shops receive a built-in</span> <a href="/dpa" data-i18n="faq_4_dpa_link">GDPR Art. 28 Data Processing Agreement (DPA)</a>.</div>
+                    </details>
+
+                    <details class="faq-item" data-animate>
+                        <summary><span data-i18n="faq_5_q">How much does Valuon cost?</span><i class="fa-solid fa-chevron-down" aria-hidden="true"></i></summary>
+                        <div class="faq-answer" data-i18n="faq_5_a">Valuon is completely free for buyers. For partner shops and independent retailers, early access is currently free with no credit card required.</div>
+                    </details>
+                </div>
+            </div>
+        </section>
+
         <section id="vision" class="vision-section">
-            <div class="container vision-wrapper" data-animate="zoom">
+            <div class="container vision-wrapper" data-animate>
                 <div class="vision-content">
                     <h2 data-i18n="vision_title">Where Valuon is headed next</h2>
                     <p data-i18n="vision_desc">One standard for tamper-proof digital receipts and automatic warranty
@@ -517,16 +656,16 @@
         </div>
     </footer>
 
-    <script defer src="js/theme.js?v=202612031718"></script>
-    <script defer src="js/rotating-loader.js?v=202612031718"></script>
-    <script defer src="js/animations.js?v=202612031718"></script>
-    <script defer src="js/index-lang.js?v=202612031718"></script>
-    <script type="module" src="js/script.js?v=202612031718"></script>
-    <script defer src="js/cookie-banner.js?v=202612031718"></script>
+    <script defer src="js/theme.js?v=202612031744"></script>
+    <script defer src="js/rotating-loader.js?v=202612031744"></script>
+    <script defer src="js/animations.js?v=202612031744"></script>
+    <script defer src="js/index-lang.js?v=202612031744"></script>
+    <script type="module" src="js/script.js?v=202612031744"></script>
+    <script defer src="js/cookie-banner.js?v=202612031744"></script>
     <script>  window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
     </script>
     <script defer src="/_vercel/insights/script.js"></script>
-    <script defer src="js/pwa.js?v=202612031718"></script>
+    <script defer src="js/pwa.js?v=202612031744"></script>
 </body>
 
 </html>

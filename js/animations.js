@@ -27,13 +27,14 @@
 
         var group = el.closest('[data-animate-group]');
         if (group && !el.style.getPropertyValue('--anim-delay')) {
-            var step = parseInt(group.dataset.animateStep, 10) || 45;
+            var rawStep = parseInt(group.dataset.animateStep, 10) || 50;
+            var step = Math.min(rawStep, 60);
             var index = typeof precomputedIndex === 'number' ? precomputedIndex : -1;
             if (index < 0) {
                 index = (group.__valuonAnimCount || 0);
                 group.__valuonAnimCount = index + 1;
             }
-            el.style.setProperty('--anim-delay', (index * step) + 'ms');
+            el.style.setProperty('--anim-delay', Math.min(index * step, 240) + 'ms');
         }
     }
 

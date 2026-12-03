@@ -1,10 +1,10 @@
-import { requireAuth, setupLogout, getCurrentProfile } from './dashboard-auth.js?v=202612031718';
-import { escapeHtml, logError, pluralRu } from './security.js?v=202612031718';
-import { attachModalA11y } from './modal-a11y.js?v=202612031718';
-import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612031718';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612031718';
-import { parseLocalDate } from './warranty-utils.js?v=202612031718';
-import { collapseAndRemove, haptic, pulseHighlight } from './ui-effects.js?v=202612031718';
+import { requireAuth, setupLogout, getCurrentProfile } from './dashboard-auth.js?v=202612031744';
+import { escapeHtml, logError, pluralRu } from './security.js?v=202612031744';
+import { attachModalA11y } from './modal-a11y.js?v=202612031744';
+import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612031744';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612031744';
+import { parseLocalDate } from './warranty-utils.js?v=202612031744';
+import { collapseAndRemove, haptic, pulseHighlight } from './ui-effects.js?v=202612031744';
 
 let pendingDeleteId = null;
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
@@ -1349,7 +1349,7 @@ function restoreListeners(client, userId) {
             btn.disabled = true;
             btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
             try {
-                const { ensurePdfLibsLoaded, downloadReceiptPDF } = await import('./receipt-generator.js?v=202612031718');
+                const { ensurePdfLibsLoaded, downloadReceiptPDF } = await import('./receipt-generator.js?v=202612031744');
                 await ensurePdfLibsLoaded();
                 const userPhoneForPdf = await fetchCurrentUserPhone(client, userId);
                 const pdfOrFilter = buildBuyerReceiptOrFilter({ userId, email: currentUserEmail, phone: userPhoneForPdf });
