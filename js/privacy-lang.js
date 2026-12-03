@@ -4,7 +4,7 @@ const privacyTranslations = {
         privacy_title: "Политика конфиденциальности",
         meta_description: "Valuon — Политика конфиденциальности. Какие данные мы собираем, зачем, как долго храним и какие у вас есть права по GDPR.",
         privacy_subtitle: "Какие данные мы собираем, зачем, как долго храним и какие у вас есть права.",
-        privacy_updated: "Последнее обновление: декабрь 2026 г.",
+        privacy_updated: "Последнее обновление: 2 декабря 2026 г.",
 
         privacy_toc_1: "Кто мы",
         privacy_toc_2: "Какие данные собираем",
@@ -105,6 +105,7 @@ const privacyTranslations = {
         footer_nav_roadmap: "Дорожная карта",
         footer_nav_verify: "Проверка чека",
         footer_nav_terms: "Условия",
+        footer_nav_dpa: "DPA (GDPR)",
         footer_copyright: "© 2026 Valuon. Все права защищены."
     },
     en: {
@@ -112,7 +113,7 @@ const privacyTranslations = {
         privacy_title: "Privacy Policy",
         meta_description: "Valuon — Privacy Policy. What data we collect, why, how long we keep it, and your rights under GDPR.",
         privacy_subtitle: "What data we collect, why, how long we keep it, and what rights you have.",
-        privacy_updated: "Last updated: December 2026",
+        privacy_updated: "Last updated: December 2, 2026",
 
         privacy_toc_1: "Who we are",
         privacy_toc_2: "Data we collect",
@@ -213,6 +214,7 @@ const privacyTranslations = {
         footer_nav_roadmap: "Roadmap",
         footer_nav_verify: "Verify Receipt",
         footer_nav_terms: "Terms",
+        footer_nav_dpa: "DPA (GDPR)",
         footer_copyright: "© 2026 Valuon. All rights reserved."
     }
 };

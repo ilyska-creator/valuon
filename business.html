@@ -23,11 +23,11 @@
     <link rel="icon" href="/favicon.ico" sizes="any">
     <link rel="icon" type="image/png" sizes="48x48" href="/assets/icons/favicon-48.png">
     <link rel="icon" type="image/png" sizes="192x192" href="/assets/icons/icon-192.png">
-    <link rel="stylesheet" href="css/style.css?v=202612031451">
-    <link rel="stylesheet" href="css/business.css?v=202612031451">
-    <link rel="stylesheet" href="css/toast.css?v=202612031451">
-    <link rel="stylesheet" href="css/custom-select.css?v=202612031451">
-    <link rel="stylesheet" href="css/custom-datepicker.css?v=202612031451">
+    <link rel="stylesheet" href="css/style.css?v=202612031718">
+    <link rel="stylesheet" href="css/business.css?v=202612031718">
+    <link rel="stylesheet" href="css/toast.css?v=202612031718">
+    <link rel="stylesheet" href="css/custom-select.css?v=202612031718">
+    <link rel="stylesheet" href="css/custom-datepicker.css?v=202612031718">
     <script>
         (function () {
             let savedTheme = null; try { savedTheme = localStorage.getItem('valuon-theme'); } catch (_) {}
@@ -105,7 +105,7 @@
                     </div>
 
                     <div class="input-group">
-                        <label data-i18n="tax_id_label" for="tax_id">Tax ID / INN</label>
+                        <label data-i18n="tax_id_label" for="tax_id">Tax ID / VAT ID</label>
                         <input type="text" id="tax_id" name="tax_id" required placeholder="1234567890"
                             autocomplete="off" data-i18n-placeholder="tax_id_placeholder">
                         <small class="field-hint" data-i18n="tax_id_hint">Primary identifier for tax reporting</small>
@@ -177,6 +177,21 @@
                         </div>
                         <small class="field-hint" data-i18n="shop_contact_phone_hint">Shown on receipts so customers can
                             reach your store</small>
+                    </div>
+
+                    <div class="input-group shop-dpa-group">
+                        <label class="shop-dpa-consent" for="shop-dpa-agree">
+                            <input type="checkbox" id="shop-dpa-agree" name="dpa_accepted" required>
+                            <span class="checkbox-custom" aria-hidden="true">
+                                <span class="check-icon"><svg viewBox="0 0 12 10" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 5.2L4.5 8.2L10.5 1.8"/></svg></span>
+                            </span>
+                            <span class="shop-dpa-text">
+                                <span data-i18n="shop_dpa_prefix">I agree on behalf of my business to the</span>
+                                <a href="/terms" target="_blank" rel="noopener" data-i18n="shop_dpa_terms_link">Terms of Service</a>
+                                <span data-i18n="shop_dpa_and">and the</span>
+                                <a href="/dpa" target="_blank" rel="noopener" data-i18n="shop_dpa_link">Data Processing Agreement (DPA, GDPR Art. 28)</a>.
+                            </span>
+                        </label>
                     </div>
 
                     <button type="submit" class="btn btn-primary w-full mt-4 btn-lg">
@@ -1473,18 +1488,18 @@
 
     <div id="toast-container" class="toast-container"></div>
 
-    <script defer src="js/rotating-loader.js?v=202612031451"></script>
-    <script defer src="js/toast.js?v=202612031451"></script>
-    <script defer src="js/custom-select.js?v=202612031451"></script>
-    <script defer src="js/devices.js?v=202612031451"></script>
-    <script defer src="js/countries.js?v=202612031451"></script>
-    <script defer src="js/currencies.js?v=202612031451"></script>
-    <script defer src="js/custom-datepicker.js?v=202612031451"></script>
-    <script defer src="js/business-lang.js?v=202612031451"></script>
-    <script type="module" src="js/business-panel.js?v=202612031451"></script>
-    <script type="module" src="js/dashboard-notifications.js?v=202612031451"></script>
-    <script defer src="js/theme.js?v=202612031451"></script>
-    <script defer src="js/animations.js?v=202612031451"></script>
+    <script defer src="js/rotating-loader.js?v=202612031718"></script>
+    <script defer src="js/toast.js?v=202612031718"></script>
+    <script defer src="js/custom-select.js?v=202612031718"></script>
+    <script defer src="js/devices.js?v=202612031718"></script>
+    <script defer src="js/countries.js?v=202612031718"></script>
+    <script defer src="js/currencies.js?v=202612031718"></script>
+    <script defer src="js/custom-datepicker.js?v=202612031718"></script>
+    <script defer src="js/business-lang.js?v=202612031718"></script>
+    <script type="module" src="js/business-panel.js?v=202612031718"></script>
+    <script type="module" src="js/dashboard-notifications.js?v=202612031718"></script>
+    <script defer src="js/theme.js?v=202612031718"></script>
+    <script defer src="js/animations.js?v=202612031718"></script>
     <script>
         document.addEventListener('DOMContentLoaded', () => {
             const el = document.getElementById('business-loader');
@@ -1550,11 +1565,11 @@
         });
     </script>
 
-    <script defer src="js/cookie-banner.js?v=202612031451"></script>
+    <script defer src="js/cookie-banner.js?v=202612031718"></script>
     <script>  window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
     </script>
     <script defer src="/_vercel/insights/script.js"></script>
-    <script defer src="js/pwa.js?v=202612031451"></script>
+    <script defer src="js/pwa.js?v=202612031718"></script>
 </body>
 
 </html>

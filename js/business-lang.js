@@ -18,7 +18,7 @@ const businessTranslations = {
         shop_name_placeholder: 'My Awesome Store',
         shop_name_hint: 'Как вас знают клиенты',
 
-        tax_id_label: 'Налоговый номер (Tax ID / INN)',
+        tax_id_label: 'Налоговый номер (Tax ID / VAT)',
         tax_id_placeholder: '1234567890',
         tax_id_hint: 'Основной идентификатор для налоговой отчетности',
 
@@ -40,6 +40,10 @@ const businessTranslations = {
 
         register_shop_btn: 'Зарегистрировать магазин',
         registering_shop: 'Создание...',
+        shop_dpa_prefix: 'От имени бизнеса я принимаю',
+        shop_dpa_terms_link: 'Условия использования',
+        shop_dpa_and: 'и',
+        shop_dpa_link: 'Соглашение об обработке данных (DPA, ст. 28 GDPR)',
 
 
         my_shop: 'Мой магазин',
@@ -473,7 +477,7 @@ const businessTranslations = {
         shop_name_placeholder: 'My Awesome Store',
         shop_name_hint: 'How your customers know you',
 
-        tax_id_label: 'Tax ID / INN',
+        tax_id_label: 'Tax ID / VAT ID',
         tax_id_placeholder: '1234567890',
         tax_id_hint: 'Primary identifier for tax reporting',
 
@@ -495,6 +499,10 @@ const businessTranslations = {
 
         register_shop_btn: 'Register Shop',
         registering_shop: 'Creating...',
+        shop_dpa_prefix: 'I agree on behalf of my business to the',
+        shop_dpa_terms_link: 'Terms of Service',
+        shop_dpa_and: 'and the',
+        shop_dpa_link: 'Data Processing Agreement (DPA, GDPR Art. 28)',
 
 
         my_shop: 'My Shop',

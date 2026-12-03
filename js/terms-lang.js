@@ -4,7 +4,7 @@ const termsTranslations = {
         terms_title: "Условия использования",
         meta_description: "Valuon — Условия использования. Правила пользования сервисом для покупателей и продавцов, ограничение ответственности.",
         terms_subtitle: "Правила пользования сервисом Valuon для покупателей и продавцов.",
-        terms_updated: "Последнее обновление: 18 июля 2026 г.",
+        terms_updated: "Последнее обновление: 2 декабря 2026 г.",
 
         terms_toc_1: "Кто мы",
         terms_toc_2: "Сервис",
@@ -46,6 +46,9 @@ const termsTranslations = {
         terms_s5_i2: "Приватный ключ подписи создаётся и хранится в защищённой инфраструктуре сервиса и привязан к вашему магазину. Вы несёте ответственность за безопасность доступа к своему аккаунту продавца (паролю и активным сессиям), через который отдаются команды на выпуск и подписание чеков.",
         terms_s5_i3: "Запрещено выпускать чеки на несуществующие сделки или использовать сервис для мошеннических целей.",
         terms_s5_i4: "Вы соглашаетесь, что Valuon может приостановить или прекратить доступ магазина к сервису при обоснованном подозрении в злоупотреблении.",
+        terms_s5_i5a: "Когда вы вводите персональные данные покупателя (email или телефон) для выпуска чеков, вы выступаете Контролёром данных (Data Controller), а Valuon — Обработчиком (Data Processor) в рамках нашего",
+        terms_s5_dpa_link: "Соглашения об обработке данных (DPA, ст. 28 GDPR)",
+        terms_s5_i5b: ", которое является неотъемлемой частью этих Условий.",
 
         terms_s6_title: "6. Что именно гарантирует цифровая подпись чека",
         terms_s6_p1: "Криптографическая подпись Valuon (Ed25519) подтверждает, что данные чека — сумма, состав, дата — не были изменены после выпуска, и что чек был подписан ключом конкретного магазина. Она не является государственной фискализацией или сертификацией в юрисдикциях, где для этого требуется отдельный сертифицированный провайдер.",
@@ -79,6 +82,7 @@ const termsTranslations = {
         footer_nav_roadmap: "Дорожная карта",
         footer_nav_verify: "Проверка чека",
         footer_nav_privacy: "Конфиденциальность",
+        footer_nav_dpa: "DPA (GDPR)",
         footer_copyright: "© 2026 Valuon. Все права защищены."
     },
     en: {
@@ -86,7 +90,7 @@ const termsTranslations = {
         terms_title: "Terms of Service",
         meta_description: "Valuon — Terms of Service. Rules for using the service for buyers and merchants, limitation of liability.",
         terms_subtitle: "Rules for using the Valuon service for buyers and merchants.",
-        terms_updated: "Last updated: July 18, 2026",
+        terms_updated: "Last updated: December 2, 2026",
 
         terms_toc_1: "Who we are",
         terms_toc_2: "The service",
@@ -128,6 +132,9 @@ const termsTranslations = {
         terms_s5_i2: "The private signing key is generated and stored within the service's secure infrastructure and is tied to your store. You are responsible for safeguarding your merchant account credentials (password and active sessions) used to authorize receipt issuance and signing.",
         terms_s5_i3: "You may not issue receipts for transactions that did not occur, or use the service for fraudulent purposes.",
         terms_s5_i4: "You agree that Valuon may suspend or terminate a store's access to the service on reasonable suspicion of abuse.",
+        terms_s5_i5a: "When you enter buyer personal data (such as email or phone) to issue receipts, you act as the Data Controller and Valuon acts as the Data Processor under our",
+        terms_s5_dpa_link: "Data Processing Agreement (DPA, GDPR Art. 28)",
+        terms_s5_i5b: ", which is incorporated into these Terms.",
 
         terms_s6_title: "6. What the receipt's digital signature actually guarantees",
         terms_s6_p1: "Valuon's cryptographic signature (Ed25519) confirms that the receipt's data — amount, line items, date — has not been altered since issuance, and that the receipt was signed with a specific store's key. It is not a government fiscalization or certification in jurisdictions that require a separate certified provider for that purpose.",
@@ -161,6 +168,7 @@ const termsTranslations = {
         footer_nav_roadmap: "Roadmap",
         footer_nav_verify: "Verify Receipt",
         footer_nav_privacy: "Privacy",
+        footer_nav_dpa: "DPA (GDPR)",
         footer_copyright: "© 2026 Valuon. All rights reserved."
     }
 };

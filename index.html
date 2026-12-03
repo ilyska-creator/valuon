@@ -7,7 +7,7 @@
     <script>(function(){function d(){try{var r=(navigator.languages&&navigator.languages[0])||navigator.language||"";return String(r).toLowerCase().startsWith("ru")?"ru":"en";}catch(_){return"en";}}function g(){try{var s=localStorage.getItem("valuon-lang");if(s==="ru"||s==="en")return s;}catch(_){}return d();}window.getValuonLang=g;try{document.documentElement.lang=g();}catch(_){}})();</script>
     <title>Valuon — Digital Receipts &amp; Warranty Tracking</title>
     <meta name="description"
-        content="Store digital receipts in the cloud, track warranties automatically, and verify Ed25519-signed QR receipts in seconds. Free for buyers, built for stores.">
+        content="Store digital receipts in the cloud, track warranties automatically, and verify tamper-proof QR receipts in seconds. Free for buyers, built for stores.">
     <link rel="canonical" href="https://valuon.online/">
 
     <meta property="og:site_name" content="Valuon">
@@ -17,7 +17,7 @@
     <meta property="og:locale:alternate" content="ru_RU">
     <meta property="og:title" content="Valuon — Digital Receipts &amp; Warranty Tracking">
     <meta property="og:description"
-        content="Store digital receipts in the cloud, track warranties automatically, and verify Ed25519-signed QR receipts in seconds. Free for buyers, built for stores.">
+        content="Store digital receipts in the cloud, track warranties automatically, and verify tamper-proof QR receipts in seconds. Free for buyers, built for stores.">
     <meta property="og:image" content="https://valuon.online/assets/og-image.jpg">
     <meta property="og:image:secure_url" content="https://valuon.online/assets/og-image.jpg">
     <meta property="og:image:type" content="image/jpeg">
@@ -29,7 +29,7 @@
     <meta name="twitter:url" content="https://valuon.online/">
     <meta name="twitter:title" content="Valuon — Digital Receipts &amp; Warranty Tracking">
     <meta name="twitter:description"
-        content="Store digital receipts in the cloud, track warranties automatically, and verify Ed25519-signed QR receipts in seconds. Free for buyers, built for stores.">
+        content="Store digital receipts in the cloud, track warranties automatically, and verify tamper-proof QR receipts in seconds. Free for buyers, built for stores.">
     <meta name="twitter:image" content="https://valuon.online/assets/og-image.jpg">
     <meta name="twitter:image:alt" content="Valuon — unified digital receipt and warranty system">
 
@@ -55,9 +55,6 @@
                 "url": "https://valuon.online/",
                 "description": "Valuon is a unified digital receipt and warranty tracking platform using Ed25519 cryptographic signatures.",
                 "email": "mailto:support@valuon.online",
-                "sameAs": [
-                    "https://t.me/valuonapp"
-                ],
                 "logo": {
                     "@type": "ImageObject",
                     "url": "https://valuon.online/assets/icons/icon-512.png",
@@ -107,7 +104,7 @@
         <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     </noscript>
 
-    <link rel="stylesheet" href="css/style.css?v=202612031451">
+    <link rel="stylesheet" href="css/style.css?v=202612031718">
     <link rel="icon" href="/favicon.ico" sizes="any">
     <link rel="icon" type="image/png" sizes="48x48" href="/assets/icons/favicon-48.png">
     <link rel="icon" type="image/png" sizes="192x192" href="/assets/icons/icon-192.png">
@@ -155,7 +152,7 @@
             <div class="hero-blob hero-blob-2" aria-hidden="true"></div>
             <div class="container hero-grid">
                 <div class="hero-text fade-in-up">
-                    <h1 data-i18n="hero_title">A unified system <br>for digital receipts</h1>
+                    <h1 data-i18n="hero_title">Tamper-proof <br>digital receipts</h1>
 
                     <p data-i18n="hero_desc">Every receipt is cryptographically signed and verifiable in seconds.
                         Impossible to forge, impossible to lose.</p>
@@ -283,13 +280,13 @@
                                     <div class="qr-result-header">
                                         <div class="qr-result-icon"><i class="fa-solid fa-circle-check"></i></div>
                                         <div class="qr-result-text">
-                                            <strong data-i18n="demo_qr_verified">Receipt is authentic</strong>
+                                            <strong data-i18n="demo_qr_verified">Verified Authentic</strong>
                                             <span class="result-store" data-i18n="demo_store">TechStore Tallinn</span>
                                         </div>
                                     </div>
                                     <div class="qr-signature-badge">
                                         <i class="fa-solid fa-lock"></i> <span
-                                            data-i18n="demo_signature_verified">Ed25519 signature confirmed</span>
+                                            data-i18n="demo_signature_verified">Tamper-proof signature verified</span>
                                     </div>
                                     <div class="qr-result-divider"></div>
                                     <div class="qr-result-items">
@@ -331,7 +328,7 @@
                 <div class="features-grid" data-animate-group data-animate-step="100">
                     <div class="feature-item" data-animate>
                         <div class="f-icon"><i class="fa-solid fa-cloud-arrow-up"></i></div>
-                        <h3 data-i18n="feat_1_title">Personal Receipt Vault</h3>
+                        <h3 data-i18n="feat_1_title">All Your Receipts, Organized</h3>
                         <p data-i18n="feat_1_desc">Store receipt photos and PDFs from any store alongside serial numbers
                             and prices with instant search. No more faded paper.</p>
                     </div>
@@ -344,8 +341,9 @@
                     <div class="feature-item" data-animate>
                         <div class="f-icon"><i class="fa-solid fa-file-signature"></i></div>
                         <h3 data-i18n="feat_2_title">Verified Partner Receipts</h3>
-                        <p data-i18n="feat_2_desc">When a store uses Valuon, your receipt arrives automatically by email
-                            or phone with an Ed25519 signature that cannot be altered.</p>
+                        <p data-i18n="feat_2_desc">When a store uses Valuon, your receipt automatically appears in your
+                            Valuon account (matched by your email or phone) with a tamper-proof digital signature that
+                            cannot be altered.</p>
                     </div>
                 </div>
             </div>
@@ -370,8 +368,8 @@
                     <div class="verify-scanner-card" data-animate>
                         <div class="vs-icon"><i class="fa-solid fa-shield-halved"></i></div>
                         <h3 data-i18n="ver_2_title">Signature & Live Status</h3>
-                        <p data-i18n="ver_2_desc">Ed25519 signature confirms the receipt is authentic and shows in real
-                            time whether it is active, refunded, or voided.</p>
+                        <p data-i18n="ver_2_desc">A bank-grade digital signature (Ed25519) confirms the receipt is
+                            authentic and shows in real time whether it is active, refunded, or voided.</p>
                     </div>
                     <div class="verify-scanner-card" data-animate>
                         <div class="vs-icon"><i class="fa-solid fa-user"></i></div>
@@ -395,7 +393,7 @@
             <div class="container">
                 <div class="section-header" data-animate>
                     <span class="section-eyebrow" data-i18n="biz_eyebrow">For Business</span>
-                    <h2 data-i18n="biz_title">Valuon for Shops & Sellers</h2>
+                    <h2 data-i18n="biz_title">Valuon for Retail &amp; Merchants</h2>
                     <p data-i18n="biz_desc">Issue verified digital receipts in seconds — built for electronics stores,
                         showrooms, repair shops, and independent retail.</p>
                 </div>
@@ -410,7 +408,7 @@
                     <div class="business-card" data-animate>
                         <div class="b-icon"><i class="fa-solid fa-shield-halved"></i></div>
                         <h3 data-i18n="biz_2_title">Verified Receipts That Build Trust</h3>
-                        <p data-i18n="biz_2_desc">Ed25519 cryptographic signature and instant QR verification. Customers
+                        <p data-i18n="biz_2_desc">Bank-grade digital signatures and instant QR verification. Customers
                             know their purchase is genuine, and your store stands out with transparent service.</p>
                     </div>
                     <div class="business-card" data-animate>
@@ -429,7 +427,7 @@
 
                 <div class="business-cta" data-animate>
                     <a href="/business" rel="nofollow" class="btn btn-primary large">
-                        <i class="fa-solid fa-store"></i> <span data-i18n="biz_btn">Open Shop</span>
+                        <i class="fa-solid fa-store"></i> <span data-i18n="biz_btn">Start Issuing Receipts</span>
                     </a>
                     <p class="business-subtext" data-i18n="biz_subtext">Free for first 20 shops</p>
                 </div>
@@ -448,7 +446,7 @@
                         <div class="t-content">
                             <h3 data-i18n="proc_1_title">Receipt is issued</h3>
                             <p data-i18n="proc_1_desc">The store issues a digital receipt to your email or phone number
-                                — signed with Ed25519, so it can't be forged or quietly altered.</p>
+                                — protected by a tamper-proof signature, so it can't be forged or quietly altered.</p>
                         </div>
                     </div>
                     <div class="timeline-item" data-animate="fade">
@@ -474,10 +472,9 @@
         <section id="vision" class="vision-section">
             <div class="container vision-wrapper" data-animate="zoom">
                 <div class="vision-content">
-                    <h2 data-i18n="vision_title">A unified system for digital receipts — what's next?</h2>
-                    <p data-i18n="vision_desc">A unified platform where every receipt is cryptographically signed and
-                        every warranty is tracked automatically. Today — a working MVP. Next — international markets,
-                        POS integrations, and trust between buyers and stores.</p>
+                    <h2 data-i18n="vision_title">Where Valuon is headed next</h2>
+                    <p data-i18n="vision_desc">One standard for tamper-proof digital receipts and automatic warranty
+                        tracking — with POS integrations, ownership transfers, and global rollout on the roadmap.</p>
                     <a href="/roadmap" class="btn btn-outline" data-i18n="vision_btn">Read Roadmap</a>
                 </div>
             </div>
@@ -502,13 +499,12 @@
                 <a href="/about" data-i18n="footer_about">About Us</a>
                 <a href="/privacy" data-i18n="footer_privacy">Privacy Policy</a>
                 <a href="/terms" data-i18n="footer_terms">Terms of Use</a>
+                <a href="/dpa" data-i18n="footer_dpa">DPA (GDPR)</a>
             </div>
             <div class="footer-col">
-                <h4 data-i18n="footer_social">Socials</h4>
-                <div class="socials">
-                    <a href="https://t.me/valuonapp" target="_blank" rel="noopener" aria-label="Telegram Channel"><i
-                            class="fa-brands fa-telegram"></i></a>
-                </div>
+                <h4 data-i18n="footer_contact">Contact</h4>
+                <a href="mailto:support@valuon.online">support@valuon.online</a>
+                <span class="footer-meta-text" data-i18n="footer_location" style="color:var(--text-muted);font-size:0.9rem;">Tallinn, Estonia (EU)</span>
             </div>
         </div>
         <div class="container copyright">
@@ -521,16 +517,16 @@
         </div>
     </footer>
 
-    <script defer src="js/theme.js?v=202612031451"></script>
-    <script defer src="js/rotating-loader.js?v=202612031451"></script>
-    <script defer src="js/animations.js?v=202612031451"></script>
-    <script defer src="js/index-lang.js?v=202612031451"></script>
-    <script type="module" src="js/script.js?v=202612031451"></script>
-    <script defer src="js/cookie-banner.js?v=202612031451"></script>
+    <script defer src="js/theme.js?v=202612031718"></script>
+    <script defer src="js/rotating-loader.js?v=202612031718"></script>
+    <script defer src="js/animations.js?v=202612031718"></script>
+    <script defer src="js/index-lang.js?v=202612031718"></script>
+    <script type="module" src="js/script.js?v=202612031718"></script>
+    <script defer src="js/cookie-banner.js?v=202612031718"></script>
     <script>  window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
     </script>
     <script defer src="/_vercel/insights/script.js"></script>
-    <script defer src="js/pwa.js?v=202612031451"></script>
+    <script defer src="js/pwa.js?v=202612031718"></script>
 </body>
 
 </html>

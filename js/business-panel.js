@@ -1,7 +1,7 @@
-import { requireAuth } from './dashboard-auth.js?v=202612031451';
-import { ensurePdfLibsLoaded, ensureQrLibLoaded, downloadReceiptPDF, generateQRDataURL, buildQrPayload } from './receipt-generator.js?v=202612031451';
-import { escapeHtml, logError, pluralRu } from './security.js?v=202612031451';
-import { attachModalA11y } from './modal-a11y.js?v=202612031451';
+import { requireAuth } from './dashboard-auth.js?v=202612031718';
+import { ensurePdfLibsLoaded, ensureQrLibLoaded, downloadReceiptPDF, generateQRDataURL, buildQrPayload } from './receipt-generator.js?v=202612031718';
+import { escapeHtml, logError, pluralRu } from './security.js?v=202612031718';
+import { attachModalA11y } from './modal-a11y.js?v=202612031718';
 import {
     normalizePhone,
     splitPhone,
@@ -15,10 +15,10 @@ import {
     escapeIlikePattern,
     quotePostgrestLiteral,
     fetchCurrentUserPhone
-} from './phone-utils.js?v=202612031451';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612031451';
-import { parseLocalDate } from './warranty-utils.js?v=202612031451';
-import { haptic, morphCopyButton } from './ui-effects.js?v=202612031451';
+} from './phone-utils.js?v=202612031718';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612031718';
+import { parseLocalDate } from './warranty-utils.js?v=202612031718';
+import { haptic, morphCopyButton } from './ui-effects.js?v=202612031718';
 
 function toSafeIsoDate(raw) {
     if (!raw) return '';
@@ -3645,7 +3645,7 @@ async function initBusinessPanel() {
     document.getElementById('open-file-import-catalog-btn')?.addEventListener('click', async () => {
         if (!currentShop || !currentClient) return;
         try {
-            const { openCatalogFileImportModal } = await import('./catalog-import.js?v=202612031451');
+            const { openCatalogFileImportModal } = await import('./catalog-import.js?v=202612031718');
             openCatalogFileImportModal({
                 getShop: () => currentShop,
                 getClient: () => currentClient,
@@ -4622,6 +4622,19 @@ async function initBusinessPanel() {
                     }
                 }
 
+                const dpaCheckbox = document.getElementById('shop-dpa-agree');
+                if (dpaCheckbox && !dpaCheckbox.checked) {
+                    window.showToast(
+                        createLang === 'en'
+                            ? 'Please accept the Terms of Service and Data Processing Agreement (DPA)'
+                            : 'Подтвердите согласие с Условиями и Соглашением об обработке данных (DPA)',
+                        'error'
+                    );
+                    btn.disabled = false;
+                    btn.innerHTML = originalHTML;
+                    return;
+                }
+
                 // Key generation + insert happen server-side (Edge Function
                 // create-shop): the private signing key is never generated in,
                 // or sent to, the browser — not even once.
@@ -4632,15 +4645,19 @@ async function initBusinessPanel() {
                         address: String(fd.get('address') || '').trim(),
                         country: fd.get('country') || null,
                         currency: fd.get('currency') || 'EUR',
+                        dpa_accepted: true,
+                        dpa_version: '2026-12',
                     },
                 });
 
                 if (createError || !created?.shop) {
                     let code = null;
                     try { code = (await createError.context.json())?.error; } catch (_) { /* no body */ }
-                    const createMsg = code === 'validation_failed'
-                        ? (createLang === 'en' ? 'Fill in all required fields' : 'Заполните все обязательные поля')
-                        : (createLang === 'en' ? 'Creation error' : 'Ошибка создания');
+                    const createMsg = code === 'dpa_not_accepted'
+                        ? (createLang === 'en' ? 'Please accept the Data Processing Agreement (DPA)' : 'Подтвердите согласие с Соглашением об обработке данных (DPA)')
+                        : code === 'validation_failed'
+                            ? (createLang === 'en' ? 'Fill in all required fields' : 'Заполните все обязательные поля')
+                            : (createLang === 'en' ? 'Creation error' : 'Ошибка создания');
                     window.showToast(createMsg, 'error');
                     logError('biz:createShop', createError || code);
                     btn.disabled = false;
@@ -5996,7 +6013,7 @@ async function initBusinessPanel() {
                 }
             }
 
-            const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612031451');
+            const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612031718');
             const blob = buildXlsxBlob([
                 {
                     name: t.export_sheet_receipts || (currentLang === 'en' ? 'Receipts' : 'Чеки'),
