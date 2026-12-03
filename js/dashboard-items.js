@@ -1,11 +1,11 @@
-import { requireAuth, setupLogout, getCurrentProfile } from './dashboard-auth.js?v=202612031945';
-import { escapeHtml, logError } from './security.js?v=202612031945';
-import { refreshNotifBadge } from './dashboard-notifications.js?v=202612031945';
-import { attachModalA11y } from './modal-a11y.js?v=202612031945';
-import { calculateDaysLeft, isNoWarranty, parseLocalDate } from './warranty-utils.js?v=202612031945';
-import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612031945';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612031945';
-import { collapseAndRemove, haptic, pulseHighlight } from './ui-effects.js?v=202612031945';
+import { requireAuth, setupLogout, getCurrentProfile } from './dashboard-auth.js?v=202612032018';
+import { escapeHtml, logError } from './security.js?v=202612032018';
+import { refreshNotifBadge } from './dashboard-notifications.js?v=202612032018';
+import { attachModalA11y } from './modal-a11y.js?v=202612032018';
+import { calculateDaysLeft, isNoWarranty, parseLocalDate } from './warranty-utils.js?v=202612032018';
+import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612032018';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612032018';
+import { collapseAndRemove, haptic, pulseHighlight } from './ui-effects.js?v=202612032018';
 
 let currentClient = null;
 let currentUserId = null;
@@ -40,6 +40,33 @@ function renderItemTypeSelects() {
 
 let lastHandledItemsLang = (window.getValuonLang ? window.getValuonLang() : 'en');
 let isHandlingItemsLangChange = false;
+
+function formatProgressLabel(t, lang, progressTextKey, daysLeft) {
+    let text = t?.[progressTextKey] || '';
+    if (!text) {
+        if (progressTextKey === 'days_left') text = lang === 'ru' ? 'Осталось {count} дней' : '{count} days left';
+        else if (progressTextKey === 'warranty_expires_today') text = lang === 'ru' ? 'Истекает сегодня' : 'Expires today';
+        else text = lang === 'ru' ? 'Гарантия истекла' : 'Warranty expired';
+    }
+    if (daysLeft > 0) {
+        const count = Math.trunc(daysLeft);
+        if (lang === 'ru') {
+            const abs = Math.abs(count);
+            const d = abs % 10;
+            const dd = abs % 100;
+            text = text.replace(/({count}\s*)([а-яА-ЯёЁ]+)/, (_, p, w) => {
+                if (!w.toLowerCase().startsWith('дн')) return p + w;
+                if (d === 1 && dd !== 11) return p + 'день';
+                if (d >= 2 && d <= 4 && (dd < 10 || dd >= 20)) return p + 'дня';
+                return p + 'дней';
+            });
+        } else if (Math.abs(count) === 1) {
+            text = text.replace(/({count}\s*)days\b/i, '$1day');
+        }
+        text = text.replace('{count}', String(count));
+    }
+    return text;
+}
 
 window.addEventListener('lang-changed', () => {
     if (isHandlingItemsLangChange) return;
@@ -406,7 +433,7 @@ async function openLinkedPersonalReceipt(itemId, btn) {
     btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
 
     try {
-        const { openPersonalReceiptViewer } = await import('./receipts.js?v=202612031945');
+        const { openPersonalReceiptViewer } = await import('./receipts.js?v=202612032018');
         await openPersonalReceiptViewer(receipt, currentClient);
     } catch (e) {
         logError('items:openLinkedReceipt', e);
@@ -450,7 +477,7 @@ async function downloadVerifiedReceiptPDF(receiptId, btn) {
     btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
 
     try {
-        const { ensurePdfLibsLoaded, downloadReceiptPDF } = await import('./receipt-generator.js?v=202612031945');
+        const { ensurePdfLibsLoaded, downloadReceiptPDF } = await import('./receipt-generator.js?v=202612032018');
         await ensurePdfLibsLoaded();
         let receipt = verifiedReceiptPdfCache.get(String(receiptId));
 
@@ -711,6 +738,7 @@ function renderItems(items, opts = {}) {
                         </div>`;
         } else {
             const progressTextKey = daysLeft > 0 ? 'days_left' : (daysLeft === 0 ? 'warranty_expires_today' : 'warranty_expired_text');
+            const progressLabel = escapeHtml(formatProgressLabel(t, lang, progressTextKey, daysLeft));
             const untilLabel = escapeHtml(t.progress_until || 'until');
             const endD = item.warranty_end_date ? item.warranty_end_date.slice(0, 10).split('-') : null;
             const endDateStr = endD ? (lang === 'ru' ? `${endD[2]}.${endD[1]}.${endD[0]}` : `${endD[1]}/${endD[2]}/${endD[0]}`) : '';
@@ -719,7 +747,7 @@ function renderItems(items, opts = {}) {
                             <div class="mine-progress-top">
                                 <span class="days-left-text ${status.class}"
                                       data-i18n="${progressTextKey}"
-                                      data-i18n-count="${daysLeft > 0 ? daysLeft : ''}"></span>
+                                      data-i18n-count="${daysLeft > 0 ? daysLeft : ''}">${progressLabel}</span>
                                 <span class="mine-progress-until">${endDateStr ? `<span data-i18n="progress_until">${untilLabel}</span> ${escapeHtml(endDateStr)}` : ''}</span>
                             </div>
                             <div class="mine-progress-track">
@@ -795,7 +823,7 @@ function renderItems(items, opts = {}) {
                 showToast(t.msg_calendar_error || 'Не удалось создать событие календаря', 'error');
                 return;
             }
-            const { downloadICS } = await import('./calendar-export.js?v=202612031945');
+            const { downloadICS } = await import('./calendar-export.js?v=202612032018');
             downloadICS(item);
         });
     });
@@ -952,6 +980,7 @@ function renderVerifiedItems(receipts, t, opts = {}) {
                         </div>`;
         } else {
             const progressTextKey = daysLeft > 0 ? 'days_left' : (daysLeft === 0 ? 'warranty_expires_today' : 'warranty_expired_text');
+            const progressLabel = escapeHtml(formatProgressLabel(t, lang, progressTextKey, daysLeft));
             const untilLabel = escapeHtml(t.progress_until || 'until');
             const endD = item.warranty_end_date ? item.warranty_end_date.slice(0, 10).split('-') : null;
             const endDateStr = endD ? (lang === 'ru' ? `${endD[2]}.${endD[1]}.${endD[0]}` : `${endD[1]}/${endD[2]}/${endD[0]}`) : '';
@@ -960,7 +989,7 @@ function renderVerifiedItems(receipts, t, opts = {}) {
                             <div class="mine-progress-top">
                                 <span class="days-left-text ${status.class}"
                                       data-i18n="${progressTextKey}"
-                                      data-i18n-count="${daysLeft > 0 ? daysLeft : ''}"></span>
+                                      data-i18n-count="${daysLeft > 0 ? daysLeft : ''}">${progressLabel}</span>
                                 <span class="mine-progress-until">${endDateStr ? `<span data-i18n="progress_until">${untilLabel}</span> ${escapeHtml(endDateStr)}` : ''}</span>
                             </div>
                             <div class="mine-progress-track">
@@ -1024,7 +1053,7 @@ function renderVerifiedItems(receipts, t, opts = {}) {
                 showToast(t.msg_calendar_error || 'Не удалось создать событие календаря', 'error');
                 return;
             }
-            const { downloadICS } = await import('./calendar-export.js?v=202612031945');
+            const { downloadICS } = await import('./calendar-export.js?v=202612032018');
             downloadICS(item);
         });
     });
@@ -1294,7 +1323,7 @@ function updateExportAllCalendarBar() {
     let resetTimer = null;
     async function runExportAllCalendar() {
         const active = getActiveWarrantyItems();
-        const { downloadAllICS } = await import('./calendar-export.js?v=202612031945');
+        const { downloadAllICS } = await import('./calendar-export.js?v=202612032018');
         const exported = downloadAllICS(active);
         if (exported > 0 && iconWrap && btn) {
             if (resetTimer) clearTimeout(resetTimer);

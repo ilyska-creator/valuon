@@ -1919,6 +1919,8 @@ html {
     #edit-modal.modal-overlay,
     #upload-modal.modal-overlay,
     #attachments-viewer-modal.modal-overlay,
+    #delete-account-modal.modal-overlay,
+    #signout-all-modal.modal-overlay,
     #delete-item-modal.modal-overlay,
     #delete-receipt-modal.modal-overlay {
         align-items: flex-end;
@@ -1928,7 +1930,8 @@ html {
     #add-modal .modal-content,
     #edit-modal .modal-content,
     #upload-modal .modal-content,
-    #attachments-viewer-modal .modal-content {
+    #attachments-viewer-modal .modal-content,
+    #delete-account-modal .modal-content {
         width: 100%;
         max-width: 100%;
         max-height: calc(100dvh - env(safe-area-inset-bottom, 0) - 15px);
@@ -1960,7 +1963,8 @@ html {
     }
 
     #delete-item-modal .modal-content,
-    #delete-receipt-modal .modal-content {
+    #delete-receipt-modal .modal-content,
+    #signout-all-modal .modal-content {
         width: 100%;
         max-width: 100%;
         border-radius: 24px 24px 0 0;
@@ -1972,13 +1976,15 @@ html {
     }
 
     #delete-item-modal.modal-overlay.active .modal-content,
-    #delete-receipt-modal.modal-overlay.active .modal-content {
+    #delete-receipt-modal.modal-overlay.active .modal-content,
+    #signout-all-modal.modal-overlay.active .modal-content {
         transform: translateY(0);
         opacity: 1;
     }
 
     #delete-item-modal.modal-overlay.closing .modal-content,
-    #delete-receipt-modal.modal-overlay.closing .modal-content {
+    #delete-receipt-modal.modal-overlay.closing .modal-content,
+    #signout-all-modal.modal-overlay.closing .modal-content {
         transform: translateY(100%);
         opacity: 1;
     }
@@ -2005,7 +2011,8 @@ html {
     #add-modal.modal-overlay.active .modal-content,
     #edit-modal.modal-overlay.active .modal-content,
     #upload-modal.modal-overlay.active .modal-content,
-    #attachments-viewer-modal.modal-overlay.active .modal-content {
+    #attachments-viewer-modal.modal-overlay.active .modal-content,
+    #delete-account-modal.modal-overlay.active .modal-content {
         transform: translateY(0);
         opacity: 1;
     }
@@ -2013,7 +2020,8 @@ html {
     #add-modal.modal-overlay.closing .modal-content,
     #edit-modal.modal-overlay.closing .modal-content,
     #upload-modal.modal-overlay.closing .modal-content,
-    #attachments-viewer-modal.modal-overlay.closing .modal-content {
+    #attachments-viewer-modal.modal-overlay.closing .modal-content,
+    #delete-account-modal.modal-overlay.closing .modal-content {
         transform: translateY(100%);
         opacity: 1;
     }
@@ -5709,11 +5717,20 @@ html {
     color: var(--error, #ef4444);
 }
 
+.delete-account-dialog {
+    display: flex;
+    flex-direction: column;
+}
+
 .delete-account-body {
     display: flex;
     flex-direction: column;
     gap: 0.85rem;
     margin-top: 0.35rem;
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
 }
 
 .delete-account-summary {

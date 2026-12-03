@@ -4,8 +4,11 @@ export function parseLocalDate(dateInput) {
     }
     if (typeof dateInput === 'string') {
         const trimmed = dateInput.trim();
-        if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) {
-            const [year, month, day] = trimmed.split('-').map(Number);
+        const isoDateMatch = trimmed.match(/^(\d{4})-(\d{2})-(\d{2})(?:$|[T\s]00:00(?::00(?:\.\d+)?)?(?:Z|[+-]00:?00)?$)/);
+        if (isoDateMatch) {
+            const year = Number(isoDateMatch[1]);
+            const month = Number(isoDateMatch[2]);
+            const day = Number(isoDateMatch[3]);
             const dt = new Date(year, month - 1, day);
             if (dt.getFullYear() === year && dt.getMonth() === month - 1 && dt.getDate() === day) return dt;
             return null;
@@ -25,8 +28,11 @@ export function calculateDaysLeft(warrantyEndDate) {
         endUtcMs = Date.UTC(warrantyEndDate.getFullYear(), warrantyEndDate.getMonth(), warrantyEndDate.getDate());
     } else if (typeof warrantyEndDate === 'string') {
         const trimmed = warrantyEndDate.trim();
-        if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) {
-            const [year, month, day] = trimmed.split('-').map(Number);
+        const isoDateMatch = trimmed.match(/^(\d{4})-(\d{2})-(\d{2})(?:$|[T\s]00:00(?::00(?:\.\d+)?)?(?:Z|[+-]00:?00)?$)/);
+        if (isoDateMatch) {
+            const year = Number(isoDateMatch[1]);
+            const month = Number(isoDateMatch[2]);
+            const day = Number(isoDateMatch[3]);
             const check = new Date(year, month - 1, day);
             if (check.getFullYear() !== year || check.getMonth() !== month - 1 || check.getDate() !== day) return -999;
             endUtcMs = Date.UTC(year, month - 1, day);

@@ -1,7 +1,7 @@
-import { requireAuth } from './dashboard-auth.js?v=202612031945';
-import { ensurePdfLibsLoaded, ensureQrLibLoaded, downloadReceiptPDF, generateQRDataURL, buildQrPayload } from './receipt-generator.js?v=202612031945';
-import { escapeHtml, logError, pluralRu } from './security.js?v=202612031945';
-import { attachModalA11y } from './modal-a11y.js?v=202612031945';
+import { requireAuth } from './dashboard-auth.js?v=202612032018';
+import { ensurePdfLibsLoaded, ensureQrLibLoaded, downloadReceiptPDF, generateQRDataURL, buildQrPayload } from './receipt-generator.js?v=202612032018';
+import { escapeHtml, logError, pluralRu } from './security.js?v=202612032018';
+import { attachModalA11y } from './modal-a11y.js?v=202612032018';
 import {
     normalizePhone,
     splitPhone,
@@ -15,10 +15,10 @@ import {
     escapeIlikePattern,
     quotePostgrestLiteral,
     fetchCurrentUserPhone
-} from './phone-utils.js?v=202612031945';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612031945';
-import { parseLocalDate } from './warranty-utils.js?v=202612031945';
-import { haptic, morphCopyButton } from './ui-effects.js?v=202612031945';
+} from './phone-utils.js?v=202612032018';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612032018';
+import { parseLocalDate } from './warranty-utils.js?v=202612032018';
+import { haptic, morphCopyButton } from './ui-effects.js?v=202612032018';
 
 function toSafeIsoDate(raw) {
     if (!raw) return '';
@@ -870,12 +870,12 @@ async function initBusinessPanel() {
         const fd = forms.receipt;
         if (!fd) return null;
         const items = readItemRows()
-            .filter((it) => it.itemName || it.unitPrice > 0)
+            .filter((it) => it.itemName || it.enteredPrice > 0 || it.unitPrice > 0)
             .map((it) => ({
                 item_name: it.itemName,
                 item_kind: it.itemKind || 'product',
                 qty: it.qty || 1,
-                price: it.unitPrice,
+                price: it.enteredPrice,
                 vat_rate: it.vatRate,
                 warranty_months: it.warrantyMonths,
                 discount: it.discount,
@@ -889,6 +889,7 @@ async function initBusinessPanel() {
             payment: fd.querySelector('[name="payment_method"]').value || 'card',
             purchase_date: fd.querySelector('[name="purchase_date"]').value || '',
             pos_terminal_id: fd.querySelector('[name="pos_terminal_id"]')?.value || '',
+            prices_incl_vat: isPricesInclVat(),
             items
         };
     }
@@ -900,6 +901,7 @@ async function initBusinessPanel() {
         if ((a.phone_local || b.phone_local) && (a.phone_country || '') !== (b.phone_country || '')) return false;
         if ((a.payment || 'card') !== (b.payment || 'card')) return false;
         if ((a.pos_terminal_id || '') !== (b.pos_terminal_id || '')) return false;
+        if (Boolean(a.prices_incl_vat) !== Boolean(b.prices_incl_vat)) return false;
         if ((a.purchase_date || '') && (a.purchase_date || '') !== (b.purchase_date || '')) return false;
         const ai = a.items || [];
         const bi = b.items || [];
@@ -1002,6 +1004,10 @@ async function initBusinessPanel() {
         const posEl = forms.receipt.querySelector('[name="pos_terminal_id"]');
         if (posEl && d.pos_terminal_id !== undefined) {
             posEl.value = d.pos_terminal_id || '';
+        }
+        if (typeof d.prices_incl_vat === 'boolean' && pricesInclVatCheckbox) {
+            pricesInclVatCheckbox.checked = d.prices_incl_vat;
+            syncVatModeLabels();
         }
         if (d.items && Array.isArray(d.items) && d.items.length) {
             itemsList.innerHTML = '';
@@ -1264,7 +1270,7 @@ async function initBusinessPanel() {
             const vatAmount = round2(netTotal * (vatRate / 100));
             const grossTotal = round2(netTotal + vatAmount);
 
-            return { itemName, itemKind, qty, unitPrice, vatRate, warrantyMonths, discount, category, discountAmount, netTotal, vatAmount, grossTotal, sortOrder: index };
+            return { itemName, itemKind, qty, enteredPrice, unitPrice, vatRate, warrantyMonths, discount, category, discountAmount, netTotal, vatAmount, grossTotal, sortOrder: index };
         });
     }
 
@@ -2982,7 +2988,7 @@ async function initBusinessPanel() {
             for (let offset = 0; offset < MAX_PRODUCTS; offset += PAGE_SIZE) {
                 const { data, error } = await currentClient
                     .from('shop_products')
-                    .select('id, shop_id, name, item_kind, sku, price, vat_rate, warranty_months, category, is_active')
+                    .select('id, shop_id, name, item_kind, sku, price, price_incl_vat, vat_rate, warranty_months, category, is_active')
                     .eq('shop_id', shopId)
                     .eq('is_active', true)
                     .order('name', { ascending: true })
@@ -3280,6 +3286,10 @@ async function initBusinessPanel() {
         if (productNameInput) productNameInput.value = product?.name || '';
         if (productPriceInput) productPriceInput.value = product ? String(product.price ?? '') : '';
         if (productVatInput) productVatInput.value = product ? String(product.vat_rate ?? 0) : '';
+        const productPriceInclVatInput = document.getElementById('product-price-incl-vat');
+        if (productPriceInclVatInput) {
+            productPriceInclVatInput.checked = product ? Boolean(product.price_incl_vat) : isPricesInclVat();
+        }
         if (productWarrantyInput) productWarrantyInput.value = product ? String(product.warranty_months ?? 0) : '';
         if (productSkuInput) productSkuInput.value = product?.sku || '';
         if (productCategorySelect) {
@@ -3362,6 +3372,7 @@ async function initBusinessPanel() {
                 item_kind: productKindInput?.value === 'service' ? 'service' : 'product',
                 sku,
                 price: Math.round(rawPrice * 100) / 100,
+                price_incl_vat: Boolean(document.getElementById('product-price-incl-vat')?.checked),
                 vat_rate: Math.round(vatRate * 100) / 100,
                 warranty_months: warrantyMonths,
                 category,
@@ -3645,7 +3656,7 @@ async function initBusinessPanel() {
     document.getElementById('open-file-import-catalog-btn')?.addEventListener('click', async () => {
         if (!currentShop || !currentClient) return;
         try {
-            const { openCatalogFileImportModal } = await import('./catalog-import.js?v=202612031945');
+            const { openCatalogFileImportModal } = await import('./catalog-import.js?v=202612032018');
             openCatalogFileImportModal({
                 getShop: () => currentShop,
                 getClient: () => currentClient,
@@ -3722,7 +3733,21 @@ async function initBusinessPanel() {
 
         if (nameEl) nameEl.value = prod.name || '';
         if (qty !== null && qtyEl) qtyEl.value = String(Math.max(1, qty));
-        if (priceEl) priceEl.value = prod.price != null ? String(prod.price) : '';
+        if (priceEl) {
+            let displayPrice = prod.price;
+            const numPrice = parseFloat(displayPrice);
+            const vatNum = parseFloat(prod.vat_rate) || 0;
+            if (vatNum > 0 && Number.isFinite(numPrice)) {
+                const prodInclVat = prod._source === 'history' ? false : Boolean(prod.price_incl_vat);
+                const formInclVat = isPricesInclVat();
+                if (!prodInclVat && formInclVat) {
+                    displayPrice = round2(numPrice * (1 + vatNum / 100));
+                } else if (prodInclVat && !formInclVat) {
+                    displayPrice = round2(numPrice / (1 + vatNum / 100));
+                }
+            }
+            priceEl.value = displayPrice != null ? String(displayPrice) : '';
+        }
         if (vatEl) vatEl.value = prod.vat_rate != null ? String(prod.vat_rate) : '';
         if (warEl) {
             warEl.value = prod.warranty_months != null ? String(prod.warranty_months) : '';
@@ -6013,7 +6038,7 @@ async function initBusinessPanel() {
                 }
             }
 
-            const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612031945');
+            const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612032018');
             const blob = buildXlsxBlob([
                 {
                     name: t.export_sheet_receipts || (currentLang === 'en' ? 'Receipts' : 'Чеки'),

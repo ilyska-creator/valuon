@@ -1,13 +1,15 @@
-import { requireAuth, invalidateProfileCache } from './dashboard-auth.js?v=202612031945';
-import { isValidEmail, logError } from './security.js?v=202612031945';
-import { refreshNotifBadge } from './dashboard-notifications.js?v=202612031945';
+import { requireAuth, invalidateProfileCache } from './dashboard-auth.js?v=202612032018';
+import { isValidEmail, logError } from './security.js?v=202612032018';
+import { refreshNotifBadge } from './dashboard-notifications.js?v=202612032018';
 import {
     checkPasswordStrength,
     initPasswordStrength,
     initPasswordMatch
-} from './password-strength.js?v=202612031945';
-import { formatPhoneDisplay, buildBuyerReceiptOrFilter } from './phone-utils.js?v=202612031945';
-import { attachModalA11y } from './modal-a11y.js?v=202612031945';
+} from './password-strength.js?v=202612032018';
+import { formatPhoneDisplay, buildBuyerReceiptOrFilter } from './phone-utils.js?v=202612032018';
+import { attachModalA11y } from './modal-a11y.js?v=202612032018';
+import { subscribeWebPush } from './push-helper.js?v=202612032018';
+import { isNoWarranty, calculateDaysLeft } from './warranty-utils.js?v=202612032018';
 
 function getSettingsLang() {
     return (window.getValuonLang ? window.getValuonLang() : 'en');
@@ -18,9 +20,15 @@ function getSettingsT() {
     return window.dashboardTranslations?.[lang] || window.dashboardTranslations?.ru || {};
 }
 
+let settingsBound = false;
+let settingsProfileLoaded = false;
+let reloadSettingsProfileFn = null;
+
 async function initSettings() {
     const auth = await requireAuth();
     if (!auth) return;
+    if (settingsBound) return;
+    settingsBound = true;
 
     const { user, client } = auth;
 
@@ -444,7 +452,14 @@ async function initSettings() {
         }
     }
 
-    await loadProfile();
+    reloadSettingsProfileFn = loadProfile;
+    try {
+        await loadProfile();
+        settingsProfileLoaded = true;
+    } catch (err) {
+        settingsProfileLoaded = false;
+        logError('settings:loadProfile', err);
+    }
 
     if (typeof CustomSelect !== 'undefined') CustomSelect.refreshAll();
 
@@ -641,17 +656,6 @@ async function initSettings() {
     }
 
     if (togglePush) {
-        const VAPID_PUBLIC_KEY = 'BM8PQ-efLG9aF1Aed640ahohayqvpbTy2aF6gd21Ao0cUmHhTn3PFNr1cfZBZQVt8LLsbQNbaRs6PiaD05YuDk4';
-
-        const urlBase64ToUint8Array = (base64String) => {
-            const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
-            const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
-            const rawData = atob(base64);
-            const output = new Uint8Array(rawData.length);
-            for (let i = 0; i < rawData.length; i++) output[i] = rawData.charCodeAt(i);
-            return output;
-        };
-
         const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent || '');
         const isStandalone = window.matchMedia?.('(display-mode: standalone)')?.matches || window.navigator.standalone === true;
         const pushSupported = ('serviceWorker' in navigator) && ('PushManager' in window) && ('Notification' in window);
@@ -713,58 +717,26 @@ async function initSettings() {
         togglePush.addEventListener('change', async () => {
             const wantEnable = togglePush.checked;
             const t = getSettingsT();
+            // Request Notification permission synchronously inside the user gesture for iOS Safari PWA compatibility
+            const permissionPromise = (wantEnable && Notification.permission !== 'granted')
+                ? Notification.requestPermission()
+                : null;
             togglePush.disabled = true;
 
             try {
-                const reg = await navigator.serviceWorker.ready;
                 if (wantEnable) {
-                    const permission = Notification.permission === 'granted'
-                        ? 'granted'
-                        : await Notification.requestPermission();
-
-                    if (permission !== 'granted') {
+                    const res = await subscribeWebPush(client, user.id, getSettingsLang(), { permissionPromise });
+                    if (!res?.ok) {
                         togglePush.checked = false;
-                        if (permission === 'denied') {
+                        if (res?.reason === 'denied') {
                             pushRow?.classList.add('is-disabled');
                             setPushDescKey('setting_push_denied', 'Notifications are blocked in browser settings');
-                            return;
                         }
                         return;
                     }
-
-                    let sub = await reg.pushManager.getSubscription();
-                    if (!sub) {
-                        sub = await reg.pushManager.subscribe({
-                            userVisibleOnly: true,
-                            applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY),
-                        });
-                    }
-
-                    const json = sub.toJSON();
-                    const p256dh = json?.keys?.p256dh || '';
-                    const authKey = json?.keys?.auth || '';
-                    if (!sub.endpoint || !p256dh || !authKey) {
-                        throw new Error('Incomplete push subscription');
-                    }
-
-                    const { error: saveErr } = await client
-                        .from('push_subscriptions')
-                        .upsert({
-                            user_id: user.id,
-                            endpoint: sub.endpoint,
-                            p256dh,
-                            auth: authKey,
-                            lang: getSettingsLang(),
-                            user_agent: (navigator.userAgent || '').slice(0, 250),
-                            updated_at: new Date().toISOString(),
-                        }, { onConflict: 'endpoint' });
-
-                    if (saveErr) throw saveErr;
-
                     showToast(t.msg_push_enabled || 'Push notifications enabled', 'success');
-                    // Fire a welcome confirmation push in background
-                    client.functions.invoke('send-push', { body: { test: true } }).catch(() => { });
                 } else {
+                    const reg = await navigator.serviceWorker.ready;
                     const sub = await reg.pushManager.getSubscription();
                     if (sub) {
                         const endpoint = sub.endpoint;
@@ -775,6 +747,7 @@ async function initSettings() {
                             .eq('endpoint', endpoint)
                             .eq('user_id', user.id);
                     }
+                    window.dispatchEvent(new CustomEvent('valuon:pwa-prompt-changed'));
                     showToast(t.msg_push_disabled || 'Push notifications disabled', 'info');
                 }
             } catch (err) {
@@ -1169,10 +1142,16 @@ async function initSettings() {
 
     if (signoutAllBtn && signoutAllModal) {
         const closeSignoutModal = () => {
+            if (!signoutAllModal.classList.contains('active')) return;
+            signoutAllModal.classList.add('closing');
             signoutAllModal.classList.remove('active');
+            document.documentElement.classList.toggle('modal-open', Boolean(document.querySelector('.modal-overlay.active')));
+            setTimeout(() => signoutAllModal.classList.remove('closing'), 240);
         };
         const openSignoutModal = () => {
+            signoutAllModal.classList.remove('closing');
             signoutAllModal.classList.add('active');
+            document.documentElement.classList.add('modal-open');
             setTimeout(() => cancelSignoutAllBtn?.focus(), 40);
         };
 
@@ -1374,15 +1353,13 @@ async function initSettings() {
     }
 
     function computeWarrantyStatusLabel(item, isRu) {
-        const months = Number(item?.warranty_months) || 0;
+        if (isNoWarranty(item)) return isRu ? 'Без гарантии' : 'No warranty';
         const endStr = fmtIsoDateOnly(item?.warranty_end_date);
-        if (months <= 0 && !endStr) return isRu ? 'Без гарантии' : 'No warranty';
         if (!endStr) return isRu ? 'Активна' : 'Active';
-        const endMs = Date.parse(`${endStr}T23:59:59Z`);
-        if (!Number.isFinite(endMs)) return '';
-        const diffDays = Math.ceil((endMs - Date.now()) / 86400000);
-        if (diffDays < 0) return isRu ? 'Истекла' : 'Expired';
-        if (diffDays <= 30) return isRu ? 'Истекает' : 'Expiring soon';
+        const daysLeft = calculateDaysLeft(endStr);
+        if (daysLeft < 0) return isRu ? 'Истекла' : 'Expired';
+        if (daysLeft === 0) return isRu ? 'Истекает сегодня' : 'Expires today';
+        if (daysLeft <= 30) return isRu ? 'Истекает' : 'Expiring soon';
         return isRu ? 'Активна' : 'Active';
     }
 
@@ -1413,7 +1390,7 @@ async function initSettings() {
                     window.showToast(t.export_data_success_json || (isRu ? 'Данные экспортированы в JSON' : 'Data exported to JSON'), 'success');
                 }
             } else {
-                const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612031945');
+                const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612032018');
                 const p = payload.profile || {};
                 const sheets = [
                     {
@@ -1446,7 +1423,7 @@ async function initSettings() {
                             { header: isRu ? 'Категория' : 'Category', minWidth: 14 },
                             { header: isRu ? 'Магазин' : 'Store', minWidth: 18 },
                             { header: isRu ? 'Дата покупки' : 'Purchase date', minWidth: 14 },
-                            { header: isRu ? 'Цена' : 'Price', type: 'currency', minWidth: 12 },
+                            { header: isRu ? 'Цена' : 'Price', type: 'money', minWidth: 12 },
                             { header: isRu ? 'Валюта' : 'Currency', minWidth: 10 },
                             { header: isRu ? 'Гарантия (мес.)' : 'Warranty (mo)', type: 'int', minWidth: 14 },
                             { header: isRu ? 'Гарантия до' : 'Warranty until', minWidth: 14 },
@@ -1477,8 +1454,8 @@ async function initSettings() {
                             { header: isRu ? 'Дата покупки' : 'Purchase date', minWidth: 14 },
                             { header: isRu ? 'Статус' : 'Status', minWidth: 14 },
                             { header: isRu ? 'Позиции' : 'Items', minWidth: 32 },
-                            { header: isRu ? 'Итого' : 'Total', type: 'currency', minWidth: 12 },
-                            { header: isRu ? 'Возврат' : 'Refunded', type: 'currency', minWidth: 12 },
+                            { header: isRu ? 'Итого' : 'Total', type: 'money', minWidth: 12 },
+                            { header: isRu ? 'Возврат' : 'Refunded', type: 'money', minWidth: 12 },
                             { header: isRu ? 'Валюта' : 'Currency', minWidth: 10 },
                             { header: isRu ? 'Оплата' : 'Payment', minWidth: 12 },
                         ],
@@ -1500,7 +1477,7 @@ async function initSettings() {
                             { header: isRu ? 'Название' : 'Title', minWidth: 24 },
                             { header: isRu ? 'Магазин' : 'Store', minWidth: 20 },
                             { header: isRu ? 'Дата' : 'Date', minWidth: 14 },
-                            { header: isRu ? 'Сумма' : 'Amount', type: 'currency', minWidth: 12 },
+                            { header: isRu ? 'Сумма' : 'Amount', type: 'money', minWidth: 12 },
                             { header: isRu ? 'Валюта' : 'Currency', minWidth: 10 },
                             { header: isRu ? 'Файлов' : 'Files', type: 'int', minWidth: 10 },
                             { header: isRu ? 'Добавлен' : 'Created', minWidth: 14 },
@@ -1613,7 +1590,11 @@ async function initSettings() {
         };
 
         const closeDeleteModal = () => {
+            if (!deleteAccModal.classList.contains('active')) return;
+            deleteAccModal.classList.add('closing');
             deleteAccModal.classList.remove('active');
+            document.documentElement.classList.toggle('modal-open', Boolean(document.querySelector('.modal-overlay.active')));
+            setTimeout(() => deleteAccModal.classList.remove('closing'), 240);
             deleteAccForm.reset();
             setDeleteErr('');
             if (deleteAccPwInput) deleteAccPwInput.type = 'password';
@@ -1658,7 +1639,9 @@ async function initSettings() {
                 deleteAccSummary.textContent = t.delete_acc_summary_loading || (isRu ? 'Загружаем сводку аккаунта…' : 'Loading account summary…');
             }
             syncDeleteSubmitBtn();
+            deleteAccModal.classList.remove('closing');
             deleteAccModal.classList.add('active');
+            document.documentElement.classList.add('modal-open');
 
             // Fetch real counts for transparent summary
             try {
@@ -1812,7 +1795,7 @@ async function initSettings() {
     }
 }
 
-let settingsInitialized = false;
+let settingsInitPromise = null;
 
 function updateThemeLabelSync() {
     const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
@@ -1833,27 +1816,25 @@ export async function ensureSettingsLoaded() {
     requestAnimationFrame(() => {
         document.querySelectorAll('#view-settings [data-animate]').forEach(el => el.classList.add('is-visible'));
     });
-    if (settingsInitialized) return;
-    settingsInitialized = true;
     updateThemeLabelSync();
-    try {
-        await initSettings();
-    } catch (e) {
-        logError('settings:init', e);
-        settingsInitialized = false;
+    if (settingsBound) {
+        if (!settingsProfileLoaded && typeof reloadSettingsProfileFn === 'function') {
+            try {
+                await reloadSettingsProfileFn();
+                settingsProfileLoaded = true;
+            } catch (e) {
+                logError('settings:reloadProfile', e);
+            }
+        }
+        return;
     }
-}
-
-document.querySelectorAll('[data-view="settings"]').forEach(el => {
-    el.addEventListener('click', ensureSettingsLoaded);
-});
-
-window.addEventListener('dashboard-view-changed', (e) => {
-    if (e.detail?.viewId === 'view-settings') {
-        ensureSettingsLoaded();
-    }
-});
-
-if (window.location.hash === '#view-settings' || window.__targetView === 'view-settings' || sessionStorage.getItem('dashboard-view') === 'view-settings') {
-    ensureSettingsLoaded();
+    if (settingsInitPromise) return settingsInitPromise;
+    settingsInitPromise = initSettings()
+        .catch((e) => {
+            logError('settings:init', e);
+        })
+        .finally(() => {
+            settingsInitPromise = null;
+        });
+    return settingsInitPromise;
 }

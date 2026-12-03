@@ -112,12 +112,12 @@ function buildWorksheetXml(sheet) {
             if (raw === null || raw === undefined || raw === '') {
                 return `<c r="${ref}" s="0"/>`;
             }
-            if (col.type === 'money' || col.type === 'number' || col.type === 'int') {
+            if (col.type === 'money' || col.type === 'currency' || col.type === 'number' || col.type === 'int') {
                 const num = typeof raw === 'number'
                     ? raw
                     : (typeof raw === 'string' && raw.trim() !== '' ? Number(raw) : NaN);
                 if (Number.isFinite(num)) {
-                    const styleIdx = col.type === 'money' ? 2 : col.type === 'int' ? 3 : 0;
+                    const styleIdx = (col.type === 'money' || col.type === 'currency') ? 2 : col.type === 'int' ? 3 : 0;
                     return `<c r="${ref}" s="${styleIdx}"><v>${num}</v></c>`;
                 }
             }
