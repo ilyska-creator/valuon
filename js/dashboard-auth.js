@@ -1,5 +1,5 @@
-import { supabase, SUPABASE_URL, SUPABASE_ANON_KEY } from './supabase-client.js?v=202612031424';
-import { logError } from './security.js?v=202612031424';
+import { supabase, SUPABASE_URL, SUPABASE_ANON_KEY } from './supabase-client.js?v=202612031444';
+import { logError } from './security.js?v=202612031444';
 
 if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
     console.error('Missing VITE_SUPABASE_URL or VITE_SUPABASE_ANON_KEY');

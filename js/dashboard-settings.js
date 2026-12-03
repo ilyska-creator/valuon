@@ -1,13 +1,13 @@
-import { requireAuth, invalidateProfileCache } from './dashboard-auth.js?v=202612031424';
-import { isValidEmail, logError } from './security.js?v=202612031424';
-import { refreshNotifBadge } from './dashboard-notifications.js?v=202612031424';
+import { requireAuth, invalidateProfileCache } from './dashboard-auth.js?v=202612031444';
+import { isValidEmail, logError } from './security.js?v=202612031444';
+import { refreshNotifBadge } from './dashboard-notifications.js?v=202612031444';
 import {
     checkPasswordStrength,
     initPasswordStrength,
     initPasswordMatch
-} from './password-strength.js?v=202612031424';
-import { formatPhoneDisplay, buildBuyerReceiptOrFilter } from './phone-utils.js?v=202612031424';
-import { attachModalA11y } from './modal-a11y.js?v=202612031424';
+} from './password-strength.js?v=202612031444';
+import { formatPhoneDisplay, buildBuyerReceiptOrFilter } from './phone-utils.js?v=202612031444';
+import { attachModalA11y } from './modal-a11y.js?v=202612031444';
 
 function getSettingsLang() {
     return (window.getValuonLang ? window.getValuonLang() : 'en');
@@ -1398,7 +1398,7 @@ async function initSettings() {
                     window.showToast(t.export_data_success_json || (isRu ? 'Данные экспортированы в JSON' : 'Data exported to JSON'), 'success');
                 }
             } else {
-                const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612031424');
+                const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612031444');
                 const p = payload.profile || {};
                 const sheets = [
                     {
@@ -1560,6 +1560,216 @@ async function initSettings() {
 
     exportJsonBtn?.addEventListener('click', () => handleGdprExport('json'));
     exportXlsxBtn?.addEventListener('click', () => handleGdprExport('xlsx'));
+
+    // --- Danger Zone: GDPR Art. 17 Permanent Account Deletion ---
+    const openDeleteAccBtn = document.getElementById('open-delete-account-btn');
+    const deleteAccModal = document.getElementById('delete-account-modal');
+    const closeDeleteAccBtn = document.getElementById('close-delete-account-modal');
+    const cancelDeleteAccBtn = document.getElementById('cancel-delete-account-btn');
+    const deleteAccForm = document.getElementById('delete-account-form');
+    const deleteAccSummary = document.getElementById('delete-account-summary');
+    const deleteAccShopWarn = document.getElementById('delete-account-shop-warning');
+    const deleteAccExportBtn = document.getElementById('delete-account-export-btn');
+    const deleteAccPwGroup = document.getElementById('delete-account-password-group');
+    const deleteAccPwInput = document.getElementById('delete-account-password');
+    const deleteAccPwEye = document.getElementById('delete-account-pw-eye');
+    const deleteAccEmailGroup = document.getElementById('delete-account-email-group');
+    const deleteAccEmailInput = document.getElementById('delete-account-confirm-email');
+    const deleteAccCheck = document.getElementById('delete-account-confirm-check');
+    const deleteAccErr = document.getElementById('delete-account-error');
+    const confirmDeleteAccBtn = document.getElementById('confirm-delete-account-btn');
+
+    if (openDeleteAccBtn && deleteAccModal && deleteAccForm) {
+        const identities = Array.isArray(user.identities) ? user.identities : [];
+        const hasEmailIdentity = identities.some((id) => id?.provider === 'email');
+        const userEmailLower = String(user.email || '').trim().toLowerCase();
+
+        const setDeleteErr = (msg) => {
+            if (deleteAccErr) deleteAccErr.textContent = msg || '';
+        };
+
+        const syncDeleteSubmitBtn = () => {
+            if (!confirmDeleteAccBtn) return;
+            const checked = Boolean(deleteAccCheck?.checked);
+            const identityOk = hasEmailIdentity
+                ? Boolean((deleteAccPwInput?.value || '').length > 0)
+                : (String(deleteAccEmailInput?.value || '').trim().toLowerCase() === userEmailLower && Boolean(userEmailLower));
+            confirmDeleteAccBtn.disabled = !(checked && identityOk);
+        };
+
+        const closeDeleteModal = () => {
+            deleteAccModal.classList.remove('active');
+            deleteAccForm.reset();
+            setDeleteErr('');
+            if (deleteAccPwInput) deleteAccPwInput.type = 'password';
+            const eyeIcon = deleteAccPwEye?.querySelector('i');
+            if (eyeIcon) eyeIcon.className = 'fa-regular fa-eye';
+            syncDeleteSubmitBtn();
+        };
+
+        const openDeleteModal = async () => {
+            const t = getSettingsT();
+            const isRu = getSettingsLang() === 'ru';
+            deleteAccForm.reset();
+            setDeleteErr('');
+            if (deleteAccPwGroup) deleteAccPwGroup.classList.toggle('hidden', !hasEmailIdentity);
+            if (deleteAccEmailGroup) deleteAccEmailGroup.classList.toggle('hidden', hasEmailIdentity);
+            if (deleteAccEmailInput && user.email) deleteAccEmailInput.placeholder = user.email;
+            if (deleteAccShopWarn) deleteAccShopWarn.classList.add('hidden');
+            if (deleteAccSummary) {
+                deleteAccSummary.textContent = t.delete_acc_summary_loading || (isRu ? 'Загружаем сводку аккаунта…' : 'Loading account summary…');
+            }
+            syncDeleteSubmitBtn();
+            deleteAccModal.classList.add('active');
+
+            // Fetch real counts for transparent summary
+            try {
+                const [itemsCntRes, receiptsCntRes, shopRes] = await Promise.all([
+                    client.from('items').select('id', { count: 'exact', head: true }).eq('user_id', user.id),
+                    client.from('receipts').select('id', { count: 'exact', head: true }).eq('user_id', user.id),
+                    client.from('shops').select('id').eq('owner_id', user.id).maybeSingle(),
+                ]);
+                const itemsCnt = itemsCntRes.count || 0;
+                const receiptsCnt = receiptsCntRes.count || 0;
+                const tpl = t.delete_acc_summary_text || (isRu
+                    ? 'Будут навсегда удалены: {items} вещей, {receipts} личных чеков и их файлы, профиль, уведомления и все активные сессии. Личные данные в чеках партнёров будут обезличены.'
+                    : 'This will permanently erase {items} items, {receipts} personal receipts & uploaded files, your profile, notifications, and all active sessions. Your personal info on partner receipts will be anonymized.');
+                if (deleteAccSummary) {
+                    deleteAccSummary.textContent = tpl
+                        .replace('{items}', String(itemsCnt))
+                        .replace('{receipts}', String(receiptsCnt));
+                }
+                if (shopRes?.data?.id && deleteAccShopWarn) {
+                    const { count: bizCount } = await client
+                        .from('business_receipts')
+                        .select('id', { count: 'exact', head: true })
+                        .eq('shop_id', shopRes.data.id);
+                    if ((bizCount || 0) > 0) {
+                        deleteAccShopWarn.classList.remove('hidden');
+                    }
+                }
+            } catch (err) {
+                logError('settings:deleteAccSummary', err);
+            }
+        };
+
+        attachModalA11y(deleteAccModal, { onClose: closeDeleteModal });
+        openDeleteAccBtn.addEventListener('click', openDeleteModal);
+        closeDeleteAccBtn?.addEventListener('click', closeDeleteModal);
+        cancelDeleteAccBtn?.addEventListener('click', closeDeleteModal);
+        deleteAccModal.addEventListener('click', (e) => {
+            if (e.target === deleteAccModal) closeDeleteModal();
+        });
+
+        deleteAccExportBtn?.addEventListener('click', () => handleGdprExport('json'));
+
+        deleteAccPwEye?.addEventListener('click', () => {
+            if (!deleteAccPwInput) return;
+            const show = deleteAccPwInput.type === 'password';
+            deleteAccPwInput.type = show ? 'text' : 'password';
+            const icon = deleteAccPwEye.querySelector('i');
+            if (icon) icon.className = show ? 'fa-regular fa-eye-slash' : 'fa-regular fa-eye';
+        });
+
+        [deleteAccPwInput, deleteAccEmailInput].forEach((inp) => {
+            inp?.addEventListener('input', () => {
+                setDeleteErr('');
+                syncDeleteSubmitBtn();
+            });
+        });
+        deleteAccCheck?.addEventListener('change', () => {
+            setDeleteErr('');
+            syncDeleteSubmitBtn();
+        });
+
+        let isDeletingAccount = false;
+        deleteAccForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if (isDeletingAccount) return;
+            const t = getSettingsT();
+            const isRu = getSettingsLang() === 'ru';
+
+            const payload = hasEmailIdentity
+                ? { password: deleteAccPwInput?.value || '' }
+                : { confirm_email: String(deleteAccEmailInput?.value || '').trim().toLowerCase() };
+
+            isDeletingAccount = true;
+            setDeleteErr('');
+            const origLabel = confirmDeleteAccBtn?.textContent || '';
+            if (confirmDeleteAccBtn) {
+                confirmDeleteAccBtn.disabled = true;
+                confirmDeleteAccBtn.innerHTML = `<i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i> <span>${t.delete_acc_deleting || (isRu ? 'Удаляем аккаунт…' : 'Deleting account…')}</span>`;
+            }
+
+            try {
+                const { data: sessData } = await client.auth.getSession();
+                const accessToken = sessData?.session?.access_token;
+                if (!accessToken) throw new Error('unauthorized');
+
+                const { data, error } = await client.functions.invoke('delete-account', {
+                    body: payload,
+                    headers: { Authorization: `Bearer ${accessToken}` },
+                });
+
+                if (error || !data?.ok) {
+                    let errCode = data?.error || '';
+                    if (!errCode && error?.context) {
+                        try {
+                            const errBody = await error.context.json();
+                            errCode = errBody?.error || '';
+                        } catch (_) { /* ignore */ }
+                    }
+                    if (errCode === 'wrong_password') {
+                        setDeleteErr(t.delete_acc_err_wrong_password || (isRu ? 'Неверный текущий пароль' : 'Incorrect current password'));
+                        deleteAccPwInput?.focus();
+                    } else if (errCode === 'confirm_email_mismatch') {
+                        setDeleteErr(t.delete_acc_err_email_mismatch || (isRu ? 'Введённый email не совпадает с email аккаунта' : 'Email does not match your account email'));
+                        deleteAccEmailInput?.focus();
+                    } else {
+                        setDeleteErr(t.delete_acc_err_failed || (isRu ? 'Не удалось удалить аккаунт. Попробуйте позже.' : 'Failed to delete account. Please try again later.'));
+                    }
+                    isDeletingAccount = false;
+                    if (confirmDeleteAccBtn) {
+                        confirmDeleteAccBtn.textContent = origLabel;
+                        syncDeleteSubmitBtn();
+                    }
+                    return;
+                }
+
+                // Best-effort local cleanup (PushManager, storage, session)
+                try {
+                    if ('serviceWorker' in navigator) {
+                        const reg = await navigator.serviceWorker.getRegistration();
+                        const sub = await reg?.pushManager?.getSubscription();
+                        if (sub) await sub.unsubscribe();
+                    }
+                } catch (_) { /* ignore */ }
+
+                invalidateProfileCache();
+                try {
+                    await client.auth.signOut({ scope: 'local' });
+                } catch (_) { /* ignore */ }
+                try {
+                    Object.keys(localStorage).forEach((k) => {
+                        if (k.startsWith('valuon-') || k.startsWith('sb-')) {
+                            localStorage.removeItem(k);
+                        }
+                    });
+                    sessionStorage.clear();
+                } catch (_) { /* ignore */ }
+
+                window.location.href = 'index.html?account_deleted=1';
+            } catch (err) {
+                logError('settings:deleteAccount', err);
+                setDeleteErr(t.delete_acc_err_failed || (isRu ? 'Не удалось удалить аккаунт. Попробуйте позже.' : 'Failed to delete account. Please try again later.'));
+                isDeletingAccount = false;
+                if (confirmDeleteAccBtn) {
+                    confirmDeleteAccBtn.textContent = origLabel;
+                    syncDeleteSubmitBtn();
+                }
+            }
+        });
+    }
 }
 
 let settingsInitialized = false;

@@ -5675,3 +5675,140 @@ html {
         animation: none !important;
     }
 }
+
+
+/* === Danger Zone & Delete Account Modal === */
+.delete-account-dialog {
+    max-width: 480px;
+}
+
+.delete-account-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: var(--error, #ef4444);
+}
+
+.delete-account-body {
+    display: flex;
+    flex-direction: column;
+    gap: 0.9rem;
+    margin-top: 0.35rem;
+}
+
+.delete-account-summary {
+    margin: 0;
+    font-size: 0.9rem;
+    line-height: 1.5;
+    color: var(--text-muted);
+    padding: 0.75rem 0.9rem;
+    border-radius: 12px;
+    background: rgba(239, 68, 68, 0.06);
+    border: 1px solid rgba(239, 68, 68, 0.2);
+}
+
+.delete-account-shop-warn {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.65rem;
+    padding: 0.75rem 0.9rem;
+    border-radius: 12px;
+    background: rgba(245, 158, 11, 0.1);
+    border: 1px solid rgba(245, 158, 11, 0.3);
+    color: var(--text-main);
+    font-size: 0.84rem;
+    line-height: 1.45;
+}
+
+.delete-account-shop-warn i {
+    color: #f59e0b;
+    margin-top: 2px;
+    flex-shrink: 0;
+}
+
+.delete-account-export-btn {
+    align-self: flex-start;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+}
+
+.delete-account-form {
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+}
+
+.delete-acc-checkbox {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.65rem;
+    font-size: 0.86rem;
+    line-height: 1.4;
+    color: var(--text-main);
+    cursor: pointer;
+    user-select: none;
+    position: relative;
+}
+
+.delete-acc-checkbox input[type="checkbox"] {
+    position: absolute;
+    opacity: 0;
+    width: 0;
+    height: 0;
+    pointer-events: none;
+}
+
+.delete-acc-checkbox .checkbox-custom {
+    width: 18px;
+    height: 18px;
+    margin-top: 1px;
+    border: 2px solid var(--border);
+    border-radius: 5px;
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: border-color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
+    background: var(--light);
+    position: relative;
+}
+
+[data-theme="dark"] .delete-acc-checkbox .checkbox-custom {
+    background: rgba(255, 255, 255, 0.04);
+    border-color: rgba(255, 255, 255, 0.18);
+}
+
+.delete-acc-checkbox input[type="checkbox"]:focus-visible + .checkbox-custom {
+    outline: 2px solid var(--error, #ef4444);
+    outline-offset: 2px;
+}
+
+.delete-acc-checkbox input[type="checkbox"]:checked + .checkbox-custom {
+    background: var(--error, #ef4444);
+    border-color: var(--error, #ef4444);
+    box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.18);
+}
+
+.delete-acc-checkbox .checkbox-custom .check-icon {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    transform: scale(0);
+    transition: opacity 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+    color: #fff;
+}
+
+.delete-acc-checkbox input[type="checkbox"]:checked + .checkbox-custom .check-icon {
+    opacity: 1;
+    transform: scale(1);
+}
+
+.delete-acc-checkbox .checkbox-custom .check-icon svg {
+    width: 11px;
+    height: 9px;
+    display: block;
+}

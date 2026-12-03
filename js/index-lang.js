@@ -300,4 +300,21 @@ window.addEventListener('storage', (e) => {
         updateNavbarScrollState();
         window.addEventListener('scroll', updateNavbarScrollState, { passive: true });
     }
+
+    // One-time confirmation banner after GDPR account deletion redirect
+    try {
+        const params = new URLSearchParams(window.location.search);
+        if (params.get('account_deleted') === '1') {
+            params.delete('account_deleted');
+            const qs = params.toString();
+            history.replaceState(null, '', `${window.location.pathname}${qs ? `?${qs}` : ''}${window.location.hash}`);
+            const isRu = (window.getValuonLang ? window.getValuonLang() : document.documentElement.lang) === 'ru';
+            const banner = document.createElement('div');
+            banner.setAttribute('role', 'status');
+            banner.style.cssText = 'position:fixed;bottom:24px;left:50%;transform:translateX(-50%);z-index:9999;background:var(--card-bg,#0f172a);color:var(--text-main,#fff);border:1px solid var(--border,rgba(255,255,255,0.14));padding:12px 18px;border-radius:14px;box-shadow:0 12px 32px rgba(0,0,0,0.22);font-size:0.9rem;font-weight:600;display:flex;align-items:center;gap:10px;max-width:92vw;';
+            banner.innerHTML = `<i class="fa-solid fa-circle-check" style="color:#10b981;"></i><span>${isRu ? 'Ваш аккаунт и личные данные удалены' : 'Your account and personal data have been deleted'}</span>`;
+            document.body.appendChild(banner);
+            setTimeout(() => banner.remove(), 5500);
+        }
+    } catch (_) { /* ignore */ }
 })();
