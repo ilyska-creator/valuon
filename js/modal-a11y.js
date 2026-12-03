@@ -8,6 +8,18 @@ export function attachModalA11y(modal, { mode = 'active', onClose, beforeClose }
     modal.setAttribute('aria-modal', 'true');
 
     const contentEl = modal.querySelector('.modal-content, .forgot-modal-content');
+    if (contentEl && !contentEl.hasAttribute('tabindex')) {
+        contentEl.setAttribute('tabindex', '-1');
+    }
+    if (!modal.hasAttribute('aria-labelledby') && !modal.hasAttribute('aria-label')) {
+        const heading = modal.querySelector('h2, h3');
+        if (heading) {
+            if (!heading.id) {
+                heading.id = (modal.id || 'modal') + '-title-' + Math.random().toString(36).slice(2, 6);
+            }
+            modal.setAttribute('aria-labelledby', heading.id);
+        }
+    }
     let lastFocused = null;
 
     function isOpen() {
@@ -239,6 +251,8 @@ export function attachModalA11y(modal, { mode = 'active', onClose, beforeClose }
                 // keyboard to jump open unexpectedly and cover the screen.
                 if (window.innerWidth > 768) {
                     getFocusable()[0]?.focus();
+                } else {
+                    contentEl?.focus({ preventScroll: true });
                 }
             });
         } else {

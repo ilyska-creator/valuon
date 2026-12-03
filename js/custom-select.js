@@ -65,6 +65,23 @@ class CustomSelect {
         if (!this._listboxId) {
             this._listboxId = 'cs-listbox-' + Math.random().toString(36).slice(2, 9);
         }
+        this.trigger.setAttribute('aria-expanded', 'false');
+        this.trigger.setAttribute('aria-controls', this._listboxId);
+
+        if (this.select.id && !this.trigger.hasAttribute('aria-labelledby')) {
+            const lbl = document.querySelector(`label[for="${CSS.escape(this.select.id)}"]`);
+            if (lbl) {
+                if (!lbl.id) lbl.id = `cs-lbl-${this.select.id}`;
+                this.trigger.setAttribute('aria-labelledby', lbl.id);
+                if (!lbl.dataset.csLabelBound) {
+                    lbl.dataset.csLabelBound = '1';
+                    lbl.addEventListener('click', (ev) => {
+                        ev.preventDefault();
+                        if (!this.select.disabled) this.trigger.focus();
+                    });
+                }
+            }
+        }
 
         this.render();
         this.sync();
@@ -504,7 +521,8 @@ class CustomSelect {
                 e.stopPropagation();
                 this.close({ restoreFocus: true });
             } else if (e.key === 'Tab') {
-                this.close();
+                e.preventDefault();
+                this.close({ restoreFocus: true });
             }
         };
         document.addEventListener('click', this._closeHandler);
@@ -686,7 +704,8 @@ class CustomSelect {
                     opts[next].scrollIntoView({ block: 'nearest' });
                 }
             } else if (e.key === 'Tab') {
-                this.close();
+                e.preventDefault();
+                this.close({ restoreFocus: true });
             }
         });
 

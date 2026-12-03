@@ -1,7 +1,7 @@
 // Lazy-loaded CSV / Excel product catalog importer for Business Panel
 
-import { escapeHtml } from './security.js?v=202612032018';
-import { attachModalA11y } from './modal-a11y.js?v=202612032018';
+import { escapeHtml } from './security.js?v=202612032038';
+import { attachModalA11y } from './modal-a11y.js?v=202612032038';
 
 const MAX_FILE_BYTES = 5 * 1024 * 1024; // 5 MB
 const MAX_ROWS = 2000;
@@ -571,7 +571,13 @@ function createController(modal) {
         try {
             let rawRows;
             if (ext === 'csv') {
-                const text = await file.text();
+                const buf = await file.arrayBuffer();
+                let text;
+                try {
+                    text = new TextDecoder('utf-8', { fatal: true }).decode(buf);
+                } catch (_) {
+                    text = new TextDecoder('windows-1251').decode(buf);
+                }
                 rawRows = parseCsvText(text);
             } else {
                 const XLSX = await ensureXlsxLoaded();
@@ -703,6 +709,15 @@ function createController(modal) {
             const partialTotal = insertedRows.length + updatedMap.size;
             if (partialTotal > 0) {
                 currentCtx.onImported?.({ insertedRows, updatedMap });
+                if (parsedState) {
+                    if (insertedRows.length > 0 && Array.isArray(parsedState.newItems)) {
+                        parsedState.newItems = parsedState.newItems.slice(insertedRows.length);
+                    }
+                    if (updatedMap.size > 0 && Array.isArray(parsedState.duplicates)) {
+                        parsedState.duplicates = parsedState.duplicates.filter((it) => !updatedMap.has(it.existingId));
+                    }
+                    renderPreview();
+                }
             }
             window.showToast?.(
                 partialTotal > 0

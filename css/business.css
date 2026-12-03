@@ -1343,7 +1343,7 @@
     }
 }
 
-.input-group:has([required]) label::after {
+.input-group:has([required]) label:not(.shop-dpa-consent)::after {
     content: ' *';
     color: var(--error);
 }

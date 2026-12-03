@@ -205,7 +205,7 @@ const dpaTranslations = {
 
 let currentLang = (window.getValuonLang ? window.getValuonLang() : 'en');
 
-function applyDpaTranslations(lang) {
+function applyDpaTranslations(lang, { persist = false } = {}) {
     const t = dpaTranslations[lang] || dpaTranslations.en;
     currentLang = lang;
 
@@ -235,7 +235,9 @@ function applyDpaTranslations(lang) {
         if (span) span.textContent = lang.toUpperCase();
     }
     document.documentElement.lang = lang;
-    localStorage.setItem('valuon-lang', lang);
+    if (persist) {
+        try { localStorage.setItem('valuon-lang', lang); } catch (_) { /* ignore */ }
+    }
 }
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -244,7 +246,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (langBtn) {
         langBtn.addEventListener('click', () => {
             const nextLang = currentLang === 'ru' ? 'en' : 'ru';
-            applyDpaTranslations(nextLang);
+            applyDpaTranslations(nextLang, { persist: true });
             window.dispatchEvent(new CustomEvent('lang-changed', { detail: { lang: nextLang } }));
         });
     }
@@ -252,6 +254,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
 window.addEventListener('storage', (e) => {
     if (e.key === 'valuon-lang') {
-        applyDpaTranslations(e.newValue === 'en' ? 'en' : 'ru');
+        const nextLang = e.newValue === 'en' || e.newValue === 'ru'
+            ? e.newValue
+            : (window.getValuonLang ? window.getValuonLang() : 'en');
+        applyDpaTranslations(nextLang);
+        window.dispatchEvent(new CustomEvent('lang-changed', { detail: { lang: nextLang } }));
     }
 });

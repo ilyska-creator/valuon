@@ -2697,21 +2697,17 @@ button,
     -webkit-tap-highlight-color: transparent;
 }
 
-@view-transition {
-    navigation: auto;
-}
-
-::view-transition-old(root),
-::view-transition-new(root) {
+html.is-theme-transitioning::view-transition-old(root),
+html.is-theme-transitioning::view-transition-new(root) {
     animation: none;
     mix-blend-mode: normal;
 }
 
-::view-transition-old(root) {
+html.is-theme-transitioning::view-transition-old(root) {
     z-index: 1;
 }
 
-::view-transition-new(root) {
+html.is-theme-transitioning::view-transition-new(root) {
     z-index: 9999;
 }
 

@@ -1,7 +1,7 @@
-import { requireAuth } from './dashboard-auth.js?v=202612032018';
-import { ensurePdfLibsLoaded, ensureQrLibLoaded, downloadReceiptPDF, generateQRDataURL, buildQrPayload } from './receipt-generator.js?v=202612032018';
-import { escapeHtml, logError, pluralRu } from './security.js?v=202612032018';
-import { attachModalA11y } from './modal-a11y.js?v=202612032018';
+import { requireAuth } from './dashboard-auth.js?v=202612032038';
+import { ensurePdfLibsLoaded, ensureQrLibLoaded, downloadReceiptPDF, generateQRDataURL, buildQrPayload } from './receipt-generator.js?v=202612032038';
+import { escapeHtml, logError, pluralRu } from './security.js?v=202612032038';
+import { attachModalA11y } from './modal-a11y.js?v=202612032038';
 import {
     normalizePhone,
     splitPhone,
@@ -15,10 +15,10 @@ import {
     escapeIlikePattern,
     quotePostgrestLiteral,
     fetchCurrentUserPhone
-} from './phone-utils.js?v=202612032018';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612032018';
-import { parseLocalDate } from './warranty-utils.js?v=202612032018';
-import { haptic, morphCopyButton } from './ui-effects.js?v=202612032018';
+} from './phone-utils.js?v=202612032038';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612032038';
+import { parseLocalDate } from './warranty-utils.js?v=202612032038';
+import { haptic, morphCopyButton } from './ui-effects.js?v=202612032038';
 
 function toSafeIsoDate(raw) {
     if (!raw) return '';
@@ -3656,7 +3656,7 @@ async function initBusinessPanel() {
     document.getElementById('open-file-import-catalog-btn')?.addEventListener('click', async () => {
         if (!currentShop || !currentClient) return;
         try {
-            const { openCatalogFileImportModal } = await import('./catalog-import.js?v=202612032018');
+            const { openCatalogFileImportModal } = await import('./catalog-import.js?v=202612032038');
             openCatalogFileImportModal({
                 getShop: () => currentShop,
                 getClient: () => currentClient,
@@ -4590,6 +4590,39 @@ async function initBusinessPanel() {
             try {
                 const createLang = (window.getValuonLang ? window.getValuonLang() : 'en');
                 const fd = new FormData(e.target);
+
+                const rawShopName = String(fd.get('shop_name') || '').trim();
+                const rawAddress = String(fd.get('address') || '').trim();
+                const rawCountry = String(fd.get('country') || '').trim();
+                const rawCurrency = String(fd.get('currency') || '').trim();
+                if (!rawShopName) {
+                    window.showToast(createLang === 'en' ? 'Please enter your store name' : 'Введите название магазина', 'warning');
+                    e.target.querySelector('[name="shop_name"]')?.focus();
+                    btn.disabled = false;
+                    btn.innerHTML = originalHTML;
+                    return;
+                }
+                if (!rawCountry) {
+                    window.showToast(createLang === 'en' ? 'Please select your country' : 'Выберите страну', 'warning');
+                    document.getElementById('shop-country')?.closest('.custom-select-wrapper')?.querySelector('.custom-select-trigger')?.focus();
+                    btn.disabled = false;
+                    btn.innerHTML = originalHTML;
+                    return;
+                }
+                if (!rawCurrency) {
+                    window.showToast(createLang === 'en' ? 'Please select your store currency' : 'Выберите валюту магазина', 'warning');
+                    document.getElementById('shop-currency')?.closest('.custom-select-wrapper')?.querySelector('.custom-select-trigger')?.focus();
+                    btn.disabled = false;
+                    btn.innerHTML = originalHTML;
+                    return;
+                }
+                if (!rawAddress) {
+                    window.showToast(createLang === 'en' ? 'Please enter your legal address' : 'Введите юридический адрес', 'warning');
+                    e.target.querySelector('[name="address"]')?.focus();
+                    btn.disabled = false;
+                    btn.innerHTML = originalHTML;
+                    return;
+                }
 
                 const rawTaxId = String(fd.get('tax_id') || '').trim().replace(/\s+/g, '').toUpperCase();
                 const taxDigitsCount = (rawTaxId.match(/\d/g) || []).length;
@@ -6038,7 +6071,7 @@ async function initBusinessPanel() {
                 }
             }
 
-            const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612032018');
+            const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612032038');
             const blob = buildXlsxBlob([
                 {
                     name: t.export_sheet_receipts || (currentLang === 'en' ? 'Receipts' : 'Чеки'),

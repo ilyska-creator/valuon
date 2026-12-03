@@ -1,15 +1,15 @@
-import { requireAuth, invalidateProfileCache } from './dashboard-auth.js?v=202612032018';
-import { isValidEmail, logError } from './security.js?v=202612032018';
-import { refreshNotifBadge } from './dashboard-notifications.js?v=202612032018';
+import { requireAuth, invalidateProfileCache } from './dashboard-auth.js?v=202612032038';
+import { isValidEmail, logError } from './security.js?v=202612032038';
+import { refreshNotifBadge } from './dashboard-notifications.js?v=202612032038';
 import {
     checkPasswordStrength,
     initPasswordStrength,
     initPasswordMatch
-} from './password-strength.js?v=202612032018';
-import { formatPhoneDisplay, buildBuyerReceiptOrFilter } from './phone-utils.js?v=202612032018';
-import { attachModalA11y } from './modal-a11y.js?v=202612032018';
-import { subscribeWebPush } from './push-helper.js?v=202612032018';
-import { isNoWarranty, calculateDaysLeft } from './warranty-utils.js?v=202612032018';
+} from './password-strength.js?v=202612032038';
+import { formatPhoneDisplay, buildBuyerReceiptOrFilter } from './phone-utils.js?v=202612032038';
+import { attachModalA11y } from './modal-a11y.js?v=202612032038';
+import { subscribeWebPush } from './push-helper.js?v=202612032038';
+import { isNoWarranty, calculateDaysLeft } from './warranty-utils.js?v=202612032038';
 
 function getSettingsLang() {
     return (window.getValuonLang ? window.getValuonLang() : 'en');
@@ -1020,7 +1020,7 @@ async function initSettings() {
             const currentLang = readCurrentLang();
             const newLang = currentLang === 'ru' ? 'en' : 'ru';
             if (window.applyDashboardLang) {
-                window.applyDashboardLang(newLang);
+                window.applyDashboardLang(newLang, { persist: true });
             }
         });
 
@@ -1390,7 +1390,7 @@ async function initSettings() {
                     window.showToast(t.export_data_success_json || (isRu ? 'Данные экспортированы в JSON' : 'Data exported to JSON'), 'success');
                 }
             } else {
-                const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612032018');
+                const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612032038');
                 const p = payload.profile || {};
                 const sheets = [
                     {

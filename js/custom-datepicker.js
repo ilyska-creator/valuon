@@ -62,6 +62,21 @@ class CustomDatePicker {
         this._cdpInput = this.trigger.querySelector('.custom-datepicker-input');
         this.arrowBtn = this.trigger.querySelector('.custom-datepicker-arrow-btn');
 
+        if (this.input.id && this._cdpInput && !this._cdpInput.hasAttribute('aria-labelledby')) {
+            const lbl = document.querySelector(`label[for="${CSS.escape(this.input.id)}"]`);
+            if (lbl) {
+                if (!lbl.id) lbl.id = `cdp-lbl-${this.input.id}`;
+                this._cdpInput.setAttribute('aria-labelledby', lbl.id);
+                if (!lbl.dataset.cdpLabelBound) {
+                    lbl.dataset.cdpLabelBound = '1';
+                    lbl.addEventListener('click', (ev) => {
+                        ev.preventDefault();
+                        if (!this.input.disabled) this._cdpInput.focus();
+                    });
+                }
+            }
+        }
+
         this.panel = document.createElement('div');
         this.panel.className = 'custom-datepicker-panel';
         this.panel.setAttribute('role', 'dialog');
@@ -466,7 +481,13 @@ class CustomDatePicker {
             }
             if (e.key === 'Tab') {
                 setTimeout(() => {
-                    if (!this.panel.contains(document.activeElement)) this.close();
+                    if (!this.panel.contains(document.activeElement)) {
+                        const parentModal = this.wrapper.closest('.modal-overlay.active, .modal-overlay:not(.is-hidden)');
+                        this.close();
+                        if (parentModal && !parentModal.contains(document.activeElement)) {
+                            this._cdpInput?.focus();
+                        }
+                    }
                 }, 0);
             }
         };
@@ -991,7 +1012,11 @@ class CustomDatePicker {
                     case 'ArrowUp': e.preventDefault(); idx = Math.max(idx - 3, 0); break;
                     case 'Home': e.preventDefault(); idx = 0; break;
                     case 'End': e.preventDefault(); idx = count - 1; break;
-                    case 'Enter': e.preventDefault(); cells[idx].click(); return;
+                    case 'Enter':
+                        if (e.target && e.target.closest('.cal-title-btn, .cal-nav, .cal-btn')) return;
+                        e.preventDefault();
+                        cells[idx].click();
+                        return;
                     default: return;
                 }
                 this._gridIndex = idx;

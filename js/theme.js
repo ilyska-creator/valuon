@@ -39,8 +39,13 @@
             Math.max(y, window.innerHeight - y)
         );
 
+        document.documentElement.classList.add('is-theme-transitioning');
         const transition = document.startViewTransition(() => {
             applyThemeDom(newTheme);
+        });
+
+        transition.finished.finally(() => {
+            document.documentElement.classList.remove('is-theme-transitioning');
         });
 
         transition.ready.then(() => {

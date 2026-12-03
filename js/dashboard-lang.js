@@ -771,7 +771,7 @@ window.dashboardTranslations = dashboardTranslations;
 
 let currentLang = (window.getValuonLang ? window.getValuonLang() : 'en');
 
-function applyDashboardLang(lang) {
+function applyDashboardLang(lang, { persist = false } = {}) {
     const t = dashboardTranslations[lang] || dashboardTranslations.ru;
     currentLang = lang;
 
@@ -780,7 +780,9 @@ function applyDashboardLang(lang) {
     if (desc) desc.content = t.meta_description;
 
     const activeLang = lang === 'en' ? 'en' : 'ru';
-    localStorage.setItem('valuon-lang', activeLang);
+    if (persist) {
+        try { localStorage.setItem('valuon-lang', activeLang); } catch (_) { /* ignore */ }
+    }
     document.documentElement.lang = activeLang;
 
     document.querySelectorAll('[data-i18n]').forEach(el => {
@@ -854,13 +856,13 @@ document.addEventListener('DOMContentLoaded', () => {
         langToggle.addEventListener('click', (e) => {
             e.preventDefault();
             const newLang = currentLang === 'ru' ? 'en' : 'ru';
-            applyDashboardLang(newLang);
+            applyDashboardLang(newLang, { persist: true });
         });
     }
 
     window.addEventListener('storage', (e) => {
         if (e.key === 'valuon-lang') {
-            applyDashboardLang(e.newValue || 'ru');
+            applyDashboardLang(e.newValue || (window.getValuonLang ? window.getValuonLang() : 'en'));
         }
     });
 });

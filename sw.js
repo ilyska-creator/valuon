@@ -1,5 +1,6 @@
 // Valuon Service Worker — Stage 1 (App Shell + Static Cache + Offline Fallback + Web Push)
-const CACHE_VERSION = 'valuon-static-202612032018';
+const CACHE_VERSION = 'valuon-static-202612032038';
+const ASSET_VERSION = CACHE_VERSION.replace(/^valuon-static-/, '');
 const OFFLINE_URL = '/offline.html';
 
 // Public HTML routes safe to cache (normalized by pathname, never with query strings).
@@ -13,6 +14,8 @@ const CACHEABLE_NAV_PATHS = new Set([
     '/privacy.html',
     '/terms',
     '/terms.html',
+    '/dpa',
+    '/dpa.html',
     '/roadmap',
     '/roadmap.html',
     '/offline.html',
@@ -24,18 +27,19 @@ const PRECACHE_URLS = [
     '/manifest.webmanifest',
     '/assets/icons/icon-192.png',
     '/assets/icons/icon-512.png',
+    '/assets/icons/icon-512-maskable.png',
     '/assets/icons/apple-touch-icon.png',
-    '/css/style.css',
-    '/css/auth.css',
-    '/css/verify.css',
-    '/css/business.css',
-    '/css/dashboard.css',
-    '/css/toast.css',
-    '/css/custom-select.css',
-    '/css/custom-datepicker.css',
-    '/js/theme.js',
-    '/js/toast.js',
-    '/js/pwa.js',
+    `/css/style.css?v=${ASSET_VERSION}`,
+    `/css/auth.css?v=${ASSET_VERSION}`,
+    `/css/verify.css?v=${ASSET_VERSION}`,
+    `/css/business.css?v=${ASSET_VERSION}`,
+    `/css/dashboard.css?v=${ASSET_VERSION}`,
+    `/css/toast.css?v=${ASSET_VERSION}`,
+    `/css/custom-select.css?v=${ASSET_VERSION}`,
+    `/css/custom-datepicker.css?v=${ASSET_VERSION}`,
+    `/js/theme.js?v=${ASSET_VERSION}`,
+    `/js/toast.js?v=${ASSET_VERSION}`,
+    `/js/pwa.js?v=${ASSET_VERSION}`,
 ];
 
 self.addEventListener('install', (event) => {
