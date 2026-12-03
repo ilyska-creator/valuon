@@ -1,11 +1,11 @@
-import { requireAuth, setupLogout, getCurrentProfile } from './dashboard-auth.js?v=202612032038';
-import { escapeHtml, logError } from './security.js?v=202612032038';
-import { refreshNotifBadge } from './dashboard-notifications.js?v=202612032038';
-import { attachModalA11y } from './modal-a11y.js?v=202612032038';
-import { calculateDaysLeft, isNoWarranty, parseLocalDate } from './warranty-utils.js?v=202612032038';
-import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612032038';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612032038';
-import { collapseAndRemove, haptic, pulseHighlight } from './ui-effects.js?v=202612032038';
+import { requireAuth, setupLogout, getCurrentProfile } from './dashboard-auth.js?v=202612032106';
+import { escapeHtml, logError } from './security.js?v=202612032106';
+import { refreshNotifBadge } from './dashboard-notifications.js?v=202612032106';
+import { attachModalA11y } from './modal-a11y.js?v=202612032106';
+import { calculateDaysLeft, isNoWarranty, parseLocalDate } from './warranty-utils.js?v=202612032106';
+import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612032106';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612032106';
+import { collapseAndRemove, haptic, pulseHighlight } from './ui-effects.js?v=202612032106';
 
 let currentClient = null;
 let currentUserId = null;
@@ -433,7 +433,7 @@ async function openLinkedPersonalReceipt(itemId, btn) {
     btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
 
     try {
-        const { openPersonalReceiptViewer } = await import('./receipts.js?v=202612032038');
+        const { openPersonalReceiptViewer } = await import('./receipts.js?v=202612032106');
         await openPersonalReceiptViewer(receipt, currentClient);
     } catch (e) {
         logError('items:openLinkedReceipt', e);
@@ -477,7 +477,7 @@ async function downloadVerifiedReceiptPDF(receiptId, btn) {
     btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
 
     try {
-        const { ensurePdfLibsLoaded, downloadReceiptPDF } = await import('./receipt-generator.js?v=202612032038');
+        const { ensurePdfLibsLoaded, downloadReceiptPDF } = await import('./receipt-generator.js?v=202612032106');
         await ensurePdfLibsLoaded();
         let receipt = verifiedReceiptPdfCache.get(String(receiptId));
 
@@ -823,8 +823,13 @@ function renderItems(items, opts = {}) {
                 showToast(t.msg_calendar_error || 'Не удалось создать событие календаря', 'error');
                 return;
             }
-            const { downloadICS } = await import('./calendar-export.js?v=202612032038');
-            downloadICS(item);
+            try {
+                const { downloadICS } = await import('./calendar-export.js?v=202612032106');
+                downloadICS(item);
+            } catch (err) {
+                logError('items:calendarImport', err);
+                showToast(t.msg_calendar_error || 'Не удалось создать событие календаря', 'error');
+            }
         });
     });
 
@@ -1053,8 +1058,13 @@ function renderVerifiedItems(receipts, t, opts = {}) {
                 showToast(t.msg_calendar_error || 'Не удалось создать событие календаря', 'error');
                 return;
             }
-            const { downloadICS } = await import('./calendar-export.js?v=202612032038');
-            downloadICS(item);
+            try {
+                const { downloadICS } = await import('./calendar-export.js?v=202612032106');
+                downloadICS(item);
+            } catch (err) {
+                logError('items:calendarImport', err);
+                showToast(t.msg_calendar_error || 'Не удалось создать событие календаря', 'error');
+            }
         });
     });
 
@@ -1273,10 +1283,25 @@ function updateStats(items) {
 function getActiveWarrantyItems() {
     const result = [];
     const verified = extractActiveVerifiedItems(lastVerifiedReceipts || []);
+    // Deduplicate multi-qty expanded units back to one calendar event per receipt_item
+    const groupedVerified = new Map();
     for (const it of verified) {
         if (isNoWarranty({ warranty_months: it.warranty_months, purchase_date: it.purchase_date, warranty_end_date: it.warranty_end_date })) continue;
         const days = calculateDaysLeft(it.warranty_end_date);
-        if (Number.isFinite(days) && days >= 0) result.push(it);
+        if (!Number.isFinite(days) || days < 0) continue;
+        const baseId = String(it.id || '').replace(/__unit_\d+$/, '');
+        if (!groupedVerified.has(baseId)) {
+            groupedVerified.set(baseId, { item: { ...it, id: baseId }, count: 1 });
+        } else {
+            groupedVerified.get(baseId).count += 1;
+        }
+    }
+    for (const { item, count } of groupedVerified.values()) {
+        if (count > 1) {
+            const baseName = item.item_name || item.name || '';
+            item.item_name = `${baseName} (×${count})`;
+        }
+        result.push(item);
     }
     for (const it of (lastMineItems || [])) {
         if (isNoWarranty(it)) continue;
@@ -1323,8 +1348,17 @@ function updateExportAllCalendarBar() {
     let resetTimer = null;
     async function runExportAllCalendar() {
         const active = getActiveWarrantyItems();
-        const { downloadAllICS } = await import('./calendar-export.js?v=202612032038');
-        const exported = downloadAllICS(active);
+        let exported = 0;
+        try {
+            const { downloadAllICS } = await import('./calendar-export.js?v=202612032106');
+            exported = downloadAllICS(active);
+        } catch (err) {
+            logError('items:calendarAllImport', err);
+            const lang = (window.getValuonLang ? window.getValuonLang() : 'en');
+            const t = window.dashboardTranslations?.[lang] || window.dashboardTranslations?.en || {};
+            showToast(t.msg_calendar_error || 'Не удалось создать событие календаря', 'error');
+            return;
+        }
         if (exported > 0 && iconWrap && btn) {
             if (resetTimer) clearTimeout(resetTimer);
             btn.classList.add('is-exported');

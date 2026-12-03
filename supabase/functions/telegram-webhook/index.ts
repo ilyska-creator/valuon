@@ -157,7 +157,8 @@ Deno.serve(async (req: Request) => {
         tokRow = q1.data as Record<string, unknown> | null;
       }
 
-      if (!tokRow || tokRow.used_at || String(tokRow.expires_at) < nowIso) {
+      const expiresMs = tokRow?.expires_at ? Date.parse(String(tokRow.expires_at)) : NaN;
+      if (!tokRow || tokRow.used_at || !Number.isFinite(expiresMs) || expiresMs < Date.now()) {
         const isEn = tokRow?.lang === "en";
         const appOrigin = safeOrigin(tokRow?.return_origin);
         await sendTelegramMessage(
@@ -180,10 +181,34 @@ Deno.serve(async (req: Request) => {
         return new Response("OK", { status: 200 });
       }
 
-      await admin
+      // Bind token to the first Telegram chat that opens it (prevents forwarding hijack)
+      const { data: boundTok } = await admin
         .from("telegram_verify_tokens")
         .update({ telegram_chat_id: chatId })
-        .eq("token", token);
+        .eq("token", token)
+        .is("telegram_chat_id", null)
+        .select("token")
+        .maybeSingle();
+
+      if (!boundTok) {
+        const { data: sameChat } = await admin
+          .from("telegram_verify_tokens")
+          .select("token")
+          .eq("token", token)
+          .eq("telegram_chat_id", chatId)
+          .maybeSingle();
+        if (!sameChat) {
+          const isEn = tokRow.lang === "en";
+          await sendTelegramMessage(
+            botToken,
+            chatId,
+            isEn
+              ? "⏳ This verification link is already in use. Please request a new one in Valuon Settings."
+              : "⏳ Эта ссылка подтверждения уже используется. Запросите новую в настройках Valuon.",
+          );
+          return new Response("OK", { status: 200 });
+        }
+      }
 
       const isEn = tokRow.lang === "en";
       await sendTelegramMessage(

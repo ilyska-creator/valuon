@@ -1,10 +1,10 @@
-import { requireAuth, setupLogout, getCurrentProfile } from './dashboard-auth.js?v=202612032038';
-import { escapeHtml, logError, pluralRu } from './security.js?v=202612032038';
-import { attachModalA11y } from './modal-a11y.js?v=202612032038';
-import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612032038';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612032038';
-import { parseLocalDate } from './warranty-utils.js?v=202612032038';
-import { collapseAndRemove, haptic, pulseHighlight } from './ui-effects.js?v=202612032038';
+import { requireAuth, setupLogout, getCurrentProfile } from './dashboard-auth.js?v=202612032106';
+import { escapeHtml, logError, pluralRu } from './security.js?v=202612032106';
+import { attachModalA11y } from './modal-a11y.js?v=202612032106';
+import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612032106';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612032106';
+import { parseLocalDate } from './warranty-utils.js?v=202612032106';
+import { collapseAndRemove, haptic, pulseHighlight } from './ui-effects.js?v=202612032106';
 
 let pendingDeleteId = null;
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
@@ -61,6 +61,7 @@ function applySavedReceiptsTab() {
 
 const ALLOWED_RECEIPT_MIME_EXT = {
     'image/jpeg': 'jpg',
+    'image/jpg': 'jpg',
     'image/png': 'png',
     'image/webp': 'webp',
     'application/pdf': 'pdf'
@@ -678,7 +679,10 @@ async function attachFreshSignedUrls(receipts, client) {
     });
 }
 
+let loadReceiptsSeq = 0;
+
 async function loadAllReceipts(userEmail, userId, client, { silent = false } = {}) {
+    const seq = ++loadReceiptsSeq;
     // Шапка и вкладки статичны (как на "Мои вещи") и никогда не пересобираются,
     // а значит вкладки кликабельны и во время загрузки. Поэтому лоадер ставим
     // в обе сетки сразу — иначе клик по неактивной вкладке во время загрузки
@@ -739,6 +743,7 @@ async function loadAllReceipts(userEmail, userId, client, { silent = false } = {
         if (personalError) throw personalError;
 
         const personalWithFreshUrls = await attachFreshSignedUrls(personalData || [], client);
+        if (seq !== loadReceiptsSeq) return;
 
         lastBusinessReceipts = businessData || [];
         lastPersonalReceipts = personalWithFreshUrls;
@@ -1349,7 +1354,7 @@ function restoreListeners(client, userId) {
             btn.disabled = true;
             btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
             try {
-                const { ensurePdfLibsLoaded, downloadReceiptPDF } = await import('./receipt-generator.js?v=202612032038');
+                const { ensurePdfLibsLoaded, downloadReceiptPDF } = await import('./receipt-generator.js?v=202612032106');
                 await ensurePdfLibsLoaded();
                 const userPhoneForPdf = await fetchCurrentUserPhone(client, userId);
                 const pdfOrFilter = buildBuyerReceiptOrFilter({ userId, email: currentUserEmail, phone: userPhoneForPdf });
@@ -1916,10 +1921,11 @@ function createUploadModal(client, userId) {
             const fileName = isExisting ? (entry.name || 'file') : (entry.file?.name || 'file');
             const isPdf = mimeType === 'application/pdf';
             const isImage = mimeType.startsWith('image/');
+            const safePreviewUrl = isExisting ? getSafeReceiptUrl(entry.previewUrl) : entry.previewUrl;
             const thumbHtml = isPdf
                 ? '<span class="receipt-photo-pdf-thumb"><i class="fa-solid fa-file-pdf"></i></span>'
-                : (isImage && entry.previewUrl)
-                    ? `<img src="${escapeHtml(entry.previewUrl)}" alt="">`
+                : (isImage && safePreviewUrl)
+                    ? `<img src="${escapeHtml(safePreviewUrl)}" alt="">`
                     : '<span class="receipt-photo-pdf-thumb"><i class="fa-solid fa-file-invoice"></i></span>';
             const metaText = isExisting
                 ? (isPdf ? 'PDF' : isImage ? (lang === 'ru' ? 'Сохранённое фото' : 'Saved photo') : (lang === 'ru' ? 'Сохранённый файл' : 'Saved file'))
@@ -1976,6 +1982,8 @@ function createUploadModal(client, userId) {
             canvas.width = w;
             canvas.height = h;
             const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, w, h);
             ctx.drawImage(img, 0, 0, w, h);
             const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.86));
             if (!blob) return file;

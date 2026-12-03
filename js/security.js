@@ -71,8 +71,8 @@ export function checkLoginRateLimit(identifier, lang = 'ru') {
 
 
 const signupAttempts = new Map();
-const MAX_SIGNUP_ATTEMPTS = 3;
-const SIGNUP_TIMEOUT_MS = 60 * 60 * 1000;
+const MAX_SIGNUP_ATTEMPTS = 10;
+const SIGNUP_TIMEOUT_MS = 15 * 60 * 1000;
 
 export function checkSignupRateLimit(email) {
     const key = email.toLowerCase().trim();

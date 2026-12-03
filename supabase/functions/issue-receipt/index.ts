@@ -382,7 +382,7 @@ Deno.serve(async (req: Request) => {
         const { data: byEmail } = await serviceClient
           .from("profiles")
           .select("id, email, phone")
-          .ilike("email", customerEmail)
+          .eq("email", customerEmail)
           .maybeSingle();
         if (byEmail?.id) {
           matchedProfile = byEmail as MatchedProfile;

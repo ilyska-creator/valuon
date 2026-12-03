@@ -12,11 +12,16 @@ export const canonicalAmount = (value: unknown): string => {
 
 export const canonicalDate = (value: unknown): string => {
   if (!value) return "";
-  const str = String(value);
-  const isoLike = str.match(/^\d{4}-\d{2}-\d{2}/);
-  if (isoLike) return isoLike[0];
+  const str = String(value).trim();
+  // Pure calendar date (YYYY-MM-DD) stays as-is
+  if (/^\d{4}-\d{2}-\d{2}$/.test(str)) return str;
+  // Full ISO timestamp (with timezone offset) must normalize to UTC date so signing matches Postgres timestamptz
   const parsed = new Date(str);
-  return Number.isNaN(parsed.getTime()) ? str : parsed.toISOString().slice(0, 10);
+  if (!Number.isNaN(parsed.getTime())) {
+    return parsed.toISOString().slice(0, 10);
+  }
+  const isoLike = str.match(/^\d{4}-\d{2}-\d{2}/);
+  return isoLike ? isoLike[0] : str;
 };
 
 export const canonicalText = (value: unknown): string =>

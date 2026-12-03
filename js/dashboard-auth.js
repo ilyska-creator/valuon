@@ -1,5 +1,5 @@
-import { supabase, SUPABASE_URL, SUPABASE_ANON_KEY } from './supabase-client.js?v=202612032038';
-import { logError } from './security.js?v=202612032038';
+import { supabase, SUPABASE_URL, SUPABASE_ANON_KEY } from './supabase-client.js?v=202612032106';
+import { logError } from './security.js?v=202612032106';
 
 if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
     console.error('Missing VITE_SUPABASE_URL or VITE_SUPABASE_ANON_KEY');
@@ -43,7 +43,12 @@ export async function getCurrentProfile(client, userId, { force = false } = {}) 
                 .select('id, first_name, last_name, currency, phone, phone_verified, expiry_alerts')
                 .eq('id', userId)
                 .maybeSingle();
-            if (error) return null;
+            if (error) {
+                if (profileCache.userId === userId) {
+                    profileCache.promise = null;
+                }
+                return null;
+            }
             const resolved = data || {};
             if (profileCache.userId === userId) {
                 profileCache.data = resolved;
@@ -77,6 +82,12 @@ function hasStoredRefreshToken() {
     return false;
 }
 
+function resolveAppRoute(slug) {
+    const isLocal = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+    if (slug === 'index') return isLocal ? 'index.html' : '/';
+    return isLocal ? `${slug}.html` : `/${slug}`;
+}
+
 export function setupLogout(currentClient) {
     if (logoutBound) return;
     logoutBound = true;
@@ -94,7 +105,7 @@ export function setupLogout(currentClient) {
                 localStorage.removeItem('valuon-remember-login');
                 localStorage.removeItem('valuon-sidebar-profile');
                 sessionStorage.clear();
-                window.location.href = 'index.html';
+                window.location.href = resolveAppRoute('index');
             }
         });
     });
@@ -153,15 +164,16 @@ async function resolveAuthInternal() {
         const searchParams = new URLSearchParams(window.location.search);
         const hashParams = new URLSearchParams((window.location.hash || '').replace(/^#/, ''));
         const oauthErr = searchParams.get('error') || hashParams.get('error');
+        const loginBase = resolveAppRoute('login');
         if (oauthErr) {
-            window.location.href = `login.html?oauth_error=${encodeURIComponent(oauthErr)}`;
+            window.location.href = `${loginBase}?oauth_error=${encodeURIComponent(oauthErr)}`;
             return null;
         }
         const hash = window.location.hash || (window.__targetView ? `#${window.__targetView}` : '');
         const target = `${window.location.pathname}${window.location.search}${hash}`;
         const loginUrl = (target && target !== '/' && !target.startsWith('/login'))
-            ? `login.html?redirect=${encodeURIComponent(target)}`
-            : 'login.html';
+            ? `${loginBase}?redirect=${encodeURIComponent(target)}`
+            : loginBase;
         window.location.href = loginUrl;
         return null;
     }
@@ -183,7 +195,12 @@ async function resolveAuthInternal() {
                         const { data } = await client.auth.getSession();
                         if (data?.session) return;
                     } catch (_) {}
-                    window.location.href = 'login.html';
+                    const hash = window.location.hash || (window.__targetView ? `#${window.__targetView}` : '');
+                    const target = `${window.location.pathname}${window.location.search}${hash}`;
+                    const loginBase = resolveAppRoute('login');
+                    window.location.href = (target && target !== '/' && !target.startsWith('/login'))
+                        ? `${loginBase}?redirect=${encodeURIComponent(target)}`
+                        : loginBase;
                 }, 350);
             }
         });

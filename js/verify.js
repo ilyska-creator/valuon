@@ -1,7 +1,7 @@
-import { supabase, SUPABASE_URL } from './supabase-client.js?v=202612032038';
-import { logError } from './security.js?v=202612032038';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612032038';
-import { morphCopyButton, haptic } from './ui-effects.js?v=202612032038';
+import { supabase, SUPABASE_URL } from './supabase-client.js?v=202612032106';
+import { logError } from './security.js?v=202612032106';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612032106';
+import { morphCopyButton, haptic } from './ui-effects.js?v=202612032106';
 
 const verifyTabsWrap = document.querySelector('.verify-tabs');
 const verifyTabIndicatorEl = document.getElementById('verify-tab-indicator');
@@ -953,13 +953,25 @@ const qrOverlayCtx = qrOverlay?.getContext('2d');
 const scanBtn = document.getElementById('verify-scan-btn');
 const copyBtn = document.getElementById('verify-copy-btn');
 
+let cameraStartSeq = 0;
+
 async function startCamera() {
+    const seq = ++cameraStartSeq;
     try {
-        mediaStream = await navigator.mediaDevices.getUserMedia({
+        const stream = await navigator.mediaDevices.getUserMedia({
             video: { facingMode: 'environment', width: { ideal: 640 }, height: { ideal: 640 } }
         });
+        if (seq !== cameraStartSeq) {
+            stream.getTracks().forEach(t => t.stop());
+            return;
+        }
+        mediaStream = stream;
         video.srcObject = mediaStream;
         await video.play();
+        if (seq !== cameraStartSeq) {
+            stopCamera();
+            return;
+        }
         scanArea?.classList.add('active');
         scanBtn.innerHTML = '<i class="fa-solid fa-stop"></i> ' + window.t('scan_btn_stop');
         scanBtn.classList.remove('btn-primary');
@@ -968,6 +980,7 @@ async function startCamera() {
         updateVerifyCta(false);
         startScanLoop();
     } catch (err) {
+        if (seq !== cameraStartSeq) return;
         logError('verify:camera', err);
         const isEn = ((window.getValuonLang ? window.getValuonLang() : 'en')) === 'en';
         window.showToast?.(
@@ -980,6 +993,7 @@ async function startCamera() {
 
 
 function stopCamera() {
+    cameraStartSeq++;
     if (scanInterval) {
         clearInterval(scanInterval);
         scanInterval = null;
@@ -1515,6 +1529,10 @@ async function verifyReceiptByHash(fiscalHash) {
         }
         if (data?.error === 'invalid_fiscal_hash') {
             showResult('not-valuon');
+            return;
+        }
+        if (['no_line_items', 'unsupported_sig_version', 'verification_failed', 'rate_limit_unavailable', 'internal_error'].includes(data?.error)) {
+            showResult('error', window.t('internal_error'));
             return;
         }
         if (!data?.valid) {

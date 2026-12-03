@@ -5,7 +5,7 @@
 // are in different trust domains (a shop's item/store name ends up
 // rendered in a *buyer's* browser when they download their receipt).
 
-import { getCustomerContactLines, formatPhoneDisplay } from './phone-utils.js?v=202612032038';
+import { getCustomerContactLines, formatPhoneDisplay } from './phone-utils.js?v=202612032106';
 
 const FONTS_LINK_ID = 'valuon-receipt-fonts';
 const CARD_WIDTH = 800; // css px — the layout units below assume this width
@@ -466,9 +466,10 @@ function buildVerifyBlock(receipt, qrDataUrl) {
     svg.setAttribute('viewBox', '0 0 120 120');
     Object.assign(svg.style, { width: '100px', height: '100px', display: 'block', flex: 'none' });
 
+    const ringId = `ringPath-${Math.random().toString(36).slice(2, 9)}`;
     const defs = document.createElementNS(ns, 'defs');
     const path = document.createElementNS(ns, 'path');
-    path.setAttribute('id', 'ringPath');
+    path.setAttribute('id', ringId);
     path.setAttribute('d', 'M 60,60 m -46,0 a 46,46 0 1,1 92,0 a 46,46 0 1,1 -92,0');
     defs.appendChild(path);
     svg.appendChild(defs);
@@ -485,8 +486,8 @@ function buildVerifyBlock(receipt, qrDataUrl) {
     const text = document.createElementNS(ns, 'text');
     Object.assign(text.style, { fontFamily: FONT_MONO, fontSize: '6.6px', letterSpacing: '0.15em', fill: COLORS.accent, textTransform: 'uppercase' });
     const textPath = document.createElementNS(ns, 'textPath');
-    textPath.setAttributeNS('http://www.w3.org/1999/xlink', 'href', '#ringPath');
-    textPath.setAttribute('href', '#ringPath');
+    textPath.setAttributeNS('http://www.w3.org/1999/xlink', 'href', `#${ringId}`);
+    textPath.setAttribute('href', `#${ringId}`);
     textPath.setAttribute('startOffset', '0%');
     textPath.textContent = 'ED25519 SIGNED · VERIFIED · ED25519 SIGNED · VERIFIED · ';
     text.appendChild(textPath);
@@ -524,17 +525,18 @@ function buildFooter() {
  * @returns {HTMLElement} the card, already appended off-screen to <body>
  */
 export function buildReceiptCard(receipt, shop, opts = {}) {
+    const safeShop = shop || {};
     const items = Array.isArray(receipt.receipt_items) && receipt.receipt_items.length > 0
         ? receipt.receipt_items
-        : [{ item_name: shop.shop_name || 'Digital Receipt', qty: 1, unit_price: Number(receipt.net_total) || Number(receipt.gross_total) || 0, vat_rate: 0, net_total: Number(receipt.net_total) || 0, gross_total: Number(receipt.gross_total) || 0 }];
+        : [{ item_name: safeShop.shop_name || 'Digital Receipt', qty: 1, unit_price: Number(receipt.net_total) || Number(receipt.gross_total) || 0, vat_rate: 0, net_total: Number(receipt.net_total) || 0, gross_total: Number(receipt.gross_total) || 0 }];
 
-    const moneyFn = moneyFormatter(shop.currency);
+    const moneyFn = moneyFormatter(receipt.currency || safeShop.currency || 'EUR');
 
     const card = el('div', {
         position: 'fixed', top: '0', left: '-10000px', width: `${CARD_WIDTH}px`, boxSizing: 'border-box',
         background: COLORS.cardBg, padding: '64px 68px 52px', overflow: 'hidden', color: COLORS.text,
         fontFamily: FONT_SANS, zIndex: '-1',
-    }, { attrs: { id: 'valuon-receipt-card' } });
+    }, { attrs: { id: `valuon-receipt-card-${Math.random().toString(36).slice(2, 8)}` } });
 
     card.appendChild(crosshair('top', 'left'));
     card.appendChild(crosshair('top', 'right'));
@@ -552,7 +554,7 @@ export function buildReceiptCard(receipt, shop, opts = {}) {
     card.appendChild(watermark);
 
     const content = el('div', { position: 'relative', zIndex: '1', display: 'flex', flexDirection: 'column' });
-    content.appendChild(buildTopBlock(receipt, shop, opts));
+    content.appendChild(buildTopBlock(receipt, safeShop, opts));
     content.appendChild(buildItemsTable(items, moneyFn));
     content.appendChild(buildTotalsBlock(receipt, items, moneyFn));
     content.appendChild(buildVerifyBlock(receipt, opts.qrDataUrl));

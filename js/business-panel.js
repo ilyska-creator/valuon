@@ -1,7 +1,7 @@
-import { requireAuth } from './dashboard-auth.js?v=202612032038';
-import { ensurePdfLibsLoaded, ensureQrLibLoaded, downloadReceiptPDF, generateQRDataURL, buildQrPayload } from './receipt-generator.js?v=202612032038';
-import { escapeHtml, logError, pluralRu } from './security.js?v=202612032038';
-import { attachModalA11y } from './modal-a11y.js?v=202612032038';
+import { requireAuth } from './dashboard-auth.js?v=202612032106';
+import { ensurePdfLibsLoaded, ensureQrLibLoaded, downloadReceiptPDF, generateQRDataURL, buildQrPayload } from './receipt-generator.js?v=202612032106';
+import { escapeHtml, logError, pluralRu } from './security.js?v=202612032106';
+import { attachModalA11y } from './modal-a11y.js?v=202612032106';
 import {
     normalizePhone,
     splitPhone,
@@ -15,10 +15,10 @@ import {
     escapeIlikePattern,
     quotePostgrestLiteral,
     fetchCurrentUserPhone
-} from './phone-utils.js?v=202612032038';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612032038';
-import { parseLocalDate } from './warranty-utils.js?v=202612032038';
-import { haptic, morphCopyButton } from './ui-effects.js?v=202612032038';
+} from './phone-utils.js?v=202612032106';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612032106';
+import { parseLocalDate } from './warranty-utils.js?v=202612032106';
+import { haptic, morphCopyButton } from './ui-effects.js?v=202612032106';
 
 function toSafeIsoDate(raw) {
     if (!raw) return '';
@@ -3656,7 +3656,7 @@ async function initBusinessPanel() {
     document.getElementById('open-file-import-catalog-btn')?.addEventListener('click', async () => {
         if (!currentShop || !currentClient) return;
         try {
-            const { openCatalogFileImportModal } = await import('./catalog-import.js?v=202612032038');
+            const { openCatalogFileImportModal } = await import('./catalog-import.js?v=202612032106');
             openCatalogFileImportModal({
                 getShop: () => currentShop,
                 getClient: () => currentClient,
@@ -3882,6 +3882,8 @@ async function initBusinessPanel() {
                 closeAllItemAutocompletes();
             }
         } else if (e.key === 'Escape') {
+            e.preventDefault();
+            e.stopPropagation();
             closeAllItemAutocompletes();
         }
     });
@@ -4507,11 +4509,13 @@ async function initBusinessPanel() {
     });
 
     try {
-        const { data: shop, error } = await client
+        const { data: shopsList, error } = await client
             .from('shops')
             .select('id, shop_name, tax_id, address, country, currency, logo_path, public_key, owner_id, contact_email, contact_phone')
             .eq('owner_id', user.id)
-            .maybeSingle();
+            .order('created_at', { ascending: true })
+            .limit(1);
+        const shop = Array.isArray(shopsList) ? (shopsList[0] || null) : null;
 
         if (error && error.code !== 'PGRST116') {
             const loadLang = (window.getValuonLang ? window.getValuonLang() : 'en');
@@ -4749,6 +4753,7 @@ async function initBusinessPanel() {
                 }
 
                 // Upload logo now that the shop exists
+                let logoUploadFailed = false;
                 if (logoFile && logoFile.size && logoFile.size > 0) {
                     try {
                         const ext = LOGO_MIME_TO_EXT[logoFile.type];
@@ -4762,15 +4767,31 @@ async function initBusinessPanel() {
                                 if (!logoDbErr) {
                                     newShop = { ...newShop, logo_path: filePath };
                                 } else {
+                                    logoUploadFailed = true;
                                     logError('biz:logoDbUpdate', logoDbErr);
                                 }
+                            } else {
+                                logoUploadFailed = true;
+                                logError('biz:logoUpload', upErr);
                             }
                         }
-                    } catch (_) { /* logo is optional */ }
+                    } catch (logoEx) {
+                        logoUploadFailed = true;
+                        logError('biz:logoUploadCatch', logoEx);
+                    }
                 }
 
                 const createdLang = (window.getValuonLang ? window.getValuonLang() : 'en');
-                window.showToast(createdLang === 'en' ? 'Store created with cryptographic signature!' : 'Магазин создан с криптографической подписью!', 'success');
+                if (logoUploadFailed) {
+                    window.showToast(
+                        createdLang === 'en'
+                            ? 'Store created, but logo upload failed. You can contact support or retry later.'
+                            : 'Магазин создан, но не удалось загрузить логотип.',
+                        'warning'
+                    );
+                } else {
+                    window.showToast(createdLang === 'en' ? 'Store created with cryptographic signature!' : 'Магазин создан с криптографической подписью!', 'success');
+                }
 
                 currentShop = newShop;
                 sessionStorage.setItem('current_shop', JSON.stringify(newShop));
@@ -4904,6 +4925,9 @@ async function initBusinessPanel() {
             if (dateInput) baselineDate = dateInput.value;
 
             renderPosSelect(draft ? (draft.pos_terminal_id ?? '') : undefined);
+            if (draft) {
+                loadedDraftBaseline = collectFormData();
+            }
 
             if (typeof CustomSelect !== 'undefined') {
                 const pay = modal.el.querySelector('[name="payment_method"]');
@@ -5283,6 +5307,7 @@ async function initBusinessPanel() {
                     })),
                 });
 
+                issuingClose = false;
                 await refreshDashboard(client, currentShop.id, stats, list);
             } catch (err) {
                 logError('biz:issueReceiptCatch', err);
@@ -6071,7 +6096,7 @@ async function initBusinessPanel() {
                 }
             }
 
-            const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612032038');
+            const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612032106');
             const blob = buildXlsxBlob([
                 {
                     name: t.export_sheet_receipts || (currentLang === 'en' ? 'Receipts' : 'Чеки'),
@@ -6404,10 +6429,11 @@ async function initBusinessPanel() {
                 const escaped = escapeIlikePattern(trimmedSearch);
                 const { data: matchedItems } = await sbClient
                     .from('receipt_items')
-                    .select('receipt_id, business_receipts!inner(shop_id)')
+                    .select('receipt_id, business_receipts!inner(shop_id, created_at)')
                     .eq('business_receipts.shop_id', shopId)
                     .ilike('item_name', `%${escaped}%`)
-                    .limit(200);
+                    .order('created_at', { ascending: false })
+                    .limit(1000);
                 if (Array.isArray(matchedItems) && matchedItems.length > 0) {
                     matchedItemReceiptIds = [...new Set(matchedItems.map((it) => it.receipt_id).filter(Boolean))];
                 }

@@ -47,6 +47,7 @@ const adaptiveStorage = {
         try {
             if (sessionStorage.getItem(SESSION_ONLY_KEY) === '1') {
                 sessionStorage.setItem(key, value);
+                localStorage.removeItem(key);
             } else {
                 localStorage.setItem(key, value);
                 sessionStorage.removeItem(key);
