@@ -1,7 +1,7 @@
-import { requireAuth, getCurrentProfile } from './dashboard-auth.js?v=202612031752';
-import { escapeHtml, logError } from './security.js?v=202612031752';
-import { calculateDaysLeft, parseLocalDate } from './warranty-utils.js?v=202612031752';
-import { collapseAndRemove, haptic, pulseHighlight, ringNotificationBell } from './ui-effects.js?v=202612031752';
+import { requireAuth, getCurrentProfile } from './dashboard-auth.js?v=202612031918';
+import { escapeHtml, logError } from './security.js?v=202612031918';
+import { calculateDaysLeft, parseLocalDate } from './warranty-utils.js?v=202612031918';
+import { collapseAndRemove, haptic, pulseHighlight, ringNotificationBell } from './ui-effects.js?v=202612031918';
 
 function getNotifLang() {
     return (window.getValuonLang ? window.getValuonLang() : 'en');
@@ -596,7 +596,7 @@ function bindNotificationActions(container) {
             haptic(10);
             markOneRead(id);
             try {
-                const { downloadICS } = await import('./calendar-export.js?v=202612031752');
+                const { downloadICS } = await import('./calendar-export.js?v=202612031918');
                 downloadICS({
                     name: row.payload.item_name || 'Item',
                     warranty_end_date: row.payload.warranty_end_date,
@@ -617,7 +617,7 @@ function bindNotificationActions(container) {
                 receiptsNav.click();
                 const loadMod = typeof window.__valuonLoadReceipts === 'function'
                     ? window.__valuonLoadReceipts()
-                    : import('./receipts.js?v=202612031752');
+                    : import('./receipts.js?v=202612031918');
                 loadMod
                     .then((m) => m.highlightReceiptCard(receiptId))
                     .catch((err) => logError('notif:openReceipt', err));
@@ -685,7 +685,7 @@ function bindNotificationActions(container) {
                 ? Notification.requestPermission()
                 : Promise.resolve('denied');
             if (btnEl) btnEl.disabled = true;
-            import('./push-helper.js?v=202612031752')
+            import('./push-helper.js?v=202612031918')
                 .then(({ subscribeWebPush }) => subscribeWebPush(cachedClient, cachedUserId, lang, { permissionPromise: permPromise }))
                 .then((res) => {
                     if (res?.ok) {

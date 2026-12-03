@@ -240,6 +240,11 @@ SET phone = NULL
 WHERE phone IS NOT NULL
   AND phone_verified = false;
 
+-- Enforce uniqueness for verified phone numbers at the database level
+CREATE UNIQUE INDEX IF NOT EXISTS idx_profiles_phone_unique
+    ON public.profiles USING btree (phone)
+    WHERE ((phone IS NOT NULL) AND (btrim(phone) <> ''::text) AND (phone_verified = true));
+
 -- Only match profiles by verified phone (never unverified phone or user_metadata)
 CREATE OR REPLACE FUNCTION public.find_profile_by_contact(
     p_email text DEFAULT NULL::text,

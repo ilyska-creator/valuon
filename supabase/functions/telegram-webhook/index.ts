@@ -400,7 +400,7 @@ Deno.serve(async (req: Request) => {
 
       let boundCount = 0;
       try {
-        const { data: boundRows } = await admin
+        const { data: boundRows, error: bindErr } = await admin
           .from("business_receipts")
           .update({
             status: "verified",
@@ -410,15 +410,21 @@ Deno.serve(async (req: Request) => {
           .eq("customer_phone", normalizedPhone)
           .is("customer_user_id", null)
           .select("id");
+        if (bindErr) {
+          console.error("[telegram-webhook] bind receipts update error:", bindErr);
+        }
         boundCount = Array.isArray(boundRows) ? boundRows.length : 0;
 
         if (boundCount > 0 && authUserEmail) {
           const boundIds = boundRows.map((r: { id: string }) => r.id);
-          await admin
+          const { error: emailBackfillErr } = await admin
             .from("business_receipts")
             .update({ customer_email: authUserEmail })
             .in("id", boundIds)
             .is("customer_email", null);
+          if (emailBackfillErr) {
+            console.error("[telegram-webhook] email backfill error:", emailBackfillErr);
+          }
         }
       } catch (bindErr) {
         console.error("[telegram-webhook] bind receipts error:", bindErr);

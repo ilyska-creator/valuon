@@ -2740,6 +2740,11 @@ html {
     line-height: 1.4;
 }
 
+.profile-field .setting-desc {
+    margin: 8px 0 0;
+    line-height: 1.45;
+}
+
 .toggle-switch {
     position: relative;
     width: 48px;

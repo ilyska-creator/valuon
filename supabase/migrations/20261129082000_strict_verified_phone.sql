@@ -9,6 +9,17 @@ SET search_path = public
 AS $$
 BEGIN
     IF auth.role() = 'authenticated' THEN
+        IF TG_OP = 'INSERT' THEN
+            IF NEW.phone IS NOT NULL AND btrim(NEW.phone) <> '' THEN
+                RAISE EXCEPTION 'phone_verification_required'
+                    USING ERRCODE = '42501';
+            END IF;
+            NEW.phone := NULL;
+            NEW.phone_verified := false;
+            NEW.telegram_chat_id := NULL;
+            RETURN NEW;
+        END IF;
+
         NEW.phone_verified := OLD.phone_verified;
         NEW.telegram_chat_id := OLD.telegram_chat_id;
 

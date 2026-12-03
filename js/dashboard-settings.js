@@ -1,13 +1,13 @@
-import { requireAuth, invalidateProfileCache } from './dashboard-auth.js?v=202612031752';
-import { isValidEmail, logError } from './security.js?v=202612031752';
-import { refreshNotifBadge } from './dashboard-notifications.js?v=202612031752';
+import { requireAuth, invalidateProfileCache } from './dashboard-auth.js?v=202612031918';
+import { isValidEmail, logError } from './security.js?v=202612031918';
+import { refreshNotifBadge } from './dashboard-notifications.js?v=202612031918';
 import {
     checkPasswordStrength,
     initPasswordStrength,
     initPasswordMatch
-} from './password-strength.js?v=202612031752';
-import { formatPhoneDisplay, buildBuyerReceiptOrFilter } from './phone-utils.js?v=202612031752';
-import { attachModalA11y } from './modal-a11y.js?v=202612031752';
+} from './password-strength.js?v=202612031918';
+import { formatPhoneDisplay, buildBuyerReceiptOrFilter } from './phone-utils.js?v=202612031918';
+import { attachModalA11y } from './modal-a11y.js?v=202612031918';
 
 function getSettingsLang() {
     return (window.getValuonLang ? window.getValuonLang() : 'en');
@@ -81,6 +81,15 @@ async function initSettings() {
         }
         if (phoneVerifiedBadge) {
             phoneVerifiedBadge.classList.toggle('hidden', !(currentPhoneE164 && currentPhoneVerified));
+        }
+        const phoneHintEl = document.getElementById('phone-field-hint');
+        if (phoneHintEl) {
+            const isVerified = Boolean(currentPhoneE164 && currentPhoneVerified);
+            const hintKey = isVerified ? 'phone_settings_hint' : 'phone_optional_hint';
+            phoneHintEl.setAttribute('data-i18n', hintKey);
+            phoneHintEl.textContent = t[hintKey] || (isVerified
+                ? 'Используется для входа по номеру и автоматического получения чеков'
+                : 'Необязательно. Чеки по email приходят автоматически. Привязка через Telegram нужна только для получения чеков по номеру телефона.');
         }
         if (verifyPhoneTgBtn && !tgPollTimer) {
             const btnKey = !currentPhoneE164
@@ -1398,7 +1407,7 @@ async function initSettings() {
                     window.showToast(t.export_data_success_json || (isRu ? 'Данные экспортированы в JSON' : 'Data exported to JSON'), 'success');
                 }
             } else {
-                const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612031752');
+                const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612031918');
                 const p = payload.profile || {};
                 const sheets = [
                     {
