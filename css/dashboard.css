@@ -2004,14 +2004,16 @@ html {
 
     #add-modal.modal-overlay.active .modal-content,
     #edit-modal.modal-overlay.active .modal-content,
-    #upload-modal.modal-overlay.active .modal-content {
+    #upload-modal.modal-overlay.active .modal-content,
+    #attachments-viewer-modal.modal-overlay.active .modal-content {
         transform: translateY(0);
         opacity: 1;
     }
 
     #add-modal.modal-overlay.closing .modal-content,
     #edit-modal.modal-overlay.closing .modal-content,
-    #upload-modal.modal-overlay.closing .modal-content {
+    #upload-modal.modal-overlay.closing .modal-content,
+    #attachments-viewer-modal.modal-overlay.closing .modal-content {
         transform: translateY(100%);
         opacity: 1;
     }

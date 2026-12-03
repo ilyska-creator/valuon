@@ -702,7 +702,7 @@ export function buildBuyerReceiptOrFilter({ userId, email, phone }) {
     return clauses.join(',');
 }
 
-import { getCurrentProfile } from './dashboard-auth.js?v=202612031918';
+import { getCurrentProfile } from './dashboard-auth.js?v=202612031945';
 
 /**
  * Safely fetches the authenticated user's E.164 phone from profiles (returns null if not set or column not migrated yet).

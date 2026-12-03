@@ -54,9 +54,9 @@ async function sendTelegramAlert(
   notifType: string,
   content: { title: string; body: string; url: string },
   lang: string,
-): Promise<{ sent: boolean; blocked: boolean }> {
+): Promise<{ sent: boolean; blocked: boolean; transientError: boolean }> {
   const botToken = (Deno.env.get('TELEGRAM_BOT_TOKEN') || '').trim();
-  if (!botToken || !chatId) return { sent: false, blocked: false };
+  if (!botToken || !chatId) return { sent: false, blocked: false, transientError: false };
 
   const isRu = lang === 'ru';
   const emoji = telegramEmojiForType(notifType);
@@ -68,30 +68,50 @@ async function sendTelegramAlert(
     : (isRu ? 'Открыть в Valuon' : 'Open in Valuon');
 
   const text = `${emoji} <b>${escapeHtml(content.title)}</b>\n${escapeHtml(content.body)}`;
+  const reqBody = JSON.stringify({
+    chat_id: chatId,
+    text,
+    parse_mode: 'HTML',
+    disable_web_page_preview: true,
+    reply_markup: {
+      inline_keyboard: [[{ text: btnText, url: fullUrl }]],
+    },
+  });
 
-  try {
-    const res = await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        chat_id: chatId,
-        text,
-        parse_mode: 'HTML',
-        disable_web_page_preview: true,
-        reply_markup: {
-          inline_keyboard: [[{ text: btnText, url: fullUrl }]],
-        },
-      }),
-    });
-    if (!res.ok) {
-      console.error('[send-push] telegram send failed:', res.status, await res.text());
-      return { sent: false, blocked: res.status === 403 };
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    try {
+      const res = await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: reqBody,
+      });
+      if (res.ok) {
+        return { sent: true, blocked: false, transientError: false };
+      }
+      const errText = await res.text();
+      console.error(`[send-push] telegram send attempt ${attempt} failed:`, res.status, errText);
+      if (res.status === 403) {
+        return { sent: false, blocked: true, transientError: false };
+      }
+      const isTransient = res.status >= 500 || res.status === 429;
+      if (!isTransient) {
+        return { sent: false, blocked: false, transientError: false };
+      }
+      if (attempt < 2) {
+        await new Promise((r) => setTimeout(r, 600));
+      } else {
+        return { sent: false, blocked: false, transientError: true };
+      }
+    } catch (err) {
+      console.error(`[send-push] telegram send attempt ${attempt} error:`, err);
+      if (attempt < 2) {
+        await new Promise((r) => setTimeout(r, 600));
+      } else {
+        return { sent: false, blocked: false, transientError: true };
+      }
     }
-    return { sent: true, blocked: false };
-  } catch (err) {
-    console.error('[send-push] telegram send error:', err);
-    return { sent: false, blocked: false };
   }
+  return { sent: false, blocked: false, transientError: true };
 }
 
 function formatPushContent(row: { type: string; payload: Record<string, unknown> }, lang: string) {
@@ -223,6 +243,12 @@ Deno.serve(async (req: Request) => {
       return jsonResponse({ error: 'server_misconfigured' }, 500, corsHeaders);
     }
 
+    const authHeaderEarly = (req.headers.get('authorization') || '').trim();
+    const headerSecret = (req.headers.get('x-push-secret') || '').trim();
+    if (!authHeaderEarly && !headerSecret) {
+      return jsonResponse({ error: 'unauthorized' }, 401, corsHeaders);
+    }
+
     const serviceClient = createClient(supabaseUrl, serviceRoleKey, {
       auth: { persistSession: false, autoRefreshToken: false },
     });
@@ -237,13 +263,13 @@ Deno.serve(async (req: Request) => {
     const vapidPrivate = Deno.env.get('VAPID_PRIVATE_KEY') || cfg.vapid_private_key;
     const vapidSubject = Deno.env.get('VAPID_SUBJECT') || cfg.vapid_subject || 'mailto:support@valuon.online';
     const webhookSecret = Deno.env.get('PUSH_WEBHOOK_SECRET') || cfg.webhook_secret || '';
+    const hasVapid = Boolean(vapidPublic && vapidPrivate);
 
-    if (vapidPublic && vapidPrivate) {
+    if (hasVapid) {
       webpush.setVapidDetails(vapidSubject, vapidPublic, vapidPrivate);
     }
 
     const body = await req.json().catch(() => ({}));
-    const headerSecret = req.headers.get('x-push-secret') || '';
 
     if (body?.test === true) {
       const authHeader = req.headers.get('authorization') || '';
@@ -258,6 +284,10 @@ Deno.serve(async (req: Request) => {
         return jsonResponse({ error: 'rate_limited' }, 429, corsHeaders);
       }
       testPushCooldownByUser.set(userData.user.id, nowMs);
+
+      if (!hasVapid) {
+        return jsonResponse({ error: 'vapid_not_configured' }, 503, corsHeaders);
+      }
 
       const { data: subs } = await serviceClient
         .from('push_subscriptions')
@@ -345,6 +375,7 @@ Deno.serve(async (req: Request) => {
 
     let sent = 0;
     let tgSent = false;
+    let hadTransientFailure = false;
 
     // 1. Deliver via Telegram if user linked @Valuonbot and alerts are enabled
     if (profile?.telegram_chat_id && profile?.telegram_alerts !== false) {
@@ -353,6 +384,7 @@ Deno.serve(async (req: Request) => {
       const tgRes = await sendTelegramAlert(Number(profile.telegram_chat_id), notif.type, tgContent, tgLang);
       tgSent = tgRes.sent;
       if (tgSent) sent++;
+      if (tgRes.transientError) hadTransientFailure = true;
       if (tgRes.blocked) {
         // User blocked @Valuonbot — pause telegram_alerts so we don't keep hitting 403
         await serviceClient
@@ -362,39 +394,60 @@ Deno.serve(async (req: Request) => {
       }
     }
 
-    // 2. Deliver via Web Push subscriptions in parallel
-    const { data: subs } = await serviceClient
-      .from('push_subscriptions')
-      .select('id, endpoint, p256dh, auth, lang')
-      .eq('user_id', notif.user_id);
-
+    // 2. Deliver via Web Push subscriptions in parallel (skip if VAPID keys are missing)
     const staleIds: string[] = [];
-    await Promise.allSettled((subs || []).map(async (sub) => {
-      const content = formatPushContent(notif, sub.lang || 'en');
-      const pushPayload = JSON.stringify({
-        title: content.title,
-        body: content.body,
-        url: content.url,
-        tag: `valuon-${notif.id}`,
-      });
-      try {
-        await webpush.sendNotification(
-          { endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } },
-          pushPayload,
-        );
-        sent++;
-      } catch (err: unknown) {
-        const status = (err as { statusCode?: number })?.statusCode;
-        if (status === 404 || status === 410) {
-          staleIds.push(sub.id);
-        } else {
-          console.error('[send-push] delivery error:', status, (err as Error)?.message);
-        }
-      }
-    }));
+    if (hasVapid) {
+      const { data: subs } = await serviceClient
+        .from('push_subscriptions')
+        .select('id, endpoint, p256dh, auth, lang')
+        .eq('user_id', notif.user_id);
 
-    if (staleIds.length > 0) {
-      await serviceClient.from('push_subscriptions').delete().in('id', staleIds);
+      await Promise.allSettled((subs || []).map(async (sub) => {
+        const content = formatPushContent(notif, sub.lang || 'en');
+        const pushPayload = JSON.stringify({
+          title: content.title,
+          body: content.body,
+          url: content.url,
+          tag: `valuon-${notif.id}`,
+        });
+        for (let attempt = 1; attempt <= 2; attempt++) {
+          try {
+            await webpush.sendNotification(
+              { endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } },
+              pushPayload,
+            );
+            sent++;
+            break;
+          } catch (err: unknown) {
+            const status = (err as { statusCode?: number })?.statusCode;
+            if (status === 404 || status === 410) {
+              staleIds.push(sub.id);
+              break;
+            }
+            const isTransient = !status || status >= 500 || status === 429;
+            console.error(`[send-push] delivery attempt ${attempt} error:`, status, (err as Error)?.message);
+            if (isTransient && attempt < 2) {
+              await new Promise((r) => setTimeout(r, 600));
+            } else {
+              if (isTransient) hadTransientFailure = true;
+              break;
+            }
+          }
+        }
+      }));
+
+      if (staleIds.length > 0) {
+        await serviceClient.from('push_subscriptions').delete().in('id', staleIds);
+      }
+    }
+
+    // If every attempted channel failed transiently (0 delivered), unclaim push_sent_at so it can be retried
+    if (sent === 0 && hadTransientFailure) {
+      await serviceClient
+        .from('notifications')
+        .update({ push_sent_at: null })
+        .eq('id', notif.id);
+      return jsonResponse({ ok: false, error: 'delivery_failed', sent: 0 }, 503, corsHeaders);
     }
 
     return jsonResponse({ ok: true, sent, telegram: tgSent, pruned: staleIds.length }, 200, corsHeaders);

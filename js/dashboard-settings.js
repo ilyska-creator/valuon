@@ -1,13 +1,13 @@
-import { requireAuth, invalidateProfileCache } from './dashboard-auth.js?v=202612031918';
-import { isValidEmail, logError } from './security.js?v=202612031918';
-import { refreshNotifBadge } from './dashboard-notifications.js?v=202612031918';
+import { requireAuth, invalidateProfileCache } from './dashboard-auth.js?v=202612031945';
+import { isValidEmail, logError } from './security.js?v=202612031945';
+import { refreshNotifBadge } from './dashboard-notifications.js?v=202612031945';
 import {
     checkPasswordStrength,
     initPasswordStrength,
     initPasswordMatch
-} from './password-strength.js?v=202612031918';
-import { formatPhoneDisplay, buildBuyerReceiptOrFilter } from './phone-utils.js?v=202612031918';
-import { attachModalA11y } from './modal-a11y.js?v=202612031918';
+} from './password-strength.js?v=202612031945';
+import { formatPhoneDisplay, buildBuyerReceiptOrFilter } from './phone-utils.js?v=202612031945';
+import { attachModalA11y } from './modal-a11y.js?v=202612031945';
 
 function getSettingsLang() {
     return (window.getValuonLang ? window.getValuonLang() : 'en');
@@ -159,7 +159,13 @@ async function initSettings() {
 
             if (tgVerifyHandled) return true;
 
-            const isTokenVerified = !tokErr && tokStatus?.status === 'verified';
+            const tokIsSuccess = !tokErr
+                && (tokStatus?.status === 'used' || tokStatus?.status === 'verified')
+                && !tokStatus?.error_code;
+            const tokIsFresh = !tgVerifyStartedAt
+                || !tokStatus?.used_at
+                || tokStatus.used_at >= tgVerifyStartedAt;
+            const isTokenVerified = tokIsSuccess && tokIsFresh;
             const isFreshVerification = Boolean(
                 data?.phone
                 && data?.phone_verified
@@ -1407,7 +1413,7 @@ async function initSettings() {
                     window.showToast(t.export_data_success_json || (isRu ? 'Данные экспортированы в JSON' : 'Data exported to JSON'), 'success');
                 }
             } else {
-                const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612031918');
+                const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612031945');
                 const p = payload.profile || {};
                 const sheets = [
                     {
@@ -1752,6 +1758,10 @@ async function initSettings() {
                     if (errCode === 'wrong_password') {
                         setDeleteErr(t.delete_acc_err_wrong_password || (isRu ? 'Неверный текущий пароль' : 'Incorrect current password'));
                         deleteAccPwInput?.focus();
+                    } else if (errCode === 'rate_limited') {
+                        setDeleteErr(t.delete_acc_err_rate_limited || (isRu ? 'Слишком много попыток. Попробуйте через 15 минут.' : 'Too many attempts. Please try again in 15 minutes.'));
+                    } else if (errCode === 'storage_cleanup_failed') {
+                        setDeleteErr(t.delete_acc_err_storage || (isRu ? 'Не удалось удалить часть файлов чеков. Повторите попытку через минуту.' : 'Could not erase some receipt files. Please try again in a moment.'));
                     } else if (errCode === 'confirm_email_mismatch') {
                         setDeleteErr(t.delete_acc_err_email_mismatch || (isRu ? 'Введённый email не совпадает с email аккаунта' : 'Email does not match your account email'));
                         deleteAccEmailInput?.focus();

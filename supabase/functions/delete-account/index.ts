@@ -1,13 +1,14 @@
 // supabase/functions/delete-account/index.ts
 //
 // GDPR Art. 17 self-service account deletion:
-// - Verifies JWT and identity (password via verify_user_password RPC for email accounts,
-//   or confirm_email match for OAuth-only accounts).
+// - Verifies JWT, enforces server-side per-user rate limit (5 attempts / 15 min), and verifies
+//   identity (password via verify_user_password RPC for email accounts, or confirm_email for OAuth-only).
 // - Runs atomic gdpr_prepare_account_deletion RPC (erases items, anonymizes buyer PII in
 //   business_receipts, closes/anonymizes shops with receipts or deletes empty shops).
-// - Removes personal receipt files and deleted shop logos from Supabase Storage in batches.
-// - Sends optional farewell notice in Telegram if linked.
-// - Permanently deletes auth.users row (cascades profiles, receipts, notifications, push_subscriptions).
+// - Removes personal receipt files and deleted shop logos from Supabase Storage in batches with retries,
+//   failing before auth.users deletion if any files could not be removed.
+// - Permanently deletes auth.users row with retries (cascades profiles, receipts, notifications, etc.).
+// - Sends optional farewell notice in Telegram ONLY after auth.users deletion succeeds.
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 import { buildCorsHeaders } from "../_shared/cors.ts";
@@ -31,20 +32,29 @@ async function removeStoragePathsInChunks(
   serviceClient: ReturnType<typeof createClient>,
   bucket: string,
   paths: string[],
-) {
+): Promise<string[]> {
   const unique = Array.from(new Set(paths.map((p) => String(p || "").trim()).filter(Boolean)));
-  if (unique.length === 0) return;
+  if (unique.length === 0) return [];
 
+  const failedPaths: string[] = [];
   const CHUNK_SIZE = 100;
   for (let i = 0; i < unique.length; i += CHUNK_SIZE) {
     const chunk = unique.slice(i, i + CHUNK_SIZE);
-    for (let attempt = 1; attempt <= 2; attempt++) {
+    let chunkRemoved = false;
+    for (let attempt = 1; attempt <= 3; attempt++) {
       const { error } = await serviceClient.storage.from(bucket).remove(chunk);
-      if (!error) break;
+      if (!error) {
+        chunkRemoved = true;
+        break;
+      }
       console.error(`[delete-account] storage.remove(${bucket}) attempt ${attempt} failed:`, error.message);
-      if (attempt < 2) await new Promise((r) => setTimeout(r, 400));
+      if (attempt < 3) await new Promise((r) => setTimeout(r, 400 * attempt));
+    }
+    if (!chunkRemoved) {
+      failedPaths.push(...chunk);
     }
   }
+  return failedPaths;
 }
 
 async function sendTelegramFarewell(chatId: number, lang: string) {
@@ -107,6 +117,19 @@ Deno.serve(async (req: Request) => {
     auth: { persistSession: false, autoRefreshToken: false },
   });
 
+  // Server-side per-user rate limit (max 5 attempts per 15 minutes)
+  const { data: attemptAllowed, error: rlErr } = await serviceClient.rpc(
+    "check_and_log_delete_attempt",
+    { p_user_id: user.id, p_limit: 5, p_window: "15 minutes" },
+  );
+  if (rlErr) {
+    console.error("[delete-account] rate limit rpc error:", rlErr.message);
+    return json({ error: "verification_unavailable" }, 503, corsHeaders);
+  }
+  if (attemptAllowed !== true) {
+    return json({ error: "rate_limited" }, 429, corsHeaders);
+  }
+
   // Determine whether user has a password (email identity) or is OAuth-only
   const identities = Array.isArray(user.identities) ? user.identities : [];
   const hasEmailIdentity = identities.some((id: { provider?: string }) => id?.provider === "email");
@@ -150,20 +173,38 @@ Deno.serve(async (req: Request) => {
   const tgChatId = prep?.telegram_chat_id ? Number(prep.telegram_chat_id) : 0;
   const tgLang = typeof prep?.telegram_lang === "string" ? prep.telegram_lang : "en";
 
-  // Clean up Storage objects (receipts + deleted empty shop logos)
-  await removeStoragePathsInChunks(serviceClient, "receipts", receiptPaths);
-  await removeStoragePathsInChunks(serviceClient, "shop-logos", shopLogoPaths);
-
-  // Send Telegram farewell notice (best-effort)
-  if (tgChatId) {
-    await sendTelegramFarewell(tgChatId, tgLang);
+  // Clean up Storage objects with retries; fail before deleting auth.users if any PII files remain
+  const [failedReceipts, failedLogos] = await Promise.all([
+    removeStoragePathsInChunks(serviceClient, "receipts", receiptPaths),
+    removeStoragePathsInChunks(serviceClient, "shop-logos", shopLogoPaths),
+  ]);
+  if (failedReceipts.length > 0 || failedLogos.length > 0) {
+    console.error("[delete-account] incomplete storage cleanup:", {
+      failedReceipts: failedReceipts.length,
+      failedLogos: failedLogos.length,
+    });
+    return json({ error: "storage_cleanup_failed" }, 503, corsHeaders);
   }
 
-  // Permanently delete auth user (cascades profiles, receipts, notifications, push_subscriptions, tokens)
-  const { error: deleteErr } = await serviceClient.auth.admin.deleteUser(user.id);
+  // Permanently delete auth user with retries (cascades profiles, receipts, notifications, push_subscriptions, tokens)
+  let deleteErr: { message: string } | null = null;
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    const res = await serviceClient.auth.admin.deleteUser(user.id);
+    if (!res.error) {
+      deleteErr = null;
+      break;
+    }
+    deleteErr = res.error;
+    console.error(`[delete-account] auth.admin.deleteUser attempt ${attempt} failed:`, res.error.message);
+    if (attempt < 3) await new Promise((r) => setTimeout(r, 500 * attempt));
+  }
   if (deleteErr) {
-    console.error("[delete-account] auth.admin.deleteUser failed:", deleteErr.message);
     return json({ error: "delete_user_failed" }, 500, corsHeaders);
+  }
+
+  // Send Telegram farewell notice ONLY after auth user deletion succeeded
+  if (tgChatId) {
+    await sendTelegramFarewell(tgChatId, tgLang);
   }
 
   return json({ ok: true, shop_action: prep?.shop_action || "none" }, 200, corsHeaders);

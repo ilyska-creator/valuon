@@ -5,7 +5,7 @@
 //
 // Деплой: supabase functions deploy verify-receipt --no-verify-jwt
 
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 import { buildCorsHeaders } from "../_shared/cors.ts";
 import {
   buildSignaturePayloadV1,
@@ -69,7 +69,11 @@ async function sha256Hex(input: string): Promise<string> {
 function json(body: unknown, status: number, corsHeaders: Record<string, string>): Response {
   return new Response(JSON.stringify(body), {
     status,
-    headers: { ...corsHeaders, "Content-Type": "application/json" },
+    headers: {
+      ...corsHeaders,
+      "Content-Type": "application/json; charset=utf-8",
+      "Cache-Control": "no-store",
+    },
   });
 }
 
@@ -115,17 +119,23 @@ Deno.serve(async (req: Request) => {
     return json({ valid: false, error: "invalid_fiscal_hash" }, 200, corsHeaders);
   }
 
-  const supabase = createClient(SUPABASE_URL, SERVICE_ROLE_KEY);
+  const supabase = createClient(SUPABASE_URL, SERVICE_ROLE_KEY, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
 
   // --- Rate limit по доверенному IP (fail-closed) -----------------------
-  const cfIp = (req.headers.get("cf-connecting-ip") || "").trim();
+  // Принимаем cf-connecting-ip только при наличии cf-ray (маркер Cloudflare),
+  // затем x-real-ip, затем правый (добавленный шлюзом) IP из x-forwarded-for.
+  const hasCfRay = Boolean((req.headers.get("cf-ray") || "").trim());
+  const cfIp = hasCfRay ? (req.headers.get("cf-connecting-ip") || "").trim() : "";
   const realIp = (req.headers.get("x-real-ip") || "").trim();
-  const xffFirst = (req.headers.get("x-forwarded-for") || "")
+  const xffParts = (req.headers.get("x-forwarded-for") || "")
     .split(",")
     .map((p) => p.trim())
-    .find(Boolean) || "";
-  const ip = cfIp || realIp || xffFirst || "unknown";
-  const ipSalt = Deno.env.get("VERIFY_IP_SALT") || "";
+    .filter(Boolean);
+  const xffTrusted = xffParts.length > 0 ? xffParts[xffParts.length - 1] : "";
+  const ip = cfIp || realIp || xffTrusted || "unknown";
+  const ipSalt = (Deno.env.get("VERIFY_IP_SALT") || "").trim() || SERVICE_ROLE_KEY;
   const ipHash = await sha256Hex(`${ipSalt}:${ip}`);
 
   const { data: allowed, error: rlError } = await supabase.rpc(
