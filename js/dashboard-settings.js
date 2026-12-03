@@ -1,13 +1,13 @@
-import { requireAuth, invalidateProfileCache } from './dashboard-auth.js?v=202612031444';
-import { isValidEmail, logError } from './security.js?v=202612031444';
-import { refreshNotifBadge } from './dashboard-notifications.js?v=202612031444';
+import { requireAuth, invalidateProfileCache } from './dashboard-auth.js?v=202612031451';
+import { isValidEmail, logError } from './security.js?v=202612031451';
+import { refreshNotifBadge } from './dashboard-notifications.js?v=202612031451';
 import {
     checkPasswordStrength,
     initPasswordStrength,
     initPasswordMatch
-} from './password-strength.js?v=202612031444';
-import { formatPhoneDisplay, buildBuyerReceiptOrFilter } from './phone-utils.js?v=202612031444';
-import { attachModalA11y } from './modal-a11y.js?v=202612031444';
+} from './password-strength.js?v=202612031451';
+import { formatPhoneDisplay, buildBuyerReceiptOrFilter } from './phone-utils.js?v=202612031451';
+import { attachModalA11y } from './modal-a11y.js?v=202612031451';
 
 function getSettingsLang() {
     return (window.getValuonLang ? window.getValuonLang() : 'en');
@@ -1398,7 +1398,7 @@ async function initSettings() {
                     window.showToast(t.export_data_success_json || (isRu ? 'Данные экспортированы в JSON' : 'Data exported to JSON'), 'success');
                 }
             } else {
-                const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612031444');
+                const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612031451');
                 const p = payload.profile || {};
                 const sheets = [
                     {
@@ -1607,6 +1607,26 @@ async function initSettings() {
             syncDeleteSubmitBtn();
         };
 
+        const pluralRuForm = (n, one, few, many) => {
+            const abs = Math.abs(Number(n) || 0) % 100;
+            const last = abs % 10;
+            if (abs > 10 && abs < 20) return many;
+            if (last === 1) return one;
+            if (last >= 2 && last <= 4) return few;
+            return many;
+        };
+
+        const formatDeleteSummary = (itemsCnt, receiptsCnt, isRu) => {
+            if (isRu) {
+                const itemsStr = `${itemsCnt} ${pluralRuForm(itemsCnt, 'вещь', 'вещи', 'вещей')}`;
+                const receiptsStr = `${receiptsCnt} ${pluralRuForm(receiptsCnt, 'личный чек', 'личных чека', 'личных чеков')}`;
+                return `Будут навсегда удалены: ${itemsStr}, ${receiptsStr} и их файлы, профиль, уведомления и все активные сессии. Личные данные в чеках партнёров будут обезличены.`;
+            }
+            const itemsStr = `${itemsCnt} ${itemsCnt === 1 ? 'item' : 'items'}`;
+            const receiptsStr = `${receiptsCnt} ${receiptsCnt === 1 ? 'personal receipt' : 'personal receipts'}`;
+            return `This will permanently erase ${itemsStr}, ${receiptsStr} & uploaded files, your profile, notifications, and all active sessions. Your personal info on partner receipts will be anonymized.`;
+        };
+
         const openDeleteModal = async () => {
             const t = getSettingsT();
             const isRu = getSettingsLang() === 'ru';
@@ -1615,7 +1635,10 @@ async function initSettings() {
             if (deleteAccPwGroup) deleteAccPwGroup.classList.toggle('hidden', !hasEmailIdentity);
             if (deleteAccEmailGroup) deleteAccEmailGroup.classList.toggle('hidden', hasEmailIdentity);
             if (deleteAccEmailInput && user.email) deleteAccEmailInput.placeholder = user.email;
-            if (deleteAccShopWarn) deleteAccShopWarn.classList.add('hidden');
+            if (deleteAccShopWarn) {
+                deleteAccShopWarn.classList.remove('is-open');
+                deleteAccShopWarn.setAttribute('aria-hidden', 'true');
+            }
             if (deleteAccSummary) {
                 deleteAccSummary.textContent = t.delete_acc_summary_loading || (isRu ? 'Загружаем сводку аккаунта…' : 'Loading account summary…');
             }
@@ -1631,13 +1654,8 @@ async function initSettings() {
                 ]);
                 const itemsCnt = itemsCntRes.count || 0;
                 const receiptsCnt = receiptsCntRes.count || 0;
-                const tpl = t.delete_acc_summary_text || (isRu
-                    ? 'Будут навсегда удалены: {items} вещей, {receipts} личных чеков и их файлы, профиль, уведомления и все активные сессии. Личные данные в чеках партнёров будут обезличены.'
-                    : 'This will permanently erase {items} items, {receipts} personal receipts & uploaded files, your profile, notifications, and all active sessions. Your personal info on partner receipts will be anonymized.');
                 if (deleteAccSummary) {
-                    deleteAccSummary.textContent = tpl
-                        .replace('{items}', String(itemsCnt))
-                        .replace('{receipts}', String(receiptsCnt));
+                    deleteAccSummary.textContent = formatDeleteSummary(itemsCnt, receiptsCnt, isRu);
                 }
                 if (shopRes?.data?.id && deleteAccShopWarn) {
                     const { count: bizCount } = await client
@@ -1645,7 +1663,10 @@ async function initSettings() {
                         .select('id', { count: 'exact', head: true })
                         .eq('shop_id', shopRes.data.id);
                     if ((bizCount || 0) > 0) {
-                        deleteAccShopWarn.classList.remove('hidden');
+                        requestAnimationFrame(() => {
+                            deleteAccShopWarn.classList.add('is-open');
+                            deleteAccShopWarn.setAttribute('aria-hidden', 'false');
+                        });
                     }
                 }
             } catch (err) {
