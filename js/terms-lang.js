@@ -66,7 +66,7 @@ const termsTranslations = {
         terms_s9_p2: "Ничто в этих Условиях не ограничивает ответственность в случаях, когда такое ограничение не допускается применимым законодательством (например, в отношении прав потребителей).",
 
         terms_s10_title: "10. Прекращение доступа",
-        terms_s10_p1: "Вы можете удалить свой аккаунт в любой момент через настройки или, временно, написав нам по контактам ниже. Мы можем приостановить или прекратить доступ к аккаунту при нарушении этих Условий или при обоснованном подозрении в мошенничестве.",
+        terms_s10_p1: "Вы можете удалить свой аккаунт в любой момент в настройках аккаунта. Мы можем приостановить или прекратить доступ к аккаунту при нарушении этих Условий или при обоснованном подозрении в мошенничестве.",
 
         terms_s11_title: "11. Изменения в условиях",
         terms_s11_p1: "Мы можем обновлять эти Условия по мере развития сервиса. Дата последнего обновления указана в начале страницы. При существенных изменениях мы уведомим вас дополнительно (например, по email или баннером на сайте). Продолжение использования сервиса после изменений означает согласие с новой редакцией.",
@@ -152,7 +152,7 @@ const termsTranslations = {
         terms_s9_p2: "Nothing in these Terms limits liability where such limitation is not permitted under applicable law (e.g. consumer protection rights).",
 
         terms_s10_title: "10. Termination of access",
-        terms_s10_p1: "You may delete your account at any time via settings or, temporarily, by contacting us using the details below. We may suspend or terminate account access for violations of these Terms or on reasonable suspicion of fraud.",
+        terms_s10_p1: "You may delete your account at any time in your account settings. We may suspend or terminate account access for violations of these Terms or on reasonable suspicion of fraud.",
 
         terms_s11_title: "11. Changes to these Terms",
         terms_s11_p1: "We may update these Terms as the service evolves. The last-updated date is shown at the top of the page. For material changes, we will notify you additionally (e.g. by email or an on-site banner). Continued use of the service after changes constitutes acceptance of the revised Terms.",

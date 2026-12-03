@@ -232,10 +232,19 @@ window.authTranslations = translations;
     if (langToggle) {
         langToggle.addEventListener('click', () => {
             const nextLang = getAuthLang() === 'ru' ? 'en' : 'ru';
-            localStorage.setItem('valuon-lang', nextLang);
+            try { localStorage.setItem('valuon-lang', nextLang); } catch (_) { /* ignore */ }
             applyAuthTranslations(nextLang);
         });
     }
+
+    window.addEventListener('storage', (e) => {
+        if (e.key === 'valuon-lang') {
+            const nextLang = e.newValue === 'en' || e.newValue === 'ru'
+                ? e.newValue
+                : (window.getValuonLang ? window.getValuonLang() : 'en');
+            applyAuthTranslations(nextLang);
+        }
+    });
 
     document.querySelectorAll('input[required], select[required], textarea[required]').forEach(el => {
         const form = el.closest('form');

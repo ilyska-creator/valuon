@@ -525,7 +525,7 @@ class CustomSelect {
                 this.close({ restoreFocus: true });
             }
         };
-        document.addEventListener('click', this._closeHandler);
+        document.addEventListener('pointerdown', this._closeHandler);
         document.addEventListener('keydown', this._keyHandler, true);
 
         if (!sheetMode) {
@@ -581,7 +581,7 @@ class CustomSelect {
             this._backdrop.classList.remove('visible');
         }
 
-        document.removeEventListener('click', this._closeHandler);
+        document.removeEventListener('pointerdown', this._closeHandler);
         document.removeEventListener('keydown', this._keyHandler, true);
         if (restoreFocus && this.trigger && typeof this.trigger.focus === 'function') {
             this.trigger.focus();

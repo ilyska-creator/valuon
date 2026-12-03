@@ -79,14 +79,6 @@ function applyAboutTranslations(lang) {
         }
     });
 
-    const cookieText = document.getElementById('cookie-text');
-    if (cookieText) {
-        const link = `<a href="/privacy">${t.cookie_link}</a>`;
-        cookieText.innerHTML = `${t.cookie_text}${link}.`;
-    }
-    const cookieBtn = document.getElementById('cookie-btn');
-    if (cookieBtn) cookieBtn.textContent = t.cookie_btn;
-
     const langBtn = document.getElementById('lang-toggle');
     if (langBtn) {
         const span = langBtn.querySelector('span');

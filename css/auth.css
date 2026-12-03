@@ -1659,7 +1659,7 @@ html.modal-open:has(.auth-body) {
 }
 
 .ps-match-hint.is-mismatch {
-    color: var(--danger, #dc2626);
+    color: var(--error, #ef4444);
 }
 
 .resend-confirm-box {

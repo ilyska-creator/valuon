@@ -240,8 +240,9 @@ function applyDpaTranslations(lang, { persist = false } = {}) {
     }
 }
 
+applyDpaTranslations(currentLang);
+
 document.addEventListener('DOMContentLoaded', () => {
-    applyDpaTranslations(currentLang);
     const langBtn = document.getElementById('lang-toggle');
     if (langBtn) {
         langBtn.addEventListener('click', () => {

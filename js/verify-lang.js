@@ -274,12 +274,26 @@ function initVerifyLang() {
         toggle.addEventListener('click', () => {
             const newLang = verifyLang === 'ru' ? 'en' : 'ru';
             verifyLang = newLang;
-            localStorage.setItem('valuon-lang', newLang);
+            try { localStorage.setItem('valuon-lang', newLang); } catch (_) { /* ignore */ }
             document.documentElement.lang = newLang === 'en' ? 'en' : 'ru';
             applyVerifyTranslations();
             window.dispatchEvent(new CustomEvent('verify-lang-changed'));
         });
     }
+
+    window.addEventListener('storage', (e) => {
+        if (e.key === 'valuon-lang') {
+            const nextLang = e.newValue === 'en' || e.newValue === 'ru'
+                ? e.newValue
+                : (window.getValuonLang ? window.getValuonLang() : 'en');
+            if (nextLang !== verifyLang) {
+                verifyLang = nextLang;
+                document.documentElement.lang = verifyLang;
+                applyVerifyTranslations();
+                window.dispatchEvent(new CustomEvent('verify-lang-changed'));
+            }
+        }
+    });
 }
 
 window.t = t;

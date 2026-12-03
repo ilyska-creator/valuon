@@ -492,7 +492,7 @@ class CustomDatePicker {
             }
         };
 
-        document.addEventListener('click', this._closeHandler);
+        document.addEventListener('pointerdown', this._closeHandler);
         window.addEventListener('scroll', this._scrollHandler, { passive: true });
         document.addEventListener('scroll', this._scrollHandler, { capture: true, passive: true });
         window.addEventListener('resize', this._resizeHandler, { passive: true });
@@ -513,7 +513,7 @@ class CustomDatePicker {
         this.panel.classList.remove('visible');
         this.panel.classList.add('closing');
 
-        document.removeEventListener('click', this._closeHandler);
+        document.removeEventListener('pointerdown', this._closeHandler);
         window.removeEventListener('scroll', this._scrollHandler);
         document.removeEventListener('scroll', this._scrollHandler, true);
         window.removeEventListener('resize', this._resizeHandler);

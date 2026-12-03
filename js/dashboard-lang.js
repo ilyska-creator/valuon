@@ -775,7 +775,8 @@ function applyDashboardLang(lang, { persist = false } = {}) {
     const t = dashboardTranslations[lang] || dashboardTranslations.ru;
     currentLang = lang;
 
-    document.title = t.page_title;
+    const titleBadgeMatch = document.title.match(/^\(\d+\+?\)\s+/);
+    document.title = (titleBadgeMatch ? titleBadgeMatch[0] : '') + t.page_title;
     const desc = document.querySelector('meta[name="description"]');
     if (desc) desc.content = t.meta_description;
 

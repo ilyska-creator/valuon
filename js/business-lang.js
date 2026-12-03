@@ -15,7 +15,7 @@ const businessTranslations = {
         shop_registration_desc: 'Создайте цифровой профиль вашего бизнеса для автоматической выдачи чеков клиентам.',
 
         shop_name_label: 'Название бизнеса',
-        shop_name_placeholder: 'My Awesome Store',
+        shop_name_placeholder: 'Мой магазин',
         shop_name_hint: 'Как вас знают клиенты',
 
         tax_id_label: 'Налоговый номер (Tax ID / VAT)',
@@ -1028,6 +1028,7 @@ function applyDataI18n(root, t) {
 
 function applyBusinessTranslations() {
     const t = businessTranslations[businessCurrentLang] || businessTranslations.ru;
+    document.title = businessCurrentLang === 'en' ? 'Valuon — Business Panel' : 'Valuon — Панель для бизнеса';
 
     const themeBtn = document.getElementById('theme-toggle-btn');
     if (themeBtn) themeBtn.setAttribute('aria-label', t.theme_toggle_title);
@@ -1097,13 +1098,27 @@ function translateReceiptCards(t) {
 
 function toggleBusinessLanguage() {
     businessCurrentLang = businessCurrentLang === 'ru' ? 'en' : 'ru';
-    localStorage.setItem('valuon-lang', businessCurrentLang);
+    try { localStorage.setItem('valuon-lang', businessCurrentLang); } catch (_) { /* ignore */ }
     document.documentElement.lang = businessCurrentLang === 'en' ? 'en' : 'ru';
     window.businessCurrentLang = businessCurrentLang;
     applyBusinessTranslations();
     window.dispatchEvent(new CustomEvent('business-lang-changed'));
 }
 
+window.addEventListener('storage', (e) => {
+    if (e.key === 'valuon-lang') {
+        const nextLang = e.newValue === 'en' || e.newValue === 'ru'
+            ? e.newValue
+            : (window.getValuonLang ? window.getValuonLang() : 'en');
+        if (nextLang !== businessCurrentLang) {
+            businessCurrentLang = nextLang;
+            document.documentElement.lang = businessCurrentLang;
+            window.businessCurrentLang = businessCurrentLang;
+            applyBusinessTranslations();
+            window.dispatchEvent(new CustomEvent('business-lang-changed'));
+        }
+    }
+});
 
 applyBusinessTranslations();
 
