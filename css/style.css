@@ -3230,15 +3230,31 @@ main#main-content:focus {
 
 .notification-card.pwa-prompt {
     border-color: rgba(59, 130, 246, 0.32);
-    background: linear-gradient(135deg, rgba(59, 130, 246, 0.07), rgba(99, 102, 241, 0.04));
+    border-left: 3px solid var(--primary, #2563eb);
+    background: linear-gradient(135deg, rgba(59, 130, 246, 0.08), rgba(99, 102, 241, 0.04));
+}
+
+.notification-card.pwa-prompt .notif-icon {
+    background: rgba(59, 130, 246, 0.16);
+    color: var(--primary, #3b82f6);
 }
 
 .notif-pwa-actions {
     display: flex;
     align-items: center;
-    gap: 0.45rem;
+    justify-content: space-between;
+    gap: 0.6rem;
     flex-wrap: wrap;
-    margin-top: 0.6rem;
+    width: 100%;
+    margin-top: 0.65rem;
+}
+
+.notif-pwa-secondary {
+    margin-left: auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.75rem;
+    flex-wrap: wrap;
 }
 
 .notif-pwa-link-btn {

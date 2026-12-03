@@ -338,7 +338,8 @@
                 </div>`;
         }
 
-        const hasCalendarExport = typeof window.__valuonExportAllCalendar === 'function';
+        const hasCalendarExport = typeof window.__valuonExportAllCalendar === 'function'
+            && (typeof window.__valuonHasActiveWarranties !== 'function' || window.__valuonHasActiveWarranties());
         const calendarBtnHtml = hasCalendarExport
             ? `<button type="button" class="btn btn-outline pwa-guide-cal-btn" id="pwa-guide-cal-btn">
                     <i class="fa-regular fa-calendar-plus" aria-hidden="true"></i>
@@ -396,6 +397,9 @@
         dismissInstallPromptForever,
         dismissPushPhase2Prompt,
     };
+
+    // Notify modules that loaded earlier (e.g. dashboard-notifications.js) that ValuonPWA is ready
+    window.dispatchEvent(new CustomEvent('valuon:pwa-prompt-changed'));
 
     document.addEventListener('DOMContentLoaded', () => {
         const installBtn = document.getElementById('pwa-install-btn');

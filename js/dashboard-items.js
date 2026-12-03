@@ -1,11 +1,11 @@
-import { requireAuth, setupLogout, getCurrentProfile } from './dashboard-auth.js?v=202612022013';
-import { escapeHtml, logError } from './security.js?v=202612022013';
-import { refreshNotifBadge } from './dashboard-notifications.js?v=202612022013';
-import { attachModalA11y } from './modal-a11y.js?v=202612022013';
-import { calculateDaysLeft, isNoWarranty, parseLocalDate } from './warranty-utils.js?v=202612022013';
-import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612022013';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612022013';
-import { collapseAndRemove, haptic, pulseHighlight } from './ui-effects.js?v=202612022013';
+import { requireAuth, setupLogout, getCurrentProfile } from './dashboard-auth.js?v=202612031424';
+import { escapeHtml, logError } from './security.js?v=202612031424';
+import { refreshNotifBadge } from './dashboard-notifications.js?v=202612031424';
+import { attachModalA11y } from './modal-a11y.js?v=202612031424';
+import { calculateDaysLeft, isNoWarranty, parseLocalDate } from './warranty-utils.js?v=202612031424';
+import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612031424';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612031424';
+import { collapseAndRemove, haptic, pulseHighlight } from './ui-effects.js?v=202612031424';
 
 let currentClient = null;
 let currentUserId = null;
@@ -406,7 +406,7 @@ async function openLinkedPersonalReceipt(itemId, btn) {
     btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
 
     try {
-        const { openPersonalReceiptViewer } = await import('./receipts.js?v=202612022013');
+        const { openPersonalReceiptViewer } = await import('./receipts.js?v=202612031424');
         await openPersonalReceiptViewer(receipt, currentClient);
     } catch (e) {
         logError('items:openLinkedReceipt', e);
@@ -450,7 +450,7 @@ async function downloadVerifiedReceiptPDF(receiptId, btn) {
     btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
 
     try {
-        const { ensurePdfLibsLoaded, downloadReceiptPDF } = await import('./receipt-generator.js?v=202612022013');
+        const { ensurePdfLibsLoaded, downloadReceiptPDF } = await import('./receipt-generator.js?v=202612031424');
         await ensurePdfLibsLoaded();
         let receipt = verifiedReceiptPdfCache.get(String(receiptId));
 
@@ -795,7 +795,7 @@ function renderItems(items, opts = {}) {
                 showToast(t.msg_calendar_error || 'Не удалось создать событие календаря', 'error');
                 return;
             }
-            const { downloadICS } = await import('./calendar-export.js?v=202612022013');
+            const { downloadICS } = await import('./calendar-export.js?v=202612031424');
             downloadICS(item);
         });
     });
@@ -1024,7 +1024,7 @@ function renderVerifiedItems(receipts, t, opts = {}) {
                 showToast(t.msg_calendar_error || 'Не удалось создать событие календаря', 'error');
                 return;
             }
-            const { downloadICS } = await import('./calendar-export.js?v=202612022013');
+            const { downloadICS } = await import('./calendar-export.js?v=202612031424');
             downloadICS(item);
         });
     });
@@ -1294,7 +1294,7 @@ function updateExportAllCalendarBar() {
     let resetTimer = null;
     async function runExportAllCalendar() {
         const active = getActiveWarrantyItems();
-        const { downloadAllICS } = await import('./calendar-export.js?v=202612022013');
+        const { downloadAllICS } = await import('./calendar-export.js?v=202612031424');
         const exported = downloadAllICS(active);
         if (exported > 0 && iconWrap && btn) {
             if (resetTimer) clearTimeout(resetTimer);
@@ -1309,18 +1309,22 @@ function updateExportAllCalendarBar() {
         return exported;
     }
     window.__valuonExportAllCalendar = runExportAllCalendar;
+    window.__valuonHasActiveWarranties = () => getActiveWarrantyItems().length > 0;
     btn?.addEventListener('click', runExportAllCalendar);
     window.addEventListener('lang-changed', updateExportAllCalendarBar);
 })();
+
+let lastAhaItemName = null;
 
 function showPwaAhaBanner(itemName) {
     if (!window.ValuonPWA?.shouldShowInstallPrompt?.(currentUserObj)) return;
     const mineGrid = document.getElementById('items-grid-mine');
     if (!mineGrid || !mineGrid.parentNode) return;
 
+    lastAhaItemName = itemName || lastAhaItemName || '';
     document.getElementById('pwa-aha-banner')?.remove();
     const isRu = (window.getValuonLang ? window.getValuonLang() : 'en') === 'ru';
-    const safeName = escapeHtml(itemName || '');
+    const safeName = escapeHtml(lastAhaItemName);
     const title = isRu
         ? `Напомнить о гарантии на «${safeName}»?`
         : `Get warranty alerts for “${safeName}”?`;
@@ -1358,6 +1362,7 @@ function showPwaAhaBanner(itemName) {
         window.__valuonExportAllCalendar?.();
     });
     banner.querySelector('[data-aha-later]')?.addEventListener('click', () => {
+        lastAhaItemName = null;
         banner.remove();
         window.ValuonPWA?.snoozeInstallPrompt?.(currentUserObj, currentClient);
     });
@@ -1365,8 +1370,15 @@ function showPwaAhaBanner(itemName) {
     mineGrid.parentNode.insertBefore(banner, mineGrid);
 }
 
+window.addEventListener('lang-changed', () => {
+    if (lastAhaItemName && document.getElementById('pwa-aha-banner')) {
+        showPwaAhaBanner(lastAhaItemName);
+    }
+});
+
 window.addEventListener('valuon:pwa-prompt-changed', () => {
     if (!window.ValuonPWA?.shouldShowInstallPrompt?.(currentUserObj)) {
+        lastAhaItemName = null;
         document.getElementById('pwa-aha-banner')?.remove();
     }
 });

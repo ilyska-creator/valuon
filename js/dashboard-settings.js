@@ -1,13 +1,13 @@
-import { requireAuth, invalidateProfileCache } from './dashboard-auth.js?v=202612022013';
-import { isValidEmail, logError } from './security.js?v=202612022013';
-import { refreshNotifBadge } from './dashboard-notifications.js?v=202612022013';
+import { requireAuth, invalidateProfileCache } from './dashboard-auth.js?v=202612031424';
+import { isValidEmail, logError } from './security.js?v=202612031424';
+import { refreshNotifBadge } from './dashboard-notifications.js?v=202612031424';
 import {
     checkPasswordStrength,
     initPasswordStrength,
     initPasswordMatch
-} from './password-strength.js?v=202612022013';
-import { formatPhoneDisplay, buildBuyerReceiptOrFilter } from './phone-utils.js?v=202612022013';
-import { attachModalA11y } from './modal-a11y.js?v=202612022013';
+} from './password-strength.js?v=202612031424';
+import { formatPhoneDisplay, buildBuyerReceiptOrFilter } from './phone-utils.js?v=202612031424';
+import { attachModalA11y } from './modal-a11y.js?v=202612031424';
 
 function getSettingsLang() {
     return (window.getValuonLang ? window.getValuonLang() : 'en');
@@ -688,6 +688,12 @@ async function initSettings() {
         };
 
         initPushState();
+
+        window.addEventListener('valuon:push-subscribed', () => {
+            togglePush.checked = true;
+            togglePush.disabled = false;
+            pushRow?.classList.remove('is-disabled');
+        });
 
         togglePush.addEventListener('change', async () => {
             const wantEnable = togglePush.checked;
@@ -1392,7 +1398,7 @@ async function initSettings() {
                     window.showToast(t.export_data_success_json || (isRu ? 'Данные экспортированы в JSON' : 'Data exported to JSON'), 'success');
                 }
             } else {
-                const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612022013');
+                const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612031424');
                 const p = payload.profile || {};
                 const sheets = [
                     {
