@@ -457,7 +457,7 @@ class CustomDatePicker {
         void this.panel.offsetHeight;
         this.panel.classList.add('visible');
         this.trigger.setAttribute('aria-expanded', 'true');
-        this.panel.focus();
+        this.panel.focus({ preventScroll: true });
 
         this._closeHandler = (e) => {
             if (!this.wrapper.contains(e.target) && !this.panel.contains(e.target)) {
@@ -477,7 +477,7 @@ class CustomDatePicker {
             if (e.key === 'Escape') {
                 e.preventDefault();
                 e.stopPropagation();
-                this.close();
+                this.close({ restoreFocus: true });
             }
             if (e.key === 'Tab') {
                 setTimeout(() => {
@@ -499,8 +499,9 @@ class CustomDatePicker {
         document.addEventListener('keydown', this._keyHandler);
     }
 
-    close() {
+    close(opts = {}) {
         if (!this.isOpen) return;
+        const restoreFocus = Boolean(opts && opts.restoreFocus);
         this.isOpen = false;
         this._navAnimating = false;
 
@@ -508,7 +509,7 @@ class CustomDatePicker {
             window.__valuonActivePicker = null;
         }
 
-        const shouldRefocus = this.panel.contains(document.activeElement);
+        const hadPanelFocus = this.panel.contains(document.activeElement);
 
         this.panel.classList.remove('visible');
         this.panel.classList.add('closing');
@@ -527,7 +528,14 @@ class CustomDatePicker {
             this.wrapper.appendChild(this.panel);
         }, 130);
 
-        if (shouldRefocus) this._cdpInput.focus();
+        if (hadPanelFocus) {
+            const isCoarsePointer = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+            if (restoreFocus && !isCoarsePointer) {
+                this._cdpInput.focus();
+            } else if (document.activeElement && typeof document.activeElement.blur === 'function') {
+                document.activeElement.blur();
+            }
+        }
     }
 
     toggle() {
@@ -632,7 +640,7 @@ class CustomDatePicker {
 
     _selectDate(date, opts = {}) {
         this._applySelection(date, opts);
-        this.close();
+        this.close({ restoreFocus: Boolean(opts.restoreFocus) });
     }
 
     _applySelection(date, opts = {}) {
@@ -997,7 +1005,7 @@ class CustomDatePicker {
             if (e.key === 'Escape') {
                 e.preventDefault();
                 e.stopPropagation();
-                this.close();
+                this.close({ restoreFocus: true });
                 return;
             }
             if (this.mode !== 'days') {
@@ -1038,7 +1046,7 @@ class CustomDatePicker {
                 case 'Enter':
                     if (e.target && e.target.closest('.cal-title-btn, .cal-nav, .cal-btn')) return;
                     e.preventDefault();
-                    if (this._focusDate && !this._isOutOfRange(this._focusDate)) this._selectDate(new Date(this._focusDate));
+                    if (this._focusDate && !this._isOutOfRange(this._focusDate)) this._selectDate(new Date(this._focusDate), { restoreFocus: true });
                     break;
             }
         });

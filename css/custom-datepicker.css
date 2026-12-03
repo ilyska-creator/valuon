@@ -683,3 +683,21 @@ input[type="datetime-local"].custom-datepicker {
         animation: none;
     }
 }
+
+.custom-datepicker-trigger,
+.custom-datepicker-arrow-btn,
+.custom-datepicker-panel,
+.cal-nav,
+.cal-title-btn,
+.cal-day,
+.cal-cell,
+.cal-btn {
+    touch-action: manipulation;
+}
+
+@media (max-width: 768px), (pointer: coarse) {
+    .custom-datepicker-trigger .custom-datepicker-input,
+    .cal-time select {
+        font-size: 16px;
+    }
+}
