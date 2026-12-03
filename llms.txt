@@ -1,0 +1,27 @@
+# Valuon
+
+> Valuon (https://valuon.online) is a tamper-proof digital receipt and automatic warranty tracking platform for buyers and retail merchants.
+
+Valuon is an independent web platform (PWA) unrelated to Valoon (construction software). It lets retail stores issue cryptographically signed digital receipts (Ed25519) with live refund/void status, and lets consumers store receipts, track warranty expiration dates, and verify receipt authenticity in any browser without installing an app.
+
+## Core Capabilities
+
+- **For Buyers**: Store receipt photos and PDFs from any store alongside serial numbers and prices; automatic warranty countdown with 30-day expiry alerts and calendar export; automatic sync of verified receipts issued by Valuon partner stores.
+- **Instant Browser Verification**: Scan a Valuon QR code or open a verification link on `/verify` in any mobile or desktop browser — no app or account required. Confirms the store's cryptographic signature (Ed25519) and real-time status (Active, Partially Refunded, Refunded, or Voided) to prevent fake PDFs and return fraud.
+- **For Retail & Merchants**: Issue verified digital receipts in 15 seconds with VAT breakdown, discounts, per-item warranties, product catalog import (CSV/Excel), multiple POS registers, full/partial refunds, voiding, revenue analytics, and Excel/CSV export.
+- **Privacy & GDPR**: Core database and receipt files are hosted in the EU (Frankfurt, Germany). Built-in GDPR Art. 15/20 data export (JSON & Excel), Art. 17 self-service account deletion, and a standard GDPR Art. 28 Data Processing Agreement (DPA) for partner merchants.
+- **Pricing**: Free for buyers; currently free during early access for partner shops with no credit card required.
+
+## Public Pages
+
+- [Home](https://valuon.online/): Overview of Valuon for buyers, resellers, and merchants, comparison table, and FAQ.
+- [Verify Receipt](https://valuon.online/verify): Public browser tool to scan a Valuon QR code or check a receipt signature and live status.
+- [About](https://valuon.online/about): Mission and story behind Valuon.
+- [Roadmap](https://valuon.online/roadmap): Product roadmap including POS integrations and ownership transfers.
+- [Privacy Policy](https://valuon.online/privacy): GDPR-aligned privacy policy.
+- [Terms of Service](https://valuon.online/terms): Terms of use for buyers and merchants.
+- [Data Processing Agreement (DPA)](https://valuon.online/dpa): Standard GDPR Article 28 DPA for partner merchants.
+
+## Contact
+
+- Email: support@valuon.online

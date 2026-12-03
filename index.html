@@ -23,7 +23,7 @@
     <meta property="og:image:type" content="image/jpeg">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
-    <meta property="og:image:alt" content="Valuon — unified digital receipt and warranty system">
+    <meta property="og:image:alt" content="Valuon — tamper-proof digital receipts and warranty tracking">
 
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:url" content="https://valuon.online/">
@@ -31,7 +31,7 @@
     <meta name="twitter:description"
         content="Store digital receipts in the cloud, track warranties automatically, and verify tamper-proof QR receipts in seconds. Free for buyers, built for stores.">
     <meta name="twitter:image" content="https://valuon.online/assets/og-image.jpg">
-    <meta name="twitter:image:alt" content="Valuon — unified digital receipt and warranty system">
+    <meta name="twitter:image:alt" content="Valuon — tamper-proof digital receipts and warranty tracking">
 
     <script type="application/ld+json">
     {
@@ -41,7 +41,7 @@
                 "@type": "WebSite",
                 "@id": "https://valuon.online/#website",
                 "name": "Valuon",
-                "alternateName": ["VALUON", "valuon.online"],
+                "alternateName": ["VALUON"],
                 "url": "https://valuon.online/",
                 "inLanguage": ["en", "ru"],
                 "publisher": {
@@ -53,7 +53,7 @@
                 "@id": "https://valuon.online/#organization",
                 "name": "Valuon",
                 "url": "https://valuon.online/",
-                "description": "Valuon is a unified digital receipt and warranty tracking platform using Ed25519 cryptographic signatures.",
+                "description": "Valuon is a tamper-proof digital receipt and warranty tracking platform for buyers and partner retail stores.",
                 "email": "mailto:support@valuon.online",
                 "logo": {
                     "@type": "ImageObject",
@@ -69,12 +69,13 @@
                 "url": "https://valuon.online/",
                 "applicationCategory": "FinanceApplication",
                 "operatingSystem": "All",
-                "description": "Unified digital receipt system with Ed25519 cryptographic signatures, instant QR verification, and automatic warranty tracking.",
+                "description": "Tamper-proof digital receipts with bank-grade cryptographic signatures (Ed25519), instant browser QR verification, live refund status, and automatic warranty tracking.",
                 "featureList": [
-                    "Ed25519 cryptographically signed digital receipts",
-                    "Instant QR code and PDF receipt verification",
-                    "Automatic warranty countdown and calendar reminders",
-                    "Business panel for issuing verified receipts and handling refunds"
+                    "Tamper-proof cryptographically signed digital receipts (Ed25519)",
+                    "Instant browser QR code and PDF receipt verification without an app",
+                    "Live refund and void status to prevent return and resale fraud",
+                    "Automatic warranty countdown, 30-day expiry alerts, and calendar reminders",
+                    "Business panel for issuing verified receipts, managing registers, and GDPR Art. 28 DPA"
                 ],
                 "publisher": {
                     "@id": "https://valuon.online/#organization"
@@ -84,6 +85,52 @@
                     "price": "0",
                     "priceCurrency": "EUR"
                 }
+            },
+            {
+                "@type": "FAQPage",
+                "@id": "https://valuon.online/#faq",
+                "mainEntity": [
+                    {
+                        "@type": "Question",
+                        "name": "Does Valuon replace a certified fiscal cash register?",
+                        "acceptedAnswer": {
+                            "@type": "Answer",
+                            "text": "No. Valuon's digital signature proves that a receipt was issued by the merchant and has not been altered, and shows its live refund or void status. In countries that legally require a certified fiscal cash register, Valuon complements — rather than replaces — the official fiscal receipt."
+                        }
+                    },
+                    {
+                        "@type": "Question",
+                        "name": "Does the buyer need to install an app to verify a receipt?",
+                        "acceptedAnswer": {
+                            "@type": "Answer",
+                            "text": "No app and no account are required to verify a Valuon receipt. Anyone can scan the QR code or open the verification link directly in their mobile or desktop browser. Creating a free account unlocks automatic receipt sync and 30-day warranty expiry alerts."
+                        }
+                    },
+                    {
+                        "@type": "Question",
+                        "name": "How does Valuon help when buying or selling used electronics?",
+                        "acceptedAnswer": {
+                            "@type": "Answer",
+                            "text": "Unlike a static PDF that can be edited in seconds, a Valuon receipt carries a verifiable store signature and live status. A secondhand buyer can scan the QR code to confirm the purchase date, items, and that the receipt was never refunded or voided."
+                        }
+                    },
+                    {
+                        "@type": "Question",
+                        "name": "Where is data stored and is Valuon GDPR-compliant?",
+                        "acceptedAnswer": {
+                            "@type": "Answer",
+                            "text": "Core database and receipt files are hosted in the European Union (Frankfurt, Germany). Users can export all their data (JSON/Excel) or delete their account at any time in Settings, and partner shops receive a built-in GDPR Art. 28 Data Processing Agreement (DPA)."
+                        }
+                    },
+                    {
+                        "@type": "Question",
+                        "name": "How much does Valuon cost?",
+                        "acceptedAnswer": {
+                            "@type": "Answer",
+                            "text": "Valuon is completely free for buyers. For partner shops and independent retailers, early access is currently free with no credit card required."
+                        }
+                    }
+                ]
             }
         ]
     }
