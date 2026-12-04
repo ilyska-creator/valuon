@@ -114,6 +114,10 @@ export function animateCount(el, toValue, { duration = 350, format = (v) => Stri
     el._countRaf = requestAnimationFrame(step);
 }
 
+if (typeof window !== 'undefined' && typeof window.animateCount !== 'function') {
+    window.animateCount = animateCount;
+}
+
 export function collapseAndRemove(el, onDone) {
     if (!el || prefersReducedMotion()) {
         if (typeof onDone === 'function') onDone();

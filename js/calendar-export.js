@@ -1,4 +1,4 @@
-import { logError } from './security.js?v=202612041643';
+import { logError } from './security.js?v=202612041650';
 
 const SUMMARY_TEMPLATES = {
     ru: 'Гарантия истекает: {name}',
