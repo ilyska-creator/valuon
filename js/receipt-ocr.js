@@ -398,33 +398,84 @@ function extractDate(text) {
 }
 
 function extractCurrency(text) {
-    // Tier 1: Explicit currency symbols & ISO codes
+    // Tier 1: Explicit currency symbols & ISO codes (specific $-prefixes checked before bare $)
     const explicitChecks = [
         ['EUR', /(?:€|\bEUR\b|\bEURO\b|\bEUROS\b)/i],
-        ['USD', /(?:\$|\bUSD\b)/i],
+        ['CAD', /(?:\bCAD\b|CA\$|C\$)/i],
+        ['AUD', /(?:\bAUD\b|AU\$|A\$)/i],
+        ['NZD', /(?:\bNZD\b|NZ\$)/i],
+        ['HKD', /(?:\bHKD\b|HK\$)/i],
+        ['SGD', /(?:\bSGD\b|S\$)/i],
+        ['TWD', /(?:\bTWD\b|NT\$)/i],
+        ['MXN', /(?:\bMXN\b|MX\$)/i],
+        ['BRL', /(?:\bBRL\b|R\$)/i],
+        ['ARS', /(?:\bARS\b|AR\$)/i],
+        ['CLP', /(?:\bCLP\b|CL\$)/i],
+        ['COP', /(?:\bCOP\b|CO\$)/i],
+        ['USD', /(?:\bUSD\b|US\$|\$)/i],
         ['GBP', /(?:£|\bGBP\b)/i],
         ['RUB', /(?:₽|\bRUB\b|\bRUR\b|\bруб\.?(?:\s|$))/i],
-        ['PLN', /(?:\bPLN\b|\bzł\b)/i],
-        ['CHF', /\bCHF\b/i],
+        ['PLN', /(?:\bPLN\b|\bzł\b|\bzl\b)/i],
+        ['CHF', /(?:\bCHF\b|\bFr\.?(?=\s*\d))/i],
         ['UAH', /(?:₴|\bUAH\b|\bгрн\.?)/i],
-        ['KZT', /(?:₸|\bKZT\b)/i],
+        ['KZT', /(?:₸|\bKZT\b|\bтг\.?)/i],
+        ['BYN', /(?:\bBYN\b|\bбел\.?\s*руб)/i],
+        ['GEL', /(?:₾|\bGEL\b|\bლარი)/i],
+        ['AMD', /(?:֏|\bAMD\b)/i],
+        ['AZN', /(?:₼|\bAZN\b)/i],
+        ['UZS', /(?:\bUZS\b|\bso['’`]?m\b|\bсум)/i],
+        ['MDL', /(?:\bMDL\b|\bLEI\b(?=.*(?:MD|MOLDOVA|CHI[SŞ]IN[AĂ]U)))/i],
+        ['KGS', /(?:\bKGS\b|\bсом\b)/i],
         ['SEK', /\bSEK\b/i],
         ['NOK', /\bNOK\b/i],
+        ['DKK', /\bDKK\b/i],
+        ['ISK', /\bISK\b/i],
         ['CZK', /(?:\bCZK\b|\bKč\b)/i],
-        ['TRY', /(?:₺|\bTRY\b)/i],
+        ['HUF', /(?:\bHUF\b|\bFt\b)/i],
+        ['RON', /(?:\bRON\b|\bLEI\b)/i],
+        ['BGN', /(?:\bBGN\b|\bлв\.?)/i],
+        ['RSD', /(?:\bRSD\b|\bдин\.?)/i],
+        ['TRY', /(?:₺|\bTRY\b|\bTL\b)/i],
+        ['JPY', /(?:\bJPY\b|¥(?=.*(?:JPY|円|日本|TOKYO|OSAKA))|円)/i],
+        ['CNY', /(?:\bCNY\b|\bRMB\b|元|¥)/i],
+        ['KRW', /(?:₩|\bKRW\b|원)/i],
+        ['INR', /(?:₹|\bINR\b|\bRs\.?(?=\s*\d))/i],
+        ['THB', /(?:฿|\bTHB\b)/i],
+        ['VND', /(?:₫|\bVND\b)/i],
+        ['IDR', /(?:\bIDR\b|\bRp\.?(?=\s*\d))/i],
+        ['MYR', /(?:\bMYR\b|\bRM(?=\s*\d))/i],
+        ['PHP', /(?:₱|\bPHP\b)/i],
+        ['PKR', /\bPKR\b/i],
+        ['AED', /(?:\bAED\b|\bDHS\b|\bد\.إ)/i],
+        ['SAR', /(?:\bSAR\b|\bSR(?=\s*\d)|\bر\.س)/i],
+        ['QAR', /(?:\bQAR\b|\bQR(?=\s*\d))/i],
+        ['ILS', /(?:₪|\bILS\b|\bNIS\b)/i],
+        ['EGP', /(?:\bEGP\b|\bE£)/i],
+        ['ZAR', /(?:\bZAR\b)/i],
+        ['PEN', /(?:\bPEN\b|S\/(?=\s*\d))/i],
     ];
     for (const [code, re] of explicitChecks) {
         if (re.test(text)) return code;
     }
 
-    // Tier 2: Regional tax/fiscal/country markers when OCR drops or mangles the currency symbol (e.g. "€" -> "C"/"E")
+    // Tier 2: Regional tax/fiscal/country markers when OCR drops or mangles the currency symbol
     const regionalChecks = [
-        ['EUR', /\b(?:TVA|TTC|SIRET|SIREN|FRANCE|MWST|UST-?ID|DEUTSCHLAND|ÖSTERREICH|KMKR|EESTI|TALLINN|ALV|SUOMI|BTW|NEDERLAND|BELGIQUE|ESPAÑA|ITALIA|PORTUGAL|IRELAND|KASSENBON|JUSTIFICATIF|TICKET\s+DE\s+CAISSE)\b/i],
+        ['EUR', /\b(?:TVA|TTC|SIRET|SIREN|FRANCE|MWST|UST-?ID|DEUTSCHLAND|ÖSTERREICH|KMKR|EESTI|TALLINN|ALV|SUOMI|BTW|NEDERLAND|BELGIQUE|ESPAÑA|ITALIA|PORTUGAL|IRELAND|KASSENBON|JUSTIFICATIF|TICKET\s+DE\s+CAISSE|LATVIJA|LIETUVA)\b/i],
         ['RUB', /\b(?:ИНН|КПП|ОГРН|ФН|ФД|ФПД|ОФД|КАССОВЫЙ\s+ЧЕК|РОССИЯ)\b/i],
         ['GBP', /\b(?:UNITED\s+KINGDOM|VAT\s*(?:NO|REG)\.?\s*GB)\b/i],
         ['PLN', /\b(?:PARAGON\s+FISKALNY|NIP|POLSKA)\b/i],
         ['UAH', /\b(?:ЄДРПОУ|ФІСКАЛЬНИЙ\s+ЧЕК|УКРАЇНА)\b/i],
         ['CHF', /\b(?:SCHWEIZ|SUISSE|SVIZZERA|MWST-?NR\.?\s*CHE)\b/i],
+        ['SEK', /\b(?:MOMS|SVERIGE|STOCKHOLM)\b/i],
+        ['NOK', /\b(?:MVA|NORGE|OSLO)\b/i],
+        ['DKK', /\b(?:CVR|DANMARK|KØBENHAVN)\b/i],
+        ['CZK', /\b(?:DIČ|IČO|ČESKÁ|PRAHA)\b/i],
+        ['HUF', /\b(?:ÁFA|MAGYARORSZÁG|BUDAPEST)\b/i],
+        ['RON', /\b(?:BON\s+FISCAL|ROMÂNIA|BUCUREȘTI)\b/i],
+        ['TRY', /\b(?:KDV|TÜRKİYE|ISTANBUL)\b/i],
+        ['AED', /\b(?:DUBAI|ABU\s+DHABI|U\.?A\.?E\.?|TRN\s*\d{15})\b/i],
+        ['CAD', /\b(?:GST\/HST|TPS\/TVQ|CANADA|TORONTO|VANCOUVER|MONTRÉAL)\b/i],
+        ['AUD', /\b(?:ABN\s*\d{2}\s*\d{3}|AUSTRALIA|SYDNEY|MELBOURNE)\b/i],
     ];
     for (const [code, re] of regionalChecks) {
         if (re.test(text)) return code;

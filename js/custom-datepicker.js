@@ -99,10 +99,36 @@ class CustomDatePicker {
 
     // --- Localization helpers ---
 
+    _locale() {
+        if (window.i18n && typeof window.i18n.getLocale === 'function') return window.i18n.getLocale();
+        const map = { en: 'en-US', et: 'et-EE', de: 'de-DE', fr: 'fr-FR', es: 'es-ES', ru: 'ru-RU' };
+        return map[this.lang] || 'en-US';
+    }
+
     _monthNames() {
-        return this.lang === 'ru'
-            ? ['Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь', 'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь']
-            : ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+        try {
+            const fmt = new Intl.DateTimeFormat(this._locale(), { month: 'long' });
+            return Array.from({ length: 12 }, (_, m) => {
+                const name = fmt.format(new Date(2024, m, 1));
+                return name.charAt(0).toUpperCase() + name.slice(1);
+            });
+        } catch (_) {
+            return ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+        }
+    }
+
+    _dayNames() {
+        try {
+            const fmt = new Intl.DateTimeFormat(this._locale(), { weekday: 'short' });
+            // 2024-01-01 is Monday
+            return Array.from({ length: 7 }, (_, i) => {
+                const raw = fmt.format(new Date(2024, 0, 1 + i)).replace(/\.$/, '');
+                const short = raw.length > 2 ? raw.slice(0, 2) : raw;
+                return short.charAt(0).toUpperCase() + short.slice(1);
+            });
+        } catch (_) {
+            return ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'];
+        }
     }
 
     _monthGenitive() {
@@ -126,9 +152,7 @@ class CustomDatePicker {
         const monthNames = this._monthNames();
         const monthGen = this._monthGenitive();
 
-        const dayNames = this.lang === 'ru'
-            ? ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс']
-            : ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'];
+        const dayNames = this._dayNames();
 
         const firstDay = new Date(year, month, 1).getDay();
         const startOffset = firstDay === 0 ? 6 : firstDay - 1;

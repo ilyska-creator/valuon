@@ -7,7 +7,15 @@
 (function () {
     'use strict';
 
-    const SUPPORTED_LANGS = ['en', 'ru'];
+    const SUPPORTED_LANGS = ['en', 'et', 'de', 'fr', 'es', 'ru'];
+    const LANG_META = {
+        en: { code: 'EN', name: 'English', locale: 'en-US' },
+        et: { code: 'ET', name: 'Eesti', locale: 'et-EE' },
+        de: { code: 'DE', name: 'Deutsch', locale: 'de-DE' },
+        fr: { code: 'FR', name: 'Français', locale: 'fr-FR' },
+        es: { code: 'ES', name: 'Español', locale: 'es-ES' },
+        ru: { code: 'RU', name: 'Русский', locale: 'ru-RU' },
+    };
     const DEFAULT_LANG = 'en';
     const STORAGE_KEY = 'valuon-lang';
     const HTML_ALLOWLIST = new Set(['hero_title', 'feat_title', 'reg_terms', 'google_terms_note']);
@@ -459,18 +467,157 @@
         return setLang(next, { persist: true });
     }
 
+    // --- Compact floating language dropdown (used when SUPPORTED_LANGS.length > 2) ---
+    let langMenuEl = null;
+    let langMenuAnchor = null;
+    let langMenuCleanup = null;
+
+    function closeLangMenu() {
+        if (langMenuCleanup) {
+            langMenuCleanup();
+            langMenuCleanup = null;
+        }
+        if (langMenuAnchor) {
+            langMenuAnchor.setAttribute('aria-expanded', 'false');
+            langMenuAnchor = null;
+        }
+        if (langMenuEl) {
+            langMenuEl.remove();
+            langMenuEl = null;
+        }
+    }
+
+    function positionLangMenu(menu, anchor) {
+        const rect = anchor.getBoundingClientRect();
+        const menuW = Math.max(menu.offsetWidth || 168, 168);
+        const menuH = menu.offsetHeight || 248;
+        const gap = 6;
+        const vw = window.innerWidth;
+        const vh = window.innerHeight;
+
+        let left = rect.right - menuW;
+        if (left < 8) left = Math.max(8, rect.left);
+        if (left + menuW > vw - 8) left = vw - menuW - 8;
+
+        let top = rect.bottom + gap;
+        let origin = 'top';
+        if (top + menuH > vh - 8 && rect.top - menuH - gap >= 8) {
+            top = rect.top - menuH - gap;
+            origin = 'bottom';
+        }
+        top = Math.max(8, Math.min(top, vh - menuH - 8));
+
+        menu.style.left = `${Math.round(left)}px`;
+        menu.style.top = `${Math.round(top)}px`;
+        menu.style.transformOrigin = `${origin} right`;
+    }
+
+    function openLangMenu(anchor) {
+        if (!anchor) return;
+        if (langMenuEl && langMenuAnchor === anchor) {
+            closeLangMenu();
+            return;
+        }
+        closeLangMenu();
+
+        const menu = document.createElement('div');
+        menu.className = 'lang-dropdown-menu';
+        menu.setAttribute('role', 'menu');
+        menu.setAttribute('aria-label', 'Select language');
+
+        SUPPORTED_LANGS.forEach((code) => {
+            const meta = LANG_META[code] || { code: code.toUpperCase(), name: code.toUpperCase() };
+            const isActive = code === currentLang;
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = `lang-dropdown-item${isActive ? ' is-active' : ''}`;
+            btn.setAttribute('role', 'menuitemradio');
+            btn.setAttribute('aria-checked', String(isActive));
+            btn.dataset.langCode = code;
+            btn.innerHTML =
+                `<span class="lang-dropdown-code">${meta.code}</span>` +
+                `<span class="lang-dropdown-name">${meta.name}</span>` +
+                `<span class="lang-dropdown-check" aria-hidden="true">${isActive ? '✓' : ''}</span>`;
+            btn.addEventListener('click', (ev) => {
+                ev.preventDefault();
+                ev.stopPropagation();
+                closeLangMenu();
+                if (code !== currentLang) {
+                    setLang(code, { persist: true });
+                }
+            });
+            menu.appendChild(btn);
+        });
+
+        document.body.appendChild(menu);
+        langMenuEl = menu;
+        langMenuAnchor = anchor;
+        anchor.setAttribute('aria-haspopup', 'menu');
+        anchor.setAttribute('aria-expanded', 'true');
+
+        positionLangMenu(menu, anchor);
+        requestAnimationFrame(() => menu.classList.add('is-open'));
+
+        const onPointerDown = (ev) => {
+            if (!menu.contains(ev.target) && !anchor.contains(ev.target)) {
+                closeLangMenu();
+            }
+        };
+        const onKeyDown = (ev) => {
+            if (ev.key === 'Escape') {
+                ev.preventDefault();
+                closeLangMenu();
+                try { anchor.focus(); } catch (_) { /* ignore */ }
+                return;
+            }
+            if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') {
+                ev.preventDefault();
+                const items = Array.from(menu.querySelectorAll('.lang-dropdown-item'));
+                if (!items.length) return;
+                const curIdx = items.indexOf(document.activeElement);
+                const dir = ev.key === 'ArrowDown' ? 1 : -1;
+                const nextIdx = curIdx === -1 ? (dir > 0 ? 0 : items.length - 1) : (curIdx + dir + items.length) % items.length;
+                items[nextIdx].focus();
+            }
+        };
+        const onScrollOrResize = () => closeLangMenu();
+
+        document.addEventListener('pointerdown', onPointerDown, true);
+        document.addEventListener('keydown', onKeyDown, true);
+        window.addEventListener('resize', onScrollOrResize, { passive: true });
+        window.addEventListener('scroll', onScrollOrResize, { passive: true, capture: true });
+
+        langMenuCleanup = () => {
+            document.removeEventListener('pointerdown', onPointerDown, true);
+            document.removeEventListener('keydown', onKeyDown, true);
+            window.removeEventListener('resize', onScrollOrResize);
+            window.removeEventListener('scroll', onScrollOrResize, true);
+        };
+    }
+
+    function bindLangTrigger(el) {
+        if (!el || el.dataset.i18nBound) return;
+        el.dataset.i18nBound = '1';
+        el.setAttribute('aria-haspopup', 'menu');
+        el.setAttribute('aria-expanded', 'false');
+        el.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            if (SUPPORTED_LANGS.length > 2) {
+                openLangMenu(el);
+            } else {
+                cycleLang();
+            }
+        });
+    }
+
     function bindDOM() {
         if (domBound) return;
         domBound = true;
 
-        const langToggle = document.getElementById('lang-toggle');
-        if (langToggle && !langToggle.dataset.i18nBound) {
-            langToggle.dataset.i18nBound = '1';
-            langToggle.addEventListener('click', (e) => {
-                e.preventDefault();
-                cycleLang();
-            });
-        }
+        bindLangTrigger(document.getElementById('lang-toggle'));
+        bindLangTrigger(document.getElementById('lang-toggle-business'));
+        bindLangTrigger(document.getElementById('settings-lang-toggle'));
 
         window.addEventListener('storage', (e) => {
             if (e.key === STORAGE_KEY) {
@@ -516,10 +663,13 @@
     window.i18n = {
         ns,
         supportedLangs: SUPPORTED_LANGS.slice(),
+        langs: LANG_META,
         defaultLang: DEFAULT_LANG,
         getLang: () => currentLang,
         setLang,
         cycleLang,
+        openMenu: openLangMenu,
+        closeMenu: closeLangMenu,
         t,
         plural,
         getLocale: () => getLocaleForLang(currentLang),
@@ -533,7 +683,11 @@
         window.applyDashboardLang = (lang, opts) => setLang(lang, { persist: Boolean(opts && opts.persist) });
     } else if (ns === 'business') {
         window.applyBusinessTranslations = applyDOM;
-        window.toggleBusinessLanguage = () => cycleLang();
+        window.toggleBusinessLanguage = (anchor) => (
+            SUPPORTED_LANGS.length > 2
+                ? openLangMenu(anchor || document.getElementById('lang-toggle-business'))
+                : cycleLang()
+        );
         window.businessCurrentLang = currentLang;
     } else if (ns === 'auth') {
         window.applyAuthTranslations = (lang) => (lang ? setLang(lang, { persist: false }) : applyDOM());

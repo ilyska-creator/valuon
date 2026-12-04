@@ -1,8 +1,8 @@
-import { supabase, setSessionOnly } from './supabase-client.js?v=202612041842';
-import { checkSignupRateLimit, isValidEmail, logError, mountTurnstile, executeTurnstileOnDemand, clearTurnstileOnDemand, getResendCooldownLeft, setResendCooldown } from './security.js?v=202612041842';
-import { initPasswordStrength, checkPasswordStrength, initPasswordMatch } from './password-strength.js?v=202612041842';
-import { getAuthSession } from './dashboard-auth.js?v=202612041842';
-import { prefersReducedMotion } from './segmented-indicator.js?v=202612041842';
+import { supabase, setSessionOnly } from './supabase-client.js?v=202612041916';
+import { checkSignupRateLimit, isValidEmail, logError, mountTurnstile, executeTurnstileOnDemand, clearTurnstileOnDemand, getResendCooldownLeft, setResendCooldown } from './security.js?v=202612041916';
+import { initPasswordStrength, checkPasswordStrength, initPasswordMatch } from './password-strength.js?v=202612041916';
+import { getAuthSession } from './dashboard-auth.js?v=202612041916';
+import { prefersReducedMotion } from './segmented-indicator.js?v=202612041916';
 
 const getLang = () => (window.getValuonLang ? window.getValuonLang() : 'en');
 

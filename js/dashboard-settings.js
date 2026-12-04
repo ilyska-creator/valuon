@@ -1,15 +1,15 @@
-import { requireAuth, invalidateProfileCache } from './dashboard-auth.js?v=202612041842';
-import { isValidEmail, logError } from './security.js?v=202612041842';
-import { refreshNotifBadge } from './dashboard-notifications.js?v=202612041842';
+import { requireAuth, invalidateProfileCache } from './dashboard-auth.js?v=202612041916';
+import { isValidEmail, logError } from './security.js?v=202612041916';
+import { refreshNotifBadge } from './dashboard-notifications.js?v=202612041916';
 import {
     checkPasswordStrength,
     initPasswordStrength,
     initPasswordMatch
-} from './password-strength.js?v=202612041842';
-import { formatPhoneDisplay, buildBuyerReceiptOrFilter } from './phone-utils.js?v=202612041842';
-import { attachModalA11y } from './modal-a11y.js?v=202612041842';
-import { subscribeWebPush } from './push-helper.js?v=202612041842';
-import { isNoWarranty, calculateDaysLeft } from './warranty-utils.js?v=202612041842';
+} from './password-strength.js?v=202612041916';
+import { formatPhoneDisplay, buildBuyerReceiptOrFilter } from './phone-utils.js?v=202612041916';
+import { attachModalA11y } from './modal-a11y.js?v=202612041916';
+import { subscribeWebPush } from './push-helper.js?v=202612041916';
+import { isNoWarranty, calculateDaysLeft } from './warranty-utils.js?v=202612041916';
 
 function getSettingsLang() {
     return (window.getValuonLang ? window.getValuonLang() : 'en');
@@ -1056,16 +1056,14 @@ async function initSettings() {
         };
 
         updateLangBtn();
-
-        langBtn.addEventListener('click', (e) => {
-            e.preventDefault();
-            const currentLang = readCurrentLang();
-            const newLang = currentLang === 'ru' ? 'en' : 'ru';
-            if (window.applyDashboardLang) {
-                window.applyDashboardLang(newLang, { persist: true });
-            }
-        });
-
+        if (!langBtn.dataset.i18nBound) {
+            langBtn.addEventListener('click', (e) => {
+                e.preventDefault();
+                if (window.i18n?.openMenu) {
+                    window.i18n.openMenu(langBtn);
+                }
+            });
+        }
         window.addEventListener('lang-changed', updateLangBtn);
     }
 
@@ -1432,7 +1430,7 @@ async function initSettings() {
                     window.showToast(t.export_data_success_json || (isRu ? 'Данные экспортированы в JSON' : 'Data exported to JSON'), 'success');
                 }
             } else {
-                const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612041842');
+                const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612041916');
                 const p = payload.profile || {};
                 const sheets = [
                     {
