@@ -354,5 +354,16 @@
   "receipt_type_pdf": "PDF",
   "receipt_type_image": "Photo",
   "receipt_type_file": "File",
-  "receipt_open_error": "Failed to open receipt file"
+  "receipt_open_error": "Failed to open receipt file",
+  "ocr_scan_btn": "Scan receipt details",
+  "ocr_scanning": "Reading receipt…",
+  "ocr_preparing": "Running local OCR in your browser (photo never leaves your device)…",
+  "ocr_done_filled": "Filled: {fields} — please double-check before saving",
+  "ocr_nothing_found": "Could not detect new fields — please fill in manually",
+  "ocr_failed": "Could not read receipt — please fill in manually",
+  "ocr_field_store": "store",
+  "ocr_field_amount": "amount",
+  "ocr_field_date": "date",
+  "ocr_field_currency": "currency",
+  "ocr_field_name": "name"
 }

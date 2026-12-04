@@ -354,5 +354,16 @@
   "receipt_type_pdf": "PDF",
   "receipt_type_image": "Фото",
   "receipt_type_file": "Файл",
-  "receipt_open_error": "Не удалось открыть файл чека"
+  "receipt_open_error": "Не удалось открыть файл чека",
+  "ocr_scan_btn": "Распознать данные с чека",
+  "ocr_scanning": "Читаем чек…",
+  "ocr_preparing": "Распознаём локально в браузере (фото никуда не отправляется)…",
+  "ocr_done_filled": "Заполнено: {fields} — проверьте перед сохранением",
+  "ocr_nothing_found": "Новые данные не распознаны — проверьте или заполните вручную",
+  "ocr_failed": "Не удалось распознать файл — заполните поля вручную",
+  "ocr_field_store": "магазин",
+  "ocr_field_amount": "сумма",
+  "ocr_field_date": "дата",
+  "ocr_field_currency": "валюта",
+  "ocr_field_name": "название"
 }
