@@ -1,7 +1,7 @@
-import { supabase, SUPABASE_URL } from './supabase-client.js?v=202612032122';
-import { logError } from './security.js?v=202612032122';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612032122';
-import { morphCopyButton, haptic } from './ui-effects.js?v=202612032122';
+import { supabase, SUPABASE_URL } from './supabase-client.js?v=202612041643';
+import { logError } from './security.js?v=202612041643';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612041643';
+import { morphCopyButton, haptic } from './ui-effects.js?v=202612041643';
 
 const verifyTabsWrap = document.querySelector('.verify-tabs');
 const verifyTabIndicatorEl = document.getElementById('verify-tab-indicator');
@@ -1574,5 +1574,8 @@ async function verifyReceiptByHash(fiscalHash) {
         const nextUrl = window.location.pathname + (nextSearch ? `?${nextSearch}` : '');
         window.history.replaceState(null, '', nextUrl);
     } catch (_) { /* ignore */ }
-    verifyReceiptByHash(sig);
+    (async () => {
+        try { await window.i18n?.ready; } catch (_) { /* ignore */ }
+        verifyReceiptByHash(sig);
+    })();
 })();

@@ -1,5 +1,5 @@
 // Valuon Service Worker — Stage 1 (App Shell + Static Cache + Offline Fallback + Web Push)
-const CACHE_VERSION = 'valuon-static-202612032122';
+const CACHE_VERSION = 'valuon-static-202612041643';
 const ASSET_VERSION = CACHE_VERSION.replace(/^valuon-static-/, '');
 const OFFLINE_URL = '/offline.html';
 
@@ -37,6 +37,7 @@ const PRECACHE_URLS = [
     `/css/toast.css?v=${ASSET_VERSION}`,
     `/css/custom-select.css?v=${ASSET_VERSION}`,
     `/css/custom-datepicker.css?v=${ASSET_VERSION}`,
+    `/js/i18n.js?v=${ASSET_VERSION}`,
     `/js/theme.js?v=${ASSET_VERSION}`,
     `/js/toast.js?v=${ASSET_VERSION}`,
     `/js/pwa.js?v=${ASSET_VERSION}`,
@@ -125,6 +126,7 @@ function isCacheableStaticAsset(url) {
     if (p === '/sw.js') return false;
     return p.startsWith('/css/')
         || p.startsWith('/js/')
+        || p.startsWith('/i18n/')
         || p.startsWith('/assets/')
         || p === '/manifest.webmanifest';
 }
@@ -170,7 +172,7 @@ self.addEventListener('fetch', (event) => {
     // - Unversioned JS/CSS: Network-First with cache fallback
     // - Images/icons: Stale-While-Revalidate
     if (isCacheableStaticAsset(url)) {
-        const isCodeAsset = url.pathname.startsWith('/js/') || url.pathname.startsWith('/css/');
+        const isCodeAsset = url.pathname.startsWith('/js/') || url.pathname.startsWith('/css/') || url.pathname.startsWith('/i18n/');
         if (isCodeAsset) {
             if (url.searchParams.has('v')) {
                 const versionedKey = url.pathname + url.search;

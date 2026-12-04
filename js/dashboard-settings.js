@@ -1,15 +1,15 @@
-import { requireAuth, invalidateProfileCache } from './dashboard-auth.js?v=202612032122';
-import { isValidEmail, logError } from './security.js?v=202612032122';
-import { refreshNotifBadge } from './dashboard-notifications.js?v=202612032122';
+import { requireAuth, invalidateProfileCache } from './dashboard-auth.js?v=202612041643';
+import { isValidEmail, logError } from './security.js?v=202612041643';
+import { refreshNotifBadge } from './dashboard-notifications.js?v=202612041643';
 import {
     checkPasswordStrength,
     initPasswordStrength,
     initPasswordMatch
-} from './password-strength.js?v=202612032122';
-import { formatPhoneDisplay, buildBuyerReceiptOrFilter } from './phone-utils.js?v=202612032122';
-import { attachModalA11y } from './modal-a11y.js?v=202612032122';
-import { subscribeWebPush } from './push-helper.js?v=202612032122';
-import { isNoWarranty, calculateDaysLeft } from './warranty-utils.js?v=202612032122';
+} from './password-strength.js?v=202612041643';
+import { formatPhoneDisplay, buildBuyerReceiptOrFilter } from './phone-utils.js?v=202612041643';
+import { attachModalA11y } from './modal-a11y.js?v=202612041643';
+import { subscribeWebPush } from './push-helper.js?v=202612041643';
+import { isNoWarranty, calculateDaysLeft } from './warranty-utils.js?v=202612041643';
 
 function getSettingsLang() {
     return (window.getValuonLang ? window.getValuonLang() : 'en');
@@ -127,6 +127,37 @@ async function initSettings() {
     let isCheckingTg = false;
     let tgVerifyHandled = false;
     let tgPrevUpdatedAt = null;
+    let pendingTgFeedbackCleanup = null;
+
+    function clearPendingTgFeedback() {
+        if (pendingTgFeedbackCleanup) {
+            pendingTgFeedbackCleanup();
+            pendingTgFeedbackCleanup = null;
+        }
+    }
+
+    function runWhenPageVisible(fn) {
+        clearPendingTgFeedback();
+        if (!document.hidden && (typeof document.hasFocus !== 'function' || document.hasFocus())) {
+            fn();
+            return;
+        }
+        let fired = false;
+        const onReturn = () => {
+            if (fired || document.hidden) return;
+            fired = true;
+            clearPendingTgFeedback();
+            setTimeout(fn, 180);
+        };
+        pendingTgFeedbackCleanup = () => {
+            document.removeEventListener('visibilitychange', onReturn);
+            window.removeEventListener('focus', onReturn);
+            window.removeEventListener('pageshow', onReturn);
+        };
+        document.addEventListener('visibilitychange', onReturn);
+        window.addEventListener('focus', onReturn);
+        window.addEventListener('pageshow', onReturn);
+    }
 
     function stopTgPolling() {
         if (tgPollTimer) {
@@ -193,21 +224,6 @@ async function initSettings() {
                 stopTgPolling();
                 syncPhoneDisplayUI();
 
-                // Micro-animations + haptic feedback on success
-                window.valuonHaptic?.([12, 30, 18]);
-                if (phoneVerifiedBadge) {
-                    phoneVerifiedBadge.classList.remove('is-popping');
-                    void phoneVerifiedBadge.offsetWidth;
-                    phoneVerifiedBadge.classList.add('is-popping');
-                    setTimeout(() => phoneVerifiedBadge.classList.remove('is-popping'), 520);
-                }
-                if (phoneDisplayInput) {
-                    phoneDisplayInput.classList.remove('phone-verified-flash');
-                    void phoneDisplayInput.offsetWidth;
-                    phoneDisplayInput.classList.add('phone-verified-flash');
-                    setTimeout(() => phoneDisplayInput.classList.remove('phone-verified-flash'), 900);
-                }
-
                 let boundCount = Number(tokStatus?.bound_count || 0) || 0;
                 if (!isTokenVerified) {
                     try {
@@ -223,7 +239,24 @@ async function initSettings() {
                 const finalMsg = boundCount > 0
                     ? `${baseMsg} ${isEn ? `Linked receipts: ${boundCount}` : `Привязано чеков: ${boundCount}`}`
                     : baseMsg;
-                showToast(finalMsg, 'success');
+
+                runWhenPageVisible(() => {
+                    window.valuonHaptic?.([12, 30, 18]);
+                    if (phoneVerifiedBadge) {
+                        phoneVerifiedBadge.classList.remove('is-popping');
+                        void phoneVerifiedBadge.offsetWidth;
+                        phoneVerifiedBadge.classList.add('is-popping');
+                        setTimeout(() => phoneVerifiedBadge.classList.remove('is-popping'), 520);
+                    }
+                    if (phoneDisplayInput) {
+                        phoneDisplayInput.classList.remove('phone-verified-flash');
+                        void phoneDisplayInput.offsetWidth;
+                        phoneDisplayInput.classList.add('phone-verified-flash');
+                        setTimeout(() => phoneDisplayInput.classList.remove('phone-verified-flash'), 900);
+                    }
+                    showToast(finalMsg, 'success');
+                });
+
                 window.dispatchEvent(new CustomEvent('phone-changed', { detail: { phone: data.phone, boundCount } }));
                 window.dispatchEvent(new CustomEvent('valuon:receipts-updated', { detail: { source: 'telegram-verify', boundCount } }));
                 refreshNotifBadge();
@@ -234,7 +267,6 @@ async function initSettings() {
             if (!tokErr && tokStatus && tokStatus.status === 'error') {
                 tgVerifyHandled = true;
                 stopTgPolling();
-                window.valuonHaptic?.([24, 40, 24]);
                 const t = getSettingsT();
                 const isEn = getSettingsLang() === 'en';
                 const errMessages = {
@@ -251,7 +283,11 @@ async function initSettings() {
                         ? 'Failed to save your phone number. Please try again later.'
                         : 'Не удалось сохранить номер. Попробуйте позже.'),
                 };
-                showToast(errMessages[tokStatus.error_code] || errMessages.save_failed, 'error');
+                const errMsg = errMessages[tokStatus.error_code] || errMessages.save_failed;
+                runWhenPageVisible(() => {
+                    window.valuonHaptic?.([24, 40, 24]);
+                    showToast(errMsg, 'error');
+                });
                 return true;
             }
             if (!tokErr && tokStatus && tokStatus.status === 'expired') {
@@ -259,12 +295,12 @@ async function initSettings() {
                 stopTgPolling();
                 const t = getSettingsT();
                 const isEn = getSettingsLang() === 'en';
-                showToast(
-                    t.msg_phone_tg_expired || (isEn
-                        ? 'Verification link expired. Please try again.'
-                        : 'Ссылка подтверждения истекла. Попробуйте ещё раз.'),
-                    'warning'
-                );
+                const expMsg = t.msg_phone_tg_expired || (isEn
+                    ? 'Verification link expired. Please try again.'
+                    : 'Ссылка подтверждения истекла. Попробуйте ещё раз.');
+                runWhenPageVisible(() => {
+                    showToast(expMsg, 'warning');
+                });
                 return true;
             }
 
@@ -289,6 +325,7 @@ async function initSettings() {
             verifyPhoneTgBtn.disabled = true;
             verifyPhoneTgBtn.innerHTML = `<i class="fa-solid fa-circle-notch fa-spin" aria-hidden="true"></i> <span>${t.btn_verify_tg_waiting || (lang === 'en' ? 'Creating link...' : 'Создаём ссылку...')}</span>`;
             try {
+                clearPendingTgFeedback();
                 tgVerifyHandled = false;
                 tgVerifyStartedAt = new Date().toISOString();
                 tgPrevPhone = currentPhoneE164;
@@ -348,6 +385,7 @@ async function initSettings() {
 
     async function loadProfile() {
         const emailInput = document.getElementById('settings-email');
+        const emailVerifiedBadge = document.getElementById('email-verified-badge');
         const firstNameInput = document.getElementById('settings-first-name');
         const lastNameInput = document.getElementById('settings-last-name');
         const birthdateInput = document.getElementById('settings-birthdate');
@@ -356,6 +394,10 @@ async function initSettings() {
         const toggleDigest = document.getElementById('toggle-digest');
 
         if (emailInput) emailInput.value = user.email || '';
+        if (emailVerifiedBadge) {
+            const isEmailVerified = Boolean(user.email && (user.email_confirmed_at || user.confirmed_at));
+            emailVerifiedBadge.classList.toggle('hidden', !isEmailVerified);
+        }
 
         if (currencySelect && typeof window.renderCurrencyOptions === 'function') {
             window.renderCurrencyOptions(currencySelect, getSettingsLang());
@@ -524,8 +566,8 @@ async function initSettings() {
             const t = getSettingsT();
             const isRu = getSettingsLang() === 'ru';
 
-            if (!firstName || !lastName) {
-                showToast(t.msg_name_required || 'Name required', 'warning');
+            if (!firstName) {
+                showToast(t.msg_name_required || (isRu ? 'Введите имя' : 'First name is required'), 'warning');
                 return;
             }
 
@@ -1390,7 +1432,7 @@ async function initSettings() {
                     window.showToast(t.export_data_success_json || (isRu ? 'Данные экспортированы в JSON' : 'Data exported to JSON'), 'success');
                 }
             } else {
-                const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612032122');
+                const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612041643');
                 const p = payload.profile || {};
                 const sheets = [
                     {

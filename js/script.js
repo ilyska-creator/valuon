@@ -1,5 +1,5 @@
 // Переводы, мобильное меню, плавный скролл и состояние шапки работают
-// в js/index-lang.js (не-модульный скрипт, не зависит от Supabase CDN).
+// в js/index-ui.js (не-модульный скрипт, не зависит от Supabase CDN).
 // Этот модуль отвечает только за подмену CTA для авторизованных пользователей.
 // Для незалогиненных гостей Supabase SDK (~150 КБ) вообще не загружается.
 
@@ -23,7 +23,7 @@ async function checkAuthOnHome() {
         }
         return;
     }
-    const { getAuthSession } = await import('./dashboard-auth.js?v=202612032122');
+    const { getAuthSession } = await import('./dashboard-auth.js?v=202612041643');
     const { session } = await getAuthSession();
     if (typeof window.setHomeAuthUI === 'function') {
         window.setHomeAuthUI(Boolean(session));
