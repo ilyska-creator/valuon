@@ -114,8 +114,17 @@ export function animateCount(el, toValue, { duration = 350, format = (v) => Stri
     el._countRaf = requestAnimationFrame(step);
 }
 
-if (typeof window !== 'undefined' && typeof window.animateCount !== 'function') {
-    window.animateCount = animateCount;
+export function animateAmount(el, toValue, duration, currency) {
+    const dur = Number.isFinite(duration) && duration > 0 ? duration : 350;
+    const format = (v) => (typeof window !== 'undefined' && typeof window.formatCurrency === 'function'
+        ? window.formatCurrency(v, currency)
+        : `${Number(v || 0).toFixed(2)}${currency ? ` ${currency}` : ''}`);
+    animateCount(el, toValue, { duration: dur, format });
+}
+
+if (typeof window !== 'undefined') {
+    if (typeof window.animateCount !== 'function') window.animateCount = animateCount;
+    if (typeof window.animateAmount !== 'function') window.animateAmount = animateAmount;
 }
 
 export function collapseAndRemove(el, onDone) {
