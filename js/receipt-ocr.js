@@ -8,9 +8,15 @@
 const TESSERACT_CDN = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.esm.min.js';
 const PDFJS_CDN = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.min.mjs';
 const PDFJS_WORKER = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs';
+const JSQR_CDN = 'https://cdn.jsdelivr.net/npm/jsqr@1.4.0/+esm';
 
 let tesseractModPromise = null;
 let pdfjsModPromise = null;
+let jsqrModPromise = null;
+let sharedWorker = null;
+let sharedWorkerInitPromise = null;
+let activeProgressCb = null;
+let activeErrorCb = null;
 
 function loadTesseract() {
     if (!tesseractModPromise) {
@@ -39,6 +45,30 @@ function loadPdfJs() {
     return pdfjsModPromise;
 }
 
+function loadJsQr() {
+    if (!jsqrModPromise) {
+        jsqrModPromise = import(JSQR_CDN).catch((err) => {
+            jsqrModPromise = null;
+            throw err;
+        });
+    }
+    return jsqrModPromise;
+}
+
+/**
+ * Terminate and release the reusable Tesseract worker (call when closing the upload modal).
+ */
+export async function disposeOcrWorker() {
+    const w = sharedWorker;
+    sharedWorker = null;
+    sharedWorkerInitPromise = null;
+    activeProgressCb = null;
+    activeErrorCb = null;
+    if (w) {
+        try { await w.terminate(); } catch (_) { /* ignore */ }
+    }
+}
+
 function checkAborted(signal) {
     if (signal?.aborted) {
         const err = new Error('OCR aborted');
@@ -48,10 +78,10 @@ function checkAborted(signal) {
 }
 
 /**
- * Downscale to <= 1400px width, flatten on white, grayscale + contrast stretch
- * to improve Tesseract accuracy and speed on mobile receipt photos.
+ * Render source to a <= 1400px canvas AND produce a shadow-normalized grayscale+contrast
+ * canvas for Tesseract (local background division removes paper folds & uneven shadows).
  */
-async function preprocessImageToCanvas(source) {
+async function prepareCanvases(source) {
     let img = source;
     let revokeUrl = null;
 
@@ -73,29 +103,89 @@ async function preprocessImageToCanvas(source) {
         const w = Math.max(1, Math.round(origW * scale));
         const h = Math.max(1, Math.round(origH * scale));
 
-        const canvas = document.createElement('canvas');
-        canvas.width = w;
-        canvas.height = h;
-        const ctx = canvas.getContext('2d', { willReadFrequently: true });
-        ctx.fillStyle = '#ffffff';
-        ctx.fillRect(0, 0, w, h);
-        ctx.drawImage(img, 0, 0, w, h);
+        const rawCanvas = document.createElement('canvas');
+        rawCanvas.width = w;
+        rawCanvas.height = h;
+        const rawCtx = rawCanvas.getContext('2d', { willReadFrequently: true });
+        rawCtx.fillStyle = '#ffffff';
+        rawCtx.fillRect(0, 0, w, h);
+        rawCtx.drawImage(img, 0, 0, w, h);
 
-        const imgData = ctx.getImageData(0, 0, w, h);
-        const d = imgData.data;
-        const contrast = 1.35;
-        const intercept = 128 * (1 - contrast);
+        // Build fast 1/16th illumination map (hardware box-blur ~2ms) to flatten shadows/folds
+        const bgW = Math.max(8, Math.round(w / 16));
+        const bgH = Math.max(8, Math.round(h / 16));
+        const smallCanvas = document.createElement('canvas');
+        smallCanvas.width = bgW;
+        smallCanvas.height = bgH;
+        const smallCtx = smallCanvas.getContext('2d');
+        smallCtx.imageSmoothingEnabled = true;
+        smallCtx.drawImage(rawCanvas, 0, 0, bgW, bgH);
 
-        for (let i = 0; i < d.length; i += 4) {
-            const gray = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
-            const adj = Math.max(0, Math.min(255, gray * contrast + intercept));
-            d[i] = d[i + 1] = d[i + 2] = adj;
-            d[i + 3] = 255;
+        const bgCanvas = document.createElement('canvas');
+        bgCanvas.width = w;
+        bgCanvas.height = h;
+        const bgCtx = bgCanvas.getContext('2d', { willReadFrequently: true });
+        bgCtx.imageSmoothingEnabled = true;
+        bgCtx.drawImage(smallCanvas, 0, 0, w, h);
+
+        const ocrCanvas = document.createElement('canvas');
+        ocrCanvas.width = w;
+        ocrCanvas.height = h;
+        const ocrCtx = ocrCanvas.getContext('2d');
+
+        const srcData = rawCtx.getImageData(0, 0, w, h);
+        const bgData = bgCtx.getImageData(0, 0, w, h);
+        const outData = ocrCtx.createImageData(w, h);
+        const s = srcData.data;
+        const b = bgData.data;
+        const o = outData.data;
+
+        const contrast = 1.4;
+        const intercept = 140 * (1 - contrast);
+
+        for (let i = 0; i < s.length; i += 4) {
+            const gray = 0.299 * s[i] + 0.587 * s[i + 1] + 0.114 * s[i + 2];
+            const bgGray = Math.max(40, 0.299 * b[i] + 0.587 * b[i + 1] + 0.114 * b[i + 2]);
+            // Normalize against local paper brightness, then apply gentle contrast
+            const normalized = Math.min(255, (gray / bgGray) * 242);
+            const adj = Math.max(0, Math.min(255, normalized * contrast + intercept));
+            o[i] = o[i + 1] = o[i + 2] = adj;
+            o[i + 3] = 255;
         }
-        ctx.putImageData(imgData, 0, 0);
-        return canvas;
+        ocrCtx.putImageData(outData, 0, 0);
+        return { rawCanvas, ocrCanvas };
     } finally {
         if (revokeUrl) URL.revokeObjectURL(revokeUrl);
+    }
+}
+
+async function detectQrOnCanvas(canvas, signal) {
+    if (!canvas) return '';
+    checkAborted(signal);
+
+    // 1. Native BarcodeDetector (Chrome/Edge/Android — ~5ms, zero extra download)
+    if (typeof window !== 'undefined' && typeof window.BarcodeDetector === 'function') {
+        try {
+            const detector = new window.BarcodeDetector({ formats: ['qr_code'] });
+            const codes = await detector.detect(canvas);
+            const val = codes?.find((c) => c?.rawValue)?.rawValue;
+            if (val) return String(val).trim();
+        } catch (_) { /* fall back to jsQR */ }
+    }
+
+    // 2. Fallback: lazy jsQR for Safari/Firefox
+    try {
+        checkAborted(signal);
+        const mod = await loadJsQr();
+        const jsQR = mod.default || mod;
+        if (typeof jsQR !== 'function') return '';
+        const ctx = canvas.getContext('2d', { willReadFrequently: true });
+        if (!ctx) return '';
+        const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+        const decoded = jsQR(imgData.data, imgData.width, imgData.height, { inversionAttempts: 'dontInvert' });
+        return decoded?.data ? String(decoded.data).trim() : '';
+    } catch (_) {
+        return '';
     }
 }
 
@@ -152,65 +242,92 @@ async function extractPdfTextOrCanvas(file, signal) {
     }
 }
 
+async function getOrCreateWorker() {
+    if (sharedWorker) return sharedWorker;
+    if (sharedWorkerInitPromise) return sharedWorkerInitPromise;
+
+    sharedWorkerInitPromise = (async () => {
+        const mod = await loadTesseract();
+        const createWorker = mod.createWorker || mod.default?.createWorker;
+        if (typeof createWorker !== 'function') {
+            throw new Error('tesseract_load_failed');
+        }
+        const worker = await createWorker(['eng', 'rus'], 1, {
+            errorHandler: (err) => {
+                const e = err instanceof Error ? err : new Error(String(err || 'ocr_worker_error'));
+                if (activeErrorCb) activeErrorCb(e);
+            },
+            logger: (m) => {
+                if (!activeProgressCb || !m) return;
+                const p = typeof m.progress === 'number' ? m.progress : 0;
+                const st = String(m.status || '');
+                if (st === 'loading tesseract core') {
+                    activeProgressCb(Math.round(10 + p * 10));
+                } else if (st === 'initializing tesseract') {
+                    activeProgressCb(Math.round(20 + p * 5));
+                } else if (st === 'loading language traineddata') {
+                    activeProgressCb(Math.round(25 + p * 15));
+                } else if (st === 'initializing api') {
+                    activeProgressCb(Math.round(40 + p * 5));
+                } else if (st === 'recognizing text') {
+                    activeProgressCb(Math.round(45 + p * 55));
+                }
+            },
+        });
+        sharedWorker = worker;
+        return worker;
+    })().catch((err) => {
+        sharedWorkerInitPromise = null;
+        throw err;
+    });
+
+    return sharedWorkerInitPromise;
+}
+
 async function runTesseractOnCanvas(canvas, { signal, onProgress } = {}) {
-    const mod = await loadTesseract();
-    const createWorker = mod.createWorker || mod.default?.createWorker;
-    if (typeof createWorker !== 'function') {
-        throw new Error('tesseract_load_failed');
-    }
     checkAborted(signal);
 
-    let workerError = null;
     let rejectWorkerErr = null;
     const workerErrPromise = new Promise((_, reject) => {
         rejectWorkerErr = reject;
     });
-
-    const createPromise = createWorker(['eng', 'rus'], 1, {
-        errorHandler: (err) => {
-            workerError = err instanceof Error ? err : new Error(String(err || 'ocr_worker_error'));
-            if (rejectWorkerErr) rejectWorkerErr(workerError);
-        },
-        logger: (m) => {
-            if (signal?.aborted || typeof onProgress !== 'function' || !m) return;
-            const p = typeof m.progress === 'number' ? m.progress : 0;
-            const st = String(m.status || '');
-            if (st === 'loading tesseract core') {
-                onProgress(Math.round(10 + p * 10));
-            } else if (st === 'initializing tesseract') {
-                onProgress(Math.round(20 + p * 5));
-            } else if (st === 'loading language traineddata') {
-                onProgress(Math.round(25 + p * 15));
-            } else if (st === 'initializing api') {
-                onProgress(Math.round(40 + p * 5));
-            } else if (st === 'recognizing text') {
-                onProgress(Math.round(45 + p * 55));
-            }
-        },
-    });
+    activeProgressCb = (pct) => {
+        if (!signal?.aborted && typeof onProgress === 'function') onProgress(pct);
+    };
+    activeErrorCb = (err) => {
+        if (rejectWorkerErr) rejectWorkerErr(err);
+    };
 
     let timeoutId = null;
     const timeoutPromise = new Promise((_, reject) => {
         timeoutId = setTimeout(() => reject(new Error('ocr_timeout')), 40000);
     });
 
-    let worker = null;
+    let abortedOrFailed = false;
     const onAbort = () => {
-        try { worker?.terminate(); } catch (_) { /* ignore */ }
+        abortedOrFailed = true;
+        disposeOcrWorker();
     };
     if (signal) signal.addEventListener('abort', onAbort, { once: true });
 
     try {
-        worker = await Promise.race([createPromise, workerErrPromise, timeoutPromise]);
+        if (sharedWorker && typeof onProgress === 'function') onProgress(45);
+        const worker = await Promise.race([getOrCreateWorker(), workerErrPromise, timeoutPromise]);
         checkAborted(signal);
-        if (workerError) throw workerError;
         const { data } = await Promise.race([worker.recognize(canvas), workerErrPromise, timeoutPromise]);
         checkAborted(signal);
         return String(data?.text || '');
+    } catch (err) {
+        abortedOrFailed = true;
+        throw err;
     } finally {
         clearTimeout(timeoutId);
+        activeProgressCb = null;
+        activeErrorCb = null;
         if (signal) signal.removeEventListener('abort', onAbort);
-        try { await worker?.terminate(); } catch (_) { /* ignore */ }
+        if (abortedOrFailed) {
+            await disposeOcrWorker();
+        }
     }
 }
 
@@ -411,6 +528,93 @@ export function parseReceiptText(rawText) {
     };
 }
 
+function domainToStoreHint(hostname) {
+    const clean = String(hostname || '').toLowerCase().replace(/^www\./, '');
+    const parts = clean.split('.').filter(Boolean);
+    if (parts.length < 2) return '';
+    // Skip generic shorteners / cloud / social / receipt-portal hosts
+    const skipHosts = new Set([
+        'valuon', 'bit', 'tinyurl', 'goo', 't', 'youtu', 'youtube', 'instagram', 'facebook',
+        'fb', 'linktr', 'qrco', 'qr', 'gov', 'tax', 'nalog', 'efaktura', 'google', 'apple',
+    ]);
+    const main = parts[parts.length - 2];
+    if (!main || main.length < 3 || skipHosts.has(main)) return '';
+    return main.charAt(0).toUpperCase() + main.slice(1);
+}
+
+/**
+ * Universal local QR payload parser (skips Valuon own receipts and Russian FNS QR).
+ * Supports EU ATCUDE (Portugal), JSON payloads, structured URL/query params, and domain store hint.
+ */
+export function parseQrPayload(qrRaw) {
+    const text = String(qrRaw || '').trim();
+    const out = { store_name: '', store_hint: '', amount: null, purchase_date: '', currency: '' };
+    if (!text) return out;
+
+    // Skip Valuon's own verify QR codes
+    if (/(?:valuon\.online|\/verify\b).*(?:sig|signature|hash)=/i.test(text)) return out;
+    // Skip Russian FNS QR format (t=...&s=...&fn=...&i=...&fp=...)
+    if (/(?:^|[?&])t=\d{8}T\d{4,6}&s=[\d.]+&fn=\d+/i.test(text)) return out;
+
+    // 1. Portugal / EU ATCUDE format: A:...|F:YYYYMMDD|...|O:29.50|...
+    if (/(?:^|\*)A:\d+/.test(text) && /(?:^|\*)F:\d{8}/.test(text) && /(?:^|\*)O:\d/.test(text)) {
+        const fMatch = /(?:^|\*)F:(\d{4})(\d{2})(\d{2})(?:\*|$)/.exec(text);
+        if (fMatch) {
+            const y = +fMatch[1], mo = +fMatch[2], d = +fMatch[3];
+            if (isValidPastDate(y, mo, d)) out.purchase_date = toIsoDate(y, mo, d);
+        }
+        const oMatch = /(?:^|\*)O:([\d.,]+)(?:\*|$)/.exec(text);
+        if (oMatch) out.amount = parseAmountToken(oMatch[1]);
+        out.currency = 'EUR';
+        return out;
+    }
+
+    // 2. JSON payload
+    if (text.startsWith('{') && text.endsWith('}')) {
+        try {
+            const obj = JSON.parse(text);
+            if (obj && typeof obj === 'object') {
+                const rawStore = obj.store || obj.store_name || obj.merchant || obj.shop || obj.seller;
+                if (typeof rawStore === 'string' && rawStore.trim().length >= 2) out.store_name = rawStore.trim();
+                const rawAmt = obj.total ?? obj.gross_total ?? obj.amount ?? obj.sum;
+                if (rawAmt !== undefined && rawAmt !== null) out.amount = parseAmountToken(String(rawAmt));
+                const rawDate = obj.date || obj.purchase_date || obj.timestamp;
+                if (typeof rawDate === 'string') out.purchase_date = extractDate(rawDate);
+                const rawCur = obj.currency || obj.curr;
+                if (typeof rawCur === 'string') out.currency = extractCurrency(rawCur);
+                return out;
+            }
+        } catch (_) { /* not valid JSON */ }
+    }
+
+    // 3. URL with optional structured query params + domain hint
+    if (/^https?:\/\//i.test(text)) {
+        try {
+            const u = new URL(text);
+            const p = u.searchParams;
+            const rawAmt = p.get('amount') || p.get('total') || p.get('sum') || p.get('gross');
+            if (rawAmt) out.amount = parseAmountToken(rawAmt);
+            const rawDate = p.get('date') || p.get('purchase_date') || p.get('dt');
+            if (rawDate) out.purchase_date = extractDate(rawDate);
+            const rawCur = p.get('currency') || p.get('curr') || p.get('ccy');
+            if (rawCur) out.currency = extractCurrency(rawCur);
+            const rawStore = p.get('store') || p.get('merchant') || p.get('shop');
+            if (rawStore && rawStore.trim().length >= 2) out.store_name = rawStore.trim();
+            out.store_hint = domainToStoreHint(u.hostname);
+            return out;
+        } catch (_) { /* ignore malformed URL */ }
+    }
+
+    // 4. Generic key=value or key:value lines (e.g. Swiss/AT/DE structured QR)
+    const dt = extractDate(text);
+    if (dt) out.purchase_date = dt;
+    const cur = extractCurrency(text);
+    if (cur) out.currency = cur;
+    const amtMatch = /\b(?:total|amount|sum|ttc|betrag|montant)\s*[:=]\s*([\d.,]+)/i.exec(text);
+    if (amtMatch) out.amount = parseAmountToken(amtMatch[1]);
+    return out;
+}
+
 /**
  * Scan a receipt File (image or PDF) and return parsed fields.
  */
@@ -421,6 +625,7 @@ export async function scanReceiptFile(file, { signal, onProgress } = {}) {
 
     const isPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name || '');
     let rawText = '';
+    let qrParsed = { store_name: '', store_hint: '', amount: null, purchase_date: '', currency: '' };
 
     if (isPdf) {
         const pdfRes = await extractPdfTextOrCanvas(file, signal);
@@ -428,15 +633,44 @@ export async function scanReceiptFile(file, { signal, onProgress } = {}) {
             if (typeof onProgress === 'function') onProgress(100);
             rawText = pdfRes.text;
         } else if (pdfRes.canvas) {
-            const pre = await preprocessImageToCanvas(pdfRes.canvas);
-            rawText = await runTesseractOnCanvas(pre, { signal, onProgress });
+            const { rawCanvas, ocrCanvas } = await prepareCanvases(pdfRes.canvas);
+            checkAborted(signal);
+            const qrRaw = await detectQrOnCanvas(rawCanvas, signal);
+            if (qrRaw) qrParsed = parseQrPayload(qrRaw);
+            const qrComplete = Boolean(qrParsed.store_name && qrParsed.amount && qrParsed.purchase_date && qrParsed.currency);
+            if (!qrComplete) {
+                rawText = await runTesseractOnCanvas(ocrCanvas, { signal, onProgress });
+            } else if (typeof onProgress === 'function') {
+                onProgress(100);
+            }
         }
     } else {
-        const canvas = await preprocessImageToCanvas(file);
+        const { rawCanvas, ocrCanvas } = await prepareCanvases(file);
         checkAborted(signal);
-        if (typeof onProgress === 'function') onProgress(15);
-        rawText = await runTesseractOnCanvas(canvas, { signal, onProgress });
+        if (typeof onProgress === 'function') onProgress(12);
+        const qrRaw = await detectQrOnCanvas(rawCanvas, signal);
+        if (qrRaw) qrParsed = parseQrPayload(qrRaw);
+        const qrComplete = Boolean(qrParsed.store_name && qrParsed.amount && qrParsed.purchase_date && qrParsed.currency);
+        if (!qrComplete) {
+            rawText = await runTesseractOnCanvas(ocrCanvas, { signal, onProgress });
+        } else if (typeof onProgress === 'function') {
+            onProgress(100);
+        }
     }
 
-    return parseReceiptText(rawText);
+    const ocrParsed = parseReceiptText(rawText);
+    const store_name = ocrParsed.store_name || qrParsed.store_name || qrParsed.store_hint || '';
+    const amount = qrParsed.amount ?? ocrParsed.amount ?? null;
+    const purchase_date = qrParsed.purchase_date || ocrParsed.purchase_date || '';
+    const currency = qrParsed.currency || ocrParsed.currency || '';
+    const receipt_name = store_name || ocrParsed.receipt_name || '';
+
+    return {
+        store_name,
+        amount,
+        purchase_date,
+        currency,
+        receipt_name,
+        raw_text: rawText,
+    };
 }
