@@ -7,8 +7,8 @@
 
 const TESSERACT_CDN = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.esm.min.js';
 const TESSERACT_WORKER = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/worker.min.js';
-const TESSERACT_CORE = 'https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.0/tesseract-core-simd-lstm.wasm.js';
-const TESSERACT_LANG = 'https://cdn.jsdelivr.net/npm/@tesseract.js-data/fast@1.0.0/4.0.0_fast';
+const TESSERACT_CORE = 'https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.0';
+const TESSERACT_LANG = 'https://cdn.jsdelivr.net/gh/naptha/tessdata@gh-pages/4.0.0_fast';
 const PDFJS_CDN = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.min.mjs';
 const PDFJS_WORKER = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs';
 
@@ -163,18 +163,29 @@ async function runTesseractOnCanvas(canvas, { signal, onProgress } = {}) {
     }
     checkAborted(signal);
 
+    let workerError = null;
     const worker = await createWorker('eng+rus', 1, {
         workerPath: TESSERACT_WORKER,
+        workerBlobURL: true,
         corePath: TESSERACT_CORE,
         langPath: TESSERACT_LANG,
+        errorHandler: (err) => {
+            workerError = err;
+        },
         logger: (m) => {
-            if (signal?.aborted) return;
-            if (typeof onProgress === 'function' && m && typeof m.progress === 'number') {
-                if (m.status === 'recognizing text') {
-                    onProgress(Math.round(35 + m.progress * 65));
-                } else if (m.status && m.status.includes('loading')) {
-                    onProgress(Math.round(10 + m.progress * 25));
-                }
+            if (signal?.aborted || typeof onProgress !== 'function' || !m) return;
+            const p = typeof m.progress === 'number' ? m.progress : 0;
+            const st = String(m.status || '');
+            if (st === 'loading tesseract core') {
+                onProgress(Math.round(10 + p * 10));
+            } else if (st === 'initializing tesseract') {
+                onProgress(Math.round(20 + p * 5));
+            } else if (st === 'loading language traineddata') {
+                onProgress(Math.round(25 + p * 15));
+            } else if (st === 'initializing api') {
+                onProgress(Math.round(40 + p * 5));
+            } else if (st === 'recognizing text') {
+                onProgress(Math.round(45 + p * 55));
             }
         },
     });
@@ -184,12 +195,18 @@ async function runTesseractOnCanvas(canvas, { signal, onProgress } = {}) {
     };
     if (signal) signal.addEventListener('abort', onAbort, { once: true });
 
+    const timeoutId = setTimeout(() => {
+        try { worker.terminate(); } catch (_) { /* ignore */ }
+    }, 35000);
+
     try {
         checkAborted(signal);
+        if (workerError) throw workerError;
         const { data } = await worker.recognize(canvas);
         checkAborted(signal);
         return String(data?.text || '');
     } finally {
+        clearTimeout(timeoutId);
         if (signal) signal.removeEventListener('abort', onAbort);
         try { await worker.terminate(); } catch (_) { /* ignore */ }
     }
