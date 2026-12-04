@@ -1,10 +1,10 @@
-import { requireAuth, setupLogout, getCurrentProfile } from './dashboard-auth.js?v=202612041816';
-import { escapeHtml, logError, pluralRu } from './security.js?v=202612041816';
-import { attachModalA11y } from './modal-a11y.js?v=202612041816';
-import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612041816';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612041816';
-import { parseLocalDate } from './warranty-utils.js?v=202612041816';
-import { collapseAndRemove, haptic, pulseHighlight } from './ui-effects.js?v=202612041816';
+import { requireAuth, setupLogout, getCurrentProfile } from './dashboard-auth.js?v=202612041822';
+import { escapeHtml, logError, pluralRu } from './security.js?v=202612041822';
+import { attachModalA11y } from './modal-a11y.js?v=202612041822';
+import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612041822';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612041822';
+import { parseLocalDate } from './warranty-utils.js?v=202612041822';
+import { collapseAndRemove, haptic, pulseHighlight } from './ui-effects.js?v=202612041822';
 
 let pendingDeleteId = null;
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
@@ -1354,7 +1354,7 @@ function restoreListeners(client, userId) {
             btn.disabled = true;
             btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
             try {
-                const { ensurePdfLibsLoaded, downloadReceiptPDF } = await import('./receipt-generator.js?v=202612041816');
+                const { ensurePdfLibsLoaded, downloadReceiptPDF } = await import('./receipt-generator.js?v=202612041822');
                 await ensurePdfLibsLoaded();
                 const userPhoneForPdf = await fetchCurrentUserPhone(client, userId);
                 const pdfOrFilter = buildBuyerReceiptOrFilter({ userId, email: currentUserEmail, phone: userPhoneForPdf });
@@ -1615,10 +1615,16 @@ function createUploadModal(client, userId) {
         const now = new Date();
         dateInput.max = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
     }
-    let userEditedDate = false;
-    dateInput?.addEventListener('change', () => { userEditedDate = true; });
     const storeInput = form.querySelector('[name="store_name"]');
     const currencySelect = form.querySelector('[name="currency"]');
+    const userEditedFields = new Set();
+    let isApplyingOcr = false;
+    const markUserEdited = (key) => { if (!isApplyingOcr) userEditedFields.add(key); };
+    storeInput?.addEventListener('input', () => markUserEdited('store'));
+    amountInput?.addEventListener('input', () => markUserEdited('amount'));
+    dateInput?.addEventListener('change', () => markUserEdited('date'));
+    receiptNameInput?.addEventListener('input', () => markUserEdited('name'));
+    currencySelect?.addEventListener('change', () => markUserEdited('currency'));
     const lockIcons = form.querySelectorAll('.lock-icon');
     const linkHint = document.getElementById('link-hint');
     const lockedFields = [receiptNameInput, amountInput, dateInput, storeInput];
@@ -1756,7 +1762,7 @@ function createUploadModal(client, userId) {
     function open() {
         editOpenSeq++;
         editingReceiptId = null;
-        userEditedDate = false;
+        userEditedFields.clear();
         if (modal._closeTimer) {
             clearTimeout(modal._closeTimer);
             modal._closeTimer = null;
@@ -2052,7 +2058,7 @@ function createUploadModal(client, userId) {
         setOcrStatus(t.ocr_preparing || (isRu ? 'Загрузка распознавания (в браузере, фото никуда не отправляется)…' : 'Running local OCR in your browser…'));
 
         try {
-            const { scanReceiptFile } = await import('./receipt-ocr.js?v=202612041816');
+            const { scanReceiptFile } = await import('./receipt-ocr.js?v=202612041822');
             if (signal.aborted) return;
 
             const result = await scanReceiptFile(targetEntry.file, {
@@ -2066,38 +2072,44 @@ function createUploadModal(client, userId) {
             if (signal.aborted) return;
 
             const filledLabels = [];
+            const canFill = (input, key) => Boolean(input && !input.readOnly && (!input.value.trim() || !userEditedFields.has(key)));
 
-            if (storeInput && !storeInput.readOnly && !storeInput.value.trim() && result.store_name) {
-                storeInput.value = result.store_name;
-                pulseHighlight(storeInput, 1200);
-                filledLabels.push(t.ocr_field_store || (isRu ? 'магазин' : 'store'));
-            }
-            if (amountInput && !amountInput.readOnly && !amountInput.value.trim() && result.amount > 0) {
-                amountInput.value = Number(result.amount).toFixed(2);
-                pulseHighlight(amountInput, 1200);
-                filledLabels.push(t.ocr_field_amount || (isRu ? 'сумма' : 'amount'));
-            }
-            if (dateInput && !dateInput.readOnly && (!dateInput.value.trim() || !userEditedDate) && result.purchase_date) {
-                dateInput.value = result.purchase_date;
-                if (dateInput._cdp) dateInput._cdp.syncDisplay();
-                pulseHighlight(dateInput.closest('.custom-datepicker-wrapper') || dateInput, 1200);
-                filledLabels.push(t.ocr_field_date || (isRu ? 'дата' : 'date'));
-            }
-            if (currencySelect && !currencySelect.disabled && result.currency) {
-                const hasOpt = Array.from(currencySelect.options).some((o) => o.value === result.currency);
-                if (hasOpt && currencySelect.value !== result.currency) {
-                    currencySelect.value = result.currency;
-                    if (typeof CustomSelect !== 'undefined') CustomSelect.refreshAll();
-                    updateAmountSuffix();
-                    filledLabels.push(t.ocr_field_currency || (isRu ? 'валюта' : 'currency'));
+            isApplyingOcr = true;
+            try {
+                if (canFill(storeInput, 'store') && result.store_name) {
+                    storeInput.value = result.store_name;
+                    pulseHighlight(storeInput, 1200);
+                    filledLabels.push(t.ocr_field_store || (isRu ? 'магазин' : 'store'));
                 }
-            }
-            if (receiptNameInput && !receiptNameInput.readOnly && !receiptNameInput.value.trim() && result.receipt_name) {
-                receiptNameInput.value = result.receipt_name;
-                pulseHighlight(receiptNameInput, 1200);
-                if (!filledLabels.includes(t.ocr_field_store || (isRu ? 'магазин' : 'store'))) {
-                    filledLabels.push(t.ocr_field_name || (isRu ? 'название' : 'name'));
+                if (canFill(amountInput, 'amount') && result.amount > 0) {
+                    amountInput.value = Number(result.amount).toFixed(2);
+                    pulseHighlight(amountInput, 1200);
+                    filledLabels.push(t.ocr_field_amount || (isRu ? 'сумма' : 'amount'));
                 }
+                if (canFill(dateInput, 'date') && result.purchase_date) {
+                    dateInput.value = result.purchase_date;
+                    if (dateInput._cdp) dateInput._cdp.syncDisplay();
+                    pulseHighlight(dateInput.closest('.custom-datepicker-wrapper') || dateInput, 1200);
+                    filledLabels.push(t.ocr_field_date || (isRu ? 'дата' : 'date'));
+                }
+                if (currencySelect && !currencySelect.disabled && !userEditedFields.has('currency') && result.currency) {
+                    const hasOpt = Array.from(currencySelect.options).some((o) => o.value === result.currency);
+                    if (hasOpt && currencySelect.value !== result.currency) {
+                        currencySelect.value = result.currency;
+                        if (typeof CustomSelect !== 'undefined') CustomSelect.refreshAll();
+                        updateAmountSuffix();
+                        filledLabels.push(t.ocr_field_currency || (isRu ? 'валюта' : 'currency'));
+                    }
+                }
+                if (canFill(receiptNameInput, 'name') && result.receipt_name) {
+                    receiptNameInput.value = result.receipt_name;
+                    pulseHighlight(receiptNameInput, 1200);
+                    if (!filledLabels.includes(t.ocr_field_store || (isRu ? 'магазин' : 'store'))) {
+                        filledLabels.push(t.ocr_field_name || (isRu ? 'название' : 'name'));
+                    }
+                }
+            } finally {
+                isApplyingOcr = false;
             }
 
             if (filledLabels.length > 0) {

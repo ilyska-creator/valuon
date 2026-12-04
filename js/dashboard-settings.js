@@ -1,15 +1,15 @@
-import { requireAuth, invalidateProfileCache } from './dashboard-auth.js?v=202612041816';
-import { isValidEmail, logError } from './security.js?v=202612041816';
-import { refreshNotifBadge } from './dashboard-notifications.js?v=202612041816';
+import { requireAuth, invalidateProfileCache } from './dashboard-auth.js?v=202612041822';
+import { isValidEmail, logError } from './security.js?v=202612041822';
+import { refreshNotifBadge } from './dashboard-notifications.js?v=202612041822';
 import {
     checkPasswordStrength,
     initPasswordStrength,
     initPasswordMatch
-} from './password-strength.js?v=202612041816';
-import { formatPhoneDisplay, buildBuyerReceiptOrFilter } from './phone-utils.js?v=202612041816';
-import { attachModalA11y } from './modal-a11y.js?v=202612041816';
-import { subscribeWebPush } from './push-helper.js?v=202612041816';
-import { isNoWarranty, calculateDaysLeft } from './warranty-utils.js?v=202612041816';
+} from './password-strength.js?v=202612041822';
+import { formatPhoneDisplay, buildBuyerReceiptOrFilter } from './phone-utils.js?v=202612041822';
+import { attachModalA11y } from './modal-a11y.js?v=202612041822';
+import { subscribeWebPush } from './push-helper.js?v=202612041822';
+import { isNoWarranty, calculateDaysLeft } from './warranty-utils.js?v=202612041822';
 
 function getSettingsLang() {
     return (window.getValuonLang ? window.getValuonLang() : 'en');
@@ -1432,7 +1432,7 @@ async function initSettings() {
                     window.showToast(t.export_data_success_json || (isRu ? 'Данные экспортированы в JSON' : 'Data exported to JSON'), 'success');
                 }
             } else {
-                const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612041816');
+                const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612041822');
                 const p = payload.profile || {};
                 const sheets = [
                     {
