@@ -1,10 +1,10 @@
-import { requireAuth, setupLogout, getCurrentProfile } from './dashboard-auth.js?v=202612041802';
-import { escapeHtml, logError, pluralRu } from './security.js?v=202612041802';
-import { attachModalA11y } from './modal-a11y.js?v=202612041802';
-import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612041802';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612041802';
-import { parseLocalDate } from './warranty-utils.js?v=202612041802';
-import { collapseAndRemove, haptic, pulseHighlight } from './ui-effects.js?v=202612041802';
+import { requireAuth, setupLogout, getCurrentProfile } from './dashboard-auth.js?v=202612041807';
+import { escapeHtml, logError, pluralRu } from './security.js?v=202612041807';
+import { attachModalA11y } from './modal-a11y.js?v=202612041807';
+import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612041807';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612041807';
+import { parseLocalDate } from './warranty-utils.js?v=202612041807';
+import { collapseAndRemove, haptic, pulseHighlight } from './ui-effects.js?v=202612041807';
 
 let pendingDeleteId = null;
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
@@ -1354,7 +1354,7 @@ function restoreListeners(client, userId) {
             btn.disabled = true;
             btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
             try {
-                const { ensurePdfLibsLoaded, downloadReceiptPDF } = await import('./receipt-generator.js?v=202612041802');
+                const { ensurePdfLibsLoaded, downloadReceiptPDF } = await import('./receipt-generator.js?v=202612041807');
                 await ensurePdfLibsLoaded();
                 const userPhoneForPdf = await fetchCurrentUserPhone(client, userId);
                 const pdfOrFilter = buildBuyerReceiptOrFilter({ userId, email: currentUserEmail, phone: userPhoneForPdf });
@@ -1615,6 +1615,8 @@ function createUploadModal(client, userId) {
         const now = new Date();
         dateInput.max = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
     }
+    let userEditedDate = false;
+    dateInput?.addEventListener('change', () => { userEditedDate = true; });
     const storeInput = form.querySelector('[name="store_name"]');
     const currencySelect = form.querySelector('[name="currency"]');
     const lockIcons = form.querySelectorAll('.lock-icon');
@@ -1754,6 +1756,7 @@ function createUploadModal(client, userId) {
     function open() {
         editOpenSeq++;
         editingReceiptId = null;
+        userEditedDate = false;
         if (modal._closeTimer) {
             clearTimeout(modal._closeTimer);
             modal._closeTimer = null;
@@ -2027,7 +2030,7 @@ function createUploadModal(client, userId) {
         setOcrStatus(t.ocr_preparing || (isRu ? 'Загрузка распознавания (в браузере, фото никуда не отправляется)…' : 'Running local OCR in your browser…'));
 
         try {
-            const { scanReceiptFile } = await import('./receipt-ocr.js?v=202612041802');
+            const { scanReceiptFile } = await import('./receipt-ocr.js?v=202612041807');
             if (signal.aborted) return;
 
             const result = await scanReceiptFile(targetEntry.file, {
@@ -2052,7 +2055,7 @@ function createUploadModal(client, userId) {
                 pulseHighlight(amountInput, 1200);
                 filledLabels.push(t.ocr_field_amount || (isRu ? 'сумма' : 'amount'));
             }
-            if (dateInput && !dateInput.readOnly && !dateInput.value.trim() && result.purchase_date) {
+            if (dateInput && !dateInput.readOnly && (!dateInput.value.trim() || !userEditedDate) && result.purchase_date) {
                 dateInput.value = result.purchase_date;
                 if (dateInput._cdp) dateInput._cdp.syncDisplay();
                 pulseHighlight(dateInput.closest('.custom-datepicker-wrapper') || dateInput, 1200);

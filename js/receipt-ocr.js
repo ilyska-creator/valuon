@@ -270,6 +270,12 @@ function extractDate(text) {
         if (mo && isValidPastDate(y, mo, d)) return toIsoDate(y, mo, d);
     }
 
+    // 5. Month-first textual date: "Nov 27, 2026" / "November 27 2026"
+    for (const m of text.matchAll(/\b([a-zA-Zа-яА-ЯёЁ]{3,10})\.?\s+(0?[1-9]|[12]\d|3[01]),?\s+(20\d{2})\b/g)) {
+        const mo = MONTH_MAP[m[1].toLowerCase()], d = +m[2], y = +m[3];
+        if (mo && isValidPastDate(y, mo, d)) return toIsoDate(y, mo, d);
+    }
+
     return '';
 }
 
