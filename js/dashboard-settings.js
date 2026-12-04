@@ -1,15 +1,15 @@
-import { requireAuth, invalidateProfileCache } from './dashboard-auth.js?v=202612041916';
-import { isValidEmail, logError } from './security.js?v=202612041916';
-import { refreshNotifBadge } from './dashboard-notifications.js?v=202612041916';
+import { requireAuth, invalidateProfileCache } from './dashboard-auth.js?v=202612041923';
+import { isValidEmail, logError } from './security.js?v=202612041923';
+import { refreshNotifBadge } from './dashboard-notifications.js?v=202612041923';
 import {
     checkPasswordStrength,
     initPasswordStrength,
     initPasswordMatch
-} from './password-strength.js?v=202612041916';
-import { formatPhoneDisplay, buildBuyerReceiptOrFilter } from './phone-utils.js?v=202612041916';
-import { attachModalA11y } from './modal-a11y.js?v=202612041916';
-import { subscribeWebPush } from './push-helper.js?v=202612041916';
-import { isNoWarranty, calculateDaysLeft } from './warranty-utils.js?v=202612041916';
+} from './password-strength.js?v=202612041923';
+import { formatPhoneDisplay, buildBuyerReceiptOrFilter } from './phone-utils.js?v=202612041923';
+import { attachModalA11y } from './modal-a11y.js?v=202612041923';
+import { subscribeWebPush } from './push-helper.js?v=202612041923';
+import { isNoWarranty, calculateDaysLeft } from './warranty-utils.js?v=202612041923';
 
 function getSettingsLang() {
     return (window.getValuonLang ? window.getValuonLang() : 'en');
@@ -683,16 +683,33 @@ async function initSettings() {
         toggleTelegram.addEventListener('change', async (e) => {
             const nextVal = e.target.checked;
             const ok = await saveToggle('telegram_alerts', nextVal, toggleTelegram);
-            if (ok) currentTelegramAlerts = nextVal;
+            if (ok) {
+                currentTelegramAlerts = nextVal;
+                const t = getSettingsT();
+                showToast(
+                    nextVal
+                        ? (t.msg_tg_alerts_enabled || 'Telegram notifications enabled')
+                        : (t.msg_tg_alerts_disabled || 'Telegram notifications disabled'),
+                    nextVal ? 'success' : 'info'
+                );
+            }
         });
     }
 
     if (toggleExpiry) {
         toggleExpiry.addEventListener('change', async (e) => {
-            const ok = await saveToggle('expiry_alerts', e.target.checked, toggleExpiry);
+            const nextVal = e.target.checked;
+            const ok = await saveToggle('expiry_alerts', nextVal, toggleExpiry);
             if (ok) {
                 invalidateProfileCache();
                 await refreshNotifBadge();
+                const t = getSettingsT();
+                showToast(
+                    nextVal
+                        ? (t.msg_expiry_alerts_enabled || 'Warranty expiry alerts enabled')
+                        : (t.msg_expiry_alerts_disabled || 'Warranty expiry alerts disabled'),
+                    nextVal ? 'success' : 'info'
+                );
             }
         });
     }
@@ -822,7 +839,17 @@ async function initSettings() {
     if (toggleDigest) {
         toggleDigest.disabled = false;
         toggleDigest.addEventListener('change', async (e) => {
-            await saveToggle('weekly_digest', e.target.checked, toggleDigest);
+            const nextVal = e.target.checked;
+            const ok = await saveToggle('weekly_digest', nextVal, toggleDigest);
+            if (ok) {
+                const t = getSettingsT();
+                showToast(
+                    nextVal
+                        ? (t.msg_digest_enabled || 'Weekly digest enabled')
+                        : (t.msg_digest_disabled || 'Weekly digest disabled'),
+                    nextVal ? 'success' : 'info'
+                );
+            }
         });
     }
 
@@ -1430,7 +1457,7 @@ async function initSettings() {
                     window.showToast(t.export_data_success_json || (isRu ? 'Данные экспортированы в JSON' : 'Data exported to JSON'), 'success');
                 }
             } else {
-                const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612041916');
+                const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612041923');
                 const p = payload.profile || {};
                 const sheets = [
                     {

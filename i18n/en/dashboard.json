@@ -367,5 +367,11 @@
   "ocr_field_currency": "currency",
   "ocr_field_name": "name",
   "receipt_file_primary": "Main",
-  "receipt_file_make_primary": "Set as main receipt"
+  "receipt_file_make_primary": "Set as main receipt",
+  "msg_tg_alerts_enabled": "Telegram notifications enabled",
+  "msg_tg_alerts_disabled": "Telegram notifications disabled",
+  "msg_expiry_alerts_enabled": "Warranty expiry alerts enabled",
+  "msg_expiry_alerts_disabled": "Warranty expiry alerts disabled",
+  "msg_digest_enabled": "Weekly digest enabled",
+  "msg_digest_disabled": "Weekly digest disabled"
 }

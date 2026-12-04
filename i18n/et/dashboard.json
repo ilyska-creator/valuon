@@ -367,5 +367,11 @@
   "ocr_field_currency": "valuuta",
   "ocr_field_name": "nimi",
   "receipt_file_primary": "Peamine",
-  "receipt_file_make_primary": "Määra peamiseks kviitungiks"
+  "receipt_file_make_primary": "Määra peamiseks kviitungiks",
+  "msg_tg_alerts_enabled": "Telegrami teavitused on lubatud",
+  "msg_tg_alerts_disabled": "Telegrami teavitused on keelatud",
+  "msg_expiry_alerts_enabled": "Garantii aegumise teavitused on lubatud",
+  "msg_expiry_alerts_disabled": "Garantii aegumise teavitused on keelatud",
+  "msg_digest_enabled": "Nädala kokkuvõte on lubatud",
+  "msg_digest_disabled": "Nädala kokkuvõte on keelatud"
 }

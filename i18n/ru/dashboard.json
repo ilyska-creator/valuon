@@ -367,5 +367,11 @@
   "ocr_field_currency": "валюта",
   "ocr_field_name": "название",
   "receipt_file_primary": "Основной",
-  "receipt_file_make_primary": "Сделать основным чеком"
+  "receipt_file_make_primary": "Сделать основным чеком",
+  "msg_tg_alerts_enabled": "Уведомления в Telegram включены",
+  "msg_tg_alerts_disabled": "Уведомления в Telegram отключены",
+  "msg_expiry_alerts_enabled": "Напоминания о гарантии включены",
+  "msg_expiry_alerts_disabled": "Напоминания о гарантии отключены",
+  "msg_digest_enabled": "Еженедельный дайджест включён",
+  "msg_digest_disabled": "Еженедельный дайджест отключён"
 }

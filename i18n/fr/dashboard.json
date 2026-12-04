@@ -367,5 +367,11 @@
   "ocr_field_currency": "devise",
   "ocr_field_name": "nom",
   "receipt_file_primary": "Principal",
-  "receipt_file_make_primary": "Définir comme reçu principal"
+  "receipt_file_make_primary": "Définir comme reçu principal",
+  "msg_tg_alerts_enabled": "Notifications Telegram activées",
+  "msg_tg_alerts_disabled": "Notifications Telegram désactivées",
+  "msg_expiry_alerts_enabled": "Alertes de fin de garantie activées",
+  "msg_expiry_alerts_disabled": "Alertes de fin de garantie désactivées",
+  "msg_digest_enabled": "Résumé hebdomadaire activé",
+  "msg_digest_disabled": "Résumé hebdomadaire désactivé"
 }

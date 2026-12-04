@@ -367,5 +367,11 @@
   "ocr_field_currency": "Währung",
   "ocr_field_name": "Name",
   "receipt_file_primary": "Hauptbeleg",
-  "receipt_file_make_primary": "Als Hauptbeleg festlegen"
+  "receipt_file_make_primary": "Als Hauptbeleg festlegen",
+  "msg_tg_alerts_enabled": "Telegram-Benachrichtigungen aktiviert",
+  "msg_tg_alerts_disabled": "Telegram-Benachrichtigungen deaktiviert",
+  "msg_expiry_alerts_enabled": "Garantie-Erinnerungen aktiviert",
+  "msg_expiry_alerts_disabled": "Garantie-Erinnerungen deaktiviert",
+  "msg_digest_enabled": "Wöchentliche Zusammenfassung aktiviert",
+  "msg_digest_disabled": "Wöchentliche Zusammenfassung deaktiviert"
 }
