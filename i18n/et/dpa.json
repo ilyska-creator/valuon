@@ -84,5 +84,6 @@
   "footer_nav_verify": "Kontrolli kviitungit",
   "footer_nav_privacy": "Privaatsus",
   "footer_nav_terms": "Tingimused",
-  "footer_copyright": "© 2026 Valuon. Kõik õigused kaitstud."
+  "footer_copyright": "© 2026 Valuon. Kõik õigused kaitstud.",
+  "dpa_s6_telegram_note": "Valikuline tarbijaliides (Telegram Messenger): Telegram Messenger (Telegram FZ-LLC, AÜE) ei ole kaupmehe kohustuslik alamtöötleja ega saa kaupmehe nimel kliendiandmeid. See on valikuline tarbija enda algatatud integratsioon (@Valuonbot), mis aktiveeritakse üksnes ostja selgesõnalisel nõusolekul vastavalt GDPR art 49(1)(a) telefoninumbri kinnitamiseks ja teavitusteks ning mille ostja saab Seadetes ühe klõpsuga lahti ühendada tšekkidele juurdepääsu kaotamata."
 }

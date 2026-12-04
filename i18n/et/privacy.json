@@ -60,8 +60,8 @@
   "privacy_s5_h1": "Rahvusvahelised andmeedastused",
   "privacy_s5_p3": "Põhilised isikuandmed ja üleslaaditud failid salvestatakse Supabase'i serverites Saksamaal — füüsiliselt Euroopa Majanduspiirkonnas (EMP). Teatud kolmandast osapoolest töötlejad (Cloudflare, Vercel, Google, Telegram) haldavad globaalset taristut ja võivad töödelda tehnilisi või autentimisandmeid väljaspool EMP-d asjakohaste GDPR-i kaitsemeetmete, sealhulgas EL-i lepingu tüüptingimuste (SCC) ja EL–USA andmekaitseraamistiku alusel.",
   "privacy_s6_title": "6. Kui kaua me andmeid säilitame",
-  "privacy_s6_p1": "Kontoandmeid ja seotud kviitungeid/esemeid säilitatakse seni, kuni sinu konto on aktiivne. Kui kustutad oma konto, kustutame seotud isikuandmed mõistliku aja jooksul, välja arvatud juhul, kui seadus nõuab teatud andmete pikemat säilitamist (nt kaupmehe raamatupidamisdokumendid).",
-  "privacy_s6_p2": "Tehnilisi logisid (kuritarvituste eest kaitsmiseks) säilitatakse piiratud aja jooksul ja kustutatakse automaatselt.",
+  "privacy_s6_p1": "Konto profiiliandmeid, esemeid ja üles laaditud isiklikke tšekke säilitatakse seni, kuni konto on aktiivne. Konto kustutamisel kustutatakse isikuandmed ja üles laaditud failid kohe ning krüpteeritud varukoopiad puhastatakse 30 päeva jooksul. Kaupmeeste fiskaalseid tšekikirjeid säilitatakse 7–10 aastat vastavalt kehtivale maksu- ja raamatupidamisseadusele, kusjuures tarbija isikuandmed anonüümistatakse tema konto kustutamisel.",
+  "privacy_s6_p2": "Ajutised kinnitustokenid (nt Telegrami telefoninumbri sidumine) aeguvad ja kustutatakse automaatselt 15–30 minuti järel; kuritarvituse vastased logid (räsitud IP piiranguloendurid) kustutatakse automaatselt 24 tunni jooksul.",
   "privacy_s7_title": "7. Sinu õigused",
   "privacy_s7_p1": "Seoses oma isikuandmetega on sul õigus:",
   "privacy_s7_i1": "Tutvuda andmetega — saada teada, milliseid andmeid me sinu kohta säilitame",
@@ -72,7 +72,7 @@
   "privacy_s7_i6": "Esitada vastuväide õigustatud huvil põhinevale töötlemisele",
   "privacy_s7_i7": "Võtta nõusolek igal ajal tagasi, kui töötlemine põhineb nõusolekul",
   "privacy_s7_i8": "Esitada kaebus oma riigi andmekaitseasutusele",
-  "privacy_s7_p2": "Mis tahes õiguse kasutamiseks kirjuta meile jaotises \"Kontakt\" toodud aadressil — vastame mõistliku aja jooksul.",
+  "privacy_s7_p2": "Nende õiguste kasutamiseks kirjutage meile jaotises „Kontakt“ toodud aadressil — vastame 30 päeva jooksul (GDPR art 12(3)).",
   "privacy_s8_title": "8. Küpsised ja kohalik salvestusruum",
   "privacy_s8_p1": "Kasutame rangelt vajalikku tehnilist salvestusruumi (localStorage) sinu eelistuste — valitud keele ja heleda/tumeda teema — meeldejätmiseks. Neid andmeid ei saadeta kunagi serverisse ega kasutata jälgimiseks.",
   "privacy_s8_p2": "Sinu sisselogimisseanssi hallatakse Supabase'i autentimismehhanismi kaudu, mis on vajalik sinu konto töölaua toimimiseks. Kasutame Vercel Web Analyticsit põhilise koondatud külastusstatistika jaoks — see töötab ilma küpsisteta, ei salvesta isikuandmeid ega jälgi sind saitideüleselt. Kui lisame tulevikus turundus- või muid mittevajalikke küpsiseid, küsime enne nende lubamist sinult eraldi nõusoleku.",
@@ -91,5 +91,6 @@
   "footer_nav_verify": "Kontrolli kviitungit",
   "footer_nav_terms": "Tingimused",
   "footer_nav_dpa": "DPA (GDPR)",
-  "footer_copyright": "© 2026 Valuon. Kõik õigused kaitstud."
+  "footer_copyright": "© 2026 Valuon. Kõik õigused kaitstud.",
+  "privacy_s7_regional": "Ühendkuningriigi ja USA (California) elanikud: Ühendkuningriigi kasutajatel on samaväärsed õigused UK GDPR-i ja Data Protection Act 2018 alusel (ning õigus esitada kaebus ICO-le). California elanikel on CCPA/CPRA alusel õigus oma isikuandmetega tutvuda, neid parandada ja kustutada — Valuon ei müü ega jaga isikuandmeid käitumuslikuks reklaamiks."
 }

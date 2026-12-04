@@ -84,5 +84,6 @@
   "footer_nav_verify": "Verify Receipt",
   "footer_nav_privacy": "Privacy",
   "footer_nav_terms": "Terms",
-  "footer_copyright": "© 2026 Valuon. All rights reserved."
+  "footer_copyright": "© 2026 Valuon. All rights reserved.",
+  "dpa_s6_telegram_note": "Optional Consumer Integration (Telegram Messenger): Telegram Messenger (Telegram FZ-LLC, UAE) is not a mandatory Merchant sub-processor and does not receive Merchant Customer Data on the Merchant's behalf. It is an optional consumer-initiated integration (@Valuonbot) enabled solely upon the individual buyer's explicit consent under GDPR Art. 49(1)(a) for phone verification and instant alerts, and can be disconnected by the buyer in one click in Settings without losing access to receipts."
 }

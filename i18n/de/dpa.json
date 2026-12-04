@@ -84,5 +84,6 @@
   "footer_nav_verify": "Beleg prüfen",
   "footer_nav_privacy": "Datenschutz",
   "footer_nav_terms": "Nutzungsbedingungen",
-  "footer_copyright": "© 2026 Valuon. Alle Rechte vorbehalten."
+  "footer_copyright": "© 2026 Valuon. Alle Rechte vorbehalten.",
+  "dpa_s6_telegram_note": "Optionale Verbraucher-Integration (Telegram Messenger): Telegram Messenger (Telegram FZ-LLC, VAE) ist kein verpflichtender Unterauftragsverarbeiter des Händlers und erhält keine Kundendaten im Auftrag des Händlers. Es handelt sich um eine optionale, vom Käufer selbst aktivierte Integration (@Valuonbot) auf Grundlage seiner ausdrücklichen Einwilligung nach Art. 49 Abs. 1 lit. a DSGVO für Telefonverifizierung und Sofortbenachrichtigungen, die jederzeit mit einem Klick in den Einstellungen getrennt werden kann."
 }

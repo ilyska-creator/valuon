@@ -84,5 +84,6 @@
   "footer_nav_verify": "Verificar recibo",
   "footer_nav_privacy": "Privacidad",
   "footer_nav_terms": "Términos",
-  "footer_copyright": "© 2026 Valuon. Todos los derechos reservados."
+  "footer_copyright": "© 2026 Valuon. Todos los derechos reservados.",
+  "dpa_s6_telegram_note": "Integración opcional para consumidores (Telegram Messenger): Telegram Messenger (Telegram FZ-LLC, EAU) no es un subencargado obligatorio del Comercio ni recibe datos de clientes en nombre del Comercio. Es una integración opcional (@Valuonbot) activada únicamente mediante el consentimiento explícito del comprador conforme al art. 49(1)(a) del RGPD para verificación telefónica y alertas instantáneas, que el comprador puede desconectar con un clic en Configuración sin perder acceso a sus recibos."
 }

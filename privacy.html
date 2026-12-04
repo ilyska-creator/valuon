@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <script>(function(){var L=["en","et","de","fr","es","ru"];function n(v){var c=String(v||"").toLowerCase().split(/[-_]/)[0];return L.indexOf(c)!==-1?c:"";}function d(){try{var a=(navigator.languages&&navigator.languages.length)?navigator.languages:[navigator.language||""];for(var i=0;i<a.length;i++){var m=n(a[i]);if(m)return m;}}catch(_){}return"en";}function g(){try{var s=n(localStorage.getItem("valuon-lang"));if(s)return s;}catch(_){}return d();}window.getValuonLang=g;try{document.documentElement.lang=g();}catch(_){}})();</script>
-    <script src="js/i18n.js?v=202612041923" data-i18n-ns="privacy"></script>
+    <script src="js/i18n.js?v=202612041950" data-i18n-ns="privacy"></script>
     <title>Valuon — Privacy Policy</title>
     <meta name="description"
         content="Valuon Privacy Policy — what data we collect, why, how long we keep it, and your GDPR rights.">
@@ -45,8 +45,8 @@
     <script>
         (function () { try { var t = localStorage.getItem('valuon-theme'); if (t === 'dark') document.documentElement.setAttribute('data-theme', 'dark'); } catch (_) {} if (window.getValuonLang) document.documentElement.lang = window.getValuonLang(); })();
     </script>
-    <link rel="stylesheet" href="css/style.css?v=202612041923">
-    <link rel="stylesheet" href="css/privacy.css?v=202612041923">
+    <link rel="stylesheet" href="css/style.css?v=202612041950">
+    <link rel="stylesheet" href="css/privacy.css?v=202612041950">
     <meta name="theme-color" content="#2563eb">
     <link rel="manifest" href="manifest.webmanifest">
     <link rel="apple-touch-icon" sizes="180x180" href="assets/icons/apple-touch-icon.png">
@@ -221,12 +221,14 @@
                 <div class="legal-card fade-in-up" id="retention" data-animate="up">
                     <h2><i class="fa-solid fa-clock-rotate-left"></i> <span data-i18n="privacy_s6_title">6. How long we
                             keep data</span></h2>
-                    <p data-i18n="privacy_s6_p1">Account data and associated receipts/items are kept while your account
-                        is active. If you delete your account, we delete the associated personal data within a
-                        reasonable time, except where the law requires us to keep certain data longer (e.g. a merchant's
-                        accounting records).</p>
-                    <p data-i18n="privacy_s6_p2">Technical logs (for abuse protection) are kept for a limited period and
-                        deleted automatically.</p>
+                    <p data-i18n="privacy_s6_p1">Account profile data, items, and uploaded personal receipts are kept
+                        while your account is active. When you delete your account, personal data and uploaded files are
+                        deleted immediately, and encrypted database backups are purged within 30 days. Merchant fiscal
+                        receipt records are retained for 7–10 years where required by applicable tax or accounting law,
+                        with consumer personal identifiers anonymized upon consumer account deletion.</p>
+                    <p data-i18n="privacy_s6_p2">Temporary verification tokens (e.g. Telegram phone linking) expire and
+                        are automatically deleted after 15–30 minutes; abuse-protection logs (hashed IP rate-limit
+                        counters) are automatically deleted within 24 hours.</p>
                 </div>
 
                 <div class="legal-card fade-in-up" id="your-rights" data-animate="up">
@@ -244,7 +246,12 @@
                         <li data-i18n="privacy_s7_i8"><strong>Lodge a complaint</strong> with the data protection supervisory authority in your country</li>
                     </ul>
                     <p data-i18n="privacy_s7_p2">To exercise any of these rights, write to us at the address in the
-                        "Contact" section — we will respond within a reasonable time.</p>
+                        "Contact" section — we will respond within 30 days (GDPR Art. 12(3)).</p>
+                    <p data-i18n="privacy_s7_regional">UK &amp; US (California) residents: Users in the United Kingdom
+                        have equivalent rights under the UK GDPR and Data Protection Act 2018 (and may lodge a complaint
+                        with the ICO). California residents have the right under the CCPA/CPRA to know, access, correct,
+                        and delete personal information — Valuon does not sell or share personal data for cross-context
+                        behavioral advertising.</p>
                 </div>
 
                 <div class="legal-card fade-in-up" id="cookies" data-animate="up">
@@ -311,14 +318,14 @@
         </div>
     </footer>
 
-    <script src="js/theme.js?v=202612041923"></script>
-    <script src="js/animations.js?v=202612041923"></script>
+    <script src="js/theme.js?v=202612041950"></script>
+    <script src="js/animations.js?v=202612041950"></script>
     <script>document.addEventListener('DOMContentLoaded', () => { const n = document.querySelector('.navbar'); if (n) { const t = () => n.classList.toggle('scrolled', window.scrollY > 12); t(); window.addEventListener('scroll', t, { passive: !0 }) } })</script>
-    <script src="js/cookie-banner.js?v=202612041923"></script>
+    <script src="js/cookie-banner.js?v=202612041950"></script>
     <script>  window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
     </script>
     <script defer src="/_vercel/insights/script.js"></script>
-    <script defer src="js/pwa.js?v=202612041923"></script>
+    <script defer src="js/pwa.js?v=202612041950"></script>
 </body>
 
 </html>

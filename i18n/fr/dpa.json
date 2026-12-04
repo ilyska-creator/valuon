@@ -84,5 +84,6 @@
   "footer_nav_verify": "Vérifier un reçu",
   "footer_nav_privacy": "Confidentialité",
   "footer_nav_terms": "Conditions",
-  "footer_copyright": "© 2026 Valuon. Tous droits réservés."
+  "footer_copyright": "© 2026 Valuon. Tous droits réservés.",
+  "dpa_s6_telegram_note": "Intégration consommateur facultative (Telegram Messenger) : Telegram Messenger (Telegram FZ-LLC, EAU) n'est pas un sous-traitant obligatoire du Commerçant et ne reçoit pas de données clients pour le compte du Commerçant. Il s'agit d'une intégration facultative (@Valuonbot) activée uniquement sur consentement explicite de l'acheteur conformément à l'art. 49(1)(a) du RGPD pour la vérification téléphonique et les alertes instantanées, désactivable en un clic dans les Paramètres sans perte d'accès aux reçus."
 }

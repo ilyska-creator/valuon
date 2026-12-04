@@ -60,8 +60,8 @@
   "privacy_s5_h1": "Transferencias internacionales de datos",
   "privacy_s5_p3": "Los datos personales principales y los archivos subidos se almacenan en servidores de Supabase en Alemania — físicamente dentro del Espacio Económico Europeo (EEE). Algunos encargados externos (Cloudflare, Vercel, Google, Telegram) operan infraestructura global y pueden tratar datos técnicos o de autenticación fuera del EEE bajo garantías adecuadas del RGPD, incluidas las Cláusulas Contractuales Tipo (CCT) de la UE y el Marco de Privacidad de Datos UE–EE. UU.",
   "privacy_s6_title": "6. Cuánto tiempo conservamos los datos",
-  "privacy_s6_p1": "Los datos de la cuenta y los recibos/artículos asociados se conservan mientras tu cuenta esté activa. Si eliminas tu cuenta, borramos los datos personales asociados en un plazo razonable, salvo cuando la ley nos exija conservar ciertos datos durante más tiempo (por ejemplo, registros contables de un comercio).",
-  "privacy_s6_p2": "Los registros técnicos (para protección contra abusos) se conservan durante un período limitado y se eliminan automáticamente.",
+  "privacy_s6_p1": "Los datos del perfil, artículos y recibos personales subidos se conservan mientras tu cuenta esté activa. Al eliminar tu cuenta, los datos personales y archivos subidos se eliminan de inmediato y las copias de seguridad cifradas se purgan en un plazo de 30 días. Los registros fiscales de los comercios se conservan entre 7 y 10 años según la normativa contable y fiscal aplicable, anonimizando los identificadores personales del consumidor al eliminar su cuenta.",
+  "privacy_s6_p2": "Los tokens temporales de verificación (p. ej., vinculación telefónica con Telegram) caducan y se eliminan automáticamente tras 15–30 minutos; los registros de protección contra abusos (contadores de IP con hash) se eliminan automáticamente en un plazo de 24 horas.",
   "privacy_s7_title": "7. Tus derechos",
   "privacy_s7_p1": "Con respecto a tus datos personales, tienes derecho a:",
   "privacy_s7_i1": "Acceso — saber qué datos conservamos sobre ti",
@@ -72,7 +72,7 @@
   "privacy_s7_i6": "Oponerte al tratamiento basado en interés legítimo",
   "privacy_s7_i7": "Retirar tu consentimiento en cualquier momento cuando el tratamiento se base en el consentimiento",
   "privacy_s7_i8": "Presentar una reclamación ante la autoridad de protección de datos de tu país",
-  "privacy_s7_p2": "Para ejercer cualquiera de estos derechos, escríbenos a la dirección de la sección «Contacto» — responderemos en un plazo razonable.",
+  "privacy_s7_p2": "Para ejercer cualquiera de estos derechos, escríbenos a la dirección de la sección «Contacto» — responderemos en un plazo de 30 días (art. 12(3) del RGPD).",
   "privacy_s8_title": "8. Cookies y almacenamiento local",
   "privacy_s8_p1": "Utilizamos almacenamiento técnico estrictamente necesario (localStorage) para recordar tus preferencias — idioma seleccionado y tema claro/oscuro. Estos datos nunca se envían a un servidor ni se usan para rastrearte.",
   "privacy_s8_p2": "Tu sesión de inicio se gestiona mediante el mecanismo de autenticación de Supabase, necesario para que funcione tu panel de cuenta. Usamos Vercel Web Analytics para estadísticas básicas agregadas de tráfico — funciona sin cookies, no almacena datos personales y no te rastrea entre sitios. Si en el futuro añadimos cookies de marketing u otras no esenciales, te pediremos tu consentimiento por separado antes de activarlas.",
@@ -91,5 +91,6 @@
   "footer_nav_verify": "Verificar recibo",
   "footer_nav_terms": "Términos",
   "footer_nav_dpa": "DPA (RGPD)",
-  "footer_copyright": "© 2026 Valuon. Todos los derechos reservados."
+  "footer_copyright": "© 2026 Valuon. Todos los derechos reservados.",
+  "privacy_s7_regional": "Residentes del Reino Unido y EE. UU. (California): los usuarios en el Reino Unido disponen de derechos equivalentes conforme al UK GDPR y la Data Protection Act 2018 (incluido el derecho a reclamar ante la ICO). Los residentes de California tienen derecho según la CCPA/CPRA a conocer, acceder, corregir y eliminar su información personal — Valuon no vende ni comparte datos personales para publicidad conductual."
 }

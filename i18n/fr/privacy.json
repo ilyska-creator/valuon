@@ -60,8 +60,8 @@
   "privacy_s5_h1": "Transferts internationaux de données",
   "privacy_s5_p3": "Les données personnelles principales et les fichiers importés sont stockés sur les serveurs Supabase en Allemagne — physiquement au sein de l'Espace économique européen (EEE). Certains sous-traitants tiers (Cloudflare, Vercel, Google, Telegram) exploitent une infrastructure mondiale et peuvent traiter des données techniques ou d'authentification hors de l'EEE dans le cadre des garanties appropriées du RGPD, notamment les Clauses contractuelles types (CCT) de l'UE et le Cadre de protection des données UE–États-Unis.",
   "privacy_s6_title": "6. Durée de conservation des données",
-  "privacy_s6_p1": "Les données de compte ainsi que les reçus et articles associés sont conservés tant que votre compte est actif. Si vous supprimez votre compte, nous supprimons les données personnelles associées dans un délai raisonnable, sauf lorsque la loi nous impose d'en conserver certaines plus longtemps (par exemple les pièces comptables d'un commerçant).",
-  "privacy_s6_p2": "Les journaux techniques (destinés à la protection contre les abus) sont conservés pendant une durée limitée puis supprimés automatiquement.",
+  "privacy_s6_p1": "Les données de profil, les articles et les reçus personnels téléversés sont conservés tant que votre compte est actif. Lorsque vous supprimez votre compte, vos données personnelles et fichiers téléversés sont supprimés immédiatement et les sauvegardes chiffrées sont purgées sous 30 jours. Les registres fiscaux des commerçants sont conservés 7 à 10 ans conformément aux obligations comptables et fiscales applicables, avec anonymisation des identifiants du consommateur dès la suppression de son compte.",
+  "privacy_s6_p2": "Les jetons temporaires de vérification (par exemple liaison Telegram) expirent et sont supprimés automatiquement après 15 à 30 minutes ; les journaux anti-abus (compteurs d'adresses IP hachées) sont supprimés automatiquement sous 24 heures.",
   "privacy_s7_title": "7. Vos droits",
   "privacy_s7_p1": "Concernant vos données personnelles, vous disposez des droits suivants :",
   "privacy_s7_i1": "Accès — savoir quelles données nous détenons à votre sujet",
@@ -72,7 +72,7 @@
   "privacy_s7_i6": "Opposition au traitement fondé sur l'intérêt légitime",
   "privacy_s7_i7": "Retrait du consentement à tout moment, lorsque le traitement repose sur le consentement",
   "privacy_s7_i8": "Introduire une réclamation auprès de l'autorité de protection des données de votre pays",
-  "privacy_s7_p2": "Pour exercer l'un de ces droits, écrivez-nous à l'adresse indiquée dans la section « Contact » — nous vous répondrons dans un délai raisonnable.",
+  "privacy_s7_p2": "Pour exercer l'un de ces droits, écrivez-nous à l'adresse indiquée dans la section « Contact » — nous vous répondrons sous 30 jours (art. 12(3) du RGPD).",
   "privacy_s8_title": "8. Cookies et stockage local",
   "privacy_s8_p1": "Nous utilisons un stockage technique strictement nécessaire (localStorage) pour mémoriser vos préférences — langue sélectionnée et thème clair/sombre. Ces données ne sont jamais envoyées à un serveur et ne servent pas au suivi.",
   "privacy_s8_p2": "Votre session de connexion est gérée via le mécanisme d'authentification de Supabase, indispensable au fonctionnement de votre tableau de bord. Nous utilisons Vercel Web Analytics pour des statistiques de trafic agrégées de base — cet outil fonctionne sans cookies, ne stocke aucune donnée personnelle et ne vous suit pas d'un site à l'autre. Si nous ajoutons à l'avenir des cookies marketing ou d'autres cookies non essentiels, nous vous demanderons votre consentement séparé avant de les activer.",
@@ -91,5 +91,6 @@
   "footer_nav_verify": "Vérifier un reçu",
   "footer_nav_terms": "Conditions",
   "footer_nav_dpa": "DPA (RGPD)",
-  "footer_copyright": "© 2026 Valuon. Tous droits réservés."
+  "footer_copyright": "© 2026 Valuon. Tous droits réservés.",
+  "privacy_s7_regional": "Résidents du Royaume-Uni et des États-Unis (Californie) : les utilisateurs au Royaume-Uni bénéficient de droits équivalents en vertu du UK GDPR et du Data Protection Act 2018 (avec droit de réclamation auprès de l'ICO). Les résidents de Californie disposent, en vertu du CCPA/CPRA, du droit d'accès, de rectification et de suppression — Valuon ne vend pas de données personnelles et ne les partage pas à des fins de publicité comportementale."
 }
