@@ -1,7 +1,7 @@
-import { supabase, SUPABASE_URL } from './supabase-client.js?v=202612041807';
-import { logError } from './security.js?v=202612041807';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612041807';
-import { morphCopyButton, haptic } from './ui-effects.js?v=202612041807';
+import { supabase, SUPABASE_URL } from './supabase-client.js?v=202612041816';
+import { logError } from './security.js?v=202612041816';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612041816';
+import { morphCopyButton, haptic } from './ui-effects.js?v=202612041816';
 
 const verifyTabsWrap = document.querySelector('.verify-tabs');
 const verifyTabIndicatorEl = document.getElementById('verify-tab-indicator');

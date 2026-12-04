@@ -365,5 +365,7 @@
   "ocr_field_amount": "сумма",
   "ocr_field_date": "дата",
   "ocr_field_currency": "валюта",
-  "ocr_field_name": "название"
+  "ocr_field_name": "название",
+  "receipt_file_primary": "Основной",
+  "receipt_file_make_primary": "Сделать основным чеком"
 }

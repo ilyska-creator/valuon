@@ -365,5 +365,7 @@
   "ocr_field_amount": "amount",
   "ocr_field_date": "date",
   "ocr_field_currency": "currency",
-  "ocr_field_name": "name"
+  "ocr_field_name": "name",
+  "receipt_file_primary": "Main",
+  "receipt_file_make_primary": "Set as main receipt"
 }

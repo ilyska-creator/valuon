@@ -5964,3 +5964,121 @@ html {
 [data-theme="dark"] .receipt-ocr-status.is-warn {
     color: #fbbf24;
 }
+
+.receipt-ocr-bar.is-entering {
+    animation: ocrBarIn 0.22s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes ocrBarIn {
+    from {
+        opacity: 0;
+        transform: translateY(-4px);
+    }
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+/* --- Primary vs Additional Receipt Files --- */
+.receipt-photo-preview.is-primary-file {
+    border-color: rgba(59, 130, 246, 0.42);
+    background: rgba(59, 130, 246, 0.05);
+}
+
+[data-theme="dark"] .receipt-photo-preview.is-primary-file {
+    border-color: rgba(96, 165, 250, 0.42);
+    background: rgba(59, 130, 246, 0.1);
+}
+
+.receipt-photo-preview.is-promoted {
+    animation: receiptFilePromote 0.32s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes receiptFilePromote {
+    0% {
+        opacity: 0.72;
+        transform: translateY(6px) scale(0.985);
+        box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.24);
+    }
+    100% {
+        opacity: 1;
+        transform: none;
+        box-shadow: 0 0 0 0 rgba(59, 130, 246, 0);
+    }
+}
+
+.receipt-photo-preview-meta {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+
+.receipt-file-primary-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 1px 7px;
+    border-radius: 999px;
+    background: rgba(59, 130, 246, 0.14);
+    color: var(--primary, #2563eb);
+    font-size: 0.7rem;
+    font-weight: 700;
+    line-height: 1.5;
+}
+
+.receipt-file-primary-badge i {
+    font-size: 0.62rem;
+}
+
+[data-theme="dark"] .receipt-file-primary-badge {
+    background: rgba(59, 130, 246, 0.24);
+    color: #93c5fd;
+}
+
+.receipt-photo-preview-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    flex-shrink: 0;
+}
+
+.receipt-photo-primary-btn {
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--text-muted);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background 0.16s ease, color 0.16s ease, transform 0.16s ease, border-color 0.16s ease;
+    touch-action: manipulation;
+}
+
+.receipt-photo-primary-btn:hover {
+    background: rgba(245, 158, 11, 0.12);
+    border-color: rgba(245, 158, 11, 0.35);
+    color: #d97706;
+    transform: scale(1.06);
+}
+
+.receipt-photo-primary-btn:active {
+    transform: scale(0.94);
+}
+
+[data-theme="dark"] .receipt-photo-primary-btn:hover {
+    background: rgba(251, 191, 36, 0.14);
+    border-color: rgba(251, 191, 36, 0.35);
+    color: #fbbf24;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .receipt-ocr-bar.is-entering,
+    .receipt-photo-preview.is-promoted {
+        animation: none;
+    }
+}

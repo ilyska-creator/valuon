@@ -1,10 +1,10 @@
-import { requireAuth, setupLogout, getCurrentProfile } from './dashboard-auth.js?v=202612041807';
-import { escapeHtml, logError, pluralRu } from './security.js?v=202612041807';
-import { attachModalA11y } from './modal-a11y.js?v=202612041807';
-import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612041807';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612041807';
-import { parseLocalDate } from './warranty-utils.js?v=202612041807';
-import { collapseAndRemove, haptic, pulseHighlight } from './ui-effects.js?v=202612041807';
+import { requireAuth, setupLogout, getCurrentProfile } from './dashboard-auth.js?v=202612041816';
+import { escapeHtml, logError, pluralRu } from './security.js?v=202612041816';
+import { attachModalA11y } from './modal-a11y.js?v=202612041816';
+import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612041816';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612041816';
+import { parseLocalDate } from './warranty-utils.js?v=202612041816';
+import { collapseAndRemove, haptic, pulseHighlight } from './ui-effects.js?v=202612041816';
 
 let pendingDeleteId = null;
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
@@ -1354,7 +1354,7 @@ function restoreListeners(client, userId) {
             btn.disabled = true;
             btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
             try {
-                const { ensurePdfLibsLoaded, downloadReceiptPDF } = await import('./receipt-generator.js?v=202612041807');
+                const { ensurePdfLibsLoaded, downloadReceiptPDF } = await import('./receipt-generator.js?v=202612041816');
                 await ensurePdfLibsLoaded();
                 const userPhoneForPdf = await fetchCurrentUserPhone(client, userId);
                 const pdfOrFilter = buildBuyerReceiptOrFilter({ userId, email: currentUserEmail, phone: userPhoneForPdf });
@@ -1891,9 +1891,10 @@ function createUploadModal(client, userId) {
         return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
     }
 
-    function renderSelectedFiles() {
+    function renderSelectedFiles({ promotePrimary = false } = {}) {
         const count = selectedFiles.length;
         const lang = getLang();
+        const t = window.dashboardTranslations?.[lang] || window.dashboardTranslations?.en || {};
         if (filesCounterEl) {
             filesCounterEl.textContent = `${count} / ${MAX_RECEIPT_ATTACHMENTS}`;
             filesCounterEl.classList.toggle('is-full', count >= MAX_RECEIPT_ATTACHMENTS);
@@ -1902,7 +1903,6 @@ function createUploadModal(client, userId) {
         miniDropZone?.classList.toggle('has-file', count > 0);
 
         if (fileNameDisplay) {
-            const t = window.dashboardTranslations?.[lang] || window.dashboardTranslations?.ru || {};
             if (count === 0) {
                 fileNameDisplay.textContent = t.upload_select_hint || (lang === 'ru' ? 'Нажмите для выбора файлов (до 3)' : 'Click to select files (up to 3)');
             } else if (count >= MAX_RECEIPT_ATTACHMENTS) {
@@ -1924,6 +1924,10 @@ function createUploadModal(client, userId) {
             syncOcrBarVisibility();
             return;
         }
+        const primaryLabel = t.receipt_file_primary || (lang === 'ru' ? 'Основной' : 'Main');
+        const makePrimaryLabel = t.receipt_file_make_primary || (lang === 'ru' ? 'Сделать основным чеком' : 'Set as main receipt');
+        const showRoleControls = count >= 2;
+
         filesListEl.classList.remove('hidden');
         filesListEl.innerHTML = selectedFiles.map((entry, idx) => {
             const isExisting = entry.kind === 'existing';
@@ -1940,16 +1944,27 @@ function createUploadModal(client, userId) {
             const metaText = isExisting
                 ? (isPdf ? 'PDF' : isImage ? (lang === 'ru' ? 'Сохранённое фото' : 'Saved photo') : (lang === 'ru' ? 'Сохранённый файл' : 'Saved file'))
                 : formatFileSize(entry.file?.size);
+            const isPrimary = showRoleControls && idx === 0;
+            const extraCls = `${isPrimary ? ' is-primary-file' : ''}${isPrimary && promotePrimary ? ' is-promoted' : ''}`;
+            const primaryBadgeHtml = isPrimary
+                ? `<span class="receipt-file-primary-badge"><i class="fa-solid fa-star" aria-hidden="true"></i> ${escapeHtml(primaryLabel)}</span>`
+                : '';
+            const makePrimaryBtnHtml = showRoleControls && idx > 0
+                ? `<button type="button" class="receipt-photo-primary-btn" data-make-primary-idx="${idx}" title="${escapeHtml(makePrimaryLabel)}" aria-label="${escapeHtml(makePrimaryLabel)}"><i class="fa-regular fa-star" aria-hidden="true"></i></button>`
+                : '';
             return `
-                <div class="receipt-photo-preview" data-file-idx="${idx}">
+                <div class="receipt-photo-preview${extraCls}" data-file-idx="${idx}">
                     ${thumbHtml}
                     <div class="receipt-photo-preview-info">
                         <span class="receipt-photo-preview-name">${escapeHtml(fileName)}</span>
-                        <span class="receipt-photo-preview-meta">${escapeHtml(metaText)}</span>
+                        <span class="receipt-photo-preview-meta">${primaryBadgeHtml}<span>${escapeHtml(metaText)}</span></span>
                     </div>
-                    <button type="button" class="receipt-photo-remove-btn" data-remove-file-idx="${idx}" aria-label="Remove">
-                        <i class="fa-solid fa-xmark"></i>
-                    </button>
+                    <div class="receipt-photo-preview-actions">
+                        ${makePrimaryBtnHtml}
+                        <button type="button" class="receipt-photo-remove-btn" data-remove-file-idx="${idx}" aria-label="Remove">
+                            <i class="fa-solid fa-xmark"></i>
+                        </button>
+                    </div>
                 </div>`;
         }).join('');
         syncOcrBarVisibility();
@@ -1999,10 +2014,17 @@ function createUploadModal(client, userId) {
 
     function syncOcrBarVisibility() {
         if (!ocrBarEl) return;
-        const hasScannable = selectedFiles.some((e) => e.kind === 'new' && e.file);
+        const primary = selectedFiles[0];
+        const hasScannable = Boolean(primary && primary.kind === 'new' && primary.file);
         const hasEditableField = lockedFields.some((f) => f && !f.readOnly);
         const shouldShow = hasScannable && hasEditableField;
+        const wasHidden = ocrBarEl.classList.contains('hidden');
         ocrBarEl.classList.toggle('hidden', !shouldShow);
+        if (shouldShow && wasHidden) {
+            ocrBarEl.classList.remove('is-entering');
+            void ocrBarEl.offsetWidth;
+            ocrBarEl.classList.add('is-entering');
+        }
         if (!shouldShow) cancelOcr();
     }
 
@@ -2013,8 +2035,8 @@ function createUploadModal(client, userId) {
 
     ocrBtnEl?.addEventListener('click', async () => {
         if (ocrAbortController) return;
-        const targetEntry = selectedFiles.find((e) => e.kind === 'new' && e.file);
-        if (!targetEntry?.file) return;
+        const targetEntry = selectedFiles[0];
+        if (!targetEntry || targetEntry.kind !== 'new' || !targetEntry.file) return;
 
         const t = getOcrT();
         const lang = getLang();
@@ -2030,7 +2052,7 @@ function createUploadModal(client, userId) {
         setOcrStatus(t.ocr_preparing || (isRu ? 'Загрузка распознавания (в браузере, фото никуда не отправляется)…' : 'Running local OCR in your browser…'));
 
         try {
-            const { scanReceiptFile } = await import('./receipt-ocr.js?v=202612041807');
+            const { scanReceiptFile } = await import('./receipt-ocr.js?v=202612041816');
             if (signal.aborted) return;
 
             const result = await scanReceiptFile(targetEntry.file, {
@@ -2279,17 +2301,30 @@ function createUploadModal(client, userId) {
         if (selectedFiles.length < MAX_RECEIPT_ATTACHMENTS) modalCameraInput?.click();
     });
     filesListEl?.addEventListener('click', (e) => {
+        const primaryBtn = e.target.closest('[data-make-primary-idx]');
+        if (primaryBtn) {
+            const idx = parseInt(primaryBtn.dataset.makePrimaryIdx, 10);
+            if (!isNaN(idx) && idx > 0 && idx < selectedFiles.length) {
+                cancelOcr();
+                const [picked] = selectedFiles.splice(idx, 1);
+                selectedFiles.unshift(picked);
+                haptic(8);
+                renderSelectedFiles({ promotePrimary: true });
+            }
+            return;
+        }
         const rmBtn = e.target.closest('[data-remove-file-idx]');
         if (!rmBtn) return;
         const idx = parseInt(rmBtn.dataset.removeFileIdx, 10);
         if (!isNaN(idx) && idx >= 0 && idx < selectedFiles.length) {
+            if (idx === 0) cancelOcr();
             const [removed] = selectedFiles.splice(idx, 1);
             if (removed?.kind === 'new' && removed.previewUrl) {
                 URL.revokeObjectURL(removed.previewUrl);
             } else if (removed?.kind === 'existing' && removed.path) {
                 pendingRemovalPaths.add(removed.path);
             }
-            renderSelectedFiles();
+            renderSelectedFiles({ promotePrimary: idx === 0 && selectedFiles.length > 0 });
         }
     });
 

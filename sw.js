@@ -1,5 +1,5 @@
 // Valuon Service Worker — Stage 1 (App Shell + Static Cache + Offline Fallback + Web Push)
-const CACHE_VERSION = 'valuon-static-202612041807';
+const CACHE_VERSION = 'valuon-static-202612041816';
 const ASSET_VERSION = CACHE_VERSION.replace(/^valuon-static-/, '');
 const OFFLINE_URL = '/offline.html';
 

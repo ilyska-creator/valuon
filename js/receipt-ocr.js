@@ -214,21 +214,22 @@ async function runTesseractOnCanvas(canvas, { signal, onProgress } = {}) {
     }
 }
 
-// --- Receipt Text Parser (EN + RU + EU/ET) ---
+// --- Receipt Text Parser (EN + RU + EU: FR / DE / ES / IT / ET / FI) ---
 
 const MONTH_MAP = {
-    jan: 1, january: 1, янв: 1, января: 1,
-    feb: 2, february: 2, фев: 2, февраля: 2,
-    mar: 3, march: 3, мар: 3, марта: 3,
-    apr: 4, april: 4, апр: 4, апреля: 4,
-    may: 5, май: 5, мая: 5,
-    jun: 6, june: 6, июн: 6, июня: 6,
-    jul: 7, july: 7, июл: 7, июля: 7,
-    aug: 8, august: 8, авг: 8, августа: 8,
-    sep: 9, sept: 9, september: 9, сен: 9, сент: 9, сентября: 9,
-    oct: 10, october: 10, окт: 10, октября: 10,
-    nov: 11, november: 11, ноя: 11, ноября: 11,
-    dec: 12, december: 12, дек: 12, декабря: 12,
+    // EN / RU / FR / DE / ES / IT / ET
+    jan: 1, january: 1, янв: 1, января: 1, janv: 1, janvier: 1, januar: 1, enero: 1, gennaio: 1, jaan: 1, jaanuar: 1,
+    feb: 2, february: 2, фев: 2, февраля: 2, fev: 2, fév: 2, fevrier: 2, février: 2, februar: 2, febrero: 2, febbraio: 2, veebr: 2, veebruar: 2,
+    mar: 3, march: 3, мар: 3, марта: 3, mars: 3, mär: 3, märz: 3, maerz: 3, marzo: 3, märts: 3, marts: 3,
+    apr: 4, april: 4, апр: 4, апреля: 4, avr: 4, avril: 4, abril: 4, aprile: 4, aprill: 4,
+    may: 5, май: 5, мая: 5, mai: 5, mayo: 5, maggio: 5,
+    jun: 6, june: 6, июн: 6, июня: 6, juin: 6, juni: 6, junio: 6, giugno: 6, juuni: 6,
+    jul: 7, july: 7, июл: 7, июля: 7, juil: 7, juillet: 7, juli: 7, julio: 7, luglio: 7, juuli: 7,
+    aug: 8, august: 8, авг: 8, августа: 8, aout: 8, août: 8, agosto: 8,
+    sep: 9, sept: 9, september: 9, сен: 9, сент: 9, сентября: 9, septembre: 9, septiembre: 9, settembre: 9,
+    oct: 10, october: 10, окт: 10, октября: 10, octobre: 10, okt: 10, oktober: 10, octubre: 10, ottobre: 10, oktoober: 10,
+    nov: 11, november: 11, ноя: 11, ноября: 11, novembre: 11, noviembre: 11,
+    dec: 12, december: 12, дек: 12, декабря: 12, decembre: 12, décembre: 12, déc: 12, dez: 12, dezember: 12, diciembre: 12, dicembre: 12, dets: 12, detsember: 12,
 };
 
 function isValidPastDate(y, m, d) {
@@ -264,14 +265,14 @@ function extractDate(text) {
         if (isValidPastDate(y, mo, d)) return toIsoDate(y, mo, d);
     }
 
-    // 4. Textual month: "12 Jan 2026" / "12 янв 2026"
-    for (const m of text.matchAll(/\b(0?[1-9]|[12]\d|3[01])\s+([a-zA-Zа-яА-ЯёЁ]{3,10})\.?\s+(20\d{2})\b/g)) {
+    // 4. Textual month: "12 Jan 2026" / "12 янв 2026" / "27 mars 2025" / "15 février 2026"
+    for (const m of text.matchAll(/\b(0?[1-9]|[12]\d|3[01])\s+([a-zA-Zа-яА-ЯёЁéèêëàâäîïôöùûüçõÉÈÊËÀÂÄÎÏÔÖÙÛÜÇÕ]{3,12})\.?\s+(20\d{2})\b/g)) {
         const d = +m[1], mo = MONTH_MAP[m[2].toLowerCase()], y = +m[3];
         if (mo && isValidPastDate(y, mo, d)) return toIsoDate(y, mo, d);
     }
 
     // 5. Month-first textual date: "Nov 27, 2026" / "November 27 2026"
-    for (const m of text.matchAll(/\b([a-zA-Zа-яА-ЯёЁ]{3,10})\.?\s+(0?[1-9]|[12]\d|3[01]),?\s+(20\d{2})\b/g)) {
+    for (const m of text.matchAll(/\b([a-zA-Zа-яА-ЯёЁéèêëàâäîïôöùûüçõÉÈÊËÀÂÄÎÏÔÖÙÛÜÇÕ]{3,12})\.?\s+(0?[1-9]|[12]\d|3[01]),?\s+(20\d{2})\b/g)) {
         const mo = MONTH_MAP[m[1].toLowerCase()], d = +m[2], y = +m[3];
         if (mo && isValidPastDate(y, mo, d)) return toIsoDate(y, mo, d);
     }
@@ -280,8 +281,9 @@ function extractDate(text) {
 }
 
 function extractCurrency(text) {
-    const checks = [
-        ['EUR', /(?:€|\bEUR\b|\bEURO\b)/i],
+    // Tier 1: Explicit currency symbols & ISO codes
+    const explicitChecks = [
+        ['EUR', /(?:€|\bEUR\b|\bEURO\b|\bEUROS\b)/i],
         ['USD', /(?:\$|\bUSD\b)/i],
         ['GBP', /(?:£|\bGBP\b)/i],
         ['RUB', /(?:₽|\bRUB\b|\bRUR\b|\bруб\.?(?:\s|$))/i],
@@ -294,7 +296,20 @@ function extractCurrency(text) {
         ['CZK', /(?:\bCZK\b|\bKč\b)/i],
         ['TRY', /(?:₺|\bTRY\b)/i],
     ];
-    for (const [code, re] of checks) {
+    for (const [code, re] of explicitChecks) {
+        if (re.test(text)) return code;
+    }
+
+    // Tier 2: Regional tax/fiscal/country markers when OCR drops or mangles the currency symbol (e.g. "€" -> "C"/"E")
+    const regionalChecks = [
+        ['EUR', /\b(?:TVA|TTC|SIRET|SIREN|FRANCE|MWST|UST-?ID|DEUTSCHLAND|ÖSTERREICH|KMKR|EESTI|TALLINN|ALV|SUOMI|BTW|NEDERLAND|BELGIQUE|ESPAÑA|ITALIA|PORTUGAL|IRELAND|KASSENBON|JUSTIFICATIF|TICKET\s+DE\s+CAISSE)\b/i],
+        ['RUB', /\b(?:ИНН|КПП|ОГРН|ФН|ФД|ФПД|ОФД|КАССОВЫЙ\s+ЧЕК|РОССИЯ)\b/i],
+        ['GBP', /\b(?:UNITED\s+KINGDOM|VAT\s*(?:NO|REG)\.?\s*GB)\b/i],
+        ['PLN', /\b(?:PARAGON\s+FISKALNY|NIP|POLSKA)\b/i],
+        ['UAH', /\b(?:ЄДРПОУ|ФІСКАЛЬНИЙ\s+ЧЕК|УКРАЇНА)\b/i],
+        ['CHF', /\b(?:SCHWEIZ|SUISSE|SVIZZERA|MWST-?NR\.?\s*CHE)\b/i],
+    ];
+    for (const [code, re] of regionalChecks) {
         if (re.test(text)) return code;
     }
     return '';
@@ -327,8 +342,8 @@ function extractAmountsFromLine(line) {
 }
 
 function extractAmount(lines) {
-    const totalStrongRe = /\b(?:grand\s*total|total\s*due|amount\s*due|balance\s*due|total|итого|итог|к\s*оплате|всего|сумма\s*к\s*оплате|kokku|tasuda|summa|gesamt|summe|zu\s*zahlen|montant\s*total)\b/i;
-    const excludeRe = /\b(?:subtotal|sub\s*total|vat|tax|mwst|ндс|налог|скидка|discount|change|сдача|кэшбэк|cashback|bonus|бонус|km\s*\d|net\s*total)\b/i;
+    const totalStrongRe = /\b(?:grand\s*total|total\s*ttc|montant\s*ttc|net\s*[aà]\s*payer|[aà]\s*payer|total\s*[aà]\s*payer|total\s*due|amount\s*due|balance\s*due|total|totale|totaal|importe\s*total|итого|итог|к\s*оплате|всего|сумма\s*к\s*оплате|kokku|tasuda|summa|gesamt|summe|zu\s*zahlen|montant\s*total)\b/i;
+    const excludeRe = /\b(?:subtotal|sub\s*total|total\s*ht|montant\s*ht|hors\s*taxe|\bht\b|vat|tva|tax|mwst|ндс|налог|скидка|discount|change|сдача|rendu|кэшбэк|cashback|bonus|бонус|km\s*\d|net\s*total|net\s*amount)\b/i;
 
     const strongCandidates = [];
     for (let i = 0; i < lines.length; i++) {
@@ -356,16 +371,16 @@ function extractAmount(lines) {
 }
 
 function extractStoreName(lines) {
-    const skipRe = /^(?:receipt|invoice|tax\s*invoice|cash\s*receipt|fiscal|digital\s*receipt|valuon|кассовый\s*чек|чек|товарный\s*чек|квитанция|сч[её]т|добро\s*пожаловать|welcome|thank\s*you|спасибо|date|дата|time|время|tel|phone|тел|инн|кпп|огрн|vat|kmkr|reg\.?\s*nr|www\.|https?:|order|заказ|#|\d+[\d\s./:-]*)$/i;
+    const skipRe = /^(?:receipt|invoice|tax\s*invoice|cash\s*receipt|fiscal|digital\s*receipt|valuon|justificatif|non\s*valable.*|ticket\s*de\s*caisse|facture|duplicata|kassenbon|quittung|beleg|kviitung|arve|paragon.*|кассовый\s*чек|чек|товарный\s*чек|квитанция|сч[её]т|добро\s*пожаловать|welcome|bonjour|merci|thank\s*you|спасибо|date|дата|time|время|tel|phone|тел|инн|кпп|огрн|vat|tva|siret|siren|kmkr|reg\.?\s*nr|www\.|https?:|order|заказ|#|\d+[\d\s./:-]*)$/i;
 
-    for (let i = 0; i < Math.min(lines.length, 7); i++) {
+    for (let i = 0; i < Math.min(lines.length, 8); i++) {
         let line = lines[i].replace(/\s+/g, ' ').trim();
         if (line.length < 2 || line.length > 60) continue;
         if (skipRe.test(line)) continue;
         // Skip lines that are mostly digits/punctuation (phones, IDs, dates)
-        const letters = (line.match(/[a-zA-Zа-яА-ЯёЁäöüõÄÖÜÕ]/g) || []).length;
+        const letters = (line.match(/[a-zA-Zа-яА-ЯёЁäöüõéèêëàâîïôùûçÄÖÜÕÉÈÊËÀÂÎÏÔÙÛÇ]/g) || []).length;
         if (letters < 2 || letters / line.length < 0.4) continue;
-        if (/^(?:инн|кпп|огрн|тел|tel|fax|vat|reg\.?\s*no|kmkr|e-?mail|www\.|http)/i.test(line)) continue;
+        if (/^(?:инн|кпп|огрн|тел|tel|fax|vat|tva|siret|siren|reg\.?\s*no|kmkr|e-?mail|www\.|http)/i.test(line)) continue;
         // Clean stray leading/trailing non-word punctuation
         line = line.replace(/^[^a-zA-Zа-яА-ЯёЁ0-9]+|[^a-zA-Zа-яА-ЯёЁ0-9.+&)]+$/g, '').trim();
         if (line.length >= 2) return line;
