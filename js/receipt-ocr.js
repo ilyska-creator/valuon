@@ -6,9 +6,6 @@
  */
 
 const TESSERACT_CDN = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.esm.min.js';
-const TESSERACT_WORKER = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/worker.min.js';
-const TESSERACT_CORE = 'https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.0';
-const TESSERACT_LANG = 'https://cdn.jsdelivr.net/gh/naptha/tessdata@gh-pages/4.0.0_fast';
 const PDFJS_CDN = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.min.mjs';
 const PDFJS_WORKER = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs';
 
@@ -164,13 +161,15 @@ async function runTesseractOnCanvas(canvas, { signal, onProgress } = {}) {
     checkAborted(signal);
 
     let workerError = null;
-    const worker = await createWorker('eng+rus', 1, {
-        workerPath: TESSERACT_WORKER,
-        workerBlobURL: true,
-        corePath: TESSERACT_CORE,
-        langPath: TESSERACT_LANG,
+    let rejectWorkerErr = null;
+    const workerErrPromise = new Promise((_, reject) => {
+        rejectWorkerErr = reject;
+    });
+
+    const createPromise = createWorker(['eng', 'rus'], 1, {
         errorHandler: (err) => {
-            workerError = err;
+            workerError = err instanceof Error ? err : new Error(String(err || 'ocr_worker_error'));
+            if (rejectWorkerErr) rejectWorkerErr(workerError);
         },
         logger: (m) => {
             if (signal?.aborted || typeof onProgress !== 'function' || !m) return;
@@ -190,25 +189,28 @@ async function runTesseractOnCanvas(canvas, { signal, onProgress } = {}) {
         },
     });
 
+    let timeoutId = null;
+    const timeoutPromise = new Promise((_, reject) => {
+        timeoutId = setTimeout(() => reject(new Error('ocr_timeout')), 40000);
+    });
+
+    let worker = null;
     const onAbort = () => {
-        try { worker.terminate(); } catch (_) { /* ignore */ }
+        try { worker?.terminate(); } catch (_) { /* ignore */ }
     };
     if (signal) signal.addEventListener('abort', onAbort, { once: true });
 
-    const timeoutId = setTimeout(() => {
-        try { worker.terminate(); } catch (_) { /* ignore */ }
-    }, 35000);
-
     try {
+        worker = await Promise.race([createPromise, workerErrPromise, timeoutPromise]);
         checkAborted(signal);
         if (workerError) throw workerError;
-        const { data } = await worker.recognize(canvas);
+        const { data } = await Promise.race([worker.recognize(canvas), workerErrPromise, timeoutPromise]);
         checkAborted(signal);
         return String(data?.text || '');
     } finally {
         clearTimeout(timeoutId);
         if (signal) signal.removeEventListener('abort', onAbort);
-        try { await worker.terminate(); } catch (_) { /* ignore */ }
+        try { await worker?.terminate(); } catch (_) { /* ignore */ }
     }
 }
 
