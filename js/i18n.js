@@ -78,9 +78,77 @@
         }
     }
 
+    const DICT_CACHE_PREFIX = 'valuon-i18n:';
+
+    function dictCacheKey(lang) {
+        return `${DICT_CACHE_PREFIX}${assetVer}:${lang}:${ns}`;
+    }
+
+    function readCachedDict(lang) {
+        if (!assetVer) return null;
+        try {
+            const raw = localStorage.getItem(dictCacheKey(lang));
+            if (!raw) return null;
+            const parsed = JSON.parse(raw);
+            return parsed && typeof parsed === 'object' ? parsed : null;
+        } catch (_) {
+            return null;
+        }
+    }
+
+    function writeCachedDict(lang, data) {
+        if (!assetVer || !data) return;
+        try {
+            const curPrefix = `${DICT_CACHE_PREFIX}${assetVer}:`;
+            for (let i = localStorage.length - 1; i >= 0; i--) {
+                const k = localStorage.key(i);
+                if (k && k.startsWith(DICT_CACHE_PREFIX) && !k.startsWith(curPrefix)) {
+                    localStorage.removeItem(k);
+                }
+            }
+            localStorage.setItem(dictCacheKey(lang), JSON.stringify(data));
+        } catch (_) { /* quota exceeded or private mode — ignore */ }
+    }
+
+    // Hydrate synchronously from versioned localStorage cache (0ms FOUC on repeat visits)
+    const hydrated = readCachedDict(currentLang);
+    if (hydrated) {
+        cache[currentLang] = hydrated;
+        syncMirrors(currentLang, hydrated);
+    }
+
+    // First-visit FOUC guard for non-default languages (removed on applyDOM or 250ms fail-safe)
+    let pendingRevealTimer = null;
+    function revealPage() {
+        if (pendingRevealTimer) {
+            clearTimeout(pendingRevealTimer);
+            pendingRevealTimer = null;
+        }
+        document.documentElement.classList.remove('i18n-pending');
+        const st = document.getElementById('i18n-pending-style');
+        if (st) st.remove();
+    }
+
+    if (!cache[currentLang] && currentLang !== DEFAULT_LANG && document.readyState === 'loading') {
+        try {
+            const style = document.createElement('style');
+            style.id = 'i18n-pending-style';
+            style.textContent = 'html.i18n-pending body{opacity:0!important}';
+            (document.head || document.documentElement).appendChild(style);
+            document.documentElement.classList.add('i18n-pending');
+            pendingRevealTimer = setTimeout(revealPage, 250);
+        } catch (_) { /* ignore */ }
+    }
+
     function loadDict(lang) {
         const target = normalizeLang(lang) || DEFAULT_LANG;
         if (cache[target]) return Promise.resolve(cache[target]);
+        const cached = readCachedDict(target);
+        if (cached) {
+            cache[target] = cached;
+            syncMirrors(target, cached);
+            return Promise.resolve(cached);
+        }
         if (inflight[target]) return inflight[target];
 
         const basePath = window.location.protocol === 'file:' ? 'i18n' : '/i18n';
@@ -93,6 +161,7 @@
             .then((data) => {
                 cache[target] = data || {};
                 syncMirrors(target, cache[target]);
+                writeCachedDict(target, cache[target]);
                 return cache[target];
             })
             .catch((err) => {
@@ -363,6 +432,7 @@
         applyDataI18nRoot(document, dict);
         applyNamespaceExtras(dict);
         updateLangToggleUI();
+        revealPage();
 
         if (typeof CustomSelect !== 'undefined') CustomSelect.refreshAll();
         if (typeof CustomDatePicker !== 'undefined') CustomDatePicker.refreshAll();
