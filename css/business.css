@@ -7526,6 +7526,11 @@ mark.search-hit {
 }
 
 /* === Seller Quick-Start Onboarding Checklist === */
+.onboarding-card.is-hidden,
+.onboarding-complete-bar.is-hidden {
+    display: none !important;
+}
+
 .onboarding-card {
     background: var(--card-bg);
     border: 1px solid var(--border);
