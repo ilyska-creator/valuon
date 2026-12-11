@@ -46,6 +46,8 @@ interface ItemInput {
   item_kind?: string | null;
   qty: number;
   unit_price: number;
+  price_incl_vat?: boolean;
+  entered_price?: number;
   vat_rate: number;
   warranty_months: number;
   discount: number;
@@ -301,17 +303,17 @@ Deno.serve(async (req: Request) => {
       .eq("id", rawPosTerminalId)
       .eq("shop_id", shopId)
       .maybeSingle();
-    if (term?.is_active) {
-      validatedPosTerminalId = term.id;
-      posSerial = term.serial_number;
+    if (!term?.is_active) {
+      return json({ error: "invalid_pos_terminal" }, 400, corsHeaders);
     }
+    validatedPosTerminalId = term.id;
+    posSerial = term.serial_number;
   }
 
   const round2 = (v: number): number => Math.round((v + Number.EPSILON) * 100) / 100;
 
   const computedItems = items.map((it, index) => {
     const qty = Number(it.qty);
-    const unitPrice = Number(it.unit_price);
     let vatRate = Number(it.vat_rate);
     if (!Number.isFinite(vatRate) || vatRate < 0) vatRate = 0;
     if (vatRate > 100) vatRate = 100;
@@ -320,11 +322,27 @@ Deno.serve(async (req: Request) => {
     if (!Number.isFinite(discount) || discount < 0) discount = 0;
     if (discount > 100) discount = 100;
 
-    const baseTotal = round2(qty * unitPrice);
-    const discountAmount = round2(baseTotal * (discount / 100));
-    const netTotal = round2(baseTotal - discountAmount);
-    const vatAmount = round2(netTotal * (vatRate / 100));
-    const grossTotal = round2(netTotal + vatAmount);
+    const priceInclVat = it.price_incl_vat === true;
+    const rawEnteredPrice = Number(it.entered_price);
+    let unitPrice = Number(it.unit_price);
+    let netTotal: number;
+    let vatAmount: number;
+    let grossTotal: number;
+
+    if (priceInclVat && vatRate > 0 && Number.isFinite(rawEnteredPrice) && rawEnteredPrice > 0) {
+      unitPrice = Math.round((rawEnteredPrice / (1 + vatRate / 100)) * 10000) / 10000;
+      const baseGross = round2(qty * rawEnteredPrice);
+      const grossDiscount = round2(baseGross * (discount / 100));
+      grossTotal = round2(baseGross - grossDiscount);
+      netTotal = round2(grossTotal / (1 + vatRate / 100));
+      vatAmount = round2(grossTotal - netTotal);
+    } else {
+      const baseTotal = round2(qty * unitPrice);
+      const discountAmount = round2(baseTotal * (discount / 100));
+      netTotal = round2(baseTotal - discountAmount);
+      vatAmount = round2(netTotal * (vatRate / 100));
+      grossTotal = round2(netTotal + vatAmount);
+    }
 
     return {
       item_name: String(it.item_name).trim(),

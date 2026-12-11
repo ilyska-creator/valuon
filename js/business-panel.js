@@ -1,7 +1,7 @@
-import { requireAuth } from './dashboard-auth.js?v=202612041950';
-import { ensurePdfLibsLoaded, ensureQrLibLoaded, downloadReceiptPDF, generateQRDataURL, buildQrPayload } from './receipt-generator.js?v=202612041950';
-import { escapeHtml, logError, pluralRu } from './security.js?v=202612041950';
-import { attachModalA11y } from './modal-a11y.js?v=202612041950';
+import { requireAuth } from './dashboard-auth.js?v=202612111542';
+import { ensurePdfLibsLoaded, ensureQrLibLoaded, downloadReceiptPDF, generateQRDataURL, buildQrPayload } from './receipt-generator.js?v=202612111542';
+import { escapeHtml, logError, pluralRu } from './security.js?v=202612111542';
+import { attachModalA11y } from './modal-a11y.js?v=202612111542';
 import {
     normalizePhone,
     splitPhone,
@@ -15,10 +15,12 @@ import {
     escapeIlikePattern,
     quotePostgrestLiteral,
     fetchCurrentUserPhone
-} from './phone-utils.js?v=202612041950';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612041950';
-import { parseLocalDate } from './warranty-utils.js?v=202612041950';
-import { haptic, morphCopyButton } from './ui-effects.js?v=202612041950';
+} from './phone-utils.js?v=202612111542';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612111542';
+import { parseLocalDate } from './warranty-utils.js?v=202612111542';
+import { haptic, morphCopyButton } from './ui-effects.js?v=202612111542';
+
+const round2 = (v) => Math.round((v + Number.EPSILON) * 100) / 100;
 
 function toSafeIsoDate(raw) {
     if (!raw) return '';
@@ -211,7 +213,7 @@ async function initBusinessPanel() {
     function updateExportMenuState(filteredCount, totalCount, t) {
         const currentLang = (window.getValuonLang ? window.getValuonLang() : (window.businessCurrentLang || 'en'));
         const bt = window.businessTranslations || {};
-        const dict = t || bt[currentLang] || bt.ru || {};
+        const dict = t || bt[currentLang] || bt.en || {};
         const matched = typeof filteredCount === 'number' ? filteredCount : receiptsTotalMatched;
         const all = typeof totalCount === 'number' ? totalCount : Math.max(receiptsAllCount, matched);
         const exportBtn = document.getElementById('export-receipts-btn');
@@ -236,7 +238,7 @@ async function initBusinessPanel() {
     function renderReceiptCards(gridEl, receiptsList, options = {}) {
         const currentLang = (window.getValuonLang ? window.getValuonLang() : (window.businessCurrentLang || 'en'));
         const bt = window.businessTranslations || {};
-        const t = bt[currentLang] || bt.ru || {};
+        const t = bt[currentLang] || bt.en || {};
         const warrantySuffix = t.warranty_suffix || 'мес.';
         const payMethodMap = {
             card: t.payment_card || 'Card',
@@ -255,7 +257,7 @@ async function initBusinessPanel() {
         const searchCounterEl = document.getElementById('receipt-search-counter');
         if (searchMetaEl && searchCounterEl) {
             if (hasSearch && shopTotal > 0) {
-                const countTpl = t.search_results_count || (currentLang === 'en' ? 'Found: {found} of {total}' : 'Найдено: {found} из {total}');
+                const countTpl = t.search_results_count || (currentLang !== 'ru' ? 'Found: {found} of {total}' : 'Найдено: {found} из {total}');
                 searchCounterEl.textContent = countTpl
                     .replace('{found}', String(matchedTotal))
                     .replace('{total}', String(shopTotal));
@@ -304,7 +306,7 @@ async function initBusinessPanel() {
         }
 
         gridEl.grid.style.display = '';
-        const locale = currentLang === 'ru' ? 'ru-RU' : 'en-US';
+        const locale = (window.getValuonLocale ? window.getValuonLocale(currentLang) : (currentLang === 'ru' ? 'ru-RU' : 'en-US'));
         const lcKeyMap = {
             voided: 'lifecycle_voided',
             refunded: 'lifecycle_refunded',
@@ -496,7 +498,7 @@ async function initBusinessPanel() {
                 }
                 const vatVal = it.vat_rate != null ? parseFloat(it.vat_rate) : NaN;
                 if (Number.isFinite(vatVal) && vatVal > 0) {
-                    const vatPrefix = currentLang === 'en' ? 'VAT' : 'НДС';
+                    const vatPrefix = currentLang !== 'ru' ? 'VAT' : 'НДС';
                     unitSubParts.push(`${vatPrefix} ${escapeHtml(String(vatVal))}%`);
                 }
                 const unitSubHtml = unitSubParts.length
@@ -506,7 +508,7 @@ async function initBusinessPanel() {
                     ? `<span class="ledger-item-price">${escapeHtml(window.formatCurrency(lineGross, currency, currentLang))}</span>`
                     : `<span class="ledger-item-price">—</span>`;
                 const svcBadgeHtml = it.item_kind === 'service'
-                    ? `<span class="service-kind-badge">${escapeHtml(t.kind_service || (currentLang === 'en' ? 'Service' : 'Услуга'))}</span>`
+                    ? `<span class="service-kind-badge">${escapeHtml(t.kind_service || (currentLang !== 'ru' ? 'Service' : 'Услуга'))}</span>`
                     : '';
                 return `
                                 <li class="ledger-item-row${fullRef ? ' item-row-refunded' : ''}">
@@ -709,8 +711,8 @@ async function initBusinessPanel() {
             const payMethodSelect = forms.receipt?.querySelector('[name="payment_method"]');
             const t = bizT();
             const payText = payMethodSelect?.value === 'cash'
-                ? (t.payment_cash || (bizLang() === 'en' ? 'Cash' : 'Наличные'))
-                : (t.payment_card || (bizLang() === 'en' ? 'Card' : 'Карта'));
+                ? (t.payment_cash || (bizLang() !== 'ru' ? 'Cash' : 'Наличные'))
+                : (t.payment_card || (bizLang() !== 'ru' ? 'Card' : 'Карта'));
             if (clientChipText) clientChipText.textContent = `${contactVal} · ${payText}`;
             clientChipEl.classList.remove('is-hidden');
             clientExpandedEl.classList.add('is-collapsed');
@@ -825,8 +827,8 @@ async function initBusinessPanel() {
             contactLabelEl.setAttribute('for', isPhone ? 'customer-phone' : 'customer-email');
             contactLabelEl.setAttribute('data-i18n', isPhone ? 'customer_phone_label' : 'customer_email_label');
             contactLabelEl.textContent = isPhone
-                ? (t.customer_phone_label || (bizLang() === 'en' ? 'Customer Phone' : 'Телефон покупателя'))
-                : (t.customer_email_label || (bizLang() === 'en' ? 'Customer Email' : 'Email покупателя'));
+                ? (t.customer_phone_label || (bizLang() !== 'ru' ? 'Customer Phone' : 'Телефон покупателя'))
+                : (t.customer_email_label || (bizLang() !== 'ru' ? 'Customer Email' : 'Email покупателя'));
         }
 
         if (isPhone) ensureBizPhoneSelect();
@@ -1046,7 +1048,7 @@ async function initBusinessPanel() {
 
     function categoryBlankLabel() {
         const t = bizT();
-        return t.category_none || (bizLang() === 'en' ? 'No category' : 'Без категории');
+        return t.category_none || (bizLang() !== 'ru' ? 'No category' : 'Без категории');
     }
 
     function renderItemCategoryOptions(select, kind = 'product') {
@@ -1073,20 +1075,20 @@ async function initBusinessPanel() {
         if (nameLabel) {
             nameLabel.setAttribute('data-i18n', kind === 'service' ? 'kind_service' : 'item_name_label');
             nameLabel.textContent = kind === 'service'
-                ? (t.kind_service || (lang === 'en' ? 'Service' : 'Услуга'))
-                : (t.item_name_label || (lang === 'en' ? 'Product' : 'Товар'));
+                ? (t.kind_service || (lang !== 'ru' ? 'Service' : 'Услуга'))
+                : (t.item_name_label || (lang !== 'ru' ? 'Product' : 'Товар'));
         }
         const nameInput = row.querySelector('[data-field="item_name"]');
         if (nameInput) {
             nameInput.setAttribute('data-i18n-placeholder', kind === 'service' ? 'service_name_placeholder' : 'item_name_placeholder');
             nameInput.placeholder = kind === 'service'
-                ? (t.service_name_placeholder || (lang === 'en' ? 'iPhone 15 Pro Screen Replacement' : 'Замена экрана iPhone 15 Pro'))
+                ? (t.service_name_placeholder || (lang !== 'ru' ? 'iPhone 15 Pro Screen Replacement' : 'Замена экрана iPhone 15 Pro'))
                 : (t.item_name_placeholder || 'MacBook Air M2');
         }
         const warPresets = row.querySelector('.item-warranty .warranty-presets');
         if (warPresets) {
             const months = kind === 'service' ? [0, 3, 6, 12] : [0, 12, 24, 36];
-            const unitM = t.unit_m || (lang === 'en' ? 'm' : 'м');
+            const unitM = t.unit_m || (lang !== 'ru' ? 'm' : 'м');
             const curVal = String(row.querySelector('[data-field="warranty_months"]')?.value || '');
             warPresets.innerHTML = months.map((m, idx) =>
                 `<button type="button" class="warranty-chip${curVal === String(m) ? ' is-selected' : ''}${animate ? ' is-popping' : ''}"${animate ? ` style="animation-delay:${idx * 28}ms"` : ''} data-months="${m}">${m === 0 ? '0' : `${m}${unitM}`}</button>`
@@ -1168,8 +1170,8 @@ async function initBusinessPanel() {
         const t = bizT();
         const key = incl ? 'price_label_incl' : 'price_label';
         const fallback = incl
-            ? (lang === 'en' ? 'Price (incl. VAT)' : 'Цена (с НДС)')
-            : (lang === 'en' ? 'Price (excl. VAT)' : 'Цена (без НДС)');
+            ? (lang !== 'ru' ? 'Price (incl. VAT)' : 'Цена (с НДС)')
+            : (lang !== 'ru' ? 'Price (excl. VAT)' : 'Цена (без НДС)');
         const text = t[key] || fallback;
         itemsList.querySelectorAll('[data-item-row] .item-price > label').forEach((lbl) => {
             lbl.setAttribute('data-i18n', key);
@@ -1242,7 +1244,6 @@ async function initBusinessPanel() {
 
     function readItemRows() {
         if (!itemsList) return [];
-        const round2 = (v) => Math.round((v + Number.EPSILON) * 100) / 100;
         return [...itemsList.querySelectorAll('[data-item-row]')].map((row, index) => {
             const itemName = row.querySelector('[data-field="item_name"]').value.trim();
             const itemKind = row.querySelector('[data-field="item_kind"]')?.value === 'service' ? 'service' : 'product';
@@ -1253,7 +1254,8 @@ async function initBusinessPanel() {
             let vatRate = parseFloat(row.querySelector('[data-field="vat_rate"]').value);
             if (isNaN(vatRate) || vatRate < 0) vatRate = 0;
             if (vatRate > 100) vatRate = 100;
-            const unitPrice = (isPricesInclVat() && vatRate > 0 && enteredPrice > 0)
+            const inclVat = isPricesInclVat();
+            const unitPrice = (inclVat && vatRate > 0 && enteredPrice > 0)
                 ? Math.round((enteredPrice / (1 + vatRate / 100)) * 10000) / 10000
                 : enteredPrice;
             let warrantyMonths = parseInt(row.querySelector('[data-field="warranty_months"]').value, 10);
@@ -1264,13 +1266,23 @@ async function initBusinessPanel() {
             if (discount > 100) discount = 100;
             const category = (row.querySelector('[data-field="category"]').value || '').trim();
 
-            const baseTotal = round2(qty * unitPrice);
-            const discountAmount = round2(baseTotal * (discount / 100));
-            const netTotal = round2(baseTotal - discountAmount);
-            const vatAmount = round2(netTotal * (vatRate / 100));
-            const grossTotal = round2(netTotal + vatAmount);
+            let discountAmount, netTotal, vatAmount, grossTotal;
+            if (inclVat && vatRate > 0 && enteredPrice > 0) {
+                const baseGross = round2(qty * enteredPrice);
+                const grossDiscount = round2(baseGross * (discount / 100));
+                grossTotal = round2(baseGross - grossDiscount);
+                netTotal = round2(grossTotal / (1 + vatRate / 100));
+                vatAmount = round2(grossTotal - netTotal);
+                discountAmount = round2(grossDiscount / (1 + vatRate / 100));
+            } else {
+                const baseTotal = round2(qty * unitPrice);
+                discountAmount = round2(baseTotal * (discount / 100));
+                netTotal = round2(baseTotal - discountAmount);
+                vatAmount = round2(netTotal * (vatRate / 100));
+                grossTotal = round2(netTotal + vatAmount);
+            }
 
-            return { itemName, itemKind, qty, enteredPrice, unitPrice, vatRate, warrantyMonths, discount, category, discountAmount, netTotal, vatAmount, grossTotal, sortOrder: index };
+            return { itemName, itemKind, qty, enteredPrice, unitPrice, priceInclVat: inclVat, vatRate, warrantyMonths, discount, category, discountAmount, netTotal, vatAmount, grossTotal, sortOrder: index };
         });
     }
 
@@ -1288,7 +1300,7 @@ async function initBusinessPanel() {
 
         const gj = (window.getValuonLang ? window.getValuonLang() : 'en');
         const t = window.businessTranslations?.[gj] || {};
-        const vatWord = t.vat_word || (gj === 'en' ? 'VAT:' : 'НДС:');
+        const vatWord = t.vat_word || (gj !== 'ru' ? 'VAT:' : 'НДС:');
 
         if (itemsList) {
             // "Сумма" по позиции — это то, что реально заплатит покупатель за эту
@@ -1332,8 +1344,8 @@ async function initBusinessPanel() {
                 : (t.units
                     ? pluralRu(positions, t.units.one, t.units.few, t.units.many)
                     : pluralRu(positions, 'позиция', 'позиции', 'позиций'));
-            const qWord = t.qty_word || (gj === 'en' ? 'pcs' : 'шт.');
-            const discWord = t.discount_word || (gj === 'en' ? 'discount' : 'скидка');
+            const qWord = t.qty_word || (gj !== 'ru' ? 'pcs' : 'шт.');
+            const discWord = t.discount_word || (gj !== 'ru' ? 'discount' : 'скидка');
             totalDetailEl.textContent = positions
                 ? `${positions} ${word} · ${totalQty} ${qWord}${discTotal > 0 ? ` · ${discWord} −${fmtMoney(discTotal)}` : ''}`
                 : '';
@@ -1402,7 +1414,7 @@ async function initBusinessPanel() {
             receiptRowDeleteConfirmBtn = btn;
             const lang = bizLang();
             btn.classList.add('is-confirming');
-            btn.innerHTML = `<i class="fa-solid fa-trash"></i><span>${escapeHtml(lang === 'en' ? 'Delete?' : 'Удалить?')}</span>`;
+            btn.innerHTML = `<i class="fa-solid fa-trash"></i><span>${escapeHtml(lang !== 'ru' ? 'Delete?' : 'Удалить?')}</span>`;
             receiptRowDeleteConfirmTimer = setTimeout(resetReceiptRowDeleteConfirm, 3000);
             return;
         }
@@ -1473,12 +1485,12 @@ async function initBusinessPanel() {
         if (contactMode === 'phone') {
             const raw = phoneInput?.value.trim() || '';
             if (!raw) {
-                if (showError) setFieldError(emailGroup, emailErrorEl, t.error_phone_required || (bizLang() === 'en' ? 'Enter customer phone number' : 'Введите номер телефона покупателя'));
+                if (showError) setFieldError(emailGroup, emailErrorEl, t.error_phone_required || (bizLang() !== 'ru' ? 'Enter customer phone number' : 'Введите номер телефона покупателя'));
                 return false;
             }
             const normalized = normalizePhone(phoneCountrySelect?.value, raw);
             if (!normalized) {
-                if (showError) setFieldError(emailGroup, emailErrorEl, t.error_phone_invalid || (bizLang() === 'en' ? 'Invalid phone number format' : 'Некорректный формат номера телефона'));
+                if (showError) setFieldError(emailGroup, emailErrorEl, t.error_phone_invalid || (bizLang() !== 'ru' ? 'Invalid phone number format' : 'Некорректный формат номера телефона'));
                 return false;
             }
             setFieldError(emailGroup, emailErrorEl, '');
@@ -1488,11 +1500,11 @@ async function initBusinessPanel() {
         const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
         const value = emailInput?.value.trim() || '';
         if (!value) {
-            if (showError) setFieldError(emailGroup, emailErrorEl, t.error_email_required || (bizLang() === 'en' ? 'Enter customer email' : 'Введите email покупателя'));
+            if (showError) setFieldError(emailGroup, emailErrorEl, t.error_email_required || (bizLang() !== 'ru' ? 'Enter customer email' : 'Введите email покупателя'));
             return false;
         }
         if (!emailRegex.test(value)) {
-            if (showError) setFieldError(emailGroup, emailErrorEl, t.error_email_invalid || (bizLang() === 'en' ? 'Invalid email format' : 'Некорректный формат email'));
+            if (showError) setFieldError(emailGroup, emailErrorEl, t.error_email_invalid || (bizLang() !== 'ru' ? 'Invalid email format' : 'Некорректный формат email'));
             return false;
         }
         setFieldError(emailGroup, emailErrorEl, '');
@@ -1513,7 +1525,7 @@ async function initBusinessPanel() {
         const discountInput = row.querySelector('[data-field="discount"]');
         const warrantyInput = row.querySelector('[data-field="warranty_months"]');
         const t = bizT();
-        const isEn = bizLang() === 'en';
+        const isEn = bizLang() !== 'ru';
 
         const name = nameInput?.value.trim() || '';
         const qtyRaw = qtyInput?.value.trim() || '';
@@ -1818,7 +1830,7 @@ async function initBusinessPanel() {
     function updateSubmitLabel() {
         if (!submitLabelEl) return;
         const t = bizT();
-        const base = t.issue_receipt_submit || (bizLang() === 'en' ? 'Issue Receipt' : 'Выписать чек');
+        const base = t.issue_receipt_submit || (bizLang() !== 'ru' ? 'Issue Receipt' : 'Выписать чек');
         const gross = readItemRows().reduce((sum, it) => sum + it.grossTotal, 0);
         submitLabelEl.textContent = gross > 0 ? `${base} · ${fmtMoney(gross)}` : base;
     }
@@ -1853,8 +1865,8 @@ async function initBusinessPanel() {
             ? window.formatCurrency(parseFloat(receiptData.gross_total) || 0, currency, lang)
             : `${(parseFloat(receiptData.gross_total) || 0).toFixed(2)} ${currency}`;
 
-        const title = lang === 'en' ? `Receipt ${num} — ${shopName}` : `Чек ${num} — ${shopName}`;
-        const text = lang === 'en'
+        const title = lang !== 'ru' ? `Receipt ${num} — ${shopName}` : `Чек ${num} — ${shopName}`;
+        const text = lang !== 'ru'
             ? `Your digital receipt ${num} from ${shopName} (${amountStr}):`
             : `Ваш цифровой чек ${num} от ${shopName} (${amountStr}):`;
 
@@ -1881,7 +1893,7 @@ async function initBusinessPanel() {
         }
         try {
             await navigator.clipboard.writeText(payload.verifyUrl);
-            window.showToast(t.share_link_copied || (lang === 'en' ? 'Receipt link copied' : 'Ссылка на чек скопирована'), 'success');
+            window.showToast(t.share_link_copied || (lang !== 'ru' ? 'Receipt link copied' : 'Ссылка на чек скопирована'), 'success');
         } catch (_) {
             window.open(payload.waUrl, '_blank', 'noopener,noreferrer');
         }
@@ -1906,7 +1918,7 @@ async function initBusinessPanel() {
             const contactLines = getCustomerContactLines(receiptData);
             emailEl.textContent = '';
             if (contactLines.length === 0) {
-                emailEl.textContent = bizLang() === 'en' ? 'Not specified' : 'Не указан';
+                emailEl.textContent = bizLang() !== 'ru' ? 'Not specified' : 'Не указан';
             } else {
                 contactLines.forEach((line, idx) => {
                     const part = document.createElement('span');
@@ -1918,21 +1930,21 @@ async function initBusinessPanel() {
         }
         if (paymentEl) {
             const payMethod = receiptData.payment_method === 'cash'
-                ? (t.payment_cash || (bizLang() === 'en' ? 'Cash' : 'Наличные'))
-                : (t.payment_card || (bizLang() === 'en' ? 'Card' : 'Карта'));
+                ? (t.payment_cash || (bizLang() !== 'ru' ? 'Cash' : 'Наличные'))
+                : (t.payment_card || (bizLang() !== 'ru' ? 'Card' : 'Карта'));
             paymentEl.textContent = payMethod;
         }
         if (itemsCountEl) {
             const items = receiptData.receipt_items || [];
             const count = Array.isArray(items) ? items.length : 1;
-            itemsCountEl.textContent = bizLang() === 'en'
+            itemsCountEl.textContent = bizLang() !== 'ru'
                 ? (count === 1 ? '1 item' : `${count} items`)
                 : `${count} ${pluralRu(count, 'позиция', 'позиции', 'позиций')}`;
         }
         if (statusEl) {
             statusEl.textContent = receiptData.status === 'verified'
-                ? (t.status_verified || (bizLang() === 'en' ? 'Linked to Customer' : 'Привязан к клиенту'))
-                : (t.status_pending || (bizLang() === 'en' ? 'Awaiting Registration' : 'Ожидает регистрации'));
+                ? (t.status_verified || (bizLang() !== 'ru' ? 'Linked to Customer' : 'Привязан к клиенту'))
+                : (t.status_pending || (bizLang() !== 'ru' ? 'Awaiting Registration' : 'Ожидает регистрации'));
             statusEl.className = 'receipt-success-status-value ' + (receiptData.status === 'verified' ? 'status-ok' : 'status-wait');
         }
         if (totalEl) totalEl.textContent = fmtMoney(receiptData.gross_total || 0);
@@ -2107,7 +2119,7 @@ async function initBusinessPanel() {
                 const labelEl = document.getElementById('success-copy-url-label');
                 const iconEl = copyBtn.querySelector('i');
                 const t = bizT();
-                if (labelEl) labelEl.textContent = t.success_copy_link || (bizLang() === 'en' ? 'Copy' : 'Копировать');
+                if (labelEl) labelEl.textContent = t.success_copy_link || (bizLang() !== 'ru' ? 'Copy' : 'Копировать');
                 if (iconEl) iconEl.className = 'fa-solid fa-copy';
             }
 
@@ -2191,12 +2203,12 @@ async function initBusinessPanel() {
                 copyUrlOriginalLabel = labelEl.textContent;
             }
             const t = bizT();
-            const copiedText = t.success_link_copied || (bizLang() === 'en' ? 'Copied!' : 'Скопировано!');
+            const copiedText = t.success_link_copied || (bizLang() !== 'ru' ? 'Copied!' : 'Скопировано!');
             if (labelEl) labelEl.textContent = copiedText;
             btn.classList.add('copied');
 
             if (typeof window.showToast === 'function') {
-                window.showToast(bizLang() === 'en' ? 'Receipt link copied!' : 'Ссылка на чек скопирована!', 'success');
+                window.showToast(bizLang() !== 'ru' ? 'Receipt link copied!' : 'Ссылка на чек скопирована!', 'success');
             }
 
             if (copyUrlResetTimer) clearTimeout(copyUrlResetTimer);
@@ -2234,7 +2246,7 @@ async function initBusinessPanel() {
             logError('biz:downloadPdf', err);
             const errLang = (window.getValuonLang ? window.getValuonLang() : 'en');
             window.showToast(
-                errLang === 'en' ? 'Failed to generate receipt PDF' : 'Не удалось сформировать PDF чека',
+                errLang !== 'ru' ? 'Failed to generate receipt PDF' : 'Не удалось сформировать PDF чека',
                 'error'
             );
         } finally {
@@ -2255,7 +2267,7 @@ async function initBusinessPanel() {
         const resetSubmitLabel = () => {
             if (!submitLabelEl) return;
             const t = bizT();
-            submitLabelEl.textContent = t.issue_receipt_submit || (bizLang() === 'en' ? 'Issue Receipt' : 'Выписать чек');
+            submitLabelEl.textContent = t.issue_receipt_submit || (bizLang() !== 'ru' ? 'Issue Receipt' : 'Выписать чек');
         };
         resetSubmitLabel();
 
@@ -2411,7 +2423,7 @@ async function initBusinessPanel() {
 
     function terminalCountText(n) {
         const t = bizT();
-        const isEn = bizLang() === 'en';
+        const isEn = bizLang() !== 'ru';
         if (n === 0) return t.terminals_count_zero || (isEn ? 'No cash registers added' : 'Кассовые аппараты не добавлены');
         if (isEn) {
             const tpl = n === 1
@@ -2620,7 +2632,7 @@ async function initBusinessPanel() {
 
         if (!nameEl?.value.trim()) {
             setFieldError(nameEl?.closest('.input-group'), errName,
-                t.terminal_required_name || (bizLang() === 'en' ? 'Enter a register name' : 'Укажите название аппарата'));
+                t.terminal_required_name || (bizLang() !== 'ru' ? 'Enter a register name' : 'Укажите название аппарата'));
             ok = false;
         } else {
             setFieldError(nameEl?.closest('.input-group'), errName, '');
@@ -2628,7 +2640,7 @@ async function initBusinessPanel() {
 
         if (!serialEl?.value.trim()) {
             setFieldError(serialEl?.closest('.input-group'), errSerial,
-                t.terminal_required_serial || (bizLang() === 'en' ? 'Enter a serial number' : 'Укажите серийный номер'));
+                t.terminal_required_serial || (bizLang() !== 'ru' ? 'Enter a serial number' : 'Укажите серийный номер'));
             ok = false;
         } else {
             setFieldError(serialEl?.closest('.input-group'), errSerial, '');
@@ -2646,7 +2658,7 @@ async function initBusinessPanel() {
         const t = bizT();
         btn.disabled = true;
         const originalHTML = btn.innerHTML;
-        btn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i> ' + (t.terminal_saving || (bizLang() === 'en' ? 'Saving...' : 'Сохранение...'));
+        btn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i> ' + (t.terminal_saving || (bizLang() !== 'ru' ? 'Saving...' : 'Сохранение...'));
 
         try {
             const fd = new FormData(terminalForm);
@@ -2672,7 +2684,7 @@ async function initBusinessPanel() {
                 } else {
                     logError('biz:createTerminal', error);
                     window.showToast(
-                        t.terminal_save_error || (bizLang() === 'en' ? 'Failed to add cash register' : 'Ошибка добавления кассового аппарата'),
+                        t.terminal_save_error || (bizLang() !== 'ru' ? 'Failed to add cash register' : 'Ошибка добавления кассового аппарата'),
                         'error'
                     );
                 }
@@ -2688,7 +2700,7 @@ async function initBusinessPanel() {
         } catch (err) {
             logError('biz:createTerminalCatch', err);
             window.showToast(
-                t.terminal_save_error || (bizLang() === 'en' ? 'Failed to add cash register' : 'Ошибка добавления кассового аппарата'),
+                t.terminal_save_error || (bizLang() !== 'ru' ? 'Failed to add cash register' : 'Ошибка добавления кассового аппарата'),
                 'error'
             );
         } finally {
@@ -2750,7 +2762,7 @@ async function initBusinessPanel() {
             } catch (e) {
                 logError('biz:deleteTerminal', e);
                 window.showToast(
-                    t.terminal_delete_error || (bizLang() === 'en' ? 'Error deleting register' : 'Ошибка при удалении аппарата'),
+                    t.terminal_delete_error || (bizLang() !== 'ru' ? 'Error deleting register' : 'Ошибка при удалении аппарата'),
                     'error'
                 );
                 confirmBtn.disabled = false;
@@ -2894,12 +2906,12 @@ async function initBusinessPanel() {
         if (productFormTitle) {
             if (editingProductId) {
                 productFormTitle.textContent = kind === 'service'
-                    ? (t.service_form_title_edit || (lang === 'en' ? 'Edit Service' : 'Редактировать услугу'))
-                    : (t.product_form_title_edit || (lang === 'en' ? 'Edit Product' : 'Редактировать товар'));
+                    ? (t.service_form_title_edit || (lang !== 'ru' ? 'Edit Service' : 'Редактировать услугу'))
+                    : (t.product_form_title_edit || (lang !== 'ru' ? 'Edit Product' : 'Редактировать товар'));
             } else {
                 productFormTitle.textContent = kind === 'service'
-                    ? (t.service_form_title_new || (lang === 'en' ? 'New Service' : 'Новая услуга'))
-                    : (t.product_form_title_new || (lang === 'en' ? 'New Product' : 'Новый товар'));
+                    ? (t.service_form_title_new || (lang !== 'ru' ? 'New Service' : 'Новая услуга'))
+                    : (t.product_form_title_new || (lang !== 'ru' ? 'New Product' : 'Новый товар'));
             }
         }
         const formHeadingIcon = productFormModal?.querySelector('.modal-heading-icon i');
@@ -2910,32 +2922,32 @@ async function initBusinessPanel() {
         if (nameLabel) {
             nameLabel.setAttribute('data-i18n', kind === 'service' ? 'kind_service' : 'product_name_label');
             nameLabel.textContent = kind === 'service'
-                ? (t.kind_service || (lang === 'en' ? 'Service' : 'Услуга'))
-                : (t.product_name_label || (lang === 'en' ? 'Product Name' : 'Название товара'));
+                ? (t.kind_service || (lang !== 'ru' ? 'Service' : 'Услуга'))
+                : (t.product_name_label || (lang !== 'ru' ? 'Product Name' : 'Название товара'));
         }
         if (productNameInput) {
             productNameInput.setAttribute('data-i18n-placeholder', kind === 'service' ? 'service_name_placeholder' : 'product_name_placeholder');
             productNameInput.placeholder = kind === 'service'
-                ? (t.service_name_placeholder || (lang === 'en' ? 'iPhone 15 Pro Screen Replacement' : 'Замена экрана iPhone 15 Pro'))
+                ? (t.service_name_placeholder || (lang !== 'ru' ? 'iPhone 15 Pro Screen Replacement' : 'Замена экрана iPhone 15 Pro'))
                 : (t.product_name_placeholder || 'iPhone 16 Pro 256GB');
         }
         const warLabel = productForm?.querySelector('label[for="product-warranty-input"]');
         if (warLabel) {
             warLabel.setAttribute('data-i18n', kind === 'service' ? 'service_warranty_label' : 'warranty_months_label');
             warLabel.textContent = kind === 'service'
-                ? (t.service_warranty_label || (lang === 'en' ? 'Work warranty (mo.)' : 'Гарантия на работу (мес.)'))
-                : (t.warranty_months_label || (lang === 'en' ? 'Warranty, months' : 'Гарантия, мес.'));
+                ? (t.service_warranty_label || (lang !== 'ru' ? 'Work warranty (mo.)' : 'Гарантия на работу (мес.)'))
+                : (t.warranty_months_label || (lang !== 'ru' ? 'Warranty, months' : 'Гарантия, мес.'));
         }
         const skuLabel = productForm?.querySelector('label[for="product-sku-input"]');
         if (skuLabel) {
             skuLabel.setAttribute('data-i18n', kind === 'service' ? 'service_sku_label' : 'product_sku_label');
             skuLabel.textContent = kind === 'service'
-                ? (t.service_sku_label || (lang === 'en' ? 'Service code (optional)' : 'Код услуги (необязательно)'))
-                : (t.product_sku_label || (lang === 'en' ? 'SKU (optional)' : 'Артикул / SKU (необязательно)'));
+                ? (t.service_sku_label || (lang !== 'ru' ? 'Service code (optional)' : 'Код услуги (необязательно)'))
+                : (t.product_sku_label || (lang !== 'ru' ? 'SKU (optional)' : 'Артикул / SKU (необязательно)'));
         }
         if (productWarrantyPresets) {
             const months = kind === 'service' ? [0, 3, 6, 12] : [0, 6, 12, 24, 36];
-            const unitM = t.unit_m || (lang === 'en' ? 'm' : 'м');
+            const unitM = t.unit_m || (lang !== 'ru' ? 'm' : 'м');
             productWarrantyPresets.innerHTML = months.map((m, idx) =>
                 `<button type="button" class="warranty-chip${animate ? ' is-popping' : ''}"${animate ? ` style="animation-delay:${idx * 28}ms"` : ''} data-months="${m}">${m === 0 ? '0' : `${m}${unitM}`}</button>`
             ).join('');
@@ -2959,7 +2971,7 @@ async function initBusinessPanel() {
     function formatCatalogCount(n) {
         const t = bizT();
         const lang = bizLang();
-        if (n === 0) return t.catalog_count_zero || (lang === 'en' ? 'No products' : 'Нет товаров');
+        if (n === 0) return t.catalog_count_zero || (lang !== 'ru' ? 'No products' : 'Нет товаров');
         if (lang === 'en') {
             return (n === 1 ? (t.catalog_count_one || '{n} product') : (t.catalog_count_many || '{n} products')).replace('{n}', String(n));
         }
@@ -3055,9 +3067,9 @@ async function initBusinessPanel() {
         const t = bizT();
         const lang = bizLang();
         const opts = [
-            { val: 'all', icon: 'fa-layer-group', label: t.kind_all || (lang === 'en' ? 'All' : 'Все'), count: list.length },
-            { val: 'product', icon: 'fa-box', label: t.kind_products_plural || (lang === 'en' ? 'Products' : 'Товары'), count: productCount },
-            { val: 'service', icon: 'fa-screwdriver-wrench', label: t.kind_services_plural || (lang === 'en' ? 'Services' : 'Услуги'), count: serviceCount },
+            { val: 'all', icon: 'fa-layer-group', label: t.kind_all || (lang !== 'ru' ? 'All' : 'Все'), count: list.length },
+            { val: 'product', icon: 'fa-box', label: t.kind_products_plural || (lang !== 'ru' ? 'Products' : 'Товары'), count: productCount },
+            { val: 'service', icon: 'fa-screwdriver-wrench', label: t.kind_services_plural || (lang !== 'ru' ? 'Services' : 'Услуги'), count: serviceCount },
         ];
 
         containerEl.classList.remove('is-hidden');
@@ -3109,7 +3121,7 @@ async function initBusinessPanel() {
         }
         const t = bizT();
         const lang = bizLang();
-        const allLabel = t.catalog_filter_all_cats || (lang === 'en' ? 'All categories' : 'Все категории');
+        const allLabel = t.catalog_filter_all_cats || (lang !== 'ru' ? 'All categories' : 'Все категории');
         containerEl.dataset.kindAccent = kindAccent;
         containerEl.innerHTML = [
             `<button type="button" class="catalog-cat-chip${activeCat === 'all' ? ' active' : ''}" data-cat="all">${escapeHtml(allLabel)}</button>`,
@@ -3138,8 +3150,8 @@ async function initBusinessPanel() {
         const lang = bizLang();
         const parts = [];
         if (p.sku) parts.push(`SKU: ${p.sku}`);
-        if (Number(p.vat_rate) > 0) parts.push(`${t.vat_word || (lang === 'en' ? 'VAT:' : 'НДС:')} ${p.vat_rate}%`);
-        if (Number(p.warranty_months) > 0) parts.push(`${p.warranty_months} ${t.warranty_suffix || (lang === 'en' ? 'mo.' : 'мес.')}`);
+        if (Number(p.vat_rate) > 0) parts.push(`${t.vat_word || (lang !== 'ru' ? 'VAT:' : 'НДС:')} ${p.vat_rate}%`);
+        if (Number(p.warranty_months) > 0) parts.push(`${p.warranty_months} ${t.warranty_suffix || (lang !== 'ru' ? 'mo.' : 'мес.')}`);
         if (p.category) parts.push(getCategoryLabel(p.category));
         return parts.join(' · ');
     }
@@ -3183,13 +3195,13 @@ async function initBusinessPanel() {
         catalogListEl.style.display = '';
         if (filtered.length === 0) {
             const lang = bizLang();
-            catalogListEl.innerHTML = `<div class="empty-state" style="padding:1.5rem 0;"><p>${escapeHtml(lang === 'en' ? 'No matching products' : 'Товары не найдены')}</p></div>`;
+            catalogListEl.innerHTML = `<div class="empty-state" style="padding:1.5rem 0;"><p>${escapeHtml(lang !== 'ru' ? 'No matching products' : 'Товары не найдены')}</p></div>`;
             return;
         }
 
         const t = bizT();
         const lang = bizLang();
-        const svcLabel = t.kind_service || (lang === 'en' ? 'Service' : 'Услуга');
+        const svcLabel = t.kind_service || (lang !== 'ru' ? 'Service' : 'Услуга');
         catalogListEl.innerHTML = filtered.map((p, idx) => {
             const isSvc = p.item_kind === 'service';
             const meta = buildProductMetaText(p);
@@ -3270,8 +3282,8 @@ async function initBusinessPanel() {
         editingProductId = product ? product.id : null;
         if (productFormTitle) {
             productFormTitle.textContent = editingProductId
-                ? (t.product_form_title_edit || (lang === 'en' ? 'Edit Product' : 'Редактировать товар'))
-                : (t.product_form_title_new || (lang === 'en' ? 'New Product' : 'Новый товар'));
+                ? (t.product_form_title_edit || (lang !== 'ru' ? 'Edit Product' : 'Редактировать товар'))
+                : (t.product_form_title_new || (lang !== 'ru' ? 'New Product' : 'Новый товар'));
         }
         if (productPriceCurrency) {
             productPriceCurrency.textContent = window.currencySymbol(currentShop?.currency || 'EUR');
@@ -3348,13 +3360,13 @@ async function initBusinessPanel() {
 
         let valid = true;
         if (!name) {
-            setProductFormError('name', t.product_err_name || (lang === 'en' ? 'Enter product name' : 'Укажите название товара'));
+            setProductFormError('name', t.product_err_name || (lang !== 'ru' ? 'Enter product name' : 'Укажите название товара'));
             valid = false;
         } else {
             setProductFormError('name', '');
         }
         if (!Number.isFinite(rawPrice) || rawPrice < 0) {
-            setProductFormError('price', t.product_err_price || (lang === 'en' ? 'Enter a valid price' : 'Укажите корректную цену'));
+            setProductFormError('price', t.product_err_price || (lang !== 'ru' ? 'Enter a valid price' : 'Укажите корректную цену'));
             valid = false;
         } else {
             setProductFormError('price', '');
@@ -3391,7 +3403,7 @@ async function initBusinessPanel() {
                 currentShopProducts = currentShopProducts
                     .map(p => (p.id === editingProductId ? data : p))
                     .sort((a, b) => String(a.name).localeCompare(String(b.name)));
-                window.showToast(t.product_updated_toast || (lang === 'en' ? 'Product updated' : 'Товар обновлён'), 'success');
+                window.showToast(t.product_updated_toast || (lang !== 'ru' ? 'Product updated' : 'Товар обновлён'), 'success');
             } else {
                 const { data, error } = await currentClient
                     .from('shop_products')
@@ -3401,14 +3413,14 @@ async function initBusinessPanel() {
                 if (error) throw error;
                 currentShopProducts = [...currentShopProducts, data]
                     .sort((a, b) => String(a.name).localeCompare(String(b.name)));
-                window.showToast(t.product_saved_toast || (lang === 'en' ? 'Product added to catalog' : 'Товар сохранён в ассортимент'), 'success');
+                window.showToast(t.product_saved_toast || (lang !== 'ru' ? 'Product added to catalog' : 'Товар сохранён в ассортимент'), 'success');
             }
             renderCatalogWidget();
             renderCatalogList();
             closeProductFormModal();
         } catch (err) {
             logError('biz:saveProduct', err);
-            window.showToast(lang === 'en' ? 'Failed to save product' : 'Не удалось сохранить товар', 'error');
+            window.showToast(lang !== 'ru' ? 'Failed to save product' : 'Не удалось сохранить товар', 'error');
         } finally {
             productSubmitting = false;
             if (saveBtn) saveBtn.disabled = false;
@@ -3452,7 +3464,7 @@ async function initBusinessPanel() {
                 resetCatalogDeleteConfirm();
                 catalogDeleteConfirmId = id;
                 delBtn.classList.add('is-confirming');
-                delBtn.innerHTML = `<i class="fa-solid fa-trash"></i><span>${escapeHtml(lang === 'en' ? 'Delete?' : 'Удалить?')}</span>`;
+                delBtn.innerHTML = `<i class="fa-solid fa-trash"></i><span>${escapeHtml(lang !== 'ru' ? 'Delete?' : 'Удалить?')}</span>`;
                 catalogDeleteConfirmTimer = setTimeout(resetCatalogDeleteConfirm, 3000);
                 return;
             }
@@ -3479,11 +3491,11 @@ async function initBusinessPanel() {
                 } else {
                     renderCatalogList({ animate: false });
                 }
-                window.showToast(t.product_deleted_toast || (lang === 'en' ? 'Product removed from catalog' : 'Товар удалён из каталога'), 'success');
+                window.showToast(t.product_deleted_toast || (lang !== 'ru' ? 'Product removed from catalog' : 'Товар удалён из каталога'), 'success');
             } catch (err) {
                 logError('biz:deleteProduct', err);
                 delBtn.disabled = false;
-                window.showToast(lang === 'en' ? 'Failed to delete product' : 'Не удалось удалить товар', 'error');
+                window.showToast(lang !== 'ru' ? 'Failed to delete product' : 'Не удалось удалить товар', 'error');
             }
         }
     });
@@ -3504,24 +3516,24 @@ async function initBusinessPanel() {
         const total = importCandidates.length;
         const sel = importSelectedIds.size;
         if (catalogImportCounterEl) {
-            const tpl = t.import_selected_meta || (lang === 'en' ? 'Selected {sel} of {total}' : 'Выбрано {sel} из {total}');
+            const tpl = t.import_selected_meta || (lang !== 'ru' ? 'Selected {sel} of {total}' : 'Выбрано {sel} из {total}');
             catalogImportCounterEl.textContent = tpl.replace('{sel}', String(sel)).replace('{total}', String(total));
         }
         if (catalogImportToggleAllBtn) {
             const allSel = total > 0 && sel === total;
             catalogImportToggleAllBtn.textContent = allSel
-                ? (t.lifecycle_deselect_all || (lang === 'en' ? 'Deselect all' : 'Снять выбор'))
-                : (t.lifecycle_select_all || (lang === 'en' ? 'Select all' : 'Выбрать все'));
+                ? (t.lifecycle_deselect_all || (lang !== 'ru' ? 'Deselect all' : 'Снять выбор'))
+                : (t.lifecycle_select_all || (lang !== 'ru' ? 'Select all' : 'Выбрать все'));
         }
         if (confirmCatalogImportBtn) {
             confirmCatalogImportBtn.disabled = sel === 0;
         }
         if (confirmCatalogImportLabel) {
             if (sel > 0) {
-                const tpl = t.import_confirm_count || (lang === 'en' ? 'Import ({n})' : 'Импортировать ({n})');
+                const tpl = t.import_confirm_count || (lang !== 'ru' ? 'Import ({n})' : 'Импортировать ({n})');
                 confirmCatalogImportLabel.textContent = tpl.replace('{n}', String(sel));
             } else {
-                confirmCatalogImportLabel.textContent = t.import_confirm_btn || (lang === 'en' ? 'Import selected' : 'Импортировать');
+                confirmCatalogImportLabel.textContent = t.import_confirm_btn || (lang !== 'ru' ? 'Import selected' : 'Импортировать');
             }
         }
     }
@@ -3530,7 +3542,7 @@ async function initBusinessPanel() {
         if (!catalogImportListEl) return;
         const t = bizT();
         const lang = bizLang();
-        const svcLabel = t.kind_service || (lang === 'en' ? 'Service' : 'Услуга');
+        const svcLabel = t.kind_service || (lang !== 'ru' ? 'Service' : 'Услуга');
         catalogImportListEl.innerHTML = importCandidates.map((p, idx) => {
             const checked = importSelectedIds.has(p.id);
             const isSvc = p.item_kind === 'service';
@@ -3561,7 +3573,7 @@ async function initBusinessPanel() {
         const t = bizT();
         const lang = bizLang();
         if (past.length === 0) {
-            window.showToast(t.import_catalog_empty || (lang === 'en' ? 'No new items found in past receipts' : 'Нет новых товаров в прошлых чеках'), 'info');
+            window.showToast(t.import_catalog_empty || (lang !== 'ru' ? 'No new items found in past receipts' : 'Нет новых товаров в прошлых чеках'), 'info');
             return;
         }
         importCandidates = past.slice(0, 100);
@@ -3642,11 +3654,11 @@ async function initBusinessPanel() {
             renderCatalogWidget();
             renderCatalogList({ animate: true });
             closeCatalogImportModal();
-            const tpl = t.import_catalog_done || (lang === 'en' ? 'Imported {n} products' : 'Импортировано товаров: {n}');
+            const tpl = t.import_catalog_done || (lang !== 'ru' ? 'Imported {n} products' : 'Импортировано товаров: {n}');
             window.showToast(tpl.replace('{n}', String((data || []).length)), 'success');
         } catch (err) {
             logError('biz:importCatalog', err);
-            window.showToast(lang === 'en' ? 'Import failed' : 'Ошибка импорта', 'error');
+            window.showToast(lang !== 'ru' ? 'Import failed' : 'Ошибка импорта', 'error');
             updateCatalogImportUI();
         }
     });
@@ -3656,11 +3668,12 @@ async function initBusinessPanel() {
     document.getElementById('open-file-import-catalog-btn')?.addEventListener('click', async () => {
         if (!currentShop || !currentClient) return;
         try {
-            const { openCatalogFileImportModal } = await import('./catalog-import.js?v=202612041950');
+            const { openCatalogFileImportModal } = await import('./catalog-import.js?v=202612111542');
             openCatalogFileImportModal({
                 getShop: () => currentShop,
                 getClient: () => currentClient,
                 getProducts: () => currentShopProducts,
+                getDefaultPriceInclVat: () => isPricesInclVat(),
                 getLang: bizLang,
                 getT: bizT,
                 fmtMoney,
@@ -3674,7 +3687,7 @@ async function initBusinessPanel() {
             });
         } catch (err) {
             logError('biz:loadCatalogFileImport', err);
-            window.showToast(bizLang() === 'en' ? 'Failed to open file importer' : 'Не удалось открыть импорт из файла', 'error');
+            window.showToast(bizLang() !== 'ru' ? 'Failed to open file importer' : 'Не удалось открыть импорт из файла', 'error');
         }
     });
     document.getElementById('close-catalog-import')?.addEventListener('click', closeCatalogImportModal);
@@ -3809,13 +3822,13 @@ async function initBusinessPanel() {
         const lang = bizLang();
         listEl._candidates = candidates;
         listEl._activeIndex = -1;
-        const svcLabel = t.kind_service || (lang === 'en' ? 'Service' : 'Услуга');
+        const svcLabel = t.kind_service || (lang !== 'ru' ? 'Service' : 'Услуга');
         listEl.innerHTML = candidates.map((p, idx) => {
             const isHist = p._source === 'history';
             const isSvc = p.item_kind === 'service';
             const badgeText = isHist
-                ? (t.ac_source_history || (lang === 'en' ? 'Past receipts' : 'Из чеков'))
-                : (t.ac_source_catalog || (lang === 'en' ? 'Catalog' : 'Каталог'));
+                ? (t.ac_source_history || (lang !== 'ru' ? 'Past receipts' : 'Из чеков'))
+                : (t.ac_source_catalog || (lang !== 'ru' ? 'Catalog' : 'Каталог'));
             const svcBadge = isSvc ? `<span class="service-kind-badge">${escapeHtml(svcLabel)}</span>` : '';
             const meta = buildProductMetaText(p);
             return `
@@ -3931,10 +3944,10 @@ async function initBusinessPanel() {
         const t = bizT();
         const lang = bizLang();
         if (totalQty > 0) {
-            const tpl = t.catalog_picker_apply_count || (lang === 'en' ? 'Add to receipt ({n})' : 'Добавить в чек ({n})');
+            const tpl = t.catalog_picker_apply_count || (lang !== 'ru' ? 'Add to receipt ({n})' : 'Добавить в чек ({n})');
             pickerApplyLabel.textContent = tpl.replace('{n}', String(totalQty));
         } else {
-            pickerApplyLabel.textContent = t.catalog_picker_apply || (lang === 'en' ? 'Add to receipt' : 'Добавить в чек');
+            pickerApplyLabel.textContent = t.catalog_picker_apply || (lang !== 'ru' ? 'Add to receipt' : 'Добавить в чек');
         }
     }
 
@@ -3973,12 +3986,12 @@ async function initBusinessPanel() {
 
         const filtered = filterProducts(kindScoped, pickerSearchQuery, pickerCategoryFilter);
         if (filtered.length === 0) {
-            pickerListEl.innerHTML = `<div class="empty-state" style="padding:1.5rem 0;"><p>${escapeHtml(lang === 'en' ? 'No matching items' : 'Ничего не найдено')}</p></div>`;
+            pickerListEl.innerHTML = `<div class="empty-state" style="padding:1.5rem 0;"><p>${escapeHtml(lang !== 'ru' ? 'No matching items' : 'Ничего не найдено')}</p></div>`;
             updatePickerApplyButton();
             return;
         }
 
-        const svcLabel = t.kind_service || (lang === 'en' ? 'Service' : 'Услуга');
+        const svcLabel = t.kind_service || (lang !== 'ru' ? 'Service' : 'Услуга');
         pickerListEl.innerHTML = filtered.map((p, idx) => {
             const qty = pickerQuantities.get(p.id) || 0;
             const isSvc = p.item_kind === 'service';
@@ -4114,12 +4127,24 @@ async function initBusinessPanel() {
             const prod = byId.get(id);
             if (!prod || addQty <= 0) return;
 
+            const expectedPrice = (() => {
+                const numPrice = parseFloat(prod.price);
+                if (!Number.isFinite(numPrice)) return NaN;
+                const vatNum = parseFloat(prod.vat_rate) || 0;
+                if (vatNum > 0) {
+                    const prodInclVat = prod._source === 'history' ? false : Boolean(prod.price_incl_vat);
+                    const formInclVat = isPricesInclVat();
+                    if (!prodInclVat && formInclVat) return round2(numPrice * (1 + vatNum / 100));
+                    if (prodInclVat && !formInclVat) return round2(numPrice / (1 + vatNum / 100));
+                }
+                return numPrice;
+            })();
             const existingRows = [...itemsList.querySelectorAll('[data-item-row]')];
             const matchRow = existingRows.find(r => {
                 const n = String(r.querySelector('[data-field="item_name"]')?.value || '').trim().toLowerCase();
                 const pr = parseFloat(r.querySelector('[data-field="price"]')?.value);
                 return n === String(prod.name || '').trim().toLowerCase()
-                    && Number.isFinite(pr) && Math.abs(pr - (Number(prod.price) || 0)) < 0.005;
+                    && Number.isFinite(pr) && Number.isFinite(expectedPrice) && Math.abs(pr - expectedPrice) < 0.005;
             });
 
             if (matchRow) {
@@ -4461,7 +4486,7 @@ async function initBusinessPanel() {
 
         let valid = true;
         if (rawEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(rawEmail)) {
-            if (editShopEmailErr) editShopEmailErr.textContent = t.shop_contacts_err_email || (lang === 'en' ? 'Enter a valid email address' : 'Введите корректный email');
+            if (editShopEmailErr) editShopEmailErr.textContent = t.shop_contacts_err_email || (lang !== 'ru' ? 'Enter a valid email address' : 'Введите корректный email');
             valid = false;
         } else if (editShopEmailErr) {
             editShopEmailErr.textContent = '';
@@ -4471,7 +4496,7 @@ async function initBusinessPanel() {
         if (rawLocalPhone) {
             const e164 = normalizePhone(editShopPhoneCountry?.value, rawLocalPhone);
             if (!e164) {
-                if (editShopPhoneErr) editShopPhoneErr.textContent = t.shop_contacts_err_phone || (lang === 'en' ? 'Enter a valid phone number' : 'Введите корректный номер телефона');
+                if (editShopPhoneErr) editShopPhoneErr.textContent = t.shop_contacts_err_phone || (lang !== 'ru' ? 'Enter a valid phone number' : 'Введите корректный номер телефона');
                 valid = false;
             } else {
                 normalizedPhone = e164;
@@ -4498,10 +4523,10 @@ async function initBusinessPanel() {
             sessionStorage.setItem('current_shop', JSON.stringify(currentShop));
             updateShopInfo(currentShop);
             closeShopContactsModal();
-            window.showToast(t.shop_contacts_saved || (lang === 'en' ? 'Shop contacts saved' : 'Контакты магазина сохранены'), 'success');
+            window.showToast(t.shop_contacts_saved || (lang !== 'ru' ? 'Shop contacts saved' : 'Контакты магазина сохранены'), 'success');
         } catch (err) {
             logError('biz:saveShopContacts', err);
-            window.showToast(lang === 'en' ? 'Failed to save contacts' : 'Не удалось сохранить контакты', 'error');
+            window.showToast(lang !== 'ru' ? 'Failed to save contacts' : 'Не удалось сохранить контакты', 'error');
         } finally {
             shopContactsSaving = false;
             if (saveBtn) saveBtn.disabled = false;
@@ -4519,7 +4544,7 @@ async function initBusinessPanel() {
 
         if (error && error.code !== 'PGRST116') {
             const loadLang = (window.getValuonLang ? window.getValuonLang() : 'en');
-            window.showToast(loadLang === 'en' ? 'Failed to load shop data. Check your connection.' : 'Не удалось загрузить данные магазина. Проверьте подключение.', 'error');
+            window.showToast(loadLang !== 'ru' ? 'Failed to load shop data. Check your connection.' : 'Не удалось загрузить данные магазина. Проверьте подключение.', 'error');
 
             if (currentShop) {
                 updateShopInfo(currentShop);
@@ -4574,7 +4599,7 @@ async function initBusinessPanel() {
             field.addEventListener('invalid', () => {
                 const lang = (window.getValuonLang ? window.getValuonLang() : 'en');
                 const msg = window.businessTranslations?.[lang]?.field_required
-                    || (lang === 'en' ? 'Please fill out this field' : 'Заполните это поле');
+                    || (lang !== 'ru' ? 'Please fill out this field' : 'Заполните это поле');
                 field.setCustomValidity(msg);
             });
             field.addEventListener('input', () => field.setCustomValidity(''));
@@ -4589,7 +4614,7 @@ async function initBusinessPanel() {
             btn.disabled = true;
             const originalHTML = btn.innerHTML;
             const createLang = (window.getValuonLang ? window.getValuonLang() : 'en');
-            btn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i> ' + (window.businessTranslations?.[createLang]?.registering_shop || (createLang === 'en' ? 'Creating...' : 'Создание...'));
+            btn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i> ' + (window.businessTranslations?.[createLang]?.registering_shop || (createLang !== 'ru' ? 'Creating...' : 'Создание...'));
 
             try {
                 const createLang = (window.getValuonLang ? window.getValuonLang() : 'en');
@@ -4600,28 +4625,28 @@ async function initBusinessPanel() {
                 const rawCountry = String(fd.get('country') || '').trim();
                 const rawCurrency = String(fd.get('currency') || '').trim();
                 if (!rawShopName) {
-                    window.showToast(createLang === 'en' ? 'Please enter your store name' : 'Введите название магазина', 'warning');
+                    window.showToast(createLang !== 'ru' ? 'Please enter your store name' : 'Введите название магазина', 'warning');
                     e.target.querySelector('[name="shop_name"]')?.focus();
                     btn.disabled = false;
                     btn.innerHTML = originalHTML;
                     return;
                 }
                 if (!rawCountry) {
-                    window.showToast(createLang === 'en' ? 'Please select your country' : 'Выберите страну', 'warning');
+                    window.showToast(createLang !== 'ru' ? 'Please select your country' : 'Выберите страну', 'warning');
                     document.getElementById('shop-country')?.closest('.custom-select-wrapper')?.querySelector('.custom-select-trigger')?.focus();
                     btn.disabled = false;
                     btn.innerHTML = originalHTML;
                     return;
                 }
                 if (!rawCurrency) {
-                    window.showToast(createLang === 'en' ? 'Please select your store currency' : 'Выберите валюту магазина', 'warning');
+                    window.showToast(createLang !== 'ru' ? 'Please select your store currency' : 'Выберите валюту магазина', 'warning');
                     document.getElementById('shop-currency')?.closest('.custom-select-wrapper')?.querySelector('.custom-select-trigger')?.focus();
                     btn.disabled = false;
                     btn.innerHTML = originalHTML;
                     return;
                 }
                 if (!rawAddress) {
-                    window.showToast(createLang === 'en' ? 'Please enter your legal address' : 'Введите юридический адрес', 'warning');
+                    window.showToast(createLang !== 'ru' ? 'Please enter your legal address' : 'Введите юридический адрес', 'warning');
                     e.target.querySelector('[name="address"]')?.focus();
                     btn.disabled = false;
                     btn.innerHTML = originalHTML;
@@ -4632,7 +4657,7 @@ async function initBusinessPanel() {
                 const taxDigitsCount = (rawTaxId.match(/\d/g) || []).length;
                 if (!/^[A-Z0-9][A-Z0-9-]{3,18}[A-Z0-9]$/.test(rawTaxId) || taxDigitsCount < 4) {
                     window.showToast(
-                        createLang === 'en'
+                        createLang !== 'ru'
                             ? 'Invalid tax ID. Use 5–20 characters (Latin letters, digits, hyphen; at least 4 digits).'
                             : 'Некорректный налоговый номер. Используйте 5–20 символов (латинские буквы, цифры, дефис; минимум 4 цифры).',
                         'warning'
@@ -4652,13 +4677,13 @@ async function initBusinessPanel() {
                 const logoFile = fd.get('logo');
                 if (logoFile && logoFile.size && logoFile.size > 0) {
                     if (logoFile.size > 2 * 1024 * 1024) {
-                        window.showToast(createLang === 'en' ? 'File too large. Maximum 2 MB.' : 'Файл слишком большой. Максимум 2 МБ.', 'error');
+                        window.showToast(createLang !== 'ru' ? 'File too large. Maximum 2 MB.' : 'Файл слишком большой. Максимум 2 МБ.', 'error');
                         btn.disabled = false;
                         btn.innerHTML = originalHTML;
                         return;
                     }
                     if (!Object.prototype.hasOwnProperty.call(LOGO_MIME_TO_EXT, logoFile.type)) {
-                        window.showToast(createLang === 'en' ? 'Only PNG and JPG are allowed.' : 'Только PNG и JPG.', 'error');
+                        window.showToast(createLang !== 'ru' ? 'Only PNG and JPG are allowed.' : 'Только PNG и JPG.', 'error');
                         btn.disabled = false;
                         btn.innerHTML = originalHTML;
                         return;
@@ -4669,7 +4694,7 @@ async function initBusinessPanel() {
                 const rawContactPhoneLocal = String(fd.get('contact_phone') || '').trim();
                 let normalizedShopPhone = '';
                 if (rawContactEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(rawContactEmail)) {
-                    window.showToast(createLang === 'en' ? 'Enter a valid shop contact email' : 'Введите корректный email магазина', 'error');
+                    window.showToast(createLang !== 'ru' ? 'Enter a valid shop contact email' : 'Введите корректный email магазина', 'error');
                     btn.disabled = false;
                     btn.innerHTML = originalHTML;
                     return;
@@ -4677,7 +4702,7 @@ async function initBusinessPanel() {
                 if (rawContactPhoneLocal) {
                     normalizedShopPhone = normalizePhone(regPhoneCountrySelect?.value, rawContactPhoneLocal) || '';
                     if (!normalizedShopPhone) {
-                        window.showToast(createLang === 'en' ? 'Enter a valid shop contact phone' : 'Введите корректный телефон магазина', 'error');
+                        window.showToast(createLang !== 'ru' ? 'Enter a valid shop contact phone' : 'Введите корректный телефон магазина', 'error');
                         btn.disabled = false;
                         btn.innerHTML = originalHTML;
                         return;
@@ -4687,7 +4712,7 @@ async function initBusinessPanel() {
                 const dpaCheckbox = document.getElementById('shop-dpa-agree');
                 if (dpaCheckbox && !dpaCheckbox.checked) {
                     window.showToast(
-                        createLang === 'en'
+                        createLang !== 'ru'
                             ? 'Please accept the Terms of Service and Data Processing Agreement (DPA)'
                             : 'Подтвердите согласие с Условиями и Соглашением об обработке данных (DPA)',
                         'error'
@@ -4716,10 +4741,10 @@ async function initBusinessPanel() {
                     let code = null;
                     try { code = (await createError.context.json())?.error; } catch (_) { /* no body */ }
                     const createMsg = code === 'dpa_not_accepted'
-                        ? (createLang === 'en' ? 'Please accept the Data Processing Agreement (DPA)' : 'Подтвердите согласие с Соглашением об обработке данных (DPA)')
+                        ? (createLang !== 'ru' ? 'Please accept the Data Processing Agreement (DPA)' : 'Подтвердите согласие с Соглашением об обработке данных (DPA)')
                         : code === 'validation_failed'
-                            ? (createLang === 'en' ? 'Fill in all required fields' : 'Заполните все обязательные поля')
-                            : (createLang === 'en' ? 'Creation error' : 'Ошибка создания');
+                            ? (createLang !== 'ru' ? 'Fill in all required fields' : 'Заполните все обязательные поля')
+                            : (createLang !== 'ru' ? 'Creation error' : 'Ошибка создания');
                     window.showToast(createMsg, 'error');
                     logError('biz:createShop', createError || code);
                     btn.disabled = false;
@@ -4784,13 +4809,13 @@ async function initBusinessPanel() {
                 const createdLang = (window.getValuonLang ? window.getValuonLang() : 'en');
                 if (logoUploadFailed) {
                     window.showToast(
-                        createdLang === 'en'
+                        createdLang !== 'ru'
                             ? 'Store created, but logo upload failed. You can contact support or retry later.'
                             : 'Магазин создан, но не удалось загрузить логотип.',
                         'warning'
                     );
                 } else {
-                    window.showToast(createdLang === 'en' ? 'Store created with cryptographic signature!' : 'Магазин создан с криптографической подписью!', 'success');
+                    window.showToast(createdLang !== 'ru' ? 'Store created with cryptographic signature!' : 'Магазин создан с криптографической подписью!', 'success');
                 }
 
                 currentShop = newShop;
@@ -4803,7 +4828,7 @@ async function initBusinessPanel() {
                 logError('biz:createShop', err);
                 const catchLang = (window.getValuonLang ? window.getValuonLang() : 'en');
                 window.showToast(
-                    catchLang === 'en' ? 'Failed to create store. Please try again.' : 'Не удалось создать магазин. Попробуйте ещё раз.',
+                    catchLang !== 'ru' ? 'Failed to create store. Please try again.' : 'Не удалось создать магазин. Попробуйте ещё раз.',
                     'error'
                 );
             } finally {
@@ -4855,7 +4880,7 @@ async function initBusinessPanel() {
             lastIssuedReceipt = null;
             if (submitLabelEl) {
                 const t = bizT();
-                submitLabelEl.textContent = t.issue_receipt_submit || (bizLang() === 'en' ? 'Issue Receipt' : 'Выписать чек');
+                submitLabelEl.textContent = t.issue_receipt_submit || (bizLang() !== 'ru' ? 'Issue Receipt' : 'Выписать чек');
             }
             if (typeof CustomSelect !== 'undefined') {
                 const pay = modal.el?.querySelector('[name="payment_method"]');
@@ -4892,7 +4917,7 @@ async function initBusinessPanel() {
         if (show) {
             if (!currentShop) {
                 const toastLang = (window.getValuonLang ? window.getValuonLang() : 'en');
-                window.showToast(toastLang === 'en' ? 'Create a shop first' : 'Сначала создайте магазин', 'warning');
+                window.showToast(toastLang !== 'ru' ? 'Create a shop first' : 'Сначала создайте магазин', 'warning');
                 return;
             }
 
@@ -4969,12 +4994,12 @@ async function initBusinessPanel() {
         const dl = (window.getValuonLang ? window.getValuonLang() : 'en');
         const t = window.businessTranslations?.[dl] || {};
         if (!draftHasContent(d)) {
-            window.showToast(t.draft_empty_hint || (dl === 'en' ? 'Fill in at least one field to save a draft' : 'Заполните хотя бы одно поле для сохранения черновика'), 'warning');
+            window.showToast(t.draft_empty_hint || (dl !== 'ru' ? 'Fill in at least one field to save a draft' : 'Заполните хотя бы одно поле для сохранения черновика'), 'warning');
             return;
         }
         const res = saveDraft();
         if (res === 'error') {
-            window.showToast(dl === 'en' ? 'Could not save the draft' : 'Не удалось сохранить черновик', 'error');
+            window.showToast(dl !== 'ru' ? 'Could not save the draft' : 'Не удалось сохранить черновик', 'error');
             return;
         }
         window.showToast(t.draft_saved || 'Черновик сохранён', 'success');
@@ -5031,7 +5056,7 @@ async function initBusinessPanel() {
         const res = saveDraft();
         if (res === 'error') {
             const dl = (window.getValuonLang ? window.getValuonLang() : 'en');
-            window.showToast(dl === 'en' ? 'Could not save the draft' : 'Не удалось сохранить черновик', 'error');
+            window.showToast(dl !== 'ru' ? 'Could not save the draft' : 'Не удалось сохранить черновик', 'error');
             return;
         }
         if (res === 'saved') {
@@ -5090,14 +5115,14 @@ async function initBusinessPanel() {
                 if (contactMode === 'phone') {
                     normalizedPhone = normalizePhone(phoneCountrySelect?.value, phoneInput?.value || '');
                     if (!normalizedPhone) {
-                        window.showToast(valLang === 'en' ? 'Enter a valid customer phone number' : 'Введите корректный номер телефона покупателя', 'warning');
+                        window.showToast(valLang !== 'ru' ? 'Enter a valid customer phone number' : 'Введите корректный номер телефона покупателя', 'warning');
                         return;
                     }
                 } else {
                     email = String(fd.get('customer_email') || '').toLowerCase().trim();
                     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
                     if (!emailRegex.test(email)) {
-                        window.showToast(valLang === 'en' ? 'Enter a valid customer email' : 'Введите корректный email покупателя', 'warning');
+                        window.showToast(valLang !== 'ru' ? 'Enter a valid customer email' : 'Введите корректный email покупателя', 'warning');
                         return;
                     }
                 }
@@ -5105,7 +5130,7 @@ async function initBusinessPanel() {
                 const rawPurchaseDate = String(fd.get('purchase_date') || '').trim();
                 if (!rawPurchaseDate || Number.isNaN(new Date(rawPurchaseDate).getTime())) {
                     window.showToast(
-                        valLang === 'en'
+                        valLang !== 'ru'
                             ? 'Please select a valid purchase date and time'
                             : 'Укажите корректную дату и время покупки',
                         'warning'
@@ -5117,7 +5142,7 @@ async function initBusinessPanel() {
                 const items = readItemRows();
                 if (items.length > 200) {
                     window.showToast(
-                        valLang === 'en'
+                        valLang !== 'ru'
                             ? 'A receipt cannot contain more than 200 line items'
                             : 'В одном чеке не может быть более 200 позиций',
                         'warning'
@@ -5126,7 +5151,7 @@ async function initBusinessPanel() {
                 }
                 if (items.length === 0 || items.some(it => !it.itemName || it.qty <= 0 || it.warrantyMonths < 0 || Number.isNaN(it.warrantyMonths))) {
                     window.showToast(
-                        valLang === 'en'
+                        valLang !== 'ru'
                             ? 'Fill in every line item (product, quantity)'
                             : 'Заполните все позиции чека (товар, количество)',
                         'warning'
@@ -5152,6 +5177,7 @@ async function initBusinessPanel() {
                         item_kind: it.itemKind || 'product',
                         qty: it.qty,
                         unit_price: it.unitPrice,
+                        ...(it.priceInclVat ? { price_incl_vat: true, entered_price: it.enteredPrice } : {}),
                         vat_rate: it.vatRate,
                         warranty_months: it.warrantyMonths,
                         discount: it.discount,
@@ -5193,7 +5219,7 @@ async function initBusinessPanel() {
                     let code = null;
                     try { code = (await issueError.context.json())?.error; } catch (_) { /* no body */ }
                     const errLang = (window.getValuonLang ? window.getValuonLang() : 'en');
-                    const isEn = errLang === 'en';
+                    const isEn = errLang !== 'ru';
                     const resolvedCode = (isUnauth || code === 'unauthorized') ? 'unauthorized' : code;
                     const issueErrorMap = {
                         unauthorized: {
@@ -5259,7 +5285,7 @@ async function initBusinessPanel() {
 
                 const succLang = (window.getValuonLang ? window.getValuonLang() : 'en');
                 const receiptLabel = issued.receipt_number ? ` #RCP-${issued.receipt_number}` : '';
-                window.showToast(succLang === 'en' ? `Receipt${receiptLabel} issued!` : `Чек${receiptLabel} выписан!`, 'success');
+                window.showToast(succLang !== 'ru' ? `Receipt${receiptLabel} issued!` : `Чек${receiptLabel} выписан!`, 'success');
                 saveShopContactMode(contactMode);
                 resetPendingIssueKey();
                 clearDraft();
@@ -5312,7 +5338,7 @@ async function initBusinessPanel() {
             } catch (err) {
                 logError('biz:issueReceiptCatch', err);
                 const errLang = (window.getValuonLang ? window.getValuonLang() : 'en');
-                window.showToast(errLang === 'en' ? 'Error issuing receipt' : 'Ошибка выписки чека', 'error');
+                window.showToast(errLang !== 'ru' ? 'Error issuing receipt' : 'Ошибка выписки чека', 'error');
             } finally {
                 issuingClose = false;
                 btn.disabled = false;
@@ -5354,7 +5380,7 @@ async function initBusinessPanel() {
 
     function getBizT() {
         const lang = (window.getValuonLang ? window.getValuonLang() : (window.businessCurrentLang || 'en'));
-        return { lang, t: window.businessTranslations?.[lang] || window.businessTranslations?.ru || {} };
+        return { lang, t: window.businessTranslations?.[lang] || window.businessTranslations?.en || {} };
     }
 
     function closeLifecycleModal() {
@@ -5486,7 +5512,7 @@ async function initBusinessPanel() {
                 </div>` : '';
 
             const svcBadgeHtml = it.item_kind === 'service'
-                ? ` <span class="service-kind-badge">${escapeHtml(t.kind_service || (lang === 'en' ? 'Service' : 'Услуга'))}</span>`
+                ? ` <span class="service-kind-badge">${escapeHtml(t.kind_service || (lang !== 'ru' ? 'Service' : 'Услуга'))}</span>`
                 : '';
 
             return `
@@ -5965,17 +5991,17 @@ async function initBusinessPanel() {
     function getExportContext(rowsOverride) {
         const currentLang = (window.getValuonLang ? window.getValuonLang() : (window.businessCurrentLang || 'en'));
         const bt = window.businessTranslations || {};
-        const t = bt[currentLang] || bt.ru || {};
+        const t = bt[currentLang] || bt.en || {};
         const payMethodMap = {
             card: t.payment_card || 'Card',
             cash: t.payment_cash || 'Cash',
         };
         const filtered = Array.isArray(rowsOverride) ? rowsOverride : (currentReceiptsList || []);
         const lcLabelMap = {
-            active: t.lifecycle_active || (currentLang === 'en' ? 'Active' : 'Активен'),
-            partially_refunded: t.lifecycle_partially_refunded || (currentLang === 'en' ? 'Partial Refund' : 'Частичный возврат'),
-            refunded: t.lifecycle_refunded || (currentLang === 'en' ? 'Refunded' : 'Возврат'),
-            voided: t.lifecycle_voided || (currentLang === 'en' ? 'Voided' : 'Аннулирован'),
+            active: t.lifecycle_active || (currentLang !== 'ru' ? 'Active' : 'Активен'),
+            partially_refunded: t.lifecycle_partially_refunded || (currentLang !== 'ru' ? 'Partial Refund' : 'Частичный возврат'),
+            refunded: t.lifecycle_refunded || (currentLang !== 'ru' ? 'Refunded' : 'Возврат'),
+            voided: t.lifecycle_voided || (currentLang !== 'ru' ? 'Voided' : 'Аннулирован'),
         };
         return { currentLang, t, payMethodMap, filtered, lcLabelMap };
     }
@@ -5983,9 +6009,9 @@ async function initBusinessPanel() {
     async function loadExportRows() {
         const currentLang = (window.getValuonLang ? window.getValuonLang() : (window.businessCurrentLang || 'en'));
         const bt = window.businessTranslations || {};
-        const t = bt[currentLang] || bt.ru || {};
+        const t = bt[currentLang] || bt.en || {};
         if (receiptsTotalMatched > currentReceiptsList.length) {
-            const tpl = t.exporting_progress || (currentLang === 'en' ? 'Preparing export… ({n})' : 'Подготовка экспорта… ({n})');
+            const tpl = t.exporting_progress || (currentLang !== 'ru' ? 'Preparing export… ({n})' : 'Подготовка экспорта… ({n})');
             window.showToast(
                 tpl.replace('{n}', String(receiptsTotalMatched)),
                 'info'
@@ -6003,7 +6029,7 @@ async function initBusinessPanel() {
             const allRows = await loadExportRows();
             const { currentLang, t, payMethodMap, filtered, lcLabelMap } = getExportContext(allRows);
             if (filtered.length === 0) {
-                window.showToast(t.export_csv_empty || (currentLang === 'en' ? 'No receipts to export' : 'Нет чеков для экспорта'), 'warning');
+                window.showToast(t.export_csv_empty || (currentLang !== 'ru' ? 'No receipts to export' : 'Нет чеков для экспорта'), 'warning');
                 return;
             }
 
@@ -6068,8 +6094,8 @@ async function initBusinessPanel() {
                         ? parseFloat(it.discount_rate)
                         : 0;
                     const itemKindLabel = it.item_kind === 'service'
-                        ? (t.kind_service || (currentLang === 'en' ? 'Service' : 'Услуга'))
-                        : (t.kind_product || (currentLang === 'en' ? 'Product' : 'Товар'));
+                        ? (t.kind_service || (currentLang !== 'ru' ? 'Service' : 'Услуга'))
+                        : (t.kind_product || (currentLang !== 'ru' ? 'Product' : 'Товар'));
                     const categoryVal = it.category || '';
                     const warrantyMonths = Math.max(0, parseInt(it.warranty_months, 10) || 0);
 
@@ -6096,10 +6122,10 @@ async function initBusinessPanel() {
                 }
             }
 
-            const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612041950');
+            const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612111542');
             const blob = buildXlsxBlob([
                 {
-                    name: t.export_sheet_receipts || (currentLang === 'en' ? 'Receipts' : 'Чеки'),
+                    name: t.export_sheet_receipts || (currentLang !== 'ru' ? 'Receipts' : 'Чеки'),
                     columns: [
                         { header: t.csv_col_number || 'Receipt #', minWidth: 16 },
                         { header: t.csv_col_date || 'Date', minWidth: 13 },
@@ -6121,19 +6147,19 @@ async function initBusinessPanel() {
                     rows: receiptRows,
                 },
                 {
-                    name: t.export_sheet_items || (currentLang === 'en' ? 'Line Items' : 'Позиции'),
+                    name: t.export_sheet_items || (currentLang !== 'ru' ? 'Line Items' : 'Позиции'),
                     columns: [
                         { header: t.csv_col_number || 'Receipt #', minWidth: 16 },
                         { header: t.csv_col_date || 'Date', minWidth: 13 },
                         { header: t.csv_col_email || 'Customer Email', minWidth: 24 },
                         { header: t.csv_col_phone || 'Customer Phone', minWidth: 18 },
-                        { header: t.xlsx_item_col_name || (currentLang === 'en' ? 'Item' : 'Позиция'), minWidth: 26 },
-                        { header: t.xlsx_item_col_type || (currentLang === 'en' ? 'Type' : 'Тип'), minWidth: 12 },
-                        { header: t.xlsx_item_col_category || (currentLang === 'en' ? 'Category' : 'Категория'), minWidth: 16 },
+                        { header: t.xlsx_item_col_name || (currentLang !== 'ru' ? 'Item' : 'Позиция'), minWidth: 26 },
+                        { header: t.xlsx_item_col_type || (currentLang !== 'ru' ? 'Type' : 'Тип'), minWidth: 12 },
+                        { header: t.xlsx_item_col_category || (currentLang !== 'ru' ? 'Category' : 'Категория'), minWidth: 16 },
                         { header: t.xlsx_item_col_qty || 'Qty', type: 'int', minWidth: 10 },
                         { header: t.xlsx_item_col_refunded_qty || 'Refunded Qty', type: 'int', minWidth: 14 },
                         { header: t.xlsx_item_col_unit_price || 'Unit Price', type: 'money', minWidth: 13 },
-                        { header: t.xlsx_item_col_discount_rate || (currentLang === 'en' ? 'Discount %' : 'Скидка %'), type: 'number', minWidth: 12 },
+                        { header: t.xlsx_item_col_discount_rate || (currentLang !== 'ru' ? 'Discount %' : 'Скидка %'), type: 'number', minWidth: 12 },
                         { header: t.xlsx_item_col_vat_rate || 'VAT %', type: 'number', minWidth: 10 },
                         { header: t.csv_col_net || 'Net', type: 'money', minWidth: 13 },
                         { header: t.csv_col_vat || 'VAT', type: 'money', minWidth: 12 },
@@ -6148,12 +6174,12 @@ async function initBusinessPanel() {
 
             const todayStr = new Date().toISOString().slice(0, 10);
             triggerBlobDownload(blob, `valuon-receipts-${todayStr}.xlsx`);
-            const doneTpl = t.export_xlsx_done || (currentLang === 'en' ? 'Excel downloaded ({n} receipts)' : 'Excel-файл скачан (чеков: {n})');
+            const doneTpl = t.export_xlsx_done || (currentLang !== 'ru' ? 'Excel downloaded ({n} receipts)' : 'Excel-файл скачан (чеков: {n})');
             window.showToast(doneTpl.replace('{n}', String(filtered.length)), 'success');
         } catch (err) {
             logError('biz:exportXlsx', err);
             const lang = (window.getValuonLang ? window.getValuonLang() : 'en');
-            window.showToast(lang === 'en' ? 'Export failed' : 'Ошибка экспорта', 'error');
+            window.showToast(lang !== 'ru' ? 'Export failed' : 'Ошибка экспорта', 'error');
         } finally {
             isExportingReceipts = false;
             updateExportMenuState();
@@ -6169,7 +6195,7 @@ async function initBusinessPanel() {
             const allRows = await loadExportRows();
             const { currentLang, t, payMethodMap, filtered, lcLabelMap } = getExportContext(allRows);
             if (filtered.length === 0) {
-                window.showToast(t.export_csv_empty || (currentLang === 'en' ? 'No receipts to export' : 'Нет чеков для экспорта'), 'warning');
+                window.showToast(t.export_csv_empty || (currentLang !== 'ru' ? 'No receipts to export' : 'Нет чеков для экспорта'), 'warning');
                 return;
             }
 
@@ -6248,12 +6274,12 @@ async function initBusinessPanel() {
             const todayStr = new Date().toISOString().slice(0, 10);
             triggerBlobDownload(blob, `valuon-receipts-${todayStr}.csv`);
 
-            const doneTpl = t.export_csv_done || (currentLang === 'en' ? 'Exported {n} receipts' : 'Экспортировано чеков: {n}');
+            const doneTpl = t.export_csv_done || (currentLang !== 'ru' ? 'Exported {n} receipts' : 'Экспортировано чеков: {n}');
             window.showToast(doneTpl.replace('{n}', String(filtered.length)), 'success');
         } catch (err) {
             logError('biz:exportCsv', err);
             const lang = (window.getValuonLang ? window.getValuonLang() : 'en');
-            window.showToast(lang === 'en' ? 'Export failed' : 'Ошибка экспорта', 'error');
+            window.showToast(lang !== 'ru' ? 'Export failed' : 'Ошибка экспорта', 'error');
         } finally {
             isExportingReceipts = false;
             updateExportMenuState();
@@ -6286,14 +6312,14 @@ async function initBusinessPanel() {
                 const num = copyBtn.dataset.receiptNum || '';
                 if (!num) return;
                 const currentLang = (window.getValuonLang ? window.getValuonLang() : (window.businessCurrentLang || 'en'));
-                const t = window.businessTranslations?.[currentLang] || window.businessTranslations?.ru || {};
+                const t = window.businessTranslations?.[currentLang] || window.businessTranslations?.en || {};
                 try {
                     await navigator.clipboard.writeText(num);
                     morphCopyButton(copyBtn, 1800);
                     const textEl = copyBtn.querySelector('span');
                     const prevText = textEl?.textContent || '';
-                    if (textEl) textEl.textContent = t.ledger_action_copied || (currentLang === 'en' ? 'Copied' : 'Скопировано');
-                    const toastTpl = t.ledger_copied_toast || (currentLang === 'en' ? 'Receipt {num} copied' : 'Номер чека {num} скопирован');
+                    if (textEl) textEl.textContent = t.ledger_action_copied || (currentLang !== 'ru' ? 'Copied' : 'Скопировано');
+                    const toastTpl = t.ledger_copied_toast || (currentLang !== 'ru' ? 'Receipt {num} copied' : 'Номер чека {num} скопирован');
                     window.showToast(toastTpl.replace('{num}', num), 'success');
                     setTimeout(() => {
                         if (textEl) textEl.textContent = prevText || t.ledger_action_copy || 'Копировать №';
@@ -6330,7 +6356,7 @@ async function initBusinessPanel() {
                     await handleDownloadBizPdf(dlBtn, receipt, currentShop);
                 } else {
                     const errLang = (window.getValuonLang ? window.getValuonLang() : 'en');
-                    window.showToast(errLang === 'en' ? 'Receipt data not found' : 'Не удалось найти данные чека', 'error');
+                    window.showToast(errLang !== 'ru' ? 'Receipt data not found' : 'Не удалось найти данные чека', 'error');
                 }
                 return;
             }
@@ -6484,7 +6510,7 @@ async function initBusinessPanel() {
 
         const lang = (window.getValuonLang ? window.getValuonLang() : 'en');
         const t = window.businessTranslations?.[lang] || window.businessTranslations?.en || {};
-        const tpl = t.load_more_meta || (lang === 'en' ? 'Showing {shown} of {total}' : 'Показано {shown} из {total}');
+        const tpl = t.load_more_meta || (lang !== 'ru' ? 'Showing {shown} of {total}' : 'Показано {shown} из {total}');
         if (meta) {
             meta.textContent = tpl.replace('{shown}', String(shown)).replace('{total}', String(total));
         }
@@ -6493,8 +6519,8 @@ async function initBusinessPanel() {
             const span = btn.querySelector('span');
             if (span) {
                 span.textContent = isLoadingMoreReceipts
-                    ? (lang === 'en' ? 'Loading…' : 'Загрузка…')
-                    : (t.load_more_receipts || (lang === 'en' ? 'Load more' : 'Загрузить ещё'));
+                    ? (lang !== 'ru' ? 'Loading…' : 'Загрузка…')
+                    : (t.load_more_receipts || (lang !== 'ru' ? 'Load more' : 'Загрузить ещё'));
             }
         }
         wrap.classList.remove('is-hidden');
@@ -6547,7 +6573,7 @@ async function initBusinessPanel() {
             if (seq !== receiptsQuerySeq) return;
             logError('biz:loadReceiptsPage', err);
             const lang = (window.getValuonLang ? window.getValuonLang() : 'en');
-            window.showToast(lang === 'en' ? 'Failed to load receipts' : 'Не удалось загрузить чеки', 'error');
+            window.showToast(lang !== 'ru' ? 'Failed to load receipts' : 'Не удалось загрузить чеки', 'error');
         } finally {
             if (append) {
                 isLoadingMoreReceipts = false;
@@ -6682,12 +6708,12 @@ async function initBusinessPanel() {
         } catch (e) {
             logError('biz:refreshDashboard', e);
             const refreshLang = (window.getValuonLang ? window.getValuonLang() : 'en');
-            window.showToast(refreshLang === 'en' ? 'Failed to update data. Try again later.' : 'Не удалось обновить данные. Попробуйте позже.', 'error');
+            window.showToast(refreshLang !== 'ru' ? 'Failed to update data. Try again later.' : 'Не удалось обновить данные. Попробуйте позже.', 'error');
             if (statsEl.total) statsEl.total.textContent = '—';
             if (statsEl.pending) statsEl.pending.textContent = '—';
             if (statsEl.revenue) statsEl.revenue.textContent = '—';
             if (statsEl.avgReceipt) statsEl.avgReceipt.textContent = '—';
-            listEl.grid.innerHTML = `<p style="text-align:center;color:var(--text-muted);padding:2rem;">${refreshLang === 'en' ? 'Data load error' : 'Ошибка загрузки данных'}</p>`;
+            listEl.grid.innerHTML = `<p style="text-align:center;color:var(--text-muted);padding:2rem;">${refreshLang !== 'ru' ? 'Data load error' : 'Ошибка загрузки данных'}</p>`;
         }
     }
 
@@ -6778,7 +6804,7 @@ async function initBusinessPanel() {
             const m = String(cur.getMonth() + 1).padStart(2, '0');
             const dd = String(cur.getDate()).padStart(2, '0');
             const key = `${y}-${m}-${dd}`;
-            const label = cur.toLocaleDateString(lang === 'en' ? 'en-US' : 'ru-RU', {
+            const label = cur.toLocaleDateString((window.getValuonLocale ? window.getValuonLocale(lang) : (lang === 'ru' ? 'ru-RU' : 'en-US')), {
                 day: 'numeric', month: 'short'
             });
             groups[key] = { label, count: 0, total: 0 };
@@ -6812,7 +6838,7 @@ async function initBusinessPanel() {
     function buildMonthMap(year, lang) {
         const groups = {};
         const keysMap = {};
-        const locale = lang === 'en' ? 'en-US' : 'ru-RU';
+        const locale = (window.getValuonLocale ? window.getValuonLocale(lang) : (lang === 'ru' ? 'ru-RU' : 'en-US'));
         for (let m = 0; m < 12; m++) {
             const d = new Date(year, m, 1);
             const key = `${year}-${String(m + 1).padStart(2, '0')}`;
@@ -6863,7 +6889,7 @@ async function initBusinessPanel() {
         const lang = (window.getValuonLang ? window.getValuonLang() : 'en');
         const code = currentShop?.currency || 'EUR';
         try {
-            return new Intl.NumberFormat(lang === 'en' ? 'en-US' : 'ru-RU', {
+            return new Intl.NumberFormat((window.getValuonLocale ? window.getValuonLocale(lang) : (lang === 'ru' ? 'ru-RU' : 'en-US')), {
                 style: 'currency', currency: code, notation: 'compact', maximumFractionDigits: 1
             }).format(amount);
         } catch (e) {
@@ -6901,7 +6927,7 @@ async function initBusinessPanel() {
         const lang = (window.getValuonLang ? window.getValuonLang() : 'en');
         const cal = getCalendarPeriod(period, new Date());
         const fmt = { day: 'numeric', month: 'short' };
-        const loc = lang === 'en' ? 'en-US' : 'ru-RU';
+        const loc = (window.getValuonLocale ? window.getValuonLocale(lang) : (lang === 'ru' ? 'ru-RU' : 'en-US'));
         const start = cal.currentStart.toLocaleDateString(loc, fmt);
         const end = cal.currentEnd.toLocaleDateString(loc, fmt);
         const year = cal.currentEnd.getFullYear();
@@ -7022,7 +7048,7 @@ async function initBusinessPanel() {
         opts.plugins.tooltip.callbacks = {
             label: function (context) {
                 const val = context.parsed.y;
-                const label = t.chart_label_receipts || (lang === 'en' ? 'Sales' : 'Продажи');
+                const label = t.chart_label_receipts || (lang !== 'ru' ? 'Sales' : 'Продажи');
                 return label + ': ' + (Number.isFinite(val) ? val : '0');
             }
         };
@@ -7031,7 +7057,7 @@ async function initBusinessPanel() {
             data: {
                 labels: aggregated.labels,
                 datasets: [{
-                    label: t.chart_label_receipts || (lang === 'en' ? 'Sales count' : 'Количество продаж'),
+                    label: t.chart_label_receipts || (lang !== 'ru' ? 'Sales count' : 'Количество продаж'),
                     data: aggregated.data,
                     backgroundColor: 'rgba(59, 130, 246, 0.65)',
                     borderColor: '#3b82f6',
@@ -7057,7 +7083,7 @@ async function initBusinessPanel() {
         };
 
         const datasets = [{
-            label: t.revenue_chart_label || (lang === 'en' ? 'Revenue' : 'Выручка'),
+            label: t.revenue_chart_label || (lang !== 'ru' ? 'Revenue' : 'Выручка'),
             data: aggregated.data,
             borderColor: '#10b981',
             backgroundColor: function (context) {
@@ -7149,7 +7175,7 @@ async function initBusinessPanel() {
 
         const lang = (window.getValuonLang ? window.getValuonLang() : (window.businessCurrentLang || 'en'));
         const bt = window.businessTranslations || {};
-        const t = bt[lang] || bt.ru || {};
+        const t = bt[lang] || bt.en || {};
         const colors = getChartColors(isDark);
 
         const aggregated = aggregateDualPeriod('count', currentReceiptsList || [], period);
@@ -7186,7 +7212,7 @@ async function initBusinessPanel() {
 
         const lang = (window.getValuonLang ? window.getValuonLang() : (window.businessCurrentLang || 'en'));
         const bt = window.businessTranslations || {};
-        const t = bt[lang] || bt.ru || {};
+        const t = bt[lang] || bt.en || {};
         const colors = getChartColors(isDark);
 
         const aggregated = aggregateDualPeriod('revenue', currentReceiptsList || [], period);

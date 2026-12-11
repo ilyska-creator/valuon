@@ -1,11 +1,23 @@
 (function () {
+    function syncThemeColorMeta(theme) {
+        try {
+            const meta = document.querySelector('meta[name="theme-color"]');
+            if (meta) meta.setAttribute('content', theme === 'dark' ? '#0b0d12' : '#2563eb');
+        } catch (_) {}
+    }
+
     let savedTheme = null;
     try { savedTheme = localStorage.getItem('valuon-theme'); } catch (_) {}
-    if (savedTheme === 'dark') {
+    const prefersDark = !savedTheme
+        && typeof window.matchMedia === 'function'
+        && window.matchMedia('(prefers-color-scheme: dark)').matches;
+    const initialTheme = savedTheme === 'dark' || prefersDark ? 'dark' : 'light';
+    if (initialTheme === 'dark') {
         document.documentElement.setAttribute('data-theme', 'dark');
     } else {
         document.documentElement.removeAttribute('data-theme');
     }
+    syncThemeColorMeta(initialTheme);
 
     function applyThemeDom(newTheme) {
         if (newTheme === 'dark') {
@@ -13,6 +25,7 @@
         } else {
             document.documentElement.removeAttribute('data-theme');
         }
+        syncThemeColorMeta(newTheme);
         try { localStorage.setItem('valuon-theme', newTheme); } catch (_) {}
         window.dispatchEvent(new CustomEvent('themeChange', { detail: { theme: newTheme } }));
     }

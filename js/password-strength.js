@@ -18,11 +18,48 @@ const LABELS = {
         lowercase: 'Lowercase letter (a-z)',
         number: 'Number (0-9)',
     },
+    et: {
+        length: 'Vähemalt 8 tähemärki',
+        uppercase: 'Suurtäht (A-Z)',
+        lowercase: 'Väiketäht (a-z)',
+        number: 'Number (0-9)',
+    },
+    de: {
+        length: 'Mindestens 8 Zeichen',
+        uppercase: 'Großbuchstabe (A-Z)',
+        lowercase: 'Kleinbuchstabe (a-z)',
+        number: 'Ziffer (0-9)',
+    },
+    fr: {
+        length: 'Au moins 8 caractères',
+        uppercase: 'Majuscule (A-Z)',
+        lowercase: 'Minuscule (a-z)',
+        number: 'Chiffre (0-9)',
+    },
+    es: {
+        length: 'Al menos 8 caracteres',
+        uppercase: 'Mayúscula (A-Z)',
+        lowercase: 'Minúscula (a-z)',
+        number: 'Número (0-9)',
+    },
 };
 
 const STRENGTH_TEXTS = {
     ru: { 0: 'Очень слабый', 1: 'Слабый', 2: 'Средний', 3: 'Хороший', 4: 'Надёжный' },
     en: { 0: 'Very weak', 1: 'Weak', 2: 'Fair', 3: 'Good', 4: 'Strong' },
+    et: { 0: 'Väga nõrk', 1: 'Nõrk', 2: 'Keskmine', 3: 'Hea', 4: 'Tugev' },
+    de: { 0: 'Sehr schwach', 1: 'Schwach', 2: 'Mittel', 3: 'Gut', 4: 'Stark' },
+    fr: { 0: 'Très faible', 1: 'Faible', 2: 'Moyen', 3: 'Bon', 4: 'Fort' },
+    es: { 0: 'Muy débil', 1: 'Débil', 2: 'Aceptable', 3: 'Buena', 4: 'Segura' },
+};
+
+const MATCH_TEXTS = {
+    ru: { ok: 'Пароли совпадают', no: 'Пароли не совпадают' },
+    en: { ok: 'Passwords match', no: 'Passwords do not match' },
+    et: { ok: 'Paroolid ühtivad', no: 'Paroolid ei ühti' },
+    de: { ok: 'Passwörter stimmen überein', no: 'Passwörter stimmen nicht überein' },
+    fr: { ok: 'Les mots de passe correspondent', no: 'Les mots de passe ne correspondent pas' },
+    es: { ok: 'Las contraseñas coinciden', no: 'Las contraseñas no coinciden' },
 };
 
 const SEGMENT_COLORS = [
@@ -45,12 +82,12 @@ export function checkPasswordStrength(password) {
     return { score, pct, checks, hasMinLength, hasLetter, hasNumber, tooLong, isValid };
 }
 
-function getStrengthText(score, lang = 'ru') {
-    return STRENGTH_TEXTS[lang]?.[score] || '';
+function getStrengthText(score, lang = 'en') {
+    return (STRENGTH_TEXTS[lang] || STRENGTH_TEXTS.en)?.[score] || '';
 }
 
-function getLabels(lang = 'ru') {
-    return LABELS[lang] || LABELS.ru;
+function getLabels(lang = 'en') {
+    return LABELS[lang] || LABELS.en;
 }
 
 export function createStrengthContainer(passwordInput) {
@@ -199,14 +236,14 @@ export function initPasswordMatch(passwordId, confirmId, options = {}) {
             hint.textContent = '';
             return;
         }
-        const isRu = getLang() === 'ru';
+        const mt = MATCH_TEXTS[getLang()] || MATCH_TEXTS.en;
         const matches = p1 === p2;
         hint.classList.add('is-visible');
         hint.classList.toggle('is-match', matches);
         hint.classList.toggle('is-mismatch', !matches);
         hint.innerHTML = matches
-            ? `<i class="fa-solid fa-check"></i> <span>${isRu ? 'Пароли совпадают' : 'Passwords match'}</span>`
-            : `<i class="fa-solid fa-xmark"></i> <span>${isRu ? 'Пароли не совпадают' : 'Passwords do not match'}</span>`;
+            ? `<i class="fa-solid fa-check"></i> <span>${mt.ok}</span>`
+            : `<i class="fa-solid fa-xmark"></i> <span>${mt.no}</span>`;
     };
 
     passInput.addEventListener('input', update);

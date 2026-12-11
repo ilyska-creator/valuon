@@ -36,18 +36,41 @@
         return banner;
     }
 
+    var COOKIE_COPY = {
+        en: {
+            html: 'We use cookies to operate the site. By continuing, you agree to our <a href="/privacy">Privacy Policy</a>.',
+            btn: 'Accept'
+        },
+        ru: {
+            html: 'Мы используем cookies для работы сайта. Продолжая использовать сайт, вы соглашаетесь с <a href="/privacy">Политикой конфиденциальности</a>.',
+            btn: 'Принять'
+        },
+        et: {
+            html: 'Kasutame saidi toimimiseks küpsiseid. Jätkates nõustute meie <a href="/privacy">privaatsuspoliitikaga</a>.',
+            btn: 'Nõustun'
+        },
+        de: {
+            html: 'Wir verwenden Cookies für den Betrieb der Website. Durch die weitere Nutzung stimmen Sie unserer <a href="/privacy">Datenschutzerklärung</a> zu.',
+            btn: 'Akzeptieren'
+        },
+        fr: {
+            html: 'Nous utilisons des cookies pour faire fonctionner le site. En continuant, vous acceptez notre <a href="/privacy">Politique de confidentialité</a>.',
+            btn: 'Accepter'
+        },
+        es: {
+            html: 'Usamos cookies para el funcionamiento del sitio. Al continuar, aceptas nuestra <a href="/privacy">Política de privacidad</a>.',
+            btn: 'Aceptar'
+        }
+    };
+
     function updateBannerText() {
         var l = window.getValuonLang ? window.getValuonLang() : (localStorage.getItem('valuon-lang') || 'en');
         var text = document.getElementById('cookie-text');
         var btn = document.getElementById('cookie-btn');
         if (!text || !btn) return;
-        if (l === 'ru') {
-            text.innerHTML = 'Мы используем cookies для работы сайта. Продолжая использовать сайт, вы соглашаетесь с <a href="/privacy">Политикой конфиденциальности</a>.';
-            btn.textContent = 'Принять';
-        } else {
-            text.innerHTML = 'We use cookies to operate the site. By continuing, you agree to our <a href="/privacy">Privacy Policy</a>.';
-            btn.textContent = 'Accept';
-        }
+        var copy = COOKIE_COPY[l] || COOKIE_COPY.en;
+        text.innerHTML = copy.html;
+        btn.textContent = copy.btn;
     }
 
     function init() {

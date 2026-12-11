@@ -43,6 +43,11 @@ export function attachModalA11y(modal, { mode = 'active', onClose, beforeClose }
     }
 
     function isTopModal() {
+        for (let i = openModalStack.length - 1; i >= 0; i--) {
+            if (!openModalStack[i]?.isConnected) {
+                openModalStack.splice(i, 1);
+            }
+        }
         return openModalStack.length === 0 || openModalStack[openModalStack.length - 1] === modal;
     }
 

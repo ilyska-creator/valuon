@@ -30,7 +30,7 @@
   "step0_item_9": "Business : émission de reçus multi-articles avec signature numérique",
   "step0_item_10": "Business : PDF avec code QR, graphique des ventes",
   "step0_item_11": "Vérification : scan QR par caméra, import PDF, contrôle Ed25519",
-  "step0_item_12": "Thème sombre/clair, interface multilingue RU/EN",
+  "step0_item_12": "Thème sombre/clair, interface multilingue (6 langues : EN, ET, DE, FR, ES, RU)",
   "step0_item_13": "Vérification de signature côté serveur : Edge Function avec limitation par IP, page de vérification anonyme",
   "step0_item_14": "Business : chiffre d'affaires, panier moyen, graphiques par période, filtres, suppression de reçus",
   "step0_item_15": "Brouillon de reçu : sauvegarde automatique du formulaire et restauration",

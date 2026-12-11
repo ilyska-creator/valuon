@@ -6361,7 +6361,8 @@ mark.search-hit {
 @media (max-width: 768px) {
     #catalog-modal .catalog-modal-card,
     #catalog-picker-modal .catalog-modal-card,
-    #catalog-import-modal .catalog-modal-card {
+    #catalog-import-modal .catalog-modal-card,
+    #catalog-file-import-modal .catalog-modal-card {
         height: 90dvh;
         max-height: 92dvh;
     }
@@ -7519,17 +7520,20 @@ mark.search-hit {
 }
 
 @media print {
-    .sidebar,
+    .business-top-bar,
     .bottom-nav,
-    .content-header-actions,
-    .receipt-actions,
+    .shop-tools-grid,
+    .receipts-toolbar-controls,
+    .shop-export-wrap,
+    .btn-edit-shop-contacts,
+    .ledger-col-actions,
     .toast-container,
     #cookie-banner {
         display: none !important;
     }
 
     body,
-    .main-content {
+    .business-main {
         background: #ffffff !important;
         color: #000000 !important;
         margin: 0 !important;

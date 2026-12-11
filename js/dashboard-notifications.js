@@ -1,7 +1,7 @@
-import { requireAuth, getCurrentProfile } from './dashboard-auth.js?v=202612041950';
-import { escapeHtml, logError } from './security.js?v=202612041950';
-import { calculateDaysLeft, parseLocalDate } from './warranty-utils.js?v=202612041950';
-import { collapseAndRemove, haptic, pulseHighlight, ringNotificationBell } from './ui-effects.js?v=202612041950';
+import { requireAuth, getCurrentProfile } from './dashboard-auth.js?v=202612111542';
+import { escapeHtml, logError } from './security.js?v=202612111542';
+import { calculateDaysLeft, parseLocalDate } from './warranty-utils.js?v=202612111542';
+import { collapseAndRemove, haptic, pulseHighlight, ringNotificationBell } from './ui-effects.js?v=202612111542';
 
 function getNotifLang() {
     return (window.getValuonLang ? window.getValuonLang() : 'en');
@@ -15,7 +15,7 @@ function getNotifT() {
 function formatDate(dateStr) {
     if (!dateStr) return '';
     const lang = getNotifLang();
-    const locale = lang === 'ru' ? 'ru-RU' : 'en-US';
+    const locale = (window.getValuonLocale ? window.getValuonLocale(lang) : (lang === 'ru' ? 'ru-RU' : 'en-US'));
     const date = parseLocalDate(dateStr);
     if (!date) return '';
     return date.toLocaleDateString(locale, { day: 'numeric', month: 'numeric', year: 'numeric' });
@@ -312,9 +312,10 @@ async function computeActiveAlertsCount(userId, client) {
     const pwaBonus = getActivePwaPromptMode() ? 1 : 0;
     if (error) {
         logError('notif:unreadCount', error);
-        return pwaBonus;
+        return { total: pwaBonus, dbUnread: 0 };
     }
-    return (count || 0) + pwaBonus;
+    const dbUnread = count || 0;
+    return { total: dbUnread + pwaBonus, dbUnread };
 }
 
 let cachedNotifications = [];
@@ -462,7 +463,9 @@ function bindNotificationActions(container) {
         const nowIso = new Date().toISOString();
         const prev = cachedNotifications;
         cachedNotifications = cachedNotifications.filter(n => n.id !== id);
-        updateNotifBadge(cachedNotifications.filter(n => !n.read_at).length);
+        const dbUnread = cachedNotifications.filter(n => !n.read_at).length;
+        const pwaBonus = getActivePwaPromptMode() ? 1 : 0;
+        updateNotifBadge(dbUnread + pwaBonus, dbUnread);
 
         collapseAndRemove(cardEl, () => {
             renderNotificationsList(container);
@@ -596,7 +599,7 @@ function bindNotificationActions(container) {
             haptic(10);
             markOneRead(id);
             try {
-                const { downloadICS } = await import('./calendar-export.js?v=202612041950');
+                const { downloadICS } = await import('./calendar-export.js?v=202612111542');
                 downloadICS({
                     name: row.payload.item_name || 'Item',
                     warranty_end_date: row.payload.warranty_end_date,
@@ -617,7 +620,7 @@ function bindNotificationActions(container) {
                 receiptsNav.click();
                 const loadMod = typeof window.__valuonLoadReceipts === 'function'
                     ? window.__valuonLoadReceipts()
-                    : import('./receipts.js?v=202612041950');
+                    : import('./receipts.js?v=202612111542');
                 loadMod
                     .then((m) => m.highlightReceiptCard(receiptId))
                     .catch((err) => logError('notif:openReceipt', err));
@@ -685,7 +688,7 @@ function bindNotificationActions(container) {
                 ? Notification.requestPermission()
                 : Promise.resolve('denied');
             if (btnEl) btnEl.disabled = true;
-            import('./push-helper.js?v=202612041950')
+            import('./push-helper.js?v=202612111542')
                 .then(({ subscribeWebPush }) => subscribeWebPush(cachedClient, cachedUserId, lang, { permissionPromise: permPromise }))
                 .then((res) => {
                     if (res?.ok) {
@@ -821,13 +824,14 @@ export async function refreshNotifBadge() {
         const auth = await requireAuth();
         if (!auth) return;
         cachedUserId = auth.user.id;
+        cachedUser = auth.user;
         cachedClient = auth.client;
         if (notifInitialized) {
             await loadNotifications(auth.user.id, auth.client);
             currentNotifLang = getNotifLang();
         } else {
-            const count = await computeActiveAlertsCount(auth.user.id, auth.client);
-            updateNotifBadge(count);
+            const counts = await computeActiveAlertsCount(auth.user.id, auth.client);
+            updateNotifBadge(counts.total, counts.dbUnread);
         }
     } catch (e) {
         logError('notif:badgeRefresh', e);
@@ -868,12 +872,13 @@ async function loadNotifications(userId, client) {
         logError('notif:load', error);
         const t = getNotifT();
         container.innerHTML = `<div class="empty-state error">${escapeHtml(t.msg_save_error || 'Error loading notifications')}</div>`;
-        return;
+        return false;
     }
 
     cachedExpiryAlertsEnabled = expiryAlertsEnabled;
     cachedNotifications = data || [];
     renderNotificationsList(container);
+    return true;
 }
 
 let notifInitialized = false;
@@ -894,9 +899,11 @@ async function ensureNotifLoaded() {
             cachedUserId = auth.user.id;
             cachedUser = auth.user;
             cachedClient = auth.client;
-            await loadNotifications(auth.user.id, auth.client);
-            currentNotifLang = getNotifLang();
-            notifInitialized = true;
+            const loaded = await loadNotifications(auth.user.id, auth.client);
+            if (loaded) {
+                currentNotifLang = getNotifLang();
+                notifInitialized = true;
+            }
         } catch (e) {
             logError('notif:load', e);
         } finally {
@@ -952,8 +959,8 @@ function subscribeRealtimeNotifications(userId, client) {
                         if (container) renderNotificationsList(container);
                     }
                 } else {
-                    const count = await computeActiveAlertsCount(userId, client);
-                    updateNotifBadge(count);
+                    const counts = await computeActiveAlertsCount(userId, client);
+                    updateNotifBadge(counts.total, counts.dbUnread);
                 }
 
                 // Live-sync verified items, warranty stats, and receipts on issue/refund/void
@@ -1004,7 +1011,9 @@ window.addEventListener('valuon:pwa-prompt-changed', () => {
         const container = document.getElementById('notifications-container');
         if (container) renderNotificationsList(container);
     } else if (cachedUserId && cachedClient) {
-        computeActiveAlertsCount(cachedUserId, cachedClient).then(updateNotifBadge).catch(() => {});
+        computeActiveAlertsCount(cachedUserId, cachedClient)
+            .then((counts) => updateNotifBadge(counts.total, counts.dbUnread))
+            .catch(() => {});
     }
 });
 
@@ -1017,8 +1026,8 @@ if (!startsOnNotifView) {
             cachedUser = auth.user;
             cachedClient = auth.client;
             cachedExpiryAlertsEnabled = await getExpiryAlertsEnabled(auth.user.id, auth.client);
-            const count = await computeActiveAlertsCount(auth.user.id, auth.client);
-            updateNotifBadge(count);
+            const counts = await computeActiveAlertsCount(auth.user.id, auth.client);
+            updateNotifBadge(counts.total, counts.dbUnread);
             subscribeRealtimeNotifications(auth.user.id, auth.client);
         } catch (e) {
             logError('notif:badgeInit', e);

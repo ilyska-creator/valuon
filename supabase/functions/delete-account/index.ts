@@ -108,7 +108,11 @@ Deno.serve(async (req: Request) => {
 
   let body: { password?: string; confirm_email?: string } = {};
   try {
-    body = await req.json();
+    const parsed = await req.json();
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+      return json({ error: "bad_request" }, 400, corsHeaders);
+    }
+    body = parsed;
   } catch {
     return json({ error: "bad_request" }, 400, corsHeaders);
   }
@@ -158,7 +162,73 @@ Deno.serve(async (req: Request) => {
     }
   }
 
-  // Run atomic DB cleanup & anonymization
+  // 1. Collect Storage paths BEFORE mutating DB so a Storage failure never leaves orphaned PII files on retry
+  const preReceiptPaths: string[] = [];
+  const preShopLogoPaths: string[] = [];
+
+  const { data: userReceipts, error: receiptsReadErr } = await serviceClient
+    .from("receipts")
+    .select("file_path, attachments")
+    .eq("user_id", user.id);
+
+  if (receiptsReadErr) {
+    console.error("[delete-account] receipts lookup error:", receiptsReadErr.message);
+    return json({ error: "cleanup_failed" }, 500, corsHeaders);
+  }
+
+  for (const rec of userReceipts || []) {
+    if (typeof rec.file_path === "string" && rec.file_path.trim()) {
+      preReceiptPaths.push(rec.file_path.trim());
+    }
+    if (Array.isArray(rec.attachments)) {
+      for (const att of rec.attachments as Array<Record<string, unknown>>) {
+        const p = typeof att?.path === "string" && att.path.trim()
+          ? att.path.trim()
+          : (typeof att?.file_path === "string" ? att.file_path.trim() : "");
+        if (p) preReceiptPaths.push(p);
+      }
+    }
+  }
+
+  const { data: userShops, error: shopsReadErr } = await serviceClient
+    .from("shops")
+    .select("id, logo_path")
+    .eq("owner_id", user.id);
+
+  if (shopsReadErr) {
+    console.error("[delete-account] shops lookup error:", shopsReadErr.message);
+    return json({ error: "cleanup_failed" }, 500, corsHeaders);
+  }
+
+  for (const shop of userShops || []) {
+    if (typeof shop.logo_path !== "string" || !shop.logo_path.trim()) continue;
+    const { count, error: countErr } = await serviceClient
+      .from("business_receipts")
+      .select("id", { count: "exact", head: true })
+      .eq("shop_id", shop.id);
+    if (countErr) {
+      console.error("[delete-account] shop receipts count error:", countErr.message);
+      return json({ error: "cleanup_failed" }, 500, corsHeaders);
+    }
+    if ((count ?? 0) === 0) {
+      preShopLogoPaths.push(shop.logo_path.trim());
+    }
+  }
+
+  // 2. Clean up Storage objects FIRST; if Storage fails, DB is still intact and retry will cleanly find all paths
+  const [failedReceipts, failedLogos] = await Promise.all([
+    removeStoragePathsInChunks(serviceClient, "receipts", preReceiptPaths),
+    removeStoragePathsInChunks(serviceClient, "shop-logos", preShopLogoPaths),
+  ]);
+  if (failedReceipts.length > 0 || failedLogos.length > 0) {
+    console.error("[delete-account] incomplete storage cleanup:", {
+      failedReceipts: failedReceipts.length,
+      failedLogos: failedLogos.length,
+    });
+    return json({ error: "storage_cleanup_failed" }, 503, corsHeaders);
+  }
+
+  // 3. Run atomic DB cleanup & anonymization
   const { data: prep, error: prepErr } = await serviceClient.rpc("gdpr_prepare_account_deletion", {
     p_user_id: user.id,
   });
@@ -168,23 +238,22 @@ Deno.serve(async (req: Request) => {
     return json({ error: "cleanup_failed" }, 500, corsHeaders);
   }
 
-  const receiptPaths = Array.isArray(prep?.receipt_paths) ? prep.receipt_paths : [];
-  const shopLogoPaths = Array.isArray(prep?.shop_logo_paths) ? prep.shop_logo_paths : [];
+  // Best-effort cleanup of any paths added in the race window between step 1 and step 3
+  const removedReceiptsSet = new Set(preReceiptPaths);
+  const removedLogosSet = new Set(preShopLogoPaths);
+  const extraReceiptPaths = (Array.isArray(prep?.receipt_paths) ? prep.receipt_paths : [])
+    .filter((p: unknown) => typeof p === "string" && p.trim() && !removedReceiptsSet.has(p.trim()));
+  const extraLogoPaths = (Array.isArray(prep?.shop_logo_paths) ? prep.shop_logo_paths : [])
+    .filter((p: unknown) => typeof p === "string" && p.trim() && !removedLogosSet.has(p.trim()));
+  if (extraReceiptPaths.length > 0 || extraLogoPaths.length > 0) {
+    await Promise.all([
+      removeStoragePathsInChunks(serviceClient, "receipts", extraReceiptPaths),
+      removeStoragePathsInChunks(serviceClient, "shop-logos", extraLogoPaths),
+    ]);
+  }
+
   const tgChatId = prep?.telegram_chat_id ? Number(prep.telegram_chat_id) : 0;
   const tgLang = typeof prep?.telegram_lang === "string" ? prep.telegram_lang : "en";
-
-  // Clean up Storage objects with retries; fail before deleting auth.users if any PII files remain
-  const [failedReceipts, failedLogos] = await Promise.all([
-    removeStoragePathsInChunks(serviceClient, "receipts", receiptPaths),
-    removeStoragePathsInChunks(serviceClient, "shop-logos", shopLogoPaths),
-  ]);
-  if (failedReceipts.length > 0 || failedLogos.length > 0) {
-    console.error("[delete-account] incomplete storage cleanup:", {
-      failedReceipts: failedReceipts.length,
-      failedLogos: failedLogos.length,
-    });
-    return json({ error: "storage_cleanup_failed" }, 503, corsHeaders);
-  }
 
   // Permanently delete auth user with retries (cascades profiles, receipts, notifications, push_subscriptions, tokens)
   let deleteErr: { message: string } | null = null;

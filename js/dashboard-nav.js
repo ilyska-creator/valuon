@@ -201,12 +201,13 @@ document.addEventListener('DOMContentLoaded', () => {
         const pill = document.getElementById('sidebar-theme-pill');
         if (!pill) return;
         const lang = window.getValuonLang ? window.getValuonLang() : 'en';
-        const dict = window.dashboardTranslations?.[lang] || {};
+        const dict = window.dashboardTranslations?.[lang] || window.dashboardTranslations?.en || {};
         const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
         pill.textContent = isDark
-            ? (dict.ui_theme_dark || (lang === 'en' ? 'Dark' : 'Тёмная'))
-            : (dict.ui_theme_light || (lang === 'en' ? 'Light' : 'Светлая'));
+            ? (dict.ui_theme_dark || (lang === 'ru' ? 'Тёмная' : 'Dark'))
+            : (dict.ui_theme_light || (lang === 'ru' ? 'Светлая' : 'Light'));
     };
     syncSidebarThemePill();
     window.addEventListener('themeChange', syncSidebarThemePill);
+    window.addEventListener('lang-changed', syncSidebarThemePill);
 });

@@ -62,6 +62,7 @@
   "scan_error": "Viga pildi töötlemisel",
   "file_error": "Viga faili töötlemisel",
   "copy_btn": "Kopeeri tulemus",
+  "copy_link_btn": "Kopeeri kontrollilink",
   "crypto_summary": "Krüptograafiline tõend (Ed25519)",
   "crypto_algo": "Algoritm",
   "crypto_version": "Allkirja vorming",

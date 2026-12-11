@@ -62,6 +62,7 @@
   "scan_error": "Error al procesar la imagen",
   "file_error": "Error al procesar el archivo",
   "copy_btn": "Copiar resultado",
+  "copy_link_btn": "Copiar enlace de verificación",
   "crypto_summary": "Prueba criptográfica (Ed25519)",
   "crypto_algo": "Algoritmo",
   "crypto_version": "Formato de firma",

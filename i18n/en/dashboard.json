@@ -51,6 +51,7 @@
   "brand_not_specified": "Brand not specified",
   "stat_serial": "Serial #",
   "stat_store": "Store",
+  "stat_location": "Location",
   "stat_price": "Price",
   "stat_date": "Date",
   "stat_qty": "Qty",

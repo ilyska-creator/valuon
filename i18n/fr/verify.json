@@ -62,6 +62,7 @@
   "scan_error": "Erreur lors du traitement de l'image",
   "file_error": "Erreur lors du traitement du fichier",
   "copy_btn": "Copier le résultat",
+  "copy_link_btn": "Copier le lien de vérification",
   "crypto_summary": "Preuve cryptographique (Ed25519)",
   "crypto_algo": "Algorithme",
   "crypto_version": "Format de signature",

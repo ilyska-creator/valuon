@@ -1,6 +1,6 @@
-import { SUPABASE_URL } from './supabase-client.js?v=202612041950';
-import { logError } from './security.js?v=202612041950';
-import { buildReceiptCard, ensureReceiptFontsLoaded } from './receipt-template.js?v=202612041950';
+import { SUPABASE_URL } from './supabase-client.js?v=202612111542';
+import { logError } from './security.js?v=202612111542';
+import { buildReceiptCard, ensureReceiptFontsLoaded } from './receipt-template.js?v=202612111542';
 
 let pdfLibsPromise = null;
 let qrLibPromise = null;
@@ -55,14 +55,16 @@ export function generateQRDataURL(text, size = 80) {
     qr.make();
 
     const moduleCount = qr.getModuleCount();
-    const cellSize = Math.floor(size / moduleCount);
-    const actualSize = cellSize * moduleCount;
+    const quietModules = 4;
+    const totalModules = moduleCount + quietModules * 2;
+    const cellSize = Math.max(1, Math.floor(size / totalModules));
+    const quietPx = cellSize * quietModules;
+    const canvasSize = cellSize * totalModules;
 
     const canvas = document.createElement('canvas');
-    canvas.width = actualSize + 10;
-    canvas.height = actualSize + 10;
+    canvas.width = canvasSize;
+    canvas.height = canvasSize;
     const ctx = canvas.getContext('2d');
-
 
     ctx.fillStyle = '#ffffff';
     ctx.fillRect(0, 0, canvas.width, canvas.height);
@@ -70,12 +72,11 @@ export function generateQRDataURL(text, size = 80) {
     ctx.lineWidth = 1;
     ctx.strokeRect(0.5, 0.5, canvas.width - 1, canvas.height - 1);
 
-
     ctx.fillStyle = '#000000';
     for (let row = 0; row < moduleCount; row++) {
         for (let col = 0; col < moduleCount; col++) {
             if (qr.isDark(row, col)) {
-                ctx.fillRect(col * cellSize + 5, row * cellSize + 5, cellSize, cellSize);
+                ctx.fillRect(col * cellSize + quietPx, row * cellSize + quietPx, cellSize, cellSize);
             }
         }
     }
@@ -241,7 +242,7 @@ export async function downloadReceiptPDF(receipt, shop) {
 
     if (typeof window.jspdf === 'undefined' || typeof window.html2canvas === 'undefined') {
         console.error('jsPDF or html2canvas is not loaded');
-        toastError(genLang === 'en' ? 'PDF generation library not loaded. Please refresh the page.' : 'Библиотека генерации PDF не загружена. Попробуйте обновить страницу.');
+        toastError(genLang === 'ru' ? 'Библиотека генерации PDF не загружена. Попробуйте обновить страницу.' : 'PDF generation library not loaded. Please refresh the page.');
         return;
     }
 
@@ -350,7 +351,7 @@ export async function downloadReceiptPDF(receipt, shop) {
         doc.save(`${receiptSerial}_receipt.pdf`);
     } catch (e) {
         logError('receiptGen:pdf', e);
-        toastError(genLang === 'en' ? 'Error creating PDF' : 'Ошибка при создании PDF');
+        toastError(genLang === 'ru' ? 'Ошибка при создании PDF' : 'Error creating PDF');
     } finally {
         if (card) card.remove();
     }

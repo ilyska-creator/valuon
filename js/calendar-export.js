@@ -1,4 +1,4 @@
-import { logError } from './security.js?v=202612041950';
+import { logError } from './security.js?v=202612111542';
 
 const SUMMARY_TEMPLATES = {
     ru: 'Гарантия истекает: {name}',
@@ -26,7 +26,7 @@ function currentLang() {
 
 function currentT() {
     const lang = currentLang();
-    return window.dashboardTranslations?.[lang] || window.dashboardTranslations?.ru || {};
+    return window.dashboardTranslations?.[lang] || window.dashboardTranslations?.en || {};
 }
 
 function parseDateOnly(dateStr) {

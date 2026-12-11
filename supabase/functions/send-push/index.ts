@@ -249,43 +249,53 @@ Deno.serve(async (req: Request) => {
       return jsonResponse({ error: 'unauthorized' }, 401, corsHeaders);
     }
 
+    const body = await req.json().catch(() => ({}));
+    const isTestRequest = body?.test === true;
+
     const serviceClient = createClient(supabaseUrl, serviceRoleKey, {
       auth: { persistSession: false, autoRefreshToken: false },
     });
 
-    const { data: cfg, error: cfgErr } = await serviceClient.rpc('get_push_config');
-    if (cfgErr || !cfg) {
-      console.error('[send-push] config error:', cfgErr?.message);
-      return jsonResponse({ error: 'config_error' }, 500, corsHeaders);
-    }
+    const loadPushConfig = async () => {
+      const { data: cfg, error: cfgErr } = await serviceClient.rpc('get_push_config');
+      if (cfgErr || !cfg) {
+        console.error('[send-push] config error:', cfgErr?.message);
+        return null;
+      }
+      const vapidPublic = Deno.env.get('VAPID_PUBLIC_KEY') || cfg.vapid_public_key;
+      const vapidPrivate = Deno.env.get('VAPID_PRIVATE_KEY') || cfg.vapid_private_key;
+      const vapidSubject = Deno.env.get('VAPID_SUBJECT') || cfg.vapid_subject || 'mailto:support@valuon.online';
+      const webhookSecret = Deno.env.get('PUSH_WEBHOOK_SECRET') || cfg.webhook_secret || '';
+      const hasVapid = Boolean(vapidPublic && vapidPrivate);
+      if (hasVapid) {
+        webpush.setVapidDetails(vapidSubject, vapidPublic, vapidPrivate);
+      }
+      return { hasVapid, webhookSecret };
+    };
 
-    const vapidPublic = Deno.env.get('VAPID_PUBLIC_KEY') || cfg.vapid_public_key;
-    const vapidPrivate = Deno.env.get('VAPID_PRIVATE_KEY') || cfg.vapid_private_key;
-    const vapidSubject = Deno.env.get('VAPID_SUBJECT') || cfg.vapid_subject || 'mailto:support@valuon.online';
-    const webhookSecret = Deno.env.get('PUSH_WEBHOOK_SECRET') || cfg.webhook_secret || '';
-    const hasVapid = Boolean(vapidPublic && vapidPrivate);
-
-    if (hasVapid) {
-      webpush.setVapidDetails(vapidSubject, vapidPublic, vapidPrivate);
-    }
-
-    const body = await req.json().catch(() => ({}));
-
-    if (body?.test === true) {
-      const authHeader = req.headers.get('authorization') || '';
-      const jwt = authHeader.replace(/^Bearer\s+/i, '').trim();
+    if (isTestRequest) {
+      // Authenticate user JWT BEFORE touching Vault / DB config
+      const jwt = authHeaderEarly.replace(/^Bearer\s+/i, '').trim();
       if (!jwt) return jsonResponse({ error: 'unauthorized' }, 401, corsHeaders);
       const { data: userData, error: userErr } = await serviceClient.auth.getUser(jwt);
       if (userErr || !userData?.user?.id) return jsonResponse({ error: 'unauthorized' }, 401, corsHeaders);
 
       const nowMs = Date.now();
+      // Prune expired cooldown entries to keep Map bounded
+      if (testPushCooldownByUser.size > 200) {
+        for (const [uid, ts] of testPushCooldownByUser.entries()) {
+          if (nowMs - ts >= TEST_PUSH_COOLDOWN_MS) testPushCooldownByUser.delete(uid);
+        }
+      }
       const prevTestMs = testPushCooldownByUser.get(userData.user.id) || 0;
       if (nowMs - prevTestMs < TEST_PUSH_COOLDOWN_MS) {
         return jsonResponse({ error: 'rate_limited' }, 429, corsHeaders);
       }
       testPushCooldownByUser.set(userData.user.id, nowMs);
 
-      if (!hasVapid) {
+      const pushCfg = await loadPushConfig();
+      if (!pushCfg) return jsonResponse({ error: 'config_error' }, 500, corsHeaders);
+      if (!pushCfg.hasVapid) {
         return jsonResponse({ error: 'vapid_not_configured' }, 503, corsHeaders);
       }
 
@@ -323,6 +333,19 @@ Deno.serve(async (req: Request) => {
       }
       return jsonResponse({ ok: true, sent }, 200, corsHeaders);
     }
+
+    // Webhook mode: require x-push-secret header BEFORE calling get_push_config()
+    if (!headerSecret) {
+      return jsonResponse({ error: 'forbidden' }, 403, corsHeaders);
+    }
+    const envWebhookSecret = (Deno.env.get('PUSH_WEBHOOK_SECRET') || '').trim();
+    if (envWebhookSecret && !timingSafeEqual(headerSecret, envWebhookSecret)) {
+      return jsonResponse({ error: 'forbidden' }, 403, corsHeaders);
+    }
+
+    const pushCfg = await loadPushConfig();
+    if (!pushCfg) return jsonResponse({ error: 'config_error' }, 500, corsHeaders);
+    const { hasVapid, webhookSecret } = pushCfg;
 
     if (!timingSafeEqual(headerSecret, webhookSecret)) {
       return jsonResponse({ error: 'forbidden' }, 403, corsHeaders);

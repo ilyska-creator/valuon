@@ -348,14 +348,6 @@ Deno.serve(async (req: Request) => {
         return new Response("OK", { status: 200 });
       }
 
-      // Clear any stale unverified claim on this number so it cannot block the verified owner
-      await admin
-        .from("profiles")
-        .update({ phone: null, updated_at: nowIso })
-        .eq("phone", normalizedPhone)
-        .eq("phone_verified", false)
-        .neq("id", userId);
-
       const { data: existingChat } = await admin
         .from("profiles")
         .select("id")
@@ -375,6 +367,14 @@ Deno.serve(async (req: Request) => {
         );
         return new Response("OK", { status: 200 });
       }
+
+      // Clear any stale unverified claim on this number ONLY after all uniqueness checks pass
+      await admin
+        .from("profiles")
+        .update({ phone: null, updated_at: nowIso })
+        .eq("phone", normalizedPhone)
+        .eq("phone_verified", false)
+        .neq("id", userId);
 
       let authUserEmail: string | null = null;
       let prevMeta: Record<string, unknown> = {};

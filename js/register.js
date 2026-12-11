@@ -1,8 +1,8 @@
-import { supabase, setSessionOnly } from './supabase-client.js?v=202612041950';
-import { checkSignupRateLimit, isValidEmail, logError, mountTurnstile, executeTurnstileOnDemand, clearTurnstileOnDemand, getResendCooldownLeft, setResendCooldown } from './security.js?v=202612041950';
-import { initPasswordStrength, checkPasswordStrength, initPasswordMatch } from './password-strength.js?v=202612041950';
-import { getAuthSession } from './dashboard-auth.js?v=202612041950';
-import { prefersReducedMotion } from './segmented-indicator.js?v=202612041950';
+import { supabase, setSessionOnly } from './supabase-client.js?v=202612111542';
+import { checkSignupRateLimit, isValidEmail, logError, mountTurnstile, executeTurnstileOnDemand, clearTurnstileOnDemand, getResendCooldownLeft, setResendCooldown } from './security.js?v=202612111542';
+import { initPasswordStrength, checkPasswordStrength, initPasswordMatch } from './password-strength.js?v=202612111542';
+import { getAuthSession } from './dashboard-auth.js?v=202612111542';
+import { prefersReducedMotion } from './segmented-indicator.js?v=202612111542';
 
 const getLang = () => (window.getValuonLang ? window.getValuonLang() : 'en');
 
@@ -559,6 +559,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                         authCard?.querySelector('.auth-logo h1')?.classList.add('hidden');
                         authCard?.querySelector('.auth-subtitle')?.classList.add('hidden');
                         authCard?.querySelector('#google-oauth-btn')?.classList.add('hidden');
+                        authCard?.querySelector('.oauth-terms-note')?.classList.add('hidden');
                         authCard?.querySelector('.auth-divider')?.classList.add('hidden');
                         confirmScreen.classList.remove('hidden');
                         confirmScreen.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'center' });
@@ -591,7 +592,12 @@ document.addEventListener('DOMContentLoaded', async () => {
             googleOAuthBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
             try {
                 setSessionOnly(false);
-                const redirectTo = new URL(getSafeRedirect(), window.location.origin).href;
+                const safeRedirect = getSafeRedirect();
+                const viewHashMatch = safeRedirect.match(/#view-([a-z0-9_-]+)$/i);
+                if (viewHashMatch) {
+                    try { sessionStorage.setItem('dashboard-view', viewHashMatch[1]); } catch (_) { /* ignore */ }
+                }
+                const redirectTo = new URL(safeRedirect.replace(/#.*$/, ''), window.location.origin).href;
                 const { error } = await supabase.auth.signInWithOAuth({
                     provider: 'google',
                     options: { redirectTo },

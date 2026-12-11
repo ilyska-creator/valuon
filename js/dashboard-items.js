@@ -1,11 +1,11 @@
-import { requireAuth, setupLogout, getCurrentProfile } from './dashboard-auth.js?v=202612041950';
-import { escapeHtml, logError } from './security.js?v=202612041950';
-import { refreshNotifBadge } from './dashboard-notifications.js?v=202612041950';
-import { attachModalA11y } from './modal-a11y.js?v=202612041950';
-import { calculateDaysLeft, isNoWarranty, parseLocalDate } from './warranty-utils.js?v=202612041950';
-import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612041950';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612041950';
-import { collapseAndRemove, haptic, pulseHighlight } from './ui-effects.js?v=202612041950';
+import { requireAuth, setupLogout, getCurrentProfile } from './dashboard-auth.js?v=202612111542';
+import { escapeHtml, logError } from './security.js?v=202612111542';
+import { refreshNotifBadge } from './dashboard-notifications.js?v=202612111542';
+import { attachModalA11y } from './modal-a11y.js?v=202612111542';
+import { calculateDaysLeft, isNoWarranty, parseLocalDate } from './warranty-utils.js?v=202612111542';
+import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612111542';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612111542';
+import { collapseAndRemove, haptic, pulseHighlight } from './ui-effects.js?v=202612111542';
 
 let currentClient = null;
 let currentUserId = null;
@@ -372,7 +372,7 @@ function setupItemsSort() {
         currentItemsSort = nextSort;
         sessionStorage.setItem('valuon-items-sort', nextSort);
         const lang = (window.getValuonLang ? window.getValuonLang() : 'en');
-        const t = window.dashboardTranslations?.[lang] || window.dashboardTranslations?.ru || {};
+        const t = window.dashboardTranslations?.[lang] || window.dashboardTranslations?.en || {};
         renderItems(lastMineItems, { animateCount: false });
         renderVerifiedItems(lastVerifiedReceipts, t, { animateCount: false });
     });
@@ -433,7 +433,7 @@ async function openLinkedPersonalReceipt(itemId, btn) {
     btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
 
     try {
-        const { openPersonalReceiptViewer } = await import('./receipts.js?v=202612041950');
+        const { openPersonalReceiptViewer } = await import('./receipts.js?v=202612111542');
         await openPersonalReceiptViewer(receipt, currentClient);
     } catch (e) {
         logError('items:openLinkedReceipt', e);
@@ -477,7 +477,7 @@ async function downloadVerifiedReceiptPDF(receiptId, btn) {
     btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
 
     try {
-        const { ensurePdfLibsLoaded, downloadReceiptPDF } = await import('./receipt-generator.js?v=202612041950');
+        const { ensurePdfLibsLoaded, downloadReceiptPDF } = await import('./receipt-generator.js?v=202612111542');
         await ensurePdfLibsLoaded();
         let receipt = verifiedReceiptPdfCache.get(String(receiptId));
 
@@ -569,7 +569,7 @@ async function loadItems(userId, client, { silent = false } = {}) {
         const loaderEl = grid.querySelector('.rotating-loader');
         if (loaderEl && typeof RotatingTextLoader !== 'undefined') {
             const lang = (window.getValuonLang ? window.getValuonLang() : 'en');
-            const t = window.dashboardTranslations?.[lang] || window.dashboardTranslations?.ru || {};
+            const t = window.dashboardTranslations?.[lang] || window.dashboardTranslations?.en || {};
             new RotatingTextLoader(loaderEl, [
                 t.loading_items || 'Загружаем покупки…',
                 t.loading_items_check || 'Проверяем данные…',
@@ -599,7 +599,7 @@ async function loadItems(userId, client, { silent = false } = {}) {
     if (error) {
         logError('items:load', error);
         const loadLang = (window.getValuonLang ? window.getValuonLang() : 'en');
-        grid.innerHTML = '<p class="empty-state error">' + (loadLang === 'en' ? 'Data load error.' : 'Ошибка загрузки данных.') + '</p>';
+        grid.innerHTML = '<p class="empty-state error">' + (loadLang !== 'ru' ? 'Data load error.' : 'Ошибка загрузки данных.') + '</p>';
         return;
     }
 
@@ -637,7 +637,7 @@ function renderItems(items, opts = {}) {
     if (!grid) return;
 
     const lang = (window.getValuonLang ? window.getValuonLang() : 'en');
-    const t = window.dashboardTranslations?.[lang] || window.dashboardTranslations?.ru || {};
+    const t = window.dashboardTranslations?.[lang] || window.dashboardTranslations?.en || {};
 
     const countEl = document.getElementById('items-count-mine');
     if (countEl && opts.animateCount !== false) window.animateCount(countEl, items.length);
@@ -687,10 +687,20 @@ function renderItems(items, opts = {}) {
             const shortSerial = item.serial_number.length > 10
                 ? escapeHtml(item.serial_number.substring(0, 10)) + '…'
                 : escapeHtml(item.serial_number);
-            stats.push({ icon: 'fa-barcode', labelKey: 'stat_serial', fallback: 'Serial #', value: shortSerial });
+            stats.push({
+                icon: 'fa-barcode',
+                labelKey: 'stat_serial',
+                fallback: 'Serial #',
+                value: shortSerial,
+                copyValue: item.serial_number,
+                titleText: item.serial_number,
+            });
         }
         if (item.store_name) {
             stats.push({ icon: 'fa-store', labelKey: 'stat_store', fallback: 'Store', value: escapeHtml(item.store_name) });
+        }
+        if (item.location) {
+            stats.push({ icon: 'fa-location-dot', labelKey: 'stat_location', fallback: 'Location', value: escapeHtml(item.location) });
         }
         if (item.price && item.price > 0) {
             stats.push({ icon: 'fa-tag', labelKey: 'stat_price', fallback: 'Price', value: escapeHtml(window.formatCurrency(item.price, item.currency || 'EUR', lang)) });
@@ -701,7 +711,14 @@ function renderItems(items, opts = {}) {
             dateStr = lang === 'ru' ? `${d[2]}.${d[1]}.${d[0]}` : `${d[1]}/${d[2]}/${d[0]}`;
             stats.push({ icon: 'fa-regular fa-calendar', labelKey: 'stat_date', fallback: 'Date', value: escapeHtml(dateStr) });
         }
-        const statsHtml = stats.map(s => `
+        const statsHtml = stats.map(s => s.copyValue ? `
+                        <button type="button" class="mine-stat mine-stat-copyable${s.accent ? ' accent' : ''}" data-copy-serial="${escapeHtml(s.copyValue)}" title="${escapeHtml(s.titleText)}">
+                            <span class="mine-stat-icon"><i class="fa-solid ${s.icon}"></i></span>
+                            <div class="mine-stat-text">
+                                <div class="mine-stat-label" data-i18n="${s.labelKey}">${escapeHtml(t[s.labelKey] || s.fallback)}</div>
+                                <div class="mine-stat-value">${s.value} <i class="fa-regular fa-copy mine-stat-copy-icon" aria-hidden="true"></i></div>
+                            </div>
+                        </button>` : `
                         <div class="mine-stat${s.accent ? ' accent' : ''}">
                             <span class="mine-stat-icon"><i class="fa-solid ${s.icon}"></i></span>
                             <div class="mine-stat-text">
@@ -807,10 +824,31 @@ function renderItems(items, opts = {}) {
         });
     });
 
+    grid.querySelectorAll('.mine-stat-copyable[data-copy-serial]').forEach(btn => {
+        btn.addEventListener('click', async () => {
+            const serial = btn.dataset.copySerial || '';
+            if (!serial) return;
+            try {
+                await navigator.clipboard.writeText(serial);
+                haptic(8);
+                showToast(
+                    lang === 'ru' ? `Серийный номер скопирован: ${serial}` : `Serial number copied: ${serial}`,
+                    'success'
+                );
+            } catch (_) { /* ignore clipboard errors */ }
+        });
+    });
+
     grid.querySelectorAll('.btn-delete-item').forEach(btn => {
         btn.addEventListener('click', () => {
             pendingDeleteItemId = btn.dataset.id;
-            document.getElementById('delete-item-modal')?.classList.add('active');
+            const delModal = document.getElementById('delete-item-modal');
+            if (delModal?._closeTimer) {
+                clearTimeout(delModal._closeTimer);
+                delModal._closeTimer = null;
+                delModal.classList.remove('closing');
+            }
+            delModal?.classList.add('active');
             document.documentElement.classList.add('modal-open');
         });
     });
@@ -824,7 +862,7 @@ function renderItems(items, opts = {}) {
                 return;
             }
             try {
-                const { downloadICS } = await import('./calendar-export.js?v=202612041950');
+                const { downloadICS } = await import('./calendar-export.js?v=202612111542');
                 downloadICS(item);
             } catch (err) {
                 logError('items:calendarImport', err);
@@ -1006,7 +1044,7 @@ function renderVerifiedItems(receipts, t, opts = {}) {
         const itemName = escapeHtml(item.item_name || (t.item_name_unknown || 'Товар'));
         const isSvc = item.item_kind === 'service';
         const svcLang = (window.getValuonLang ? window.getValuonLang() : 'en');
-        const svcBadgeHtml = isSvc ? `<span class="service-kind-badge">${escapeHtml(svcLang === 'en' ? 'Service' : 'Услуга')}</span>` : '';
+        const svcBadgeHtml = isSvc ? `<span class="service-kind-badge">${escapeHtml(svcLang !== 'ru' ? 'Service' : 'Услуга')}</span>` : '';
 
         const verifiedLabel = escapeHtml(t.verified_badge || 'Confirmed');
 
@@ -1059,7 +1097,7 @@ function renderVerifiedItems(receipts, t, opts = {}) {
                 return;
             }
             try {
-                const { downloadICS } = await import('./calendar-export.js?v=202612041950');
+                const { downloadICS } = await import('./calendar-export.js?v=202612111542');
                 downloadICS(item);
             } catch (err) {
                 logError('items:calendarImport', err);
@@ -1092,7 +1130,7 @@ async function loadVerifiedItems(userEmail, client, { silent = false } = {}) {
         const loaderEl = grid.querySelector('.rotating-loader');
         if (loaderEl && typeof RotatingTextLoader !== 'undefined') {
             const lang = (window.getValuonLang ? window.getValuonLang() : 'en');
-            const t = window.dashboardTranslations?.[lang] || window.dashboardTranslations?.ru || {};
+            const t = window.dashboardTranslations?.[lang] || window.dashboardTranslations?.en || {};
             new RotatingTextLoader(loaderEl, [
                 t.loading_items || 'Загружаем покупки…',
                 t.loading_items_check || 'Проверяем данные…',
@@ -1136,12 +1174,12 @@ async function loadVerifiedItems(userEmail, client, { silent = false } = {}) {
     if (error) {
         logError('items:loadVerified', error);
         const loadLang = (window.getValuonLang ? window.getValuonLang() : 'en');
-        grid.innerHTML = `<p class="empty-state error">${loadLang === 'en' ? 'Data load error.' : 'Ошибка загрузки данных.'}</p>`;
+        grid.innerHTML = `<p class="empty-state error">${loadLang !== 'ru' ? 'Data load error.' : 'Ошибка загрузки данных.'}</p>`;
         return;
     }
 
     const lang = (window.getValuonLang ? window.getValuonLang() : 'en');
-    const t = window.dashboardTranslations?.[lang] || window.dashboardTranslations?.ru || {};
+    const t = window.dashboardTranslations?.[lang] || window.dashboardTranslations?.en || {};
     lastVerifiedReceipts = data || [];
     renderVerifiedItems(lastVerifiedReceipts, t);
 
@@ -1350,7 +1388,7 @@ function updateExportAllCalendarBar() {
         const active = getActiveWarrantyItems();
         let exported = 0;
         try {
-            const { downloadAllICS } = await import('./calendar-export.js?v=202612041950');
+            const { downloadAllICS } = await import('./calendar-export.js?v=202612111542');
             exported = downloadAllICS(active);
         } catch (err) {
             logError('items:calendarAllImport', err);
@@ -1452,7 +1490,7 @@ async function openEditModal(itemId, client, userId) {
     if (!modal || !form) return;
 
     const lang = (window.getValuonLang ? window.getValuonLang() : 'en');
-    const t = window.dashboardTranslations?.[lang] || window.dashboardTranslations?.ru || {};
+    const t = window.dashboardTranslations?.[lang] || window.dashboardTranslations?.en || {};
 
     // Данные вещи уже есть в памяти после последней загрузки списка (loadItems),
     // так что открываем модалку сразу без похода в сеть. Сетевой запрос —
@@ -1507,6 +1545,7 @@ async function openEditModal(itemId, client, userId) {
         clearTimeout(modal._closeTimer);
         modal._closeTimer = null;
         modal.classList.remove('closing');
+        modal._flushPendingReload?.();
     }
     modal.classList.add('active');
     document.documentElement.classList.add('modal-open');
@@ -1558,6 +1597,7 @@ function setupEditModal(client, userId) {
         loadItems(userId, client);
         refreshNotifBadge();
     }
+    modal._flushPendingReload = flushPendingReload;
 
     function closeModal() {
         if (successCloseTimer) {
@@ -1615,7 +1655,7 @@ function setupEditModal(client, userId) {
         if (isSubmitting) return;
 
         const lang = (window.getValuonLang ? window.getValuonLang() : 'en');
-        const t = window.dashboardTranslations?.[lang] || window.dashboardTranslations?.ru || {};
+        const t = window.dashboardTranslations?.[lang] || window.dashboardTranslations?.en || {};
         const editDateVal = form.querySelector('[name="purchase_date"]')?.value || '';
         if (editDateVal && editDateVal > getTodayLocalIso()) {
             showToast(lang === 'ru' ? 'Дата покупки не может быть в будущем' : 'Purchase date cannot be in the future', 'warning');
@@ -1632,9 +1672,15 @@ function setupEditModal(client, userId) {
 
         try {
             const itemId = form.querySelector('[name="item_id"]').value;
+            const trimmedName = form.querySelector('[name="name"]').value.trim();
+            if (!trimmedName) {
+                showToast(t.msg_name_required || (lang === 'ru' ? 'Введите название товара' : 'Item name is required'), 'warning');
+                resetSubmitState();
+                return;
+            }
 
             const { error } = await client.from('items').update({
-                name: form.querySelector('[name="name"]').value.trim(),
+                name: trimmedName,
                 type: form.querySelector('[name="type"]').value,
                 brand: form.querySelector('[name="brand"]').value.trim(),
                 price: Math.max(0, parseFloat(form.querySelector('[name="price"]').value) || 0),
@@ -1653,6 +1699,7 @@ function setupEditModal(client, userId) {
             btn.innerHTML = '<i class="fa-solid fa-check"></i>';
             showToast(t.msg_item_updated || 'Item updated', 'success');
             pendingReload = true;
+            window.dispatchEvent(new CustomEvent('valuon:items-updated', { detail: { action: 'update', itemId } }));
 
             successCloseTimer = setTimeout(() => {
                 successCloseTimer = null;
@@ -1675,7 +1722,8 @@ function setupDeleteItemModal(client, userId) {
     function closeDeleteModal() {
         if (modal?.classList.contains('closing')) return;
         modal?.classList.add('closing');
-        setTimeout(() => {
+        modal._closeTimer = setTimeout(() => {
+            modal._closeTimer = null;
             modal?.classList.remove('active', 'closing');
             syncModalOpenClass();
             pendingDeleteItemId = null;
@@ -1688,22 +1736,22 @@ function setupDeleteItemModal(client, userId) {
     modal?.addEventListener('click', (e) => { if (e.target === modal) closeDeleteModal(); });
 
     confirmBtn?.addEventListener('click', async () => {
-        if (!pendingDeleteItemId) return;
+        const deletedId = pendingDeleteItemId;
+        if (!deletedId) return;
 
         const lang = (window.getValuonLang ? window.getValuonLang() : 'en');
-        const t = window.dashboardTranslations?.[lang] || window.dashboardTranslations?.ru || {};
+        const t = window.dashboardTranslations?.[lang] || window.dashboardTranslations?.en || {};
         const originalHTML = confirmBtn.innerHTML;
         confirmBtn.disabled = true;
         confirmBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
 
         try {
             const { error } = await client.from('items').delete()
-                .eq('id', pendingDeleteItemId)
+                .eq('id', deletedId)
                 .eq('user_id', userId);
             if (error) throw error;
 
             haptic(10);
-            const deletedId = pendingDeleteItemId;
             showToast(t.msg_item_deleted || 'Item deleted', 'success');
             closeDeleteModal();
             const deletedCard = findItemCard(deletedId, '#items-grid-mine');
@@ -1811,6 +1859,7 @@ function setupModal(client, userId) {
             clearTimeout(modal._closeTimer);
             modal._closeTimer = null;
             modal.classList.remove('closing');
+            flushPendingReload();
         }
         resetSubmitState();
         modal.classList.add('active');
@@ -1849,7 +1898,7 @@ function setupModal(client, userId) {
         const btn = submitBtn || form.querySelector('button[type="submit"]');
         submitBtnOriginalHTML = btn.innerHTML;
         const lang = (window.getValuonLang ? window.getValuonLang() : 'en');
-        const t = window.dashboardTranslations?.[lang] || window.dashboardTranslations?.ru || {};
+        const t = window.dashboardTranslations?.[lang] || window.dashboardTranslations?.en || {};
 
         try {
             if (!userId) {
@@ -1877,6 +1926,11 @@ function setupModal(client, userId) {
             const storeInput = form.querySelector('input[name="store_name"]');
 
             const addedName = nameInput.value.trim();
+            if (!addedName) {
+                showToast(t.msg_name_required || (lang === 'ru' ? 'Введите название товара' : 'Item name is required'), 'warning');
+                resetSubmitState();
+                return;
+            }
             const addedWarrantyMonths = parseWarrantyMonthsInput(monthsInput.value);
 
             const { error } = await client.from('items').insert([{
@@ -1899,6 +1953,7 @@ function setupModal(client, userId) {
 
             showToast(t.msg_item_added || 'Товар добавлен', 'success');
             pendingReloadUserId = userId;
+            window.dispatchEvent(new CustomEvent('valuon:items-updated', { detail: { action: 'create' } }));
             activateItemsTab('mine');
             if (addedWarrantyMonths > 0) {
                 showPwaAhaBanner(addedName);
@@ -1926,7 +1981,7 @@ function setupModal(client, userId) {
 const itemsInitPromise = initDashboardItems().catch(e => {
     logError('init:dashboardItems', e);
     const lang = (window.getValuonLang ? window.getValuonLang() : 'en');
-    const t = window.dashboardTranslations?.[lang] || window.dashboardTranslations?.ru || {};
+    const t = window.dashboardTranslations?.[lang] || window.dashboardTranslations?.en || {};
     const msg = t.load_error || (lang === 'ru' ? 'Ошибка загрузки. Обновите страницу.' : 'Load error. Please refresh.');
     const el = document.querySelector('#items-grid-verified:not(.hidden), #items-grid-mine:not(.hidden)')
         || document.querySelector('#items-grid-verified')

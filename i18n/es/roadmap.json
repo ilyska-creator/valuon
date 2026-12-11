@@ -30,7 +30,7 @@
   "step0_item_9": "Empresas: emisión de recibos con múltiples artículos y firma digital",
   "step0_item_10": "Empresas: PDF con código QR y gráfico de ventas",
   "step0_item_11": "Verificación: escaneo QR con cámara, subida de PDF y comprobación Ed25519",
-  "step0_item_12": "Tema oscuro/claro, soporte multilingüe RU/EN",
+  "step0_item_12": "Tema oscuro/claro, soporte multilingüe (6 idiomas: EN, ET, DE, FR, ES, RU)",
   "step0_item_13": "Verificación de firma en el servidor: Edge Function con límite de tasa por IP y página de verificación anónima",
   "step0_item_14": "Empresas: ingresos, recibo promedio, gráficos por período, filtros y eliminación de recibos",
   "step0_item_15": "Borrador de recibo: autoguardado y restauración del formulario",

@@ -46,8 +46,8 @@ window.DEVICE_ICONS = ALL_ITEM_TYPES.reduce((map, t) => {
 }, {});
 
 function deviceTypeList(lang, listOptions) {
-    const key = lang === 'en' ? 'en' : 'ru';
-    const locale = key === 'en' ? 'en' : 'ru';
+    const key = lang === 'ru' ? 'ru' : 'en';
+    const locale = key === 'ru' ? 'ru' : 'en';
     const opts = listOptions || {};
     const withEmoji = !opts.noEmoji;
     const kind = opts.kind || 'product';
@@ -101,7 +101,7 @@ function getDeviceTypeLabel(code, lang) {
     if (!code) return '';
     const item = ALL_ITEM_TYPES.find((t) => t.value === code);
     if (!item) return code;
-    return item[lang === 'en' ? 'en' : 'ru'] || code;
+    return item[lang === 'ru' ? 'ru' : 'en'] || code;
 }
 
 window.deviceTypeList = deviceTypeList;

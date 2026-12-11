@@ -93,6 +93,10 @@
             const target = document.querySelector(targetId);
             if (target) {
                 window.scrollTo({ top: target.offsetTop - 80, behavior: reduced ? 'auto' : 'smooth' });
+                if (!target.hasAttribute('tabindex')) {
+                    target.setAttribute('tabindex', '-1');
+                }
+                try { target.focus({ preventScroll: true }); } catch (_) { /* ignore */ }
             }
         });
     });

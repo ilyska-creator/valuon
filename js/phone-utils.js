@@ -231,8 +231,8 @@ export function formatPhoneDisplay(e164) {
     const clean = String(e164).trim();
     if (!clean.startsWith('+')) return clean;
 
-    const { dial, local } = splitPhone(clean);
-    if (!local) return clean;
+    const { dial, local, matched } = splitPhone(clean);
+    if (!matched || !local) return clean;
 
     if (dial === '+7' && local.length === 10) {
         return `+7 ${local.slice(0, 3)} ${local.slice(3, 6)} ${local.slice(6, 8)} ${local.slice(8)}`;
@@ -702,15 +702,14 @@ export function buildBuyerReceiptOrFilter({ userId, email, phone }) {
     return clauses.join(',');
 }
 
-import { getCurrentProfile } from './dashboard-auth.js?v=202612041950';
-
 /**
  * Safely fetches the authenticated user's E.164 phone from profiles (returns null if not set or column not migrated yet).
- * Reuses the shared profile cache in dashboard-auth.js to avoid duplicate DB queries.
+ * Lazily imports dashboard-auth.js so auth/business pages don't eagerly pull dashboard auth code.
  */
 export async function fetchCurrentUserPhone(client, userId) {
     if (!client || !userId) return null;
     try {
+        const { getCurrentProfile } = await import('./dashboard-auth.js?v=202612111542');
         const data = await getCurrentProfile(client, userId);
         if (data?.phone_verified === true && data?.phone) {
             return String(data.phone).trim();

@@ -1,5 +1,6 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.49.1';
 import { buildCorsHeaders } from '../_shared/cors.ts';
+import { extractClientIp } from '../_shared/ip.ts';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -38,12 +39,12 @@ async function verifyTurnstile(secret: string, token: string, remoteIp: string |
 
 function isStrongPassword(password: string): boolean {
   if (password.length < 8 || password.length > 128) return false;
-  let score = 0;
-  if (password.length >= 8) score++;
-  if (/[A-Z]/.test(password)) score++;
-  if (/[a-z]/.test(password)) score++;
-  if (/[0-9]/.test(password)) score++;
-  return score >= 3;
+  let classes = 0;
+  if (/[A-Z]/.test(password)) classes++;
+  if (/[a-z]/.test(password)) classes++;
+  if (/[0-9]/.test(password)) classes++;
+  if (/[^A-Za-z0-9]/.test(password)) classes++;
+  return classes >= 3;
 }
 
 function isValidBirthdate(str: string): boolean {
@@ -108,8 +109,7 @@ Deno.serve(async (req: Request) => {
     const turnstileSecret = Deno.env.get('TURNSTILE_SECRET_KEY') || '';
     let forwardCaptchaToAuth = true;
     if (turnstileSecret) {
-      const xffFirst = (req.headers.get('x-forwarded-for') || '').split(',')[0]?.trim() || '';
-      const clientIp = (req.headers.get('cf-connecting-ip') || '').trim() || xffFirst || null;
+      const clientIp = extractClientIp(req);
       const captchaOk = await verifyTurnstile(turnstileSecret, captchaToken, clientIp);
       if (!captchaOk) {
         return jsonResponse({ error: 'captcha_failed' }, 400, corsHeaders);

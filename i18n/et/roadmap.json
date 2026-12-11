@@ -30,7 +30,7 @@
   "step0_item_9": "Äri: mitme reaga kviitungite väljastamine digitaalallkirjaga",
   "step0_item_10": "Äri: QR-koodiga PDF, müügigraafik",
   "step0_item_11": "Kontrollimine: QR-kaameraskannimine, PDF-i üleslaadimine, Ed25519 kontroll",
-  "step0_item_12": "Tume/hele teema, RU/EN mitmekeelne tugi",
+  "step0_item_12": "Tume/hele teema, 6 keele tugi (EN, ET, DE, FR, ES, RU)",
   "step0_item_13": "Serveripoolne allkirja kontroll: Edge Function IP-põhise päringupiiranguga, anonüümne kontrollileht",
   "step0_item_14": "Äri: käive, keskmine kviitung, perioodigraafikud, filtrid, kviitungite kustutamine",
   "step0_item_15": "Kviitungi mustand: vormi automaatne salvestamine ja taastamine",

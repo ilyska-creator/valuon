@@ -187,14 +187,20 @@ const TURNSTILE_SCRIPT_URL = 'https://challenges.cloudflare.com/turnstile/v0/api
 
 function getTurnstileCopy() {
     const lang = (window.getValuonLang ? window.getValuonLang() : 'en');
-    const dict = (typeof window !== 'undefined' && window.authTranslations?.[lang]) || {};
+    const isRu = lang === 'ru';
+    const dict = (typeof window !== 'undefined' && (window.authTranslations?.[lang] || window.authTranslations?.en)) || {};
     return {
-        checking: dict.turnstile_checking || (lang === 'en' ? 'Verifying...' : 'Проверка...'),
-        error: dict.turnstile_error || (lang === 'en'
-            ? 'Verification failed to load. Disable ad blocker or retry'
-            : 'Не удалось загрузить проверку. Отключите блокировщик или повторите'),
-        retry: dict.turnstile_retry || (lang === 'en' ? 'Retry' : 'Повторить'),
+        checking: dict.turnstile_checking || (isRu ? 'Проверка...' : 'Verifying...'),
+        error: dict.turnstile_error || (isRu
+            ? 'Не удалось загрузить проверку. Отключите блокировщик или повторите'
+            : 'Verification failed to load. Disable ad blocker or retry'),
+        retry: dict.turnstile_retry || (isRu ? 'Повторить' : 'Retry'),
     };
+}
+
+function resolveTurnstileLang() {
+    const raw = (window.getValuonLang ? window.getValuonLang() : 'en');
+    return ['en', 'de', 'fr', 'es', 'ru'].includes(raw) ? raw : 'en';
 }
 
 function reloadTurnstileScript() {
@@ -316,7 +322,7 @@ export function mountTurnstile({ containerId, skeletonId, sitekey, theme = 'auto
         const resolvedTheme = theme === 'auto'
             ? (document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light')
             : theme;
-        const resolvedLang = ((window.getValuonLang ? window.getValuonLang() : 'en')) === 'en' ? 'en' : 'ru';
+        const resolvedLang = resolveTurnstileLang();
         widgetId = turnstile.render(`#${containerId}`, {
             sitekey,
             theme: resolvedTheme,
@@ -358,10 +364,22 @@ export function mountTurnstile({ containerId, skeletonId, sitekey, theme = 'auto
         } catch (_) { /* ignore */ }
         renderWidget();
     };
+    if (typeof container._valuonTurnstileCleanup === 'function') {
+        container._valuonTurnstileCleanup();
+    }
     window.addEventListener('themeChange', handleContextChange);
     window.addEventListener('lang-changed', handleContextChange);
+    const cleanup = () => {
+        window.removeEventListener('themeChange', handleContextChange);
+        window.removeEventListener('lang-changed', handleContextChange);
+        if (container._valuonTurnstileCleanup === cleanup) {
+            delete container._valuonTurnstileCleanup;
+        }
+    };
+    container._valuonTurnstileCleanup = cleanup;
 
     attempt();
+    return cleanup;
 }
 
 const onDemandTurnstileWidgets = new Map();
@@ -400,7 +418,7 @@ export async function executeTurnstileOnDemand({ containerId, sitekey, theme = '
     const resolvedTheme = theme === 'auto'
         ? (document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light')
         : theme;
-    const resolvedLang = ((window.getValuonLang ? window.getValuonLang() : 'en')) === 'en' ? 'en' : 'ru';
+    const resolvedLang = resolveTurnstileLang();
 
     return new Promise((resolve, reject) => {
         let settled = false;

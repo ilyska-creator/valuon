@@ -312,13 +312,27 @@
                 return;
             }
 
-            if (ns === 'privacy' && /^privacy_s[57]_i\d+$/.test(key) && raw.includes(' — ')) {
+            if (
+                ((ns === 'privacy' && /^privacy_s[57]_i\d+$/.test(key))
+                    || (ns === 'dpa' && /^dpa_s[245]_i\d+$/.test(key)))
+                && raw.includes(' — ')
+            ) {
                 const idx = raw.indexOf(' — ');
                 el.textContent = '';
                 const strong = document.createElement('strong');
                 strong.textContent = raw.slice(0, idx);
                 el.appendChild(strong);
                 el.appendChild(document.createTextNode(raw.slice(idx)));
+                return;
+            }
+
+            if (ns === 'dpa' && key === 'dpa_s6_telegram_note' && raw.includes(': ')) {
+                const idx = raw.indexOf(': ');
+                el.textContent = '';
+                const strong = document.createElement('strong');
+                strong.textContent = raw.slice(0, idx + 1);
+                el.appendChild(strong);
+                el.appendChild(document.createTextNode(raw.slice(idx + 1)));
                 return;
             }
 
@@ -378,14 +392,29 @@
         if (settingsLangLabel) settingsLangLabel.textContent = currentLang.toUpperCase();
     }
 
+    const VALUON_LOCALE_MAP = {
+        en: 'en-US',
+        et: 'et-EE',
+        de: 'de-DE',
+        fr: 'fr-FR',
+        es: 'es-ES',
+        ru: 'ru-RU',
+    };
+    window.getValuonLocale = function getValuonLocale(lang) {
+        const code = String(lang || (window.getValuonLang ? window.getValuonLang() : 'en'))
+            .toLowerCase()
+            .split(/[-_]/)[0];
+        return VALUON_LOCALE_MAP[code] || 'en-US';
+    };
+
     function applyNamespaceExtras(dict) {
         if (ns === 'dashboard') {
             const themePill = document.getElementById('sidebar-theme-pill');
             if (themePill) {
                 const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
                 themePill.textContent = isDark
-                    ? (dict.ui_theme_dark || (currentLang === 'en' ? 'Dark' : 'Тёмная'))
-                    : (dict.ui_theme_light || (currentLang === 'en' ? 'Light' : 'Светлая'));
+                    ? (dict.ui_theme_dark || (currentLang === 'ru' ? 'Тёмная' : 'Dark'))
+                    : (dict.ui_theme_light || (currentLang === 'ru' ? 'Светлая' : 'Light'));
             }
         }
 

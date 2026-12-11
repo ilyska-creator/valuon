@@ -133,9 +133,16 @@
     border: none;
     color: var(--text-muted);
     cursor: pointer;
-    padding: 4px;
+    min-width: 36px;
+    min-height: 36px;
+    margin: -6px -8px -6px 0;
+    padding: 8px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 8px;
     font-size: 0.85rem;
-    transition: color 0.2s;
+    transition: color 0.2s, background-color 0.2s;
     flex-shrink: 0;
 }
 

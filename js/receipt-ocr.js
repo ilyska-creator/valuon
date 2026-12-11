@@ -414,27 +414,27 @@ function extractCurrency(text) {
         ['COP', /(?:\bCOP\b|CO\$)/i],
         ['USD', /(?:\bUSD\b|US\$|\$)/i],
         ['GBP', /(?:£|\bGBP\b)/i],
-        ['RUB', /(?:₽|\bRUB\b|\bRUR\b|\bруб\.?(?:\s|$))/i],
-        ['PLN', /(?:\bPLN\b|\bzł\b|\bzl\b)/i],
+        ['RUB', /(?:₽|\bRUB\b|\bRUR\b|(?<![\p{L}\p{N}_])руб\.?(?:\s|$))/iu],
+        ['PLN', /(?:\bPLN\b|(?<![\p{L}\p{N}_])zł(?![\p{L}\p{N}_])|\bzl\b)/iu],
         ['CHF', /(?:\bCHF\b|\bFr\.?(?=\s*\d))/i],
-        ['UAH', /(?:₴|\bUAH\b|\bгрн\.?)/i],
-        ['KZT', /(?:₸|\bKZT\b|\bтг\.?)/i],
-        ['BYN', /(?:\bBYN\b|\bбел\.?\s*руб)/i],
-        ['GEL', /(?:₾|\bGEL\b|\bლარი)/i],
+        ['UAH', /(?:₴|\bUAH\b|(?<![\p{L}\p{N}_])грн\.?)/iu],
+        ['KZT', /(?:₸|\bKZT\b|(?<![\p{L}\p{N}_])тг\.?)/iu],
+        ['BYN', /(?:\bBYN\b|(?<![\p{L}\p{N}_])бел\.?\s*руб)/iu],
+        ['GEL', /(?:₾|\bGEL\b|(?<![\p{L}\p{N}_])ლარი)/iu],
         ['AMD', /(?:֏|\bAMD\b)/i],
         ['AZN', /(?:₼|\bAZN\b)/i],
-        ['UZS', /(?:\bUZS\b|\bso['’`]?m\b|\bсум)/i],
-        ['MDL', /(?:\bMDL\b|\bLEI\b(?=.*(?:MD|MOLDOVA|CHI[SŞ]IN[AĂ]U)))/i],
-        ['KGS', /(?:\bKGS\b|\bсом\b)/i],
+        ['UZS', /(?:\bUZS\b|\bso['’`]?m\b|(?<![\p{L}\p{N}_])сум(?![\p{L}\p{N}_]))/iu],
+        ['MDL', /(?:\bMDL\b|\bLEI\b(?=.*(?:MD|MOLDOVA|CHI[SŞ]IN[AĂ]U)))/iu],
+        ['KGS', /(?:\bKGS\b|(?<![\p{L}\p{N}_])сом(?![\p{L}\p{N}_]))/iu],
         ['SEK', /\bSEK\b/i],
         ['NOK', /\bNOK\b/i],
         ['DKK', /\bDKK\b/i],
         ['ISK', /\bISK\b/i],
-        ['CZK', /(?:\bCZK\b|\bKč\b)/i],
+        ['CZK', /(?:\bCZK\b|(?<![\p{L}\p{N}_])Kč(?![\p{L}\p{N}_]))/iu],
         ['HUF', /(?:\bHUF\b|\bFt\b)/i],
         ['RON', /(?:\bRON\b|\bLEI\b)/i],
-        ['BGN', /(?:\bBGN\b|\bлв\.?)/i],
-        ['RSD', /(?:\bRSD\b|\bдин\.?)/i],
+        ['BGN', /(?:\bBGN\b|(?<![\p{L}\p{N}_])лв\.?)/iu],
+        ['RSD', /(?:\bRSD\b|(?<![\p{L}\p{N}_])дин\.?)/iu],
         ['TRY', /(?:₺|\bTRY\b|\bTL\b)/i],
         ['JPY', /(?:\bJPY\b|¥(?=.*(?:JPY|円|日本|TOKYO|OSAKA))|円)/i],
         ['CNY', /(?:\bCNY\b|\bRMB\b|元|¥)/i],
@@ -446,8 +446,8 @@ function extractCurrency(text) {
         ['MYR', /(?:\bMYR\b|\bRM(?=\s*\d))/i],
         ['PHP', /(?:₱|\bPHP\b)/i],
         ['PKR', /\bPKR\b/i],
-        ['AED', /(?:\bAED\b|\bDHS\b|\bد\.إ)/i],
-        ['SAR', /(?:\bSAR\b|\bSR(?=\s*\d)|\bر\.س)/i],
+        ['AED', /(?:\bAED\b|\bDHS\b|(?<![\p{L}\p{N}_])د\.إ)/iu],
+        ['SAR', /(?:\bSAR\b|\bSR(?=\s*\d)|(?<![\p{L}\p{N}_])ر\.س)/iu],
         ['QAR', /(?:\bQAR\b|\bQR(?=\s*\d))/i],
         ['ILS', /(?:₪|\bILS\b|\bNIS\b)/i],
         ['EGP', /(?:\bEGP\b|\bE£)/i],
@@ -460,22 +460,22 @@ function extractCurrency(text) {
 
     // Tier 2: Regional tax/fiscal/country markers when OCR drops or mangles the currency symbol
     const regionalChecks = [
-        ['EUR', /\b(?:TVA|TTC|SIRET|SIREN|FRANCE|MWST|UST-?ID|DEUTSCHLAND|ÖSTERREICH|KMKR|EESTI|TALLINN|ALV|SUOMI|BTW|NEDERLAND|BELGIQUE|ESPAÑA|ITALIA|PORTUGAL|IRELAND|KASSENBON|JUSTIFICATIF|TICKET\s+DE\s+CAISSE|LATVIJA|LIETUVA)\b/i],
-        ['RUB', /\b(?:ИНН|КПП|ОГРН|ФН|ФД|ФПД|ОФД|КАССОВЫЙ\s+ЧЕК|РОССИЯ)\b/i],
-        ['GBP', /\b(?:UNITED\s+KINGDOM|VAT\s*(?:NO|REG)\.?\s*GB)\b/i],
-        ['PLN', /\b(?:PARAGON\s+FISKALNY|NIP|POLSKA)\b/i],
-        ['UAH', /\b(?:ЄДРПОУ|ФІСКАЛЬНИЙ\s+ЧЕК|УКРАЇНА)\b/i],
-        ['CHF', /\b(?:SCHWEIZ|SUISSE|SVIZZERA|MWST-?NR\.?\s*CHE)\b/i],
-        ['SEK', /\b(?:MOMS|SVERIGE|STOCKHOLM)\b/i],
-        ['NOK', /\b(?:MVA|NORGE|OSLO)\b/i],
-        ['DKK', /\b(?:CVR|DANMARK|KØBENHAVN)\b/i],
-        ['CZK', /\b(?:DIČ|IČO|ČESKÁ|PRAHA)\b/i],
-        ['HUF', /\b(?:ÁFA|MAGYARORSZÁG|BUDAPEST)\b/i],
-        ['RON', /\b(?:BON\s+FISCAL|ROMÂNIA|BUCUREȘTI)\b/i],
-        ['TRY', /\b(?:KDV|TÜRKİYE|ISTANBUL)\b/i],
-        ['AED', /\b(?:DUBAI|ABU\s+DHABI|U\.?A\.?E\.?|TRN\s*\d{15})\b/i],
-        ['CAD', /\b(?:GST\/HST|TPS\/TVQ|CANADA|TORONTO|VANCOUVER|MONTRÉAL)\b/i],
-        ['AUD', /\b(?:ABN\s*\d{2}\s*\d{3}|AUSTRALIA|SYDNEY|MELBOURNE)\b/i],
+        ['EUR', /(?<![\p{L}\p{N}_])(?:TVA|TTC|SIRET|SIREN|FRANCE|MWST|UST-?ID|DEUTSCHLAND|ÖSTERREICH|KMKR|EESTI|TALLINN|ALV|SUOMI|BTW|NEDERLAND|BELGIQUE|ESPAÑA|ITALIA|PORTUGAL|IRELAND|KASSENBON|JUSTIFICATIF|TICKET\s+DE\s+CAISSE|LATVIJA|LIETUVA)(?![\p{L}\p{N}_])/iu],
+        ['RUB', /(?<![\p{L}\p{N}_])(?:ИНН|КПП|ОГРН|ФН|ФД|ФПД|ОФД|КАССОВЫЙ\s+ЧЕК|РОССИЯ)(?![\p{L}\p{N}_])/iu],
+        ['GBP', /(?<![\p{L}\p{N}_])(?:UNITED\s+KINGDOM|VAT\s*(?:NO|REG)\.?\s*GB)(?![\p{L}\p{N}_])/iu],
+        ['PLN', /(?<![\p{L}\p{N}_])(?:PARAGON\s+FISKALNY|NIP|POLSKA)(?![\p{L}\p{N}_])/iu],
+        ['UAH', /(?<![\p{L}\p{N}_])(?:ЄДРПОУ|ФІСКАЛЬНИЙ\s+ЧЕК|УКРАЇНА)(?![\p{L}\p{N}_])/iu],
+        ['CHF', /(?<![\p{L}\p{N}_])(?:SCHWEIZ|SUISSE|SVIZZERA|MWST-?NR\.?\s*CHE)(?![\p{L}\p{N}_])/iu],
+        ['SEK', /(?<![\p{L}\p{N}_])(?:MOMS|SVERIGE|STOCKHOLM)(?![\p{L}\p{N}_])/iu],
+        ['NOK', /(?<![\p{L}\p{N}_])(?:MVA|NORGE|OSLO)(?![\p{L}\p{N}_])/iu],
+        ['DKK', /(?<![\p{L}\p{N}_])(?:CVR|DANMARK|KØBENHAVN)(?![\p{L}\p{N}_])/iu],
+        ['CZK', /(?<![\p{L}\p{N}_])(?:DIČ|IČO|ČESKÁ|PRAHA)(?![\p{L}\p{N}_])/iu],
+        ['HUF', /(?<![\p{L}\p{N}_])(?:ÁFA|MAGYARORSZÁG|BUDAPEST)(?![\p{L}\p{N}_])/iu],
+        ['RON', /(?<![\p{L}\p{N}_])(?:BON\s+FISCAL|ROMÂNIA|BUCUREȘTI)(?![\p{L}\p{N}_])/iu],
+        ['TRY', /(?<![\p{L}\p{N}_])(?:KDV|TÜRKİYE|ISTANBUL)(?![\p{L}\p{N}_])/iu],
+        ['AED', /(?<![\p{L}\p{N}_])(?:DUBAI|ABU\s+DHABI|U\.?A\.?E\.?|TRN\s*\d{15})(?![\p{L}\p{N}_])/iu],
+        ['CAD', /(?<![\p{L}\p{N}_])(?:GST\/HST|TPS\/TVQ|CANADA|TORONTO|VANCOUVER|MONTRÉAL)(?![\p{L}\p{N}_])/iu],
+        ['AUD', /(?<![\p{L}\p{N}_])(?:ABN\s*\d{2}\s*\d{3}|AUSTRALIA|SYDNEY|MELBOURNE)(?![\p{L}\p{N}_])/iu],
     ];
     for (const [code, re] of regionalChecks) {
         if (re.test(text)) return code;
@@ -510,8 +510,8 @@ function extractAmountsFromLine(line) {
 }
 
 function extractAmount(lines) {
-    const totalStrongRe = /\b(?:grand\s*total|total\s*ttc|montant\s*ttc|net\s*[aà]\s*payer|[aà]\s*payer|total\s*[aà]\s*payer|total\s*due|amount\s*due|balance\s*due|total|totale|totaal|importe\s*total|итого|итог|к\s*оплате|всего|сумма\s*к\s*оплате|kokku|tasuda|summa|gesamt|summe|zu\s*zahlen|montant\s*total)\b/i;
-    const excludeRe = /\b(?:subtotal|sub\s*total|total\s*ht|montant\s*ht|hors\s*taxe|\bht\b|vat|tva|tax|mwst|ндс|налог|скидка|discount|change|сдача|rendu|кэшбэк|cashback|bonus|бонус|km\s*\d|net\s*total|net\s*amount)\b/i;
+    const totalStrongRe = /(?<![\p{L}\p{N}_])(?:grand\s*total|total\s*ttc|montant\s*ttc|net\s*[aà]\s*payer|[aà]\s*payer|total\s*[aà]\s*payer|total\s*due|amount\s*due|balance\s*due|total|totale|totaal|importe\s*total|итого|итог|к\s*оплате|всего|сумма\s*к\s*оплате|kokku|tasuda|summa|gesamt|summe|zu\s*zahlen|montant\s*total)(?![\p{L}\p{N}_])/iu;
+    const excludeRe = /(?<![\p{L}\p{N}_])(?:subtotal|sub\s*total|total\s*ht|montant\s*ht|hors\s*taxe|ht|vat|tva|tax|mwst|ндс|налог|скидка|discount|change|сдача|rendu|кэшбэк|cashback|bonus|бонус|km\s*\d|net\s*total|net\s*amount)(?![\p{L}\p{N}_])/iu;
 
     const strongCandidates = [];
     for (let i = 0; i < lines.length; i++) {

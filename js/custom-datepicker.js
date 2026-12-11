@@ -668,24 +668,33 @@ class CustomDatePicker {
     }
 
     _applySelection(date, opts = {}) {
-        if (this.isDatetime && !opts.useDateTime) {
-            let hh = '12', mm = '00';
-            const val = this.input.value;
-            if (val && val.includes('T')) {
-                const tp = val.split('T')[1];
-                if (tp) {
-                    const [h, mi] = tp.split(':');
-                    if (h) hh = h;
-                    if (mi) mm = mi;
+        if (this.isDatetime) {
+            if (opts.useDateTime) {
+                if (this.isOpen) {
+                    const hSel = this.panel.querySelector('.cal-hour');
+                    const mSel = this.panel.querySelector('.cal-min');
+                    if (hSel) hSel.value = String(date.getHours()).padStart(2, '0');
+                    if (mSel) mSel.value = String(date.getMinutes()).padStart(2, '0');
                 }
+            } else {
+                let hh = '12', mm = '00';
+                const val = this.input.value;
+                if (val && val.includes('T')) {
+                    const tp = val.split('T')[1];
+                    if (tp) {
+                        const [h, mi] = tp.split(':');
+                        if (h) hh = h;
+                        if (mi) mm = mi;
+                    }
+                }
+                if (this.isOpen) {
+                    const hSel = this.panel.querySelector('.cal-hour');
+                    const mSel = this.panel.querySelector('.cal-min');
+                    if (hSel) hh = hSel.value;
+                    if (mSel) mm = mSel.value;
+                }
+                date.setHours(parseInt(hh, 10), parseInt(mm, 10));
             }
-            if (this.isOpen) {
-                const hSel = this.panel.querySelector('.cal-hour');
-                const mSel = this.panel.querySelector('.cal-min');
-                if (hSel) hh = hSel.value;
-                if (mSel) mm = mSel.value;
-            }
-            date.setHours(parseInt(hh, 10), parseInt(mm, 10));
         }
 
         this.selectedDate = date;

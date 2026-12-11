@@ -2,6 +2,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 import { buildCorsHeaders } from "../_shared/cors.ts";
+import { extractClientIp } from "../_shared/ip.ts";
 
 const E164_RE = /^\+[1-9]\d{6,14}$/;
 const MIN_AUTH_FAIL_MS = 320;
@@ -81,10 +82,14 @@ Deno.serve(async (req: Request) => {
       return jsonResponse({ error: "server_misconfigured" }, 500, corsHeaders);
     }
 
-    const turnstileSecret = Deno.env.get("TURNSTILE_SECRET_KEY") || "";
+    const turnstileSecret = (Deno.env.get("TURNSTILE_SECRET_KEY") || "").trim();
+    if (!captchaToken) {
+      return jsonResponse({ error: "captcha_failed" }, 400, corsHeaders);
+    }
+
     let forwardCaptchaToAuth = true;
     if (turnstileSecret) {
-      const clientIp = req.headers.get("cf-connecting-ip") || req.headers.get("x-forwarded-for");
+      const clientIp = extractClientIp(req);
       const captchaOk = await verifyTurnstile(turnstileSecret, captchaToken, clientIp);
       if (!captchaOk) {
         return jsonResponse({ error: "captcha_failed" }, 400, corsHeaders);

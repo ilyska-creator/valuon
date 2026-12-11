@@ -70,7 +70,7 @@ html {
 }
 
 [data-theme="light"] .bottom-nav,
-:not([data-theme="dark"]) .bottom-nav {
+html:not([data-theme="dark"]) .bottom-nav {
     background: rgba(255, 255, 255, 0.3);
     border-color: rgba(0, 0, 0, 0.05);
 }
@@ -203,6 +203,11 @@ html {
     will-change: transform;
 }
 
+[data-theme="dark"] .sidebar {
+    background: rgba(0, 0, 0, 0.7);
+    border-color: var(--border);
+}
+
 @supports not (backdrop-filter: blur(16px)) {
     .sidebar {
         background: var(--light, #ffffff);
@@ -211,11 +216,6 @@ html {
     [data-theme="dark"] .sidebar {
         background: #14161a;
     }
-}
-
-[data-theme="dark"] .sidebar {
-    background: rgba(0, 0, 0, 0.7);
-    border-color: var(--border);
 }
 
 .sidebar-header {
@@ -1859,7 +1859,7 @@ html {
     }
 
     [data-theme="light"] .modal-content::before,
-    :not([data-theme="dark"]) .modal-content::before {
+    html:not([data-theme="dark"]) .modal-content::before {
         background: rgba(0, 0, 0, 0.18);
     }
 
@@ -2276,7 +2276,7 @@ html {
 }
 
 [data-theme="light"] .mobile-top-bar,
-:not([data-theme="dark"]) .mobile-top-bar {
+html:not([data-theme="dark"]) .mobile-top-bar {
     background: rgba(255, 255, 255, 0.3);
     border-bottom-color: rgba(0, 0, 0, 0.05);
 }
@@ -4046,9 +4046,11 @@ html {
 .notif-dismiss-btn {
     margin-left: auto;
     align-self: flex-start;
-    width: 28px;
-    height: 28px;
-    border-radius: 8px;
+    width: 40px;
+    height: 40px;
+    margin-top: -6px;
+    margin-right: -6px;
+    border-radius: 10px;
     border: none;
     background: transparent;
     color: var(--text-muted);
@@ -4058,6 +4060,31 @@ html {
     cursor: pointer;
     flex-shrink: 0;
     transition: background 0.18s ease, color 0.18s ease;
+}
+
+.mine-stat-copyable {
+    appearance: none;
+    border: 1px solid transparent;
+    font: inherit;
+    color: inherit;
+    text-align: left;
+    cursor: pointer;
+    transition: border-color 0.18s ease, background-color 0.18s ease;
+}
+
+.mine-stat-copyable:hover {
+    border-color: rgba(59, 130, 246, 0.3);
+}
+
+.mine-stat-copy-icon {
+    font-size: 0.7rem;
+    opacity: 0.55;
+    margin-left: 3px;
+}
+
+.mine-stat-copyable:hover .mine-stat-copy-icon {
+    opacity: 1;
+    color: var(--primary);
 }
 
 .notif-dismiss-btn:hover {
@@ -5331,12 +5358,14 @@ html {
 
 .attachments-viewer-card {
     max-width: 580px;
+    overflow-y: auto;
 }
 
 .att-viewer-stage {
     position: relative;
-    min-height: 260px;
+    min-height: min(260px, 38dvh);
     max-height: 54dvh;
+    flex-shrink: 1;
     border-radius: 14px;
     border: 1px solid var(--border);
     background: var(--bg-body);

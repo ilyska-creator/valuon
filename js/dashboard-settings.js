@@ -1,15 +1,15 @@
-import { requireAuth, invalidateProfileCache } from './dashboard-auth.js?v=202612041950';
-import { isValidEmail, logError } from './security.js?v=202612041950';
-import { refreshNotifBadge } from './dashboard-notifications.js?v=202612041950';
+import { requireAuth, invalidateProfileCache, markExplicitLogout, resolveAppRoute } from './dashboard-auth.js?v=202612111542';
+import { isValidEmail, logError } from './security.js?v=202612111542';
+import { refreshNotifBadge } from './dashboard-notifications.js?v=202612111542';
 import {
     checkPasswordStrength,
     initPasswordStrength,
     initPasswordMatch
-} from './password-strength.js?v=202612041950';
-import { formatPhoneDisplay, buildBuyerReceiptOrFilter } from './phone-utils.js?v=202612041950';
-import { attachModalA11y } from './modal-a11y.js?v=202612041950';
-import { subscribeWebPush } from './push-helper.js?v=202612041950';
-import { isNoWarranty, calculateDaysLeft } from './warranty-utils.js?v=202612041950';
+} from './password-strength.js?v=202612111542';
+import { formatPhoneDisplay, buildBuyerReceiptOrFilter } from './phone-utils.js?v=202612111542';
+import { attachModalA11y } from './modal-a11y.js?v=202612111542';
+import { subscribeWebPush } from './push-helper.js?v=202612111542';
+import { isNoWarranty, calculateDaysLeft } from './warranty-utils.js?v=202612111542';
 
 function getSettingsLang() {
     return (window.getValuonLang ? window.getValuonLang() : 'en');
@@ -17,7 +17,7 @@ function getSettingsLang() {
 
 function getSettingsT() {
     const lang = getSettingsLang();
-    return window.dashboardTranslations?.[lang] || window.dashboardTranslations?.ru || {};
+    return window.dashboardTranslations?.[lang] || window.dashboardTranslations?.en || {};
 }
 
 let settingsBound = false;
@@ -234,7 +234,7 @@ async function initSettings() {
                 }
 
                 const t = getSettingsT();
-                const isEn = getSettingsLang() === 'en';
+                const isEn = getSettingsLang() !== 'ru';
                 const baseMsg = t.msg_phone_tg_verified || (isEn ? 'Phone verified via Telegram!' : 'Номер подтверждён через Telegram!');
                 const finalMsg = boundCount > 0
                     ? `${baseMsg} ${isEn ? `Linked receipts: ${boundCount}` : `Привязано чеков: ${boundCount}`}`
@@ -268,7 +268,7 @@ async function initSettings() {
                 tgVerifyHandled = true;
                 stopTgPolling();
                 const t = getSettingsT();
-                const isEn = getSettingsLang() === 'en';
+                const isEn = getSettingsLang() !== 'ru';
                 const errMessages = {
                     phone_taken: t.msg_phone_tg_taken || (isEn
                         ? 'This phone number is already linked to another Valuon account.'
@@ -294,7 +294,7 @@ async function initSettings() {
                 tgVerifyHandled = true;
                 stopTgPolling();
                 const t = getSettingsT();
-                const isEn = getSettingsLang() === 'en';
+                const isEn = getSettingsLang() !== 'ru';
                 const expMsg = t.msg_phone_tg_expired || (isEn
                     ? 'Verification link expired. Please try again.'
                     : 'Ссылка подтверждения истекла. Попробуйте ещё раз.');
@@ -323,7 +323,7 @@ async function initSettings() {
             const lang = getSettingsLang();
             window.valuonHaptic?.(8);
             verifyPhoneTgBtn.disabled = true;
-            verifyPhoneTgBtn.innerHTML = `<i class="fa-solid fa-circle-notch fa-spin" aria-hidden="true"></i> <span>${t.btn_verify_tg_waiting || (lang === 'en' ? 'Creating link...' : 'Создаём ссылку...')}</span>`;
+            verifyPhoneTgBtn.innerHTML = `<i class="fa-solid fa-circle-notch fa-spin" aria-hidden="true"></i> <span>${t.btn_verify_tg_waiting || (lang !== 'ru' ? 'Creating link...' : 'Создаём ссылку...')}</span>`;
             try {
                 clearPendingTgFeedback();
                 tgVerifyHandled = false;
@@ -411,7 +411,7 @@ async function initSettings() {
 
         if (error && error.code !== 'PGRST116') {
             logError('settings:loadProfile', error);
-            return;
+            throw error;
         }
 
         function extractMetaNames(meta) {
@@ -533,8 +533,7 @@ async function initSettings() {
         const currentCurrency = currencySelect?.value || '';
         const hasChanges = currentFirst !== originalFirstName || currentLast !== originalLastName
             || currentBirthdate !== originalBirthdate || currentCurrency !== originalCurrency;
-        const clearedRequiredName = (originalFirstName.length > 0 && currentFirst.length === 0)
-            || (originalLastName.length > 0 && currentLast.length === 0);
+        const clearedRequiredName = originalFirstName.length > 0 && currentFirst.length === 0;
         saveBtn.disabled = !hasChanges || clearedRequiredName;
     }
 
@@ -1159,12 +1158,12 @@ async function initSettings() {
 
             const strength = checkPasswordStrength(newPw);
             if (!strength.isValid) {
-                setPwError(t.pw_err_weak || (lang === 'en' ? 'New password is too weak' : 'Новый пароль слишком слабый'));
+                setPwError(t.pw_err_weak || (lang !== 'ru' ? 'New password is too weak' : 'Новый пароль слишком слабый'));
                 newPwInput?.focus();
                 return;
             }
             if (newPw !== confPw) {
-                setPwError(t.pw_err_mismatch || (lang === 'en' ? 'Passwords do not match' : 'Пароли не совпадают'));
+                setPwError(t.pw_err_mismatch || (lang !== 'ru' ? 'Passwords do not match' : 'Пароли не совпадают'));
                 confirmPwInput?.focus();
                 return;
             }
@@ -1179,20 +1178,20 @@ async function initSettings() {
                     const code = updateErr.code || '';
                     const msg = String(updateErr.message || '').toLowerCase();
                     if (code === 'same_password' || msg.includes('different from the old password')) {
-                        setPwError(t.pw_err_same || (lang === 'en' ? 'New password must be different from the current one' : 'Новый пароль должен отличаться от текущего'));
+                        setPwError(t.pw_err_same || (lang !== 'ru' ? 'New password must be different from the current one' : 'Новый пароль должен отличаться от текущего'));
                     } else {
-                        setPwError(t.pw_update_failed || (lang === 'en' ? 'Failed to update password' : 'Не удалось обновить пароль'));
+                        setPwError(t.pw_update_failed || (lang !== 'ru' ? 'Failed to update password' : 'Не удалось обновить пароль'));
                     }
                     return;
                 }
 
                 setPasswordFormOpen(false);
                 if (typeof window.showToast === 'function') {
-                    window.showToast(t.pw_updated_toast || (lang === 'en' ? 'Password updated successfully' : 'Пароль успешно обновлён'), 'success');
+                    window.showToast(t.pw_updated_toast || (lang !== 'ru' ? 'Password updated successfully' : 'Пароль успешно обновлён'), 'success');
                 }
             } catch (err) {
                 logError('settings:changePassword', err);
-                setPwError(t.pw_update_failed || (lang === 'en' ? 'Failed to update password' : 'Не удалось обновить пароль'));
+                setPwError(t.pw_update_failed || (lang !== 'ru' ? 'Failed to update password' : 'Не удалось обновить пароль'));
             } finally {
                 pwSubmitting = false;
                 if (savePasswordBtn) savePasswordBtn.disabled = false;
@@ -1251,6 +1250,7 @@ async function initSettings() {
                     }
                 } catch (_) { /* non-critical */ }
 
+                markExplicitLogout();
                 const { error: signOutErr } = await client.auth.signOut({ scope: 'global' });
                 if (signOutErr) throw signOutErr;
 
@@ -1263,13 +1263,13 @@ async function initSettings() {
                 } catch (_) { /* ignore */ }
 
                 if (typeof window.showToast === 'function') {
-                    window.showToast(t.signout_all_success || (lang === 'en' ? 'Signed out on all devices' : 'Вы вышли на всех устройствах'), 'success');
+                    window.showToast(t.signout_all_success || (lang !== 'ru' ? 'Signed out on all devices' : 'Вы вышли на всех устройствах'), 'success');
                 }
-                window.location.href = 'login.html';
+                window.location.href = resolveAppRoute('login');
             } catch (err) {
                 logError('settings:signOutAll', err);
                 if (typeof window.showToast === 'function') {
-                    window.showToast(t.signout_all_failed || (lang === 'en' ? 'Failed to sign out everywhere' : 'Не удалось завершить сессии'), 'error');
+                    window.showToast(t.signout_all_failed || (lang !== 'ru' ? 'Failed to sign out everywhere' : 'Не удалось завершить сессии'), 'error');
                 }
                 signingOutAll = false;
                 confirmSignoutAllBtn.disabled = false;
@@ -1431,17 +1431,18 @@ async function initSettings() {
     }
 
     let isExportingData = false;
-    async function handleGdprExport(format) {
+    async function handleGdprExport(format, triggerBtn = null) {
         if (isExportingData) return;
         isExportingData = true;
         const t = getSettingsT();
         const lang = getSettingsLang();
         const isRu = lang === 'ru';
-        const btn = format === 'xlsx' ? exportXlsxBtn : exportJsonBtn;
+        const btn = triggerBtn || (format === 'xlsx' ? exportXlsxBtn : exportJsonBtn);
         const origHtml = btn ? btn.innerHTML : '';
 
         if (exportJsonBtn) exportJsonBtn.disabled = true;
         if (exportXlsxBtn) exportXlsxBtn.disabled = true;
+        if (triggerBtn) triggerBtn.disabled = true;
         if (btn) {
             btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i> <span>${t.export_data_preparing || (isRu ? 'Собираем данные…' : 'Preparing export…')}</span>`;
         }
@@ -1457,7 +1458,7 @@ async function initSettings() {
                     window.showToast(t.export_data_success_json || (isRu ? 'Данные экспортированы в JSON' : 'Data exported to JSON'), 'success');
                 }
             } else {
-                const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612041950');
+                const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612111542');
                 const p = payload.profile || {};
                 const sheets = [
                     {
@@ -1613,6 +1614,7 @@ async function initSettings() {
             isExportingData = false;
             if (exportJsonBtn) exportJsonBtn.disabled = false;
             if (exportXlsxBtn) exportXlsxBtn.disabled = false;
+            if (triggerBtn) triggerBtn.disabled = false;
             if (btn) btn.innerHTML = origHtml;
         }
     }
@@ -1747,7 +1749,7 @@ async function initSettings() {
             if (e.target === deleteAccModal) closeDeleteModal();
         });
 
-        deleteAccExportBtn?.addEventListener('click', () => handleGdprExport('json'));
+        deleteAccExportBtn?.addEventListener('click', () => handleGdprExport('json', deleteAccExportBtn));
 
         deleteAccPwEye?.addEventListener('click', () => {
             if (!deleteAccPwInput) return;
@@ -1836,6 +1838,7 @@ async function initSettings() {
                 } catch (_) { /* ignore */ }
 
                 invalidateProfileCache();
+                markExplicitLogout();
                 try {
                     await client.auth.signOut({ scope: 'local' });
                 } catch (_) { /* ignore */ }
@@ -1848,7 +1851,7 @@ async function initSettings() {
                     sessionStorage.clear();
                 } catch (_) { /* ignore */ }
 
-                window.location.href = 'index.html?account_deleted=1';
+                window.location.href = `${resolveAppRoute('index')}?account_deleted=1`;
             } catch (err) {
                 logError('settings:deleteAccount', err);
                 setDeleteErr(t.delete_acc_err_failed || (isRu ? 'Не удалось удалить аккаунт. Попробуйте позже.' : 'Failed to delete account. Please try again later.'));
@@ -1871,7 +1874,7 @@ function updateThemeLabelSync() {
     const label = document.getElementById('settings-theme-label');
     if (!label) return;
     const lang = (window.getValuonLang ? window.getValuonLang() : 'en');
-    const t = window.dashboardTranslations?.[lang] || window.dashboardTranslations?.ru || {};
+    const t = window.dashboardTranslations?.[lang] || window.dashboardTranslations?.en || {};
     label.textContent = isDark ? (t.setting_light_theme || 'Светлая') : (t.setting_dark_theme || 'Тёмная');
 }
 

@@ -1,10 +1,10 @@
-import { requireAuth, setupLogout, getCurrentProfile } from './dashboard-auth.js?v=202612041950';
-import { escapeHtml, logError, pluralRu } from './security.js?v=202612041950';
-import { attachModalA11y } from './modal-a11y.js?v=202612041950';
-import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612041950';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612041950';
-import { parseLocalDate } from './warranty-utils.js?v=202612041950';
-import { collapseAndRemove, haptic, pulseHighlight } from './ui-effects.js?v=202612041950';
+import { requireAuth, setupLogout, getCurrentProfile } from './dashboard-auth.js?v=202612111542';
+import { escapeHtml, logError, pluralRu } from './security.js?v=202612111542';
+import { attachModalA11y } from './modal-a11y.js?v=202612111542';
+import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612111542';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612111542';
+import { parseLocalDate } from './warranty-utils.js?v=202612111542';
+import { collapseAndRemove, haptic, pulseHighlight } from './ui-effects.js?v=202612111542';
 
 let pendingDeleteId = null;
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
@@ -202,6 +202,9 @@ async function initReceipts() {
     };
     window.addEventListener('valuon:receipts-updated', scheduleLiveReceiptsRefresh);
     window.addEventListener('phone-changed', scheduleLiveReceiptsRefresh);
+    window.addEventListener('currency-changed', (e) => {
+        if (e.detail?.currency) userDefaultCurrency = e.detail.currency;
+    });
     window.addEventListener('valuon:items-updated', () => {
         if (currentClient && currentUserId) {
             populateItemSelect(currentUserId, currentClient);
@@ -427,7 +430,7 @@ function renderAttachmentsViewerState() {
     const current = attViewerItems[attViewerIdx] || attViewerItems[0];
     const safeCurrentUrl = getSafeReceiptUrl(current.url);
     const lang = getLang();
-    const t = window.dashboardTranslations?.[lang] || window.dashboardTranslations?.ru || {};
+    const t = window.dashboardTranslations?.[lang] || window.dashboardTranslations?.en || {};
     const isPdf = current.type === 'application/pdf' || /\.pdf$/i.test(current.path || '');
 
     if (counter) counter.textContent = `${attViewerIdx + 1} / ${attViewerItems.length}`;
@@ -693,7 +696,7 @@ async function loadAllReceipts(userEmail, userId, client, { silent = false } = {
 
     if (!silent) {
         const lang = getLang();
-        const t = window.dashboardTranslations?.[lang] || window.dashboardTranslations?.ru || {};
+        const t = window.dashboardTranslations?.[lang] || window.dashboardTranslations?.en || {};
         const phrases = [
             t.loading_receipts || 'Загружаем чеки…',
             t.loading_signatures || 'Проверяем подписи…',
@@ -763,7 +766,7 @@ async function loadAllReceipts(userEmail, userId, client, { silent = false } = {
     } catch (e) {
         logError('receipts:load', e);
         const errLang = getLang();
-        const errorHtml = `<p class="empty-state error">${errLang === 'en' ? 'Data load error.' : 'Ошибка загрузки данных.'}</p>`;
+        const errorHtml = `<p class="empty-state error">${errLang !== 'ru' ? 'Data load error.' : 'Ошибка загрузки данных.'}</p>`;
         personalGrid.innerHTML = errorHtml;
         businessGrid.innerHTML = errorHtml;
     }
@@ -771,7 +774,7 @@ async function loadAllReceipts(userEmail, userId, client, { silent = false } = {
 
 function renderSplitReceipts(businessReceipts, personalReceipts, client, userId, opts = {}) {
     const lang = getLang();
-    const t = window.dashboardTranslations?.[lang] || window.dashboardTranslations?.ru || {};
+    const t = window.dashboardTranslations?.[lang] || window.dashboardTranslations?.en || {};
 
     const personalGrid = document.getElementById('receipts-grid-personal');
     const businessGrid = document.getElementById('receipts-grid-business');
@@ -986,7 +989,7 @@ function setupReceiptsTabs() {
 
 function renderBusinessCard(r, t) {
     const lang = getLang();
-    const locale = lang === 'ru' ? 'ru-RU' : 'en-US';
+    const locale = (window.getValuonLocale ? window.getValuonLocale(lang) : (lang === 'ru' ? 'ru-RU' : 'en-US'));
     const dateObj = r.purchase_date ? parseLocalDate(r.purchase_date) : null;
     const dateStr = dateObj ? dateObj.toLocaleDateString(locale) : '—';
     const receiptNum = escapeHtml(r.receipt_number ? `#RCP-${r.receipt_number}` : `#${String(r.id).slice(0, 8).toUpperCase()}`);
@@ -1012,7 +1015,7 @@ function renderBusinessCard(r, t) {
             ? `<span class="receipt-doc-item-warranty">${escapeHtml(String(it.warranty_months))} ${escapeHtml(t.months_short || 'mo')}.</span>`
             : '';
         const svcBadgeHtml = it.item_kind === 'service'
-            ? `<span class="service-kind-badge">${escapeHtml(lang === 'en' ? 'Service' : 'Услуга')}</span>`
+            ? `<span class="service-kind-badge">${escapeHtml(lang !== 'ru' ? 'Service' : 'Услуга')}</span>`
             : '';
         return `
             <li class="receipt-doc-item-row${fullRef ? ' item-row-refunded' : ''}">
@@ -1123,7 +1126,7 @@ function renderPersonalCard(r, t) {
         : '';
     const displayDateObj = r.display_date ? parseLocalDate(r.display_date) : null;
     const dateStr = displayDateObj
-        ? escapeHtml(displayDateObj.toLocaleDateString(lang === 'ru' ? 'ru-RU' : 'en-US'))
+        ? escapeHtml(displayDateObj.toLocaleDateString((window.getValuonLocale ? window.getValuonLocale(lang) : (lang === 'ru' ? 'ru-RU' : 'en-US'))))
         : '';
 
     const displayName = escapeHtml(r.display_name);
@@ -1224,6 +1227,12 @@ function setupUploadListeners(modal) {
     if (!dropZone) return;
 
     dropZone.addEventListener('click', modal.open);
+    dropZone.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            modal.open();
+        }
+    });
 
     let dragCounter = 0;
 
@@ -1354,7 +1363,7 @@ function restoreListeners(client, userId) {
             btn.disabled = true;
             btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
             try {
-                const { ensurePdfLibsLoaded, downloadReceiptPDF } = await import('./receipt-generator.js?v=202612041950');
+                const { ensurePdfLibsLoaded, downloadReceiptPDF } = await import('./receipt-generator.js?v=202612111542');
                 await ensurePdfLibsLoaded();
                 const userPhoneForPdf = await fetchCurrentUserPhone(client, userId);
                 const pdfOrFilter = buildBuyerReceiptOrFilter({ userId, email: currentUserEmail, phone: userPhoneForPdf });
@@ -1430,7 +1439,13 @@ function restoreListeners(client, userId) {
     document.querySelectorAll('.btn-delete-receipt').forEach(btn => {
         btn.addEventListener('click', () => {
             pendingDeleteId = btn.dataset.id;
-            document.getElementById('delete-receipt-modal')?.classList.add('active');
+            const delModal = document.getElementById('delete-receipt-modal');
+            if (delModal?._closeTimer) {
+                clearTimeout(delModal._closeTimer);
+                delModal._closeTimer = null;
+                delModal.classList.remove('closing');
+            }
+            delModal?.classList.add('active');
             document.documentElement.classList.add('modal-open');
         });
     });
@@ -1510,7 +1525,8 @@ function setupDeleteModal(client, userId) {
     function closeDeleteModal() {
         if (modal?.classList.contains('closing')) return;
         modal?.classList.add('closing');
-        setTimeout(() => {
+        modal._closeTimer = setTimeout(() => {
+            modal._closeTimer = null;
             modal?.classList.remove('active', 'closing');
             syncModalOpenClass();
             pendingDeleteId = null;
@@ -1523,7 +1539,8 @@ function setupDeleteModal(client, userId) {
     modal?.addEventListener('click', (e) => { if (e.target === modal) closeDeleteModal(); });
 
     confirmBtn?.addEventListener('click', async () => {
-        if (!pendingDeleteId) return;
+        const deletedId = pendingDeleteId;
+        if (!deletedId) return;
 
         const lang = getLang();
         const originalHTML = confirmBtn.innerHTML;
@@ -1534,12 +1551,12 @@ function setupDeleteModal(client, userId) {
             const { data: delReceipt } = await client
                 .from('receipts')
                 .select('file_path, attachments')
-                .eq('id', pendingDeleteId)
+                .eq('id', deletedId)
                 .eq('user_id', userId)
                 .single();
 
             const { error: dbError } = await client.from('receipts').delete()
-                .eq('id', pendingDeleteId)
+                .eq('id', deletedId)
                 .eq('user_id', userId);
 
             if (dbError) throw dbError;
@@ -1559,7 +1576,6 @@ function setupDeleteModal(client, userId) {
                 }
             }
 
-            const deletedId = pendingDeleteId;
             haptic(10);
             showToast(lang === 'ru' ? 'Чек удалён' : 'Receipt deleted', 'success');
             closeDeleteModal();
@@ -2060,7 +2076,7 @@ function createUploadModal(client, userId) {
         setOcrStatus(t.ocr_preparing || (isRu ? 'Загрузка распознавания (в браузере, фото никуда не отправляется)…' : 'Running local OCR in your browser…'));
 
         try {
-            const ocrMod = await import('./receipt-ocr.js?v=202612041950');
+            const ocrMod = await import('./receipt-ocr.js?v=202612111542');
             ocrModRef = ocrMod;
             const { scanReceiptFile } = ocrMod;
             if (signal.aborted) return;
@@ -2201,7 +2217,7 @@ function createUploadModal(client, userId) {
         const incoming = Array.from(rawList || []);
         if (!incoming.length) return false;
         const lang = getLang();
-        const t = window.dashboardTranslations?.[lang] || window.dashboardTranslations?.ru || {};
+        const t = window.dashboardTranslations?.[lang] || window.dashboardTranslations?.en || {};
         let addedAny = false;
 
         for (const rawFile of incoming) {
@@ -2270,6 +2286,12 @@ function createUploadModal(client, userId) {
     modal.addEventListener('click', (e) => { if (e.target === modal) close(); });
     miniDropZone?.addEventListener('click', () => {
         if (selectedFiles.length < MAX_RECEIPT_ATTACHMENTS) fileInput?.click();
+    });
+    miniDropZone?.addEventListener('keydown', (e) => {
+        if ((e.key === 'Enter' || e.key === ' ') && selectedFiles.length < MAX_RECEIPT_ATTACHMENTS) {
+            e.preventDefault();
+            fileInput?.click();
+        }
     });
     if (miniDropZone) {
         miniDropZone.addEventListener('dragenter', (e) => {
@@ -2574,13 +2596,21 @@ function createUploadModal(client, userId) {
                 }
             }
 
-            const uploadedAttachments = await uploadNewFileBatch(filesToUpload, uploadedPaths);
-
-            const primary = uploadedAttachments[0];
             const receiptName = form.querySelector('[name="receipt_name"]').value.trim();
             const amount = form.querySelector('[name="amount"]').value;
             const purchaseDate = form.querySelector('[name="purchase_date"]').value;
             const storeName = form.querySelector('[name="store_name"]').value.trim();
+            if (!receiptName || !storeName) {
+                showToast(
+                    lang === 'ru' ? 'Заполните название чека и магазин' : 'Please fill in receipt name and store',
+                    'warning'
+                );
+                return;
+            }
+
+            const uploadedAttachments = await uploadNewFileBatch(filesToUpload, uploadedPaths);
+
+            const primary = uploadedAttachments[0];
             const rawItemId = form.querySelector('[name="item_id"]').value;
             const itemId = rawItemId || null;
             const rawAmount = parseFloat(amount);
@@ -2651,7 +2681,7 @@ export async function ensureReceiptsLoaded() {
             receiptsInitPromise = null;
             logError('init:receipts', e);
             const lang = getLang();
-            const t = window.dashboardTranslations?.[lang] || window.dashboardTranslations?.ru || {};
+            const t = window.dashboardTranslations?.[lang] || window.dashboardTranslations?.en || {};
             const msg = t.load_error || (lang === 'ru' ? 'Ошибка загрузки. Обновите страницу.' : 'Load error. Please refresh.');
             const errHtml = `<p class="empty-state error">${escapeHtml(msg)}</p>`;
             const pGrid = document.getElementById('receipts-grid-personal');

@@ -1,7 +1,7 @@
-import { supabase, SUPABASE_URL } from './supabase-client.js?v=202612041950';
-import { logError } from './security.js?v=202612041950';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612041950';
-import { morphCopyButton, haptic } from './ui-effects.js?v=202612041950';
+import { supabase, SUPABASE_URL } from './supabase-client.js?v=202612111542';
+import { logError } from './security.js?v=202612111542';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612111542';
+import { morphCopyButton, haptic } from './ui-effects.js?v=202612111542';
 
 const verifyTabsWrap = document.querySelector('.verify-tabs');
 const verifyTabIndicatorEl = document.getElementById('verify-tab-indicator');
@@ -155,7 +155,9 @@ const refreshAuthState = async () => {
 function updateVerifyCta(visible) {
     const ctaHint = document.getElementById('verify-cta-hint');
     if (!ctaBtn) return;
-    if (!visible) {
+    const lc = lastResultData?.lifecycleStatus;
+    const isVoidedOrRefunded = lc === 'voided' || lc === 'refunded';
+    if (!visible || (isVoidedOrRefunded && !isUserSignedIn)) {
         ctaBtn.style.display = 'none';
         if (ctaHint) ctaHint.style.display = 'none';
         return;
@@ -309,6 +311,7 @@ function resetAll() {
     lastResultState = null;
     lastResultData = null;
     lastVerifiedSig = '';
+    try { sessionStorage.removeItem(VERIFY_SESSION_SIG_KEY); } catch (_) { /* ignore */ }
     if (cryptoDetailsEl) {
         resetCryptoDetailsAnim();
         cryptoDetailsEl.open = false;
@@ -328,11 +331,19 @@ function resetAll() {
         const span = copyBtn.querySelector('span');
         if (span) span.textContent = window.t('copy_btn');
     }
+    if (copyLinkBtn) {
+        copyLinkBtn.style.display = 'none';
+        copyLinkBtn.classList.remove('copied');
+        const span = copyLinkBtn.querySelector('span');
+        if (span) span.textContent = window.t('copy_link_btn');
+    }
     const lastTab = sessionStorage.getItem('verify-active-tab') || 'scan';
-    tabs.forEach(t => t.classList.remove('active'));
+    tabs.forEach(t => {
+        const isActive = t.dataset.tab === lastTab;
+        t.classList.toggle('active', isActive);
+        t.setAttribute('aria-selected', String(isActive));
+    });
     Object.values(panels).forEach(p => p?.classList.remove('active'));
-    const tab = [...tabs].find(t => t.dataset.tab === lastTab);
-    if (tab) tab.classList.add('active');
     if (panels[lastTab]) panels[lastTab].classList.add('active');
     verifyTabsIndicator.update(true);
     uploadZone?.classList.remove('has-file');
@@ -341,6 +352,7 @@ function resetAll() {
     previewImg?.removeAttribute('src');
     fileInput.value = '';
     scanFileInput.value = '';
+    if (codeInput) codeInput.value = '';
     scanArea?.classList.remove('has-qr');
     const icon = scanArea?.querySelector('.scanner-content i');
     if (icon) icon.className = 'fa-solid fa-qrcode';
@@ -506,20 +518,45 @@ async function detectQrFromCanvas(canvasEl, ctx) {
 }
 
 async function decodeQRFromImage(img, maxSize = 1024) {
+    const natW = img.naturalWidth || img.width;
+    const natH = img.naturalHeight || img.height;
     const canvas = document.createElement('canvas');
-    let w = img.naturalWidth || img.width;
-    let h = img.naturalHeight || img.height;
-    if (w > maxSize || h > maxSize) {
-        const scale = maxSize / Math.max(w, h);
-        w = Math.round(w * scale);
-        h = Math.round(h * scale);
-    }
-    canvas.width = w;
-    canvas.height = h;
     const ctx = canvas.getContext('2d', { willReadFrequently: true });
-    ctx.drawImage(img, 0, 0, w, h);
-    const code = await detectQrFromCanvas(canvas, ctx);
-    return code ? code.data : null;
+
+    const scanRegion = async (sx, sy, sw, sh, targetMax) => {
+        let w = sw;
+        let h = sh;
+        if (w > targetMax || h > targetMax) {
+            const scale = targetMax / Math.max(w, h);
+            w = Math.max(1, Math.round(w * scale));
+            h = Math.max(1, Math.round(h * scale));
+        }
+        canvas.width = w;
+        canvas.height = h;
+        ctx.drawImage(img, sx, sy, sw, sh, 0, 0, w, h);
+        const code = await detectQrFromCanvas(canvas, ctx);
+        return code ? code.data : null;
+    };
+
+    // Pass 1: fast scan at maxSize (1024px)
+    const pass1 = await scanRegion(0, 0, natW, natH, maxSize);
+    if (pass1) return pass1;
+
+    // Pass 2: high-res scan at 2048px for small QR codes on smartphone photos
+    if (Math.max(natW, natH) > maxSize) {
+        const pass2 = await scanRegion(0, 0, natW, natH, 2048);
+        if (pass2) return pass2;
+    }
+
+    // Pass 3: bottom-half crop (where receipt QR codes usually sit) at high resolution
+    if (natH >= 600) {
+        const cropY = Math.floor(natH * 0.45);
+        const cropH = natH - cropY;
+        const pass3 = await scanRegion(0, cropY, natW, cropH, 2048);
+        if (pass3) return pass3;
+    }
+
+    return null;
 }
 
 let pdfJsLoadPromise = null;
@@ -553,8 +590,17 @@ function ensurePdfJsLoaded() {
     return pdfJsLoadPromise;
 }
 
+function isPdfFile(file) {
+    return Boolean(file && (file.type === 'application/pdf' || /\.pdf$/i.test(file.name || '')));
+}
+
+function isAllowedUploadFile(file) {
+    const allowedTypes = ['image/jpeg', 'image/png', 'image/gif', 'image/webp', 'application/pdf'];
+    return Boolean(file && (allowedTypes.includes(file.type) || isPdfFile(file) || /\.(?:jpe?g|png|gif|webp)$/i.test(file.name || '')));
+}
+
 async function decodeQR(file) {
-    if (file.type === 'application/pdf') {
+    if (isPdfFile(file)) {
         try {
             const pdfjsLib = await ensurePdfJsLoaded();
             const buf = await file.arrayBuffer();
@@ -868,6 +914,8 @@ function showResult(status, data, { isRerender = false } = {}) {
     }
     if (status !== 'success') {
         copyBtn && (copyBtn.style.display = 'none');
+        copyLinkBtn && (copyLinkBtn.style.display = 'none');
+        try { sessionStorage.removeItem(VERIFY_SESSION_SIG_KEY); } catch (_) { /* ignore */ }
         if (cryptoDetailsEl) {
             resetCryptoDetailsAnim();
             cryptoDetailsEl.open = false;
@@ -877,7 +925,13 @@ function showResult(status, data, { isRerender = false } = {}) {
         if (!isRerender) haptic([30, 50, 30]);
     } else {
         const sigVal = data?.receipt?.fiscal_hash || lastVerifiedSig || '';
-        if (sigVal) lastVerifiedSig = sigVal;
+        if (sigVal) {
+            lastVerifiedSig = sigVal;
+            try { sessionStorage.setItem(VERIFY_SESSION_SIG_KEY, sigVal); } catch (_) { /* ignore */ }
+            if (copyLinkBtn) copyLinkBtn.style.display = '';
+        } else if (copyLinkBtn) {
+            copyLinkBtn.style.display = 'none';
+        }
         if (cryptoDetailsEl) {
             const wasOpen = isRerender && cryptoDetailsEl.open;
             if (!isRerender) resetCryptoDetailsAnim();
@@ -951,7 +1005,9 @@ const canvas = document.getElementById('scanner-canvas');
 const qrOverlay = document.getElementById('qr-overlay');
 const qrOverlayCtx = qrOverlay?.getContext('2d');
 const scanBtn = document.getElementById('verify-scan-btn');
+const VERIFY_SESSION_SIG_KEY = 'valuon-verify-last-sig';
 const copyBtn = document.getElementById('verify-copy-btn');
+const copyLinkBtn = document.getElementById('verify-copy-link-btn');
 
 let cameraStartSeq = 0;
 
@@ -982,9 +1038,19 @@ async function startCamera() {
     } catch (err) {
         if (seq !== cameraStartSeq) return;
         logError('verify:camera', err);
-        const isEn = ((window.getValuonLang ? window.getValuonLang() : 'en')) === 'en';
+        const isRu = (window.getValuonLang ? window.getValuonLang() : 'en') === 'ru';
+        const isPermissionDenied = err?.name === 'NotAllowedError' || err?.name === 'PermissionDeniedError';
+        if (isPermissionDenied) {
+            window.showToast?.(
+                isRu
+                    ? 'Доступ к камере запрещён. Разрешите его в настройках браузера или загрузите фото.'
+                    : 'Camera permission denied. Allow access in browser settings or upload a photo.',
+                'warning'
+            );
+            return;
+        }
         window.showToast?.(
-            isEn ? 'Camera unavailable — choose a photo instead' : 'Камера недоступна — выберите фото чека',
+            isRu ? 'Камера недоступна — выберите фото чека' : 'Camera unavailable — choose a photo instead',
             'warning'
         );
         scanFileInput?.click();
@@ -1015,9 +1081,9 @@ function startScanLoop() {
     if (!window.jsQR && typeof window.BarcodeDetector !== 'function') {
         console.warn('[verify] QR decoder not loaded, cannot start scan loop');
         stopCamera();
-        const isEn = ((window.getValuonLang ? window.getValuonLang() : 'en')) === 'en';
+        const isRu = (window.getValuonLang ? window.getValuonLang() : 'en') === 'ru';
         window.showToast?.(
-            isEn ? 'QR scanner failed to load. Please refresh the page.' : 'Сканер QR не загрузился. Обновите страницу.',
+            isRu ? 'Сканер QR не загрузился. Обновите страницу.' : 'QR scanner failed to load. Please refresh the page.',
             'error'
         );
         return;
@@ -1156,8 +1222,7 @@ if (uploadZone) {
         if (!files?.length) return;
 
         const file = files[0];
-        const allowedTypes = ['image/jpeg', 'image/png', 'image/gif', 'image/webp', 'application/pdf'];
-        if (!allowedTypes.includes(file.type)) {
+        if (!isAllowedUploadFile(file)) {
             window.showToast(window.t('file_type_not_supported') || 'Unsupported file type. Please upload an image or PDF.', 'error');
             return;
         }
@@ -1250,6 +1315,25 @@ copyBtn?.addEventListener('click', async () => {
     }
 });
 
+copyLinkBtn?.addEventListener('click', async () => {
+    if (!lastVerifiedSig) return;
+    const shareUrl = `${window.location.origin}/verify#sig=${encodeURIComponent(lastVerifiedSig)}`;
+    try {
+        await navigator.clipboard.writeText(shareUrl);
+        morphCopyButton(copyLinkBtn, 2000);
+        const span = copyLinkBtn.querySelector('span') || copyLinkBtn;
+        const original = window.t('copy_link_btn');
+        span.textContent = window.t('copied');
+        copyLinkBtn.classList.add('copied');
+        setTimeout(() => {
+            span.textContent = window.t('copy_link_btn') || original;
+            copyLinkBtn.classList.remove('copied');
+        }, 2000);
+    } catch (err) {
+        logError('verify:copyLink', err);
+    }
+});
+
 scanFileInput?.addEventListener('change', async () => {
     const file = scanFileInput.files?.[0];
     if (!file) return;
@@ -1323,7 +1407,7 @@ fileInput?.addEventListener('change', async () => {
 
     revokePreviewObjectUrl();
 
-    if (file.type === 'application/pdf') {
+    if (isPdfFile(file)) {
         try {
             const pdfjsLib = await ensurePdfJsLoaded();
             if (seq !== filePreviewSeq) return;
@@ -1452,6 +1536,11 @@ window.addEventListener('verify-lang-changed', () => {
         const span = copyBtn.querySelector('span');
         if (span) span.textContent = window.t('copy_btn');
     }
+    if (copyLinkBtn && lastVerifiedSig) {
+        copyLinkBtn.style.display = '';
+        const span = copyLinkBtn.querySelector('span');
+        if (span) span.textContent = window.t('copy_link_btn');
+    }
 });
 
 document.addEventListener('visibilitychange', () => {
@@ -1561,19 +1650,29 @@ async function verifyReceiptByHash(fiscalHash) {
     const hashMatch = rawHash.match(/#(?:[^&]*&)?(?:sig|seg|signature|hash)=([^&#]+)/i);
     const hashSig = hashMatch ? safeDecode(hashMatch[1]).trim() : null;
 
-    const sig = querySig || hashSig;
+    const urlSig = querySig || hashSig;
+    let savedSig = null;
+    if (!urlSig) {
+        try {
+            savedSig = (sessionStorage.getItem(VERIFY_SESSION_SIG_KEY) || '').trim() || null;
+        } catch (_) { /* ignore */ }
+    }
+
+    const sig = urlSig || savedSig;
 
     if (!sig) {
         document.documentElement.classList.remove('verify-auto-hash');
         return;
     }
-    try {
-        const cleanParams = new URLSearchParams(window.location.search);
-        ['sig', 'seg', 'signature', 'hash'].forEach((k) => cleanParams.delete(k));
-        const nextSearch = cleanParams.toString();
-        const nextUrl = window.location.pathname + (nextSearch ? `?${nextSearch}` : '');
-        window.history.replaceState(null, '', nextUrl);
-    } catch (_) { /* ignore */ }
+    if (urlSig) {
+        try {
+            const cleanParams = new URLSearchParams(window.location.search);
+            ['sig', 'seg', 'signature', 'hash'].forEach((k) => cleanParams.delete(k));
+            const nextSearch = cleanParams.toString();
+            const nextUrl = window.location.pathname + (nextSearch ? `?${nextSearch}` : '');
+            window.history.replaceState(null, '', nextUrl);
+        } catch (_) { /* ignore */ }
+    }
     (async () => {
         try { await window.i18n?.ready; } catch (_) { /* ignore */ }
         verifyReceiptByHash(sig);

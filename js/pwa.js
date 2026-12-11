@@ -502,6 +502,19 @@
         || window.location.hostname === '127.0.0.1';
 
     if ('serviceWorker' in navigator && isSecure) {
+        const hadController = Boolean(navigator.serviceWorker.controller);
+        let swUpdateNotified = false;
+        navigator.serviceWorker.addEventListener('controllerchange', () => {
+            if (!hadController || swUpdateNotified) return;
+            swUpdateNotified = true;
+            if (typeof window.showToast === 'function') {
+                const isRu = (typeof window.getValuonLang === 'function' ? window.getValuonLang() : 'en') === 'ru';
+                window.showToast(
+                    isRu ? 'Доступна новая версия Valuon — обновите страницу' : 'A new version of Valuon is ready — refresh to update',
+                    'info'
+                );
+            }
+        });
         window.addEventListener('load', () => {
             navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => {
                 // Ignore SW registration errors (e.g. private browsing restrictions)

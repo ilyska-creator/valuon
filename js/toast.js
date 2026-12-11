@@ -42,6 +42,7 @@ function showToast(message, type = 'error', duration = 4000) {
     toast.dataset.toastKey = toastKey;
     toast.setAttribute('role', safeType === 'error' ? 'alert' : 'status');
     toast.setAttribute('aria-live', safeType === 'error' ? 'assertive' : 'polite');
+    const safeDuration = Math.max(1000, Number.isFinite(Number(duration)) && Number(duration) > 0 ? Number(duration) : 4000);
     toast.innerHTML = `
         <div class="toast-icon" aria-hidden="true"><i class="${icons[safeType]}"></i></div>
         <div class="toast-body">
@@ -49,7 +50,7 @@ function showToast(message, type = 'error', duration = 4000) {
             <div class="toast-message">${escapeToastHtml(message)}</div>
         </div>
         <button type="button" class="toast-close" aria-label="${isRu ? 'Закрыть' : 'Close'}"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
-        <div class="toast-progress" style="animation-duration: ${duration}ms"></div>
+        <div class="toast-progress" style="animation-duration: ${safeDuration}ms"></div>
     `;
 
     toast.querySelector('.toast-close').addEventListener('click', () => removeToast(toast));
@@ -64,14 +65,15 @@ function showToast(message, type = 'error', duration = 4000) {
     container.appendChild(toast);
 
     let lastResumeTime = Date.now();
-    let remaining = duration;
+    let remaining = safeDuration;
     let isPaused = false;
-    let timer = setTimeout(() => removeToast(toast), duration);
+    toast._timer = setTimeout(() => removeToast(toast), safeDuration);
 
-    toast._resetTimer = (newDuration = duration) => {
+    toast._resetTimer = (newDuration = safeDuration) => {
         if (toast.classList.contains('removing')) return;
-        clearTimeout(timer);
-        remaining = newDuration;
+        const nextDur = Math.max(1000, Number.isFinite(Number(newDuration)) && Number(newDuration) > 0 ? Number(newDuration) : safeDuration);
+        clearTimeout(toast._timer);
+        remaining = nextDur;
         lastResumeTime = Date.now();
         isPaused = false;
         const bar = toast.querySelector('.toast-progress');
@@ -79,17 +81,17 @@ function showToast(message, type = 'error', duration = 4000) {
             bar.style.animation = 'none';
             void bar.offsetWidth;
             bar.style.animation = '';
-            bar.style.animationDuration = `${newDuration}ms`;
+            bar.style.animationDuration = `${nextDur}ms`;
             bar.style.animationPlayState = 'running';
         }
-        timer = setTimeout(() => removeToast(toast), newDuration);
+        toast._timer = setTimeout(() => removeToast(toast), nextDur);
     };
 
     toast.addEventListener('pointerenter', (e) => {
         if (e.pointerType !== 'mouse' || isPaused) return;
         isPaused = true;
-        clearTimeout(timer);
-        timer = null;
+        clearTimeout(toast._timer);
+        toast._timer = null;
         remaining = Math.max(0, remaining - (Date.now() - lastResumeTime));
         const bar = toast.querySelector('.toast-progress');
         if (bar) bar.style.animationPlayState = 'paused';
@@ -102,12 +104,14 @@ function showToast(message, type = 'error', duration = 4000) {
         lastResumeTime = Date.now();
         const bar = toast.querySelector('.toast-progress');
         if (bar) bar.style.animationPlayState = 'running';
-        timer = setTimeout(() => removeToast(toast), remaining);
+        toast._timer = setTimeout(() => removeToast(toast), remaining);
     });
 }
 
 function removeToast(toast) {
     if (!toast || toast.classList.contains('removing')) return;
+    clearTimeout(toast._timer);
+    toast._timer = null;
     toast.classList.add('removing');
     setTimeout(() => toast.remove(), 300);
 }

@@ -1,7 +1,7 @@
 // Lazy-loaded CSV / Excel product catalog importer for Business Panel
 
-import { escapeHtml } from './security.js?v=202612041950';
-import { attachModalA11y } from './modal-a11y.js?v=202612041950';
+import { escapeHtml } from './security.js?v=202612111542';
+import { attachModalA11y } from './modal-a11y.js?v=202612111542';
 
 const MAX_FILE_BYTES = 5 * 1024 * 1024; // 5 MB
 const MAX_ROWS = 2000;
@@ -123,6 +123,10 @@ const HEADER_ALIASES = {
         'price', 'unit_price', 'cost', 'amount', 'retail_price',
         'цена', 'стоимость', 'цена за шт', 'цена, ед.',
     ],
+    price_incl_vat: [
+        'price_incl_vat', 'incl_vat', 'with_vat', 'vat_included', 'gross', 'gross_price',
+        'с ндс', 'цена с ндс', 'включая ндс', 'ндс включён', 'ндс включен',
+    ],
     vat_rate: [
         'vat', 'vat_rate', 'vat %', 'vat%', 'tax', 'tax_rate', 'tax %',
         'ндс', 'ндс %', 'ндс%', 'ставка ндс', 'налог', 'налог %',
@@ -183,9 +187,11 @@ function parseNumberCell(raw) {
     }
     let s = String(raw).trim();
     if (!s) return { empty: true, value: 0 };
+    // Strip leading/trailing ISO 4217 currency codes (e.g. "99.90 EUR", "USD 1,200")
+    s = s.replace(/^[A-Z]{3}(?=[\s\u00A0\u202F\d€$£₽₴₸¥])/i, '').replace(/(?<=[\s\u00A0\u202F\d€$£₽₴₸¥])[A-Z]{3}$/i, '').trim();
     // Strip spaces (including NBSP), currency symbols, and percent signs
     s = s.replace(/[\s\u00A0\u202F%€$£₽₴₸¥]+/g, '');
-    // Handle "1,234.56" vs "1.234,56" vs "149,90"
+    // Handle "1,234.56" vs "1.234,56" vs "1,000" (English thousands) vs "149,90" (EU decimal)
     if (s.includes(',') && s.includes('.')) {
         if (s.lastIndexOf(',') > s.lastIndexOf('.')) {
             s = s.replace(/\./g, '').replace(',', '.');
@@ -193,15 +199,30 @@ function parseNumberCell(raw) {
             s = s.replace(/,/g, '');
         }
     } else if (s.includes(',')) {
-        s = s.replace(',', '.');
+        if (/^-?\d{1,3}(?:,\d{3})+$/.test(s)) {
+            s = s.replace(/,/g, '');
+        } else {
+            s = s.replace(',', '.');
+        }
     }
     const num = Number(s);
     return { empty: false, value: num };
 }
 
-function parseRowsToCatalogEntries(rawRows, existingProducts, lang) {
+function parseBoolCell(raw, fallback = false) {
+    if (raw === null || raw === undefined) return fallback;
+    if (typeof raw === 'boolean') return raw;
+    if (typeof raw === 'number') return raw !== 0;
+    const s = String(raw).trim().toLowerCase();
+    if (!s) return fallback;
+    if (['1', 'true', 'yes', 'y', 'да', 'д', 'incl', 'gross', '+'].includes(s)) return true;
+    if (['0', 'false', 'no', 'n', 'нет', 'н', 'excl', 'net', '-'].includes(s)) return false;
+    return fallback;
+}
+
+function parseRowsToCatalogEntries(rawRows, existingProducts, lang, defaultPriceInclVat = false) {
     if (!rawRows || rawRows.length === 0) {
-        return { error: lang === 'en' ? 'File is empty' : 'Файл пустой' };
+        return { error: lang !== 'ru' ? 'File is empty' : 'Файл пустой' };
     }
 
     const { map, matchedCount } = mapColumns(rawRows[0]);
@@ -210,7 +231,7 @@ function parseRowsToCatalogEntries(rawRows, existingProducts, lang) {
 
     if (matchedCount === 0 || colMap.name === undefined) {
         return {
-            error: lang === 'en'
+            error: lang !== 'ru'
                 ? 'Could not detect column headers. Include at least a "Name" (or "Название") column, or download our template.'
                 : 'Не удалось распознать заголовки колонок. Добавьте хотя бы колонку «Название» (или «Name»), либо скачайте шаблон.',
         };
@@ -218,11 +239,11 @@ function parseRowsToCatalogEntries(rawRows, existingProducts, lang) {
 
     const dataRows = rawRows.slice(dataStartIndex);
     if (dataRows.length === 0) {
-        return { error: lang === 'en' ? 'No data rows found under headers' : 'После заголовков нет строк с товарами' };
+        return { error: lang !== 'ru' ? 'No data rows found under headers' : 'После заголовков нет строк с товарами' };
     }
     if (dataRows.length > MAX_ROWS) {
         return {
-            error: lang === 'en'
+            error: lang !== 'ru'
                 ? `Too many rows (${dataRows.length}). Maximum is ${MAX_ROWS} per import.`
                 : `Слишком много строк (${dataRows.length}). Максимум за один импорт — ${MAX_ROWS}.`,
         };
@@ -255,7 +276,7 @@ function parseRowsToCatalogEntries(rawRows, existingProducts, lang) {
         if (!name) {
             rowErrors.push({
                 row: rowNum,
-                reason: lang === 'en' ? 'Missing product name' : 'Не указано название товара',
+                reason: lang !== 'ru' ? 'Missing product name' : 'Не указано название товара',
             });
             return;
         }
@@ -267,7 +288,7 @@ function parseRowsToCatalogEntries(rawRows, existingProducts, lang) {
         if (!Number.isFinite(priceVal) || priceVal < 0 || priceVal > 999999999) {
             rowErrors.push({
                 row: rowNum,
-                reason: lang === 'en' ? `Invalid price ("${getCell('price')}")` : `Некорректная цена («${getCell('price')}»)`,
+                reason: lang !== 'ru' ? `Invalid price ("${getCell('price')}")` : `Некорректная цена («${getCell('price')}»)`,
             });
             return;
         }
@@ -277,7 +298,7 @@ function parseRowsToCatalogEntries(rawRows, existingProducts, lang) {
         if (!Number.isFinite(vatVal) || vatVal < 0 || vatVal > 100) {
             rowErrors.push({
                 row: rowNum,
-                reason: lang === 'en' ? `VAT must be 0–100% ("${getCell('vat_rate')}")` : `НДС должен быть от 0 до 100% («${getCell('vat_rate')}»)`,
+                reason: lang !== 'ru' ? `VAT must be 0–100% ("${getCell('vat_rate')}")` : `НДС должен быть от 0 до 100% («${getCell('vat_rate')}»)`,
             });
             return;
         }
@@ -287,7 +308,7 @@ function parseRowsToCatalogEntries(rawRows, existingProducts, lang) {
         if (!Number.isFinite(warVal) || warVal < 0 || warVal > 600) {
             rowErrors.push({
                 row: rowNum,
-                reason: lang === 'en' ? `Warranty must be 0–600 months ("${getCell('warranty_months')}")` : `Гарантия должна быть 0–600 мес. («${getCell('warranty_months')}»)`,
+                reason: lang !== 'ru' ? `Warranty must be 0–600 months ("${getCell('warranty_months')}")` : `Гарантия должна быть 0–600 мес. («${getCell('warranty_months')}»)`,
             });
             return;
         }
@@ -307,12 +328,16 @@ function parseRowsToCatalogEntries(rawRows, existingProducts, lang) {
         if ((skuKey && seenInFileSku.has(skuKey)) || (!skuKey && seenInFileName.has(nameKey))) {
             rowErrors.push({
                 row: rowNum,
-                reason: lang === 'en' ? `Duplicate row in file ("${name}")` : `Дубликат внутри файла («${name}»)`,
+                reason: lang !== 'ru' ? `Duplicate row in file ("${name}")` : `Дубликат внутри файла («${name}»)`,
             });
             return;
         }
         if (skuKey) seenInFileSku.add(skuKey);
         seenInFileName.add(nameKey);
+
+        const price_incl_vat = colMap.price_incl_vat !== undefined
+            ? parseBoolCell(getCell('price_incl_vat'), defaultPriceInclVat)
+            : Boolean(defaultPriceInclVat);
 
         const item = {
             rowNum,
@@ -320,6 +345,7 @@ function parseRowsToCatalogEntries(rawRows, existingProducts, lang) {
             item_kind,
             sku,
             price: Math.round(priceVal * 100) / 100,
+            price_incl_vat,
             vat_rate: Math.round(vatVal * 100) / 100,
             warranty_months: warVal,
             category,
@@ -345,7 +371,7 @@ function parseRowsToCatalogEntries(rawRows, existingProducts, lang) {
 }
 
 function downloadCsvTemplate(lang) {
-    const isRu = lang !== 'en';
+    const isRu = lang === 'ru';
     const sep = isRu ? ';' : ',';
     const headers = isRu
         ? ['Название', 'Тип', 'SKU', 'Цена', 'НДС %', 'Гарантия мес.', 'Категория']
@@ -467,12 +493,12 @@ function createController(modal) {
         confirmBtn.disabled = isImporting || count === 0;
         if (confirmLabel) {
             if (isImporting) {
-                confirmLabel.textContent = t.file_importing || (lang === 'en' ? 'Importing...' : 'Импорт...');
+                confirmLabel.textContent = t.file_importing || (lang !== 'ru' ? 'Importing...' : 'Импорт...');
             } else if (count > 0) {
-                const tpl = t.file_import_confirm_n || (lang === 'en' ? 'Import ({n})' : 'Импортировать ({n})');
+                const tpl = t.file_import_confirm_n || (lang !== 'ru' ? 'Import ({n})' : 'Импортировать ({n})');
                 confirmLabel.textContent = tpl.replace('{n}', String(count));
             } else {
-                confirmLabel.textContent = t.file_import_confirm || (lang === 'en' ? 'Import' : 'Импортировать');
+                confirmLabel.textContent = t.file_import_confirm || (lang !== 'ru' ? 'Import' : 'Импортировать');
             }
         }
     }
@@ -485,12 +511,12 @@ function createController(modal) {
 
         if (summaryEl) {
             const pills = [];
-            pills.push(`<span class="cfi-pill is-ok"><i class="fa-solid fa-plus"></i> ${escapeHtml(lang === 'en' ? `New: ${newItems.length}` : `Новых: ${newItems.length}`)}</span>`);
+            pills.push(`<span class="cfi-pill is-ok"><i class="fa-solid fa-plus"></i> ${escapeHtml(lang !== 'ru' ? `New: ${newItems.length}` : `Новых: ${newItems.length}`)}</span>`);
             if (duplicateItems.length > 0) {
-                pills.push(`<span class="cfi-pill is-warn"><i class="fa-solid fa-clone"></i> ${escapeHtml(lang === 'en' ? `Duplicates: ${duplicateItems.length}` : `Дубликатов: ${duplicateItems.length}`)}</span>`);
+                pills.push(`<span class="cfi-pill is-warn"><i class="fa-solid fa-clone"></i> ${escapeHtml(lang !== 'ru' ? `Duplicates: ${duplicateItems.length}` : `Дубликатов: ${duplicateItems.length}`)}</span>`);
             }
             if (rowErrors.length > 0) {
-                pills.push(`<span class="cfi-pill is-err"><i class="fa-solid fa-triangle-exclamation"></i> ${escapeHtml(lang === 'en' ? `Skipped: ${rowErrors.length}` : `С ошибками: ${rowErrors.length}`)}</span>`);
+                pills.push(`<span class="cfi-pill is-err"><i class="fa-solid fa-triangle-exclamation"></i> ${escapeHtml(lang !== 'ru' ? `Skipped: ${rowErrors.length}` : `С ошибками: ${rowErrors.length}`)}</span>`);
             }
             summaryEl.innerHTML = pills.join('');
             summaryEl.classList.remove('is-hidden');
@@ -511,19 +537,19 @@ function createController(modal) {
                     const isUpd = Boolean(it.existingId);
                     const isSvc = it.item_kind === 'service';
                     const badge = isUpd
-                        ? `<span class="cfi-row-badge is-upd">${escapeHtml(lang === 'en' ? 'UPD' : 'ОБН')}</span>`
+                        ? `<span class="cfi-row-badge is-upd">${escapeHtml(lang !== 'ru' ? 'UPD' : 'ОБН')}</span>`
                         : '';
                     const svcBadge = isSvc
-                        ? ` <span class="service-kind-badge">${escapeHtml(lang === 'en' ? 'Service' : 'Услуга')}</span>`
+                        ? ` <span class="service-kind-badge">${escapeHtml(lang !== 'ru' ? 'Service' : 'Услуга')}</span>`
                         : '';
                     return `<tr>
                         <td class="cfi-td-name">${badge}${escapeHtml(it.name)}${svcBadge}${it.sku ? `<span class="cfi-td-sku">${escapeHtml(it.sku)}</span>` : ''}</td>
                         <td class="cfi-td-num">${escapeHtml(fmtMoney(it.price))}</td>
                         <td class="cfi-td-num">${it.vat_rate > 0 ? `${it.vat_rate}%` : '—'}</td>
-                        <td class="cfi-td-num">${it.warranty_months > 0 ? `${it.warranty_months}${lang === 'en' ? 'm' : 'м'}` : '—'}</td>
+                        <td class="cfi-td-num">${it.warranty_months > 0 ? `${it.warranty_months}${lang !== 'ru' ? 'm' : 'м'}` : '—'}</td>
                     </tr>`;
                 }).join('') + (previewRows.length > 50
-                    ? `<tr><td colspan="4" class="cfi-td-more">${escapeHtml(lang === 'en' ? `...and ${previewRows.length - 50} more` : `...и ещё ${previewRows.length - 50}`)}</td></tr>`
+                    ? `<tr><td colspan="4" class="cfi-td-more">${escapeHtml(lang !== 'ru' ? `...and ${previewRows.length - 50} more` : `...и ещё ${previewRows.length - 50}`)}</td></tr>`
                     : '');
                 previewWrap.classList.remove('is-hidden');
             } else {
@@ -535,9 +561,9 @@ function createController(modal) {
             if (rowErrors.length > 0) {
                 const slice = rowErrors.slice(0, 30);
                 errorsList.innerHTML = slice.map((e) =>
-                    `<li><strong>${escapeHtml(lang === 'en' ? `Row ${e.row}` : `Строка ${e.row}`)}:</strong> ${escapeHtml(e.reason)}</li>`
+                    `<li><strong>${escapeHtml(lang !== 'ru' ? `Row ${e.row}` : `Строка ${e.row}`)}:</strong> ${escapeHtml(e.reason)}</li>`
                 ).join('') + (rowErrors.length > 30
-                    ? `<li>${escapeHtml(lang === 'en' ? `...and ${rowErrors.length - 30} more` : `...и ещё ${rowErrors.length - 30}`)}</li>`
+                    ? `<li>${escapeHtml(lang !== 'ru' ? `...and ${rowErrors.length - 30} more` : `...и ещё ${rowErrors.length - 30}`)}</li>`
                     : '');
                 errorsWrap.classList.remove('is-hidden');
             } else {
@@ -554,13 +580,13 @@ function createController(modal) {
         resetState();
 
         if (file.size > MAX_FILE_BYTES) {
-            showError(lang === 'en' ? 'File is too large (max 5 MB)' : 'Файл слишком большой (максимум 5 МБ)');
+            showError(lang !== 'ru' ? 'File is too large (max 5 MB)' : 'Файл слишком большой (максимум 5 МБ)');
             return;
         }
 
         const ext = (file.name.split('.').pop() || '').toLowerCase();
         if (!['csv', 'xlsx', 'xls'].includes(ext)) {
-            showError(lang === 'en' ? 'Unsupported format. Please select .csv, .xlsx or .xls' : 'Неподдерживаемый формат. Выберите .csv, .xlsx или .xls');
+            showError(lang !== 'ru' ? 'Unsupported format. Please select .csv, .xlsx or .xls' : 'Неподдерживаемый формат. Выберите .csv, .xlsx или .xls');
             return;
         }
 
@@ -585,7 +611,7 @@ function createController(modal) {
                 const wb = XLSX.read(buf, { type: 'array' });
                 const firstSheetName = wb.SheetNames[0];
                 if (!firstSheetName) {
-                    showError(lang === 'en' ? 'Excel workbook has no sheets' : 'В файле Excel нет листов');
+                    showError(lang !== 'ru' ? 'Excel workbook has no sheets' : 'В файле Excel нет листов');
                     return;
                 }
                 const sheet = wb.Sheets[firstSheetName];
@@ -594,7 +620,8 @@ function createController(modal) {
             }
 
             const existingProducts = currentCtx?.getProducts ? currentCtx.getProducts() : [];
-            const res = parseRowsToCatalogEntries(rawRows, existingProducts, lang);
+            const defaultPriceInclVat = Boolean(currentCtx?.getDefaultPriceInclVat?.());
+            const res = parseRowsToCatalogEntries(rawRows, existingProducts, lang, defaultPriceInclVat);
             if (res.error) {
                 showError(res.error);
                 return;
@@ -603,7 +630,7 @@ function createController(modal) {
             renderParsedPreview();
         } catch (err) {
             console.error('[catalog-import] parse error:', err);
-            showError(lang === 'en'
+            showError(lang !== 'ru'
                 ? 'Could not read the file. Make sure it is a valid CSV or Excel spreadsheet.'
                 : 'Не удалось прочитать файл. Проверьте, что это корректный CSV или Excel.');
         }
@@ -642,6 +669,7 @@ function createController(modal) {
         const nowIso = new Date().toISOString();
         const insertedRows = [];
         const updatedMap = new Map();
+        let succeeded = false;
 
         try {
             // 1. Insert new rows in batches of INSERT_BATCH_SIZE
@@ -652,6 +680,7 @@ function createController(modal) {
                     item_kind: it.item_kind === 'service' ? 'service' : 'product',
                     sku: it.sku,
                     price: it.price,
+                    price_incl_vat: Boolean(it.price_incl_vat),
                     vat_rate: it.vat_rate,
                     warranty_months: it.warranty_months,
                     category: it.category,
@@ -677,6 +706,7 @@ function createController(modal) {
                                 item_kind: it.item_kind === 'service' ? 'service' : 'product',
                                 sku: it.sku,
                                 price: it.price,
+                                price_incl_vat: Boolean(it.price_incl_vat),
                                 vat_rate: it.vat_rate,
                                 warranty_months: it.warranty_months,
                                 category: it.category,
@@ -697,13 +727,11 @@ function createController(modal) {
             currentCtx.onImported?.({ insertedRows, updatedMap });
 
             const total = insertedRows.length + updatedMap.size;
-            const msg = lang === 'en'
+            const msg = lang !== 'ru'
                 ? `Catalog updated: ${insertedRows.length} added${updatedMap.size ? `, ${updatedMap.size} updated` : ''}`
                 : `Ассортимент обновлён: добавлено ${insertedRows.length}${updatedMap.size ? `, обновлено ${updatedMap.size}` : ''}`;
-            window.showToast?.(total > 0 ? msg : (lang === 'en' ? 'Nothing imported' : 'Ничего не импортировано'), 'success');
-
-            isImporting = false;
-            close();
+            window.showToast?.(total > 0 ? msg : (lang !== 'ru' ? 'Nothing imported' : 'Ничего не импортировано'), 'success');
+            succeeded = true;
         } catch (err) {
             console.error('[catalog-import] save error:', err);
             const partialTotal = insertedRows.length + updatedMap.size;
@@ -713,22 +741,27 @@ function createController(modal) {
                     if (insertedRows.length > 0 && Array.isArray(parsedState.newItems)) {
                         parsedState.newItems = parsedState.newItems.slice(insertedRows.length);
                     }
-                    if (updatedMap.size > 0 && Array.isArray(parsedState.duplicates)) {
-                        parsedState.duplicates = parsedState.duplicates.filter((it) => !updatedMap.has(it.existingId));
+                    if (updatedMap.size > 0 && Array.isArray(parsedState.duplicateItems)) {
+                        parsedState.duplicateItems = parsedState.duplicateItems.filter((it) => !updatedMap.has(it.existingId));
                     }
-                    renderPreview();
+                    renderParsedPreview();
                 }
             }
             window.showToast?.(
                 partialTotal > 0
-                    ? (lang === 'en'
+                    ? (lang !== 'ru'
                         ? `Import interrupted after saving ${partialTotal} items. Remaining rows were not saved.`
                         : `Импорт прервался после сохранения ${partialTotal} позиций. Остальные строки не сохранены.`)
-                    : (lang === 'en' ? 'Failed to import catalog' : 'Не удалось импортировать ассортимент'),
+                    : (lang !== 'ru' ? 'Failed to import catalog' : 'Не удалось импортировать ассортимент'),
                 'error'
             );
+        } finally {
             isImporting = false;
-            syncConfirmButton();
+            if (succeeded) {
+                close();
+            } else {
+                syncConfirmButton();
+            }
         }
     }
 

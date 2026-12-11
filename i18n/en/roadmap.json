@@ -30,7 +30,7 @@
   "step0_item_9": "Business: multi-item receipt issuance with digital signature",
   "step0_item_10": "Business: PDF with QR code, sales chart",
   "step0_item_11": "Verification: QR camera scan, PDF upload, Ed25519 check",
-  "step0_item_12": "Dark/light theme, RU/EN multilingual support",
+  "step0_item_12": "Dark/light theme, 6-language multilingual support (EN, ET, DE, FR, ES, RU)",
   "step0_item_13": "Server-side signature verification: Edge Function with per-IP rate limiting, anonymous verification page",
   "step0_item_14": "Business: revenue, average receipt, period charts, filters, receipt deletion",
   "step0_item_15": "Receipt draft: auto-save of the form and restore",

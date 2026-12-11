@@ -213,10 +213,20 @@ function renderCurrencyOptions(select, lang) {
     }
 }
 
+const CURRENCY_LOCALE_MAP = {
+    en: 'en-US',
+    et: 'et-EE',
+    de: 'de-DE',
+    fr: 'fr-FR',
+    es: 'es-ES',
+    ru: 'ru-RU',
+};
+
 function formatCurrency(amount, code, lang) {
     const value = Number(amount);
     const safeAmount = Number.isFinite(value) ? value : 0;
-    const locale = String(lang || '').toLowerCase().startsWith('en') ? 'en-US' : 'ru-RU';
+    const baseLang = String(lang || '').toLowerCase().split(/[-_]/)[0];
+    const locale = CURRENCY_LOCALE_MAP[baseLang] || 'en-US';
     const currencyCode = code || 'EUR';
     try {
         return new Intl.NumberFormat(locale, { style: 'currency', currency: currencyCode }).format(safeAmount);

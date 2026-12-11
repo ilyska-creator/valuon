@@ -30,7 +30,7 @@
   "step0_item_9": "Geschäftskunden: Ausstellung von Belegen mit mehreren Positionen und digitaler Signatur",
   "step0_item_10": "Geschäftskunden: PDF mit QR-Code, Umsatzdiagramm",
   "step0_item_11": "Prüfung: QR-Kamerascan, PDF-Upload, Ed25519-Verifizierung",
-  "step0_item_12": "Dunkles/helles Design, Mehrsprachigkeit (RU/EN)",
+  "step0_item_12": "Dunkles/helles Design, Mehrsprachigkeit (6 Sprachen: EN, ET, DE, FR, ES, RU)",
   "step0_item_13": "Serverseitige Signaturprüfung: Edge Function mit IP-basiertem Rate-Limiting, anonyme Prüfseite",
   "step0_item_14": "Geschäftskunden: Umsatz, durchschnittlicher Belegbetrag, Zeitraumdiagramme, Filter, Löschen von Belegen",
   "step0_item_15": "Belegentwurf: automatisches Speichern und Wiederherstellen des Formulars",

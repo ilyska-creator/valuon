@@ -1,5 +1,5 @@
-import { supabase, SUPABASE_URL, SUPABASE_ANON_KEY } from './supabase-client.js?v=202612041950';
-import { logError } from './security.js?v=202612041950';
+import { supabase, SUPABASE_URL, SUPABASE_ANON_KEY } from './supabase-client.js?v=202612111542';
+import { logError } from './security.js?v=202612111542';
 
 if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
     console.error('Missing VITE_SUPABASE_URL or VITE_SUPABASE_ANON_KEY');
@@ -14,6 +14,10 @@ let logoutBound = false;
 let isExplicitLogout = false;
 let requireAuthInFlight = null;
 let profileCache = { userId: null, data: null, promise: null };
+
+export function markExplicitLogout() {
+    isExplicitLogout = true;
+}
 
 export function invalidateProfileCache() {
     profileCache = { userId: null, data: null, promise: null };
@@ -82,7 +86,7 @@ function hasStoredRefreshToken() {
     return false;
 }
 
-function resolveAppRoute(slug) {
+export function resolveAppRoute(slug) {
     const isLocal = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
     if (slug === 'index') return isLocal ? 'index.html' : '/';
     return isLocal ? `${slug}.html` : `/${slug}`;

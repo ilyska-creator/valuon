@@ -718,6 +718,11 @@ html.verify-auto-hash .verify-hash-loading,
     border: 1px solid rgba(239, 68, 68, 0.2);
 }
 
+.verify-result.warning {
+    background: rgba(245, 158, 11, 0.08);
+    border: 1px solid rgba(245, 158, 11, 0.25);
+}
+
 .verify-result>i {
     font-size: 2.5rem;
     margin-bottom: var(--space-3);
@@ -729,6 +734,10 @@ html.verify-auto-hash .verify-hash-loading,
 
 .verify-result.failure>i {
     color: var(--error);
+}
+
+.verify-result.warning>i {
+    color: #f59e0b;
 }
 
 .verify-result h3 {
@@ -829,6 +838,19 @@ html.verify-auto-hash .verify-hash-loading,
 
 .copy-btn.copied i {
     color: var(--success);
+}
+
+.verify-result-actions {
+    margin: var(--space-4) auto 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+}
+
+.verify-result-actions .copy-btn {
+    margin: 0;
 }
 
 .result-details+.copy-btn {
@@ -961,6 +983,16 @@ html.verify-auto-hash .verify-hash-loading,
 .verify-badge.invalid {
     background: rgba(239, 68, 68, 0.1);
     color: var(--error);
+}
+
+.verify-badge.warning {
+    background: rgba(245, 158, 11, 0.12);
+    color: #d97706;
+}
+
+[data-theme="dark"] .verify-badge.warning {
+    background: rgba(245, 158, 11, 0.16);
+    color: #fbbf24;
 }
 
 .verify-footer {

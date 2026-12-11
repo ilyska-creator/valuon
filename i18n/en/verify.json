@@ -62,6 +62,7 @@
   "scan_error": "Error processing image",
   "file_error": "Error processing file",
   "copy_btn": "Copy result",
+  "copy_link_btn": "Copy verification link",
   "crypto_summary": "Cryptographic Proof (Ed25519)",
   "crypto_algo": "Algorithm",
   "crypto_version": "Signature format",

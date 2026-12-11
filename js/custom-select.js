@@ -173,15 +173,7 @@ class CustomSelect {
                 li.classList.add('cs-option-with-icon');
                 const icon = document.createElement('span');
                 icon.className = 'cs-option-icon';
-                const safeIconMatch = /^\s*<i\s+class="([a-zA-Z0-9 _-]+)"(?:\s+aria-hidden="true")?\s*><\/i>\s*$/.exec(iconHTML);
-                if (safeIconMatch) {
-                    const iEl = document.createElement('i');
-                    iEl.className = safeIconMatch[1];
-                    iEl.setAttribute('aria-hidden', 'true');
-                    icon.appendChild(iEl);
-                } else {
-                    icon.textContent = iconHTML;
-                }
+                this._renderIconContent(icon, iconHTML);
                 li.appendChild(icon);
             }
             const selected = opt.value === val;
@@ -319,6 +311,27 @@ class CustomSelect {
         }
     }
 
+    _renderIconContent(container, iconHTML) {
+        const safeIconMatch = /^\s*<i\s+class="([a-zA-Z0-9 _-]+)"(?:\s+aria-hidden="true")?\s*><\/i>\s*$/.exec(iconHTML);
+        if (safeIconMatch) {
+            const iEl = document.createElement('i');
+            iEl.className = safeIconMatch[1];
+            iEl.setAttribute('aria-hidden', 'true');
+            container.appendChild(iEl);
+            return;
+        }
+        const safeBadgeMatch = /^\s*<span\s+class="cs-iso-badge"(?:\s+aria-hidden="true")?\s*>([A-Z]{2,3})<\/span>\s*$/.exec(iconHTML);
+        if (safeBadgeMatch) {
+            const badgeEl = document.createElement('span');
+            badgeEl.className = 'cs-iso-badge';
+            badgeEl.setAttribute('aria-hidden', 'true');
+            badgeEl.textContent = safeBadgeMatch[1];
+            container.appendChild(badgeEl);
+            return;
+        }
+        container.textContent = iconHTML;
+    }
+
     sync() {
         const opt = this.select.querySelector('option:checked');
         const el = this.trigger.querySelector('.custom-select-value');
@@ -328,15 +341,7 @@ class CustomSelect {
             el.textContent = '';
             const icon = document.createElement('span');
             icon.className = 'cs-value-icon';
-            const safeIconMatch = /^\s*<i\s+class="([a-zA-Z0-9 _-]+)"(?:\s+aria-hidden="true")?\s*><\/i>\s*$/.exec(iconHTML);
-            if (safeIconMatch) {
-                const iEl = document.createElement('i');
-                iEl.className = safeIconMatch[1];
-                iEl.setAttribute('aria-hidden', 'true');
-                icon.appendChild(iEl);
-            } else {
-                icon.textContent = iconHTML;
-            }
+            this._renderIconContent(icon, iconHTML);
             el.appendChild(icon);
             el.appendChild(document.createTextNode(' ' + displayLabel));
         } else {
@@ -521,8 +526,7 @@ class CustomSelect {
                 e.stopPropagation();
                 this.close({ restoreFocus: true });
             } else if (e.key === 'Tab') {
-                e.preventDefault();
-                this.close({ restoreFocus: true });
+                this.close();
             }
         };
         document.addEventListener('pointerdown', this._closeHandler);
@@ -701,11 +705,14 @@ class CustomSelect {
                 opts.forEach((o) => o.classList.remove('highlighted'));
                 if (opts[next]) {
                     opts[next].classList.add('highlighted');
+                    if (opts[next].id) {
+                        this.trigger.setAttribute('aria-activedescendant', opts[next].id);
+                        if (this.search) this.search.setAttribute('aria-activedescendant', opts[next].id);
+                    }
                     opts[next].scrollIntoView({ block: 'nearest' });
                 }
-            } else if (e.key === 'Tab') {
-                e.preventDefault();
-                this.close({ restoreFocus: true });
+            } else if (e.key === 'Tab' && this.isOpen) {
+                this.close();
             }
         });
 

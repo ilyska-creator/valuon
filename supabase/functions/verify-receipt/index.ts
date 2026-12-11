@@ -19,7 +19,10 @@ const SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const FISCAL_HASH_REGEX = /^[A-Za-z0-9+/=_-]{40,256}$/;
 
 function base64ToArrayBuffer(base64: string): ArrayBuffer {
-  const binary = atob(base64);
+  let normalized = base64.replace(/-/g, "+").replace(/_/g, "/");
+  const rem = normalized.length % 4;
+  if (rem > 0) normalized += "=".repeat(4 - rem);
+  const binary = atob(normalized);
   const bytes = new Uint8Array(binary.length);
   for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
   return bytes.buffer;

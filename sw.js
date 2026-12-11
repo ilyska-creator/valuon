@@ -1,13 +1,15 @@
 // Valuon Service Worker — Stage 1 (App Shell + Static Cache + Offline Fallback + Web Push)
-const CACHE_VERSION = 'valuon-static-202612041950';
+const CACHE_VERSION = 'valuon-static-202612111542';
 const ASSET_VERSION = CACHE_VERSION.replace(/^valuon-static-/, '');
 const OFFLINE_URL = '/offline.html';
 
-// Public HTML routes safe to cache (normalized by pathname, never with query strings).
-// Sensitive/auth/app routes (/dashboard, /receipts, /business, /reset-password, /verify, /login, /register) are never cached.
+// Public HTML routes + static dashboard app shell safe to cache (normalized by pathname, no query strings).
+// Note: dashboard.html contains only static shell markup; all user data is fetched client-side via Supabase.
 const CACHEABLE_NAV_PATHS = new Set([
     '/',
     '/index.html',
+    '/dashboard',
+    '/dashboard.html',
     '/about',
     '/about.html',
     '/privacy',
@@ -107,11 +109,32 @@ self.addEventListener('notificationclick', (event) => {
 
     event.waitUntil(
         self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(async (clientList) => {
-            for (const client of clientList) {
-                if (client.url.startsWith(self.location.origin) && 'focus' in client) {
-                    try { await client.navigate(targetUrl); } catch (_) {}
-                    return client.focus();
+            // Prefer an existing /dashboard tab so we never hijack an active /business POS session
+            const dashboardClient = clientList.find((c) => {
+                if (!c.url.startsWith(self.location.origin) || !('focus' in c)) return false;
+                try {
+                    const p = new URL(c.url).pathname;
+                    return p === '/dashboard' || p === '/dashboard.html';
+                } catch (_) {
+                    return false;
                 }
+            });
+            if (dashboardClient) {
+                try { await dashboardClient.navigate(targetUrl); } catch (_) {}
+                return dashboardClient.focus();
+            }
+            const nonBusinessClient = clientList.find((c) => {
+                if (!c.url.startsWith(self.location.origin) || !('focus' in c)) return false;
+                try {
+                    const p = new URL(c.url).pathname;
+                    return p !== '/business' && p !== '/business.html';
+                } catch (_) {
+                    return false;
+                }
+            });
+            if (nonBusinessClient) {
+                try { await nonBusinessClient.navigate(targetUrl); } catch (_) {}
+                return nonBusinessClient.focus();
             }
             if (self.clients.openWindow) {
                 return self.clients.openWindow(targetUrl);
