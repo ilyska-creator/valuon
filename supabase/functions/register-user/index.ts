@@ -91,7 +91,7 @@ Deno.serve(async (req: Request) => {
     if (rawPhone) {
       return jsonResponse({ error: 'phone_verification_required' }, 400, corsHeaders);
     }
-    if (!firstName || firstName.length > 100 || !lastName || lastName.length > 100) {
+    if (firstName.length > 100 || lastName.length > 100) {
       return jsonResponse({ error: 'invalid_name' }, 400, corsHeaders);
     }
     if (birthdate && !isValidBirthdate(birthdate)) {
@@ -123,7 +123,7 @@ Deno.serve(async (req: Request) => {
       auth: { persistSession: false, autoRefreshToken: false },
     });
 
-    const displayName = `${firstName} ${lastName}`;
+    const displayName = [firstName, lastName].filter(Boolean).join(' ') || email.split('@')[0] || 'User';
     const authClient = createClient(supabaseUrl, supabaseAnonKey, {
       auth: { persistSession: false, autoRefreshToken: false },
     });
@@ -131,8 +131,8 @@ Deno.serve(async (req: Request) => {
     const signUpOptions: Record<string, unknown> = {
       data: {
         display_name: displayName,
-        first_name: firstName,
-        last_name: lastName,
+        first_name: firstName || null,
+        last_name: lastName || null,
         birthdate: birthdate || null,
         currency,
         created_at: new Date().toISOString(),
@@ -174,8 +174,8 @@ Deno.serve(async (req: Request) => {
       const profilePayload: Record<string, unknown> = {
         id: signUpData.user.id,
         email,
-        first_name: firstName,
-        last_name: lastName,
+        first_name: firstName || null,
+        last_name: lastName || null,
         birthdate: birthdate || null,
         currency,
       };

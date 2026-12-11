@@ -1,8 +1,8 @@
-import { supabase, setSessionOnly } from './supabase-client.js?v=202612111644';
-import { checkSignupRateLimit, isValidEmail, logError, mountTurnstile, executeTurnstileOnDemand, clearTurnstileOnDemand, getResendCooldownLeft, setResendCooldown } from './security.js?v=202612111644';
-import { initPasswordStrength, checkPasswordStrength, initPasswordMatch } from './password-strength.js?v=202612111644';
-import { getAuthSession } from './dashboard-auth.js?v=202612111644';
-import { prefersReducedMotion } from './segmented-indicator.js?v=202612111644';
+import { supabase, setSessionOnly } from './supabase-client.js?v=202612111648';
+import { checkSignupRateLimit, isValidEmail, logError, mountTurnstile, executeTurnstileOnDemand, clearTurnstileOnDemand, getResendCooldownLeft, setResendCooldown } from './security.js?v=202612111648';
+import { initPasswordStrength, checkPasswordStrength, initPasswordMatch } from './password-strength.js?v=202612111648';
+import { getAuthSession } from './dashboard-auth.js?v=202612111648';
+import { prefersReducedMotion } from './segmented-indicator.js?v=202612111648';
 
 const getLang = () => (window.getValuonLang ? window.getValuonLang() : 'en');
 
@@ -69,8 +69,10 @@ function formatSignupError(err, lang) {
     return isRu ? 'Ошибка регистрации. Попробуйте позже' : 'Registration error. Please try again later';
 }
 
-if (typeof window.renderCurrencyOptions === 'function') {
-    window.renderCurrencyOptions(document.getElementById('currency'), getLang());
+const currencyInitEl = document.getElementById('currency');
+if (currencyInitEl && typeof window.renderCurrencyOptions === 'function') {
+    window.renderCurrencyOptions(currencyInitEl, getLang());
+    if (!currencyInitEl.value) currencyInitEl.value = 'EUR';
 }
 
 window.addEventListener('lang-changed', (e) => {
@@ -100,12 +102,17 @@ document.addEventListener('DOMContentLoaded', async () => {
         return;
     }
 
-    mountTurnstile({
-        containerId: 'register-turnstile',
-        skeletonId: 'register-turnstile-skel',
-        sitekey: '0x4AAAAAADxC9yNLOh3uKLe-',
-        onRender: (id) => { registerWidgetId = id; },
-    });
+    let turnstileMounted = false;
+    const ensureRegisterTurnstileMounted = () => {
+        if (turnstileMounted) return;
+        turnstileMounted = true;
+        mountTurnstile({
+            containerId: 'register-turnstile',
+            skeletonId: 'register-turnstile-skel',
+            sitekey: '0x4AAAAAADxC9yNLOh3uKLe-',
+            onRender: (id) => { registerWidgetId = id; },
+        });
+    };
 
     initPasswordStrength('password', { getLang });
     initPasswordMatch('password', 'confirm-password', { getLang });
@@ -153,12 +160,111 @@ document.addEventListener('DOMContentLoaded', async () => {
     const registerForm = document.getElementById('register-form');
     if (registerForm) {
         let isRegisterSubmitting = false;
-        registerForm.addEventListener('submit', async (e) => {
-            e.preventDefault();
+        let currentRegStep = 1;
+        const step1Panel = document.getElementById('reg-step-1');
+        const step2Panel = document.getElementById('reg-step-2');
+        const oauthBlock = document.getElementById('reg-oauth-block');
+        const stepperEl = document.getElementById('register-stepper');
+        const step1Ind = stepperEl?.querySelector('[data-step-indicator="1"]');
+        const step2Ind = stepperEl?.querySelector('[data-step-indicator="2"]');
+        const nextBtn = document.getElementById('reg-next-btn');
+        const backBtn = document.getElementById('reg-back-btn');
+        const skipBtn = document.getElementById('reg-skip-btn');
+
+        function goToRegStep(step) {
+            currentRegStep = step === 2 ? 2 : 1;
+            const isStep2 = currentRegStep === 2;
+            step1Panel?.classList.toggle('hidden', isStep2);
+            step2Panel?.classList.toggle('hidden', !isStep2);
+            oauthBlock?.classList.toggle('hidden', isStep2);
+
+            if (step1Ind) {
+                step1Ind.classList.toggle('is-active', !isStep2);
+                step1Ind.classList.toggle('is-done', isStep2);
+                if (!isStep2) step1Ind.setAttribute('aria-current', 'step');
+                else step1Ind.removeAttribute('aria-current');
+            }
+            if (step2Ind) {
+                step2Ind.classList.toggle('is-active', isStep2);
+                if (isStep2) step2Ind.setAttribute('aria-current', 'step');
+                else step2Ind.removeAttribute('aria-current');
+            }
+
+            if (isStep2) {
+                ensureRegisterTurnstileMounted();
+                if (typeof CustomSelect !== 'undefined') CustomSelect.refreshAll();
+                if (typeof CustomDatePicker !== 'undefined') CustomDatePicker.refreshAll();
+                setTimeout(() => document.getElementById('first-name')?.focus(), 80);
+            } else {
+                setTimeout(() => document.getElementById('email')?.focus(), 80);
+            }
+        }
+
+        function validateStep1() {
+            const lang = getLang();
+            let firstErr = null;
+            const check = (cond, msg, el) => {
+                if (cond) {
+                    if (!firstErr) { firstErr = msg; scrollToField(el); }
+                    return true;
+                }
+                return false;
+            };
+            const emailEl = document.getElementById('email');
+            const passwordEl = document.getElementById('password');
+            const confirmEl = document.getElementById('confirm-password');
+            const termsEl = document.getElementById('terms');
+
+            const email = emailEl.value.trim().toLowerCase();
+            const password = passwordEl.value;
+            const confirmPassword = confirmEl.value;
+
+            if (check(!email, lang === 'ru' ? 'Введите email' : 'Enter your email', emailEl)) { }
+            else if (check(!isValidEmail(email), lang === 'ru' ? 'Введите корректный email' : 'Enter a valid email', emailEl)) { }
+            else if (check(!password, lang === 'ru' ? 'Введите пароль' : 'Enter a password', passwordEl)) { }
+            else if (check(!confirmPassword, lang === 'ru' ? 'Подтвердите пароль' : 'Confirm your password', confirmEl)) { }
+            else if (check(password !== confirmPassword, lang === 'ru' ? 'Пароли не совпадают' : 'Passwords do not match', confirmEl)) { }
+            else {
+                const strength = checkPasswordStrength(password);
+                if (strength.tooLong) {
+                    check(true, lang === 'ru' ? 'Пароль не должен превышать 128 символов' : 'Password must be 128 characters or fewer', passwordEl);
+                } else if (check(!strength.isValid, lang === 'ru' ? 'Пароль слишком слабый. Используйте минимум 8 символов, буквы и цифры.' : 'Password is too weak. Use at least 8 characters, letters and numbers.', passwordEl)) { }
+            }
+            if (check(!termsEl.checked, lang === 'ru' ? 'Примите условия использования' : 'Accept the terms of use', termsEl)) { }
+
+            if (firstErr) {
+                showToast(firstErr, 'warning');
+                return false;
+            }
+            return true;
+        }
+
+        nextBtn?.addEventListener('click', () => {
+            if (validateStep1()) goToRegStep(2);
+        });
+        backBtn?.addEventListener('click', () => {
+            if (!isRegisterSubmitting) goToRegStep(1);
+        });
+        step1Panel?.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' && e.target.tagName !== 'A') {
+                e.preventDefault();
+                if (validateStep1()) goToRegStep(2);
+            }
+        });
+
+        async function submitRegistration({ skipProfile = false } = {}) {
             if (isRegisterSubmitting) return;
+            if (currentRegStep === 1) {
+                if (validateStep1()) goToRegStep(2);
+                return;
+            }
+            if (!validateStep1()) {
+                goToRegStep(1);
+                return;
+            }
+
             var lang = getLang();
             var firstErr = null;
-
             function check(cond, msg, el) {
                 if (cond) {
                     if (!firstErr) { firstErr = msg; scrollToField(el); }
@@ -169,64 +275,55 @@ document.addEventListener('DOMContentLoaded', async () => {
 
             var emailEl = document.getElementById('email');
             var passwordEl = document.getElementById('password');
-            var confirmEl = document.getElementById('confirm-password');
             var firstNameEl = document.getElementById('first-name');
             var lastNameEl = document.getElementById('last-name');
             var birthdateEl = document.getElementById('birthdate');
             var currencyEl = document.getElementById('currency');
-            var termsEl = document.getElementById('terms');
 
             var email = emailEl.value.trim().toLowerCase();
             var password = passwordEl.value;
-            var confirmPassword = confirmEl.value;
-            var firstName = firstNameEl.value.trim();
-            var lastName = lastNameEl.value.trim();
-            var birthdate = birthdateEl?.value || '';
-            var currency = currencyEl?.value || '';
+            var firstName = skipProfile ? '' : (firstNameEl?.value.trim() || '');
+            var lastName = skipProfile ? '' : (lastNameEl?.value.trim() || '');
+            var birthdate = skipProfile ? '' : (birthdateEl?.value || '');
+            var currency = currencyEl?.value || 'EUR';
 
-            const today = new Date();
-            today.setHours(0, 0, 0, 0);
-            const birthDateObj = birthdate ? parseLocalIsoDate(birthdate) : null;
-            let actualAge = null;
-            if (birthDateObj) {
-                const age = today.getFullYear() - birthDateObj.getFullYear();
-                const monthDiff = today.getMonth() - birthDateObj.getMonth();
-                const dayDiff = today.getDate() - birthDateObj.getDate();
-                actualAge = age - (monthDiff < 0 || (monthDiff === 0 && dayDiff < 0) ? 1 : 0);
+            if (!skipProfile) {
+                const today = new Date();
+                today.setHours(0, 0, 0, 0);
+                const birthDateObj = birthdate ? parseLocalIsoDate(birthdate) : null;
+                let actualAge = null;
+                if (birthDateObj) {
+                    const age = today.getFullYear() - birthDateObj.getFullYear();
+                    const monthDiff = today.getMonth() - birthDateObj.getMonth();
+                    const dayDiff = today.getDate() - birthDateObj.getDate();
+                    actualAge = age - (monthDiff < 0 || (monthDiff === 0 && dayDiff < 0) ? 1 : 0);
+                }
+
+                if (check(firstName.length > 100, lang === 'ru' ? 'Имя не должно превышать 100 символов' : 'First name must be 100 characters or fewer', firstNameEl)) { }
+                else if (check(lastName.length > 100, lang === 'ru' ? 'Фамилия не должна превышать 100 символов' : 'Last name must be 100 characters or fewer', lastNameEl)) { }
+                else if (check(Boolean(birthdate) && !birthDateObj, lang === 'ru' ? 'Проверьте корректность даты рождения' : 'Please check the birth date', birthdateEl)) { }
+                else if (check(Boolean(birthdate) && birthDateObj > today, lang === 'ru' ? 'Дата рождения не может быть в будущем' : 'Birth date cannot be in the future', birthdateEl)) { }
+                else if (check(Boolean(birthdate) && actualAge < 16, lang === 'ru' ? 'Вам должно быть не менее 16 лет' : 'You must be at least 16 years old', birthdateEl)) { }
+                else if (check(Boolean(birthdate) && actualAge > 120, lang === 'ru' ? 'Проверьте корректность даты рождения' : 'Please check the birth date', birthdateEl)) { }
             }
 
-            if (check(!email, lang === 'ru' ? 'Введите email' : 'Enter your email', emailEl)) { }
-            else if (check(!isValidEmail(email), lang === 'ru' ? 'Введите корректный email' : 'Enter a valid email', emailEl)) { }
-            else if (check(!firstName, lang === 'ru' ? 'Введите ваше имя' : 'Please enter your first name', firstNameEl)) { }
-            else if (check(!lastName, lang === 'ru' ? 'Введите вашу фамилию' : 'Please enter your last name', lastNameEl)) { }
-            else if (check(Boolean(birthdate) && !birthDateObj, lang === 'ru' ? 'Проверьте корректность даты рождения' : 'Please check the birth date', birthdateEl)) { }
-            else if (check(Boolean(birthdate) && birthDateObj > today, lang === 'ru' ? 'Дата рождения не может быть в будущем' : 'Birth date cannot be in the future', birthdateEl)) { }
-            else if (check(Boolean(birthdate) && actualAge < 16, lang === 'ru' ? 'Вам должно быть не менее 16 лет' : 'You must be at least 16 years old', birthdateEl)) { }
-            else if (check(Boolean(birthdate) && actualAge > 120, lang === 'ru' ? 'Проверьте корректность даты рождения' : 'Please check the birth date', birthdateEl)) { }
-            else if (check(!currency, lang === 'ru' ? 'Выберите валюту' : 'Please select a currency', currencyEl)) { }
-            else if (check(!password, lang === 'ru' ? 'Введите пароль' : 'Enter a password', passwordEl)) { }
-            else if (check(!confirmPassword, lang === 'ru' ? 'Подтвердите пароль' : 'Confirm your password', confirmEl)) { }
-            else if (check(password !== confirmPassword, lang === 'ru' ? 'Пароли не совпадают' : 'Passwords do not match', confirmEl)) { }
-            else {
-                var strength = checkPasswordStrength(password);
-                if (strength.tooLong) {
-                    check(true, lang === 'ru' ? 'Пароль не должен превышать 128 символов' : 'Password must be 128 characters or fewer', passwordEl);
-                } else if (check(!strength.isValid, lang === 'ru' ? 'Пароль слишком слабый. Используйте минимум 8 символов, буквы и цифры.' : 'Password is too weak. Use at least 8 characters, letters and numbers.', passwordEl)) { }
-            }
-
-            if (check(!termsEl.checked, lang === 'ru' ? 'Примите условия использования' : 'Accept the terms of use', termsEl)) { }
             if (firstErr) {
                 showToast(firstErr, 'warning');
                 return;
             }
 
-            var btn = registerForm.querySelector('button[type="submit"]');
-            var originalText = btn.innerHTML;
+            var btn = skipProfile ? skipBtn : document.getElementById('reg-submit-btn');
+            var otherBtn = skipProfile ? document.getElementById('reg-submit-btn') : skipBtn;
+            var originalText = btn ? btn.innerHTML : '';
 
             isRegisterSubmitting = true;
             try {
-                btn.disabled = true;
-                btn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i>';
+                if (btn) {
+                    btn.disabled = true;
+                    btn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i>';
+                }
+                if (otherBtn) otherBtn.disabled = true;
+                if (backBtn) backBtn.disabled = true;
 
                 const captchaToken = (typeof turnstile !== 'undefined' && registerWidgetId !== null)
                     ? turnstile.getResponse(registerWidgetId)
@@ -266,38 +363,46 @@ document.addEventListener('DOMContentLoaded', async () => {
                 if (fnErrorCode) {
                     const errorMap = {
                         email_taken: {
+                            step: 1,
                             el: emailEl,
                             msg: lang === 'ru' ? 'Этот email уже зарегистрирован' : 'This email is already registered',
                         },
                         captcha_failed: {
+                            step: 2,
                             el: null,
                             msg: lang === 'ru' ? 'Проверка капчи не пройдена. Попробуйте снова' : 'Captcha verification failed. Please try again',
                         },
                         rate_limited: {
+                            step: 2,
                             el: null,
                             msg: lang === 'ru' ? 'Слишком много попыток. Подождите немного' : 'Too many attempts. Please wait a moment',
                         },
                         weak_password: {
+                            step: 1,
                             el: passwordEl,
                             msg: lang === 'ru'
                                 ? 'Пароль слишком слабый. Используйте минимум 8 символов, буквы и цифры.'
                                 : 'Password is too weak. Use at least 8 characters, letters and numbers.',
                         },
                         invalid_email: {
+                            step: 1,
                             el: emailEl,
                             msg: lang === 'ru' ? 'Введите корректный email' : 'Enter a valid email',
                         },
                         invalid_name: {
+                            step: 2,
                             el: firstNameEl,
                             msg: lang === 'ru' ? 'Имя и фамилия не должны превышать 100 символов' : 'First and last name must be 100 characters or fewer',
                         },
                         invalid_birthdate: {
+                            step: 2,
                             el: birthdateEl,
                             msg: lang === 'ru' ? 'Укажите корректную дату рождения' : 'Enter a valid date of birth',
                         },
                     };
                     const mapped = errorMap[fnErrorCode];
                     if (mapped) {
+                        if (mapped.step === 1) goToRegStep(1);
                         if (mapped.el) scrollToField(mapped.el);
                         throw localizedError(mapped.msg);
                     }
@@ -555,6 +660,8 @@ document.addEventListener('DOMContentLoaded', async () => {
                             };
                         }
                         registerForm.classList.add('hidden');
+                        stepperEl?.classList.add('hidden');
+                        oauthBlock?.classList.add('hidden');
                         const authCard = registerForm.closest('.auth-card');
                         authCard?.querySelector('.auth-logo h1')?.classList.add('hidden');
                         authCard?.querySelector('.auth-subtitle')?.classList.add('hidden');
@@ -576,10 +683,22 @@ document.addEventListener('DOMContentLoaded', async () => {
                 logError('reg:signup', err);
                 showToast(formatSignupError(err, lang), 'error');
                 isRegisterSubmitting = false;
-                btn.innerHTML = originalText;
-                btn.disabled = false;
+                if (btn) {
+                    btn.innerHTML = originalText;
+                    btn.disabled = false;
+                }
+                if (otherBtn) otherBtn.disabled = false;
+                if (backBtn) backBtn.disabled = false;
                 if (typeof turnstile !== 'undefined' && registerWidgetId !== null) turnstile.reset(registerWidgetId);
             }
+        }
+
+        registerForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            submitRegistration({ skipProfile: false });
+        });
+        skipBtn?.addEventListener('click', () => {
+            submitRegistration({ skipProfile: true });
         });
     }
 

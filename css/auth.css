@@ -1861,3 +1861,112 @@ html.modal-open:has(.auth-body) {
         animation: none !important;
     }
 }
+
+/* === 2-Step Registration Stepper === */
+.reg-stepper {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.65rem;
+    margin-bottom: 1.25rem;
+}
+
+.reg-stepper-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.42rem;
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    transition: color 0.2s ease;
+}
+
+.reg-stepper-num {
+    width: 24px;
+    height: 24px;
+    border-radius: 999px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.76rem;
+    font-weight: 700;
+    background: rgba(148, 163, 184, 0.2);
+    color: var(--text-muted);
+    transition: background 0.2s ease, color 0.2s ease;
+}
+
+.reg-stepper-item.is-active {
+    color: var(--text-main);
+}
+
+.reg-stepper-item.is-active .reg-stepper-num {
+    background: var(--primary, #2563eb);
+    color: #ffffff;
+}
+
+.reg-stepper-item.is-done {
+    color: #10b981;
+}
+
+.reg-stepper-item.is-done .reg-stepper-num {
+    background: #10b981;
+    color: #ffffff;
+}
+
+.reg-stepper-line {
+    width: 36px;
+    height: 2px;
+    border-radius: 2px;
+    background: var(--border);
+}
+
+.reg-step-panel {
+    display: flex;
+    flex-direction: column;
+    gap: inherit;
+}
+
+.reg-step2-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+    margin-bottom: 0.25rem;
+}
+
+.reg-step-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    border: none;
+    background: transparent;
+    color: var(--primary, #2563eb);
+    font-size: 0.86rem;
+    font-weight: 600;
+    padding: 0.25rem 0;
+    cursor: pointer;
+}
+
+.reg-step-back:hover {
+    text-decoration: underline;
+}
+
+.reg-step2-hint {
+    font-size: 0.78rem;
+    color: var(--text-muted);
+}
+
+.reg-step2-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+    margin-top: 0.25rem;
+}
+
+#reg-next-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+}
