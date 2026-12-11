@@ -79,10 +79,33 @@ export function findPhoneCountry(code) {
     return PHONE_COUNTRIES.find((c) => c.code === upper) || null;
 }
 
-export function getDefaultPhoneCountry(preferredIso) {
+const LANG_DEFAULT_PHONE_COUNTRY = {
+    ru: 'RU',
+    de: 'DE',
+    fr: 'FR',
+    es: 'ES',
+    et: 'EE',
+};
+
+export function getDefaultPhoneCountry(preferredIso, lang = '') {
     if (preferredIso) {
         const match = findPhoneCountry(preferredIso);
         if (match) return match.code;
+    }
+    const normLang = String(lang || '').trim().toLowerCase().slice(0, 2);
+    if (normLang && LANG_DEFAULT_PHONE_COUNTRY[normLang]) {
+        return LANG_DEFAULT_PHONE_COUNTRY[normLang];
+    }
+    if (typeof navigator !== 'undefined' && typeof navigator.language === 'string') {
+        const parts = navigator.language.split(/[-_]/);
+        if (parts.length >= 2) {
+            const regionMatch = findPhoneCountry(parts[1]);
+            if (regionMatch) return regionMatch.code;
+        }
+        const navLang = parts[0].toLowerCase();
+        if (LANG_DEFAULT_PHONE_COUNTRY[navLang]) {
+            return LANG_DEFAULT_PHONE_COUNTRY[navLang];
+        }
     }
     return 'EE';
 }
@@ -709,7 +732,7 @@ export function buildBuyerReceiptOrFilter({ userId, email, phone }) {
 export async function fetchCurrentUserPhone(client, userId) {
     if (!client || !userId) return null;
     try {
-        const { getCurrentProfile } = await import('./dashboard-auth.js?v=202612111551');
+        const { getCurrentProfile } = await import('./dashboard-auth.js?v=202612111557');
         const data = await getCurrentProfile(client, userId);
         if (data?.phone_verified === true && data?.phone) {
             return String(data.phone).trim();

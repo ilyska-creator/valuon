@@ -3389,7 +3389,9 @@
 }
 
 #success-share-btn.is-hidden + #success-copy-url-btn,
-#success-open-url-btn {
+#success-open-url-btn,
+#share-modal-native-btn.is-hidden + #share-modal-copy-btn,
+#share-modal-open-btn {
     grid-column: 1 / -1;
 }
 

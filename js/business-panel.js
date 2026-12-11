@@ -1,7 +1,7 @@
-import { requireAuth } from './dashboard-auth.js?v=202612111551';
-import { ensurePdfLibsLoaded, ensureQrLibLoaded, downloadReceiptPDF, generateQRDataURL, buildQrPayload } from './receipt-generator.js?v=202612111551';
-import { escapeHtml, logError, pluralRu } from './security.js?v=202612111551';
-import { attachModalA11y } from './modal-a11y.js?v=202612111551';
+import { requireAuth } from './dashboard-auth.js?v=202612111557';
+import { ensurePdfLibsLoaded, ensureQrLibLoaded, downloadReceiptPDF, generateQRDataURL, buildQrPayload } from './receipt-generator.js?v=202612111557';
+import { escapeHtml, logError, pluralRu } from './security.js?v=202612111557';
+import { attachModalA11y } from './modal-a11y.js?v=202612111557';
 import {
     normalizePhone,
     splitPhone,
@@ -15,10 +15,10 @@ import {
     escapeIlikePattern,
     quotePostgrestLiteral,
     fetchCurrentUserPhone
-} from './phone-utils.js?v=202612111551';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612111551';
-import { parseLocalDate } from './warranty-utils.js?v=202612111551';
-import { haptic, morphCopyButton } from './ui-effects.js?v=202612111551';
+} from './phone-utils.js?v=202612111557';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612111557';
+import { parseLocalDate } from './warranty-utils.js?v=202612111557';
+import { haptic, morphCopyButton } from './ui-effects.js?v=202612111557';
 
 const round2 = (v) => Math.round((v + Number.EPSILON) * 100) / 100;
 
@@ -769,7 +769,17 @@ async function initBusinessPanel() {
     }
 
     function getDefaultBizCountry() {
-        return getDefaultPhoneCountry(currentShop?.country, bizLang());
+        if (currentShop?.country) {
+            const byShopCountry = getDefaultPhoneCountry(currentShop.country, '');
+            if (byShopCountry && String(currentShop.country).trim().toUpperCase() === byShopCountry) {
+                return byShopCountry;
+            }
+        }
+        if (currentShop?.contact_phone) {
+            const parsed = splitPhone(currentShop.contact_phone);
+            if (parsed?.matched && parsed.code) return parsed.code;
+        }
+        return getDefaultPhoneCountry(null, bizLang());
     }
 
     function ensureBizPhoneSelect(selectedCode) {
@@ -886,7 +896,7 @@ async function initBusinessPanel() {
         return {
             contact_mode: contactMode,
             email: contactMode === 'email' ? (fd.querySelector('[name="customer_email"]')?.value.trim() || '') : '',
-            phone_country: phoneCountrySelect?.value || '',
+            phone_country: (contactMode === 'phone' && phoneInput?.value.trim()) ? (phoneCountrySelect?.value || '') : '',
             phone_local: contactMode === 'phone' ? (phoneInput?.value.trim() || '') : '',
             payment: fd.querySelector('[name="payment_method"]').value || 'card',
             purchase_date: fd.querySelector('[name="purchase_date"]').value || '',
@@ -3687,7 +3697,7 @@ async function initBusinessPanel() {
     document.getElementById('open-file-import-catalog-btn')?.addEventListener('click', async () => {
         if (!currentShop || !currentClient) return;
         try {
-            const { openCatalogFileImportModal } = await import('./catalog-import.js?v=202612111551');
+            const { openCatalogFileImportModal } = await import('./catalog-import.js?v=202612111557');
             openCatalogFileImportModal({
                 getShop: () => currentShop,
                 getClient: () => currentClient,
@@ -4879,6 +4889,7 @@ async function initBusinessPanel() {
 
             if (currentShop) {
                 updateShopInfo(currentShop);
+                ensureBizPhoneSelect(getDefaultBizCountry());
                 renderView(views.dashboard);
                 await refreshDashboard(client, currentShop.id, stats, list);
             } else if (views.shop) {
@@ -4897,6 +4908,7 @@ async function initBusinessPanel() {
                 renderView(views.shop);
             } else if (shop) {
                 updateShopInfo(shop);
+                ensureBizPhoneSelect(getDefaultBizCountry());
                 renderView(views.dashboard);
                 await Promise.all([
                     loadTerminals(shop.id),
@@ -5152,6 +5164,7 @@ async function initBusinessPanel() {
                 currentShop = newShop;
                 sessionStorage.setItem('current_shop', JSON.stringify(newShop));
                 updateShopInfo(newShop);
+                ensureBizPhoneSelect(getDefaultBizCountry());
                 await Promise.all([loadTerminals(newShop.id), loadShopProducts(newShop.id)]);
                 renderView(views.dashboard);
                 await refreshDashboard(client, newShop.id, stats, list);
@@ -6453,7 +6466,7 @@ async function initBusinessPanel() {
                 }
             }
 
-            const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612111551');
+            const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612111557');
             const blob = buildXlsxBlob([
                 {
                     name: t.export_sheet_receipts || (currentLang !== 'ru' ? 'Receipts' : 'Чеки'),
@@ -6675,8 +6688,7 @@ async function initBusinessPanel() {
                 const receiptId = shareBtn.dataset.id;
                 const receipt = currentReceiptsList.find(r => String(r.id) === String(receiptId));
                 if (receipt) {
-                    await shareReceiptViaSystemOrCopy(receipt);
-                    markOnboardingStep('shared');
+                    openShareReceiptQrModal(receipt);
                 }
                 return;
             }
