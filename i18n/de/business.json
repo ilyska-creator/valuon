@@ -428,5 +428,20 @@
     "Falscher Betrag oder Artikel",
     "Doppelter Beleg",
     "Falsche Kundendaten"
-  ]
+  ],
+  "onboarding_title": "Schnellstart",
+  "onboarding_subtitle": "Erledige 3 kurze Schritte, um digitale Belege komplett zu testen",
+  "onboarding_dismiss_title": "Checkliste ausblenden",
+  "onboarding_step1_title": "Ersten Beleg erstellen",
+  "onboarding_step1_desc": "Stelle einen Test- oder echten Beleg aus — er erscheint sofort in deinem Verkaufsjournal.",
+  "onboarding_step1_cta": "Beleg erstellen",
+  "onboarding_step2_title": "Beleg auf /verify prüfen",
+  "onboarding_step2_desc": "Öffne die Prüfseite und sieh, was dein Kunde sieht.",
+  "onboarding_step2_cta": "Beleg prüfen",
+  "onboarding_step3_title": "QR-Code mit Kunden teilen",
+  "onboarding_step3_desc": "Zeige den QR-Code auf dem Bildschirm oder sende den Beleg per Messenger.",
+  "onboarding_step3_cta": "QR zeigen & teilen",
+  "onboarding_complete_msg": "Alles bereit! Dein Shop kann jetzt digitale Belege ausstellen.",
+  "onboarding_hide_btn": "Ausblenden",
+  "share_qr_modal_title": "Beleg teilen"
 }

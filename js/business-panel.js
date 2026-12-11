@@ -1,7 +1,7 @@
-import { requireAuth } from './dashboard-auth.js?v=202612111542';
-import { ensurePdfLibsLoaded, ensureQrLibLoaded, downloadReceiptPDF, generateQRDataURL, buildQrPayload } from './receipt-generator.js?v=202612111542';
-import { escapeHtml, logError, pluralRu } from './security.js?v=202612111542';
-import { attachModalA11y } from './modal-a11y.js?v=202612111542';
+import { requireAuth } from './dashboard-auth.js?v=202612111551';
+import { ensurePdfLibsLoaded, ensureQrLibLoaded, downloadReceiptPDF, generateQRDataURL, buildQrPayload } from './receipt-generator.js?v=202612111551';
+import { escapeHtml, logError, pluralRu } from './security.js?v=202612111551';
+import { attachModalA11y } from './modal-a11y.js?v=202612111551';
 import {
     normalizePhone,
     splitPhone,
@@ -15,10 +15,10 @@ import {
     escapeIlikePattern,
     quotePostgrestLiteral,
     fetchCurrentUserPhone
-} from './phone-utils.js?v=202612111542';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612111542';
-import { parseLocalDate } from './warranty-utils.js?v=202612111542';
-import { haptic, morphCopyButton } from './ui-effects.js?v=202612111542';
+} from './phone-utils.js?v=202612111551';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612111551';
+import { parseLocalDate } from './warranty-utils.js?v=202612111551';
+import { haptic, morphCopyButton } from './ui-effects.js?v=202612111551';
 
 const round2 = (v) => Math.round((v + Number.EPSILON) * 100) / 100;
 
@@ -1902,6 +1902,7 @@ async function initBusinessPanel() {
     function showSuccessScreen(receiptData) {
         haptic([12, 40, 18]);
         lastIssuedReceipt = receiptData;
+        renderShopOnboarding();
         const t = bizT();
         const numEl = document.getElementById('receipt-success-number');
         const emailEl = document.getElementById('receipt-success-email');
@@ -2172,7 +2173,22 @@ async function initBusinessPanel() {
     }
 
     document.getElementById('success-share-btn')?.addEventListener('click', () => {
-        if (lastIssuedReceipt) shareReceiptViaSystemOrCopy(lastIssuedReceipt);
+        if (lastIssuedReceipt) {
+            shareReceiptViaSystemOrCopy(lastIssuedReceipt);
+            markOnboardingStep('shared');
+        }
+    });
+
+    document.getElementById('success-tg-btn')?.addEventListener('click', () => {
+        markOnboardingStep('shared');
+    });
+
+    document.getElementById('success-wa-btn')?.addEventListener('click', () => {
+        markOnboardingStep('shared');
+    });
+
+    document.getElementById('success-open-url-btn')?.addEventListener('click', () => {
+        markOnboardingStep('verified');
     });
 
     let copyUrlResetTimer = null;
@@ -2210,6 +2226,7 @@ async function initBusinessPanel() {
             if (typeof window.showToast === 'function') {
                 window.showToast(bizLang() !== 'ru' ? 'Receipt link copied!' : 'Ссылка на чек скопирована!', 'success');
             }
+            markOnboardingStep('shared');
 
             if (copyUrlResetTimer) clearTimeout(copyUrlResetTimer);
             copyUrlResetTimer = setTimeout(() => {
@@ -2229,6 +2246,7 @@ async function initBusinessPanel() {
         const openBtn = document.getElementById('success-open-url-btn');
         if (openBtn && openBtn.href && openBtn.href !== '#' && !openBtn.classList.contains('is-hidden')) {
             window.open(openBtn.href, '_blank', 'noopener,noreferrer');
+            markOnboardingStep('verified');
         }
     });
 
@@ -2259,6 +2277,7 @@ async function initBusinessPanel() {
 
     document.getElementById('success-download-btn')?.addEventListener('click', async (e) => {
         await handleDownloadBizPdf(e.currentTarget, lastIssuedReceipt, currentShop);
+        markOnboardingStep('shared');
     });
     document.getElementById('success-new-btn')?.addEventListener('click', () => {
         // Сбрасываем подпись кнопки самым первым действием — до того, как
@@ -3668,7 +3687,7 @@ async function initBusinessPanel() {
     document.getElementById('open-file-import-catalog-btn')?.addEventListener('click', async () => {
         if (!currentShop || !currentClient) return;
         try {
-            const { openCatalogFileImportModal } = await import('./catalog-import.js?v=202612111542');
+            const { openCatalogFileImportModal } = await import('./catalog-import.js?v=202612111551');
             openCatalogFileImportModal({
                 getShop: () => currentShop,
                 getClient: () => currentClient,
@@ -4533,10 +4552,322 @@ async function initBusinessPanel() {
         }
     });
 
+    // === Seller Quick-Start Onboarding Checklist & Share QR Modal ===
+    const onboardingCard = document.getElementById('shop-onboarding-card');
+    const onboardingBadge = document.getElementById('onboarding-progress-badge');
+    const onboardingBar = document.getElementById('onboarding-progressbar');
+    const onboardingFill = document.getElementById('onboarding-progress-fill');
+    const onboardingCompleteBar = document.getElementById('onboarding-complete-bar');
+    const onboardingStepCreate = document.getElementById('onboarding-step-create');
+    const onboardingStepVerify = document.getElementById('onboarding-step-verify');
+    const onboardingStepShare = document.getElementById('onboarding-step-share');
+    const onboardingActionCreate = document.getElementById('onboarding-action-create');
+    const onboardingActionVerify = document.getElementById('onboarding-action-verify');
+    const onboardingActionShare = document.getElementById('onboarding-action-share');
+
+    const shareQrModal = document.getElementById('share-receipt-qr-modal');
+    const shareQrMeta = document.getElementById('share-qr-modal-meta');
+    const shareQrImg = document.getElementById('share-modal-qr-img');
+    const shareQrBox = document.getElementById('share-modal-qr-box');
+    const shareQrNativeBtn = document.getElementById('share-modal-native-btn');
+    const shareQrCopyBtn = document.getElementById('share-modal-copy-btn');
+    const shareQrCopyLabel = document.getElementById('share-modal-copy-label');
+    const shareQrTgBtn = document.getElementById('share-modal-tg-btn');
+    const shareQrWaBtn = document.getElementById('share-modal-wa-btn');
+    const shareQrOpenBtn = document.getElementById('share-modal-open-btn');
+    const shareQrDownloadBtn = document.getElementById('share-modal-download-btn');
+    let activeShareQrReceipt = null;
+    let shareQrCopyTimer = null;
+
+    function getShopOnboardingState() {
+        const raw = currentShop?.onboarding_state;
+        return (raw && typeof raw === 'object' && !Array.isArray(raw)) ? raw : {};
+    }
+
+    function getLatestReceiptForOnboarding() {
+        return lastIssuedReceipt || recentUnfilteredReceipts[0] || currentReceiptsList[0] || null;
+    }
+
+    async function updateShopOnboardingState(patch) {
+        if (!currentShop?.id || !patch || typeof patch !== 'object') return;
+        const prev = getShopOnboardingState();
+        const next = { ...prev, ...patch };
+        currentShop = { ...currentShop, onboarding_state: next };
+        try {
+            sessionStorage.setItem('current_shop', JSON.stringify(currentShop));
+        } catch (_) { /* ignore storage quota */ }
+        renderShopOnboarding();
+        try {
+            const { error } = await client
+                .from('shops')
+                .update({ onboarding_state: next })
+                .eq('id', currentShop.id);
+            if (error) logError('biz:updateOnboardingState', error);
+        } catch (err) {
+            logError('biz:updateOnboardingStateCatch', err);
+        }
+    }
+
+    function markOnboardingStep(stepKey) {
+        if (!currentShop?.id) return;
+        const state = getShopOnboardingState();
+        if (state.dismissed === true) return;
+        if (stepKey === 'verified' && !state.verified_at) {
+            updateShopOnboardingState({ verified_at: new Date().toISOString() });
+        } else if (stepKey === 'shared' && !state.shared_at) {
+            updateShopOnboardingState({ shared_at: new Date().toISOString() });
+        }
+    }
+
+    function renderShopOnboarding() {
+        if (!onboardingCard) return;
+        if (!currentShop?.id) {
+            onboardingCard.classList.add('is-hidden');
+            return;
+        }
+        const state = getShopOnboardingState();
+        if (state.dismissed === true) {
+            onboardingCard.classList.add('is-hidden');
+            return;
+        }
+        const latest = getLatestReceiptForOnboarding();
+        const totalCount = Math.max(Number(receiptsAllCount) || 0, currentReceiptsList.length, latest ? 1 : 0);
+
+        // Auto-hide for established shops that predated the checklist
+        if (totalCount >= 5 && !state.verified_at && !state.shared_at && state.dismissed === undefined) {
+            onboardingCard.classList.add('is-hidden');
+            return;
+        }
+
+        const step1Done = totalCount > 0;
+        const step2Done = step1Done && Boolean(state.verified_at);
+        const step3Done = step1Done && Boolean(state.shared_at);
+        const doneCount = (step1Done ? 1 : 0) + (step2Done ? 1 : 0) + (step3Done ? 1 : 0);
+        const pct = Math.round((doneCount / 3) * 100);
+
+        onboardingCard.classList.remove('is-hidden');
+        onboardingCard.classList.toggle('is-complete', doneCount === 3);
+
+        if (onboardingBadge) onboardingBadge.textContent = `${doneCount} / 3`;
+        if (onboardingBar) onboardingBar.setAttribute('aria-valuenow', String(doneCount));
+        if (onboardingFill) onboardingFill.style.width = `${pct}%`;
+
+        const applyStepState = (stepEl, btnEl, { done, locked, active }) => {
+            if (stepEl) {
+                stepEl.classList.toggle('is-done', done);
+                stepEl.classList.toggle('is-locked', locked);
+                stepEl.classList.toggle('is-active', active);
+            }
+            if (btnEl) {
+                btnEl.disabled = locked;
+                btnEl.classList.toggle('btn-primary', active);
+                btnEl.classList.toggle('btn-outline', !active);
+            }
+        };
+
+        applyStepState(onboardingStepCreate, onboardingActionCreate, {
+            done: step1Done,
+            locked: false,
+            active: !step1Done
+        });
+        applyStepState(onboardingStepVerify, onboardingActionVerify, {
+            done: step2Done,
+            locked: !step1Done,
+            active: step1Done && !step2Done
+        });
+        applyStepState(onboardingStepShare, onboardingActionShare, {
+            done: step3Done,
+            locked: !step1Done,
+            active: step1Done && step2Done && !step3Done
+        });
+
+        if (onboardingCompleteBar) {
+            onboardingCompleteBar.classList.toggle('is-hidden', doneCount < 3);
+        }
+    }
+
+    function openShareReceiptQrModal(receipt) {
+        if (!shareQrModal || !receipt) return;
+        activeShareQrReceipt = receipt;
+        const t = bizT();
+        const num = receipt.receipt_number ? `#RCP-${receipt.receipt_number}` : `#${String(receipt.id || '').slice(0, 8).toUpperCase()}`;
+        const amountStr = fmtMoney(receipt.gross_total || 0);
+        if (shareQrMeta) shareQrMeta.textContent = `${num} · ${amountStr}`;
+
+        try {
+            const { data: qrData } = buildQrPayload({
+                ...receipt,
+                tax_id: currentShop?.tax_id,
+                shop_id: receipt.shop_id || currentShop?.id
+            });
+            if (shareQrImg && qrData) {
+                const renderQr = () => {
+                    const url = generateQRDataURL(qrData, 220);
+                    if (url) shareQrImg.src = url;
+                };
+                if (typeof qrcode !== 'undefined') renderQr();
+                else ensureQrLibLoaded().then(renderQr).catch(() => {});
+            }
+
+            const sharePayload = buildReceiptSharePayload(receipt);
+            const verifyUrl = sharePayload?.verifyUrl || (receipt.fiscal_hash
+                ? `${window.location.origin}/verify.html#sig=${encodeURIComponent(receipt.fiscal_hash)}`
+                : null);
+
+            if (shareQrOpenBtn) {
+                if (verifyUrl) {
+                    shareQrOpenBtn.href = receipt.fiscal_hash
+                        ? `${window.location.origin}/verify.html#sig=${encodeURIComponent(receipt.fiscal_hash)}`
+                        : verifyUrl;
+                    shareQrOpenBtn.classList.remove('is-hidden');
+                } else {
+                    shareQrOpenBtn.classList.add('is-hidden');
+                }
+            }
+            if (shareQrCopyBtn) {
+                if (verifyUrl) {
+                    shareQrCopyBtn.dataset.url = verifyUrl;
+                    shareQrCopyBtn.classList.remove('is-hidden');
+                } else {
+                    shareQrCopyBtn.classList.add('is-hidden');
+                }
+                shareQrCopyBtn.classList.remove('copied');
+                if (shareQrCopyLabel) shareQrCopyLabel.textContent = t.success_copy_link || (bizLang() !== 'ru' ? 'Copy' : 'Копировать');
+            }
+            if (shareQrNativeBtn) {
+                const canNativeShare = Boolean(sharePayload && typeof navigator !== 'undefined' && typeof navigator.share === 'function');
+                shareQrNativeBtn.classList.toggle('is-hidden', !canNativeShare);
+            }
+            if (shareQrTgBtn) {
+                if (sharePayload) {
+                    shareQrTgBtn.href = sharePayload.tgUrl;
+                    shareQrTgBtn.classList.remove('is-hidden');
+                } else {
+                    shareQrTgBtn.classList.add('is-hidden');
+                }
+            }
+            if (shareQrWaBtn) {
+                if (sharePayload) {
+                    shareQrWaBtn.href = sharePayload.waUrl;
+                    shareQrWaBtn.classList.remove('is-hidden');
+                } else {
+                    shareQrWaBtn.classList.add('is-hidden');
+                }
+            }
+        } catch (err) {
+            logError('biz:openShareReceiptQrModal', err);
+        }
+
+        ensurePdfLibsLoaded().catch(() => {});
+        shareQrModal.classList.remove('is-hidden');
+        shareQrModal.setAttribute('aria-hidden', 'false');
+        document.documentElement.classList.add('modal-open');
+    }
+
+    function closeShareReceiptQrModal() {
+        if (!shareQrModal || shareQrModal.classList.contains('is-hidden') || shareQrModal.classList.contains('closing')) return;
+        shareQrModal.classList.add('closing');
+        setTimeout(() => {
+            shareQrModal.classList.add('is-hidden');
+            shareQrModal.classList.remove('closing');
+            shareQrModal.setAttribute('aria-hidden', 'true');
+            if (document.querySelectorAll('.modal-overlay:not(.is-hidden)').length === 0) {
+                document.documentElement.classList.remove('modal-open');
+            }
+        }, 200);
+    }
+
+    document.getElementById('close-share-qr-modal')?.addEventListener('click', closeShareReceiptQrModal);
+    document.getElementById('share-modal-done-btn')?.addEventListener('click', closeShareReceiptQrModal);
+    shareQrModal?.addEventListener('click', (e) => {
+        if (e.target === shareQrModal || e.target.classList.contains('modal-backdrop')) closeShareReceiptQrModal();
+    });
+    attachModalA11y(shareQrModal, { mode: 'hidden', onClose: closeShareReceiptQrModal });
+
+    shareQrNativeBtn?.addEventListener('click', () => {
+        if (activeShareQrReceipt) {
+            shareReceiptViaSystemOrCopy(activeShareQrReceipt);
+            markOnboardingStep('shared');
+        }
+    });
+    shareQrTgBtn?.addEventListener('click', () => markOnboardingStep('shared'));
+    shareQrWaBtn?.addEventListener('click', () => markOnboardingStep('shared'));
+    shareQrOpenBtn?.addEventListener('click', () => markOnboardingStep('verified'));
+    shareQrBox?.addEventListener('click', () => {
+        if (shareQrOpenBtn && shareQrOpenBtn.href && shareQrOpenBtn.href !== '#' && !shareQrOpenBtn.classList.contains('is-hidden')) {
+            window.open(shareQrOpenBtn.href, '_blank', 'noopener,noreferrer');
+            markOnboardingStep('verified');
+        }
+    });
+    shareQrCopyBtn?.addEventListener('click', async (e) => {
+        const btn = e.currentTarget;
+        const url = btn.dataset.url;
+        if (!url) return;
+        try {
+            if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+                await navigator.clipboard.writeText(url);
+            } else {
+                const ta = document.createElement('textarea');
+                ta.value = url;
+                ta.setAttribute('readonly', '');
+                ta.style.position = 'fixed';
+                ta.style.opacity = '0';
+                document.body.appendChild(ta);
+                ta.select();
+                const ok = document.execCommand('copy');
+                document.body.removeChild(ta);
+                if (!ok) throw new Error('Clipboard copy failed');
+            }
+            const t = bizT();
+            if (shareQrCopyLabel) shareQrCopyLabel.textContent = t.success_link_copied || (bizLang() !== 'ru' ? 'Copied!' : 'Скопировано!');
+            btn.classList.add('copied');
+            window.showToast?.(t.share_link_copied || (bizLang() !== 'ru' ? 'Receipt link copied!' : 'Ссылка на чек скопирована!'), 'success');
+            markOnboardingStep('shared');
+            if (shareQrCopyTimer) clearTimeout(shareQrCopyTimer);
+            shareQrCopyTimer = setTimeout(() => {
+                shareQrCopyTimer = null;
+                if (shareQrCopyLabel) shareQrCopyLabel.textContent = bizT().success_copy_link || (bizLang() !== 'ru' ? 'Copy' : 'Копировать');
+                btn.classList.remove('copied');
+            }, 2000);
+        } catch (err) {
+            logError('biz:shareQrCopy', err);
+        }
+    });
+    shareQrDownloadBtn?.addEventListener('click', async (e) => {
+        if (activeShareQrReceipt && currentShop) {
+            await handleDownloadBizPdf(e.currentTarget, activeShareQrReceipt, currentShop);
+            markOnboardingStep('shared');
+        }
+    });
+
+    onboardingActionCreate?.addEventListener('click', () => {
+        modal.openBtn?.click();
+    });
+    onboardingActionVerify?.addEventListener('click', () => {
+        const latest = getLatestReceiptForOnboarding();
+        if (!latest) return;
+        const verifyUrl = latest.fiscal_hash
+            ? `${window.location.origin}/verify.html#sig=${encodeURIComponent(latest.fiscal_hash)}`
+            : `${window.location.origin}/verify.html?from=business.html`;
+        window.open(verifyUrl, '_blank', 'noopener,noreferrer');
+        markOnboardingStep('verified');
+    });
+    onboardingActionShare?.addEventListener('click', () => {
+        const latest = getLatestReceiptForOnboarding();
+        if (!latest) return;
+        openShareReceiptQrModal(latest);
+    });
+    document.getElementById('onboarding-dismiss-btn')?.addEventListener('click', () => {
+        updateShopOnboardingState({ dismissed: true });
+    });
+    document.getElementById('onboarding-complete-dismiss-btn')?.addEventListener('click', () => {
+        updateShopOnboardingState({ dismissed: true });
+    });
+
     try {
         const { data: shopsList, error } = await client
             .from('shops')
-            .select('id, shop_name, tax_id, address, country, currency, logo_path, public_key, owner_id, contact_email, contact_phone')
+            .select('id, shop_name, tax_id, address, country, currency, logo_path, public_key, owner_id, contact_email, contact_phone, onboarding_state')
             .eq('owner_id', user.id)
             .order('created_at', { ascending: true })
             .limit(1);
@@ -6122,7 +6453,7 @@ async function initBusinessPanel() {
                 }
             }
 
-            const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612111542');
+            const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612111551');
             const blob = buildXlsxBlob([
                 {
                     name: t.export_sheet_receipts || (currentLang !== 'ru' ? 'Receipts' : 'Чеки'),
@@ -6343,7 +6674,10 @@ async function initBusinessPanel() {
                 e.stopPropagation();
                 const receiptId = shareBtn.dataset.id;
                 const receipt = currentReceiptsList.find(r => String(r.id) === String(receiptId));
-                if (receipt) await shareReceiptViaSystemOrCopy(receipt);
+                if (receipt) {
+                    await shareReceiptViaSystemOrCopy(receipt);
+                    markOnboardingStep('shared');
+                }
                 return;
             }
 
@@ -6694,6 +7028,7 @@ async function initBusinessPanel() {
                 updateLoadMoreUI();
                 updateExportMenuState();
                 updateChart();
+                renderShopOnboarding();
                 return;
             }
 
@@ -6705,6 +7040,7 @@ async function initBusinessPanel() {
             updateLoadMoreUI();
             updateExportMenuState();
             updateChart();
+            renderShopOnboarding();
         } catch (e) {
             logError('biz:refreshDashboard', e);
             const refreshLang = (window.getValuonLang ? window.getValuonLang() : 'en');

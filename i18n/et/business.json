@@ -428,5 +428,20 @@
     "Vale summa või toode",
     "Topeltkviitung",
     "Vale kliendi kontakt"
-  ]
+  ],
+  "onboarding_title": "Kiire algus",
+  "onboarding_subtitle": "Tee 3 kiiret sammu, et proovida digikviitungeid algusest lõpuni",
+  "onboarding_dismiss_title": "Peida kontrollnimekiri",
+  "onboarding_step1_title": "Loo esimene kviitung",
+  "onboarding_step1_desc": "Väljasta test- või päriskviitung — see ilmub kohe sinu müügipäevikusse.",
+  "onboarding_step1_cta": "Loo kviitung",
+  "onboarding_step2_title": "Kontrolli kviitungit /verify lehel",
+  "onboarding_step2_desc": "Ava kontrollileht ja vaata, mida sinu klient näeb.",
+  "onboarding_step2_cta": "Kontrolli kviitungit",
+  "onboarding_step3_title": "Jaga QR-koodi kliendiga",
+  "onboarding_step3_desc": "Näita QR-koodi ekraanil või saada kviitung sõnumirakenduses.",
+  "onboarding_step3_cta": "Näita QR-i ja jaga",
+  "onboarding_complete_msg": "Valmis! Sinu pood on digikviitungite väljastamiseks valmis.",
+  "onboarding_hide_btn": "Peida",
+  "share_qr_modal_title": "Jaga kviitungit"
 }

@@ -428,5 +428,20 @@
     "Опечатка в сумме / товаре",
     "Дубликат чека",
     "Неверный контакт клиента"
-  ]
+  ],
+  "onboarding_title": "Быстрый старт",
+  "onboarding_subtitle": "Выполните 3 шага, чтобы проверить работу цифровых чеков от начала до конца",
+  "onboarding_dismiss_title": "Скрыть чеклист",
+  "onboarding_step1_title": "Создайте первый чек",
+  "onboarding_step1_desc": "Выпишите тестовый или реальный чек — он сразу появится в журнале продаж.",
+  "onboarding_step1_cta": "Создать чек",
+  "onboarding_step2_title": "Проверьте чек на /verify",
+  "onboarding_step2_desc": "Откройте страницу проверки и посмотрите, что видит покупатель.",
+  "onboarding_step2_cta": "Проверить чек",
+  "onboarding_step3_title": "Поделитесь QR с клиентом",
+  "onboarding_step3_desc": "Покажите QR-код на экране или отправьте чек в мессенджер.",
+  "onboarding_step3_cta": "Показать QR и поделиться",
+  "onboarding_complete_msg": "Готово! Магазин настроен для выдачи цифровых чеков.",
+  "onboarding_hide_btn": "Скрыть",
+  "share_qr_modal_title": "Поделиться чеком"
 }

@@ -428,5 +428,20 @@
     "Wrong amount or item",
     "Duplicate receipt",
     "Wrong customer contact"
-  ]
+  ],
+  "onboarding_title": "Quick Start",
+  "onboarding_subtitle": "Complete 3 quick steps to try digital receipts end-to-end",
+  "onboarding_dismiss_title": "Hide checklist",
+  "onboarding_step1_title": "Create your first receipt",
+  "onboarding_step1_desc": "Issue a test or real receipt — it will immediately appear in your sales ledger.",
+  "onboarding_step1_cta": "Create Receipt",
+  "onboarding_step2_title": "Verify receipt on /verify",
+  "onboarding_step2_desc": "Open the verification page to see what your customer sees.",
+  "onboarding_step2_cta": "Verify Receipt",
+  "onboarding_step3_title": "Share QR with customer",
+  "onboarding_step3_desc": "Show the QR code on screen or send the receipt via messenger.",
+  "onboarding_step3_cta": "Show QR & Share",
+  "onboarding_complete_msg": "All set! Your shop is ready to issue digital receipts.",
+  "onboarding_hide_btn": "Hide",
+  "share_qr_modal_title": "Share Receipt"
 }

@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <script>(function(){var L=["en","et","de","fr","es","ru"];function n(v){var c=String(v||"").toLowerCase().split(/[-_]/)[0];return L.indexOf(c)!==-1?c:"";}function d(){try{var a=(navigator.languages&&navigator.languages.length)?navigator.languages:[navigator.language||""];for(var i=0;i<a.length;i++){var m=n(a[i]);if(m)return m;}}catch(_){}return"en";}function g(){try{var s=n(localStorage.getItem("valuon-lang"));if(s)return s;}catch(_){}return d();}window.getValuonLang=g;try{document.documentElement.lang=g();}catch(_){}})();</script>
-    <script src="js/i18n.js?v=202612111542" data-i18n-ns="business"></script>
+    <script src="js/i18n.js?v=202612111551" data-i18n-ns="business"></script>
     <title>Valuon — Business Panel</title>
     <meta name="description" content="Valuon — Seller dashboard for issuing cryptographically signed digital receipts.">
     <meta name="robots" content="noindex, nofollow">
@@ -24,11 +24,11 @@
     <link rel="icon" href="/favicon.ico" sizes="any">
     <link rel="icon" type="image/png" sizes="48x48" href="/assets/icons/favicon-48.png">
     <link rel="icon" type="image/png" sizes="192x192" href="/assets/icons/icon-192.png">
-    <link rel="stylesheet" href="css/style.css?v=202612111542">
-    <link rel="stylesheet" href="css/business.css?v=202612111542">
-    <link rel="stylesheet" href="css/toast.css?v=202612111542">
-    <link rel="stylesheet" href="css/custom-select.css?v=202612111542">
-    <link rel="stylesheet" href="css/custom-datepicker.css?v=202612111542">
+    <link rel="stylesheet" href="css/style.css?v=202612111551">
+    <link rel="stylesheet" href="css/business.css?v=202612111551">
+    <link rel="stylesheet" href="css/toast.css?v=202612111551">
+    <link rel="stylesheet" href="css/custom-select.css?v=202612111551">
+    <link rel="stylesheet" href="css/custom-datepicker.css?v=202612111551">
     <script>
         (function () {
             let savedTheme = null; try { savedTheme = localStorage.getItem('valuon-theme'); } catch (_) {}
@@ -281,6 +281,89 @@
                     </button>
                 </div>
             </div>
+
+            <section id="shop-onboarding-card" class="onboarding-card mb-6 is-hidden" aria-labelledby="onboarding-title">
+                <div class="onboarding-header">
+                    <div class="onboarding-header-left">
+                        <span class="onboarding-icon" aria-hidden="true">
+                            <i class="fa-solid fa-rocket"></i>
+                        </span>
+                        <div>
+                            <h2 id="onboarding-title" class="onboarding-title" data-i18n="onboarding_title">Quick Start</h2>
+                            <p id="onboarding-subtitle" class="onboarding-subtitle" data-i18n="onboarding_subtitle">Complete 3 quick steps to try digital receipts end-to-end</p>
+                        </div>
+                    </div>
+                    <div class="onboarding-header-right">
+                        <span id="onboarding-progress-badge" class="onboarding-progress-badge" aria-live="polite">0 / 3</span>
+                        <button type="button" id="onboarding-dismiss-btn" class="onboarding-dismiss-btn"
+                            data-i18n-title="onboarding_dismiss_title" title="Hide checklist"
+                            data-i18n-aria-label="onboarding_dismiss_title" aria-label="Hide checklist">
+                            <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="onboarding-progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="3"
+                    aria-valuenow="0" id="onboarding-progressbar">
+                    <div class="onboarding-progress-fill" id="onboarding-progress-fill" style="width: 0%"></div>
+                </div>
+
+                <ol class="onboarding-steps" id="onboarding-steps-list">
+                    <li class="onboarding-step" data-step="create" id="onboarding-step-create">
+                        <div class="onboarding-step-head">
+                            <span class="onboarding-step-marker" aria-hidden="true">
+                                <span class="onboarding-step-num">1</span>
+                                <i class="fa-solid fa-check onboarding-step-check"></i>
+                            </span>
+                            <h3 class="onboarding-step-title" data-i18n="onboarding_step1_title">Create your first receipt</h3>
+                        </div>
+                        <p class="onboarding-step-desc" data-i18n="onboarding_step1_desc">Issue a test or real receipt — it will immediately appear in your sales ledger.</p>
+                        <button type="button" class="btn btn-primary onboarding-step-btn" id="onboarding-action-create">
+                            <i class="fa-solid fa-plus" aria-hidden="true"></i>
+                            <span data-i18n="onboarding_step1_cta">Create Receipt</span>
+                        </button>
+                    </li>
+
+                    <li class="onboarding-step is-locked" data-step="verify" id="onboarding-step-verify">
+                        <div class="onboarding-step-head">
+                            <span class="onboarding-step-marker" aria-hidden="true">
+                                <span class="onboarding-step-num">2</span>
+                                <i class="fa-solid fa-check onboarding-step-check"></i>
+                            </span>
+                            <h3 class="onboarding-step-title" data-i18n="onboarding_step2_title">Verify receipt on /verify</h3>
+                        </div>
+                        <p class="onboarding-step-desc" data-i18n="onboarding_step2_desc">Open the verification page to see what your customer sees.</p>
+                        <button type="button" class="btn btn-outline onboarding-step-btn" id="onboarding-action-verify" disabled>
+                            <i class="fa-solid fa-shield-halved" aria-hidden="true"></i>
+                            <span data-i18n="onboarding_step2_cta">Verify Receipt</span>
+                        </button>
+                    </li>
+
+                    <li class="onboarding-step is-locked" data-step="share" id="onboarding-step-share">
+                        <div class="onboarding-step-head">
+                            <span class="onboarding-step-marker" aria-hidden="true">
+                                <span class="onboarding-step-num">3</span>
+                                <i class="fa-solid fa-check onboarding-step-check"></i>
+                            </span>
+                            <h3 class="onboarding-step-title" data-i18n="onboarding_step3_title">Share QR with customer</h3>
+                        </div>
+                        <p class="onboarding-step-desc" data-i18n="onboarding_step3_desc">Show the QR code on screen or send the receipt via messenger.</p>
+                        <button type="button" class="btn btn-outline onboarding-step-btn" id="onboarding-action-share" disabled>
+                            <i class="fa-solid fa-qrcode" aria-hidden="true"></i>
+                            <span data-i18n="onboarding_step3_cta">Show QR &amp; Share</span>
+                        </button>
+                    </li>
+                </ol>
+
+                <div class="onboarding-complete-bar is-hidden" id="onboarding-complete-bar">
+                    <div class="onboarding-complete-text">
+                        <i class="fa-solid fa-circle-check" aria-hidden="true"></i>
+                        <span data-i18n="onboarding_complete_msg">All set! Your shop is ready to issue digital receipts.</span>
+                    </div>
+                    <button type="button" class="btn btn-outline onboarding-complete-hide-btn" id="onboarding-complete-dismiss-btn"
+                        data-i18n="onboarding_hide_btn">Hide</button>
+                </div>
+            </section>
 
             <div class="shop-tools-grid mb-6" data-animate>
                 <button type="button" class="terminals-widget" id="open-terminals-btn">
@@ -1467,6 +1550,76 @@
                 </form>
             </div>
         </div>
+
+        <!-- Share Receipt QR Modal (reuses post-issuance QR & messenger sharing pattern) -->
+        <div id="share-receipt-qr-modal" class="modal-overlay is-hidden" role="dialog" aria-modal="true"
+            aria-labelledby="share-qr-modal-title" aria-hidden="true">
+            <div class="modal-backdrop"></div>
+            <div class="modal-content modal-content-sm share-qr-modal-content">
+                <div class="modal-header">
+                    <div>
+                        <h3 id="share-qr-modal-title" data-i18n="share_qr_modal_title">Share Receipt</h3>
+                        <p class="share-qr-modal-meta" id="share-qr-modal-meta"></p>
+                    </div>
+                    <button type="button" class="close-modal" id="close-share-qr-modal" aria-label="Close">
+                        <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+                    </button>
+                </div>
+                <div class="modal-body share-qr-modal-body">
+                    <div class="receipt-success-qr-card share-qr-card">
+                        <div class="receipt-success-qr-header">
+                            <span class="receipt-qr-badge">
+                                <i class="fa-solid fa-qrcode" aria-hidden="true"></i>
+                                <span data-i18n="success_qr_title">Customer QR</span>
+                            </span>
+                        </div>
+                        <div class="receipt-success-qr-box" id="share-modal-qr-box" title="Click to open receipt">
+                            <img id="share-modal-qr-img" class="receipt-success-qr-img" alt="QR Code" width="176"
+                                height="176" />
+                        </div>
+                        <p class="receipt-success-qr-hint" data-i18n="success_qr_hint">Scan with phone camera to open
+                            and save receipt</p>
+                        <div class="receipt-success-qr-tools">
+                            <button type="button" class="btn-qr-action is-hidden" id="share-modal-native-btn"
+                                title="Share receipt">
+                                <i class="fa-solid fa-share-nodes" aria-hidden="true"></i>
+                                <span data-i18n="success_share_btn">Share</span>
+                            </button>
+                            <button type="button" class="btn-qr-action" id="share-modal-copy-btn"
+                                title="Copy link to share">
+                                <i class="fa-solid fa-copy" aria-hidden="true"></i>
+                                <span id="share-modal-copy-label" data-i18n="success_copy_link">Copy</span>
+                            </button>
+                            <a href="#" target="_blank" rel="noopener noreferrer"
+                                class="btn-qr-action is-tg is-hidden" id="share-modal-tg-btn"
+                                title="Send via Telegram">
+                                <i class="fa-brands fa-telegram" aria-hidden="true"></i>
+                                <span>Telegram</span>
+                            </a>
+                            <a href="#" target="_blank" rel="noopener noreferrer"
+                                class="btn-qr-action is-wa is-hidden" id="share-modal-wa-btn"
+                                title="Send via WhatsApp">
+                                <i class="fa-brands fa-whatsapp" aria-hidden="true"></i>
+                                <span>WhatsApp</span>
+                            </a>
+                            <a href="#" target="_blank" rel="noopener noreferrer" class="btn-qr-action"
+                                id="share-modal-open-btn" title="Open receipt in a new tab">
+                                <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>
+                                <span data-i18n="success_open_receipt">Open</span>
+                            </a>
+                        </div>
+                    </div>
+                    <div class="share-qr-modal-footer">
+                        <button type="button" class="btn btn-outline w-full" id="share-modal-download-btn">
+                            <i class="fa-solid fa-download" aria-hidden="true"></i>
+                            <span data-i18n="download_btn">Download</span>
+                        </button>
+                        <button type="button" class="btn btn-primary w-full" id="share-modal-done-btn"
+                            data-i18n="success_done_btn">Done</button>
+                    </div>
+                </div>
+            </div>
+        </div>
     </main>
 
     <nav class="bottom-nav">
@@ -1501,17 +1654,17 @@
 
     <div id="toast-container" class="toast-container"></div>
 
-    <script defer src="js/rotating-loader.js?v=202612111542"></script>
-    <script defer src="js/toast.js?v=202612111542"></script>
-    <script defer src="js/custom-select.js?v=202612111542"></script>
-    <script defer src="js/devices.js?v=202612111542"></script>
-    <script defer src="js/countries.js?v=202612111542"></script>
-    <script defer src="js/currencies.js?v=202612111542"></script>
-    <script defer src="js/custom-datepicker.js?v=202612111542"></script>
-    <script type="module" src="js/business-panel.js?v=202612111542"></script>
-    <script type="module" src="js/dashboard-notifications.js?v=202612111542"></script>
-    <script defer src="js/theme.js?v=202612111542"></script>
-    <script defer src="js/animations.js?v=202612111542"></script>
+    <script defer src="js/rotating-loader.js?v=202612111551"></script>
+    <script defer src="js/toast.js?v=202612111551"></script>
+    <script defer src="js/custom-select.js?v=202612111551"></script>
+    <script defer src="js/devices.js?v=202612111551"></script>
+    <script defer src="js/countries.js?v=202612111551"></script>
+    <script defer src="js/currencies.js?v=202612111551"></script>
+    <script defer src="js/custom-datepicker.js?v=202612111551"></script>
+    <script type="module" src="js/business-panel.js?v=202612111551"></script>
+    <script type="module" src="js/dashboard-notifications.js?v=202612111551"></script>
+    <script defer src="js/theme.js?v=202612111551"></script>
+    <script defer src="js/animations.js?v=202612111551"></script>
     <script>
         document.addEventListener('DOMContentLoaded', () => {
             const el = document.getElementById('business-loader');
@@ -1575,11 +1728,11 @@
         });
     </script>
 
-    <script defer src="js/cookie-banner.js?v=202612111542"></script>
+    <script defer src="js/cookie-banner.js?v=202612111551"></script>
     <script>  window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
     </script>
     <script defer src="/_vercel/insights/script.js"></script>
-    <script defer src="js/pwa.js?v=202612111542"></script>
+    <script defer src="js/pwa.js?v=202612111551"></script>
 </body>
 
 </html>

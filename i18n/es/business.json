@@ -428,5 +428,20 @@
     "Importe o artículo incorrecto",
     "Recibo duplicado",
     "Contacto del cliente incorrecto"
-  ]
+  ],
+  "onboarding_title": "Inicio rápido",
+  "onboarding_subtitle": "Completa 3 pasos rápidos para probar los recibos digitales de principio a fin",
+  "onboarding_dismiss_title": "Ocultar lista",
+  "onboarding_step1_title": "Crea tu primer recibo",
+  "onboarding_step1_desc": "Emite un recibo de prueba o real — aparecerá de inmediato en tu registro de ventas.",
+  "onboarding_step1_cta": "Crear recibo",
+  "onboarding_step2_title": "Verifica el recibo en /verify",
+  "onboarding_step2_desc": "Abre la página de verificación para ver lo que ve tu cliente.",
+  "onboarding_step2_cta": "Verificar recibo",
+  "onboarding_step3_title": "Comparte el QR con el cliente",
+  "onboarding_step3_desc": "Muestra el código QR en pantalla o envía el recibo por mensajería.",
+  "onboarding_step3_cta": "Mostrar QR y compartir",
+  "onboarding_complete_msg": "¡Todo listo! Tu tienda está lista para emitir recibos digitales.",
+  "onboarding_hide_btn": "Ocultar",
+  "share_qr_modal_title": "Compartir recibo"
 }

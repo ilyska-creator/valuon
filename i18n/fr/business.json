@@ -428,5 +428,20 @@
     "Montant ou article erroné",
     "Reçu en double",
     "Coordonnées client erronées"
-  ]
+  ],
+  "onboarding_title": "Démarrage rapide",
+  "onboarding_subtitle": "Complétez 3 étapes rapides pour tester vos reçus numériques de bout en bout",
+  "onboarding_dismiss_title": "Masquer la liste",
+  "onboarding_step1_title": "Créez votre premier reçu",
+  "onboarding_step1_desc": "Émettez un reçu test ou réel — il apparaîtra immédiatement dans votre journal des ventes.",
+  "onboarding_step1_cta": "Créer un reçu",
+  "onboarding_step2_title": "Vérifiez le reçu sur /verify",
+  "onboarding_step2_desc": "Ouvrez la page de vérification pour voir ce que voit votre client.",
+  "onboarding_step2_cta": "Vérifier le reçu",
+  "onboarding_step3_title": "Partagez le QR avec le client",
+  "onboarding_step3_desc": "Affichez le QR code à l'écran ou envoyez le reçu par messagerie.",
+  "onboarding_step3_cta": "Afficher le QR et partager",
+  "onboarding_complete_msg": "C'est prêt ! Votre boutique est prête à émettre des reçus numériques.",
+  "onboarding_hide_btn": "Masquer",
+  "share_qr_modal_title": "Partager le reçu"
 }
