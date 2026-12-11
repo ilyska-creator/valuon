@@ -1,7 +1,7 @@
-import { requireAuth } from './dashboard-auth.js?v=202612111557';
-import { ensurePdfLibsLoaded, ensureQrLibLoaded, downloadReceiptPDF, generateQRDataURL, buildQrPayload } from './receipt-generator.js?v=202612111557';
-import { escapeHtml, logError, pluralRu } from './security.js?v=202612111557';
-import { attachModalA11y } from './modal-a11y.js?v=202612111557';
+import { requireAuth } from './dashboard-auth.js?v=202612111600';
+import { ensurePdfLibsLoaded, ensureQrLibLoaded, downloadReceiptPDF, generateQRDataURL, buildQrPayload } from './receipt-generator.js?v=202612111600';
+import { escapeHtml, logError, pluralRu } from './security.js?v=202612111600';
+import { attachModalA11y } from './modal-a11y.js?v=202612111600';
 import {
     normalizePhone,
     splitPhone,
@@ -15,10 +15,10 @@ import {
     escapeIlikePattern,
     quotePostgrestLiteral,
     fetchCurrentUserPhone
-} from './phone-utils.js?v=202612111557';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612111557';
-import { parseLocalDate } from './warranty-utils.js?v=202612111557';
-import { haptic, morphCopyButton } from './ui-effects.js?v=202612111557';
+} from './phone-utils.js?v=202612111600';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612111600';
+import { parseLocalDate } from './warranty-utils.js?v=202612111600';
+import { haptic, morphCopyButton } from './ui-effects.js?v=202612111600';
 
 const round2 = (v) => Math.round((v + Number.EPSILON) * 100) / 100;
 
@@ -3697,7 +3697,7 @@ async function initBusinessPanel() {
     document.getElementById('open-file-import-catalog-btn')?.addEventListener('click', async () => {
         if (!currentShop || !currentClient) return;
         try {
-            const { openCatalogFileImportModal } = await import('./catalog-import.js?v=202612111557');
+            const { openCatalogFileImportModal } = await import('./catalog-import.js?v=202612111600');
             openCatalogFileImportModal({
                 getShop: () => currentShop,
                 getClient: () => currentClient,
@@ -4588,6 +4588,154 @@ async function initBusinessPanel() {
     const shareQrDownloadBtn = document.getElementById('share-modal-download-btn');
     let activeShareQrReceipt = null;
     let shareQrCopyTimer = null;
+    let pendingOnboardingCelebration = false;
+    let onboardingCelebrating = false;
+    let onboardingAutoHideTimer = null;
+
+    function launchOnboardingConfetti(anchorEl) {
+        if (typeof window === 'undefined' || typeof document === 'undefined') return;
+        if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+
+        const canvas = document.createElement('canvas');
+        canvas.className = 'onboarding-confetti-canvas';
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const w = window.innerWidth;
+        const h = window.innerHeight;
+        canvas.width = Math.round(w * dpr);
+        canvas.height = Math.round(h * dpr);
+        document.body.appendChild(canvas);
+
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+            canvas.remove();
+            return;
+        }
+        ctx.scale(dpr, dpr);
+
+        const rect = anchorEl?.getBoundingClientRect?.();
+        const originX = (rect && rect.width > 0) ? (rect.left + rect.width / 2) : (w / 2);
+        const originY = (rect && rect.height > 0 && rect.top < h && rect.bottom > 0)
+            ? (rect.top + Math.min(rect.height * 0.45, 70))
+            : Math.min(h * 0.28, 220);
+
+        const colors = ['#2563eb', '#10b981', '#f59e0b', '#06b6d4', '#8b5cf6', '#34d399'];
+        const particles = Array.from({ length: 56 }, (_, idx) => {
+            const spread = (Math.random() - 0.5) * Math.PI * 1.15;
+            const angle = -Math.PI / 2 + spread;
+            const speed = 5.5 + Math.random() * 8.5;
+            return {
+                x: originX + (Math.random() - 0.5) * 40,
+                y: originY + (Math.random() - 0.5) * 14,
+                vx: Math.cos(angle) * speed,
+                vy: Math.sin(angle) * speed - 1.5,
+                w: 5 + Math.random() * 5,
+                h: 3.5 + Math.random() * 4,
+                color: colors[idx % colors.length],
+                rot: Math.random() * Math.PI * 2,
+                vrot: (Math.random() - 0.5) * 0.26,
+                circle: idx % 5 === 0
+            };
+        });
+
+        const start = performance.now();
+        const duration = 1850;
+
+        const tick = (now) => {
+            const elapsed = now - start;
+            if (elapsed >= duration) {
+                canvas.remove();
+                return;
+            }
+            const progress = elapsed / duration;
+            const alpha = progress > 0.65 ? Math.max(0, 1 - (progress - 0.65) / 0.35) : 1;
+
+            ctx.clearRect(0, 0, w, h);
+            ctx.globalAlpha = alpha;
+
+            for (const p of particles) {
+                p.vx *= 0.985;
+                p.vy = p.vy * 0.985 + 0.24;
+                p.x += p.vx;
+                p.y += p.vy;
+                p.rot += p.vrot;
+
+                ctx.save();
+                ctx.translate(p.x, p.y);
+                ctx.rotate(p.rot);
+                ctx.fillStyle = p.color;
+                if (p.circle) {
+                    ctx.beginPath();
+                    ctx.arc(0, 0, p.w * 0.42, 0, Math.PI * 2);
+                    ctx.fill();
+                } else {
+                    ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+                }
+                ctx.restore();
+            }
+            requestAnimationFrame(tick);
+        };
+        requestAnimationFrame(tick);
+    }
+
+    function collapseAndDismissOnboarding() {
+        if (onboardingAutoHideTimer) {
+            clearTimeout(onboardingAutoHideTimer);
+            onboardingAutoHideTimer = null;
+        }
+        pendingOnboardingCelebration = false;
+        if (!onboardingCard || onboardingCard.classList.contains('is-hidden')) {
+            onboardingCelebrating = false;
+            updateShopOnboardingState({ dismissed: true });
+            return;
+        }
+        const prefersReduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+        if (prefersReduced) {
+            onboardingCelebrating = false;
+            onboardingCard.classList.remove('is-celebrating', 'is-collapsing');
+            onboardingCard.classList.add('is-hidden');
+            updateShopOnboardingState({ dismissed: true });
+            return;
+        }
+        onboardingCard.style.maxHeight = `${onboardingCard.scrollHeight}px`;
+        void onboardingCard.offsetHeight;
+        onboardingCard.classList.add('is-collapsing');
+        setTimeout(() => {
+            onboardingCelebrating = false;
+            onboardingCard.classList.add('is-hidden');
+            onboardingCard.classList.remove('is-celebrating', 'is-collapsing');
+            onboardingCard.style.maxHeight = '';
+            updateShopOnboardingState({ dismissed: true });
+        }, 420);
+    }
+
+    function triggerOnboardingCelebrationIfPending() {
+        if (!pendingOnboardingCelebration || onboardingCelebrating) return;
+        if (document.visibilityState !== 'visible') return;
+        if (document.querySelector('.modal-overlay:not(.is-hidden)')) return;
+        if (!onboardingCard || onboardingCard.classList.contains('is-hidden')) {
+            pendingOnboardingCelebration = false;
+            return;
+        }
+
+        pendingOnboardingCelebration = false;
+        onboardingCelebrating = true;
+        haptic([12, 35, 16, 40, 22]);
+        onboardingCard.classList.add('is-celebrating');
+        if (onboardingCompleteBar) onboardingCompleteBar.classList.remove('is-hidden');
+        launchOnboardingConfetti(onboardingCard);
+
+        if (onboardingAutoHideTimer) clearTimeout(onboardingAutoHideTimer);
+        onboardingAutoHideTimer = setTimeout(() => {
+            onboardingAutoHideTimer = null;
+            collapseAndDismissOnboarding();
+        }, 3000);
+    }
+
+    document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') {
+            setTimeout(triggerOnboardingCelebrationIfPending, 180);
+        }
+    });
 
     function getShopOnboardingState() {
         const raw = currentShop?.onboarding_state;
@@ -4622,10 +4770,25 @@ async function initBusinessPanel() {
         if (!currentShop?.id) return;
         const state = getShopOnboardingState();
         if (state.dismissed === true) return;
+        const latest = getLatestReceiptForOnboarding();
+        const hasReceipt = Math.max(Number(receiptsAllCount) || 0, currentReceiptsList.length, latest ? 1 : 0) > 0;
+        const wasComplete = hasReceipt && Boolean(state.verified_at) && Boolean(state.shared_at);
+
+        let patch = null;
         if (stepKey === 'verified' && !state.verified_at) {
-            updateShopOnboardingState({ verified_at: new Date().toISOString() });
+            patch = { verified_at: new Date().toISOString() };
         } else if (stepKey === 'shared' && !state.shared_at) {
-            updateShopOnboardingState({ shared_at: new Date().toISOString() });
+            patch = { shared_at: new Date().toISOString() };
+        }
+        if (!patch) return;
+
+        const nextState = { ...state, ...patch };
+        const nowComplete = hasReceipt && Boolean(nextState.verified_at) && Boolean(nextState.shared_at);
+        updateShopOnboardingState(patch);
+
+        if (!wasComplete && nowComplete) {
+            pendingOnboardingCelebration = true;
+            setTimeout(triggerOnboardingCelebrationIfPending, 120);
         }
     }
 
@@ -4784,6 +4947,7 @@ async function initBusinessPanel() {
             if (document.querySelectorAll('.modal-overlay:not(.is-hidden)').length === 0) {
                 document.documentElement.classList.remove('modal-open');
             }
+            triggerOnboardingCelebrationIfPending();
         }, 200);
     }
 
@@ -4868,10 +5032,10 @@ async function initBusinessPanel() {
         openShareReceiptQrModal(latest);
     });
     document.getElementById('onboarding-dismiss-btn')?.addEventListener('click', () => {
-        updateShopOnboardingState({ dismissed: true });
+        collapseAndDismissOnboarding();
     });
     document.getElementById('onboarding-complete-dismiss-btn')?.addEventListener('click', () => {
-        updateShopOnboardingState({ dismissed: true });
+        collapseAndDismissOnboarding();
     });
 
     try {
@@ -5231,6 +5395,7 @@ async function initBusinessPanel() {
                 if (pay && pay._cs) pay._cs.refresh();
                 if (phoneCountrySelect && phoneCountrySelect._cs) phoneCountrySelect._cs.refresh();
             }
+            triggerOnboardingCelebrationIfPending();
         }, 250);
     }
 
@@ -6466,7 +6631,7 @@ async function initBusinessPanel() {
                 }
             }
 
-            const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612111557');
+            const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612111600');
             const blob = buildXlsxBlob([
                 {
                     name: t.export_sheet_receipts || (currentLang !== 'ru' ? 'Receipts' : 'Чеки'),

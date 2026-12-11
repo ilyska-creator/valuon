@@ -7817,14 +7817,103 @@ mark.search-hit {
 .onboarding-complete-text {
     display: flex;
     align-items: center;
-    gap: 0.55rem;
-    font-size: 0.88rem;
+    gap: 0.65rem;
+    font-size: 0.9rem;
     font-weight: 600;
     color: #047857;
 }
 
 [data-theme="dark"] .onboarding-complete-text {
     color: #6ee7b7;
+}
+
+.onboarding-complete-check-wrap {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    color: #10b981;
+}
+
+.onboarding-complete-circle {
+    stroke-dasharray: 102;
+    stroke-dashoffset: 0;
+}
+
+.onboarding-complete-path {
+    stroke-dasharray: 28;
+    stroke-dashoffset: 0;
+}
+
+.onboarding-card.is-celebrating {
+    border-color: rgba(16, 185, 129, 0.55);
+    box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.14), 0 12px 30px rgba(16, 185, 129, 0.12);
+}
+
+.onboarding-card.is-celebrating .onboarding-steps {
+    display: none;
+}
+
+.onboarding-card.is-celebrating .onboarding-complete-bar {
+    margin-top: 0;
+    padding: 1rem 1.15rem;
+}
+
+.onboarding-card.is-celebrating .onboarding-complete-circle {
+    animation: onboardingCircleDraw 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.onboarding-card.is-celebrating .onboarding-complete-path {
+    stroke-dashoffset: 28;
+    animation: onboardingCheckDraw 0.35s 0.22s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes onboardingCircleDraw {
+    from { stroke-dashoffset: 102; }
+    to { stroke-dashoffset: 0; }
+}
+
+@keyframes onboardingCheckDraw {
+    from { stroke-dashoffset: 28; }
+    to { stroke-dashoffset: 0; }
+}
+
+.onboarding-card.is-collapsing {
+    overflow: hidden;
+    max-height: 0 !important;
+    opacity: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    margin-bottom: 0 !important;
+    border-width: 0;
+    transform: translateY(-8px) scale(0.98);
+    transition:
+        max-height 0.4s cubic-bezier(0.22, 1, 0.36, 1),
+        opacity 0.3s ease,
+        padding 0.35s ease,
+        margin 0.35s ease,
+        transform 0.35s ease;
+}
+
+.onboarding-confetti-canvas {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100vh;
+    pointer-events: none;
+    z-index: 25000;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .onboarding-card.is-celebrating .onboarding-complete-circle,
+    .onboarding-card.is-celebrating .onboarding-complete-path {
+        animation: none;
+        stroke-dashoffset: 0;
+    }
+
+    .onboarding-card.is-collapsing {
+        transition: none;
+    }
 }
 
 .onboarding-complete-hide-btn {
