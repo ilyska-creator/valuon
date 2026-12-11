@@ -7525,6 +7525,54 @@ mark.search-hit {
     color: #c4b5fd;
 }
 
+/* Warranty unit toggle (months / days) */
+.warranty-input-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+.warranty-input-wrap input[type="number"] {
+    width: 100%;
+    padding-right: 6.2rem;
+}
+
+.warranty-unit-toggle {
+    position: absolute;
+    right: 6px;
+    top: 50%;
+    transform: translateY(-50%);
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border-radius: 8px;
+    background: var(--bg-subtle, rgba(148, 163, 184, 0.14));
+    border: 1px solid var(--border);
+}
+
+[data-theme="dark"] .warranty-unit-toggle {
+    background: rgba(255, 255, 255, 0.06);
+}
+
+.warranty-unit-btn {
+    border: none;
+    background: transparent;
+    color: var(--text-muted);
+    font-size: 0.74rem;
+    font-weight: 600;
+    padding: 0.22rem 0.48rem;
+    border-radius: 6px;
+    cursor: pointer;
+    line-height: 1.2;
+    transition: background 0.15s ease, color 0.15s ease;
+}
+
+.warranty-unit-btn.is-active {
+    background: var(--primary, #2563eb);
+    color: #ffffff;
+}
+
 /* === Seller Quick-Start Onboarding Checklist === */
 .onboarding-card.is-hidden,
 .onboarding-complete-bar.is-hidden {

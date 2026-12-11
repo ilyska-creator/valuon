@@ -1,7 +1,7 @@
-import { supabase, SUPABASE_URL } from './supabase-client.js?v=202612111602';
-import { logError } from './security.js?v=202612111602';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612111602';
-import { morphCopyButton, haptic } from './ui-effects.js?v=202612111602';
+import { supabase, SUPABASE_URL } from './supabase-client.js?v=202612111644';
+import { logError } from './security.js?v=202612111644';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612111644';
+import { morphCopyButton, haptic } from './ui-effects.js?v=202612111644';
 
 const verifyTabsWrap = document.querySelector('.verify-tabs');
 const verifyTabIndicatorEl = document.getElementById('verify-tab-indicator');
@@ -861,12 +861,17 @@ function showResult(status, data, { isRerender = false } = {}) {
 
                     li.appendChild(mainRow);
 
-                    if (it.warranty_months) {
+                    const wDays = Math.trunc(Number(it.warranty_days ?? it.warrantyDays ?? 0) || 0);
+                    const wMonths = Math.trunc(Number(it.warranty_months ?? it.warrantyMonths ?? 0) || 0);
+                    if (wDays > 0 || wMonths > 0) {
                         const wSpan = document.createElement('span');
                         wSpan.className = 'verify-item-warranty' + (isStruck ? ' is-void' : '');
+                        const wBase = wDays > 0
+                            ? `${wDays} ${window.t('items_warranty_days_suffix')}`
+                            : `${wMonths} ${window.t('items_warranty_suffix')}`;
                         wSpan.textContent = isStruck
-                            ? `${it.warranty_months} ${window.t('items_warranty_suffix')} · ${window.t('item_warranty_void')}`
-                            : `${it.warranty_months} ${window.t('items_warranty_suffix')}`;
+                            ? `${wBase} · ${window.t('item_warranty_void')}`
+                            : wBase;
                         li.appendChild(wSpan);
                     }
 
@@ -1289,12 +1294,15 @@ copyBtn?.addEventListener('click', async () => {
     );
     if (Array.isArray(lastResultData.items) && lastResultData.items.length > 0) {
         const warrantySuffix = window.t('items_warranty_suffix');
+        const warrantyDaysSuffix = window.t('items_warranty_days_suffix');
         lines.push(window.t('detail_items') + ':');
         lastResultData.items.forEach((it) => {
             const name = it.name || it.item_name || '—';
             const qty = Math.max(1, parseInt(it.qty, 10) || 1);
-            const w = parseInt(it.warrantyMonths ?? it.warranty_months, 10) || 0;
-            const parts = [`- ${name}`, qty > 1 ? `×${qty}` : null, w > 0 ? `(${w} ${warrantySuffix})` : null].filter(Boolean);
+            const wd = parseInt(it.warrantyDays ?? it.warranty_days, 10) || 0;
+            const wm = parseInt(it.warrantyMonths ?? it.warranty_months, 10) || 0;
+            const wText = wd > 0 ? `(${wd} ${warrantyDaysSuffix})` : (wm > 0 ? `(${wm} ${warrantySuffix})` : null);
+            const parts = [`- ${name}`, qty > 1 ? `×${qty}` : null, wText].filter(Boolean);
             lines.push(parts.join(' '));
         });
     }

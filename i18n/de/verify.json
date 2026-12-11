@@ -103,5 +103,6 @@
   "item_status_returned": "Zurückgegeben",
   "item_status_partial": "−{n} zurückgegeben",
   "item_warranty_void": "Garantie ungültig",
-  "back": "Zurück"
+  "back": "Zurück",
+  "items_warranty_days_suffix": "Tage Garantie"
 }

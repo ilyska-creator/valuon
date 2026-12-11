@@ -1,7 +1,7 @@
 // Lazy-loaded CSV / Excel product catalog importer for Business Panel
 
-import { escapeHtml } from './security.js?v=202612111602';
-import { attachModalA11y } from './modal-a11y.js?v=202612111602';
+import { escapeHtml } from './security.js?v=202612111644';
+import { attachModalA11y } from './modal-a11y.js?v=202612111644';
 
 const MAX_FILE_BYTES = 5 * 1024 * 1024; // 5 MB
 const MAX_ROWS = 2000;
@@ -303,12 +303,24 @@ function parseRowsToCatalogEntries(rawRows, existingProducts, lang, defaultPrice
             return;
         }
 
-        const warParsed = parseNumberCell(getCell('warranty_months'));
-        const warVal = warParsed.empty ? 0 : Math.round(warParsed.value);
-        if (!Number.isFinite(warVal) || warVal < 0 || warVal > 600) {
+        const rawWarStr = String(getCell('warranty_months') ?? '').trim();
+        const isDaysCell = /(?:^|\d)\s*(?:d|day|days|д|дн|дней|дня|день|t|tag|tage|j|jour|jours|p|päev|päeva)\.?$/i.test(rawWarStr);
+        const warParsed = parseNumberCell(rawWarStr);
+        const warNum = warParsed.empty ? 0 : Math.round(warParsed.value);
+        const warDays = isDaysCell ? warNum : 0;
+        const warVal = isDaysCell ? 0 : warNum;
+        if (isDaysCell) {
+            if (!Number.isFinite(warDays) || warDays < 0 || warDays > 3650) {
+                rowErrors.push({
+                    row: rowNum,
+                    reason: lang !== 'ru' ? `Warranty must be 0–3650 days ("${rawWarStr}")` : `Гарантия должна быть 0–3650 дн. («${rawWarStr}»)`,
+                });
+                return;
+            }
+        } else if (!Number.isFinite(warVal) || warVal < 0 || warVal > 600) {
             rowErrors.push({
                 row: rowNum,
-                reason: lang !== 'ru' ? `Warranty must be 0–600 months ("${getCell('warranty_months')}")` : `Гарантия должна быть 0–600 мес. («${getCell('warranty_months')}»)`,
+                reason: lang !== 'ru' ? `Warranty must be 0–600 months ("${rawWarStr}")` : `Гарантия должна быть 0–600 мес. («${rawWarStr}»)`,
             });
             return;
         }
@@ -348,6 +360,7 @@ function parseRowsToCatalogEntries(rawRows, existingProducts, lang, defaultPrice
             price_incl_vat,
             vat_rate: Math.round(vatVal * 100) / 100,
             warranty_months: warVal,
+            warranty_days: warDays,
             category,
         };
 
@@ -546,7 +559,7 @@ function createController(modal) {
                         <td class="cfi-td-name">${badge}${escapeHtml(it.name)}${svcBadge}${it.sku ? `<span class="cfi-td-sku">${escapeHtml(it.sku)}</span>` : ''}</td>
                         <td class="cfi-td-num">${escapeHtml(fmtMoney(it.price))}</td>
                         <td class="cfi-td-num">${it.vat_rate > 0 ? `${it.vat_rate}%` : '—'}</td>
-                        <td class="cfi-td-num">${it.warranty_months > 0 ? `${it.warranty_months}${lang !== 'ru' ? 'm' : 'м'}` : '—'}</td>
+                        <td class="cfi-td-num">${it.warranty_days > 0 ? `${it.warranty_days}${lang !== 'ru' ? 'd' : 'д'}` : (it.warranty_months > 0 ? `${it.warranty_months}${lang !== 'ru' ? 'm' : 'м'}` : '—')}</td>
                     </tr>`;
                 }).join('') + (previewRows.length > 50
                     ? `<tr><td colspan="4" class="cfi-td-more">${escapeHtml(lang !== 'ru' ? `...and ${previewRows.length - 50} more` : `...и ещё ${previewRows.length - 50}`)}</td></tr>`
@@ -683,6 +696,7 @@ function createController(modal) {
                     price_incl_vat: Boolean(it.price_incl_vat),
                     vat_rate: it.vat_rate,
                     warranty_months: it.warranty_months,
+                    warranty_days: it.warranty_days || 0,
                     category: it.category,
                     updated_at: nowIso,
                 }));
@@ -709,6 +723,7 @@ function createController(modal) {
                                 price_incl_vat: Boolean(it.price_incl_vat),
                                 vat_rate: it.vat_rate,
                                 warranty_months: it.warranty_months,
+                                warranty_days: it.warranty_days || 0,
                                 category: it.category,
                                 updated_at: nowIso,
                             })

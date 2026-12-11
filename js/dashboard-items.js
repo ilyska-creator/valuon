@@ -1,11 +1,11 @@
-import { requireAuth, setupLogout, getCurrentProfile } from './dashboard-auth.js?v=202612111602';
-import { escapeHtml, logError } from './security.js?v=202612111602';
-import { refreshNotifBadge } from './dashboard-notifications.js?v=202612111602';
-import { attachModalA11y } from './modal-a11y.js?v=202612111602';
-import { calculateDaysLeft, isNoWarranty, parseLocalDate } from './warranty-utils.js?v=202612111602';
-import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612111602';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612111602';
-import { collapseAndRemove, haptic, pulseHighlight } from './ui-effects.js?v=202612111602';
+import { requireAuth, setupLogout, getCurrentProfile } from './dashboard-auth.js?v=202612111644';
+import { escapeHtml, logError } from './security.js?v=202612111644';
+import { refreshNotifBadge } from './dashboard-notifications.js?v=202612111644';
+import { attachModalA11y } from './modal-a11y.js?v=202612111644';
+import { calculateDaysLeft, isNoWarranty, parseLocalDate } from './warranty-utils.js?v=202612111644';
+import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612111644';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612111644';
+import { collapseAndRemove, haptic, pulseHighlight } from './ui-effects.js?v=202612111644';
 
 let currentClient = null;
 let currentUserId = null;
@@ -433,7 +433,7 @@ async function openLinkedPersonalReceipt(itemId, btn) {
     btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
 
     try {
-        const { openPersonalReceiptViewer } = await import('./receipts.js?v=202612111602');
+        const { openPersonalReceiptViewer } = await import('./receipts.js?v=202612111644');
         await openPersonalReceiptViewer(receipt, currentClient);
     } catch (e) {
         logError('items:openLinkedReceipt', e);
@@ -451,6 +451,8 @@ function getTotalWarrantyDays(item) {
         const diff = Math.round((Date.UTC(end.getFullYear(), end.getMonth(), end.getDate()) - Date.UTC(start.getFullYear(), start.getMonth(), start.getDate())) / 86400000);
         if (diff > 0) return diff;
     }
+    const days = Number(item?.warranty_days);
+    if (Number.isFinite(days) && days > 0) return days;
     return (Number(item?.warranty_months) || 12) * 30;
 }
 
@@ -469,6 +471,37 @@ function parseWarrantyMonthsInput(rawVal) {
     return Number.isFinite(m) && m > 0 ? Math.min(600, m) : 0;
 }
 
+function parseWarrantyDaysInput(rawVal) {
+    const trimmed = String(rawVal ?? '').trim();
+    if (!trimmed) return 0;
+    const d = parseInt(trimmed, 10);
+    return Number.isFinite(d) && d > 0 ? Math.min(3650, d) : 0;
+}
+
+function setFormWarrantyUnit(form, unit) {
+    if (!form) return;
+    const norm = unit === 'days' ? 'days' : 'months';
+    const hidden = form.querySelector('[name="warranty_unit"]');
+    const numInput = form.querySelector('[name="warranty_months"]');
+    if (hidden) hidden.value = norm;
+    if (numInput) numInput.max = norm === 'days' ? '3650' : '600';
+    form.querySelectorAll('.warranty-unit-btn').forEach((btn) => {
+        const active = btn.dataset.unit === norm;
+        btn.classList.toggle('is-active', active);
+        btn.setAttribute('aria-pressed', String(active));
+    });
+}
+
+function readFormWarranty(form) {
+    const unit = form?.querySelector('[name="warranty_unit"]')?.value === 'days' ? 'days' : 'months';
+    const rawVal = form?.querySelector('[name="warranty_months"]')?.value;
+    if (unit === 'days') {
+        const d = parseWarrantyDaysInput(rawVal);
+        return { warranty_months: 0, warranty_days: d };
+    }
+    return { warranty_months: parseWarrantyMonthsInput(rawVal), warranty_days: 0 };
+}
+
 async function downloadVerifiedReceiptPDF(receiptId, btn) {
     if (!receiptId || !currentClient || (!currentUserId && !currentUserEmail)) return;
     const lang = (window.getValuonLang ? window.getValuonLang() : 'en');
@@ -477,7 +510,7 @@ async function downloadVerifiedReceiptPDF(receiptId, btn) {
     btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
 
     try {
-        const { ensurePdfLibsLoaded, downloadReceiptPDF } = await import('./receipt-generator.js?v=202612111602');
+        const { ensurePdfLibsLoaded, downloadReceiptPDF } = await import('./receipt-generator.js?v=202612111644');
         await ensurePdfLibsLoaded();
         let receipt = verifiedReceiptPdfCache.get(String(receiptId));
 
@@ -862,7 +895,7 @@ function renderItems(items, opts = {}) {
                 return;
             }
             try {
-                const { downloadICS } = await import('./calendar-export.js?v=202612111602');
+                const { downloadICS } = await import('./calendar-export.js?v=202612111644');
                 downloadICS(item);
             } catch (err) {
                 logError('items:calendarImport', err);
@@ -890,7 +923,7 @@ function extractActiveVerifiedItems(receipts) {
         const lc = r.lifecycle_status || 'active';
         if (lc === 'voided' || lc === 'refunded') return;
         (r.receipt_items || []).forEach(it => {
-            if (it.item_kind === 'service' && (!Number(it.warranty_months) || Number(it.warranty_months) <= 0)) return;
+            if (it.item_kind === 'service' && (!Number(it.warranty_months) || Number(it.warranty_months) <= 0) && (!Number(it.warranty_days) || Number(it.warranty_days) <= 0)) return;
             const origQty = Math.max(1, parseInt(it.qty, 10) || 1);
             const refQty = Math.max(0, parseInt(it.refunded_qty, 10) || 0);
             const activeQty = origQty - refQty;
@@ -983,7 +1016,12 @@ function renderVerifiedItems(receipts, t, opts = {}) {
         }
         stats.push({ icon: 'fa-tag', labelKey: 'stat_price', fallback: 'Price', value: escapeHtml(window.formatCurrency(parseFloat(item.gross_total) || 0, item.currency || 'EUR', lang)) });
         if (!noWarranty) {
-            stats.push({ icon: 'fa-shield-halved', labelKey: 'stat_warranty', fallback: 'Warranty', value: `${escapeHtml(String(item.warranty_months || 0))} ${escapeHtml(t.months_short || 'mo')}.` });
+            const wDays = Math.trunc(Number(item.warranty_days) || 0);
+            const wMonths = Math.trunc(Number(item.warranty_months) || 0);
+            const wDisplay = wDays > 0
+                ? `${escapeHtml(String(wDays))} ${escapeHtml(t.days_short || (lang !== 'ru' ? 'd' : 'дн'))}.`
+                : `${escapeHtml(String(wMonths))} ${escapeHtml(t.months_short || 'mo')}.`;
+            stats.push({ icon: 'fa-shield-halved', labelKey: 'stat_warranty', fallback: 'Warranty', value: wDisplay });
         }
         if (dateStr) {
             stats.push({ icon: 'fa-regular fa-calendar', labelKey: 'stat_date', fallback: 'Date', value: escapeHtml(dateStr) });
@@ -1097,7 +1135,7 @@ function renderVerifiedItems(receipts, t, opts = {}) {
                 return;
             }
             try {
-                const { downloadICS } = await import('./calendar-export.js?v=202612111602');
+                const { downloadICS } = await import('./calendar-export.js?v=202612111644');
                 downloadICS(item);
             } catch (err) {
                 logError('items:calendarImport', err);
@@ -1146,7 +1184,7 @@ async function loadVerifiedItems(userEmail, client, { silent = false } = {}) {
     let res = buyerOrFilter
         ? await client
             .from('business_receipts')
-            .select('id, lifecycle_status, purchase_date, shop_name, receipt_items(id, item_name, item_kind, qty, refunded_qty, gross_total, currency, warranty_months, warranty_end_date, category)')
+            .select('id, lifecycle_status, purchase_date, shop_name, receipt_items(id, item_name, item_kind, qty, refunded_qty, gross_total, currency, warranty_months, warranty_days, warranty_end_date, category)')
             .or(buyerOrFilter)
             .order('purchase_date', { ascending: false })
         : { data: [], error: null };
@@ -1154,7 +1192,7 @@ async function loadVerifiedItems(userEmail, client, { silent = false } = {}) {
     if (res.error && res.error.code === '42703' && userEmail) {
         res = await client
             .from('business_receipts')
-            .select('id, lifecycle_status, purchase_date, shop_name, receipt_items(id, item_name, item_kind, qty, refunded_qty, gross_total, currency, warranty_months, warranty_end_date, category)')
+            .select('id, lifecycle_status, purchase_date, shop_name, receipt_items(id, item_name, item_kind, qty, refunded_qty, gross_total, currency, warranty_months, warranty_days, warranty_end_date, category)')
             .eq('customer_email', userEmail)
             .order('purchase_date', { ascending: false });
     }
@@ -1187,7 +1225,7 @@ async function loadVerifiedItems(userEmail, client, { silent = false } = {}) {
     let verifiedActive = 0, verifiedExpiring = 0, verifiedExpired = 0;
     const verifiedTotal = activeItems.length;
     activeItems.forEach(it => {
-        if (isNoWarranty({ warranty_months: it.warranty_months, purchase_date: it.purchase_date, warranty_end_date: it.warranty_end_date })) return;
+        if (isNoWarranty({ warranty_months: it.warranty_months, warranty_days: it.warranty_days, purchase_date: it.purchase_date, warranty_end_date: it.warranty_end_date })) return;
         const days = calculateDaysLeft(it.warranty_end_date);
         if (days > 30) verifiedActive++;
         else if (days >= 0 && days <= 30) verifiedExpiring++;
@@ -1324,7 +1362,7 @@ function getActiveWarrantyItems() {
     // Deduplicate multi-qty expanded units back to one calendar event per receipt_item
     const groupedVerified = new Map();
     for (const it of verified) {
-        if (isNoWarranty({ warranty_months: it.warranty_months, purchase_date: it.purchase_date, warranty_end_date: it.warranty_end_date })) continue;
+        if (isNoWarranty({ warranty_months: it.warranty_months, warranty_days: it.warranty_days, purchase_date: it.purchase_date, warranty_end_date: it.warranty_end_date })) continue;
         const days = calculateDaysLeft(it.warranty_end_date);
         if (!Number.isFinite(days) || days < 0) continue;
         const baseId = String(it.id || '').replace(/__unit_\d+$/, '');
@@ -1388,7 +1426,7 @@ function updateExportAllCalendarBar() {
         const active = getActiveWarrantyItems();
         let exported = 0;
         try {
-            const { downloadAllICS } = await import('./calendar-export.js?v=202612111602');
+            const { downloadAllICS } = await import('./calendar-export.js?v=202612111644');
             exported = downloadAllICS(active);
         } catch (err) {
             logError('items:calendarAllImport', err);
@@ -1522,9 +1560,13 @@ async function openEditModal(itemId, client, userId) {
     const dateInput = form.querySelector('[name="purchase_date"]');
     dateInput.value = item.purchase_date || '';
     if (dateInput._cdp) dateInput._cdp.syncDisplay();
-    const warrantyMonthsVal = item.warranty_months ?? 0;
-    form.querySelector('[name="warranty_months"]').value = warrantyMonthsVal;
-    syncWarrantyChips(modal.querySelector('.warranty-presets'), warrantyMonthsVal);
+    const warrantyDaysVal = Math.trunc(Number(item.warranty_days) || 0);
+    const warrantyMonthsVal = Math.trunc(Number(item.warranty_months) || 0);
+    const initialUnit = warrantyDaysVal > 0 ? 'days' : 'months';
+    const initialVal = warrantyDaysVal > 0 ? warrantyDaysVal : warrantyMonthsVal;
+    setFormWarrantyUnit(form, initialUnit);
+    form.querySelector('[name="warranty_months"]').value = initialVal;
+    syncWarrantyChips(modal.querySelector('.warranty-presets'), initialVal, initialUnit);
     form.querySelector('[name="location"]').value = item.location || '';
 
     const currencySelect = form.querySelector('[name="currency"]');
@@ -1557,12 +1599,51 @@ function syncModalOpenClass() {
     }
 }
 
-function syncWarrantyChips(presetsEl, val) {
+function syncWarrantyChips(presetsEl, val, unit = 'months') {
     if (!presetsEl) return;
     const cleanVal = String(val ?? '').trim();
+    const normUnit = unit === 'days' ? 'days' : 'months';
     presetsEl.querySelectorAll('.warranty-chip').forEach(chip => {
-        chip.classList.toggle('is-selected', chip.dataset.months === cleanVal);
+        const chipUnit = chip.dataset.unit === 'days' ? 'days' : 'months';
+        const chipVal = chipUnit === 'days' ? chip.dataset.days : chip.dataset.months;
+        const isZero = cleanVal === '0' && chip.dataset.months === '0';
+        chip.classList.toggle('is-selected', isZero || (chipUnit === normUnit && chipVal === cleanVal));
     });
+}
+
+function wireWarrantyUnitAndPresets(modal, form) {
+    const presets = modal?.querySelector('.warranty-presets');
+    const input = form?.querySelector('[name="warranty_months"]');
+    const unitToggle = form?.querySelector('.warranty-unit-toggle');
+    const getUnit = () => (form?.querySelector('[name="warranty_unit"]')?.value === 'days' ? 'days' : 'months');
+
+    if (unitToggle && input) {
+        unitToggle.addEventListener('click', (e) => {
+            const btn = e.target.closest('.warranty-unit-btn');
+            if (!btn) return;
+            e.preventDefault();
+            const nextUnit = btn.dataset.unit === 'days' ? 'days' : 'months';
+            setFormWarrantyUnit(form, nextUnit);
+            syncWarrantyChips(presets, input.value, nextUnit);
+        });
+    }
+    if (presets && input) {
+        presets.addEventListener('click', (e) => {
+            const chip = e.target.closest('.warranty-chip');
+            if (!chip) return;
+            e.preventDefault();
+            const chipUnit = chip.dataset.unit === 'days' ? 'days' : 'months';
+            const chipVal = chipUnit === 'days' ? (chip.dataset.days || '0') : (chip.dataset.months || '0');
+            setFormWarrantyUnit(form, chipUnit);
+            input.value = chipVal;
+            syncWarrantyChips(presets, chipVal, chipUnit);
+            input.dispatchEvent(new Event('input', { bubbles: true }));
+            input.dispatchEvent(new Event('change', { bubbles: true }));
+        });
+        input.addEventListener('input', () => {
+            syncWarrantyChips(presets, input.value, getUnit());
+        });
+    }
 }
 
 function setupEditModal(client, userId) {
@@ -1630,22 +1711,7 @@ function setupEditModal(client, userId) {
         }
     });
 
-    const editWarrantyPresets = modal.querySelector('.warranty-presets');
-    const editWarrantyInput = form.querySelector('[name="warranty_months"]');
-    if (editWarrantyPresets && editWarrantyInput) {
-        editWarrantyPresets.addEventListener('click', (e) => {
-            const chip = e.target.closest('.warranty-chip');
-            if (!chip) return;
-            e.preventDefault();
-            editWarrantyInput.value = chip.dataset.months || '0';
-            syncWarrantyChips(editWarrantyPresets, chip.dataset.months);
-            editWarrantyInput.dispatchEvent(new Event('input', { bubbles: true }));
-            editWarrantyInput.dispatchEvent(new Event('change', { bubbles: true }));
-        });
-        editWarrantyInput.addEventListener('input', () => {
-            syncWarrantyChips(editWarrantyPresets, editWarrantyInput.value);
-        });
-    }
+    wireWarrantyUnitAndPresets(modal, form);
 
     const editDateInput = form.querySelector('[name="purchase_date"]');
     if (editDateInput) editDateInput.max = getTodayLocalIso();
@@ -1679,6 +1745,7 @@ function setupEditModal(client, userId) {
                 return;
             }
 
+            const editWarranty = readFormWarranty(form);
             const { error } = await client.from('items').update({
                 name: trimmedName,
                 type: form.querySelector('[name="type"]').value,
@@ -1687,7 +1754,8 @@ function setupEditModal(client, userId) {
                 store_name: form.querySelector('[name="store_name"]').value.trim(),
                 serial_number: form.querySelector('[name="serial_number"]').value.trim(),
                 purchase_date: form.querySelector('[name="purchase_date"]').value,
-                warranty_months: parseWarrantyMonthsInput(form.querySelector('[name="warranty_months"]').value),
+                warranty_months: editWarranty.warranty_months,
+                warranty_days: editWarranty.warranty_days,
                 location: form.querySelector('[name="location"]').value.trim(),
                 currency: form.querySelector('[name="currency"]')?.value || 'EUR',
                 updated_at: new Date().toISOString()
@@ -1839,20 +1907,7 @@ function setupModal(client, userId) {
 
     const addWarrantyPresets = modal.querySelector('.warranty-presets');
     const addWarrantyInput = form?.querySelector('[name="warranty_months"]');
-    if (addWarrantyPresets && addWarrantyInput) {
-        addWarrantyPresets.addEventListener('click', (e) => {
-            const chip = e.target.closest('.warranty-chip');
-            if (!chip) return;
-            e.preventDefault();
-            addWarrantyInput.value = chip.dataset.months || '0';
-            syncWarrantyChips(addWarrantyPresets, chip.dataset.months);
-            addWarrantyInput.dispatchEvent(new Event('input', { bubbles: true }));
-            addWarrantyInput.dispatchEvent(new Event('change', { bubbles: true }));
-        });
-        addWarrantyInput.addEventListener('input', () => {
-            syncWarrantyChips(addWarrantyPresets, addWarrantyInput.value);
-        });
-    }
+    wireWarrantyUnitAndPresets(modal, form);
 
     addBtn.addEventListener('click', () => {
         if (modal._closeTimer) {
@@ -1864,7 +1919,8 @@ function setupModal(client, userId) {
         resetSubmitState();
         modal.classList.add('active');
         document.documentElement.classList.add('modal-open');
-        syncWarrantyChips(addWarrantyPresets, addWarrantyInput?.value || '0');
+        setFormWarrantyUnit(form, 'months');
+        syncWarrantyChips(addWarrantyPresets, addWarrantyInput?.value || '0', 'months');
         const dateInput = form?.querySelector('[name="purchase_date"]');
         if (dateInput) {
             const todayIso = getTodayLocalIso();
@@ -1931,7 +1987,7 @@ function setupModal(client, userId) {
                 resetSubmitState();
                 return;
             }
-            const addedWarrantyMonths = parseWarrantyMonthsInput(monthsInput.value);
+            const addedWarranty = readFormWarranty(form);
 
             const { error } = await client.from('items').insert([{
                 user_id: userId,
@@ -1940,7 +1996,8 @@ function setupModal(client, userId) {
                 brand: brandInput ? brandInput.value.trim() : '',
                 serial_number: serialInput ? serialInput.value.trim() : '',
                 purchase_date: dateInput.value,
-                warranty_months: addedWarrantyMonths,
+                warranty_months: addedWarranty.warranty_months,
+                warranty_days: addedWarranty.warranty_days,
                 location: locationInput ? locationInput.value.trim() : '',
                 price: Math.max(0, parseFloat(priceInput?.value) || 0),
                 store_name: storeInput ? storeInput.value.trim() : '',
@@ -1955,7 +2012,7 @@ function setupModal(client, userId) {
             pendingReloadUserId = userId;
             window.dispatchEvent(new CustomEvent('valuon:items-updated', { detail: { action: 'create' } }));
             activateItemsTab('mine');
-            if (addedWarrantyMonths > 0) {
+            if (addedWarranty.warranty_months > 0 || addedWarranty.warranty_days > 0) {
                 showPwaAhaBanner(addedName);
             }
 

@@ -374,5 +374,7 @@
   "msg_expiry_alerts_enabled": "Garantie-Erinnerungen aktiviert",
   "msg_expiry_alerts_disabled": "Garantie-Erinnerungen deaktiviert",
   "msg_digest_enabled": "Wöchentliche Zusammenfassung aktiviert",
-  "msg_digest_disabled": "Wöchentliche Zusammenfassung deaktiviert"
+  "msg_digest_disabled": "Wöchentliche Zusammenfassung deaktiviert",
+  "days_short": "T",
+  "unit_d": "T"
 }

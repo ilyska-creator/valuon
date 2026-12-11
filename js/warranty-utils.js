@@ -53,8 +53,11 @@ export function calculateDaysLeft(warrantyEndDate) {
 
 export function isNoWarranty(item) {
     if (!item) return true;
+    const days = Number(item.warranty_days);
     const months = Number(item.warranty_months);
-    if (!Number.isFinite(months) || months <= 0) return true;
+    const hasDays = Number.isFinite(days) && days > 0;
+    const hasMonths = Number.isFinite(months) && months > 0;
+    if (!hasDays && !hasMonths) return true;
     if (!item.warranty_end_date) return true;
     if (
         item.purchase_date &&
@@ -63,6 +66,28 @@ export function isNoWarranty(item) {
         return true;
     }
     return false;
+}
+
+export function getWarrantyTotalDays(item) {
+    const days = Number(item?.warranty_days);
+    if (Number.isFinite(days) && days > 0) return days;
+    const months = Number(item?.warranty_months);
+    if (Number.isFinite(months) && months > 0) return months * 30;
+    return 365;
+}
+
+export function formatWarrantyDuration(item, { monthsShort = 'mo', daysShort = 'd', long = false } = {}) {
+    const days = Math.trunc(Number(item?.warranty_days ?? item?.warrantyDays ?? 0) || 0);
+    if (days > 0) {
+        if (long) return days === 1 ? '1 day' : `${days} days`;
+        return `${days} ${daysShort}`;
+    }
+    const months = Math.trunc(Number(item?.warranty_months ?? item?.warrantyMonths ?? 0) || 0);
+    if (months > 0) {
+        if (long) return months === 1 ? '1 month' : `${months} months`;
+        return `${months} ${monthsShort}`;
+    }
+    return '';
 }
 
 export function extractActivePartnerWarrantyItems(receipts) {
@@ -79,6 +104,7 @@ export function extractActivePartnerWarrantyItems(receipts) {
 
             const candidate = {
                 warranty_months: it.warranty_months,
+                warranty_days: it.warranty_days,
                 purchase_date: receipt.purchase_date,
                 warranty_end_date: it.warranty_end_date,
             };
@@ -91,6 +117,7 @@ export function extractActivePartnerWarrantyItems(receipts) {
                 shop_name: receipt.shop_name || '',
                 purchase_date: receipt.purchase_date || null,
                 warranty_months: it.warranty_months,
+                warranty_days: it.warranty_days || 0,
                 warranty_end_date: it.warranty_end_date,
                 active_qty: activeQty,
                 is_partner: true,

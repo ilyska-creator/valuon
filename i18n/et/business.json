@@ -188,7 +188,7 @@
   "vat_rate_label": "Maksumäär",
   "vat_rate_placeholder": "0",
   "vat_rate_hint": "Määra oma piirkonna maksumäär",
-  "warranty_months_label": "Garantii, kuud",
+  "warranty_months_label": "Garantii",
   "warranty_months_placeholder": "12",
   "months_suffix": "k",
   "unit_m": "k",
@@ -443,5 +443,10 @@
   "onboarding_step3_cta": "Näita QR-i ja jaga",
   "onboarding_complete_msg": "Valmis! Sinu pood on digikviitungite väljastamiseks valmis.",
   "onboarding_hide_btn": "Peida",
-  "share_qr_modal_title": "Jaga kviitungit"
+  "share_qr_modal_title": "Jaga kviitungit",
+  "months_short": "kuud",
+  "days_short": "p",
+  "unit_d": "p",
+  "warranty_days_suffix": "p.",
+  "error_item_warranty_days": "Garantii peab olema 0 kuni 3650 päeva"
 }

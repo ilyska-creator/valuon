@@ -1,7 +1,7 @@
-import { requireAuth } from './dashboard-auth.js?v=202612111602';
-import { ensurePdfLibsLoaded, ensureQrLibLoaded, downloadReceiptPDF, generateQRDataURL, buildQrPayload } from './receipt-generator.js?v=202612111602';
-import { escapeHtml, logError, pluralRu } from './security.js?v=202612111602';
-import { attachModalA11y } from './modal-a11y.js?v=202612111602';
+import { requireAuth } from './dashboard-auth.js?v=202612111644';
+import { ensurePdfLibsLoaded, ensureQrLibLoaded, downloadReceiptPDF, generateQRDataURL, buildQrPayload } from './receipt-generator.js?v=202612111644';
+import { escapeHtml, logError, pluralRu } from './security.js?v=202612111644';
+import { attachModalA11y } from './modal-a11y.js?v=202612111644';
 import {
     normalizePhone,
     splitPhone,
@@ -15,10 +15,10 @@ import {
     escapeIlikePattern,
     quotePostgrestLiteral,
     fetchCurrentUserPhone
-} from './phone-utils.js?v=202612111602';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612111602';
-import { parseLocalDate } from './warranty-utils.js?v=202612111602';
-import { haptic, morphCopyButton } from './ui-effects.js?v=202612111602';
+} from './phone-utils.js?v=202612111644';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612111644';
+import { parseLocalDate } from './warranty-utils.js?v=202612111644';
+import { haptic, morphCopyButton } from './ui-effects.js?v=202612111644';
 
 const round2 = (v) => Math.round((v + Number.EPSILON) * 100) / 100;
 
@@ -59,7 +59,7 @@ async function initBusinessPanel() {
 
     let currentReceiptsList = [];
     const RECEIPTS_PAGE_SIZE = 25;
-    const RECEIPTS_SELECT_FULL = 'id, receipt_number, status, lifecycle_status, status_changed_at, status_reason, refunded_amount, purchase_date, customer_email, customer_phone, customer_user_id, gross_total, net_total, vat_amount, currency, fiscal_hash, shop_id, created_at, shop_name, payment_method, pos_terminal_id, pos_serial, receipt_items(id, item_name, item_kind, qty, unit_price, vat_rate, warranty_months, discount_rate, category, net_total, vat_amount, gross_total, sort_order, refunded_qty)';
+    const RECEIPTS_SELECT_FULL = 'id, receipt_number, status, lifecycle_status, status_changed_at, status_reason, refunded_amount, purchase_date, customer_email, customer_phone, customer_user_id, gross_total, net_total, vat_amount, currency, fiscal_hash, shop_id, created_at, shop_name, payment_method, pos_terminal_id, pos_serial, receipt_items(id, item_name, item_kind, qty, unit_price, vat_rate, warranty_months, warranty_days, discount_rate, category, net_total, vat_amount, gross_total, sort_order, refunded_qty)';
     const RECEIPTS_SELECT_NOPHONE = 'id, receipt_number, status, lifecycle_status, status_changed_at, status_reason, refunded_amount, purchase_date, customer_email, gross_total, net_total, vat_amount, currency, fiscal_hash, shop_id, created_at, shop_name, payment_method, pos_terminal_id, pos_serial, receipt_items(id, item_name, item_kind, qty, unit_price, vat_rate, warranty_months, net_total, vat_amount, gross_total, sort_order, refunded_qty)';
     const RECEIPTS_SELECT_LEGACY = 'id, receipt_number, status, purchase_date, customer_email, gross_total, net_total, vat_amount, currency, fiscal_hash, shop_id, created_at, shop_name, payment_method, receipt_items(id, item_name, qty, unit_price, vat_rate, warranty_months, net_total, vat_amount, gross_total, sort_order)';
     let receiptsTotalMatched = 0;
@@ -240,6 +240,7 @@ async function initBusinessPanel() {
         const bt = window.businessTranslations || {};
         const t = bt[currentLang] || bt.en || {};
         const warrantySuffix = t.warranty_suffix || 'мес.';
+        const warrantyDaysSuffix = t.warranty_days_suffix || (lang !== 'ru' ? 'd.' : 'дн.');
         const payMethodMap = {
             card: t.payment_card || 'Card',
             cash: t.payment_cash || 'Cash',
@@ -480,9 +481,12 @@ async function initBusinessPanel() {
                     : partRef
                         ? `<span class="item-refund-pill partial">${escapeHtml((t.lifecycle_item_returned_short || '−{n} возвр.').replace('{n}', String(refQty)))}</span>`
                         : '';
-                const hasWarranty = it.warranty_months && Number(it.warranty_months) > 0 && !fullRef && !closed;
+                const wDays = Math.trunc(Number(it.warranty_days) || 0);
+                const wMonths = Math.trunc(Number(it.warranty_months) || 0);
+                const hasWarranty = (wDays > 0 || wMonths > 0) && !fullRef && !closed;
+                const warrantyLabel = wDays > 0 ? `${wDays} ${warrantyDaysSuffix}` : `${wMonths} ${warrantySuffix}`;
                 const warrantyHtml = hasWarranty
-                    ? `<span class="ledger-item-warranty">${escapeHtml(String(it.warranty_months))} ${escapeHtml(warrantySuffix)}</span>`
+                    ? `<span class="ledger-item-warranty">${escapeHtml(warrantyLabel)}</span>`
                     : `<span class="ledger-item-warranty is-none">${escapeHtml(noWarrantyLabel)}</span>`;
                 const lineGross = it.gross_total != null ? parseFloat(it.gross_total) : NaN;
                 const unitPriceVal = it.unit_price != null && Number.isFinite(parseFloat(it.unit_price))
@@ -890,6 +894,7 @@ async function initBusinessPanel() {
                 price: it.enteredPrice,
                 vat_rate: it.vatRate,
                 warranty_months: it.warrantyMonths,
+                warranty_days: it.warrantyDays,
                 discount: it.discount,
                 category: it.category
             }));
@@ -928,6 +933,7 @@ async function initBusinessPanel() {
             if ((Number(x.vat_rate) || 0) !== (Number(y.vat_rate) || 0)) return false;
             if ((Number(x.discount) || 0) !== (Number(y.discount) || 0)) return false;
             if ((Number(x.warranty_months) || 0) !== (Number(y.warranty_months) || 0)) return false;
+            if ((Number(x.warranty_days) || 0) !== (Number(y.warranty_days) || 0)) return false;
             if ((x.category || '') !== (y.category || '')) return false;
         }
         return true;
@@ -1032,13 +1038,16 @@ async function initBusinessPanel() {
                 row.querySelector('[data-field="qty"]').value = it.qty || 1;
                 row.querySelector('[data-field="price"]').value = it.price ?? '';
                 row.querySelector('[data-field="vat_rate"]').value = it.vat_rate ?? '';
+                const wDays = Math.trunc(Number(it.warranty_days) || 0);
                 const wMonths = it.warranty_months ?? '';
-                row.querySelector('[data-field="warranty_months"]').value = wMonths;
-                if (wMonths !== '') {
-                    row.querySelector('.item-warranty')?.querySelectorAll('.warranty-chip').forEach(c => {
-                        c.classList.toggle('is-selected', c.dataset.months === String(wMonths));
-                    });
+                if (wDays > 0) {
+                    setRowWarrantyUnit(row, 'days');
+                    row.querySelector('[data-field="warranty_months"]').value = String(wDays);
+                } else {
+                    setRowWarrantyUnit(row, 'months');
+                    row.querySelector('[data-field="warranty_months"]').value = wMonths;
                 }
+                syncRowWarrantyChips(row);
                 row.querySelector('[data-field="discount"]').value = it.discount ?? '';
                 const draftCatEl = row.querySelector('[data-field="category"]');
                 if (draftCatEl) {
@@ -1064,6 +1073,34 @@ async function initBusinessPanel() {
     function renderItemCategoryOptions(select, kind = 'product') {
         if (!select || typeof window.renderDeviceTypeOptions !== 'function') return;
         window.renderDeviceTypeOptions(select, bizLang(), { withIcons: true, blankLabel: categoryBlankLabel(), kind });
+    }
+
+    function setRowWarrantyUnit(row, unit) {
+        if (!row) return;
+        const norm = unit === 'days' ? 'days' : 'months';
+        const hidden = row.querySelector('[data-field="warranty_unit"]');
+        const input = row.querySelector('[data-field="warranty_months"]');
+        if (hidden) hidden.value = norm;
+        if (input) input.max = norm === 'days' ? '3650' : '600';
+        row.querySelectorAll('.item-warranty .warranty-unit-btn').forEach((btn) => {
+            const active = btn.dataset.unit === norm;
+            btn.classList.toggle('is-active', active);
+            btn.setAttribute('aria-pressed', String(active));
+        });
+    }
+
+    function syncRowWarrantyChips(row) {
+        if (!row) return;
+        const group = row.querySelector('.item-warranty');
+        if (!group) return;
+        const val = String(group.querySelector('[data-field="warranty_months"]')?.value || '').trim();
+        const unit = group.querySelector('[data-field="warranty_unit"]')?.value === 'days' ? 'days' : 'months';
+        group.querySelectorAll('.warranty-chip').forEach((c) => {
+            const cUnit = c.dataset.unit === 'days' ? 'days' : 'months';
+            const cVal = cUnit === 'days' ? c.dataset.days : c.dataset.months;
+            const isZero = val === '0' && c.dataset.months === '0';
+            c.classList.toggle('is-selected', isZero || (val !== '' && cUnit === unit && cVal === val));
+        });
     }
 
     function setRowItemKind(row, rawKind, { animate = false, keepCategory = false } = {}) {
@@ -1097,12 +1134,17 @@ async function initBusinessPanel() {
         }
         const warPresets = row.querySelector('.item-warranty .warranty-presets');
         if (warPresets) {
-            const months = kind === 'service' ? [0, 3, 6, 12] : [0, 12, 24, 36];
+            const presets = kind === 'service'
+                ? [{ v: 0, u: 'months' }, { v: 14, u: 'days' }, { v: 30, u: 'days' }, { v: 3, u: 'months' }, { v: 6, u: 'months' }, { v: 12, u: 'months' }]
+                : [{ v: 0, u: 'months' }, { v: 14, u: 'days' }, { v: 30, u: 'days' }, { v: 12, u: 'months' }, { v: 24, u: 'months' }, { v: 36, u: 'months' }];
             const unitM = t.unit_m || (lang !== 'ru' ? 'm' : 'м');
-            const curVal = String(row.querySelector('[data-field="warranty_months"]')?.value || '');
-            warPresets.innerHTML = months.map((m, idx) =>
-                `<button type="button" class="warranty-chip${curVal === String(m) ? ' is-selected' : ''}${animate ? ' is-popping' : ''}"${animate ? ` style="animation-delay:${idx * 28}ms"` : ''} data-months="${m}">${m === 0 ? '0' : `${m}${unitM}`}</button>`
-            ).join('');
+            const unitD = t.unit_d || (lang !== 'ru' ? 'd' : 'д');
+            warPresets.innerHTML = presets.map((p, idx) => {
+                const attr = p.u === 'days' ? `data-days="${p.v}" data-unit="days"` : `data-months="${p.v}" data-unit="months"`;
+                const label = p.v === 0 ? '0' : `${p.v}${p.u === 'days' ? unitD : unitM}`;
+                return `<button type="button" class="warranty-chip${animate ? ' is-popping' : ''}"${animate ? ` style="animation-delay:${idx * 24}ms"` : ''} ${attr}>${label}</button>`;
+            }).join('');
+            syncRowWarrantyChips(row);
         }
         const catSelect = row.querySelector('[data-field="category"]');
         if (catSelect) {
@@ -1268,9 +1310,11 @@ async function initBusinessPanel() {
             const unitPrice = (inclVat && vatRate > 0 && enteredPrice > 0)
                 ? Math.round((enteredPrice / (1 + vatRate / 100)) * 10000) / 10000
                 : enteredPrice;
-            let warrantyMonths = parseInt(row.querySelector('[data-field="warranty_months"]').value, 10);
-            if (isNaN(warrantyMonths) || warrantyMonths < 1) warrantyMonths = 0;
-            if (warrantyMonths > 600) warrantyMonths = 600;
+            const warrantyUnit = row.querySelector('[data-field="warranty_unit"]')?.value === 'days' ? 'days' : 'months';
+            let rawWarranty = parseInt(row.querySelector('[data-field="warranty_months"]').value, 10);
+            if (isNaN(rawWarranty) || rawWarranty < 1) rawWarranty = 0;
+            const warrantyDays = warrantyUnit === 'days' ? Math.min(3650, rawWarranty) : 0;
+            const warrantyMonths = warrantyUnit === 'months' ? Math.min(600, rawWarranty) : 0;
             let discount = parseFloat(row.querySelector('[data-field="discount"]').value);
             if (isNaN(discount) || discount < 0) discount = 0;
             if (discount > 100) discount = 100;
@@ -1292,7 +1336,7 @@ async function initBusinessPanel() {
                 grossTotal = round2(netTotal + vatAmount);
             }
 
-            return { itemName, itemKind, qty, enteredPrice, unitPrice, priceInclVat: inclVat, vatRate, warrantyMonths, discount, category, discountAmount, netTotal, vatAmount, grossTotal, sortOrder: index };
+            return { itemName, itemKind, qty, enteredPrice, unitPrice, priceInclVat: inclVat, vatRate, warrantyMonths, warrantyDays, discount, category, discountAmount, netTotal, vatAmount, grossTotal, sortOrder: index };
         });
     }
 
@@ -1395,14 +1439,31 @@ async function initBusinessPanel() {
     }
 
     itemsList?.addEventListener('click', (e) => {
+        const unitBtn = e.target.closest('.item-warranty .warranty-unit-btn');
+        if (unitBtn) {
+            e.preventDefault();
+            const row = unitBtn.closest('[data-item-row]');
+            if (row) {
+                setRowWarrantyUnit(row, unitBtn.dataset.unit === 'days' ? 'days' : 'months');
+                syncRowWarrantyChips(row);
+                const input = row.querySelector('[data-field="warranty_months"]');
+                input?.dispatchEvent(new Event('change', { bubbles: true }));
+            }
+            return;
+        }
+
         const chip = e.target.closest('.warranty-chip');
         if (chip) {
             e.preventDefault();
+            const row = chip.closest('[data-item-row]');
             const group = chip.closest('.item-warranty') || chip.closest('.input-group');
             const input = group?.querySelector('[data-field="warranty_months"]');
             if (input) {
-                input.value = chip.dataset.months || '0';
-                group.querySelectorAll('.warranty-chip').forEach(c => c.classList.toggle('is-selected', c === chip));
+                const chipUnit = chip.dataset.unit === 'days' ? 'days' : 'months';
+                const chipVal = chipUnit === 'days' ? (chip.dataset.days || '0') : (chip.dataset.months || '0');
+                if (row) setRowWarrantyUnit(row, chipUnit);
+                input.value = chipVal;
+                if (row) syncRowWarrantyChips(row);
                 input.dispatchEvent(new Event('input', { bubbles: true }));
                 input.dispatchEvent(new Event('change', { bubbles: true }));
             }
@@ -1546,6 +1607,8 @@ async function initBusinessPanel() {
         const vat = vatRaw === '' ? 0 : Number(vatRaw);
         const discountRaw = discountInput?.value.trim() || '';
         const discount = discountRaw === '' ? 0 : Number(discountRaw);
+        const warrantyUnit = row.querySelector('[data-field="warranty_unit"]')?.value === 'days' ? 'days' : 'months';
+        const maxWarranty = warrantyUnit === 'days' ? 3650 : 600;
         const warrantyRaw = warrantyInput?.value.trim() || '';
         const warranty = warrantyRaw === '' ? 0 : Number(warrantyRaw);
 
@@ -1566,8 +1629,10 @@ async function initBusinessPanel() {
             message = t.error_item_vat || (isEn ? 'Tax rate must be between 0 and 100%' : 'Ставка налога должна быть от 0 до 100%');
         } else if (!Number.isFinite(discount) || discount < 0 || discount > 100) {
             message = t.error_item_discount || (isEn ? 'Discount must be between 0 and 100%' : 'Скидка должна быть от 0 до 100%');
-        } else if (!Number.isInteger(warranty) || warranty < 0 || warranty > 600) {
-            message = t.error_item_warranty || (isEn ? 'Warranty must be between 0 and 600 months' : 'Гарантия должна быть целым числом от 0 до 600 мес.');
+        } else if (!Number.isInteger(warranty) || warranty < 0 || warranty > maxWarranty) {
+            message = warrantyUnit === 'days'
+                ? (t.error_item_warranty_days || (isEn ? 'Warranty must be between 0 and 3650 days' : 'Гарантия должна быть целым числом от 0 до 3650 дн.'))
+                : (t.error_item_warranty || (isEn ? 'Warranty must be between 0 and 600 months' : 'Гарантия должна быть целым числом от 0 до 600 мес.'));
         }
 
         if (message) {
@@ -1629,11 +1694,8 @@ async function initBusinessPanel() {
     });
     itemsList?.addEventListener('input', (e) => {
         if (e.target.matches('[data-field="warranty_months"]')) {
-            const group = e.target.closest('.item-warranty') || e.target.closest('.input-group');
-            const val = e.target.value.trim();
-            group?.querySelectorAll('.warranty-chip').forEach(c => {
-                c.classList.toggle('is-selected', c.dataset.months === val);
-            });
+            const row = e.target.closest?.('[data-item-row]');
+            if (row) syncRowWarrantyChips(row);
         }
         const row = e.target.closest?.('[data-item-row]');
         if (row && row.classList.contains('is-invalid')) validateItemRow(row, true);
@@ -2975,11 +3037,16 @@ async function initBusinessPanel() {
                 : (t.product_sku_label || (lang !== 'ru' ? 'SKU (optional)' : 'Артикул / SKU (необязательно)'));
         }
         if (productWarrantyPresets) {
-            const months = kind === 'service' ? [0, 3, 6, 12] : [0, 6, 12, 24, 36];
+            const presets = kind === 'service'
+                ? [{ v: 0, u: 'months' }, { v: 14, u: 'days' }, { v: 30, u: 'days' }, { v: 3, u: 'months' }, { v: 6, u: 'months' }, { v: 12, u: 'months' }]
+                : [{ v: 0, u: 'months' }, { v: 14, u: 'days' }, { v: 30, u: 'days' }, { v: 6, u: 'months' }, { v: 12, u: 'months' }, { v: 24, u: 'months' }, { v: 36, u: 'months' }];
             const unitM = t.unit_m || (lang !== 'ru' ? 'm' : 'м');
-            productWarrantyPresets.innerHTML = months.map((m, idx) =>
-                `<button type="button" class="warranty-chip${animate ? ' is-popping' : ''}"${animate ? ` style="animation-delay:${idx * 28}ms"` : ''} data-months="${m}">${m === 0 ? '0' : `${m}${unitM}`}</button>`
-            ).join('');
+            const unitD = t.unit_d || (lang !== 'ru' ? 'd' : 'д');
+            productWarrantyPresets.innerHTML = presets.map((p, idx) => {
+                const attr = p.u === 'days' ? `data-days="${p.v}" data-unit="days"` : `data-months="${p.v}" data-unit="months"`;
+                const label = p.v === 0 ? '0' : `${p.v}${p.u === 'days' ? unitD : unitM}`;
+                return `<button type="button" class="warranty-chip${animate ? ' is-popping' : ''}"${animate ? ` style="animation-delay:${idx * 24}ms"` : ''} ${attr}>${label}</button>`;
+            }).join('');
             syncProductWarrantyChips();
         }
         const prevCat = keepCategory && productCategorySelect ? productCategorySelect.value : '';
@@ -3029,7 +3096,7 @@ async function initBusinessPanel() {
             for (let offset = 0; offset < MAX_PRODUCTS; offset += PAGE_SIZE) {
                 const { data, error } = await currentClient
                     .from('shop_products')
-                    .select('id, shop_id, name, item_kind, sku, price, price_incl_vat, vat_rate, warranty_months, category, is_active')
+                    .select('id, shop_id, name, item_kind, sku, price, price_incl_vat, vat_rate, warranty_months, warranty_days, category, is_active')
                     .eq('shop_id', shopId)
                     .eq('is_active', true)
                     .order('name', { ascending: true })
@@ -3072,6 +3139,7 @@ async function initBusinessPanel() {
                     price: Math.max(0, Math.round(price * 100) / 100),
                     vat_rate: Number.isFinite(parseFloat(it.vat_rate)) ? parseFloat(it.vat_rate) : 0,
                     warranty_months: Math.max(0, parseInt(it.warranty_months, 10) || 0),
+                    warranty_days: Math.max(0, parseInt(it.warranty_days, 10) || 0),
                     category: String(it.category || '').trim(),
                     _source: 'history',
                 });
@@ -3180,7 +3248,8 @@ async function initBusinessPanel() {
         const parts = [];
         if (p.sku) parts.push(`SKU: ${p.sku}`);
         if (Number(p.vat_rate) > 0) parts.push(`${t.vat_word || (lang !== 'ru' ? 'VAT:' : 'НДС:')} ${p.vat_rate}%`);
-        if (Number(p.warranty_months) > 0) parts.push(`${p.warranty_months} ${t.warranty_suffix || (lang !== 'ru' ? 'mo.' : 'мес.')}`);
+        if (Number(p.warranty_days) > 0) parts.push(`${p.warranty_days} ${t.warranty_days_suffix || (lang !== 'ru' ? 'd.' : 'дн.')}`);
+        else if (Number(p.warranty_months) > 0) parts.push(`${p.warranty_months} ${t.warranty_suffix || (lang !== 'ru' ? 'mo.' : 'мес.')}`);
         if (p.category) parts.push(getCategoryLabel(p.category));
         return parts.join(' · ');
     }
@@ -3296,11 +3365,29 @@ async function initBusinessPanel() {
         if (el) el.textContent = msg || '';
     }
 
+    const productWarrantyUnitInput = document.getElementById('product-warranty-unit');
+    const productWarrantyUnitToggle = document.getElementById('product-warranty-unit-toggle');
+
+    function setProductWarrantyUnit(unit) {
+        const norm = unit === 'days' ? 'days' : 'months';
+        if (productWarrantyUnitInput) productWarrantyUnitInput.value = norm;
+        if (productWarrantyInput) productWarrantyInput.max = norm === 'days' ? '3650' : '600';
+        productWarrantyUnitToggle?.querySelectorAll('.warranty-unit-btn').forEach((btn) => {
+            const active = btn.dataset.unit === norm;
+            btn.classList.toggle('is-active', active);
+            btn.setAttribute('aria-pressed', String(active));
+        });
+    }
+
     function syncProductWarrantyChips() {
         if (!productWarrantyPresets || !productWarrantyInput) return;
         const val = String(productWarrantyInput.value || '').trim();
+        const unit = productWarrantyUnitInput?.value === 'days' ? 'days' : 'months';
         productWarrantyPresets.querySelectorAll('.warranty-chip').forEach(ch => {
-            ch.classList.toggle('is-selected', val !== '' && ch.dataset.months === val);
+            const cUnit = ch.dataset.unit === 'days' ? 'days' : 'months';
+            const cVal = cUnit === 'days' ? ch.dataset.days : ch.dataset.months;
+            const isZero = val === '0' && ch.dataset.months === '0';
+            ch.classList.toggle('is-selected', isZero || (val !== '' && cUnit === unit && cVal === val));
         });
     }
 
@@ -3331,7 +3418,15 @@ async function initBusinessPanel() {
         if (productPriceInclVatInput) {
             productPriceInclVatInput.checked = product ? Boolean(product.price_incl_vat) : isPricesInclVat();
         }
-        if (productWarrantyInput) productWarrantyInput.value = product ? String(product.warranty_months ?? 0) : '';
+        const prodWarDays = Math.trunc(Number(product?.warranty_days) || 0);
+        const prodWarMonths = Math.trunc(Number(product?.warranty_months) || 0);
+        if (prodWarDays > 0) {
+            setProductWarrantyUnit('days');
+            if (productWarrantyInput) productWarrantyInput.value = String(prodWarDays);
+        } else {
+            setProductWarrantyUnit('months');
+            if (productWarrantyInput) productWarrantyInput.value = product ? String(prodWarMonths) : '';
+        }
         if (productSkuInput) productSkuInput.value = product?.sku || '';
         if (productCategorySelect) {
             productCategorySelect.value = product?.category || '';
@@ -3363,10 +3458,20 @@ async function initBusinessPanel() {
         }, 200);
     }
 
+    productWarrantyUnitToggle?.addEventListener('click', (e) => {
+        const btn = e.target.closest('.warranty-unit-btn');
+        if (!btn) return;
+        e.preventDefault();
+        setProductWarrantyUnit(btn.dataset.unit === 'days' ? 'days' : 'months');
+        syncProductWarrantyChips();
+    });
     productWarrantyPresets?.addEventListener('click', (e) => {
         const chip = e.target.closest('.warranty-chip');
         if (!chip || !productWarrantyInput) return;
-        productWarrantyInput.value = chip.dataset.months || '0';
+        const chipUnit = chip.dataset.unit === 'days' ? 'days' : 'months';
+        const chipVal = chipUnit === 'days' ? (chip.dataset.days || '0') : (chip.dataset.months || '0');
+        setProductWarrantyUnit(chipUnit);
+        productWarrantyInput.value = chipVal;
         syncProductWarrantyChips();
     });
     productWarrantyInput?.addEventListener('input', syncProductWarrantyChips);
@@ -3381,9 +3486,11 @@ async function initBusinessPanel() {
         let vatRate = parseFloat(productVatInput?.value);
         if (isNaN(vatRate) || vatRate < 0) vatRate = 0;
         if (vatRate > 100) vatRate = 100;
-        let warrantyMonths = parseInt(productWarrantyInput?.value, 10);
-        if (isNaN(warrantyMonths) || warrantyMonths < 0) warrantyMonths = 0;
-        if (warrantyMonths > 600) warrantyMonths = 600;
+        const prodWarUnit = productWarrantyUnitInput?.value === 'days' ? 'days' : 'months';
+        let rawWarVal = parseInt(productWarrantyInput?.value, 10);
+        if (isNaN(rawWarVal) || rawWarVal < 0) rawWarVal = 0;
+        const warrantyDays = prodWarUnit === 'days' ? Math.min(3650, rawWarVal) : 0;
+        const warrantyMonths = prodWarUnit === 'months' ? Math.min(600, rawWarVal) : 0;
         const category = String(productCategorySelect?.value || '').trim();
         const sku = String(productSkuInput?.value || '').trim();
 
@@ -3416,6 +3523,7 @@ async function initBusinessPanel() {
                 price_incl_vat: Boolean(document.getElementById('product-price-incl-vat')?.checked),
                 vat_rate: Math.round(vatRate * 100) / 100,
                 warranty_months: warrantyMonths,
+                warranty_days: warrantyDays,
                 category,
                 updated_at: new Date().toISOString(),
             };
@@ -3671,6 +3779,7 @@ async function initBusinessPanel() {
                 price: p.price,
                 vat_rate: p.vat_rate,
                 warranty_months: p.warranty_months,
+                warranty_days: p.warranty_days || 0,
                 category: p.category.slice(0, 64),
             }));
             const { data, error } = await currentClient
@@ -3697,7 +3806,7 @@ async function initBusinessPanel() {
     document.getElementById('open-file-import-catalog-btn')?.addEventListener('click', async () => {
         if (!currentShop || !currentClient) return;
         try {
-            const { openCatalogFileImportModal } = await import('./catalog-import.js?v=202612111602');
+            const { openCatalogFileImportModal } = await import('./catalog-import.js?v=202612111644');
             openCatalogFileImportModal({
                 getShop: () => currentShop,
                 getClient: () => currentClient,
@@ -3792,10 +3901,15 @@ async function initBusinessPanel() {
         }
         if (vatEl) vatEl.value = prod.vat_rate != null ? String(prod.vat_rate) : '';
         if (warEl) {
-            warEl.value = prod.warranty_months != null ? String(prod.warranty_months) : '';
-            row.querySelectorAll('.warranty-chip').forEach(ch => {
-                ch.classList.toggle('is-selected', ch.dataset.months === String(prod.warranty_months ?? ''));
-            });
+            const pDays = Math.trunc(Number(prod.warranty_days) || 0);
+            if (pDays > 0) {
+                setRowWarrantyUnit(row, 'days');
+                warEl.value = String(pDays);
+            } else {
+                setRowWarrantyUnit(row, 'months');
+                warEl.value = prod.warranty_months != null ? String(prod.warranty_months) : '';
+            }
+            syncRowWarrantyChips(row);
         }
         if (catEl) {
             catEl.value = prod.category || '';
@@ -5689,6 +5803,7 @@ async function initBusinessPanel() {
                         ...(it.priceInclVat ? { price_incl_vat: true, entered_price: it.enteredPrice } : {}),
                         vat_rate: it.vatRate,
                         warranty_months: it.warrantyMonths,
+                        warranty_days: it.warrantyDays,
                         discount: it.discount,
                         category: it.category,
                     })),
@@ -5835,6 +5950,7 @@ async function initBusinessPanel() {
                         unit_price: it.unitPrice,
                         vat_rate: it.vatRate,
                         warranty_months: it.warrantyMonths,
+                        warranty_days: it.warrantyDays,
                         discount_rate: it.discount,
                         net_total: it.netTotal,
                         vat_amount: it.vatAmount,
@@ -6631,7 +6747,7 @@ async function initBusinessPanel() {
                 }
             }
 
-            const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612111602');
+            const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612111644');
             const blob = buildXlsxBlob([
                 {
                     name: t.export_sheet_receipts || (currentLang !== 'ru' ? 'Receipts' : 'Чеки'),

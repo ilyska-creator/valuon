@@ -103,5 +103,6 @@
   "item_status_returned": "Returned",
   "item_status_partial": "−{n} returned",
   "item_warranty_void": "warranty void",
-  "back": "Back"
+  "back": "Back",
+  "items_warranty_days_suffix": "days warranty"
 }

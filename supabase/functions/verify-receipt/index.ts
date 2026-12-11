@@ -196,6 +196,7 @@ Deno.serve(async (req: Request) => {
         discountRate: it.discount_rate,
         vatRate: it.vat_rate,
         warrantyMonths: it.warranty_months,
+        warrantyDays: it.warranty_days,
         netTotal: it.net_total,
         vatAmount: it.vat_amount,
       }));
@@ -249,6 +250,7 @@ Deno.serve(async (req: Request) => {
       qty: it.qty,
       unit_price: it.unit_price,
       warranty_months: it.warranty_months,
+      warranty_days: Number(it.warranty_days ?? 0) || 0,
       gross_total: it.gross_total,
       refunded_qty: Number(it.refunded_qty ?? 0) || 0,
     }));

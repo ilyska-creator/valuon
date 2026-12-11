@@ -50,6 +50,7 @@ interface ItemInput {
   entered_price?: number;
   vat_rate: number;
   warranty_months: number;
+  warranty_days?: number;
   discount: number;
   category: string | null;
 }
@@ -238,7 +239,8 @@ Deno.serve(async (req: Request) => {
     const category = typeof it?.category === "string" ? it.category.trim() : "";
     const qty = Number(it?.qty);
     const unitPrice = Number(it?.unit_price);
-    const warranty = Number(it?.warranty_months);
+    const warranty = Number(it?.warranty_months ?? 0);
+    const warrantyDays = Number(it?.warranty_days ?? 0);
     if (
       !itemName ||
       itemName.length > MAX_ITEM_NAME_LEN ||
@@ -246,7 +248,9 @@ Deno.serve(async (req: Request) => {
       !Number.isFinite(qty) || qty <= 0 || qty > MAX_QTY ||
       !Number.isFinite(unitPrice) || unitPrice < 0 || unitPrice > MAX_UNIT_PRICE ||
       !Number.isFinite(warranty) || !Number.isInteger(warranty) ||
-      warranty < 0 || warranty > MAX_WARRANTY_MONTHS
+      warranty < 0 || warranty > MAX_WARRANTY_MONTHS ||
+      !Number.isFinite(warrantyDays) || !Number.isInteger(warrantyDays) ||
+      warrantyDays < 0 || warrantyDays > 3650
     ) {
       return json({ error: "validation_failed" }, 400, corsHeaders);
     }
@@ -317,7 +321,8 @@ Deno.serve(async (req: Request) => {
     let vatRate = Number(it.vat_rate);
     if (!Number.isFinite(vatRate) || vatRate < 0) vatRate = 0;
     if (vatRate > 100) vatRate = 100;
-    const warrantyMonths = Math.trunc(Number(it.warranty_months));
+    const warrantyDays = Math.max(0, Math.trunc(Number(it.warranty_days ?? 0) || 0));
+    const warrantyMonths = warrantyDays > 0 ? 0 : Math.max(0, Math.trunc(Number(it.warranty_months ?? 0) || 0));
     let discount = Number(it.discount);
     if (!Number.isFinite(discount) || discount < 0) discount = 0;
     if (discount > 100) discount = 100;
@@ -351,6 +356,7 @@ Deno.serve(async (req: Request) => {
       unit_price: unitPrice,
       vat_rate: vatRate,
       warranty_months: warrantyMonths,
+      warranty_days: warrantyDays,
       discount_rate: discount,
       category: it.category ? String(it.category).trim() : null,
       net_total: netTotal,
@@ -465,6 +471,7 @@ Deno.serve(async (req: Request) => {
         discountRate: it.discount_rate,
         vatRate: it.vat_rate,
         warrantyMonths: it.warranty_months,
+        warrantyDays: it.warranty_days,
         netTotal: it.net_total,
         vatAmount: it.vat_amount,
       })),

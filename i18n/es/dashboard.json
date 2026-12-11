@@ -374,5 +374,7 @@
   "msg_expiry_alerts_enabled": "Alertas de vencimiento de garantía activadas",
   "msg_expiry_alerts_disabled": "Alertas de vencimiento de garantía desactivadas",
   "msg_digest_enabled": "Resumen semanal activado",
-  "msg_digest_disabled": "Resumen semanal desactivado"
+  "msg_digest_disabled": "Resumen semanal desactivado",
+  "days_short": "d",
+  "unit_d": "d"
 }

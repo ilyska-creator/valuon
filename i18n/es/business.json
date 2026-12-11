@@ -188,7 +188,7 @@
   "vat_rate_label": "Tipo de IVA",
   "vat_rate_placeholder": "0",
   "vat_rate_hint": "Indica el tipo impositivo de tu región",
-  "warranty_months_label": "Garantía, meses",
+  "warranty_months_label": "Garantía",
   "warranty_months_placeholder": "12",
   "months_suffix": "m.",
   "unit_m": "m",
@@ -443,5 +443,10 @@
   "onboarding_step3_cta": "Mostrar QR y compartir",
   "onboarding_complete_msg": "¡Todo listo! Tu tienda está lista para emitir recibos digitales.",
   "onboarding_hide_btn": "Ocultar",
-  "share_qr_modal_title": "Compartir recibo"
+  "share_qr_modal_title": "Compartir recibo",
+  "months_short": "mes",
+  "days_short": "d",
+  "unit_d": "d",
+  "warranty_days_suffix": "d.",
+  "error_item_warranty_days": "La garantía debe estar entre 0 y 3650 días"
 }

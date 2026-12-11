@@ -374,5 +374,7 @@
   "msg_expiry_alerts_enabled": "Напоминания о гарантии включены",
   "msg_expiry_alerts_disabled": "Напоминания о гарантии отключены",
   "msg_digest_enabled": "Еженедельный дайджест включён",
-  "msg_digest_disabled": "Еженедельный дайджест отключён"
+  "msg_digest_disabled": "Еженедельный дайджест отключён",
+  "days_short": "дн",
+  "unit_d": "д"
 }

@@ -374,5 +374,7 @@
   "msg_expiry_alerts_enabled": "Alertes de fin de garantie activées",
   "msg_expiry_alerts_disabled": "Alertes de fin de garantie désactivées",
   "msg_digest_enabled": "Résumé hebdomadaire activé",
-  "msg_digest_disabled": "Résumé hebdomadaire désactivé"
+  "msg_digest_disabled": "Résumé hebdomadaire désactivé",
+  "days_short": "j",
+  "unit_d": "j"
 }

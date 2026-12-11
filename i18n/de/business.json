@@ -188,7 +188,7 @@
   "vat_rate_label": "Steuersatz",
   "vat_rate_placeholder": "0",
   "vat_rate_hint": "Geben Sie den Steuersatz Ihrer Region an",
-  "warranty_months_label": "Garantie, Monate",
+  "warranty_months_label": "Garantie",
   "warranty_months_placeholder": "12",
   "months_suffix": "Mon.",
   "unit_m": "M",
@@ -443,5 +443,10 @@
   "onboarding_step3_cta": "QR zeigen & teilen",
   "onboarding_complete_msg": "Alles bereit! Dein Shop kann jetzt digitale Belege ausstellen.",
   "onboarding_hide_btn": "Ausblenden",
-  "share_qr_modal_title": "Beleg teilen"
+  "share_qr_modal_title": "Beleg teilen",
+  "months_short": "Mon.",
+  "days_short": "T.",
+  "unit_d": "T",
+  "warranty_days_suffix": "T.",
+  "error_item_warranty_days": "Garantie muss zwischen 0 und 3650 Tagen liegen"
 }

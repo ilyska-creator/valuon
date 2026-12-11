@@ -103,5 +103,6 @@
   "item_status_returned": "Retourné",
   "item_status_partial": "−{n} retourné(s)",
   "item_warranty_void": "garantie annulée",
-  "back": "Retour"
+  "back": "Retour",
+  "items_warranty_days_suffix": "jours de garantie"
 }

@@ -5,7 +5,7 @@
 // are in different trust domains (a shop's item/store name ends up
 // rendered in a *buyer's* browser when they download their receipt).
 
-import { getCustomerContactLines, formatPhoneDisplay } from './phone-utils.js?v=202612111602';
+import { getCustomerContactLines, formatPhoneDisplay } from './phone-utils.js?v=202612111644';
 
 const FONTS_LINK_ID = 'valuon-receipt-fonts';
 const CARD_WIDTH = 800; // css px — the layout units below assume this width
@@ -329,10 +329,15 @@ function itemRow(item, isLast, moneyFn) {
         }, { text: 'SERVICE' }));
     }
     nameCell.appendChild(titleWrap);
-    if (item.warranty_months) {
+    const wDays = Math.trunc(Number(item.warranty_days ?? item.warrantyDays ?? 0) || 0);
+    const wMonths = Math.trunc(Number(item.warranty_months ?? item.warrantyMonths ?? 0) || 0);
+    if (wDays > 0 || wMonths > 0) {
         const warrantyDiv = el('div', { fontSize: '12px', color: COLORS.secondary, overflowWrap: 'break-word' });
         warrantyDiv.appendChild(el('span', { color: COLORS.muted }, { text: isService ? 'Work warranty · ' : 'Warranty · ' }));
-        warrantyDiv.appendChild(document.createTextNode(`${item.warranty_months} months`));
+        const wLabel = wDays > 0
+            ? (wDays === 1 ? '1 day' : `${wDays} days`)
+            : (wMonths === 1 ? '1 month' : `${wMonths} months`);
+        warrantyDiv.appendChild(document.createTextNode(wLabel));
         nameCell.appendChild(warrantyDiv);
     }
     tr.appendChild(nameCell);

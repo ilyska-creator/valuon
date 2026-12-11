@@ -188,7 +188,7 @@
   "vat_rate_label": "Tax Rate",
   "vat_rate_placeholder": "0",
   "vat_rate_hint": "Specify the tax rate in your region",
-  "warranty_months_label": "Warranty, months",
+  "warranty_months_label": "Warranty",
   "warranty_months_placeholder": "12",
   "months_suffix": "mo.",
   "unit_m": "m",
@@ -443,5 +443,10 @@
   "onboarding_step3_cta": "Show QR & Share",
   "onboarding_complete_msg": "All set! Your shop is ready to issue digital receipts.",
   "onboarding_hide_btn": "Hide",
-  "share_qr_modal_title": "Share Receipt"
+  "share_qr_modal_title": "Share Receipt",
+  "months_short": "mo",
+  "days_short": "d",
+  "unit_d": "d",
+  "warranty_days_suffix": "d.",
+  "error_item_warranty_days": "Warranty must be between 0 and 3650 days"
 }

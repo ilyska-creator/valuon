@@ -1,10 +1,10 @@
-import { requireAuth, setupLogout, getCurrentProfile } from './dashboard-auth.js?v=202612111602';
-import { escapeHtml, logError, pluralRu } from './security.js?v=202612111602';
-import { attachModalA11y } from './modal-a11y.js?v=202612111602';
-import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612111602';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612111602';
-import { parseLocalDate } from './warranty-utils.js?v=202612111602';
-import { collapseAndRemove, haptic, pulseHighlight } from './ui-effects.js?v=202612111602';
+import { requireAuth, setupLogout, getCurrentProfile } from './dashboard-auth.js?v=202612111644';
+import { escapeHtml, logError, pluralRu } from './security.js?v=202612111644';
+import { attachModalA11y } from './modal-a11y.js?v=202612111644';
+import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612111644';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612111644';
+import { parseLocalDate } from './warranty-utils.js?v=202612111644';
+import { collapseAndRemove, haptic, pulseHighlight } from './ui-effects.js?v=202612111644';
 
 let pendingDeleteId = null;
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
@@ -1011,8 +1011,13 @@ function renderBusinessCard(r, t) {
             : partRef
                 ? `<span class="item-refund-pill partial">${escapeHtml((t.lifecycle_item_returned_short || '−{n} возвр.').replace('{n}', String(refQty)))}</span>`
                 : '';
-        const warrantyHtml = (it.warranty_months && !fullRef && !closed)
-            ? `<span class="receipt-doc-item-warranty">${escapeHtml(String(it.warranty_months))} ${escapeHtml(t.months_short || 'mo')}.</span>`
+        const wDays = Math.trunc(Number(it.warranty_days) || 0);
+        const wMonths = Math.trunc(Number(it.warranty_months) || 0);
+        const warrantyText = wDays > 0
+            ? `${wDays} ${t.days_short || (lang !== 'ru' ? 'd' : 'дн')}.`
+            : (wMonths > 0 ? `${wMonths} ${t.months_short || 'mo'}.` : '');
+        const warrantyHtml = (warrantyText && !fullRef && !closed)
+            ? `<span class="receipt-doc-item-warranty">${escapeHtml(warrantyText)}</span>`
             : '';
         const svcBadgeHtml = it.item_kind === 'service'
             ? `<span class="service-kind-badge">${escapeHtml(lang !== 'ru' ? 'Service' : 'Услуга')}</span>`
@@ -1363,7 +1368,7 @@ function restoreListeners(client, userId) {
             btn.disabled = true;
             btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
             try {
-                const { ensurePdfLibsLoaded, downloadReceiptPDF } = await import('./receipt-generator.js?v=202612111602');
+                const { ensurePdfLibsLoaded, downloadReceiptPDF } = await import('./receipt-generator.js?v=202612111644');
                 await ensurePdfLibsLoaded();
                 const userPhoneForPdf = await fetchCurrentUserPhone(client, userId);
                 const pdfOrFilter = buildBuyerReceiptOrFilter({ userId, email: currentUserEmail, phone: userPhoneForPdf });
@@ -2076,7 +2081,7 @@ function createUploadModal(client, userId) {
         setOcrStatus(t.ocr_preparing || (isRu ? 'Загрузка распознавания (в браузере, фото никуда не отправляется)…' : 'Running local OCR in your browser…'));
 
         try {
-            const ocrMod = await import('./receipt-ocr.js?v=202612111602');
+            const ocrMod = await import('./receipt-ocr.js?v=202612111644');
             ocrModRef = ocrMod;
             const { scanReceiptFile } = ocrMod;
             if (signal.aborted) return;

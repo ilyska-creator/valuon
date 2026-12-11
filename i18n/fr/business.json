@@ -188,7 +188,7 @@
   "vat_rate_label": "Taux de TVA",
   "vat_rate_placeholder": "0",
   "vat_rate_hint": "Indiquez le taux de TVA applicable dans votre région",
-  "warranty_months_label": "Garantie, mois",
+  "warranty_months_label": "Garantie",
   "warranty_months_placeholder": "12",
   "months_suffix": "mois",
   "unit_m": "m",
@@ -443,5 +443,10 @@
   "onboarding_step3_cta": "Afficher le QR et partager",
   "onboarding_complete_msg": "C'est prêt ! Votre boutique est prête à émettre des reçus numériques.",
   "onboarding_hide_btn": "Masquer",
-  "share_qr_modal_title": "Partager le reçu"
+  "share_qr_modal_title": "Partager le reçu",
+  "months_short": "mois",
+  "days_short": "j",
+  "unit_d": "j",
+  "warranty_days_suffix": "j.",
+  "error_item_warranty_days": "La garantie doit être comprise entre 0 et 3650 jours"
 }

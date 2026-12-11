@@ -374,5 +374,7 @@
   "msg_expiry_alerts_enabled": "Garantii aegumise teavitused on lubatud",
   "msg_expiry_alerts_disabled": "Garantii aegumise teavitused on keelatud",
   "msg_digest_enabled": "Nädala kokkuvõte on lubatud",
-  "msg_digest_disabled": "Nädala kokkuvõte on keelatud"
+  "msg_digest_disabled": "Nädala kokkuvõte on keelatud",
+  "days_short": "p",
+  "unit_d": "p"
 }

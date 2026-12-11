@@ -103,5 +103,6 @@
   "item_status_returned": "Tagastatud",
   "item_status_partial": "−{n} tagastatud",
   "item_warranty_void": "garantii kehtetu",
-  "back": "Tagasi"
+  "back": "Tagasi",
+  "items_warranty_days_suffix": "päeva garantiid"
 }

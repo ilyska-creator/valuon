@@ -103,5 +103,6 @@
   "item_status_returned": "Возвращено",
   "item_status_partial": "−{n} возвр.",
   "item_warranty_void": "гарантия недействительна",
-  "back": "Назад"
+  "back": "Назад",
+  "items_warranty_days_suffix": "дн. гарантии"
 }
