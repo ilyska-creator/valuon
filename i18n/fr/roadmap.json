@@ -56,7 +56,7 @@
   "step1_item_11": "Règles supplémentaires d'intégrité des données pour les lignes de reçus",
   "step1_item_12": "Sélection de la devise par boutique et par reçu (multidevise, EUR par défaut)",
   "step1_item_13": "Langue d'interface estonienne (ET)",
-  "step1_item_14": "Signature des reçus côté serveur : clé privée stockée uniquement dans Edge Function (Vault), jamais envoyée sur l'appareil de l'utilisateur",
+  "step1_item_14": "Signature des reçus côté serveur : les clés privées restent isolées sur le serveur (accès service_role uniquement) et ne sont jamais envoyées sur l’appareil de l’utilisateur",
   "step1_item_15": "Import groupé de reçus historiques via CSV",
   "step1_item_16": "Export de reçus (CSV / Excel pour la comptabilité)",
   "step1_item_17": "Protection contre les doublons de reçus (idempotence) en cas de nouvelle tentative ou coupure réseau",

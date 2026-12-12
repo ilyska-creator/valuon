@@ -1,16 +1,16 @@
-import { requireAuth, invalidateProfileCache, markExplicitLogout, resolveAppRoute } from './dashboard-auth.js?v=202612121617';
-import { isValidEmail, logError } from './security.js?v=202612121617';
-import { refreshNotifBadge } from './dashboard-notifications.js?v=202612121617';
+import { requireAuth, invalidateProfileCache, markExplicitLogout, resolveAppRoute } from './dashboard-auth.js?v=202612121640';
+import { isValidEmail, logError } from './security.js?v=202612121640';
+import { refreshNotifBadge } from './dashboard-notifications.js?v=202612121640';
 import {
     checkPasswordStrength,
     initPasswordStrength,
     initPasswordMatch
-} from './password-strength.js?v=202612121617';
-import { formatPhoneDisplay, buildBuyerReceiptOrFilter } from './phone-utils.js?v=202612121617';
-import { attachModalA11y } from './modal-a11y.js?v=202612121617';
-import { subscribeWebPush } from './push-helper.js?v=202612121617';
-import { isNoWarranty, calculateDaysLeft } from './warranty-utils.js?v=202612121617';
-import { isTelegramMiniApp } from './telegram-miniapp.js?v=202612121617';
+} from './password-strength.js?v=202612121640';
+import { formatPhoneDisplay, buildBuyerReceiptOrFilter } from './phone-utils.js?v=202612121640';
+import { attachModalA11y } from './modal-a11y.js?v=202612121640';
+import { subscribeWebPush } from './push-helper.js?v=202612121640';
+import { isNoWarranty, calculateDaysLeft } from './warranty-utils.js?v=202612121640';
+import { isTelegramMiniApp } from './telegram-miniapp.js?v=202612121640';
 
 function getSettingsLang() {
     return (window.getValuonLang ? window.getValuonLang() : 'en');
@@ -485,6 +485,12 @@ async function initSettings() {
             if (birthdateInput && metaBirthdate) {
                 birthdateInput.value = metaBirthdate;
                 if (birthdateInput._cdp) birthdateInput._cdp.syncDisplay();
+            }
+            if (toggleExpiry) toggleExpiry.checked = true;
+            if (toggleDigest) {
+                toggleDigest.checked = false;
+                toggleDigest.disabled = false;
+                toggleDigest.removeAttribute('aria-disabled');
             }
             currentPhoneE164 = null;
             currentPhoneVerified = false;
@@ -1495,7 +1501,7 @@ async function initSettings() {
                     window.showToast(t.export_data_success_json || (isRu ? 'Данные экспортированы в JSON' : 'Data exported to JSON'), 'success');
                 }
             } else {
-                const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612121617');
+                const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612121640');
                 const p = payload.profile || {};
                 const sheets = [
                     {

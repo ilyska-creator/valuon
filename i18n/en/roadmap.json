@@ -56,7 +56,7 @@
   "step1_item_11": "Additional data integrity rules for receipt line items",
   "step1_item_12": "Shop and receipt currency selection (multicurrency, EUR by default)",
   "step1_item_13": "Estonian interface language (ET)",
-  "step1_item_14": "Server-side receipt signing: private key stored only in Edge Function (Vault), never sent to the user's device",
+  "step1_item_14": "Server-side receipt signing: private keys remain isolated on the server (service-role only) and are never sent to the user's device",
   "step1_item_15": "Bulk historical receipt import via CSV",
   "step1_item_16": "Receipt export (CSV / Excel for accounting)",
   "step1_item_17": "Duplicate receipt protection (idempotency) on retries or network failures",

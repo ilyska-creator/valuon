@@ -1,7 +1,7 @@
 /**
  * Lightweight client-side Receipt OCR for Valuon
  * - Electronic PDFs: instant text-layer extraction via pdfjs-dist (lazy-loaded)
- * - Photos & scanned PDFs: canvas grayscale+contrast preprocessing + Tesseract.js v5 (eng+rus, lazy-loaded)
+ * - Photos & scanned PDFs: canvas grayscale+contrast preprocessing + Tesseract.js v5 (locale-aware eng + rus/deu/fra/spa/est/pol, lazy-loaded)
  * - Zero backend cost, zero third-party data sharing (100% in-browser)
  */
 
@@ -15,8 +15,32 @@ let pdfjsModPromise = null;
 let jsqrModPromise = null;
 let sharedWorker = null;
 let sharedWorkerInitPromise = null;
+let sharedWorkerLangKey = '';
 let activeProgressCb = null;
 let activeErrorCb = null;
+
+const TESSERACT_LANG_MAP = {
+    en: ['eng'],
+    ru: ['eng', 'rus'],
+    de: ['eng', 'deu'],
+    fr: ['eng', 'fra'],
+    es: ['eng', 'spa'],
+    et: ['eng', 'est'],
+    pl: ['eng', 'pol'],
+};
+
+function getOcrLanguages() {
+    let raw = '';
+    try {
+        if (typeof window !== 'undefined' && typeof window.getValuonLang === 'function') {
+            raw = window.getValuonLang();
+        } else if (typeof document !== 'undefined') {
+            raw = document.documentElement?.lang || '';
+        }
+    } catch (_) { /* ignore */ }
+    const code = String(raw || '').toLowerCase().split(/[-_]/)[0];
+    return TESSERACT_LANG_MAP[code] || ['eng'];
+}
 
 function loadTesseract() {
     if (!tesseractModPromise) {
@@ -62,6 +86,7 @@ export async function disposeOcrWorker() {
     const w = sharedWorker;
     sharedWorker = null;
     sharedWorkerInitPromise = null;
+    sharedWorkerLangKey = '';
     activeProgressCb = null;
     activeErrorCb = null;
     if (w) {
@@ -243,16 +268,22 @@ async function extractPdfTextOrCanvas(file, signal) {
 }
 
 async function getOrCreateWorker() {
-    if (sharedWorker) return sharedWorker;
-    if (sharedWorkerInitPromise) return sharedWorkerInitPromise;
+    const langs = getOcrLanguages();
+    const langKey = langs.join('+');
+    if (sharedWorker && sharedWorkerLangKey === langKey) return sharedWorker;
+    if (sharedWorkerInitPromise && sharedWorkerLangKey === langKey) return sharedWorkerInitPromise;
+    if (sharedWorker && sharedWorkerLangKey !== langKey) {
+        await disposeOcrWorker();
+    }
 
+    sharedWorkerLangKey = langKey;
     sharedWorkerInitPromise = (async () => {
         const mod = await loadTesseract();
         const createWorker = mod.createWorker || mod.default?.createWorker;
         if (typeof createWorker !== 'function') {
             throw new Error('tesseract_load_failed');
         }
-        const worker = await createWorker(['eng', 'rus'], 1, {
+        const worker = await createWorker(langs, 1, {
             errorHandler: (err) => {
                 const e = err instanceof Error ? err : new Error(String(err || 'ocr_worker_error'));
                 if (activeErrorCb) activeErrorCb(e);
@@ -278,6 +309,7 @@ async function getOrCreateWorker() {
         return worker;
     })().catch((err) => {
         sharedWorkerInitPromise = null;
+        sharedWorkerLangKey = '';
         throw err;
     });
 

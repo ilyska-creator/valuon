@@ -56,7 +56,7 @@
   "step1_item_11": "Zusätzliche Datenintegritätsregeln für Belegpositionen",
   "step1_item_12": "Währungsauswahl für Geschäft und Beleg (Mehrwährungsfähigkeit, Standard EUR)",
   "step1_item_13": "Estnische Benutzeroberfläche (ET)",
-  "step1_item_14": "Serverseitige Belegsignierung: Privater Schlüssel wird nur in der Edge Function (Vault) gespeichert und niemals an das Nutzergerät gesendet",
+  "step1_item_14": "Serverseitige Belegsignierung: Private Schlüssel bleiben auf dem Server isoliert (nur service_role-Zugriff) und werden niemals an das Nutzergerät gesendet",
   "step1_item_15": "Massenimport historischer Belege per CSV",
   "step1_item_16": "Belegexport (CSV / Excel für die Buchhaltung)",
   "step1_item_17": "Schutz vor doppelten Belegen (Idempotenz) bei Wiederholungen oder Netzwerkfehlern",

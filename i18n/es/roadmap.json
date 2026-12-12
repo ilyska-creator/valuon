@@ -56,7 +56,7 @@
   "step1_item_11": "Reglas adicionales de integridad de datos para las líneas de artículos del recibo",
   "step1_item_12": "Selección de moneda de tienda y recibo (multimoneda, EUR por defecto)",
   "step1_item_13": "Idioma de interfaz en estonio (ET)",
-  "step1_item_14": "Firma de recibos en el servidor: clave privada almacenada solo en Edge Function (Vault), nunca enviada al dispositivo del usuario",
+  "step1_item_14": "Firma de recibos en el servidor: las claves privadas permanecen aisladas en el servidor (solo acceso service_role) y nunca se envían al dispositivo del usuario",
   "step1_item_15": "Importación masiva de recibos históricos mediante CSV",
   "step1_item_16": "Exportación de recibos (CSV / Excel para contabilidad)",
   "step1_item_17": "Protección contra recibos duplicados (idempotencia) en reintentos o fallos de red",

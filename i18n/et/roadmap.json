@@ -56,7 +56,7 @@
   "step1_item_11": "Täiendavad andmete tervikluse reeglid kviitungi kaubaridadele",
   "step1_item_12": "Poe ja kviitungi valuuta valik (mitmevaluutaline, vaikimisi EUR)",
   "step1_item_13": "Eestikeelne liides (ET)",
-  "step1_item_14": "Serveripoolne kviitungite allkirjastamine: privaatvõti salvestatakse ainult Edge Functionis (Vault) ega saadeta kunagi kasutaja seadmesse",
+  "step1_item_14": "Serveripoolne kviitungite allkirjastamine: privaatvõtmed on serveris isoleeritud (ainult service_role ligipääs) ega saadeta kunagi kasutaja seadmesse",
   "step1_item_15": "Varasemate kviitungite hulgiimport CSV kaudu",
   "step1_item_16": "Kviitungite eksport (CSV / Excel raamatupidamisele)",
   "step1_item_17": "Topeltkviitungite kaitse (idempotentsus) korduskatsete või võrgutõrgete korral",
