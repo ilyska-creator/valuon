@@ -1,7 +1,7 @@
-import { supabase, SUPABASE_URL } from './supabase-client.js?v=202612120859';
-import { logError } from './security.js?v=202612120859';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612120859';
-import { morphCopyButton, haptic } from './ui-effects.js?v=202612120859';
+import { supabase, SUPABASE_URL } from './supabase-client.js?v=202612120904';
+import { logError } from './security.js?v=202612120904';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612120904';
+import { morphCopyButton, haptic } from './ui-effects.js?v=202612120904';
 
 const verifyTabsWrap = document.querySelector('.verify-tabs');
 const verifyTabIndicatorEl = document.getElementById('verify-tab-indicator');
@@ -45,9 +45,11 @@ let pendingClaimToken = '';
 let pendingAutoClaim = false;
 let lastClaimable = false;
 let lastAlreadyClaimed = false;
+let lastIsOwner = false;
 let justClaimed = false;
 let claimingNow = false;
 let isUserSignedIn = false;
+let currentAccessToken = '';
 let cryptoHeightAnim = null;
 let cryptoBodyAnim = null;
 let cryptoClosing = false;
@@ -165,8 +167,10 @@ const refreshAuthState = async () => {
     try {
         const { data: { session } } = await supabase.auth.getSession();
         isUserSignedIn = Boolean(session);
+        currentAccessToken = session?.access_token || '';
     } catch (_) {
         isUserSignedIn = false;
+        currentAccessToken = '';
     }
     return isUserSignedIn;
 };
@@ -174,6 +178,7 @@ const refreshAuthState = async () => {
 function resetClaimState({ clearStorage = false } = {}) {
     lastClaimable = false;
     lastAlreadyClaimed = false;
+    lastIsOwner = false;
     justClaimed = false;
     claimingNow = false;
     if (clearStorage) {
@@ -322,7 +327,12 @@ function updateVerifyCta(visible) {
         return;
     }
     if (isUserSignedIn) {
-        ctaBtn.href = '/dashboard';
+        if (!lastIsOwner) {
+            ctaBtn.style.display = 'none';
+            if (ctaHint) ctaHint.style.display = 'none';
+            return;
+        }
+        ctaBtn.href = '/dashboard#view-receipts';
         if (ctaIcon) ctaIcon.className = 'fa-solid fa-table-columns';
         if (ctaLabel) ctaLabel.textContent = window.t('cta_open_dashboard');
         if (ctaHint) ctaHint.style.display = 'none';
@@ -1806,16 +1816,18 @@ async function verifyReceiptByHash(fiscalHash, opts = {}) {
     verifying = true;
     setHashLoading(true);
     try {
+        await refreshAuthState();
         const reqBody = cleanSig ? { fiscal_hash: cleanSig } : { short_code: cleanShort };
         if (pendingClaimToken) reqBody.claim_token = pendingClaimToken;
-        const [resp] = await Promise.all([
-            fetch(`${SUPABASE_URL}/functions/v1/verify-receipt`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(reqBody),
-            }),
-            refreshAuthState(),
-        ]);
+        const headers = { 'Content-Type': 'application/json' };
+        if (currentAccessToken) {
+            headers['Authorization'] = `Bearer ${currentAccessToken}`;
+        }
+        const resp = await fetch(`${SUPABASE_URL}/functions/v1/verify-receipt`, {
+            method: 'POST',
+            headers,
+            body: JSON.stringify(reqBody),
+        });
         if (!resp.ok) {
             const errData = await resp.json().catch(() => null);
             if (errData?.error === 'not_found') {
@@ -1858,6 +1870,7 @@ async function verifyReceiptByHash(fiscalHash, opts = {}) {
             showResult('invalid');
             return;
         }
+        lastIsOwner = Boolean(data.isOwner);
         lastClaimable = Boolean(data.claimable);
         lastAlreadyClaimed = Boolean(data.alreadyClaimed);
         if (!lastClaimable && pendingClaimToken) {

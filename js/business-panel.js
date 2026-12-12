@@ -1,18 +1,18 @@
-import { requireAuth } from './dashboard-auth.js?v=202612120859';
+import { requireAuth } from './dashboard-auth.js?v=202612120904';
 let _receiptGenMod = null;
 let _receiptGenPromise = null;
 function loadReceiptGenerator() {
     if (_receiptGenMod) return Promise.resolve(_receiptGenMod);
     if (!_receiptGenPromise) {
-        _receiptGenPromise = import('./receipt-generator.js?v=202612120859').then((mod) => {
+        _receiptGenPromise = import('./receipt-generator.js?v=202612120904').then((mod) => {
             _receiptGenMod = mod;
             return mod;
         });
     }
     return _receiptGenPromise;
 }
-import { escapeHtml, logError, pluralRu } from './security.js?v=202612120859';
-import { attachModalA11y } from './modal-a11y.js?v=202612120859';
+import { escapeHtml, logError, pluralRu } from './security.js?v=202612120904';
+import { attachModalA11y } from './modal-a11y.js?v=202612120904';
 import {
     normalizePhone,
     splitPhone,
@@ -26,10 +26,10 @@ import {
     escapeIlikePattern,
     quotePostgrestLiteral,
     fetchCurrentUserPhone
-} from './phone-utils.js?v=202612120859';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612120859';
-import { parseLocalDate } from './warranty-utils.js?v=202612120859';
-import { haptic, morphCopyButton } from './ui-effects.js?v=202612120859';
+} from './phone-utils.js?v=202612120904';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612120904';
+import { parseLocalDate } from './warranty-utils.js?v=202612120904';
+import { haptic, morphCopyButton } from './ui-effects.js?v=202612120904';
 
 const round2 = (v) => Math.round((v + Number.EPSILON) * 100) / 100;
 
@@ -2803,6 +2803,10 @@ async function initBusinessPanel() {
         if (posGroup) {
             posGroup.style.display = currentTerminals.length > 0 ? '' : 'none';
         }
+        if (typeof CustomSelect !== 'undefined') {
+            if (posSelect._cs) posSelect._cs.refresh();
+            else if (posGroup) CustomSelect.init(posGroup);
+        }
     }
 
     function renderTerminalsWidget() {
@@ -4067,7 +4071,7 @@ async function initBusinessPanel() {
     document.getElementById('open-file-import-catalog-btn')?.addEventListener('click', async () => {
         if (!currentShop || !currentClient) return;
         try {
-            const { openCatalogFileImportModal } = await import('./catalog-import.js?v=202612120859');
+            const { openCatalogFileImportModal } = await import('./catalog-import.js?v=202612120904');
             openCatalogFileImportModal({
                 getShop: () => currentShop,
                 getClient: () => currentClient,
@@ -6753,6 +6757,8 @@ async function initBusinessPanel() {
     const toggleFiltersBtn = document.getElementById('toggle-receipt-filters-btn');
     const filtersBadgeEl = document.getElementById('receipt-filters-badge');
     const advFiltersPanel = document.getElementById('receipt-advanced-filters');
+    const datePresetsWrap = document.getElementById('receipt-date-presets');
+    const datePresetIndicatorEl = document.getElementById('receipt-date-preset-indicator');
     const datePresetBtns = [...document.querySelectorAll('.receipt-date-preset')];
     const filterDateFromInput = document.getElementById('filter-date-from');
     const filterDateToInput = document.getElementById('filter-date-to');
@@ -6760,6 +6766,16 @@ async function initBusinessPanel() {
     const filterPosSelect = document.getElementById('filter-pos-terminal');
     const clearAdvFiltersBtn = document.getElementById('clear-advanced-filters-btn');
     let searchDebounceTimer = null;
+    let advFiltersSettleTimer = null;
+
+    if (advFiltersPanel && typeof CustomSelect !== 'undefined') {
+        CustomSelect.init(advFiltersPanel);
+    }
+
+    const datePresetIndicator = createSegmentedIndicator(datePresetsWrap, datePresetIndicatorEl, {
+        itemSelector: '.receipt-date-preset',
+        activeClass: 'active'
+    });
 
     function formatLocalYmd(d) {
         const y = d.getFullYear();
@@ -6774,13 +6790,23 @@ async function initBusinessPanel() {
             filtersBadgeEl.textContent = String(count);
             filtersBadgeEl.classList.toggle('is-hidden', count === 0);
         }
+        clearAdvFiltersBtn?.classList.toggle('is-hidden', count === 0);
         toggleFiltersBtn?.classList.toggle('has-active', count > 0);
     }
 
-    function syncDatePresetButtons() {
+    function syncDatePresetButtons(instant = false) {
+        let hasActive = false;
         datePresetBtns.forEach((btn) => {
-            btn.classList.toggle('active', btn.dataset.datePreset === receiptDatePreset);
+            const active = btn.dataset.datePreset === receiptDatePreset;
+            if (active) hasActive = true;
+            btn.classList.toggle('active', active);
         });
+        if (datePresetIndicatorEl) {
+            datePresetIndicatorEl.style.opacity = hasActive ? '' : '0';
+        }
+        if (hasActive) {
+            datePresetIndicator.update(instant);
+        }
     }
 
     function clearAdvancedFiltersState() {
@@ -6791,9 +6817,15 @@ async function initBusinessPanel() {
         receiptPosFilter = '';
         if (filterDateFromInput) filterDateFromInput.value = '';
         if (filterDateToInput) filterDateToInput.value = '';
-        if (filterPaymentSelect) filterPaymentSelect.value = '';
-        if (filterPosSelect) filterPosSelect.value = '';
-        syncDatePresetButtons();
+        if (filterPaymentSelect) {
+            filterPaymentSelect.value = '';
+            filterPaymentSelect._cs?.refresh();
+        }
+        if (filterPosSelect) {
+            filterPosSelect.value = '';
+            filterPosSelect._cs?.refresh();
+        }
+        syncDatePresetButtons(false);
         updateAdvancedFiltersBadge();
     }
 
@@ -6818,18 +6850,38 @@ async function initBusinessPanel() {
         }
         if (filterDateFromInput) filterDateFromInput.value = receiptDateFrom;
         if (filterDateToInput) filterDateToInput.value = receiptDateTo;
-        syncDatePresetButtons();
+        syncDatePresetButtons(false);
         updateAdvancedFiltersBadge();
         loadReceiptsPage({ append: false, animateRows: true });
     }
 
+    function setAdvancedFiltersOpen(open) {
+        if (!advFiltersPanel || !toggleFiltersBtn) return;
+        if (advFiltersSettleTimer) {
+            clearTimeout(advFiltersSettleTimer);
+            advFiltersSettleTimer = null;
+        }
+        advFiltersPanel.classList.toggle('is-open', open);
+        advFiltersPanel.setAttribute('aria-hidden', String(!open));
+        advFiltersPanel.inert = !open;
+        toggleFiltersBtn.setAttribute('aria-expanded', String(open));
+        toggleFiltersBtn.classList.toggle('is-open', open);
+        if (open) {
+            requestAnimationFrame(() => syncDatePresetButtons(true));
+            advFiltersSettleTimer = setTimeout(() => {
+                if (advFiltersPanel.classList.contains('is-open')) {
+                    advFiltersPanel.classList.add('is-settled');
+                }
+            }, 270);
+        } else {
+            advFiltersPanel.classList.remove('is-settled');
+        }
+    }
+
     toggleFiltersBtn?.addEventListener('click', () => {
         if (!advFiltersPanel) return;
-        const willOpen = advFiltersPanel.classList.contains('is-hidden');
-        advFiltersPanel.classList.toggle('is-hidden', !willOpen);
-        advFiltersPanel.setAttribute('aria-hidden', String(!willOpen));
-        toggleFiltersBtn.setAttribute('aria-expanded', String(willOpen));
-        toggleFiltersBtn.classList.toggle('is-open', willOpen);
+        const willOpen = !advFiltersPanel.classList.contains('is-open');
+        setAdvancedFiltersOpen(willOpen);
     });
 
     datePresetBtns.forEach((btn) => {
@@ -7141,7 +7193,7 @@ async function initBusinessPanel() {
                 }
             }
 
-            const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612120859');
+            const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612120904');
             const blob = buildXlsxBlob([
                 {
                     name: t.export_sheet_receipts || (currentLang !== 'ru' ? 'Receipts' : 'Чеки'),

@@ -8147,7 +8147,7 @@ mark.search-hit {
     font-weight: 600;
     cursor: pointer;
     white-space: nowrap;
-    transition: border-color 0.18s ease, background-color 0.18s ease, color 0.18s ease;
+    transition: border-color 0.18s ease, background-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
 }
 
 .btn-receipt-filters:hover {
@@ -8167,6 +8167,17 @@ mark.search-hit {
     background: rgba(59, 130, 246, 0.16);
 }
 
+.receipt-filters-chevron {
+    font-size: 0.7rem;
+    opacity: 0.7;
+    transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.18s ease;
+}
+
+.btn-receipt-filters.is-open .receipt-filters-chevron {
+    transform: rotate(180deg);
+    opacity: 1;
+}
+
 .receipt-filters-badge {
     display: inline-flex;
     align-items: center;
@@ -8182,35 +8193,66 @@ mark.search-hit {
     line-height: 1;
 }
 
+.receipt-filters-badge.is-hidden,
+.btn-adv-reset.is-hidden {
+    display: none !important;
+}
+
 .receipt-advanced-filters {
-    margin: 0 0 0.85rem;
-    padding: 0.85rem 1rem;
+    display: grid;
+    grid-template-rows: 0fr;
+    opacity: 0;
+    transform: translateY(-6px);
+    margin: 0;
+    pointer-events: none;
+    transition:
+        grid-template-rows 0.26s cubic-bezier(0.22, 1, 0.36, 1),
+        opacity 0.2s ease,
+        transform 0.26s cubic-bezier(0.22, 1, 0.36, 1),
+        margin-bottom 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.receipt-advanced-filters.is-open {
+    grid-template-rows: 1fr;
+    opacity: 1;
+    transform: translateY(0);
+    margin-bottom: 0.9rem;
+    pointer-events: auto;
+}
+
+.receipt-advanced-filters-inner {
+    overflow: hidden;
+    min-height: 0;
+}
+
+.receipt-advanced-filters.is-open.is-settled .receipt-advanced-filters-inner {
+    overflow: visible;
+}
+
+.receipt-adv-card {
+    padding: 0.95rem 1.1rem;
     border-radius: 14px;
     background: var(--card-bg);
     border: 1px solid var(--border);
-    box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04);
-}
-
-.receipt-adv-row {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: flex-end;
-    gap: 0.75rem 0.9rem;
-}
-
-.receipt-adv-group {
+    box-shadow: 0 6px 20px rgba(15, 23, 42, 0.05);
     display: flex;
     flex-direction: column;
-    gap: 0.32rem;
-    min-width: 140px;
+    gap: 0.85rem;
 }
 
-.receipt-adv-presets {
-    flex: 1 1 250px;
+.receipt-adv-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    flex-wrap: wrap;
 }
 
-.receipt-adv-dates {
-    min-width: 132px;
+.receipt-adv-period-wrap {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    flex-wrap: wrap;
 }
 
 .receipt-adv-label {
@@ -8222,92 +8264,136 @@ mark.search-hit {
 }
 
 .receipt-date-presets {
+    position: relative;
     display: inline-flex;
-    flex-wrap: wrap;
-    gap: 0.35rem;
+    align-items: center;
+    padding: 3px;
+    border-radius: 10px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    gap: 2px;
+}
+
+.receipt-date-preset-indicator {
+    position: absolute;
+    top: 3px;
+    left: 0;
+    height: calc(100% - 6px);
+    border-radius: 7px;
+    background: var(--primary);
+    box-shadow: 0 2px 8px rgba(37, 99, 235, 0.25);
+    pointer-events: none;
+    z-index: 0;
 }
 
 .receipt-date-preset {
-    height: 34px;
-    padding: 0 0.7rem;
-    border-radius: 8px;
-    border: 1px solid var(--border);
+    position: relative;
+    z-index: 1;
+    height: 30px;
+    padding: 0 0.72rem;
+    border-radius: 7px;
+    border: none;
     background: transparent;
     color: var(--text-muted);
     font-size: 0.8rem;
     font-weight: 600;
+    white-space: nowrap;
     cursor: pointer;
-    transition: all 0.15s ease;
+    transition: color 0.18s ease;
 }
 
 .receipt-date-preset:hover {
-    border-color: rgba(37, 99, 235, 0.4);
     color: var(--text);
 }
 
 .receipt-date-preset.active {
-    background: var(--primary);
-    border-color: var(--primary);
     color: #fff;
 }
 
-.receipt-adv-input,
-.receipt-adv-select {
-    height: 34px;
-    padding: 0 0.6rem;
-    border-radius: 8px;
+.receipt-adv-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.75rem;
+    align-items: end;
+}
+
+.receipt-adv-group {
+    display: flex;
+    flex-direction: column;
+    gap: 0.34rem;
+    min-width: 0;
+}
+
+.receipt-adv-input {
+    width: 100%;
+    height: 38px;
+    padding: 0 0.7rem;
+    border-radius: 10px;
     border: 1px solid var(--border);
     background: var(--bg);
     color: var(--text);
-    font-size: 0.82rem;
+    font-size: 0.84rem;
     font-family: inherit;
+    transition: border-color 0.18s ease, box-shadow 0.18s ease;
 }
 
-.receipt-adv-input:focus,
-.receipt-adv-select:focus {
+.receipt-adv-input:focus {
     outline: none;
     border-color: var(--primary);
     box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
 }
 
-.receipt-adv-actions {
-    margin-left: auto;
-    display: flex;
-    align-items: center;
+.receipt-adv-group .custom-select-wrapper .custom-select-trigger {
+    height: 38px;
+    min-height: 38px;
+    padding: 0 0.75rem;
+    border-radius: 10px;
+    font-size: 0.84rem;
+    background: var(--bg);
 }
 
 .btn-adv-reset {
-    height: 34px;
-    padding: 0 0.8rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    height: 32px;
+    padding: 0 0.75rem;
     border-radius: 8px;
     border: 1px solid var(--border);
     background: transparent;
     color: var(--text-muted);
-    font-size: 0.8rem;
+    font-size: 0.78rem;
     font-weight: 600;
     cursor: pointer;
-    transition: color 0.15s ease, border-color 0.15s ease;
+    transition: color 0.15s ease, border-color 0.15s ease, background-color 0.15s ease;
 }
 
 .btn-adv-reset:hover {
     color: var(--text);
     border-color: var(--text-muted);
+    background: rgba(100, 116, 139, 0.08);
 }
 
-@media (max-width: 640px) {
-    .receipt-adv-group {
-        flex: 1 1 calc(50% - 0.5rem);
-        min-width: 120px;
+@media (max-width: 900px) {
+    .receipt-adv-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
     }
-    .receipt-adv-presets {
-        flex-basis: 100%;
+}
+
+@media (max-width: 560px) {
+    .receipt-adv-grid {
+        grid-template-columns: 1fr;
     }
-    .receipt-adv-actions {
-        margin-left: 0;
+    .receipt-date-presets {
         width: 100%;
+        overflow-x: auto;
     }
-    .btn-adv-reset {
-        width: 100%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .receipt-advanced-filters,
+    .receipt-filters-chevron {
+        transition: none !important;
     }
 }
 

@@ -15,6 +15,7 @@ import {
 } from "../_shared/receipt-signature.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
+const ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY") || "";
 const SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const FISCAL_HASH_REGEX = /^[A-Za-z0-9+/=_-]{40,256}$/;
 const SHORT_CODE_REGEX = /^[A-Za-z0-9]{8,20}$/;
@@ -298,17 +299,52 @@ Deno.serve(async (req: Request) => {
 
     let claimable = false;
     let alreadyClaimed = false;
+    let isOwner = false;
     let resolvedShortCode: string | null = shortCode || null;
+
+    // Optional caller identity check (if Authorization Bearer JWT is provided)
+    let callerUserId: string | null = null;
+    let callerEmail: string | null = null;
+    const authHeader = (req.headers.get("Authorization") || "").trim();
+    if (authHeader.startsWith("Bearer ") && ANON_KEY) {
+      const jwt = authHeader.slice(7).trim();
+      if (jwt) {
+        try {
+          const userClient = createClient(SUPABASE_URL, ANON_KEY, {
+            auth: { persistSession: false, autoRefreshToken: false },
+            global: { headers: { Authorization: authHeader } },
+          });
+          const { data: userData } = await userClient.auth.getUser(jwt);
+          if (userData?.user?.id) {
+            callerUserId = userData.user.id;
+            callerEmail = userData.user.email ? userData.user.email.trim().toLowerCase() : null;
+          }
+        } catch (_) { /* ignore invalid/expired caller token on public verify */ }
+      }
+    }
+
     {
       const { data: metaRow } = await supabase
         .from("business_receipts")
-        .select("short_code, claim_token, claim_expires_at, customer_user_id, status, lifecycle_status")
+        .select("short_code, claim_token, claim_expires_at, customer_user_id, customer_email, status, lifecycle_status")
         .eq("fiscal_hash", receipt.fiscal_hash)
         .maybeSingle();
 
       if (metaRow) {
         if (!resolvedShortCode && typeof metaRow.short_code === "string") {
           resolvedShortCode = metaRow.short_code;
+        }
+        if (callerUserId) {
+          if (metaRow.customer_user_id && String(metaRow.customer_user_id) === callerUserId) {
+            isOwner = true;
+          } else if (
+            !metaRow.customer_user_id &&
+            callerEmail &&
+            typeof metaRow.customer_email === "string" &&
+            metaRow.customer_email.trim().toLowerCase() === callerEmail
+          ) {
+            isOwner = true;
+          }
         }
         if (claimToken) {
           if (metaRow.customer_user_id) {
@@ -330,6 +366,7 @@ Deno.serve(async (req: Request) => {
     // без public_key, без сырой подписи, без внутренних id и контактов покупателя.
     return json({
       valid: true,
+      isOwner,
       claimable,
       alreadyClaimed,
       receipt: {
