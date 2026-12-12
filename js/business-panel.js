@@ -1,18 +1,18 @@
-import { requireAuth } from './dashboard-auth.js?v=202612120541';
+import { requireAuth } from './dashboard-auth.js?v=202612120811';
 let _receiptGenMod = null;
 let _receiptGenPromise = null;
 function loadReceiptGenerator() {
     if (_receiptGenMod) return Promise.resolve(_receiptGenMod);
     if (!_receiptGenPromise) {
-        _receiptGenPromise = import('./receipt-generator.js?v=202612120541').then((mod) => {
+        _receiptGenPromise = import('./receipt-generator.js?v=202612120811').then((mod) => {
             _receiptGenMod = mod;
             return mod;
         });
     }
     return _receiptGenPromise;
 }
-import { escapeHtml, logError, pluralRu } from './security.js?v=202612120541';
-import { attachModalA11y } from './modal-a11y.js?v=202612120541';
+import { escapeHtml, logError, pluralRu } from './security.js?v=202612120811';
+import { attachModalA11y } from './modal-a11y.js?v=202612120811';
 import {
     normalizePhone,
     splitPhone,
@@ -26,10 +26,10 @@ import {
     escapeIlikePattern,
     quotePostgrestLiteral,
     fetchCurrentUserPhone
-} from './phone-utils.js?v=202612120541';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612120541';
-import { parseLocalDate } from './warranty-utils.js?v=202612120541';
-import { haptic, morphCopyButton } from './ui-effects.js?v=202612120541';
+} from './phone-utils.js?v=202612120811';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612120811';
+import { parseLocalDate } from './warranty-utils.js?v=202612120811';
+import { haptic, morphCopyButton } from './ui-effects.js?v=202612120811';
 
 const round2 = (v) => Math.round((v + Number.EPSILON) * 100) / 100;
 
@@ -70,7 +70,7 @@ async function initBusinessPanel() {
 
     let currentReceiptsList = [];
     const RECEIPTS_PAGE_SIZE = 25;
-    const RECEIPTS_SELECT_FULL = 'id, receipt_number, status, lifecycle_status, status_changed_at, status_reason, refunded_amount, purchase_date, customer_email, customer_phone, customer_user_id, gross_total, net_total, vat_amount, currency, fiscal_hash, shop_id, created_at, shop_name, payment_method, pos_terminal_id, pos_serial, receipt_items(id, item_name, item_kind, qty, unit_price, vat_rate, warranty_months, warranty_days, discount_rate, category, net_total, vat_amount, gross_total, sort_order, refunded_qty)';
+    const RECEIPTS_SELECT_FULL = 'id, receipt_number, status, lifecycle_status, status_changed_at, status_reason, refunded_amount, purchase_date, customer_email, customer_phone, customer_user_id, claim_token, claim_expires_at, claimed_at, gross_total, net_total, vat_amount, currency, fiscal_hash, shop_id, created_at, shop_name, payment_method, pos_terminal_id, pos_serial, receipt_items(id, item_name, item_kind, qty, unit_price, vat_rate, warranty_months, warranty_days, discount_rate, category, net_total, vat_amount, gross_total, sort_order, refunded_qty)';
     const RECEIPTS_SELECT_NOPHONE = 'id, receipt_number, status, lifecycle_status, status_changed_at, status_reason, refunded_amount, purchase_date, customer_email, gross_total, net_total, vat_amount, currency, fiscal_hash, shop_id, created_at, shop_name, payment_method, pos_terminal_id, pos_serial, receipt_items(id, item_name, item_kind, qty, unit_price, vat_rate, warranty_months, net_total, vat_amount, gross_total, sort_order, refunded_qty)';
     const RECEIPTS_SELECT_LEGACY = 'id, receipt_number, status, purchase_date, customer_email, gross_total, net_total, vat_amount, currency, fiscal_hash, shop_id, created_at, shop_name, payment_method, receipt_items(id, item_name, qty, unit_price, vat_rate, warranty_months, net_total, vat_amount, gross_total, sort_order)';
     let receiptsTotalMatched = 0;
@@ -364,9 +364,10 @@ async function initBusinessPanel() {
             const netRevenueVal = getNetReceiptRevenue(r);
 
             // Compact status cell
-            const bindingShortKey = isVerified ? 'status_verified_short' : 'status_pending_short';
-            const bindingShortText = t[bindingShortKey] || (isVerified ? 'Привязан' : 'Ожидает');
-            const bindingFullKey = isVerified ? 'status_verified' : 'status_pending';
+            const isWalkInPending = !isVerified && !r.customer_user_id && !r.customer_email && !r.customer_phone && Boolean(r.claim_token);
+            const bindingShortKey = isVerified ? 'status_verified_short' : (isWalkInPending ? 'status_walkin_short' : 'status_pending_short');
+            const bindingShortText = t[bindingShortKey] || (isVerified ? 'Привязан' : (isWalkInPending ? 'QR · ожидает' : 'Ожидает'));
+            const bindingFullKey = isVerified ? 'status_verified' : (isWalkInPending ? 'status_walkin_pending' : 'status_pending');
             const bindingFullText = t[bindingFullKey] || bindingShortText;
 
             let statusHtml = '';
@@ -403,9 +404,13 @@ async function initBusinessPanel() {
                     <span data-i18n="lifecycle_manage_btn">${escapeHtml(t.lifecycle_manage_btn || 'Возврат')}</span>
                 </button>` : '';
 
+            const shareBtnTitle = isWalkInPending
+                ? (t.walkin_show_qr_title || 'Показать QR покупателю')
+                : (t.share_receipt_title || 'Поделиться ссылкой на чек');
+            const shareBtnIcon = isWalkInPending ? 'fa-qrcode' : 'fa-share-nodes';
             const shareBtnHtml = r.fiscal_hash ? `
-                <button type="button" class="ledger-btn ledger-btn-share btn-share-receipt" data-id="${escapeHtml(r.id)}" data-i18n-title="share_receipt_title" title="${escapeHtml(t.share_receipt_title || 'Поделиться ссылкой на чек')}" aria-label="${escapeHtml(t.share_receipt_title || 'Поделиться ссылкой на чек')}">
-                    <i class="fa-solid fa-share-nodes" aria-hidden="true"></i>
+                <button type="button" class="ledger-btn ledger-btn-share btn-share-receipt" data-id="${escapeHtml(r.id)}" title="${escapeHtml(shareBtnTitle)}" aria-label="${escapeHtml(shareBtnTitle)}">
+                    <i class="fa-solid ${shareBtnIcon}" aria-hidden="true"></i>
                 </button>` : '';
 
             const downloadBtnHtml = `
@@ -699,6 +704,8 @@ async function initBusinessPanel() {
     const contactLabelEl = document.getElementById('customer-contact-label');
     const emailWrap = document.getElementById('customer-email-wrap');
     const phoneWrap = document.getElementById('customer-phone-wrap');
+    const qrWrap = document.getElementById('customer-qr-wrap');
+    const contactHintEl = document.getElementById('customer-contact-hint');
     const phoneCountrySelect = document.getElementById('customer-phone-country');
     const phoneInput = document.getElementById('customer-phone');
     const phoneAutocompleteEl = document.getElementById('customer-phone-autocomplete');
@@ -718,13 +725,18 @@ async function initBusinessPanel() {
 
     function collapseClientSectionIfFilled() {
         if (window.innerWidth > 640 || !clientChipEl || !clientExpandedEl) return;
-        const contactVal = contactMode === 'phone' ? phoneInput?.value.trim() : emailInput?.value.trim();
-        const isContactReady = contactMode === 'phone'
-            ? Boolean(contactVal && normalizePhone(phoneCountrySelect?.value, contactVal))
-            : Boolean(contactVal && /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(contactVal));
+        const t = bizT();
+        const isQr = contactMode === 'qr';
+        const contactVal = isQr
+            ? (t.customer_mode_qr_label || 'Walk-in QR')
+            : (contactMode === 'phone' ? phoneInput?.value.trim() : emailInput?.value.trim());
+        const isContactReady = isQr
+            ? true
+            : (contactMode === 'phone'
+                ? Boolean(contactVal && normalizePhone(phoneCountrySelect?.value, contactVal))
+                : Boolean(contactVal && /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(contactVal)));
         if (isContactReady) {
             const payMethodSelect = forms.receipt?.querySelector('[name="payment_method"]');
-            const t = bizT();
             const payText = payMethodSelect?.value === 'cash'
                 ? (t.payment_cash || (bizLang() !== 'ru' ? 'Cash' : 'Наличные'))
                 : (t.payment_card || (bizLang() !== 'ru' ? 'Card' : 'Карта'));
@@ -744,7 +756,7 @@ async function initBusinessPanel() {
         expandClientSection();
         if (contactMode === 'phone') {
             phoneInput?.focus();
-        } else {
+        } else if (contactMode === 'email') {
             emailInput?.focus();
         }
     });
@@ -770,7 +782,8 @@ async function initBusinessPanel() {
         if (!currentShop?.id) return 'email';
         try {
             const saved = localStorage.getItem(`${CONTACT_MODE_STORAGE_PREFIX}${currentShop.id}`);
-            return saved === 'phone' ? 'phone' : 'email';
+            if (saved === 'phone' || saved === 'qr') return saved;
+            return 'email';
         } catch (_) {
             return 'email';
         }
@@ -779,7 +792,8 @@ async function initBusinessPanel() {
     function saveShopContactMode(mode) {
         if (!currentShop?.id) return;
         try {
-            localStorage.setItem(`${CONTACT_MODE_STORAGE_PREFIX}${currentShop.id}`, mode === 'phone' ? 'phone' : 'email');
+            const normalized = (mode === 'phone' || mode === 'qr') ? mode : 'email';
+            localStorage.setItem(`${CONTACT_MODE_STORAGE_PREFIX}${currentShop.id}`, normalized);
         } catch (_) { /* ignore storage restrictions */ }
     }
 
@@ -823,8 +837,10 @@ async function initBusinessPanel() {
     }
 
     function setContactMode(mode, { focus = false, instant = false } = {}) {
-        contactMode = mode === 'phone' ? 'phone' : 'email';
+        contactMode = (mode === 'phone' || mode === 'qr') ? mode : 'email';
+        const isEmail = contactMode === 'email';
         const isPhone = contactMode === 'phone';
+        const isQr = contactMode === 'qr';
         const t = bizT();
 
         contactModeBtns.forEach((btn) => {
@@ -835,25 +851,42 @@ async function initBusinessPanel() {
         contactModeIndicator.update(instant);
 
         if (emailWrap) {
-            emailWrap.classList.toggle('is-active', !isPhone);
-            emailWrap.setAttribute('aria-hidden', String(isPhone));
-            emailWrap.inert = isPhone;
+            emailWrap.classList.toggle('is-active', isEmail);
+            emailWrap.setAttribute('aria-hidden', String(!isEmail));
+            emailWrap.inert = !isEmail;
         }
         if (phoneWrap) {
             phoneWrap.classList.toggle('is-active', isPhone);
             phoneWrap.setAttribute('aria-hidden', String(!isPhone));
             phoneWrap.inert = !isPhone;
         }
+        if (qrWrap) {
+            qrWrap.classList.toggle('is-active', isQr);
+            qrWrap.setAttribute('aria-hidden', String(!isQr));
+            qrWrap.inert = !isQr;
+        }
 
-        if (emailInput) emailInput.required = !isPhone;
+        if (emailInput) emailInput.required = isEmail;
         if (phoneInput) phoneInput.required = isPhone;
 
         if (contactLabelEl) {
-            contactLabelEl.setAttribute('for', isPhone ? 'customer-phone' : 'customer-email');
-            contactLabelEl.setAttribute('data-i18n', isPhone ? 'customer_phone_label' : 'customer_email_label');
-            contactLabelEl.textContent = isPhone
-                ? (t.customer_phone_label || (bizLang() !== 'ru' ? 'Customer Phone' : 'Телефон покупателя'))
-                : (t.customer_email_label || (bizLang() !== 'ru' ? 'Customer Email' : 'Email покупателя'));
+            if (isQr) {
+                contactLabelEl.removeAttribute('for');
+                contactLabelEl.setAttribute('data-i18n', 'customer_qr_label');
+                contactLabelEl.textContent = t.customer_qr_label || (bizLang() !== 'ru' ? 'Walk-in QR' : 'Выдача по QR');
+            } else if (isPhone) {
+                contactLabelEl.setAttribute('for', 'customer-phone');
+                contactLabelEl.setAttribute('data-i18n', 'customer_phone_label');
+                contactLabelEl.textContent = t.customer_phone_label || (bizLang() !== 'ru' ? 'Customer Phone' : 'Телефон покупателя');
+            } else {
+                contactLabelEl.setAttribute('for', 'customer-email');
+                contactLabelEl.setAttribute('data-i18n', 'customer_email_label');
+                contactLabelEl.textContent = t.customer_email_label || (bizLang() !== 'ru' ? 'Customer Email' : 'Email покупателя');
+            }
+        }
+
+        if (contactHintEl) {
+            contactHintEl.classList.toggle('is-hidden', isQr);
         }
 
         if (isPhone) ensureBizPhoneSelect();
@@ -862,9 +895,7 @@ async function initBusinessPanel() {
 
         if (focus) {
             if (isPhone) phoneInput?.focus();
-            else {
-                emailInput?.focus();
-            }
+            else if (isEmail) emailInput?.focus();
         }
     }
 
@@ -1563,6 +1594,10 @@ async function initBusinessPanel() {
     }
 
     function validateCustomerContactField(showError) {
+        if (contactMode === 'qr') {
+            setFieldError(emailGroup, emailErrorEl, '');
+            return true;
+        }
         const t = bizT();
         if (contactMode === 'phone') {
             const raw = phoneInput?.value.trim() || '';
@@ -1919,6 +1954,56 @@ async function initBusinessPanel() {
     }
 
     // --- Экран успеха -------------------------------------------------
+    let walkinClaimChannel = null;
+
+    function cleanupWalkinClaimChannel() {
+        if (walkinClaimChannel) {
+            try { client.removeChannel(walkinClaimChannel); } catch (_) { /* ignore */ }
+            walkinClaimChannel = null;
+        }
+    }
+
+    function watchWalkinClaim(receiptData, badgeEl, textEl, onClaimed) {
+        cleanupWalkinClaimChannel();
+        if (!badgeEl || !textEl) return;
+        const isWalkInUnclaimed = Boolean(receiptData?.claim_token && !receiptData?.customer_user_id);
+        if (!isWalkInUnclaimed) {
+            badgeEl.classList.add('is-hidden');
+            badgeEl.classList.remove('is-claimed');
+            return;
+        }
+        const t = bizT();
+        badgeEl.classList.remove('is-hidden', 'is-claimed');
+        textEl.textContent = t.walkin_waiting_scan || (bizLang() !== 'ru' ? 'Waiting for scan… (7 days)' : 'Ожидает сканирования… (7 дней)');
+
+        if (!receiptData.id || typeof client?.channel !== 'function') return;
+        try {
+            walkinClaimChannel = client
+                .channel(`walkin-claim-${receiptData.id}`)
+                .on(
+                    'postgres_changes',
+                    {
+                        event: 'UPDATE',
+                        schema: 'public',
+                        table: 'business_receipts',
+                        filter: `id=eq.${receiptData.id}`
+                    },
+                    (payload) => {
+                        const row = payload?.new;
+                        if (row && (row.customer_user_id || row.status === 'verified')) {
+                            badgeEl.classList.add('is-claimed');
+                            textEl.textContent = bizT().walkin_claimed_live || (bizLang() !== 'ru' ? 'Customer claimed receipt' : 'Покупатель забрал чек');
+                            haptic([10, 35, 16]);
+                            cleanupWalkinClaimChannel();
+                            if (typeof onClaimed === 'function') onClaimed(row);
+                        }
+                    }
+                )
+                .subscribe();
+        } catch (err) {
+            logError('biz:walkinRealtime', err);
+        }
+    }
 
     function buildReceiptSharePayload(receiptData) {
         if (!receiptData) return null;
@@ -1938,7 +2023,10 @@ async function initBusinessPanel() {
             const origin = (typeof window !== 'undefined' && window.location?.origin) ? window.location.origin : 'https://valuon.online';
             const isLocal = window.location?.hostname === 'localhost' || window.location?.hostname === '127.0.0.1';
             const verifyPath = isLocal ? '/verify.html' : '/verify';
-            verifyUrl = `${origin}${verifyPath}#sig=${encodeURIComponent(receiptData.fiscal_hash)}`;
+            const claimSuffix = (receiptData.claim_token && !receiptData.customer_user_id)
+                ? `&claim=${encodeURIComponent(receiptData.claim_token)}`
+                : '';
+            verifyUrl = `${origin}${verifyPath}#sig=${encodeURIComponent(receiptData.fiscal_hash)}${claimSuffix}`;
         }
         if (!verifyUrl) return null;
 
@@ -2004,7 +2092,9 @@ async function initBusinessPanel() {
             const contactLines = getCustomerContactLines(receiptData);
             emailEl.textContent = '';
             if (contactLines.length === 0) {
-                emailEl.textContent = bizLang() !== 'ru' ? 'Not specified' : 'Не указан';
+                emailEl.textContent = receiptData.claim_token
+                    ? (t.customer_qr_label || (bizLang() !== 'ru' ? 'Walk-in QR' : 'Выдача по QR'))
+                    : (bizLang() !== 'ru' ? 'Not specified' : 'Не указан');
             } else {
                 contactLines.forEach((line, idx) => {
                     const part = document.createElement('span');
@@ -2028,12 +2118,33 @@ async function initBusinessPanel() {
                 : `${count} ${pluralRu(count, 'позиция', 'позиции', 'позиций')}`;
         }
         if (statusEl) {
+            const isWalkInPending = receiptData.status !== 'verified' && Boolean(receiptData.claim_token);
             statusEl.textContent = receiptData.status === 'verified'
                 ? (t.status_verified || (bizLang() !== 'ru' ? 'Linked to Customer' : 'Привязан к клиенту'))
-                : (t.status_pending || (bizLang() !== 'ru' ? 'Awaiting Registration' : 'Ожидает регистрации'));
+                : (isWalkInPending
+                    ? (t.status_walkin_pending || (bizLang() !== 'ru' ? 'Awaiting QR scan' : 'Ожидает сканирования QR'))
+                    : (t.status_pending || (bizLang() !== 'ru' ? 'Awaiting Registration' : 'Ожидает регистрации')));
             statusEl.className = 'receipt-success-status-value ' + (receiptData.status === 'verified' ? 'status-ok' : 'status-wait');
         }
         if (totalEl) totalEl.textContent = fmtMoney(receiptData.gross_total || 0);
+
+        const qrCardEl = successScreen?.querySelector('.receipt-success-qr-card');
+        const walkinLiveBadge = document.getElementById('receipt-walkin-live-badge');
+        const walkinLiveText = document.getElementById('receipt-walkin-live-text');
+        const isWalkInReceipt = Boolean(receiptData.claim_token && !receiptData.customer_user_id);
+        qrCardEl?.classList.toggle('is-walkin-qr', isWalkInReceipt);
+        watchWalkinClaim(receiptData, walkinLiveBadge, walkinLiveText, (claimedRow) => {
+            if (statusEl) {
+                statusEl.textContent = bizT().status_verified || (bizLang() !== 'ru' ? 'Linked to Customer' : 'Привязан к клиенту');
+                statusEl.className = 'receipt-success-status-value status-ok';
+            }
+            if (emailEl && claimedRow?.customer_email) {
+                emailEl.textContent = claimedRow.customer_email;
+            }
+            if (currentShop?.id) {
+                refreshDashboard(client, currentShop.id, stats, list).catch(() => {});
+            }
+        });
 
         try {
             const shareFallback = buildReceiptSharePayload(receiptData);
@@ -2067,7 +2178,10 @@ async function initBusinessPanel() {
                 if (verifyUrl) {
                     let openUrl = verifyUrl;
                     if (typeof window !== 'undefined' && window.location?.origin && receiptData.fiscal_hash) {
-                        openUrl = `${window.location.origin}/verify.html#sig=${encodeURIComponent(receiptData.fiscal_hash)}`;
+                        const claimSuffix = (receiptData.claim_token && !receiptData.customer_user_id)
+                            ? `&claim=${encodeURIComponent(receiptData.claim_token)}`
+                            : '';
+                        openUrl = `${window.location.origin}/verify.html#sig=${encodeURIComponent(receiptData.fiscal_hash)}${claimSuffix}`;
                     }
                     openBtn.href = openUrl;
                     openBtn.classList.remove('is-hidden');
@@ -2183,6 +2297,10 @@ async function initBusinessPanel() {
         const modalContent = modal.el?.querySelector('.modal-content');
 
         const doReset = () => {
+            cleanupWalkinClaimChannel();
+            document.getElementById('receipt-walkin-live-badge')?.classList.add('is-hidden');
+            document.getElementById('receipt-walkin-live-badge')?.classList.remove('is-claimed');
+            successScreen?.querySelector('.receipt-success-qr-card')?.classList.remove('is-walkin-qr');
             successScreen?.classList.add('is-hidden');
             successScreen?.classList.remove('is-visible', 'is-exiting');
             if (modalBody) {
@@ -3822,7 +3940,7 @@ async function initBusinessPanel() {
     document.getElementById('open-file-import-catalog-btn')?.addEventListener('click', async () => {
         if (!currentShop || !currentClient) return;
         try {
-            const { openCatalogFileImportModal } = await import('./catalog-import.js?v=202612120541');
+            const { openCatalogFileImportModal } = await import('./catalog-import.js?v=202612120811');
             openCatalogFileImportModal({
                 getShop: () => currentShop,
                 getClient: () => currentClient,
@@ -5022,8 +5140,11 @@ async function initBusinessPanel() {
 
             if (shareQrOpenBtn) {
                 if (verifyUrl) {
+                    const claimSuffix = (receipt.claim_token && !receipt.customer_user_id)
+                        ? `&claim=${encodeURIComponent(receipt.claim_token)}`
+                        : '';
                     shareQrOpenBtn.href = receipt.fiscal_hash
-                        ? `${window.location.origin}/verify.html#sig=${encodeURIComponent(receipt.fiscal_hash)}`
+                        ? `${window.location.origin}/verify.html#sig=${encodeURIComponent(receipt.fiscal_hash)}${claimSuffix}`
                         : verifyUrl;
                     shareQrOpenBtn.classList.remove('is-hidden');
                 } else {
@@ -5064,6 +5185,14 @@ async function initBusinessPanel() {
             logError('biz:openShareReceiptQrModal', err);
         }
 
+        const shareWalkinBadge = document.getElementById('share-modal-walkin-badge');
+        const shareWalkinText = document.getElementById('share-modal-walkin-text');
+        watchWalkinClaim(receipt, shareWalkinBadge, shareWalkinText, () => {
+            if (currentShop?.id) {
+                refreshDashboard(client, currentShop.id, stats, list).catch(() => {});
+            }
+        });
+
         shareQrModal.classList.remove('is-hidden');
         shareQrModal.setAttribute('aria-hidden', 'false');
         document.documentElement.classList.add('modal-open');
@@ -5071,6 +5200,7 @@ async function initBusinessPanel() {
 
     function closeShareReceiptQrModal() {
         if (!shareQrModal || shareQrModal.classList.contains('is-hidden') || shareQrModal.classList.contains('closing')) return;
+        cleanupWalkinClaimChannel();
         shareQrModal.classList.add('closing');
         setTimeout(() => {
             shareQrModal.classList.add('is-hidden');
@@ -5752,6 +5882,7 @@ async function initBusinessPanel() {
                 const valLang = (window.getValuonLang ? window.getValuonLang() : 'en');
                 let email = null;
                 let normalizedPhone = null;
+                const isWalkIn = contactMode === 'qr';
 
                 if (contactMode === 'phone') {
                     normalizedPhone = normalizePhone(phoneCountrySelect?.value, phoneInput?.value || '');
@@ -5759,7 +5890,7 @@ async function initBusinessPanel() {
                         window.showToast(valLang !== 'ru' ? 'Enter a valid customer phone number' : 'Введите корректный номер телефона покупателя', 'warning');
                         return;
                     }
-                } else {
+                } else if (contactMode === 'email') {
                     email = String(fd.get('customer_email') || '').toLowerCase().trim();
                     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
                     if (!emailRegex.test(email)) {
@@ -5828,6 +5959,7 @@ async function initBusinessPanel() {
                 };
                 if (email) invokeBody.customer_email = email;
                 if (normalizedPhone) invokeBody.customer_phone = normalizedPhone;
+                if (isWalkIn) invokeBody.walk_in = true;
 
                 const payloadFingerprint = JSON.stringify(invokeBody);
                 if (!pendingIssueIdempotencyKey || pendingIssueFingerprint !== payloadFingerprint) {
@@ -5951,6 +6083,9 @@ async function initBusinessPanel() {
                     receipt_number: issued.receipt_number,
                     customer_email: resolvedEmail,
                     customer_phone: resolvedPhone,
+                    customer_user_id: issued.customer_user_id || null,
+                    claim_token: issued.claim_token || null,
+                    claim_expires_at: issued.claim_expires_at || null,
                     payment_method: fd.get('payment_method'),
                     purchase_date: issued.purchase_date || isoPurchaseDate,
                     status: issued.status,
@@ -6765,7 +6900,7 @@ async function initBusinessPanel() {
                 }
             }
 
-            const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612120541');
+            const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612120811');
             const blob = buildXlsxBlob([
                 {
                     name: t.export_sheet_receipts || (currentLang !== 'ru' ? 'Receipts' : 'Чеки'),

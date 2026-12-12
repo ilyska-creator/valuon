@@ -1,6 +1,6 @@
-import { SUPABASE_URL } from './supabase-client.js?v=202612120541';
-import { logError } from './security.js?v=202612120541';
-import { buildReceiptCard, ensureReceiptFontsLoaded } from './receipt-template.js?v=202612120541';
+import { SUPABASE_URL } from './supabase-client.js?v=202612120811';
+import { logError } from './security.js?v=202612120811';
+import { buildReceiptCard, ensureReceiptFontsLoaded } from './receipt-template.js?v=202612120811';
 
 let pdfLibsPromise = null;
 let qrLibPromise = null;
@@ -134,7 +134,9 @@ export function buildQrPayload(receipt) {
     let qrData = '';
     if (receipt.fiscal_hash) {
         const baseUrl = getVerifyBaseUrl();
-        qrData = `${baseUrl}/verify.html#sig=${encodeURIComponent(receipt.fiscal_hash)}`;
+        const hasClaimToken = Boolean(receipt.claim_token && !receipt.customer_user_id);
+        const claimSuffix = hasClaimToken ? `&claim=${encodeURIComponent(receipt.claim_token)}` : '';
+        qrData = `${baseUrl}/verify.html#sig=${encodeURIComponent(receipt.fiscal_hash)}${claimSuffix}`;
     } else {
         qrData = `RECEIPT:${esc(receiptSerial)}|DATE:${esc(qrDate)}|TAX:${esc(vatAmount.toFixed(2))}|TOTAL:${esc(grossTotal.toFixed(2))}|SELLER:${esc(receipt.tax_id)}|SHOP_ID:${esc(receipt.shop_id)}`;
     }

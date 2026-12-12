@@ -69,6 +69,15 @@ async function sha256Hex(input: string): Promise<string> {
     .join("");
 }
 
+function timingSafeEqual(a: string, b: string): boolean {
+  if (!a || !b || a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) {
+    diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  }
+  return diff === 0;
+}
+
 function json(body: unknown, status: number, corsHeaders: Record<string, string>): Response {
   return new Response(JSON.stringify(body), {
     status,
@@ -94,7 +103,7 @@ Deno.serve(async (req: Request) => {
     return json({ valid: false, error: "method_not_allowed" }, 200, corsHeaders);
   }
 
-  let body: { fiscal_hash?: string };
+  let body: { fiscal_hash?: string; claim_token?: string };
   try {
     body = await req.json();
   } catch {
@@ -102,6 +111,7 @@ Deno.serve(async (req: Request) => {
   }
 
   let fiscalHash = (body.fiscal_hash || "").trim();
+  const claimToken = typeof body.claim_token === "string" ? body.claim_token.trim() : "";
 
   // Защита: если клиент случайно передал URL целиком (?sig=... или #sig=...)
   if (fiscalHash.includes("sig=") || fiscalHash.includes("seg=")) {
@@ -255,10 +265,36 @@ Deno.serve(async (req: Request) => {
       refunded_qty: Number(it.refunded_qty ?? 0) || 0,
     }));
 
+    let claimable = false;
+    let alreadyClaimed = false;
+    if (claimToken) {
+      const { data: claimRow } = await supabase
+        .from("business_receipts")
+        .select("claim_token, claim_expires_at, customer_user_id, status, lifecycle_status")
+        .eq("fiscal_hash", receipt.fiscal_hash)
+        .maybeSingle();
+
+      if (claimRow) {
+        if (claimRow.customer_user_id) {
+          alreadyClaimed = true;
+        } else {
+          const lc = String(claimRow.lifecycle_status ?? "active");
+          const notClosed = lc !== "voided" && lc !== "refunded" && claimRow.status !== "voided";
+          const expMs = claimRow.claim_expires_at ? Date.parse(String(claimRow.claim_expires_at)) : NaN;
+          const notExpired = !claimRow.claim_expires_at || (Number.isFinite(expMs) && expMs > Date.now());
+          if (notClosed && notExpired && typeof claimRow.claim_token === "string" && timingSafeEqual(claimToken, claimRow.claim_token)) {
+            claimable = true;
+          }
+        }
+      }
+    }
+
     // Клиенту отдаём только то, что нужно для отображения результата —
     // без public_key, без сырой подписи, без внутренних id и контактов покупателя.
     return json({
       valid: true,
+      claimable,
+      alreadyClaimed,
       receipt: {
         receiptNumber: receipt.receipt_number,
         sigVersion,

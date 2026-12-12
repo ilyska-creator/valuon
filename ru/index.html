@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <script>(function(){var L=["en","et","de","fr","es","ru"];function n(v){var c=String(v||"").toLowerCase().split(/[-_]/)[0];return L.indexOf(c)!==-1?c:"";}function d(){try{var a=(navigator.languages&&navigator.languages.length)?navigator.languages:[navigator.language||""];for(var i=0;i<a.length;i++){var m=n(a[i]);if(m)return m;}}catch(_){}return"en";}function g(){var u=/^\/(et|de|fr|es|ru)(?:\/|$)/i.exec(location.pathname||"");if(u)return u[1].toLowerCase();try{var s=n(localStorage.getItem("valuon-lang"));if(s)return s;}catch(_){}return d();}window.getValuonLang=g;try{document.documentElement.lang=g();}catch(_){}})();</script>
-    <script defer src="/js/i18n.js?v=202612120528" data-i18n-ns="index"></script>
+    <script defer src="/js/i18n.js?v=202612120811" data-i18n-ns="index"></script>
     <title>Valuon — Цифровые чеки и учёт гарантий</title>
     <meta name="description"
         content="Храните цифровые чеки в облаке, отслеживайте сроки гарантии автоматически и проверяйте защищённые QR-чеки за секунду. Бесплатно для покупателей.">
@@ -174,7 +174,7 @@
         <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     </noscript>
 
-    <link rel="stylesheet" href="/css/style.css?v=202612120528">
+    <link rel="stylesheet" href="/css/style.css?v=202612120811">
     <link rel="icon" href="/favicon.ico" sizes="any">
     <link rel="icon" type="image/png" sizes="48x48" href="/assets/icons/favicon-48.png">
     <link rel="icon" type="image/png" sizes="192x192" href="/assets/icons/icon-192.png">
@@ -218,7 +218,7 @@
         <header class="hero-section">
             <div class="container hero-grid">
                 <div class="hero-text fade-in-up">
-                    <h1 data-i18n="hero_title">Проверенные <br>цифровые чеки</h1>
+                    <h1 data-i18n="hero_title">Чеки, которым <br>можно доверять.</h1>
 
                     <p data-i18n="hero_desc">Каждый цифровой чек защищён от подделки и проверяется за секунду. Не выцветет, не потеряется, невозможно подделать.</p>
 
@@ -343,7 +343,7 @@
                                         <div class="qr-result-icon" id="hero-demo-icon"><i class="fa-solid fa-circle-check"></i></div>
                                         <div class="qr-result-text">
                                             <strong id="hero-demo-title" data-i18n="demo_qr_verified">Чек подлинный</strong>
-                                            <span class="result-store" data-i18n="demo_store">Nordic Tech · Tallinn</span>
+                                            <span class="result-store" data-i18n="demo_store">Nordic Tech · Таллин</span>
                                         </div>
                                     </div>
 
@@ -510,7 +510,7 @@
                     <div class="verify-scanner-card" data-animate>
                         <div class="vs-icon"><i class="fa-solid fa-shield-halved"></i></div>
                         <h3 data-i18n="ver_2_title">Подпись и живой статус</h3>
-                        <p data-i18n="ver_2_desc">Криптографическая подпись (Ed25519) подтверждает подлинность чека и в реальном времени показывает его статус: активен, возврат или аннулирован.</p>
+                        <p data-i18n="ver_2_desc">Проверьте, настоящий ли чек — и активен ли он сейчас. Сканируйте QR в любом браузере, чтобы увидеть магазин, дату, товары и статус возврата. Работает на Ed25519 без установки приложения.</p>
                     </div>
                     <div class="verify-scanner-card" data-animate>
                         <div class="vs-icon"><i class="fa-solid fa-user"></i></div>
@@ -561,7 +561,7 @@
 
                 <div class="business-cta" data-animate>
                     <a href="/business" rel="nofollow" class="btn btn-primary large">
-                        <i class="fa-solid fa-store"></i> <span data-i18n="biz_btn">Открыть магазин</span>
+                        <i class="fa-solid fa-store"></i> <span data-i18n="biz_btn">Выдавать чеки бесплатно</span>
                     </a>
                     <p class="business-subtext" data-i18n="biz_subtext">Бесплатно на этапе раннего доступа · Без привязки карты</p>
                 </div>
@@ -613,6 +613,12 @@
                             </tr>
                             <tr>
                                 <td data-i18n="cmp_r5">Проверка в браузере без приложения</td>
+                                <td><i class="fa-solid fa-xmark cmp-no" aria-label="No"></i></td>
+                                <td><i class="fa-solid fa-xmark cmp-no" aria-label="No"></i></td>
+                                <td class="col-valuon"><i class="fa-solid fa-check cmp-yes" aria-label="Yes"></i></td>
+                            </tr>
+                            <tr>
+                                <td data-i18n="cmp_r6">Работает с любым магазином (приватный OCR в браузере)</td>
                                 <td><i class="fa-solid fa-xmark cmp-no" aria-label="No"></i></td>
                                 <td><i class="fa-solid fa-xmark cmp-no" aria-label="No"></i></td>
                                 <td class="col-valuon"><i class="fa-solid fa-check cmp-yes" aria-label="Yes"></i></td>
@@ -760,7 +766,7 @@
             <div class="footer-col">
                 <h4 data-i18n="footer_contact">Контакты</h4>
                 <a href="mailto:support@valuon.online">support@valuon.online</a>
-                <a href="https://t.me/valuonapp" target="_blank" rel="noopener noreferrer">Telegram (@valuonapp)</a>
+                <a href="/ru/dpa" data-i18n="footer_dpa">DPA (GDPR)</a>
             </div>
         </div>
         <div class="container copyright">
@@ -768,16 +774,16 @@
         </div>
     </footer>
 
-    <script defer src="/js/theme.js?v=202612120528"></script>
-    <script defer src="/js/rotating-loader.js?v=202612120528"></script>
-    <script defer src="/js/animations.js?v=202612120528"></script>
-    <script defer src="/js/index-ui.js?v=202612120528"></script>
-    <script type="module" src="/js/script.js?v=202612120528"></script>
-    <script defer src="/js/cookie-banner.js?v=202612120528"></script>
+    <script defer src="/js/theme.js?v=202612120811"></script>
+    <script defer src="/js/rotating-loader.js?v=202612120811"></script>
+    <script defer src="/js/animations.js?v=202612120811"></script>
+    <script defer src="/js/index-ui.js?v=202612120811"></script>
+    <script type="module" src="/js/script.js?v=202612120811"></script>
+    <script defer src="/js/cookie-banner.js?v=202612120811"></script>
     <script>  window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
     </script>
     <script defer src="/_vercel/insights/script.js"></script>
-    <script defer src="/js/pwa.js?v=202612120528"></script>
+    <script defer src="/js/pwa.js?v=202612120811"></script>
 </body>
 
 </html>

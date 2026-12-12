@@ -1,7 +1,7 @@
-import { supabase, SUPABASE_URL } from './supabase-client.js?v=202612120541';
-import { logError } from './security.js?v=202612120541';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612120541';
-import { morphCopyButton, haptic } from './ui-effects.js?v=202612120541';
+import { supabase, SUPABASE_URL } from './supabase-client.js?v=202612120811';
+import { logError } from './security.js?v=202612120811';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612120811';
+import { morphCopyButton, haptic } from './ui-effects.js?v=202612120811';
 
 const verifyTabsWrap = document.querySelector('.verify-tabs');
 const verifyTabIndicatorEl = document.getElementById('verify-tab-indicator');
@@ -27,7 +27,24 @@ const cryptoScopeEl = document.getElementById('verify-crypto-scope');
 const cryptoSigEl = document.getElementById('verify-crypto-sig');
 const cryptoTimeEl = document.getElementById('verify-crypto-time');
 const cryptoCopySigBtn = document.getElementById('verify-crypto-copy-sig');
+const claimCardEl = document.getElementById('verify-claim-card');
+const claimHeaderEl = claimCardEl?.querySelector('.verify-claim-header');
+const claimActionsAuthedEl = document.getElementById('verify-claim-actions-authed');
+const claimActionsGuestEl = document.getElementById('verify-claim-actions-guest');
+const claimDoneEl = document.getElementById('verify-claim-done');
+const claimBtn = document.getElementById('verify-claim-btn');
+const claimBtnLabel = document.getElementById('verify-claim-btn-label');
+const claimRegisterBtn = document.getElementById('verify-claim-register-btn');
+const claimLoginBtn = document.getElementById('verify-claim-login-btn');
+const alreadyClaimedNoteEl = document.getElementById('verify-already-claimed-note');
+const VERIFY_SESSION_CLAIM_KEY = 'valuon-verify-claim-token';
 let lastVerifiedSig = '';
+let pendingClaimToken = '';
+let pendingAutoClaim = false;
+let lastClaimable = false;
+let lastAlreadyClaimed = false;
+let justClaimed = false;
+let claimingNow = false;
 let isUserSignedIn = false;
 let cryptoHeightAnim = null;
 let cryptoBodyAnim = null;
@@ -152,12 +169,148 @@ const refreshAuthState = async () => {
     return isUserSignedIn;
 };
 
+function resetClaimState({ clearStorage = false } = {}) {
+    lastClaimable = false;
+    lastAlreadyClaimed = false;
+    justClaimed = false;
+    claimingNow = false;
+    if (clearStorage) {
+        pendingClaimToken = '';
+        pendingAutoClaim = false;
+        try { sessionStorage.removeItem(VERIFY_SESSION_CLAIM_KEY); } catch (_) { /* ignore */ }
+    }
+    if (claimCardEl) {
+        claimCardEl.style.display = 'none';
+        claimCardEl.classList.remove('is-claimed');
+    }
+    if (claimHeaderEl) claimHeaderEl.style.display = '';
+    if (claimActionsAuthedEl) claimActionsAuthedEl.style.display = 'none';
+    if (claimActionsGuestEl) claimActionsGuestEl.style.display = 'none';
+    if (claimDoneEl) claimDoneEl.style.display = 'none';
+    if (alreadyClaimedNoteEl) alreadyClaimedNoteEl.style.display = 'none';
+}
+
+function buildClaimRedirectParam() {
+    if (!lastVerifiedSig || !pendingClaimToken) return '/dashboard';
+    return `/verify?sig=${encodeURIComponent(lastVerifiedSig)}&claim=${encodeURIComponent(pendingClaimToken)}&autoclaim=1`;
+}
+
+async function performWalkinClaim() {
+    if (claimingNow || !pendingClaimToken || !isUserSignedIn) return;
+    claimingNow = true;
+    pendingAutoClaim = false;
+    if (claimBtn) claimBtn.disabled = true;
+    if (claimBtnLabel) {
+        claimBtnLabel.textContent = window.t('claim_btn_loading') || 'Saving…';
+    }
+    try {
+        const { data, error } = await supabase.rpc('claim_walkin_receipt', {
+            p_claim_token: pendingClaimToken
+        });
+        if (error) {
+            throw error;
+        }
+        if (data?.ok) {
+            justClaimed = true;
+            lastClaimable = false;
+            lastAlreadyClaimed = false;
+            pendingClaimToken = '';
+            try { sessionStorage.removeItem(VERIFY_SESSION_CLAIM_KEY); } catch (_) { /* ignore */ }
+            if (resultSellerStatus) {
+                resultSellerStatus.textContent = window.t('status_verified') || 'Verified';
+            }
+            haptic([12, 35, 18]);
+            window.showToast?.(window.t('claim_success_toast') || 'Receipt saved to your Valuon!', 'success');
+            updateVerifyCta(true);
+            return;
+        }
+        const errCode = data?.error || 'unknown';
+        if (errCode === 'already_claimed') {
+            lastClaimable = false;
+            lastAlreadyClaimed = true;
+            pendingClaimToken = '';
+            try { sessionStorage.removeItem(VERIFY_SESSION_CLAIM_KEY); } catch (_) { /* ignore */ }
+            window.showToast?.(window.t('claim_err_already_claimed') || 'This receipt has already been claimed', 'warning');
+            updateVerifyCta(true);
+        } else if (errCode === 'expired') {
+            lastClaimable = false;
+            pendingClaimToken = '';
+            try { sessionStorage.removeItem(VERIFY_SESSION_CLAIM_KEY); } catch (_) { /* ignore */ }
+            window.showToast?.(window.t('claim_err_expired') || 'The 7-day claim window for this QR code has expired', 'warning');
+            updateVerifyCta(true);
+        } else if (errCode === 'receipt_closed') {
+            lastClaimable = false;
+            window.showToast?.(window.t('claim_err_closed') || 'This receipt was refunded or voided and cannot be claimed', 'warning');
+            updateVerifyCta(true);
+        } else {
+            window.showToast?.(window.t('claim_err_generic') || 'Could not save receipt. Please try again.', 'error');
+        }
+    } catch (err) {
+        logError('verify:claimWalkin', err);
+        window.showToast?.(window.t('claim_err_generic') || 'Could not save receipt. Please try again.', 'error');
+    } finally {
+        claimingNow = false;
+        if (claimBtn) claimBtn.disabled = false;
+        if (claimBtnLabel) {
+            claimBtnLabel.textContent = window.t('claim_btn') || 'Claim to my Valuon';
+        }
+    }
+}
+
+claimBtn?.addEventListener('click', () => {
+    performWalkinClaim();
+});
+
+function updateClaimCard(visible) {
+    if (!claimCardEl || !alreadyClaimedNoteEl) return false;
+    if (!visible) {
+        claimCardEl.style.display = 'none';
+        alreadyClaimedNoteEl.style.display = 'none';
+        return false;
+    }
+    if (justClaimed) {
+        claimCardEl.style.display = '';
+        claimCardEl.classList.add('is-claimed');
+        if (claimHeaderEl) claimHeaderEl.style.display = 'none';
+        if (claimActionsAuthedEl) claimActionsAuthedEl.style.display = 'none';
+        if (claimActionsGuestEl) claimActionsGuestEl.style.display = 'none';
+        if (claimDoneEl) claimDoneEl.style.display = '';
+        alreadyClaimedNoteEl.style.display = 'none';
+        return true;
+    }
+    if (lastClaimable && pendingClaimToken) {
+        claimCardEl.style.display = '';
+        claimCardEl.classList.remove('is-claimed');
+        if (claimHeaderEl) claimHeaderEl.style.display = '';
+        if (claimDoneEl) claimDoneEl.style.display = 'none';
+        alreadyClaimedNoteEl.style.display = 'none';
+        if (isUserSignedIn) {
+            if (claimActionsAuthedEl) claimActionsAuthedEl.style.display = '';
+            if (claimActionsGuestEl) claimActionsGuestEl.style.display = 'none';
+            if (pendingAutoClaim && !claimingNow) {
+                performWalkinClaim();
+            }
+        } else {
+            const redir = encodeURIComponent(buildClaimRedirectParam());
+            if (claimRegisterBtn) claimRegisterBtn.href = `/register?redirect=${redir}`;
+            if (claimLoginBtn) claimLoginBtn.href = `/login?redirect=${redir}`;
+            if (claimActionsAuthedEl) claimActionsAuthedEl.style.display = 'none';
+            if (claimActionsGuestEl) claimActionsGuestEl.style.display = '';
+        }
+        return true;
+    }
+    claimCardEl.style.display = 'none';
+    alreadyClaimedNoteEl.style.display = lastAlreadyClaimed ? '' : 'none';
+    return false;
+}
+
 function updateVerifyCta(visible) {
     const ctaHint = document.getElementById('verify-cta-hint');
+    const claimActive = updateClaimCard(visible);
     if (!ctaBtn) return;
     const lc = lastResultData?.lifecycleStatus;
     const isVoidedOrRefunded = lc === 'voided' || lc === 'refunded';
-    if (!visible || (isVoidedOrRefunded && !isUserSignedIn)) {
+    if (!visible || claimActive || (isVoidedOrRefunded && !isUserSignedIn)) {
         ctaBtn.style.display = 'none';
         if (ctaHint) ctaHint.style.display = 'none';
         return;
@@ -311,6 +464,7 @@ function resetAll() {
     lastResultState = null;
     lastResultData = null;
     lastVerifiedSig = '';
+    resetClaimState({ clearStorage: true });
     try { sessionStorage.removeItem(VERIFY_SESSION_SIG_KEY); } catch (_) { /* ignore */ }
     if (cryptoDetailsEl) {
         resetCryptoDetailsAnim();
@@ -431,12 +585,19 @@ function extractFiscalSignature(raw) {
     return '';
 }
 
+function extractClaimTokenFromText(text) {
+    if (!text || typeof text !== 'string') return '';
+    const m = text.match(/[?&#]claim=([A-Za-z0-9_-]{16,128})/i);
+    return m && m[1] ? safeDecode(m[1]).trim() : '';
+}
+
 function parseQRData(text) {
     if (!text || typeof text !== 'string') {
-        return { serial: '', date: '', vat: 0, total: 0, taxId: '', shopId: '', signature: '' };
+        return { serial: '', date: '', vat: 0, total: 0, taxId: '', shopId: '', signature: '', claimToken: '' };
     }
     const clean = text.trim();
     const signature = extractFiscalSignature(clean);
+    const claimToken = extractClaimTokenFromText(clean);
 
     // Parse legacy fields for backward compatibility if present
     const map = {};
@@ -457,6 +618,7 @@ function parseQRData(text) {
         taxId: safeDecode(map['SELLER'] || ''),
         shopId: safeDecode(map['SHOP_ID'] || ''),
         signature: signature || safeDecode(map['SIG'] || ''),
+        claimToken,
     };
 }
 
@@ -993,7 +1155,7 @@ async function verifyReceiptFromQRData(qrRaw) {
 
         // Delegate to unified verifyReceiptByHash, which manages loading states,
         // performs the verification request and renders the result.
-        await verifyReceiptByHash(parsed.signature);
+        await verifyReceiptByHash(parsed.signature, { claimToken: parsed.claimToken || '' });
     } catch (err) {
         logError('verify:unexpected', err);
         showResult('error', window.t('internal_error'));
@@ -1588,17 +1750,32 @@ if (backBtn) {
 }
 
 // Auto-verify receipt when opened via quick action link (#sig=<fiscal_hash>)
-async function verifyReceiptByHash(fiscalHash) {
+async function verifyReceiptByHash(fiscalHash, opts = {}) {
     if (!fiscalHash || verifying) return;
     lastVerifiedSig = String(fiscalHash).trim();
+    if (typeof opts.claimToken === 'string' && opts.claimToken.trim()) {
+        pendingClaimToken = opts.claimToken.trim();
+        try {
+            sessionStorage.setItem(VERIFY_SESSION_CLAIM_KEY, JSON.stringify({
+                sig: lastVerifiedSig,
+                token: pendingClaimToken
+            }));
+        } catch (_) { /* ignore */ }
+    }
+    resetClaimState({ clearStorage: false });
     verifying = true;
     setHashLoading(true);
     try {
-        const resp = await fetch(`${SUPABASE_URL}/functions/v1/verify-receipt`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ fiscal_hash: fiscalHash }),
-        });
+        const reqBody = { fiscal_hash: fiscalHash };
+        if (pendingClaimToken) reqBody.claim_token = pendingClaimToken;
+        const [resp] = await Promise.all([
+            fetch(`${SUPABASE_URL}/functions/v1/verify-receipt`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(reqBody),
+            }),
+            refreshAuthState(),
+        ]);
         if (!resp.ok) {
             const errData = await resp.json().catch(() => null);
             if (errData?.error === 'not_found') {
@@ -1641,6 +1818,13 @@ async function verifyReceiptByHash(fiscalHash) {
             showResult('invalid');
             return;
         }
+        lastClaimable = Boolean(data.claimable);
+        lastAlreadyClaimed = Boolean(data.alreadyClaimed);
+        if (!lastClaimable && pendingClaimToken) {
+            pendingClaimToken = '';
+            pendingAutoClaim = false;
+            try { sessionStorage.removeItem(VERIFY_SESSION_CLAIM_KEY); } catch (_) { /* ignore */ }
+        }
         showResult('success', {
             receipt: data.receipt,
             shop: data.shop || {},
@@ -1658,12 +1842,21 @@ async function verifyReceiptByHash(fiscalHash) {
     const rawSearch = window.location.search || '';
     const queryMatch = rawSearch.match(/[?&](?:sig|seg|signature|hash)=([^&#]+)/i);
     const querySig = queryMatch ? safeDecode(queryMatch[1]).trim() : null;
+    const queryClaimMatch = rawSearch.match(/[?&]claim=([A-Za-z0-9_-]{16,128})/i);
+    const queryClaim = queryClaimMatch ? safeDecode(queryClaimMatch[1]).trim() : '';
+    const queryAutoClaim = /[?&]autoclaim=1(?:&|$)/i.test(rawSearch);
 
     const rawHash = window.location.hash || '';
     const hashMatch = rawHash.match(/#(?:[^&]*&)?(?:sig|seg|signature|hash)=([^&#]+)/i);
     const hashSig = hashMatch ? safeDecode(hashMatch[1]).trim() : null;
+    const hashClaimMatch = rawHash.match(/#(?:[^&]*&)?claim=([A-Za-z0-9_-]{16,128})/i);
+    const hashClaim = hashClaimMatch ? safeDecode(hashClaimMatch[1]).trim() : '';
+    const hashAutoClaim = /#(?:[^&]*&)?autoclaim=1(?:&|$)/i.test(rawHash);
 
     const urlSig = querySig || hashSig;
+    const urlClaim = queryClaim || hashClaim;
+    const autoClaim = queryAutoClaim || hashAutoClaim;
+
     let savedSig = null;
     if (!urlSig) {
         try {
@@ -1677,10 +1870,31 @@ async function verifyReceiptByHash(fiscalHash) {
         document.documentElement.classList.remove('verify-auto-hash');
         return;
     }
-    if (urlSig) {
+
+    let resolvedClaim = urlClaim;
+    if (!resolvedClaim) {
+        try {
+            const rawSaved = sessionStorage.getItem(VERIFY_SESSION_CLAIM_KEY);
+            if (rawSaved) {
+                const parsedSaved = JSON.parse(rawSaved);
+                if (parsedSaved?.sig === sig && typeof parsedSaved?.token === 'string') {
+                    resolvedClaim = parsedSaved.token;
+                }
+            }
+        } catch (_) { /* ignore */ }
+    }
+    if (resolvedClaim) {
+        pendingClaimToken = resolvedClaim;
+        pendingAutoClaim = autoClaim;
+        try {
+            sessionStorage.setItem(VERIFY_SESSION_CLAIM_KEY, JSON.stringify({ sig, token: resolvedClaim }));
+        } catch (_) { /* ignore */ }
+    }
+
+    if (urlSig || urlClaim || autoClaim) {
         try {
             const cleanParams = new URLSearchParams(window.location.search);
-            ['sig', 'seg', 'signature', 'hash'].forEach((k) => cleanParams.delete(k));
+            ['sig', 'seg', 'signature', 'hash', 'claim', 'autoclaim'].forEach((k) => cleanParams.delete(k));
             const nextSearch = cleanParams.toString();
             const nextUrl = window.location.pathname + (nextSearch ? `?${nextSearch}` : '');
             window.history.replaceState(null, '', nextUrl);

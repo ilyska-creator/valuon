@@ -41,6 +41,14 @@ async function signPayload(data: string, privateKey: CryptoKey): Promise<string>
   return arrayBufferToBase64(signature);
 }
 
+function generateClaimToken(bytesLen = 24): string {
+  const bytes = new Uint8Array(bytesLen);
+  crypto.getRandomValues(bytes);
+  let bin = "";
+  for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+  return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+}
+
 interface ItemInput {
   item_name: string;
   item_kind?: string | null;
@@ -60,6 +68,7 @@ interface IssuePayload {
   idempotency_key?: string | null;
   customer_email?: string | null;
   customer_phone?: string | null;
+  walk_in?: boolean;
   purchase_date: string;
   payment_method: string;
   pos_terminal_id: string | null;
@@ -142,7 +151,7 @@ async function findExistingIdempotentReceipt(
   const { data, error } = await serviceClient
     .from("business_receipts")
     .select(
-      "id, receipt_number, sig_version, status, customer_email, customer_phone, customer_user_id, fiscal_hash, net_total, vat_amount, gross_total, pos_serial",
+      "id, receipt_number, sig_version, status, customer_email, customer_phone, customer_user_id, fiscal_hash, net_total, vat_amount, gross_total, pos_serial, claim_token, claim_expires_at",
     )
     .eq("shop_id", shopId)
     .eq("idempotency_key", idempotencyKey)
@@ -209,8 +218,9 @@ Deno.serve(async (req: Request) => {
 
   const hasEmail = customerEmail.length > 0;
   const hasPhone = customerPhone.length > 0;
+  const isWalkIn = body.walk_in === true && !hasEmail && !hasPhone;
 
-  if (!shopId || !purchaseDate || !paymentMethod || (!hasEmail && !hasPhone)) {
+  if (!shopId || !purchaseDate || !paymentMethod || (!hasEmail && !hasPhone && !isWalkIn)) {
     return json({ error: "validation_failed" }, 400, corsHeaders);
   }
   if (idempotencyKey && !IDEMPOTENCY_KEY_REGEX.test(idempotencyKey)) {
@@ -292,6 +302,8 @@ Deno.serve(async (req: Request) => {
         vat_amount: Number(existing.vat_amount),
         gross_total: Number(existing.gross_total),
         pos_serial: existing.pos_serial ?? null,
+        claim_token: existing.claim_token ?? null,
+        claim_expires_at: existing.claim_expires_at ?? null,
         idempotent_replay: true,
       }, 200, corsHeaders);
     }
@@ -374,61 +386,65 @@ Deno.serve(async (req: Request) => {
   let matchedProfile: MatchedProfile | null = null;
   let lookupFallbackVerified = false;
 
-  for (let attempt = 1; attempt <= 3; attempt++) {
-    const res = await serviceClient.rpc("find_profile_by_contact", {
-      p_email: hasEmail ? customerEmail : null,
-      p_phone: hasPhone ? customerPhone : null,
-    });
+  if (!isWalkIn) {
+    for (let attempt = 1; attempt <= 3; attempt++) {
+      const res = await serviceClient.rpc("find_profile_by_contact", {
+        p_email: hasEmail ? customerEmail : null,
+        p_phone: hasPhone ? customerPhone : null,
+      });
 
-    if (!res.error) {
-      const rows = Array.isArray(res.data) ? res.data : (res.data ? [res.data] : []);
-      if (rows.length > 0 && rows[0]?.id) {
-        matchedProfile = {
-          id: String(rows[0].id),
-          email: rows[0].email ? String(rows[0].email).trim().toLowerCase() : null,
-          phone: rows[0].phone ? String(rows[0].phone).trim() : null,
-        };
+      if (!res.error) {
+        const rows = Array.isArray(res.data) ? res.data : (res.data ? [res.data] : []);
+        if (rows.length > 0 && rows[0]?.id) {
+          matchedProfile = {
+            id: String(rows[0].id),
+            email: rows[0].email ? String(rows[0].email).trim().toLowerCase() : null,
+            phone: rows[0].phone ? String(rows[0].phone).trim() : null,
+          };
+        }
+        break;
       }
-      break;
-    }
 
-    if (res.error.code === "42883" || res.error.code === "PGRST202") {
-      if (hasPhone) {
-        const { data: byPhone } = await serviceClient
-          .from("profiles")
-          .select("id, email, phone")
-          .eq("phone", customerPhone)
-          .eq("phone_verified", true)
-          .maybeSingle();
-        if (byPhone?.id) matchedProfile = byPhone as MatchedProfile;
-      }
-      if (!matchedProfile && hasEmail) {
-        const { data: byEmail } = await serviceClient
-          .from("profiles")
-          .select("id, email, phone")
-          .eq("email", customerEmail)
-          .maybeSingle();
-        if (byEmail?.id) {
-          matchedProfile = byEmail as MatchedProfile;
-        } else {
-          const legacyRes = await serviceClient.rpc("check_profile_exists", { p_email: customerEmail });
-          if (!legacyRes.error && legacyRes.data === true) {
-            lookupFallbackVerified = true;
+      if (res.error.code === "42883" || res.error.code === "PGRST202") {
+        if (hasPhone) {
+          const { data: byPhone } = await serviceClient
+            .from("profiles")
+            .select("id, email, phone")
+            .eq("phone", customerPhone)
+            .eq("phone_verified", true)
+            .maybeSingle();
+          if (byPhone?.id) matchedProfile = byPhone as MatchedProfile;
+        }
+        if (!matchedProfile && hasEmail) {
+          const { data: byEmail } = await serviceClient
+            .from("profiles")
+            .select("id, email, phone")
+            .eq("email", customerEmail)
+            .maybeSingle();
+          if (byEmail?.id) {
+            matchedProfile = byEmail as MatchedProfile;
+          } else {
+            const legacyRes = await serviceClient.rpc("check_profile_exists", { p_email: customerEmail });
+            if (!legacyRes.error && legacyRes.data === true) {
+              lookupFallbackVerified = true;
+            }
           }
         }
+        break;
       }
-      break;
-    }
 
-    if (attempt < 3) await new Promise((r) => setTimeout(r, attempt * 800));
+      if (attempt < 3) await new Promise((r) => setTimeout(r, attempt * 800));
+    }
   }
 
-  const status = (matchedProfile || lookupFallbackVerified) ? "verified" : "pending";
-  const customerUserId: string | null = matchedProfile?.id || null;
-  const resolvedEmail: string | null =
-    (matchedProfile?.email || (hasEmail ? customerEmail : "")).trim().toLowerCase() || null;
-  const resolvedPhone: string | null =
-    (matchedProfile?.phone || (hasPhone ? customerPhone : "")).trim() || null;
+  const status = (!isWalkIn && (matchedProfile || lookupFallbackVerified)) ? "verified" : "pending";
+  const customerUserId: string | null = isWalkIn ? null : (matchedProfile?.id || null);
+  const resolvedEmail: string | null = isWalkIn
+    ? null
+    : ((matchedProfile?.email || (hasEmail ? customerEmail : "")).trim().toLowerCase() || null);
+  const resolvedPhone: string | null = isWalkIn
+    ? null
+    : ((matchedProfile?.phone || (hasPhone ? customerPhone : "")).trim() || null);
 
   // Defense in depth: re-check owner_id when fetching private_key via service_role
   const { data: keyRow, error: keyError } = await serviceClient
@@ -530,6 +546,8 @@ Deno.serve(async (req: Request) => {
         vat_amount: Number(existing.vat_amount),
         gross_total: Number(existing.gross_total),
         pos_serial: existing.pos_serial ?? null,
+        claim_token: existing.claim_token ?? null,
+        claim_expires_at: existing.claim_expires_at ?? null,
         idempotent_replay: true,
       }, 200, corsHeaders);
     }
@@ -538,6 +556,25 @@ Deno.serve(async (req: Request) => {
   if (rpcError || !result?.id) {
     console.error("[issue-receipt] db write failed:", rpcError);
     return json({ error: "db_error" }, 500, corsHeaders);
+  }
+
+  let claimToken: string | null = null;
+  let claimExpiresAt: string | null = null;
+  if (isWalkIn) {
+    claimToken = generateClaimToken(24);
+    claimExpiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
+    const { error: claimErr } = await serviceClient
+      .from("business_receipts")
+      .update({
+        claim_token: claimToken,
+        claim_expires_at: claimExpiresAt,
+      })
+      .eq("id", result.id);
+    if (claimErr) {
+      console.error("[issue-receipt] claim_token update failed:", claimErr);
+      claimToken = null;
+      claimExpiresAt = null;
+    }
   }
 
   return json({
@@ -553,5 +590,7 @@ Deno.serve(async (req: Request) => {
     vat_amount: vatAmount,
     gross_total: grossTotal,
     pos_serial: posSerial,
+    claim_token: claimToken,
+    claim_expires_at: claimExpiresAt,
   }, 200, corsHeaders);
 });

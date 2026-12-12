@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <script>(function(){var L=["en","et","de","fr","es","ru"];function n(v){var c=String(v||"").toLowerCase().split(/[-_]/)[0];return L.indexOf(c)!==-1?c:"";}function d(){try{var a=(navigator.languages&&navigator.languages.length)?navigator.languages:[navigator.language||""];for(var i=0;i<a.length;i++){var m=n(a[i]);if(m)return m;}}catch(_){}return"en";}function g(){var u=/^\/(et|de|fr|es|ru)(?:\/|$)/i.exec(location.pathname||"");if(u)return u[1].toLowerCase();try{var s=n(localStorage.getItem("valuon-lang"));if(s)return s;}catch(_){}return d();}window.getValuonLang=g;try{document.documentElement.lang=g();}catch(_){}})();</script>
-    <script defer src="/js/i18n.js?v=202612120528" data-i18n-ns="verify"></script>
+    <script defer src="/js/i18n.js?v=202612120811" data-i18n-ns="verify"></script>
     <title>Проверка цифрового чека по QR или PDF — Valuon</title>
     <meta name="description"
         content="Проверьте подлинность цифрового чека Valuon за секунду по QR-коду или загрузив фото и PDF. Криптографическая проверка подписи Ed25519 без регистрации.">
@@ -107,10 +107,10 @@
             }
         })();
     </script>
-    <link rel="stylesheet" href="/css/style.css?v=202612120528">
-    <link rel="stylesheet" href="/css/auth.css?v=202612120528">
-    <link rel="stylesheet" href="/css/verify.css?v=202612120528">
-    <link rel="stylesheet" href="/css/toast.css?v=202612120528">
+    <link rel="stylesheet" href="/css/style.css?v=202612120811">
+    <link rel="stylesheet" href="/css/auth.css?v=202612120811">
+    <link rel="stylesheet" href="/css/verify.css?v=202612120811">
+    <link rel="stylesheet" href="/css/toast.css?v=202612120811">
     <script defer src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"
         integrity="sha384-hStSInNIZ8ljtOVrmrgf7zdHMapaLBWoSnPTtF0nzsybp4+LuhDz6sHuEVpWIX8o"
         crossorigin="anonymous"></script>
@@ -318,6 +318,42 @@
                         </button>
                     </div>
                 </div>
+                <div id="verify-claim-card" class="verify-claim-card" style="display:none">
+                    <div class="verify-claim-header">
+                        <span class="verify-claim-icon" aria-hidden="true"><i class="fa-solid fa-wallet"></i></span>
+                        <div>
+                            <h4 id="verify-claim-title" class="verify-claim-title" data-i18n="claim_card_title">Сохраните этот чек в свой Valuon</h4>
+                            <p id="verify-claim-desc" class="verify-claim-desc" data-i18n="claim_card_desc">Привяжите чек к аккаунту — он останется навсегда вместе с напоминаниями о гарантии.</p>
+                        </div>
+                    </div>
+                    <div id="verify-claim-actions-authed" class="verify-claim-actions" style="display:none">
+                        <button type="button" id="verify-claim-btn" class="btn btn-primary verify-auth-btn">
+                            <i class="fa-solid fa-circle-plus" aria-hidden="true"></i>
+                            <span id="verify-claim-btn-label" data-i18n="claim_btn">Забрать в свой Valuon</span>
+                        </button>
+                    </div>
+                    <div id="verify-claim-actions-guest" class="verify-claim-actions" style="display:none">
+                        <a id="verify-claim-register-btn" href="/register" class="btn btn-primary verify-auth-btn" style="text-decoration:none;">
+                            <i class="fa-solid fa-user-plus" aria-hidden="true"></i>
+                            <span data-i18n="claim_register_btn">Сохранить в Valuon бесплатно</span>
+                        </a>
+                        <a id="verify-claim-login-btn" href="/login" class="verify-claim-login-link" data-i18n="claim_login_link">Уже есть аккаунт? Войти</a>
+                    </div>
+                    <div id="verify-claim-done" class="verify-claim-done" style="display:none">
+                        <div class="verify-claim-done-row">
+                            <i class="fa-solid fa-circle-check" aria-hidden="true"></i>
+                            <span data-i18n="claim_success_title">Чек сохранён в вашем Valuon!</span>
+                        </div>
+                        <a href="/dashboard#view-receipts" class="btn btn-primary verify-auth-btn" style="text-decoration:none;">
+                            <i class="fa-solid fa-table-columns" aria-hidden="true"></i>
+                            <span data-i18n="claim_open_dashboard">Открыть в кабинете</span>
+                        </a>
+                    </div>
+                </div>
+                <div id="verify-already-claimed-note" class="verify-already-claimed-note" style="display:none">
+                    <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
+                    <span data-i18n="claim_already_claimed_note">Этот чек уже привязан к аккаунту владельца. Проверка подлинности по-прежнему доступна.</span>
+                </div>
                 <a id="verify-cta-btn" href="/register?redirect=%2Fdashboard" class="btn btn-primary verify-auth-btn"
                     style="display:none;margin-bottom:6px;text-decoration:none;">
                     <i id="verify-cta-icon" class="fa-solid fa-user-plus"></i> <span id="verify-cta-label"
@@ -343,9 +379,9 @@
     </main>
 
     <div id="toast-container" class="toast-container"></div>
-    <script defer src="/js/toast.js?v=202612120528"></script>
-    <script defer src="/js/theme.js?v=202612120528"></script>
-    <script defer src="/js/rotating-loader.js?v=202612120528"></script>
+    <script defer src="/js/toast.js?v=202612120811"></script>
+    <script defer src="/js/theme.js?v=202612120811"></script>
+    <script defer src="/js/rotating-loader.js?v=202612120811"></script>
     <script>
         (function () {
             var items = document.querySelectorAll('[data-animate]');
@@ -362,13 +398,13 @@
             });
         })();
     </script>
-    <script defer src="/js/currencies.js?v=202612120528"></script>
-    <script type="module" src="/js/verify.js?v=202612120528"></script>
-    <script defer src="/js/cookie-banner.js?v=202612120528"></script>
+    <script defer src="/js/currencies.js?v=202612120811"></script>
+    <script type="module" src="/js/verify.js?v=202612120811"></script>
+    <script defer src="/js/cookie-banner.js?v=202612120811"></script>
     <script>  window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
     </script>
     <script defer src="/_vercel/insights/script.js"></script>
-    <script defer src="/js/pwa.js?v=202612120528"></script>
+    <script defer src="/js/pwa.js?v=202612120811"></script>
 </body>
 
 </html>

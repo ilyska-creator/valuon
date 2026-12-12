@@ -1603,3 +1603,117 @@ html.verify-auto-hash .verify-hash-loading,
     background: rgba(139, 92, 246, 0.24);
     color: #c4b5fd;
 }
+
+/* === Walk-in QR claim card === */
+.verify-claim-card {
+    margin: 0.75rem 0 0.85rem;
+    padding: 1rem 1.1rem;
+    border-radius: 16px;
+    background: linear-gradient(135deg, rgba(37, 99, 235, 0.08), rgba(16, 185, 129, 0.06));
+    border: 1px solid rgba(37, 99, 235, 0.26);
+    text-align: left;
+}
+
+[data-theme="dark"] .verify-claim-card {
+    background: linear-gradient(135deg, rgba(59, 130, 246, 0.14), rgba(16, 185, 129, 0.1));
+    border-color: rgba(96, 165, 250, 0.34);
+}
+
+.verify-claim-card.is-claimed {
+    background: rgba(16, 185, 129, 0.09);
+    border-color: rgba(16, 185, 129, 0.35);
+}
+
+.verify-claim-header {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+    margin-bottom: 0.85rem;
+}
+
+.verify-claim-icon {
+    width: 38px;
+    height: 38px;
+    border-radius: 11px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    background: rgba(37, 99, 235, 0.14);
+    color: var(--primary);
+    font-size: 1rem;
+}
+
+.verify-claim-title {
+    margin: 0 0 0.2rem;
+    font-size: 0.96rem;
+    font-weight: 700;
+    color: var(--text);
+}
+
+.verify-claim-desc {
+    margin: 0;
+    font-size: 0.82rem;
+    line-height: 1.42;
+    color: var(--text-muted);
+}
+
+.verify-claim-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+}
+
+.verify-claim-login-link {
+    display: block;
+    text-align: center;
+    font-size: 0.83rem;
+    font-weight: 600;
+    color: var(--primary);
+    text-decoration: none;
+    padding: 0.25rem 0;
+}
+
+.verify-claim-login-link:hover {
+    text-decoration: underline;
+}
+
+.verify-claim-done {
+    display: flex;
+    flex-direction: column;
+    gap: 0.7rem;
+}
+
+.verify-claim-done-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: #059669;
+}
+
+[data-theme="dark"] .verify-claim-done-row {
+    color: #34d399;
+}
+
+.verify-already-claimed-note {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    margin: 0.65rem 0 0.85rem;
+    padding: 0.65rem 0.85rem;
+    border-radius: 12px;
+    background: rgba(100, 116, 139, 0.09);
+    border: 1px solid var(--border);
+    font-size: 0.82rem;
+    line-height: 1.4;
+    color: var(--text-muted);
+    text-align: left;
+}
+
+.verify-already-claimed-note i {
+    color: var(--primary);
+    flex-shrink: 0;
+}
