@@ -1,6 +1,6 @@
-import { supabase, SUPABASE_URL, SUPABASE_ANON_KEY } from './supabase-client.js?v=202612121323';
-import { logError } from './security.js?v=202612121323';
-import { isTelegramMiniApp, tryTelegramMiniAppAuth, initTelegramMiniAppUI } from './telegram-miniapp.js?v=202612121323';
+import { supabase, SUPABASE_URL, SUPABASE_ANON_KEY } from './supabase-client.js?v=202612121351';
+import { logError } from './security.js?v=202612121351';
+import { getTelegramWebApp, isTelegramMiniApp, tryTelegramMiniAppAuth, initTelegramMiniAppUI } from './telegram-miniapp.js?v=202612121351';
 
 if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
     console.error('Missing VITE_SUPABASE_URL or VITE_SUPABASE_ANON_KEY');
@@ -163,6 +163,28 @@ async function resolveAuthInternal() {
             session = data?.session || (await client.auth.getSession()).data?.session || null;
         } catch (_) {
             session = (await client.auth.getSession()).data?.session || null;
+        }
+    }
+
+    // In Telegram Mini App, verify the cached WebView session is still linked to this Telegram user.
+    // If phone/Telegram was unlinked (from web or inside TMA), clear the stale local session.
+    if (session?.user?.id && isTelegramMiniApp()) {
+        const tgUserId = Number(getTelegramWebApp()?.initDataUnsafe?.user?.id || 0);
+        if (Number.isSafeInteger(tgUserId) && tgUserId > 0) {
+            try {
+                const { data: tgProf, error: tgProfErr } = await client
+                    .from('profiles')
+                    .select('telegram_chat_id')
+                    .eq('id', session.user.id)
+                    .maybeSingle();
+                if (!tgProfErr && Number(tgProf?.telegram_chat_id || 0) !== tgUserId) {
+                    invalidateProfileCache();
+                    await client.auth.signOut({ scope: 'local' }).catch(() => {});
+                    session = null;
+                }
+            } catch (_) {
+                // Transient network error — don't drop session on flaky connection
+            }
         }
     }
 
