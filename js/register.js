@@ -1,15 +1,16 @@
-import { supabase, setSessionOnly } from './supabase-client.js?v=202612121445';
-import { checkSignupRateLimit, isValidEmail, logError, mountTurnstile, executeTurnstileOnDemand, clearTurnstileOnDemand, getResendCooldownLeft, setResendCooldown } from './security.js?v=202612121445';
-import { initPasswordStrength, checkPasswordStrength, initPasswordMatch } from './password-strength.js?v=202612121445';
-import { getAuthSession } from './dashboard-auth.js?v=202612121445';
-import { prefersReducedMotion } from './segmented-indicator.js?v=202612121445';
-import { haptic } from './ui-effects.js?v=202612121445';
+import { supabase, setSessionOnly } from './supabase-client.js?v=202612121500';
+import { checkSignupRateLimit, isValidEmail, logError, mountTurnstile, executeTurnstileOnDemand, clearTurnstileOnDemand, getResendCooldownLeft, setResendCooldown } from './security.js?v=202612121500';
+import { initPasswordStrength, checkPasswordStrength, initPasswordMatch } from './password-strength.js?v=202612121500';
+import { getAuthSession } from './dashboard-auth.js?v=202612121500';
+import { prefersReducedMotion } from './segmented-indicator.js?v=202612121500';
+import { haptic } from './ui-effects.js?v=202612121500';
 import {
     isTelegramMiniApp,
     linkTelegramInMiniApp,
     startTelegramWebLogin,
     pollTelegramWebLogin,
-} from './telegram-miniapp.js?v=202612121445';
+    renderTelegramLoginQr,
+} from './telegram-miniapp.js?v=202612121500';
 
 const getLang = () => (window.getValuonLang ? window.getValuonLang() : 'en');
 
@@ -796,6 +797,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     const tgWebBtn = document.getElementById('telegram-oauth-btn');
     const tgWebPanel = document.getElementById('tg-web-login-panel');
+    const tgWebQrWrap = document.getElementById('tg-web-qr-wrap');
     const tgWebOpenLink = document.getElementById('tg-web-open-link');
     const tgWebCancelBtn = document.getElementById('tg-web-cancel-btn');
     let tgPollTimer = null;
@@ -806,6 +808,10 @@ document.addEventListener('DOMContentLoaded', async () => {
             tgPollTimer = null;
         }
         tgWebPanel?.classList.add('hidden');
+        if (tgWebQrWrap) {
+            tgWebQrWrap.classList.add('hidden');
+            tgWebQrWrap.innerHTML = '';
+        }
         if (tgWebBtn) tgWebBtn.disabled = false;
     };
 
@@ -822,6 +828,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 const started = await startTelegramWebLogin(getLang());
                 if (tgWebOpenLink) tgWebOpenLink.href = started.bot_url;
                 tgWebPanel?.classList.remove('hidden');
+                renderTelegramLoginQr(tgWebQrWrap, started.bot_url);
                 tgWebBtn.innerHTML = origHtml;
 
                 try { window.open(started.bot_url, '_blank', 'noopener,noreferrer'); } catch (_) {}

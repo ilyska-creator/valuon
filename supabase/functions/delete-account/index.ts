@@ -104,7 +104,7 @@ Deno.serve(async (req: Request) => {
   }
   const user = userData.user;
 
-  let body: { password?: string; confirm_email?: string } = {};
+  let body: { password?: string; confirm_email?: string; confirm_phone?: string } = {};
   try {
     const parsed = await req.json();
     if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
@@ -132,11 +132,25 @@ Deno.serve(async (req: Request) => {
     return json({ error: "rate_limited" }, 429, corsHeaders);
   }
 
-  // Determine whether user has a password (email identity) or is OAuth-only
+  // Determine whether user has a password (email identity), is Telegram-only passwordless, or is OAuth-only
   const identities = Array.isArray(user.identities) ? user.identities : [];
   const hasEmailIdentity = identities.some((id: { provider?: string }) => id?.provider === "email");
+  const isTgOnlyNoPassword = Boolean(
+    user.user_metadata?.tg_only === true && user.user_metadata?.has_password !== true,
+  );
 
-  if (hasEmailIdentity) {
+  if (isTgOnlyNoPassword) {
+    const confirmDigits = String(body.confirm_phone || "").replace(/\D/g, "");
+    const { data: profRow } = await serviceClient
+      .from("profiles")
+      .select("phone")
+      .eq("id", user.id)
+      .maybeSingle();
+    const actualDigits = String(profRow?.phone || user.user_metadata?.phone || "").replace(/\D/g, "");
+    if (!actualDigits || confirmDigits !== actualDigits) {
+      return json({ error: "confirm_phone_mismatch" }, 403, corsHeaders);
+    }
+  } else if (hasEmailIdentity) {
     const password = typeof body.password === "string" ? body.password : "";
     if (!password) {
       return json({ error: "password_required" }, 400, corsHeaders);

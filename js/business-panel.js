@@ -1,18 +1,18 @@
-import { requireAuth } from './dashboard-auth.js?v=202612121445';
+import { requireAuth } from './dashboard-auth.js?v=202612121500';
 let _receiptGenMod = null;
 let _receiptGenPromise = null;
 function loadReceiptGenerator() {
     if (_receiptGenMod) return Promise.resolve(_receiptGenMod);
     if (!_receiptGenPromise) {
-        _receiptGenPromise = import('./receipt-generator.js?v=202612121445').then((mod) => {
+        _receiptGenPromise = import('./receipt-generator.js?v=202612121500').then((mod) => {
             _receiptGenMod = mod;
             return mod;
         });
     }
     return _receiptGenPromise;
 }
-import { escapeHtml, logError, pluralRu } from './security.js?v=202612121445';
-import { attachModalA11y } from './modal-a11y.js?v=202612121445';
+import { escapeHtml, logError, pluralRu } from './security.js?v=202612121500';
+import { attachModalA11y } from './modal-a11y.js?v=202612121500';
 import {
     normalizePhone,
     splitPhone,
@@ -26,10 +26,10 @@ import {
     escapeIlikePattern,
     quotePostgrestLiteral,
     fetchCurrentUserPhone
-} from './phone-utils.js?v=202612121445';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612121445';
-import { parseLocalDate } from './warranty-utils.js?v=202612121445';
-import { haptic, morphCopyButton } from './ui-effects.js?v=202612121445';
+} from './phone-utils.js?v=202612121500';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612121500';
+import { parseLocalDate } from './warranty-utils.js?v=202612121500';
+import { haptic, morphCopyButton } from './ui-effects.js?v=202612121500';
 
 const round2 = (v) => Math.round((v + Number.EPSILON) * 100) / 100;
 
@@ -641,7 +641,8 @@ async function initBusinessPanel() {
 
             const animDelayStyle = animateRows && rowIdx < 12 ? ` style="--row-delay:${rowIdx * 18}ms"` : '';
 
-            const customerEmail = (r.customer_email || '').trim();
+            const rawCustomerEmail = (r.customer_email || '').trim();
+            const customerEmail = /@telegram\.valuon\.local$/i.test(rawCustomerEmail) ? '' : rawCustomerEmail;
             const customerPhoneDisplay = r.customer_phone ? formatPhoneDisplay(r.customer_phone) : '';
             const customerContactHtml = customerEmail
                 ? `<span class="ledger-customer-email" title="${escapeHtml(customerEmail)}">${highlightMatch(customerEmail, searchQueryTrimmed)}</span>` +
@@ -1819,11 +1820,12 @@ async function initBusinessPanel() {
             const seenEmails = new Map();
             const seenPhones = new Map();
             res.data.forEach((r) => {
-                if (r.customer_email && !seenEmails.has(r.customer_email)) {
-                    seenEmails.set(r.customer_email, r.status);
+                const cleanCustEmail = r.customer_email && !/@telegram\.valuon\.local$/i.test(r.customer_email) ? r.customer_email : '';
+                if (cleanCustEmail && !seenEmails.has(cleanCustEmail)) {
+                    seenEmails.set(cleanCustEmail, r.status);
                 }
                 if (r.customer_phone && !seenPhones.has(r.customer_phone)) {
-                    seenPhones.set(r.customer_phone, { status: r.status, email: r.customer_email || '' });
+                    seenPhones.set(r.customer_phone, { status: r.status, email: cleanCustEmail });
                 }
             });
             customerHistory = {
@@ -2241,7 +2243,7 @@ async function initBusinessPanel() {
                 statusEl.textContent = bizT().status_verified || (bizLang() !== 'ru' ? 'Linked to Customer' : 'Привязан к клиенту');
                 statusEl.className = 'receipt-success-status-value status-ok';
             }
-            if (emailEl && claimedRow?.customer_email) {
+            if (emailEl && claimedRow?.customer_email && !/@telegram\.valuon\.local$/i.test(claimedRow.customer_email)) {
                 emailEl.textContent = claimedRow.customer_email;
             }
             if (currentShop?.id) {
@@ -4077,7 +4079,7 @@ async function initBusinessPanel() {
     document.getElementById('open-file-import-catalog-btn')?.addEventListener('click', async () => {
         if (!currentShop || !currentClient) return;
         try {
-            const { openCatalogFileImportModal } = await import('./catalog-import.js?v=202612121445');
+            const { openCatalogFileImportModal } = await import('./catalog-import.js?v=202612121500');
             openCatalogFileImportModal({
                 getShop: () => currentShop,
                 getClient: () => currentClient,
@@ -7573,7 +7575,7 @@ async function initBusinessPanel() {
                 }
             }
 
-            const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612121445');
+            const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612121500');
             const blob = buildXlsxBlob([
                 {
                     name: t.export_sheet_receipts || (currentLang !== 'ru' ? 'Receipts' : 'Чеки'),

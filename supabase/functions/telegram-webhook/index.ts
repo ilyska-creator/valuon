@@ -1,8 +1,27 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { sanitizeReturnOrigin } from "../_shared/cors.ts";
-import { getTelegramBotStrings, normalizeLang } from "../_shared/i18n.ts";
+import { getTelegramBotStrings, normalizeLang, type ValuonLang } from "../_shared/i18n.ts";
 import { findOrCreateTelegramAccount } from "../_shared/telegram-onboard.ts";
+
+const BOT_LANG_MAP: Record<string, { code: ValuonLang; label: string }> = {
+  "🇬🇧 English": { code: "en", label: "🇬🇧 English" },
+  "🇷🇺 Русский": { code: "ru", label: "🇷🇺 Русский" },
+  "🇪🇪 Eesti": { code: "et", label: "🇪🇪 Eesti" },
+  "🇩🇪 Deutsch": { code: "de", label: "🇩🇪 Deutsch" },
+  "🇫🇷 Français": { code: "fr", label: "🇫🇷 Français" },
+  "🇪🇸 Español": { code: "es", label: "🇪🇸 Español" },
+};
+
+const LANG_PICKER_KEYBOARD = {
+  keyboard: [
+    [{ text: "🇬🇧 English" }, { text: "🇷🇺 Русский" }],
+    [{ text: "🇪🇪 Eesti" }, { text: "🇩🇪 Deutsch" }],
+    [{ text: "🇫🇷 Français" }, { text: "🇪🇸 Español" }],
+  ],
+  resize_keyboard: true,
+  one_time_keyboard: true,
+};
 
 function getWebLoginStrings(rawLang: unknown) {
   const lang = normalizeLang(rawLang, "en");
@@ -13,7 +32,7 @@ function getWebLoginStrings(rawLang: unknown) {
         confirmPrompt: "🔐 <b>Подтверждение входа в Valuon</b>\n\nНажмите кнопку ниже, чтобы войти в ваш аккаунт на сайте.",
         btnConfirm: "✅ Подтвердить вход",
         btnCancel: "❌ Отмена",
-        sharePrompt: "👋 Добро пожаловать в <b>Valuon</b>!\n\nПоделитесь номером телефона, чтобы войти за 1 клик — все чеки на ваш номер подтянутся автоматически.",
+        sharePrompt: "👋 Добро пожаловать в <b>Valuon</b>!\n\nПоделитесь номером телефона, чтобы войти за 1 клик — все чеки на ваш номер привяжутся автоматически.",
         approved: (n: number) => `✅ <b>Вход выполнен!</b>${n > 0 ? `\n🧾 Привязано чеков: <b>${n}</b>` : ""}\n\nВернитесь в браузер — вы уже в своём аккаунте.`,
         cancelled: "❌ Вход отменён.",
         readyMiniApp: (n: number) => `✅ <b>Готово!</b>${n > 0 ? `\n🧾 Привязано чеков: <b>${n}</b>` : ""}\n\nОткройте Valuon, чтобы увидеть ваши чеки и гарантии.`,
@@ -155,13 +174,78 @@ Deno.serve(async (req: Request) => {
     const userLangCode: string = String(msg.from?.language_code || "").toLowerCase();
     const text: string = typeof msg.text === "string" ? msg.text.trim() : "";
 
-    // 1. Handle /status (or bare /start without a verification token)
+    // 1a. Handle /lang or /language explicitly (works for both linked and unlinked users)
+    if (text === "/lang" || text === "/language") {
+      await sendTelegramMessage(
+        botToken,
+        chatId,
+        "🌐 <b>Choose your language / Выберите язык:</b>",
+        LANG_PICKER_KEYBOARD,
+      );
+      return new Response("OK", { status: 200 });
+    }
+
+    // 1b. Handle language selection from Reply Keyboard
+    if (text && Object.prototype.hasOwnProperty.call(BOT_LANG_MAP, text)) {
+      const chosen = BOT_LANG_MAP[text];
+      const { data: prof } = await admin
+        .from("profiles")
+        .select("id, phone, phone_verified, telegram_alerts")
+        .eq("telegram_chat_id", chatId)
+        .maybeSingle();
+
+      const msgT = getTelegramBotStrings(chosen.code);
+      const appOrigin = safeOrigin(null);
+
+      await sendTelegramMessage(botToken, chatId, `✅ ${chosen.label}`, { remove_keyboard: true });
+
+      if (prof?.id) {
+        await admin
+          .from("profiles")
+          .update({ telegram_lang: chosen.code, updated_at: new Date().toISOString() })
+          .eq("id", prof.id);
+      }
+
+      if (prof?.phone && prof?.phone_verified) {
+        const alertsOn = prof.telegram_alerts !== false;
+        await sendTelegramMessage(botToken, chatId, msgT.statusConnected(String(prof.phone), alertsOn), {
+          inline_keyboard: [
+            [
+              { text: msgT.btnOpenValuon, web_app: { url: `${appOrigin}/dashboard?view=view-receipts&lang=${chosen.code}` } },
+              { text: msgT.btnSettings, web_app: { url: `${appOrigin}/dashboard?view=view-settings&lang=${chosen.code}` } },
+            ],
+          ],
+        });
+      } else {
+        await sendTelegramMessage(botToken, chatId, msgT.welcomeUnlinked, {
+          inline_keyboard: [
+            [
+              { text: msgT.btnOpenValuon, web_app: { url: `${appOrigin}/dashboard?lang=${chosen.code}` } },
+            ],
+          ],
+        });
+      }
+      return new Response("OK", { status: 200 });
+    }
+
+    // 1c. Handle /status (or bare /start without a verification token)
     if (text === "/status" || text === "/start") {
       const { data: prof } = await admin
         .from("profiles")
         .select("phone, phone_verified, telegram_alerts, telegram_lang")
         .eq("telegram_chat_id", chatId)
         .maybeSingle();
+
+      // Unlinked user opening the bot directly via /start -> ask them to choose language first
+      if (text === "/start" && !(prof?.phone && prof?.phone_verified)) {
+        await sendTelegramMessage(
+          botToken,
+          chatId,
+          "👋 <b>Valuon</b>\n\n🌐 Choose your language / Выберите язык:",
+          LANG_PICKER_KEYBOARD,
+        );
+        return new Response("OK", { status: 200 });
+      }
 
       const botLang = normalizeLang(prof?.telegram_lang || userLangCode, "en");
       const msgT = getTelegramBotStrings(botLang);
@@ -172,8 +256,8 @@ Deno.serve(async (req: Request) => {
         await sendTelegramMessage(botToken, chatId, msgT.statusConnected(String(prof.phone), alertsOn), {
           inline_keyboard: [
             [
-              { text: msgT.btnOpenValuon, web_app: { url: `${appOrigin}/dashboard?view=view-receipts` } },
-              { text: msgT.btnSettings, web_app: { url: `${appOrigin}/dashboard?view=view-settings` } },
+              { text: msgT.btnOpenValuon, web_app: { url: `${appOrigin}/dashboard?view=view-receipts&lang=${botLang}` } },
+              { text: msgT.btnSettings, web_app: { url: `${appOrigin}/dashboard?view=view-settings&lang=${botLang}` } },
             ],
           ],
         });
@@ -181,7 +265,7 @@ Deno.serve(async (req: Request) => {
         await sendTelegramMessage(botToken, chatId, msgT.welcomeUnlinked, {
           inline_keyboard: [
             [
-              { text: msgT.btnOpenSettings, web_app: { url: `${appOrigin}/dashboard?view=view-settings` } },
+              { text: msgT.btnOpenValuon, web_app: { url: `${appOrigin}/dashboard?lang=${botLang}` } },
             ],
           ],
         });

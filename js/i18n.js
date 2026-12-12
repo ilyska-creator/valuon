@@ -18,7 +18,7 @@
     };
     const DEFAULT_LANG = 'en';
     const STORAGE_KEY = 'valuon-lang';
-    const HTML_ALLOWLIST = new Set(['hero_title', 'feat_title', 'reg_terms', 'google_terms_note']);
+    const HTML_ALLOWLIST = new Set(['hero_title', 'feat_title', 'reg_terms', 'google_terms_note', 'tma_terms_note']);
 
     const scriptEl = document.currentScript;
     const ns = (scriptEl && scriptEl.getAttribute('data-i18n-ns')) || 'index';
@@ -47,6 +47,11 @@
 
     function getUrlLang() {
         try {
+            const qLang = normalizeLang(new URLSearchParams(window.location.search || '').get('lang'));
+            if (qLang) {
+                try { localStorage.setItem(STORAGE_KEY, qLang); } catch (_) { /* ignore */ }
+                return qLang;
+            }
             const m = /^\/(et|de|fr|es|ru)(?:\/|$)/i.exec(window.location.pathname || '');
             return m ? normalizeLang(m[1]) : null;
         } catch (_) {

@@ -1,11 +1,11 @@
-import { requireAuth, setupLogout, getCurrentProfile } from './dashboard-auth.js?v=202612121445';
-import { escapeHtml, logError } from './security.js?v=202612121445';
-import { refreshNotifBadge } from './dashboard-notifications.js?v=202612121445';
-import { attachModalA11y } from './modal-a11y.js?v=202612121445';
-import { calculateDaysLeft, isNoWarranty, parseLocalDate } from './warranty-utils.js?v=202612121445';
-import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612121445';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612121445';
-import { collapseAndRemove, haptic, pulseHighlight } from './ui-effects.js?v=202612121445';
+import { requireAuth, setupLogout, getCurrentProfile } from './dashboard-auth.js?v=202612121500';
+import { escapeHtml, logError } from './security.js?v=202612121500';
+import { refreshNotifBadge } from './dashboard-notifications.js?v=202612121500';
+import { attachModalA11y } from './modal-a11y.js?v=202612121500';
+import { calculateDaysLeft, isNoWarranty, parseLocalDate } from './warranty-utils.js?v=202612121500';
+import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612121500';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612121500';
+import { collapseAndRemove, haptic, pulseHighlight } from './ui-effects.js?v=202612121500';
 
 let currentClient = null;
 let currentUserId = null;
@@ -129,8 +129,11 @@ async function initDashboardItems() {
         const nameEl = document.getElementById('sidebar-profile-name');
         const emailEl = document.getElementById('sidebar-profile-email');
         if (!avatarEl && !nameEl && !emailEl) return;
-        const email = auth.user?.email || '';
+        const rawEmail = auth.user?.email || '';
+        const isSyntheticTg = /@telegram\.valuon\.local$/i.test(rawEmail);
         const meta = auth.user?.user_metadata || {};
+        const phoneDisplay = String(meta.phone || '').trim();
+        const email = isSyntheticTg ? (phoneDisplay || 'Telegram') : rawEmail;
         const googleFull = String(meta.full_name || meta.name || '').trim();
         const spacePos = googleFull.indexOf(' ');
         const fallbackFirst = spacePos > 0 ? googleFull.slice(0, spacePos).trim() : googleFull;
@@ -139,7 +142,7 @@ async function initDashboardItems() {
         const lastName = String(override?.lastName !== undefined && override.lastName !== null ? override.lastName : (meta.last_name || meta.family_name || fallbackLast || '')).trim();
         const combined = [firstName, lastName].filter(Boolean).join(' ');
         const rawName = String(override?.displayName !== undefined ? override.displayName : (combined || meta.display_name || googleFull || '')).trim();
-        const fallbackName = email ? email.split('@')[0] : 'Account';
+        const fallbackName = isSyntheticTg ? (phoneDisplay || 'Telegram') : (rawEmail ? rawEmail.split('@')[0] : 'Account');
         const displayName = rawName || fallbackName;
 
         let initials = '';
@@ -433,7 +436,7 @@ async function openLinkedPersonalReceipt(itemId, btn) {
     btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
 
     try {
-        const { openPersonalReceiptViewer } = await import('./receipts.js?v=202612121445');
+        const { openPersonalReceiptViewer } = await import('./receipts.js?v=202612121500');
         await openPersonalReceiptViewer(receipt, currentClient);
     } catch (e) {
         logError('items:openLinkedReceipt', e);
@@ -510,7 +513,7 @@ async function downloadVerifiedReceiptPDF(receiptId, btn) {
     btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
 
     try {
-        const { ensurePdfLibsLoaded, downloadReceiptPDF } = await import('./receipt-generator.js?v=202612121445');
+        const { ensurePdfLibsLoaded, downloadReceiptPDF } = await import('./receipt-generator.js?v=202612121500');
         await ensurePdfLibsLoaded();
         let receipt = verifiedReceiptPdfCache.get(String(receiptId));
 
@@ -895,7 +898,7 @@ function renderItems(items, opts = {}) {
                 return;
             }
             try {
-                const { downloadICS } = await import('./calendar-export.js?v=202612121445');
+                const { downloadICS } = await import('./calendar-export.js?v=202612121500');
                 downloadICS(item);
             } catch (err) {
                 logError('items:calendarImport', err);
@@ -1135,7 +1138,7 @@ function renderVerifiedItems(receipts, t, opts = {}) {
                 return;
             }
             try {
-                const { downloadICS } = await import('./calendar-export.js?v=202612121445');
+                const { downloadICS } = await import('./calendar-export.js?v=202612121500');
                 downloadICS(item);
             } catch (err) {
                 logError('items:calendarImport', err);
@@ -1426,7 +1429,7 @@ function updateExportAllCalendarBar() {
         const active = getActiveWarrantyItems();
         let exported = 0;
         try {
-            const { downloadAllICS } = await import('./calendar-export.js?v=202612121445');
+            const { downloadAllICS } = await import('./calendar-export.js?v=202612121500');
             exported = downloadAllICS(active);
         } catch (err) {
             logError('items:calendarAllImport', err);

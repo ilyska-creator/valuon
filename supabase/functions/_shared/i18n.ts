@@ -130,7 +130,8 @@ export function formatPushNotification(
     }
     case 'receipt_claimed': {
       const amt = fmtAmt(p.gross_total);
-      const buyer = p.customer_email ? String(p.customer_email) : '';
+      const rawBuyer = p.customer_email ? String(p.customer_email) : '';
+      const buyer = /@telegram\.valuon\.local$/i.test(rawBuyer) ? '' : rawBuyer;
       const map: Record<ValuonLang, { title: string; body: string }> = {
         en: {
           title: `Receipt ${receiptNum} claimed`.trim(),

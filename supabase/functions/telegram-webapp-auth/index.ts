@@ -7,7 +7,8 @@ import { buildCorsHeaders } from "../_shared/cors.ts";
 import { normalizeLang } from "../_shared/i18n.ts";
 import { findOrCreateTelegramAccount } from "../_shared/telegram-onboard.ts";
 
-const MAX_AUTH_AGE_SEC = 600; // 10 minutes replay window
+const MAX_AUTH_AGE_SEC = 3600; // 1 hour window for Telegram Mini App initData
+const MAX_CONTACT_AGE_SEC = 600; // 10 minutes strict window for fresh requestContact() response
 
 function jsonResponse(
   body: Record<string, unknown>,
@@ -138,7 +139,7 @@ async function verifyTelegramContactResponse(
 
   const authDate = Number(params.get("auth_date") || "0");
   const nowSec = Math.floor(Date.now() / 1000);
-  if (!Number.isFinite(authDate) || authDate <= 0 || Math.abs(nowSec - authDate) > MAX_AUTH_AGE_SEC) {
+  if (!Number.isFinite(authDate) || authDate <= 0 || Math.abs(nowSec - authDate) > MAX_CONTACT_AGE_SEC) {
     return { ok: false, error: "contact_expired" };
   }
 
@@ -217,7 +218,9 @@ Deno.serve(async (req: Request) => {
       if (userErr || !user?.id) return jsonResponse({ error: "unauthorized" }, 401, corsHeaders);
 
       const currentEmail = String(user.email || "").trim().toLowerCase();
-      if (!currentEmail.endsWith("@telegram.valuon.local")) {
+      const isSynthetic = currentEmail.endsWith("@telegram.valuon.local");
+      const isUnconfirmed = !user.email_confirmed_at;
+      if (!isSynthetic && !isUnconfirmed) {
         return jsonResponse({ error: "not_synthetic_email" }, 400, corsHeaders);
       }
 

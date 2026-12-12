@@ -1,6 +1,6 @@
 // Telegram Mini App (WebApp) seamless auth & native UI adapter.
 // Dormant on regular web browsers / PWA — activates only when launched inside Telegram with valid initData.
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from './supabase-client.js?v=202612121445';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from './supabase-client.js?v=202612121500';
 
 const SUPPORTED_LANGS = ['en', 'ru', 'et', 'de', 'fr', 'es'];
 
@@ -426,6 +426,54 @@ export async function pollTelegramWebLogin(token, pollSecret) {
         return { status: 'error', error: data?.error || 'poll_failed' };
     }
     return data;
+}
+
+/**
+ * Lazy-loads qrcode-generator (already allowed in CSP) and renders a crisp SVG QR
+ * inside containerEl for desktop "Sign in with Telegram" scanning.
+ */
+let _qrLibPromise = null;
+function loadQrLib() {
+    if (typeof window === 'undefined') return Promise.resolve(null);
+    if (typeof window.qrcode === 'function') return Promise.resolve(window.qrcode);
+    if (_qrLibPromise) return _qrLibPromise;
+    _qrLibPromise = new Promise((resolve) => {
+        const script = document.createElement('script');
+        script.src = 'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js';
+        script.async = true;
+        script.onload = () => resolve(typeof window.qrcode === 'function' ? window.qrcode : null);
+        script.onerror = () => resolve(null);
+        document.head.appendChild(script);
+    });
+    return _qrLibPromise;
+}
+
+export async function renderTelegramLoginQr(containerEl, url) {
+    if (!containerEl || !url) return;
+    try {
+        const qrcodeFn = await loadQrLib();
+        if (!qrcodeFn) return;
+        const qr = qrcodeFn(0, 'M');
+        qr.addData(String(url));
+        qr.make();
+        const svgTag = qr.createSvgTag({ cellSize: 4, margin: 2, scalable: true });
+        const lang = typeof window.getValuonLang === 'function' ? window.getValuonLang() : 'en';
+        const caption = lang === 'ru'
+            ? 'Или отсканируйте камерой телефона'
+            : (lang === 'et'
+                ? 'Või skannige telefoni kaameraga'
+                : (lang === 'uk'
+                    ? 'Або відскануйте камерою телефону'
+                    : (lang === 'lv'
+                        ? 'Vai skenējiet ar tālruņa kameru'
+                        : (lang === 'lt'
+                            ? 'Arba nuskaitykite telefono kamera'
+                            : 'Or scan with your phone camera'))));
+        containerEl.innerHTML = `<div class="tg-web-qr-box">${svgTag}</div><span class="tg-web-qr-caption">${caption}</span>`;
+        containerEl.classList.remove('hidden');
+    } catch (_) {
+        // Non-critical enhancement; deep-link button still works
+    }
 }
 
 // Auto-initialize UI chrome as soon as module loads in Telegram Mini App
