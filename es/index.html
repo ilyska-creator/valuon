@@ -1,0 +1,783 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script>(function(){var L=["en","et","de","fr","es","ru"];function n(v){var c=String(v||"").toLowerCase().split(/[-_]/)[0];return L.indexOf(c)!==-1?c:"";}function d(){try{var a=(navigator.languages&&navigator.languages.length)?navigator.languages:[navigator.language||""];for(var i=0;i<a.length;i++){var m=n(a[i]);if(m)return m;}}catch(_){}return"en";}function g(){var u=/^\/(et|de|fr|es|ru)(?:\/|$)/i.exec(location.pathname||"");if(u)return u[1].toLowerCase();try{var s=n(localStorage.getItem("valuon-lang"));if(s)return s;}catch(_){}return d();}window.getValuonLang=g;try{document.documentElement.lang=g();}catch(_){}})();</script>
+    <script defer src="/js/i18n.js?v=202612120528" data-i18n-ns="index"></script>
+    <title>Valuon — Recibos digitales y seguimiento de garantías</title>
+    <meta name="description"
+        content="Guarda recibos digitales en la nube, controla garantías automáticamente y verifica recibos QR a prueba de manipulación en segundos. Gratis para compradores, diseñado para tiendas.">
+    <link rel="canonical" href="https://valuon.online/es/">
+    <!-- hreflang:start -->
+    <link rel="alternate" hreflang="en" href="https://valuon.online/">
+    <link rel="alternate" hreflang="et" href="https://valuon.online/et/">
+    <link rel="alternate" hreflang="de" href="https://valuon.online/de/">
+    <link rel="alternate" hreflang="fr" href="https://valuon.online/fr/">
+    <link rel="alternate" hreflang="es" href="https://valuon.online/es/">
+    <link rel="alternate" hreflang="ru" href="https://valuon.online/ru/">
+    <link rel="alternate" hreflang="x-default" href="https://valuon.online/">
+    <!-- hreflang:end -->
+
+    <meta property="og:site_name" content="Valuon">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://valuon.online/es/">
+    <meta property="og:locale" content="es_ES">
+    <meta property="og:locale:alternate" content="et_EE">
+    <meta property="og:locale:alternate" content="de_DE">
+    <meta property="og:locale:alternate" content="fr_FR">
+    <meta property="og:locale:alternate" content="en_US">
+    <meta property="og:locale:alternate" content="ru_RU">
+    <meta property="og:title" content="Valuon — Recibos digitales y seguimiento de garantías">
+    <meta property="og:description"
+        content="Guarda recibos digitales en la nube, controla garantías automáticamente y verifica recibos QR a prueba de manipulación en segundos. Gratis para compradores, diseñado para tiendas.">
+    <meta property="og:image" content="https://valuon.online/assets/og-image.jpg">
+    <meta property="og:image:secure_url" content="https://valuon.online/assets/og-image.jpg">
+    <meta property="og:image:type" content="image/jpeg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Valuon — tamper-proof digital receipts and warranty tracking">
+
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:url" content="https://valuon.online/es/">
+    <meta name="twitter:title" content="Valuon — Recibos digitales y seguimiento de garantías">
+    <meta name="twitter:description"
+        content="Guarda recibos digitales en la nube, controla garantías automáticamente y verifica recibos QR a prueba de manipulación en segundos. Gratis para compradores, diseñado para tiendas.">
+    <meta name="twitter:image" content="https://valuon.online/assets/og-image.jpg">
+    <meta name="twitter:image:alt" content="Valuon — tamper-proof digital receipts and warranty tracking">
+
+    <script type="application/ld+json">
+    {
+        "@context": "https://schema.org",
+        "@graph": [
+            {
+                "@type": "WebSite",
+                "@id": "https://valuon.online/#website",
+                "name": "Valuon",
+                "alternateName": [
+                    "VALUON"
+                ],
+                "url": "https://valuon.online/",
+                "inLanguage": [
+                    "en",
+                    "et",
+                    "de",
+                    "fr",
+                    "es",
+                    "ru"
+                ],
+                "publisher": {
+                    "@id": "https://valuon.online/#organization"
+                }
+            },
+            {
+                "@type": "Organization",
+                "@id": "https://valuon.online/#organization",
+                "name": "Valuon",
+                "url": "https://valuon.online/",
+                "description": "Valuon is a tamper-proof digital receipt and warranty tracking platform for buyers and partner retail stores.",
+                "email": "mailto:support@valuon.online",
+                "logo": {
+                    "@type": "ImageObject",
+                    "url": "https://valuon.online/assets/icons/icon-512.png",
+                    "width": 512,
+                    "height": 512
+                }
+            },
+            {
+                "@type": "WebApplication",
+                "@id": "https://valuon.online/#app",
+                "name": "Valuon",
+                "url": "https://valuon.online/",
+                "applicationCategory": "FinanceApplication",
+                "operatingSystem": "All",
+                "description": "Tamper-proof digital receipts with bank-grade cryptographic signatures (Ed25519), instant browser QR verification, live refund status, and automatic warranty tracking.",
+                "featureList": [
+                    "Tamper-proof cryptographically signed digital receipts (Ed25519)",
+                    "Instant browser QR code and PDF receipt verification without an app",
+                    "Live refund and void status to prevent return and resale fraud",
+                    "Automatic warranty countdown, 30-day expiry alerts, and calendar reminders",
+                    "Business panel for issuing verified receipts, managing registers, and GDPR Art. 28 DPA"
+                ],
+                "publisher": {
+                    "@id": "https://valuon.online/#organization"
+                },
+                "offers": {
+                    "@type": "Offer",
+                    "price": "0",
+                    "priceCurrency": "EUR"
+                }
+            },
+            {
+                "@type": "FAQPage",
+                "@id": "https://valuon.online/#faq",
+                "mainEntity": [
+                    {
+                        "@type": "Question",
+                        "name": "Does Valuon replace a certified fiscal cash register?",
+                        "acceptedAnswer": {
+                            "@type": "Answer",
+                            "text": "No. Valuon's digital signature proves that a receipt was issued by the merchant and has not been altered, and shows its live refund or void status. In countries that legally require a certified fiscal cash register, Valuon complements — rather than replaces — the official fiscal receipt."
+                        }
+                    },
+                    {
+                        "@type": "Question",
+                        "name": "Does the buyer need to install an app to verify a receipt?",
+                        "acceptedAnswer": {
+                            "@type": "Answer",
+                            "text": "No app and no account are required to verify a Valuon receipt. Anyone can scan the QR code or open the verification link directly in their mobile or desktop browser. Creating a free account unlocks automatic receipt sync and 30-day warranty expiry alerts."
+                        }
+                    },
+                    {
+                        "@type": "Question",
+                        "name": "How does Valuon help when buying or selling used electronics?",
+                        "acceptedAnswer": {
+                            "@type": "Answer",
+                            "text": "Unlike a static PDF that can be edited in seconds, a Valuon receipt carries a verifiable store signature and live status. A secondhand buyer can scan the QR code to confirm the purchase date, items, and that the receipt was never refunded or voided."
+                        }
+                    },
+                    {
+                        "@type": "Question",
+                        "name": "Where is data stored and is Valuon GDPR-compliant?",
+                        "acceptedAnswer": {
+                            "@type": "Answer",
+                            "text": "Core database and receipt files are hosted in the European Union (Frankfurt, Germany). Users can export all their data (JSON/Excel) or delete their account at any time in Settings, and partner shops receive a built-in GDPR Art. 28 Data Processing Agreement (DPA)."
+                        }
+                    },
+                    {
+                        "@type": "Question",
+                        "name": "How much does Valuon cost?",
+                        "acceptedAnswer": {
+                            "@type": "Answer",
+                            "text": "Valuon is completely free for buyers. For partner shops and independent retailers, early access is currently free with no credit card required."
+                        }
+                    }
+                ]
+            }
+        ]
+    }
+    </script>
+
+    <meta name="theme-color" content="#2563eb">
+    <script>
+        (function () { try { const t = localStorage.getItem('valuon-theme'); if (t === 'dark') document.documentElement.setAttribute('data-theme', 'dark'); } catch (_) {} })();
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
+    <link rel="preconnect" href="https://qjnzawjivqvgupbgxdao.supabase.co" crossorigin>
+    <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800&family=Manrope:wght@400;500;600;700;800&display=swap">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800&family=Manrope:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800&family=Manrope:wght@400;500;600;700;800&display=swap"></noscript>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
+        media="print" onload="this.media='all'"><noscript>
+        <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    </noscript>
+
+    <link rel="stylesheet" href="/css/style.css?v=202612120528">
+    <link rel="icon" href="/favicon.ico" sizes="any">
+    <link rel="icon" type="image/png" sizes="48x48" href="/assets/icons/favicon-48.png">
+    <link rel="icon" type="image/png" sizes="192x192" href="/assets/icons/icon-192.png">
+    <link rel="manifest" href="/manifest.webmanifest">
+    <link rel="apple-touch-icon" sizes="180x180" href="/assets/icons/apple-touch-icon.png">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="Valuon">
+</head>
+
+<body>
+    <a href="#main-content" class="skip-link">Skip to content</a>
+
+    <nav class="navbar">
+        <div class="container nav-wrapper">
+            <a href="#" class="brand">VALUON</a>
+
+            <ul class="nav-list">
+                <li><a href="#features"><i class="fa-regular fa-star nav-icon"></i> <span
+                            data-i18n="nav_features">Funciones</span></a></li>
+                <li><a href="#verify"><i class="fa-solid fa-qrcode nav-icon"></i> <span data-i18n="nav_verify">Verificar recibo</span></a></li>
+                <li><a href="#business"><i class="fa-solid fa-store nav-icon"></i> <span data-i18n="nav_business">Para empresas</span></a></li>
+                <li><a href="#process"><i class="fa-regular fa-rectangle-list nav-icon"></i> <span
+                            data-i18n="nav_how">Cómo funciona</span></a></li>
+                <li><a href="#vision"><i class="fa-regular fa-flag nav-icon"></i> <span
+                            data-i18n="nav_mission">Acerca de</span></a></li>
+
+                <li class="controls">
+                    <button type="button" id="theme-toggle" class="icon-btn" title="Toggle Theme"
+                        aria-label="Toggle theme"><i class="fa-solid fa-moon"></i></button>
+                    <button type="button" id="lang-toggle" class="icon-btn" title="Switch language"
+                        aria-label="Switch language">EN</button>
+                    <a href="/login" class="btn btn-primary small" data-i18n="nav_login">Iniciar sesión</a>
+                </li>
+            </ul>
+        </div>
+    </nav>
+
+    <main id="main-content" tabindex="-1">
+        <header class="hero-section">
+            <div class="container hero-grid">
+                <div class="hero-text fade-in-up">
+                    <h1 data-i18n="hero_title">Recibos digitales <br>verificados</h1>
+
+                    <p data-i18n="hero_desc">Cada recibo digital es a prueba de manipulaciones y se verifica en segundos. No se borra, no se pierde y es imposible de falsificar.</p>
+
+                    <div class="hero-actions">
+                        <a href="/register" class="btn btn-primary large">
+                            <span data-i18n="hero_btn_start">Guarda tu primer recibo gratis</span> <i
+                                class="fa-solid fa-arrow-right"></i>
+                        </a>
+                        <a href="/es/verify" class="btn btn-outline large">
+                            <i class="fa-solid fa-qrcode"></i> <span data-i18n="hero_btn_verify">Verificar un recibo QR</span>
+                        </a>
+                    </div>
+                    <div class="hero-b2b-track">
+                        <span data-i18n="hero_b2b_prompt">¿Tienes una tienda?</span>
+                        <a href="#business" class="hero-b2b-link">
+                            <span data-i18n="hero_b2b_cta">Emite recibos verificados gratis</span>
+                            <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+                        </a>
+                    </div>
+                </div>
+
+                <div class="hero-visual fade-in-up delay-1">
+                    <div class="iphone-frame demo-card" id="hero-demo-phone" data-demo-state="scanning" data-demo-tab="active">
+                        <div class="iphone-notch"></div>
+                        <div class="iphone-status-bar">
+                            <span class="status-time">9:41</span>
+                            <div class="status-icons">
+                                <i class="fa-solid fa-signal"></i>
+                                <i class="fa-solid fa-wifi"></i>
+                                <i class="fa-solid fa-battery-three-quarters"></i>
+                            </div>
+                        </div>
+                        <div class="iphone-screen">
+                            <div class="scan-area">
+                                <div class="scan-corner tl"></div>
+                                <div class="scan-corner tr"></div>
+                                <div class="scan-corner bl"></div>
+                                <div class="scan-corner br"></div>
+                                <div class="qr-mock">
+                                    <svg viewBox="0 0 88 88" class="qr-svg" fill="currentColor">
+                                        <rect x="0" y="0" width="8" height="8" />
+                                        <rect x="8" y="0" width="8" height="8" />
+                                        <rect x="16" y="0" width="8" height="8" />
+                                        <rect x="24" y="0" width="8" height="8" />
+                                        <rect x="32" y="0" width="8" height="8" />
+                                        <rect x="48" y="0" width="8" height="8" />
+                                        <rect x="56" y="0" width="8" height="8" />
+                                        <rect x="64" y="0" width="8" height="8" />
+                                        <rect x="72" y="0" width="8" height="8" />
+                                        <rect x="80" y="0" width="8" height="8" />
+                                        <rect x="0" y="8" width="8" height="8" />
+                                        <rect x="32" y="8" width="8" height="8" />
+                                        <rect x="48" y="8" width="8" height="8" />
+                                        <rect x="80" y="8" width="8" height="8" />
+                                        <rect x="0" y="16" width="8" height="8" />
+                                        <rect x="16" y="16" width="8" height="8" />
+                                        <rect x="32" y="16" width="8" height="8" />
+                                        <rect x="48" y="16" width="8" height="8" />
+                                        <rect x="64" y="16" width="8" height="8" />
+                                        <rect x="80" y="16" width="8" height="8" />
+                                        <rect x="0" y="24" width="8" height="8" />
+                                        <rect x="32" y="24" width="8" height="8" />
+                                        <rect x="48" y="24" width="8" height="8" />
+                                        <rect x="80" y="24" width="8" height="8" />
+                                        <rect x="0" y="32" width="8" height="8" />
+                                        <rect x="8" y="32" width="8" height="8" />
+                                        <rect x="16" y="32" width="8" height="8" />
+                                        <rect x="24" y="32" width="8" height="8" />
+                                        <rect x="32" y="32" width="8" height="8" />
+                                        <rect x="48" y="32" width="8" height="8" />
+                                        <rect x="56" y="32" width="8" height="8" />
+                                        <rect x="64" y="32" width="8" height="8" />
+                                        <rect x="72" y="32" width="8" height="8" />
+                                        <rect x="80" y="32" width="8" height="8" />
+                                        <rect x="0" y="48" width="8" height="8" />
+                                        <rect x="8" y="48" width="8" height="8" />
+                                        <rect x="16" y="48" width="8" height="8" />
+                                        <rect x="24" y="48" width="8" height="8" />
+                                        <rect x="32" y="48" width="8" height="8" />
+                                        <rect x="56" y="48" width="8" height="8" />
+                                        <rect x="64" y="48" width="8" height="8" />
+                                        <rect x="72" y="48" width="8" height="8" />
+                                        <rect x="0" y="56" width="8" height="8" />
+                                        <rect x="32" y="56" width="8" height="8" />
+                                        <rect x="64" y="56" width="8" height="8" />
+                                        <rect x="80" y="56" width="8" height="8" />
+                                        <rect x="0" y="64" width="8" height="8" />
+                                        <rect x="16" y="64" width="8" height="8" />
+                                        <rect x="32" y="64" width="8" height="8" />
+                                        <rect x="48" y="64" width="8" height="8" />
+                                        <rect x="64" y="64" width="8" height="8" />
+                                        <rect x="72" y="64" width="8" height="8" />
+                                        <rect x="0" y="72" width="8" height="8" />
+                                        <rect x="32" y="72" width="8" height="8" />
+                                        <rect x="56" y="72" width="8" height="8" />
+                                        <rect x="80" y="72" width="8" height="8" />
+                                        <rect x="0" y="80" width="8" height="8" />
+                                        <rect x="8" y="80" width="8" height="8" />
+                                        <rect x="16" y="80" width="8" height="8" />
+                                        <rect x="24" y="80" width="8" height="8" />
+                                        <rect x="32" y="80" width="8" height="8" />
+                                        <rect x="64" y="80" width="8" height="8" />
+                                        <rect x="72" y="80" width="8" height="8" />
+                                    </svg>
+                                    <div class="qr-scan-line"></div>
+                                </div>
+                                <div class="scan-ripple r1"></div>
+                            </div>
+
+                            <div class="qr-demo-stage">
+                                <div class="qr-demo-processing" id="qr-demo-loader-wrap">
+                                    <div class="rotating-loader rotating-loader--inline" id="qr-demo-loader"></div>
+                                    <div class="qr-demo-skel" aria-hidden="true">
+                                        <div class="qr-skel-line is-mid"></div>
+                                        <div class="qr-skel-line"></div>
+                                        <div class="qr-skel-line is-short"></div>
+                                    </div>
+                                </div>
+
+                                <div class="qr-demo-result" id="hero-demo-result">
+                                    <div class="qr-result-header">
+                                        <div class="qr-result-icon" id="hero-demo-icon"><i class="fa-solid fa-circle-check"></i></div>
+                                        <div class="qr-result-text">
+                                            <strong id="hero-demo-title" data-i18n="demo_qr_verified">Autenticidad verificada</strong>
+                                            <span class="result-store" data-i18n="demo_store">Nordic Tech · Tallinn</span>
+                                        </div>
+                                    </div>
+
+                                    <div class="hero-demo-status-slot">
+                                        <div class="demo-panel demo-panel--active">
+                                            <div class="qr-signature-badge">
+                                                <i class="fa-solid fa-shield-halved"></i>
+                                                <span data-i18n="demo_badge_active">Activo · 22 meses de garantía</span>
+                                            </div>
+                                            <div class="demo-warranty-bar" aria-hidden="true">
+                                                <span class="demo-warranty-bar-fill"></span>
+                                            </div>
+                                        </div>
+
+                                        <div class="demo-panel demo-panel--refunded">
+                                            <div class="demo-fraud-banner">
+                                                <i class="fa-solid fa-ban"></i>
+                                                <span data-i18n="demo_banner_refunded">Reembolsado ayer — Garantía anulada</span>
+                                            </div>
+                                        </div>
+
+                                        <div class="demo-panel demo-panel--alert">
+                                            <div class="demo-alert-card">
+                                                <div class="demo-alert-text">
+                                                    <i class="fa-regular fa-clock"></i>
+                                                    <span data-i18n="demo_banner_alert">La garantía vence en 30 días</span>
+                                                </div>
+                                                <button type="button" class="demo-cal-btn" id="hero-demo-cal-btn">
+                                                    <i class="fa-regular fa-calendar-plus" aria-hidden="true"></i>
+                                                    <span data-i18n="demo_btn_calendar">Añadir al calendario</span>
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div class="qr-result-divider"></div>
+                                    <div class="qr-result-items">
+                                        <div class="result-item">
+                                            <span class="ri-name" data-i18n="demo_item1">MacBook Air M4</span>
+                                            <span class="ri-qty">1 × <span class="ri-price">€1,249</span></span>
+                                        </div>
+                                        <div class="result-item">
+                                            <span class="ri-name" data-i18n="demo_item2">Cable MagSafe</span>
+                                            <span class="ri-qty">1 × <span class="ri-price">€99</span></span>
+                                        </div>
+                                        <div class="result-item">
+                                            <span class="ri-name" data-i18n="demo_item3">AppleCare+</span>
+                                            <span class="ri-qty">1 × <span class="ri-price">€249</span></span>
+                                        </div>
+                                    </div>
+                                    <div class="qr-result-total">
+                                        <span data-i18n="demo_total_label">Total:</span>
+                                        <span class="total-amount">€1,597</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="iphone-home-bar"></div>
+                    </div>
+
+                    <div class="hero-demo-tabs" id="hero-demo-tabs" data-active-tab="active" role="tablist" aria-label="Receipt status demo">
+                        <span class="hero-demo-tab-indicator" id="hero-demo-tab-indicator" aria-hidden="true"></span>
+                        <button type="button" class="hero-demo-tab active" role="tab" aria-selected="true" data-demo-tab="active">
+                            <span class="demo-tab-dot is-green" aria-hidden="true"></span>
+                            <span data-i18n="demo_tab_active">Activo</span>
+                        </button>
+                        <button type="button" class="hero-demo-tab" role="tab" aria-selected="false" data-demo-tab="refunded">
+                            <span class="demo-tab-dot is-red" aria-hidden="true"></span>
+                            <span data-i18n="demo_tab_refunded">Reembolsado</span>
+                        </button>
+                        <button type="button" class="hero-demo-tab" role="tab" aria-selected="false" data-demo-tab="alert">
+                            <span class="demo-tab-dot is-amber" aria-hidden="true"></span>
+                            <span data-i18n="demo_tab_alert">Por vencer</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <section id="scenarios" class="section scenarios-section">
+            <div class="container">
+                <div class="section-header" data-animate>
+                    <span class="section-eyebrow" data-i18n="scen_eyebrow">Dónde Valuon te ahorra dinero</span>
+                    <h2 data-i18n="scen_title">Diseñado para situaciones reales en las que el papel falla</h2>
+                    <p data-i18n="scen_desc">El papel térmico se borra y los PDF por correo se pueden falsificar en 30 segundos. Valuon resuelve ambos problemas.</p>
+                </div>
+
+                <div class="scenarios-grid" data-animate-group data-animate-step="55">
+                    <div class="scenario-card" data-animate>
+                        <div class="scenario-top">
+                            <div class="scenario-icon"><i class="fa-solid fa-clock-rotate-left"></i></div>
+                            <span class="scenario-tag" data-i18n="scen_1_tag">Garantía</span>
+                        </div>
+                        <h3 data-i18n="scen_1_title">Recibo borroso antes de reclamar una garantía</h3>
+                        <p class="scenario-pain" data-i18n="scen_1_pain">Un portátil o unos auriculares fallan 2 meses antes de que venza la garantía de 2 años en la UE — y el recibo en papel es ilegible o se perdió.</p>
+                        <p class="scenario-solution" data-i18n="scen_1_solution">Valuon guarda cada recibo, número de serie y PDF en una bóveda con búsqueda y alertas automáticas 30 días antes del vencimiento.</p>
+                    </div>
+
+                    <div class="scenario-card" data-animate>
+                        <div class="scenario-top">
+                            <div class="scenario-icon"><i class="fa-solid fa-arrows-rotate"></i></div>
+                            <span class="scenario-tag" data-i18n="scen_2_tag">Reventa</span>
+                        </div>
+                        <h3 data-i18n="scen_2_title">Recibos falsos en electrónica de segunda mano</h3>
+                        <p class="scenario-pain" data-i18n="scen_2_pain">¿Compras un iPhone o una GPU usada en eBay o Wallapop? Un recibo PDF es facilísimo de falsificar o editar en Photoshop.</p>
+                        <p class="scenario-solution" data-i18n="scen_2_solution">Escanea el QR de Valuon en cualquier navegador para verificar la firma digital de la tienda y el estado de reembolso en vivo — sin app ni cuenta.</p>
+                    </div>
+
+                    <div class="scenario-card" data-animate>
+                        <div class="scenario-top">
+                            <div class="scenario-icon"><i class="fa-solid fa-store-slash"></i></div>
+                            <span class="scenario-tag" data-i18n="scen_3_tag">Comercio</span>
+                        </div>
+                        <h3 data-i18n="scen_3_title">Fraude en devoluciones con recibos antiguos</h3>
+                        <p class="scenario-pain" data-i18n="scen_3_pain">Algunos clientes hacen capturas o imprimen un recibo tras un reembolso e intentan reclamar una garantía o una segunda devolución más adelante.</p>
+                        <p class="scenario-solution" data-i18n="scen_3_solution">Cuando una tienda reembolsa o anula un recibo en Valuon Business, su estado de verificación QR se actualiza al instante.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="features" class="section features-section">
+            <div class="container">
+                <div class="section-header" data-animate>
+                    <span class="section-eyebrow" data-i18n="feat_eyebrow">Para compradores</span>
+                    <h2 data-i18n="feat_title">Todo lo que necesitas <br>para tus compras y recibos</h2>
+                    <p data-i18n="feat_desc">Funciona de inmediato con recibos de cualquier tienda — y activa la verificación automática en tiendas asociadas a Valuon.</p>
+                </div>
+
+                <div class="features-grid" data-animate-group data-animate-step="55">
+                    <div class="feature-item" data-animate>
+                        <div class="f-icon"><i class="fa-solid fa-cloud-arrow-up"></i></div>
+                        <h3 data-i18n="feat_1_title">Todos tus recibos, organizados</h3>
+                        <p data-i18n="feat_1_desc">Guarda fotos y PDF de recibos de cualquier tienda junto con números de serie y precios con búsqueda instantánea. Se acabó el papel borroso.</p>
+                    </div>
+                    <div class="feature-item" data-animate>
+                        <div class="f-icon"><i class="fa-solid fa-calendar-check"></i></div>
+                        <h3 data-i18n="feat_3_title">Seguimiento inteligente de garantías</h3>
+                        <p data-i18n="feat_3_desc">Cuenta regresiva automática de los días de garantía restantes, alertas en tu panel 30 días antes del vencimiento y exportación a tu calendario en un clic.</p>
+                    </div>
+                    <div class="feature-item" data-animate>
+                        <div class="f-icon"><i class="fa-solid fa-file-signature"></i></div>
+                        <h3 data-i18n="feat_2_title">Recibos verificados de socios</h3>
+                        <p data-i18n="feat_2_desc">Cuando una tienda usa Valuon, tu recibo aparece automáticamente en tu cuenta de Valuon (asociado a tu correo o teléfono) con una firma digital a prueba de manipulación que no puede alterarse.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="verify" class="section verify-section">
+            <div class="container">
+                <div class="section-header" data-animate>
+                    <span class="section-eyebrow" data-i18n="ver_eyebrow">Verificación</span>
+                    <h2 data-i18n="ver_title">Verifica recibos de Valuon en segundos</h2>
+                    <p data-i18n="ver_desc">Sin necesidad de app. Abre la cámara de tu navegador para verificar cualquier recibo emitido con Valuon y comprobar su estado en vivo.</p>
+                </div>
+
+                <div class="verify-scanner-grid" data-animate-group data-animate-step="55">
+                    <div class="verify-scanner-card" data-animate>
+                        <div class="vs-icon"><i class="fa-solid fa-camera"></i></div>
+                        <h3 data-i18n="ver_1_title">Escanea el QR de Valuon</h3>
+                        <p data-i18n="ver_1_desc">Apunta tu cámara al código QR de un recibo de Valuon. Funciona directamente en el navegador móvil y de escritorio.</p>
+                    </div>
+                    <div class="verify-scanner-card" data-animate>
+                        <div class="vs-icon"><i class="fa-solid fa-shield-halved"></i></div>
+                        <h3 data-i18n="ver_2_title">Firma y estado en vivo</h3>
+                        <p data-i18n="ver_2_desc">Una firma criptográfica (Ed25519) confirma que el recibo es auténtico y muestra en tiempo real si está activo, reembolsado o anulado.</p>
+                    </div>
+                    <div class="verify-scanner-card" data-animate>
+                        <div class="vs-icon"><i class="fa-solid fa-user"></i></div>
+                        <h3 data-i18n="ver_3_title">Sin necesidad de registro</h3>
+                        <p data-i18n="ver_3_desc">No se requiere cuenta. La verificación está abierta a compradores, tiendas y cualquier persona que compruebe un recibo.</p>
+                    </div>
+                </div>
+
+                <div class="verify-scanner-cta" data-animate>
+                    <a href="/es/verify" class="btn btn-primary large">
+                        <i class="fa-solid fa-qrcode"></i> <span data-i18n="ver_btn">Verificar recibo</span>
+                    </a>
+                    <p class="section-scope-note" data-i18n="ver_scope_note">Funciona para recibos digitales emitidos con un código QR de Valuon — no para recibos antiguos en papel de tiendas no conectadas.</p>
+                </div>
+            </div>
+        </section>
+
+        <section id="business" class="section business-section">
+            <div class="container">
+                <div class="section-header" data-animate>
+                    <span class="section-eyebrow" data-i18n="biz_eyebrow">Para empresas</span>
+                    <h2 data-i18n="biz_title">Valuon para tiendas y comercios</h2>
+                    <p data-i18n="biz_desc">Emite recibos digitales verificados en segundos — diseñado para tiendas de electrónica, showrooms, talleres de reparación y comercios independientes.</p>
+                </div>
+
+                <div class="business-grid" data-animate-group data-animate-step="55">
+                    <div class="business-card" data-animate>
+                        <div class="b-icon"><i class="fa-solid fa-bolt"></i></div>
+                        <h3 data-i18n="biz_1_title">Emite en 15 segundos</h3>
+                        <p data-i18n="biz_1_desc">Artículos, IVA, descuentos y garantía por artículo. Envía por correo, teléfono, WhatsApp, Telegram o PDF con QR — sin integraciones POS complejas.</p>
+                    </div>
+                    <div class="business-card" data-animate>
+                        <div class="b-icon"><i class="fa-solid fa-shield-halved"></i></div>
+                        <h3 data-i18n="biz_2_title">Recibos verificados que generan confianza</h3>
+                        <p data-i18n="biz_2_desc">Firmas digitales de nivel bancario y verificación QR instantánea. Los clientes saben que su compra es auténtica y tu tienda destaca por su transparencia.</p>
+                    </div>
+                    <div class="business-card" data-animate>
+                        <div class="b-icon"><i class="fa-solid fa-rotate-left"></i></div>
+                        <h3 data-i18n="biz_3_title">Reembolsos y anulaciones inteligentes</h3>
+                        <p data-i18n="biz_3_desc">Reembolsos totales o parciales por artículo y anulación en un clic. El estado del recibo se actualiza en vivo en el registro y en la página QR, impidiendo reutilizar un recibo reembolsado.</p>
+                    </div>
+                    <div class="business-card" data-animate>
+                        <div class="b-icon"><i class="fa-solid fa-chart-line"></i></div>
+                        <h3 data-i18n="biz_4_title">Analítica, cajas y exportación</h3>
+                        <p data-i18n="biz_4_desc">Ingresos, ticket promedio, gráficos por período, múltiples cajas POS y exportación completa a Excel/CSV.</p>
+                    </div>
+                </div>
+
+                <div class="business-cta" data-animate>
+                    <a href="/business" rel="nofollow" class="btn btn-primary large">
+                        <i class="fa-solid fa-store"></i> <span data-i18n="biz_btn">Empezar a emitir recibos</span>
+                    </a>
+                    <p class="business-subtext" data-i18n="biz_subtext">Gratis durante el acceso anticipado · Sin tarjeta de crédito</p>
+                </div>
+            </div>
+        </section>
+
+        <section id="comparison" class="section comparison-section">
+            <div class="container">
+                <div class="section-header" data-animate>
+                    <span class="section-eyebrow" data-i18n="cmp_eyebrow">Comparativa</span>
+                    <h2 data-i18n="cmp_title">Recibo en papel vs PDF por correo vs Valuon</h2>
+                    <p data-i18n="cmp_desc">Por qué un recibo digital verificado e infalsificable supera al papel térmico y a los PDF estáticos.</p>
+                </div>
+
+                <div class="comparison-table-wrap" data-animate>
+                    <table class="comparison-table">
+                        <thead>
+                            <tr>
+                                <th data-i18n="cmp_col_feature">Característica</th>
+                                <th data-i18n="cmp_col_paper">Recibo en papel</th>
+                                <th data-i18n="cmp_col_pdf">PDF por correo</th>
+                                <th class="col-valuon">Valuon</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td data-i18n="cmp_r1">Nunca se borra ni se pierde</td>
+                                <td><i class="fa-solid fa-xmark cmp-no" aria-label="No"></i></td>
+                                <td><i class="fa-solid fa-check cmp-yes" aria-label="Yes"></i></td>
+                                <td class="col-valuon"><i class="fa-solid fa-check cmp-yes" aria-label="Yes"></i></td>
+                            </tr>
+                            <tr>
+                                <td data-i18n="cmp_r2">Firma digital a prueba de manipulación</td>
+                                <td><i class="fa-solid fa-xmark cmp-no" aria-label="No"></i></td>
+                                <td><i class="fa-solid fa-xmark cmp-no" aria-label="No"></i></td>
+                                <td class="col-valuon"><i class="fa-solid fa-check cmp-yes" aria-label="Yes"></i></td>
+                            </tr>
+                            <tr>
+                                <td data-i18n="cmp_r3">Consulta en vivo de reembolsos y anulaciones</td>
+                                <td><i class="fa-solid fa-xmark cmp-no" aria-label="No"></i></td>
+                                <td><i class="fa-solid fa-xmark cmp-no" aria-label="No"></i></td>
+                                <td class="col-valuon"><i class="fa-solid fa-check cmp-yes" aria-label="Yes"></i></td>
+                            </tr>
+                            <tr>
+                                <td data-i18n="cmp_r4">Cuenta regresiva y alertas automáticas de garantía</td>
+                                <td><i class="fa-solid fa-xmark cmp-no" aria-label="No"></i></td>
+                                <td><i class="fa-solid fa-xmark cmp-no" aria-label="No"></i></td>
+                                <td class="col-valuon"><i class="fa-solid fa-check cmp-yes" aria-label="Yes"></i></td>
+                            </tr>
+                            <tr>
+                                <td data-i18n="cmp_r5">Verificación en el navegador sin app</td>
+                                <td><i class="fa-solid fa-xmark cmp-no" aria-label="No"></i></td>
+                                <td><i class="fa-solid fa-xmark cmp-no" aria-label="No"></i></td>
+                                <td class="col-valuon"><i class="fa-solid fa-check cmp-yes" aria-label="Yes"></i></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <section id="process" class="section process-section bg-dark">
+            <div class="container">
+                <div class="section-header white" data-animate>
+                    <h2 data-i18n="proc_title">Cómo llega un recibo a tu cuenta</h2>
+                </div>
+
+                <div class="timeline" data-animate-group data-animate-step="55">
+                    <div class="timeline-item" data-animate>
+                        <div class="t-number">1</div>
+                        <div class="t-content">
+                            <h3 data-i18n="proc_1_title">Se emite el recibo</h3>
+                            <p data-i18n="proc_1_desc">La tienda emite un recibo digital a tu correo o teléfono — protegido con una firma digital infalsificable que no puede alterarse sin dejar rastro.</p>
+                        </div>
+                    </div>
+                    <div class="timeline-item" data-animate>
+                        <div class="t-number">2</div>
+                        <div class="t-content">
+                            <h3 data-i18n="proc_2_title">Llega a tu cuenta</h3>
+                            <p data-i18n="proc_2_desc">Si ya tienes una cuenta de Valuon con ese correo o teléfono, el recibo aparece al instante. ¿Aún no tienes cuenta? Regístrate más tarde con el mismo correo o número y todos tus recibos anteriores se sincronizarán automáticamente.</p>
+                        </div>
+                    </div>
+                    <div class="timeline-item" data-animate>
+                        <div class="t-number">3</div>
+                        <div class="t-content">
+                            <h3 data-i18n="proc_3_title">La garantía se controla sola</h3>
+                            <p data-i18n="proc_3_desc">El período de garantía se calcula automáticamente y el recibo permanece en tu perfil — nada que recordar ni llevar a mano.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="faq" class="section faq-section">
+            <div class="container">
+                <div class="section-header" data-animate>
+                    <span class="section-eyebrow" data-i18n="faq_eyebrow">Preguntas frecuentes</span>
+                    <h2 data-i18n="faq_title">Preguntas comunes</h2>
+                </div>
+
+                <div class="faq-list" data-animate-group data-animate-step="50">
+                    <div class="faq-item" data-animate>
+                        <button type="button" class="faq-trigger" aria-expanded="false">
+                            <span data-i18n="faq_1_q">¿Valuon sustituye a una caja registradora fiscal certificada?</span>
+                            <i class="fa-solid fa-chevron-down" aria-hidden="true"></i>
+                        </button>
+                        <div class="faq-panel">
+                            <div class="faq-panel-inner">
+                                <div class="faq-answer" data-i18n="faq_1_a">No. La firma digital de Valuon demuestra que el recibo fue emitido por el comercio y no ha sido alterado, y muestra su estado en vivo de reembolso o anulación. En los países que exigen legalmente una caja registradora fiscal certificada, Valuon complementa — en lugar de sustituir — el recibo fiscal oficial.</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="faq-item" data-animate>
+                        <button type="button" class="faq-trigger" aria-expanded="false">
+                            <span data-i18n="faq_2_q">¿El comprador necesita instalar una app para verificar un recibo?</span>
+                            <i class="fa-solid fa-chevron-down" aria-hidden="true"></i>
+                        </button>
+                        <div class="faq-panel">
+                            <div class="faq-panel-inner">
+                                <div class="faq-answer" data-i18n="faq_2_a">No se requiere ninguna app ni cuenta para verificar un recibo de Valuon. Cualquiera puede escanear el código QR o abrir el enlace de verificación directamente en el navegador móvil o de escritorio. Crear una cuenta gratuita desbloquea la sincronización automática de recibos y alertas de garantía 30 días antes del vencimiento.</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="faq-item" data-animate>
+                        <button type="button" class="faq-trigger" aria-expanded="false">
+                            <span data-i18n="faq_3_q">¿Cómo ayuda Valuon al comprar o vender electrónica de segunda mano?</span>
+                            <i class="fa-solid fa-chevron-down" aria-hidden="true"></i>
+                        </button>
+                        <div class="faq-panel">
+                            <div class="faq-panel-inner">
+                                <div class="faq-answer" data-i18n="faq_3_a">A diferencia de un PDF estático que puede editarse en segundos, un recibo de Valuon incluye una firma verificable de la tienda y su estado en vivo. Un comprador de segunda mano puede escanear el código QR para confirmar la fecha de compra, los artículos y que el recibo nunca fue reembolsado ni anulado.</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="faq-item" data-animate>
+                        <button type="button" class="faq-trigger" aria-expanded="false">
+                            <span data-i18n="faq_4_q">¿Dónde se almacenan los datos y cumple Valuon con el RGPD?</span>
+                            <i class="fa-solid fa-chevron-down" aria-hidden="true"></i>
+                        </button>
+                        <div class="faq-panel">
+                            <div class="faq-panel-inner">
+                                <div class="faq-answer"><span data-i18n="faq_4_a1">La base de datos principal y los archivos de recibos se alojan en la Unión Europea (Fráncfort, Alemania). Los usuarios pueden exportar todos sus datos (JSON/Excel) o eliminar su cuenta en cualquier momento desde Ajustes, y las tiendas asociadas cuentan con un</span> <a href="/es/dpa" data-i18n="faq_4_dpa_link">Acuerdo de Encargado del Tratamiento (DPA) conforme al art. 28 del RGPD</a>.</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="faq-item" data-animate>
+                        <button type="button" class="faq-trigger" aria-expanded="false">
+                            <span data-i18n="faq_5_q">¿Cuánto cuesta Valuon?</span>
+                            <i class="fa-solid fa-chevron-down" aria-hidden="true"></i>
+                        </button>
+                        <div class="faq-panel">
+                            <div class="faq-panel-inner">
+                                <div class="faq-answer" data-i18n="faq_5_a">Valuon es completamente gratis para los compradores. Para tiendas asociadas y comercios independientes, el acceso anticipado es actualmente gratuito y sin necesidad de tarjeta de crédito.</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="vision" class="vision-section">
+            <div class="container vision-wrapper" data-animate>
+                <div class="vision-content">
+                    <h2 data-i18n="vision_title">Hacia dónde va Valuon</h2>
+                    <p data-i18n="vision_desc">Un estándar único para recibos digitales a prueba de manipulación y seguimiento automático de garantías — con integraciones POS, transferencias de propiedad y expansión global en la hoja de ruta.</p>
+                    <a href="/es/roadmap" class="btn btn-outline" data-i18n="vision_btn">Ver hoja de ruta</a>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="footer">
+        <div class="container footer-grid">
+            <div class="footer-col">
+                <a href="/es/" class="brand">VALUON</a>
+                <p data-i18n="footer_tagline">Recibos digitales en los que puedes confiar.</p>
+            </div>
+            <div class="footer-col">
+                <h4 data-i18n="footer_prod">Producto</h4>
+                <a href="#features" data-i18n="nav_features">Funciones</a>
+                <a href="/es/verify" data-i18n="nav_verify">Verificar recibo</a>
+                <a href="#business" data-i18n="footer_biz">Para empresas</a>
+                <a href="/es/roadmap" data-i18n="footer_roadmap">Hoja de ruta</a>
+            </div>
+            <div class="footer-col">
+                <h4 data-i18n="footer_comp">Empresa</h4>
+                <a href="/es/about" data-i18n="footer_about">Acerca de nosotros</a>
+                <a href="/es/privacy" data-i18n="footer_privacy">Política de privacidad</a>
+                <a href="/es/terms" data-i18n="footer_terms">Términos de uso</a>
+                <a href="/es/dpa" data-i18n="footer_dpa">DPA (RGPD)</a>
+            </div>
+            <div class="footer-col">
+                <h4 data-i18n="footer_contact">Contacto</h4>
+                <a href="mailto:support@valuon.online">support@valuon.online</a>
+                <a href="https://t.me/valuonapp" target="_blank" rel="noopener noreferrer">Telegram (@valuonapp)</a>
+            </div>
+        </div>
+        <div class="container copyright">
+            <p data-i18n="footer_copyright">© 2026 Valuon. Todos los derechos reservados.</p>
+        </div>
+    </footer>
+
+    <script defer src="/js/theme.js?v=202612120528"></script>
+    <script defer src="/js/rotating-loader.js?v=202612120528"></script>
+    <script defer src="/js/animations.js?v=202612120528"></script>
+    <script defer src="/js/index-ui.js?v=202612120528"></script>
+    <script type="module" src="/js/script.js?v=202612120528"></script>
+    <script defer src="/js/cookie-banner.js?v=202612120528"></script>
+    <script>  window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+    </script>
+    <script defer src="/_vercel/insights/script.js"></script>
+    <script defer src="/js/pwa.js?v=202612120528"></script>
+</body>
+
+</html>

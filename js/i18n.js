@@ -45,7 +45,18 @@
         return DEFAULT_LANG;
     }
 
+    function getUrlLang() {
+        try {
+            const m = /^\/(et|de|fr|es|ru)(?:\/|$)/i.exec(window.location.pathname || '');
+            return m ? normalizeLang(m[1]) : null;
+        } catch (_) {
+            return null;
+        }
+    }
+
     function getValuonLang() {
+        const urlLang = getUrlLang();
+        if (urlLang) return urlLang;
         try {
             const saved = normalizeLang(localStorage.getItem(STORAGE_KEY));
             if (saved) return saved;
@@ -479,11 +490,25 @@
 
     async function setLang(lang, { persist = true } = {}) {
         const next = normalizeLang(lang) || DEFAULT_LANG;
-        currentLang = next;
-        if (ns === 'business') window.businessCurrentLang = next;
         if (persist) {
             try { localStorage.setItem(STORAGE_KEY, next); } catch (_) { /* ignore */ }
         }
+        if (persist && window.location.protocol !== 'file:') {
+            const altLink = document.querySelector(`link[rel="alternate"][hreflang="${next}"]`);
+            if (altLink && altLink.href) {
+                try {
+                    const targetUrl = new URL(altLink.href, window.location.origin);
+                    const curPath = window.location.pathname.replace(/\/index\.html$/, '/') || '/';
+                    const targetPath = targetUrl.pathname || '/';
+                    if (targetPath !== curPath) {
+                        window.location.assign(`${targetPath}${window.location.search}${window.location.hash}`);
+                        return next;
+                    }
+                } catch (_) { /* fall through to in-place update */ }
+            }
+        }
+        currentLang = next;
+        if (ns === 'business') window.businessCurrentLang = next;
         document.documentElement.lang = next;
         await loadDict(next);
         applyDOM();

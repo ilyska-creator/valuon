@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <script>(function(){var L=["en","et","de","fr","es","ru"];function n(v){var c=String(v||"").toLowerCase().split(/[-_]/)[0];return L.indexOf(c)!==-1?c:"";}function d(){try{var a=(navigator.languages&&navigator.languages.length)?navigator.languages:[navigator.language||""];for(var i=0;i<a.length;i++){var m=n(a[i]);if(m)return m;}}catch(_){}return"en";}function g(){var u=/^\/(et|de|fr|es|ru)(?:\/|$)/i.exec(location.pathname||"");if(u)return u[1].toLowerCase();try{var s=n(localStorage.getItem("valuon-lang"));if(s)return s;}catch(_){}return d();}window.getValuonLang=g;try{document.documentElement.lang=g();}catch(_){}})();</script>
+        <script defer src="/js/i18n.js?v=202612120528" data-i18n-ns="roadmap"></script>
+        <title>Feuille de route Valuon — Jalons de la plateforme de reçus numériques</title>
+        <meta name="description"
+                content="Découvrez la feuille de route Valuon : fonctionnalités MVP déjà lancées, intégrations POS, scan OCR de reçus, alertes de garantie et étapes de déploiement international.">
+        <link rel="canonical" href="https://valuon.online/fr/roadmap">
+    <!-- hreflang:start -->
+    <link rel="alternate" hreflang="en" href="https://valuon.online/roadmap">
+    <link rel="alternate" hreflang="et" href="https://valuon.online/et/roadmap">
+    <link rel="alternate" hreflang="de" href="https://valuon.online/de/roadmap">
+    <link rel="alternate" hreflang="fr" href="https://valuon.online/fr/roadmap">
+    <link rel="alternate" hreflang="es" href="https://valuon.online/es/roadmap">
+    <link rel="alternate" hreflang="ru" href="https://valuon.online/ru/roadmap">
+    <link rel="alternate" hreflang="x-default" href="https://valuon.online/roadmap">
+    <!-- hreflang:end -->
+
+        <meta property="og:site_name" content="Valuon">
+        <meta property="og:type" content="website">
+        <meta property="og:url" content="https://valuon.online/fr/roadmap">
+        <meta property="og:locale" content="fr_FR">
+        <meta property="og:locale:alternate" content="et_EE">
+        <meta property="og:locale:alternate" content="de_DE">
+        <meta property="og:locale:alternate" content="en_US">
+        <meta property="og:locale:alternate" content="es_ES">
+        <meta property="og:locale:alternate" content="ru_RU">
+        <meta property="og:title" content="Feuille de route Valuon — Jalons de la plateforme de reçus numériques">
+        <meta property="og:description"
+                content="Découvrez la feuille de route Valuon : fonctionnalités MVP déjà lancées, intégrations POS, scan OCR de reçus, alertes de garantie et étapes de déploiement international.">
+        <meta property="og:image" content="https://valuon.online/assets/og-image.jpg">
+        <meta property="og:image:width" content="1200">
+        <meta property="og:image:height" content="630">
+        <meta property="og:image:alt" content="Valuon — unified digital receipt and warranty system">
+
+        <meta name="twitter:card" content="summary_large_image">
+        <meta name="twitter:url" content="https://valuon.online/fr/roadmap">
+        <meta name="twitter:title" content="Feuille de route Valuon — Jalons de la plateforme de reçus numériques">
+        <meta name="twitter:description"
+                content="Découvrez la feuille de route Valuon : fonctionnalités MVP déjà lancées, intégrations POS, scan OCR de reçus, alertes de garantie et étapes de déploiement international.">
+        <meta name="twitter:image" content="https://valuon.online/assets/og-image.jpg">
+        <meta name="twitter:image:alt" content="Valuon — unified digital receipt and warranty system">
+
+        <script type="application/ld+json">
+    {
+        "@context": "https://schema.org",
+        "@graph": [
+            {
+                "@type": "WebPage",
+                "name": "Feuille de route Valuon — Jalons de la plateforme de reçus numériques",
+                "url": "https://valuon.online/fr/roadmap",
+                "description": "Découvrez la feuille de route Valuon : fonctionnalités MVP déjà lancées, intégrations POS, scan OCR de reçus, alertes de garantie et étapes de déploiement international.",
+                "isPartOf": {
+                    "@id": "https://valuon.online/#website"
+                },
+                "@id": "https://valuon.online/fr/roadmap#webpage",
+                "inLanguage": "fr"
+            },
+            {
+                "@type": "BreadcrumbList",
+                "itemListElement": [
+                    {
+                        "@type": "ListItem",
+                        "position": 1,
+                        "name": "Valuon",
+                        "item": "https://valuon.online/fr/"
+                    },
+                    {
+                        "@type": "ListItem",
+                        "position": 2,
+                        "name": "Roadmap",
+                        "item": "https://valuon.online/fr/roadmap"
+                    }
+                ]
+            }
+        ]
+    }
+    </script>
+
+        <link rel="preconnect" href="https://fonts.googleapis.com">
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800&family=Manrope:wght@400;500;600;700;800&display=swap">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800&family=Manrope:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800&family=Manrope:wght@400;500;600;700;800&display=swap"></noscript>
+        <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
+                media="print" onload="this.media='all'"><noscript>
+                <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+        </noscript>
+        <link rel="icon" href="/favicon.ico" sizes="any">
+        <link rel="icon" type="image/png" sizes="48x48" href="/assets/icons/favicon-48.png">
+        <link rel="icon" type="image/png" sizes="192x192" href="/assets/icons/icon-192.png">
+        <script>
+                (function () { try { var t = localStorage.getItem('valuon-theme'); if (t === 'dark') document.documentElement.setAttribute('data-theme', 'dark'); } catch (_) {} if (window.getValuonLang) document.documentElement.lang = window.getValuonLang(); })();
+        </script>
+        <link rel="stylesheet" href="/css/style.css?v=202612120528">
+        <link rel="stylesheet" href="/css/roadmap.css?v=202612120528">
+        <meta name="theme-color" content="#2563eb">
+        <link rel="manifest" href="/manifest.webmanifest">
+        <link rel="apple-touch-icon" sizes="180x180" href="/assets/icons/apple-touch-icon.png">
+        <meta name="apple-mobile-web-app-capable" content="yes">
+        <meta name="mobile-web-app-capable" content="yes">
+        <meta name="apple-mobile-web-app-status-bar-style" content="default">
+        <meta name="apple-mobile-web-app-title" content="Valuon">
+</head>
+
+<body>
+        <a href="#main-content" class="skip-link">Skip to content</a>
+        <nav class="navbar">
+                <div class="container nav-wrapper">
+                        <a href="/fr/" class="brand">VALUON</a>
+                        <div class="nav-actions">
+                                <button type="button" id="theme-toggle" class="icon-btn" aria-label="Toggle Theme"><i
+                                                class="fa-solid fa-moon"></i></button>
+                                <button type="button" id="lang-toggle" class="icon-btn"
+                                        aria-label="Toggle Language"><span>EN</span></button>
+                                <a href="/fr/" class="btn btn-outline small" data-i18n="roadmap_back">← Retour à l&#x27;accueil</a>
+                        </div>
+                </div>
+        </nav>
+
+        <main id="main-content" tabindex="-1">
+                <header class="roadmap-header section">
+                        <div class="container">
+                                <h1 class="fade-in-up" data-i18n="roadmap_title">Feuille de route Valuon : une plateforme unifiée pour les reçus numériques officiels</h1>
+                                <p class="fade-in-up delay-1" data-i18n="roadmap_desc">Plan de développement d&#x27;un MVP fonctionnel vers une plateforme d&#x27;accès unifiée aux reçus officiels dans plusieurs pays.</p>
+                        </div>
+                </header>
+
+                <section class="roles-section section">
+                        <div class="container">
+                                <h2 class="roles-heading fade-in-up" data-i18n="roles_section_title">Deux rôles pour Valuon, pas un seul modèle universel</h2>
+                                <div class="role-grid">
+                                        <div class="role-card role-card-a fade-in-up" data-animate="up">
+                                                <div class="role-icon role-icon-a"><i class="fa-solid fa-stamp"></i>
+                                                </div>
+                                                <span class="role-tag role-tag-a" data-i18n="role_a_tag">Rôle A</span>
+                                                <h3 data-i18n="role_a_title">Émetteur principal</h3>
+                                                <p data-i18n="role_a_desc">Estonie, Irlande, Malte, Finlande, Liechtenstein, États-Unis — là où la fiscalisation des tickets n&#x27;est pas obligatoire, un reçu Valuon peut être un véritable reçu numérique officiel, et non une simple copie.</p>
+                                        </div>
+                                        <div class="role-card role-card-b fade-in-up" data-animate="up">
+                                                <div class="role-icon role-icon-b"><i
+                                                                class="fa-solid fa-layer-group"></i></div>
+                                                <span class="role-tag role-tag-b" data-i18n="role_b_tag">Rôle B</span>
+                                                <h3 data-i18n="role_b_title">Registre au-dessus du ticket officiel</h3>
+                                                <p data-i18n="role_b_desc">Allemagne, France, Italie, Espagne et autres — le ticket est déjà signé par une caisse fiscale certifiée. Valuon se connecte à ces données et offre une seconde vie au reçu pour l&#x27;acheteur.</p>
+                                        </div>
+                                        <div class="role-card role-card-c fade-in-up" data-animate="up">
+                                                <div class="role-icon role-icon-c"><i
+                                                                class="fa-solid fa-hourglass-half"></i></div>
+                                                <span class="role-tag role-tag-c" data-i18n="role_c_tag">Rôle C — différé</span>
+                                                <h3 data-i18n="role_c_title">Devenir un fournisseur certifié</h3>
+                                                <p data-i18n="role_c_desc">Devenir nous-mêmes un fournisseur de middleware fiscal certifié (comme fiskaly/efsta) est un parcours coûteux sur plusieurs années. Décision reportée à 2028 au plus tôt, une fois l&#x27;échelle démontrée.</p>
+                                        </div>
+                                </div>
+                                <p class="roles-note" data-i18n="roles_note">Le suivi des garanties, l&#x27;historique de propriété et la revente fonctionnent au-dessus des deux rôles comme couche complémentaire — ils donnent une vraie raison de revenir dans l&#x27;application, sans être une fin en soi.</p>
+                        </div>
+                </section>
+
+                <section class="roadmap-section">
+                        <div class="container timeline-container">
+
+                                <div class="timeline-card" data-animate="left">
+                                        <div class="card-status current" data-i18n="step0_badge"><i
+                                                        class="fa-solid fa-rocket"></i> Déjà disponible</div>
+                                        <span class="role-tag role-tag-neutral" data-i18n="step0_role_tag">Rôle A + Rôle B — socle</span>
+                                        <h2 data-i18n="step0_title">MVP : étape actuelle — ce qui est déjà construit</h2>
+                                        <p class="stage-context" data-i18n="step0_context">Un produit fonctionnel que vous pouvez ouvrir, sur lequel vous pouvez vous inscrire et que vous pouvez utiliser dès aujourd&#x27;hui. Toutes les étapes suivantes s&#x27;appuient sur ce socle.</p>
+                                        <ul class="feature-list">
+                                                <li><i class="fa-solid fa-check"></i> <span
+                                                                data-i18n="step0_item_1">Inscription par e-mail/mot de passe, confirmation d&#x27;e-mail, récupération de mot de passe</span></li>
+                                                <li><i class="fa-solid fa-check"></i> <span data-i18n="step0_item_2">Protection anti-bot à la connexion et à l&#x27;inscription</span></li>
+                                                <li><i class="fa-solid fa-check"></i> <span
+                                                                data-i18n="step0_item_3">Modification de l&#x27;e-mail et du nom dans les paramètres</span></li>
+                                                <li><i class="fa-solid fa-check"></i> <span
+                                                                data-i18n="step0_item_4">Saisie manuelle d&#x27;articles : nom, type, marque, prix, numéro de série, date d&#x27;achat, durée de garantie</span></li>
+                                                <li><i class="fa-solid fa-check"></i> <span
+                                                                data-i18n="step0_item_5">Calcul automatique de la date de fin de garantie</span></li>
+                                                <li><i class="fa-solid fa-check"></i> <span
+                                                                data-i18n="step0_item_6">Section notifications : garantie ≤ 30 jours ou expirée</span></li>
+                                                <li><i class="fa-solid fa-check"></i> <span
+                                                                data-i18n="step0_item_7">Import photo/PDF de reçu, glisser-déposer, association à un article</span></li>
+                                                <li><i class="fa-solid fa-check"></i> <span
+                                                                data-i18n="step0_item_8">Business : création de boutique, génération de clés Ed25519</span></li>
+                                                <li><i class="fa-solid fa-check"></i> <span
+                                                                data-i18n="step0_item_9">Business : émission de reçus multi-articles avec signature numérique</span></li>
+                                                <li><i class="fa-solid fa-check"></i> <span
+                                                                data-i18n="step0_item_10">Business : PDF avec code QR, graphique des ventes</span></li>
+                                                <li><i class="fa-solid fa-check"></i> <span
+                                                                data-i18n="step0_item_11">Vérification : scan QR par caméra, import PDF, contrôle Ed25519</span></li>
+                                                <li><i class="fa-solid fa-check"></i> <span
+                                                                data-i18n="step0_item_12">Thème sombre/clair, interface multilingue (6 langues : EN, ET, DE, FR, ES, RU)</span></li>
+                                                <li><i class="fa-solid fa-check"></i> <span
+                                                                data-i18n="step0_item_13">Vérification de signature côté serveur : Edge Function avec limitation par IP, page de vérification anonyme</span></li>
+                                                <li><i class="fa-solid fa-check"></i> <span
+                                                                data-i18n="step0_item_14">Business : chiffre d&#x27;affaires, panier moyen, graphiques par période, filtres, suppression de reçus</span>
+                                                </li>
+                                                <li><i class="fa-solid fa-check"></i> <span
+                                                                data-i18n="step0_item_15">Brouillon de reçu : sauvegarde automatique du formulaire et restauration</span></li>
+                                                <li><i class="fa-solid fa-check"></i> <span
+                                                                data-i18n="step0_item_16">Autocomplétion client par e-mail avec historique client</span></li>
+                                                <li><i class="fa-solid fa-check"></i> <span
+                                                                data-i18n="step0_item_17">Business : import du logo de la boutique et affichage sur les reçus PDF</span></li>
+                                                <li><i class="fa-solid fa-check"></i> <span
+                                                                data-i18n="step0_item_19">Connexion et inscription avec Google (Google OAuth) avec association automatique des reçus précédemment émis</span></li>
+                                                <li><i class="fa-solid fa-check"></i> <span
+                                                                data-i18n="step0_item_20">Émission et association automatique de reçus par numéro de téléphone et e-mail — liaison automatique après inscription, vérification du téléphone ou changement d&#x27;e-mail</span></li>
+                                                <li><i class="fa-solid fa-check"></i> <span
+                                                                data-i18n="step0_item_21">Bot Telegram (@Valuonbot) : vérification du téléphone sans SMS, alertes instantanées pour nouveaux reçus, remboursements et garanties, et association automatique des reçus</span></li>
+                                                <li><i class="fa-solid fa-check"></i> <span
+                                                                data-i18n="step0_item_22">Catalogue de produits et services et import groupé CSV / Excel (jusqu&#x27;à 2 000 articles, catégories, remises, sélection rapide en caisse)</span>
+                                                </li>
+                                                <li><i class="fa-solid fa-check"></i> <span
+                                                                data-i18n="step0_item_23">Gestion des terminaux POS : enregistrement des caisses avec numéros de série et liaison aux reçus</span></li>
+                                                <li><i class="fa-solid fa-check"></i> <span
+                                                                data-i18n="step0_item_24">Mises à jour en temps réel (Realtime) : nouveaux reçus, remboursements et annulations apparaissent sans recharger la page</span></li>
+                                        </ul>
+                                </div>
+
+                                <div class="timeline-card" data-animate="right">
+                                        <div class="card-status upcoming" data-i18n="step1_badge"><i
+                                                        class="fa-solid fa-shield"></i> En cours</div>
+                                        <span class="role-tag role-tag-neutral"
+                                                data-i18n="step1_role_tag">Infrastructure</span>
+                                        <h2 data-i18n="step1_title">Étape 1 : renforcer les fondations techniques</h2>
+                                        <p class="stage-context" data-i18n="step1_context">Avant d&#x27;inviter davantage de boutiques et d&#x27;utilisateurs — consolider l&#x27;existant.</p>
+                                        <ul class="feature-list">
+                                                <li><i class="fa-regular fa-circle"></i> <span
+                                                                data-i18n="step1_item_3">Gestion automatisée des versions du schéma de base de données et des politiques d&#x27;accès</span></li>
+                                                <li><i class="fa-solid fa-check"></i> <span
+                                                                data-i18n="step1_item_4">Contrôle de robustesse du mot de passe à l&#x27;inscription et à la réinitialisation</span></li>
+                                                <li><i class="fa-solid fa-check"></i> <span
+                                                                data-i18n="step1_item_5">Politiques de protection navigateur renforcées et en-têtes de sécurité (CSP, HSTS, Permissions-Policy)</span></li>
+                                                <li><i class="fa-regular fa-circle"></i> <span
+                                                                data-i18n="step1_item_7">Validation supplémentaire côté serveur pour les fichiers de reçus importés</span></li>
+                                                <li><i class="fa-solid fa-check"></i> <span
+                                                                data-i18n="step1_item_8">Gestion de versions pour le format de signature cryptographique des reçus (Ed25519 v2 compatible v1)</span></li>
+                                                <li><i class="fa-solid fa-check"></i> <span
+                                                                data-i18n="step1_item_9">Instantané des coordonnées de la boutique au moment de l&#x27;émission du reçu pour la vérification</span></li>
+                                                <li><i class="fa-solid fa-check"></i> <span
+                                                                data-i18n="step1_item_10">Calculs de totaux et formatage unifiés dans les reçus PDF</span></li>
+                                                <li><i class="fa-solid fa-check"></i> <span
+                                                                data-i18n="step1_item_11">Règles supplémentaires d&#x27;intégrité des données pour les lignes de reçus</span></li>
+                                                <li><i class="fa-solid fa-check"></i> <span
+                                                                data-i18n="step1_item_12">Sélection de la devise par boutique et par reçu (multidevise, EUR par défaut)</span></li>
+                                                <li><i class="fa-solid fa-check"></i> <span
+                                                                data-i18n="step1_item_13">Langue d&#x27;interface estonienne (ET)</span></li>
+                                                <li><i class="fa-solid fa-check"></i> <span
+                                                                data-i18n="step1_item_14">Signature des reçus côté serveur : clé privée stockée uniquement dans Edge Function (Vault), jamais envoyée sur l&#x27;appareil de l&#x27;utilisateur</span></li>
+                                                <li><i class="fa-regular fa-circle"></i> <span
+                                                                data-i18n="step1_item_15">Import groupé de reçus historiques via CSV</span></li>
+                                                <li><i class="fa-solid fa-check"></i> <span
+                                                                data-i18n="step1_item_16">Export de reçus (CSV / Excel pour la comptabilité)</span></li>
+                                                <li><i class="fa-solid fa-check"></i> <span
+                                                                data-i18n="step1_item_17">Protection contre les doublons de reçus (idempotence) en cas de nouvelle tentative ou coupure réseau</span></li>
+                                                <li><i class="fa-solid fa-check"></i> <span
+                                                                data-i18n="step1_item_18">SEO et accessibilité (A11y) : cartes OpenGraph/Twitter, balises canoniques, navigation au clavier</span></li>
+                                        </ul>
+                                        <div class="decision-gate">
+                                                <i class="fa-solid fa-signs-post"></i>
+                                                <span data-i18n="step1_gate">Cette étape pose une base technique solide avant d&#x27;intégrer plus de boutiques et d&#x27;augmenter le volume de reçus.</span>
+                                        </div>
+                                </div>
+
+                                <div class="timeline-card" data-animate="left">
+                                        <div class="card-status upcoming" data-i18n="step2_badge"><i
+                                                        class="fa-solid fa-user-plus"></i> Mois 1 à 3</div>
+                                        <span class="role-tag role-tag-a" data-i18n="step2_role_tag">Rôle A + activation</span>
+                                        <h2 data-i18n="step2_title">Étape 2 : activation client — rétention J30</h2>
+                                        <p class="stage-context" data-i18n="step2_context">La saisie manuelle des reçus est le frein n° 1 au retour des utilisateurs. L&#x27;OCR, l&#x27;import par e-mail et les notifications push doivent transformer l&#x27;application en habitude, pas en essai ponctuel.</p>
+                                        <ul class="feature-list">
+                                                <li><i class="fa-solid fa-check"></i> <span
+                                                                data-i18n="step2_item_1">Remplissage automatique des champs depuis la photo d&#x27;un reçu (OCR)</span></li>
+                                                <li><i class="fa-regular fa-circle"></i> <span
+                                                                data-i18n="step2_item_2">Importation des reçus par e-mail (Amazon, Apple, MediaMarkt, etc.)</span></li>
+                                                <li><i class="fa-solid fa-check"></i> <span
+                                                                data-i18n="step2_item_3">Notifications push pour expiration de garantie, nouveaux reçus et remboursements</span></li>
+                                                <li><i class="fa-solid fa-check"></i> <span
+                                                                data-i18n="step2_item_4">Envoi automatisé du résumé hebdomadaire (cron / Edge Function)</span></li>
+                                                <li><i class="fa-solid fa-check"></i> <span
+                                                                data-i18n="step2_item_5">Export de la date de fin de garantie vers le calendrier (.ics pour Google/Apple Calendar)</span></li>
+                                                <li><i class="fa-regular fa-circle"></i> <span
+                                                                data-i18n="step2_item_6">Journal d&#x27;entretien et de réparations par article (interventions, dates, coûts)</span></li>
+                                                <li><i class="fa-regular fa-circle"></i> <span
+                                                                data-i18n="step2_item_7">Assistant de réclamation de garantie : e-mail pré-rempli au vendeur avec lien vers le reçu</span></li>
+                                                <li><i class="fa-regular fa-circle"></i> <span
+                                                                data-i18n="step2_item_9">Transfert d&#x27;un article à un nouveau propriétaire lors de la revente (QR avec historique de propriété)</span></li>
+                                                <li><i class="fa-solid fa-check"></i> <span
+                                                                data-i18n="step2_item_10">PWA avec mode hors ligne, installation sur l&#x27;écran d&#x27;accueil et raccourci de vérification QR</span>
+                                                </li>
+                                        </ul>
+                                </div>
+
+                                <div class="timeline-card" data-animate="right">
+                                        <div class="card-status future" data-i18n="step3_badge"><i
+                                                        class="fa-solid fa-store"></i> Mois 3 à 6</div>
+                                        <span class="role-tag role-tag-b" data-i18n="step3_role_tag">Rôle B + outils pro</span>
+                                        <h2 data-i18n="step3_title">Étape 3 : outils pour les professionnels</h2>
+                                        <p class="stage-context" data-i18n="step3_context">Les boutiques n&#x27;émettront pas de reçus manuellement. Il nous faut des intégrations POS, une API et une mise en route fluide — c&#x27;est ainsi que l&#x27;émission devient un geste naturel lors de la vente.</p>
+                                        <ul class="feature-list">
+                                                <li><i class="fa-regular fa-circle"></i> <span
+                                                                data-i18n="step3_item_1">Plugins pour POS et e-commerce (Shopify, WooCommerce, Lightspeed)</span></li>
+                                                <li><i class="fa-regular fa-circle"></i> <span
+                                                                data-i18n="step3_item_2">API REST publique pour l&#x27;émission programmatique de reçus</span></li>
+                                                <li><i class="fa-regular fa-circle"></i> <span
+                                                                data-i18n="step3_item_3">Webhooks d&#x27;événements (reçu émis, reçu vérifié)</span></li>
+                                                <li><i class="fa-regular fa-circle"></i> <span
+                                                                data-i18n="step3_item_4">Comptes boutique multi-utilisateurs avec rôles employés</span></li>
+                                                <li><i class="fa-regular fa-circle"></i> <span
+                                                                data-i18n="step3_item_5">Personnalisation de marque pour les reçus et la page de vérification</span></li>
+                                                <li><i class="fa-solid fa-check"></i> <span
+                                                                data-i18n="step3_item_6">Flux de retour/échange/annulation pour les reçus émis</span></li>
+                                                <li><i class="fa-regular fa-circle"></i> <span
+                                                                data-i18n="step3_item_7">Rotation et révocation des clés de boutique</span></li>
+                                                <li><i class="fa-regular fa-circle"></i> <span
+                                                                data-i18n="step3_item_8">Analyses avancées : LTV, panier moyen, taux de réclamation garantie, % de clients récurrents</span></li>
+                                                <li><i class="fa-regular fa-circle"></i> <span
+                                                                data-i18n="step3_item_9">Vente additionnelle d&#x27;extension de garantie à l&#x27;émission du reçu (commission)</span></li>
+                                        </ul>
+                                </div>
+
+                                <div class="timeline-card" data-animate="left">
+                                        <div class="card-status future" data-i18n="step4_badge"><i
+                                                        class="fa-solid fa-chart-line"></i> Mois 6 à 12</div>
+                                        <span class="role-tag role-tag-both" data-i18n="step4_role_tag">Infrastructure B2B2C</span>
+                                        <h2 data-i18n="step4_title">Étape 4 : monétisation et effets de réseau</h2>
+                                        <p class="stage-context" data-i18n="step4_context">Gratuit pour les premiers commerçants partenaires durant le déploiement. Les offres business et la facturation seront lancées avec la croissance du réseau.</p>
+                                        <ul class="feature-list">
+                                                <li><i class="fa-regular fa-circle"></i> <span
+                                                                data-i18n="step4_item_1">Offres business flexibles et facturation automatisée</span></li>
+                                                <li><i class="fa-regular fa-circle"></i> <span
+                                                                data-i18n="step4_item_2">Widget public « Vérifié par Valuon » pour les sites marchands</span></li>
+                                                <li><i class="fa-regular fa-circle"></i> <span
+                                                                data-i18n="step4_item_3">API de vérification payante pour les assureurs et plateformes de revente</span></li>
+                                                <li><i class="fa-solid fa-check"></i> <span
+                                                                data-i18n="step4_item_4">Liste de contrôle d&#x27;intégration pour les nouvelles boutiques dans le tableau de bord</span></li>
+                                        </ul>
+                                        <div class="decision-gate">
+                                                <i class="fa-solid fa-signs-post"></i>
+                                                <span data-i18n="step4_gate">L&#x27;offre payante n&#x27;est lancée qu&#x27;après confirmation écrite des commerçants, jamais en même temps que le pilote.</span>
+                                        </div>
+                                </div>
+
+                                <div class="timeline-card" data-animate="right">
+                                        <div class="card-status vision" data-i18n="step5_badge"><i
+                                                        class="fa-solid fa-earth-europe"></i> Année 2</div>
+                                        <span class="role-tag role-tag-both" data-i18n="step5_role_tag">A + B → décision C</span>
+                                        <h2 data-i18n="step5_title">Étape 5 : expansion géographique et juridique</h2>
+                                        <p class="stage-context" data-i18n="step5_context">D&#x27;un seul pays et d&#x27;un seul rôle vers plusieurs juridictions. Chaque nouveau marché n&#x27;est lancé qu&#x27;après un succès mesurable sur le précédent.</p>
+                                        <ul class="feature-list">
+                                                <li><i class="fa-regular fa-circle"></i> <span
+                                                                data-i18n="step5_item_1">Pilote Rôle A en Estonie (5 à 10 commerçants) — Valuon comme unique système de reçus</span>
+                                                </li>
+                                                <li><i class="fa-regular fa-circle"></i> <span
+                                                                data-i18n="step5_item_2">Pilote Rôle A parallèle à petite échelle aux États-Unis</span></li>
+                                                <li><i class="fa-regular fa-circle"></i> <span
+                                                                data-i18n="step5_item_3">Première intégration Rôle B : connecteur API TSE/caisse enregistreuse (Allemagne)</span></li>
+                                                <li><i class="fa-regular fa-circle"></i> <span
+                                                                data-i18n="step5_item_4">Consultation juridique : un reçu importé peut-il être qualifié d&#x27;« officiel »</span></li>
+                                                <li><i class="fa-regular fa-circle"></i> <span
+                                                                data-i18n="step5_item_7">Conformité réglementaire européenne et déploiement multi-pays (à partir de l&#x27;Estonie)</span></li>
+                                                <li><i class="fa-regular fa-circle"></i> <span
+                                                                data-i18n="step5_item_5">Extension du Rôle A vers l&#x27;Irlande/la Finlande après le succès en Estonie</span></li>
+                                                <li><i class="fa-regular fa-circle"></i> <span
+                                                                data-i18n="step5_item_6">Extension du Rôle B vers la France (certification des caisses à partir de sept. 2026)</span></li>
+                                                <li><i class="fa-regular fa-circle"></i> <span
+                                                                data-i18n="step5_item_8">Décision Rôle C — uniquement sur demande confirmée, pas avant 2028</span></li>
+                                        </ul>
+                                        <div class="decision-gate">
+                                                <i class="fa-solid fa-signs-post"></i>
+                                                <span data-i18n="step5_gate">Indicateur clé : rétention J30 ≥ 25 %. Si la rétention est faible, envisager un widget intégrable plutôt qu&#x27;une application autonome.</span>
+                                        </div>
+                                </div>
+
+                        </div>
+                </section>
+        </main>
+
+        <footer class="footer">
+                <div class="container copyright">
+                        <nav class="footer-nav-links" aria-label="Navigation">
+                                <a href="/fr/" data-i18n="footer_nav_home">Accueil</a>
+                                <a href="/fr/about" data-i18n="footer_nav_about">À propos</a>
+                                <a href="/fr/verify" data-i18n="footer_nav_verify">Vérifier un reçu</a>
+                                <a href="/fr/privacy" data-i18n="footer_nav_privacy">Confidentialité</a>
+                                <a href="/fr/terms" data-i18n="footer_nav_terms">Conditions</a>
+                        </nav>
+                        <p data-i18n="footer_copyright">© 2026 Valuon. Tous droits réservés.</p>
+                </div>
+        </footer>
+
+        <script defer src="/js/theme.js?v=202612120528"></script>
+        <script defer src="/js/animations.js?v=202612120528"></script>
+        <script>document.addEventListener('DOMContentLoaded', () => { const n = document.querySelector('.navbar'); if (n) { const t = () => n.classList.toggle('scrolled', window.scrollY > 12); t(); window.addEventListener('scroll', t, { passive: !0 }) } })</script>
+        <script defer src="/js/cookie-banner.js?v=202612120528"></script>
+        <script>  window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+        </script>
+        <script defer src="/_vercel/insights/script.js"></script>
+        <script defer src="/js/pwa.js?v=202612120528"></script>
+</body>
+
+</html>

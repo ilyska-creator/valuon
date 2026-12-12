@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="ru">
+
+<head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <script>(function(){var L=["en","et","de","fr","es","ru"];function n(v){var c=String(v||"").toLowerCase().split(/[-_]/)[0];return L.indexOf(c)!==-1?c:"";}function d(){try{var a=(navigator.languages&&navigator.languages.length)?navigator.languages:[navigator.language||""];for(var i=0;i<a.length;i++){var m=n(a[i]);if(m)return m;}}catch(_){}return"en";}function g(){var u=/^\/(et|de|fr|es|ru)(?:\/|$)/i.exec(location.pathname||"");if(u)return u[1].toLowerCase();try{var s=n(localStorage.getItem("valuon-lang"));if(s)return s;}catch(_){}return d();}window.getValuonLang=g;try{document.documentElement.lang=g();}catch(_){}})();</script>
+        <script defer src="/js/i18n.js?v=202612120528" data-i18n-ns="roadmap"></script>
+        <title>Дорожная карта Valuon — Этапы развития платформы</title>
+        <meta name="description"
+                content="План развития Valuon: готовые функции MVP, интеграции с кассами, OCR-распознавание чеков, уведомления о гарантии и выход на новые рынки.">
+        <link rel="canonical" href="https://valuon.online/ru/roadmap">
+    <!-- hreflang:start -->
+    <link rel="alternate" hreflang="en" href="https://valuon.online/roadmap">
+    <link rel="alternate" hreflang="et" href="https://valuon.online/et/roadmap">
+    <link rel="alternate" hreflang="de" href="https://valuon.online/de/roadmap">
+    <link rel="alternate" hreflang="fr" href="https://valuon.online/fr/roadmap">
+    <link rel="alternate" hreflang="es" href="https://valuon.online/es/roadmap">
+    <link rel="alternate" hreflang="ru" href="https://valuon.online/ru/roadmap">
+    <link rel="alternate" hreflang="x-default" href="https://valuon.online/roadmap">
+    <!-- hreflang:end -->
+
+        <meta property="og:site_name" content="Valuon">
+        <meta property="og:type" content="website">
+        <meta property="og:url" content="https://valuon.online/ru/roadmap">
+        <meta property="og:locale" content="ru_RU">
+        <meta property="og:locale:alternate" content="et_EE">
+        <meta property="og:locale:alternate" content="de_DE">
+        <meta property="og:locale:alternate" content="fr_FR">
+        <meta property="og:locale:alternate" content="es_ES">
+        <meta property="og:locale:alternate" content="en_US">
+        <meta property="og:title" content="Дорожная карта Valuon — Этапы развития платформы">
+        <meta property="og:description"
+                content="План развития Valuon: готовые функции MVP, интеграции с кассами, OCR-распознавание чеков, уведомления о гарантии и выход на новые рынки.">
+        <meta property="og:image" content="https://valuon.online/assets/og-image.jpg">
+        <meta property="og:image:width" content="1200">
+        <meta property="og:image:height" content="630">
+        <meta property="og:image:alt" content="Valuon — unified digital receipt and warranty system">
+
+        <meta name="twitter:card" content="summary_large_image">
+        <meta name="twitter:url" content="https://valuon.online/ru/roadmap">
+        <meta name="twitter:title" content="Дорожная карта Valuon — Этапы развития платформы">
+        <meta name="twitter:description"
+                content="План развития Valuon: готовые функции MVP, интеграции с кассами, OCR-распознавание чеков, уведомления о гарантии и выход на новые рынки.">
+        <meta name="twitter:image" content="https://valuon.online/assets/og-image.jpg">
+        <meta name="twitter:image:alt" content="Valuon — unified digital receipt and warranty system">
+
+        <script type="application/ld+json">
+    {
+        "@context": "https://schema.org",
+        "@graph": [
+            {
+                "@type": "WebPage",
+                "name": "Дорожная карта Valuon — Этапы развития платформы",
+                "url": "https://valuon.online/ru/roadmap",
+                "description": "План развития Valuon: готовые функции MVP, интеграции с кассами, OCR-распознавание чеков, уведомления о гарантии и выход на новые рынки.",
+                "isPartOf": {
+                    "@id": "https://valuon.online/#website"
+                },
+                "@id": "https://valuon.online/ru/roadmap#webpage",
+                "inLanguage": "ru"
+            },
+            {
+                "@type": "BreadcrumbList",
+                "itemListElement": [
+                    {
+                        "@type": "ListItem",
+                        "position": 1,
+                        "name": "Valuon",
+                        "item": "https://valuon.online/ru/"
+                    },
+                    {
+                        "@type": "ListItem",
+                        "position": 2,
+                        "name": "Roadmap",
+                        "item": "https://valuon.online/ru/roadmap"
+                    }
+                ]
+            }
+        ]
+    }
+    </script>
+
+        <link rel="preconnect" href="https://fonts.googleapis.com">
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800&family=Manrope:wght@400;500;600;700;800&display=swap">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800&family=Manrope:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800&family=Manrope:wght@400;500;600;700;800&display=swap"></noscript>
+        <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
+                media="print" onload="this.media='all'"><noscript>
+                <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+        </noscript>
+        <link rel="icon" href="/favicon.ico" sizes="any">
+        <link rel="icon" type="image/png" sizes="48x48" href="/assets/icons/favicon-48.png">
+        <link rel="icon" type="image/png" sizes="192x192" href="/assets/icons/icon-192.png">
+        <script>
+                (function () { try { var t = localStorage.getItem('valuon-theme'); if (t === 'dark') document.documentElement.setAttribute('data-theme', 'dark'); } catch (_) {} if (window.getValuonLang) document.documentElement.lang = window.getValuonLang(); })();
+        </script>
+        <link rel="stylesheet" href="/css/style.css?v=202612120528">
+        <link rel="stylesheet" href="/css/roadmap.css?v=202612120528">
+        <meta name="theme-color" content="#2563eb">
+        <link rel="manifest" href="/manifest.webmanifest">
+        <link rel="apple-touch-icon" sizes="180x180" href="/assets/icons/apple-touch-icon.png">
+        <meta name="apple-mobile-web-app-capable" content="yes">
+        <meta name="mobile-web-app-capable" content="yes">
+        <meta name="apple-mobile-web-app-status-bar-style" content="default">
+        <meta name="apple-mobile-web-app-title" content="Valuon">
+</head>
+
+<body>
+        <a href="#main-content" class="skip-link">Skip to content</a>
+        <nav class="navbar">
+                <div class="container nav-wrapper">
+                        <a href="/ru/" class="brand">VALUON</a>
+                        <div class="nav-actions">
+                                <button type="button" id="theme-toggle" class="icon-btn" aria-label="Toggle Theme"><i
+                                                class="fa-solid fa-moon"></i></button>
+                                <button type="button" id="lang-toggle" class="icon-btn"
+                                        aria-label="Toggle Language"><span>EN</span></button>
+                                <a href="/ru/" class="btn btn-outline small" data-i18n="roadmap_back">← На главную</a>
+                        </div>
+                </div>
+        </nav>
+
+        <main id="main-content" tabindex="-1">
+                <header class="roadmap-header section">
+                        <div class="container">
+                                <h1 class="fade-in-up" data-i18n="roadmap_title">Дорожная карта Valuon: единая платформа официальных чеков</h1>
+                                <p class="fade-in-up delay-1" data-i18n="roadmap_desc">План развития от рабочего MVP до единой платформы доступа к официальным чекам в разных странах.</p>
+                        </div>
+                </header>
+
+                <section class="roles-section section">
+                        <div class="container">
+                                <h2 class="roles-heading fade-in-up" data-i18n="roles_section_title">Две роли Valuon, а не одна универсальная</h2>
+                                <div class="role-grid">
+                                        <div class="role-card role-card-a fade-in-up" data-animate="up">
+                                                <div class="role-icon role-icon-a"><i class="fa-solid fa-stamp"></i>
+                                                </div>
+                                                <span class="role-tag role-tag-a" data-i18n="role_a_tag">Роль А</span>
+                                                <h3 data-i18n="role_a_title">Первичный эмитент</h3>
+                                                <p data-i18n="role_a_desc">Эстония, Ирландия, Мальта, Финляндия, Лихтенштейн, США — там, где нет обязательной фискализации, чек Valuon может быть настоящим официальным цифровым чеком, а не имитацией.</p>
+                                        </div>
+                                        <div class="role-card role-card-b fade-in-up" data-animate="up">
+                                                <div class="role-icon role-icon-b"><i
+                                                                class="fa-solid fa-layer-group"></i></div>
+                                                <span class="role-tag role-tag-b" data-i18n="role_b_tag">Роль Б</span>
+                                                <h3 data-i18n="role_b_title">Реестр поверх официального</h3>
+                                                <p data-i18n="role_b_desc">Германия, Франция, Италия, Испания и другие — чек уже подписан государственно сертифицированной кассой. Valuon подключается к этим данным и даёт чеку вторую жизнь у покупателя.</p>
+                                        </div>
+                                        <div class="role-card role-card-c fade-in-up" data-animate="up">
+                                                <div class="role-icon role-icon-c"><i
+                                                                class="fa-solid fa-hourglass-half"></i></div>
+                                                <span class="role-tag role-tag-c" data-i18n="role_c_tag">Роль В — отложено</span>
+                                                <h3 data-i18n="role_c_title">Собственная сертификация</h3>
+                                                <p data-i18n="role_c_desc">Стать сертифицированным фискальным провайдером самим (как fiskaly/efsta) — дорогой многолетний путь. Решение принимается не раньше 2028 года, под подтверждённый масштаб.</p>
+                                        </div>
+                                </div>
+                                <p class="roles-note" data-i18n="roles_note">Гарантии, история владения и перепродажа техники работают поверх обеих ролей как надстройка — они делают возврат в приложение осмысленным, но не являются целью сами по себе.</p>
+                        </div>
+                </section>
+
+                <section class="roadmap-section">
+                        <div class="container timeline-container">
+
+                                <div class="timeline-card" data-animate="left">
+                                        <div class="card-status current" data-i18n="step0_badge"><i
+                                                        class="fa-solid fa-rocket"></i> Уже готово</div>
+                                        <span class="role-tag role-tag-neutral" data-i18n="step0_role_tag">Роль А + Роль Б — основа</span>
+                                        <h2 data-i18n="step0_title">MVP: текущий этап — что уже сделано</h2>
+                                        <p class="stage-context" data-i18n="step0_context">Рабочий продукт, который можно открыть, зарегистрироваться и начать использовать. Дальнейшие этапы строятся поверх этой базы.</p>
+                                        <ul class="feature-list">
+                                                <li><i class="fa-solid fa-check"></i> <span
+                                                                data-i18n="step0_item_1">Регистрация с email/паролем, подтверждение email, восстановление пароля</span></li>
+                                                <li><i class="fa-solid fa-check"></i> <span data-i18n="step0_item_2">Проверка от ботов при входе и регистрации</span></li>
+                                                <li><i class="fa-solid fa-check"></i> <span
+                                                                data-i18n="step0_item_3">Смена email, редактирование имени/фамилии в настройках</span></li>
+                                                <li><i class="fa-solid fa-check"></i> <span
+                                                                data-i18n="step0_item_4">Добавление вещи вручную: название, тип, бренд, цена, серийный номер, дата покупки, срок гарантии</span></li>
+                                                <li><i class="fa-solid fa-check"></i> <span
+                                                                data-i18n="step0_item_5">Автоматический расчёт даты окончания гарантии</span></li>
+                                                <li><i class="fa-solid fa-check"></i> <span
+                                                                data-i18n="step0_item_6">Раздел уведомлений: гарантия ≤30 дней или истекла</span></li>
+                                                <li><i class="fa-solid fa-check"></i> <span
+                                                                data-i18n="step0_item_7">Загрузка фото/PDF чека, drag&amp;drop, привязка к вещи</span></li>
+                                                <li><i class="fa-solid fa-check"></i> <span
+                                                                data-i18n="step0_item_8">Бизнес: создание магазина, генерация Ed25519 ключей</span></li>
+                                                <li><i class="fa-solid fa-check"></i> <span
+                                                                data-i18n="step0_item_9">Бизнес: выписка чека с несколькими позициями и цифровой подписью</span></li>
+                                                <li><i class="fa-solid fa-check"></i> <span
+                                                                data-i18n="step0_item_10">Бизнес: PDF с QR-кодом, график продаж</span></li>
+                                                <li><i class="fa-solid fa-check"></i> <span
+                                                                data-i18n="step0_item_11">Верификация: сканирование QR камерой, загрузка PDF, проверка Ed25519</span></li>
+                                                <li><i class="fa-solid fa-check"></i> <span
+                                                                data-i18n="step0_item_12">Тёмная/светлая тема, мультиязычность (6 языков: EN, ET, DE, FR, ES, RU)</span></li>
+                                                <li><i class="fa-solid fa-check"></i> <span
+                                                                data-i18n="step0_item_13">Серверная верификация подписи: Edge Function с rate-лимитом по IP, анонимная страница проверки</span></li>
+                                                <li><i class="fa-solid fa-check"></i> <span
+                                                                data-i18n="step0_item_14">Бизнес: выручка, средний чек, графики с периодами, фильтры, удаление чеков</span>
+                                                </li>
+                                                <li><i class="fa-solid fa-check"></i> <span
+                                                                data-i18n="step0_item_15">Черновик чека: автосохранение формы и восстановление</span></li>
+                                                <li><i class="fa-solid fa-check"></i> <span
+                                                                data-i18n="step0_item_16">Автоподстановка покупателя по email с историей клиентов</span></li>
+                                                <li><i class="fa-solid fa-check"></i> <span
+                                                                data-i18n="step0_item_17">Бизнес: загрузка логотипов магазинов и отображение в PDF чеках</span></li>
+                                                <li><i class="fa-solid fa-check"></i> <span
+                                                                data-i18n="step0_item_19">Вход и регистрация через Google (Google OAuth) с автопривязкой ранее выписанных чеков</span></li>
+                                                <li><i class="fa-solid fa-check"></i> <span
+                                                                data-i18n="step0_item_20">Выдача и автопривязка чеков по номеру телефона и email — чеки подтягиваются сами после регистрации, привязки номера или смены почты</span></li>
+                                                <li><i class="fa-solid fa-check"></i> <span
+                                                                data-i18n="step0_item_21">Telegram-бот (@Valuonbot): подтверждение номера без SMS, мгновенные алерты о новых чеках, возвратах и гарантиях и автопривязка чеков</span></li>
+                                                <li><i class="fa-solid fa-check"></i> <span
+                                                                data-i18n="step0_item_22">Каталог товаров и услуг + массовый импорт из CSV / Excel (до 2000 позиций, категории, скидки, быстрый выбор при выписке)</span>
+                                                </li>
+                                                <li><i class="fa-solid fa-check"></i> <span
+                                                                data-i18n="step0_item_23">Учёт кассовых терминалов (POS): добавление терминалов с серийными номерами и привязка к чекам</span></li>
+                                                <li><i class="fa-solid fa-check"></i> <span
+                                                                data-i18n="step0_item_24">Мгновенные обновления в реальном времени (Realtime): новые чеки, возвраты и аннулирования появляются без перезагрузки страницы</span></li>
+                                        </ul>
+                                </div>
+
+                                <div class="timeline-card" data-animate="right">
+                                        <div class="card-status upcoming" data-i18n="step1_badge"><i
+                                                        class="fa-solid fa-shield"></i> Текущая работа</div>
+                                        <span class="role-tag role-tag-neutral"
+                                                data-i18n="step1_role_tag">Инфраструктура</span>
+                                        <h2 data-i18n="step1_title">Этап 1: доработка технической базы</h2>
+                                        <p class="stage-context" data-i18n="step1_context">Прежде чем звать больше магазинов и пользователей — нужно укрепить то, что уже построено.</p>
+                                        <ul class="feature-list">
+                                                <li><i class="fa-regular fa-circle"></i> <span
+                                                                data-i18n="step1_item_3">Автоматизация версионирования схемы базы данных и политик доступа</span></li>
+                                                <li><i class="fa-solid fa-check"></i> <span
+                                                                data-i18n="step1_item_4">Подключить проверку сложности пароля на регистрации и сбросе</span></li>
+                                                <li><i class="fa-solid fa-check"></i> <span
+                                                                data-i18n="step1_item_5">Расширенные политики защиты браузера и заголовки безопасности (CSP, HSTS, Permissions-Policy)</span></li>
+                                                <li><i class="fa-regular fa-circle"></i> <span
+                                                                data-i18n="step1_item_7">Дополнительная серверная валидация загружаемых файлов чеков</span></li>
+                                                <li><i class="fa-solid fa-check"></i> <span
+                                                                data-i18n="step1_item_8">Версионирование формата криптографической подписи чека (Ed25519 v2 с обратной совместимостью v1)</span></li>
+                                                <li><i class="fa-solid fa-check"></i> <span
+                                                                data-i18n="step1_item_9">Снимок реквизитов магазина на момент выпуска чека при верификации</span></li>
+                                                <li><i class="fa-solid fa-check"></i> <span
+                                                                data-i18n="step1_item_10">Унификация расчётов и форматирования сумм в PDF-чеках</span></li>
+                                                <li><i class="fa-solid fa-check"></i> <span
+                                                                data-i18n="step1_item_11">Дополнительные правила целостности данных позиций чека</span></li>
+                                                <li><i class="fa-solid fa-check"></i> <span
+                                                                data-i18n="step1_item_12">Выбор валюты магазина и чека (мультивалютность, EUR по умолчанию)</span></li>
+                                                <li><i class="fa-solid fa-check"></i> <span
+                                                                data-i18n="step1_item_13">Эстонский язык интерфейса (ET)</span></li>
+                                                <li><i class="fa-solid fa-check"></i> <span
+                                                                data-i18n="step1_item_14">Подпись чека на сервере: приватный ключ хранится только в Edge Function (Vault), на устройство не передаётся</span></li>
+                                                <li><i class="fa-regular fa-circle"></i> <span
+                                                                data-i18n="step1_item_15">Импорт исторических чеков через CSV</span></li>
+                                                <li><i class="fa-solid fa-check"></i> <span
+                                                                data-i18n="step1_item_16">Экспорт чеков (CSV / Excel для бухгалтерии)</span></li>
+                                                <li><i class="fa-solid fa-check"></i> <span
+                                                                data-i18n="step1_item_17">Защита от дублей при выписке чеков (идемпотентность) при повторном нажатии или сбое сети</span></li>
+                                                <li><i class="fa-solid fa-check"></i> <span
+                                                                data-i18n="step1_item_18">SEO и доступность (A11y): OpenGraph/Twitter-карточки, canonical-теги, клавиатурная навигация</span></li>
+                                        </ul>
+                                        <div class="decision-gate">
+                                                <i class="fa-solid fa-signs-post"></i>
+                                                <span data-i18n="step1_gate">Этот этап закладывает надёжную техническую основу перед подключением новых магазинов и ростом объёма чеков.</span>
+                                        </div>
+                                </div>
+
+                                <div class="timeline-card" data-animate="left">
+                                        <div class="card-status upcoming" data-i18n="step2_badge"><i
+                                                        class="fa-solid fa-user-plus"></i> Месяцы 1–3</div>
+                                        <span class="role-tag role-tag-a" data-i18n="step2_role_tag">Роль А + активация</span>
+                                        <h2 data-i18n="step2_title">Этап 2: активация покупателя — retention D30</h2>
+                                        <p class="stage-context" data-i18n="step2_context">Ручной ввод чека — главный барьер возврата. OCR, импорт из почты и push-уведомления должны сделать приложение привычкой, а не одноразовым экспериментом.</p>
+                                        <ul class="feature-list">
+                                                <li><i class="fa-solid fa-check"></i> <span
+                                                                data-i18n="step2_item_1">Автозаполнение полей вещи по фото чека (OCR)</span></li>
+                                                <li><i class="fa-regular fa-circle"></i> <span
+                                                                data-i18n="step2_item_2">Импорт чеков из почты (Amazon, Apple, MediaMarkt и др.)</span></li>
+                                                <li><i class="fa-solid fa-check"></i> <span
+                                                                data-i18n="step2_item_3">Push-уведомления об истечении гарантии, новых чеках и возвратах</span></li>
+                                                <li><i class="fa-solid fa-check"></i> <span
+                                                                data-i18n="step2_item_4">Автоматическая еженедельная сводка (cron / Edge Function)</span></li>
+                                                <li><i class="fa-solid fa-check"></i> <span
+                                                                data-i18n="step2_item_5">Экспорт даты окончания гарантии в календарь (.ics для Google/Apple Calendar)</span></li>
+                                                <li><i class="fa-regular fa-circle"></i> <span
+                                                                data-i18n="step2_item_6">Журнал сервисного обслуживания вещи (ремонты, даты, стоимость)</span></li>
+                                                <li><i class="fa-regular fa-circle"></i> <span
+                                                                data-i18n="step2_item_7">Мастер гарантийного обращения: письмо продавцу со ссылкой на чек</span></li>
+                                                <li><i class="fa-regular fa-circle"></i> <span
+                                                                data-i18n="step2_item_9">Передача вещи новому владельцу при перепродаже (QR с историей)</span></li>
+                                                <li><i class="fa-solid fa-check"></i> <span
+                                                                data-i18n="step2_item_10">PWA-версия с офлайн-режимом, установкой на телефон и ярлыком проверки QR</span>
+                                                </li>
+                                        </ul>
+                                </div>
+
+                                <div class="timeline-card" data-animate="right">
+                                        <div class="card-status future" data-i18n="step3_badge"><i
+                                                        class="fa-solid fa-store"></i> Месяцы 3–6</div>
+                                        <span class="role-tag role-tag-b" data-i18n="step3_role_tag">Роль Б + бизнес-инструменты</span>
+                                        <h2 data-i18n="step3_title">Этап 3: инструменты для бизнеса</h2>
+                                        <p class="stage-context" data-i18n="step3_context">Магазины не будут выписывать чеки вручную. Нужны интеграции с кассами, API и бесшовный онбординг — только тогда выписка чека станет естественной частью продажи.</p>
+                                        <ul class="feature-list">
+                                                <li><i class="fa-regular fa-circle"></i> <span
+                                                                data-i18n="step3_item_1">Плагины к кассам и e-commerce (Shopify, WooCommerce, Lightspeed)</span></li>
+                                                <li><i class="fa-regular fa-circle"></i> <span
+                                                                data-i18n="step3_item_2">Публичный REST API для программной выписки чеков</span></li>
+                                                <li><i class="fa-regular fa-circle"></i> <span
+                                                                data-i18n="step3_item_3">Вебхуки на события (чек выписан, чек верифицирован)</span></li>
+                                                <li><i class="fa-regular fa-circle"></i> <span
+                                                                data-i18n="step3_item_4">Мультипользовательские аккаунты магазина (роли сотрудников)</span></li>
+                                                <li><i class="fa-regular fa-circle"></i> <span
+                                                                data-i18n="step3_item_5">Кастомный брендинг чека и страницы верификации</span></li>
+                                                <li><i class="fa-solid fa-check"></i> <span
+                                                                data-i18n="step3_item_6">Workflow возврата/обмена/аннулирования чека</span></li>
+                                                <li><i class="fa-regular fa-circle"></i> <span
+                                                                data-i18n="step3_item_7">Ротация и отзыв криптоключей магазина</span></li>
+                                                <li><i class="fa-regular fa-circle"></i> <span
+                                                                data-i18n="step3_item_8">Расширенная аналитика: LTV, средний чек, доля гарантийных обращений, % вернувшихся покупателей</span></li>
+                                                <li><i class="fa-regular fa-circle"></i> <span
+                                                                data-i18n="step3_item_9">Продажа расширенной гарантии в момент выписки чека (комиссия)</span></li>
+                                        </ul>
+                                </div>
+
+                                <div class="timeline-card" data-animate="left">
+                                        <div class="card-status future" data-i18n="step4_badge"><i
+                                                        class="fa-solid fa-chart-line"></i> Месяцы 6–12</div>
+                                        <span class="role-tag role-tag-both" data-i18n="step4_role_tag">B2B2C-инфраструктура</span>
+                                        <h2 data-i18n="step4_title">Этап 4: монетизация и сетевой эффект</h2>
+                                        <p class="stage-context" data-i18n="step4_context">Бесплатно для первых магазинов-партнёров на этапе запуска. Гибкие бизнес-тарифы и биллинг запускаются по мере роста сети мерчантов.</p>
+                                        <ul class="feature-list">
+                                                <li><i class="fa-regular fa-circle"></i> <span
+                                                                data-i18n="step4_item_1">Гибкие бизнес-тарифы и автоматический биллинг</span></li>
+                                                <li><i class="fa-regular fa-circle"></i> <span
+                                                                data-i18n="step4_item_2">Публичный виджет «Verified by Valuon» для сайта магазина</span></li>
+                                                <li><i class="fa-regular fa-circle"></i> <span
+                                                                data-i18n="step4_item_3">Платный API верификации для страховых и площадок перепродажи</span></li>
+                                                <li><i class="fa-solid fa-check"></i> <span
+                                                                data-i18n="step4_item_4">Онбординг-чеклист для нового магазина в дашборде</span></li>
+                                        </ul>
+                                        <div class="decision-gate">
+                                                <i class="fa-solid fa-signs-post"></i>
+                                                <span data-i18n="step4_gate">Платный тариф запускается только после письменного подтверждения магазинов, а не одновременно с пилотом.</span>
+                                        </div>
+                                </div>
+
+                                <div class="timeline-card" data-animate="right">
+                                        <div class="card-status vision" data-i18n="step5_badge"><i
+                                                        class="fa-solid fa-earth-europe"></i> Год 2</div>
+                                        <span class="role-tag role-tag-both" data-i18n="step5_role_tag">А + Б → решение по В</span>
+                                        <h2 data-i18n="step5_title">Этап 5: географическое и юридическое расширение</h2>
+                                        <p class="stage-context" data-i18n="step5_context">Из одной страны и одной роли — в несколько юрисдикций. Каждый новый рынок запускается только после измеримого успеха на предыдущем.</p>
+                                        <ul class="feature-list">
+                                                <li><i class="fa-regular fa-circle"></i> <span
+                                                                data-i18n="step5_item_1">Пилот Роли А в Эстонии (5–10 продавцов) — Valuon как их единственная система чеков</span>
+                                                </li>
+                                                <li><i class="fa-regular fa-circle"></i> <span
+                                                                data-i18n="step5_item_2">Параллельный точечный пилот Роли А в США</span></li>
+                                                <li><i class="fa-regular fa-circle"></i> <span
+                                                                data-i18n="step5_item_3">Первая интеграция Роли Б: коннектор к TSE/кассовому API (Германия)</span></li>
+                                                <li><i class="fa-regular fa-circle"></i> <span
+                                                                data-i18n="step5_item_4">Юридическая консультация: можно ли называть импортированный чек «официальным»</span></li>
+                                                <li><i class="fa-regular fa-circle"></i> <span
+                                                                data-i18n="step5_item_7">Соответствие требованиям ЕС и локальная комплаенс-поддержка (начиная с Эстонии)</span></li>
+                                                <li><i class="fa-regular fa-circle"></i> <span
+                                                                data-i18n="step5_item_5">Расширение Роли А на Ирландию/Финляндию при успехе Эстонии</span></li>
+                                                <li><i class="fa-regular fa-circle"></i> <span
+                                                                data-i18n="step5_item_6">Расширение Роли Б на Францию (сертификация касс с сентября 2026)</span></li>
+                                                <li><i class="fa-regular fa-circle"></i> <span
+                                                                data-i18n="step5_item_8">Решение по Роли В — только под подтверждённый спрос, не раньше 2028</span></li>
+                                        </ul>
+                                        <div class="decision-gate">
+                                                <i class="fa-solid fa-signs-post"></i>
+                                                <span data-i18n="step5_gate">Ключевая метрика: Retention D30 ≥ 25%. Если retention низкий — рассмотреть встраиваемый виджет вместо отдельного приложения.</span>
+                                        </div>
+                                </div>
+
+                        </div>
+                </section>
+        </main>
+
+        <footer class="footer">
+                <div class="container copyright">
+                        <nav class="footer-nav-links" aria-label="Navigation">
+                                <a href="/ru/" data-i18n="footer_nav_home">Главная</a>
+                                <a href="/ru/about" data-i18n="footer_nav_about">О нас</a>
+                                <a href="/ru/verify" data-i18n="footer_nav_verify">Проверка чека</a>
+                                <a href="/ru/privacy" data-i18n="footer_nav_privacy">Конфиденциальность</a>
+                                <a href="/ru/terms" data-i18n="footer_nav_terms">Условия</a>
+                        </nav>
+                        <p data-i18n="footer_copyright">© 2026 Valuon. Все права защищены.</p>
+                </div>
+        </footer>
+
+        <script defer src="/js/theme.js?v=202612120528"></script>
+        <script defer src="/js/animations.js?v=202612120528"></script>
+        <script>document.addEventListener('DOMContentLoaded', () => { const n = document.querySelector('.navbar'); if (n) { const t = () => n.classList.toggle('scrolled', window.scrollY > 12); t(); window.addEventListener('scroll', t, { passive: !0 }) } })</script>
+        <script defer src="/js/cookie-banner.js?v=202612120528"></script>
+        <script>  window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+        </script>
+        <script defer src="/_vercel/insights/script.js"></script>
+        <script defer src="/js/pwa.js?v=202612120528"></script>
+</body>
+
+</html>

@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="et">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <script>(function(){var L=["en","et","de","fr","es","ru"];function n(v){var c=String(v||"").toLowerCase().split(/[-_]/)[0];return L.indexOf(c)!==-1?c:"";}function d(){try{var a=(navigator.languages&&navigator.languages.length)?navigator.languages:[navigator.language||""];for(var i=0;i<a.length;i++){var m=n(a[i]);if(m)return m;}}catch(_){}return"en";}function g(){var u=/^\/(et|de|fr|es|ru)(?:\/|$)/i.exec(location.pathname||"");if(u)return u[1].toLowerCase();try{var s=n(localStorage.getItem("valuon-lang"));if(s)return s;}catch(_){}return d();}window.getValuonLang=g;try{document.documentElement.lang=g();}catch(_){}})();</script>
+    <script defer src="/js/i18n.js?v=202612120528" data-i18n-ns="verify"></script>
+    <title>Kontrolli digitaalset kviitungit QR-koodi või PDF-iga — Valuon</title>
+    <meta name="description"
+        content="Kontrolli mis tahes Valuoni digitaalse kviitungi ehtsust sekunditega, skannides QR-koodi või laadides üles foto või PDF-i. Põhineb Ed25519 krüptograafial.">
+    <link rel="canonical" href="https://valuon.online/et/verify">
+    <!-- hreflang:start -->
+    <link rel="alternate" hreflang="en" href="https://valuon.online/verify">
+    <link rel="alternate" hreflang="et" href="https://valuon.online/et/verify">
+    <link rel="alternate" hreflang="de" href="https://valuon.online/de/verify">
+    <link rel="alternate" hreflang="fr" href="https://valuon.online/fr/verify">
+    <link rel="alternate" hreflang="es" href="https://valuon.online/es/verify">
+    <link rel="alternate" hreflang="ru" href="https://valuon.online/ru/verify">
+    <link rel="alternate" hreflang="x-default" href="https://valuon.online/verify">
+    <!-- hreflang:end -->
+
+    <meta property="og:site_name" content="Valuon">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://valuon.online/et/verify">
+    <meta property="og:locale" content="et_EE">
+    <meta property="og:locale:alternate" content="en_US">
+    <meta property="og:locale:alternate" content="de_DE">
+    <meta property="og:locale:alternate" content="fr_FR">
+    <meta property="og:locale:alternate" content="es_ES">
+    <meta property="og:locale:alternate" content="ru_RU">
+    <meta property="og:title" content="Kontrolli digitaalset kviitungit QR-koodi või PDF-iga — Valuon">
+    <meta property="og:description"
+        content="Kontrolli mis tahes Valuoni digitaalse kviitungi ehtsust sekunditega, skannides QR-koodi või laadides üles foto või PDF-i. Põhineb Ed25519 krüptograafial.">
+    <meta property="og:image" content="https://valuon.online/assets/og-image.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Valuon — unified digital receipt and warranty system">
+
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:url" content="https://valuon.online/et/verify">
+    <meta name="twitter:title" content="Kontrolli digitaalset kviitungit QR-koodi või PDF-iga — Valuon">
+    <meta name="twitter:description"
+        content="Kontrolli mis tahes Valuoni digitaalse kviitungi ehtsust sekunditega, skannides QR-koodi või laadides üles foto või PDF-i. Põhineb Ed25519 krüptograafial.">
+    <meta name="twitter:image" content="https://valuon.online/assets/og-image.jpg">
+    <meta name="twitter:image:alt" content="Valuon — unified digital receipt and warranty system">
+
+    <script type="application/ld+json">
+    {
+        "@context": "https://schema.org",
+        "@graph": [
+            {
+                "@type": "WebPage",
+                "name": "Kontrolli digitaalset kviitungit QR-koodi või PDF-iga — Valuon",
+                "url": "https://valuon.online/et/verify",
+                "description": "Kontrolli mis tahes Valuoni digitaalse kviitungi ehtsust sekunditega, skannides QR-koodi või laadides üles foto või PDF-i. Põhineb Ed25519 krüptograafial.",
+                "isPartOf": {
+                    "@id": "https://valuon.online/#website"
+                },
+                "@id": "https://valuon.online/et/verify#webpage",
+                "inLanguage": "et"
+            },
+            {
+                "@type": "BreadcrumbList",
+                "itemListElement": [
+                    {
+                        "@type": "ListItem",
+                        "position": 1,
+                        "name": "Valuon",
+                        "item": "https://valuon.online/et/"
+                    },
+                    {
+                        "@type": "ListItem",
+                        "position": 2,
+                        "name": "Verify Receipt",
+                        "item": "https://valuon.online/et/verify"
+                    }
+                ]
+            }
+        ]
+    }
+    </script>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
+    <link rel="preconnect" href="https://qjnzawjivqvgupbgxdao.supabase.co" crossorigin>
+    <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800&family=Manrope:wght@400;500;600;700;800&display=swap">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800&family=Manrope:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800&family=Manrope:wght@400;500;600;700;800&display=swap"></noscript>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
+        media="print" onload="this.media='all'"><noscript>
+        <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    </noscript>
+    <link rel="icon" href="/favicon.ico" sizes="any">
+    <link rel="icon" type="image/png" sizes="48x48" href="/assets/icons/favicon-48.png">
+    <link rel="icon" type="image/png" sizes="192x192" href="/assets/icons/icon-192.png">
+    <script>
+        (function () {
+            let t = null; try { t = localStorage.getItem('valuon-theme'); } catch (_) {}
+            if (t === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+            const h = window.location.hash || '';
+            const s = window.location.search || '';
+            let savedSig = null;
+            try { savedSig = sessionStorage.getItem('valuon-verify-last-sig'); } catch (_) {}
+            if (/[?&#](?:sig|seg|signature|hash)=([^&#]+)/i.test(s + h) || savedSig) {
+                document.documentElement.classList.add('verify-auto-hash');
+            }
+        })();
+    </script>
+    <link rel="stylesheet" href="/css/style.css?v=202612120528">
+    <link rel="stylesheet" href="/css/auth.css?v=202612120528">
+    <link rel="stylesheet" href="/css/verify.css?v=202612120528">
+    <link rel="stylesheet" href="/css/toast.css?v=202612120528">
+    <script defer src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"
+        integrity="sha384-hStSInNIZ8ljtOVrmrgf7zdHMapaLBWoSnPTtF0nzsybp4+LuhDz6sHuEVpWIX8o"
+        crossorigin="anonymous"></script>
+    <meta name="theme-color" content="#2563eb">
+    <link rel="manifest" href="/manifest.webmanifest">
+    <link rel="apple-touch-icon" sizes="180x180" href="/assets/icons/apple-touch-icon.png">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="Valuon">
+</head>
+
+<body class="auth-body verify-body">
+    <a href="#main-content" class="skip-link">Skip to content</a>
+
+    <main id="main-content" class="verify-container" tabindex="-1">
+        <div class="verify-card" data-animate-group data-animate-step="80">
+
+            <div class="verify-top-bar">
+                <a id="verify-back-btn" class="verify-back-link" href="/et/">
+                    <i class="fa-solid fa-arrow-left"></i> <span data-i18n="back">Tagasi</span>
+                </a>
+                <div class="verify-top-actions">
+                    <button type="button" id="theme-toggle" class="icon-btn theme-toggle"
+                        aria-label="Toggle theme"><i class="fa-solid fa-moon"></i></button>
+                    <button type="button" id="lang-toggle" class="icon-btn lang-toggle" title="Switch language"
+                        aria-label="Switch language">EN</button>
+                </div>
+            </div>
+            <div class="verify-logo" data-animate="zoom">
+                <div class="shield-icon">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                        stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                        <path d="M9 12l2 2 4-4" />
+                    </svg>
+                </div>
+                <h1 data-i18n="title">Kviitungi kontroll</h1>
+            </div>
+
+            <p class="verify-subtitle" data-i18n="subtitle" data-animate>Kontrolli kviitungit, skannides selle QR-koodi või laadides üles foto/PDF-i</p>
+
+            <div class="verify-tabs" role="tablist" data-animate>
+                <span class="segmented-indicator verify-tab-indicator" id="verify-tab-indicator"
+                    aria-hidden="true"></span>
+                <button type="button" class="verify-tab active" data-tab="scan" role="tab" aria-selected="true">
+                    <i class="fa-solid fa-camera"></i>
+                    <span data-i18n="tab_scan">Skanni</span>
+                </button>
+                <button type="button" class="verify-tab" data-tab="upload" role="tab" aria-selected="false">
+                    <i class="fa-solid fa-image"></i>
+                    <span data-i18n="tab_upload">Foto / PDF</span>
+                </button>
+                <button type="button" class="verify-tab" data-tab="code" role="tab" aria-selected="false">
+                    <i class="fa-solid fa-link"></i>
+                    <span data-i18n="tab_code">Kood / Link</span>
+                </button>
+            </div>
+
+            <div id="scan-panel" class="verify-panel active">
+                <div id="scan-area" class="scanner-area" data-animate>
+                    <div class="scan-corner tl"></div>
+                    <div class="scan-corner tr"></div>
+                    <div class="scan-corner bl"></div>
+                    <div class="scan-corner br"></div>
+                    <div class="scan-line"></div>
+                    <div class="scanner-content" id="scanner-placeholder">
+                        <i class="fa-solid fa-qrcode"></i>
+                        <div id="scan-hint" class="scan-hint" data-i18n="scan_hint">Suuna kaamera QR-koodile</div>
+                    </div>
+                    <video id="scanner-video" class="scanner-video" playsinline muted></video>
+                    <canvas id="scanner-canvas" hidden></canvas>
+                    <canvas id="qr-overlay" class="qr-overlay"></canvas>
+                    <input type="file" id="scan-file-input" accept="image/*" capture="environment" hidden>
+                </div>
+                <button type="button" id="verify-scan-btn" class="btn btn-primary verify-auth-btn" data-animate>
+                    <i class="fa-solid fa-camera"></i> <span data-i18n="scan_btn_open">Ava kaamera</span>
+                </button>
+            </div>
+
+            <div id="upload-panel" class="verify-panel">
+                <div id="upload-zone" class="upload-zone" data-animate>
+                    <i class="fa-solid fa-cloud-arrow-up"></i>
+                    <p data-i18n="upload_title">Laadi üles kviitungi foto või PDF</p>
+                    <span data-i18n="upload_hint">JPG, PNG, PDF kuni 10 MB</span>
+                    <span class="drop-hint" data-i18n="drop_hint">Lohista fail üleslaadimiseks</span>
+                    <input type="file" id="receipt-file" accept="image/*,application/pdf" hidden>
+                </div>
+                <div id="upload-preview" class="upload-preview">
+                    <img id="preview-img" data-i18n-alt="Kviitungi eelvaade" alt="Receipt preview">
+                    <button type="button" id="preview-remove-btn" class="preview-remove-btn"
+                        data-i18n-aria-label="Eemalda eelvaade" aria-label="Remove preview"
+                        data-i18n-title="Eemalda eelvaade" title="Remove preview"><i
+                            class="fa-solid fa-xmark"></i></button>
+                </div>
+                <button type="button" id="verify-upload-btn" class="btn btn-primary verify-auth-btn" data-animate>
+                    <i class="fa-solid fa-qrcode"></i> <span data-i18n="upload_btn">Kontrolli</span>
+                </button>
+            </div>
+
+            <div id="code-panel" class="verify-panel">
+                <div class="code-input-card" data-animate>
+                    <label for="verify-code-input" class="code-input-label" data-i18n="code_title">Kleebi kontrollilink või allkirjakood</label>
+                    <div class="code-input-row">
+                        <input type="text" id="verify-code-input" class="code-input-field" autocomplete="off"
+                            spellcheck="false" data-i18n-placeholder="https://valuon.online/verify#sig=..."
+                            placeholder="https://valuon.online/verify#sig=...">
+                        <button type="button" id="verify-code-paste-btn" class="code-paste-btn"
+                            data-i18n-title="Kleebi" title="Paste">
+                            <i class="fa-regular fa-paste" aria-hidden="true"></i>
+                            <span data-i18n="code_paste">Kleebi</span>
+                        </button>
+                    </div>
+                    <p class="code-input-hint" data-i18n="code_hint">Toetab Valuoni kontrollilinki või kviitungi kontrollkoodi.</p>
+                </div>
+                <button type="button" id="verify-code-btn" class="btn btn-primary verify-auth-btn" data-animate>
+                    <i class="fa-solid fa-shield-halved" aria-hidden="true"></i> <span data-i18n="upload_btn">Kontrolli</span>
+                </button>
+            </div>
+
+            <div id="hash-loading-block" class="verify-hash-loading" role="status" aria-live="polite">
+                <div id="hash-loading-loader" class="verify-hash-loader">
+                    <i class="fa-solid fa-circle-notch fa-spin rotating-loader-spinner" aria-hidden="true"></i>
+                    <span data-i18n="checking_sig">Allkirja kontrollimine...</span>
+                </div>
+            </div>
+
+            <div id="result-block" class="verify-result-block">
+                <div id="verify-result" class="verify-result">
+                    <i id="result-icon" class="fa-solid fa-circle-check"></i>
+                    <h3 id="result-title" data-i18n="result_success_title">Kviitung kinnitatud</h3>
+                    <p id="result-desc" data-i18n="result_success_desc">Kviitungi allkiri on kehtiv. Andmeid ei ole muudetud.</p>
+                    <div id="result-badge" class="verify-badge verified" data-i18n="result_success_badge">Ehtne</div>
+                    <dl id="result-details" class="result-details">
+                        <dt id="result-lifecycle-dt" data-i18n="detail_lifecycle_status" style="display:none">Kviitungi staatus</dt>
+                        <dd id="result-lifecycle-dd" class="result-lifecycle-dd" style="display:none">—</dd>
+                        <dt id="result-reason-dt" data-i18n="detail_reason" style="display:none">Põhjus</dt>
+                        <dd id="result-reason-dd" class="result-reason-dd" style="display:none">—</dd>
+                        <dt data-i18n="detail_receipt_number">Kviitung nr</dt>
+                        <dd id="result-receipt-number">—</dd>
+                        <dt id="result-items-row" class="result-items-row" data-i18n="detail_items"
+                            style="display:none">Tooted</dt>
+                        <dd id="result-items-wrap" style="display:none">
+                            <ul id="result-items-list" class="verify-items-list"></ul>
+                        </dd>
+                        <dt data-i18n="detail_date">Ostukuupäev</dt>
+                        <dd id="result-receipt-date">—</dd>
+                        <dt data-i18n="detail_register">Kassa S/N</dt>
+                        <dd id="result-register-serial">—</dd>
+                        <dt data-i18n="detail_amount">Summa</dt>
+                        <dd id="result-receipt-amount">—</dd>
+                        <dt id="result-refunded-dt" data-i18n="detail_refunded" style="display:none">Tagastatud</dt>
+                        <dd id="result-refunded-dd" class="result-refunded-dd" style="display:none">—</dd>
+                        <dt data-i18n="detail_store">Müüja</dt>
+                        <dd id="result-receipt-store" class="result-store-dd">
+                            <img id="result-shop-logo" alt="" width="24" height="24" style="display:none">
+                            <span>—</span>
+                        </dd>
+                        <dt data-i18n="detail_status">Kviitungi sidumise staatus</dt>
+                        <dd id="result-seller-status">—</dd>
+                    </dl>
+                    <details id="verify-crypto-details" class="verify-crypto-details" style="display:none">
+                        <summary class="verify-crypto-summary">
+                            <span class="verify-crypto-icon" aria-hidden="true"><i
+                                    class="fa-solid fa-shield-halved"></i></span>
+                            <span class="verify-crypto-title" data-i18n="crypto_summary">Krüptograafiline tõend (Ed25519)</span>
+                            <i class="fa-solid fa-chevron-down verify-crypto-chevron" aria-hidden="true"></i>
+                        </summary>
+                        <div class="verify-crypto-body">
+                            <div class="verify-crypto-row">
+                                <span class="verify-crypto-label" data-i18n="crypto_algo">Algoritm</span>
+                                <code class="verify-crypto-chip">Ed25519</code>
+                            </div>
+                            <div class="verify-crypto-row">
+                                <span class="verify-crypto-label" data-i18n="crypto_version">Allkirja vorming</span>
+                                <code id="verify-crypto-version" class="verify-crypto-chip">—</code>
+                            </div>
+                            <div class="verify-crypto-row verify-crypto-row--scope">
+                                <span class="verify-crypto-label" data-i18n="crypto_scope">Kaitstud andmed</span>
+                                <span id="verify-crypto-scope"
+                                    class="verify-crypto-val verify-crypto-scope-val">—</span>
+                            </div>
+                            <div class="verify-crypto-row">
+                                <span class="verify-crypto-label" data-i18n="crypto_sig">Allkiri (sig)</span>
+                                <span class="verify-crypto-sig-wrap">
+                                    <code id="verify-crypto-sig" class="verify-crypto-code">—</code>
+                                    <button type="button" id="verify-crypto-copy-sig" class="verify-crypto-copy-btn"
+                                        aria-label="Copy signature">
+                                        <i class="fa-regular fa-copy"></i>
+                                    </button>
+                                </span>
+                            </div>
+                            <div class="verify-crypto-row">
+                                <span class="verify-crypto-label" data-i18n="crypto_verified_at">Kontrollitud</span>
+                                <span id="verify-crypto-time" class="verify-crypto-val">—</span>
+                            </div>
+                        </div>
+                    </details>
+                    <div class="verify-result-actions">
+                        <button type="button" id="verify-copy-link-btn" class="copy-btn" style="display:none">
+                            <i class="fa-solid fa-link"></i> <span data-i18n="copy_link_btn">Kopeeri kontrollilink</span>
+                        </button>
+                        <button type="button" id="verify-copy-btn" class="copy-btn" style="display:none">
+                            <i class="fa-solid fa-copy"></i> <span data-i18n="copy_btn">Kopeeri tulemus</span>
+                        </button>
+                    </div>
+                </div>
+                <a id="verify-cta-btn" href="/register?redirect=%2Fdashboard" class="btn btn-primary verify-auth-btn"
+                    style="display:none;margin-bottom:6px;text-decoration:none;">
+                    <i id="verify-cta-icon" class="fa-solid fa-user-plus"></i> <span id="verify-cta-label"
+                        data-i18n="cta_login_track">Loo tasuta konto garantii jälgimiseks</span>
+                </a>
+                <p id="verify-cta-hint" data-i18n="cta_login_hint"
+                    style="display:none;font-size:0.8rem;color:var(--text-muted);text-align:center;margin:0 0 12px;line-height:1.4;">Kasuta kviitungil olevat e-posti aadressi või telefoninumbrit — see ilmub sinu töölauale automaatselt.</p>
+                <button type="button" id="verify-retry-btn" class="btn btn-outline verify-auth-btn" data-animate style="display:none">
+                    <i class="fa-solid fa-rotate"></i> <span data-i18n="retry_btn">Kontrolli teist kviitungit</span>
+                </button>
+            </div>
+
+            <div class="verify-footer" data-animate="fade">
+                <p data-i18n="footer_text">Kõiki andmeid kontrollitakse turvalisest registrist.</p>
+                <p class="brand-highlight" data-i18n="footer_brand">Valuon — garanteeritud ehtsus</p>
+                <p style="margin-top:24px;"><a href="/et/privacy" data-i18n="verify_privacy_link"
+                        style="color:var(--text-muted); font-size:0.85rem;">Privaatsuspoliitika</a></p>
+                <p><a href="/et/terms" data-i18n="verify_terms_link"
+                        style="color:var(--text-muted); font-size:0.85rem;">Kasutustingimused</a></p>
+            </div>
+
+        </div>
+    </main>
+
+    <div id="toast-container" class="toast-container"></div>
+    <script defer src="/js/toast.js?v=202612120528"></script>
+    <script defer src="/js/theme.js?v=202612120528"></script>
+    <script defer src="/js/rotating-loader.js?v=202612120528"></script>
+    <script>
+        (function () {
+            var items = document.querySelectorAll('[data-animate]');
+            items.forEach(function (el) {
+                var delay = 0;
+                var group = el.closest('[data-animate-group]');
+                if (group) {
+                    var step = parseInt(group.dataset.animateStep, 10) || 80;
+                    var siblings = Array.prototype.slice.call(group.querySelectorAll('[data-animate]'));
+                    var index = siblings.indexOf(el);
+                    if (index >= 0) delay = index * step;
+                }
+                setTimeout(function () { el.classList.add('is-visible'); }, delay);
+            });
+        })();
+    </script>
+    <script defer src="/js/currencies.js?v=202612120528"></script>
+    <script type="module" src="/js/verify.js?v=202612120528"></script>
+    <script defer src="/js/cookie-banner.js?v=202612120528"></script>
+    <script>  window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+    </script>
+    <script defer src="/_vercel/insights/script.js"></script>
+    <script defer src="/js/pwa.js?v=202612120528"></script>
+</body>
+
+</html>
