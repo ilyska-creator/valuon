@@ -209,5 +209,22 @@ document.addEventListener('DOMContentLoaded', () => {
     };
     syncSidebarThemePill();
     window.addEventListener('themeChange', syncSidebarThemePill);
-    window.addEventListener('lang-changed', syncSidebarThemePill);
+    window.addEventListener('lang-changed', () => {
+        syncSidebarThemePill();
+        requestAnimationFrame(() => syncIndicators(true));
+    });
+    window.addEventListener('load', () => syncIndicators(true));
+    if (document.fonts && document.fonts.ready) {
+        document.fonts.ready.then(() => requestAnimationFrame(() => syncIndicators(true))).catch(() => { /* ignore */ });
+    }
+    if (typeof ResizeObserver !== 'undefined') {
+        const navRo = new ResizeObserver(() => {
+            requestAnimationFrame(() => syncIndicators(true));
+        });
+        if (sidebarNav) {
+            navRo.observe(sidebarNav);
+            sidebarNav.querySelectorAll('.nav-item').forEach((item) => navRo.observe(item));
+        }
+        if (bottomNav) navRo.observe(bottomNav);
+    }
 });

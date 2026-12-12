@@ -1,11 +1,11 @@
-import { requireAuth, setupLogout, getCurrentProfile } from './dashboard-auth.js?v=202612121640';
-import { escapeHtml, logError } from './security.js?v=202612121640';
-import { refreshNotifBadge } from './dashboard-notifications.js?v=202612121640';
-import { attachModalA11y } from './modal-a11y.js?v=202612121640';
-import { calculateDaysLeft, isNoWarranty, parseLocalDate } from './warranty-utils.js?v=202612121640';
-import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612121640';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612121640';
-import { collapseAndRemove, haptic, pulseHighlight } from './ui-effects.js?v=202612121640';
+import { requireAuth, setupLogout, getCurrentProfile } from './dashboard-auth.js?v=202612121715';
+import { escapeHtml, logError } from './security.js?v=202612121715';
+import { refreshNotifBadge } from './dashboard-notifications.js?v=202612121715';
+import { attachModalA11y } from './modal-a11y.js?v=202612121715';
+import { calculateDaysLeft, isNoWarranty, parseLocalDate } from './warranty-utils.js?v=202612121715';
+import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612121715';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612121715';
+import { collapseAndRemove, haptic, pulseHighlight } from './ui-effects.js?v=202612121715';
 
 let currentClient = null;
 let currentUserId = null;
@@ -234,6 +234,27 @@ async function initDashboardItems() {
 
 const VALID_ITEMS_SORTS = new Set(['newest', 'warranty_asc', 'price_desc', 'price_asc']);
 let currentItemsSearch = '';
+const ITEMS_PAGE_SIZE = 12;
+let visibleMineItemsLimit = ITEMS_PAGE_SIZE;
+let visibleVerifiedItemsLimit = ITEMS_PAGE_SIZE;
+
+function buildItemsLoadMoreHtml(shown, total, kind, t, lang) {
+    const remaining = Math.max(0, total - shown);
+    if (remaining <= 0) return '';
+    const nextBatch = Math.min(ITEMS_PAGE_SIZE, remaining);
+    const btnLabel = escapeHtml(t.btn_load_more || (lang === 'ru' ? 'Показать ещё' : 'Show more'));
+    const metaTpl = t.load_more_shown || (lang === 'ru' ? 'Показано {shown} из {total}' : 'Showing {shown} of {total}');
+    const metaText = escapeHtml(metaTpl.replace('{shown}', String(shown)).replace('{total}', String(total)));
+    return `
+        <div class="list-load-more-wrap">
+            <button type="button" class="btn-load-more" data-load-more-items="${kind}">
+                <i class="fa-solid fa-chevron-down" aria-hidden="true"></i>
+                <span>${btnLabel}</span>
+                <span class="btn-load-more-count">+${nextBatch}</span>
+            </button>
+            <span class="list-load-more-meta">${metaText}</span>
+        </div>`;
+}
 const dirtySearchTabs = { mine: false, verified: false };
 
 function getActiveItemsTab() {
@@ -265,6 +286,8 @@ function setupItemsSearch() {
 
     const applySearch = (val) => {
         currentItemsSearch = String(val || '').trim().toLowerCase();
+        visibleMineItemsLimit = ITEMS_PAGE_SIZE;
+        visibleVerifiedItemsLimit = ITEMS_PAGE_SIZE;
         if (clearBtn) clearBtn.style.display = currentItemsSearch ? '' : 'none';
         renderActiveItemsTabForSearch();
     };
@@ -325,6 +348,22 @@ function focusAndHighlightItemCard(itemId) {
     if (!found && clearItemsSearch()) {
         found = locate();
     }
+    if (!found) {
+        const targetStr = String(itemId);
+        const inMine = Array.isArray(lastMineItems) && lastMineItems.some(it => String(it.id) === targetStr);
+        const inVerified = Array.isArray(lastVerifiedItems) && lastVerifiedItems.some(it => String(it.id) === targetStr || String(it.id).startsWith(`${targetStr}__unit_`));
+        if (inMine && visibleMineItemsLimit < lastMineItems.length) {
+            visibleMineItemsLimit = lastMineItems.length;
+            renderItems(lastMineItems, { animateCount: false });
+            found = locate();
+        } else if (inVerified && visibleVerifiedItemsLimit < lastVerifiedItems.length) {
+            visibleVerifiedItemsLimit = lastVerifiedItems.length;
+            const lang = (window.getValuonLang ? window.getValuonLang() : 'en');
+            const t = window.dashboardTranslations?.[lang] || window.dashboardTranslations?.en || {};
+            renderVerifiedItems(lastVerifiedReceipts, t, { animateCount: false });
+            found = locate();
+        }
+    }
     if (!found) return false;
     activateItemsTab(found.tab, { instant: true });
     requestAnimationFrame(() => {
@@ -373,6 +412,8 @@ function setupItemsSort() {
     select.addEventListener('change', () => {
         const nextSort = VALID_ITEMS_SORTS.has(select.value) ? select.value : 'newest';
         currentItemsSort = nextSort;
+        visibleMineItemsLimit = ITEMS_PAGE_SIZE;
+        visibleVerifiedItemsLimit = ITEMS_PAGE_SIZE;
         sessionStorage.setItem('valuon-items-sort', nextSort);
         const lang = (window.getValuonLang ? window.getValuonLang() : 'en');
         const t = window.dashboardTranslations?.[lang] || window.dashboardTranslations?.en || {};
@@ -436,7 +477,7 @@ async function openLinkedPersonalReceipt(itemId, btn) {
     btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
 
     try {
-        const { openPersonalReceiptViewer } = await import('./receipts.js?v=202612121640');
+        const { openPersonalReceiptViewer } = await import('./receipts.js?v=202612121715');
         await openPersonalReceiptViewer(receipt, currentClient);
     } catch (e) {
         logError('items:openLinkedReceipt', e);
@@ -513,7 +554,7 @@ async function downloadVerifiedReceiptPDF(receiptId, btn) {
     btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
 
     try {
-        const { ensurePdfLibsLoaded, downloadReceiptPDF } = await import('./receipt-generator.js?v=202612121640');
+        const { ensurePdfLibsLoaded, downloadReceiptPDF } = await import('./receipt-generator.js?v=202612121715');
         await ensurePdfLibsLoaded();
         let receipt = verifiedReceiptPdfCache.get(String(receiptId));
 
@@ -705,8 +746,9 @@ function renderItems(items, opts = {}) {
     }
 
     const sortedItems = sortDashboardItems(filteredItems, currentItemsSort, false);
+    const visibleItems = sortedItems.slice(0, visibleMineItemsLimit);
 
-    grid.innerHTML = sortedItems.map(item => {
+    grid.innerHTML = visibleItems.map(item => {
         const iconClass = (item.type && Object.prototype.hasOwnProperty.call(window.DEVICE_ICONS, item.type))
             ? window.DEVICE_ICONS[item.type]
             : window.DEVICE_ICONS.other;
@@ -840,7 +882,12 @@ function renderItems(items, opts = {}) {
                 </div>
             </div>
         `;
-    }).join('');
+    }).join('') + buildItemsLoadMoreHtml(visibleItems.length, sortedItems.length, 'mine', t, lang);
+
+    grid.querySelector('[data-load-more-items="mine"]')?.addEventListener('click', () => {
+        visibleMineItemsLimit += ITEMS_PAGE_SIZE;
+        renderItems(items, { animateCount: false });
+    });
 
     requestAnimationFrame(() => {
         requestAnimationFrame(() => {
@@ -898,7 +945,7 @@ function renderItems(items, opts = {}) {
                 return;
             }
             try {
-                const { downloadICS } = await import('./calendar-export.js?v=202612121640');
+                const { downloadICS } = await import('./calendar-export.js?v=202612121715');
                 downloadICS(item);
             } catch (err) {
                 logError('items:calendarImport', err);
@@ -997,8 +1044,9 @@ function renderVerifiedItems(receipts, t, opts = {}) {
 
     const sortedItems = sortDashboardItems(filteredVerified, currentItemsSort, true);
     lastVerifiedItems = sortedItems;
+    const visibleItems = sortedItems.slice(0, visibleVerifiedItemsLimit);
 
-    grid.innerHTML = sortedItems.map(item => {
+    grid.innerHTML = visibleItems.map(item => {
         const iconClass = (item.category && Object.prototype.hasOwnProperty.call(window.DEVICE_ICONS, item.category))
             ? window.DEVICE_ICONS[item.category]
             : (item.item_kind === 'service' ? 'fa-screwdriver-wrench' : window.DEVICE_ICONS.other);
@@ -1138,7 +1186,7 @@ function renderVerifiedItems(receipts, t, opts = {}) {
                 return;
             }
             try {
-                const { downloadICS } = await import('./calendar-export.js?v=202612121640');
+                const { downloadICS } = await import('./calendar-export.js?v=202612121715');
                 downloadICS(item);
             } catch (err) {
                 logError('items:calendarImport', err);
@@ -1152,6 +1200,14 @@ function renderVerifiedItems(receipts, t, opts = {}) {
             downloadVerifiedReceiptPDF(btn.dataset.receiptId, btn);
         });
     });
+
+    if (sortedItems.length > visibleItems.length) {
+        grid.insertAdjacentHTML('beforeend', buildItemsLoadMoreHtml(visibleItems.length, sortedItems.length, 'verified', t, lang));
+        grid.querySelector('[data-load-more-items="verified"]')?.addEventListener('click', () => {
+            visibleVerifiedItemsLimit += ITEMS_PAGE_SIZE;
+            renderVerifiedItems(receipts, t, { animateCount: false });
+        });
+    }
 
     if (!opts.skipLangApply && typeof window.applyDashboardLang === 'function') {
         window.applyDashboardLang(lang);
@@ -1429,7 +1485,7 @@ function updateExportAllCalendarBar() {
         const active = getActiveWarrantyItems();
         let exported = 0;
         try {
-            const { downloadAllICS } = await import('./calendar-export.js?v=202612121640');
+            const { downloadAllICS } = await import('./calendar-export.js?v=202612121715');
             exported = downloadAllICS(active);
         } catch (err) {
             logError('items:calendarAllImport', err);

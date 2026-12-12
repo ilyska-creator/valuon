@@ -6323,3 +6323,78 @@ html.tg-miniapp .cookie-banner {
 html.tg-miniapp .bottom-nav {
     padding-bottom: max(env(safe-area-inset-bottom, 0px), 8px);
 }
+
+/* === List Pagination ("Load more" for My Items & My Receipts) === */
+.list-load-more-wrap {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 14px 0 8px;
+}
+
+.btn-load-more {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 10px 22px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--card-bg);
+    color: var(--text-main);
+    font-family: inherit;
+    font-size: 0.875rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: border-color 0.18s ease, background-color 0.18s ease, transform 0.18s ease, color 0.18s ease;
+}
+
+.btn-load-more:hover:not(:disabled) {
+    border-color: var(--primary);
+    color: var(--primary);
+    background: rgba(37, 99, 235, 0.06);
+    transform: translateY(-1px);
+}
+
+.btn-load-more:disabled {
+    opacity: 0.65;
+    cursor: wait;
+}
+
+.btn-load-more-count {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    background: rgba(37, 99, 235, 0.1);
+    color: var(--primary);
+    font-variant-numeric: tabular-nums;
+}
+
+[data-theme="dark"] .btn-load-more {
+    background: #141414;
+    border-color: #262626;
+    color: #f3f4f6;
+}
+
+[data-theme="dark"] .btn-load-more:hover:not(:disabled) {
+    border-color: #3b82f6;
+    color: #60a5fa;
+    background: rgba(59, 130, 246, 0.12);
+}
+
+[data-theme="dark"] .btn-load-more-count {
+    background: rgba(59, 130, 246, 0.16);
+    color: #60a5fa;
+}
+
+.list-load-more-meta {
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+}
