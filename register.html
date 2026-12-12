@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <script>(function(){var L=["en","et","de","fr","es","ru"];function n(v){var c=String(v||"").toLowerCase().split(/[-_]/)[0];return L.indexOf(c)!==-1?c:"";}function d(){try{var a=(navigator.languages&&navigator.languages.length)?navigator.languages:[navigator.language||""];for(var i=0;i<a.length;i++){var m=n(a[i]);if(m)return m;}}catch(_){}return"en";}function g(){try{var s=n(localStorage.getItem("valuon-lang"));if(s)return s;}catch(_){}return d();}window.getValuonLang=g;try{document.documentElement.lang=g();}catch(_){}})();</script>
-    <script src="js/i18n.js?v=202612120405" data-i18n-ns="auth"></script>
+    <script src="js/i18n.js?v=202612120422" data-i18n-ns="auth"></script>
     <title>Valuon — Create Account</title>
     <meta name="description"
         content="Create a free Valuon account to store digital receipts and track product warranties.">
@@ -46,11 +46,11 @@
     <link rel="icon" href="/favicon.ico" sizes="any">
     <link rel="icon" type="image/png" sizes="48x48" href="/assets/icons/favicon-48.png">
     <link rel="icon" type="image/png" sizes="192x192" href="/assets/icons/icon-192.png">
-    <link rel="stylesheet" href="css/style.css?v=202612120405">
-    <link rel="stylesheet" href="css/auth.css?v=202612120405">
-    <link rel="stylesheet" href="css/custom-datepicker.css?v=202612120405">
-    <link rel="stylesheet" href="css/custom-select.css?v=202612120405">
-    <link rel="stylesheet" href="css/toast.css?v=202612120405">
+    <link rel="stylesheet" href="css/style.css?v=202612120422">
+    <link rel="stylesheet" href="css/auth.css?v=202612120422">
+    <link rel="stylesheet" href="css/custom-datepicker.css?v=202612120422">
+    <link rel="stylesheet" href="css/custom-select.css?v=202612120422">
+    <link rel="stylesheet" href="css/toast.css?v=202612120422">
     <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
     <script>
         (function () { try { const t = localStorage.getItem('valuon-theme'); if (t === 'dark') document.documentElement.setAttribute('data-theme', 'dark'); } catch (_) {} if (window.getValuonLang) document.documentElement.lang = window.getValuonLang(); })();
@@ -75,7 +75,7 @@
     </div>
 
     <main id="main-content" class="auth-container auth-container--register" tabindex="-1">
-        <div class="auth-card" data-animate-group data-animate-step="70">
+        <div class="auth-card" data-animate-group data-animate-step="35">
             <div class="auth-logo auth-logo--draw" data-animate>
                 <div class="auth-wordmark">VALUON</div>
                 <h1 data-i18n="reg_title">Create Account</h1>
@@ -85,33 +85,40 @@
 
             <div id="register-stepper" class="reg-stepper" role="list" aria-label="Registration steps" data-animate>
                 <div class="reg-stepper-item is-active" data-step-indicator="1" role="listitem" aria-current="step">
-                    <span class="reg-stepper-num">1</span>
+                    <span class="reg-stepper-num">
+                        <span class="reg-stepper-digit">1</span>
+                        <span class="reg-stepper-check" aria-hidden="true"><svg viewBox="0 0 12 10" fill="none"><path d="M1.5 5.2L4.5 8.2L10.5 1.8" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+                    </span>
                     <span class="reg-stepper-label" data-i18n="reg_step1_label">Account</span>
                 </div>
                 <span class="reg-stepper-line" aria-hidden="true"></span>
                 <div class="reg-stepper-item" data-step-indicator="2" role="listitem">
-                    <span class="reg-stepper-num">2</span>
+                    <span class="reg-stepper-num">
+                        <span class="reg-stepper-digit">2</span>
+                    </span>
                     <span class="reg-stepper-label" data-i18n="reg_step2_label">Profile</span>
                 </div>
             </div>
 
-            <div id="reg-oauth-block">
-                <button type="button" id="google-oauth-btn" class="btn btn-google-oauth" data-animate>
-                    <svg class="google-oauth-icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-                        <path fill="#4285F4"
-                            d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17z" />
-                        <path fill="#34A853"
-                            d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24z" />
-                        <path fill="#FBBC05"
-                            d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14z" />
-                        <path fill="#EA4335"
-                            d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96z" />
-                    </svg>
-                    <span data-i18n="btn_google_continue">Continue with Google</span>
-                </button>
-                <p class="oauth-terms-note" data-i18n="google_terms_note" data-animate>By continuing with Google, you agree to our <a href="/terms" target="_blank" rel="noopener noreferrer">Terms of Use</a> and <a href="/privacy" target="_blank" rel="noopener noreferrer">Privacy Policy</a>.</p>
+            <div id="reg-oauth-block" class="reg-oauth-collapse">
+                <div class="reg-oauth-collapse-inner">
+                    <button type="button" id="google-oauth-btn" class="btn btn-google-oauth" data-animate>
+                        <svg class="google-oauth-icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+                            <path fill="#4285F4"
+                                d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17z" />
+                            <path fill="#34A853"
+                                d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24z" />
+                            <path fill="#FBBC05"
+                                d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14z" />
+                            <path fill="#EA4335"
+                                d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96z" />
+                        </svg>
+                        <span data-i18n="btn_google_continue">Continue with Google</span>
+                    </button>
+                    <p class="oauth-terms-note" data-i18n="google_terms_note" data-animate>By continuing with Google, you agree to our <a href="/terms" target="_blank" rel="noopener noreferrer">Terms of Use</a> and <a href="/privacy" target="_blank" rel="noopener noreferrer">Privacy Policy</a>.</p>
 
-                <div class="auth-divider" data-animate><span data-i18n="auth_or">or</span></div>
+                    <div class="auth-divider" data-animate><span data-i18n="auth_or">or</span></div>
+                </div>
             </div>
 
             <form id="register-form" class="auth-form" action="#" novalidate>
@@ -227,9 +234,13 @@
                 </div>
             </form>
 
-            <div id="register-confirm-screen" class="hidden" style="text-align: center;">
-                <div class="forgot-icon success">
-                    <i class="fa-regular fa-envelope"></i>
+            <div id="register-confirm-screen" class="reg-confirm-screen hidden" style="text-align: center;">
+                <div id="register-confirm-icon" class="valuon-success-mark is-morph reg-confirm-icon">
+                    <span class="valuon-success-mark-before" aria-hidden="true"><i class="fa-regular fa-envelope"></i></span>
+                    <svg class="valuon-success-mark-svg" viewBox="0 0 52 52" fill="none" aria-hidden="true">
+                        <circle class="valuon-success-circle" cx="26" cy="26" r="23" stroke="currentColor" stroke-width="3" />
+                        <path class="valuon-success-check" d="M15 27.2L22.5 34.5L37.5 18.5" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" />
+                    </svg>
                 </div>
                 <h3 id="register-confirm-title" data-i18n="reg_confirm_title">Enter verification code</h3>
                 <p id="register-confirm-desc" class="forgot-desc"></p>
@@ -271,34 +282,39 @@
         </div>
     </main>
 
-    <script src="js/theme.js?v=202612120405"></script>
+    <script src="js/theme.js?v=202612120422"></script>
     <script>
         (function () {
+            var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
             var items = document.querySelectorAll('[data-animate]');
             items.forEach(function (el) {
+                if (reduce) {
+                    el.classList.add('is-visible');
+                    return;
+                }
                 var delay = 0;
                 var group = el.closest('[data-animate-group]');
                 if (group) {
-                    var step = parseInt(group.dataset.animateStep, 10) || 80;
+                    var step = parseInt(group.dataset.animateStep, 10) || 35;
                     var siblings = Array.prototype.slice.call(group.querySelectorAll('[data-animate]'));
                     var index = siblings.indexOf(el);
-                    if (index >= 0) delay = index * step;
+                    if (index >= 0) delay = Math.min(index * step, 200);
                 }
                 setTimeout(function () { el.classList.add('is-visible'); }, delay);
             });
         })();
     </script>
-    <script src="js/toast.js?v=202612120405"></script>
-    <script src="js/custom-select.js?v=202612120405"></script>
-    <script src="js/currencies.js?v=202612120405"></script>
-    <script src="js/custom-datepicker.js?v=202612120405"></script>
-    <script type="module" src="js/register.js?v=202612120405"></script>
+    <script src="js/toast.js?v=202612120422"></script>
+    <script src="js/custom-select.js?v=202612120422"></script>
+    <script src="js/currencies.js?v=202612120422"></script>
+    <script src="js/custom-datepicker.js?v=202612120422"></script>
+    <script type="module" src="js/register.js?v=202612120422"></script>
     <div id="toast-container" class="toast-container"></div>
-    <script src="js/cookie-banner.js?v=202612120405"></script>
+    <script src="js/cookie-banner.js?v=202612120422"></script>
     <script>  window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
     </script>
     <script defer src="/_vercel/insights/script.js"></script>
-    <script defer src="js/pwa.js?v=202612120405"></script>
+    <script defer src="js/pwa.js?v=202612120422"></script>
 </body>
 
 </html>

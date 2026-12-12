@@ -1,8 +1,9 @@
-import { supabase, setSessionOnly } from './supabase-client.js?v=202612120405';
-import { checkSignupRateLimit, isValidEmail, logError, mountTurnstile, executeTurnstileOnDemand, clearTurnstileOnDemand, getResendCooldownLeft, setResendCooldown } from './security.js?v=202612120405';
-import { initPasswordStrength, checkPasswordStrength, initPasswordMatch } from './password-strength.js?v=202612120405';
-import { getAuthSession } from './dashboard-auth.js?v=202612120405';
-import { prefersReducedMotion } from './segmented-indicator.js?v=202612120405';
+import { supabase, setSessionOnly } from './supabase-client.js?v=202612120422';
+import { checkSignupRateLimit, isValidEmail, logError, mountTurnstile, executeTurnstileOnDemand, clearTurnstileOnDemand, getResendCooldownLeft, setResendCooldown } from './security.js?v=202612120422';
+import { initPasswordStrength, checkPasswordStrength, initPasswordMatch } from './password-strength.js?v=202612120422';
+import { getAuthSession } from './dashboard-auth.js?v=202612120422';
+import { prefersReducedMotion } from './segmented-indicator.js?v=202612120422';
+import { haptic } from './ui-effects.js?v=202612120422';
 
 const getLang = () => (window.getValuonLang ? window.getValuonLang() : 'en');
 
@@ -156,6 +157,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             wrap.classList.add('shake');
             setTimeout(function () { wrap.classList.remove('shake'); }, 400);
         }
+        haptic('warning');
         const focusTarget = (el._cdpInput instanceof HTMLElement && el._cdpInput)
             || (el.tagName === 'SELECT' && wrap?.querySelector('.custom-select-trigger'))
             || (el.tabIndex === -1 && wrap?.querySelector('.custom-datepicker-input, .custom-select-trigger'))
@@ -178,12 +180,35 @@ document.addEventListener('DOMContentLoaded', async () => {
         const skipBtn = document.getElementById('reg-skip-btn');
 
         function goToRegStep(step) {
-            currentRegStep = step === 2 ? 2 : 1;
+            const targetStep = step === 2 ? 2 : 1;
+            const prevStep = currentRegStep;
+            const changed = targetStep !== prevStep;
+            currentRegStep = targetStep;
             const isStep2 = currentRegStep === 2;
+            const reduced = prefersReducedMotion();
+
+            step1Panel?.classList.remove('reg-step-enter-next', 'reg-step-enter-prev');
+            step2Panel?.classList.remove('reg-step-enter-next', 'reg-step-enter-prev');
+
             step1Panel?.classList.toggle('hidden', isStep2);
             step2Panel?.classList.toggle('hidden', !isStep2);
-            oauthBlock?.classList.toggle('hidden', isStep2);
 
+            if (oauthBlock) {
+                oauthBlock.classList.toggle('is-collapsed', isStep2);
+                oauthBlock.setAttribute('aria-hidden', String(isStep2));
+                oauthBlock.inert = isStep2;
+            }
+
+            if (changed && !reduced) {
+                const incoming = isStep2 ? step2Panel : step1Panel;
+                if (incoming) {
+                    void incoming.offsetWidth;
+                    incoming.classList.add(isStep2 ? 'reg-step-enter-next' : 'reg-step-enter-prev');
+                }
+            }
+            if (changed) haptic('light');
+
+            stepperEl?.classList.toggle('is-step-2', isStep2);
             if (step1Ind) {
                 step1Ind.classList.toggle('is-active', !isStep2);
                 step1Ind.classList.toggle('is-done', isStep2);
@@ -200,9 +225,9 @@ document.addEventListener('DOMContentLoaded', async () => {
                 ensureRegisterTurnstileMounted();
                 if (typeof CustomSelect !== 'undefined') CustomSelect.refreshAll();
                 if (typeof CustomDatePicker !== 'undefined') CustomDatePicker.refreshAll();
-                setTimeout(() => document.getElementById('first-name')?.focus(), 80);
+                setTimeout(() => document.getElementById('first-name')?.focus(), reduced ? 0 : 120);
             } else {
-                setTimeout(() => document.getElementById('email')?.focus(), 80);
+                setTimeout(() => document.getElementById('email')?.focus(), reduced ? 0 : 120);
             }
         }
 
@@ -425,10 +450,22 @@ document.addEventListener('DOMContentLoaded', async () => {
                         showToast(tr('toast_bind_receipts_failed', 'Failed to link old partner receipts'), 'warning');
                     }
 
+                    haptic('success');
+                    const authCardSuccess = registerForm.closest('.auth-card');
+                    const reduced = prefersReducedMotion();
+                    if (btn) {
+                        btn.innerHTML = `<i class="fa-solid fa-circle-check" style="font-size:1.25rem;${reduced ? '' : 'animation:checkPop 0.25s cubic-bezier(0.34,1.56,0.64,1) both;'}color:var(--success);"></i>`;
+                    }
+                    if (!reduced) {
+                        await new Promise((r) => setTimeout(r, 180));
+                        authCardSuccess?.classList.add('auth-card--leaving');
+                        await new Promise((r) => setTimeout(r, 180));
+                    }
                     window.location.href = getSafeRedirect();
                 } else {
                     const confirmScreen = document.getElementById('register-confirm-screen');
                     if (confirmScreen) {
+                        const confirmIcon = document.getElementById('register-confirm-icon');
                         const titleEl = document.getElementById('register-confirm-title');
                         const descEl = document.getElementById('register-confirm-desc');
                         const resendBtn = document.getElementById('register-resend-btn');
@@ -487,15 +524,25 @@ document.addEventListener('DOMContentLoaded', async () => {
                                     throw verifyErr || new Error('invalid_otp');
                                 }
                                 otpWrap?.classList.add('is-verified');
+                                confirmIcon?.classList.add('is-verified');
+                                haptic('success');
                                 try {
                                     await supabase.rpc('bind_pending_receipts');
                                 } catch (bindErr) {
                                     logError('reg:otpBind', bindErr);
                                 }
                                 showToast(tr('toast_email_verified', 'Email verified! Welcome to Valuon'), 'success');
-                                setTimeout(() => { window.location.href = getSafeRedirect(); }, 450);
+                                const reducedMotion = prefersReducedMotion();
+                                const cardEl = registerForm.closest('.auth-card');
+                                if (reducedMotion) {
+                                    setTimeout(() => { window.location.href = getSafeRedirect(); }, 250);
+                                } else {
+                                    setTimeout(() => { cardEl?.classList.add('auth-card--leaving'); }, 580);
+                                    setTimeout(() => { window.location.href = getSafeRedirect(); }, 820);
+                                }
                             } catch (otpErr) {
                                 logError('reg:verifyOtp', otpErr);
+                                haptic('error');
                                 isVerifyingOtp = false;
                                 if (otpVerifyBtn) {
                                     delete otpVerifyBtn.dataset.busy;
@@ -548,6 +595,12 @@ document.addEventListener('DOMContentLoaded', async () => {
                                     return;
                                 }
                                 input.value = cleaned;
+                                if (cleaned && !prefersReducedMotion()) {
+                                    input.classList.remove('is-popping');
+                                    void input.offsetWidth;
+                                    input.classList.add('is-popping');
+                                    haptic('selection');
+                                }
                                 setOtpError('');
                                 syncOtpState();
                                 if (cleaned && idx < otpDigits.length - 1) {
@@ -662,9 +715,14 @@ document.addEventListener('DOMContentLoaded', async () => {
                         authCard?.querySelector('#google-oauth-btn')?.classList.add('hidden');
                         authCard?.querySelector('.oauth-terms-note')?.classList.add('hidden');
                         authCard?.querySelector('.auth-divider')?.classList.add('hidden');
-                        confirmScreen.classList.remove('hidden');
+                        confirmScreen.classList.remove('hidden', 'is-entering');
+                        if (!prefersReducedMotion()) {
+                            void confirmScreen.offsetWidth;
+                            confirmScreen.classList.add('is-entering');
+                        }
+                        haptic('light');
                         confirmScreen.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'center' });
-                        setTimeout(() => otpDigits[0]?.focus(), 180);
+                        setTimeout(() => otpDigits[0]?.focus(), prefersReducedMotion() ? 40 : 220);
                     } else {
                         const msg = tr('toast_register_success_check_email', 'Registration successful! Check your email to confirm.');
                         showToast(msg, 'success');
@@ -673,6 +731,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 }
             } catch (err) {
                 logError('reg:signup', err);
+                haptic('error');
                 showToast(formatSignupError(err), 'error');
                 isRegisterSubmitting = false;
                 if (btn) {

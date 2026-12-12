@@ -3609,3 +3609,139 @@ main#main-content:focus {
 [data-theme="dark"] .lang-dropdown-check {
     color: #93c5fd;
 }
+
+/* === Shared Animated Success Mark (SVG Circle + Check + Ring Pulse) === */
+.valuon-success-mark {
+    position: relative;
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    background: rgba(16, 185, 129, 0.1);
+    color: var(--success, #10b981);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 20px;
+}
+
+[data-theme="dark"] .valuon-success-mark {
+    background: rgba(16, 185, 129, 0.16);
+}
+
+.valuon-success-mark::after {
+    content: '';
+    position: absolute;
+    inset: -4px;
+    border-radius: 50%;
+    border: 2px solid var(--success, #10b981);
+    opacity: 0;
+    pointer-events: none;
+}
+
+.valuon-success-mark:not(.is-morph)::after,
+.valuon-success-mark.is-morph.is-verified::after {
+    animation: valuonSuccessRing 0.65s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.valuon-success-mark-before {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.5rem;
+    transition: opacity 0.2s ease, transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.valuon-success-mark.is-morph.is-verified .valuon-success-mark-before {
+    opacity: 0;
+    transform: scale(0.5);
+}
+
+.valuon-success-mark-svg {
+    position: absolute;
+    width: 38px;
+    height: 38px;
+}
+
+.valuon-success-mark.is-morph .valuon-success-mark-svg {
+    opacity: 0;
+    transform: scale(0.75);
+    transition: opacity 0.18s ease, transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.valuon-success-mark.is-morph.is-verified .valuon-success-mark-svg {
+    opacity: 1;
+    transform: scale(1);
+}
+
+.valuon-success-circle {
+    stroke-dasharray: 145;
+    stroke-dashoffset: 145;
+}
+
+.valuon-success-check {
+    stroke-dasharray: 42;
+    stroke-dashoffset: 42;
+}
+
+.valuon-success-mark:not(.is-morph) .valuon-success-circle,
+.valuon-success-mark.is-morph.is-verified .valuon-success-circle {
+    animation: valuonSuccessStroke 0.42s cubic-bezier(0.65, 0, 0.35, 1) forwards;
+}
+
+.valuon-success-mark:not(.is-morph) .valuon-success-check,
+.valuon-success-mark.is-morph.is-verified .valuon-success-check {
+    animation: valuonSuccessStroke 0.3s cubic-bezier(0.65, 0, 0.35, 1) 0.2s forwards;
+}
+
+@keyframes valuonSuccessStroke {
+    to {
+        stroke-dashoffset: 0;
+    }
+}
+
+@keyframes valuonSuccessRing {
+    0% {
+        opacity: 0.6;
+        transform: scale(0.86);
+    }
+    100% {
+        opacity: 0;
+        transform: scale(1.6);
+    }
+}
+
+@keyframes valuonSuccessReveal {
+    from {
+        opacity: 0;
+        transform: translateY(10px) scale(0.985);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+.valuon-success-panel {
+    animation: valuonSuccessReveal 0.3s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .valuon-success-mark::after,
+    .valuon-success-mark .valuon-success-circle,
+    .valuon-success-mark .valuon-success-check,
+    .valuon-success-panel {
+        animation: none !important;
+    }
+
+    .valuon-success-mark:not(.is-morph) .valuon-success-circle,
+    .valuon-success-mark:not(.is-morph) .valuon-success-check,
+    .valuon-success-mark.is-morph.is-verified .valuon-success-circle,
+    .valuon-success-mark.is-morph.is-verified .valuon-success-check {
+        stroke-dashoffset: 0 !important;
+    }
+
+    .valuon-success-mark-before,
+    .valuon-success-mark.is-morph .valuon-success-mark-svg {
+        transition: none !important;
+    }
+}

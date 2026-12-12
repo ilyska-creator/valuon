@@ -13,8 +13,6 @@ html.modal-open:has(.auth-body) {
 
 .auth-body {
     background-color: var(--bg-body);
-    background-repeat: no-repeat;
-    background-attachment: fixed;
     display: flex;
     justify-content: center;
     align-items: center;
@@ -24,36 +22,63 @@ html.modal-open:has(.auth-body) {
     position: relative;
     overflow-x: clip;
     overflow-y: auto;
+    isolation: isolate;
 }
 
-:not([data-theme="dark"]) .auth-body {
+.auth-body::before {
+    content: '';
+    position: fixed;
+    inset: -12%;
+    pointer-events: none;
+    z-index: 0;
+    background-repeat: no-repeat;
+    will-change: transform;
+    animation: authAmbientDrift 22s ease-in-out infinite alternate;
+}
+
+@keyframes authAmbientDrift {
+    0% {
+        transform: translate3d(0%, 0%, 0) scale(1);
+    }
+    50% {
+        transform: translate3d(2.2%, -1.8%, 0) scale(1.045);
+    }
+    100% {
+        transform: translate3d(-2%, 2%, 0) scale(1.02);
+    }
+}
+
+:not([data-theme="dark"]) .auth-body::before {
     background-image:
-        radial-gradient(640px circle at 6% 4%, rgba(59, 130, 246, 0.16), transparent 55%),
-        radial-gradient(680px circle at 96% 10%, rgba(99, 102, 241, 0.14), transparent 52%),
-        radial-gradient(760px circle at 50% 108%, rgba(14, 165, 233, 0.14), transparent 50%);
+        radial-gradient(640px circle at 12% 10%, rgba(59, 130, 246, 0.16), transparent 55%),
+        radial-gradient(680px circle at 90% 14%, rgba(99, 102, 241, 0.14), transparent 52%),
+        radial-gradient(760px circle at 50% 96%, rgba(14, 165, 233, 0.14), transparent 50%);
 }
 
 @media (max-width: 700px) {
-    :not([data-theme="dark"]) .auth-body {
+    :not([data-theme="dark"]) .auth-body::before {
         background-image:
-            radial-gradient(420px circle at 10% 0%, rgba(59, 130, 246, 0.16), transparent 55%),
-            radial-gradient(460px circle at 100% 100%, rgba(99, 102, 241, 0.14), transparent 55%);
+            radial-gradient(420px circle at 14% 8%, rgba(59, 130, 246, 0.16), transparent 55%),
+            radial-gradient(460px circle at 92% 92%, rgba(99, 102, 241, 0.14), transparent 55%);
     }
 }
 
 [data-theme="dark"] .auth-body {
     background-color: #0a0a0a;
+}
+
+[data-theme="dark"] .auth-body::before {
     background-image:
-        radial-gradient(640px circle at 6% 4%, rgba(59, 130, 246, 0.16), transparent 62%),
-        radial-gradient(680px circle at 96% 10%, rgba(99, 102, 241, 0.13), transparent 60%),
-        radial-gradient(760px circle at 50% 108%, rgba(14, 165, 233, 0.12), transparent 58%);
+        radial-gradient(640px circle at 12% 10%, rgba(59, 130, 246, 0.16), transparent 62%),
+        radial-gradient(680px circle at 90% 14%, rgba(99, 102, 241, 0.13), transparent 60%),
+        radial-gradient(760px circle at 50% 96%, rgba(14, 165, 233, 0.12), transparent 58%);
 }
 
 @media (max-width: 700px) {
-    [data-theme="dark"] .auth-body {
+    [data-theme="dark"] .auth-body::before {
         background-image:
-            radial-gradient(420px circle at 10% 0%, rgba(59, 130, 246, 0.15), transparent 60%),
-            radial-gradient(460px circle at 100% 100%, rgba(99, 102, 241, 0.13), transparent 60%);
+            radial-gradient(420px circle at 14% 8%, rgba(59, 130, 246, 0.15), transparent 60%),
+            radial-gradient(460px circle at 92% 92%, rgba(99, 102, 241, 0.13), transparent 60%);
     }
 }
 
@@ -88,6 +113,8 @@ html.modal-open:has(.auth-body) {
 }
 
 .auth-container {
+    position: relative;
+    z-index: 1;
     width: 100%;
     max-width: 420px;
     margin-top: var(--space-16);
@@ -1647,16 +1674,29 @@ html.modal-open:has(.auth-body) {
 }
 
 .ps-match-hint {
-    display: none;
+    display: flex;
     align-items: center;
     gap: 6px;
-    margin-top: 6px;
+    margin-top: 0;
+    max-height: 0;
+    opacity: 0;
+    overflow: hidden;
+    transform: translateY(-4px);
     font-size: 0.78rem;
     font-weight: 500;
+    pointer-events: none;
+    transition: max-height 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+        opacity 0.22s ease,
+        margin-top 0.24s ease,
+        transform 0.26s cubic-bezier(0.22, 1, 0.36, 1),
+        color 0.2s ease;
 }
 
 .ps-match-hint.is-visible {
-    display: flex;
+    margin-top: 6px;
+    max-height: 36px;
+    opacity: 1;
+    transform: translateY(0);
 }
 
 .ps-match-hint.is-match {
@@ -1812,10 +1852,79 @@ html.modal-open:has(.auth-body) {
     border-color: #10b981;
     background: rgba(16, 185, 129, 0.1);
     color: #059669;
+    animation: otpCellVerify 0.38s cubic-bezier(0.34, 1.56, 0.64, 1) both;
 }
+
+.otp-inputs.is-verified .otp-digit:nth-child(1) { animation-delay: 0ms; }
+.otp-inputs.is-verified .otp-digit:nth-child(2) { animation-delay: 28ms; }
+.otp-inputs.is-verified .otp-digit:nth-child(3) { animation-delay: 56ms; }
+.otp-inputs.is-verified .otp-digit:nth-child(4) { animation-delay: 84ms; }
+.otp-inputs.is-verified .otp-digit:nth-child(5) { animation-delay: 112ms; }
+.otp-inputs.is-verified .otp-digit:nth-child(6) { animation-delay: 140ms; }
+.otp-inputs.is-verified .otp-digit:nth-child(7) { animation-delay: 168ms; }
+.otp-inputs.is-verified .otp-digit:nth-child(8) { animation-delay: 196ms; }
 
 [data-theme="dark"] .otp-inputs.is-verified .otp-digit {
     color: #34d399;
+}
+
+.otp-digit.is-popping {
+    animation: otpDigitPop 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@keyframes otpDigitPop {
+    0% { transform: scale(1); }
+    45% { transform: scale(1.1); }
+    100% { transform: scale(1); }
+}
+
+@keyframes otpCellVerify {
+    0% { transform: scale(1); }
+    45% { transform: scale(1.1) translateY(-3px); }
+    100% { transform: scale(1) translateY(0); }
+}
+
+@keyframes otpCellIn {
+    from {
+        opacity: 0;
+        transform: translateY(10px) scale(0.92);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+.reg-confirm-screen.is-entering {
+    animation: regConfirmIn 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.reg-confirm-screen.is-entering .otp-digit {
+    animation: otpCellIn 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.reg-confirm-screen.is-entering .otp-digit:nth-child(1) { animation-delay: 40ms; }
+.reg-confirm-screen.is-entering .otp-digit:nth-child(2) { animation-delay: 65ms; }
+.reg-confirm-screen.is-entering .otp-digit:nth-child(3) { animation-delay: 90ms; }
+.reg-confirm-screen.is-entering .otp-digit:nth-child(4) { animation-delay: 115ms; }
+.reg-confirm-screen.is-entering .otp-digit:nth-child(5) { animation-delay: 140ms; }
+.reg-confirm-screen.is-entering .otp-digit:nth-child(6) { animation-delay: 165ms; }
+.reg-confirm-screen.is-entering .otp-digit:nth-child(7) { animation-delay: 190ms; }
+.reg-confirm-screen.is-entering .otp-digit:nth-child(8) { animation-delay: 215ms; }
+
+@keyframes regConfirmIn {
+    from {
+        opacity: 0;
+        transform: translateY(14px) scale(0.985);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+.reg-confirm-screen.is-entering .reg-confirm-icon {
+    animation: checkPop 0.42s cubic-bezier(0.34, 1.56, 0.64, 1) both;
 }
 
 @keyframes otpShake {
@@ -1862,7 +1971,7 @@ html.modal-open:has(.auth-body) {
     }
 }
 
-/* === 2-Step Registration Stepper === */
+/* === 2-Step Registration Stepper & Transitions === */
 .reg-stepper {
     display: flex;
     align-items: center;
@@ -1878,10 +1987,11 @@ html.modal-open:has(.auth-body) {
     font-size: 0.82rem;
     font-weight: 600;
     color: var(--text-muted);
-    transition: color 0.2s ease;
+    transition: color 0.25s ease;
 }
 
 .reg-stepper-num {
+    position: relative;
     width: 24px;
     height: 24px;
     border-radius: 999px;
@@ -1892,7 +2002,29 @@ html.modal-open:has(.auth-body) {
     font-weight: 700;
     background: rgba(148, 163, 184, 0.2);
     color: var(--text-muted);
-    transition: background 0.2s ease, color 0.2s ease;
+    transition: background-color 0.25s ease, color 0.25s ease, box-shadow 0.28s ease, transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.reg-stepper-digit {
+    display: inline-flex;
+    transition: opacity 0.2s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.reg-stepper-check {
+    position: absolute;
+    inset: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    transform: scale(0.4);
+    transition: opacity 0.2s ease, transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.reg-stepper-check svg {
+    width: 11px;
+    height: 9px;
+    display: block;
 }
 
 .reg-stepper-item.is-active {
@@ -1902,6 +2034,12 @@ html.modal-open:has(.auth-body) {
 .reg-stepper-item.is-active .reg-stepper-num {
     background: var(--primary, #2563eb);
     color: #ffffff;
+    box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.16);
+    transform: scale(1.06);
+}
+
+[data-theme="dark"] .reg-stepper-item.is-active .reg-stepper-num {
+    box-shadow: 0 0 0 4px rgba(96, 165, 250, 0.22);
 }
 
 .reg-stepper-item.is-done {
@@ -1911,19 +2049,96 @@ html.modal-open:has(.auth-body) {
 .reg-stepper-item.is-done .reg-stepper-num {
     background: #10b981;
     color: #ffffff;
+    box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.14);
+}
+
+.reg-stepper-item.is-done .reg-stepper-digit {
+    opacity: 0;
+    transform: scale(0.4);
+}
+
+.reg-stepper-item.is-done .reg-stepper-check {
+    opacity: 1;
+    transform: scale(1);
 }
 
 .reg-stepper-line {
-    width: 36px;
+    position: relative;
+    width: 40px;
     height: 2px;
     border-radius: 2px;
     background: var(--border);
+    overflow: hidden;
+}
+
+.reg-stepper-line::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 2px;
+    background: linear-gradient(90deg, #10b981, var(--primary, #3b82f6));
+    transform: scaleX(0);
+    transform-origin: left center;
+    transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.reg-stepper.is-step-2 .reg-stepper-line::after {
+    transform: scaleX(1);
+}
+
+.reg-oauth-collapse {
+    display: grid;
+    grid-template-rows: 1fr;
+    opacity: 1;
+    transition: grid-template-rows 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+        opacity 0.22s ease;
+}
+
+.reg-oauth-collapse-inner {
+    overflow: hidden;
+    min-height: 0;
+}
+
+.reg-oauth-collapse.is-collapsed {
+    grid-template-rows: 0fr;
+    opacity: 0;
+    pointer-events: none;
 }
 
 .reg-step-panel {
     display: flex;
     flex-direction: column;
     gap: inherit;
+}
+
+.reg-step-panel.reg-step-enter-next {
+    animation: regStepSlideNext 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.reg-step-panel.reg-step-enter-prev {
+    animation: regStepSlidePrev 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes regStepSlideNext {
+    from {
+        opacity: 0;
+        transform: translateX(18px);
+    }
+    to {
+        opacity: 1;
+        transform: translateX(0);
+    }
+}
+
+@keyframes regStepSlidePrev {
+    from {
+        opacity: 0;
+        transform: translateX(-18px);
+    }
+    to {
+        opacity: 1;
+        transform: translateX(0);
+    }
 }
 
 .reg-step2-top {
@@ -1946,10 +2161,19 @@ html.modal-open:has(.auth-body) {
     font-weight: 600;
     padding: 0.25rem 0;
     cursor: pointer;
+    transition: color 0.16s ease;
+}
+
+.reg-step-back i {
+    transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .reg-step-back:hover {
     text-decoration: underline;
+}
+
+.reg-step-back:hover i {
+    transform: translateX(-3px);
 }
 
 .reg-step2-hint {
@@ -1969,4 +2193,41 @@ html.modal-open:has(.auth-body) {
     align-items: center;
     justify-content: center;
     gap: 0.5rem;
+}
+
+#reg-next-btn i {
+    transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+#reg-next-btn:hover:not(:disabled) i {
+    transform: translateX(3px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .auth-body::before {
+        animation: none !important;
+        transform: none !important;
+    }
+
+    .ps-match-hint,
+    .reg-stepper-item,
+    .reg-stepper-num,
+    .reg-stepper-digit,
+    .reg-stepper-check,
+    .reg-stepper-line::after,
+    .reg-oauth-collapse,
+    .reg-step-back i,
+    #reg-next-btn i {
+        transition: none !important;
+    }
+
+    .reg-step-panel.reg-step-enter-next,
+    .reg-step-panel.reg-step-enter-prev,
+    .reg-confirm-screen.is-entering,
+    .reg-confirm-screen.is-entering .otp-digit,
+    .reg-confirm-screen.is-entering .reg-confirm-icon,
+    .otp-digit.is-popping,
+    .otp-inputs.is-verified .otp-digit {
+        animation: none !important;
+    }
 }
