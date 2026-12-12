@@ -31,7 +31,7 @@
     });
 
     // Interactive Hero iPhone Demo: one-shot 1.4s cinematic scan + 3 status tabs
-    (function initHeroDemo() {
+    function initHeroDemo() {
         const phone = document.getElementById('hero-demo-phone');
         const tabsWrap = document.getElementById('hero-demo-tabs');
         const indicator = document.getElementById('hero-demo-tab-indicator');
@@ -85,6 +85,7 @@
             indicator.style.width = `${activeBtn.offsetWidth}px`;
             indicator.style.transform = `translateX(${activeBtn.offsetLeft}px)`;
             indicator.style.opacity = '1';
+            tabsWrap.classList.add('has-indicator');
             if (instant || reduced) {
                 void indicator.offsetWidth;
                 indicator.style.transition = '';
@@ -192,9 +193,19 @@
         if (reduced) {
             setReady(false);
         } else {
+            // Start the one-shot 1.35s cinematic scan only when JS is active,
+            // so the card can never get stuck on "Scanning QR..." if JS is cached/blocked.
+            phone.setAttribute('data-demo-state', 'scanning');
+            void phone.offsetWidth;
             scanTimer = setTimeout(() => setReady(true), 1350);
         }
-    })();
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initHeroDemo, { once: true });
+    } else {
+        initHeroDemo();
+    }
 
     function hasLocalAuthSession() {
         try {
