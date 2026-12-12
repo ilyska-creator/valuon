@@ -18,7 +18,7 @@
     };
     const DEFAULT_LANG = 'en';
     const STORAGE_KEY = 'valuon-lang';
-    const HTML_ALLOWLIST = new Set(['hero_title', 'feat_title', 'reg_terms', 'google_terms_note', 'tma_terms_note']);
+    const HTML_ALLOWLIST = new Set(['hero_title', 'feat_title', 'reg_terms', 'google_terms_note']);
 
     const scriptEl = document.currentScript;
     const ns = (scriptEl && scriptEl.getAttribute('data-i18n-ns')) || 'index';

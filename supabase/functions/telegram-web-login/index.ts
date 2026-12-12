@@ -114,7 +114,8 @@ Deno.serve(async (req: Request) => {
       }
 
       if (row.status === "cancelled") {
-        return jsonResponse({ status: "cancelled" }, 200, corsHeaders);
+        const isNotLinked = Number(row.bound_count || 0) === -1;
+        return jsonResponse({ status: isNotLinked ? "not_linked" : "cancelled" }, 200, corsHeaders);
       }
 
       if (row.status !== "approved" || !row.user_id) {

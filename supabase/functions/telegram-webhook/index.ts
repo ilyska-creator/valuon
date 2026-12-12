@@ -2,7 +2,6 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { sanitizeReturnOrigin } from "../_shared/cors.ts";
 import { getTelegramBotStrings, normalizeLang, type ValuonLang } from "../_shared/i18n.ts";
-import { findOrCreateTelegramAccount } from "../_shared/telegram-onboard.ts";
 
 const BOT_LANG_MAP: Record<string, { code: ValuonLang; label: string }> = {
   "🇬🇧 English": { code: "en", label: "🇬🇧 English" },
@@ -32,10 +31,9 @@ function getWebLoginStrings(rawLang: unknown) {
         confirmPrompt: "🔐 <b>Подтверждение входа в Valuon</b>\n\nНажмите кнопку ниже, чтобы войти в ваш аккаунт на сайте.",
         btnConfirm: "✅ Подтвердить вход",
         btnCancel: "❌ Отмена",
-        sharePrompt: "👋 Добро пожаловать в <b>Valuon</b>!\n\nПоделитесь номером телефона, чтобы войти за 1 клик — все чеки на ваш номер привяжутся автоматически.",
-        approved: (n: number) => `✅ <b>Вход выполнен!</b>${n > 0 ? `\n🧾 Привязано чеков: <b>${n}</b>` : ""}\n\nВернитесь в браузер — вы уже в своём аккаунте.`,
+        notLinked: "⚠️ Этот Telegram ещё не привязан к аккаунту <b>Valuon</b>.\n\nЗарегистрируйтесь или войдите на сайте и привяжите Telegram в настройках — после этого вход в 1 клик будет работать автоматически.",
+        approved: "✅ <b>Вход выполнен!</b>\n\nВернитесь в браузер — вы уже в своём аккаунте.",
         cancelled: "❌ Вход отменён.",
-        readyMiniApp: (n: number) => `✅ <b>Готово!</b>${n > 0 ? `\n🧾 Привязано чеков: <b>${n}</b>` : ""}\n\nОткройте Valuon, чтобы увидеть ваши чеки и гарантии.`,
       };
     case "et":
       return {
@@ -43,10 +41,9 @@ function getWebLoginStrings(rawLang: unknown) {
         confirmPrompt: "🔐 <b>Kinnita sisselogimine Valuoni</b>\n\nVajuta allolevat nuppu, et oma kontole sisse logida.",
         btnConfirm: "✅ Kinnita sisselogimine",
         btnCancel: "❌ Tühista",
-        sharePrompt: "👋 Tere tulemast <b>Valuoni</b>!\n\nJaga oma telefoninumbrit ühe klikiga sisselogimiseks — kõik sinu numbrile väljastatud kviitungid lisanduvad automaatselt.",
-        approved: (n: number) => `✅ <b>Sisselogimine õnnestus!</b>${n > 0 ? `\n🧾 Seotud kviitungeid: <b>${n}</b>` : ""}\n\nNaase brauserisse — oled juba sisse logitud.`,
+        notLinked: "⚠️ See Telegrami konto pole veel <b>Valuoni</b> kontoga seotud.\n\nRegistreeru või logi veebilehel sisse ja seo Telegram seadetes.",
+        approved: "✅ <b>Sisselogimine õnnestus!</b>\n\nNaase brauserisse — oled juba sisse logitud.",
         cancelled: "❌ Sisselogimine tühistatud.",
-        readyMiniApp: (n: number) => `✅ <b>Valmis!</b>${n > 0 ? `\n🧾 Seotud kviitungeid: <b>${n}</b>` : ""}\n\nAva Valuon, et näha oma kviitungeid.`,
       };
     case "de":
       return {
@@ -54,10 +51,9 @@ function getWebLoginStrings(rawLang: unknown) {
         confirmPrompt: "🔐 <b>Anmeldung bei Valuon bestätigen</b>\n\nTippe unten, um dich auf der Website anzumelden.",
         btnConfirm: "✅ Anmeldung bestätigen",
         btnCancel: "❌ Abbrechen",
-        sharePrompt: "👋 Willkommen bei <b>Valuon</b>!\n\nTeile deine Telefonnummer für den 1-Klick-Login — alle Belege auf deine Nummer werden automatisch verknüpft.",
-        approved: (n: number) => `✅ <b>Anmeldung erfolgreich!</b>${n > 0 ? `\n🧾 Verknüpfte Belege: <b>${n}</b>` : ""}\n\nKehre zum Browser zurück — du bist angemeldet.`,
+        notLinked: "⚠️ Dieses Telegram-Konto ist noch nicht mit einem <b>Valuon</b>-Konto verknüpft.\n\nMelde dich auf der Website an oder registriere dich und verknüpfe Telegram in den Einstellungen.",
+        approved: "✅ <b>Anmeldung erfolgreich!</b>\n\nKehre zum Browser zurück — du bist angemeldet.",
         cancelled: "❌ Anmeldung abgebrochen.",
-        readyMiniApp: (n: number) => `✅ <b>Fertig!</b>${n > 0 ? `\n🧾 Verknüpfte Belege: <b>${n}</b>` : ""}\n\nÖffne Valuon, um deine Belege zu sehen.`,
       };
     case "fr":
       return {
@@ -65,10 +61,9 @@ function getWebLoginStrings(rawLang: unknown) {
         confirmPrompt: "🔐 <b>Confirmer la connexion à Valuon</b>\n\nAppuyez ci-dessous pour vous connecter sur le site.",
         btnConfirm: "✅ Confirmer la connexion",
         btnCancel: "❌ Annuler",
-        sharePrompt: "👋 Bienvenue sur <b>Valuon</b> !\n\nPartagez votre numéro pour vous connecter en 1 clic — vos reçus seront automatiquement associés.",
-        approved: (n: number) => `✅ <b>Connexion réussie !</b>${n > 0 ? `\n🧾 Reçus associés : <b>${n}</b>` : ""}\n\nRetournez dans votre navigateur — vous êtes connecté.`,
+        notLinked: "⚠️ Ce compte Telegram n'est pas encore associé à un compte <b>Valuon</b>.\n\nInscrivez-vous ou connectez-vous sur le site, puis associez Telegram dans les paramètres.",
+        approved: "✅ <b>Connexion réussie !</b>\n\nRetournez dans votre navigateur — vous êtes connecté.",
         cancelled: "❌ Connexion annulée.",
-        readyMiniApp: (n: number) => `✅ <b>C'est prêt !</b>${n > 0 ? `\n🧾 Reçus associés : <b>${n}</b>` : ""}\n\nOuvrez Valuon pour voir vos reçus.`,
       };
     case "es":
       return {
@@ -76,10 +71,9 @@ function getWebLoginStrings(rawLang: unknown) {
         confirmPrompt: "🔐 <b>Confirmar acceso a Valuon</b>\n\nPulsa el botón de abajo para iniciar sesión en la web.",
         btnConfirm: "✅ Confirmar acceso",
         btnCancel: "❌ Cancelar",
-        sharePrompt: "👋 ¡Bienvenido a <b>Valuon</b>!\n\nComparte tu número para entrar en 1 clic — tus recibos se vincularán automáticamente.",
-        approved: (n: number) => `✅ <b>¡Sesión iniciada!</b>${n > 0 ? `\n🧾 Recibos vinculados: <b>${n}</b>` : ""}\n\nVuelve al navegador — ya estás dentro.`,
+        notLinked: "⚠️ Esta cuenta de Telegram aún no está vinculada a una cuenta de <b>Valuon</b>.\n\nRegístrate o inicia sesión en la web y vincula Telegram en los ajustes.",
+        approved: "✅ <b>¡Sesión iniciada!</b>\n\nVuelve al navegador — ya estás dentro.",
         cancelled: "❌ Inicio de sesión cancelado.",
-        readyMiniApp: (n: number) => `✅ <b>¡Listo!</b>${n > 0 ? `\n🧾 Recibos vinculados: <b>${n}</b>` : ""}\n\nAbre Valuon para ver tus recibos.`,
       };
     default:
       return {
@@ -87,10 +81,9 @@ function getWebLoginStrings(rawLang: unknown) {
         confirmPrompt: "🔐 <b>Confirm sign-in to Valuon</b>\n\nTap the button below to sign in to your account on the website.",
         btnConfirm: "✅ Confirm sign-in",
         btnCancel: "❌ Cancel",
-        sharePrompt: "👋 Welcome to <b>Valuon</b>!\n\nShare your phone number to sign in with 1 tap — any receipts issued to your number will be linked automatically.",
-        approved: (n: number) => `✅ <b>Signed in!</b>${n > 0 ? `\n🧾 Linked receipts: <b>${n}</b>` : ""}\n\nReturn to your browser — you're now signed in.`,
+        notLinked: "⚠️ This Telegram account is not linked to a <b>Valuon</b> account yet.\n\nSign up or sign in on the website and link Telegram in Settings — after that, 1-click sign-in will work automatically.",
+        approved: "✅ <b>Signed in!</b>\n\nReturn to your browser — you're now signed in.",
         cancelled: "❌ Sign-in cancelled.",
-        readyMiniApp: (n: number) => `✅ <b>All set!</b>${n > 0 ? `\n🧾 Linked receipts: <b>${n}</b>` : ""}\n\nOpen Valuon to view your receipts and warranties.`,
       };
   }
 }
@@ -306,15 +299,11 @@ Deno.serve(async (req: Request) => {
           .maybeSingle();
 
         if (!prof?.id) {
-          const botT = getTelegramBotStrings(loginTok.lang || userLangCode);
-          await sendTelegramMessage(botToken, chatId, lt.sharePrompt, {
-            keyboard: [
-              [{ text: botT.btnSharePhone, request_contact: true }],
-              [{ text: lt.btnCancel }],
-            ],
-            resize_keyboard: true,
-            one_time_keyboard: true,
-          });
+          await admin
+            .from("telegram_login_tokens")
+            .update({ status: "cancelled", bound_count: -1 })
+            .eq("token", loginTok.token);
+          await sendTelegramMessage(botToken, chatId, lt.notLinked, { remove_keyboard: true });
           return new Response("OK", { status: 200 });
         }
 
@@ -324,7 +313,7 @@ Deno.serve(async (req: Request) => {
           .eq("token", loginTok.token)
           .eq("status", "pending");
 
-        await sendTelegramMessage(botToken, chatId, lt.approved(0), { remove_keyboard: true });
+        await sendTelegramMessage(botToken, chatId, lt.approved, { remove_keyboard: true });
         return new Response("OK", { status: 200 });
       }
     }
@@ -381,14 +370,16 @@ Deno.serve(async (req: Request) => {
             one_time_keyboard: true,
           });
         } else {
+          await admin
+            .from("telegram_login_tokens")
+            .update({ status: "cancelled", bound_count: -1 })
+            .eq("token", loginToken);
           const botT = getTelegramBotStrings(loginLang);
-          await sendTelegramMessage(botToken, chatId, lt.sharePrompt, {
-            keyboard: [
-              [{ text: botT.btnSharePhone, request_contact: true }],
-              [{ text: lt.btnCancel }],
+          const appOrigin = safeOrigin(null);
+          await sendTelegramMessage(botToken, chatId, lt.notLinked, {
+            inline_keyboard: [
+              [{ text: botT.btnOpenValuon, web_app: { url: `${appOrigin}/login?lang=${loginLang}` } }],
             ],
-            resize_keyboard: true,
-            one_time_keyboard: true,
           });
         }
         return new Response("OK", { status: 200 });
@@ -507,62 +498,7 @@ Deno.serve(async (req: Request) => {
       const appOrigin = safeOrigin(tokRow?.return_origin);
 
       if (!tokRow) {
-        // Check if this contact share is for a pending Website "Sign in with Telegram" token
-        const { data: loginTok } = await admin
-          .from("telegram_login_tokens")
-          .select("token, lang, expires_at")
-          .eq("telegram_chat_id", chatId)
-          .eq("status", "pending")
-          .gt("expires_at", nowIso)
-          .order("expires_at", { ascending: false })
-          .limit(1)
-          .maybeSingle();
-
-        if (!fromId || contact.user_id !== fromId) {
-          await sendTelegramMessage(botToken, chatId, contactT.shareOwnPhone);
-          return new Response("OK", { status: 200 });
-        }
-
-        const onboardLang = normalizeLang(loginTok?.lang || userLangCode, "en");
-        const lt = getWebLoginStrings(onboardLang);
-        const onboardRes = await findOrCreateTelegramAccount(admin, {
-          tgUserId: chatId,
-          phone: contact.phone_number,
-          firstName: contact.first_name || msg.from?.first_name,
-          lastName: contact.last_name || msg.from?.last_name,
-          lang: onboardLang,
-        });
-
-        if (!onboardRes.ok) {
-          const errMsg = onboardRes.error === "phone_taken"
-            ? contactT.phoneTaken
-            : (onboardRes.error === "invalid_phone" ? contactT.invalidPhone : contactT.saveFailed);
-          await sendTelegramMessage(botToken, chatId, errMsg, { remove_keyboard: true });
-          return new Response("OK", { status: 200 });
-        }
-
-        if (loginTok?.token) {
-          await admin
-            .from("telegram_login_tokens")
-            .update({
-              status: "approved",
-              user_id: onboardRes.userId,
-              bound_count: onboardRes.boundCount,
-            })
-            .eq("token", loginTok.token)
-            .eq("status", "pending");
-
-          await sendTelegramMessage(botToken, chatId, lt.approved(onboardRes.boundCount), { remove_keyboard: true });
-        } else {
-          // Direct contact share (e.g. older Telegram Mini App WebApp.requestContact fallback)
-          const openUrl = onboardRes.boundCount > 0
-            ? `${appOrigin}/dashboard?view=view-receipts`
-            : `${appOrigin}/dashboard`;
-          await sendTelegramMessage(botToken, chatId, lt.readyMiniApp(onboardRes.boundCount), { remove_keyboard: true });
-          await sendTelegramMessage(botToken, chatId, contactT.alertsInfo, {
-            inline_keyboard: [[{ text: contactT.btnOpenValuon, web_app: { url: openUrl } }]],
-          });
-        }
+        await sendTelegramMessage(botToken, chatId, contactT.noActiveRequest, { remove_keyboard: true });
         return new Response("OK", { status: 200 });
       }
 

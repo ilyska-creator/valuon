@@ -1,16 +1,16 @@
-import { requireAuth, invalidateProfileCache, markExplicitLogout, resolveAppRoute } from './dashboard-auth.js?v=202612121515';
-import { isValidEmail, logError } from './security.js?v=202612121515';
-import { refreshNotifBadge } from './dashboard-notifications.js?v=202612121515';
+import { requireAuth, invalidateProfileCache, markExplicitLogout, resolveAppRoute } from './dashboard-auth.js?v=202612121528';
+import { isValidEmail, logError } from './security.js?v=202612121528';
+import { refreshNotifBadge } from './dashboard-notifications.js?v=202612121528';
 import {
     checkPasswordStrength,
     initPasswordStrength,
     initPasswordMatch
-} from './password-strength.js?v=202612121515';
-import { formatPhoneDisplay, buildBuyerReceiptOrFilter } from './phone-utils.js?v=202612121515';
-import { attachModalA11y } from './modal-a11y.js?v=202612121515';
-import { subscribeWebPush } from './push-helper.js?v=202612121515';
-import { isNoWarranty, calculateDaysLeft } from './warranty-utils.js?v=202612121515';
-import { isTelegramMiniApp, isSyntheticTelegramEmail, confirmSyntheticEmailChange } from './telegram-miniapp.js?v=202612121515';
+} from './password-strength.js?v=202612121528';
+import { formatPhoneDisplay, buildBuyerReceiptOrFilter } from './phone-utils.js?v=202612121528';
+import { attachModalA11y } from './modal-a11y.js?v=202612121528';
+import { subscribeWebPush } from './push-helper.js?v=202612121528';
+import { isNoWarranty, calculateDaysLeft } from './warranty-utils.js?v=202612121528';
+import { isTelegramMiniApp } from './telegram-miniapp.js?v=202612121528';
 
 function getSettingsLang() {
     return (window.getValuonLang ? window.getValuonLang() : 'en');
@@ -399,37 +399,12 @@ async function initSettings() {
         const toggleExpiry = document.getElementById('toggle-expiry');
         const toggleDigest = document.getElementById('toggle-digest');
 
-        const isSyntheticTg = isSyntheticTelegramEmail(user.email);
         if (emailInput) {
-            emailInput.value = isSyntheticTg ? '' : (user.email || '');
-            if (isSyntheticTg) {
-                const lang = getSettingsLang();
-                if (user.new_email) {
-                    emailInput.placeholder = lang === 'ru'
-                        ? `Ожидает подтверждения: ${user.new_email}`
-                        : `Pending confirmation: ${user.new_email}`;
-                } else {
-                    emailInput.placeholder = lang === 'ru'
-                        ? 'Добавьте email для входа с браузера'
-                        : 'Add email for browser sign-in';
-                }
-            }
+            emailInput.value = user.email || '';
         }
         if (emailVerifiedBadge) {
-            const isEmailVerified = Boolean(!isSyntheticTg && user.email && (user.email_confirmed_at || user.confirmed_at));
+            const isEmailVerified = Boolean(user.email && (user.email_confirmed_at || user.confirmed_at));
             emailVerifiedBadge.classList.toggle('hidden', !isEmailVerified);
-        }
-        if (!isSyntheticTg && user.email) {
-            // Once the user confirms a real email, dismiss any pending setup_email reminder
-            const nowIso = new Date().toISOString();
-            client
-                .from('notifications')
-                .update({ read_at: nowIso, dismissed_at: nowIso })
-                .eq('user_id', user.id)
-                .eq('type', 'setup_email')
-                .is('dismissed_at', null)
-                .then(() => refreshNotifBadge(client, user).catch(() => {}))
-                .catch(() => {});
         }
 
         if (currencySelect && typeof window.renderCurrencyOptions === 'function') {
@@ -981,27 +956,11 @@ async function initSettings() {
             confirmEmailChange.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
 
             try {
-                const isSyntheticBefore = isSyntheticTelegramEmail(user.email);
                 const { error } = await client.auth.updateUser(
                     { email: newEmail },
                     { emailRedirectTo: `${window.location.origin}/dashboard#view-settings` },
                 );
                 if (error) throw error;
-
-                if (isSyntheticBefore) {
-                    // Pre-confirm the non-existent synthetic old-email half so clicking the single link
-                    // in newEmail completes the email change cleanly without ever faking verification.
-                    await confirmSyntheticEmailChange(client).catch(() => {});
-                    const { data: freshUser } = await client.auth.getUser().catch(() => ({ data: null }));
-                    if (freshUser?.user) user = freshUser.user;
-                    if (emailInput) {
-                        const lang = getSettingsLang();
-                        emailInput.value = '';
-                        emailInput.placeholder = lang === 'ru'
-                            ? `Ожидает подтверждения: ${newEmail}`
-                            : `Pending confirmation: ${newEmail}`;
-                    }
-                }
 
                 confirmEmailChange.innerHTML = '<i class="fa-solid fa-check"></i>';
                 setTimeout(() => {
@@ -1018,12 +977,7 @@ async function initSettings() {
                     errCode === 'email_exists' ||
                     (errMsg.includes('already') && (errMsg.includes('registered') || errMsg.includes('exists') || errMsg.includes('in use')))
                 ) {
-                    const isRu = getSettingsLang() === 'ru';
-                    msg = isSyntheticTelegramEmail(user.email)
-                        ? (isRu
-                            ? 'Этот email уже зарегистрирован в Valuon. Выйдите и войдите по email — Telegram привяжется к существующему аккаунту.'
-                            : 'This email already has a Valuon account. Sign out and sign in with email to link Telegram to it.')
-                        : (t.msg_email_in_use || 'This email is already in use');
+                    msg = t.msg_email_in_use || 'This email is already in use';
                 } else if (errMsg.includes('rate limit') || errMsg.includes('too many')) {
                     msg = t.msg_rate_limit || 'Too many attempts. Please wait a minute.';
                 } else {
@@ -1068,16 +1022,6 @@ async function initSettings() {
             e.stopPropagation();
             if (!currentPhoneE164) return;
             const t = getSettingsT();
-            if (isSyntheticTelegramEmail(user.email)) {
-                const lang = getSettingsLang();
-                showToast(
-                    lang === 'ru'
-                        ? 'Сначала добавьте email в настройках, чтобы не потерять доступ к аккаунту.'
-                        : 'Add an email in Settings first so you don’t lose access to your account.',
-                    'warning'
-                );
-                return;
-            }
 
             if (!isConfirmingRemovePhone) {
                 isConfirmingRemovePhone = true;
@@ -1265,7 +1209,6 @@ async function initSettings() {
             try {
                 const { data: pwUpdData, error: updateErr } = await client.auth.updateUser({
                     password: newPw,
-                    data: { tg_only: false, has_password: true },
                 });
                 if (updateErr) {
                     const code = updateErr.code || '';
@@ -1279,21 +1222,7 @@ async function initSettings() {
                 }
 
                 if (pwUpdData?.user) user = pwUpdData.user;
-                else if (user.user_metadata) {
-                    user.user_metadata.tg_only = false;
-                    user.user_metadata.has_password = true;
-                }
                 setPasswordFormOpen(false);
-                // Dismiss the "setup_password" reminder notification if present
-                const nowIso = new Date().toISOString();
-                client
-                    .from('notifications')
-                    .update({ read_at: nowIso, dismissed_at: nowIso })
-                    .eq('user_id', user.id)
-                    .eq('type', 'setup_password')
-                    .is('dismissed_at', null)
-                    .then(() => refreshNotifBadge(client, user).catch(() => {}))
-                    .catch(() => {});
                 if (typeof window.showToast === 'function') {
                     window.showToast(t.pw_updated_toast || (lang !== 'ru' ? 'Password updated successfully' : 'Пароль успешно обновлён'), 'success');
                 }
@@ -1508,7 +1437,7 @@ async function initSettings() {
             gdpr_articles: ['Art. 15 (Right of Access)', 'Art. 20 (Data Portability)'],
             account: {
                 id: user.id,
-                email: isSyntheticTelegramEmail(user.email) ? null : (user.email || null),
+                email: user.email || null,
                 created_at: user.created_at || null,
                 providers: Array.isArray(user.app_metadata?.providers) ? user.app_metadata.providers : [],
             },
@@ -1566,7 +1495,7 @@ async function initSettings() {
                     window.showToast(t.export_data_success_json || (isRu ? 'Данные экспортированы в JSON' : 'Data exported to JSON'), 'success');
                 }
             } else {
-                const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612121515');
+                const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612121528');
                 const p = payload.profile || {};
                 const sheets = [
                     {
@@ -1752,8 +1681,6 @@ async function initSettings() {
         const identities = Array.isArray(user.identities) ? user.identities : [];
         const hasEmailIdentity = identities.some((id) => id?.provider === 'email');
         const userEmailLower = String(user.email || '').trim().toLowerCase();
-        const isTgOnlyNoPassword = () => Boolean(user?.user_metadata?.tg_only === true && user?.user_metadata?.has_password !== true);
-        const getActualPhoneDigits = () => String(currentPhoneE164 || user?.user_metadata?.phone || '').replace(/\D/g, '');
 
         const setDeleteErr = (msg) => {
             if (deleteAccErr) deleteAccErr.textContent = msg || '';
@@ -1762,16 +1689,9 @@ async function initSettings() {
         const syncDeleteSubmitBtn = () => {
             if (!confirmDeleteAccBtn) return;
             const checked = Boolean(deleteAccCheck?.checked);
-            let identityOk = false;
-            if (isTgOnlyNoPassword()) {
-                const expectedDigits = getActualPhoneDigits();
-                const enteredDigits = String(deleteAccEmailInput?.value || '').replace(/\D/g, '');
-                identityOk = Boolean(expectedDigits) && enteredDigits === expectedDigits;
-            } else if (hasEmailIdentity) {
-                identityOk = Boolean((deleteAccPwInput?.value || '').length > 0);
-            } else {
-                identityOk = String(deleteAccEmailInput?.value || '').trim().toLowerCase() === userEmailLower && Boolean(userEmailLower);
-            }
+            const identityOk = hasEmailIdentity
+                ? Boolean((deleteAccPwInput?.value || '').length > 0)
+                : (String(deleteAccEmailInput?.value || '').trim().toLowerCase() === userEmailLower && Boolean(userEmailLower));
             confirmDeleteAccBtn.disabled = !(checked && identityOk);
         };
 
@@ -1812,31 +1732,11 @@ async function initSettings() {
         const openDeleteModal = async () => {
             const t = getSettingsT();
             const isRu = getSettingsLang() === 'ru';
-            const tgNoPw = isTgOnlyNoPassword();
             deleteAccForm.reset();
             setDeleteErr('');
-            if (deleteAccPwGroup) deleteAccPwGroup.classList.toggle('hidden', tgNoPw || !hasEmailIdentity);
-            if (deleteAccEmailGroup) deleteAccEmailGroup.classList.toggle('hidden', !tgNoPw && hasEmailIdentity);
-            const confirmLabelEl = deleteAccEmailGroup?.querySelector('label');
-            if (tgNoPw) {
-                if (confirmLabelEl) {
-                    confirmLabelEl.textContent = isRu
-                        ? 'Введите ваш номер телефона для подтверждения'
-                        : 'Enter your phone number to confirm';
-                }
-                if (deleteAccEmailInput) {
-                    deleteAccEmailInput.type = 'tel';
-                    deleteAccEmailInput.placeholder = currentPhoneE164 || user?.user_metadata?.phone || '+372...';
-                }
-            } else {
-                if (confirmLabelEl) {
-                    confirmLabelEl.textContent = t.delete_acc_email_label || (isRu ? 'Введите ваш email для подтверждения' : 'Enter your email to confirm');
-                }
-                if (deleteAccEmailInput) {
-                    deleteAccEmailInput.type = 'email';
-                    if (user.email) deleteAccEmailInput.placeholder = user.email;
-                }
-            }
+            if (deleteAccPwGroup) deleteAccPwGroup.classList.toggle('hidden', !hasEmailIdentity);
+            if (deleteAccEmailGroup) deleteAccEmailGroup.classList.toggle('hidden', hasEmailIdentity);
+            if (deleteAccEmailInput && user.email) deleteAccEmailInput.placeholder = user.email;
             if (deleteAccShopWarn) {
                 deleteAccShopWarn.classList.remove('is-open');
                 deleteAccShopWarn.setAttribute('aria-hidden', 'true');
@@ -1914,11 +1814,9 @@ async function initSettings() {
             const t = getSettingsT();
             const isRu = getSettingsLang() === 'ru';
 
-            const payload = isTgOnlyNoPassword()
-                ? { confirm_phone: String(deleteAccEmailInput?.value || '').trim() }
-                : (hasEmailIdentity
-                    ? { password: deleteAccPwInput?.value || '' }
-                    : { confirm_email: String(deleteAccEmailInput?.value || '').trim().toLowerCase() });
+            const payload = hasEmailIdentity
+                ? { password: deleteAccPwInput?.value || '' }
+                : { confirm_email: String(deleteAccEmailInput?.value || '').trim().toLowerCase() };
 
             isDeletingAccount = true;
             setDeleteErr('');

@@ -1,6 +1,6 @@
 // Telegram Mini App (WebApp) seamless auth & native UI adapter.
 // Dormant on regular web browsers / PWA — activates only when launched inside Telegram with valid initData.
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from './supabase-client.js?v=202612121515';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from './supabase-client.js?v=202612121528';
 
 const SUPPORTED_LANGS = ['en', 'ru', 'et', 'de', 'fr', 'es'];
 
@@ -268,130 +268,6 @@ export async function linkTelegramInMiniApp(supabaseClient) {
     } catch (_) {
         return false;
     }
-}
-
-/**
- * Returns true if the email is a technical synthetic address created for passwordless Telegram-only accounts.
- */
-export function isSyntheticTelegramEmail(email) {
-    return typeof email === 'string' && /@telegram\.valuon\.local$/i.test(email.trim());
-}
-
-/**
- * Attaches the first real email to a Telegram-only (@telegram.valuon.local) account via Edge Function,
- * avoiding Supabase double-confirm to the non-existent synthetic address.
- */
-/**
- * Pre-confirms the synthetic (@telegram.valuon.local) old-email half after supabase.auth.updateUser({ email })
- * so that clicking the single confirmation email sent to the user's real email completes the change.
- */
-export async function confirmSyntheticEmailChange(supabaseClient) {
-    if (!supabaseClient) return { ok: false, error: 'unauthorized' };
-    const { data: { session } } = await supabaseClient.auth.getSession();
-    const accessToken = session?.access_token;
-    if (!accessToken) return { ok: false, error: 'unauthorized' };
-
-    const res = await fetch(`${SUPABASE_URL}/functions/v1/telegram-webapp-auth`, {
-        method: 'POST',
-        headers: {
-            'Content-Type': 'application/json',
-            apikey: SUPABASE_ANON_KEY,
-            Authorization: `Bearer ${accessToken}`,
-        },
-        body: JSON.stringify({ action: 'confirm_synthetic_email_change' }),
-    });
-    const data = await res.json().catch(() => null);
-    if (!res.ok || !data?.ok) {
-        return { ok: false, error: data?.error || 'confirm_step_failed' };
-    }
-    return { ok: true, preconfirmed: Boolean(data.preconfirmed) };
-}
-
-/**
- * 1-click onboarding / sign-in inside Telegram Mini App via native WebApp.requestContact().
- * Returns { session, isNew, boundCount } or { session: null, cancelled?, error? }.
- */
-export async function requestTelegramContactOnboard(supabaseClient) {
-    const tg = getTelegramWebApp();
-    if (!tg || !supabaseClient) return { session: null, error: 'not_in_tma' };
-    if (typeof tg.requestContact !== 'function') {
-        return { session: null, error: 'request_contact_unsupported' };
-    }
-
-    const contactResult = await new Promise((resolve) => {
-        let settled = false;
-        const done = (val) => {
-            if (settled) return;
-            settled = true;
-            resolve(val);
-        };
-        try {
-            tg.requestContact((sent, event) => {
-                if (!sent) {
-                    done({ cancelled: true });
-                    return;
-                }
-                const signedResp = typeof event?.response === 'string'
-                    ? event.response
-                    : (typeof event?.responseUnsafe === 'string' ? event.responseUnsafe : '');
-                done({ sent: true, contactResponse: signedResp });
-            });
-        } catch (err) {
-            done({ error: err?.message || 'request_contact_failed' });
-        }
-    });
-
-    if (contactResult.cancelled) return { session: null, cancelled: true };
-    if (contactResult.error) return { session: null, error: contactResult.error };
-
-    // Fast path (Bot API 6.9+): signed contactResponse verified server-side immediately
-    if (contactResult.contactResponse) {
-        try {
-            const res = await fetch(`${SUPABASE_URL}/functions/v1/telegram-webapp-auth`, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    apikey: SUPABASE_ANON_KEY,
-                },
-                body: JSON.stringify({
-                    action: 'onboard_contact',
-                    initData: tg.initData,
-                    contactResponse: contactResult.contactResponse,
-                }),
-            });
-            const data = await res.json().catch(() => null);
-            if (!res.ok || !data?.token_hash) {
-                return { session: null, error: data?.error || 'onboard_failed' };
-            }
-            const { data: otpData, error: otpErr } = await supabaseClient.auth.verifyOtp({
-                token_hash: data.token_hash,
-                type: 'magiclink',
-            });
-            if (otpErr || !otpData?.session) {
-                return { session: null, error: 'otp_failed' };
-            }
-            try { tg.HapticFeedback?.notificationOccurred?.('success'); } catch (_) {}
-            return {
-                session: otpData.session,
-                isNew: Boolean(data.is_new),
-                boundCount: Number(data.bound_count || 0),
-            };
-        } catch (err) {
-            console.error('[tma] onboard_contact error:', err);
-            return { session: null, error: 'network_error' };
-        }
-    }
-
-    // Fallback for older Telegram clients: webhook processes shared contact, poll auth briefly
-    for (let attempt = 0; attempt < 5; attempt++) {
-        await new Promise((r) => setTimeout(r, 850));
-        const res = await tryTelegramMiniAppAuth(supabaseClient);
-        if (res?.session) {
-            try { tg.HapticFeedback?.notificationOccurred?.('success'); } catch (_) {}
-            return { session: res.session, isNew: false, boundCount: 0 };
-        }
-    }
-    return { session: null, error: 'webhook_timeout' };
 }
 
 /**

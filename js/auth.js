@@ -1,17 +1,15 @@
-import { supabase, setSessionOnly } from './supabase-client.js?v=202612121515';
-import { checkLoginRateLimit, resetLoginRateLimit, setLoadingButton, resetLoadingButton, isValidEmail, logError, mountTurnstile, executeTurnstileOnDemand, clearTurnstileOnDemand, getResendCooldownLeft, setResendCooldown } from './security.js?v=202612121515';
-import { populateDialCodeSelect, wirePhoneInputPair, getDefaultPhoneCountry } from './phone-utils.js?v=202612121515';
-import { createSegmentedIndicator, prefersReducedMotion } from './segmented-indicator.js?v=202612121515';
-import { attachModalA11y } from './modal-a11y.js?v=202612121515';
+import { supabase, setSessionOnly } from './supabase-client.js?v=202612121528';
+import { checkLoginRateLimit, resetLoginRateLimit, setLoadingButton, resetLoadingButton, isValidEmail, logError, mountTurnstile, executeTurnstileOnDemand, clearTurnstileOnDemand, getResendCooldownLeft, setResendCooldown } from './security.js?v=202612121528';
+import { populateDialCodeSelect, wirePhoneInputPair, getDefaultPhoneCountry } from './phone-utils.js?v=202612121528';
+import { createSegmentedIndicator, prefersReducedMotion } from './segmented-indicator.js?v=202612121528';
+import { attachModalA11y } from './modal-a11y.js?v=202612121528';
 import {
-    getTelegramWebApp,
     isTelegramMiniApp,
     linkTelegramInMiniApp,
-    requestTelegramContactOnboard,
     startTelegramWebLogin,
     pollTelegramWebLogin,
     renderTelegramLoginQr,
-} from './telegram-miniapp.js?v=202612121515';
+} from './telegram-miniapp.js?v=202612121528';
 
 function tr(key, fallback, params) {
     const res = typeof window.t === 'function' ? window.t(key, params) : key;
@@ -663,84 +661,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         });
     }
 
-    // === Native 1-click onboarding inside Telegram Mini App ===
-    const tmaQuickBox = document.getElementById('tma-quick-onboard');
-    const tmaContactBtn = document.getElementById('tma-contact-login-btn');
-    const tmaShowEmailBtn = document.getElementById('tma-show-email-btn');
-    const loginFormEl = document.getElementById('login-form');
-    const authSubtitleEl = document.querySelector('.auth-subtitle');
-    const authTitleEl = document.querySelector('.auth-logo h1');
-
-    if (isTelegramMiniApp() && tmaQuickBox) {
-        const tg = getTelegramWebApp();
-        const tgFirstName = (tg?.initDataUnsafe?.user?.first_name || '').trim();
-        const applyTmaGreeting = () => {
-            if (!authTitleEl || !tgFirstName || tmaQuickBox.classList.contains('hidden')) return;
-            authTitleEl.removeAttribute('data-i18n');
-            authTitleEl.textContent = tr('tma_welcome_greeting', 'Hi, {name}!', { name: tgFirstName });
-        };
-        if (window.i18n?.ready) {
-            window.i18n.ready.then(applyTmaGreeting).catch(applyTmaGreeting);
-        } else {
-            applyTmaGreeting();
-        }
-        window.addEventListener('lang-changed', applyTmaGreeting);
-        tmaQuickBox.classList.remove('hidden');
-        loginFormEl?.classList.add('hidden');
-        authSubtitleEl?.classList.add('hidden');
-
-        tmaShowEmailBtn?.addEventListener('click', () => {
-            tmaQuickBox.classList.add('hidden');
-            loginFormEl?.classList.remove('hidden');
-            authSubtitleEl?.classList.remove('hidden');
-            if (authTitleEl) {
-                authTitleEl.setAttribute('data-i18n', 'auth_title');
-                authTitleEl.textContent = tr('auth_title', 'Welcome back!');
-            }
-            requestAnimationFrame(() => modeIndicator.update(true));
-        });
-
-        tmaContactBtn?.addEventListener('click', async () => {
-            if (tmaContactBtn.disabled) return;
-            const origHtml = tmaContactBtn.innerHTML;
-            tmaContactBtn.disabled = true;
-            tmaContactBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
-            try {
-                setSessionOnly(false);
-                const res = await requestTelegramContactOnboard(supabase);
-                if (res?.session) {
-                    if (res.boundCount > 0) {
-                        showToast(tr('tma_bound_receipts', 'Welcome! Linked receipts: {n}', { n: res.boundCount }), 'success');
-                    }
-                    const target = getSafeRedirect();
-                    const finalUrl = (res.boundCount > 0 && target === '/dashboard')
-                        ? '/dashboard#view-receipts'
-                        : target;
-                    window.location.href = finalUrl;
-                    return;
-                }
-                if (res?.cancelled) {
-                    tmaContactBtn.disabled = false;
-                    tmaContactBtn.innerHTML = origHtml;
-                    return;
-                }
-                if (res?.error === 'phone_taken') {
-                    showToast(tr('tma_phone_taken', 'This phone number is linked to another Telegram. Sign in with email and password.'), 'warning');
-                    tmaQuickBox.classList.add('hidden');
-                    loginFormEl?.classList.remove('hidden');
-                    authSubtitleEl?.classList.remove('hidden');
-                } else {
-                    showToast(tr('tma_onboard_failed', 'Could not sign in with Telegram. Please try again or use email.'), 'error');
-                }
-            } catch (err) {
-                logError('auth:tmaOnboard', err);
-                showToast(tr('tma_onboard_failed', 'Could not sign in with Telegram. Please try again or use email.'), 'error');
-            }
-            tmaContactBtn.disabled = false;
-            tmaContactBtn.innerHTML = origHtml;
-        });
-    }
-
     // === Website "Continue with Telegram" via @Valuonbot deep-link + polling ===
     const tgWebBtn = document.getElementById('telegram-oauth-btn');
     const tgWebPanel = document.getElementById('tg-web-login-panel');
@@ -808,6 +728,15 @@ document.addEventListener('DOMContentLoaded', async () => {
                                 ? '/dashboard#view-receipts'
                                 : target;
                             window.location.href = finalUrl;
+                        } else if (res?.status === 'not_linked') {
+                            stopTgWebLogin();
+                            const curLang = window.getValuonLang ? window.getValuonLang() : 'en';
+                            showToast(
+                                curLang === 'ru'
+                                    ? 'Этот Telegram ещё не привязан к аккаунту Valuon. Войдите по email и привяжите Telegram в настройках.'
+                                    : 'This Telegram is not linked to a Valuon account yet. Sign in with email and link Telegram in Settings.',
+                                'warning'
+                            );
                         } else if (res?.status === 'cancelled') {
                             stopTgWebLogin();
                             showToast(tr('tg_web_cancelled', 'Telegram sign-in was cancelled'), 'warning');
