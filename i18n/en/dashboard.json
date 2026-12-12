@@ -388,5 +388,9 @@
     "buyer_qr_open": "Open",
     "buyer_qr_copied": "Copied",
     "buyer_qr_sig_copied": "Signature copied",
-    "buyer_qr_link_copied": "Verification link copied"
+    "buyer_qr_link_copied": "Verification link copied",
+    "notif_setup_email_title": "Link your email address",
+    "notif_setup_email_text": "Add an email in Settings so you never lose access to your account and can sign in from any browser.",
+    "notif_setup_password_title": "Set an account password",
+    "notif_setup_password_text": "Create a password in Security Settings to protect your account and have a backup sign-in method."
 }

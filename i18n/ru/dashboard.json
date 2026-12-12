@@ -388,5 +388,9 @@
     "buyer_qr_open": "Открыть",
     "buyer_qr_copied": "Скопировано",
     "buyer_qr_sig_copied": "Подпись скопирована",
-    "buyer_qr_link_copied": "Ссылка скопирована"
+    "buyer_qr_link_copied": "Ссылка скопирована",
+    "notif_setup_email_title": "Привяжите email",
+    "notif_setup_email_text": "Добавьте электронную почту в настройках, чтобы не потерять доступ к аккаунту и входить с любого браузера.",
+    "notif_setup_password_title": "Задайте пароль",
+    "notif_setup_password_text": "Установите пароль в настройках безопасности, чтобы защитить аккаунт и иметь запасной способ входа."
 }

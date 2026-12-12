@@ -1,10 +1,15 @@
-import { supabase, setSessionOnly } from './supabase-client.js?v=202612121410';
-import { checkSignupRateLimit, isValidEmail, logError, mountTurnstile, executeTurnstileOnDemand, clearTurnstileOnDemand, getResendCooldownLeft, setResendCooldown } from './security.js?v=202612121410';
-import { initPasswordStrength, checkPasswordStrength, initPasswordMatch } from './password-strength.js?v=202612121410';
-import { getAuthSession } from './dashboard-auth.js?v=202612121410';
-import { prefersReducedMotion } from './segmented-indicator.js?v=202612121410';
-import { haptic } from './ui-effects.js?v=202612121410';
-import { linkTelegramInMiniApp } from './telegram-miniapp.js?v=202612121410';
+import { supabase, setSessionOnly } from './supabase-client.js?v=202612121445';
+import { checkSignupRateLimit, isValidEmail, logError, mountTurnstile, executeTurnstileOnDemand, clearTurnstileOnDemand, getResendCooldownLeft, setResendCooldown } from './security.js?v=202612121445';
+import { initPasswordStrength, checkPasswordStrength, initPasswordMatch } from './password-strength.js?v=202612121445';
+import { getAuthSession } from './dashboard-auth.js?v=202612121445';
+import { prefersReducedMotion } from './segmented-indicator.js?v=202612121445';
+import { haptic } from './ui-effects.js?v=202612121445';
+import {
+    isTelegramMiniApp,
+    linkTelegramInMiniApp,
+    startTelegramWebLogin,
+    pollTelegramWebLogin,
+} from './telegram-miniapp.js?v=202612121445';
 
 const getLang = () => (window.getValuonLang ? window.getValuonLang() : 'en');
 
@@ -785,6 +790,79 @@ document.addEventListener('DOMContentLoaded', async () => {
                 );
                 googleOAuthBtn.disabled = false;
                 googleOAuthBtn.innerHTML = origHtml;
+            }
+        });
+    }
+
+    const tgWebBtn = document.getElementById('telegram-oauth-btn');
+    const tgWebPanel = document.getElementById('tg-web-login-panel');
+    const tgWebOpenLink = document.getElementById('tg-web-open-link');
+    const tgWebCancelBtn = document.getElementById('tg-web-cancel-btn');
+    let tgPollTimer = null;
+
+    const stopTgWebLogin = () => {
+        if (tgPollTimer) {
+            clearInterval(tgPollTimer);
+            tgPollTimer = null;
+        }
+        tgWebPanel?.classList.add('hidden');
+        if (tgWebBtn) tgWebBtn.disabled = false;
+    };
+
+    tgWebCancelBtn?.addEventListener('click', stopTgWebLogin);
+
+    if (tgWebBtn && !isTelegramMiniApp()) {
+        tgWebBtn.addEventListener('click', async () => {
+            if (tgWebBtn.disabled) return;
+            const origHtml = tgWebBtn.innerHTML;
+            tgWebBtn.disabled = true;
+            tgWebBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
+            try {
+                setSessionOnly(false);
+                const started = await startTelegramWebLogin(getLang());
+                if (tgWebOpenLink) tgWebOpenLink.href = started.bot_url;
+                tgWebPanel?.classList.remove('hidden');
+                tgWebBtn.innerHTML = origHtml;
+
+                try { window.open(started.bot_url, '_blank', 'noopener,noreferrer'); } catch (_) {}
+
+                let pollInFlight = false;
+                tgPollTimer = setInterval(async () => {
+                    if (pollInFlight) return;
+                    pollInFlight = true;
+                    try {
+                        const res = await pollTelegramWebLogin(started.token, started.poll_secret);
+                        if (res?.status === 'approved' && res.token_hash) {
+                            stopTgWebLogin();
+                            const { data: otpData, error: otpErr } = await supabase.auth.verifyOtp({
+                                token_hash: res.token_hash,
+                                type: 'magiclink',
+                            });
+                            if (otpErr || !otpData?.session) {
+                                showToast(tr('tg_web_failed', 'Telegram sign-in failed. Please try again.'), 'error');
+                                return;
+                            }
+                            const target = getSafeRedirect();
+                            const finalUrl = (res.bound_count > 0 && target === '/dashboard')
+                                ? '/dashboard#view-receipts'
+                                : target;
+                            window.location.href = finalUrl;
+                        } else if (res?.status === 'cancelled') {
+                            stopTgWebLogin();
+                            showToast(tr('tg_web_cancelled', 'Telegram sign-in was cancelled'), 'warning');
+                        } else if (res?.status === 'expired') {
+                            stopTgWebLogin();
+                            showToast(tr('tg_web_expired', 'Telegram login link expired. Please try again.'), 'warning');
+                        }
+                    } finally {
+                        pollInFlight = false;
+                    }
+                }, 2000);
+            } catch (err) {
+                logError('reg:tgWebLogin', err);
+                showToast(tr('tg_web_failed', 'Telegram sign-in failed. Please try again.'), 'error');
+                tgWebBtn.disabled = false;
+                tgWebBtn.innerHTML = origHtml;
             }
         });
     }

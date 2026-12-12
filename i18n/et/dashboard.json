@@ -388,5 +388,9 @@
     "buyer_qr_open": "Ava",
     "buyer_qr_copied": "Kopeeritud",
     "buyer_qr_sig_copied": "Allkiri kopeeritud",
-    "buyer_qr_link_copied": "Link kopeeritud"
+    "buyer_qr_link_copied": "Link kopeeritud",
+    "notif_setup_email_title": "Seo oma e-posti aadress",
+    "notif_setup_email_text": "Lisa seadetes e-posti aadress, et sa ei kaotaks ligipääsu oma kontole ja saaksid igast brauserist sisse logida.",
+    "notif_setup_password_title": "Määra kontole parool",
+    "notif_setup_password_text": "Loo turvaseadetes parool, et kaitsta oma kontot ja lisada varusisselogimisviis."
 }

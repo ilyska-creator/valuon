@@ -1,7 +1,7 @@
-import { requireAuth, getCurrentProfile } from './dashboard-auth.js?v=202612121410';
-import { escapeHtml, logError } from './security.js?v=202612121410';
-import { calculateDaysLeft, parseLocalDate } from './warranty-utils.js?v=202612121410';
-import { collapseAndRemove, haptic, pulseHighlight, ringNotificationBell } from './ui-effects.js?v=202612121410';
+import { requireAuth, getCurrentProfile } from './dashboard-auth.js?v=202612121445';
+import { escapeHtml, logError } from './security.js?v=202612121445';
+import { calculateDaysLeft, parseLocalDate } from './warranty-utils.js?v=202612121445';
+import { collapseAndRemove, haptic, pulseHighlight, ringNotificationBell } from './ui-effects.js?v=202612121445';
 
 function getNotifLang() {
     return (window.getValuonLang ? window.getValuonLang() : 'en');
@@ -76,6 +76,31 @@ function formatDbNotification(row, t) {
                 .replace('{active}', String(active))
                 .replace('{expiring}', String(expiring))
                 .replace('{receipts}', String(receipts)),
+            date: formatDate(row.created_at),
+            quickAction: null,
+        };
+    }
+
+    if (type === 'setup_email' || type === 'setup_password') {
+        if (type === 'setup_email') {
+            return {
+                id: row.id,
+                isUnread,
+                cardClass: 'warranty-warning',
+                icon: 'fa-envelope-circle-check',
+                title: t.notif_setup_email_title || 'Привяжите email',
+                text: t.notif_setup_email_text || 'Добавьте электронную почту в настройках, чтобы не потерять доступ к аккаунту и входить с любого браузера.',
+                date: formatDate(row.created_at),
+                quickAction: null,
+            };
+        }
+        return {
+            id: row.id,
+            isUnread,
+            cardClass: 'warranty-warning',
+            icon: 'fa-key',
+            title: t.notif_setup_password_title || 'Задайте пароль',
+            text: t.notif_setup_password_text || 'Установите пароль в настройках безопасности, чтобы защитить аккаунт и иметь запасной способ входа.',
             date: formatDate(row.created_at),
             quickAction: null,
         };
@@ -619,7 +644,7 @@ function bindNotificationActions(container) {
             haptic(10);
             markOneRead(id);
             try {
-                const { downloadICS } = await import('./calendar-export.js?v=202612121410');
+                const { downloadICS } = await import('./calendar-export.js?v=202612121445');
                 downloadICS({
                     name: row.payload.item_name || 'Item',
                     warranty_end_date: row.payload.warranty_end_date,
@@ -640,7 +665,7 @@ function bindNotificationActions(container) {
                 receiptsNav.click();
                 const loadMod = typeof window.__valuonLoadReceipts === 'function'
                     ? window.__valuonLoadReceipts()
-                    : import('./receipts.js?v=202612121410');
+                    : import('./receipts.js?v=202612121445');
                 loadMod
                     .then((m) => m.highlightReceiptCard(receiptId))
                     .catch((err) => logError('notif:openReceipt', err));
@@ -708,7 +733,7 @@ function bindNotificationActions(container) {
                 ? Notification.requestPermission()
                 : Promise.resolve('denied');
             if (btnEl) btnEl.disabled = true;
-            import('./push-helper.js?v=202612121410')
+            import('./push-helper.js?v=202612121445')
                 .then(({ subscribeWebPush }) => subscribeWebPush(cachedClient, cachedUserId, lang, { permissionPromise: permPromise }))
                 .then((res) => {
                     if (res?.ok) {
@@ -784,6 +809,26 @@ function bindNotificationActions(container) {
             const receiptId = card.getAttribute('data-receipt-id') || '';
 
             if (id) markOneRead(id);
+
+            if (notifType === 'setup_email' || notifType === 'setup_password') {
+                haptic(8);
+                const settingsNav = document.querySelector('[data-view="settings"]');
+                if (settingsNav) {
+                    settingsNav.click();
+                    setTimeout(() => {
+                        const targetBtn = document.getElementById(
+                            notifType === 'setup_email' ? 'change-email-btn' : 'change-password-btn'
+                        );
+                        if (targetBtn) {
+                            targetBtn.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                            if (!targetBtn.classList.contains('hidden')) targetBtn.click();
+                        }
+                    }, 180);
+                } else {
+                    window.location.href = 'dashboard.html#view-settings';
+                }
+                return;
+            }
 
             if ((entityType === 'item' || (entityType === 'receipt_item' && notifType.startsWith('warranty_'))) && entityId) {
                 navigateToItem(entityId);

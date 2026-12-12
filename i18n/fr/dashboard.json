@@ -388,5 +388,9 @@
     "buyer_qr_open": "Ouvrir",
     "buyer_qr_copied": "Copié",
     "buyer_qr_sig_copied": "Signature copiée",
-    "buyer_qr_link_copied": "Lien copié"
+    "buyer_qr_link_copied": "Lien copié",
+    "notif_setup_email_title": "Associez votre adresse e-mail",
+    "notif_setup_email_text": "Ajoutez un e-mail dans les paramètres pour ne jamais perdre l’accès à votre compte et vous connecter depuis n’importe quel navigateur.",
+    "notif_setup_password_title": "Définissez un mot de passe",
+    "notif_setup_password_text": "Créez un mot de passe dans les paramètres de sécurité pour protéger votre compte et disposer d’un accès de secours."
 }

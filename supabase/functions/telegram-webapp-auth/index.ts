@@ -5,6 +5,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 import { buildCorsHeaders } from "../_shared/cors.ts";
 import { normalizeLang } from "../_shared/i18n.ts";
+import { findOrCreateTelegramAccount } from "../_shared/telegram-onboard.ts";
 
 const MAX_AUTH_AGE_SEC = 600; // 10 minutes replay window
 
@@ -113,6 +114,69 @@ async function verifyTelegramInitData(
   }
 }
 
+interface VerifiedContact {
+  phone_number: string;
+  first_name?: string;
+  last_name?: string;
+  user_id?: number;
+}
+
+async function verifyTelegramContactResponse(
+  contactResponse: string,
+  botToken: string,
+  expectedUserId: number,
+): Promise<{ ok: true; contact: VerifiedContact } | { ok: false; error: string }> {
+  if (!contactResponse || contactResponse.length > 4096) {
+    return { ok: false, error: "invalid_contact_response" };
+  }
+
+  const params = new URLSearchParams(contactResponse);
+  const hash = (params.get("hash") || "").trim().toLowerCase();
+  if (!/^[0-9a-f]{64}$/.test(hash)) {
+    return { ok: false, error: "missing_contact_hash" };
+  }
+
+  const authDate = Number(params.get("auth_date") || "0");
+  const nowSec = Math.floor(Date.now() / 1000);
+  if (!Number.isFinite(authDate) || authDate <= 0 || Math.abs(nowSec - authDate) > MAX_AUTH_AGE_SEC) {
+    return { ok: false, error: "contact_expired" };
+  }
+
+  const pairs: string[] = [];
+  for (const [k, v] of params.entries()) {
+    if (k === "hash") continue;
+    pairs.push(`${k}=${v}`);
+  }
+  pairs.sort();
+  const dataCheckString = pairs.join("\n");
+
+  const secretKey = await hmacSha256(new TextEncoder().encode("WebAppData"), botToken);
+  const computedBytes = await hmacSha256(secretKey, dataCheckString);
+  const computedHex = bytesToHex(computedBytes);
+
+  if (!timingSafeEqualHex(computedHex, hash)) {
+    return { ok: false, error: "invalid_contact_signature" };
+  }
+
+  const contactRaw = params.get("contact");
+  if (!contactRaw) {
+    return { ok: false, error: "missing_contact" };
+  }
+
+  try {
+    const parsed = JSON.parse(contactRaw) as VerifiedContact;
+    if (!parsed?.phone_number) {
+      return { ok: false, error: "missing_phone" };
+    }
+    if (Number(parsed.user_id) !== Number(expectedUserId)) {
+      return { ok: false, error: "contact_user_mismatch" };
+    }
+    return { ok: true, contact: parsed };
+  } catch {
+    return { ok: false, error: "invalid_contact_json" };
+  }
+}
+
 Deno.serve(async (req: Request) => {
   const corsHeaders = buildCorsHeaders(req);
 
@@ -137,6 +201,87 @@ Deno.serve(async (req: Request) => {
     const initData = typeof body?.initData === "string" ? body.initData.trim() : "";
     const action = typeof body?.action === "string" ? body.action.trim() : "auth";
 
+    const admin = createClient(supabaseUrl, serviceRoleKey, {
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+
+    // Optional action: "set_email" — allows Telegram-only (@telegram.valuon.local) accounts to attach
+    // their first real email without triggering Supabase double-confirm to the non-existent synthetic address.
+    if (action === "set_email") {
+      const authHeader = req.headers.get("authorization") || req.headers.get("Authorization") || "";
+      const jwt = authHeader.replace(/^Bearer\s+/i, "").trim();
+      if (!jwt) return jsonResponse({ error: "unauthorized" }, 401, corsHeaders);
+
+      const { data: userData, error: userErr } = await admin.auth.getUser(jwt);
+      const user = userData?.user;
+      if (userErr || !user?.id) return jsonResponse({ error: "unauthorized" }, 401, corsHeaders);
+
+      const currentEmail = String(user.email || "").trim().toLowerCase();
+      if (!currentEmail.endsWith("@telegram.valuon.local")) {
+        return jsonResponse({ error: "not_synthetic_email" }, 400, corsHeaders);
+      }
+
+      const newEmail = typeof body?.email === "string" ? body.email.trim().toLowerCase() : "";
+      if (
+        !newEmail ||
+        newEmail.length > 254 ||
+        !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(newEmail) ||
+        newEmail.endsWith("@telegram.valuon.local")
+      ) {
+        return jsonResponse({ error: "invalid_email" }, 400, corsHeaders);
+      }
+
+      const { data: existingProf } = await admin
+        .from("profiles")
+        .select("id")
+        .ilike("email", newEmail)
+        .neq("id", user.id)
+        .maybeSingle();
+      if (existingProf?.id) {
+        return jsonResponse({ error: "email_in_use" }, 409, corsHeaders);
+      }
+
+      const { error: updAuthErr } = await admin.auth.admin.updateUserById(user.id, {
+        email: newEmail,
+        email_confirm: false,
+      });
+      if (updAuthErr) {
+        const msg = String(updAuthErr.message || "").toLowerCase();
+        if (msg.includes("already") || msg.includes("exists") || msg.includes("duplicate")) {
+          return jsonResponse({ error: "email_in_use" }, 409, corsHeaders);
+        }
+        console.error("[telegram-webapp-auth] set_email updateUserById failed:", updAuthErr.message);
+        return jsonResponse({ error: "email_update_failed" }, 500, corsHeaders);
+      }
+
+      const nowIso = new Date().toISOString();
+      await admin
+        .from("profiles")
+        .update({ email: newEmail, updated_at: nowIso })
+        .eq("id", user.id);
+
+      // Send verification link to the new real email address
+      const anonKey = (Deno.env.get("SUPABASE_ANON_KEY") || "").trim();
+      if (anonKey) {
+        const anonClient = createClient(supabaseUrl, anonKey, {
+          auth: { persistSession: false, autoRefreshToken: false },
+        });
+        await anonClient.auth.resend({ type: "signup", email: newEmail }).catch((e) => {
+          console.error("[telegram-webapp-auth] resend confirmation failed:", e);
+        });
+      }
+
+      // Dismiss the in-app "setup_email" reminder notification
+      await admin
+        .from("notifications")
+        .update({ read_at: nowIso, dismissed_at: nowIso })
+        .eq("user_id", user.id)
+        .eq("type", "setup_email")
+        .is("dismissed_at", null);
+
+      return jsonResponse({ ok: true, email: newEmail }, 200, corsHeaders);
+    }
+
     const verified = await verifyTelegramInitData(initData, botToken);
     if (!verified.ok) {
       return jsonResponse({ error: verified.error }, 401, corsHeaders);
@@ -144,9 +289,6 @@ Deno.serve(async (req: Request) => {
 
     const tgUser = verified.user;
     const tgLang = normalizeLang(tgUser.language_code, "en");
-    const admin = createClient(supabaseUrl, serviceRoleKey, {
-      auth: { persistSession: false, autoRefreshToken: false },
-    });
 
     // Optional action: "link" — binds verified telegram_chat_id to currently signed-in Valuon user
     if (action === "link") {
@@ -186,6 +328,51 @@ Deno.serve(async (req: Request) => {
         return jsonResponse({ error: "db_error" }, 500, corsHeaders);
       }
       return jsonResponse({ ok: true, linked: true, telegram_chat_id: tgUser.id }, 200, corsHeaders);
+    }
+
+    // Optional action: "onboard_contact" — 1-click sign-in / sign-up using Telegram WebApp.requestContact() signed response
+    if (action === "onboard_contact") {
+      const contactResponse = typeof body?.contactResponse === "string" ? body.contactResponse.trim() : "";
+      const verifiedContact = await verifyTelegramContactResponse(contactResponse, botToken, tgUser.id);
+      if (!verifiedContact.ok) {
+        return jsonResponse({ error: verifiedContact.error }, 401, corsHeaders);
+      }
+
+      const onboard = await findOrCreateTelegramAccount(admin, {
+        tgUserId: tgUser.id,
+        phone: verifiedContact.contact.phone_number,
+        firstName: verifiedContact.contact.first_name || tgUser.first_name,
+        lastName: verifiedContact.contact.last_name || tgUser.last_name,
+        lang: tgLang,
+      });
+
+      if (!onboard.ok) {
+        const status = onboard.error === "phone_taken" ? 409 : 400;
+        return jsonResponse({ error: onboard.error }, status, corsHeaders);
+      }
+
+      const { data: linkData, error: linkErr } = await admin.auth.admin.generateLink({
+        type: "magiclink",
+        email: onboard.email,
+      });
+
+      const tokenHash = linkData?.properties?.hashed_token;
+      if (linkErr || !tokenHash) {
+        console.error("[telegram-webapp-auth] onboard generateLink failed:", linkErr?.message);
+        return jsonResponse({ error: "session_create_failed" }, 500, corsHeaders);
+      }
+
+      return jsonResponse(
+        {
+          linked: true,
+          is_new: onboard.isNew,
+          bound_count: onboard.boundCount,
+          token_hash: tokenHash,
+          lang: tgLang,
+        },
+        200,
+        corsHeaders,
+      );
     }
 
     // Default action: "auth" — look up linked profile by telegram_chat_id

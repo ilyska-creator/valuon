@@ -388,5 +388,9 @@
     "buyer_qr_open": "Abrir",
     "buyer_qr_copied": "Copiado",
     "buyer_qr_sig_copied": "Firma copiada",
-    "buyer_qr_link_copied": "Enlace copiado"
+    "buyer_qr_link_copied": "Enlace copiado",
+    "notif_setup_email_title": "Vincula tu correo electrónico",
+    "notif_setup_email_text": "Añade un correo en Ajustes para no perder acceso a tu cuenta y poder entrar desde cualquier navegador.",
+    "notif_setup_password_title": "Establece una contraseña",
+    "notif_setup_password_text": "Crea una contraseña en los ajustes de seguridad para proteger tu cuenta y tener un acceso de respaldo."
 }

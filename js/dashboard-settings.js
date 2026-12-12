@@ -1,16 +1,16 @@
-import { requireAuth, invalidateProfileCache, markExplicitLogout, resolveAppRoute } from './dashboard-auth.js?v=202612121410';
-import { isValidEmail, logError } from './security.js?v=202612121410';
-import { refreshNotifBadge } from './dashboard-notifications.js?v=202612121410';
+import { requireAuth, invalidateProfileCache, markExplicitLogout, resolveAppRoute } from './dashboard-auth.js?v=202612121445';
+import { isValidEmail, logError } from './security.js?v=202612121445';
+import { refreshNotifBadge } from './dashboard-notifications.js?v=202612121445';
 import {
     checkPasswordStrength,
     initPasswordStrength,
     initPasswordMatch
-} from './password-strength.js?v=202612121410';
-import { formatPhoneDisplay, buildBuyerReceiptOrFilter } from './phone-utils.js?v=202612121410';
-import { attachModalA11y } from './modal-a11y.js?v=202612121410';
-import { subscribeWebPush } from './push-helper.js?v=202612121410';
-import { isNoWarranty, calculateDaysLeft } from './warranty-utils.js?v=202612121410';
-import { isTelegramMiniApp } from './telegram-miniapp.js?v=202612121410';
+} from './password-strength.js?v=202612121445';
+import { formatPhoneDisplay, buildBuyerReceiptOrFilter } from './phone-utils.js?v=202612121445';
+import { attachModalA11y } from './modal-a11y.js?v=202612121445';
+import { subscribeWebPush } from './push-helper.js?v=202612121445';
+import { isNoWarranty, calculateDaysLeft } from './warranty-utils.js?v=202612121445';
+import { isTelegramMiniApp, isSyntheticTelegramEmail, setTelegramAccountEmail } from './telegram-miniapp.js?v=202612121445';
 
 function getSettingsLang() {
     return (window.getValuonLang ? window.getValuonLang() : 'en');
@@ -394,9 +394,16 @@ async function initSettings() {
         const toggleExpiry = document.getElementById('toggle-expiry');
         const toggleDigest = document.getElementById('toggle-digest');
 
-        if (emailInput) emailInput.value = user.email || '';
+        const isSyntheticTg = isSyntheticTelegramEmail(user.email);
+        if (emailInput) {
+            emailInput.value = isSyntheticTg ? '' : (user.email || '');
+            if (isSyntheticTg) {
+                const lang = getSettingsLang();
+                emailInput.placeholder = lang === 'ru' ? 'Добавьте email для входа с браузера' : 'Add email for browser sign-in';
+            }
+        }
         if (emailVerifiedBadge) {
-            const isEmailVerified = Boolean(user.email && (user.email_confirmed_at || user.confirmed_at));
+            const isEmailVerified = Boolean(!isSyntheticTg && user.email && (user.email_confirmed_at || user.confirmed_at));
             emailVerifiedBadge.classList.toggle('hidden', !isEmailVerified);
         }
 
@@ -949,8 +956,24 @@ async function initSettings() {
             confirmEmailChange.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
 
             try {
-                const { error } = await client.auth.updateUser({ email: newEmail });
-                if (error) throw error;
+                if (isSyntheticTelegramEmail(user.email)) {
+                    const res = await setTelegramAccountEmail(client, newEmail);
+                    if (!res.ok) {
+                        const code = String(res.error || '');
+                        if (code === 'email_in_use') {
+                            throw new Error('already registered');
+                        }
+                        throw new Error(code || 'email_update_failed');
+                    }
+                    await client.auth.refreshSession().catch(() => {});
+                    const { data: freshUser } = await client.auth.getUser().catch(() => ({ data: null }));
+                    if (freshUser?.user) user = freshUser.user;
+                    if (emailInput) emailInput.value = newEmail;
+                    refreshNotifBadge(client, user).catch(() => {});
+                } else {
+                    const { error } = await client.auth.updateUser({ email: newEmail });
+                    if (error) throw error;
+                }
 
                 confirmEmailChange.innerHTML = '<i class="fa-solid fa-check"></i>';
                 setTimeout(() => {
@@ -1008,6 +1031,16 @@ async function initSettings() {
             e.stopPropagation();
             if (!currentPhoneE164) return;
             const t = getSettingsT();
+            if (isSyntheticTelegramEmail(user.email)) {
+                const lang = getSettingsLang();
+                showToast(
+                    lang === 'ru'
+                        ? 'Сначала добавьте email в настройках, чтобы не потерять доступ к аккаунту.'
+                        : 'Add an email in Settings first so you don’t lose access to your account.',
+                    'warning'
+                );
+                return;
+            }
 
             if (!isConfirmingRemovePhone) {
                 isConfirmingRemovePhone = true;
@@ -1206,6 +1239,16 @@ async function initSettings() {
                 }
 
                 setPasswordFormOpen(false);
+                // Dismiss the "setup_password" reminder notification if present
+                const nowIso = new Date().toISOString();
+                client
+                    .from('notifications')
+                    .update({ read_at: nowIso, dismissed_at: nowIso })
+                    .eq('user_id', user.id)
+                    .eq('type', 'setup_password')
+                    .is('dismissed_at', null)
+                    .then(() => refreshNotifBadge(client, user).catch(() => {}))
+                    .catch(() => {});
                 if (typeof window.showToast === 'function') {
                     window.showToast(t.pw_updated_toast || (lang !== 'ru' ? 'Password updated successfully' : 'Пароль успешно обновлён'), 'success');
                 }
@@ -1478,7 +1521,7 @@ async function initSettings() {
                     window.showToast(t.export_data_success_json || (isRu ? 'Данные экспортированы в JSON' : 'Data exported to JSON'), 'success');
                 }
             } else {
-                const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612121410');
+                const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612121445');
                 const p = payload.profile || {};
                 const sheets = [
                     {

@@ -388,5 +388,9 @@
     "buyer_qr_open": "Öffnen",
     "buyer_qr_copied": "Kopiert",
     "buyer_qr_sig_copied": "Signatur kopiert",
-    "buyer_qr_link_copied": "Link kopiert"
+    "buyer_qr_link_copied": "Link kopiert",
+    "notif_setup_email_title": "E-Mail-Adresse verknüpfen",
+    "notif_setup_email_text": "Füge in den Einstellungen eine E-Mail hinzu, damit du den Zugriff auf dein Konto nicht verlierst und dich in jedem Browser anmelden kannst.",
+    "notif_setup_password_title": "Passwort festlegen",
+    "notif_setup_password_text": "Erstelle in den Sicherheitseinstellungen ein Passwort, um dein Konto zu schützen und eine Ersatz-Anmeldemethode zu haben."
 }
