@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Valuon API &amp; Webhooks Documentation</title>
+    <meta name="description" content="Valuon Merchant REST API v1 and native Shopify / WooCommerce webhooks documentation. Issue cryptographically signed digital receipts automatically.">
+    <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer">
+    <script>
+        (function () {
+            try {
+                var saved = localStorage.getItem('valuon-theme');
+                if (saved === 'dark' || (!saved && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+                    document.documentElement.setAttribute('data-theme', 'dark');
+                }
+            } catch (_) {}
+        })();
+    </script>
+    <style>
+        :root {
+            --bg: #f8fafc;
+            --card: #ffffff;
+            --subtle: #f1f5f9;
+            --border: #e2e8f0;
+            --text: #0f172a;
+            --muted: #64748b;
+            --primary: #2563eb;
+            --primary-soft: rgba(37, 99, 235, 0.1);
+            --ok: #10b981;
+            --warn: #f59e0b;
+            --err: #ef4444;
+            --code-bg: #0f172a;
+            --code-text: #e2e8f0;
+        }
+        [data-theme="dark"] {
+            --bg: #090b10;
+            --card: #11141d;
+            --subtle: #181c28;
+            --border: #232838;
+            --text: #f8fafc;
+            --muted: #94a3b8;
+            --primary: #3b82f6;
+            --primary-soft: rgba(59, 130, 246, 0.16);
+            --code-bg: #07090e;
+            --code-text: #e2e8f0;
+        }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.6;
+        }
+        a { color: var(--primary); text-decoration: none; }
+        a:hover { text-decoration: underline; }
+        header {
+            position: sticky;
+            top: 0;
+            z-index: 20;
+            background: color-mix(in srgb, var(--card) 88%, transparent);
+            backdrop-filter: blur(12px);
+            border-bottom: 1px solid var(--border);
+        }
+        .header-inner {
+            max-width: 1080px;
+            margin: 0 auto;
+            padding: 0.85rem 1.25rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+        }
+        .brand {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.65rem;
+            font-weight: 800;
+            letter-spacing: 0.12em;
+            color: var(--text);
+            text-decoration: none;
+        }
+        .brand-pill {
+            font-size: 0.7rem;
+            letter-spacing: 0.04em;
+            font-weight: 700;
+            padding: 0.18rem 0.5rem;
+            border-radius: 999px;
+            background: var(--primary-soft);
+            color: var(--primary);
+        }
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.45rem;
+            padding: 0.45rem 0.8rem;
+            border-radius: 9px;
+            border: 1px solid var(--border);
+            background: var(--card);
+            color: var(--text);
+            font-size: 0.84rem;
+            font-weight: 600;
+            cursor: pointer;
+            text-decoration: none;
+        }
+        .btn:hover { border-color: var(--primary); text-decoration: none; }
+        .btn-primary {
+            background: var(--primary);
+            border-color: var(--primary);
+            color: #ffffff;
+        }
+        .layout {
+            max-width: 1080px;
+            margin: 0 auto;
+            padding: 2rem 1.25rem 4rem;
+            display: grid;
+            grid-template-columns: 220px minmax(0, 1fr);
+            gap: 2rem;
+            align-items: start;
+        }
+        @media (max-width: 820px) {
+            .layout { grid-template-columns: 1fr; }
+            .toc { position: static !important; display: flex; flex-wrap: wrap; gap: 0.4rem; }
+            .toc a { padding: 0.3rem 0.6rem; border: 1px solid var(--border); border-radius: 8px; }
+        }
+        .toc {
+            position: sticky;
+            top: 76px;
+            display: flex;
+            flex-direction: column;
+            gap: 0.25rem;
+        }
+        .toc-title {
+            font-size: 0.72rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: var(--muted);
+            margin-bottom: 0.35rem;
+        }
+        .toc a {
+            font-size: 0.86rem;
+            color: var(--muted);
+            padding: 0.32rem 0.55rem;
+            border-radius: 8px;
+        }
+        .toc a:hover { background: var(--subtle); color: var(--text); text-decoration: none; }
+        main { display: flex; flex-direction: column; gap: 2rem; min-width: 0; }
+        section {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 1.5rem;
+        }
+        h1 { margin: 0 0 0.5rem; font-size: 1.75rem; line-height: 1.25; }
+        h2 { margin: 0 0 0.75rem; font-size: 1.2rem; display: flex; align-items: center; gap: 0.55rem; flex-wrap: wrap; }
+        h3 { margin: 1.25rem 0 0.5rem; font-size: 0.96rem; }
+        p { margin: 0 0 0.85rem; color: var(--muted); font-size: 0.94rem; }
+        p:last-child { margin-bottom: 0; }
+        .badge {
+            display: inline-block;
+            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+            font-size: 0.72rem;
+            font-weight: 800;
+            padding: 0.18rem 0.5rem;
+            border-radius: 6px;
+            letter-spacing: 0.03em;
+        }
+        .badge-post { background: rgba(16, 185, 129, 0.16); color: #10b981; }
+        .badge-get { background: rgba(59, 130, 246, 0.16); color: #3b82f6; }
+        .endpoint-path {
+            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+            font-size: 0.92rem;
+            color: var(--text);
+        }
+        .code-wrap {
+            position: relative;
+            margin: 0.75rem 0 1rem;
+        }
+        pre {
+            margin: 0;
+            padding: 1rem 1.1rem;
+            border-radius: 12px;
+            background: var(--code-bg);
+            color: var(--code-text);
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            font-size: 0.8rem;
+            line-height: 1.55;
+            overflow-x: auto;
+        }
+        .copy-btn {
+            position: absolute;
+            top: 0.55rem;
+            right: 0.55rem;
+            padding: 0.3rem 0.6rem;
+            border-radius: 7px;
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            background: rgba(15, 23, 42, 0.75);
+            color: #e2e8f0;
+            font-size: 0.74rem;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .copy-btn:hover { border-color: #60a5fa; color: #ffffff; }
+        code.inline {
+            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+            font-size: 0.84em;
+            padding: 0.12rem 0.36rem;
+            border-radius: 6px;
+            background: var(--subtle);
+            color: var(--text);
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.86rem;
+            margin: 0.75rem 0;
+        }
+        th, td {
+            text-align: left;
+            padding: 0.55rem 0.65rem;
+            border-bottom: 1px solid var(--border);
+            vertical-align: top;
+        }
+        th {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--muted);
+        }
+        .tabs {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.4rem;
+            margin-bottom: 0.85rem;
+        }
+        .tab-btn {
+            padding: 0.45rem 0.8rem;
+            border-radius: 9px;
+            border: 1px solid var(--border);
+            background: var(--subtle);
+            color: var(--muted);
+            font-size: 0.84rem;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .tab-btn.active {
+            background: var(--primary);
+            border-color: var(--primary);
+            color: #ffffff;
+        }
+        .tab-pane.hidden { display: none; }
+        .callout {
+            padding: 0.85rem 1rem;
+            border-radius: 12px;
+            border: 1px solid rgba(59, 130, 246, 0.28);
+            background: var(--primary-soft);
+            font-size: 0.88rem;
+            color: var(--text);
+            margin: 0.85rem 0;
+        }
+    </style>
+</head>
+
+<body>
+    <header>
+        <div class="header-inner">
+            <a href="/" class="brand">
+                <span>VALUON</span>
+                <span class="brand-pill">API v1</span>
+            </a>
+            <div class="header-actions">
+                <button type="button" id="lang-toggle-btn" class="btn">RU</button>
+                <button type="button" id="theme-toggle-btn" class="btn" aria-label="Toggle theme">
+                    <i class="fa-solid fa-circle-half-stroke"></i>
+                </button>
+                <a href="/business" class="btn btn-primary">
+                    <i class="fa-solid fa-store"></i>
+                    <span data-ru="Бизнес-кабинет" data-en="Business Panel">Business Panel</span>
+                </a>
+            </div>
+        </div>
+    </header>
+
+    <div class="layout">
+        <nav class="toc" aria-label="Documentation sections">
+            <div class="toc-title" data-ru="Разделы" data-en="Contents">Contents</div>
+            <a href="#auth" data-ru="Авторизация" data-en="Authentication">Authentication</a>
+            <a href="#issue" data-ru="Выдать чек (POST)" data-en="Issue Receipt (POST)">Issue Receipt (POST)</a>
+            <a href="#get" data-ru="Получить чеки (GET)" data-en="Get Receipts (GET)">Get Receipts (GET)</a>
+            <a href="#lifecycle" data-ru="Возврат и отмена" data-en="Refund &amp; Void">Refund &amp; Void</a>
+            <a href="#webhooks" data-ru="Shopify и WooCommerce" data-en="Shopify &amp; WooCommerce">Shopify &amp; WooCommerce</a>
+            <a href="#recipes" data-ru="Make / Zapier / n8n" data-en="Make / Zapier / n8n">Make / Zapier / n8n</a>
+            <a href="#errors" data-ru="Коды ошибок" data-en="Error Codes">Error Codes</a>
+        </nav>
+
+        <main>
+            <section id="auth">
+                <h1 data-ru="Valuon Merchant API и вебхуки" data-en="Valuon Merchant API &amp; Webhooks">Valuon Merchant API &amp; Webhooks</h1>
+                <p data-ru="Автоматическая выдача криптографически подписанных цифровых чеков (Ed25519 v2) и гарантий из вашего интернет-магазина, POS, CRM, Shopify, WooCommerce, Make, Zapier или n8n."
+                   data-en="Automatically issue cryptographically signed digital receipts (Ed25519 v2) and warranties from your e-commerce store, POS, CRM, Shopify, WooCommerce, Make, Zapier, or n8n.">
+                    Automatically issue cryptographically signed digital receipts (Ed25519 v2) and warranties from your e-commerce store, POS, CRM, Shopify, WooCommerce, Make, Zapier, or n8n.
+                </p>
+
+                <h3 data-ru="Базовый URL и авторизация" data-en="Base URL &amp; Authentication">Base URL &amp; Authentication</h3>
+                <p data-ru="Создайте API-ключ вида vl_live_... в Бизнес-кабинете → «API и интеграции» и передавайте его в заголовке Authorization."
+                   data-en="Generate a vl_live_... API key in Business Panel → API &amp; Integrations and pass it in the Authorization header.">
+                    Generate a <code class="inline">vl_live_...</code> API key in Business Panel → API &amp; Integrations and pass it in the <code class="inline">Authorization</code> header.
+                </p>
+                <div class="code-wrap">
+                    <button type="button" class="copy-btn">Copy</button>
+                    <pre>Base URL: https://valuon.online/api/v1
+Authorization: Bearer vl_live_YOUR_KEY_HERE
+Content-Type: application/json
+Idempotency-Key: order-10042</pre>
+                </div>
+                <div class="callout" data-ru="Всегда передавайте заголовок Idempotency-Key (например, ID заказа) — повторные запросы вернут уже созданный чек без дублирования."
+                     data-en="Always pass an Idempotency-Key header (e.g. your order ID) — retries will safely return the existing receipt without creating duplicates.">
+                    Always pass an <code class="inline">Idempotency-Key</code> header (e.g. your order ID) — retries will safely return the existing receipt without creating duplicates.
+                </div>
+            </section>
+
+            <section id="issue">
+                <h2><span class="badge badge-post">POST</span> <span class="endpoint-path">/api/v1/receipts</span></h2>
+                <p data-ru="Выписывает новый подписанный чек. Если email или телефон покупателя уже есть в Valuon — чек автоматически привязывается к его аккаунту и отправляет бесплатный пуш в Telegram / Web Push."
+                   data-en="Issues a new signed receipt. If the customer's email or phone already exists in Valuon, the receipt is automatically linked to their account and triggers a free Telegram / Web Push alert.">
+                    Issues a new signed receipt. If the customer's email or phone already exists in Valuon, the receipt is automatically linked to their account and triggers a free Telegram / Web Push alert.
+                </p>
+
+                <table>
+                    <thead>
+                        <tr>
+                            <th data-ru="Поле" data-en="Field">Field</th>
+                            <th data-ru="Тип" data-en="Type">Type</th>
+                            <th data-ru="Описание" data-en="Description">Description</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr><td><code class="inline">external_order_id</code></td><td>string</td><td data-ru="ID заказа в вашей системе (для поиска, возвратов и отмены)" data-en="Your store order ID (used for lookup, refunds, and voiding)">Your store order ID (used for lookup, refunds, and voiding)</td></tr>
+                        <tr><td><code class="inline">customer_email</code></td><td>string</td><td data-ru="Email покупателя (опционально; если нет ни email, ни телефона — создаётся Walk-in чек с claim_url)" data-en="Customer email (optional; omit both email &amp; phone for walk-in QR claim)">Customer email (optional; omit both email &amp; phone for walk-in QR claim)</td></tr>
+                        <tr><td><code class="inline">customer_phone</code></td><td>string</td><td data-ru="Телефон в формате E.164, например +37255512345 (опционально)" data-en="Phone in E.164 format, e.g. +37255512345 (optional)">Phone in E.164 format, e.g. +37255512345 (optional)</td></tr>
+                        <tr><td><code class="inline">payment_method</code></td><td>string</td><td data-ru="online, card, cash, transfer, other (по умолчанию online)" data-en="online, card, cash, transfer, other (default: online)">online, card, cash, transfer, other (default: online)</td></tr>
+                        <tr><td><code class="inline">items[]</code></td><td>array*</td><td data-ru="Позиции: item_name*, qty, unit_price*, price_incl_vat, vat_rate, warranty_months, discount" data-en="Line items: item_name*, qty, unit_price*, price_incl_vat, vat_rate, warranty_months, discount">Line items: item_name*, qty, unit_price*, price_incl_vat, vat_rate, warranty_months, discount</td></tr>
+                    </tbody>
+                </table>
+
+                <div class="code-wrap">
+                    <button type="button" class="copy-btn">Copy</button>
+                    <pre>curl -X POST https://valuon.online/api/v1/receipts \
+  -H "Authorization: Bearer vl_live_YOUR_KEY" \
+  -H "Content-Type: application/json" \
+  -H "Idempotency-Key: order-10042" \
+  -d '{
+    "external_order_id": "ORDER-10042",
+    "customer_email": "buyer@example.com",
+    "payment_method": "online",
+    "items": [{
+      "item_name": "Wireless Headphones",
+      "qty": 1,
+      "unit_price": 120,
+      "price_incl_vat": true,
+      "vat_rate": 20,
+      "warranty_months": 24
+    }]
+  }'</pre>
+                </div>
+
+                <h3 data-ru="Ответ (201 Created)" data-en="Response (201 Created)">Response (201 Created)</h3>
+                <div class="code-wrap">
+                    <button type="button" class="copy-btn">Copy</button>
+                    <pre>{
+  "id": "ea740878-f851-4a1c-bb1b-b1e1b2f59db7",
+  "receipt_number": 100149,
+  "external_order_id": "ORDER-10042",
+  "status": "verified",
+  "lifecycle_status": "active",
+  "net_total": 100,
+  "vat_amount": 20,
+  "gross_total": 120,
+  "currency": "EUR",
+  "verify_url": "https://valuon.online/r/tcZw8q0c8P",
+  "claim_url": null,
+  "idempotent_replay": false
+}</pre>
+                </div>
+            </section>
+
+            <section id="get">
+                <h2><span class="badge badge-get">GET</span> <span class="endpoint-path">/api/v1/receipts</span></h2>
+                <p data-ru="Получить список последних чеков (?limit=20) или найти конкретный чек по ?external_order_id=ORDER-10042, ?receipt_number=100149 или /api/v1/receipts/:id."
+                   data-en="List recent receipts (?limit=20) or look up a specific receipt by ?external_order_id=ORDER-10042, ?receipt_number=100149, or /api/v1/receipts/:id.">
+                    List recent receipts (<code class="inline">?limit=20</code>) or look up a specific receipt by <code class="inline">?external_order_id=ORDER-10042</code>, <code class="inline">?receipt_number=100149</code>, or <code class="inline">/api/v1/receipts/:id</code>.
+                </p>
+                <div class="code-wrap">
+                    <button type="button" class="copy-btn">Copy</button>
+                    <pre>curl "https://valuon.online/api/v1/receipts?external_order_id=ORDER-10042" \
+  -H "Authorization: Bearer vl_live_YOUR_KEY"</pre>
+                </div>
+            </section>
+
+            <section id="lifecycle">
+                <h2><span class="badge badge-post">POST</span> <span class="endpoint-path">/api/v1/receipts/refund</span> &amp; <span class="endpoint-path">/void</span></h2>
+                <p data-ru="Полный возврат (refund) или аннулирование в течение 24 часов (void) по external_order_id или receipt_id. Покупатель автоматически получит уведомление."
+                   data-en="Issue a full refund or void a receipt (within 24h) by external_order_id or receipt_id. The buyer is notified automatically.">
+                    Issue a full refund or void a receipt (within 24h) by <code class="inline">external_order_id</code> or <code class="inline">receipt_id</code>. The buyer is notified automatically.
+                </p>
+                <div class="code-wrap">
+                    <button type="button" class="copy-btn">Copy</button>
+                    <pre># Refund by external_order_id
+curl -X POST https://valuon.online/api/v1/receipts/refund \
+  -H "Authorization: Bearer vl_live_YOUR_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"external_order_id": "ORDER-10042", "reason": "Customer returned item"}'
+
+# Void within 24h
+curl -X POST https://valuon.online/api/v1/receipts/void \
+  -H "Authorization: Bearer vl_live_YOUR_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"external_order_id": "ORDER-10042", "reason": "Order cancelled"}'</pre>
+                </div>
+            </section>
+
+            <section id="webhooks">
+                <h2 data-ru="Входящие вебхуки Shopify и WooCommerce" data-en="Shopify &amp; WooCommerce Native Webhooks">Shopify &amp; WooCommerce Native Webhooks</h2>
+                <p data-ru="Никакого кода и серверов: откройте Бизнес-кабинет → «API и интеграции» → вкладка Shopify или WooCommerce, скопируйте готовый Webhook URL и вставьте Signing Secret. Все запросы проверяются по нативной HMAC-SHA256 подписи."
+                   data-en="No code or middleware required: open Business Panel → API &amp; Integrations → Shopify or WooCommerce tab, copy your Webhook URL, and save the Signing Secret. All requests are verified via native HMAC-SHA256 signatures.">
+                    No code or middleware required: open Business Panel → API &amp; Integrations → Shopify or WooCommerce tab, copy your Webhook URL, and save the Signing Secret. All requests are verified via native HMAC-SHA256 signatures.
+                </p>
+                <table>
+                    <thead>
+                        <tr>
+                            <th data-ru="Платформа" data-en="Platform">Platform</th>
+                            <th data-ru="События (Topics)" data-en="Topics">Topics</th>
+                            <th data-ru="Что делает Valuon" data-en="Valuon Action">Valuon Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><strong>Shopify</strong></td>
+                            <td><code class="inline">orders/paid</code>, <code class="inline">refunds/create</code>, <code class="inline">orders/cancelled</code></td>
+                            <td data-ru="Выдаёт подписанный чек при оплате, автоматически делает refund / void при возврате или отмене." data-en="Issues signed receipt on payment, automatically refunds / voids on refund or cancellation.">Issues signed receipt on payment, automatically refunds / voids on refund or cancellation.</td>
+                        </tr>
+                        <tr>
+                            <td><strong>WooCommerce</strong></td>
+                            <td><code class="inline">order.updated</code> (Status: Active)</td>
+                            <td data-ru="Выдаёт чек при статусе Processing / Completed, делает refund / void при Refunded / Cancelled." data-en="Issues receipt on Processing / Completed, refunds / voids on Refunded / Cancelled.">Issues receipt on Processing / Completed, refunds / voids on Refunded / Cancelled.</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </section>
+
+            <section id="recipes">
+                <h2 data-ru="Примеры: Make / Zapier / n8n" data-en="Recipes: Make / Zapier / n8n">Recipes: Make / Zapier / n8n</h2>
+                <div class="tabs">
+                    <button type="button" class="tab-btn active" data-recipe="make">Make / n8n</button>
+                    <button type="button" class="tab-btn" data-recipe="zapier">Zapier</button>
+                </div>
+                <div class="tab-pane" data-recipe-pane="make">
+                    <p data-ru="Добавьте модуль HTTP → Make a request:" data-en="Add an HTTP → Make a request module:">Add an HTTP → Make a request module:</p>
+                    <div class="code-wrap">
+                        <button type="button" class="copy-btn">Copy</button>
+                        <pre>Method:  POST
+URL:     https://valuon.online/api/v1/receipts
+Headers:
+  Authorization: Bearer vl_live_YOUR_KEY
+  Idempotency-Key: order-{{order.id}}
+Body type: Raw (JSON)
+Body:
+{
+  "external_order_id": "{{order.id}}",
+  "customer_email": "{{order.email}}",
+  "payment_method": "online",
+  "items": [{
+    "item_name": "{{item.name}}",
+    "qty": 1,
+    "unit_price": 99.90,
+    "price_incl_vat": true,
+    "vat_rate": 22,
+    "warranty_months": 24
+  }]
+}</pre>
+                    </div>
+                </div>
+                <div class="tab-pane hidden" data-recipe-pane="zapier">
+                    <p data-ru="Используйте Webhooks by Zapier → Custom Request (POST):" data-en="Use Webhooks by Zapier → Custom Request (POST):">Use Webhooks by Zapier → Custom Request (POST):</p>
+                    <div class="code-wrap">
+                        <button type="button" class="copy-btn">Copy</button>
+                        <pre>Method: POST
+URL:    https://valuon.online/api/v1/receipts
+Headers:
+  Authorization   | Bearer vl_live_YOUR_KEY
+  Content-Type    | application/json
+  Idempotency-Key | zapier-{{order_id}}
+Data: (JSON payload as shown above)</pre>
+                    </div>
+                </div>
+            </section>
+
+            <section id="errors">
+                <h2 data-ru="Коды ошибок" data-en="Error Codes">Error Codes</h2>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>HTTP</th>
+                            <th data-ru="Код" data-en="Error">Error</th>
+                            <th data-ru="Причина" data-en="Meaning">Meaning</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr><td><code class="inline">400</code></td><td><code class="inline">validation_failed</code></td><td data-ru="Некорректные поля (проверьте items, email или E.164 телефон)" data-en="Invalid payload fields (check items, email, or E.164 phone)">Invalid payload fields (check items, email, or E.164 phone)</td></tr>
+                        <tr><td><code class="inline">401</code></td><td><code class="inline">unauthorized</code> / <code class="inline">invalid_signature</code></td><td data-ru="Неверный или отозванный API-ключ / неверный HMAC Signing Secret" data-en="Invalid or revoked API key / invalid webhook HMAC Signing Secret">Invalid or revoked API key / invalid webhook HMAC Signing Secret</td></tr>
+                        <tr><td><code class="inline">404</code></td><td><code class="inline">not_found</code></td><td data-ru="Чек или интеграция не найдены" data-en="Receipt or webhook integration not found">Receipt or webhook integration not found</td></tr>
+                        <tr><td><code class="inline">429</code></td><td><code class="inline">rate_limited</code></td><td data-ru="Превышен лимит запросов — повторите через несколько секунд" data-en="Rate limit exceeded — retry with backoff">Rate limit exceeded — retry with backoff</td></tr>
+                    </tbody>
+                </table>
+            </section>
+        </main>
+    </div>
+
+    <script>
+        (function () {
+            var lang = (function () {
+                try {
+                    var s = localStorage.getItem('valuon-lang');
+                    if (s === 'ru') return 'ru';
+                } catch (_) {}
+                return (navigator.language || '').toLowerCase().startsWith('ru') ? 'ru' : 'en';
+            })();
+
+            var langBtn = document.getElementById('lang-toggle-btn');
+            function applyLang(next) {
+                lang = next === 'ru' ? 'ru' : 'en';
+                document.documentElement.lang = lang;
+                if (langBtn) langBtn.textContent = lang === 'ru' ? 'EN' : 'RU';
+                document.querySelectorAll('[data-ru][data-en]').forEach(function (el) {
+                    el.textContent = el.getAttribute(lang === 'ru' ? 'data-ru' : 'data-en');
+                });
+            }
+            applyLang(lang);
+
+            langBtn && langBtn.addEventListener('click', function () {
+                var next = lang === 'ru' ? 'en' : 'ru';
+                try { localStorage.setItem('valuon-lang', next); } catch (_) {}
+                applyLang(next);
+            });
+
+            var themeBtn = document.getElementById('theme-toggle-btn');
+            themeBtn && themeBtn.addEventListener('click', function () {
+                var isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+                if (isDark) {
+                    document.documentElement.removeAttribute('data-theme');
+                    try { localStorage.setItem('valuon-theme', 'light'); } catch (_) {}
+                } else {
+                    document.documentElement.setAttribute('data-theme', 'dark');
+                    try { localStorage.setItem('valuon-theme', 'dark'); } catch (_) {}
+                }
+            });
+
+            document.querySelectorAll('.copy-btn').forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    var pre = btn.parentElement && btn.parentElement.querySelector('pre');
+                    if (!pre) return;
+                    navigator.clipboard && navigator.clipboard.writeText(pre.textContent || '').then(function () {
+                        var orig = btn.textContent;
+                        btn.textContent = lang === 'ru' ? 'Скопировано!' : 'Copied!';
+                        setTimeout(function () { btn.textContent = orig; }, 1400);
+                    });
+                });
+            });
+
+            document.querySelectorAll('[data-recipe]').forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    var target = btn.getAttribute('data-recipe');
+                    document.querySelectorAll('[data-recipe]').forEach(function (b) {
+                        b.classList.toggle('active', b === btn);
+                    });
+                    document.querySelectorAll('[data-recipe-pane]').forEach(function (p) {
+                        p.classList.toggle('hidden', p.getAttribute('data-recipe-pane') !== target);
+                    });
+                });
+            });
+        })();
+    </script>
+</body>
+
+</html>

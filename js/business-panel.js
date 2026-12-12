@@ -1,18 +1,18 @@
-import { requireAuth } from './dashboard-auth.js?v=202612121528';
+import { requireAuth } from './dashboard-auth.js?v=202612121540';
 let _receiptGenMod = null;
 let _receiptGenPromise = null;
 function loadReceiptGenerator() {
     if (_receiptGenMod) return Promise.resolve(_receiptGenMod);
     if (!_receiptGenPromise) {
-        _receiptGenPromise = import('./receipt-generator.js?v=202612121528').then((mod) => {
+        _receiptGenPromise = import('./receipt-generator.js?v=202612121540').then((mod) => {
             _receiptGenMod = mod;
             return mod;
         });
     }
     return _receiptGenPromise;
 }
-import { escapeHtml, logError, pluralRu } from './security.js?v=202612121528';
-import { attachModalA11y } from './modal-a11y.js?v=202612121528';
+import { escapeHtml, logError, pluralRu } from './security.js?v=202612121540';
+import { attachModalA11y } from './modal-a11y.js?v=202612121540';
 import {
     normalizePhone,
     splitPhone,
@@ -26,10 +26,10 @@ import {
     escapeIlikePattern,
     quotePostgrestLiteral,
     fetchCurrentUserPhone
-} from './phone-utils.js?v=202612121528';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612121528';
-import { parseLocalDate } from './warranty-utils.js?v=202612121528';
-import { haptic, morphCopyButton } from './ui-effects.js?v=202612121528';
+} from './phone-utils.js?v=202612121540';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612121540';
+import { parseLocalDate } from './warranty-utils.js?v=202612121540';
+import { haptic, morphCopyButton } from './ui-effects.js?v=202612121540';
 
 const round2 = (v) => Math.round((v + Number.EPSILON) * 100) / 100;
 
@@ -4079,7 +4079,7 @@ async function initBusinessPanel() {
     document.getElementById('open-file-import-catalog-btn')?.addEventListener('click', async () => {
         if (!currentShop || !currentClient) return;
         try {
-            const { openCatalogFileImportModal } = await import('./catalog-import.js?v=202612121528');
+            const { openCatalogFileImportModal } = await import('./catalog-import.js?v=202612121540');
             openCatalogFileImportModal({
                 getShop: () => currentShop,
                 getClient: () => currentClient,
@@ -5190,8 +5190,250 @@ async function initBusinessPanel() {
         if (shopApiCurlSnippetEl) shopApiCurlSnippetEl.textContent = buildApiCurlSnippet('');
         shopApiModal.classList.remove('is-hidden');
         shopApiModal.setAttribute('aria-hidden', 'false');
+        switchShopApiTab('rest');
         loadShopApiKeys();
     };
+
+    // === Shopify & WooCommerce Inbound Webhooks UI ===
+    const shopApiTabs = shopApiModal ? Array.from(shopApiModal.querySelectorAll('[data-api-tab]')) : [];
+    const shopApiRestPanel = document.getElementById('shop-api-tab-rest');
+    const shopApiEcomPanel = document.getElementById('shop-api-tab-ecom');
+    const ecomActiveToggle = document.getElementById('ecom-active-toggle');
+    const ecomActiveLabel = document.getElementById('ecom-active-label');
+    const ecomWebhookUrlEl = document.getElementById('ecom-webhook-url');
+    const ecomSecretInput = document.getElementById('ecom-signing-secret');
+    const ecomSecretLabel = document.getElementById('ecom-secret-label');
+    const ecomWarrantyInput = document.getElementById('ecom-default-warranty');
+    const ecomWarrantyLabel = document.getElementById('ecom-warranty-label');
+    const ecomStepsList = document.getElementById('ecom-steps-list');
+    const ecomEventsHeading = document.getElementById('ecom-events-heading');
+    const ecomEventsList = document.getElementById('ecom-events-list');
+    const ecomSettingsForm = document.getElementById('ecom-settings-form');
+    const saveEcomBtn = document.getElementById('save-ecom-btn');
+    const saveEcomBtnLabel = document.getElementById('save-ecom-btn-label');
+
+    let activeApiTab = 'rest';
+    let currentEcomIntegration = null;
+
+    function generateWebhookTokenHex() {
+        const bytes = new Uint8Array(16);
+        crypto.getRandomValues(bytes);
+        return Array.from(bytes).map((b) => b.toString(16).padStart(2, '0')).join('');
+    }
+
+    function buildEcomWebhookUrl(provider, token) {
+        return `https://valuon.online/api/v1/webhooks/${provider}/${token}`;
+    }
+
+    function renderEcomSteps(provider) {
+        if (!ecomStepsList) return;
+        const isRu = bizLang() === 'ru';
+        if (ecomActiveLabel) ecomActiveLabel.textContent = isRu ? 'Вебхук активен' : 'Webhook enabled';
+        if (ecomWarrantyLabel) ecomWarrantyLabel.textContent = isRu ? 'Гарантия (мес.)' : 'Warranty (mo)';
+        if (saveEcomBtnLabel) saveEcomBtnLabel.textContent = isRu ? 'Сохранить' : 'Save';
+        if (ecomEventsHeading) ecomEventsHeading.textContent = isRu ? 'Последние события' : 'Recent events';
+
+        if (provider === 'shopify') {
+            if (ecomSecretLabel) ecomSecretLabel.textContent = isRu ? 'Signing Secret из Shopify' : 'Shopify Signing Secret';
+            if (ecomSecretInput) ecomSecretInput.placeholder = isRu ? 'Вставьте секрет из Notifications → Webhooks' : 'Paste secret from Notifications → Webhooks';
+            ecomStepsList.innerHTML = isRu
+                ? `<li>Откройте <b>Shopify Admin → Settings → Notifications → Webhooks</b>.</li>
+                   <li>Создайте вебхуки формата <b>JSON</b> на URL выше для событий: <code>Order payment</code>, <code>Refund create</code>, <code>Order cancellation</code>.</li>
+                   <li>Скопируйте <b>Signing secret</b> внизу страницы Shopify, вставьте выше и нажмите «Сохранить».</li>`
+                : `<li>Open <b>Shopify Admin → Settings → Notifications → Webhooks</b>.</li>
+                   <li>Create <b>JSON</b> webhooks pointing to the URL above for: <code>Order payment</code>, <code>Refund create</code>, <code>Order cancellation</code>.</li>
+                   <li>Copy the <b>Signing secret</b> shown at the bottom of Shopify's page, paste it above, and click Save.</li>`;
+        } else {
+            if (ecomSecretLabel) ecomSecretLabel.textContent = isRu ? 'Secret вебхука WooCommerce' : 'WooCommerce Webhook Secret';
+            if (ecomSecretInput) ecomSecretInput.placeholder = isRu ? 'Придумайте любой секрет и вставьте в WC' : 'Enter any secret and paste the same in WC';
+            ecomStepsList.innerHTML = isRu
+                ? `<li>Откройте <b>WooCommerce → Settings → Advanced → Webhooks → Add webhook</b>.</li>
+                   <li>Выберите Status: <b>Active</b>, Topic: <b>Order updated</b>, Delivery URL — URL выше.</li>
+                   <li>Задайте одинаковый <b>Secret</b> в WooCommerce и в поле выше, затем нажмите «Сохранить».</li>`
+                : `<li>Open <b>WooCommerce → Settings → Advanced → Webhooks → Add webhook</b>.</li>
+                   <li>Set Status: <b>Active</b>, Topic: <b>Order updated</b>, Delivery URL to the URL above.</li>
+                   <li>Use the same <b>Secret</b> in WooCommerce and the field above, then click Save.</li>`;
+        }
+    }
+
+    async function loadEcomEvents(provider) {
+        if (!ecomEventsList || !currentShop?.id) return;
+        const isRu = bizLang() === 'ru';
+        ecomEventsList.innerHTML = `<div class="ecom-events-empty">${isRu ? 'Загрузка…' : 'Loading…'}</div>`;
+        try {
+            const { data, error } = await client
+                .from('ecom_webhook_events')
+                .select('topic, external_order_id, status, receipt_number, error_message, created_at')
+                .eq('shop_id', currentShop.id)
+                .eq('provider', provider)
+                .order('created_at', { ascending: false })
+                .limit(8);
+            if (error) throw error;
+            if (!data || data.length === 0) {
+                ecomEventsList.innerHTML = `<div class="ecom-events-empty">${isRu ? 'Событий пока нет — сделайте тестовый заказ.' : 'No events yet — place a test order.'}</div>`;
+                return;
+            }
+            ecomEventsList.innerHTML = data.map((ev) => {
+                const badgeClass = ev.status === 'processed'
+                    ? 'is-ok'
+                    : (ev.status === 'error' ? 'is-err' : 'is-muted');
+                const statusText = ev.status === 'processed'
+                    ? (ev.receipt_number ? `#RCP-${ev.receipt_number}` : 'OK')
+                    : (ev.status === 'duplicate' ? (isRu ? 'Дубль' : 'Duplicate')
+                        : (ev.status === 'ignored' ? (isRu ? 'Пропущено' : 'Ignored') : (isRu ? 'Ошибка' : 'Error')));
+                const dt = ev.created_at ? new Date(ev.created_at).toLocaleString(isRu ? 'ru-RU' : 'en-GB', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
+                const errHtml = ev.error_message ? `<div class="ecom-event-err">${escapeHtml(ev.error_message)}</div>` : '';
+                return `<div class="ecom-event-row">
+                    <div class="ecom-event-main">
+                        <span class="ecom-event-topic">${escapeHtml(ev.topic)}</span>
+                        ${ev.external_order_id ? `<code class="ecom-event-order">${escapeHtml(ev.external_order_id)}</code>` : ''}
+                        <span class="ecom-event-time">${escapeHtml(dt)}</span>
+                    </div>
+                    <span class="ecom-event-badge ${badgeClass}">${escapeHtml(statusText)}</span>
+                    ${errHtml}
+                </div>`;
+            }).join('');
+        } catch (err) {
+            logError('biz:loadEcomEvents', err);
+            ecomEventsList.innerHTML = `<div class="ecom-events-empty">${isRu ? 'Не удалось загрузить события' : 'Failed to load events'}</div>`;
+        }
+    }
+
+    async function loadEcomIntegration(provider) {
+        if (!currentShop?.id) return;
+        currentEcomIntegration = null;
+        renderEcomSteps(provider);
+        if (ecomWebhookUrlEl) ecomWebhookUrlEl.textContent = '…';
+        try {
+            let { data, error } = await client
+                .from('shop_integrations')
+                .select('*')
+                .eq('shop_id', currentShop.id)
+                .eq('provider', provider)
+                .maybeSingle();
+            if (error) throw error;
+
+            if (!data) {
+                const token = generateWebhookTokenHex();
+                const inserted = await client
+                    .from('shop_integrations')
+                    .insert({
+                        shop_id: currentShop.id,
+                        provider,
+                        webhook_token: token,
+                        signing_secret: '',
+                        default_warranty_months: 24,
+                        is_active: true,
+                    })
+                    .select('*')
+                    .single();
+                if (inserted.error) throw inserted.error;
+                data = inserted.data;
+            }
+            currentEcomIntegration = data;
+            if (ecomWebhookUrlEl) ecomWebhookUrlEl.textContent = buildEcomWebhookUrl(provider, data.webhook_token);
+            if (ecomSecretInput) ecomSecretInput.value = data.signing_secret || '';
+            if (ecomWarrantyInput) ecomWarrantyInput.value = String(data.default_warranty_months ?? 24);
+            if (ecomActiveToggle) ecomActiveToggle.checked = data.is_active !== false;
+            await loadEcomEvents(provider);
+        } catch (err) {
+            logError('biz:loadEcomIntegration', err);
+            const isRu = bizLang() === 'ru';
+            window.showToast(isRu ? 'Не удалось загрузить интеграцию' : 'Failed to load integration', 'error');
+        }
+    }
+
+    function switchShopApiTab(tab) {
+        activeApiTab = tab;
+        shopApiTabs.forEach((btn) => {
+            const isActive = btn.dataset.apiTab === tab;
+            btn.classList.toggle('active', isActive);
+            btn.setAttribute('aria-selected', String(isActive));
+        });
+        const isRest = tab === 'rest';
+        shopApiRestPanel?.classList.toggle('is-hidden', !isRest);
+        shopApiEcomPanel?.classList.toggle('is-hidden', isRest);
+        if (!isRest) {
+            loadEcomIntegration(tab);
+        }
+    }
+
+    shopApiTabs.forEach((btn) => {
+        btn.addEventListener('click', () => {
+            const tab = btn.dataset.apiTab;
+            if (tab && tab !== activeApiTab) switchShopApiTab(tab);
+        });
+    });
+
+    document.getElementById('copy-ecom-url-btn')?.addEventListener('click', async (e) => {
+        const urlText = ecomWebhookUrlEl?.textContent || '';
+        if (!urlText || !urlText.startsWith('http')) return;
+        const btn = e.currentTarget;
+        try {
+            await navigator.clipboard.writeText(urlText);
+            morphCopyButton(btn);
+            haptic('light');
+        } catch (_) {}
+    });
+
+    document.getElementById('regen-ecom-url-btn')?.addEventListener('click', async () => {
+        if (!currentEcomIntegration?.id) return;
+        const isRu = bizLang() === 'ru';
+        const newToken = generateWebhookTokenHex();
+        try {
+            const { data, error } = await client
+                .from('shop_integrations')
+                .update({ webhook_token: newToken, updated_at: new Date().toISOString() })
+                .eq('id', currentEcomIntegration.id)
+                .select('*')
+                .single();
+            if (error) throw error;
+            currentEcomIntegration = data;
+            if (ecomWebhookUrlEl) ecomWebhookUrlEl.textContent = buildEcomWebhookUrl(data.provider, data.webhook_token);
+            window.showToast(isRu ? 'Webhook URL обновлён — обновите его в магазине' : 'Webhook URL regenerated — update it in your store', 'success');
+        } catch (err) {
+            logError('biz:regenEcomUrl', err);
+            window.showToast(isRu ? 'Не удалось обновить URL' : 'Failed to regenerate URL', 'error');
+        }
+    });
+
+    document.getElementById('refresh-ecom-events-btn')?.addEventListener('click', () => {
+        if (activeApiTab === 'shopify' || activeApiTab === 'woocommerce') {
+            loadEcomEvents(activeApiTab);
+        }
+    });
+
+    ecomSettingsForm?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (!currentEcomIntegration?.id) return;
+        const isRu = bizLang() === 'ru';
+        const secretVal = String(ecomSecretInput?.value || '').trim();
+        const warrantyVal = Math.max(0, Math.min(120, Math.trunc(Number(ecomWarrantyInput?.value ?? 24) || 0)));
+        const isActiveVal = Boolean(ecomActiveToggle?.checked);
+        if (saveEcomBtn) saveEcomBtn.disabled = true;
+        try {
+            const { data, error } = await client
+                .from('shop_integrations')
+                .update({
+                    signing_secret: secretVal,
+                    default_warranty_months: warrantyVal,
+                    is_active: isActiveVal,
+                    updated_at: new Date().toISOString(),
+                })
+                .eq('id', currentEcomIntegration.id)
+                .select('*')
+                .single();
+            if (error) throw error;
+            currentEcomIntegration = data;
+            haptic('success');
+            window.showToast(isRu ? 'Настройки вебхука сохранены' : 'Webhook settings saved', 'success');
+        } catch (err) {
+            logError('biz:saveEcomIntegration', err);
+            window.showToast(isRu ? 'Не удалось сохранить настройки' : 'Failed to save settings', 'error');
+        } finally {
+            if (saveEcomBtn) saveEcomBtn.disabled = false;
+        }
+    });
 
     if (shopApiModal) {
         attachModalA11y(shopApiModal, closeShopApiModal);
@@ -7575,7 +7817,7 @@ async function initBusinessPanel() {
                 }
             }
 
-            const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612121528');
+            const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612121540');
             const blob = buildXlsxBlob([
                 {
                     name: t.export_sheet_receipts || (currentLang !== 'ru' ? 'Receipts' : 'Чеки'),

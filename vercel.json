@@ -12,6 +12,10 @@
         {
             "source": "/api/v1/receipts/:path*",
             "destination": "https://qjnzawjivqvgupbgxdao.supabase.co/functions/v1/v1-receipts/:path*"
+        },
+        {
+            "source": "/api/v1/webhooks/:provider/:token",
+            "destination": "https://qjnzawjivqvgupbgxdao.supabase.co/functions/v1/ecom-webhook/:provider/:token"
         }
     ],
     "headers": [

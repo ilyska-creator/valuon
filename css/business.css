@@ -8472,6 +8472,212 @@ mark.search-hit {
     padding-top: 0.25rem;
 }
 
+.shop-api-tabs {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0.4rem;
+    padding: 0.25rem;
+    border-radius: 12px;
+    background: var(--bg-subtle, rgba(148, 163, 184, 0.12));
+}
+
+.shop-api-tab {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.45rem;
+    padding: 0.55rem 0.65rem;
+    border: none;
+    border-radius: 9px;
+    background: transparent;
+    color: var(--text-secondary, #64748b);
+    font-size: 0.84rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.shop-api-tab.active {
+    background: var(--card-bg, #ffffff);
+    color: var(--text-primary, #0f172a);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+}
+
+[data-theme="dark"] .shop-api-tab.active {
+    background: rgba(255, 255, 255, 0.1);
+    color: #f8fafc;
+}
+
+.shop-api-tab-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 0.95rem;
+}
+
+.shop-api-tab-panel.is-hidden {
+    display: none;
+}
+
+.shop-api-docs-link {
+    white-space: nowrap;
+    flex-shrink: 0;
+    text-decoration: none;
+}
+
+.ecom-head-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+}
+
+.ecom-toggle-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.88rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.ecom-field-group {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+}
+
+.ecom-field-label {
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--text-secondary, #64748b);
+}
+
+.ecom-settings-grid {
+    display: grid;
+    grid-template-columns: 1fr 112px auto;
+    gap: 0.6rem;
+    align-items: end;
+}
+
+.ecom-settings-grid input {
+    width: 100%;
+    padding: 0.6rem 0.78rem;
+    border-radius: 10px;
+    border: 1px solid var(--border-color, rgba(148, 163, 184, 0.26));
+    background: var(--input-bg, transparent);
+    color: var(--text-primary, inherit);
+    font-size: 0.88rem;
+}
+
+@media (max-width: 560px) {
+    .ecom-settings-grid {
+        grid-template-columns: 1fr 1fr;
+    }
+    .ecom-field-secret {
+        grid-column: 1 / -1;
+    }
+}
+
+.ecom-steps-list {
+    margin: 0;
+    padding: 0.75rem 1rem 0.75rem 2rem;
+    border-radius: 12px;
+    background: var(--bg-subtle, rgba(148, 163, 184, 0.08));
+    border: 1px solid var(--border-color, rgba(148, 163, 184, 0.18));
+    font-size: 0.82rem;
+    line-height: 1.55;
+    color: var(--text-secondary, #64748b);
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+}
+
+.ecom-steps-list code {
+    font-size: 0.78rem;
+    padding: 0.08rem 0.32rem;
+    border-radius: 5px;
+    background: rgba(59, 130, 246, 0.12);
+    color: var(--primary, #2563eb);
+}
+
+.ecom-events-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    max-height: 170px;
+    overflow-y: auto;
+}
+
+.ecom-events-empty {
+    font-size: 0.82rem;
+    color: var(--text-secondary, #64748b);
+    padding: 0.65rem 0.75rem;
+    border-radius: 10px;
+    background: var(--bg-subtle, rgba(148, 163, 184, 0.08));
+    text-align: center;
+}
+
+.ecom-event-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.4rem;
+    padding: 0.5rem 0.7rem;
+    border-radius: 10px;
+    border: 1px solid var(--border-color, rgba(148, 163, 184, 0.2));
+    font-size: 0.8rem;
+}
+
+.ecom-event-main {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    flex-wrap: wrap;
+}
+
+.ecom-event-topic {
+    font-weight: 700;
+}
+
+.ecom-event-order {
+    font-size: 0.74rem;
+    opacity: 0.85;
+}
+
+.ecom-event-time {
+    font-size: 0.74rem;
+    color: var(--text-secondary, #64748b);
+}
+
+.ecom-event-badge {
+    font-size: 0.72rem;
+    font-weight: 700;
+    padding: 0.16rem 0.5rem;
+    border-radius: 999px;
+}
+
+.ecom-event-badge.is-ok {
+    background: rgba(16, 185, 129, 0.15);
+    color: #10b981;
+}
+
+.ecom-event-badge.is-err {
+    background: rgba(239, 68, 68, 0.15);
+    color: #ef4444;
+}
+
+.ecom-event-badge.is-muted {
+    background: rgba(148, 163, 184, 0.16);
+    color: var(--text-secondary, #64748b);
+}
+
+.ecom-event-err {
+    width: 100%;
+    font-size: 0.74rem;
+    color: #ef4444;
+}
+
 .shop-api-endpoint-bar {
     display: flex;
     align-items: center;

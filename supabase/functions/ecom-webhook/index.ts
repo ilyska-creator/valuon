@@ -1,0 +1,831 @@
+// supabase/functions/ecom-webhook/index.ts
+//
+// Inbound E-commerce Webhooks for Shopify & WooCommerce.
+// Routed via Vercel rewrite: /api/v1/webhooks/:provider/:token -> /functions/v1/ecom-webhook/:provider/:token
+// - Verifies native HMAC-SHA256 Base64 signature on raw request bytes
+// - Handles WooCommerce webhook save ping (webhook_id=...)
+// - Issues Ed25519 v2 cryptographically signed receipts on Order Paid / Completed
+// - Handles Refund / Cancel via api_change_receipt_lifecycle RPC
+// - Logs every event to ecom_webhook_events for merchant visibility in Business Dashboard
+
+import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
+import { buildSignaturePayloadV2 } from "../_shared/receipt-signature.ts";
+
+const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
+const SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const E164_REGEX = /^\+[1-9]\d{6,14}$/;
+const SHORT_CODE_ALPHABET = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
+
+function json(body: unknown, status = 200): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: {
+      "Content-Type": "application/json; charset=utf-8",
+      "Cache-Control": "no-store",
+    },
+  });
+}
+
+function round2(v: number): number {
+  return Math.round((v + Number.EPSILON) * 100) / 100;
+}
+
+function arrayBufferToBase64(buffer: ArrayBuffer): string {
+  const bytes = new Uint8Array(buffer);
+  let bin = "";
+  for (let i = 0; i < bytes.byteLength; i++) bin += String.fromCharCode(bytes[i]);
+  return btoa(bin);
+}
+
+function base64ToArrayBuffer(base64: string): ArrayBuffer {
+  const binary = atob(base64);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+  return bytes.buffer;
+}
+
+function timingSafeEqual(a: string, b: string): boolean {
+  if (!a || !b || a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return diff === 0;
+}
+
+async function computeHmacSha256Base64(secret: string, rawBody: string): Promise<string> {
+  const key = await crypto.subtle.importKey(
+    "raw",
+    new TextEncoder().encode(secret),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"],
+  );
+  const sig = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(rawBody));
+  return arrayBufferToBase64(sig);
+}
+
+async function importPrivateKey(base64Key: string): Promise<CryptoKey> {
+  return await crypto.subtle.importKey(
+    "pkcs8",
+    base64ToArrayBuffer(base64Key),
+    { name: "Ed25519", namedCurve: "Ed25519" },
+    true,
+    ["sign"],
+  );
+}
+
+async function signPayload(data: string, privateKey: CryptoKey): Promise<string> {
+  const signature = await crypto.subtle.sign("Ed25519", privateKey, new TextEncoder().encode(data));
+  return arrayBufferToBase64(signature);
+}
+
+function generateShortCode(len = 10): string {
+  const bytes = new Uint8Array(len);
+  crypto.getRandomValues(bytes);
+  let out = "";
+  for (let i = 0; i < len; i++) out += SHORT_CODE_ALPHABET[bytes[i] % SHORT_CODE_ALPHABET.length];
+  return out;
+}
+
+function generateClaimToken(bytesLen = 24): string {
+  const bytes = new Uint8Array(bytesLen);
+  crypto.getRandomValues(bytes);
+  let bin = "";
+  for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+  return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+}
+
+function sanitizeEmail(raw: unknown): string {
+  const s = typeof raw === "string" ? raw.trim().toLowerCase() : "";
+  return s && s.length <= 254 && EMAIL_REGEX.test(s) ? s : "";
+}
+
+function sanitizePhone(raw: unknown): string {
+  if (typeof raw !== "string") return "";
+  const cleaned = raw.trim().replace(/[^\d+]/g, "");
+  if (!cleaned) return "";
+  const withPlus = cleaned.startsWith("+") ? cleaned : `+${cleaned}`;
+  return E164_REGEX.test(withPlus) ? withPlus : "";
+}
+
+function extractProviderAndToken(url: URL): { provider: "shopify" | "woocommerce"; token: string } | null {
+  const raw = url.pathname.replace(/\/+$/, "");
+  const match = raw.match(/(?:\/functions\/v1\/ecom-webhook|\/ecom-webhook|\/api\/v1\/webhooks)\/(shopify|woocommerce)\/([A-Za-z0-9_-]{16,128})$/);
+  if (!match) return null;
+  return { provider: match[1] as "shopify" | "woocommerce", token: match[2] };
+}
+
+interface NormalizedLineItem {
+  item_name: string;
+  qty: number;
+  unit_price: number;
+  price_incl_vat: boolean;
+  vat_rate: number;
+  warranty_months: number;
+  discount: number;
+}
+
+interface NormalizedOrder {
+  external_order_id: string;
+  idempotency_key: string;
+  customer_email: string;
+  customer_phone: string;
+  currency: string;
+  purchase_date: string;
+  items: NormalizedLineItem[];
+}
+
+function parseShopifyOrder(
+  payload: Record<string, unknown>,
+  shopDefaultVat: number,
+  defaultWarrantyMonths: number,
+  shopCurrency: string,
+): NormalizedOrder | null {
+  const orderId = payload.id ? String(payload.id).trim() : "";
+  if (!orderId) return null;
+
+  const customer = (payload.customer && typeof payload.customer === "object")
+    ? (payload.customer as Record<string, unknown>)
+    : {};
+  const billing = (payload.billing_address && typeof payload.billing_address === "object")
+    ? (payload.billing_address as Record<string, unknown>)
+    : {};
+  const shipping = (payload.shipping_address && typeof payload.shipping_address === "object")
+    ? (payload.shipping_address as Record<string, unknown>)
+    : {};
+
+  const customerEmail = sanitizeEmail(payload.email || payload.contact_email || customer.email);
+  const customerPhone = sanitizePhone(payload.phone || billing.phone || shipping.phone || customer.phone);
+  const taxesIncluded = payload.taxes_included === true;
+  const currency = typeof payload.currency === "string" && payload.currency.trim()
+    ? payload.currency.trim().toUpperCase()
+    : shopCurrency;
+  const purchaseDate = typeof payload.processed_at === "string" && payload.processed_at.trim()
+    ? payload.processed_at.trim()
+    : (typeof payload.created_at === "string" && payload.created_at.trim()
+      ? payload.created_at.trim()
+      : new Date().toISOString());
+
+  const rawItems = Array.isArray(payload.line_items) ? payload.line_items : [];
+  const items: NormalizedLineItem[] = [];
+  for (const rawIt of rawItems.slice(0, 100)) {
+    const it = (rawIt && typeof rawIt === "object") ? (rawIt as Record<string, unknown>) : null;
+    if (!it) continue;
+    const title = String(it.name || it.title || "Item").trim().slice(0, 200);
+    const qty = Math.max(1, Number(it.quantity ?? 1) || 1);
+    const unitPrice = Math.max(0, Number(it.price ?? 0) || 0);
+    const totalDiscount = Math.max(0, Number(it.total_discount ?? 0) || 0);
+    const grossLine = qty * unitPrice;
+    const discountPct = grossLine > 0 && totalDiscount > 0
+      ? Math.min(100, round2((totalDiscount / grossLine) * 100))
+      : 0;
+
+    let vatRate = shopDefaultVat;
+    if (Array.isArray(it.tax_lines) && it.tax_lines.length > 0) {
+      const rateSum = (it.tax_lines as Array<Record<string, unknown>>).reduce(
+        (acc, tl) => acc + (Number(tl?.rate ?? 0) || 0),
+        0,
+      );
+      if (rateSum >= 0 && rateSum <= 1) vatRate = round2(rateSum * 100);
+    }
+
+    items.push({
+      item_name: title,
+      qty,
+      unit_price: unitPrice,
+      price_incl_vat: taxesIncluded,
+      vat_rate: vatRate,
+      warranty_months: defaultWarrantyMonths,
+      discount: discountPct,
+    });
+  }
+
+  if (items.length === 0) return null;
+
+  return {
+    external_order_id: `shopify:${orderId}`,
+    idempotency_key: `shopify:order:${orderId}`,
+    customer_email: customerEmail,
+    customer_phone: customerPhone,
+    currency,
+    purchase_date: purchaseDate,
+    items,
+  };
+}
+
+function parseWooCommerceOrder(
+  payload: Record<string, unknown>,
+  shopDefaultVat: number,
+  defaultWarrantyMonths: number,
+  shopCurrency: string,
+): NormalizedOrder | null {
+  const orderId = payload.id ? String(payload.id).trim() : "";
+  if (!orderId) return null;
+
+  const billing = (payload.billing && typeof payload.billing === "object")
+    ? (payload.billing as Record<string, unknown>)
+    : {};
+
+  const customerEmail = sanitizeEmail(billing.email);
+  const customerPhone = sanitizePhone(billing.phone);
+  const currency = typeof payload.currency === "string" && payload.currency.trim()
+    ? payload.currency.trim().toUpperCase()
+    : shopCurrency;
+  const rawDate = typeof payload.date_paid_gmt === "string" && payload.date_paid_gmt.trim()
+    ? payload.date_paid_gmt.trim()
+    : (typeof payload.date_created_gmt === "string" && payload.date_created_gmt.trim()
+      ? payload.date_created_gmt.trim()
+      : new Date().toISOString());
+  const purchaseDate = rawDate.endsWith("Z") || /[+-]\d\d:\d\d$/.test(rawDate) ? rawDate : `${rawDate}Z`;
+
+  const rawItems = Array.isArray(payload.line_items) ? payload.line_items : [];
+  const items: NormalizedLineItem[] = [];
+  for (const rawIt of rawItems.slice(0, 100)) {
+    const it = (rawIt && typeof rawIt === "object") ? (rawIt as Record<string, unknown>) : null;
+    if (!it) continue;
+    const title = String(it.name || "Item").trim().slice(0, 200);
+    const qty = Math.max(1, Number(it.quantity ?? 1) || 1);
+    // In WooCommerce, line_items[].total is net after discounts, total_tax is tax on that line
+    const lineNet = Math.max(0, Number(it.total ?? 0) || 0);
+    const lineTax = Math.max(0, Number(it.total_tax ?? 0) || 0);
+    const unitNet = qty > 0 ? Math.round((lineNet / qty) * 10000) / 10000 : 0;
+    const vatRate = lineNet > 0 && lineTax > 0
+      ? Math.min(100, round2((lineTax / lineNet) * 100))
+      : (lineTax === 0 ? 0 : shopDefaultVat);
+
+    items.push({
+      item_name: title,
+      qty,
+      unit_price: unitNet,
+      price_incl_vat: false,
+      vat_rate: vatRate,
+      warranty_months: defaultWarrantyMonths,
+      discount: 0,
+    });
+  }
+
+  if (items.length === 0) return null;
+
+  return {
+    external_order_id: `wc:${orderId}`,
+    idempotency_key: `wc:order:${orderId}`,
+    customer_email: customerEmail,
+    customer_phone: customerPhone,
+    currency,
+    purchase_date: purchaseDate,
+    items,
+  };
+}
+
+// deno-lint-ignore no-explicit-any
+async function logWebhookEvent(admin: any, params: {
+  shopId: string;
+  integrationId: string;
+  provider: string;
+  topic: string;
+  externalOrderId?: string | null;
+  status: "processed" | "ignored" | "duplicate" | "error";
+  receiptNumber?: number | null;
+  errorMessage?: string | null;
+}) {
+  const nowIso = new Date().toISOString();
+  await Promise.allSettled([
+    admin.from("ecom_webhook_events").insert({
+      shop_id: params.shopId,
+      provider: params.provider,
+      topic: params.topic.slice(0, 100),
+      external_order_id: params.externalOrderId ? params.externalOrderId.slice(0, 128) : null,
+      status: params.status,
+      receipt_number: params.receiptNumber ?? null,
+      error_message: params.errorMessage ? params.errorMessage.slice(0, 400) : null,
+    }),
+    admin.from("shop_integrations").update({
+      last_event_at: nowIso,
+      last_error: params.status === "error" ? (params.errorMessage || "webhook_error").slice(0, 400) : null,
+      updated_at: nowIso,
+    }).eq("id", params.integrationId),
+  ]);
+}
+
+// deno-lint-ignore no-explicit-any
+async function issueReceiptForOrder(admin: any, shop: Record<string, unknown>, order: NormalizedOrder) {
+  // Fast-path idempotency check
+  const { data: existing } = await admin
+    .from("business_receipts")
+    .select("id, receipt_number")
+    .eq("shop_id", shop.id)
+    .eq("idempotency_key", order.idempotency_key)
+    .maybeSingle();
+
+  if (existing?.id) {
+    return { ok: true, duplicate: true, receipt_number: Number(existing.receipt_number) };
+  }
+
+  const computedItems = order.items.map((it, index) => {
+    const qty = it.qty;
+    const vatRate = Math.min(100, Math.max(0, it.vat_rate));
+    const discount = Math.min(100, Math.max(0, it.discount));
+    let unitPrice = it.unit_price;
+    let netTotal: number;
+    let vatAmount: number;
+    let grossTotal: number;
+
+    if (it.price_incl_vat && vatRate > 0 && unitPrice > 0) {
+      const rawEntered = unitPrice;
+      unitPrice = Math.round((rawEntered / (1 + vatRate / 100)) * 10000) / 10000;
+      const baseGross = round2(qty * rawEntered);
+      const grossDiscount = round2(baseGross * (discount / 100));
+      grossTotal = round2(baseGross - grossDiscount);
+      netTotal = round2(grossTotal / (1 + vatRate / 100));
+      vatAmount = round2(grossTotal - netTotal);
+    } else {
+      const baseTotal = round2(qty * unitPrice);
+      const discountAmt = round2(baseTotal * (discount / 100));
+      netTotal = round2(baseTotal - discountAmt);
+      vatAmount = round2(netTotal * (vatRate / 100));
+      grossTotal = round2(netTotal + vatAmount);
+    }
+
+    return {
+      item_name: it.item_name,
+      item_kind: "product",
+      qty,
+      unit_price: unitPrice,
+      vat_rate: vatRate,
+      warranty_months: it.warranty_months,
+      warranty_days: 0,
+      discount_rate: discount,
+      category: null,
+      net_total: netTotal,
+      vat_amount: vatAmount,
+      gross_total: grossTotal,
+      sort_order: index,
+    };
+  });
+
+  const netTotal = round2(computedItems.reduce((s, it) => s + it.net_total, 0));
+  const vatAmount = round2(computedItems.reduce((s, it) => s + it.vat_amount, 0));
+  const grossTotal = round2(netTotal + vatAmount);
+
+  const hasEmail = order.customer_email.length > 0;
+  const hasPhone = order.customer_phone.length > 0;
+  const isWalkIn = !hasEmail && !hasPhone;
+
+  let matchedProfile: { id: string; email: string | null; phone: string | null } | null = null;
+  if (!isWalkIn) {
+    const res = await admin.rpc("find_profile_by_contact", {
+      p_email: hasEmail ? order.customer_email : null,
+      p_phone: hasPhone ? order.customer_phone : null,
+    });
+    if (!res.error) {
+      const rows = Array.isArray(res.data) ? res.data : (res.data ? [res.data] : []);
+      if (rows.length > 0 && rows[0]?.id) {
+        matchedProfile = {
+          id: String(rows[0].id),
+          email: rows[0].email ? String(rows[0].email).trim().toLowerCase() : null,
+          phone: rows[0].phone ? String(rows[0].phone).trim() : null,
+        };
+      }
+    }
+  }
+
+  const status = (!isWalkIn && matchedProfile) ? "verified" : "pending";
+  const customerUserId = isWalkIn ? null : (matchedProfile?.id || null);
+  const resolvedEmail = isWalkIn ? null : ((matchedProfile?.email || order.customer_email).trim().toLowerCase() || null);
+  const resolvedPhone = isWalkIn ? null : ((matchedProfile?.phone || order.customer_phone).trim() || null);
+
+  if (!shop.private_key) {
+    return { ok: false, error: "shop_key_missing" };
+  }
+
+  const { data: allocatedNumber, error: allocError } = await admin.rpc("allocate_receipt_number");
+  const receiptNumber = Number(allocatedNumber);
+  if (allocError || !Number.isFinite(receiptNumber) || receiptNumber <= 0) {
+    return { ok: false, error: "allocate_number_failed" };
+  }
+
+  const privateKey = await importPrivateKey(String(shop.private_key));
+  const signData = buildSignaturePayloadV2({
+    taxId: shop.tax_id,
+    receiptNumber,
+    currency: order.currency,
+    posSerial: null,
+    paymentMethod: "online",
+    purchaseDate: order.purchase_date,
+    items: computedItems.map((it) => ({
+      itemName: it.item_name,
+      itemKind: it.item_kind,
+      qty: it.qty,
+      unitPrice: it.unit_price,
+      discountRate: it.discount_rate,
+      vatRate: it.vat_rate,
+      warrantyMonths: it.warranty_months,
+      warrantyDays: it.warranty_days,
+      netTotal: it.net_total,
+      vatAmount: it.vat_amount,
+    })),
+    netTotal,
+    vatAmount,
+    grossTotal,
+  });
+  const fiscalSignature = await signPayload(signData, privateKey);
+
+  const { data: result, error: rpcError } = await admin.rpc("issue_business_receipt", {
+    p_shop_id: shop.id,
+    p_customer_email: resolvedEmail,
+    p_net_total: netTotal,
+    p_vat_amount: vatAmount,
+    p_gross_total: grossTotal,
+    p_purchase_date: order.purchase_date,
+    p_payment_method: "online",
+    p_status: status,
+    p_fiscal_hash: fiscalSignature,
+    p_shop_name: shop.shop_name,
+    p_tax_id: shop.tax_id,
+    p_address: shop.address,
+    p_logo_path: shop.logo_path,
+    p_country: shop.country,
+    p_currency: order.currency,
+    p_pos_terminal_id: null,
+    p_pos_serial: null,
+    p_items: computedItems,
+    p_receipt_number: receiptNumber,
+    p_sig_version: 2,
+    p_idempotency_key: order.idempotency_key,
+    p_customer_phone: resolvedPhone,
+    p_customer_user_id: customerUserId,
+  });
+
+  if (rpcError && String(rpcError.code || "") === "23505") {
+    const { data: dup } = await admin
+      .from("business_receipts")
+      .select("receipt_number")
+      .eq("shop_id", shop.id)
+      .eq("idempotency_key", order.idempotency_key)
+      .maybeSingle();
+    return { ok: true, duplicate: true, receipt_number: Number(dup?.receipt_number || 0) };
+  }
+
+  if (rpcError || !result?.id) {
+    return { ok: false, error: rpcError?.message || "issue_failed" };
+  }
+
+  const patchPayload: Record<string, unknown> = {
+    short_code: generateShortCode(10),
+    external_order_id: order.external_order_id,
+  };
+  if (status === "pending") {
+    patchPayload.claim_token = generateClaimToken(24);
+    patchPayload.claim_expires_at = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
+  }
+
+  let { error: patchErr } = await admin.from("business_receipts").update(patchPayload).eq("id", result.id);
+  if (patchErr && String(patchErr.code || "") === "23505") {
+    patchPayload.short_code = generateShortCode(10);
+    ({ error: patchErr } = await admin.from("business_receipts").update(patchPayload).eq("id", result.id));
+  }
+
+  return { ok: true, duplicate: false, receipt_number: Number(result.receipt_number || receiptNumber) };
+}
+
+// deno-lint-ignore no-explicit-any
+async function applyOrderLifecycle(admin: any, shop: Record<string, unknown>, externalOrderId: string, preferredAction: "void" | "refund", reason: string) {
+  const { data: rec } = await admin
+    .from("business_receipts")
+    .select("id, receipt_number, lifecycle_status")
+    .eq("shop_id", shop.id)
+    .eq("external_order_id", externalOrderId)
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
+  if (!rec?.id) {
+    return { ok: true, status: "ignored" as const, reason: "receipt_not_found" };
+  }
+  if (rec.lifecycle_status === "voided" || rec.lifecycle_status === "refunded") {
+    return { ok: true, status: "duplicate" as const, receipt_number: Number(rec.receipt_number) };
+  }
+
+  let actionToRun: "void" | "refund" = preferredAction;
+  let { error: lcErr } = await admin.rpc("api_change_receipt_lifecycle", {
+    p_shop_id: shop.id,
+    p_actor_id: shop.owner_id,
+    p_receipt_id: rec.id,
+    p_action: actionToRun,
+    p_reason: reason.slice(0, 300),
+    p_items: null,
+  });
+
+  // If void fails (e.g. > 24h window expired), gracefully fall back to full refund
+  if (lcErr && actionToRun === "void") {
+    actionToRun = "refund";
+    ({ error: lcErr } = await admin.rpc("api_change_receipt_lifecycle", {
+      p_shop_id: shop.id,
+      p_actor_id: shop.owner_id,
+      p_receipt_id: rec.id,
+      p_action: "refund",
+      p_reason: reason.slice(0, 300),
+      p_items: null,
+    }));
+  }
+
+  if (lcErr) {
+    return { ok: false, error: lcErr.message || "lifecycle_failed", receipt_number: Number(rec.receipt_number) };
+  }
+
+  return { ok: true, status: "processed" as const, receipt_number: Number(rec.receipt_number) };
+}
+
+Deno.serve(async (req: Request) => {
+  if (req.method !== "POST") {
+    return json({ error: "method_not_allowed" }, 405);
+  }
+
+  const url = new URL(req.url);
+  const route = extractProviderAndToken(url);
+  if (!route) {
+    return json({ error: "invalid_webhook_url" }, 404);
+  }
+
+  const admin = createClient(SUPABASE_URL, SERVICE_ROLE_KEY, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+
+  const { data: integration, error: intErr } = await admin
+    .from("shop_integrations")
+    .select("id, shop_id, provider, signing_secret, default_warranty_months, is_active")
+    .eq("provider", route.provider)
+    .eq("webhook_token", route.token)
+    .maybeSingle();
+
+  if (intErr || !integration?.id) {
+    return json({ error: "integration_not_found" }, 404);
+  }
+
+  const rawBody = await req.text();
+
+  // WooCommerce sends an unsigned form-urlencoded ping (`webhook_id=123`) when saving a webhook
+  const contentType = (req.headers.get("content-type") || "").toLowerCase();
+  if (
+    route.provider === "woocommerce" &&
+    (contentType.includes("application/x-www-form-urlencoded") || /^webhook_id=\d+/.test(rawBody.trim()))
+  ) {
+    return json({ ok: true, ping: true }, 200);
+  }
+
+  if (!integration.is_active) {
+    return json({ ok: true, ignored: "integration_paused" }, 200);
+  }
+
+  const topic = route.provider === "shopify"
+    ? (req.headers.get("x-shopify-topic") || "unknown").trim().toLowerCase()
+    : (req.headers.get("x-wc-webhook-topic") || "unknown").trim().toLowerCase();
+
+  const signingSecret = String(integration.signing_secret || "").trim();
+  if (!signingSecret) {
+    await logWebhookEvent(admin, {
+      shopId: integration.shop_id,
+      integrationId: integration.id,
+      provider: route.provider,
+      topic,
+      status: "error",
+      errorMessage: "Signing secret is not configured in Valuon",
+    });
+    return json({ error: "signing_secret_not_configured" }, 503);
+  }
+
+  const incomingSig = route.provider === "shopify"
+    ? (req.headers.get("x-shopify-hmac-sha256") || "").trim()
+    : (req.headers.get("x-wc-webhook-signature") || "").trim();
+
+  const expectedSig = await computeHmacSha256Base64(signingSecret, rawBody);
+  if (!incomingSig || !timingSafeEqual(incomingSig, expectedSig)) {
+    await logWebhookEvent(admin, {
+      shopId: integration.shop_id,
+      integrationId: integration.id,
+      provider: route.provider,
+      topic,
+      status: "error",
+      errorMessage: "Invalid HMAC signature (check Signing Secret)",
+    });
+    return json({ error: "invalid_signature" }, 401);
+  }
+
+  let payload: Record<string, unknown>;
+  try {
+    payload = JSON.parse(rawBody);
+  } catch {
+    await logWebhookEvent(admin, {
+      shopId: integration.shop_id,
+      integrationId: integration.id,
+      provider: route.provider,
+      topic,
+      status: "error",
+      errorMessage: "Invalid JSON payload",
+    });
+    return json({ error: "invalid_json" }, 400);
+  }
+
+  const { data: shop, error: shopErr } = await admin
+    .from("shops")
+    .select("id, owner_id, shop_name, tax_id, address, country, currency, default_vat_rate, logo_path, private_key")
+    .eq("id", integration.shop_id)
+    .maybeSingle();
+
+  if (shopErr || !shop?.id) {
+    return json({ error: "shop_not_found" }, 404);
+  }
+
+  const shopDefaultVat = Number(shop.default_vat_rate ?? 0);
+  const shopCurrency = String(shop.currency || "EUR").trim().toUpperCase();
+  const defaultWarranty = Math.max(0, Math.min(120, Number(integration.default_warranty_months ?? 24) || 0));
+
+  try {
+    // === SHOPIFY ===
+    if (route.provider === "shopify") {
+      if (topic === "orders/paid" || (topic === "orders/create" && payload.financial_status === "paid")) {
+        const order = parseShopifyOrder(payload, shopDefaultVat, defaultWarranty, shopCurrency);
+        if (!order) {
+          await logWebhookEvent(admin, {
+            shopId: shop.id,
+            integrationId: integration.id,
+            provider: "shopify",
+            topic,
+            status: "ignored",
+            errorMessage: "Order has no line items",
+          });
+          return json({ ok: true, ignored: true }, 200);
+        }
+        const res = await issueReceiptForOrder(admin, shop, order);
+        if (!res.ok) {
+          await logWebhookEvent(admin, {
+            shopId: shop.id,
+            integrationId: integration.id,
+            provider: "shopify",
+            topic,
+            externalOrderId: order.external_order_id,
+            status: "error",
+            errorMessage: res.error,
+          });
+          return json({ error: res.error }, 500);
+        }
+        await logWebhookEvent(admin, {
+          shopId: shop.id,
+          integrationId: integration.id,
+          provider: "shopify",
+          topic,
+          externalOrderId: order.external_order_id,
+          status: res.duplicate ? "duplicate" : "processed",
+          receiptNumber: res.receipt_number,
+        });
+        return json({ ok: true, receipt_number: res.receipt_number, duplicate: res.duplicate }, 200);
+      }
+
+      if (topic === "refunds/create") {
+        const orderId = payload.order_id ? String(payload.order_id).trim() : "";
+        if (!orderId) return json({ ok: true, ignored: true }, 200);
+        const extId = `shopify:${orderId}`;
+        const note = typeof payload.note === "string" && payload.note.trim() ? payload.note.trim() : "Refunded in Shopify";
+        const lc = await applyOrderLifecycle(admin, shop, extId, "refund", note);
+        await logWebhookEvent(admin, {
+          shopId: shop.id,
+          integrationId: integration.id,
+          provider: "shopify",
+          topic,
+          externalOrderId: extId,
+          status: lc.ok ? lc.status : "error",
+          receiptNumber: lc.receipt_number ?? null,
+          errorMessage: lc.ok ? null : lc.error,
+        });
+        return json({ ok: lc.ok, status: lc.ok ? lc.status : "error", receipt_number: lc.receipt_number ?? null }, lc.ok ? 200 : 500);
+      }
+
+      if (topic === "orders/cancelled") {
+        const orderId = payload.id ? String(payload.id).trim() : "";
+        if (!orderId) return json({ ok: true, ignored: true }, 200);
+        const extId = `shopify:${orderId}`;
+        const reason = typeof payload.cancel_reason === "string" && payload.cancel_reason.trim()
+          ? `Shopify cancelled: ${payload.cancel_reason.trim()}`
+          : "Order cancelled in Shopify";
+        const lc = await applyOrderLifecycle(admin, shop, extId, "void", reason);
+        await logWebhookEvent(admin, {
+          shopId: shop.id,
+          integrationId: integration.id,
+          provider: "shopify",
+          topic,
+          externalOrderId: extId,
+          status: lc.ok ? lc.status : "error",
+          receiptNumber: lc.receipt_number ?? null,
+          errorMessage: lc.ok ? null : lc.error,
+        });
+        return json({ ok: lc.ok, status: lc.ok ? lc.status : "error", receipt_number: lc.receipt_number ?? null }, lc.ok ? 200 : 500);
+      }
+
+      await logWebhookEvent(admin, {
+        shopId: shop.id,
+        integrationId: integration.id,
+        provider: "shopify",
+        topic,
+        status: "ignored",
+      });
+      return json({ ok: true, ignored: true }, 200);
+    }
+
+    // === WOOCOMMERCE ===
+    const wcOrderId = payload.id ? String(payload.id).trim() : "";
+    const wcStatus = typeof payload.status === "string" ? payload.status.trim().toLowerCase() : "";
+    const wcExtId = wcOrderId ? `wc:${wcOrderId}` : null;
+
+    if (wcStatus === "processing" || wcStatus === "completed") {
+      const order = parseWooCommerceOrder(payload, shopDefaultVat, defaultWarranty, shopCurrency);
+      if (!order) {
+        await logWebhookEvent(admin, {
+          shopId: shop.id,
+          integrationId: integration.id,
+          provider: "woocommerce",
+          topic,
+          externalOrderId: wcExtId,
+          status: "ignored",
+          errorMessage: "Order has no line items",
+        });
+        return json({ ok: true, ignored: true }, 200);
+      }
+      const res = await issueReceiptForOrder(admin, shop, order);
+      if (!res.ok) {
+        await logWebhookEvent(admin, {
+          shopId: shop.id,
+          integrationId: integration.id,
+          provider: "woocommerce",
+          topic,
+          externalOrderId: order.external_order_id,
+          status: "error",
+          errorMessage: res.error,
+        });
+        return json({ error: res.error }, 500);
+      }
+      await logWebhookEvent(admin, {
+        shopId: shop.id,
+        integrationId: integration.id,
+        provider: "woocommerce",
+        topic,
+        externalOrderId: order.external_order_id,
+        status: res.duplicate ? "duplicate" : "processed",
+        receiptNumber: res.receipt_number,
+      });
+      return json({ ok: true, receipt_number: res.receipt_number, duplicate: res.duplicate }, 200);
+    }
+
+    if (wcStatus === "refunded" && wcExtId) {
+      const lc = await applyOrderLifecycle(admin, shop, wcExtId, "refund", "Refunded in WooCommerce");
+      await logWebhookEvent(admin, {
+        shopId: shop.id,
+        integrationId: integration.id,
+        provider: "woocommerce",
+        topic,
+        externalOrderId: wcExtId,
+        status: lc.ok ? lc.status : "error",
+        receiptNumber: lc.receipt_number ?? null,
+        errorMessage: lc.ok ? null : lc.error,
+      });
+      return json({ ok: lc.ok, status: lc.ok ? lc.status : "error", receipt_number: lc.receipt_number ?? null }, lc.ok ? 200 : 500);
+    }
+
+    if ((wcStatus === "cancelled" || topic === "order.deleted") && wcExtId) {
+      const lc = await applyOrderLifecycle(admin, shop, wcExtId, "void", "Order cancelled in WooCommerce");
+      await logWebhookEvent(admin, {
+        shopId: shop.id,
+        integrationId: integration.id,
+        provider: "woocommerce",
+        topic,
+        externalOrderId: wcExtId,
+        status: lc.ok ? lc.status : "error",
+        receiptNumber: lc.receipt_number ?? null,
+        errorMessage: lc.ok ? null : lc.error,
+      });
+      return json({ ok: lc.ok, status: lc.ok ? lc.status : "error", receipt_number: lc.receipt_number ?? null }, lc.ok ? 200 : 500);
+    }
+
+    await logWebhookEvent(admin, {
+      shopId: shop.id,
+      integrationId: integration.id,
+      provider: "woocommerce",
+      topic,
+      externalOrderId: wcExtId,
+      status: "ignored",
+    });
+    return json({ ok: true, ignored: true }, 200);
+  } catch (err) {
+    console.error("[ecom-webhook] unexpected error:", err);
+    await logWebhookEvent(admin, {
+      shopId: shop.id,
+      integrationId: integration.id,
+      provider: route.provider,
+      topic,
+      status: "error",
+      errorMessage: err instanceof Error ? err.message : "unexpected_error",
+    });
+    return json({ error: "server_error" }, 500);
+  }
+});
