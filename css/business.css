@@ -8069,6 +8069,11 @@ mark.search-hit {
     text-align: center;
 }
 
+.walkin-live-badge.is-hidden,
+.walkin-expiry-note.is-hidden {
+    display: none !important;
+}
+
 .walkin-live-badge {
     display: inline-flex;
     align-items: center;
