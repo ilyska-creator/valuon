@@ -193,10 +193,6 @@
         if (reduced) {
             setReady(false);
         } else {
-            // Start the one-shot 1.35s cinematic scan only when JS is active,
-            // so the card can never get stuck on "Scanning QR..." if JS is cached/blocked.
-            phone.setAttribute('data-demo-state', 'scanning');
-            void phone.offsetWidth;
             scanTimer = setTimeout(() => setReady(true), 1350);
         }
     }

@@ -1,9 +1,9 @@
-import { supabase, setSessionOnly } from './supabase-client.js?v=202612120447';
-import { checkSignupRateLimit, isValidEmail, logError, mountTurnstile, executeTurnstileOnDemand, clearTurnstileOnDemand, getResendCooldownLeft, setResendCooldown } from './security.js?v=202612120447';
-import { initPasswordStrength, checkPasswordStrength, initPasswordMatch } from './password-strength.js?v=202612120447';
-import { getAuthSession } from './dashboard-auth.js?v=202612120447';
-import { prefersReducedMotion } from './segmented-indicator.js?v=202612120447';
-import { haptic } from './ui-effects.js?v=202612120447';
+import { supabase, setSessionOnly } from './supabase-client.js?v=202612120451';
+import { checkSignupRateLimit, isValidEmail, logError, mountTurnstile, executeTurnstileOnDemand, clearTurnstileOnDemand, getResendCooldownLeft, setResendCooldown } from './security.js?v=202612120451';
+import { initPasswordStrength, checkPasswordStrength, initPasswordMatch } from './password-strength.js?v=202612120451';
+import { getAuthSession } from './dashboard-auth.js?v=202612120451';
+import { prefersReducedMotion } from './segmented-indicator.js?v=202612120451';
+import { haptic } from './ui-effects.js?v=202612120451';
 
 const getLang = () => (window.getValuonLang ? window.getValuonLang() : 'en');
 

@@ -1,10 +1,10 @@
-import { requireAuth, setupLogout, getCurrentProfile } from './dashboard-auth.js?v=202612120447';
-import { escapeHtml, logError, pluralRu } from './security.js?v=202612120447';
-import { attachModalA11y } from './modal-a11y.js?v=202612120447';
-import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612120447';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612120447';
-import { parseLocalDate } from './warranty-utils.js?v=202612120447';
-import { collapseAndRemove, haptic, pulseHighlight } from './ui-effects.js?v=202612120447';
+import { requireAuth, setupLogout, getCurrentProfile } from './dashboard-auth.js?v=202612120451';
+import { escapeHtml, logError, pluralRu } from './security.js?v=202612120451';
+import { attachModalA11y } from './modal-a11y.js?v=202612120451';
+import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612120451';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612120451';
+import { parseLocalDate } from './warranty-utils.js?v=202612120451';
+import { collapseAndRemove, haptic, pulseHighlight } from './ui-effects.js?v=202612120451';
 
 let pendingDeleteId = null;
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
@@ -1368,7 +1368,7 @@ function restoreListeners(client, userId) {
             btn.disabled = true;
             btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
             try {
-                const { ensurePdfLibsLoaded, downloadReceiptPDF } = await import('./receipt-generator.js?v=202612120447');
+                const { ensurePdfLibsLoaded, downloadReceiptPDF } = await import('./receipt-generator.js?v=202612120451');
                 await ensurePdfLibsLoaded();
                 const userPhoneForPdf = await fetchCurrentUserPhone(client, userId);
                 const pdfOrFilter = buildBuyerReceiptOrFilter({ userId, email: currentUserEmail, phone: userPhoneForPdf });
@@ -2081,7 +2081,7 @@ function createUploadModal(client, userId) {
         setOcrStatus(t.ocr_preparing || (isRu ? 'Загрузка распознавания (в браузере, фото никуда не отправляется)…' : 'Running local OCR in your browser…'));
 
         try {
-            const ocrMod = await import('./receipt-ocr.js?v=202612120447');
+            const ocrMod = await import('./receipt-ocr.js?v=202612120451');
             ocrModRef = ocrMod;
             const { scanReceiptFile } = ocrMod;
             if (signal.aborted) return;
