@@ -1,16 +1,16 @@
-import { requireAuth, invalidateProfileCache, markExplicitLogout, resolveAppRoute } from './dashboard-auth.js?v=202612121500';
-import { isValidEmail, logError } from './security.js?v=202612121500';
-import { refreshNotifBadge } from './dashboard-notifications.js?v=202612121500';
+import { requireAuth, invalidateProfileCache, markExplicitLogout, resolveAppRoute } from './dashboard-auth.js?v=202612121515';
+import { isValidEmail, logError } from './security.js?v=202612121515';
+import { refreshNotifBadge } from './dashboard-notifications.js?v=202612121515';
 import {
     checkPasswordStrength,
     initPasswordStrength,
     initPasswordMatch
-} from './password-strength.js?v=202612121500';
-import { formatPhoneDisplay, buildBuyerReceiptOrFilter } from './phone-utils.js?v=202612121500';
-import { attachModalA11y } from './modal-a11y.js?v=202612121500';
-import { subscribeWebPush } from './push-helper.js?v=202612121500';
-import { isNoWarranty, calculateDaysLeft } from './warranty-utils.js?v=202612121500';
-import { isTelegramMiniApp, isSyntheticTelegramEmail, setTelegramAccountEmail } from './telegram-miniapp.js?v=202612121500';
+} from './password-strength.js?v=202612121515';
+import { formatPhoneDisplay, buildBuyerReceiptOrFilter } from './phone-utils.js?v=202612121515';
+import { attachModalA11y } from './modal-a11y.js?v=202612121515';
+import { subscribeWebPush } from './push-helper.js?v=202612121515';
+import { isNoWarranty, calculateDaysLeft } from './warranty-utils.js?v=202612121515';
+import { isTelegramMiniApp, isSyntheticTelegramEmail, confirmSyntheticEmailChange } from './telegram-miniapp.js?v=202612121515';
 
 function getSettingsLang() {
     return (window.getValuonLang ? window.getValuonLang() : 'en');
@@ -385,6 +385,11 @@ async function initSettings() {
     }
 
     async function loadProfile() {
+        try {
+            const { data: freshAuth } = await client.auth.getUser();
+            if (freshAuth?.user) user = freshAuth.user;
+        } catch (_) { /* use cached session user */ }
+
         const emailInput = document.getElementById('settings-email');
         const emailVerifiedBadge = document.getElementById('email-verified-badge');
         const firstNameInput = document.getElementById('settings-first-name');
@@ -399,12 +404,32 @@ async function initSettings() {
             emailInput.value = isSyntheticTg ? '' : (user.email || '');
             if (isSyntheticTg) {
                 const lang = getSettingsLang();
-                emailInput.placeholder = lang === 'ru' ? 'Добавьте email для входа с браузера' : 'Add email for browser sign-in';
+                if (user.new_email) {
+                    emailInput.placeholder = lang === 'ru'
+                        ? `Ожидает подтверждения: ${user.new_email}`
+                        : `Pending confirmation: ${user.new_email}`;
+                } else {
+                    emailInput.placeholder = lang === 'ru'
+                        ? 'Добавьте email для входа с браузера'
+                        : 'Add email for browser sign-in';
+                }
             }
         }
         if (emailVerifiedBadge) {
             const isEmailVerified = Boolean(!isSyntheticTg && user.email && (user.email_confirmed_at || user.confirmed_at));
             emailVerifiedBadge.classList.toggle('hidden', !isEmailVerified);
+        }
+        if (!isSyntheticTg && user.email) {
+            // Once the user confirms a real email, dismiss any pending setup_email reminder
+            const nowIso = new Date().toISOString();
+            client
+                .from('notifications')
+                .update({ read_at: nowIso, dismissed_at: nowIso })
+                .eq('user_id', user.id)
+                .eq('type', 'setup_email')
+                .is('dismissed_at', null)
+                .then(() => refreshNotifBadge(client, user).catch(() => {}))
+                .catch(() => {});
         }
 
         if (currencySelect && typeof window.renderCurrencyOptions === 'function') {
@@ -956,24 +981,26 @@ async function initSettings() {
             confirmEmailChange.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
 
             try {
-                const useDirectSetEmail = isSyntheticTelegramEmail(user.email) || !user.email_confirmed_at;
-                if (useDirectSetEmail) {
-                    const res = await setTelegramAccountEmail(client, newEmail);
-                    if (!res.ok) {
-                        const code = String(res.error || '');
-                        if (code === 'email_in_use') {
-                            throw new Error('already registered');
-                        }
-                        throw new Error(code || 'email_update_failed');
-                    }
-                    await client.auth.refreshSession().catch(() => {});
+                const isSyntheticBefore = isSyntheticTelegramEmail(user.email);
+                const { error } = await client.auth.updateUser(
+                    { email: newEmail },
+                    { emailRedirectTo: `${window.location.origin}/dashboard#view-settings` },
+                );
+                if (error) throw error;
+
+                if (isSyntheticBefore) {
+                    // Pre-confirm the non-existent synthetic old-email half so clicking the single link
+                    // in newEmail completes the email change cleanly without ever faking verification.
+                    await confirmSyntheticEmailChange(client).catch(() => {});
                     const { data: freshUser } = await client.auth.getUser().catch(() => ({ data: null }));
                     if (freshUser?.user) user = freshUser.user;
-                    if (emailInput) emailInput.value = newEmail;
-                    refreshNotifBadge(client, user).catch(() => {});
-                } else {
-                    const { error } = await client.auth.updateUser({ email: newEmail });
-                    if (error) throw error;
+                    if (emailInput) {
+                        const lang = getSettingsLang();
+                        emailInput.value = '';
+                        emailInput.placeholder = lang === 'ru'
+                            ? `Ожидает подтверждения: ${newEmail}`
+                            : `Pending confirmation: ${newEmail}`;
+                    }
                 }
 
                 confirmEmailChange.innerHTML = '<i class="fa-solid fa-check"></i>';
@@ -984,9 +1011,13 @@ async function initSettings() {
                 }, 1000);
             } catch (err) {
                 logError('settings:emailChange', err);
+                const errCode = String(err.code || '').toLowerCase();
                 const errMsg = (err.message || '').toLowerCase();
                 let msg;
-                if (errMsg.includes('already') && errMsg.includes('registered')) {
+                if (
+                    errCode === 'email_exists' ||
+                    (errMsg.includes('already') && (errMsg.includes('registered') || errMsg.includes('exists') || errMsg.includes('in use')))
+                ) {
                     const isRu = getSettingsLang() === 'ru';
                     msg = isSyntheticTelegramEmail(user.email)
                         ? (isRu
@@ -1477,7 +1508,7 @@ async function initSettings() {
             gdpr_articles: ['Art. 15 (Right of Access)', 'Art. 20 (Data Portability)'],
             account: {
                 id: user.id,
-                email: user.email || null,
+                email: isSyntheticTelegramEmail(user.email) ? null : (user.email || null),
                 created_at: user.created_at || null,
                 providers: Array.isArray(user.app_metadata?.providers) ? user.app_metadata.providers : [],
             },
@@ -1535,7 +1566,7 @@ async function initSettings() {
                     window.showToast(t.export_data_success_json || (isRu ? 'Данные экспортированы в JSON' : 'Data exported to JSON'), 'success');
                 }
             } else {
-                const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612121500');
+                const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612121515');
                 const p = payload.profile || {};
                 const sheets = [
                     {

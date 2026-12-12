@@ -1,16 +1,16 @@
-import { supabase, setSessionOnly } from './supabase-client.js?v=202612121500';
-import { checkSignupRateLimit, isValidEmail, logError, mountTurnstile, executeTurnstileOnDemand, clearTurnstileOnDemand, getResendCooldownLeft, setResendCooldown } from './security.js?v=202612121500';
-import { initPasswordStrength, checkPasswordStrength, initPasswordMatch } from './password-strength.js?v=202612121500';
-import { getAuthSession } from './dashboard-auth.js?v=202612121500';
-import { prefersReducedMotion } from './segmented-indicator.js?v=202612121500';
-import { haptic } from './ui-effects.js?v=202612121500';
+import { supabase, setSessionOnly } from './supabase-client.js?v=202612121515';
+import { checkSignupRateLimit, isValidEmail, logError, mountTurnstile, executeTurnstileOnDemand, clearTurnstileOnDemand, getResendCooldownLeft, setResendCooldown } from './security.js?v=202612121515';
+import { initPasswordStrength, checkPasswordStrength, initPasswordMatch } from './password-strength.js?v=202612121515';
+import { getAuthSession } from './dashboard-auth.js?v=202612121515';
+import { prefersReducedMotion } from './segmented-indicator.js?v=202612121515';
+import { haptic } from './ui-effects.js?v=202612121515';
 import {
     isTelegramMiniApp,
     linkTelegramInMiniApp,
     startTelegramWebLogin,
     pollTelegramWebLogin,
     renderTelegramLoginQr,
-} from './telegram-miniapp.js?v=202612121500';
+} from './telegram-miniapp.js?v=202612121515';
 
 const getLang = () => (window.getValuonLang ? window.getValuonLang() : 'en');
 
@@ -834,8 +834,14 @@ document.addEventListener('DOMContentLoaded', async () => {
                 try { window.open(started.bot_url, '_blank', 'noopener,noreferrer'); } catch (_) {}
 
                 let pollInFlight = false;
+                let pollTicks = 0;
                 tgPollTimer = setInterval(async () => {
                     if (pollInFlight) return;
+                    if (++pollTicks > 160) {
+                        stopTgWebLogin();
+                        showToast(tr('tg_web_expired', 'Telegram login link expired. Please try again.'), 'warning');
+                        return;
+                    }
                     pollInFlight = true;
                     try {
                         const res = await pollTelegramWebLogin(started.token, started.poll_secret);

@@ -1,6 +1,6 @@
-import { supabase, SUPABASE_URL, SUPABASE_ANON_KEY } from './supabase-client.js?v=202612121500';
-import { logError } from './security.js?v=202612121500';
-import { getTelegramWebApp, isTelegramMiniApp, tryTelegramMiniAppAuth, initTelegramMiniAppUI } from './telegram-miniapp.js?v=202612121500';
+import { supabase, SUPABASE_URL, SUPABASE_ANON_KEY } from './supabase-client.js?v=202612121515';
+import { logError } from './security.js?v=202612121515';
+import { getTelegramWebApp, isTelegramMiniApp, tryTelegramMiniAppAuth, initTelegramMiniAppUI } from './telegram-miniapp.js?v=202612121515';
 
 if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
     console.error('Missing VITE_SUPABASE_URL or VITE_SUPABASE_ANON_KEY');
@@ -110,7 +110,7 @@ export function setupLogout(currentClient) {
                 localStorage.removeItem('valuon-remember-login');
                 localStorage.removeItem('valuon-sidebar-profile');
                 sessionStorage.clear();
-                window.location.href = resolveAppRoute('index');
+                window.location.href = resolveAppRoute(isTelegramMiniApp() ? 'login' : 'index');
             }
         });
     });

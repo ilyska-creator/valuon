@@ -1,6 +1,6 @@
 // Telegram Mini App (WebApp) seamless auth & native UI adapter.
 // Dormant on regular web browsers / PWA — activates only when launched inside Telegram with valid initData.
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from './supabase-client.js?v=202612121500';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from './supabase-client.js?v=202612121515';
 
 const SUPPORTED_LANGS = ['en', 'ru', 'et', 'de', 'fr', 'es'];
 
@@ -281,8 +281,12 @@ export function isSyntheticTelegramEmail(email) {
  * Attaches the first real email to a Telegram-only (@telegram.valuon.local) account via Edge Function,
  * avoiding Supabase double-confirm to the non-existent synthetic address.
  */
-export async function setTelegramAccountEmail(supabaseClient, newEmail) {
-    if (!supabaseClient || !newEmail) return { ok: false, error: 'invalid_email' };
+/**
+ * Pre-confirms the synthetic (@telegram.valuon.local) old-email half after supabase.auth.updateUser({ email })
+ * so that clicking the single confirmation email sent to the user's real email completes the change.
+ */
+export async function confirmSyntheticEmailChange(supabaseClient) {
+    if (!supabaseClient) return { ok: false, error: 'unauthorized' };
     const { data: { session } } = await supabaseClient.auth.getSession();
     const accessToken = session?.access_token;
     if (!accessToken) return { ok: false, error: 'unauthorized' };
@@ -294,13 +298,13 @@ export async function setTelegramAccountEmail(supabaseClient, newEmail) {
             apikey: SUPABASE_ANON_KEY,
             Authorization: `Bearer ${accessToken}`,
         },
-        body: JSON.stringify({ action: 'set_email', email: newEmail }),
+        body: JSON.stringify({ action: 'confirm_synthetic_email_change' }),
     });
     const data = await res.json().catch(() => null);
     if (!res.ok || !data?.ok) {
-        return { ok: false, error: data?.error || 'email_update_failed' };
+        return { ok: false, error: data?.error || 'confirm_step_failed' };
     }
-    return { ok: true, email: data.email || newEmail };
+    return { ok: true, preconfirmed: Boolean(data.preconfirmed) };
 }
 
 /**

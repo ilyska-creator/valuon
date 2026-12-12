@@ -1,8 +1,8 @@
-import { supabase, setSessionOnly } from './supabase-client.js?v=202612121500';
-import { checkLoginRateLimit, resetLoginRateLimit, setLoadingButton, resetLoadingButton, isValidEmail, logError, mountTurnstile, executeTurnstileOnDemand, clearTurnstileOnDemand, getResendCooldownLeft, setResendCooldown } from './security.js?v=202612121500';
-import { populateDialCodeSelect, wirePhoneInputPair, getDefaultPhoneCountry } from './phone-utils.js?v=202612121500';
-import { createSegmentedIndicator, prefersReducedMotion } from './segmented-indicator.js?v=202612121500';
-import { attachModalA11y } from './modal-a11y.js?v=202612121500';
+import { supabase, setSessionOnly } from './supabase-client.js?v=202612121515';
+import { checkLoginRateLimit, resetLoginRateLimit, setLoadingButton, resetLoadingButton, isValidEmail, logError, mountTurnstile, executeTurnstileOnDemand, clearTurnstileOnDemand, getResendCooldownLeft, setResendCooldown } from './security.js?v=202612121515';
+import { populateDialCodeSelect, wirePhoneInputPair, getDefaultPhoneCountry } from './phone-utils.js?v=202612121515';
+import { createSegmentedIndicator, prefersReducedMotion } from './segmented-indicator.js?v=202612121515';
+import { attachModalA11y } from './modal-a11y.js?v=202612121515';
 import {
     getTelegramWebApp,
     isTelegramMiniApp,
@@ -11,7 +11,7 @@ import {
     startTelegramWebLogin,
     pollTelegramWebLogin,
     renderTelegramLoginQr,
-} from './telegram-miniapp.js?v=202612121500';
+} from './telegram-miniapp.js?v=202612121515';
 
 function tr(key, fallback, params) {
     const res = typeof window.t === 'function' ? window.t(key, params) : key;
@@ -674,9 +674,17 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (isTelegramMiniApp() && tmaQuickBox) {
         const tg = getTelegramWebApp();
         const tgFirstName = (tg?.initDataUnsafe?.user?.first_name || '').trim();
-        if (authTitleEl && tgFirstName) {
+        const applyTmaGreeting = () => {
+            if (!authTitleEl || !tgFirstName || tmaQuickBox.classList.contains('hidden')) return;
+            authTitleEl.removeAttribute('data-i18n');
             authTitleEl.textContent = tr('tma_welcome_greeting', 'Hi, {name}!', { name: tgFirstName });
+        };
+        if (window.i18n?.ready) {
+            window.i18n.ready.then(applyTmaGreeting).catch(applyTmaGreeting);
+        } else {
+            applyTmaGreeting();
         }
+        window.addEventListener('lang-changed', applyTmaGreeting);
         tmaQuickBox.classList.remove('hidden');
         loginFormEl?.classList.add('hidden');
         authSubtitleEl?.classList.add('hidden');
@@ -685,6 +693,11 @@ document.addEventListener('DOMContentLoaded', async () => {
             tmaQuickBox.classList.add('hidden');
             loginFormEl?.classList.remove('hidden');
             authSubtitleEl?.classList.remove('hidden');
+            if (authTitleEl) {
+                authTitleEl.setAttribute('data-i18n', 'auth_title');
+                authTitleEl.textContent = tr('auth_title', 'Welcome back!');
+            }
+            requestAnimationFrame(() => modeIndicator.update(true));
         });
 
         tmaContactBtn?.addEventListener('click', async () => {
@@ -769,8 +782,14 @@ document.addEventListener('DOMContentLoaded', async () => {
                 try { window.open(started.bot_url, '_blank', 'noopener,noreferrer'); } catch (_) {}
 
                 let pollInFlight = false;
+                let pollTicks = 0;
                 tgPollTimer = setInterval(async () => {
                     if (pollInFlight) return;
+                    if (++pollTicks > 160) {
+                        stopTgWebLogin();
+                        showToast(tr('tg_web_expired', 'Telegram login link expired. Please try again.'), 'warning');
+                        return;
+                    }
                     pollInFlight = true;
                     try {
                         const res = await pollTelegramWebLogin(started.token, started.poll_secret);

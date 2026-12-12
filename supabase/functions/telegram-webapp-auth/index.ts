@@ -206,9 +206,11 @@ Deno.serve(async (req: Request) => {
       auth: { persistSession: false, autoRefreshToken: false },
     });
 
-    // Optional action: "set_email" — allows Telegram-only (@telegram.valuon.local) accounts to attach
-    // their first real email without triggering Supabase double-confirm to the non-existent synthetic address.
-    if (action === "set_email") {
+    // Optional action: "confirm_synthetic_email_change" — after a Telegram-only (@telegram.valuon.local)
+    // user calls supabase.auth.updateUser({ email: newEmail }), pre-confirms the non-existent synthetic
+    // old-email side (email_change_confirm_status = 1) so clicking the single confirmation link sent to
+    // newEmail completes the email change without ever marking an unverified email as confirmed.
+    if (action === "confirm_synthetic_email_change") {
       const authHeader = req.headers.get("authorization") || req.headers.get("Authorization") || "";
       const jwt = authHeader.replace(/^Bearer\s+/i, "").trim();
       if (!jwt) return jsonResponse({ error: "unauthorized" }, 401, corsHeaders);
@@ -218,71 +220,19 @@ Deno.serve(async (req: Request) => {
       if (userErr || !user?.id) return jsonResponse({ error: "unauthorized" }, 401, corsHeaders);
 
       const currentEmail = String(user.email || "").trim().toLowerCase();
-      const isSynthetic = currentEmail.endsWith("@telegram.valuon.local");
-      const isUnconfirmed = !user.email_confirmed_at;
-      if (!isSynthetic && !isUnconfirmed) {
+      if (!currentEmail.endsWith("@telegram.valuon.local")) {
         return jsonResponse({ error: "not_synthetic_email" }, 400, corsHeaders);
       }
 
-      const newEmail = typeof body?.email === "string" ? body.email.trim().toLowerCase() : "";
-      if (
-        !newEmail ||
-        newEmail.length > 254 ||
-        !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(newEmail) ||
-        newEmail.endsWith("@telegram.valuon.local")
-      ) {
-        return jsonResponse({ error: "invalid_email" }, 400, corsHeaders);
-      }
-
-      const { data: existingProf } = await admin
-        .from("profiles")
-        .select("id")
-        .ilike("email", newEmail)
-        .neq("id", user.id)
-        .maybeSingle();
-      if (existingProf?.id) {
-        return jsonResponse({ error: "email_in_use" }, 409, corsHeaders);
-      }
-
-      const { error: updAuthErr } = await admin.auth.admin.updateUserById(user.id, {
-        email: newEmail,
-        email_confirm: false,
+      const { data: confirmed, error: rpcErr } = await admin.rpc("confirm_synthetic_email_change_step", {
+        p_user_id: user.id,
       });
-      if (updAuthErr) {
-        const msg = String(updAuthErr.message || "").toLowerCase();
-        if (msg.includes("already") || msg.includes("exists") || msg.includes("duplicate")) {
-          return jsonResponse({ error: "email_in_use" }, 409, corsHeaders);
-        }
-        console.error("[telegram-webapp-auth] set_email updateUserById failed:", updAuthErr.message);
-        return jsonResponse({ error: "email_update_failed" }, 500, corsHeaders);
+      if (rpcErr) {
+        console.error("[telegram-webapp-auth] confirm_synthetic_email_change_step failed:", rpcErr.message);
+        return jsonResponse({ error: "confirm_step_failed" }, 500, corsHeaders);
       }
 
-      const nowIso = new Date().toISOString();
-      await admin
-        .from("profiles")
-        .update({ email: newEmail, updated_at: nowIso })
-        .eq("id", user.id);
-
-      // Send verification link to the new real email address
-      const anonKey = (Deno.env.get("SUPABASE_ANON_KEY") || "").trim();
-      if (anonKey) {
-        const anonClient = createClient(supabaseUrl, anonKey, {
-          auth: { persistSession: false, autoRefreshToken: false },
-        });
-        await anonClient.auth.resend({ type: "signup", email: newEmail }).catch((e) => {
-          console.error("[telegram-webapp-auth] resend confirmation failed:", e);
-        });
-      }
-
-      // Dismiss the in-app "setup_email" reminder notification
-      await admin
-        .from("notifications")
-        .update({ read_at: nowIso, dismissed_at: nowIso })
-        .eq("user_id", user.id)
-        .eq("type", "setup_email")
-        .is("dismissed_at", null);
-
-      return jsonResponse({ ok: true, email: newEmail }, 200, corsHeaders);
+      return jsonResponse({ ok: true, preconfirmed: Boolean(confirmed), new_email: user.new_email || null }, 200, corsHeaders);
     }
 
     const verified = await verifyTelegramInitData(initData, botToken);

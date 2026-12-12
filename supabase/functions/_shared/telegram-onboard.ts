@@ -150,12 +150,20 @@ export async function findOrCreateTelegramAccount(admin: any, params: OnboardPar
   });
 
   if (createErr || !created?.user?.id) {
-    // Handle edge case where synthetic email user already exists (e.g. previously unlinked phone)
-    const { data: existingProf } = await admin
-      .from("profiles")
-      .select("id")
-      .eq("email", syntheticEmail)
-      .maybeSingle();
+    // Handle edge case / race condition where synthetic email user was just created concurrently
+    let existingProf: { id?: string } | null = null;
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const { data } = await admin
+        .from("profiles")
+        .select("id")
+        .eq("email", syntheticEmail)
+        .maybeSingle();
+      if (data?.id) {
+        existingProf = data;
+        break;
+      }
+      if (attempt === 0) await new Promise((r) => setTimeout(r, 250));
+    }
     if (existingProf?.id) {
       userId = String(existingProf.id);
       isNew = false;
