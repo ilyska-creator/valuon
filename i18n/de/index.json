@@ -10,10 +10,10 @@
   "nav_verify": "Beleg prüfen",
   "hero_title": "Verifizierte <br>digitale Belege",
   "hero_desc": "Jeder digitale Beleg ist fälschungssicher und in Sekunden prüfbar. Verblasst nicht, geht nicht verloren, unmöglich zu fälschen.",
-  "hero_btn_start": "Kostenlos starten",
+  "hero_btn_start": "Ersten Beleg kostenlos speichern",
   "hero_btn_dashboard": "Zum Dashboard",
   "hero_btn_login": "Anmelden",
-  "hero_btn_verify": "Beleg prüfen",
+  "hero_btn_verify": "QR-Beleg prüfen",
   "scen_eyebrow": "Wo Valuon Ihnen Geld spart",
   "scen_title": "Gebaut für echte Situationen, in denen Papier versagt",
   "scen_desc": "Thermopapier verblasst und E-Mail-PDFs lassen sich in 30 Sekunden fälschen. Valuon löst beides.",
@@ -131,5 +131,7 @@
   "demo_title_alert": "30-Tage-Hinweis",
   "demo_banner_alert": "Garantie läuft in 30 Tagen ab",
   "demo_btn_calendar": "Zum Kalender",
-  "demo_btn_calendar_added": "Im Kalender gespeichert"
+  "demo_btn_calendar_added": "Im Kalender gespeichert",
+  "hero_b2b_prompt": "Sie betreiben einen Shop?",
+  "hero_b2b_cta": "Geprüfte Belege kostenlos ausstellen"
 }

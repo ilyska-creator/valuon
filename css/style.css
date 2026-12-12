@@ -478,9 +478,42 @@ html.scroll-locked {
 
 .hero-actions {
     display: flex;
-    gap: 16px;
-    margin-bottom: 20px;
+    gap: 14px;
+    margin-bottom: 16px;
     flex-wrap: wrap;
+}
+
+.hero-b2b-track {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    font-size: 0.9rem;
+    color: var(--text-muted);
+}
+
+.hero-b2b-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    color: var(--primary);
+    font-weight: 600;
+    text-decoration: none;
+    transition: color 0.18s ease;
+}
+
+.hero-b2b-link i {
+    font-size: 0.78rem;
+    transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.hero-b2b-link:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.hero-b2b-link:hover i {
+    transform: translateX(3px);
 }
 
 .btn-sm {
@@ -1170,6 +1203,10 @@ select:-webkit-autofill:focus {
     .hero-actions {
         justify-content: center;
         margin-bottom: 12px;
+    }
+
+    .hero-b2b-track {
+        justify-content: center;
     }
 
     .hero-subtext {

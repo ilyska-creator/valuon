@@ -10,10 +10,10 @@
   "nav_verify": "Vérifier un reçu",
   "hero_title": "Reçus numériques <br>vérifiés",
   "hero_desc": "Chaque reçu numérique est infalsifiable et vérifiable en quelques secondes. Ne s’efface jamais, ne se perd jamais, impossible à falsifier.",
-  "hero_btn_start": "Commencer gratuitement",
+  "hero_btn_start": "Enregistrer votre premier reçu gratuitement",
   "hero_btn_dashboard": "Accéder au tableau de bord",
   "hero_btn_login": "Se connecter",
-  "hero_btn_verify": "Vérifier un reçu",
+  "hero_btn_verify": "Vérifier un reçu QR",
   "scen_eyebrow": "Là où Valuon vous fait économiser",
   "scen_title": "Conçu pour les situations réelles où le papier échoue",
   "scen_desc": "Le papier thermique s'efface et les PDF envoyés par e-mail se falsifient en 30 secondes. Valuon résout les deux problèmes.",
@@ -131,5 +131,7 @@
   "demo_title_alert": "Rappel 30 jours",
   "demo_banner_alert": "La garantie expire dans 30 jours",
   "demo_btn_calendar": "Ajouter au calendrier",
-  "demo_btn_calendar_added": "Ajouté au calendrier"
+  "demo_btn_calendar_added": "Ajouté au calendrier",
+  "hero_b2b_prompt": "Vous avez une boutique ?",
+  "hero_b2b_cta": "Émettez des reçus vérifiés gratuitement"
 }

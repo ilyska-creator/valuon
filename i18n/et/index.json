@@ -10,10 +10,10 @@
   "nav_verify": "Kontrolli kviitungit",
   "hero_title": "Kinnitatud <br>digitaalsed tšekid",
   "hero_desc": "Iga digikviitung on võltsimiskindel ja sekunditega kontrollitav. Ei tuhmu, ei kao ära, võimatu võltsida.",
-  "hero_btn_start": "Alusta tasuta",
+  "hero_btn_start": "Salvesta esimene kviitung tasuta",
   "hero_btn_dashboard": "Mine töölauale",
   "hero_btn_login": "Logi sisse",
-  "hero_btn_verify": "Kontrolli kviitungit",
+  "hero_btn_verify": "Kontrolli QR-kviitungit",
   "scen_eyebrow": "Kus Valuon säästab sulle raha",
   "scen_title": "Loodud päriseluliste olukordade jaoks, kus paber alt veab",
   "scen_desc": "Termopaber tuhmub ja e-kirjaga saadetud PDF-e saab 30 sekundiga võltsida. Valuon lahendab mõlemad probleemid.",
@@ -131,5 +131,7 @@
   "demo_title_alert": "30 päeva teade",
   "demo_banner_alert": "Garantii lõpeb 30 päeva pärast",
   "demo_btn_calendar": "Lisa kalendrisse",
-  "demo_btn_calendar_added": "Kalendrisse lisatud"
+  "demo_btn_calendar_added": "Kalendrisse lisatud",
+  "hero_b2b_prompt": "Sul on pood?",
+  "hero_b2b_cta": "Väljasta kinnitatud kviitungeid tasuta"
 }

@@ -10,10 +10,10 @@
   "nav_verify": "Verify Receipt",
   "hero_title": "Verified <br>digital receipts",
   "hero_desc": "Every digital receipt is tamper-proof and verifiable in seconds. Never fades, never gets lost, impossible to forge.",
-  "hero_btn_start": "Get Started Free",
+  "hero_btn_start": "Save Your First Receipt Free",
   "hero_btn_dashboard": "Go to Dashboard",
   "hero_btn_login": "Sign In",
-  "hero_btn_verify": "Verify Receipt",
+  "hero_btn_verify": "Verify a QR Receipt",
   "scen_eyebrow": "Where Valuon saves you money",
   "scen_title": "Built for real situations where paper fails",
   "scen_desc": "Thermal paper fades and email PDFs can be forged in 30 seconds. Valuon solves both.",
@@ -131,5 +131,7 @@
   "demo_title_alert": "30-Day Alert",
   "demo_banner_alert": "Warranty expires in 30 days",
   "demo_btn_calendar": "Add to Calendar",
-  "demo_btn_calendar_added": "Added to Calendar"
+  "demo_btn_calendar_added": "Added to Calendar",
+  "hero_b2b_prompt": "Own a store?",
+  "hero_b2b_cta": "Issue verified receipts free"
 }

@@ -10,10 +10,10 @@
   "nav_verify": "Verificar recibo",
   "hero_title": "Recibos digitales <br>verificados",
   "hero_desc": "Cada recibo digital es a prueba de manipulaciones y se verifica en segundos. No se borra, no se pierde y es imposible de falsificar.",
-  "hero_btn_start": "Empezar gratis",
+  "hero_btn_start": "Guarda tu primer recibo gratis",
   "hero_btn_dashboard": "Ir al panel",
   "hero_btn_login": "Iniciar sesión",
-  "hero_btn_verify": "Verificar recibo",
+  "hero_btn_verify": "Verificar un recibo QR",
   "scen_eyebrow": "Dónde Valuon te ahorra dinero",
   "scen_title": "Diseñado para situaciones reales en las que el papel falla",
   "scen_desc": "El papel térmico se borra y los PDF por correo se pueden falsificar en 30 segundos. Valuon resuelve ambos problemas.",
@@ -131,5 +131,7 @@
   "demo_title_alert": "Aviso de 30 días",
   "demo_banner_alert": "La garantía vence en 30 días",
   "demo_btn_calendar": "Añadir al calendario",
-  "demo_btn_calendar_added": "Añadido al calendario"
+  "demo_btn_calendar_added": "Añadido al calendario",
+  "hero_b2b_prompt": "¿Tienes una tienda?",
+  "hero_b2b_cta": "Emite recibos verificados gratis"
 }
