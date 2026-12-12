@@ -1,18 +1,18 @@
-import { requireAuth } from './dashboard-auth.js?v=202612121351';
+import { requireAuth } from './dashboard-auth.js?v=202612121410';
 let _receiptGenMod = null;
 let _receiptGenPromise = null;
 function loadReceiptGenerator() {
     if (_receiptGenMod) return Promise.resolve(_receiptGenMod);
     if (!_receiptGenPromise) {
-        _receiptGenPromise = import('./receipt-generator.js?v=202612121351').then((mod) => {
+        _receiptGenPromise = import('./receipt-generator.js?v=202612121410').then((mod) => {
             _receiptGenMod = mod;
             return mod;
         });
     }
     return _receiptGenPromise;
 }
-import { escapeHtml, logError, pluralRu } from './security.js?v=202612121351';
-import { attachModalA11y } from './modal-a11y.js?v=202612121351';
+import { escapeHtml, logError, pluralRu } from './security.js?v=202612121410';
+import { attachModalA11y } from './modal-a11y.js?v=202612121410';
 import {
     normalizePhone,
     splitPhone,
@@ -26,10 +26,10 @@ import {
     escapeIlikePattern,
     quotePostgrestLiteral,
     fetchCurrentUserPhone
-} from './phone-utils.js?v=202612121351';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612121351';
-import { parseLocalDate } from './warranty-utils.js?v=202612121351';
-import { haptic, morphCopyButton } from './ui-effects.js?v=202612121351';
+} from './phone-utils.js?v=202612121410';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612121410';
+import { parseLocalDate } from './warranty-utils.js?v=202612121410';
+import { haptic, morphCopyButton } from './ui-effects.js?v=202612121410';
 
 const round2 = (v) => Math.round((v + Number.EPSILON) * 100) / 100;
 
@@ -4077,7 +4077,7 @@ async function initBusinessPanel() {
     document.getElementById('open-file-import-catalog-btn')?.addEventListener('click', async () => {
         if (!currentShop || !currentClient) return;
         try {
-            const { openCatalogFileImportModal } = await import('./catalog-import.js?v=202612121351');
+            const { openCatalogFileImportModal } = await import('./catalog-import.js?v=202612121410');
             openCatalogFileImportModal({
                 getShop: () => currentShop,
                 getClient: () => currentClient,
@@ -5046,13 +5046,264 @@ async function initBusinessPanel() {
             sessionStorage.setItem('current_shop', JSON.stringify(currentShop));
             updateShopInfo(currentShop);
             closeShopContactsModal();
-            window.showToast(t.shop_contacts_saved || (lang !== 'ru' ? 'Shop contacts saved' : 'Контакты магазина сохранены'), 'success');
+            window.showToast(t.shop_contacts_saved || (lang !== 'ru' ? 'Shop settings saved' : 'Настройки магазина сохранены'), 'success');
         } catch (err) {
             logError('biz:saveShopContacts', err);
-            window.showToast(lang !== 'ru' ? 'Failed to save contacts' : 'Не удалось сохранить контакты', 'error');
+            window.showToast(lang !== 'ru' ? 'Failed to save settings' : 'Не удалось сохранить настройки', 'error');
         } finally {
             shopContactsSaving = false;
             if (saveBtn) saveBtn.disabled = false;
+        }
+    });
+
+    // === Shop API Keys & Integrations Modal ===
+    const shopApiModal = document.getElementById('shop-api-modal');
+    const shopApiKeysList = document.getElementById('shop-api-keys-list');
+    const shopApiKeysCount = document.getElementById('shop-api-keys-count');
+    const createApiKeyForm = document.getElementById('create-api-key-form');
+    const newApiKeyNameInput = document.getElementById('new-api-key-name');
+    const createApiKeyBtn = document.getElementById('create-api-key-btn');
+    const newApiKeyBanner = document.getElementById('shop-api-new-key-banner');
+    const newApiKeyValueEl = document.getElementById('shop-api-new-key-value');
+    const shopApiCurlSnippetEl = document.getElementById('shop-api-curl-snippet');
+    const shopApiEndpointUrlEl = document.getElementById('shop-api-endpoint-url');
+    const API_ENDPOINT_URL = 'https://valuon.online/api/v1/receipts';
+    let lastCreatedRawApiKey = '';
+    let shopApiKeysCache = [];
+    let shopApiCreating = false;
+
+    const getApiT = () => {
+        const lang = window.getValuonLang ? window.getValuonLang() : 'en';
+        return { lang, t: window.businessTranslations?.[lang] || window.businessTranslations?.en || {} };
+    };
+
+    const buildApiCurlSnippet = (rawKey) => {
+        const token = rawKey || 'vl_live_YOUR_API_KEY';
+        const vat = Number(currentShop?.default_vat_rate ?? 20);
+        const safeVat = Number.isFinite(vat) && vat >= 0 ? vat : 20;
+        return [
+            `curl -X POST ${API_ENDPOINT_URL} \\`,
+            `  -H "Authorization: Bearer ${token}" \\`,
+            `  -H "Content-Type: application/json" \\`,
+            `  -H "Idempotency-Key: order-10042" \\`,
+            `  -d '{`,
+            `    "external_order_id": "ORDER-10042",`,
+            `    "customer_email": "buyer@example.com",`,
+            `    "payment_method": "online",`,
+            `    "items": [{`,
+            `      "item_name": "Wireless Headphones",`,
+            `      "qty": 1,`,
+            `      "unit_price": 120,`,
+            `      "price_incl_vat": true,`,
+            `      "vat_rate": ${safeVat},`,
+            `      "warranty_months": 24`,
+            `    }]`,
+            `  }'`,
+        ].join('\n');
+    };
+
+    const renderApiKeysList = () => {
+        if (!shopApiKeysList) return;
+        const { lang, t } = getApiT();
+        const activeCount = shopApiKeysCache.filter((k) => !k.revoked_at).length;
+        if (shopApiKeysCount) shopApiKeysCount.textContent = `${activeCount} / 10`;
+
+        if (!shopApiKeysCache.length) {
+            shopApiKeysList.innerHTML = `<div class="shop-api-empty">${escapeHtml(
+                t.shop_api_empty || (lang !== 'ru' ? 'No API keys yet. Create your first key above to connect your store or automation.' : 'API-ключей пока нет. Создайте первый ключ выше, чтобы подключить магазин или автоматизацию.')
+            )}</div>`;
+            return;
+        }
+
+        const loc = typeof window.getValuonLocale === 'function' ? window.getValuonLocale() : (lang === 'ru' ? 'ru-RU' : 'en-GB');
+        const fmtDate = (iso) => {
+            if (!iso) return '—';
+            const d = new Date(iso);
+            return Number.isNaN(d.getTime()) ? '—' : d.toLocaleDateString(loc, { year: 'numeric', month: 'short', day: 'numeric' });
+        };
+
+        shopApiKeysList.innerHTML = shopApiKeysCache.map((k) => {
+            const isRevoked = Boolean(k.revoked_at);
+            const statusText = isRevoked
+                ? (t.shop_api_status_revoked || (lang !== 'ru' ? 'Revoked' : 'Отозван'))
+                : (t.shop_api_status_active || (lang !== 'ru' ? 'Active' : 'Активен'));
+            const lastUsedLabel = k.last_used_at
+                ? `${t.shop_api_last_used || (lang !== 'ru' ? 'Last used' : 'Последний вызов')}: ${fmtDate(k.last_used_at)}`
+                : (t.shop_api_never_used || (lang !== 'ru' ? 'Never used' : 'Ещё не использовался'));
+            const revokeLabel = t.shop_api_revoke_btn || (lang !== 'ru' ? 'Revoke' : 'Отозвать');
+            return `
+                <div class="shop-api-key-row${isRevoked ? ' is-revoked' : ''}" data-key-id="${escapeHtml(k.id)}">
+                    <div class="shop-api-key-main">
+                        <div class="shop-api-key-title">
+                            <span class="shop-api-key-name">${escapeHtml(k.name)}</span>
+                            <span class="shop-api-status-badge${isRevoked ? ' is-revoked' : ''}">${escapeHtml(statusText)}</span>
+                        </div>
+                        <div class="shop-api-key-meta">
+                            <code class="shop-api-key-prefix">${escapeHtml(k.key_prefix)}</code>
+                            <span class="shop-api-key-sep">·</span>
+                            <span>${escapeHtml(lastUsedLabel)}</span>
+                        </div>
+                    </div>
+                    ${isRevoked ? '' : `<button type="button" class="btn btn-outline btn-sm btn-revoke-api-key" data-key-id="${escapeHtml(k.id)}">${escapeHtml(revokeLabel)}</button>`}
+                </div>
+            `;
+        }).join('');
+    };
+
+    const loadShopApiKeys = async () => {
+        if (!currentShop?.id || !shopApiKeysList) return;
+        const { lang } = getApiT();
+        shopApiKeysList.innerHTML = `<div class="shop-api-empty"><i class="fa-solid fa-spinner fa-spin"></i></div>`;
+        try {
+            const { data, error } = await client
+                .from('shop_api_keys')
+                .select('id, shop_id, name, key_prefix, scopes, last_used_at, revoked_at, created_at')
+                .eq('shop_id', currentShop.id)
+                .order('created_at', { ascending: false });
+            if (error) throw error;
+            shopApiKeysCache = Array.isArray(data) ? data : [];
+            renderApiKeysList();
+        } catch (err) {
+            logError('biz:loadApiKeys', err);
+            shopApiKeysList.innerHTML = `<div class="shop-api-empty">${escapeHtml(lang !== 'ru' ? 'Failed to load API keys' : 'Не удалось загрузить API-ключи')}</div>`;
+        }
+    };
+
+    const closeShopApiModal = () => {
+        if (!shopApiModal) return;
+        shopApiModal.classList.add('is-hidden');
+        shopApiModal.setAttribute('aria-hidden', 'true');
+        lastCreatedRawApiKey = '';
+        if (newApiKeyBanner) newApiKeyBanner.classList.add('is-hidden');
+        if (newApiKeyValueEl) newApiKeyValueEl.textContent = '';
+    };
+
+    const openShopApiModal = () => {
+        if (!shopApiModal || !currentShop?.id) return;
+        lastCreatedRawApiKey = '';
+        if (newApiKeyBanner) newApiKeyBanner.classList.add('is-hidden');
+        if (newApiKeyValueEl) newApiKeyValueEl.textContent = '';
+        if (newApiKeyNameInput) newApiKeyNameInput.value = '';
+        if (shopApiEndpointUrlEl) shopApiEndpointUrlEl.textContent = API_ENDPOINT_URL;
+        if (shopApiCurlSnippetEl) shopApiCurlSnippetEl.textContent = buildApiCurlSnippet('');
+        shopApiModal.classList.remove('is-hidden');
+        shopApiModal.setAttribute('aria-hidden', 'false');
+        loadShopApiKeys();
+    };
+
+    if (shopApiModal) {
+        attachModalA11y(shopApiModal, closeShopApiModal);
+        shopApiModal.querySelector('.modal-backdrop')?.addEventListener('click', closeShopApiModal);
+    }
+    document.getElementById('open-shop-api-btn')?.addEventListener('click', openShopApiModal);
+    document.getElementById('close-shop-api-modal')?.addEventListener('click', closeShopApiModal);
+
+    document.getElementById('copy-shop-api-endpoint-btn')?.addEventListener('click', async (e) => {
+        const btn = e.currentTarget;
+        try {
+            await navigator.clipboard.writeText(API_ENDPOINT_URL);
+            morphCopyButton(btn);
+            haptic('light');
+        } catch (_) {}
+    });
+
+    document.getElementById('copy-new-api-key-btn')?.addEventListener('click', async (e) => {
+        if (!lastCreatedRawApiKey) return;
+        const btn = e.currentTarget;
+        try {
+            await navigator.clipboard.writeText(lastCreatedRawApiKey);
+            morphCopyButton(btn);
+            haptic('light');
+        } catch (_) {}
+    });
+
+    document.getElementById('copy-shop-api-curl-btn')?.addEventListener('click', async (e) => {
+        const text = shopApiCurlSnippetEl?.textContent || '';
+        if (!text) return;
+        const btn = e.currentTarget;
+        try {
+            await navigator.clipboard.writeText(text);
+            morphCopyButton(btn);
+            haptic('light');
+        } catch (_) {}
+    });
+
+    createApiKeyForm?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (shopApiCreating || !currentShop?.id) return;
+        const { lang, t } = getApiT();
+        const name = (newApiKeyNameInput?.value || '').trim();
+        if (!name) {
+            window.showToast(t.shop_api_name_required || (lang !== 'ru' ? 'Enter a key name' : 'Введите название ключа'), 'warning');
+            newApiKeyNameInput?.focus();
+            return;
+        }
+        shopApiCreating = true;
+        if (createApiKeyBtn) createApiKeyBtn.disabled = true;
+        try {
+            const { data, error } = await client.rpc('create_shop_api_key', {
+                p_shop_id: currentShop.id,
+                p_name: name,
+            });
+            if (error) throw error;
+            if (data?.api_key) {
+                lastCreatedRawApiKey = String(data.api_key);
+                if (newApiKeyValueEl) newApiKeyValueEl.textContent = lastCreatedRawApiKey;
+                if (newApiKeyBanner) newApiKeyBanner.classList.remove('is-hidden');
+                if (shopApiCurlSnippetEl) shopApiCurlSnippetEl.textContent = buildApiCurlSnippet(lastCreatedRawApiKey);
+            }
+            if (newApiKeyNameInput) newApiKeyNameInput.value = '';
+            haptic('success');
+            window.showToast(t.shop_api_created || (lang !== 'ru' ? 'API key created' : 'API-ключ создан'), 'success');
+            await loadShopApiKeys();
+        } catch (err) {
+            logError('biz:createApiKey', err);
+            const msg = String(err?.message || '');
+            if (msg.includes('API_KEY_LIMIT_REACHED')) {
+                window.showToast(t.shop_api_limit_reached || (lang !== 'ru' ? 'Maximum 10 active API keys reached' : 'Достигнут лимит: максимум 10 активных ключей'), 'warning');
+            } else {
+                window.showToast(lang !== 'ru' ? 'Failed to create API key' : 'Не удалось создать API-ключ', 'error');
+            }
+        } finally {
+            shopApiCreating = false;
+            if (createApiKeyBtn) createApiKeyBtn.disabled = false;
+        }
+    });
+
+    shopApiKeysList?.addEventListener('click', async (e) => {
+        const btn = e.target?.closest?.('.btn-revoke-api-key');
+        if (!btn || btn.disabled) return;
+        const keyId = btn.dataset.keyId;
+        if (!keyId) return;
+        const { lang, t } = getApiT();
+        if (btn.dataset.confirming !== '1') {
+            btn.dataset.confirming = '1';
+            btn.classList.add('is-danger');
+            btn.textContent = t.shop_api_revoke_confirm || (lang !== 'ru' ? 'Confirm revoke?' : 'Точно отозвать?');
+            setTimeout(() => {
+                if (btn.isConnected && btn.dataset.confirming === '1') {
+                    delete btn.dataset.confirming;
+                    btn.classList.remove('is-danger');
+                    btn.textContent = t.shop_api_revoke_btn || (lang !== 'ru' ? 'Revoke' : 'Отозвать');
+                }
+            }, 3500);
+            return;
+        }
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
+        try {
+            const { error } = await client.rpc('revoke_shop_api_key', { p_key_id: keyId });
+            if (error) throw error;
+            haptic('light');
+            window.showToast(t.shop_api_revoked || (lang !== 'ru' ? 'API key revoked' : 'API-ключ отозван'), 'success');
+            await loadShopApiKeys();
+        } catch (err) {
+            logError('biz:revokeApiKey', err);
+            window.showToast(lang !== 'ru' ? 'Failed to revoke key' : 'Не удалось отозвать ключ', 'error');
+            btn.disabled = false;
+            delete btn.dataset.confirming;
+            btn.classList.remove('is-danger');
+            btn.textContent = t.shop_api_revoke_btn || (lang !== 'ru' ? 'Revoke' : 'Отозвать');
         }
     });
 
@@ -7322,7 +7573,7 @@ async function initBusinessPanel() {
                 }
             }
 
-            const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612121351');
+            const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612121410');
             const blob = buildXlsxBlob([
                 {
                     name: t.export_sheet_receipts || (currentLang !== 'ru' ? 'Receipts' : 'Чеки'),

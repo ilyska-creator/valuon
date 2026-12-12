@@ -4,6 +4,14 @@
         {
             "source": "/r/:code",
             "destination": "/verify"
+        },
+        {
+            "source": "/api/v1/receipts",
+            "destination": "https://qjnzawjivqvgupbgxdao.supabase.co/functions/v1/v1-receipts"
+        },
+        {
+            "source": "/api/v1/receipts/:path*",
+            "destination": "https://qjnzawjivqvgupbgxdao.supabase.co/functions/v1/v1-receipts/:path*"
         }
     ],
     "headers": [
