@@ -360,9 +360,18 @@
     transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
-.code-input-field:focus {
+.code-input-field:focus,
+.code-input-field:focus-visible {
     border-color: var(--primary);
     box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.16);
+}
+
+.code-paste-btn:focus-visible,
+.verify-auth-btn:focus-visible,
+.preview-remove-btn:focus-visible,
+.verify-crypto-summary:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
 }
 
 .code-paste-btn {

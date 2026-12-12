@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <script>(function(){var L=["en","et","de","fr","es","ru"];function n(v){var c=String(v||"").toLowerCase().split(/[-_]/)[0];return L.indexOf(c)!==-1?c:"";}function d(){try{var a=(navigator.languages&&navigator.languages.length)?navigator.languages:[navigator.language||""];for(var i=0;i<a.length;i++){var m=n(a[i]);if(m)return m;}}catch(_){}return"en";}function g(){try{var s=n(localStorage.getItem("valuon-lang"));if(s)return s;}catch(_){}return d();}window.getValuonLang=g;try{document.documentElement.lang=g();}catch(_){}})();</script>
-    <script src="js/i18n.js?v=202612120505" data-i18n-ns="business"></script>
+    <script defer src=\"js/i18n.js?v=202612120505\" data-i18n-ns="business"></script>
     <title>Valuon — Business Panel</title>
     <meta name="description" content="Valuon — Seller dashboard for issuing cryptographically signed digital receipts.">
     <meta name="robots" content="noindex, nofollow">
@@ -89,7 +89,7 @@
                                 <span class="logo-drop-hint" data-i18n="logo_hint">PNG or JPG, up to 2 MB</span>
                             </div>
                             <div class="logo-drop-preview" id="logo-drop-preview" style="display:none">
-                                <img src="" alt="preview">
+                                <img alt="Logo preview">
                                 <button type="button" class="logo-drop-remove" id="logo-drop-remove"
                                     data-i18n-title="logo_remove_title" title="Remove">
                                     <i class="fa-solid fa-xmark"></i>
@@ -221,7 +221,7 @@
             <div class="shop-info-card mb-6" data-animate>
                 <div class="shop-info-top">
                     <div class="shop-icon" id="shop-logo-wrapper">
-                        <img id="shop-logo" src="" alt="Logo" style="display:none">
+                        <img id="shop-logo" alt="Shop logo" width="48" height="48" style="display:none">
                         <i class="fa-solid fa-store" id="shop-logo-placeholder"></i>
                     </div>
                     <div class="shop-details">

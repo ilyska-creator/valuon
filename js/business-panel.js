@@ -1,5 +1,16 @@
 import { requireAuth } from './dashboard-auth.js?v=202612120505';
-import { ensurePdfLibsLoaded, ensureQrLibLoaded, downloadReceiptPDF, generateQRDataURL, buildQrPayload } from './receipt-generator.js?v=202612120505';
+let _receiptGenMod = null;
+let _receiptGenPromise = null;
+function loadReceiptGenerator() {
+    if (_receiptGenMod) return Promise.resolve(_receiptGenMod);
+    if (!_receiptGenPromise) {
+        _receiptGenPromise = import('./receipt-generator.js?v=202612120505').then((mod) => {
+            _receiptGenMod = mod;
+            return mod;
+        });
+    }
+    return _receiptGenPromise;
+}
 import { escapeHtml, logError, pluralRu } from './security.js?v=202612120505';
 import { attachModalA11y } from './modal-a11y.js?v=202612120505';
 import {
@@ -1913,12 +1924,14 @@ async function initBusinessPanel() {
         if (!receiptData) return null;
         let verifyUrl = null;
         try {
-            const { data: qrData } = buildQrPayload({
-                ...receiptData,
-                tax_id: currentShop?.tax_id,
-                shop_id: receiptData.shop_id || currentShop?.id
-            });
-            if (qrData && qrData.startsWith('http')) verifyUrl = qrData;
+            if (_receiptGenMod) {
+                const { data: qrData } = _receiptGenMod.buildQrPayload({
+                    ...receiptData,
+                    tax_id: currentShop?.tax_id,
+                    shop_id: receiptData.shop_id || currentShop?.id
+                });
+                if (qrData && qrData.startsWith('http')) verifyUrl = qrData;
+            }
         } catch (_) { /* fallback below */ }
 
         if (!verifyUrl && receiptData.fiscal_hash) {
@@ -2021,32 +2034,34 @@ async function initBusinessPanel() {
             statusEl.className = 'receipt-success-status-value ' + (receiptData.status === 'verified' ? 'status-ok' : 'status-wait');
         }
         if (totalEl) totalEl.textContent = fmtMoney(receiptData.gross_total || 0);
-        ensurePdfLibsLoaded().catch(() => {});
 
         try {
-            const { data: qrData } = buildQrPayload({
-                ...receiptData,
-                tax_id: currentShop?.tax_id,
-                shop_id: receiptData.shop_id || currentShop?.id
-            });
-
-            if (qrImg && qrData) {
-                const renderQr = () => {
-                    const qrDataUrl = generateQRDataURL(qrData, 220);
-                    if (qrDataUrl) qrImg.src = qrDataUrl;
-                };
-                if (typeof qrcode !== 'undefined') {
-                    renderQr();
-                } else {
-                    ensureQrLibLoaded().then(renderQr).catch(() => {});
-                }
-            }
-
-            let verifyUrl = qrData && qrData.startsWith('http') ? qrData : null;
+            const shareFallback = buildReceiptSharePayload(receiptData);
+            let verifyUrl = shareFallback?.verifyUrl || null;
             if (!verifyUrl && receiptData.fiscal_hash) {
                 const origin = (typeof window !== 'undefined' && window.location?.origin) ? window.location.origin : 'https://valuon.online';
                 verifyUrl = `${origin}/verify.html#sig=${encodeURIComponent(receiptData.fiscal_hash)}`;
             }
+
+            loadReceiptGenerator().then((rg) => {
+                rg.ensurePdfLibsLoaded().catch(() => {});
+                const { data: qrData } = rg.buildQrPayload({
+                    ...receiptData,
+                    tax_id: currentShop?.tax_id,
+                    shop_id: receiptData.shop_id || currentShop?.id
+                });
+                if (qrImg && qrData) {
+                    const renderQr = () => {
+                        const qrDataUrl = rg.generateQRDataURL(qrData, 220);
+                        if (qrDataUrl) qrImg.src = qrDataUrl;
+                    };
+                    if (typeof qrcode !== 'undefined') {
+                        renderQr();
+                    } else {
+                        rg.ensureQrLibLoaded().then(renderQr).catch(() => {});
+                    }
+                }
+            }).catch(() => {});
 
             if (openBtn) {
                 if (verifyUrl) {
@@ -2331,6 +2346,7 @@ async function initBusinessPanel() {
             btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
         }
         try {
+            const { downloadReceiptPDF } = await loadReceiptGenerator();
             await downloadReceiptPDF(receipt, shop);
         } catch (err) {
             logError('biz:downloadPdf', err);
@@ -4982,19 +4998,22 @@ async function initBusinessPanel() {
         if (shareQrMeta) shareQrMeta.textContent = `${num} · ${amountStr}`;
 
         try {
-            const { data: qrData } = buildQrPayload({
-                ...receipt,
-                tax_id: currentShop?.tax_id,
-                shop_id: receipt.shop_id || currentShop?.id
-            });
-            if (shareQrImg && qrData) {
-                const renderQr = () => {
-                    const url = generateQRDataURL(qrData, 220);
-                    if (url) shareQrImg.src = url;
-                };
-                if (typeof qrcode !== 'undefined') renderQr();
-                else ensureQrLibLoaded().then(renderQr).catch(() => {});
-            }
+            loadReceiptGenerator().then((rg) => {
+                rg.ensurePdfLibsLoaded().catch(() => {});
+                const { data: qrData } = rg.buildQrPayload({
+                    ...receipt,
+                    tax_id: currentShop?.tax_id,
+                    shop_id: receipt.shop_id || currentShop?.id
+                });
+                if (shareQrImg && qrData) {
+                    const renderQr = () => {
+                        const url = rg.generateQRDataURL(qrData, 220);
+                        if (url) shareQrImg.src = url;
+                    };
+                    if (typeof qrcode !== 'undefined') renderQr();
+                    else rg.ensureQrLibLoaded().then(renderQr).catch(() => {});
+                }
+            }).catch(() => {});
 
             const sharePayload = buildReceiptSharePayload(receipt);
             const verifyUrl = sharePayload?.verifyUrl || (receipt.fiscal_hash
@@ -5045,7 +5064,6 @@ async function initBusinessPanel() {
             logError('biz:openShareReceiptQrModal', err);
         }
 
-        ensurePdfLibsLoaded().catch(() => {});
         shareQrModal.classList.remove('is-hidden');
         shareQrModal.setAttribute('aria-hidden', 'false');
         document.documentElement.classList.add('modal-open');
