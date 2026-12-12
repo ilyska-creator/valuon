@@ -1,5 +1,11 @@
 {
     "cleanUrls": true,
+    "rewrites": [
+        {
+            "source": "/r/:code",
+            "destination": "/verify.html"
+        }
+    ],
     "headers": [
         {
             "source": "/(.*)",

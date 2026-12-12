@@ -1,6 +1,6 @@
-import { SUPABASE_URL } from './supabase-client.js?v=202612120818';
-import { logError } from './security.js?v=202612120818';
-import { buildReceiptCard, ensureReceiptFontsLoaded } from './receipt-template.js?v=202612120818';
+import { SUPABASE_URL } from './supabase-client.js?v=202612120848';
+import { logError } from './security.js?v=202612120848';
+import { buildReceiptCard, ensureReceiptFontsLoaded } from './receipt-template.js?v=202612120848';
 
 let pdfLibsPromise = null;
 let qrLibPromise = null;
@@ -132,7 +132,15 @@ export function buildQrPayload(receipt) {
     // so standard mobile cameras (iOS Camera, Google Lens) recognize a clickable
     // link that opens the receipt verification page directly.
     let qrData = '';
-    if (receipt.fiscal_hash) {
+    if (receipt.short_code) {
+        const baseUrl = getVerifyBaseUrl();
+        const isLocal = typeof window !== 'undefined' && (window.location?.hostname === 'localhost' || window.location?.hostname === '127.0.0.1');
+        const hasClaimToken = Boolean(receipt.claim_token && !receipt.customer_user_id);
+        const claimSuffix = hasClaimToken ? `#c=${encodeURIComponent(receipt.claim_token)}` : '';
+        qrData = isLocal
+            ? `${baseUrl}/verify.html?r=${encodeURIComponent(receipt.short_code)}${claimSuffix}`
+            : `${baseUrl}/r/${encodeURIComponent(receipt.short_code)}${claimSuffix}`;
+    } else if (receipt.fiscal_hash) {
         const baseUrl = getVerifyBaseUrl();
         const hasClaimToken = Boolean(receipt.claim_token && !receipt.customer_user_id);
         const claimSuffix = hasClaimToken ? `&claim=${encodeURIComponent(receipt.claim_token)}` : '';

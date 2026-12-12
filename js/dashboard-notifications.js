@@ -1,7 +1,7 @@
-import { requireAuth, getCurrentProfile } from './dashboard-auth.js?v=202612120818';
-import { escapeHtml, logError } from './security.js?v=202612120818';
-import { calculateDaysLeft, parseLocalDate } from './warranty-utils.js?v=202612120818';
-import { collapseAndRemove, haptic, pulseHighlight, ringNotificationBell } from './ui-effects.js?v=202612120818';
+import { requireAuth, getCurrentProfile } from './dashboard-auth.js?v=202612120848';
+import { escapeHtml, logError } from './security.js?v=202612120848';
+import { calculateDaysLeft, parseLocalDate } from './warranty-utils.js?v=202612120848';
+import { collapseAndRemove, haptic, pulseHighlight, ringNotificationBell } from './ui-effects.js?v=202612120848';
 
 function getNotifLang() {
     return (window.getValuonLang ? window.getValuonLang() : 'en');
@@ -109,7 +109,7 @@ function formatDbNotification(row, t) {
         };
     }
 
-    if (type === 'receipt_issued' || type === 'receipt_voided' || type === 'receipt_refunded' || type === 'receipt_partially_refunded') {
+    if (type === 'receipt_issued' || type === 'receipt_claimed' || type === 'receipt_voided' || type === 'receipt_refunded' || type === 'receipt_partially_refunded') {
         const receiptNum = escapeHtml(
             p.receipt_number
                 ? `#RCP-${p.receipt_number}`
@@ -120,6 +120,26 @@ function formatDbNotification(row, t) {
             ? ` ${escapeHtml(t.lifecycle_reason_prefix || 'Причина:')} ${escapeHtml(p.reason)}`
             : '';
         const currency = p.currency || 'EUR';
+
+        if (type === 'receipt_claimed') {
+            const amountStr = formatAmount(p.gross_total, currency);
+            const buyerEmail = p.customer_email ? escapeHtml(p.customer_email) : '';
+            const tpl = buyerEmail
+                ? (t.notif_receipt_claimed_text_buyer || 'Покупатель ({buyer}) привязал чек на {amount} по QR-коду.')
+                : (t.notif_receipt_claimed_text || 'Покупатель привязал чек на {amount} по QR-коду.');
+            return {
+                id: row.id,
+                isUnread,
+                cardClass: 'receipt-issued',
+                icon: 'fa-circle-check',
+                title: (t.notif_receipt_claimed_title || 'Чек {num} привязан').replace('{num}', () => receiptNum),
+                text: tpl
+                    .replace('{buyer}', () => buyerEmail)
+                    .replace('{shop}', () => shopName)
+                    .replace('{amount}', () => amountStr),
+                date: formatDate(p.claimed_at || row.created_at)
+            };
+        }
 
         if (type === 'receipt_issued') {
             const amountStr = formatAmount(p.gross_total, currency);
@@ -599,7 +619,7 @@ function bindNotificationActions(container) {
             haptic(10);
             markOneRead(id);
             try {
-                const { downloadICS } = await import('./calendar-export.js?v=202612120818');
+                const { downloadICS } = await import('./calendar-export.js?v=202612120848');
                 downloadICS({
                     name: row.payload.item_name || 'Item',
                     warranty_end_date: row.payload.warranty_end_date,
@@ -620,7 +640,7 @@ function bindNotificationActions(container) {
                 receiptsNav.click();
                 const loadMod = typeof window.__valuonLoadReceipts === 'function'
                     ? window.__valuonLoadReceipts()
-                    : import('./receipts.js?v=202612120818');
+                    : import('./receipts.js?v=202612120848');
                 loadMod
                     .then((m) => m.highlightReceiptCard(receiptId))
                     .catch((err) => logError('notif:openReceipt', err));
@@ -688,7 +708,7 @@ function bindNotificationActions(container) {
                 ? Notification.requestPermission()
                 : Promise.resolve('denied');
             if (btnEl) btnEl.disabled = true;
-            import('./push-helper.js?v=202612120818')
+            import('./push-helper.js?v=202612120848')
                 .then(({ subscribeWebPush }) => subscribeWebPush(cachedClient, cachedUserId, lang, { permissionPromise: permPromise }))
                 .then((res) => {
                     if (res?.ok) {

@@ -453,7 +453,7 @@
     "customer_mode_qr_label": "QR directo",
     "customer_qr_label": "Emisión por QR",
     "walkin_qr_panel_note": "Sin contacto — muestra el código QR en la siguiente pantalla. El comprador tiene 7 días para guardarlo.",
-    "walkin_waiting_scan": "Esperando escaneo… (7 días)",
+    "walkin_waiting_scan": "Esperando escaneo…",
     "walkin_claimed_live": "El cliente guardó el recibo",
     "walkin_show_qr_title": "Mostrar QR al cliente",
     "status_walkin_short": "QR · espera",
@@ -471,5 +471,7 @@
     "filter_date_to": "Hasta",
     "filter_payment_all": "Todos los métodos",
     "filter_pos_all": "Todas las cajas",
-    "filter_clear_btn": "Limpiar"
+    "filter_clear_btn": "Limpiar",
+    "walkin_expiry_note": "Se puede vincular a una cuenta durante 7 días",
+    "walkin_claimed_toast": "¡Recibo {num} vinculado a la cuenta del cliente!"
 }

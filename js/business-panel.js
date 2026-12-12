@@ -1,18 +1,18 @@
-import { requireAuth } from './dashboard-auth.js?v=202612120818';
+import { requireAuth } from './dashboard-auth.js?v=202612120848';
 let _receiptGenMod = null;
 let _receiptGenPromise = null;
 function loadReceiptGenerator() {
     if (_receiptGenMod) return Promise.resolve(_receiptGenMod);
     if (!_receiptGenPromise) {
-        _receiptGenPromise = import('./receipt-generator.js?v=202612120818').then((mod) => {
+        _receiptGenPromise = import('./receipt-generator.js?v=202612120848').then((mod) => {
             _receiptGenMod = mod;
             return mod;
         });
     }
     return _receiptGenPromise;
 }
-import { escapeHtml, logError, pluralRu } from './security.js?v=202612120818';
-import { attachModalA11y } from './modal-a11y.js?v=202612120818';
+import { escapeHtml, logError, pluralRu } from './security.js?v=202612120848';
+import { attachModalA11y } from './modal-a11y.js?v=202612120848';
 import {
     normalizePhone,
     splitPhone,
@@ -26,10 +26,10 @@ import {
     escapeIlikePattern,
     quotePostgrestLiteral,
     fetchCurrentUserPhone
-} from './phone-utils.js?v=202612120818';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612120818';
-import { parseLocalDate } from './warranty-utils.js?v=202612120818';
-import { haptic, morphCopyButton } from './ui-effects.js?v=202612120818';
+} from './phone-utils.js?v=202612120848';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612120848';
+import { parseLocalDate } from './warranty-utils.js?v=202612120848';
+import { haptic, morphCopyButton } from './ui-effects.js?v=202612120848';
 
 const round2 = (v) => Math.round((v + Number.EPSILON) * 100) / 100;
 
@@ -70,7 +70,7 @@ async function initBusinessPanel() {
 
     let currentReceiptsList = [];
     const RECEIPTS_PAGE_SIZE = 25;
-    const RECEIPTS_SELECT_FULL = 'id, receipt_number, status, lifecycle_status, status_changed_at, status_reason, refunded_amount, purchase_date, customer_email, customer_phone, customer_user_id, claim_token, claim_expires_at, claimed_at, gross_total, net_total, vat_amount, currency, fiscal_hash, shop_id, created_at, shop_name, payment_method, pos_terminal_id, pos_serial, receipt_items(id, item_name, item_kind, qty, unit_price, vat_rate, warranty_months, warranty_days, discount_rate, category, net_total, vat_amount, gross_total, sort_order, refunded_qty)';
+    const RECEIPTS_SELECT_FULL = 'id, receipt_number, short_code, status, lifecycle_status, status_changed_at, status_reason, refunded_amount, purchase_date, customer_email, customer_phone, customer_user_id, claim_token, claim_expires_at, claimed_at, gross_total, net_total, vat_amount, currency, fiscal_hash, shop_id, created_at, shop_name, payment_method, pos_terminal_id, pos_serial, receipt_items(id, item_name, item_kind, qty, unit_price, vat_rate, warranty_months, warranty_days, discount_rate, category, net_total, vat_amount, gross_total, sort_order, refunded_qty)';
     const RECEIPTS_SELECT_NOPHONE = 'id, receipt_number, status, lifecycle_status, status_changed_at, status_reason, refunded_amount, purchase_date, customer_email, gross_total, net_total, vat_amount, currency, fiscal_hash, shop_id, created_at, shop_name, payment_method, pos_terminal_id, pos_serial, receipt_items(id, item_name, item_kind, qty, unit_price, vat_rate, warranty_months, net_total, vat_amount, gross_total, sort_order, refunded_qty)';
     const RECEIPTS_SELECT_LEGACY = 'id, receipt_number, status, purchase_date, customer_email, gross_total, net_total, vat_amount, currency, fiscal_hash, shop_id, created_at, shop_name, payment_method, receipt_items(id, item_name, qty, unit_price, vat_rate, warranty_months, net_total, vat_amount, gross_total, sort_order)';
     let receiptsTotalMatched = 0;
@@ -1997,78 +1997,138 @@ async function initBusinessPanel() {
 
     // --- Экран успеха -------------------------------------------------
     let walkinClaimChannel = null;
+    let walkinPollTimer = null;
 
     function cleanupWalkinClaimChannel() {
+        if (walkinPollTimer) {
+            clearInterval(walkinPollTimer);
+            walkinPollTimer = null;
+        }
         if (walkinClaimChannel) {
             try { client.removeChannel(walkinClaimChannel); } catch (_) { /* ignore */ }
             walkinClaimChannel = null;
         }
     }
 
-    function watchWalkinClaim(receiptData, badgeEl, textEl, onClaimed) {
+    function watchWalkinClaim(receiptData, badgeEl, textEl, expiryNoteEl, onClaimed) {
         cleanupWalkinClaimChannel();
         if (!badgeEl || !textEl) return;
         const isWalkInUnclaimed = Boolean(receiptData?.claim_token && !receiptData?.customer_user_id);
         if (!isWalkInUnclaimed) {
             badgeEl.classList.add('is-hidden');
             badgeEl.classList.remove('is-claimed');
+            expiryNoteEl?.classList.add('is-hidden');
             return;
         }
         const t = bizT();
         badgeEl.classList.remove('is-hidden', 'is-claimed');
-        textEl.textContent = t.walkin_waiting_scan || (bizLang() !== 'ru' ? 'Waiting for scan… (7 days)' : 'Ожидает сканирования… (7 дней)');
-
-        if (!receiptData.id || typeof client?.channel !== 'function') return;
-        try {
-            walkinClaimChannel = client
-                .channel(`walkin-claim-${receiptData.id}`)
-                .on(
-                    'postgres_changes',
-                    {
-                        event: 'UPDATE',
-                        schema: 'public',
-                        table: 'business_receipts',
-                        filter: `id=eq.${receiptData.id}`
-                    },
-                    (payload) => {
-                        const row = payload?.new;
-                        if (row && (row.customer_user_id || row.status === 'verified')) {
-                            badgeEl.classList.add('is-claimed');
-                            textEl.textContent = bizT().walkin_claimed_live || (bizLang() !== 'ru' ? 'Customer claimed receipt' : 'Покупатель забрал чек');
-                            haptic([10, 35, 16]);
-                            cleanupWalkinClaimChannel();
-                            if (typeof onClaimed === 'function') onClaimed(row);
-                        }
-                    }
-                )
-                .subscribe();
-        } catch (err) {
-            logError('biz:walkinRealtime', err);
+        textEl.textContent = t.walkin_waiting_scan || (bizLang() !== 'ru' ? 'Waiting for scan…' : 'Ожидает сканирования…');
+        if (expiryNoteEl) {
+            expiryNoteEl.textContent = t.walkin_expiry_note || (bizLang() !== 'ru' ? 'Can be linked to an account within 7 days' : 'Привязать к аккаунту можно в течение 7 дней');
+            expiryNoteEl.classList.remove('is-hidden');
         }
+
+        if (!receiptData.id) return;
+
+        let handled = false;
+        const handleClaimed = (row) => {
+            if (handled) return;
+            handled = true;
+            const curT = bizT();
+            const curLang = bizLang();
+            badgeEl.classList.add('is-claimed');
+            textEl.textContent = curT.walkin_claimed_live || (curLang !== 'ru' ? 'Customer claimed receipt' : 'Покупатель забрал чек');
+            expiryNoteEl?.classList.add('is-hidden');
+            haptic([10, 35, 16]);
+            cleanupWalkinClaimChannel();
+
+            const num = receiptData.receipt_number
+                ? `#RCP-${receiptData.receipt_number}`
+                : `#${String(receiptData.id).slice(0, 8).toUpperCase()}`;
+            const toastTpl = curT.walkin_claimed_toast || (curLang !== 'ru' ? 'Receipt {num} linked to customer!' : 'Чек {num} привязан к аккаунту покупателя!');
+            window.showToast?.(toastTpl.replace('{num}', num), 'success');
+
+            if (typeof onClaimed === 'function') onClaimed(row);
+        };
+
+        // 1. Live Realtime subscription
+        if (typeof client?.channel === 'function') {
+            try {
+                walkinClaimChannel = client
+                    .channel(`walkin-claim-${receiptData.id}`)
+                    .on(
+                        'postgres_changes',
+                        {
+                            event: 'UPDATE',
+                            schema: 'public',
+                            table: 'business_receipts',
+                            filter: `id=eq.${receiptData.id}`
+                        },
+                        (payload) => {
+                            const row = payload?.new;
+                            if (row && (row.customer_user_id || row.status === 'verified')) {
+                                handleClaimed(row);
+                            }
+                        }
+                    )
+                    .subscribe();
+            } catch (err) {
+                logError('biz:walkinRealtime', err);
+            }
+        }
+
+        // 2. Lightweight fallback poll every 2.5s while modal is open (in case WebSocket is blocked/delayed)
+        walkinPollTimer = setInterval(async () => {
+            if (handled) {
+                cleanupWalkinClaimChannel();
+                return;
+            }
+            try {
+                const { data: fresh } = await client
+                    .from('business_receipts')
+                    .select('status, customer_user_id, customer_email')
+                    .eq('id', receiptData.id)
+                    .maybeSingle();
+                if (fresh && (fresh.customer_user_id || fresh.status === 'verified')) {
+                    handleClaimed(fresh);
+                }
+            } catch (_) { /* ignore transient poll errors */ }
+        }, 2500);
+    }
+
+    function buildReceiptVerifyUrl(receiptData, { includeClaim = true } = {}) {
+        if (!receiptData) return null;
+        const origin = (typeof window !== 'undefined' && window.location?.origin) ? window.location.origin : 'https://valuon.online';
+        const isLocal = typeof window !== 'undefined' && (window.location?.hostname === 'localhost' || window.location?.hostname === '127.0.0.1');
+        const hasClaim = includeClaim && Boolean(receiptData.claim_token && !receiptData.customer_user_id);
+        if (receiptData.short_code) {
+            const claimHash = hasClaim ? `#c=${encodeURIComponent(receiptData.claim_token)}` : '';
+            return isLocal
+                ? `${origin}/verify.html?r=${encodeURIComponent(receiptData.short_code)}${claimHash}`
+                : `${origin}/r/${encodeURIComponent(receiptData.short_code)}${claimHash}`;
+        }
+        if (receiptData.fiscal_hash) {
+            const verifyPath = isLocal ? '/verify.html' : '/verify';
+            const claimSuffix = hasClaim ? `&claim=${encodeURIComponent(receiptData.claim_token)}` : '';
+            return `${origin}${verifyPath}#sig=${encodeURIComponent(receiptData.fiscal_hash)}${claimSuffix}`;
+        }
+        return null;
     }
 
     function buildReceiptSharePayload(receiptData) {
         if (!receiptData) return null;
-        let verifyUrl = null;
-        try {
-            if (_receiptGenMod) {
-                const { data: qrData } = _receiptGenMod.buildQrPayload({
-                    ...receiptData,
-                    tax_id: currentShop?.tax_id,
-                    shop_id: receiptData.shop_id || currentShop?.id
-                });
-                if (qrData && qrData.startsWith('http')) verifyUrl = qrData;
-            }
-        } catch (_) { /* fallback below */ }
-
-        if (!verifyUrl && receiptData.fiscal_hash) {
-            const origin = (typeof window !== 'undefined' && window.location?.origin) ? window.location.origin : 'https://valuon.online';
-            const isLocal = window.location?.hostname === 'localhost' || window.location?.hostname === '127.0.0.1';
-            const verifyPath = isLocal ? '/verify.html' : '/verify';
-            const claimSuffix = (receiptData.claim_token && !receiptData.customer_user_id)
-                ? `&claim=${encodeURIComponent(receiptData.claim_token)}`
-                : '';
-            verifyUrl = `${origin}${verifyPath}#sig=${encodeURIComponent(receiptData.fiscal_hash)}${claimSuffix}`;
+        let verifyUrl = buildReceiptVerifyUrl(receiptData, { includeClaim: true });
+        if (!verifyUrl) {
+            try {
+                if (_receiptGenMod) {
+                    const { data: qrData } = _receiptGenMod.buildQrPayload({
+                        ...receiptData,
+                        tax_id: currentShop?.tax_id,
+                        shop_id: receiptData.shop_id || currentShop?.id
+                    });
+                    if (qrData && qrData.startsWith('http')) verifyUrl = qrData;
+                }
+            } catch (_) { /* ignore */ }
         }
         if (!verifyUrl) return null;
 
@@ -2170,9 +2230,10 @@ async function initBusinessPanel() {
         const qrCardEl = successScreen?.querySelector('.receipt-success-qr-card');
         const walkinLiveBadge = document.getElementById('receipt-walkin-live-badge');
         const walkinLiveText = document.getElementById('receipt-walkin-live-text');
+        const walkinExpiryNote = document.getElementById('receipt-walkin-expiry-note');
         const isWalkInReceipt = Boolean(receiptData.claim_token && !receiptData.customer_user_id);
         qrCardEl?.classList.toggle('is-walkin-qr', isWalkInReceipt);
-        watchWalkinClaim(receiptData, walkinLiveBadge, walkinLiveText, (claimedRow) => {
+        watchWalkinClaim(receiptData, walkinLiveBadge, walkinLiveText, walkinExpiryNote, (claimedRow) => {
             if (statusEl) {
                 statusEl.textContent = bizT().status_verified || (bizLang() !== 'ru' ? 'Linked to Customer' : 'Привязан к клиенту');
                 statusEl.className = 'receipt-success-status-value status-ok';
@@ -2214,14 +2275,8 @@ async function initBusinessPanel() {
             }).catch(() => {});
 
             if (openBtn) {
-                if (verifyUrl) {
-                    let openUrl = verifyUrl;
-                    if (typeof window !== 'undefined' && window.location?.origin && receiptData.fiscal_hash) {
-                        const claimSuffix = (receiptData.claim_token && !receiptData.customer_user_id)
-                            ? `&claim=${encodeURIComponent(receiptData.claim_token)}`
-                            : '';
-                        openUrl = `${window.location.origin}/verify.html#sig=${encodeURIComponent(receiptData.fiscal_hash)}${claimSuffix}`;
-                    }
+                const openUrl = buildReceiptVerifyUrl(receiptData, { includeClaim: true }) || verifyUrl;
+                if (openUrl) {
                     openBtn.href = openUrl;
                     openBtn.classList.remove('is-hidden');
                 } else {
@@ -2339,6 +2394,7 @@ async function initBusinessPanel() {
             cleanupWalkinClaimChannel();
             document.getElementById('receipt-walkin-live-badge')?.classList.add('is-hidden');
             document.getElementById('receipt-walkin-live-badge')?.classList.remove('is-claimed');
+            document.getElementById('receipt-walkin-expiry-note')?.classList.add('is-hidden');
             successScreen?.querySelector('.receipt-success-qr-card')?.classList.remove('is-walkin-qr');
             successScreen?.classList.add('is-hidden');
             successScreen?.classList.remove('is-visible', 'is-exiting');
@@ -4009,7 +4065,7 @@ async function initBusinessPanel() {
     document.getElementById('open-file-import-catalog-btn')?.addEventListener('click', async () => {
         if (!currentShop || !currentClient) return;
         try {
-            const { openCatalogFileImportModal } = await import('./catalog-import.js?v=202612120818');
+            const { openCatalogFileImportModal } = await import('./catalog-import.js?v=202612120848');
             openCatalogFileImportModal({
                 getShop: () => currentShop,
                 getClient: () => currentClient,
@@ -5208,13 +5264,9 @@ async function initBusinessPanel() {
                 : null);
 
             if (shareQrOpenBtn) {
-                if (verifyUrl) {
-                    const claimSuffix = (receipt.claim_token && !receipt.customer_user_id)
-                        ? `&claim=${encodeURIComponent(receipt.claim_token)}`
-                        : '';
-                    shareQrOpenBtn.href = receipt.fiscal_hash
-                        ? `${window.location.origin}/verify.html#sig=${encodeURIComponent(receipt.fiscal_hash)}${claimSuffix}`
-                        : verifyUrl;
+                const openUrl = buildReceiptVerifyUrl(receipt, { includeClaim: true }) || verifyUrl;
+                if (openUrl) {
+                    shareQrOpenBtn.href = openUrl;
                     shareQrOpenBtn.classList.remove('is-hidden');
                 } else {
                     shareQrOpenBtn.classList.add('is-hidden');
@@ -5256,7 +5308,8 @@ async function initBusinessPanel() {
 
         const shareWalkinBadge = document.getElementById('share-modal-walkin-badge');
         const shareWalkinText = document.getElementById('share-modal-walkin-text');
-        watchWalkinClaim(receipt, shareWalkinBadge, shareWalkinText, () => {
+        const shareWalkinExpiryNote = document.getElementById('share-modal-walkin-expiry-note');
+        watchWalkinClaim(receipt, shareWalkinBadge, shareWalkinText, shareWalkinExpiryNote, () => {
             if (currentShop?.id) {
                 refreshDashboard(client, currentShop.id, stats, list).catch(() => {});
             }
@@ -6150,6 +6203,7 @@ async function initBusinessPanel() {
                 showSuccessScreen({
                     id: issued.id,
                     receipt_number: issued.receipt_number,
+                    short_code: issued.short_code || null,
                     customer_email: resolvedEmail,
                     customer_phone: resolvedPhone,
                     customer_user_id: issued.customer_user_id || null,
@@ -7085,7 +7139,7 @@ async function initBusinessPanel() {
                 }
             }
 
-            const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612120818');
+            const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612120848');
             const blob = buildXlsxBlob([
                 {
                     name: t.export_sheet_receipts || (currentLang !== 'ru' ? 'Receipts' : 'Чеки'),

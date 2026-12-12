@@ -453,7 +453,7 @@
     "customer_mode_qr_label": "Walk-in QR",
     "customer_qr_label": "QR-Ausgabe",
     "walkin_qr_panel_note": "Kein Kontakt nötig — zeigen Sie den QR-Code auf dem nächsten Bildschirm. 7 Tage zum Übernehmen gültig.",
-    "walkin_waiting_scan": "Wartet auf Scan… (7 Tage)",
+    "walkin_waiting_scan": "Wartet auf Scan…",
     "walkin_claimed_live": "Kunde hat Beleg übernommen",
     "walkin_show_qr_title": "QR-Code dem Kunden zeigen",
     "status_walkin_short": "QR · offen",
@@ -471,5 +471,7 @@
     "filter_date_to": "Bis",
     "filter_payment_all": "Alle Zahlungsarten",
     "filter_pos_all": "Alle Kassen",
-    "filter_clear_btn": "Zurücksetzen"
+    "filter_clear_btn": "Zurücksetzen",
+    "walkin_expiry_note": "Kann innerhalb von 7 Tagen mit einem Konto verknüpft werden",
+    "walkin_claimed_toast": "Beleg {num} wurde mit dem Kundenkonto verknüpft!"
 }

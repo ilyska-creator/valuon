@@ -453,7 +453,7 @@
     "customer_mode_qr_label": "QR direct",
     "customer_qr_label": "Émission par QR",
     "walkin_qr_panel_note": "Aucun contact requis — affichez le QR code sur l’écran suivant. Valable 7 jours pour le récupérer.",
-    "walkin_waiting_scan": "En attente de scan… (7 jours)",
+    "walkin_waiting_scan": "En attente de scan…",
     "walkin_claimed_live": "Le client a récupéré le reçu",
     "walkin_show_qr_title": "Afficher le QR au client",
     "status_walkin_short": "QR · attente",
@@ -471,5 +471,7 @@
     "filter_date_to": "Au",
     "filter_payment_all": "Tous les modes",
     "filter_pos_all": "Toutes les caisses",
-    "filter_clear_btn": "Effacer"
+    "filter_clear_btn": "Effacer",
+    "walkin_expiry_note": "Peut être associé à un compte sous 7 jours",
+    "walkin_claimed_toast": "Reçu {num} associé au compte du client !"
 }

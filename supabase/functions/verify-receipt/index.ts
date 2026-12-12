@@ -17,6 +17,7 @@ import {
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const FISCAL_HASH_REGEX = /^[A-Za-z0-9+/=_-]{40,256}$/;
+const SHORT_CODE_REGEX = /^[A-Za-z0-9]{8,20}$/;
 
 function base64ToArrayBuffer(base64: string): ArrayBuffer {
   let normalized = base64.replace(/-/g, "+").replace(/_/g, "/");
@@ -103,7 +104,7 @@ Deno.serve(async (req: Request) => {
     return json({ valid: false, error: "method_not_allowed" }, 200, corsHeaders);
   }
 
-  let body: { fiscal_hash?: string; claim_token?: string };
+  let body: { fiscal_hash?: string; short_code?: string; claim_token?: string };
   try {
     body = await req.json();
   } catch {
@@ -111,9 +112,17 @@ Deno.serve(async (req: Request) => {
   }
 
   let fiscalHash = (body.fiscal_hash || "").trim();
+  let shortCode = typeof body.short_code === "string" ? body.short_code.trim() : "";
   const claimToken = typeof body.claim_token === "string" ? body.claim_token.trim() : "";
 
-  // Защита: если клиент случайно передал URL целиком (?sig=... или #sig=...)
+  // Защита: если клиент случайно передал URL целиком (?sig=..., #sig=..., или /r/<code>)
+  if (!shortCode && fiscalHash) {
+    const shortMatch = fiscalHash.match(/\/r\/([A-Za-z0-9]{8,20})(?:[?#/]|$)/i);
+    if (shortMatch && shortMatch[1]) {
+      shortCode = shortMatch[1].trim();
+      fiscalHash = "";
+    }
+  }
   if (fiscalHash.includes("sig=") || fiscalHash.includes("seg=")) {
     const match = fiscalHash.match(/[?&#](?:sig|seg)=([^&#]+)/i);
     if (match && match[1]) {
@@ -125,10 +134,13 @@ Deno.serve(async (req: Request) => {
     }
   }
 
-  if (!fiscalHash) {
+  if (!fiscalHash && !shortCode) {
     return json({ valid: false, error: "missing_fiscal_hash" }, 200, corsHeaders);
   }
-  if (!FISCAL_HASH_REGEX.test(fiscalHash)) {
+  if (fiscalHash && !FISCAL_HASH_REGEX.test(fiscalHash)) {
+    return json({ valid: false, error: "invalid_fiscal_hash" }, 200, corsHeaders);
+  }
+  if (shortCode && !SHORT_CODE_REGEX.test(shortCode)) {
     return json({ valid: false, error: "invalid_fiscal_hash" }, 200, corsHeaders);
   }
 
@@ -151,9 +163,10 @@ Deno.serve(async (req: Request) => {
   const ipSalt = (Deno.env.get("VERIFY_IP_SALT") || "").trim() || SERVICE_ROLE_KEY;
   const ipHash = await sha256Hex(`${ipSalt}:${ip}`);
 
+  const rlKey = fiscalHash || `r:${shortCode}`;
   const { data: allowed, error: rlError } = await supabase.rpc(
     "check_and_log_verify_attempt",
-    { p_ip_hash: ipHash, p_fiscal_hash: fiscalHash, p_limit: 20, p_window: "1 minute" },
+    { p_ip_hash: ipHash, p_fiscal_hash: rlKey, p_limit: 20, p_window: "1 minute" },
   );
 
   if (rlError) {
@@ -162,6 +175,24 @@ Deno.serve(async (req: Request) => {
   }
   if (allowed !== true) {
     return json({ valid: false, error: "rate_limited" }, 200, corsHeaders);
+  }
+
+  // Resolve short_code -> fiscal_hash if opened via /r/<code>
+  if (!fiscalHash && shortCode) {
+    const { data: scRow, error: scErr } = await supabase
+      .from("business_receipts")
+      .select("fiscal_hash, short_code")
+      .eq("short_code", shortCode)
+      .maybeSingle();
+    if (scErr) {
+      console.error("[verify-receipt] short_code lookup error:", scErr);
+      return json({ valid: false, error: "internal_error" }, 500, corsHeaders);
+    }
+    if (!scRow?.fiscal_hash) {
+      await safeMark(supabase, ipHash, false);
+      return json({ valid: false, error: "not_found" }, 200, corsHeaders);
+    }
+    fiscalHash = String(scRow.fiscal_hash);
   }
 
   // --- Получаем чек, позиции (с sort_order и refunded_qty), lifecycle и открытый ключ ---
@@ -267,23 +298,29 @@ Deno.serve(async (req: Request) => {
 
     let claimable = false;
     let alreadyClaimed = false;
-    if (claimToken) {
-      const { data: claimRow } = await supabase
+    let resolvedShortCode: string | null = shortCode || null;
+    {
+      const { data: metaRow } = await supabase
         .from("business_receipts")
-        .select("claim_token, claim_expires_at, customer_user_id, status, lifecycle_status")
+        .select("short_code, claim_token, claim_expires_at, customer_user_id, status, lifecycle_status")
         .eq("fiscal_hash", receipt.fiscal_hash)
         .maybeSingle();
 
-      if (claimRow) {
-        if (claimRow.customer_user_id) {
-          alreadyClaimed = true;
-        } else {
-          const lc = String(claimRow.lifecycle_status ?? "active");
-          const notClosed = lc !== "voided" && lc !== "refunded" && claimRow.status !== "voided";
-          const expMs = claimRow.claim_expires_at ? Date.parse(String(claimRow.claim_expires_at)) : NaN;
-          const notExpired = !claimRow.claim_expires_at || (Number.isFinite(expMs) && expMs > Date.now());
-          if (notClosed && notExpired && typeof claimRow.claim_token === "string" && timingSafeEqual(claimToken, claimRow.claim_token)) {
-            claimable = true;
+      if (metaRow) {
+        if (!resolvedShortCode && typeof metaRow.short_code === "string") {
+          resolvedShortCode = metaRow.short_code;
+        }
+        if (claimToken) {
+          if (metaRow.customer_user_id) {
+            alreadyClaimed = true;
+          } else {
+            const lc = String(metaRow.lifecycle_status ?? "active");
+            const notClosed = lc !== "voided" && lc !== "refunded" && metaRow.status !== "voided";
+            const expMs = metaRow.claim_expires_at ? Date.parse(String(metaRow.claim_expires_at)) : NaN;
+            const notExpired = !metaRow.claim_expires_at || (Number.isFinite(expMs) && expMs > Date.now());
+            if (notClosed && notExpired && typeof metaRow.claim_token === "string" && timingSafeEqual(claimToken, metaRow.claim_token)) {
+              claimable = true;
+            }
           }
         }
       }
@@ -297,6 +334,7 @@ Deno.serve(async (req: Request) => {
       alreadyClaimed,
       receipt: {
         receiptNumber: receipt.receipt_number,
+        shortCode: resolvedShortCode,
         sigVersion,
         purchaseDate: receipt.purchase_date,
         paymentMethod: receipt.payment_method,

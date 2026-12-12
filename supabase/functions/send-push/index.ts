@@ -40,6 +40,7 @@ function escapeHtml(s: string): string {
 function telegramEmojiForType(type: string): string {
   switch (type) {
     case 'receipt_issued': return '🧾';
+    case 'receipt_claimed': return '✅';
     case 'receipt_voided': return '🚫';
     case 'receipt_refunded':
     case 'receipt_partially_refunded': return '↩️';

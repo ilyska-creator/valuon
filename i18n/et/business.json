@@ -453,7 +453,7 @@
     "customer_mode_qr_label": "QR-koodiga",
     "customer_qr_label": "Väljastamine QR-iga",
     "walkin_qr_panel_note": "Kontakti pole vaja — näidake järgmisel ekraanil QR-koodi. Ostjal on tšeki salvestamiseks 7 päeva.",
-    "walkin_waiting_scan": "Ootab skannimist… (7 päeva)",
+    "walkin_waiting_scan": "Ootab skannimist…",
     "walkin_claimed_live": "Ostja salvestas tšeki",
     "walkin_show_qr_title": "Näita ostjale QR-koodi",
     "status_walkin_short": "QR · ootab",
@@ -471,5 +471,7 @@
     "filter_date_to": "Kuni",
     "filter_payment_all": "Kõik viisid",
     "filter_pos_all": "Kõik kassad",
-    "filter_clear_btn": "Tühjenda"
+    "filter_clear_btn": "Tühjenda",
+    "walkin_expiry_note": "Kontoga saab siduda 7 päeva jooksul",
+    "walkin_claimed_toast": "Tšekk {num} seoti ostja kontoga!"
 }

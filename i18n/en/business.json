@@ -453,7 +453,7 @@
     "customer_mode_qr_label": "Walk-in QR",
     "customer_qr_label": "Walk-in QR",
     "walkin_qr_panel_note": "No contact needed — show the QR code on the next screen. Buyer has 7 days to claim.",
-    "walkin_waiting_scan": "Waiting for scan… (7 days)",
+    "walkin_waiting_scan": "Waiting for scan…",
     "walkin_claimed_live": "Customer claimed receipt",
     "walkin_show_qr_title": "Show QR to customer",
     "status_walkin_short": "QR · waiting",
@@ -471,5 +471,7 @@
     "filter_date_to": "To",
     "filter_payment_all": "All methods",
     "filter_pos_all": "All registers",
-    "filter_clear_btn": "Clear"
+    "filter_clear_btn": "Clear",
+    "walkin_expiry_note": "Can be linked to an account within 7 days",
+    "walkin_claimed_toast": "Receipt {num} linked to customer!"
 }

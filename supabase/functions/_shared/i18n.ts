@@ -128,6 +128,37 @@ export function formatPushNotification(
       };
       return { ...map[lang], url: '/dashboard#view-receipts' };
     }
+    case 'receipt_claimed': {
+      const amt = fmtAmt(p.gross_total);
+      const buyer = p.customer_email ? String(p.customer_email) : '';
+      const map: Record<ValuonLang, { title: string; body: string }> = {
+        en: {
+          title: `Receipt ${receiptNum} claimed`.trim(),
+          body: buyer ? `Customer (${buyer}) linked receipt for ${amt} via QR.` : `Customer linked receipt for ${amt} via QR.`,
+        },
+        ru: {
+          title: `Чек ${receiptNum} привязан`.trim(),
+          body: buyer ? `Покупатель (${buyer}) забрал чек на ${amt} по QR-коду.` : `Покупатель забрал чек на ${amt} по QR-коду.`,
+        },
+        et: {
+          title: `Kviitung ${receiptNum} salvestatud`.trim(),
+          body: buyer ? `Ostja (${buyer}) sidus QR-iga kviitungi summas ${amt}.` : `Ostja sidus QR-iga kviitungi summas ${amt}.`,
+        },
+        de: {
+          title: `Beleg ${receiptNum} übernommen`.trim(),
+          body: buyer ? `Kunde (${buyer}) hat den Beleg über ${amt} per QR übernommen.` : `Kunde hat den Beleg über ${amt} per QR übernommen.`,
+        },
+        fr: {
+          title: `Reçu ${receiptNum} récupéré`.trim(),
+          body: buyer ? `Le client (${buyer}) a associé le reçu de ${amt} via QR.` : `Le client a associé le reçu de ${amt} via QR.`,
+        },
+        es: {
+          title: `Recibo ${receiptNum} guardado`.trim(),
+          body: buyer ? `El cliente (${buyer}) vinculó el recibo de ${amt} por QR.` : `El cliente vinculó el recibo de ${amt} por QR.`,
+        },
+      };
+      return { ...map[lang], url: '/business' };
+    }
     case 'receipt_voided': {
       const map: Record<ValuonLang, { title: string; body: string }> = {
         en: { title: `Receipt ${receiptNum} voided`.trim(), body: `${shop} voided the receipt.` },

@@ -49,6 +49,17 @@ function generateClaimToken(bytesLen = 24): string {
   return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
 }
 
+const SHORT_CODE_ALPHABET = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
+function generateShortCode(len = 10): string {
+  const bytes = new Uint8Array(len);
+  crypto.getRandomValues(bytes);
+  let out = "";
+  for (let i = 0; i < len; i++) {
+    out += SHORT_CODE_ALPHABET[bytes[i] % SHORT_CODE_ALPHABET.length];
+  }
+  return out;
+}
+
 interface ItemInput {
   item_name: string;
   item_kind?: string | null;
@@ -151,7 +162,7 @@ async function findExistingIdempotentReceipt(
   const { data, error } = await serviceClient
     .from("business_receipts")
     .select(
-      "id, receipt_number, sig_version, status, customer_email, customer_phone, customer_user_id, fiscal_hash, net_total, vat_amount, gross_total, pos_serial, claim_token, claim_expires_at",
+      "id, receipt_number, sig_version, status, customer_email, customer_phone, customer_user_id, fiscal_hash, net_total, vat_amount, gross_total, pos_serial, short_code, claim_token, claim_expires_at",
     )
     .eq("shop_id", shopId)
     .eq("idempotency_key", idempotencyKey)
@@ -302,6 +313,7 @@ Deno.serve(async (req: Request) => {
         vat_amount: Number(existing.vat_amount),
         gross_total: Number(existing.gross_total),
         pos_serial: existing.pos_serial ?? null,
+        short_code: existing.short_code ?? null,
         claim_token: existing.claim_token ?? null,
         claim_expires_at: existing.claim_expires_at ?? null,
         idempotent_replay: true,
@@ -546,6 +558,7 @@ Deno.serve(async (req: Request) => {
         vat_amount: Number(existing.vat_amount),
         gross_total: Number(existing.gross_total),
         pos_serial: existing.pos_serial ?? null,
+        short_code: existing.short_code ?? null,
         claim_token: existing.claim_token ?? null,
         claim_expires_at: existing.claim_expires_at ?? null,
         idempotent_replay: true,
@@ -558,23 +571,39 @@ Deno.serve(async (req: Request) => {
     return json({ error: "db_error" }, 500, corsHeaders);
   }
 
+  let shortCode: string | null = generateShortCode(10);
   let claimToken: string | null = null;
   let claimExpiresAt: string | null = null;
   if (isWalkIn) {
     claimToken = generateClaimToken(24);
     claimExpiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
-    const { error: claimErr } = await serviceClient
+  }
+
+  const patchPayload: Record<string, unknown> = { short_code: shortCode };
+  if (claimToken) {
+    patchPayload.claim_token = claimToken;
+    patchPayload.claim_expires_at = claimExpiresAt;
+  }
+
+  let { error: patchErr } = await serviceClient
+    .from("business_receipts")
+    .update(patchPayload)
+    .eq("id", result.id);
+
+  // Retry once on rare unique collision on short_code
+  if (patchErr && String(patchErr.code || "") === "23505") {
+    shortCode = generateShortCode(10);
+    patchPayload.short_code = shortCode;
+    ({ error: patchErr } = await serviceClient
       .from("business_receipts")
-      .update({
-        claim_token: claimToken,
-        claim_expires_at: claimExpiresAt,
-      })
-      .eq("id", result.id);
-    if (claimErr) {
-      console.error("[issue-receipt] claim_token update failed:", claimErr);
-      claimToken = null;
-      claimExpiresAt = null;
-    }
+      .update(patchPayload)
+      .eq("id", result.id));
+  }
+  if (patchErr) {
+    console.error("[issue-receipt] short_code/claim_token update failed:", patchErr);
+    shortCode = null;
+    claimToken = null;
+    claimExpiresAt = null;
   }
 
   return json({
@@ -590,6 +619,7 @@ Deno.serve(async (req: Request) => {
     vat_amount: vatAmount,
     gross_total: grossTotal,
     pos_serial: posSerial,
+    short_code: shortCode,
     claim_token: claimToken,
     claim_expires_at: claimExpiresAt,
   }, 200, corsHeaders);

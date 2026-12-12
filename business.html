@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <script>(function(){var L=["en","et","de","fr","es","ru"];function n(v){var c=String(v||"").toLowerCase().split(/[-_]/)[0];return L.indexOf(c)!==-1?c:"";}function d(){try{var a=(navigator.languages&&navigator.languages.length)?navigator.languages:[navigator.language||""];for(var i=0;i<a.length;i++){var m=n(a[i]);if(m)return m;}}catch(_){}return"en";}function g(){try{var s=n(localStorage.getItem("valuon-lang"));if(s)return s;}catch(_){}return d();}window.getValuonLang=g;try{document.documentElement.lang=g();}catch(_){}})();</script>
-    <script defer src="js/i18n.js?v=202612120818" data-i18n-ns="business"></script>
+    <script defer src="js/i18n.js?v=202612120848" data-i18n-ns="business"></script>
     <title>Valuon — Business Panel</title>
     <meta name="description" content="Valuon — Seller dashboard for issuing cryptographically signed digital receipts.">
     <meta name="robots" content="noindex, nofollow">
@@ -24,11 +24,11 @@
     <link rel="icon" href="/favicon.ico" sizes="any">
     <link rel="icon" type="image/png" sizes="48x48" href="/assets/icons/favicon-48.png">
     <link rel="icon" type="image/png" sizes="192x192" href="/assets/icons/icon-192.png">
-    <link rel="stylesheet" href="css/style.css?v=202612120818">
-    <link rel="stylesheet" href="css/business.css?v=202612120818">
-    <link rel="stylesheet" href="css/toast.css?v=202612120818">
-    <link rel="stylesheet" href="css/custom-select.css?v=202612120818">
-    <link rel="stylesheet" href="css/custom-datepicker.css?v=202612120818">
+    <link rel="stylesheet" href="css/style.css?v=202612120848">
+    <link rel="stylesheet" href="css/business.css?v=202612120848">
+    <link rel="stylesheet" href="css/toast.css?v=202612120848">
+    <link rel="stylesheet" href="css/custom-select.css?v=202612120848">
+    <link rel="stylesheet" href="css/custom-datepicker.css?v=202612120848">
     <script>
         (function () {
             let savedTheme = null; try { savedTheme = localStorage.getItem('valuon-theme'); } catch (_) {}
@@ -934,8 +934,9 @@
                             </div>
                             <div class="walkin-live-badge is-hidden" id="receipt-walkin-live-badge" role="status" aria-live="polite">
                                 <span class="walkin-live-dot" aria-hidden="true"></span>
-                                <span id="receipt-walkin-live-text" data-i18n="walkin_waiting_scan">Waiting for scan… (7 days)</span>
+                                <span id="receipt-walkin-live-text" data-i18n="walkin_waiting_scan">Waiting for scan…</span>
                             </div>
+                            <p class="walkin-expiry-note is-hidden" id="receipt-walkin-expiry-note" data-i18n="walkin_expiry_note">Can be linked to an account within 7 days</p>
                             <p class="receipt-success-qr-hint" id="receipt-success-qr-hint" data-i18n="success_qr_hint">Scan with phone camera to
                                 open and save receipt</p>
                             <div class="receipt-success-qr-tools">
@@ -1673,8 +1674,9 @@
                         </div>
                         <div class="walkin-live-badge is-hidden" id="share-modal-walkin-badge" role="status" aria-live="polite">
                             <span class="walkin-live-dot" aria-hidden="true"></span>
-                            <span id="share-modal-walkin-text" data-i18n="walkin_waiting_scan">Waiting for scan… (7 days)</span>
+                            <span id="share-modal-walkin-text" data-i18n="walkin_waiting_scan">Waiting for scan…</span>
                         </div>
+                        <p class="walkin-expiry-note is-hidden" id="share-modal-walkin-expiry-note" data-i18n="walkin_expiry_note">Can be linked to an account within 7 days</p>
                         <p class="receipt-success-qr-hint" data-i18n="success_qr_hint">Scan with phone camera to open
                             and save receipt</p>
                         <div class="receipt-success-qr-tools">
@@ -1752,17 +1754,17 @@
 
     <div id="toast-container" class="toast-container"></div>
 
-    <script defer src="js/rotating-loader.js?v=202612120818"></script>
-    <script defer src="js/toast.js?v=202612120818"></script>
-    <script defer src="js/custom-select.js?v=202612120818"></script>
-    <script defer src="js/devices.js?v=202612120818"></script>
-    <script defer src="js/countries.js?v=202612120818"></script>
-    <script defer src="js/currencies.js?v=202612120818"></script>
-    <script defer src="js/custom-datepicker.js?v=202612120818"></script>
-    <script type="module" src="js/business-panel.js?v=202612120818"></script>
-    <script type="module" src="js/dashboard-notifications.js?v=202612120818"></script>
-    <script defer src="js/theme.js?v=202612120818"></script>
-    <script defer src="js/animations.js?v=202612120818"></script>
+    <script defer src="js/rotating-loader.js?v=202612120848"></script>
+    <script defer src="js/toast.js?v=202612120848"></script>
+    <script defer src="js/custom-select.js?v=202612120848"></script>
+    <script defer src="js/devices.js?v=202612120848"></script>
+    <script defer src="js/countries.js?v=202612120848"></script>
+    <script defer src="js/currencies.js?v=202612120848"></script>
+    <script defer src="js/custom-datepicker.js?v=202612120848"></script>
+    <script type="module" src="js/business-panel.js?v=202612120848"></script>
+    <script type="module" src="js/dashboard-notifications.js?v=202612120848"></script>
+    <script defer src="js/theme.js?v=202612120848"></script>
+    <script defer src="js/animations.js?v=202612120848"></script>
     <script>
         document.addEventListener('DOMContentLoaded', () => {
             const el = document.getElementById('business-loader');
@@ -1826,11 +1828,11 @@
         });
     </script>
 
-    <script defer src="js/cookie-banner.js?v=202612120818"></script>
+    <script defer src="js/cookie-banner.js?v=202612120848"></script>
     <script>  window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
     </script>
     <script defer src="/_vercel/insights/script.js"></script>
-    <script defer src="js/pwa.js?v=202612120818"></script>
+    <script defer src="js/pwa.js?v=202612120848"></script>
 </body>
 
 </html>

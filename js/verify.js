@@ -1,7 +1,7 @@
-import { supabase, SUPABASE_URL } from './supabase-client.js?v=202612120818';
-import { logError } from './security.js?v=202612120818';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612120818';
-import { morphCopyButton, haptic } from './ui-effects.js?v=202612120818';
+import { supabase, SUPABASE_URL } from './supabase-client.js?v=202612120848';
+import { logError } from './security.js?v=202612120848';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612120848';
+import { morphCopyButton, haptic } from './ui-effects.js?v=202612120848';
 
 const verifyTabsWrap = document.querySelector('.verify-tabs');
 const verifyTabIndicatorEl = document.getElementById('verify-tab-indicator');
@@ -38,7 +38,9 @@ const claimRegisterBtn = document.getElementById('verify-claim-register-btn');
 const claimLoginBtn = document.getElementById('verify-claim-login-btn');
 const alreadyClaimedNoteEl = document.getElementById('verify-already-claimed-note');
 const VERIFY_SESSION_CLAIM_KEY = 'valuon-verify-claim-token';
+const VERIFY_SESSION_SHORT_KEY = 'valuon-verify-last-short';
 let lastVerifiedSig = '';
+let lastVerifiedShortCode = '';
 let pendingClaimToken = '';
 let pendingAutoClaim = false;
 let lastClaimable = false;
@@ -191,8 +193,12 @@ function resetClaimState({ clearStorage = false } = {}) {
 }
 
 function buildClaimRedirectParam() {
-    if (!lastVerifiedSig || !pendingClaimToken) return '/dashboard';
-    return `/verify?sig=${encodeURIComponent(lastVerifiedSig)}&claim=${encodeURIComponent(pendingClaimToken)}&autoclaim=1`;
+    if (!pendingClaimToken) return '/dashboard';
+    if (lastVerifiedShortCode) {
+        return `/verify?r=${encodeURIComponent(lastVerifiedShortCode)}&c=${encodeURIComponent(pendingClaimToken)}&autoclaim=1`;
+    }
+    if (!lastVerifiedSig) return '/dashboard';
+    return `/verify?sig=${encodeURIComponent(lastVerifiedSig)}&c=${encodeURIComponent(pendingClaimToken)}&autoclaim=1`;
 }
 
 async function performWalkinClaim() {
@@ -464,8 +470,12 @@ function resetAll() {
     lastResultState = null;
     lastResultData = null;
     lastVerifiedSig = '';
+    lastVerifiedShortCode = '';
     resetClaimState({ clearStorage: true });
-    try { sessionStorage.removeItem(VERIFY_SESSION_SIG_KEY); } catch (_) { /* ignore */ }
+    try {
+        sessionStorage.removeItem(VERIFY_SESSION_SIG_KEY);
+        sessionStorage.removeItem(VERIFY_SESSION_SHORT_KEY);
+    } catch (_) { /* ignore */ }
     if (cryptoDetailsEl) {
         resetCryptoDetailsAnim();
         cryptoDetailsEl.open = false;
@@ -587,16 +597,28 @@ function extractFiscalSignature(raw) {
 
 function extractClaimTokenFromText(text) {
     if (!text || typeof text !== 'string') return '';
-    const m = text.match(/[?&#]claim=([A-Za-z0-9_-]{16,128})/i);
+    const m = text.match(/[?&#](?:claim|c)=([A-Za-z0-9_-]{16,128})/i);
     return m && m[1] ? safeDecode(m[1]).trim() : '';
+}
+
+function extractShortCodeFromText(text) {
+    if (!text || typeof text !== 'string') return '';
+    const pathMatch = text.match(/\/r\/([A-Za-z0-9]{8,20})(?:[?#/]|$)/i);
+    if (pathMatch && pathMatch[1]) return pathMatch[1].trim();
+    const queryMatch = text.match(/[?&#]r=([A-Za-z0-9]{8,20})(?:[&#]|$)/i);
+    if (queryMatch && queryMatch[1]) return queryMatch[1].trim();
+    const bare = text.trim();
+    if (/^[A-Za-z0-9]{10,16}$/.test(bare)) return bare;
+    return '';
 }
 
 function parseQRData(text) {
     if (!text || typeof text !== 'string') {
-        return { serial: '', date: '', vat: 0, total: 0, taxId: '', shopId: '', signature: '', claimToken: '' };
+        return { serial: '', date: '', vat: 0, total: 0, taxId: '', shopId: '', signature: '', shortCode: '', claimToken: '' };
     }
     const clean = text.trim();
     const signature = extractFiscalSignature(clean);
+    const shortCode = extractShortCodeFromText(clean);
     const claimToken = extractClaimTokenFromText(clean);
 
     // Parse legacy fields for backward compatibility if present
@@ -618,6 +640,7 @@ function parseQRData(text) {
         taxId: safeDecode(map['SELLER'] || ''),
         shopId: safeDecode(map['SHOP_ID'] || ''),
         signature: signature || safeDecode(map['SIG'] || ''),
+        shortCode,
         claimToken,
     };
 }
@@ -1092,12 +1115,17 @@ function showResult(status, data, { isRerender = false } = {}) {
         if (!isRerender) haptic([30, 50, 30]);
     } else {
         const sigVal = data?.receipt?.fiscal_hash || lastVerifiedSig || '';
+        const scVal = data?.receipt?.shortCode || lastVerifiedShortCode || '';
         if (sigVal) {
             lastVerifiedSig = sigVal;
             try { sessionStorage.setItem(VERIFY_SESSION_SIG_KEY, sigVal); } catch (_) { /* ignore */ }
-            if (copyLinkBtn) copyLinkBtn.style.display = '';
-        } else if (copyLinkBtn) {
-            copyLinkBtn.style.display = 'none';
+        }
+        if (scVal) {
+            lastVerifiedShortCode = scVal;
+            try { sessionStorage.setItem(VERIFY_SESSION_SHORT_KEY, scVal); } catch (_) { /* ignore */ }
+        }
+        if (copyLinkBtn) {
+            copyLinkBtn.style.display = (sigVal || scVal) ? '' : 'none';
         }
         if (cryptoDetailsEl) {
             const wasOpen = isRerender && cryptoDetailsEl.open;
@@ -1148,14 +1176,17 @@ async function verifyReceiptFromQRData(qrRaw) {
     try {
         const parsed = parseQRData(qrRaw);
 
-        if (!parsed.signature) {
+        if (!parsed.signature && !parsed.shortCode) {
             showResult('not-valuon');
             return;
         }
 
         // Delegate to unified verifyReceiptByHash, which manages loading states,
         // performs the verification request and renders the result.
-        await verifyReceiptByHash(parsed.signature, { claimToken: parsed.claimToken || '' });
+        await verifyReceiptByHash(parsed.signature || '', {
+            shortCode: parsed.shortCode || '',
+            claimToken: parsed.claimToken || '',
+        });
     } catch (err) {
         logError('verify:unexpected', err);
         showResult('error', window.t('internal_error'));
@@ -1491,8 +1522,13 @@ copyBtn?.addEventListener('click', async () => {
 });
 
 copyLinkBtn?.addEventListener('click', async () => {
-    if (!lastVerifiedSig) return;
-    const shareUrl = `${window.location.origin}/verify#sig=${encodeURIComponent(lastVerifiedSig)}`;
+    if (!lastVerifiedSig && !lastVerifiedShortCode) return;
+    const isLocal = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+    const shareUrl = lastVerifiedShortCode
+        ? (isLocal
+            ? `${window.location.origin}/verify.html?r=${encodeURIComponent(lastVerifiedShortCode)}`
+            : `${window.location.origin}/r/${encodeURIComponent(lastVerifiedShortCode)}`)
+        : `${window.location.origin}/verify#sig=${encodeURIComponent(lastVerifiedSig)}`;
     try {
         await navigator.clipboard.writeText(shareUrl);
         morphCopyButton(copyLinkBtn, 2000);
@@ -1749,15 +1785,19 @@ if (backBtn) {
     }
 }
 
-// Auto-verify receipt when opened via quick action link (#sig=<fiscal_hash>)
+// Auto-verify receipt when opened via quick action link (/r/<code> or #sig=<fiscal_hash>)
 async function verifyReceiptByHash(fiscalHash, opts = {}) {
-    if (!fiscalHash || verifying) return;
-    lastVerifiedSig = String(fiscalHash).trim();
+    const cleanSig = String(fiscalHash || '').trim();
+    const cleanShort = String(opts.shortCode || '').trim();
+    if ((!cleanSig && !cleanShort) || verifying) return;
+    lastVerifiedSig = cleanSig;
+    lastVerifiedShortCode = cleanShort;
+    const claimScopeKey = cleanShort || cleanSig;
     if (typeof opts.claimToken === 'string' && opts.claimToken.trim()) {
         pendingClaimToken = opts.claimToken.trim();
         try {
             sessionStorage.setItem(VERIFY_SESSION_CLAIM_KEY, JSON.stringify({
-                sig: lastVerifiedSig,
+                sig: claimScopeKey,
                 token: pendingClaimToken
             }));
         } catch (_) { /* ignore */ }
@@ -1766,7 +1806,7 @@ async function verifyReceiptByHash(fiscalHash, opts = {}) {
     verifying = true;
     setHashLoading(true);
     try {
-        const reqBody = { fiscal_hash: fiscalHash };
+        const reqBody = cleanSig ? { fiscal_hash: cleanSig } : { short_code: cleanShort };
         if (pendingClaimToken) reqBody.claim_token = pendingClaimToken;
         const [resp] = await Promise.all([
             fetch(`${SUPABASE_URL}/functions/v1/verify-receipt`, {
@@ -1839,45 +1879,57 @@ async function verifyReceiptByHash(fiscalHash, opts = {}) {
 }
 
 (() => {
+    const rawPath = window.location.pathname || '';
+    const pathShortMatch = rawPath.match(/^\/r\/([A-Za-z0-9]{8,20})\/?$/i);
+    const pathShort = pathShortMatch ? pathShortMatch[1].trim() : '';
+
     const rawSearch = window.location.search || '';
+    const queryShortMatch = rawSearch.match(/[?&]r=([A-Za-z0-9]{8,20})(?:&|$)/i);
+    const queryShort = queryShortMatch ? queryShortMatch[1].trim() : '';
+
     const queryMatch = rawSearch.match(/[?&](?:sig|seg|signature|hash)=([^&#]+)/i);
     const querySig = queryMatch ? safeDecode(queryMatch[1]).trim() : null;
-    const queryClaimMatch = rawSearch.match(/[?&]claim=([A-Za-z0-9_-]{16,128})/i);
+    const queryClaimMatch = rawSearch.match(/[?&](?:claim|c)=([A-Za-z0-9_-]{16,128})/i);
     const queryClaim = queryClaimMatch ? safeDecode(queryClaimMatch[1]).trim() : '';
     const queryAutoClaim = /[?&]autoclaim=1(?:&|$)/i.test(rawSearch);
 
     const rawHash = window.location.hash || '';
     const hashMatch = rawHash.match(/#(?:[^&]*&)?(?:sig|seg|signature|hash)=([^&#]+)/i);
     const hashSig = hashMatch ? safeDecode(hashMatch[1]).trim() : null;
-    const hashClaimMatch = rawHash.match(/#(?:[^&]*&)?claim=([A-Za-z0-9_-]{16,128})/i);
+    const hashClaimMatch = rawHash.match(/#(?:[^&]*&)?(?:claim|c)=([A-Za-z0-9_-]{16,128})/i);
     const hashClaim = hashClaimMatch ? safeDecode(hashClaimMatch[1]).trim() : '';
     const hashAutoClaim = /#(?:[^&]*&)?autoclaim=1(?:&|$)/i.test(rawHash);
 
+    const urlShort = pathShort || queryShort;
     const urlSig = querySig || hashSig;
     const urlClaim = queryClaim || hashClaim;
     const autoClaim = queryAutoClaim || hashAutoClaim;
 
     let savedSig = null;
-    if (!urlSig) {
+    let savedShort = null;
+    if (!urlSig && !urlShort) {
         try {
+            savedShort = (sessionStorage.getItem(VERIFY_SESSION_SHORT_KEY) || '').trim() || null;
             savedSig = (sessionStorage.getItem(VERIFY_SESSION_SIG_KEY) || '').trim() || null;
         } catch (_) { /* ignore */ }
     }
 
-    const sig = urlSig || savedSig;
+    const shortCode = urlShort || savedShort || '';
+    const sig = urlSig || (!shortCode ? savedSig : null);
 
-    if (!sig) {
+    if (!sig && !shortCode) {
         document.documentElement.classList.remove('verify-auto-hash');
         return;
     }
 
+    const claimScopeKey = shortCode || sig;
     let resolvedClaim = urlClaim;
     if (!resolvedClaim) {
         try {
             const rawSaved = sessionStorage.getItem(VERIFY_SESSION_CLAIM_KEY);
             if (rawSaved) {
                 const parsedSaved = JSON.parse(rawSaved);
-                if (parsedSaved?.sig === sig && typeof parsedSaved?.token === 'string') {
+                if (parsedSaved?.sig === claimScopeKey && typeof parsedSaved?.token === 'string') {
                     resolvedClaim = parsedSaved.token;
                 }
             }
@@ -1887,14 +1939,14 @@ async function verifyReceiptByHash(fiscalHash, opts = {}) {
         pendingClaimToken = resolvedClaim;
         pendingAutoClaim = autoClaim;
         try {
-            sessionStorage.setItem(VERIFY_SESSION_CLAIM_KEY, JSON.stringify({ sig, token: resolvedClaim }));
+            sessionStorage.setItem(VERIFY_SESSION_CLAIM_KEY, JSON.stringify({ sig: claimScopeKey, token: resolvedClaim }));
         } catch (_) { /* ignore */ }
     }
 
-    if (urlSig || urlClaim || autoClaim) {
+    if (urlSig || queryShort || urlClaim || autoClaim) {
         try {
             const cleanParams = new URLSearchParams(window.location.search);
-            ['sig', 'seg', 'signature', 'hash', 'claim', 'autoclaim'].forEach((k) => cleanParams.delete(k));
+            ['sig', 'seg', 'signature', 'hash', 'r', 'claim', 'c', 'autoclaim'].forEach((k) => cleanParams.delete(k));
             const nextSearch = cleanParams.toString();
             const nextUrl = window.location.pathname + (nextSearch ? `?${nextSearch}` : '');
             window.history.replaceState(null, '', nextUrl);
@@ -1902,6 +1954,6 @@ async function verifyReceiptByHash(fiscalHash, opts = {}) {
     }
     (async () => {
         try { await window.i18n?.ready; } catch (_) { /* ignore */ }
-        verifyReceiptByHash(sig);
+        verifyReceiptByHash(sig || '', { shortCode });
     })();
 })();
