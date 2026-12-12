@@ -1,8 +1,9 @@
-import { supabase, setSessionOnly } from './supabase-client.js?v=202612120935';
-import { checkLoginRateLimit, resetLoginRateLimit, setLoadingButton, resetLoadingButton, isValidEmail, logError, mountTurnstile, executeTurnstileOnDemand, clearTurnstileOnDemand, getResendCooldownLeft, setResendCooldown } from './security.js?v=202612120935';
-import { populateDialCodeSelect, wirePhoneInputPair, getDefaultPhoneCountry } from './phone-utils.js?v=202612120935';
-import { createSegmentedIndicator, prefersReducedMotion } from './segmented-indicator.js?v=202612120935';
-import { attachModalA11y } from './modal-a11y.js?v=202612120935';
+import { supabase, setSessionOnly } from './supabase-client.js?v=202612121248';
+import { checkLoginRateLimit, resetLoginRateLimit, setLoadingButton, resetLoadingButton, isValidEmail, logError, mountTurnstile, executeTurnstileOnDemand, clearTurnstileOnDemand, getResendCooldownLeft, setResendCooldown } from './security.js?v=202612121248';
+import { populateDialCodeSelect, wirePhoneInputPair, getDefaultPhoneCountry } from './phone-utils.js?v=202612121248';
+import { createSegmentedIndicator, prefersReducedMotion } from './segmented-indicator.js?v=202612121248';
+import { attachModalA11y } from './modal-a11y.js?v=202612121248';
+import { linkTelegramInMiniApp } from './telegram-miniapp.js?v=202612121248';
 
 function tr(key, fallback, params) {
     const res = typeof window.t === 'function' ? window.t(key, params) : key;
@@ -328,6 +329,9 @@ document.addEventListener('DOMContentLoaded', async () => {
                         localStorage.removeItem('valuon-remember-login');
                     }
                 }
+
+                // If signed in inside Telegram Mini App, automatically bind telegram_chat_id for 1-click auth next time
+                await linkTelegramInMiniApp(supabase).catch(() => {});
 
                 const reduced = prefersReducedMotion();
                 btn.innerHTML = `<i class="fa-solid fa-circle-check" style="font-size:1.25rem;${reduced ? '' : 'animation:checkPop 0.25s cubic-bezier(0.34,1.56,0.64,1) both;'}color:var(--success);"></i>`;

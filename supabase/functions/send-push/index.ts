@@ -67,9 +67,11 @@ async function sendTelegramAlert(
 
   const normLang = normalizeLang(lang, 'en');
   const emoji = telegramEmojiForType(notifType);
-  const fullUrl = content.url.startsWith('http')
+  const rawFullUrl = content.url.startsWith('http')
     ? content.url
     : `${APP_BASE_URL}${content.url.startsWith('/') ? '' : '/'}${content.url}`;
+  // Telegram Mini App clients overwrite URL #hash with #tgWebAppData=..., so pass view as ?view=...
+  const fullUrl = rawFullUrl.replace(/#view-([a-z0-9-]+)$/i, '?view=view-$1');
   const btnText = getTelegramOpenButton(notifType, normLang);
 
   const text = `${emoji} <b>${escapeHtml(content.title)}</b>\n${escapeHtml(content.body)}`;
@@ -79,7 +81,7 @@ async function sendTelegramAlert(
     parse_mode: 'HTML',
     disable_web_page_preview: true,
     reply_markup: {
-      inline_keyboard: [[{ text: btnText, url: fullUrl }]],
+      inline_keyboard: [[{ text: btnText, web_app: { url: fullUrl } }]],
     },
   });
 

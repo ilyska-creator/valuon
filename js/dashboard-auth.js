@@ -1,5 +1,6 @@
-import { supabase, SUPABASE_URL, SUPABASE_ANON_KEY } from './supabase-client.js?v=202612120935';
-import { logError } from './security.js?v=202612120935';
+import { supabase, SUPABASE_URL, SUPABASE_ANON_KEY } from './supabase-client.js?v=202612121248';
+import { logError } from './security.js?v=202612121248';
+import { isTelegramMiniApp, tryTelegramMiniAppAuth, initTelegramMiniAppUI } from './telegram-miniapp.js?v=202612121248';
 
 if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
     console.error('Missing VITE_SUPABASE_URL or VITE_SUPABASE_ANON_KEY');
@@ -151,6 +152,7 @@ async function bindPendingReceiptsOnce(client, user) {
 }
 
 async function resolveAuthInternal() {
+    initTelegramMiniAppUI();
     let { session, client } = await getAuthSession();
 
     // If session is temporarily null on wake-up / flaky network but a refresh token exists, retry once before redirecting
@@ -164,6 +166,14 @@ async function resolveAuthInternal() {
         }
     }
 
+    // Seamless 1-click auto-login when opened inside Telegram Mini App
+    if (!session && isTelegramMiniApp()) {
+        const tmaRes = await tryTelegramMiniAppAuth(client);
+        if (tmaRes?.session) {
+            session = tmaRes.session;
+        }
+    }
+
     if (!session) {
         const searchParams = new URLSearchParams(window.location.search);
         const hashParams = new URLSearchParams((window.location.hash || '').replace(/^#/, ''));
@@ -173,7 +183,8 @@ async function resolveAuthInternal() {
             window.location.href = `${loginBase}?oauth_error=${encodeURIComponent(oauthErr)}`;
             return null;
         }
-        const hash = window.location.hash || (window.__targetView ? `#${window.__targetView}` : '');
+        const rawHash = (window.location.hash && !/^#tgWebApp/i.test(window.location.hash)) ? window.location.hash : '';
+        const hash = rawHash || (window.__targetView ? `#${window.__targetView}` : '');
         const target = `${window.location.pathname}${window.location.search}${hash}`;
         const loginUrl = (target && target !== '/' && !target.startsWith('/login'))
             ? `${loginBase}?redirect=${encodeURIComponent(target)}`
@@ -199,7 +210,8 @@ async function resolveAuthInternal() {
                         const { data } = await client.auth.getSession();
                         if (data?.session) return;
                     } catch (_) {}
-                    const hash = window.location.hash || (window.__targetView ? `#${window.__targetView}` : '');
+                    const rawHash = (window.location.hash && !/^#tgWebApp/i.test(window.location.hash)) ? window.location.hash : '';
+        const hash = rawHash || (window.__targetView ? `#${window.__targetView}` : '');
                     const target = `${window.location.pathname}${window.location.search}${hash}`;
                     const loginBase = resolveAppRoute('login');
                     window.location.href = (target && target !== '/' && !target.startsWith('/login'))

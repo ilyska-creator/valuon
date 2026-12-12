@@ -1,9 +1,10 @@
-import { supabase, setSessionOnly } from './supabase-client.js?v=202612120935';
-import { checkSignupRateLimit, isValidEmail, logError, mountTurnstile, executeTurnstileOnDemand, clearTurnstileOnDemand, getResendCooldownLeft, setResendCooldown } from './security.js?v=202612120935';
-import { initPasswordStrength, checkPasswordStrength, initPasswordMatch } from './password-strength.js?v=202612120935';
-import { getAuthSession } from './dashboard-auth.js?v=202612120935';
-import { prefersReducedMotion } from './segmented-indicator.js?v=202612120935';
-import { haptic } from './ui-effects.js?v=202612120935';
+import { supabase, setSessionOnly } from './supabase-client.js?v=202612121248';
+import { checkSignupRateLimit, isValidEmail, logError, mountTurnstile, executeTurnstileOnDemand, clearTurnstileOnDemand, getResendCooldownLeft, setResendCooldown } from './security.js?v=202612121248';
+import { initPasswordStrength, checkPasswordStrength, initPasswordMatch } from './password-strength.js?v=202612121248';
+import { getAuthSession } from './dashboard-auth.js?v=202612121248';
+import { prefersReducedMotion } from './segmented-indicator.js?v=202612121248';
+import { haptic } from './ui-effects.js?v=202612121248';
+import { linkTelegramInMiniApp } from './telegram-miniapp.js?v=202612121248';
 
 const getLang = () => (window.getValuonLang ? window.getValuonLang() : 'en');
 
@@ -450,6 +451,8 @@ document.addEventListener('DOMContentLoaded', async () => {
                         showToast(tr('toast_bind_receipts_failed', 'Failed to link old partner receipts'), 'warning');
                     }
 
+                    await linkTelegramInMiniApp(supabase).catch(() => {});
+
                     haptic('success');
                     const authCardSuccess = registerForm.closest('.auth-card');
                     const reduced = prefersReducedMotion();
@@ -531,6 +534,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                                 } catch (bindErr) {
                                     logError('reg:otpBind', bindErr);
                                 }
+                                await linkTelegramInMiniApp(supabase).catch(() => {});
                                 showToast(tr('toast_email_verified', 'Email verified! Welcome to Valuon'), 'success');
                                 const reducedMotion = prefersReducedMotion();
                                 const cardEl = registerForm.closest('.auth-card');

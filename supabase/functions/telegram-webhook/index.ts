@@ -99,8 +99,8 @@ Deno.serve(async (req: Request) => {
         await sendTelegramMessage(botToken, chatId, msgT.statusConnected(String(prof.phone), alertsOn), {
           inline_keyboard: [
             [
-              { text: msgT.btnOpenValuon, url: `${appOrigin}/dashboard#view-receipts` },
-              { text: msgT.btnSettings, url: `${appOrigin}/dashboard#view-settings` },
+              { text: msgT.btnOpenValuon, web_app: { url: `${appOrigin}/dashboard?view=view-receipts` } },
+              { text: msgT.btnSettings, web_app: { url: `${appOrigin}/dashboard?view=view-settings` } },
             ],
           ],
         });
@@ -108,7 +108,7 @@ Deno.serve(async (req: Request) => {
         await sendTelegramMessage(botToken, chatId, msgT.welcomeUnlinked, {
           inline_keyboard: [
             [
-              { text: msgT.btnOpenSettings, url: `${appOrigin}/dashboard#view-settings` },
+              { text: msgT.btnOpenSettings, web_app: { url: `${appOrigin}/dashboard?view=view-settings` } },
             ],
           ],
         });
@@ -152,7 +152,7 @@ Deno.serve(async (req: Request) => {
           {
             inline_keyboard: [
               [
-                { text: startT.btnOpenSettings, url: `${appOrigin}/dashboard#view-settings` },
+                { text: startT.btnOpenSettings, web_app: { url: `${appOrigin}/dashboard?view=view-settings` } },
               ],
             ],
           },
@@ -404,8 +404,8 @@ Deno.serve(async (req: Request) => {
 
       // Message 2: return-to-site inline button
       const returnUrl = boundCount > 0
-        ? `${appOrigin}/dashboard#view-receipts`
-        : `${appOrigin}/dashboard#view-settings`;
+        ? `${appOrigin}/dashboard?view=view-receipts`
+        : `${appOrigin}/dashboard?view=view-settings`;
       const returnLabel = boundCount > 0 ? contactT.btnOpenReceipts : contactT.btnReturn;
 
       await sendTelegramMessage(
@@ -413,7 +413,7 @@ Deno.serve(async (req: Request) => {
         chatId,
         contactT.alertsInfo,
         {
-          inline_keyboard: [[{ text: returnLabel, url: returnUrl }]],
+          inline_keyboard: [[{ text: returnLabel, web_app: { url: returnUrl } }]],
         },
       );
 

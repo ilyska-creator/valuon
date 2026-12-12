@@ -1,10 +1,11 @@
-import { requireAuth, setupLogout, getCurrentProfile } from './dashboard-auth.js?v=202612120935';
-import { escapeHtml, logError, pluralRu } from './security.js?v=202612120935';
-import { attachModalA11y } from './modal-a11y.js?v=202612120935';
-import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612120935';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612120935';
-import { parseLocalDate } from './warranty-utils.js?v=202612120935';
-import { collapseAndRemove, haptic, pulseHighlight } from './ui-effects.js?v=202612120935';
+import { requireAuth, setupLogout, getCurrentProfile } from './dashboard-auth.js?v=202612121248';
+import { escapeHtml, logError, pluralRu } from './security.js?v=202612121248';
+import { attachModalA11y } from './modal-a11y.js?v=202612121248';
+import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612121248';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612121248';
+import { parseLocalDate } from './warranty-utils.js?v=202612121248';
+import { collapseAndRemove, haptic, pulseHighlight } from './ui-effects.js?v=202612121248';
+import { isTelegramMiniApp, downloadFileInMiniApp } from './telegram-miniapp.js?v=202612121248';
 
 let pendingDeleteId = null;
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
@@ -505,6 +506,10 @@ function initAttachmentsViewer() {
         dlBtn.disabled = true;
         dlBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
         try {
+            if (isTelegramMiniApp()) {
+                const fileName = buildDownloadFilename(`${attViewerReceiptName}-${attViewerIdx + 1}`, cur.type, cur.path, '');
+                if (downloadFileInMiniApp(safeUrl, fileName)) return;
+            }
             const res = await fetch(safeUrl);
             if (!res.ok) throw new Error('Download failed');
             const blob = await res.blob();
@@ -1348,6 +1353,10 @@ function restoreListeners(client, userId) {
                 const url = await resolveFreshReceiptUrl(btn);
                 const safeUrl = getSafeReceiptUrl(url);
                 if (!safeUrl) throw new Error('Invalid or missing receipt URL');
+                if (isTelegramMiniApp()) {
+                    const fileName = buildDownloadFilename(name, btn.dataset.fileType, btn.dataset.filePath, '');
+                    if (downloadFileInMiniApp(safeUrl, fileName)) return;
+                }
                 const response = await fetch(safeUrl);
                 if (!response.ok) throw new Error('Network response was not ok');
                 const blob = await response.blob();
@@ -1521,7 +1530,7 @@ function restoreListeners(client, userId) {
         modal.setAttribute('aria-hidden', 'false');
 
         try {
-            const rg = await import('./receipt-generator.js?v=202612120935');
+            const rg = await import('./receipt-generator.js?v=202612121248');
             const qrPayload = verifyUrl || rg.buildQrPayload(receipt)?.data;
             if (qrPayload && imgEl) {
                 const renderQr = () => {
@@ -1549,7 +1558,7 @@ function restoreListeners(client, userId) {
             btn.disabled = true;
             btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
             try {
-                const { ensurePdfLibsLoaded, downloadReceiptPDF } = await import('./receipt-generator.js?v=202612120935');
+                const { ensurePdfLibsLoaded, downloadReceiptPDF } = await import('./receipt-generator.js?v=202612121248');
                 await ensurePdfLibsLoaded();
                 const userPhoneForPdf = await fetchCurrentUserPhone(client, userId);
                 const pdfOrFilter = buildBuyerReceiptOrFilter({ userId, email: currentUserEmail, phone: userPhoneForPdf });
@@ -2262,7 +2271,7 @@ function createUploadModal(client, userId) {
         setOcrStatus(t.ocr_preparing || (isRu ? 'Загрузка распознавания (в браузере, фото никуда не отправляется)…' : 'Running local OCR in your browser…'));
 
         try {
-            const ocrMod = await import('./receipt-ocr.js?v=202612120935');
+            const ocrMod = await import('./receipt-ocr.js?v=202612121248');
             ocrModRef = ocrMod;
             const { scanReceiptFile } = ocrMod;
             if (signal.aborted) return;

@@ -1,7 +1,8 @@
-import { supabase, SUPABASE_URL } from './supabase-client.js?v=202612120935';
-import { logError } from './security.js?v=202612120935';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612120935';
-import { morphCopyButton, haptic } from './ui-effects.js?v=202612120935';
+import { supabase, SUPABASE_URL } from './supabase-client.js?v=202612121248';
+import { logError } from './security.js?v=202612121248';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612121248';
+import { morphCopyButton, haptic } from './ui-effects.js?v=202612121248';
+import './telegram-miniapp.js?v=202612121045';
 
 const verifyTabsWrap = document.querySelector('.verify-tabs');
 const verifyTabIndicatorEl = document.getElementById('verify-tab-indicator');
@@ -1322,6 +1323,12 @@ const copyLinkBtn = document.getElementById('verify-copy-link-btn');
 let cameraStartSeq = 0;
 
 async function startCamera() {
+    if (typeof window.openTelegramQrScanner === 'function') {
+        const opened = window.openTelegramQrScanner((scannedText) => {
+            verifyReceiptFromQRData(scannedText);
+        });
+        if (opened) return;
+    }
     const seq = ++cameraStartSeq;
     try {
         const stream = await navigator.mediaDevices.getUserMedia({

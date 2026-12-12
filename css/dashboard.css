@@ -6305,3 +6305,21 @@ html:not([data-theme="dark"]) .mobile-top-bar {
     min-width: 100px;
     justify-content: center;
 }
+
+
+/* === Telegram Mini App (WebApp) Polish === */
+html.tg-miniapp body {
+    min-height: var(--tg-viewport-stable-height, 100vh);
+}
+
+html.tg-miniapp .pwa-install-banner,
+html.tg-miniapp #pwa-install-banner,
+html.tg-miniapp .notif-pwa-card,
+html.tg-miniapp #pwa-install-btn,
+html.tg-miniapp .cookie-banner {
+    display: none !important;
+}
+
+html.tg-miniapp .bottom-nav {
+    padding-bottom: max(env(safe-area-inset-bottom, 0px), 8px);
+}
