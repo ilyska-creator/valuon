@@ -457,5 +457,19 @@
     "walkin_claimed_live": "Customer claimed receipt",
     "walkin_show_qr_title": "Show QR to customer",
     "status_walkin_short": "QR · waiting",
-    "status_walkin_pending": "Awaiting QR scan"
+    "status_walkin_pending": "Awaiting QR scan",
+    "payment_bank_transfer": "Bank transfer",
+    "payment_online": "Online",
+    "payment_other": "Other",
+    "filters_btn": "Filters",
+    "filter_period_label": "Period",
+    "filter_period_all": "All time",
+    "filter_period_today": "Today",
+    "filter_period_7d": "7 days",
+    "filter_period_month": "This month",
+    "filter_date_from": "From",
+    "filter_date_to": "To",
+    "filter_payment_all": "All methods",
+    "filter_pos_all": "All registers",
+    "filter_clear_btn": "Clear"
 }

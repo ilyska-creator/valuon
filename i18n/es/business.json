@@ -457,5 +457,19 @@
     "walkin_claimed_live": "El cliente guardó el recibo",
     "walkin_show_qr_title": "Mostrar QR al cliente",
     "status_walkin_short": "QR · espera",
-    "status_walkin_pending": "Esperando escaneo QR"
+    "status_walkin_pending": "Esperando escaneo QR",
+    "payment_bank_transfer": "Transferencia bancaria",
+    "payment_online": "En línea",
+    "payment_other": "Otro",
+    "filters_btn": "Filtros",
+    "filter_period_label": "Período",
+    "filter_period_all": "Todo",
+    "filter_period_today": "Hoy",
+    "filter_period_7d": "7 días",
+    "filter_period_month": "Este mes",
+    "filter_date_from": "Desde",
+    "filter_date_to": "Hasta",
+    "filter_payment_all": "Todos los métodos",
+    "filter_pos_all": "Todas las cajas",
+    "filter_clear_btn": "Limpiar"
 }

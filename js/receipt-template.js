@@ -5,7 +5,7 @@
 // are in different trust domains (a shop's item/store name ends up
 // rendered in a *buyer's* browser when they download their receipt).
 
-import { getCustomerContactLines, formatPhoneDisplay } from './phone-utils.js?v=202612120811';
+import { getCustomerContactLines, formatPhoneDisplay } from './phone-utils.js?v=202612120818';
 
 const FONTS_LINK_ID = 'valuon-receipt-fonts';
 const CARD_WIDTH = 800; // css px — the layout units below assume this width
@@ -131,7 +131,14 @@ function formatDate(isoString) {
     return `${datePart} · ${timePart}`;
 }
 
-const PAYMENT_LABELS = { card: 'Card', cash: 'Cash' };
+const PAYMENT_LABELS = {
+    card: 'Card',
+    cash: 'Cash',
+    bank_transfer: 'Bank Transfer',
+    transfer: 'Bank Transfer',
+    online: 'Online',
+    other: 'Other',
+};
 function formatPayment(method) {
     if (!method) return '—';
     return PAYMENT_LABELS[method] || (method.charAt(0).toUpperCase() + method.slice(1));

@@ -457,5 +457,19 @@
     "walkin_claimed_live": "Kunde hat Beleg übernommen",
     "walkin_show_qr_title": "QR-Code dem Kunden zeigen",
     "status_walkin_short": "QR · offen",
-    "status_walkin_pending": "Wartet auf QR-Scan"
+    "status_walkin_pending": "Wartet auf QR-Scan",
+    "payment_bank_transfer": "Überweisung",
+    "payment_online": "Online",
+    "payment_other": "Sonstige",
+    "filters_btn": "Filter",
+    "filter_period_label": "Zeitraum",
+    "filter_period_all": "Gesamt",
+    "filter_period_today": "Heute",
+    "filter_period_7d": "7 Tage",
+    "filter_period_month": "Dieser Monat",
+    "filter_date_from": "Von",
+    "filter_date_to": "Bis",
+    "filter_payment_all": "Alle Zahlungsarten",
+    "filter_pos_all": "Alle Kassen",
+    "filter_clear_btn": "Zurücksetzen"
 }

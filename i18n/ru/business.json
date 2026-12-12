@@ -457,5 +457,19 @@
     "walkin_claimed_live": "Покупатель забрал чек",
     "walkin_show_qr_title": "Показать QR покупателю",
     "status_walkin_short": "QR · ждёт",
-    "status_walkin_pending": "Ожидает сканирования QR"
+    "status_walkin_pending": "Ожидает сканирования QR",
+    "payment_bank_transfer": "Банковский перевод",
+    "payment_online": "Онлайн",
+    "payment_other": "Другое",
+    "filters_btn": "Фильтры",
+    "filter_period_label": "Период",
+    "filter_period_all": "За всё время",
+    "filter_period_today": "Сегодня",
+    "filter_period_7d": "7 дней",
+    "filter_period_month": "Этот месяц",
+    "filter_date_from": "От",
+    "filter_date_to": "До",
+    "filter_payment_all": "Все способы",
+    "filter_pos_all": "Все кассы",
+    "filter_clear_btn": "Сбросить"
 }

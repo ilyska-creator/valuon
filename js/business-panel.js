@@ -1,18 +1,18 @@
-import { requireAuth } from './dashboard-auth.js?v=202612120811';
+import { requireAuth } from './dashboard-auth.js?v=202612120818';
 let _receiptGenMod = null;
 let _receiptGenPromise = null;
 function loadReceiptGenerator() {
     if (_receiptGenMod) return Promise.resolve(_receiptGenMod);
     if (!_receiptGenPromise) {
-        _receiptGenPromise = import('./receipt-generator.js?v=202612120811').then((mod) => {
+        _receiptGenPromise = import('./receipt-generator.js?v=202612120818').then((mod) => {
             _receiptGenMod = mod;
             return mod;
         });
     }
     return _receiptGenPromise;
 }
-import { escapeHtml, logError, pluralRu } from './security.js?v=202612120811';
-import { attachModalA11y } from './modal-a11y.js?v=202612120811';
+import { escapeHtml, logError, pluralRu } from './security.js?v=202612120818';
+import { attachModalA11y } from './modal-a11y.js?v=202612120818';
 import {
     normalizePhone,
     splitPhone,
@@ -26,10 +26,10 @@ import {
     escapeIlikePattern,
     quotePostgrestLiteral,
     fetchCurrentUserPhone
-} from './phone-utils.js?v=202612120811';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612120811';
-import { parseLocalDate } from './warranty-utils.js?v=202612120811';
-import { haptic, morphCopyButton } from './ui-effects.js?v=202612120811';
+} from './phone-utils.js?v=202612120818';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612120818';
+import { parseLocalDate } from './warranty-utils.js?v=202612120818';
+import { haptic, morphCopyButton } from './ui-effects.js?v=202612120818';
 
 const round2 = (v) => Math.round((v + Number.EPSILON) * 100) / 100;
 
@@ -107,7 +107,46 @@ async function initBusinessPanel() {
 
     let receiptFilter = 'all';
     let receiptSearchQuery = '';
+    let receiptDatePreset = 'all';
+    let receiptDateFrom = '';
+    let receiptDateTo = '';
+    let receiptPaymentFilter = '';
+    let receiptPosFilter = '';
     const expandedReceiptIds = new Set();
+
+    function getActiveAdvancedFilterCount() {
+        let n = 0;
+        if (receiptDateFrom || receiptDateTo) n += 1;
+        if (receiptPaymentFilter) n += 1;
+        if (receiptPosFilter) n += 1;
+        return n;
+    }
+
+    function hasAnyReceiptFilter() {
+        return receiptFilter !== 'all'
+            || receiptSearchQuery.trim().length > 0
+            || getActiveAdvancedFilterCount() > 0;
+    }
+
+    function formatPaymentMethodLabel(method, tObj, langOverride) {
+        const key = String(method || '').trim().toLowerCase();
+        const curLang = langOverride || (window.getValuonLang ? window.getValuonLang() : 'en');
+        const t = tObj || (window.businessTranslations?.[curLang] || window.businessTranslations?.en || {});
+        if (key === 'cash') return t.payment_cash || (curLang !== 'ru' ? 'Cash' : 'Наличные');
+        if (key === 'card') return t.payment_card || (curLang !== 'ru' ? 'Card' : 'Карта');
+        if (key === 'bank_transfer' || key === 'transfer') return t.payment_bank_transfer || (curLang !== 'ru' ? 'Bank transfer' : 'Банковский перевод');
+        if (key === 'online') return t.payment_online || (curLang !== 'ru' ? 'Online' : 'Онлайн');
+        if (key === 'other') return t.payment_other || (curLang !== 'ru' ? 'Other' : 'Другое');
+        return method || '—';
+    }
+
+    function getPaymentMethodIcon(method) {
+        const key = String(method || '').trim().toLowerCase();
+        if (key === 'cash') return 'fa-money-bill-wave';
+        if (key === 'bank_transfer' || key === 'transfer') return 'fa-building-columns';
+        if (key === 'online') return 'fa-globe';
+        return 'fa-credit-card';
+    }
 
     function getLifecycleStatus(r) {
         return r?.lifecycle_status || 'active';
@@ -236,7 +275,7 @@ async function initBusinessPanel() {
         if (xlsxBtn) xlsxBtn.disabled = !hasReceipts || isExportingReceipts;
         if (csvBtn) csvBtn.disabled = !hasReceipts || isExportingReceipts;
         if (scopeEl) {
-            const isFiltered = receiptFilter !== 'all' || receiptSearchQuery.trim().length > 0;
+            const isFiltered = hasAnyReceiptFilter();
             const tpl = isFiltered
                 ? (dict.export_scope_filtered || 'По фильтру: {n} из {total}')
                 : (dict.export_scope_all || 'Все чеки: {n}');
@@ -253,8 +292,12 @@ async function initBusinessPanel() {
         const warrantySuffix = t.warranty_suffix || 'мес.';
         const warrantyDaysSuffix = t.warranty_days_suffix || (lang !== 'ru' ? 'd.' : 'дн.');
         const payMethodMap = {
-            card: t.payment_card || 'Card',
-            cash: t.payment_cash || 'Cash',
+            card: formatPaymentMethodLabel('card', t, currentLang),
+            cash: formatPaymentMethodLabel('cash', t, currentLang),
+            bank_transfer: formatPaymentMethodLabel('bank_transfer', t, currentLang),
+            transfer: formatPaymentMethodLabel('transfer', t, currentLang),
+            online: formatPaymentMethodLabel('online', t, currentLang),
+            other: formatPaymentMethodLabel('other', t, currentLang),
         };
 
         const filtered = receiptsList || [];
@@ -262,13 +305,14 @@ async function initBusinessPanel() {
         const shopTotal = Math.max(receiptsAllCount, matchedTotal);
         const searchQueryTrimmed = receiptSearchQuery.trim();
         const hasSearch = searchQueryTrimmed.length > 0;
+        const hasAdvFilters = getActiveAdvancedFilterCount() > 0;
 
         updateExportMenuState(matchedTotal, shopTotal, t);
 
         const searchMetaEl = document.getElementById('receipt-search-meta');
         const searchCounterEl = document.getElementById('receipt-search-counter');
         if (searchMetaEl && searchCounterEl) {
-            if (hasSearch && shopTotal > 0) {
+            if ((hasSearch || hasAdvFilters) && shopTotal > 0) {
                 const countTpl = t.search_results_count || (currentLang !== 'ru' ? 'Found: {found} of {total}' : 'Найдено: {found} из {total}');
                 searchCounterEl.textContent = countTpl
                     .replace('{found}', String(matchedTotal))
@@ -306,7 +350,7 @@ async function initBusinessPanel() {
                         : (t.no_filtered_receipts_desc || 'Попробуйте выбрать другой фильтр.');
                 }
                 if (resetBtn) {
-                    resetBtn.style.display = (hasSearch || receiptFilter !== 'all') ? 'inline-flex' : 'none';
+                    resetBtn.style.display = hasAnyReceiptFilter() ? 'inline-flex' : 'none';
                 }
             }
         }
@@ -427,7 +471,7 @@ async function initBusinessPanel() {
                     value: bindingFullText,
                 },
                 {
-                    icon: payMethodVal === 'cash' ? 'fa-money-bill-wave' : 'fa-credit-card',
+                    icon: getPaymentMethodIcon(payMethodVal),
                     label: t.ledger_details_payment || 'Оплата',
                     value: payMethod,
                 },
@@ -737,9 +781,7 @@ async function initBusinessPanel() {
                 : Boolean(contactVal && /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(contactVal)));
         if (isContactReady) {
             const payMethodSelect = forms.receipt?.querySelector('[name="payment_method"]');
-            const payText = payMethodSelect?.value === 'cash'
-                ? (t.payment_cash || (bizLang() !== 'ru' ? 'Cash' : 'Наличные'))
-                : (t.payment_card || (bizLang() !== 'ru' ? 'Card' : 'Карта'));
+            const payText = formatPaymentMethodLabel(payMethodSelect?.value || 'card', t, bizLang());
             if (clientChipText) clientChipText.textContent = `${contactVal} · ${payText}`;
             clientChipEl.classList.remove('is-hidden');
             clientExpandedEl.classList.add('is-collapsed');
@@ -2105,10 +2147,7 @@ async function initBusinessPanel() {
             }
         }
         if (paymentEl) {
-            const payMethod = receiptData.payment_method === 'cash'
-                ? (t.payment_cash || (bizLang() !== 'ru' ? 'Cash' : 'Наличные'))
-                : (t.payment_card || (bizLang() !== 'ru' ? 'Card' : 'Карта'));
-            paymentEl.textContent = payMethod;
+            paymentEl.textContent = formatPaymentMethodLabel(receiptData.payment_method || 'card', t, bizLang());
         }
         if (itemsCountEl) {
             const items = receiptData.receipt_items || [];
@@ -2676,6 +2715,36 @@ async function initBusinessPanel() {
         }
         renderTerminalsWidget();
         renderPosSelect();
+        renderPosFilterSelect();
+    }
+
+    function renderPosFilterSelect() {
+        const posGroup = document.getElementById('filter-pos-group');
+        const posSelect = document.getElementById('filter-pos-terminal');
+        if (!posSelect) return;
+        const t = bizT();
+        const prevVal = receiptPosFilter || posSelect.value || '';
+        posSelect.innerHTML = '';
+        const allOpt = document.createElement('option');
+        allOpt.value = '';
+        allOpt.setAttribute('data-i18n', 'filter_pos_all');
+        allOpt.textContent = t.filter_pos_all || (bizLang() !== 'ru' ? 'All registers' : 'Все кассы');
+        posSelect.appendChild(allOpt);
+        for (const term of currentTerminals) {
+            const opt = document.createElement('option');
+            opt.value = term.id;
+            opt.textContent = term.serial_number ? `${term.name} (${term.serial_number})` : term.name;
+            posSelect.appendChild(opt);
+        }
+        if (prevVal && currentTerminals.some((x) => x.id === prevVal)) {
+            posSelect.value = prevVal;
+        } else {
+            posSelect.value = '';
+            receiptPosFilter = '';
+        }
+        if (posGroup) {
+            posGroup.style.display = currentTerminals.length > 0 ? '' : 'none';
+        }
     }
 
     function renderTerminalsWidget() {
@@ -3940,7 +4009,7 @@ async function initBusinessPanel() {
     document.getElementById('open-file-import-catalog-btn')?.addEventListener('click', async () => {
         if (!currentShop || !currentClient) return;
         try {
-            const { openCatalogFileImportModal } = await import('./catalog-import.js?v=202612120811');
+            const { openCatalogFileImportModal } = await import('./catalog-import.js?v=202612120818');
             openCatalogFileImportModal({
                 getShop: () => currentShop,
                 getClient: () => currentClient,
@@ -6625,13 +6694,130 @@ async function initBusinessPanel() {
     const searchClearBtn = document.getElementById('receipt-search-clear');
     const searchResetInlineBtn = document.getElementById('receipt-search-reset-inline');
     const resetFiltersEmptyBtn = document.getElementById('reset-receipt-filters-btn');
+    const toggleFiltersBtn = document.getElementById('toggle-receipt-filters-btn');
+    const filtersBadgeEl = document.getElementById('receipt-filters-badge');
+    const advFiltersPanel = document.getElementById('receipt-advanced-filters');
+    const datePresetBtns = [...document.querySelectorAll('.receipt-date-preset')];
+    const filterDateFromInput = document.getElementById('filter-date-from');
+    const filterDateToInput = document.getElementById('filter-date-to');
+    const filterPaymentSelect = document.getElementById('filter-payment-method');
+    const filterPosSelect = document.getElementById('filter-pos-terminal');
+    const clearAdvFiltersBtn = document.getElementById('clear-advanced-filters-btn');
     let searchDebounceTimer = null;
+
+    function formatLocalYmd(d) {
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        return `${y}-${m}-${day}`;
+    }
+
+    function updateAdvancedFiltersBadge() {
+        const count = getActiveAdvancedFilterCount();
+        if (filtersBadgeEl) {
+            filtersBadgeEl.textContent = String(count);
+            filtersBadgeEl.classList.toggle('is-hidden', count === 0);
+        }
+        toggleFiltersBtn?.classList.toggle('has-active', count > 0);
+    }
+
+    function syncDatePresetButtons() {
+        datePresetBtns.forEach((btn) => {
+            btn.classList.toggle('active', btn.dataset.datePreset === receiptDatePreset);
+        });
+    }
+
+    function clearAdvancedFiltersState() {
+        receiptDatePreset = 'all';
+        receiptDateFrom = '';
+        receiptDateTo = '';
+        receiptPaymentFilter = '';
+        receiptPosFilter = '';
+        if (filterDateFromInput) filterDateFromInput.value = '';
+        if (filterDateToInput) filterDateToInput.value = '';
+        if (filterPaymentSelect) filterPaymentSelect.value = '';
+        if (filterPosSelect) filterPosSelect.value = '';
+        syncDatePresetButtons();
+        updateAdvancedFiltersBadge();
+    }
+
+    function applyDatePreset(preset) {
+        receiptDatePreset = preset;
+        const now = new Date();
+        if (preset === 'today') {
+            const today = formatLocalYmd(now);
+            receiptDateFrom = today;
+            receiptDateTo = today;
+        } else if (preset === '7d') {
+            const start = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 6);
+            receiptDateFrom = formatLocalYmd(start);
+            receiptDateTo = formatLocalYmd(now);
+        } else if (preset === 'month') {
+            const start = new Date(now.getFullYear(), now.getMonth(), 1);
+            receiptDateFrom = formatLocalYmd(start);
+            receiptDateTo = formatLocalYmd(now);
+        } else {
+            receiptDateFrom = '';
+            receiptDateTo = '';
+        }
+        if (filterDateFromInput) filterDateFromInput.value = receiptDateFrom;
+        if (filterDateToInput) filterDateToInput.value = receiptDateTo;
+        syncDatePresetButtons();
+        updateAdvancedFiltersBadge();
+        loadReceiptsPage({ append: false, animateRows: true });
+    }
+
+    toggleFiltersBtn?.addEventListener('click', () => {
+        if (!advFiltersPanel) return;
+        const willOpen = advFiltersPanel.classList.contains('is-hidden');
+        advFiltersPanel.classList.toggle('is-hidden', !willOpen);
+        advFiltersPanel.setAttribute('aria-hidden', String(!willOpen));
+        toggleFiltersBtn.setAttribute('aria-expanded', String(willOpen));
+        toggleFiltersBtn.classList.toggle('is-open', willOpen);
+    });
+
+    datePresetBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+            applyDatePreset(btn.dataset.datePreset || 'all');
+        });
+    });
+
+    const onCustomDateChange = () => {
+        receiptDateFrom = filterDateFromInput?.value || '';
+        receiptDateTo = filterDateToInput?.value || '';
+        receiptDatePreset = (receiptDateFrom || receiptDateTo) ? 'custom' : 'all';
+        syncDatePresetButtons();
+        updateAdvancedFiltersBadge();
+        loadReceiptsPage({ append: false, animateRows: true });
+    };
+    filterDateFromInput?.addEventListener('change', onCustomDateChange);
+    filterDateToInput?.addEventListener('change', onCustomDateChange);
+
+    filterPaymentSelect?.addEventListener('change', () => {
+        receiptPaymentFilter = filterPaymentSelect.value || '';
+        updateAdvancedFiltersBadge();
+        loadReceiptsPage({ append: false, animateRows: true });
+    });
+
+    filterPosSelect?.addEventListener('change', () => {
+        receiptPosFilter = filterPosSelect.value || '';
+        updateAdvancedFiltersBadge();
+        loadReceiptsPage({ append: false, animateRows: true });
+    });
+
+    clearAdvFiltersBtn?.addEventListener('click', () => {
+        if (getActiveAdvancedFilterCount() === 0) return;
+        clearAdvancedFiltersState();
+        releaseReceiptsContainerHeight();
+        loadReceiptsPage({ append: false, animateRows: true });
+    });
 
     function resetSearchAndFilters(focusSearch = false) {
         if (searchDebounceTimer) clearTimeout(searchDebounceTimer);
         if (searchInput) searchInput.value = '';
         receiptSearchQuery = '';
         if (searchClearBtn) searchClearBtn.style.display = 'none';
+        clearAdvancedFiltersState();
         if (receiptFilter !== 'all' && filterBar) {
             receiptFilter = 'all';
             filterBar.querySelectorAll('.receipt-filter-btn').forEach(b => {
@@ -6684,12 +6870,7 @@ async function initBusinessPanel() {
     }
 
     searchResetInlineBtn?.addEventListener('click', () => {
-        if (searchInput) searchInput.value = '';
-        receiptSearchQuery = '';
-        if (searchClearBtn) searchClearBtn.style.display = 'none';
-        if (receiptFilter === 'all') releaseReceiptsContainerHeight();
-        loadReceiptsPage({ append: false, animateRows: true });
-        searchInput?.focus();
+        resetSearchAndFilters(true);
     });
 
     resetFiltersEmptyBtn?.addEventListener('click', () => resetSearchAndFilters(false));
@@ -6697,7 +6878,7 @@ async function initBusinessPanel() {
     // Release locked height gracefully if the user scrolls back above the receipts section
     window.addEventListener('scroll', () => {
         if (lockedReceiptsMinHeight <= 0) return;
-        if (receiptSearchQuery.trim() || receiptFilter !== 'all') return;
+        if (hasAnyReceiptFilter()) return;
         const container = document.querySelector('.receipts-list-container');
         if (!container) return;
         if (container.getBoundingClientRect().top > 120) {
@@ -6771,8 +6952,12 @@ async function initBusinessPanel() {
         const bt = window.businessTranslations || {};
         const t = bt[currentLang] || bt.en || {};
         const payMethodMap = {
-            card: t.payment_card || 'Card',
-            cash: t.payment_cash || 'Cash',
+            card: formatPaymentMethodLabel('card', t, currentLang),
+            cash: formatPaymentMethodLabel('cash', t, currentLang),
+            bank_transfer: formatPaymentMethodLabel('bank_transfer', t, currentLang),
+            transfer: formatPaymentMethodLabel('transfer', t, currentLang),
+            online: formatPaymentMethodLabel('online', t, currentLang),
+            other: formatPaymentMethodLabel('other', t, currentLang),
         };
         const filtered = Array.isArray(rowsOverride) ? rowsOverride : (currentReceiptsList || []);
         const lcLabelMap = {
@@ -6900,7 +7085,7 @@ async function initBusinessPanel() {
                 }
             }
 
-            const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612120811');
+            const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612120818');
             const blob = buildXlsxBlob([
                 {
                     name: t.export_sheet_receipts || (currentLang !== 'ru' ? 'Receipts' : 'Чеки'),
@@ -7183,7 +7368,31 @@ async function initBusinessPanel() {
         }
     }
 
-    function applyServerReceiptFilters(query, { filter = 'all', search = '', hasPhoneCol = true, hasLifecycleCol = true, matchedItemReceiptIds = [] } = {}) {
+    function buildFilterDateBounds(dateFrom, dateTo) {
+        let fromIso = null;
+        let toIso = null;
+        if (dateFrom && /^\d{4}-\d{2}-\d{2}$/.test(dateFrom)) {
+            const [y, m, d] = dateFrom.split('-').map(Number);
+            fromIso = new Date(y, m - 1, d, 0, 0, 0, 0).toISOString();
+        }
+        if (dateTo && /^\d{4}-\d{2}-\d{2}$/.test(dateTo)) {
+            const [y, m, d] = dateTo.split('-').map(Number);
+            toIso = new Date(y, m - 1, d, 23, 59, 59, 999).toISOString();
+        }
+        return { fromIso, toIso };
+    }
+
+    function applyServerReceiptFilters(query, {
+        filter = 'all',
+        search = '',
+        dateFrom = '',
+        dateTo = '',
+        paymentMethod = '',
+        posTerminalId = '',
+        hasPhoneCol = true,
+        hasLifecycleCol = true,
+        matchedItemReceiptIds = []
+    } = {}) {
         let q = query;
         if (hasLifecycleCol) {
             if (filter === 'active') {
@@ -7191,6 +7400,19 @@ async function initBusinessPanel() {
             } else if (filter === 'closed') {
                 q = q.in('lifecycle_status', ['partially_refunded', 'refunded', 'voided']);
             }
+        }
+        const { fromIso, toIso } = buildFilterDateBounds(dateFrom, dateTo);
+        if (fromIso) q = q.gte('purchase_date', fromIso);
+        if (toIso) q = q.lte('purchase_date', toIso);
+        if (paymentMethod) {
+            if (paymentMethod === 'bank_transfer') {
+                q = q.in('payment_method', ['bank_transfer', 'transfer']);
+            } else {
+                q = q.eq('payment_method', paymentMethod);
+            }
+        }
+        if (posTerminalId) {
+            q = q.eq('pos_terminal_id', posTerminalId);
         }
         const trimmed = String(search || '').trim();
         if (trimmed) {
@@ -7227,9 +7449,64 @@ async function initBusinessPanel() {
         return q;
     }
 
-    async function fetchReceiptsPage(sbClient, shopId, { offset = 0, limit = RECEIPTS_PAGE_SIZE, filter = receiptFilter, search = receiptSearchQuery } = {}) {
-        let matchedItemReceiptIds = [];
+    async function fetchReceiptsPage(sbClient, shopId, {
+        offset = 0,
+        limit = RECEIPTS_PAGE_SIZE,
+        filter = receiptFilter,
+        search = receiptSearchQuery,
+        dateFrom = receiptDateFrom,
+        dateTo = receiptDateTo,
+        paymentMethod = receiptPaymentFilter,
+        posTerminalId = receiptPosFilter
+    } = {}) {
         const trimmedSearch = String(search || '').trim();
+        const { fromIso, toIso } = buildFilterDateBounds(dateFrom, dateTo);
+
+        // Primary path: single server-side RPC using pg_trgm across receipt_items + all filters (no 1000-row cap)
+        try {
+            const rpcRes = await sbClient.rpc('search_shop_receipt_ids', {
+                p_shop_id: shopId,
+                p_status_filter: filter || 'all',
+                p_search: trimmedSearch || null,
+                p_date_from: fromIso,
+                p_date_to: toIso,
+                p_payment_method: paymentMethod || null,
+                p_pos_terminal_id: posTerminalId || null,
+                p_limit: limit,
+                p_offset: offset,
+            });
+            if (!rpcRes.error && Array.isArray(rpcRes.data)) {
+                if (rpcRes.data.length === 0) {
+                    return { rows: [], total: 0 };
+                }
+                const pageIds = rpcRes.data.map((r) => r.receipt_id).filter(Boolean);
+                const total = Number(rpcRes.data[0]?.total_count ?? pageIds.length);
+                const runDetails = (selectCols) => sbClient
+                    .from('business_receipts')
+                    .select(selectCols)
+                    .in('id', pageIds)
+                    .order('sort_order', { referencedTable: 'receipt_items', ascending: true });
+                let detRes = await runDetails(RECEIPTS_SELECT_FULL);
+                if (detRes.error && detRes.error.code === '42703') {
+                    detRes = await runDetails(RECEIPTS_SELECT_NOPHONE);
+                }
+                if (detRes.error && detRes.error.code === '42703') {
+                    detRes = await runDetails(RECEIPTS_SELECT_LEGACY);
+                }
+                if (detRes.error) throw detRes.error;
+                const byId = new Map((detRes.data || []).map((row) => [row.id, row]));
+                const orderedRows = pageIds.map((id) => byId.get(id)).filter(Boolean);
+                return { rows: orderedRows, total };
+            }
+            if (rpcRes.error && rpcRes.error.code !== '42883' && rpcRes.error.code !== 'PGRST202') {
+                logError('biz:searchShopReceiptIdsRpc', rpcRes.error);
+            }
+        } catch (rpcErr) {
+            logError('biz:searchShopReceiptIdsCatch', rpcErr);
+        }
+
+        // Fallback path if RPC is unavailable
+        let matchedItemReceiptIds = [];
         if (trimmedSearch) {
             try {
                 const escaped = escapeIlikePattern(trimmedSearch);
@@ -7255,7 +7532,17 @@ async function initBusinessPanel() {
                 .order('created_at', { ascending: false })
                 .order('sort_order', { referencedTable: 'receipt_items', ascending: true })
                 .range(offset, offset + limit - 1);
-            q = applyServerReceiptFilters(q, { filter, search, hasPhoneCol, hasLifecycleCol, matchedItemReceiptIds });
+            q = applyServerReceiptFilters(q, {
+                filter,
+                search,
+                dateFrom,
+                dateTo,
+                paymentMethod,
+                posTerminalId,
+                hasPhoneCol,
+                hasLifecycleCol,
+                matchedItemReceiptIds
+            });
             return q;
         };
 
@@ -7335,7 +7622,7 @@ async function initBusinessPanel() {
             }
 
             const emptyMsg = document.getElementById('no-receipts-msg');
-            if (receiptsAllCount === 0 && currentReceiptsList.length === 0 && receiptFilter === 'all' && !receiptSearchQuery.trim()) {
+            if (receiptsAllCount === 0 && currentReceiptsList.length === 0 && !hasAnyReceiptFilter()) {
                 list.grid.innerHTML = '';
                 list.grid.style.display = 'none';
                 if (emptyMsg) emptyMsg.style.display = 'block';
@@ -7420,7 +7707,7 @@ async function initBusinessPanel() {
             const receipts = pageResult.rows || [];
             receiptsTotalMatched = pageResult.total;
             currentReceiptsList = receipts;
-            if (receiptFilter === 'all' && !String(receiptSearchQuery || '').trim()) {
+            if (!hasAnyReceiptFilter()) {
                 recentUnfilteredReceipts = receipts.slice();
             }
 

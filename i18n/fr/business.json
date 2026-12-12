@@ -457,5 +457,19 @@
     "walkin_claimed_live": "Le client a récupéré le reçu",
     "walkin_show_qr_title": "Afficher le QR au client",
     "status_walkin_short": "QR · attente",
-    "status_walkin_pending": "En attente de scan QR"
+    "status_walkin_pending": "En attente de scan QR",
+    "payment_bank_transfer": "Virement bancaire",
+    "payment_online": "En ligne",
+    "payment_other": "Autre",
+    "filters_btn": "Filtres",
+    "filter_period_label": "Période",
+    "filter_period_all": "Tout",
+    "filter_period_today": "Aujourd’hui",
+    "filter_period_7d": "7 jours",
+    "filter_period_month": "Ce mois-ci",
+    "filter_date_from": "Du",
+    "filter_date_to": "Au",
+    "filter_payment_all": "Tous les modes",
+    "filter_pos_all": "Toutes les caisses",
+    "filter_clear_btn": "Effacer"
 }

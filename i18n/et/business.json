@@ -457,5 +457,19 @@
     "walkin_claimed_live": "Ostja salvestas tšeki",
     "walkin_show_qr_title": "Näita ostjale QR-koodi",
     "status_walkin_short": "QR · ootab",
-    "status_walkin_pending": "Ootab QR-i skannimist"
+    "status_walkin_pending": "Ootab QR-i skannimist",
+    "payment_bank_transfer": "Pangaülekanne",
+    "payment_online": "Veebimakse",
+    "payment_other": "Muu",
+    "filters_btn": "Filtrid",
+    "filter_period_label": "Periood",
+    "filter_period_all": "Kogu aeg",
+    "filter_period_today": "Täna",
+    "filter_period_7d": "7 päeva",
+    "filter_period_month": "See kuu",
+    "filter_date_from": "Alates",
+    "filter_date_to": "Kuni",
+    "filter_payment_all": "Kõik viisid",
+    "filter_pos_all": "Kõik kassad",
+    "filter_clear_btn": "Tühjenda"
 }
