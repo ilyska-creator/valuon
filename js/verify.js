@@ -1,8 +1,8 @@
-import { supabase, SUPABASE_URL } from './supabase-client.js?v=202612121319';
-import { logError } from './security.js?v=202612121319';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612121319';
-import { morphCopyButton, haptic } from './ui-effects.js?v=202612121319';
-import './telegram-miniapp.js?v=202612121248';
+import { supabase, SUPABASE_URL } from './supabase-client.js?v=202612121323';
+import { logError } from './security.js?v=202612121323';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612121323';
+import { morphCopyButton, haptic } from './ui-effects.js?v=202612121323';
+import './telegram-miniapp.js?v=202612121319';
 
 const verifyTabsWrap = document.querySelector('.verify-tabs');
 const verifyTabIndicatorEl = document.getElementById('verify-tab-indicator');
@@ -912,7 +912,7 @@ function buildViewDataFromVerified(receipt, shop) {
     const vatNum = parseFloat(receipt?.vatAmount ?? receipt?.vat_amount);
     const hasVatBreakdown = Number.isFinite(netNum) && Number.isFinite(vatNum) && (vatNum > 0 || netNum > 0);
     const fmtMoneyLocal = (val) => (typeof window.formatCurrency === 'function'
-        ? window.formatCurrency(val, currencyCode, currentLang)
+        ? window.formatCurrency(val, currencyCode, locale)
         : `${Number(val).toFixed(2)} ${currencyCode}`);
 
     return {

@@ -1,11 +1,11 @@
-import { requireAuth, setupLogout, getCurrentProfile } from './dashboard-auth.js?v=202612121319';
-import { escapeHtml, logError, pluralRu } from './security.js?v=202612121319';
-import { attachModalA11y } from './modal-a11y.js?v=202612121319';
-import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612121319';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612121319';
-import { parseLocalDate } from './warranty-utils.js?v=202612121319';
-import { collapseAndRemove, haptic, pulseHighlight } from './ui-effects.js?v=202612121319';
-import { isTelegramMiniApp, downloadFileInMiniApp } from './telegram-miniapp.js?v=202612121319';
+import { requireAuth, setupLogout, getCurrentProfile } from './dashboard-auth.js?v=202612121323';
+import { escapeHtml, logError, pluralRu } from './security.js?v=202612121323';
+import { attachModalA11y } from './modal-a11y.js?v=202612121323';
+import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612121323';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612121323';
+import { parseLocalDate } from './warranty-utils.js?v=202612121323';
+import { collapseAndRemove, haptic, pulseHighlight } from './ui-effects.js?v=202612121323';
+import { isTelegramMiniApp, downloadFileInMiniApp } from './telegram-miniapp.js?v=202612121323';
 
 let pendingDeleteId = null;
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
@@ -1530,7 +1530,7 @@ function restoreListeners(client, userId) {
         modal.setAttribute('aria-hidden', 'false');
 
         try {
-            const rg = await import('./receipt-generator.js?v=202612121319');
+            const rg = await import('./receipt-generator.js?v=202612121323');
             const qrPayload = verifyUrl || rg.buildQrPayload(receipt)?.data;
             if (qrPayload && imgEl) {
                 const renderQr = () => {
@@ -1558,7 +1558,7 @@ function restoreListeners(client, userId) {
             btn.disabled = true;
             btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
             try {
-                const { ensurePdfLibsLoaded, downloadReceiptPDF } = await import('./receipt-generator.js?v=202612121319');
+                const { ensurePdfLibsLoaded, downloadReceiptPDF } = await import('./receipt-generator.js?v=202612121323');
                 await ensurePdfLibsLoaded();
                 const userPhoneForPdf = await fetchCurrentUserPhone(client, userId);
                 const pdfOrFilter = buildBuyerReceiptOrFilter({ userId, email: currentUserEmail, phone: userPhoneForPdf });
@@ -2271,7 +2271,7 @@ function createUploadModal(client, userId) {
         setOcrStatus(t.ocr_preparing || (isRu ? 'Загрузка распознавания (в браузере, фото никуда не отправляется)…' : 'Running local OCR in your browser…'));
 
         try {
-            const ocrMod = await import('./receipt-ocr.js?v=202612121319');
+            const ocrMod = await import('./receipt-ocr.js?v=202612121323');
             ocrModRef = ocrMod;
             const { scanReceiptFile } = ocrMod;
             if (signal.aborted) return;
