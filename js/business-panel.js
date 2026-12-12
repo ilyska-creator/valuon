@@ -1,18 +1,18 @@
-import { requireAuth } from './dashboard-auth.js?v=202612121540';
+import { requireAuth } from './dashboard-auth.js?v=202612121545';
 let _receiptGenMod = null;
 let _receiptGenPromise = null;
 function loadReceiptGenerator() {
     if (_receiptGenMod) return Promise.resolve(_receiptGenMod);
     if (!_receiptGenPromise) {
-        _receiptGenPromise = import('./receipt-generator.js?v=202612121540').then((mod) => {
+        _receiptGenPromise = import('./receipt-generator.js?v=202612121545').then((mod) => {
             _receiptGenMod = mod;
             return mod;
         });
     }
     return _receiptGenPromise;
 }
-import { escapeHtml, logError, pluralRu } from './security.js?v=202612121540';
-import { attachModalA11y } from './modal-a11y.js?v=202612121540';
+import { escapeHtml, logError, pluralRu } from './security.js?v=202612121545';
+import { attachModalA11y } from './modal-a11y.js?v=202612121545';
 import {
     normalizePhone,
     splitPhone,
@@ -26,10 +26,10 @@ import {
     escapeIlikePattern,
     quotePostgrestLiteral,
     fetchCurrentUserPhone
-} from './phone-utils.js?v=202612121540';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612121540';
-import { parseLocalDate } from './warranty-utils.js?v=202612121540';
-import { haptic, morphCopyButton } from './ui-effects.js?v=202612121540';
+} from './phone-utils.js?v=202612121545';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612121545';
+import { parseLocalDate } from './warranty-utils.js?v=202612121545';
+import { haptic, morphCopyButton } from './ui-effects.js?v=202612121545';
 
 const round2 = (v) => Math.round((v + Number.EPSILON) * 100) / 100;
 
@@ -4079,7 +4079,7 @@ async function initBusinessPanel() {
     document.getElementById('open-file-import-catalog-btn')?.addEventListener('click', async () => {
         if (!currentShop || !currentClient) return;
         try {
-            const { openCatalogFileImportModal } = await import('./catalog-import.js?v=202612121540');
+            const { openCatalogFileImportModal } = await import('./catalog-import.js?v=202612121545');
             openCatalogFileImportModal({
                 getShop: () => currentShop,
                 getClient: () => currentClient,
@@ -5343,8 +5343,15 @@ async function initBusinessPanel() {
         }
     }
 
+    const shopApiTabIndicator = document.getElementById('shop-api-tab-indicator');
+
     function switchShopApiTab(tab) {
         activeApiTab = tab;
+        const tabOrder = ['rest', 'shopify', 'woocommerce'];
+        const tabIdx = Math.max(0, tabOrder.indexOf(tab));
+        if (shopApiTabIndicator) {
+            shopApiTabIndicator.style.transform = `translateX(${tabIdx * 100}%)`;
+        }
         shopApiTabs.forEach((btn) => {
             const isActive = btn.dataset.apiTab === tab;
             btn.classList.toggle('active', isActive);
@@ -5353,6 +5360,12 @@ async function initBusinessPanel() {
         const isRest = tab === 'rest';
         shopApiRestPanel?.classList.toggle('is-hidden', !isRest);
         shopApiEcomPanel?.classList.toggle('is-hidden', isRest);
+        const activePanel = isRest ? shopApiRestPanel : shopApiEcomPanel;
+        if (activePanel) {
+            activePanel.classList.remove('is-entering');
+            void activePanel.offsetWidth;
+            activePanel.classList.add('is-entering');
+        }
         if (!isRest) {
             loadEcomIntegration(tab);
         }
@@ -7817,7 +7830,7 @@ async function initBusinessPanel() {
                 }
             }
 
-            const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612121540');
+            const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612121545');
             const blob = buildXlsxBlob([
                 {
                     name: t.export_sheet_receipts || (currentLang !== 'ru' ? 'Receipts' : 'Чеки'),

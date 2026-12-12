@@ -8461,8 +8461,13 @@ mark.search-hit {
 
 /* === Shop API Keys & Integrations Modal === */
 .shop-api-modal-content {
-    max-width: 640px;
+    max-width: 650px;
     width: 100%;
+    height: min(670px, 88vh);
+    max-height: 88vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
 }
 
 .shop-api-body {
@@ -8470,18 +8475,43 @@ mark.search-hit {
     flex-direction: column;
     gap: 1rem;
     padding-top: 0.25rem;
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
 }
 
 .shop-api-tabs {
+    position: relative;
     display: grid;
     grid-template-columns: repeat(3, 1fr);
-    gap: 0.4rem;
-    padding: 0.25rem;
+    padding: 4px;
     border-radius: 12px;
     background: var(--bg-subtle, rgba(148, 163, 184, 0.12));
+    flex-shrink: 0;
+}
+
+.shop-api-tab-indicator {
+    position: absolute;
+    top: 4px;
+    left: 4px;
+    width: calc((100% - 8px) / 3);
+    height: calc(100% - 8px);
+    border-radius: 9px;
+    background: var(--card-bg, #ffffff);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    pointer-events: none;
+    z-index: 0;
+}
+
+[data-theme="dark"] .shop-api-tab-indicator {
+    background: rgba(255, 255, 255, 0.11);
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.28);
 }
 
 .shop-api-tab {
+    position: relative;
+    z-index: 1;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -8494,24 +8524,45 @@ mark.search-hit {
     font-size: 0.84rem;
     font-weight: 600;
     cursor: pointer;
-    transition: background-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+    transition: color 0.18s ease, transform 0.14s ease;
+}
+
+.shop-api-tab:active {
+    transform: scale(0.97);
 }
 
 .shop-api-tab.active {
-    background: var(--card-bg, #ffffff);
     color: var(--text-primary, #0f172a);
-    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
 }
 
 [data-theme="dark"] .shop-api-tab.active {
-    background: rgba(255, 255, 255, 0.1);
     color: #f8fafc;
+}
+
+@keyframes apiTabFadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(6px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
 }
 
 .shop-api-tab-panel {
     display: flex;
     flex-direction: column;
     gap: 0.95rem;
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding-right: 2px;
+    scrollbar-width: thin;
+}
+
+.shop-api-tab-panel.is-entering {
+    animation: apiTabFadeIn 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .shop-api-tab-panel.is-hidden {
@@ -8739,6 +8790,11 @@ mark.search-hit {
     display: flex;
     flex-direction: column;
     gap: 0.55rem;
+    animation: apiTabFadeIn 0.25s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.shop-api-new-key-banner.is-hidden {
+    display: none !important;
 }
 
 .shop-api-new-key-head {
