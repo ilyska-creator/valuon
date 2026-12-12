@@ -104,5 +104,9 @@
   "item_status_partial": "−{n} returned",
   "item_warranty_void": "warranty void",
   "back": "Back",
-  "items_warranty_days_suffix": "days warranty"
+  "items_warranty_days_suffix": "days warranty",
+  "item_kind_service": "Service",
+  "toast_camera_denied": "Camera permission denied. Allow access in browser settings or upload a photo.",
+  "toast_camera_unavailable": "Camera unavailable — choose a photo instead",
+  "toast_qr_scanner_load_failed": "QR scanner failed to load. Please refresh the page."
 }

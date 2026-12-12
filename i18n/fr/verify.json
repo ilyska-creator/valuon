@@ -104,5 +104,9 @@
   "item_status_partial": "−{n} retourné(s)",
   "item_warranty_void": "garantie annulée",
   "back": "Retour",
-  "items_warranty_days_suffix": "jours de garantie"
+  "items_warranty_days_suffix": "jours de garantie",
+  "item_kind_service": "Service",
+  "toast_camera_denied": "Accès à la caméra refusé. Autorisez-le dans les paramètres du navigateur ou importez une photo.",
+  "toast_camera_unavailable": "Caméra indisponible — choisissez plutôt une photo",
+  "toast_qr_scanner_load_failed": "Échec du chargement du scanner QR. Veuillez actualiser la page."
 }

@@ -104,5 +104,9 @@
   "item_status_partial": "−{n} tagastatud",
   "item_warranty_void": "garantii kehtetu",
   "back": "Tagasi",
-  "items_warranty_days_suffix": "päeva garantiid"
+  "items_warranty_days_suffix": "päeva garantiid",
+  "item_kind_service": "Teenus",
+  "toast_camera_denied": "Kaamera luba keelati. Luba juurdepääs brauseri seadetes või laadi üles foto.",
+  "toast_camera_unavailable": "Kaamera pole saadaval — vali hoopis kviitungi foto",
+  "toast_qr_scanner_load_failed": "QR-skanneri laadimine ebaõnnestus. Värskenda lehte."
 }

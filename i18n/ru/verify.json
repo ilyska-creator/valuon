@@ -104,5 +104,9 @@
   "item_status_partial": "−{n} возвр.",
   "item_warranty_void": "гарантия недействительна",
   "back": "Назад",
-  "items_warranty_days_suffix": "дн. гарантии"
+  "items_warranty_days_suffix": "дн. гарантии",
+  "item_kind_service": "Услуга",
+  "toast_camera_denied": "Доступ к камере запрещён. Разрешите его в настройках браузера или загрузите фото.",
+  "toast_camera_unavailable": "Камера недоступна — выберите фото чека",
+  "toast_qr_scanner_load_failed": "Сканер QR не загрузился. Обновите страницу."
 }

@@ -1,10 +1,17 @@
-import { supabase, setSessionOnly } from './supabase-client.js?v=202612111648';
-import { checkSignupRateLimit, isValidEmail, logError, mountTurnstile, executeTurnstileOnDemand, clearTurnstileOnDemand, getResendCooldownLeft, setResendCooldown } from './security.js?v=202612111648';
-import { initPasswordStrength, checkPasswordStrength, initPasswordMatch } from './password-strength.js?v=202612111648';
-import { getAuthSession } from './dashboard-auth.js?v=202612111648';
-import { prefersReducedMotion } from './segmented-indicator.js?v=202612111648';
+import { supabase, setSessionOnly } from './supabase-client.js?v=202612120405';
+import { checkSignupRateLimit, isValidEmail, logError, mountTurnstile, executeTurnstileOnDemand, clearTurnstileOnDemand, getResendCooldownLeft, setResendCooldown } from './security.js?v=202612120405';
+import { initPasswordStrength, checkPasswordStrength, initPasswordMatch } from './password-strength.js?v=202612120405';
+import { getAuthSession } from './dashboard-auth.js?v=202612120405';
+import { prefersReducedMotion } from './segmented-indicator.js?v=202612120405';
 
 const getLang = () => (window.getValuonLang ? window.getValuonLang() : 'en');
+
+function tr(key, fallback, params) {
+    const res = typeof window.t === 'function' ? window.t(key, params) : key;
+    if (res && res !== key) return res;
+    if (!params || typeof fallback !== 'string') return fallback;
+    return fallback.replace(/\{([a-zA-Z0-9_]+)\}/g, (m, k) => (params[k] !== undefined ? String(params[k]) : m));
+}
 
 function getSafeRedirect() {
     const raw = (new URLSearchParams(window.location.search).get('redirect') || '').trim();
@@ -39,34 +46,33 @@ function localizedError(message) {
     return err;
 }
 
-function formatSignupError(err, lang) {
+function formatSignupError(err) {
     if (err?.isLocalized && err.message) return err.message;
-    const isRu = lang === 'ru';
     const code = String(err?.code || '').toLowerCase();
     const msg = String(err?.message || '').toLowerCase();
 
     if (code === 'user_already_exists' || msg.includes('user already registered') || msg.includes('already been registered')) {
-        return isRu ? 'Этот email уже зарегистрирован' : 'This email is already registered';
+        return tr('toast_email_already_registered', 'This email is already registered');
     }
     if (code === 'email_address_invalid' || msg.includes('unable to validate email') || msg.includes('invalid format') || msg.includes('is invalid')) {
-        return isRu ? 'Введите корректный email' : 'Enter a valid email';
+        return tr('toast_invalid_email', 'Enter a valid email');
     }
     if (code === 'weak_password' || msg.includes('password should be') || msg.includes('known to be weak')) {
-        return isRu ? 'Пароль не соответствует требованиям безопасности' : 'Password does not meet security requirements';
+        return tr('toast_password_requirements', 'Password does not meet security requirements');
     }
     if (code === 'over_email_send_rate_limit' || err?.status === 429 || msg.includes('rate limit') || msg.includes('only request this after')) {
-        return isRu ? 'Слишком много попыток. Попробуйте через минуту' : 'Too many attempts. Please try again in a minute';
+        return tr('toast_rate_limit_minute', 'Too many attempts. Please try again in a minute');
     }
     if (msg.includes('captcha')) {
-        return isRu ? 'Ошибка проверки капчи. Попробуйте ещё раз' : 'Captcha verification failed. Please try again';
+        return tr('toast_captcha_failed', 'Security check failed. Please try again.');
     }
     if (code === 'signup_disabled' || msg.includes('signups not allowed')) {
-        return isRu ? 'Регистрация временно недоступна' : 'Signups are temporarily unavailable';
+        return tr('toast_signup_disabled', 'Signups are temporarily unavailable');
     }
     if (msg.includes('failed to fetch') || msg.includes('networkerror') || msg.includes('load failed')) {
-        return isRu ? 'Ошибка сети. Проверьте подключение к интернету' : 'Network error. Check your internet connection';
+        return tr('toast_network_error', 'Network error. Check your internet connection and try again.');
     }
-    return isRu ? 'Ошибка регистрации. Попробуйте позже' : 'Registration error. Please try again later';
+    return tr('toast_register_error', 'Registration error. Please try again later');
 }
 
 const currencyInitEl = document.getElementById('currency');
@@ -201,7 +207,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
 
         function validateStep1() {
-            const lang = getLang();
             let firstErr = null;
             const check = (cond, msg, el) => {
                 if (cond) {
@@ -219,18 +224,18 @@ document.addEventListener('DOMContentLoaded', async () => {
             const password = passwordEl.value;
             const confirmPassword = confirmEl.value;
 
-            if (check(!email, lang === 'ru' ? 'Введите email' : 'Enter your email', emailEl)) { }
-            else if (check(!isValidEmail(email), lang === 'ru' ? 'Введите корректный email' : 'Enter a valid email', emailEl)) { }
-            else if (check(!password, lang === 'ru' ? 'Введите пароль' : 'Enter a password', passwordEl)) { }
-            else if (check(!confirmPassword, lang === 'ru' ? 'Подтвердите пароль' : 'Confirm your password', confirmEl)) { }
-            else if (check(password !== confirmPassword, lang === 'ru' ? 'Пароли не совпадают' : 'Passwords do not match', confirmEl)) { }
+            if (check(!email, tr('toast_enter_email', 'Enter your email'), emailEl)) { }
+            else if (check(!isValidEmail(email), tr('toast_invalid_email', 'Enter a valid email'), emailEl)) { }
+            else if (check(!password, tr('toast_enter_password', 'Enter your password'), passwordEl)) { }
+            else if (check(!confirmPassword, tr('toast_confirm_password', 'Confirm your password'), confirmEl)) { }
+            else if (check(password !== confirmPassword, tr('msg_pass_mismatch', 'Passwords do not match'), confirmEl)) { }
             else {
                 const strength = checkPasswordStrength(password);
                 if (strength.tooLong) {
-                    check(true, lang === 'ru' ? 'Пароль не должен превышать 128 символов' : 'Password must be 128 characters or fewer', passwordEl);
-                } else if (check(!strength.isValid, lang === 'ru' ? 'Пароль слишком слабый. Используйте минимум 8 символов, буквы и цифры.' : 'Password is too weak. Use at least 8 characters, letters and numbers.', passwordEl)) { }
+                    check(true, tr('toast_password_too_long', 'Password must be 128 characters or fewer'), passwordEl);
+                } else if (check(!strength.isValid, tr('toast_password_weak_rules', 'Password is too weak. Use at least 8 characters, letters and numbers.'), passwordEl)) { }
             }
-            if (check(!termsEl.checked, lang === 'ru' ? 'Примите условия использования' : 'Accept the terms of use', termsEl)) { }
+            if (check(!termsEl.checked, tr('toast_accept_terms', 'Accept the terms of use'), termsEl)) { }
 
             if (firstErr) {
                 showToast(firstErr, 'warning');
@@ -299,12 +304,12 @@ document.addEventListener('DOMContentLoaded', async () => {
                     actualAge = age - (monthDiff < 0 || (monthDiff === 0 && dayDiff < 0) ? 1 : 0);
                 }
 
-                if (check(firstName.length > 100, lang === 'ru' ? 'Имя не должно превышать 100 символов' : 'First name must be 100 characters or fewer', firstNameEl)) { }
-                else if (check(lastName.length > 100, lang === 'ru' ? 'Фамилия не должна превышать 100 символов' : 'Last name must be 100 characters or fewer', lastNameEl)) { }
-                else if (check(Boolean(birthdate) && !birthDateObj, lang === 'ru' ? 'Проверьте корректность даты рождения' : 'Please check the birth date', birthdateEl)) { }
-                else if (check(Boolean(birthdate) && birthDateObj > today, lang === 'ru' ? 'Дата рождения не может быть в будущем' : 'Birth date cannot be in the future', birthdateEl)) { }
-                else if (check(Boolean(birthdate) && actualAge < 16, lang === 'ru' ? 'Вам должно быть не менее 16 лет' : 'You must be at least 16 years old', birthdateEl)) { }
-                else if (check(Boolean(birthdate) && actualAge > 120, lang === 'ru' ? 'Проверьте корректность даты рождения' : 'Please check the birth date', birthdateEl)) { }
+                if (check(firstName.length > 100, tr('toast_first_name_too_long', 'First name must be 100 characters or fewer'), firstNameEl)) { }
+                else if (check(lastName.length > 100, tr('toast_last_name_too_long', 'Last name must be 100 characters or fewer'), lastNameEl)) { }
+                else if (check(Boolean(birthdate) && !birthDateObj, tr('toast_invalid_birthdate', 'Please check the birth date'), birthdateEl)) { }
+                else if (check(Boolean(birthdate) && birthDateObj > today, tr('toast_birthdate_future', 'Birth date cannot be in the future'), birthdateEl)) { }
+                else if (check(Boolean(birthdate) && actualAge < 16, tr('toast_age_minimum', 'You must be at least 16 years old'), birthdateEl)) { }
+                else if (check(Boolean(birthdate) && actualAge > 120, tr('toast_invalid_birthdate', 'Please check the birth date'), birthdateEl)) { }
             }
 
             if (firstErr) {
@@ -329,14 +334,12 @@ document.addEventListener('DOMContentLoaded', async () => {
                     ? turnstile.getResponse(registerWidgetId)
                     : null;
                 if (!captchaToken) {
-                    throw localizedError(lang === 'ru' ? 'Подтвердите, что вы не робот' : 'Please complete the captcha');
+                    throw localizedError(tr('toast_complete_captcha', 'Please complete the captcha'));
                 }
 
                 const rateLimitCheck = checkSignupRateLimit(email);
                 if (!rateLimitCheck.allowed) {
-                    throw localizedError(lang === 'ru'
-                        ? 'Слишком много попыток регистрации с этого email. Попробуйте позже.'
-                        : 'Too many signup attempts from this email. Try again later.');
+                    throw localizedError(tr('toast_signup_rate_limit', 'Too many signup attempts from this email. Try again later.'));
                 }
 
                 setSessionOnly(false);
@@ -365,39 +368,37 @@ document.addEventListener('DOMContentLoaded', async () => {
                         email_taken: {
                             step: 1,
                             el: emailEl,
-                            msg: lang === 'ru' ? 'Этот email уже зарегистрирован' : 'This email is already registered',
+                            msg: tr('toast_email_already_registered', 'This email is already registered'),
                         },
                         captcha_failed: {
                             step: 2,
                             el: null,
-                            msg: lang === 'ru' ? 'Проверка капчи не пройдена. Попробуйте снова' : 'Captcha verification failed. Please try again',
+                            msg: tr('toast_captcha_failed', 'Security check failed. Please try again.'),
                         },
                         rate_limited: {
                             step: 2,
                             el: null,
-                            msg: lang === 'ru' ? 'Слишком много попыток. Подождите немного' : 'Too many attempts. Please wait a moment',
+                            msg: tr('toast_rate_limit_wait', 'Too many login attempts. Please wait a moment and try again.'),
                         },
                         weak_password: {
                             step: 1,
                             el: passwordEl,
-                            msg: lang === 'ru'
-                                ? 'Пароль слишком слабый. Используйте минимум 8 символов, буквы и цифры.'
-                                : 'Password is too weak. Use at least 8 characters, letters and numbers.',
+                            msg: tr('toast_password_weak_rules', 'Password is too weak. Use at least 8 characters, letters and numbers.'),
                         },
                         invalid_email: {
                             step: 1,
                             el: emailEl,
-                            msg: lang === 'ru' ? 'Введите корректный email' : 'Enter a valid email',
+                            msg: tr('toast_invalid_email', 'Enter a valid email'),
                         },
                         invalid_name: {
                             step: 2,
                             el: firstNameEl,
-                            msg: lang === 'ru' ? 'Имя и фамилия не должны превышать 100 символов' : 'First and last name must be 100 characters or fewer',
+                            msg: tr('toast_name_too_long', 'First and last name must be 100 characters or fewer'),
                         },
                         invalid_birthdate: {
                             step: 2,
                             el: birthdateEl,
-                            msg: lang === 'ru' ? 'Укажите корректную дату рождения' : 'Enter a valid date of birth',
+                            msg: tr('toast_invalid_birthdate', 'Please check the birth date'),
                         },
                     };
                     const mapped = errorMap[fnErrorCode];
@@ -421,7 +422,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                     const { error: lazyBindError } = await supabase.rpc('bind_pending_receipts');
                     if (lazyBindError) {
                         logError('reg:lazyBind', lazyBindError);
-                        showToast(lang === 'ru' ? 'Не удалось привязать старые чеки от партнёров' : 'Failed to link old partner receipts', 'warning');
+                        showToast(tr('toast_bind_receipts_failed', 'Failed to link old partner receipts'), 'warning');
                     }
 
                     window.location.href = getSafeRedirect();
@@ -436,23 +437,20 @@ document.addEventListener('DOMContentLoaded', async () => {
                         const otpErrorEl = document.getElementById('register-otp-error');
                         const otpVerifyBtn = document.getElementById('register-otp-verify-btn');
 
-                        const updateConfirmCopy = (curLang) => {
-                            const isRuNow = curLang === 'ru';
-                            if (titleEl) titleEl.textContent = isRuNow ? 'Введите код из письма' : 'Enter verification code';
+                        const updateConfirmCopy = () => {
+                            if (titleEl) titleEl.textContent = tr('reg_confirm_title', 'Enter verification code');
                             if (descEl) {
-                                descEl.textContent = isRuNow
-                                    ? `Мы отправили код подтверждения на ${email}`
-                                    : `We sent a verification code to ${email}`;
+                                descEl.textContent = tr('reg_confirm_desc', 'We sent a verification code to {email}', { email });
                             }
                             if (otpVerifyBtn && !otpVerifyBtn.dataset.busy) {
-                                otpVerifyBtn.textContent = isRuNow ? 'Подтвердить код' : 'Verify code';
+                                otpVerifyBtn.textContent = tr('reg_confirm_verify_btn', 'Verify code');
                             }
                             if (resendBtn && !resendBtn.disabled) {
-                                resendBtn.textContent = isRuNow ? 'Отправить код повторно' : 'Resend code';
+                                resendBtn.textContent = tr('reg_confirm_resend', 'Resend code');
                             }
                         };
-                        updateConfirmCopy(lang);
-                        window.addEventListener('lang-changed', () => updateConfirmCopy(getLang()));
+                        updateConfirmCopy();
+                        window.addEventListener('lang-changed', () => updateConfirmCopy());
 
                         let isVerifyingOtp = false;
                         const getOtpCode = () => otpDigits.map((el) => el.value.replace(/\D/g, '')).join('');
@@ -473,11 +471,10 @@ document.addEventListener('DOMContentLoaded', async () => {
                             if (!isCodeValid(code) || isVerifyingOtp) return;
                             isVerifyingOtp = true;
                             setOtpError('');
-                            const isRuNow = getLang() === 'ru';
                             if (otpVerifyBtn) {
                                 otpVerifyBtn.dataset.busy = '1';
                                 otpVerifyBtn.disabled = true;
-                                otpVerifyBtn.innerHTML = `<i class="fa-solid fa-circle-notch fa-spin"></i> ${isRuNow ? 'Проверяем...' : 'Verifying...'}`;
+                                otpVerifyBtn.innerHTML = `<i class="fa-solid fa-circle-notch fa-spin"></i> ${tr('reg_confirm_verifying', 'Verifying...')}`;
                             }
                             otpDigits.forEach((el) => { el.disabled = true; });
                             try {
@@ -495,14 +492,14 @@ document.addEventListener('DOMContentLoaded', async () => {
                                 } catch (bindErr) {
                                     logError('reg:otpBind', bindErr);
                                 }
-                                showToast(isRuNow ? 'Почта подтверждена! Добро пожаловать в Valuon' : 'Email verified! Welcome to Valuon', 'success');
+                                showToast(tr('toast_email_verified', 'Email verified! Welcome to Valuon'), 'success');
                                 setTimeout(() => { window.location.href = getSafeRedirect(); }, 450);
                             } catch (otpErr) {
                                 logError('reg:verifyOtp', otpErr);
                                 isVerifyingOtp = false;
                                 if (otpVerifyBtn) {
                                     delete otpVerifyBtn.dataset.busy;
-                                    otpVerifyBtn.textContent = isRuNow ? 'Подтвердить код' : 'Verify code';
+                                    otpVerifyBtn.textContent = tr('reg_confirm_verify_btn', 'Verify code');
                                 }
                                 otpDigits.forEach((el) => {
                                     el.disabled = false;
@@ -514,7 +511,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                                 void otpWrap?.offsetWidth;
                                 otpWrap?.classList.add('is-error');
                                 setTimeout(() => otpWrap?.classList.remove('is-error'), 450);
-                                setOtpError(isRuNow ? 'Неверный или просроченный код. Попробуйте ещё раз.' : 'Invalid or expired code. Please try again.');
+                                setOtpError(tr('reg_otp_invalid', 'Invalid or expired code. Please try again.'));
                                 otpDigits[0]?.focus();
                             }
                         }
@@ -590,18 +587,17 @@ document.addEventListener('DOMContentLoaded', async () => {
                         const renderResendCooldown = () => {
                             if (!resendBtn) return;
                             const left = getResendCooldownLeft(email);
-                            const ruNow = getLang() === 'ru';
                             if (left <= 0) {
                                 if (resendCooldownTimer) {
                                     clearInterval(resendCooldownTimer);
                                     resendCooldownTimer = null;
                                 }
                                 resendBtn.disabled = false;
-                                resendBtn.textContent = ruNow ? 'Отправить код повторно' : 'Resend code';
+                                resendBtn.textContent = tr('reg_confirm_resend', 'Resend code');
                                 return;
                             }
                             resendBtn.disabled = true;
-                            resendBtn.textContent = ruNow ? `Повторно через ${left} с` : `Resend in ${left}s`;
+                            resendBtn.textContent = tr('resend_cooldown', 'Resend in {seconds}s', { seconds: left });
                         };
                         const startResendCooldown = (seconds) => {
                             if (seconds > 0) setResendCooldown(email, seconds);
@@ -626,7 +622,6 @@ document.addEventListener('DOMContentLoaded', async () => {
                                     startResendCooldown(0);
                                     return;
                                 }
-                                const isRuNow = getLang() === 'ru';
                                 resendBtn.disabled = true;
                                 resendBtn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i>';
                                 try {
@@ -640,20 +635,19 @@ document.addEventListener('DOMContentLoaded', async () => {
                                         options: { captchaToken: resendCaptcha },
                                     });
                                     if (resendErr) throw resendErr;
-                                    showToast(isRuNow ? 'Новый код отправлен на почту!' : 'New code sent to your email!', 'success');
+                                    showToast(tr('toast_otp_resent', 'New code sent to your email!'), 'success');
                                     startResendCooldown(60);
                                 } catch (resendErr) {
                                     logError('reg:resend', resendErr);
-                                    const ruErr = getLang() === 'ru';
                                     const isCaptchaErr = resendErr?.message?.startsWith('turnstile_');
                                     showToast(
                                         isCaptchaErr
-                                            ? (ruErr ? 'Не удалось пройти проверку безопасности. Попробуйте ещё раз.' : 'Security check failed. Please try again.')
-                                            : (ruErr ? 'Не удалось отправить код. Попробуйте позже.' : 'Failed to resend code. Try again later.'),
+                                            ? tr('toast_captcha_failed', 'Security check failed. Please try again.')
+                                            : tr('toast_otp_resend_failed', 'Failed to resend code. Try again later.'),
                                         'error'
                                     );
                                     resendBtn.disabled = false;
-                                    resendBtn.textContent = ruErr ? 'Отправить код повторно' : 'Resend code';
+                                    resendBtn.textContent = tr('reg_confirm_resend', 'Resend code');
                                 } finally {
                                     clearTurnstileOnDemand('resend-turnstile');
                                 }
@@ -672,16 +666,14 @@ document.addEventListener('DOMContentLoaded', async () => {
                         confirmScreen.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'center' });
                         setTimeout(() => otpDigits[0]?.focus(), 180);
                     } else {
-                        const msg = lang === 'ru'
-                            ? 'Регистрация успешна! Проверьте почту для подтверждения.'
-                            : 'Registration successful! Check your email to confirm.';
+                        const msg = tr('toast_register_success_check_email', 'Registration successful! Check your email to confirm.');
                         showToast(msg, 'success');
                         setTimeout(() => { window.location.href = '/login'; }, 2000);
                     }
                 }
             } catch (err) {
                 logError('reg:signup', err);
-                showToast(formatSignupError(err, lang), 'error');
+                showToast(formatSignupError(err), 'error');
                 isRegisterSubmitting = false;
                 if (btn) {
                     btn.innerHTML = originalText;
@@ -724,9 +716,8 @@ document.addEventListener('DOMContentLoaded', async () => {
                 if (error) throw error;
             } catch (err) {
                 logError('reg:googleOAuth', err);
-                const isRu = (window.getValuonLang ? window.getValuonLang() : 'en') === 'ru';
                 showToast(
-                    isRu ? 'Не удалось войти через Google. Попробуйте ещё раз.' : 'Google sign-in failed. Please try again.',
+                    tr('toast_google_failed', 'Google sign-in failed. Please try again.'),
                     'error'
                 );
                 googleOAuthBtn.disabled = false;

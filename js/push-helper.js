@@ -46,6 +46,10 @@ export async function subscribeWebPush(client, userId, lang = 'en', { permission
         throw new Error('Incomplete push subscription');
     }
 
+    const supportedLangs = ['en', 'ru', 'et', 'de', 'fr', 'es'];
+    const rawLang = typeof lang === 'string' ? lang.trim().toLowerCase().slice(0, 2) : 'en';
+    const normLang = supportedLangs.includes(rawLang) ? rawLang : 'en';
+
     const { error: saveErr } = await client
         .from('push_subscriptions')
         .upsert({
@@ -53,7 +57,7 @@ export async function subscribeWebPush(client, userId, lang = 'en', { permission
             endpoint: sub.endpoint,
             p256dh,
             auth: authKey,
-            lang: lang === 'ru' ? 'ru' : 'en',
+            lang: normLang,
             user_agent: (navigator.userAgent || '').slice(0, 250),
             updated_at: new Date().toISOString(),
         }, { onConflict: 'endpoint' });

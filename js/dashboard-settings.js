@@ -1,15 +1,15 @@
-import { requireAuth, invalidateProfileCache, markExplicitLogout, resolveAppRoute } from './dashboard-auth.js?v=202612111648';
-import { isValidEmail, logError } from './security.js?v=202612111648';
-import { refreshNotifBadge } from './dashboard-notifications.js?v=202612111648';
+import { requireAuth, invalidateProfileCache, markExplicitLogout, resolveAppRoute } from './dashboard-auth.js?v=202612120405';
+import { isValidEmail, logError } from './security.js?v=202612120405';
+import { refreshNotifBadge } from './dashboard-notifications.js?v=202612120405';
 import {
     checkPasswordStrength,
     initPasswordStrength,
     initPasswordMatch
-} from './password-strength.js?v=202612111648';
-import { formatPhoneDisplay, buildBuyerReceiptOrFilter } from './phone-utils.js?v=202612111648';
-import { attachModalA11y } from './modal-a11y.js?v=202612111648';
-import { subscribeWebPush } from './push-helper.js?v=202612111648';
-import { isNoWarranty, calculateDaysLeft } from './warranty-utils.js?v=202612111648';
+} from './password-strength.js?v=202612120405';
+import { formatPhoneDisplay, buildBuyerReceiptOrFilter } from './phone-utils.js?v=202612120405';
+import { attachModalA11y } from './modal-a11y.js?v=202612120405';
+import { subscribeWebPush } from './push-helper.js?v=202612120405';
+import { isNoWarranty, calculateDaysLeft } from './warranty-utils.js?v=202612120405';
 
 function getSettingsLang() {
     return (window.getValuonLang ? window.getValuonLang() : 'en');
@@ -358,11 +358,11 @@ async function initSettings() {
                         stopTgPolling();
                     } else if (checks >= 48) {
                         stopTgPolling();
-                        const curEn = getSettingsLang() === 'en';
+                        const isRu = getSettingsLang() === 'ru';
                         showToast(
-                            curEn
-                                ? 'Verification timed out. If you already confirmed in Telegram, refresh the page or try again.'
-                                : 'Время ожидания истекло. Если вы уже подтвердили номер в Telegram, обновите страницу или попробуйте снова.',
+                            isRu
+                                ? 'Время ожидания истекло. Если вы уже подтвердили номер в Telegram, обновите страницу или попробуйте снова.'
+                                : 'Verification timed out. If you already confirmed in Telegram, refresh the page or try again.',
                             'warning'
                         );
                     }
@@ -552,6 +552,16 @@ async function initSettings() {
         }
         syncPhoneDisplayUI();
         if (typeof CustomSelect !== 'undefined') CustomSelect.refreshAll();
+        if (currentTelegramLinked) {
+            const supportedTgLangs = ['en', 'ru', 'et', 'de', 'fr', 'es'];
+            const normTgLang = supportedTgLangs.includes(String(nextLang).toLowerCase()) ? String(nextLang).toLowerCase() : 'en';
+            client
+                .from('profiles')
+                .update({ telegram_lang: normTgLang, updated_at: new Date().toISOString() })
+                .eq('id', user.id)
+                .then(() => { })
+                .catch(() => { });
+        }
     });
 
     updateSaveButtonState();
@@ -1458,7 +1468,7 @@ async function initSettings() {
                     window.showToast(t.export_data_success_json || (isRu ? 'Данные экспортированы в JSON' : 'Data exported to JSON'), 'success');
                 }
             } else {
-                const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612111648');
+                const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612120405');
                 const p = payload.profile || {};
                 const sheets = [
                     {

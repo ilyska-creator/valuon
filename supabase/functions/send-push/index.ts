@@ -1,6 +1,12 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.49.1';
 import webpush from 'npm:web-push@3.6.7';
 import { buildCorsHeaders as buildBaseCorsHeaders } from '../_shared/cors.ts';
+import {
+  formatPushNotification,
+  getTelegramOpenButton,
+  getTestPushMessage,
+  normalizeLang,
+} from '../_shared/i18n.ts';
 
 const APP_BASE_URL = (Deno.env.get('APP_BASE_URL') || 'https://valuon.online').replace(/\/+$/, '');
 
@@ -58,14 +64,12 @@ async function sendTelegramAlert(
   const botToken = (Deno.env.get('TELEGRAM_BOT_TOKEN') || '').trim();
   if (!botToken || !chatId) return { sent: false, blocked: false, transientError: false };
 
-  const isRu = lang === 'ru';
+  const normLang = normalizeLang(lang, 'en');
   const emoji = telegramEmojiForType(notifType);
   const fullUrl = content.url.startsWith('http')
     ? content.url
     : `${APP_BASE_URL}${content.url.startsWith('/') ? '' : '/'}${content.url}`;
-  const btnText = notifType === 'receipt_issued'
-    ? (isRu ? '🧾 Открыть чек в Valuon' : '🧾 Open receipt in Valuon')
-    : (isRu ? 'Открыть в Valuon' : 'Open in Valuon');
+  const btnText = getTelegramOpenButton(notifType, normLang);
 
   const text = `${emoji} <b>${escapeHtml(content.title)}</b>\n${escapeHtml(content.body)}`;
   const reqBody = JSON.stringify({
@@ -115,120 +119,7 @@ async function sendTelegramAlert(
 }
 
 function formatPushContent(row: { type: string; payload: Record<string, unknown> }, lang: string) {
-  const isRu = lang === 'ru';
-  const p = row.payload || {};
-  const receiptNum = p.receipt_number ? `#RCP-${p.receipt_number}` : '';
-  const shop = String(p.shop_name || 'Valuon');
-  const item = String(p.item_name || (isRu ? 'Товар' : 'Item'));
-  const currency = String(p.currency || 'EUR');
-  const fmtAmt = (val: unknown) => {
-    const n = Number(val);
-    return Number.isFinite(n) ? `${n.toFixed(2)} ${currency}` : '';
-  };
-
-  switch (row.type) {
-    case 'weekly_digest': {
-      const active = Number(p.active_warranties) || 0;
-      const expiring = Number(p.expiring_30d) || 0;
-      const newReceipts = Number(p.new_receipts_7d) || 0;
-      return {
-        title: isRu ? 'Еженедельная сводка Valuon' : 'Valuon Weekly Digest',
-        body: isRu
-          ? `Активных гарантий: ${active} · Истекают за 30 дн.: ${expiring} · Новых чеков: ${newReceipts}`
-          : `Active warranties: ${active} · Expiring in 30d: ${expiring} · New receipts: ${newReceipts}`,
-        url: '/dashboard#view-notifications',
-      };
-    }
-    case 'phone_linked': {
-      const ph = String(p.phone || '');
-      return {
-        title: isRu ? 'Номер телефона привязан' : 'Phone number linked',
-        body: isRu
-          ? `Номер ${ph} подтверждён через Telegram.`
-          : `Phone ${ph} verified via Telegram.`,
-        url: '/dashboard#view-settings',
-      };
-    }
-    case 'phone_unlinked': {
-      const ph = String(p.phone || '');
-      return {
-        title: isRu ? 'Номер телефона удалён' : 'Phone number removed',
-        body: isRu
-          ? `Номер ${ph} отвязан от вашего аккаунта.`
-          : `Phone ${ph} has been unlinked from your account.`,
-        url: '/dashboard#view-settings',
-      };
-    }
-    case 'receipt_issued':
-      return {
-        title: isRu ? `Новый чек ${receiptNum}`.trim() : `New receipt ${receiptNum}`.trim(),
-        body: isRu
-          ? `Магазин «${shop}» выписал чек на ${fmtAmt(p.gross_total)}.`
-          : `${shop} issued a receipt for ${fmtAmt(p.gross_total)}.`,
-        url: '/dashboard#view-receipts',
-      };
-    case 'receipt_voided':
-      return {
-        title: isRu ? `Чек ${receiptNum} аннулирован`.trim() : `Receipt ${receiptNum} voided`.trim(),
-        body: isRu
-          ? `Магазин «${shop}» аннулировал чек.`
-          : `${shop} voided the receipt.`,
-        url: '/dashboard#view-notifications',
-      };
-    case 'receipt_refunded':
-      return {
-        title: isRu ? `Возврат по чеку ${receiptNum}`.trim() : `Refund on receipt ${receiptNum}`.trim(),
-        body: isRu
-          ? `Магазин «${shop}» оформил полный возврат (${fmtAmt(p.gross_total ?? p.refunded_amount)}).`
-          : `${shop} issued a full refund (${fmtAmt(p.gross_total ?? p.refunded_amount)}).`,
-        url: '/dashboard#view-notifications',
-      };
-    case 'receipt_partially_refunded':
-      return {
-        title: isRu ? `Частичный возврат ${receiptNum}`.trim() : `Partial refund ${receiptNum}`.trim(),
-        body: isRu
-          ? `Магазин «${shop}» вернул часть позиций (${fmtAmt(p.amount_delta ?? p.refunded_amount)}).`
-          : `${shop} refunded part of your order (${fmtAmt(p.amount_delta ?? p.refunded_amount)}).`,
-        url: '/dashboard#view-notifications',
-      };
-    case 'warranty_expiring_today':
-      return {
-        title: isRu ? `Гарантия «${item}» истекает сегодня` : `Warranty for "${item}" expires today`,
-        body: isRu
-          ? 'Последний день гарантии. Проверьте состояние устройства.'
-          : 'Last day of warranty. Check device condition.',
-        url: '/dashboard#view-notifications',
-      };
-    case 'warranty_expired':
-      return {
-        title: isRu ? `Гарантия «${item}» истекла` : `Warranty for "${item}" has expired`,
-        body: isRu
-          ? 'Срок гарантийного обслуживания завершён.'
-          : 'The warranty period has ended.',
-        url: '/dashboard#view-notifications',
-      };
-    case 'warranty_expiring_7d':
-    case 'warranty_expiring_30d':
-    default: {
-      let daysText = isRu ? 'Скоро истекает гарантия.' : 'Warranty is expiring soon.';
-      if (typeof p.warranty_end_date === 'string') {
-        const endMs = Date.parse(`${p.warranty_end_date}T00:00:00Z`);
-        const now = new Date();
-        const todayMs = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
-        const days = Math.round((endMs - todayMs) / 86400000);
-        if (Number.isFinite(days) && days > 0) {
-          daysText = isRu
-            ? `Осталось ${days} дн. Проверьте состояние устройства.`
-            : `${days} days left. Check device condition.`;
-        }
-      }
-      return {
-        title: isRu ? `Гарантия «${item}» истекает` : `Warranty for "${item}" is expiring`,
-        body: daysText,
-        url: '/dashboard#view-notifications',
-      };
-    }
-  }
+  return formatPushNotification(row, lang);
 }
 
 Deno.serve(async (req: Request) => {
@@ -307,12 +198,10 @@ Deno.serve(async (req: Request) => {
       let sent = 0;
       const staleIds: string[] = [];
       await Promise.allSettled((subs || []).map(async (sub) => {
-        const isRu = sub.lang === 'ru';
+        const testMsg = getTestPushMessage(normalizeLang(sub.lang, 'en'));
         const pushPayload = JSON.stringify({
-          title: isRu ? 'Valuon — уведомления включены' : 'Valuon — notifications enabled',
-          body: isRu
-            ? 'Вы будете получать напоминания о гарантиях и новых чеках.'
-            : 'You will receive warranty reminders and new receipt alerts.',
+          title: testMsg.title,
+          body: testMsg.body,
           url: '/dashboard#view-notifications',
           tag: 'valuon-test',
         });
@@ -402,7 +291,7 @@ Deno.serve(async (req: Request) => {
 
     // 1. Deliver via Telegram if user linked @Valuonbot and alerts are enabled
     if (profile?.telegram_chat_id && profile?.telegram_alerts !== false) {
-      const tgLang = profile.telegram_lang === 'en' ? 'en' : 'ru';
+      const tgLang = normalizeLang(profile.telegram_lang, 'en');
       const tgContent = formatPushContent(notif, tgLang);
       const tgRes = await sendTelegramAlert(Number(profile.telegram_chat_id), notif.type, tgContent, tgLang);
       tgSent = tgRes.sent;

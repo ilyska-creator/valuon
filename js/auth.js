@@ -1,8 +1,15 @@
-import { supabase, setSessionOnly } from './supabase-client.js?v=202612111648';
-import { checkLoginRateLimit, resetLoginRateLimit, setLoadingButton, resetLoadingButton, isValidEmail, logError, mountTurnstile, executeTurnstileOnDemand, clearTurnstileOnDemand, getResendCooldownLeft, setResendCooldown } from './security.js?v=202612111648';
-import { populateDialCodeSelect, wirePhoneInputPair, getDefaultPhoneCountry } from './phone-utils.js?v=202612111648';
-import { createSegmentedIndicator, prefersReducedMotion } from './segmented-indicator.js?v=202612111648';
-import { attachModalA11y } from './modal-a11y.js?v=202612111648';
+import { supabase, setSessionOnly } from './supabase-client.js?v=202612120405';
+import { checkLoginRateLimit, resetLoginRateLimit, setLoadingButton, resetLoadingButton, isValidEmail, logError, mountTurnstile, executeTurnstileOnDemand, clearTurnstileOnDemand, getResendCooldownLeft, setResendCooldown } from './security.js?v=202612120405';
+import { populateDialCodeSelect, wirePhoneInputPair, getDefaultPhoneCountry } from './phone-utils.js?v=202612120405';
+import { createSegmentedIndicator, prefersReducedMotion } from './segmented-indicator.js?v=202612120405';
+import { attachModalA11y } from './modal-a11y.js?v=202612120405';
+
+function tr(key, fallback, params) {
+    const res = typeof window.t === 'function' ? window.t(key, params) : key;
+    if (res && res !== key) return res;
+    if (!params || typeof fallback !== 'string') return fallback;
+    return fallback.replace(/\{([a-zA-Z0-9_]+)\}/g, (m, k) => (params[k] !== undefined ? String(params[k]) : m));
+}
 
 document.addEventListener('DOMContentLoaded', async () => {
     const getSafeRedirect = () => {
@@ -39,12 +46,14 @@ document.addEventListener('DOMContentLoaded', async () => {
         const hashParams = new URLSearchParams((window.location.hash || '').replace(/^#/, ''));
         const oauthErr = searchParams.get('oauth_error') || searchParams.get('error') || hashParams.get('error');
         if (oauthErr) {
-            const isRuInit = (window.getValuonLang ? window.getValuonLang() : 'en') === 'ru';
+            if (window.i18n?.ready) {
+                try { await window.i18n.ready; } catch (_) {}
+            }
             const cancelled = oauthErr === 'access_denied';
             showToast(
                 cancelled
-                    ? (isRuInit ? 'Вход через Google отменён' : 'Google sign-in was cancelled')
-                    : (isRuInit ? 'Не удалось войти через Google. Попробуйте ещё раз.' : 'Google sign-in failed. Please try again.'),
+                    ? tr('toast_google_cancelled', 'Google sign-in was cancelled')
+                    : tr('toast_google_failed', 'Google sign-in failed. Please try again.'),
                 cancelled ? 'warning' : 'error'
             );
             searchParams.delete('oauth_error');
@@ -191,7 +200,6 @@ document.addEventListener('DOMContentLoaded', async () => {
             const rememberMe = document.getElementById('remember')?.checked;
             const originalText = btn.innerHTML;
             const lang = (window.getValuonLang ? window.getValuonLang() : 'en');
-            const isRu = lang === 'ru';
 
             let email = '';
             let normalizedPhone = '';
@@ -200,23 +208,23 @@ document.addEventListener('DOMContentLoaded', async () => {
             if (loginMode === 'phone') {
                 const hasPhone = phonePair ? phonePair.hasInput() : Boolean(phoneInput?.value.trim());
                 if (!hasPhone && !password) {
-                    showToast(isRu ? 'Введите номер телефона и пароль' : 'Enter your phone number and password', 'warning');
+                    showToast(tr('toast_enter_phone_and_pass', 'Enter your phone number and password'), 'warning');
                     phoneInput?.focus();
                     return;
                 }
                 if (!hasPhone) {
-                    showToast(isRu ? 'Введите номер телефона' : 'Enter your phone number', 'warning');
+                    showToast(tr('toast_enter_phone', 'Enter your phone number'), 'warning');
                     phoneInput?.focus();
                     return;
                 }
                 normalizedPhone = phonePair ? phonePair.getNormalized() : null;
                 if (!normalizedPhone) {
-                    showToast(isRu ? 'Введите корректный номер телефона' : 'Enter a valid phone number', 'warning');
+                    showToast(tr('toast_invalid_phone', 'Enter a valid phone number'), 'warning');
                     phoneInput?.focus();
                     return;
                 }
                 if (!password) {
-                    showToast(isRu ? 'Введите пароль' : 'Enter your password', 'warning');
+                    showToast(tr('toast_enter_password', 'Enter your password'), 'warning');
                     passwordInput?.focus();
                     return;
                 }
@@ -224,22 +232,22 @@ document.addEventListener('DOMContentLoaded', async () => {
             } else {
                 email = emailInput.value.trim();
                 if (!email && !password) {
-                    showToast(isRu ? 'Введите email и пароль' : 'Enter your email and password', 'warning');
+                    showToast(tr('toast_enter_email_and_pass', 'Enter your email and password'), 'warning');
                     emailInput?.focus();
                     return;
                 }
                 if (!email) {
-                    showToast(isRu ? 'Введите email' : 'Enter your email', 'warning');
+                    showToast(tr('toast_enter_email', 'Enter your email'), 'warning');
                     emailInput?.focus();
                     return;
                 }
                 if (!isValidEmail(email)) {
-                    showToast(isRu ? 'Введите корректный email' : 'Enter a valid email', 'warning');
+                    showToast(tr('toast_invalid_email', 'Enter a valid email'), 'warning');
                     emailInput?.focus();
                     return;
                 }
                 if (!password) {
-                    showToast(isRu ? 'Введите пароль' : 'Enter your password', 'warning');
+                    showToast(tr('toast_enter_password', 'Enter your password'), 'warning');
                     passwordInput?.focus();
                     return;
                 }
@@ -250,15 +258,13 @@ document.addEventListener('DOMContentLoaded', async () => {
                 ? turnstile.getResponse(loginWidgetId)
                 : null;
             if (!captchaToken) {
-                showToast(isRu ? 'Подтвердите, что вы не робот' : 'Please complete the captcha', 'warning');
+                showToast(tr('toast_complete_captcha', 'Please complete the captcha'), 'warning');
                 return;
             }
 
             const rateLimitCheck = checkLoginRateLimit(rateLimitKey, lang);
             if (!rateLimitCheck.allowed) {
-                showToast(isRu
-                    ? `Слишком много попыток входа. Попробуйте через ${rateLimitCheck.resetIn}`
-                    : `Too many login attempts. Try again in ${rateLimitCheck.resetIn}`);
+                showToast(tr('toast_rate_limit_login', 'Too many login attempts. Try again in {time}', { time: rateLimitCheck.resetIn }));
                 return;
             }
 
@@ -345,31 +351,21 @@ document.addEventListener('DOMContentLoaded', async () => {
 
                 let msg;
                 if (!navigator.onLine || errMsgLower.includes('failed to fetch') || errMsgLower.includes('networkerror') || errMsgLower.includes('load failed')) {
-                    msg = isRu
-                        ? 'Ошибка сети. Проверьте подключение к интернету и попробуйте снова.'
-                        : 'Network error. Check your internet connection and try again.';
+                    msg = tr('toast_network_error', 'Network error. Check your internet connection and try again.');
                 } else if (errStatus === 429 || errCode === 'over_request_rate_limit' || errCode === 'rate_limited' || errMsgLower.includes('too many requests') || errMsgLower.includes('rate limit')) {
-                    msg = isRu
-                        ? 'Слишком много попыток входа. Подождите немного и попробуйте снова.'
-                        : 'Too many login attempts. Please wait a moment and try again.';
+                    msg = tr('toast_rate_limit_wait', 'Too many login attempts. Please wait a moment and try again.');
                 } else if (errCode === 'captcha_failed' || errMsgLower.includes('captcha') || errMsgLower.includes('turnstile')) {
-                    msg = isRu
-                        ? 'Проверка безопасности истекла. Попробуйте войти ещё раз.'
-                        : 'Security check expired. Please try signing in again.';
+                    msg = tr('toast_captcha_expired', 'Security check expired. Please try signing in again.');
                 } else if (loginMode === 'email' && (errCode === 'email_not_confirmed' || errMsgLower.includes('email not confirmed'))) {
-                    msg = isRu
-                        ? 'Email не подтверждён. Проверьте почту или отправьте письмо повторно.'
-                        : 'Email is not confirmed. Check your inbox or resend the confirmation email.';
+                    msg = tr('toast_email_not_confirmed', 'Email is not confirmed. Check your inbox or resend the confirmation email.');
                     if (resendBox && email) {
                         const resendText = document.getElementById('resend-confirm-text');
                         const resendBtn = document.getElementById('resend-confirm-btn');
                         if (resendText) {
-                            resendText.textContent = isRu
-                                ? `Письмо подтверждения для ${email} не пришло?`
-                                : `Didn't receive the confirmation email for ${email}?`;
+                            resendText.textContent = tr('resend_confirm_prompt', "Didn't receive the confirmation email for {email}?", { email });
                         }
                         if (resendBtn) {
-                            resendBtn.textContent = isRu ? 'Отправить письмо повторно' : 'Resend confirmation email';
+                            resendBtn.textContent = tr('resend_confirm_btn', 'Resend confirmation email');
                             resendBtn.dataset.email = email;
                             resendBtn.disabled = false;
                         }
@@ -377,8 +373,8 @@ document.addEventListener('DOMContentLoaded', async () => {
                     }
                 } else {
                     msg = loginMode === 'phone'
-                        ? (isRu ? 'Неверный номер телефона или пароль' : 'Invalid phone number or password')
-                        : (isRu ? 'Неверный email или пароль' : 'Invalid email or password');
+                        ? tr('toast_invalid_phone_or_pass', 'Invalid phone number or password')
+                        : tr('toast_invalid_email_or_pass', 'Invalid email or password');
                 }
                 showToast(msg);
                 isLoggingIn = false;
@@ -394,18 +390,17 @@ document.addEventListener('DOMContentLoaded', async () => {
 
             const renderLoginResendCooldown = () => {
                 const left = getResendCooldownLeft(loginResendEmail);
-                const ruNow = ((window.getValuonLang ? window.getValuonLang() : 'en')) === 'ru';
                 if (left <= 0) {
                     if (loginResendTimer) {
                         clearInterval(loginResendTimer);
                         loginResendTimer = null;
                     }
                     resendConfirmBtn.disabled = false;
-                    resendConfirmBtn.textContent = ruNow ? 'Отправить письмо повторно' : 'Resend confirmation email';
+                    resendConfirmBtn.textContent = tr('resend_confirm_btn', 'Resend confirmation email');
                     return;
                 }
                 resendConfirmBtn.disabled = true;
-                resendConfirmBtn.textContent = ruNow ? `Повторно через ${left} с` : `Resend in ${left}s`;
+                resendConfirmBtn.textContent = tr('resend_cooldown', 'Resend in {seconds}s', { seconds: left });
             };
 
             const startLoginResendCooldown = (targetEmail, seconds) => {
@@ -426,7 +421,6 @@ document.addEventListener('DOMContentLoaded', async () => {
 
             resendConfirmBtn.addEventListener('click', async () => {
                 const targetEmail = resendConfirmBtn.dataset.email || emailInput?.value.trim();
-                const isRuNow = ((window.getValuonLang ? window.getValuonLang() : 'en')) === 'ru';
                 if (!targetEmail) return;
                 if (getResendCooldownLeft(targetEmail) > 0) {
                     startLoginResendCooldown(targetEmail, 0);
@@ -447,7 +441,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                     });
                     if (resendErr) throw resendErr;
                     showToast(
-                        isRuNow ? 'Письмо подтверждения отправлено повторно!' : 'Confirmation email resent!',
+                        tr('toast_resend_confirm_sent', 'Confirmation email resent!'),
                         'success'
                     );
                     startLoginResendCooldown(targetEmail, 60);
@@ -456,8 +450,8 @@ document.addEventListener('DOMContentLoaded', async () => {
                     const isCaptchaErr = resendErr?.message?.startsWith('turnstile_');
                     showToast(
                         isCaptchaErr
-                            ? (isRuNow ? 'Не удалось пройти проверку безопасности. Попробуйте ещё раз.' : 'Security check failed. Please try again.')
-                            : (isRuNow ? 'Не удалось отправить письмо. Попробуйте позже.' : 'Failed to resend email. Try again later.'),
+                            ? tr('toast_captcha_failed', 'Security check failed. Please try again.')
+                            : tr('toast_resend_email_failed', 'Failed to resend email. Try again later.'),
                         'error'
                     );
                     resendConfirmBtn.disabled = false;
@@ -572,21 +566,14 @@ document.addEventListener('DOMContentLoaded', async () => {
             const btn = forgotForm.querySelector('button[type="submit"]');
             const email = forgotEmailInput?.value.trim();
             const originalText = btn.innerHTML;
-            const lang = ((window.getValuonLang ? window.getValuonLang() : 'en')) === 'ru';
-
 
             if (!email) {
-                showToast(lang
-                    ? 'Введите email адрес'
-                    : 'Please enter your email');
+                showToast(tr('toast_enter_email', 'Enter your email'));
                 return;
             }
 
-
             if (!isValidEmail(email)) {
-                showToast(lang
-                    ? 'Пожалуйста, введите корректный email адрес'
-                    : 'Please enter a valid email address');
+                showToast(tr('toast_invalid_email', 'Enter a valid email'));
                 return;
             }
 
@@ -594,16 +581,14 @@ document.addEventListener('DOMContentLoaded', async () => {
                 ? turnstile.getResponse(forgotWidgetId)
                 : null;
             if (!captchaToken) {
-                showToast(lang ? 'Подтвердите, что вы не робот' : 'Please complete the captcha', 'warning');
+                showToast(tr('toast_complete_captcha', 'Please complete the captcha'), 'warning');
                 return;
             }
 
             const rlLang = (window.getValuonLang ? window.getValuonLang() : 'en');
             const rateLimitCheck = checkLoginRateLimit(`reset_${email}`, rlLang);
             if (!rateLimitCheck.allowed) {
-                showToast(rlLang === 'ru'
-                    ? `Слишком много попыток. Попробуйте через ${rateLimitCheck.resetIn}`
-                    : `Too many attempts. Try again in ${rateLimitCheck.resetIn}`);
+                showToast(tr('toast_rate_limit_generic', 'Too many attempts. Try again in {time}', { time: rateLimitCheck.resetIn }));
                 return;
             }
 
@@ -626,9 +611,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
             } catch (err) {
                 logError('auth:forgotPassword', err);
-                showToast(lang
-                    ? 'Ошибка отправки. Проверьте email и попробуйте снова.'
-                    : 'Failed to send. Check email and try again.');
+                showToast(tr('toast_forgot_send_failed', 'Failed to send. Check email and try again.'));
             } finally {
                 isForgotSubmitting = false;
                 if (typeof turnstile !== 'undefined' && forgotWidgetId !== null) turnstile.reset(forgotWidgetId);
@@ -658,9 +641,8 @@ document.addEventListener('DOMContentLoaded', async () => {
                 if (error) throw error;
             } catch (err) {
                 logError('auth:googleOAuth', err);
-                const isRu = (window.getValuonLang ? window.getValuonLang() : 'en') === 'ru';
                 showToast(
-                    isRu ? 'Не удалось войти через Google. Попробуйте ещё раз.' : 'Google sign-in failed. Please try again.',
+                    tr('toast_google_failed', 'Google sign-in failed. Please try again.'),
                     'error'
                 );
                 googleOAuthBtn.disabled = false;

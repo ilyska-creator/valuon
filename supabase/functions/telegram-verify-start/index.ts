@@ -1,6 +1,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { buildCorsHeaders, sanitizeReturnOrigin } from "../_shared/cors.ts";
+import { normalizeLang } from "../_shared/i18n.ts";
 
 function json(data: unknown, status: number, corsHeaders: Record<string, string>) {
   return new Response(JSON.stringify(data), {
@@ -48,13 +49,13 @@ Deno.serve(async (req: Request) => {
       return json({ error: "unauthorized" }, 401, corsHeaders);
     }
 
-    let lang = "ru";
+    let lang = "en";
     // Derive return_origin strictly from the HTTP Origin header (never body.origin)
     // and validate against the exact production domain allowlist.
     const returnOrigin = sanitizeReturnOrigin(req.headers.get("origin"));
     try {
       const body = await req.json();
-      if (body?.lang === "en") lang = "en";
+      if (body?.lang) lang = normalizeLang(body.lang, "en");
     } catch { /* optional body */ }
 
     const admin = createClient(supabaseUrl, supabaseServiceKey);

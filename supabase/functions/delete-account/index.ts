@@ -12,6 +12,7 @@
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 import { buildCorsHeaders } from "../_shared/cors.ts";
+import { getTelegramFarewellMessage } from "../_shared/i18n.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY")!;
@@ -61,10 +62,7 @@ async function sendTelegramFarewell(chatId: number, lang: string) {
   const botToken = (Deno.env.get("TELEGRAM_BOT_TOKEN") || "").trim();
   if (!botToken || !chatId) return;
 
-  const isRu = lang === "ru";
-  const text = isRu
-    ? "🗑 <b>Ваш аккаунт Valuon удалён.</b>\n\nЛичные данные, вещи и файлы чеков стёрты, уведомления в Telegram отключены."
-    : "🗑 <b>Your Valuon account has been deleted.</b>\n\nYour personal data, items, and receipt files have been erased, and Telegram alerts are now disabled.";
+  const text = getTelegramFarewellMessage(lang);
 
   try {
     await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {

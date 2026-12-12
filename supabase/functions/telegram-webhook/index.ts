@@ -1,6 +1,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { sanitizeReturnOrigin } from "../_shared/cors.ts";
+import { getTelegramBotStrings, normalizeLang } from "../_shared/i18n.ts";
 
 async function sendTelegramMessage(
   botToken: string,
@@ -89,43 +90,25 @@ Deno.serve(async (req: Request) => {
         .eq("telegram_chat_id", chatId)
         .maybeSingle();
 
-      const isEn = prof?.telegram_lang
-        ? prof.telegram_lang === "en"
-        : (userLangCode && !userLangCode.startsWith("ru"));
+      const botLang = normalizeLang(prof?.telegram_lang || userLangCode, "en");
+      const msgT = getTelegramBotStrings(botLang);
       const appOrigin = safeOrigin(null);
 
       if (prof?.phone && prof?.phone_verified) {
         const alertsOn = prof.telegram_alerts !== false;
-        const statusText = isEn
-          ? `✅ <b>Valuon connected</b>\n\n📱 Verified phone: <b>${prof.phone}</b>\n🔔 Telegram alerts: <b>${alertsOn ? "Enabled" : "Paused"}</b>\n\nNew digital receipts and warranty reminders will arrive here automatically.`
-          : `✅ <b>Valuon подключён</b>\n\n📱 Подтверждённый номер: <b>${prof.phone}</b>\n🔔 Уведомления в Telegram: <b>${alertsOn ? "Включены" : "Отключены"}</b>\n\nНовые цифровые чеки и напоминания о гарантиях будут приходить сюда автоматически.`;
-
-        await sendTelegramMessage(botToken, chatId, statusText, {
+        await sendTelegramMessage(botToken, chatId, msgT.statusConnected(String(prof.phone), alertsOn), {
           inline_keyboard: [
             [
-              {
-                text: isEn ? "🧾 Open Valuon" : "🧾 Открыть Valuon",
-                url: `${appOrigin}/dashboard#view-receipts`,
-              },
-              {
-                text: isEn ? "⚙️ Settings" : "⚙️ Настройки",
-                url: `${appOrigin}/dashboard#view-settings`,
-              },
+              { text: msgT.btnOpenValuon, url: `${appOrigin}/dashboard#view-receipts` },
+              { text: msgT.btnSettings, url: `${appOrigin}/dashboard#view-settings` },
             ],
           ],
         });
       } else {
-        const welcomeText = isEn
-          ? "👋 Welcome to <b>Valuon</b>!\n\nLink your phone number to receive verified digital receipts and warranty alerts directly in Telegram.\n\nOpen Valuon Settings and tap <b>«Link via Telegram»</b>."
-          : "👋 Привет! Я официальный бот <b>Valuon</b>.\n\nПривяжите номер телефона, чтобы автоматически получать цифровые чеки и напоминания о гарантиях прямо в Telegram.\n\nОткройте настройки Valuon и нажмите <b>«Привязать через Telegram»</b>.";
-
-        await sendTelegramMessage(botToken, chatId, welcomeText, {
+        await sendTelegramMessage(botToken, chatId, msgT.welcomeUnlinked, {
           inline_keyboard: [
             [
-              {
-                text: isEn ? "⚙️ Open Valuon Settings" : "⚙️ Открыть настройки Valuon",
-                url: `${appOrigin}/dashboard#view-settings`,
-              },
+              { text: msgT.btnOpenSettings, url: `${appOrigin}/dashboard#view-settings` },
             ],
           ],
         });
@@ -158,22 +141,18 @@ Deno.serve(async (req: Request) => {
       }
 
       const expiresMs = tokRow?.expires_at ? Date.parse(String(tokRow.expires_at)) : NaN;
+      const startLang = normalizeLang(tokRow?.lang || userLangCode, "en");
+      const startT = getTelegramBotStrings(startLang);
       if (!tokRow || tokRow.used_at || !Number.isFinite(expiresMs) || expiresMs < Date.now()) {
-        const isEn = tokRow?.lang === "en";
         const appOrigin = safeOrigin(tokRow?.return_origin);
         await sendTelegramMessage(
           botToken,
           chatId,
-          isEn
-            ? "⏳ This verification link has expired. Please request a new one in Valuon Settings."
-            : "⏳ Ссылка для подтверждения устарела. Запросите новую в настройках Valuon.",
+          startT.linkExpired,
           {
             inline_keyboard: [
               [
-                {
-                  text: isEn ? "⚙️ Open Valuon Settings" : "⚙️ Открыть настройки Valuon",
-                  url: `${appOrigin}/dashboard#view-settings`,
-                },
+                { text: startT.btnOpenSettings, url: `${appOrigin}/dashboard#view-settings` },
               ],
             ],
           },
@@ -198,32 +177,19 @@ Deno.serve(async (req: Request) => {
           .eq("telegram_chat_id", chatId)
           .maybeSingle();
         if (!sameChat) {
-          const isEn = tokRow.lang === "en";
-          await sendTelegramMessage(
-            botToken,
-            chatId,
-            isEn
-              ? "⏳ This verification link is already in use. Please request a new one in Valuon Settings."
-              : "⏳ Эта ссылка подтверждения уже используется. Запросите новую в настройках Valuon.",
-          );
+          await sendTelegramMessage(botToken, chatId, startT.linkInUse);
           return new Response("OK", { status: 200 });
         }
       }
 
-      const isEn = tokRow.lang === "en";
       await sendTelegramMessage(
         botToken,
         chatId,
-        isEn
-          ? "📱 Tap the button below to share your verified phone number with <b>Valuon</b>."
-          : "📱 Нажмите кнопку ниже, чтобы подтвердить свой номер телефона в <b>Valuon</b>.",
+        startT.tapToShare,
         {
           keyboard: [
             [
-              {
-                text: isEn ? "📱 Share phone number" : "📱 Поделиться номером",
-                request_contact: true,
-              },
+              { text: startT.btnSharePhone, request_contact: true },
             ],
           ],
           resize_keyboard: true,
@@ -264,29 +230,17 @@ Deno.serve(async (req: Request) => {
         tokRow = q1.data as Record<string, unknown> | null;
       }
 
-      const isEn = tokRow?.lang === "en";
+      const contactLang = normalizeLang(tokRow?.lang || userLangCode, "en");
+      const contactT = getTelegramBotStrings(contactLang);
       const appOrigin = safeOrigin(tokRow?.return_origin);
 
       if (!tokRow) {
-        await sendTelegramMessage(
-          botToken,
-          chatId,
-          isEn
-            ? "⏳ No active verification request found. Please start again from Valuon Settings."
-            : "⏳ Активный запрос не найден или истёк. Начните заново из настроек Valuon.",
-          { remove_keyboard: true },
-        );
+        await sendTelegramMessage(botToken, chatId, contactT.noActiveRequest, { remove_keyboard: true });
         return new Response("OK", { status: 200 });
       }
 
       if (!fromId || contact.user_id !== fromId) {
-        await sendTelegramMessage(
-          botToken,
-          chatId,
-          isEn
-            ? "⚠️ Please share your own phone number using the button below."
-            : "⚠️ Пожалуйста, отправьте именно свой номер через кнопку ниже.",
-        );
+        await sendTelegramMessage(botToken, chatId, contactT.shareOwnPhone);
         return new Response("OK", { status: 200 });
       }
 
@@ -314,14 +268,7 @@ Deno.serve(async (req: Request) => {
       const normalizedPhone = normalizeE164(contact.phone_number);
       if (!normalizedPhone) {
         await markTokenError("invalid_phone");
-        await sendTelegramMessage(
-          botToken,
-          chatId,
-          isEn
-            ? "⚠️ Could not read phone number format. Please try again."
-            : "⚠️ Не удалось распознать формат номера. Попробуйте ещё раз.",
-          { remove_keyboard: true },
-        );
+        await sendTelegramMessage(botToken, chatId, contactT.invalidPhone, { remove_keyboard: true });
         return new Response("OK", { status: 200 });
       }
 
@@ -337,14 +284,7 @@ Deno.serve(async (req: Request) => {
 
       if (existingPhone) {
         await markTokenError("phone_taken");
-        await sendTelegramMessage(
-          botToken,
-          chatId,
-          isEn
-            ? "⚠️ This phone number is already linked to another Valuon account."
-            : "⚠️ Этот номер телефона уже привязан к другому аккаунту Valuon.",
-          { remove_keyboard: true },
-        );
+        await sendTelegramMessage(botToken, chatId, contactT.phoneTaken, { remove_keyboard: true });
         return new Response("OK", { status: 200 });
       }
 
@@ -357,14 +297,7 @@ Deno.serve(async (req: Request) => {
 
       if (existingChat) {
         await markTokenError("telegram_taken");
-        await sendTelegramMessage(
-          botToken,
-          chatId,
-          isEn
-            ? "⚠️ This Telegram account is already linked to another Valuon account."
-            : "⚠️ Этот Telegram-аккаунт уже привязан к другому аккаунту Valuon.",
-          { remove_keyboard: true },
-        );
+        await sendTelegramMessage(botToken, chatId, contactT.telegramTaken, { remove_keyboard: true });
         return new Response("OK", { status: 200 });
       }
 
@@ -386,7 +319,7 @@ Deno.serve(async (req: Request) => {
         console.error("[telegram-webhook] getUserById error:", metaFetchErr);
       }
 
-      const langVal = isEn ? "en" : "ru";
+      const langVal = contactLang;
       const upsertPayload: Record<string, unknown> = {
         id: userId,
         phone: normalizedPhone,
@@ -412,14 +345,7 @@ Deno.serve(async (req: Request) => {
       if (updErr) {
         console.error("[telegram-webhook] profile upsert error:", updErr);
         await markTokenError("save_failed");
-        await sendTelegramMessage(
-          botToken,
-          chatId,
-          isEn
-            ? "❌ Failed to save your phone number. Please try again later."
-            : "❌ Не удалось сохранить номер. Попробуйте позже.",
-          { remove_keyboard: true },
-        );
+        await sendTelegramMessage(botToken, chatId, contactT.saveFailed, { remove_keyboard: true });
         return new Response("OK", { status: 200 });
       }
 
@@ -468,19 +394,11 @@ Deno.serve(async (req: Request) => {
         console.error("[telegram-webhook] metadata sync error:", metaErr);
       }
 
-      const boundNote = boundCount > 0
-        ? (isEn
-          ? `\n🧾 Linked pending receipts: <b>${boundCount}</b>`
-          : `\n🧾 Привязано чеков от партнёров: <b>${boundCount}</b>`)
-        : "";
-
       // Message 1: confirm & remove reply keyboard
       await sendTelegramMessage(
         botToken,
         chatId,
-        isEn
-          ? `✅ Phone <b>${normalizedPhone}</b> is verified!${boundNote}`
-          : `✅ Номер <b>${normalizedPhone}</b> подтверждён!${boundNote}`,
+        contactT.phoneVerified(normalizedPhone, boundCount),
         { remove_keyboard: true },
       );
 
@@ -488,16 +406,12 @@ Deno.serve(async (req: Request) => {
       const returnUrl = boundCount > 0
         ? `${appOrigin}/dashboard#view-receipts`
         : `${appOrigin}/dashboard#view-settings`;
-      const returnLabel = boundCount > 0
-        ? (isEn ? "🧾 Open my receipts" : "🧾 Открыть мои чеки")
-        : (isEn ? "← Return to Valuon" : "← Вернуться в Valuon");
+      const returnLabel = boundCount > 0 ? contactT.btnOpenReceipts : contactT.btnReturn;
 
       await sendTelegramMessage(
         botToken,
         chatId,
-        isEn
-          ? "🔔 You will also receive instant alerts here about new receipts and expiring warranties."
-          : "🔔 Теперь сюда будут приходить мгновенные уведомления о новых чеках и сроках гарантии.",
+        contactT.alertsInfo,
         {
           inline_keyboard: [[{ text: returnLabel, url: returnUrl }]],
         },

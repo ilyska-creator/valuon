@@ -104,5 +104,9 @@
   "item_status_partial": "−{n} zurückgegeben",
   "item_warranty_void": "Garantie ungültig",
   "back": "Zurück",
-  "items_warranty_days_suffix": "Tage Garantie"
+  "items_warranty_days_suffix": "Tage Garantie",
+  "item_kind_service": "Dienstleistung",
+  "toast_camera_denied": "Kamerazugriff verweigert. Erlauben Sie den Zugriff in den Browsereinstellungen oder laden Sie ein Foto hoch.",
+  "toast_camera_unavailable": "Kamera nicht verfügbar — wählen Sie stattdessen ein Foto",
+  "toast_qr_scanner_load_failed": "QR-Scanner konnte nicht geladen werden. Bitte laden Sie die Seite neu."
 }

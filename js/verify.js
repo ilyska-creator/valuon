@@ -1,7 +1,7 @@
-import { supabase, SUPABASE_URL } from './supabase-client.js?v=202612111648';
-import { logError } from './security.js?v=202612111648';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612111648';
-import { morphCopyButton, haptic } from './ui-effects.js?v=202612111648';
+import { supabase, SUPABASE_URL } from './supabase-client.js?v=202612120405';
+import { logError } from './security.js?v=202612120405';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612120405';
+import { morphCopyButton, haptic } from './ui-effects.js?v=202612120405';
 
 const verifyTabsWrap = document.querySelector('.verify-tabs');
 const verifyTabIndicatorEl = document.getElementById('verify-tab-indicator');
@@ -837,8 +837,8 @@ function showResult(status, data, { isRerender = false } = {}) {
                     if (it.item_kind === 'service') {
                         const svcPill = document.createElement('span');
                         svcPill.className = 'verify-item-pill is-service';
-                        const isRu = (window.getValuonLang ? window.getValuonLang() : 'en') === 'ru';
-                        svcPill.textContent = isRu ? 'Услуга' : 'Service';
+                        const svcLabel = window.t?.('item_kind_service');
+                        svcPill.textContent = (svcLabel && svcLabel !== 'item_kind_service') ? svcLabel : 'Service';
                         mainRow.appendChild(svcPill);
                     }
 
@@ -956,7 +956,7 @@ function showResult(status, data, { isRerender = false } = {}) {
                 }
                 if (cryptoSigEl) cryptoSigEl.textContent = formatShortSig(sigVal);
                 if (cryptoTimeEl) {
-                    const loc = (window.getValuonLang && window.getValuonLang() === 'ru') ? 'ru-RU' : 'en-GB';
+                    const loc = typeof window.getValuonLocale === 'function' ? window.getValuonLocale() : 'en-GB';
                     const ts = lastVerifiedAt || new Date();
                     cryptoTimeEl.textContent = ts.toLocaleString(loc, {
                         year: 'numeric', month: '2-digit', day: '2-digit',
@@ -1043,19 +1043,22 @@ async function startCamera() {
     } catch (err) {
         if (seq !== cameraStartSeq) return;
         logError('verify:camera', err);
-        const isRu = (window.getValuonLang ? window.getValuonLang() : 'en') === 'ru';
         const isPermissionDenied = err?.name === 'NotAllowedError' || err?.name === 'PermissionDeniedError';
         if (isPermissionDenied) {
+            const deniedMsg = window.t?.('toast_camera_denied');
             window.showToast?.(
-                isRu
-                    ? 'Доступ к камере запрещён. Разрешите его в настройках браузера или загрузите фото.'
+                (deniedMsg && deniedMsg !== 'toast_camera_denied')
+                    ? deniedMsg
                     : 'Camera permission denied. Allow access in browser settings or upload a photo.',
                 'warning'
             );
             return;
         }
+        const unavailMsg = window.t?.('toast_camera_unavailable');
         window.showToast?.(
-            isRu ? 'Камера недоступна — выберите фото чека' : 'Camera unavailable — choose a photo instead',
+            (unavailMsg && unavailMsg !== 'toast_camera_unavailable')
+                ? unavailMsg
+                : 'Camera unavailable — choose a photo instead',
             'warning'
         );
         scanFileInput?.click();
@@ -1086,9 +1089,11 @@ function startScanLoop() {
     if (!window.jsQR && typeof window.BarcodeDetector !== 'function') {
         console.warn('[verify] QR decoder not loaded, cannot start scan loop');
         stopCamera();
-        const isRu = (window.getValuonLang ? window.getValuonLang() : 'en') === 'ru';
+        const qrErrMsg = window.t?.('toast_qr_scanner_load_failed');
         window.showToast?.(
-            isRu ? 'Сканер QR не загрузился. Обновите страницу.' : 'QR scanner failed to load. Please refresh the page.',
+            (qrErrMsg && qrErrMsg !== 'toast_qr_scanner_load_failed')
+                ? qrErrMsg
+                : 'QR scanner failed to load. Please refresh the page.',
             'error'
         );
         return;
