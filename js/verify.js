@@ -1,7 +1,7 @@
-import { supabase, SUPABASE_URL } from './supabase-client.js?v=202612121606';
-import { logError } from './security.js?v=202612121606';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612121606';
-import { morphCopyButton, haptic } from './ui-effects.js?v=202612121606';
+import { supabase, SUPABASE_URL } from './supabase-client.js?v=202612121617';
+import { logError } from './security.js?v=202612121617';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612121617';
+import { morphCopyButton, haptic } from './ui-effects.js?v=202612121617';
 import './telegram-miniapp.js?v=202612121319';
 
 const verifyTabsWrap = document.querySelector('.verify-tabs');
@@ -478,6 +478,16 @@ function resetAll() {
     stopCamera();
     setHashLoading(false);
     verifyTabsWrap?.classList.remove('is-hidden');
+    activeDemoMode = null;
+    if (verifyDemoBar) verifyDemoBar.style.display = 'none';
+    try {
+        const cleanParams = new URLSearchParams(window.location.search);
+        if (cleanParams.has('demo')) {
+            cleanParams.delete('demo');
+            const nextSearch = cleanParams.toString();
+            window.history.replaceState(null, '', window.location.pathname + (nextSearch ? `?${nextSearch}` : ''));
+        }
+    } catch (_) { /* ignore */ }
     lastResultState = null;
     lastResultData = null;
     lastVerifiedSig = '';
@@ -983,6 +993,18 @@ function showResult(status, data, { isRerender = false } = {}) {
     copyBtn && (copyBtn.style.display = '');
     resultBlock.className = 'verify-result';
 
+    const isDemo = Boolean(status === 'success' && data && data.isDemo);
+    if (verifyDemoBar) {
+        verifyDemoBar.style.display = isDemo ? '' : 'none';
+        if (isDemo && verifyDemoSwitchLabel) {
+            const nextIsActive = data.demoMode === 'refunded';
+            const key = nextIsActive ? 'demo_switch_to_active' : 'demo_switch_to_refunded';
+            const fb = nextIsActive ? 'See active example' : 'See refunded example';
+            verifyDemoSwitchLabel.setAttribute('data-i18n', key);
+            verifyDemoSwitchLabel.textContent = (window.t && window.t(key) !== key) ? window.t(key) : fb;
+        }
+    }
+
     lastResultState = { status, raw: data };
 
     if (status === 'success' && data && data.receipt) {
@@ -1225,18 +1247,18 @@ function showResult(status, data, { isRerender = false } = {}) {
         updateVerifyCta(false);
         if (!isRerender) haptic([30, 50, 30]);
     } else {
-        const sigVal = data?.receipt?.fiscal_hash || lastVerifiedSig || '';
-        const scVal = data?.receipt?.shortCode || lastVerifiedShortCode || '';
-        if (sigVal) {
+        const sigVal = isDemo ? '' : (data?.receipt?.fiscal_hash || lastVerifiedSig || '');
+        const scVal = isDemo ? '' : (data?.receipt?.shortCode || lastVerifiedShortCode || '');
+        if (!isDemo && sigVal) {
             lastVerifiedSig = sigVal;
             try { sessionStorage.setItem(VERIFY_SESSION_SIG_KEY, sigVal); } catch (_) { /* ignore */ }
         }
-        if (scVal) {
+        if (!isDemo && scVal) {
             lastVerifiedShortCode = scVal;
             try { sessionStorage.setItem(VERIFY_SESSION_SHORT_KEY, scVal); } catch (_) { /* ignore */ }
         }
         if (copyLinkBtn) {
-            copyLinkBtn.style.display = (sigVal || scVal) ? '' : 'none';
+            copyLinkBtn.style.display = (isDemo || sigVal || scVal) ? '' : 'none';
         }
         if (cryptoDetailsEl) {
             const wasOpen = isRerender && cryptoDetailsEl.open;
@@ -1319,6 +1341,93 @@ const scanBtn = document.getElementById('verify-scan-btn');
 const VERIFY_SESSION_SIG_KEY = 'valuon-verify-last-sig';
 const copyBtn = document.getElementById('verify-copy-btn');
 const copyLinkBtn = document.getElementById('verify-copy-link-btn');
+const verifyDemoBar = document.getElementById('verify-demo-bar');
+const verifyDemoSwitchBtn = document.getElementById('verify-demo-switch-btn');
+const verifyDemoSwitchLabel = document.getElementById('verify-demo-switch-label');
+let activeDemoMode = null;
+
+function buildDemoReceiptPayload(mode = 'active') {
+    const normalized = mode === 'refunded' ? 'refunded' : 'active';
+    const now = Date.now();
+    const purchaseDateIso = new Date(now - 14 * 24 * 60 * 60 * 1000).toISOString();
+    const refundedDateIso = new Date(now - 24 * 60 * 60 * 1000).toISOString();
+    const isRefunded = normalized === 'refunded';
+    const reasonText = (typeof window.t === 'function' && window.t('demo_refund_reason') !== 'demo_refund_reason')
+        ? window.t('demo_refund_reason')
+        : 'Customer return — full refund issued to original payment method';
+
+    return {
+        isDemo: true,
+        demoMode: normalized,
+        receipt: {
+            receiptNumber: 100842,
+            purchaseDate: purchaseDateIso,
+            currency: 'EUR',
+            grossTotal: 1597.00,
+            netTotal: 1330.83,
+            vatAmount: 266.17,
+            status: 'verified',
+            lifecycleStatus: isRefunded ? 'refunded' : 'active',
+            statusChangedAt: isRefunded ? refundedDateIso : null,
+            statusReason: isRefunded ? reasonText : null,
+            refundedAmount: isRefunded ? 1597.00 : 0,
+            posSerial: 'POS-LON-042',
+            sigVersion: 2,
+            sigFingerprint: 'demo·ed25519·9f4a…c21e',
+            items: [
+                {
+                    item_name: 'MacBook Air M4',
+                    qty: 1,
+                    gross_total: 1249.00,
+                    warranty_months: 24,
+                    refunded_qty: isRefunded ? 1 : 0,
+                },
+                {
+                    item_name: 'MagSafe Cable',
+                    qty: 1,
+                    gross_total: 99.00,
+                    warranty_months: 12,
+                    refunded_qty: isRefunded ? 1 : 0,
+                },
+                {
+                    item_name: 'AppleCare+',
+                    qty: 1,
+                    gross_total: 249.00,
+                    warranty_months: 36,
+                    item_kind: 'service',
+                    refunded_qty: isRefunded ? 1 : 0,
+                },
+            ],
+        },
+        shop: {
+            shopName: 'Apex Audio',
+            taxId: 'GB394812045',
+            address: '142 Regent St, London',
+            country: 'United Kingdom',
+        },
+    };
+}
+
+function openDemoReceipt(mode = 'active', { updateUrl = true } = {}) {
+    const normalized = mode === 'refunded' ? 'refunded' : 'active';
+    activeDemoMode = normalized;
+    resetClaimState({ clearStorage: false });
+    verifyTabsWrap?.classList.add('is-hidden');
+    document.documentElement.classList.remove('verify-auto-hash');
+    if (updateUrl) {
+        try {
+            const url = new URL(window.location.href);
+            url.searchParams.set('demo', normalized);
+            window.history.replaceState(null, '', url.pathname + url.search);
+        } catch (_) { /* ignore */ }
+    }
+    showResult('success', buildDemoReceiptPayload(normalized));
+}
+
+verifyDemoSwitchBtn?.addEventListener('click', () => {
+    const nextMode = activeDemoMode === 'refunded' ? 'active' : 'refunded';
+    openDemoReceipt(nextMode, { updateUrl: true });
+});
 
 let cameraStartSeq = 0;
 
@@ -1641,13 +1750,15 @@ copyBtn?.addEventListener('click', async () => {
 });
 
 copyLinkBtn?.addEventListener('click', async () => {
-    if (!lastVerifiedSig && !lastVerifiedShortCode) return;
+    if (!activeDemoMode && !lastVerifiedSig && !lastVerifiedShortCode) return;
     const isLocal = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
-    const shareUrl = lastVerifiedShortCode
-        ? (isLocal
-            ? `${window.location.origin}/verify.html?r=${encodeURIComponent(lastVerifiedShortCode)}`
-            : `${window.location.origin}/r/${encodeURIComponent(lastVerifiedShortCode)}`)
-        : `${window.location.origin}/verify#sig=${encodeURIComponent(lastVerifiedSig)}`;
+    const shareUrl = activeDemoMode
+        ? `${window.location.origin}/verify?demo=${encodeURIComponent(activeDemoMode)}`
+        : (lastVerifiedShortCode
+            ? (isLocal
+                ? `${window.location.origin}/verify.html?r=${encodeURIComponent(lastVerifiedShortCode)}`
+                : `${window.location.origin}/r/${encodeURIComponent(lastVerifiedShortCode)}`)
+            : `${window.location.origin}/verify#sig=${encodeURIComponent(lastVerifiedSig)}`);
     try {
         await navigator.clipboard.writeText(shareUrl);
         morphCopyButton(copyLinkBtn, 2000);
@@ -1859,14 +1970,17 @@ window.addEventListener('verify-lang-changed', () => {
             : '<i class="fa-solid fa-camera"></i> ' + window.t('scan_btn_open');
     }
     if (lastResultState && resultBlockWrapper?.classList.contains('active')) {
-        showResult(lastResultState.status, lastResultState.raw, { isRerender: true });
+        const rerenderPayload = activeDemoMode
+            ? buildDemoReceiptPayload(activeDemoMode)
+            : lastResultState.raw;
+        showResult(lastResultState.status, rerenderPayload, { isRerender: true });
     }
     if (copyBtn && lastResultData) {
         copyBtn.style.display = '';
         const span = copyBtn.querySelector('span');
         if (span) span.textContent = window.t('copy_btn');
     }
-    if (copyLinkBtn && lastVerifiedSig) {
+    if (copyLinkBtn && (activeDemoMode || lastVerifiedSig || lastVerifiedShortCode)) {
         copyLinkBtn.style.display = '';
         const span = copyLinkBtn.querySelector('span');
         if (span) span.textContent = window.t('copy_link_btn');
@@ -2026,6 +2140,16 @@ async function verifyReceiptByHash(fiscalHash, opts = {}) {
     const urlSig = querySig || hashSig;
     const urlClaim = queryClaim || hashClaim;
     const autoClaim = queryAutoClaim || hashAutoClaim;
+    const queryDemoMatch = rawSearch.match(/[?&]demo=(active|refunded)(?:&|$)/i);
+    const urlDemo = queryDemoMatch ? queryDemoMatch[1].toLowerCase() : '';
+
+    if (!urlSig && !urlShort && urlDemo) {
+        (async () => {
+            try { await window.i18n?.ready; } catch (_) { /* ignore */ }
+            openDemoReceipt(urlDemo, { updateUrl: false });
+        })();
+        return;
+    }
 
     let savedSig = null;
     let savedShort = null;

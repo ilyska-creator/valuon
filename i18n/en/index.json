@@ -133,5 +133,6 @@
   "demo_btn_calendar": "Add to Calendar",
   "demo_btn_calendar_added": "Added to Calendar",
   "hero_b2b_prompt": "Own a store?",
-  "hero_b2b_cta": "Issue verified receipts free"
+  "hero_b2b_cta": "Issue verified receipts free",
+  "demo_live_link": "Verify this receipt live"
 }

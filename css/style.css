@@ -2573,6 +2573,39 @@ select:-webkit-autofill:focus {
 .demo-tab-dot.is-red { background: #ef4444; }
 .demo-tab-dot.is-amber { background: #f59e0b; }
 
+.hero-demo-live-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 10px;
+    padding: 5px 10px;
+    border-radius: 999px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    text-decoration: none;
+    transition: color 0.18s ease, background-color 0.18s ease;
+}
+
+.hero-demo-live-link:hover {
+    color: var(--primary);
+    background: rgba(37, 99, 235, 0.08);
+}
+
+[data-theme="dark"] .hero-demo-live-link:hover {
+    color: #60a5fa;
+    background: rgba(59, 130, 246, 0.14);
+}
+
+.hero-demo-live-link .hero-demo-live-arrow {
+    font-size: 0.7rem;
+    transition: transform 0.18s ease;
+}
+
+.hero-demo-live-link:hover .hero-demo-live-arrow {
+    transform: translateX(3px);
+}
+
 @media (prefers-reduced-motion: reduce) {
     .iphone-frame[data-demo-state="scanning"] .qr-scan-line,
     .iphone-frame[data-demo-state="scanning"] .scan-ripple.r1,

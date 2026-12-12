@@ -133,5 +133,6 @@
   "demo_btn_calendar": "Añadir al calendario",
   "demo_btn_calendar_added": "Añadido al calendario",
   "hero_b2b_prompt": "¿Tienes una tienda?",
-  "hero_b2b_cta": "Emite recibos verificados gratis"
+  "hero_b2b_cta": "Emite recibos verificados gratis",
+  "demo_live_link": "Verificar este recibo en vivo"
 }

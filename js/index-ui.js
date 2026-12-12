@@ -38,6 +38,7 @@
         const iconEl = document.getElementById('hero-demo-icon');
         const titleEl = document.getElementById('hero-demo-title');
         const calBtn = document.getElementById('hero-demo-cal-btn');
+        const liveLink = document.getElementById('hero-demo-live-link');
         if (!phone || !tabsWrap) return;
 
         const tabs = Array.from(tabsWrap.querySelectorAll('.hero-demo-tab[data-demo-tab]'));
@@ -132,6 +133,9 @@
             if (titleEl) {
                 titleEl.setAttribute('data-i18n', meta.titleKey);
                 titleEl.textContent = trKey(meta.titleKey, meta.titleFallback);
+            }
+            if (liveLink) {
+                liveLink.setAttribute('href', tabName === 'refunded' ? '/verify?demo=refunded' : '/verify?demo=active');
             }
 
             updateIndicator(!userAction);
