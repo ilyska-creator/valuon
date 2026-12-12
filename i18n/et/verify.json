@@ -8,7 +8,7 @@
   "tab_code": "Kood / Link",
   "code_title": "Kleebi kontrollilink või allkirjakood",
   "code_placeholder": "https://valuon.online/verify#sig=...",
-  "code_hint": "Toetab Valuoni kontrolli-URL-i või toorest Ed25519 allkirjakoodi.",
+  "code_hint": "Toetab Valuoni kontrollilinki või kviitungi kontrollkoodi.",
   "code_paste": "Kleebi",
   "code_empty_err": "Kleebi esmalt kontrollilink või allkirjakood",
   "scan_hint": "Suuna kaamera QR-koodile",

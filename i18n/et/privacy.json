@@ -80,7 +80,7 @@
   "privacy_s9_p1": "Rakendame mõistlikke tehnilisi ja korralduslikke kaitsemeetmeid: paroolide krüpteerimine, andmebaasi taseme juurdepääsupoliitikad (Row Level Security), kviitungite krüptograafiline allkirjastamine (Ed25519) ning robotikaitse sisselogimisel ja registreerimisel.",
   "privacy_s9_p2": "Ükski süsteem ei saa tagada 100% kaitset — kui avastad turvanõrkuse, teata sellest meile otse allolevate kontaktandmete kaudu enne selle avalikustamist.",
   "privacy_s10_title": "10. Lapsed",
-  "privacy_s10_p1": "Valuon ei ole mõeldud alla 16-aastastele isikutele ning me ei kogu teadlikult andmeid alla selle vanuse lastelt. Kui saad teada, et laps on meile oma andmeid edastanud, võta meiega ühendust ja me kustutame need.",
+  "privacy_s10_p1": "Valuon on mõeldud vähemalt 16-aastastele isikutele (või kõrgema vanusepiiriga isikutele, kui kohalik seadus seda nõuab) ning me ei kogu teadlikult andmeid alla selle vanuse lastelt. Kui saad teada, et laps on meile oma andmeid edastanud, võta meiega ühendust ja me kustutame need.",
   "privacy_s11_title": "11. Muudatused selles poliitikas",
   "privacy_s11_p1": "Võime seda poliitikat aeg-ajalt uuendada — näiteks toote arenedes või seaduste muutudes. Viimase uuendamise kuupäev on näidatud lehe ülaosas. Olulistest muudatustest teavitame sind täiendavalt (nt e-posti või saidil oleva teate kaudu).",
   "privacy_s12_title": "12. Kontakt",

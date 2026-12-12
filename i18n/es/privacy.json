@@ -80,7 +80,7 @@
   "privacy_s9_p1": "Aplicamos medidas técnicas y organizativas razonables: cifrado de contraseñas, políticas de acceso a nivel de base de datos (Row Level Security), firma criptográfica de recibos (Ed25519) y protección antibots en inicio de sesión y registro.",
   "privacy_s9_p2": "Ningún sistema puede garantizar una protección del 100 % — si detectas una vulnerabilidad, infórmanos directamente a través de los datos de contacto indicados abajo antes de divulgarla públicamente.",
   "privacy_s10_title": "10. Menores",
-  "privacy_s10_p1": "Valuon no está dirigido a menores de 16 años y no recopilamos deliberadamente datos de menores de esa edad. Si tienes conocimiento de que un menor nos ha proporcionado sus datos, contáctanos y los eliminaremos.",
+  "privacy_s10_p1": "Valuon está dirigido a personas mayores de 16 años (o de una edad superior cuando lo exija la legislación local) y no recopilamos deliberadamente datos de menores de esa edad. Si tienes conocimiento de que un menor nos ha proporcionado sus datos, contáctanos y los eliminaremos.",
   "privacy_s11_title": "11. Cambios en esta política",
   "privacy_s11_p1": "Podemos actualizar esta política ocasionalmente — por ejemplo, a medida que el producto evoluciona o cambia la legislación. La fecha de última actualización figura en la parte superior de la página. En caso de cambios sustanciales, te notificaremos adicionalmente (por ejemplo, por correo electrónico o mediante un aviso en el sitio).",
   "privacy_s12_title": "12. Contacto",

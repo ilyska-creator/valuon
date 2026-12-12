@@ -8,7 +8,7 @@
   "tab_code": "Code / Link",
   "code_title": "Paste verification link or signature code",
   "code_placeholder": "https://valuon.online/verify#sig=...",
-  "code_hint": "Supports a Valuon verification URL or a raw Ed25519 signature code.",
+  "code_hint": "Supports a Valuon verification link or receipt verification code.",
   "code_paste": "Paste",
   "code_empty_err": "Paste a verification link or signature code first",
   "scan_hint": "Point camera at the QR code",

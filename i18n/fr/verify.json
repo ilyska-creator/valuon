@@ -8,7 +8,7 @@
   "tab_code": "Code / Lien",
   "code_title": "Collez un lien de vérification ou un code de signature",
   "code_placeholder": "https://valuon.online/verify#sig=...",
-  "code_hint": "Prend en charge une URL de vérification Valuon ou un code de signature Ed25519 brut.",
+  "code_hint": "Prend en charge un lien de vérification Valuon ou un code de vérification de reçu.",
   "code_paste": "Coller",
   "code_empty_err": "Collez d'abord un lien de vérification ou un code de signature",
   "scan_hint": "Pointez la caméra vers le code QR",

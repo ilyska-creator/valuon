@@ -8,7 +8,7 @@
   "tab_code": "Code / Link",
   "code_title": "Prüflink oder Signaturcode einfügen",
   "code_placeholder": "https://valuon.online/verify#sig=...",
-  "code_hint": "Unterstützt eine Valuon-Prüf-URL oder einen reinen Ed25519-Signaturcode.",
+  "code_hint": "Unterstützt einen Valuon-Prüflink oder einen Beleg-Prüfcode.",
   "code_paste": "Einfügen",
   "code_empty_err": "Fügen Sie zuerst einen Prüflink oder Signaturcode ein",
   "scan_hint": "Kamera auf den QR-Code richten",
