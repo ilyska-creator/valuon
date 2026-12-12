@@ -30,6 +30,172 @@
         if (qrDemoLoader) qrDemoLoader.setPhrases(getDemoLoaderPhrases());
     });
 
+    // Interactive Hero iPhone Demo: one-shot 1.4s cinematic scan + 3 status tabs
+    (function initHeroDemo() {
+        const phone = document.getElementById('hero-demo-phone');
+        const tabsWrap = document.getElementById('hero-demo-tabs');
+        const indicator = document.getElementById('hero-demo-tab-indicator');
+        const iconEl = document.getElementById('hero-demo-icon');
+        const titleEl = document.getElementById('hero-demo-title');
+        const calBtn = document.getElementById('hero-demo-cal-btn');
+        if (!phone || !tabsWrap) return;
+
+        const tabs = Array.from(tabsWrap.querySelectorAll('.hero-demo-tab[data-demo-tab]'));
+        const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        let currentTab = 'active';
+        let scanTimer = null;
+
+        const TAB_META = {
+            active: {
+                icon: 'fa-solid fa-circle-check',
+                anim: 'is-pop',
+                titleKey: 'demo_qr_verified',
+                titleFallback: 'Verified Authentic',
+            },
+            refunded: {
+                icon: 'fa-solid fa-triangle-exclamation',
+                anim: 'is-shake',
+                titleKey: 'demo_title_refunded',
+                titleFallback: 'Fraud Alert',
+            },
+            alert: {
+                icon: 'fa-solid fa-bell',
+                anim: 'is-ring',
+                titleKey: 'demo_title_alert',
+                titleFallback: '30-Day Alert',
+            },
+        };
+
+        function trKey(key, fallback) {
+            if (typeof window.t === 'function') {
+                const v = window.t(key);
+                if (v && v !== key) return v;
+            }
+            return fallback;
+        }
+
+        function updateIndicator(instant = false) {
+            if (!indicator) return;
+            const activeBtn = tabsWrap.querySelector('.hero-demo-tab.active');
+            if (!activeBtn || activeBtn.offsetWidth <= 0) {
+                indicator.style.opacity = '0';
+                return;
+            }
+            if (instant || reduced) indicator.style.transition = 'none';
+            indicator.style.width = `${activeBtn.offsetWidth}px`;
+            indicator.style.transform = `translateX(${activeBtn.offsetLeft}px)`;
+            indicator.style.opacity = '1';
+            if (instant || reduced) {
+                void indicator.offsetWidth;
+                indicator.style.transition = '';
+            }
+        }
+
+        function triggerIconAnim(animClass) {
+            if (!iconEl || reduced) return;
+            iconEl.classList.remove('is-pop', 'is-shake', 'is-ring');
+            void iconEl.offsetWidth;
+            iconEl.classList.add(animClass);
+        }
+
+        function setReady(withPop = true) {
+            if (scanTimer) {
+                clearTimeout(scanTimer);
+                scanTimer = null;
+            }
+            if (phone.getAttribute('data-demo-state') !== 'ready') {
+                phone.setAttribute('data-demo-state', 'ready');
+                if (withPop) triggerIconAnim('is-pop');
+            }
+        }
+
+        function selectTab(tabName, { userAction = false } = {}) {
+            if (!TAB_META[tabName]) return;
+            currentTab = tabName;
+            setReady(false);
+
+            phone.setAttribute('data-demo-tab', tabName);
+            tabsWrap.setAttribute('data-active-tab', tabName);
+
+            tabs.forEach((btn) => {
+                const isActive = btn.dataset.demoTab === tabName;
+                btn.classList.toggle('active', isActive);
+                btn.setAttribute('aria-selected', isActive ? 'true' : 'false');
+            });
+
+            const meta = TAB_META[tabName];
+            if (iconEl) {
+                iconEl.innerHTML = `<i class="${meta.icon}"></i>`;
+                triggerIconAnim(meta.anim);
+            }
+            if (titleEl) {
+                titleEl.setAttribute('data-i18n', meta.titleKey);
+                titleEl.textContent = trKey(meta.titleKey, meta.titleFallback);
+            }
+
+            updateIndicator(!userAction);
+            if (userAction && typeof window.valuonHaptic === 'function') {
+                window.valuonHaptic(tabName === 'refunded' ? 'warning' : 'light');
+            }
+        }
+
+        tabs.forEach((btn, idx) => {
+            btn.addEventListener('click', () => {
+                if (btn.dataset.demoTab === currentTab && phone.getAttribute('data-demo-state') === 'ready') return;
+                selectTab(btn.dataset.demoTab, { userAction: true });
+            });
+            btn.addEventListener('keydown', (e) => {
+                if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+                e.preventDefault();
+                const dir = e.key === 'ArrowRight' ? 1 : -1;
+                const next = tabs[(idx + dir + tabs.length) % tabs.length];
+                next.focus();
+                selectTab(next.dataset.demoTab, { userAction: true });
+            });
+        });
+
+        if (calBtn) {
+            let calAdded = false;
+            const syncCalBtn = () => {
+                const key = calAdded ? 'demo_btn_calendar_added' : 'demo_btn_calendar';
+                const fb = calAdded ? 'Added to Calendar' : 'Add to Calendar';
+                const icon = calAdded ? 'fa-solid fa-check' : 'fa-regular fa-calendar-plus';
+                calBtn.classList.toggle('is-added', calAdded);
+                calBtn.innerHTML = `<i class="${icon}" aria-hidden="true"></i> <span data-i18n="${key}">${trKey(key, fb)}</span>`;
+            };
+            calBtn.addEventListener('click', () => {
+                calAdded = !calAdded;
+                syncCalBtn();
+                if (typeof window.valuonHaptic === 'function') {
+                    window.valuonHaptic(calAdded ? 'success' : 'light');
+                }
+            });
+            window.addEventListener('lang-changed', () => {
+                syncCalBtn();
+            });
+        }
+
+        tabsWrap.setAttribute('data-active-tab', 'active');
+        requestAnimationFrame(() => updateIndicator(true));
+        window.addEventListener('resize', () => updateIndicator(true), { passive: true });
+        window.addEventListener('lang-changed', () => {
+            const meta = TAB_META[currentTab];
+            if (titleEl && meta) {
+                titleEl.textContent = trKey(meta.titleKey, meta.titleFallback);
+            }
+            requestAnimationFrame(() => updateIndicator(true));
+        });
+        if (document.fonts && document.fonts.ready) {
+            document.fonts.ready.then(() => updateIndicator(true)).catch(() => {});
+        }
+
+        if (reduced) {
+            setReady(false);
+        } else {
+            scanTimer = setTimeout(() => setReady(true), 1350);
+        }
+    })();
+
     function hasLocalAuthSession() {
         try {
             const tokenRe = /^sb-[a-z0-9-]+-auth-token$/i;

@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <script>(function(){var L=["en","et","de","fr","es","ru"];function n(v){var c=String(v||"").toLowerCase().split(/[-_]/)[0];return L.indexOf(c)!==-1?c:"";}function d(){try{var a=(navigator.languages&&navigator.languages.length)?navigator.languages:[navigator.language||""];for(var i=0;i<a.length;i++){var m=n(a[i]);if(m)return m;}}catch(_){}return"en";}function g(){try{var s=n(localStorage.getItem("valuon-lang"));if(s)return s;}catch(_){}return d();}window.getValuonLang=g;try{document.documentElement.lang=g();}catch(_){}})();</script>
-    <script src="js/i18n.js?v=202612120430" data-i18n-ns="index"></script>
+    <script src="js/i18n.js?v=202612120436" data-i18n-ns="index"></script>
     <title>Valuon — Digital Receipts &amp; Warranty Tracking</title>
     <meta name="description"
         content="Store digital receipts in the cloud, track warranties automatically, and verify tamper-proof QR receipts in seconds. Free for buyers, built for stores.">
@@ -156,7 +156,7 @@
         <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     </noscript>
 
-    <link rel="stylesheet" href="css/style.css?v=202612120430">
+    <link rel="stylesheet" href="css/style.css?v=202612120436">
     <link rel="icon" href="/favicon.ico" sizes="any">
     <link rel="icon" type="image/png" sizes="48x48" href="/assets/icons/favicon-48.png">
     <link rel="icon" type="image/png" sizes="192x192" href="/assets/icons/icon-192.png">
@@ -219,7 +219,7 @@
                 </div>
 
                 <div class="hero-visual fade-in-up delay-1">
-                    <div class="iphone-frame demo-card">
+                    <div class="iphone-frame demo-card" id="hero-demo-phone" data-demo-state="scanning" data-demo-tab="active">
                         <div class="iphone-notch"></div>
                         <div class="iphone-status-bar">
                             <span class="status-time">9:41</span>
@@ -303,15 +303,8 @@
                                     </svg>
                                     <div class="qr-scan-line"></div>
                                 </div>
-                                <div class="scan-particle p1"></div>
-                                <div class="scan-particle p2"></div>
-                                <div class="scan-particle p3"></div>
-                                <div class="scan-particle p4"></div>
                                 <div class="scan-ripple r1"></div>
-                                <div class="scan-ripple r2"></div>
                             </div>
-
-                            <div class="qr-demo-arrow"><i class="fa-solid fa-chevron-down"></i></div>
 
                             <div class="qr-demo-stage">
                                 <div class="qr-demo-processing" id="qr-demo-loader-wrap">
@@ -323,18 +316,47 @@
                                     </div>
                                 </div>
 
-                                <div class="qr-demo-result">
+                                <div class="qr-demo-result" id="hero-demo-result">
                                     <div class="qr-result-header">
-                                        <div class="qr-result-icon"><i class="fa-solid fa-circle-check"></i></div>
+                                        <div class="qr-result-icon" id="hero-demo-icon"><i class="fa-solid fa-circle-check"></i></div>
                                         <div class="qr-result-text">
-                                            <strong data-i18n="demo_qr_verified">Verified Authentic</strong>
+                                            <strong id="hero-demo-title" data-i18n="demo_qr_verified">Verified Authentic</strong>
                                             <span class="result-store" data-i18n="demo_store">Nordic Tech · Tallinn</span>
                                         </div>
                                     </div>
-                                    <div class="qr-signature-badge">
-                                        <i class="fa-solid fa-lock"></i> <span
-                                            data-i18n="demo_signature_verified">Verified authentic receipt</span>
+
+                                    <div class="hero-demo-status-slot">
+                                        <div class="demo-panel demo-panel--active">
+                                            <div class="qr-signature-badge">
+                                                <i class="fa-solid fa-shield-halved"></i>
+                                                <span data-i18n="demo_badge_active">Active · 22 mo warranty</span>
+                                            </div>
+                                            <div class="demo-warranty-bar" aria-hidden="true">
+                                                <span class="demo-warranty-bar-fill"></span>
+                                            </div>
+                                        </div>
+
+                                        <div class="demo-panel demo-panel--refunded">
+                                            <div class="demo-fraud-banner">
+                                                <i class="fa-solid fa-ban"></i>
+                                                <span data-i18n="demo_banner_refunded">Refunded yesterday — Warranty Void</span>
+                                            </div>
+                                        </div>
+
+                                        <div class="demo-panel demo-panel--alert">
+                                            <div class="demo-alert-card">
+                                                <div class="demo-alert-text">
+                                                    <i class="fa-regular fa-clock"></i>
+                                                    <span data-i18n="demo_banner_alert">Warranty expires in 30 days</span>
+                                                </div>
+                                                <button type="button" class="demo-cal-btn" id="hero-demo-cal-btn">
+                                                    <i class="fa-regular fa-calendar-plus" aria-hidden="true"></i>
+                                                    <span data-i18n="demo_btn_calendar">Add to Calendar</span>
+                                                </button>
+                                            </div>
+                                        </div>
                                     </div>
+
                                     <div class="qr-result-divider"></div>
                                     <div class="qr-result-items">
                                         <div class="result-item">
@@ -358,6 +380,22 @@
                             </div>
                         </div>
                         <div class="iphone-home-bar"></div>
+                    </div>
+
+                    <div class="hero-demo-tabs" id="hero-demo-tabs" role="tablist" aria-label="Receipt status demo">
+                        <span class="hero-demo-tab-indicator" id="hero-demo-tab-indicator" aria-hidden="true"></span>
+                        <button type="button" class="hero-demo-tab active" role="tab" aria-selected="true" data-demo-tab="active">
+                            <span class="demo-tab-dot is-green" aria-hidden="true"></span>
+                            <span data-i18n="demo_tab_active">Active · 22 mo</span>
+                        </button>
+                        <button type="button" class="hero-demo-tab" role="tab" aria-selected="false" data-demo-tab="refunded">
+                            <span class="demo-tab-dot is-red" aria-hidden="true"></span>
+                            <span data-i18n="demo_tab_refunded">Refunded</span>
+                        </button>
+                        <button type="button" class="hero-demo-tab" role="tab" aria-selected="false" data-demo-tab="alert">
+                            <span class="demo-tab-dot is-amber" aria-hidden="true"></span>
+                            <span data-i18n="demo_tab_alert">30d Alert</span>
+                        </button>
                     </div>
                 </div>
             </div>
@@ -728,16 +766,16 @@
         </div>
     </footer>
 
-    <script defer src="js/theme.js?v=202612120430"></script>
-    <script defer src="js/rotating-loader.js?v=202612120430"></script>
-    <script defer src="js/animations.js?v=202612120430"></script>
-    <script defer src="js/index-ui.js?v=202612120430"></script>
-    <script type="module" src="js/script.js?v=202612120430"></script>
-    <script defer src="js/cookie-banner.js?v=202612120430"></script>
+    <script defer src="js/theme.js?v=202612120436"></script>
+    <script defer src="js/rotating-loader.js?v=202612120436"></script>
+    <script defer src="js/animations.js?v=202612120436"></script>
+    <script defer src="js/index-ui.js?v=202612120436"></script>
+    <script type="module" src="js/script.js?v=202612120436"></script>
+    <script defer src="js/cookie-banner.js?v=202612120436"></script>
     <script>  window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
     </script>
     <script defer src="/_vercel/insights/script.js"></script>
-    <script defer src="js/pwa.js?v=202612120430"></script>
+    <script defer src="js/pwa.js?v=202612120436"></script>
 </body>
 
 </html>

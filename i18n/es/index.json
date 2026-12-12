@@ -121,5 +121,15 @@
   "footer_social": "Redes sociales",
   "footer_contact": "Contacto",
   "footer_location": "Tallin, Estonia (UE)",
-  "footer_copyright": "© 2026 Valuon. Todos los derechos reservados."
+  "footer_copyright": "© 2026 Valuon. Todos los derechos reservados.",
+  "demo_tab_active": "Activo · 22 m",
+  "demo_tab_refunded": "Reembolsado",
+  "demo_tab_alert": "Aviso 30 d",
+  "demo_badge_active": "Activo · 22 meses de garantía",
+  "demo_title_refunded": "Alerta de fraude",
+  "demo_banner_refunded": "Reembolsado ayer — Garantía anulada",
+  "demo_title_alert": "Aviso de 30 días",
+  "demo_banner_alert": "La garantía vence en 30 días",
+  "demo_btn_calendar": "Añadir al calendario",
+  "demo_btn_calendar_added": "Añadido al calendario"
 }

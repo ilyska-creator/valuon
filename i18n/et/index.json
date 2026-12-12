@@ -121,5 +121,15 @@
   "footer_social": "Sotsiaalmeedia",
   "footer_contact": "Kontakt",
   "footer_location": "Tallinn, Eesti (EL)",
-  "footer_copyright": "© 2026 Valuon. Kõik õigused kaitstud."
+  "footer_copyright": "© 2026 Valuon. Kõik õigused kaitstud.",
+  "demo_tab_active": "Aktiivne · 22 k",
+  "demo_tab_refunded": "Tagastatud",
+  "demo_tab_alert": "30 p teade",
+  "demo_badge_active": "Aktiivne · 22 kuud garantiid",
+  "demo_title_refunded": "Pettusehoiatus",
+  "demo_banner_refunded": "Tagastatud eile — garantii kehtetu",
+  "demo_title_alert": "30 päeva teade",
+  "demo_banner_alert": "Garantii lõpeb 30 päeva pärast",
+  "demo_btn_calendar": "Lisa kalendrisse",
+  "demo_btn_calendar_added": "Kalendrisse lisatud"
 }

@@ -121,5 +121,15 @@
   "footer_social": "Socials",
   "footer_contact": "Contact",
   "footer_location": "Tallinn, Estonia (EU)",
-  "footer_copyright": "© 2026 Valuon. All rights reserved."
+  "footer_copyright": "© 2026 Valuon. All rights reserved.",
+  "demo_tab_active": "Active · 22 mo",
+  "demo_tab_refunded": "Refunded",
+  "demo_tab_alert": "30d Alert",
+  "demo_badge_active": "Active · 22 mo warranty",
+  "demo_title_refunded": "Fraud Alert",
+  "demo_banner_refunded": "Refunded yesterday — Warranty Void",
+  "demo_title_alert": "30-Day Alert",
+  "demo_banner_alert": "Warranty expires in 30 days",
+  "demo_btn_calendar": "Add to Calendar",
+  "demo_btn_calendar_added": "Added to Calendar"
 }
