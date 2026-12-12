@@ -43,20 +43,20 @@
             --shadow: 0 1px 3px rgba(15, 23, 42, 0.05), 0 8px 24px rgba(15, 23, 42, 0.04);
         }
         [data-theme="dark"] {
-            --bg: #07090f;
-            --card: #0e121b;
-            --subtle: #151a27;
-            --border: #1f2636;
-            --text: #f8fafc;
-            --muted: #94a3b8;
+            --bg: #000000;
+            --card: #111111;
+            --subtle: #181818;
+            --border: #222222;
+            --text: #ffffff;
+            --muted: #888888;
             --primary: #3b82f6;
             --primary-hover: #60a5fa;
             --primary-soft: rgba(59, 130, 246, 0.16);
             --ok-soft: rgba(16, 185, 129, 0.16);
-            --code-bg: #06080d;
-            --code-header: #0c1018;
-            --code-border: #1a2130;
-            --shadow: 0 2px 12px rgba(0, 0, 0, 0.32);
+            --code-bg: #080808;
+            --code-header: #141414;
+            --code-border: #222222;
+            --shadow: 0 4px 20px rgba(0, 0, 0, 0.6);
         }
         * { box-sizing: border-box; }
         html { scroll-behavior: smooth; }
@@ -212,7 +212,7 @@
         .hero-section {
             position: relative;
             overflow: hidden;
-            background: radial-gradient(circle at top right, rgba(37, 99, 235, 0.14), transparent 55%), var(--card);
+            background: var(--card);
         }
         .hero-chips {
             display: flex;
@@ -242,26 +242,31 @@
         }
         @media (max-width: 640px) { .flow-grid { grid-template-columns: 1fr; } }
         .flow-card {
-            padding: 0.9rem 1rem;
+            padding: 1rem;
             border-radius: 12px;
             background: var(--subtle);
             border: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
         }
         .flow-num {
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            width: 22px;
-            height: 22px;
+            width: 26px;
+            height: 26px;
             border-radius: 999px;
             background: var(--primary-soft);
             color: var(--primary);
-            font-size: 0.72rem;
+            font-size: 0.76rem;
             font-weight: 800;
-            margin-bottom: 0.45rem;
+            line-height: 1;
+            margin-bottom: 0.55rem;
+            flex-shrink: 0;
         }
-        .flow-card strong { display: block; font-size: 0.88rem; margin-bottom: 0.2rem; }
-        .flow-card span { font-size: 0.8rem; color: var(--muted); line-height: 1.45; display: block; }
+        .flow-card strong { display: block; font-size: 0.9rem; margin-bottom: 0.25rem; color: var(--text); }
+        .flow-desc { font-size: 0.82rem; color: var(--muted); line-height: 1.48; margin: 0; }
 
         h1 { margin: 0 0 0.55rem; font-size: 1.85rem; font-weight: 800; letter-spacing: -0.02em; line-height: 1.2; }
         h2 { margin: 0 0 0.7rem; font-size: 1.18rem; font-weight: 700; display: flex; align-items: center; gap: 0.55rem; flex-wrap: wrap; }
@@ -354,9 +359,11 @@
             margin: 0.9rem 0;
         }
         @media (max-width: 640px) { .playground-grid { grid-template-columns: 1fr 1fr; } }
-        .pg-field { display: flex; flex-direction: column; gap: 0.28rem; }
+        .pg-field { display: flex; flex-direction: column; gap: 0.28rem; min-width: 0; }
         .pg-field label { font-size: 0.73rem; font-weight: 600; color: var(--muted); }
         .pg-field input {
+            width: 100%;
+            min-width: 0;
             padding: 0.48rem 0.65rem;
             border-radius: 8px;
             border: 1px solid var(--border);
@@ -487,17 +494,17 @@
                     <div class="flow-card">
                         <span class="flow-num">1</span>
                         <strong data-ru="Заказ оплачен" data-en="Order Paid">Order Paid</strong>
-                        <span data-ru="Ваш магазин шлёт вебхук или POST /api/v1/receipts." data-en="Your store sends a webhook or POST /api/v1/receipts.">Your store sends a webhook or POST /api/v1/receipts.</span>
+                        <p class="flow-desc" data-ru="Ваш магазин шлёт вебхук или POST /api/v1/receipts." data-en="Your store sends a webhook or POST /api/v1/receipts.">Your store sends a webhook or POST /api/v1/receipts.</p>
                     </div>
                     <div class="flow-card">
                         <span class="flow-num">2</span>
                         <strong data-ru="Подпись Ed25519" data-en="Ed25519 Signature">Ed25519 Signature</strong>
-                        <span data-ru="Valuon считает НДС, гарантии и подписывает чек ключом магазина." data-en="Valuon computes VAT, warranties, and signs with your shop key.">Valuon computes VAT, warranties, and signs with your shop key.</span>
+                        <p class="flow-desc" data-ru="Valuon считает НДС, гарантии и подписывает чек ключом магазина." data-en="Valuon computes VAT, warranties, and signs with your shop key.">Valuon computes VAT, warranties, and signs with your shop key.</p>
                     </div>
                     <div class="flow-card">
                         <span class="flow-num">3</span>
                         <strong data-ru="Доставка клиенту" data-en="Instant Delivery">Instant Delivery</strong>
-                        <span data-ru="Чек сам появляется в ЛК покупателя + пуш в Telegram." data-en="Receipt auto-links to buyer's vault + Telegram / Web Push.">Receipt auto-links to buyer's vault + Telegram / Web Push.</span>
+                        <p class="flow-desc" data-ru="Чек сам появляется в ЛК покупателя + пуш в Telegram." data-en="Receipt auto-links to buyer's vault + Telegram / Web Push.">Receipt auto-links to buyer's vault + Telegram / Web Push.</p>
                     </div>
                 </div>
 
