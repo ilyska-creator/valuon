@@ -379,5 +379,14 @@
     "unit_d": "д",
     "notif_receipt_claimed_title": "Чек {num} привязан",
     "notif_receipt_claimed_text": "Покупатель привязал чек на {amount} по QR-коду.",
-    "notif_receipt_claimed_text_buyer": "Покупатель ({buyer}) привязал чек на {amount} по QR-коду."
+    "notif_receipt_claimed_text_buyer": "Покупатель ({buyer}) привязал чек на {amount} по QR-коду.",
+    "btn_show_qr": "QR",
+    "qr_copy_sig_title": "Скопировать подпись Ed25519",
+    "buyer_qr_hint": "Покажите этот QR-код в магазине, сервисном центре или при перепродаже для проверки подлинности.",
+    "buyer_qr_copy_link": "Копировать",
+    "buyer_qr_share": "Поделиться",
+    "buyer_qr_open": "Открыть",
+    "buyer_qr_copied": "Скопировано",
+    "buyer_qr_sig_copied": "Подпись скопирована",
+    "buyer_qr_link_copied": "Ссылка скопирована"
 }

@@ -379,5 +379,14 @@
     "unit_d": "p",
     "notif_receipt_claimed_title": "Kviitung {num} salvestatud",
     "notif_receipt_claimed_text": "Ostja sidus QR-iga kviitungi summas {amount}.",
-    "notif_receipt_claimed_text_buyer": "Ostja ({buyer}) sidus QR-iga kviitungi summas {amount}."
+    "notif_receipt_claimed_text_buyer": "Ostja ({buyer}) sidus QR-iga kviitungi summas {amount}.",
+    "btn_show_qr": "QR",
+    "qr_copy_sig_title": "Kopeeri Ed25519 allkiri",
+    "buyer_qr_hint": "Näidake seda QR-koodi poes, teeninduskeskuses või edasimüügil ehtsuse kontrollimiseks.",
+    "buyer_qr_copy_link": "Kopeeri link",
+    "buyer_qr_share": "Jaga",
+    "buyer_qr_open": "Ava",
+    "buyer_qr_copied": "Kopeeritud",
+    "buyer_qr_sig_copied": "Allkiri kopeeritud",
+    "buyer_qr_link_copied": "Link kopeeritud"
 }

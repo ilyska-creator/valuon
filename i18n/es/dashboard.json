@@ -379,5 +379,14 @@
     "unit_d": "d",
     "notif_receipt_claimed_title": "Recibo {num} guardado",
     "notif_receipt_claimed_text": "El cliente vinculó el recibo de {amount} por QR.",
-    "notif_receipt_claimed_text_buyer": "El cliente ({buyer}) vinculó el recibo de {amount} por QR."
+    "notif_receipt_claimed_text_buyer": "El cliente ({buyer}) vinculó el recibo de {amount} por QR.",
+    "btn_show_qr": "QR",
+    "qr_copy_sig_title": "Copiar firma Ed25519",
+    "buyer_qr_hint": "Muestra este código QR en tienda, en el servicio técnico o al revender para verificar su autenticidad.",
+    "buyer_qr_copy_link": "Copiar enlace",
+    "buyer_qr_share": "Compartir",
+    "buyer_qr_open": "Abrir",
+    "buyer_qr_copied": "Copiado",
+    "buyer_qr_sig_copied": "Firma copiada",
+    "buyer_qr_link_copied": "Enlace copiado"
 }

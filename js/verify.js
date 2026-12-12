@@ -1,7 +1,7 @@
-import { supabase, SUPABASE_URL } from './supabase-client.js?v=202612120904';
-import { logError } from './security.js?v=202612120904';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612120904';
-import { morphCopyButton, haptic } from './ui-effects.js?v=202612120904';
+import { supabase, SUPABASE_URL } from './supabase-client.js?v=202612120935';
+import { logError } from './security.js?v=202612120935';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612120935';
+import { morphCopyButton, haptic } from './ui-effects.js?v=202612120935';
 
 const verifyTabsWrap = document.querySelector('.verify-tabs');
 const verifyTabIndicatorEl = document.getElementById('verify-tab-indicator');
@@ -906,12 +906,29 @@ function buildViewDataFromVerified(receipt, shop) {
         lifecycleLabel = `${lifecycleLabel} · ${statusDateStr}`;
     }
 
+    const currencyCode = String(receipt?.currency || 'EUR').toUpperCase();
+    const netNum = parseFloat(receipt?.netTotal ?? receipt?.net_total);
+    const vatNum = parseFloat(receipt?.vatAmount ?? receipt?.vat_amount);
+    const hasVatBreakdown = Number.isFinite(netNum) && Number.isFinite(vatNum) && (vatNum > 0 || netNum > 0);
+    const fmtMoneyLocal = (val) => (typeof window.formatCurrency === 'function'
+        ? window.formatCurrency(val, currencyCode, currentLang)
+        : `${Number(val).toFixed(2)} ${currencyCode}`);
+
     return {
         receiptNumber: receiptNum || '—',
         items,
+        currency: currencyCode,
+        purchaseDateRaw: receipt?.purchaseDate || receipt?.purchase_date || null,
         date: dateStr,
         amount,
+        netTotalFormatted: hasVatBreakdown ? fmtMoneyLocal(netNum) : null,
+        vatAmountFormatted: hasVatBreakdown ? fmtMoneyLocal(vatNum) : null,
+        hasVatBreakdown,
         store: shop?.shopName || '—',
+        shopTaxId: shop?.taxId || null,
+        shopAddress: shop?.address || null,
+        shopCountry: shop?.country || null,
+        sigFingerprint: receipt?.sigFingerprint || null,
         sellerStatus,
         shopLogo: shopLogoUrl,
         registerSerial,
@@ -919,6 +936,32 @@ function buildViewDataFromVerified(receipt, shop) {
         lifecycleLabel,
         statusReason,
         refundedFormatted,
+    };
+}
+
+function computeWarrantyStatus(purchaseDateRaw, wMonths, wDays) {
+    if (!purchaseDateRaw || (wMonths <= 0 && wDays <= 0)) return null;
+    const base = new Date(purchaseDateRaw);
+    if (Number.isNaN(base.getTime())) return null;
+    const end = new Date(base.getFullYear(), base.getMonth(), base.getDate());
+    if (wDays > 0) {
+        end.setDate(end.getDate() + wDays);
+    } else if (wMonths > 0) {
+        const targetMonth = end.getMonth() + wMonths;
+        const origDay = end.getDate();
+        end.setDate(1);
+        end.setMonth(targetMonth);
+        const maxDay = new Date(end.getFullYear(), end.getMonth() + 1, 0).getDate();
+        end.setDate(Math.min(origDay, maxDay));
+    }
+    const now = new Date();
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const loc = typeof window.getValuonLocale === 'function' ? window.getValuonLocale() : 'en-GB';
+    const formatted = end.toLocaleDateString(loc, { year: 'numeric', month: '2-digit', day: '2-digit' });
+    return {
+        endDate: end,
+        isActive: end.getTime() >= today.getTime(),
+        formatted,
     };
 }
 
@@ -991,9 +1034,38 @@ function showResult(status, data, { isRerender = false } = {}) {
         if (resultRegisterSerial) resultRegisterSerial.textContent = view.registerSerial || '—';
         resultReceiptAmount.textContent = view.amount || '—';
         resultReceiptAmount.classList.toggle('amount-struck', lc === 'voided' || lc === 'refunded');
+        const breakdownEl = document.getElementById('result-amount-breakdown');
+        if (breakdownEl) {
+            if (view.hasVatBreakdown && view.netTotalFormatted && view.vatAmountFormatted) {
+                const netLbl = window.t('detail_net') || 'Net';
+                const vatLbl = window.t('detail_vat') || 'VAT';
+                breakdownEl.textContent = `${netLbl}: ${view.netTotalFormatted} · ${vatLbl}: ${view.vatAmountFormatted}`;
+                breakdownEl.style.display = '';
+            } else {
+                breakdownEl.textContent = '';
+                breakdownEl.style.display = 'none';
+            }
+        }
 
-        const storeSpan = resultReceiptStore.querySelector('span');
-        if (storeSpan) storeSpan.textContent = view.store || '—';
+        const storeNameEl = document.getElementById('result-shop-name') || resultReceiptStore.querySelector('span');
+        if (storeNameEl) storeNameEl.textContent = view.store || '—';
+        const shopMetaEl = document.getElementById('result-shop-meta');
+        if (shopMetaEl) {
+            const metaParts = [];
+            if (view.shopTaxId) {
+                const taxLbl = window.t('detail_tax_id') || 'Tax ID';
+                metaParts.push(`${taxLbl}: ${view.shopTaxId}`);
+            }
+            const locParts = [view.shopAddress, view.shopCountry].filter(Boolean);
+            if (locParts.length > 0) metaParts.push(locParts.join(', '));
+            if (metaParts.length > 0) {
+                shopMetaEl.textContent = metaParts.join(' · ');
+                shopMetaEl.style.display = '';
+            } else {
+                shopMetaEl.textContent = '';
+                shopMetaEl.style.display = 'none';
+            }
+        }
         resultSellerStatus.textContent = view.sellerStatus || '—';
 
         // Shop logo
@@ -1024,34 +1096,50 @@ function showResult(status, data, { isRerender = false } = {}) {
                     const mainRow = document.createElement('div');
                     mainRow.className = 'verify-item-main';
 
+                    const leftWrap = document.createElement('span');
+                    leftWrap.className = 'verify-item-left';
+
                     const nameSpan = document.createElement('span');
                     nameSpan.className = 'verify-item-name';
                     nameSpan.textContent = `${it.item_name || '—'} × ${qty}`;
-                    mainRow.appendChild(nameSpan);
+                    leftWrap.appendChild(nameSpan);
 
                     if (it.item_kind === 'service') {
                         const svcPill = document.createElement('span');
                         svcPill.className = 'verify-item-pill is-service';
                         const svcLabel = window.t?.('item_kind_service');
                         svcPill.textContent = (svcLabel && svcLabel !== 'item_kind_service') ? svcLabel : 'Service';
-                        mainRow.appendChild(svcPill);
+                        leftWrap.appendChild(svcPill);
                     }
 
                     if (isItemVoided) {
                         const pill = document.createElement('span');
                         pill.className = 'verify-item-pill is-void';
                         pill.textContent = window.t('item_status_voided');
-                        mainRow.appendChild(pill);
+                        leftWrap.appendChild(pill);
                     } else if (isItemFullyReturned) {
                         const pill = document.createElement('span');
                         pill.className = 'verify-item-pill is-refunded';
                         pill.textContent = window.t('item_status_returned');
-                        mainRow.appendChild(pill);
+                        leftWrap.appendChild(pill);
                     } else if (isItemPartiallyReturned) {
                         const pill = document.createElement('span');
                         pill.className = 'verify-item-pill is-partial';
                         pill.textContent = window.t('item_status_partial').replace('{n}', String(refundedQty));
-                        mainRow.appendChild(pill);
+                        leftWrap.appendChild(pill);
+                    }
+
+                    mainRow.appendChild(leftWrap);
+
+                    const itemGross = parseFloat(it.gross_total);
+                    if (Number.isFinite(itemGross)) {
+                        const priceSpan = document.createElement('span');
+                        priceSpan.className = 'verify-item-price';
+                        const curLang = window.getValuonLang ? window.getValuonLang() : 'en';
+                        priceSpan.textContent = typeof window.formatCurrency === 'function'
+                            ? window.formatCurrency(itemGross, view.currency || 'EUR', curLang)
+                            : `${itemGross.toFixed(2)} ${view.currency || 'EUR'}`;
+                        mainRow.appendChild(priceSpan);
                     }
 
                     li.appendChild(mainRow);
@@ -1060,13 +1148,25 @@ function showResult(status, data, { isRerender = false } = {}) {
                     const wMonths = Math.trunc(Number(it.warranty_months ?? it.warrantyMonths ?? 0) || 0);
                     if (wDays > 0 || wMonths > 0) {
                         const wSpan = document.createElement('span');
-                        wSpan.className = 'verify-item-warranty' + (isStruck ? ' is-void' : '');
                         const wBase = wDays > 0
                             ? `${wDays} ${window.t('items_warranty_days_suffix')}`
                             : `${wMonths} ${window.t('items_warranty_suffix')}`;
-                        wSpan.textContent = isStruck
-                            ? `${wBase} · ${window.t('item_warranty_void')}`
-                            : wBase;
+                        if (isStruck) {
+                            wSpan.className = 'verify-item-warranty is-void';
+                            wSpan.textContent = `${wBase} · ${window.t('item_warranty_void')}`;
+                        } else {
+                            const wStatus = computeWarrantyStatus(view.purchaseDateRaw, wMonths, wDays);
+                            if (wStatus) {
+                                wSpan.className = 'verify-item-warranty ' + (wStatus.isActive ? 'is-active' : 'is-expired');
+                                const badgeTpl = wStatus.isActive
+                                    ? (window.t('warranty_active_until') || 'Active until {date}')
+                                    : (window.t('warranty_expired_on') || 'Expired {date}');
+                                wSpan.textContent = `${wBase} · ${badgeTpl.replace('{date}', wStatus.formatted)}`;
+                            } else {
+                                wSpan.className = 'verify-item-warranty';
+                                wSpan.textContent = wBase;
+                            }
+                        }
                         li.appendChild(wSpan);
                     }
 
@@ -1141,7 +1241,8 @@ function showResult(status, data, { isRerender = false } = {}) {
             const wasOpen = isRerender && cryptoDetailsEl.open;
             if (!isRerender) resetCryptoDetailsAnim();
             cryptoDetailsEl.open = wasOpen;
-            if (sigVal) {
+            const sigDisplay = sigVal ? formatShortSig(sigVal) : (data?.receipt?.sigFingerprint || '');
+            if (sigDisplay) {
                 const sigVer = Number(data?.receipt?.sigVersion ?? data?.receipt?.sig_version) === 2 ? 2 : 1;
                 if (cryptoVersionEl) {
                     cryptoVersionEl.textContent = sigVer === 2
@@ -1154,7 +1255,8 @@ function showResult(status, data, { isRerender = false } = {}) {
                         ? window.t('crypto_scope_v2')
                         : window.t('crypto_scope_v1');
                 }
-                if (cryptoSigEl) cryptoSigEl.textContent = formatShortSig(sigVal);
+                if (cryptoSigEl) cryptoSigEl.textContent = sigDisplay;
+                if (cryptoCopySigBtn) cryptoCopySigBtn.style.display = sigVal ? '' : 'none';
                 if (cryptoTimeEl) {
                     const loc = typeof window.getValuonLocale === 'function' ? window.getValuonLocale() : 'en-GB';
                     const ts = lastVerifiedAt || new Date();

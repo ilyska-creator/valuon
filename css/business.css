@@ -8397,6 +8397,44 @@ mark.search-hit {
     }
 }
 
+/* === Default VAT Preset Chips === */
+.vat-preset-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.38rem;
+    margin-top: 0.42rem;
+}
+
+.vat-preset-chips:empty {
+    display: none;
+}
+
+.vat-preset-chip {
+    display: inline-flex;
+    align-items: center;
+    height: 26px;
+    padding: 0 0.62rem;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--text-muted);
+    font-size: 0.75rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
+}
+
+.vat-preset-chip:hover {
+    border-color: rgba(37, 99, 235, 0.45);
+    color: var(--primary);
+}
+
+.vat-preset-chip.is-active {
+    border-color: var(--primary);
+    background: rgba(37, 99, 235, 0.1);
+    color: var(--primary);
+}
+
 @media print {
     .business-top-bar,
     .bottom-nav,

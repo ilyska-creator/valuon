@@ -1,7 +1,7 @@
 // Lazy-loaded CSV / Excel product catalog importer for Business Panel
 
-import { escapeHtml } from './security.js?v=202612120904';
-import { attachModalA11y } from './modal-a11y.js?v=202612120904';
+import { escapeHtml } from './security.js?v=202612120935';
+import { attachModalA11y } from './modal-a11y.js?v=202612120935';
 
 const MAX_FILE_BYTES = 5 * 1024 * 1024; // 5 MB
 const MAX_ROWS = 2000;
@@ -220,7 +220,7 @@ function parseBoolCell(raw, fallback = false) {
     return fallback;
 }
 
-function parseRowsToCatalogEntries(rawRows, existingProducts, lang, defaultPriceInclVat = false) {
+function parseRowsToCatalogEntries(rawRows, existingProducts, lang, defaultPriceInclVat = false, defaultVatRate = 0) {
     if (!rawRows || rawRows.length === 0) {
         return { error: lang !== 'ru' ? 'File is empty' : 'Файл пустой' };
     }
@@ -294,7 +294,10 @@ function parseRowsToCatalogEntries(rawRows, existingProducts, lang, defaultPrice
         }
 
         const vatParsed = parseNumberCell(getCell('vat_rate'));
-        const vatVal = vatParsed.empty ? 0 : vatParsed.value;
+        const fallbackVat = Number.isFinite(Number(defaultVatRate)) && Number(defaultVatRate) >= 0 && Number(defaultVatRate) <= 100
+            ? Number(defaultVatRate)
+            : 0;
+        const vatVal = vatParsed.empty ? fallbackVat : vatParsed.value;
         if (!Number.isFinite(vatVal) || vatVal < 0 || vatVal > 100) {
             rowErrors.push({
                 row: rowNum,
@@ -634,7 +637,8 @@ function createController(modal) {
 
             const existingProducts = currentCtx?.getProducts ? currentCtx.getProducts() : [];
             const defaultPriceInclVat = Boolean(currentCtx?.getDefaultPriceInclVat?.());
-            const res = parseRowsToCatalogEntries(rawRows, existingProducts, lang, defaultPriceInclVat);
+            const shopDefaultVat = Number(currentCtx?.getShop?.()?.default_vat_rate) || 0;
+            const res = parseRowsToCatalogEntries(rawRows, existingProducts, lang, defaultPriceInclVat, shopDefaultVat);
             if (res.error) {
                 showError(res.error);
                 return;

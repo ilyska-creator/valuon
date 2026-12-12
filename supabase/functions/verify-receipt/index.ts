@@ -323,10 +323,14 @@ Deno.serve(async (req: Request) => {
       }
     }
 
+    let shopTaxId: string | null = receipt.tax_id ?? shop.tax_id ?? null;
+    let shopAddress: string | null = null;
+    let shopCountry: string | null = null;
+
     {
       const { data: metaRow } = await supabase
         .from("business_receipts")
-        .select("short_code, claim_token, claim_expires_at, customer_user_id, customer_email, status, lifecycle_status")
+        .select("short_code, claim_token, claim_expires_at, customer_user_id, customer_email, tax_id, address, country, status, lifecycle_status")
         .eq("fiscal_hash", receipt.fiscal_hash)
         .maybeSingle();
 
@@ -334,6 +338,9 @@ Deno.serve(async (req: Request) => {
         if (!resolvedShortCode && typeof metaRow.short_code === "string") {
           resolvedShortCode = metaRow.short_code;
         }
+        if (typeof metaRow.tax_id === "string" && metaRow.tax_id.trim()) shopTaxId = metaRow.tax_id.trim();
+        if (typeof metaRow.address === "string" && metaRow.address.trim()) shopAddress = metaRow.address.trim();
+        if (typeof metaRow.country === "string" && metaRow.country.trim()) shopCountry = metaRow.country.trim();
         if (callerUserId) {
           if (metaRow.customer_user_id && String(metaRow.customer_user_id) === callerUserId) {
             isOwner = true;
@@ -362,6 +369,11 @@ Deno.serve(async (req: Request) => {
       }
     }
 
+    const rawSig = String(receipt.fiscal_hash || "").trim();
+    const sigFingerprint = rawSig.length > 24
+      ? `${rawSig.slice(0, 14)}…${rawSig.slice(-8)}`
+      : (rawSig || null);
+
     // Клиенту отдаём только то, что нужно для отображения результата —
     // без public_key, без сырой подписи, без внутренних id и контактов покупателя.
     return json({
@@ -372,6 +384,7 @@ Deno.serve(async (req: Request) => {
       receipt: {
         receiptNumber: receipt.receipt_number,
         shortCode: resolvedShortCode,
+        sigFingerprint,
         sigVersion,
         purchaseDate: receipt.purchase_date,
         paymentMethod: receipt.payment_method,
@@ -390,6 +403,9 @@ Deno.serve(async (req: Request) => {
       shop: {
         shopName: shop.shop_name,
         logoPath: shop.logo_path ?? null,
+        taxId: shopTaxId,
+        address: shopAddress,
+        country: shopCountry,
       },
     }, 200, corsHeaders);
   } catch (err) {

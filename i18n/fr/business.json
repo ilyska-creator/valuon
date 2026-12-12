@@ -473,5 +473,8 @@
     "filter_pos_all": "Toutes les caisses",
     "filter_clear_btn": "Effacer",
     "walkin_expiry_note": "Peut être associé à un compte sous 7 jours",
-    "walkin_claimed_toast": "Reçu {num} associé au compte du client !"
+    "walkin_claimed_toast": "Reçu {num} associé au compte du client !",
+    "default_vat_label": "TVA par défaut (%)",
+    "default_vat_hint": "Pré-remplie sur les nouvelles lignes de reçu et produits du catalogue — modifiable à tout moment",
+    "default_vat_err": "Indiquez un taux de TVA entre 0 et 100 %"
 }

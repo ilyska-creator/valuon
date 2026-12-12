@@ -473,5 +473,8 @@
     "filter_pos_all": "Alle Kassen",
     "filter_clear_btn": "Zurücksetzen",
     "walkin_expiry_note": "Kann innerhalb von 7 Tagen mit einem Konto verknüpft werden",
-    "walkin_claimed_toast": "Beleg {num} wurde mit dem Kundenkonto verknüpft!"
+    "walkin_claimed_toast": "Beleg {num} wurde mit dem Kundenkonto verknüpft!",
+    "default_vat_label": "Standard-MwSt. (%)",
+    "default_vat_hint": "Wird bei neuen Belegpositionen und Katalogartikeln vorausgefüllt — jederzeit änderbar",
+    "default_vat_err": "Bitte einen MwSt.-Satz zwischen 0 und 100 % angeben"
 }

@@ -2685,7 +2685,6 @@ select:-webkit-autofill:focus {
     transition: opacity 0.28s cubic-bezier(0.22, 1, 0.36, 1),
         transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
     transition-delay: var(--anim-delay, 0ms);
-    will-change: opacity, transform;
 }
 
 [data-animate="fade"] {

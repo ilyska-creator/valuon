@@ -473,5 +473,8 @@
     "filter_pos_all": "Todas las cajas",
     "filter_clear_btn": "Limpiar",
     "walkin_expiry_note": "Se puede vincular a una cuenta durante 7 días",
-    "walkin_claimed_toast": "¡Recibo {num} vinculado a la cuenta del cliente!"
+    "walkin_claimed_toast": "¡Recibo {num} vinculado a la cuenta del cliente!",
+    "default_vat_label": "IVA predeterminado (%)",
+    "default_vat_hint": "Se rellena automáticamente en nuevos artículos del recibo y del catálogo — editable en cualquier momento",
+    "default_vat_err": "Introduce un tipo de IVA entre 0 y 100 %"
 }

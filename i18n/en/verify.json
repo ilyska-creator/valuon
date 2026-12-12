@@ -122,5 +122,10 @@
     "claim_err_already_claimed": "This receipt has already been claimed",
     "claim_err_expired": "The 7-day claim window for this QR code has expired",
     "claim_err_closed": "This receipt was refunded or voided and cannot be claimed",
-    "claim_err_generic": "Could not save receipt. Please try again."
+    "claim_err_generic": "Could not save receipt. Please try again.",
+    "detail_net": "Net",
+    "detail_vat": "VAT",
+    "detail_tax_id": "Tax ID",
+    "warranty_active_until": "Active until {date}",
+    "warranty_expired_on": "Expired {date}"
 }

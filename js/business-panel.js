@@ -1,18 +1,18 @@
-import { requireAuth } from './dashboard-auth.js?v=202612120904';
+import { requireAuth } from './dashboard-auth.js?v=202612120935';
 let _receiptGenMod = null;
 let _receiptGenPromise = null;
 function loadReceiptGenerator() {
     if (_receiptGenMod) return Promise.resolve(_receiptGenMod);
     if (!_receiptGenPromise) {
-        _receiptGenPromise = import('./receipt-generator.js?v=202612120904').then((mod) => {
+        _receiptGenPromise = import('./receipt-generator.js?v=202612120935').then((mod) => {
             _receiptGenMod = mod;
             return mod;
         });
     }
     return _receiptGenPromise;
 }
-import { escapeHtml, logError, pluralRu } from './security.js?v=202612120904';
-import { attachModalA11y } from './modal-a11y.js?v=202612120904';
+import { escapeHtml, logError, pluralRu } from './security.js?v=202612120935';
+import { attachModalA11y } from './modal-a11y.js?v=202612120935';
 import {
     normalizePhone,
     splitPhone,
@@ -26,10 +26,10 @@ import {
     escapeIlikePattern,
     quotePostgrestLiteral,
     fetchCurrentUserPhone
-} from './phone-utils.js?v=202612120904';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612120904';
-import { parseLocalDate } from './warranty-utils.js?v=202612120904';
-import { haptic, morphCopyButton } from './ui-effects.js?v=202612120904';
+} from './phone-utils.js?v=202612120935';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612120935';
+import { parseLocalDate } from './warranty-utils.js?v=202612120935';
+import { haptic, morphCopyButton } from './ui-effects.js?v=202612120935';
 
 const round2 = (v) => Math.round((v + Number.EPSILON) * 100) / 100;
 
@@ -656,8 +656,8 @@ async function initBusinessPanel() {
                  data-receipt-status="${escapeHtml(r.status)}"
                  data-lifecycle-status="${escapeHtml(lc)}"
                  data-receipt-date="${escapeHtml(r.purchase_date)}">
-                <div class="receipt-ledger-summary" role="button" tabindex="0" aria-expanded="${isExpanded ? 'true' : 'false'}" aria-label="${escapeHtml(receiptNum)} — ${escapeHtml(t.ledger_expand_label || 'Показать детали чека')}">
-                    <div class="ledger-col-receipt">
+                <div class="receipt-ledger-summary">
+                    <div class="ledger-col-receipt" role="button" tabindex="0" aria-expanded="${isExpanded ? 'true' : 'false'}" aria-label="${escapeHtml(receiptNum)} — ${escapeHtml(t.ledger_expand_label || 'Показать детали чека')}">
                         <span class="ledger-chevron" aria-hidden="true"><i class="fa-solid fa-chevron-right"></i></span>
                         <div class="ledger-receipt-text">
                             <span class="ledger-receipt-num" title="${escapeHtml(receiptNum)}">${highlightMatch(receiptNum, searchQueryTrimmed)}</span>
@@ -676,7 +676,7 @@ async function initBusinessPanel() {
                         ${downloadBtnHtml}
                     </div>
                 </div>
-                <div class="ledger-drawer" aria-hidden="${isExpanded ? 'false' : 'true'}">
+                <div class="ledger-drawer" aria-hidden="${isExpanded ? 'false' : 'true'}"${isExpanded ? '' : ' inert'}>
                     <div class="ledger-drawer-inner">
                         <div class="ledger-drawer-content">
                             <div class="ledger-drawer-top">
@@ -1256,6 +1256,11 @@ async function initBusinessPanel() {
         const node = itemTemplate.content.firstElementChild.cloneNode(true);
         const priceSuffix = node.querySelector('.item-price .suffix-hint');
         if (priceSuffix) priceSuffix.textContent = window.currencySymbol(currentShop?.currency || 'EUR');
+        const defaultVat = Number(currentShop?.default_vat_rate);
+        const vatField = node.querySelector('[data-field="vat_rate"]');
+        if (vatField && Number.isFinite(defaultVat) && defaultVat > 0) {
+            vatField.value = String(defaultVat);
+        }
         const categorySelect = node.querySelector('[data-field="category"]');
         renderItemCategoryOptions(categorySelect, 'product');
         node.dataset.itemKind = 'product';
@@ -1500,12 +1505,8 @@ async function initBusinessPanel() {
     }
 
     itemsList?.addEventListener('input', updateTotalPreview);
-    itemsList?.addEventListener('focusin', () => {
-        collapseClientSectionIfFilled();
-    });
     addItemBtn?.addEventListener('click', () => {
         addItemRow(true, { scroll: true });
-        collapseClientSectionIfFilled();
     });
     let receiptRowDeleteConfirmBtn = null;
     let receiptRowDeleteConfirmTimer = null;
@@ -3678,7 +3679,12 @@ async function initBusinessPanel() {
 
         if (productNameInput) productNameInput.value = product?.name || '';
         if (productPriceInput) productPriceInput.value = product ? String(product.price ?? '') : '';
-        if (productVatInput) productVatInput.value = product ? String(product.vat_rate ?? 0) : '';
+        if (productVatInput) {
+            const shopDefVat = Number(currentShop?.default_vat_rate);
+            productVatInput.value = product
+                ? String(product.vat_rate ?? 0)
+                : (Number.isFinite(shopDefVat) && shopDefVat > 0 ? String(shopDefVat) : '');
+        }
         const productPriceInclVatInput = document.getElementById('product-price-incl-vat');
         if (productPriceInclVatInput) {
             productPriceInclVatInput.checked = product ? Boolean(product.price_incl_vat) : isPricesInclVat();
@@ -4071,7 +4077,7 @@ async function initBusinessPanel() {
     document.getElementById('open-file-import-catalog-btn')?.addEventListener('click', async () => {
         if (!currentShop || !currentClient) return;
         try {
-            const { openCatalogFileImportModal } = await import('./catalog-import.js?v=202612120904');
+            const { openCatalogFileImportModal } = await import('./catalog-import.js?v=202612120935');
             openCatalogFileImportModal({
                 getShop: () => currentShop,
                 getClient: () => currentClient,
@@ -4164,7 +4170,14 @@ async function initBusinessPanel() {
             }
             priceEl.value = displayPrice != null ? String(displayPrice) : '';
         }
-        if (vatEl) vatEl.value = prod.vat_rate != null ? String(prod.vat_rate) : '';
+        if (vatEl) {
+            if (prod.vat_rate != null) {
+                vatEl.value = String(prod.vat_rate);
+            } else {
+                const shopDefVat = Number(currentShop?.default_vat_rate);
+                vatEl.value = (Number.isFinite(shopDefVat) && shopDefVat > 0) ? String(shopDefVat) : '';
+            }
+        }
         if (warEl) {
             const pDays = Math.trunc(Number(prod.warranty_days) || 0);
             if (pDays > 0) {
@@ -4811,13 +4824,86 @@ async function initBusinessPanel() {
         }
     })();
 
+    const COUNTRY_DEFAULT_VAT = {
+        EE: 24, DE: 19, FR: 20, ES: 21, IT: 22, NL: 21, BE: 21, AT: 20,
+        PL: 23, CZ: 21, SK: 23, LV: 21, LT: 21, FI: 25.5, SE: 25, DK: 25,
+        NO: 25, GB: 20, UK: 20, IE: 23, PT: 23, CH: 8.1, GR: 24, HU: 27,
+        RO: 19, BG: 20, HR: 25, SI: 22, CY: 19, MT: 18, LU: 17,
+        RU: 20, UA: 20, KZ: 12, BY: 20, US: 0, CA: 5, AU: 10, NZ: 15,
+    };
+
+    function getCountryDefaultVat(countryRaw) {
+        const code = String(countryRaw || '').trim().toUpperCase();
+        if (!code) return null;
+        if (Object.prototype.hasOwnProperty.call(COUNTRY_DEFAULT_VAT, code)) {
+            return COUNTRY_DEFAULT_VAT[code];
+        }
+        return null;
+    }
+
+    function renderVatPresetChips(containerEl, inputEl, countryRaw) {
+        if (!containerEl || !inputEl) return;
+        const countryVat = getCountryDefaultVat(countryRaw);
+        const presets = [0];
+        if (countryVat !== null && countryVat > 0) presets.push(countryVat);
+        const syncActive = () => {
+            const cur = parseFloat(String(inputEl.value || '').replace(',', '.'));
+            containerEl.querySelectorAll('.vat-preset-chip').forEach((btn) => {
+                const v = parseFloat(btn.dataset.vatVal);
+                const match = (Number.isFinite(cur) && Math.abs(cur - v) < 0.01) || (inputEl.value === '' && v === 0);
+                btn.classList.toggle('is-active', match);
+            });
+        };
+        containerEl.innerHTML = '';
+        presets.forEach((rate) => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'vat-preset-chip';
+            btn.dataset.vatVal = String(rate);
+            btn.textContent = `${rate}%`;
+            btn.addEventListener('click', () => {
+                inputEl.value = String(rate);
+                inputEl.dispatchEvent(new Event('input', { bubbles: true }));
+                syncActive();
+            });
+            containerEl.appendChild(btn);
+        });
+        inputEl.removeEventListener('input', inputEl._vatChipSync || (() => {}));
+        inputEl._vatChipSync = syncActive;
+        inputEl.addEventListener('input', syncActive);
+        syncActive();
+    }
+
+    const createShopCountrySelect = document.getElementById('shop-country');
+    const createShopDefaultVatInput = document.getElementById('shop-default-vat');
+    const createShopVatChipsEl = document.getElementById('create-shop-vat-chips');
+    let createVatManuallyEdited = false;
+
+    createShopDefaultVatInput?.addEventListener('input', () => {
+        createVatManuallyEdited = true;
+    });
+
+    if (createShopCountrySelect && createShopDefaultVatInput) {
+        renderVatPresetChips(createShopVatChipsEl, createShopDefaultVatInput, createShopCountrySelect.value);
+        createShopCountrySelect.addEventListener('change', () => {
+            const suggested = getCountryDefaultVat(createShopCountrySelect.value);
+            if (!createVatManuallyEdited && suggested !== null) {
+                createShopDefaultVatInput.value = String(suggested);
+            }
+            renderVatPresetChips(createShopVatChipsEl, createShopDefaultVatInput, createShopCountrySelect.value);
+        });
+    }
+
     const shopContactsModal = document.getElementById('shop-contacts-modal');
     const shopContactsForm = document.getElementById('shop-contacts-form');
     const editShopEmailInput = document.getElementById('edit-shop-contact-email');
     const editShopPhoneCountry = document.getElementById('edit-shop-phone-country');
     const editShopPhoneInput = document.getElementById('edit-shop-contact-phone');
+    const editShopDefaultVatInput = document.getElementById('edit-shop-default-vat');
+    const editShopVatChipsEl = document.getElementById('edit-shop-vat-chips');
     const editShopEmailErr = document.getElementById('shop-contacts-email-error');
     const editShopPhoneErr = document.getElementById('shop-contacts-phone-error');
+    const editShopVatErr = document.getElementById('shop-contacts-vat-error');
     const editEmailClear = wireClearButton(editShopEmailInput, document.getElementById('clear-edit-shop-contact-email'), () => {
         if (editShopEmailErr) editShopEmailErr.textContent = '';
     });
@@ -4836,7 +4922,13 @@ async function initBusinessPanel() {
         if (!shopContactsModal || !currentShop) return;
         if (editShopEmailErr) editShopEmailErr.textContent = '';
         if (editShopPhoneErr) editShopPhoneErr.textContent = '';
+        if (editShopVatErr) editShopVatErr.textContent = '';
         if (editShopEmailInput) editShopEmailInput.value = currentShop.contact_email || '';
+        if (editShopDefaultVatInput) {
+            const curDefVat = Number(currentShop.default_vat_rate);
+            editShopDefaultVatInput.value = Number.isFinite(curDefVat) ? String(curDefVat) : '0';
+            renderVatPresetChips(editShopVatChipsEl, editShopDefaultVatInput, currentShop.country);
+        }
 
         const fallbackCountry = getDefaultPhoneCountry(currentShop.country, bizLang());
         if (editShopPhoneCountry && editShopPhoneInput) {
@@ -4914,6 +5006,20 @@ async function initBusinessPanel() {
             editShopPhoneErr.textContent = '';
         }
 
+        const rawVatStr = String(editShopDefaultVatInput?.value ?? '').trim().replace(',', '.');
+        const parsedDefaultVat = rawVatStr === '' ? 0 : Number(rawVatStr);
+        if (!Number.isFinite(parsedDefaultVat) || parsedDefaultVat < 0 || parsedDefaultVat > 100) {
+            if (editShopVatErr) {
+                editShopVatErr.textContent = t.default_vat_err || (lang !== 'ru' ? 'Enter a VAT rate between 0 and 100%' : 'Укажите ставку НДС от 0 до 100%');
+            }
+            valid = false;
+        } else if (editShopVatErr) {
+            editShopVatErr.textContent = '';
+        }
+        const normalizedDefaultVat = Number.isFinite(parsedDefaultVat)
+            ? Math.round(parsedDefaultVat * 100) / 100
+            : 0;
+
         if (!valid) return;
 
         const saveBtn = document.getElementById('save-shop-contacts-btn');
@@ -4923,11 +5029,20 @@ async function initBusinessPanel() {
         try {
             const { error } = await client
                 .from('shops')
-                .update({ contact_email: rawEmail, contact_phone: normalizedPhone })
+                .update({
+                    contact_email: rawEmail,
+                    contact_phone: normalizedPhone,
+                    default_vat_rate: normalizedDefaultVat,
+                })
                 .eq('id', currentShop.id);
             if (error) throw error;
 
-            currentShop = { ...currentShop, contact_email: rawEmail, contact_phone: normalizedPhone };
+            currentShop = {
+                ...currentShop,
+                contact_email: rawEmail,
+                contact_phone: normalizedPhone,
+                default_vat_rate: normalizedDefaultVat,
+            };
             sessionStorage.setItem('current_shop', JSON.stringify(currentShop));
             updateShopInfo(currentShop);
             closeShopContactsModal();
@@ -5431,7 +5546,7 @@ async function initBusinessPanel() {
     try {
         const { data: shopsList, error } = await client
             .from('shops')
-            .select('id, shop_name, tax_id, address, country, currency, logo_path, public_key, owner_id, contact_email, contact_phone, onboarding_state')
+            .select('id, shop_name, tax_id, address, country, currency, default_vat_rate, logo_path, public_key, owner_id, contact_email, contact_phone, onboarding_state')
             .eq('owner_id', user.id)
             .order('created_at', { ascending: true })
             .limit(1);
@@ -5619,6 +5734,19 @@ async function initBusinessPanel() {
                     return;
                 }
 
+                const rawCreateVat = String(fd.get('default_vat_rate') ?? '').trim().replace(',', '.');
+                const createDefaultVat = rawCreateVat === '' ? 0 : Number(rawCreateVat);
+                if (!Number.isFinite(createDefaultVat) || createDefaultVat < 0 || createDefaultVat > 100) {
+                    window.showToast(
+                        createLang !== 'ru' ? 'Default VAT must be between 0 and 100%' : 'Ставка НДС по умолчанию должна быть от 0 до 100%',
+                        'warning'
+                    );
+                    createShopDefaultVatInput?.focus();
+                    btn.disabled = false;
+                    btn.innerHTML = originalHTML;
+                    return;
+                }
+
                 // Key generation + insert happen server-side (Edge Function
                 // create-shop): the private signing key is never generated in,
                 // or sent to, the browser — not even once.
@@ -5629,6 +5757,7 @@ async function initBusinessPanel() {
                         address: String(fd.get('address') || '').trim(),
                         country: fd.get('country') || null,
                         currency: fd.get('currency') || 'EUR',
+                        default_vat_rate: Math.round(createDefaultVat * 100) / 100,
                         dpa_accepted: true,
                         dpa_version: '2026-12',
                     },
@@ -7193,7 +7322,7 @@ async function initBusinessPanel() {
                 }
             }
 
-            const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612120904');
+            const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612120935');
             const blob = buildXlsxBlob([
                 {
                     name: t.export_sheet_receipts || (currentLang !== 'ru' ? 'Receipts' : 'Чеки'),
@@ -7366,9 +7495,13 @@ async function initBusinessPanel() {
         const receiptId = itemEl.dataset.receiptId;
         const willExpand = !itemEl.classList.contains('is-expanded');
         itemEl.classList.toggle('is-expanded', willExpand);
-        summaryEl.setAttribute('aria-expanded', willExpand ? 'true' : 'false');
+        const toggleTrigger = itemEl.querySelector('.ledger-col-receipt');
+        if (toggleTrigger) toggleTrigger.setAttribute('aria-expanded', willExpand ? 'true' : 'false');
         const drawerEl = itemEl.querySelector('.ledger-drawer');
-        if (drawerEl) drawerEl.setAttribute('aria-hidden', willExpand ? 'false' : 'true');
+        if (drawerEl) {
+            drawerEl.setAttribute('aria-hidden', willExpand ? 'false' : 'true');
+            drawerEl.inert = !willExpand;
+        }
         if (receiptId) {
             if (willExpand) expandedReceiptIds.add(String(receiptId));
             else expandedReceiptIds.delete(String(receiptId));

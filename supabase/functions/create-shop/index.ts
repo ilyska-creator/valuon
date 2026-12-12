@@ -63,6 +63,12 @@ Deno.serve(async (req: Request) => {
   const rawCurrency = typeof body.currency === "string" && body.currency.trim()
     ? body.currency.trim().toUpperCase()
     : "EUR";
+  const rawDefaultVat = body.default_vat_rate !== undefined && body.default_vat_rate !== null && body.default_vat_rate !== ""
+    ? Number(body.default_vat_rate)
+    : 0;
+  const defaultVatRate = Number.isFinite(rawDefaultVat)
+    ? Math.round(rawDefaultVat * 100) / 100
+    : NaN;
   const dpaAccepted = body.dpa_accepted === true;
   const rawDpaVersion = typeof body.dpa_version === "string" ? body.dpa_version.trim() : "";
   const dpaVersion = /^[0-9]{4}-[0-9]{2}(?:\.[0-9]+)?$/.test(rawDpaVersion)
@@ -74,7 +80,8 @@ Deno.serve(async (req: Request) => {
     !taxId || taxId.length > 64 ||
     !address || address.length > 300 ||
     (country !== null && country.length > 100) ||
-    !/^[A-Z]{3}$/.test(rawCurrency)
+    !/^[A-Z]{3}$/.test(rawCurrency) ||
+    !Number.isFinite(defaultVatRate) || defaultVatRate < 0 || defaultVatRate > 100
   ) {
     return json({ error: "validation_failed" }, 400, corsHeaders);
   }
@@ -118,12 +125,13 @@ Deno.serve(async (req: Request) => {
       address,
       country,
       currency: rawCurrency,
+      default_vat_rate: defaultVatRate,
       dpa_accepted_at: dpaAcceptedAt,
       dpa_version: dpaVersion,
       public_key: publicKeyBase64,
       private_key: privateKeyBase64,
     }])
-    .select("id, owner_id, shop_name, tax_id, address, country, currency, logo_path, dpa_accepted_at, dpa_version, public_key, created_at")
+    .select("id, owner_id, shop_name, tax_id, address, country, currency, default_vat_rate, logo_path, dpa_accepted_at, dpa_version, public_key, created_at")
     .single();
 
   if (insertError || !shop) {

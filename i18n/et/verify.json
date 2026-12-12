@@ -122,5 +122,10 @@
     "claim_err_already_claimed": "See tšekk on juba salvestatud",
     "claim_err_expired": "Selle QR-koodi 7-päevane salvestamisaeg on aegunud",
     "claim_err_closed": "See tšekk on tagastatud või tühistatud ega ole salvestatav",
-    "claim_err_generic": "Tšekki ei õnnestunud salvestada. Proovige uuesti."
+    "claim_err_generic": "Tšekki ei õnnestunud salvestada. Proovige uuesti.",
+    "detail_net": "Neto",
+    "detail_vat": "KM",
+    "detail_tax_id": "Reg./KMKR nr",
+    "warranty_active_until": "Kehtib kuni {date}",
+    "warranty_expired_on": "Aegus {date}"
 }

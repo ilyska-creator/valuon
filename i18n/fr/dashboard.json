@@ -379,5 +379,14 @@
     "unit_d": "j",
     "notif_receipt_claimed_title": "Reçu {num} récupéré",
     "notif_receipt_claimed_text": "Le client a associé le reçu de {amount} via QR.",
-    "notif_receipt_claimed_text_buyer": "Le client ({buyer}) a associé le reçu de {amount} via QR."
+    "notif_receipt_claimed_text_buyer": "Le client ({buyer}) a associé le reçu de {amount} via QR.",
+    "btn_show_qr": "QR",
+    "qr_copy_sig_title": "Copier la signature Ed25519",
+    "buyer_qr_hint": "Présentez ce QR code en magasin, au SAV ou lors d’une revente pour prouver son authenticité.",
+    "buyer_qr_copy_link": "Copier le lien",
+    "buyer_qr_share": "Partager",
+    "buyer_qr_open": "Ouvrir",
+    "buyer_qr_copied": "Copié",
+    "buyer_qr_sig_copied": "Signature copiée",
+    "buyer_qr_link_copied": "Lien copié"
 }

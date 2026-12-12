@@ -473,5 +473,8 @@
     "filter_pos_all": "All registers",
     "filter_clear_btn": "Clear",
     "walkin_expiry_note": "Can be linked to an account within 7 days",
-    "walkin_claimed_toast": "Receipt {num} linked to customer!"
+    "walkin_claimed_toast": "Receipt {num} linked to customer!",
+    "default_vat_label": "Default VAT (%)",
+    "default_vat_hint": "Auto-filled on new receipt items and catalog products — editable anytime",
+    "default_vat_err": "Enter a VAT rate between 0 and 100%"
 }

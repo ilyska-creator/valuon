@@ -379,5 +379,14 @@
     "unit_d": "d",
     "notif_receipt_claimed_title": "Receipt {num} claimed",
     "notif_receipt_claimed_text": "Customer linked receipt for {amount} via QR.",
-    "notif_receipt_claimed_text_buyer": "Customer ({buyer}) linked receipt for {amount} via QR."
+    "notif_receipt_claimed_text_buyer": "Customer ({buyer}) linked receipt for {amount} via QR.",
+    "btn_show_qr": "QR",
+    "qr_copy_sig_title": "Copy Ed25519 signature",
+    "buyer_qr_hint": "Show this QR code in store, at a service center, or when reselling to verify authenticity.",
+    "buyer_qr_copy_link": "Copy link",
+    "buyer_qr_share": "Share",
+    "buyer_qr_open": "Open",
+    "buyer_qr_copied": "Copied",
+    "buyer_qr_sig_copied": "Signature copied",
+    "buyer_qr_link_copied": "Verification link copied"
 }

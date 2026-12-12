@@ -1,11 +1,11 @@
-import { requireAuth, setupLogout, getCurrentProfile } from './dashboard-auth.js?v=202612120904';
-import { escapeHtml, logError } from './security.js?v=202612120904';
-import { refreshNotifBadge } from './dashboard-notifications.js?v=202612120904';
-import { attachModalA11y } from './modal-a11y.js?v=202612120904';
-import { calculateDaysLeft, isNoWarranty, parseLocalDate } from './warranty-utils.js?v=202612120904';
-import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612120904';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612120904';
-import { collapseAndRemove, haptic, pulseHighlight } from './ui-effects.js?v=202612120904';
+import { requireAuth, setupLogout, getCurrentProfile } from './dashboard-auth.js?v=202612120935';
+import { escapeHtml, logError } from './security.js?v=202612120935';
+import { refreshNotifBadge } from './dashboard-notifications.js?v=202612120935';
+import { attachModalA11y } from './modal-a11y.js?v=202612120935';
+import { calculateDaysLeft, isNoWarranty, parseLocalDate } from './warranty-utils.js?v=202612120935';
+import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612120935';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612120935';
+import { collapseAndRemove, haptic, pulseHighlight } from './ui-effects.js?v=202612120935';
 
 let currentClient = null;
 let currentUserId = null;
@@ -433,7 +433,7 @@ async function openLinkedPersonalReceipt(itemId, btn) {
     btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
 
     try {
-        const { openPersonalReceiptViewer } = await import('./receipts.js?v=202612120904');
+        const { openPersonalReceiptViewer } = await import('./receipts.js?v=202612120935');
         await openPersonalReceiptViewer(receipt, currentClient);
     } catch (e) {
         logError('items:openLinkedReceipt', e);
@@ -510,7 +510,7 @@ async function downloadVerifiedReceiptPDF(receiptId, btn) {
     btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
 
     try {
-        const { ensurePdfLibsLoaded, downloadReceiptPDF } = await import('./receipt-generator.js?v=202612120904');
+        const { ensurePdfLibsLoaded, downloadReceiptPDF } = await import('./receipt-generator.js?v=202612120935');
         await ensurePdfLibsLoaded();
         let receipt = verifiedReceiptPdfCache.get(String(receiptId));
 
@@ -895,7 +895,7 @@ function renderItems(items, opts = {}) {
                 return;
             }
             try {
-                const { downloadICS } = await import('./calendar-export.js?v=202612120904');
+                const { downloadICS } = await import('./calendar-export.js?v=202612120935');
                 downloadICS(item);
             } catch (err) {
                 logError('items:calendarImport', err);
@@ -1135,7 +1135,7 @@ function renderVerifiedItems(receipts, t, opts = {}) {
                 return;
             }
             try {
-                const { downloadICS } = await import('./calendar-export.js?v=202612120904');
+                const { downloadICS } = await import('./calendar-export.js?v=202612120935');
                 downloadICS(item);
             } catch (err) {
                 logError('items:calendarImport', err);
@@ -1426,7 +1426,7 @@ function updateExportAllCalendarBar() {
         const active = getActiveWarrantyItems();
         let exported = 0;
         try {
-            const { downloadAllICS } = await import('./calendar-export.js?v=202612120904');
+            const { downloadAllICS } = await import('./calendar-export.js?v=202612120935');
             exported = downloadAllICS(active);
         } catch (err) {
             logError('items:calendarAllImport', err);

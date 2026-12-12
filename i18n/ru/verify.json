@@ -122,5 +122,10 @@
     "claim_err_already_claimed": "Этот чек уже забрал другой пользователь",
     "claim_err_expired": "Срок привязки по этому QR-коду (7 дней) истёк",
     "claim_err_closed": "Чек возвращён или аннулирован и не может быть привязан",
-    "claim_err_generic": "Не удалось сохранить чек. Попробуйте ещё раз."
+    "claim_err_generic": "Не удалось сохранить чек. Попробуйте ещё раз.",
+    "detail_net": "Нетто",
+    "detail_vat": "НДС",
+    "detail_tax_id": "ИНН / VAT",
+    "warranty_active_until": "Активна до {date}",
+    "warranty_expired_on": "Истекла {date}"
 }

@@ -122,5 +122,10 @@
     "claim_err_already_claimed": "Dieser Beleg wurde bereits übernommen",
     "claim_err_expired": "Die 7-tägige Frist zum Übernehmen dieses QR-Codes ist abgelaufen",
     "claim_err_closed": "Dieser Beleg wurde erstattet oder storniert und kann nicht übernommen werden",
-    "claim_err_generic": "Beleg konnte nicht gespeichert werden. Bitte erneut versuchen."
+    "claim_err_generic": "Beleg konnte nicht gespeichert werden. Bitte erneut versuchen.",
+    "detail_net": "Netto",
+    "detail_vat": "MwSt.",
+    "detail_tax_id": "USt-IdNr.",
+    "warranty_active_until": "Aktiv bis {date}",
+    "warranty_expired_on": "Abgelaufen am {date}"
 }

@@ -122,5 +122,10 @@
     "claim_err_already_claimed": "Ce reçu a déjà été récupéré",
     "claim_err_expired": "Le délai de 7 jours pour récupérer ce QR code a expiré",
     "claim_err_closed": "Ce reçu a été remboursé ou annulé et ne peut pas être récupéré",
-    "claim_err_generic": "Impossible d’enregistrer le reçu. Veuillez réessayer."
+    "claim_err_generic": "Impossible d’enregistrer le reçu. Veuillez réessayer.",
+    "detail_net": "HT",
+    "detail_vat": "TVA",
+    "detail_tax_id": "N° TVA / SIRET",
+    "warranty_active_until": "Active jusqu’au {date}",
+    "warranty_expired_on": "Expirée le {date}"
 }

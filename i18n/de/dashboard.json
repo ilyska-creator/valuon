@@ -379,5 +379,14 @@
     "unit_d": "T",
     "notif_receipt_claimed_title": "Beleg {num} übernommen",
     "notif_receipt_claimed_text": "Kunde hat den Beleg über {amount} per QR übernommen.",
-    "notif_receipt_claimed_text_buyer": "Kunde ({buyer}) hat den Beleg über {amount} per QR übernommen."
+    "notif_receipt_claimed_text_buyer": "Kunde ({buyer}) hat den Beleg über {amount} per QR übernommen.",
+    "btn_show_qr": "QR",
+    "qr_copy_sig_title": "Ed25519-Signatur kopieren",
+    "buyer_qr_hint": "Zeige diesen QR-Code im Geschäft, im Servicecenter oder beim Weiterverkauf zur Echtheitsprüfung.",
+    "buyer_qr_copy_link": "Link kopieren",
+    "buyer_qr_share": "Teilen",
+    "buyer_qr_open": "Öffnen",
+    "buyer_qr_copied": "Kopiert",
+    "buyer_qr_sig_copied": "Signatur kopiert",
+    "buyer_qr_link_copied": "Link kopiert"
 }

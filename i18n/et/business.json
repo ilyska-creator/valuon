@@ -473,5 +473,8 @@
     "filter_pos_all": "Kõik kassad",
     "filter_clear_btn": "Tühjenda",
     "walkin_expiry_note": "Kontoga saab siduda 7 päeva jooksul",
-    "walkin_claimed_toast": "Tšekk {num} seoti ostja kontoga!"
+    "walkin_claimed_toast": "Tšekk {num} seoti ostja kontoga!",
+    "default_vat_label": "Vaikimisi KM (%)",
+    "default_vat_hint": "Täidetakse automaatselt uutel tšekiridadel ja kataloogitoodetel — alati muudetav",
+    "default_vat_err": "Sisestage käibemaksumäär vahemikus 0–100%"
 }

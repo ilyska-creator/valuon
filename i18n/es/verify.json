@@ -122,5 +122,10 @@
     "claim_err_already_claimed": "Este recibo ya ha sido reclamado",
     "claim_err_expired": "El plazo de 7 días para guardar este código QR ha expirado",
     "claim_err_closed": "Este recibo fue reembolsado o anulado y no se puede guardar",
-    "claim_err_generic": "No se pudo guardar el recibo. Inténtalo de nuevo."
+    "claim_err_generic": "No se pudo guardar el recibo. Inténtalo de nuevo.",
+    "detail_net": "Neto",
+    "detail_vat": "IVA",
+    "detail_tax_id": "NIF / IVA",
+    "warranty_active_until": "Activa hasta {date}",
+    "warranty_expired_on": "Venció el {date}"
 }

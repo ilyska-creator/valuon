@@ -1,10 +1,10 @@
-import { requireAuth, setupLogout, getCurrentProfile } from './dashboard-auth.js?v=202612120904';
-import { escapeHtml, logError, pluralRu } from './security.js?v=202612120904';
-import { attachModalA11y } from './modal-a11y.js?v=202612120904';
-import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612120904';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612120904';
-import { parseLocalDate } from './warranty-utils.js?v=202612120904';
-import { collapseAndRemove, haptic, pulseHighlight } from './ui-effects.js?v=202612120904';
+import { requireAuth, setupLogout, getCurrentProfile } from './dashboard-auth.js?v=202612120935';
+import { escapeHtml, logError, pluralRu } from './security.js?v=202612120935';
+import { attachModalA11y } from './modal-a11y.js?v=202612120935';
+import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612120935';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612120935';
+import { parseLocalDate } from './warranty-utils.js?v=202612120935';
+import { collapseAndRemove, haptic, pulseHighlight } from './ui-effects.js?v=202612120935';
 
 let pendingDeleteId = null;
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
@@ -17,6 +17,8 @@ let currentUserEmail = null;
 let userDefaultCurrency = 'EUR';
 let lastBusinessReceipts = [];
 let lastPersonalReceipts = [];
+let buyerQrModalInitialized = false;
+let activeBuyerQrData = null;
 let currentReceiptsSort = sessionStorage.getItem('valuon-receipts-sort') || 'newest';
 let receiptsLoaded = false;
 
@@ -1057,6 +1059,8 @@ function renderBusinessCard(r, t) {
     const lcMeta = lcMetaMap[lc] || lcMetaMap.active;
     const statusLabel = escapeHtml(t[lcMeta.labelKey] || lcMeta.fallback);
     const btnDownloadText = escapeHtml(t.btn_download || 'Скачать');
+    const btnQrText = escapeHtml(t.btn_show_qr || 'QR');
+    const hasQr = Boolean(r.short_code || r.fiscal_hash);
     const shopName = escapeHtml(r.shop_name || '—');
 
     let lifecycleNoteHtml = '';
@@ -1106,6 +1110,11 @@ function renderBusinessCard(r, t) {
             </div>
 
             <div class="receipt-doc-actions">
+                ${hasQr ? `
+                <button type="button" class="receipt-doc-btn is-secondary btn-show-biz-qr" data-receipt-id="${escapeHtml(r.id)}" title="${btnQrText}">
+                    <i class="fa-solid fa-qrcode" aria-hidden="true"></i>
+                    <span data-i18n="btn_show_qr">${btnQrText}</span>
+                </button>` : ''}
                 <button type="button" class="receipt-doc-btn is-primary btn-download-biz" data-receipt-id="${escapeHtml(r.id)}" title="${btnDownloadText}">
                     <i class="fa-solid fa-download" aria-hidden="true"></i>
                     <span data-i18n="btn_download">${btnDownloadText}</span>
@@ -1362,13 +1371,185 @@ function restoreListeners(client, userId) {
         });
     });
 
+    function formatShortSig(sig) {
+        const s = String(sig || '').trim();
+        if (s.length <= 24) return s || '—';
+        return `${s.slice(0, 14)}…${s.slice(-8)}`;
+    }
+
+    function buildBuyerVerifyUrl(receipt) {
+        const origin = (typeof window !== 'undefined' && window.location?.origin) ? window.location.origin : 'https://valuon.online';
+        const isLocal = typeof window !== 'undefined' && (window.location?.hostname === 'localhost' || window.location?.hostname === '127.0.0.1');
+        if (receipt?.short_code) {
+            return isLocal
+                ? `${origin}/verify.html?r=${encodeURIComponent(receipt.short_code)}`
+                : `${origin}/r/${encodeURIComponent(receipt.short_code)}`;
+        }
+        if (receipt?.fiscal_hash) {
+            const path = isLocal ? '/verify.html' : '/verify';
+            return `${origin}${path}#sig=${encodeURIComponent(receipt.fiscal_hash)}`;
+        }
+        return null;
+    }
+
+    function initBuyerQrModal() {
+        if (buyerQrModalInitialized) return;
+        buyerQrModalInitialized = true;
+        const modal = document.getElementById('buyer-receipt-qr-modal');
+        if (!modal) return;
+
+        const close = () => {
+            modal.classList.remove('active');
+            modal.setAttribute('aria-hidden', 'true');
+            activeBuyerQrData = null;
+        };
+
+        document.getElementById('close-buyer-qr-modal')?.addEventListener('click', close);
+        modal.addEventListener('click', (e) => {
+            if (e.target === modal) close();
+        });
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && modal.classList.contains('active')) close();
+        });
+
+        document.getElementById('buyer-qr-box')?.addEventListener('click', () => {
+            if (activeBuyerQrData?.verifyUrl) {
+                window.open(activeBuyerQrData.verifyUrl, '_blank', 'noopener,noreferrer');
+            }
+        });
+
+        document.getElementById('buyer-qr-copy-sig-btn')?.addEventListener('click', async (e) => {
+            const btn = e.currentTarget;
+            if (!activeBuyerQrData?.fiscalHash) return;
+            const t = getT();
+            try {
+                await navigator.clipboard.writeText(activeBuyerQrData.fiscalHash);
+                const icon = btn.querySelector('i');
+                btn.classList.add('is-copied');
+                if (icon) icon.className = 'fa-solid fa-check';
+                showToast(t.buyer_qr_sig_copied || (getLang() === 'ru' ? 'Подпись скопирована' : 'Signature copied'), 'success');
+                setTimeout(() => {
+                    btn.classList.remove('is-copied');
+                    if (icon) icon.className = 'fa-regular fa-copy';
+                }, 1600);
+            } catch (_) { /* ignore */ }
+        });
+
+        document.getElementById('buyer-qr-copy-link-btn')?.addEventListener('click', async () => {
+            if (!activeBuyerQrData?.verifyUrl) return;
+            const t = getT();
+            const labelEl = document.getElementById('buyer-qr-copy-link-label');
+            try {
+                await navigator.clipboard.writeText(activeBuyerQrData.verifyUrl);
+                showToast(t.buyer_qr_link_copied || (getLang() === 'ru' ? 'Ссылка скопирована' : 'Link copied'), 'success');
+                if (labelEl) {
+                    const prev = labelEl.textContent;
+                    labelEl.textContent = t.buyer_qr_copied || (getLang() === 'ru' ? 'Скопировано' : 'Copied');
+                    setTimeout(() => { labelEl.textContent = prev; }, 1600);
+                }
+            } catch (_) { /* ignore */ }
+        });
+
+        document.getElementById('buyer-qr-share-btn')?.addEventListener('click', async () => {
+            if (!activeBuyerQrData?.verifyUrl || typeof navigator.share !== 'function') return;
+            try {
+                await navigator.share({
+                    title: activeBuyerQrData.title,
+                    text: activeBuyerQrData.shareText,
+                    url: activeBuyerQrData.verifyUrl,
+                });
+            } catch (err) {
+                if (err?.name !== 'AbortError') logError('receipts:qrShare', err);
+            }
+        });
+    }
+
+    async function openBuyerReceiptQrModal(receipt) {
+        if (!receipt) return;
+        initBuyerQrModal();
+        const modal = document.getElementById('buyer-receipt-qr-modal');
+        if (!modal) return;
+
+        const lang = getLang();
+        const t = getT();
+        const num = receipt.receipt_number
+            ? `#RCP-${receipt.receipt_number}`
+            : `#${String(receipt.id || '').slice(0, 8).toUpperCase()}`;
+        const shopName = receipt.shop_name || 'Valuon';
+        const amountStr = window.formatCurrency
+            ? window.formatCurrency(parseFloat(receipt.gross_total) || 0, receipt.currency || 'EUR', lang)
+            : `${(parseFloat(receipt.gross_total) || 0).toFixed(2)} ${receipt.currency || 'EUR'}`;
+        const verifyUrl = buildBuyerVerifyUrl(receipt);
+
+        activeBuyerQrData = {
+            verifyUrl,
+            fiscalHash: receipt.fiscal_hash || '',
+            title: `${num} — ${shopName}`,
+            shareText: `${num} · ${shopName} (${amountStr})`,
+        };
+
+        const titleEl = document.getElementById('buyer-qr-title');
+        const metaEl = document.getElementById('buyer-qr-meta');
+        const imgEl = document.getElementById('buyer-qr-img');
+        const sigRow = document.getElementById('buyer-qr-sig-row');
+        const sigCode = document.getElementById('buyer-qr-sig-code');
+        const openBtn = document.getElementById('buyer-qr-open-btn');
+        const shareBtn = document.getElementById('buyer-qr-share-btn');
+        const copyLinkLabel = document.getElementById('buyer-qr-copy-link-label');
+
+        if (titleEl) titleEl.textContent = num;
+        if (metaEl) metaEl.textContent = `${shopName} · ${amountStr}`;
+        if (copyLinkLabel) copyLinkLabel.textContent = t.buyer_qr_copy_link || (lang === 'ru' ? 'Копировать ссылку' : 'Copy link');
+        if (openBtn) {
+            openBtn.href = verifyUrl || '#';
+            openBtn.style.display = verifyUrl ? '' : 'none';
+        }
+        if (shareBtn) {
+            shareBtn.style.display = (verifyUrl && typeof navigator !== 'undefined' && typeof navigator.share === 'function') ? '' : 'none';
+        }
+        if (sigRow && sigCode) {
+            if (receipt.fiscal_hash) {
+                sigCode.textContent = formatShortSig(receipt.fiscal_hash);
+                sigRow.style.display = '';
+            } else {
+                sigRow.style.display = 'none';
+            }
+        }
+        if (imgEl) imgEl.removeAttribute('src');
+
+        modal.classList.add('active');
+        modal.setAttribute('aria-hidden', 'false');
+
+        try {
+            const rg = await import('./receipt-generator.js?v=202612120935');
+            const qrPayload = verifyUrl || rg.buildQrPayload(receipt)?.data;
+            if (qrPayload && imgEl) {
+                const renderQr = () => {
+                    const url = rg.generateQRDataURL(qrPayload, 240);
+                    if (url) imgEl.src = url;
+                };
+                if (typeof qrcode !== 'undefined') renderQr();
+                else await rg.ensureQrLibLoaded().then(renderQr);
+            }
+        } catch (err) {
+            logError('receipts:renderBuyerQr', err);
+        }
+    }
+
+    document.querySelectorAll('.btn-show-biz-qr').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const r = lastBusinessReceipts.find((x) => String(x.id) === String(btn.dataset.receiptId));
+            if (r) openBuyerReceiptQrModal(r);
+        });
+    });
+
     document.querySelectorAll('.btn-download-biz').forEach(btn => {
         btn.addEventListener('click', async () => {
             const originalHTML = btn.innerHTML;
             btn.disabled = true;
             btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
             try {
-                const { ensurePdfLibsLoaded, downloadReceiptPDF } = await import('./receipt-generator.js?v=202612120904');
+                const { ensurePdfLibsLoaded, downloadReceiptPDF } = await import('./receipt-generator.js?v=202612120935');
                 await ensurePdfLibsLoaded();
                 const userPhoneForPdf = await fetchCurrentUserPhone(client, userId);
                 const pdfOrFilter = buildBuyerReceiptOrFilter({ userId, email: currentUserEmail, phone: userPhoneForPdf });
@@ -2081,7 +2262,7 @@ function createUploadModal(client, userId) {
         setOcrStatus(t.ocr_preparing || (isRu ? 'Загрузка распознавания (в браузере, фото никуда не отправляется)…' : 'Running local OCR in your browser…'));
 
         try {
-            const ocrMod = await import('./receipt-ocr.js?v=202612120904');
+            const ocrMod = await import('./receipt-ocr.js?v=202612120935');
             ocrModRef = ocrMod;
             const { scanReceiptFile } = ocrMod;
             if (signal.aborted) return;
