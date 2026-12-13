@@ -19,9 +19,10 @@ const SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const APP_BASE_URL = (Deno.env.get("APP_BASE_URL") || "https://valuon.online").replace(/\/+$/, "");
 
 const CORS_HEADERS: Record<string, string> = {
-  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Origin": APP_BASE_URL,
   "Access-Control-Allow-Headers": "authorization, x-api-key, content-type, idempotency-key",
   "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+  "Vary": "Origin",
 };
 
 function json(body: unknown, status = 200): Response {
@@ -281,7 +282,9 @@ Deno.serve(async (req: Request) => {
   });
   if (rlErr) {
     console.error("[v1-receipts] rate limit check failed:", rlErr.message);
-  } else if (rlAllowed === false) {
+    return json({ error: "service_unavailable", message: "Service temporarily unavailable. Please retry." }, 503);
+  }
+  if (rlAllowed === false) {
     return json({ error: "rate_limited", message: "Too many API requests. Please retry shortly." }, 429);
   }
 

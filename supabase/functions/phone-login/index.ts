@@ -31,24 +31,9 @@ async function padAuthFailureTiming(startedAt: number): Promise<void> {
   }
 }
 
-async function verifyTurnstile(
-  secret: string,
-  token: string,
-  remoteIp: string | null,
-): Promise<boolean> {
-  if (!token) return false;
-  const form = new URLSearchParams();
-  form.set("secret", secret);
-  form.set("response", token);
-  if (remoteIp) form.set("remoteip", remoteIp);
-
-  const res = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", {
-    method: "POST",
-    body: form,
-  });
-  if (!res.ok) return false;
-  const data = await res.json().catch(() => null);
-  return Boolean(data?.success);
+async function sha256Hex(input: string): Promise<string> {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(input));
+  return Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
 Deno.serve(async (req: Request) => {
@@ -82,25 +67,30 @@ Deno.serve(async (req: Request) => {
       return jsonResponse({ error: "server_misconfigured" }, 500, corsHeaders);
     }
 
-    const turnstileSecret = (Deno.env.get("TURNSTILE_SECRET_KEY") || "").trim();
     const allowNoCaptcha = Deno.env.get("ALLOW_NO_CAPTCHA") === "true";
     if (!captchaToken && !allowNoCaptcha) {
       return jsonResponse({ error: "captcha_failed" }, 400, corsHeaders);
     }
 
-    let forwardCaptchaToAuth = true;
-    if (turnstileSecret) {
-      const clientIp = extractClientIp(req);
-      const captchaOk = await verifyTurnstile(turnstileSecret, captchaToken, clientIp);
-      if (!captchaOk) {
-        return jsonResponse({ error: "captcha_failed" }, 400, corsHeaders);
-      }
-      forwardCaptchaToAuth = false;
-    }
-
     const serviceClient = createClient(supabaseUrl, serviceRoleKey, {
       auth: { persistSession: false, autoRefreshToken: false },
     });
+
+    const clientIp = extractClientIp(req) || "unknown";
+    const ipHash = await sha256Hex(`phone-login:${clientIp}`);
+    const { data: rlAllowed, error: rlErr } = await serviceClient.rpc("check_and_log_rate_limit", {
+      p_bucket: "phone_login",
+      p_subject: ipHash,
+      p_limit: 15,
+      p_window: "00:05:00",
+    });
+    if (rlErr) {
+      console.error("[phone-login] rate limit check failed:", rlErr.message);
+      return jsonResponse({ error: "service_unavailable" }, 503, corsHeaders);
+    }
+    if (rlAllowed === false) {
+      return jsonResponse({ error: "rate_limited" }, 429, corsHeaders);
+    }
 
     const { data: profile, error: lookupError } = await serviceClient
       .from("profiles")
@@ -134,9 +124,7 @@ Deno.serve(async (req: Request) => {
       auth: { persistSession: false, autoRefreshToken: false },
     });
 
-    const signInOpts = forwardCaptchaToAuth && captchaToken
-      ? { captchaToken }
-      : undefined;
+    const signInOpts = captchaToken ? { captchaToken } : undefined;
 
     const { data: signInData, error: signInError } = await authClient.auth.signInWithPassword({
       email,

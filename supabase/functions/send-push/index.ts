@@ -208,7 +208,9 @@ Deno.serve(async (req: Request) => {
       });
       if (rlErr) {
         console.error('[send-push] rate limit check failed:', rlErr.message);
-      } else if (rlAllowed === false) {
+        return jsonResponse({ error: 'service_unavailable' }, 503, corsHeaders);
+      }
+      if (rlAllowed === false) {
         return jsonResponse({ error: 'rate_limited' }, 429, corsHeaders);
       }
 

@@ -68,7 +68,9 @@ Deno.serve(async (req: Request) => {
     });
     if (rlErr) {
       console.error("[telegram-verify-start] rate limit check failed:", rlErr.message);
-    } else if (rlAllowed === false) {
+      return json({ error: "service_unavailable" }, 503, corsHeaders);
+    }
+    if (rlAllowed === false) {
       return json({ error: "rate_limited" }, 429, corsHeaders);
     }
 

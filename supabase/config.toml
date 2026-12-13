@@ -10,10 +10,10 @@ verify_jwt = true
 verify_jwt = true
 
 [functions.phone-login]
-verify_jwt = true
+verify_jwt = false
 
 [functions.register-user]
-verify_jwt = true
+verify_jwt = false
 
 [functions.telegram-verify-start]
 verify_jwt = true

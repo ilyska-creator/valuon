@@ -5,8 +5,14 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 import { buildCorsHeaders } from "../_shared/cors.ts";
 import { normalizeLang } from "../_shared/i18n.ts";
+import { extractClientIp } from "../_shared/ip.ts";
 
-const MAX_AUTH_AGE_SEC = 600; // 10-minute window for Telegram Mini App initData
+const MAX_AUTH_AGE_SEC = 300; // 5-minute window for Telegram Mini App initData
+
+async function sha256Hex(input: string): Promise<string> {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(input));
+  return Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, "0")).join("");
+}
 
 function jsonResponse(
   body: Record<string, unknown>,
@@ -148,6 +154,22 @@ Deno.serve(async (req: Request) => {
     const admin = createClient(supabaseUrl, serviceRoleKey, {
       auth: { persistSession: false, autoRefreshToken: false },
     });
+
+    const clientIp = extractClientIp(req) || "unknown";
+    const rlSubject = `${tgUser.id}:${await sha256Hex(`tg-webapp:${clientIp}`)}`;
+    const { data: rlAllowed, error: rlErr } = await admin.rpc("check_and_log_rate_limit", {
+      p_bucket: "telegram_webapp_auth",
+      p_subject: rlSubject,
+      p_limit: 12,
+      p_window: "00:05:00",
+    });
+    if (rlErr) {
+      console.error("[telegram-webapp-auth] rate limit check failed:", rlErr.message);
+      return jsonResponse({ error: "service_unavailable" }, 503, corsHeaders);
+    }
+    if (rlAllowed === false) {
+      return jsonResponse({ error: "rate_limited" }, 429, corsHeaders);
+    }
 
     // Optional action: "link" — binds verified telegram_chat_id to currently signed-in Valuon user
     if (action === "link") {

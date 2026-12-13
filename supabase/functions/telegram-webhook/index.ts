@@ -425,13 +425,20 @@ Deno.serve(async (req: Request) => {
             return new Response("OK", { status: 200 });
           }
 
-          await admin
+          const { data: updatedTok, error: approveErr } = await admin
             .from("telegram_login_tokens")
             .update({ status: "approved", user_id: prof.id })
             .eq("token", loginTok.token)
-            .eq("status", "pending");
+            .eq("status", "pending")
+            .gt("expires_at", nowIso)
+            .select("token")
+            .maybeSingle();
 
-          await sendTelegramMessage(botToken, chatId, lt.approved, { remove_keyboard: true });
+          if (approveErr || !updatedTok?.token) {
+            await sendTelegramMessage(botToken, chatId, lt.expired, { remove_keyboard: true });
+          } else {
+            await sendTelegramMessage(botToken, chatId, lt.approved, { remove_keyboard: true });
+          }
           return new Response("OK", { status: 200 });
         }
       }
@@ -491,10 +498,12 @@ Deno.serve(async (req: Request) => {
 
         if (linkedProf?.id) {
           await sendTelegramMessage(botToken, chatId, lt.confirmPrompt, {
-            inline_keyboard: [
-              [{ text: lt.btnConfirm, callback_data: `login_ok:${loginToken}` }],
-              [{ text: lt.btnCancel, callback_data: `login_no:${loginToken}` }],
+            keyboard: [
+              [{ text: lt.btnConfirm }],
+              [{ text: lt.btnCancel }],
             ],
+            resize_keyboard: true,
+            one_time_keyboard: true,
           });
         } else {
           await admin

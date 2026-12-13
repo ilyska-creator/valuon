@@ -663,7 +663,37 @@ Deno.serve(async (req: Request) => {
     return json({ error: "integration_not_found" }, 404);
   }
 
-  const rawBody = await req.text();
+  const MAX_WEBHOOK_BODY_BYTES = 512 * 1024; // 512 KB cap
+  const contentLengthHeader = Number(req.headers.get("content-length") || "0");
+  if (Number.isFinite(contentLengthHeader) && contentLengthHeader > MAX_WEBHOOK_BODY_BYTES) {
+    return json({ error: "payload_too_large" }, 413);
+  }
+
+  let rawBody = "";
+  if (req.body) {
+    const reader = req.body.getReader();
+    const chunks: Uint8Array[] = [];
+    let totalBytes = 0;
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (value) {
+        totalBytes += value.byteLength;
+        if (totalBytes > MAX_WEBHOOK_BODY_BYTES) {
+          try { await reader.cancel(); } catch (_) {}
+          return json({ error: "payload_too_large" }, 413);
+        }
+        chunks.push(value);
+      }
+    }
+    const merged = new Uint8Array(totalBytes);
+    let offset = 0;
+    for (const c of chunks) {
+      merged.set(c, offset);
+      offset += c.byteLength;
+    }
+    rawBody = new TextDecoder().decode(merged);
+  }
 
   // WooCommerce sends an unsigned form-urlencoded ping (`webhook_id=123`) when saving a webhook
   const contentType = (req.headers.get("content-type") || "").toLowerCase();
@@ -687,7 +717,9 @@ Deno.serve(async (req: Request) => {
   });
   if (rlErr) {
     console.error("[ecom-webhook] rate limit check failed:", rlErr.message);
-  } else if (rlAllowed === false) {
+    return json({ error: "service_unavailable" }, 503);
+  }
+  if (rlAllowed === false) {
     return json({ error: "rate_limited" }, 429);
   }
 

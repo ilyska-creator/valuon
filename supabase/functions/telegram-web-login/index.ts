@@ -72,7 +72,9 @@ Deno.serve(async (req: Request) => {
       });
       if (rlErr) {
         console.error("[telegram-web-login] rate limit check failed:", rlErr.message);
-      } else if (allowed === false) {
+        return jsonResponse({ error: "service_unavailable" }, 503, corsHeaders);
+      }
+      if (allowed === false) {
         return jsonResponse({ error: "rate_limited" }, 429, corsHeaders);
       }
 
@@ -102,6 +104,22 @@ Deno.serve(async (req: Request) => {
     }
 
     if (action === "poll") {
+      const clientIp = extractClientIp(req) || "unknown";
+      const ipHash = await sha256Hex(`tg-web-poll:${clientIp}`);
+      const { data: pollAllowed, error: pollRlErr } = await admin.rpc("check_and_log_rate_limit", {
+        p_bucket: "telegram_web_login_poll",
+        p_subject: ipHash,
+        p_limit: 60,
+        p_window: "00:01:00",
+      });
+      if (pollRlErr) {
+        console.error("[telegram-web-login] poll rate limit check failed:", pollRlErr.message);
+        return jsonResponse({ error: "service_unavailable" }, 503, corsHeaders);
+      }
+      if (pollAllowed === false) {
+        return jsonResponse({ error: "rate_limited" }, 429, corsHeaders);
+      }
+
       const token = typeof body?.token === "string" ? body.token.trim() : "";
       const pollSecret = typeof body?.poll_secret === "string" ? body.poll_secret.trim() : "";
       if (!/^[0-9a-f]{32}$/.test(token) || !/^[0-9a-f]{48}$/.test(pollSecret)) {

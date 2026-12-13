@@ -21,20 +21,9 @@ function jsonResponse(
   });
 }
 
-async function verifyTurnstile(secret: string, token: string, remoteIp: string | null): Promise<boolean> {
-  if (!token) return false;
-  const form = new URLSearchParams();
-  form.set('secret', secret);
-  form.set('response', token);
-  if (remoteIp) form.set('remoteip', remoteIp);
-
-  const res = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
-    method: 'POST',
-    body: form,
-  });
-  if (!res.ok) return false;
-  const data = await res.json().catch(() => null);
-  return Boolean(data?.success);
+async function sha256Hex(input: string): Promise<string> {
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(input));
+  return Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, '0')).join('');
 }
 
 function isStrongPassword(password: string): boolean {
@@ -106,24 +95,30 @@ Deno.serve(async (req: Request) => {
       return jsonResponse({ error: 'server_misconfigured' }, 500, corsHeaders);
     }
 
-    const turnstileSecret = (Deno.env.get('TURNSTILE_SECRET_KEY') || '').trim();
     const allowNoCaptcha = Deno.env.get('ALLOW_NO_CAPTCHA') === 'true';
     if (!captchaToken && !allowNoCaptcha) {
       return jsonResponse({ error: 'captcha_failed' }, 400, corsHeaders);
-    }
-    let forwardCaptchaToAuth = true;
-    if (turnstileSecret) {
-      const clientIp = extractClientIp(req);
-      const captchaOk = await verifyTurnstile(turnstileSecret, captchaToken, clientIp);
-      if (!captchaOk) {
-        return jsonResponse({ error: 'captcha_failed' }, 400, corsHeaders);
-      }
-      forwardCaptchaToAuth = false;
     }
 
     const serviceClient = createClient(supabaseUrl, serviceRoleKey, {
       auth: { persistSession: false, autoRefreshToken: false },
     });
+
+    const clientIp = extractClientIp(req) || 'unknown';
+    const ipHash = await sha256Hex(`register-user:${clientIp}`);
+    const { data: rlAllowed, error: rlErr } = await serviceClient.rpc('check_and_log_rate_limit', {
+      p_bucket: 'register_user',
+      p_subject: ipHash,
+      p_limit: 10,
+      p_window: '00:10:00',
+    });
+    if (rlErr) {
+      console.error('[register-user] rate limit check failed:', rlErr.message);
+      return jsonResponse({ error: 'service_unavailable' }, 503, corsHeaders);
+    }
+    if (rlAllowed === false) {
+      return jsonResponse({ error: 'rate_limited' }, 429, corsHeaders);
+    }
 
     const displayName = [firstName, lastName].filter(Boolean).join(' ') || email.split('@')[0] || 'User';
     const authClient = createClient(supabaseUrl, supabaseAnonKey, {
@@ -140,7 +135,7 @@ Deno.serve(async (req: Request) => {
         created_at: new Date().toISOString(),
       },
     };
-    if (forwardCaptchaToAuth && captchaToken) {
+    if (captchaToken) {
       signUpOptions.captchaToken = captchaToken;
     }
 
