@@ -369,26 +369,104 @@ ul {
     width: 100%;
     z-index: var(--z-navbar);
     padding: var(--space-5) 0;
-    transition: var(--transition-base);
+    background: transparent;
     border-bottom: 1px solid transparent;
-    backdrop-filter: blur(4px);
-    -webkit-backdrop-filter: blur(4px);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    transition: background-color 0.24s ease, border-color 0.24s ease, box-shadow 0.24s ease, backdrop-filter 0.24s ease;
     will-change: transform;
 }
 
 .navbar.scrolled {
+    backdrop-filter: blur(14px) saturate(160%);
+    -webkit-backdrop-filter: blur(14px) saturate(160%);
     box-shadow: var(--shadow-sm);
 }
 
-[data-theme="light"] .navbar,
-html:not([data-theme="dark"]) .navbar {
-    background: rgba(255, 255, 255, 0.75);
-    border-bottom-color: rgba(0, 0, 0, 0.05);
+[data-theme="light"] .navbar.scrolled,
+html:not([data-theme="dark"]) .navbar.scrolled {
+    background: rgba(255, 255, 255, 0.78);
+    border-bottom-color: rgba(15, 23, 42, 0.06);
 }
 
-[data-theme="dark"] .navbar {
-    background: rgba(0, 0, 0, 0.6);
+[data-theme="dark"] .navbar.scrolled {
+    background: rgba(0, 0, 0, 0.72);
     border-bottom-color: rgba(255, 255, 255, 0.08);
+}
+
+/* === Physical Tactile Press & Copy Morph Micro-Interactions === */
+.btn:not(:disabled):active,
+.icon-btn:not(:disabled):active,
+.copy-btn:not(:disabled):active,
+.items-tab:active,
+.auth-mode-btn:active,
+.verify-tab:active,
+.receipt-doc-btn:not(:disabled):active,
+.mine-item-actions-wrap button:not(:disabled):active {
+    transform: scale(0.975);
+}
+
+.copy-btn.copied,
+.verify-crypto-copy-btn.copied,
+.buyer-qr-copy.is-copied,
+.docs-copy-btn.copied,
+.api-copy-btn.copied {
+    animation: copySuccessFlash 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.copy-btn.copied i,
+.verify-crypto-copy-btn.copied i,
+.buyer-qr-copy.is-copied i,
+.docs-copy-btn.copied i,
+.api-copy-btn.copied i {
+    display: inline-block;
+    animation: copyIconMorph 0.24s cubic-bezier(0.22, 1.25, 0.36, 1) both;
+}
+
+@keyframes copyIconMorph {
+    from {
+        opacity: 0;
+        transform: scale(0.6);
+    }
+    to {
+        opacity: 1;
+        transform: scale(1);
+    }
+}
+
+@keyframes copySuccessFlash {
+    0% {
+        border-color: rgba(16, 185, 129, 0.7);
+        box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.2);
+    }
+    100% {
+        box-shadow: 0 0 0 0 rgba(16, 185, 129, 0);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .btn:not(:disabled):active,
+    .icon-btn:not(:disabled):active,
+    .copy-btn:not(:disabled):active,
+    .items-tab:active,
+    .auth-mode-btn:active,
+    .verify-tab:active,
+    .receipt-doc-btn:not(:disabled):active,
+    .mine-item-actions-wrap button:not(:disabled):active {
+        transform: none;
+    }
+    .copy-btn.copied,
+    .verify-crypto-copy-btn.copied,
+    .buyer-qr-copy.is-copied,
+    .docs-copy-btn.copied,
+    .api-copy-btn.copied,
+    .copy-btn.copied i,
+    .verify-crypto-copy-btn.copied i,
+    .buyer-qr-copy.is-copied i,
+    .docs-copy-btn.copied i,
+    .api-copy-btn.copied i {
+        animation: none !important;
+    }
 }
 
 .nav-wrapper {
@@ -739,14 +817,6 @@ html.scroll-locked {
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), var(--shadow-sm);
 }
 
-@media (hover: hover) and (pointer: fine) {
-    .feature-item[class*="feature-accent-"]:hover {
-        transform: translateY(-3px);
-        border-color: color-mix(in srgb, var(--feat-accent, var(--primary)) 45%, transparent);
-        box-shadow: 0 14px 30px -10px color-mix(in srgb, var(--feat-accent, var(--primary)) 22%, transparent);
-    }
-}
-
 .feature-bento-preview {
     border-radius: 16px;
     padding: 16px 18px;
@@ -905,14 +975,8 @@ html.scroll-locked {
     border: 1px solid var(--border);
     border-radius: var(--radius-2xl);
     padding: var(--space-6);
-    transition: var(--transition-base);
     box-shadow: var(--shadow-sm);
     text-align: center;
-}
-
-.verify-scanner-card:hover {
-    box-shadow: var(--shadow-md);
-    transform: translateY(-2px);
 }
 
 .vs-icon {

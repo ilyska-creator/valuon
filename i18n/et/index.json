@@ -134,5 +134,7 @@
   "demo_btn_calendar_added": "Kalendrisse lisatud",
   "hero_b2b_prompt": "Sul on pood?",
   "hero_b2b_cta": "Väljasta kinnitatud kviitungeid tasuta",
-  "demo_live_link": "Kontrolli seda kviitungit reaalajas"
+  "demo_live_link": "Kontrolli seda kviitungit reaalajas",
+  "bento_verified_badge": "Ed25519 kinnitatud",
+  "bento_warranty_label": "24 kuud garantii"
 }

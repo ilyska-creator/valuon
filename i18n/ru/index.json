@@ -134,5 +134,7 @@
   "demo_btn_calendar_added": "Добавлено в календарь",
   "hero_b2b_prompt": "У вас магазин?",
   "hero_b2b_cta": "Выдавайте чеки бесплатно",
-  "demo_live_link": "Проверить этот чек вживую"
+  "demo_live_link": "Проверить этот чек вживую",
+  "bento_verified_badge": "Подписано Ed25519",
+  "bento_warranty_label": "Гарантия 24 мес."
 }

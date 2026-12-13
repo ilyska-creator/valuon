@@ -3262,6 +3262,38 @@ html:not([data-theme="dark"]) .warranty-chip {
 
 .receipt-success.is-visible .receipt-success-icon {
     animation: iconPop 0.44s cubic-bezier(0.22, 1, 0.36, 1) both;
+    box-shadow: 0 0 28px -4px rgba(16, 185, 129, 0.35);
+}
+
+.receipt-success-icon::after {
+    content: "";
+    position: absolute;
+    inset: -2px;
+    border-radius: 50%;
+    border: 2px solid rgba(16, 185, 129, 0.42);
+    opacity: 0;
+    pointer-events: none;
+}
+
+.receipt-success.is-visible .receipt-success-icon::after {
+    animation: bizSuccessOuterWave 0.9s cubic-bezier(0.16, 1, 0.3, 1) 0.18s 1 forwards;
+}
+
+@keyframes bizSuccessOuterWave {
+    0% {
+        transform: scale(1);
+        opacity: 0.6;
+    }
+    100% {
+        transform: scale(1.65);
+        opacity: 0;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .receipt-success.is-visible .receipt-success-icon::after {
+        animation: none !important;
+    }
 }
 
 .receipt-success.is-visible .receipt-success-ring {

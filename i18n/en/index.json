@@ -134,5 +134,7 @@
   "demo_btn_calendar_added": "Added to Calendar",
   "hero_b2b_prompt": "Own a store?",
   "hero_b2b_cta": "Issue verified receipts free",
-  "demo_live_link": "Verify this receipt live"
+  "demo_live_link": "Verify this receipt live",
+  "bento_verified_badge": "Ed25519 Verified",
+  "bento_warranty_label": "24 mo. warranty"
 }

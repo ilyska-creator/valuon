@@ -134,5 +134,7 @@
   "demo_btn_calendar_added": "Añadido al calendario",
   "hero_b2b_prompt": "¿Tienes una tienda?",
   "hero_b2b_cta": "Emite recibos verificados gratis",
-  "demo_live_link": "Verificar este recibo en vivo"
+  "demo_live_link": "Verificar este recibo en vivo",
+  "bento_verified_badge": "Verificado Ed25519",
+  "bento_warranty_label": "Garantía 24 meses"
 }

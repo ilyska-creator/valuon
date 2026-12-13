@@ -134,5 +134,7 @@
   "demo_btn_calendar_added": "Im Kalender gespeichert",
   "hero_b2b_prompt": "Sie betreiben einen Shop?",
   "hero_b2b_cta": "Geprüfte Belege kostenlos ausstellen",
-  "demo_live_link": "Diesen Beleg live prüfen"
+  "demo_live_link": "Diesen Beleg live prüfen",
+  "bento_verified_badge": "Ed25519 verifiziert",
+  "bento_warranty_label": "24 Mon. Garantie"
 }
