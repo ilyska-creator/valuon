@@ -9312,3 +9312,131 @@ mark.search-hit {
         animation: none !important;
     }
 }
+
+/* === 2-Step Shop Registration Wizard === */
+.shop-reg-stepper {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    margin-top: 1.15rem;
+}
+
+.shop-step-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 0.84rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    transition: color 0.2s ease;
+}
+
+.shop-step-dot {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.76rem;
+    font-weight: 700;
+    background: var(--light);
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+    transition: background-color 0.22s ease, color 0.22s ease, border-color 0.22s ease;
+}
+
+.shop-step-item.is-active {
+    color: var(--text-main);
+}
+
+.shop-step-item.is-active .shop-step-dot {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: #fff;
+}
+
+.shop-step-item.is-done {
+    color: var(--text-main);
+}
+
+.shop-step-item.is-done .shop-step-dot {
+    background: #10b981;
+    border-color: #10b981;
+    color: #fff;
+}
+
+.shop-step-line {
+    width: 40px;
+    height: 2px;
+    border-radius: 2px;
+    background: var(--border);
+    transition: background-color 0.24s ease;
+}
+
+.shop-reg-stepper.is-step-2 .shop-step-line {
+    background: linear-gradient(90deg, #10b981, var(--primary));
+}
+
+.shop-reg-step {
+    display: none;
+}
+
+.shop-reg-step.is-active {
+    display: block;
+    animation: shopStepIn 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes shopStepIn {
+    from {
+        opacity: 0;
+        transform: translateY(6px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.shop-step2-topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 1.1rem;
+    flex-wrap: wrap;
+}
+
+.shop-step-back-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    border: none;
+    background: transparent;
+    color: var(--primary);
+    font: inherit;
+    font-size: 0.86rem;
+    font-weight: 600;
+    cursor: pointer;
+    padding: 4px 2px;
+}
+
+.shop-step-back-btn:hover {
+    text-decoration: underline;
+}
+
+.shop-step2-hint {
+    font-size: 0.78rem;
+    color: var(--text-muted);
+}
+
+#shop-reg-skip-btn {
+    margin-top: 0.65rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .shop-reg-step.is-active {
+        animation: none !important;
+    }
+}

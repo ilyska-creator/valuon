@@ -1,18 +1,18 @@
-import { requireAuth } from './dashboard-auth.js?v=202612131111';
+import { requireAuth } from './dashboard-auth.js?v=202612131132';
 let _receiptGenMod = null;
 let _receiptGenPromise = null;
 function loadReceiptGenerator() {
     if (_receiptGenMod) return Promise.resolve(_receiptGenMod);
     if (!_receiptGenPromise) {
-        _receiptGenPromise = import('./receipt-generator.js?v=202612131111').then((mod) => {
+        _receiptGenPromise = import('./receipt-generator.js?v=202612131132').then((mod) => {
             _receiptGenMod = mod;
             return mod;
         });
     }
     return _receiptGenPromise;
 }
-import { escapeHtml, logError, pluralRu } from './security.js?v=202612131111';
-import { attachModalA11y } from './modal-a11y.js?v=202612131111';
+import { escapeHtml, logError, pluralRu } from './security.js?v=202612131132';
+import { attachModalA11y } from './modal-a11y.js?v=202612131132';
 import {
     normalizePhone,
     splitPhone,
@@ -26,10 +26,10 @@ import {
     escapeIlikePattern,
     quotePostgrestLiteral,
     fetchCurrentUserPhone
-} from './phone-utils.js?v=202612131111';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612131111';
-import { parseLocalDate } from './warranty-utils.js?v=202612131111';
-import { haptic, morphCopyButton } from './ui-effects.js?v=202612131111';
+} from './phone-utils.js?v=202612131132';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612131132';
+import { parseLocalDate } from './warranty-utils.js?v=202612131132';
+import { haptic, morphCopyButton } from './ui-effects.js?v=202612131132';
 
 const round2 = (v) => Math.round((v + Number.EPSILON) * 100) / 100;
 
@@ -4085,7 +4085,7 @@ async function initBusinessPanel() {
     document.getElementById('open-file-import-catalog-btn')?.addEventListener('click', async () => {
         if (!currentShop || !currentClient) return;
         try {
-            const { openCatalogFileImportModal } = await import('./catalog-import.js?v=202612131111');
+            const { openCatalogFileImportModal } = await import('./catalog-import.js?v=202612131132');
             openCatalogFileImportModal({
                 getShop: () => currentShop,
                 getClient: () => currentClient,
@@ -6134,6 +6134,108 @@ async function initBusinessPanel() {
             field.addEventListener('change', () => field.setCustomValidity(''));
         });
 
+        const shopRegStep1 = document.getElementById('shop-reg-step-1');
+        const shopRegStep2 = document.getElementById('shop-reg-step-2');
+        const shopRegStepper = document.getElementById('shop-reg-stepper');
+        const shopRegNextBtn = document.getElementById('shop-reg-next-btn');
+        const shopRegBackBtn = document.getElementById('shop-reg-back-btn');
+        const shopRegSkipBtn = document.getElementById('shop-reg-skip-btn');
+
+        function setShopRegStep(step) {
+            if (!shopRegStep1 || !shopRegStep2) return;
+            const isStep2 = step === 2;
+            shopRegStep1.classList.toggle('is-active', !isStep2);
+            shopRegStep1.hidden = isStep2;
+            shopRegStep2.classList.toggle('is-active', isStep2);
+            shopRegStep2.hidden = !isStep2;
+            if (shopRegStepper) {
+                shopRegStepper.classList.toggle('is-step-2', isStep2);
+                const s1 = shopRegStepper.querySelector('[data-step-indicator="1"]');
+                const s2 = shopRegStepper.querySelector('[data-step-indicator="2"]');
+                const d1 = s1?.querySelector('.shop-step-dot');
+                if (s1) {
+                    s1.classList.toggle('is-active', !isStep2);
+                    s1.classList.toggle('is-done', isStep2);
+                }
+                if (d1) d1.innerHTML = isStep2 ? '<i class="fa-solid fa-check" aria-hidden="true"></i>' : '1';
+                if (s2) s2.classList.toggle('is-active', isStep2);
+            }
+            if (isStep2 && typeof CustomSelect !== 'undefined') {
+                requestAnimationFrame(() => CustomSelect.refreshAll());
+            }
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function validateShopStep1() {
+            const createLang = (window.getValuonLang ? window.getValuonLang() : 'en');
+            const fd = new FormData(forms.shop);
+            const rawShopName = String(fd.get('shop_name') || '').trim();
+            const rawAddress = String(fd.get('address') || '').trim();
+            const rawCountry = String(fd.get('country') || '').trim();
+            const rawCurrency = String(fd.get('currency') || '').trim();
+            const rawTaxId = String(fd.get('tax_id') || '').trim().replace(/\s+/g, '').toUpperCase();
+            const taxDigitsCount = (rawTaxId.match(/\d/g) || []).length;
+
+            if (!rawShopName) {
+                window.showToast(createLang !== 'ru' ? 'Please enter your store name' : 'Введите название магазина', 'warning');
+                forms.shop.querySelector('[name="shop_name"]')?.focus();
+                return false;
+            }
+            if (!/^[A-Z0-9][A-Z0-9-]{3,18}[A-Z0-9]$/.test(rawTaxId) || taxDigitsCount < 4) {
+                window.showToast(
+                    createLang !== 'ru'
+                        ? 'Invalid tax ID. Use 5–20 characters (Latin letters, digits, hyphen; at least 4 digits).'
+                        : 'Некорректный налоговый номер. Используйте 5–20 символов (латинские буквы, цифры, дефис; минимум 4 цифры).',
+                    'warning'
+                );
+                document.getElementById('tax_id')?.focus();
+                return false;
+            }
+            if (!rawCountry) {
+                window.showToast(createLang !== 'ru' ? 'Please select your country' : 'Выберите страну', 'warning');
+                document.getElementById('shop-country')?.closest('.custom-select-wrapper')?.querySelector('.custom-select-trigger')?.focus();
+                return false;
+            }
+            if (!rawCurrency) {
+                window.showToast(createLang !== 'ru' ? 'Please select your store currency' : 'Выберите валюту магазина', 'warning');
+                document.getElementById('shop-currency')?.closest('.custom-select-wrapper')?.querySelector('.custom-select-trigger')?.focus();
+                return false;
+            }
+            if (!rawAddress) {
+                window.showToast(createLang !== 'ru' ? 'Please enter your legal address' : 'Введите юридический адрес', 'warning');
+                forms.shop.querySelector('[name="address"]')?.focus();
+                return false;
+            }
+            const dpaCheckbox = document.getElementById('shop-dpa-agree');
+            if (dpaCheckbox && !dpaCheckbox.checked) {
+                window.showToast(
+                    createLang !== 'ru'
+                        ? 'Please accept the Terms of Service and Data Processing Agreement (DPA)'
+                        : 'Подтвердите согласие с Условиями и Соглашением об обработке данных (DPA)',
+                    'error'
+                );
+                dpaCheckbox.focus();
+                return false;
+            }
+            return true;
+        }
+
+        shopRegNextBtn?.addEventListener('click', () => {
+            if (validateShopStep1()) setShopRegStep(2);
+        });
+        shopRegBackBtn?.addEventListener('click', () => setShopRegStep(1));
+        shopRegSkipBtn?.addEventListener('click', () => {
+            const vatEl = document.getElementById('shop-default-vat');
+            const emailEl = document.getElementById('shop-contact-email');
+            const phoneEl = document.getElementById('shop-contact-phone');
+            const logoEl = document.getElementById('reg-logo-input');
+            if (vatEl) vatEl.value = '';
+            if (emailEl) emailEl.value = '';
+            if (phoneEl) phoneEl.value = '';
+            if (logoEl) logoEl.value = '';
+            forms.shop.requestSubmit();
+        });
+
         forms.shop.addEventListener('submit', async (e) => {
             e.preventDefault();
             const btn = e.target.querySelector('button[type="submit"]');
@@ -7840,7 +7942,7 @@ async function initBusinessPanel() {
                 }
             }
 
-            const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612131111');
+            const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612131132');
             const blob = buildXlsxBlob([
                 {
                     name: t.export_sheet_receipts || (currentLang !== 'ru' ? 'Receipts' : 'Чеки'),

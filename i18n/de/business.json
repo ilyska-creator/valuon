@@ -511,5 +511,11 @@
   "pay_transfer": "Überweisung",
   "pay_other": "Sonstiges",
   "shop_api_docs_btn": "Doku",
-  "copy_btn": "Kopieren"
+  "copy_btn": "Kopieren",
+  "shop_step_1": "Geschäft",
+  "shop_step_2": "Details",
+  "shop_step_continue": "Weiter",
+  "shop_step_back": "Zurück",
+  "shop_step_optional_hint": "Optional — später in den Einstellungen änderbar",
+  "shop_step_skip": "Überspringen"
 }

@@ -84,7 +84,7 @@ Deno.serve(async (req: Request) => {
 
     const turnstileSecret = (Deno.env.get("TURNSTILE_SECRET_KEY") || "").trim();
     const allowNoCaptcha = Deno.env.get("ALLOW_NO_CAPTCHA") === "true";
-    if (!captchaToken) {
+    if (!captchaToken && !allowNoCaptcha) {
       return jsonResponse({ error: "captcha_failed" }, 400, corsHeaders);
     }
 
@@ -96,9 +96,6 @@ Deno.serve(async (req: Request) => {
         return jsonResponse({ error: "captcha_failed" }, 400, corsHeaders);
       }
       forwardCaptchaToAuth = false;
-    } else if (!allowNoCaptcha) {
-      console.error("[phone-login] TURNSTILE_SECRET_KEY is not configured");
-      return jsonResponse({ error: "server_misconfigured" }, 500, corsHeaders);
     }
 
     const serviceClient = createClient(supabaseUrl, serviceRoleKey, {

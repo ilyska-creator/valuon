@@ -511,5 +511,11 @@
   "pay_transfer": "Перевод",
   "pay_other": "Другое",
   "shop_api_docs_btn": "Документация",
-  "copy_btn": "Копировать"
+  "copy_btn": "Копировать",
+  "shop_step_1": "Основное",
+  "shop_step_2": "Дополнительно",
+  "shop_step_continue": "Далее",
+  "shop_step_back": "Назад",
+  "shop_step_optional_hint": "Необязательно — можно заполнить позже в настройках",
+  "shop_step_skip": "Пропустить"
 }

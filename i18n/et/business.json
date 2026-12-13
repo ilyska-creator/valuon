@@ -511,5 +511,11 @@
   "pay_transfer": "Ülekanne",
   "pay_other": "Muu",
   "shop_api_docs_btn": "Dokumendid",
-  "copy_btn": "Kopeeri"
+  "copy_btn": "Kopeeri",
+  "shop_step_1": "Põhiandmed",
+  "shop_step_2": "Lisainfo",
+  "shop_step_continue": "Edasi",
+  "shop_step_back": "Tagasi",
+  "shop_step_optional_hint": "Valikuline — saab hiljem seadetes muuta",
+  "shop_step_skip": "Jäta vahele"
 }

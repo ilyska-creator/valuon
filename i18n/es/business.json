@@ -511,5 +511,11 @@
   "pay_transfer": "Transferencia",
   "pay_other": "Otro",
   "shop_api_docs_btn": "Docs",
-  "copy_btn": "Copiar"
+  "copy_btn": "Copiar",
+  "shop_step_1": "Negocio",
+  "shop_step_2": "Detalles",
+  "shop_step_continue": "Continuar",
+  "shop_step_back": "Atrás",
+  "shop_step_optional_hint": "Opcional — puedes completarlo luego en ajustes",
+  "shop_step_skip": "Omitir"
 }
