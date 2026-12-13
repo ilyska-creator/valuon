@@ -1,11 +1,11 @@
-import { requireAuth, setupLogout, getCurrentProfile } from './dashboard-auth.js?v=202612131254';
-import { escapeHtml, logError } from './security.js?v=202612131254';
-import { refreshNotifBadge } from './dashboard-notifications.js?v=202612131254';
-import { attachModalA11y } from './modal-a11y.js?v=202612131254';
-import { calculateDaysLeft, isNoWarranty, parseLocalDate } from './warranty-utils.js?v=202612131254';
-import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612131254';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612131254';
-import { collapseAndRemove, haptic, pulseHighlight } from './ui-effects.js?v=202612131254';
+import { requireAuth, setupLogout, getCurrentProfile } from './dashboard-auth.js?v=202612131634';
+import { escapeHtml, logError } from './security.js?v=202612131634';
+import { refreshNotifBadge } from './dashboard-notifications.js?v=202612131634';
+import { attachModalA11y } from './modal-a11y.js?v=202612131634';
+import { calculateDaysLeft, isNoWarranty, parseLocalDate } from './warranty-utils.js?v=202612131634';
+import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612131634';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612131634';
+import { collapseAndRemove, haptic, pulseHighlight } from './ui-effects.js?v=202612131634';
 
 let currentClient = null;
 let currentUserId = null;
@@ -166,11 +166,19 @@ async function initDashboardItems() {
         if (emailEl) emailEl.textContent = email;
         if (triggerEl) triggerEl.classList.remove('is-profile-loading');
         try {
-            localStorage.setItem('valuon-sidebar-profile', JSON.stringify({
+            const payload = JSON.stringify({
                 initials: safeInitials,
                 displayName,
                 email,
-            }));
+            });
+            const isSessionOnly = sessionStorage.getItem('valuon-session-only') === '1';
+            if (isSessionOnly) {
+                sessionStorage.setItem('valuon-sidebar-profile', payload);
+                localStorage.removeItem('valuon-sidebar-profile');
+            } else {
+                localStorage.setItem('valuon-sidebar-profile', payload);
+                sessionStorage.removeItem('valuon-sidebar-profile');
+            }
         } catch (_) { /* storage unavailable */ }
     };
 
@@ -519,7 +527,7 @@ async function openLinkedPersonalReceipt(itemId, btn) {
     btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
 
     try {
-        const { openPersonalReceiptViewer } = await import('./receipts.js?v=202612131254');
+        const { openPersonalReceiptViewer } = await import('./receipts.js?v=202612131634');
         await openPersonalReceiptViewer(receipt, currentClient);
     } catch (e) {
         logError('items:openLinkedReceipt', e);
@@ -596,7 +604,7 @@ async function downloadVerifiedReceiptPDF(receiptId, btn) {
     btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
 
     try {
-        const { ensurePdfLibsLoaded, downloadReceiptPDF } = await import('./receipt-generator.js?v=202612131254');
+        const { ensurePdfLibsLoaded, downloadReceiptPDF } = await import('./receipt-generator.js?v=202612131634');
         await ensurePdfLibsLoaded();
         let receipt = verifiedReceiptPdfCache.get(String(receiptId));
 
@@ -1049,7 +1057,7 @@ function renderItems(items, opts = {}) {
                 return;
             }
             try {
-                const { downloadICS } = await import('./calendar-export.js?v=202612131254');
+                const { downloadICS } = await import('./calendar-export.js?v=202612131634');
                 downloadICS(item);
             } catch (err) {
                 logError('items:calendarImport', err);
@@ -1296,7 +1304,7 @@ function renderVerifiedItems(receipts, t, opts = {}) {
                 return;
             }
             try {
-                const { downloadICS } = await import('./calendar-export.js?v=202612131254');
+                const { downloadICS } = await import('./calendar-export.js?v=202612131634');
                 downloadICS(item);
             } catch (err) {
                 logError('items:calendarImport', err);
@@ -1651,7 +1659,7 @@ async function persistCalendarPromoDismissed({ showHintToast = false } = {}) {
         if (active.length === 0) return 0;
         let exported = 0;
         try {
-            const { downloadAllICS } = await import('./calendar-export.js?v=202612131254');
+            const { downloadAllICS } = await import('./calendar-export.js?v=202612131634');
             exported = downloadAllICS(active);
         } catch (err) {
             logError('items:calendarAllImport', err);

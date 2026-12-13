@@ -2661,7 +2661,7 @@ html:not([data-theme="dark"]) .warranty-chip {
 
 .autocomplete-anchor {
     position: relative;
-    z-index: 50;
+    z-index: 120;
 }
 
 .customer-autocomplete {
@@ -3994,19 +3994,45 @@ html:not([data-theme="dark"]) .bottom-nav {
         max-width: none;
     }
 
-    #create-receipt-modal .modal-content {
-        padding: 1.1rem 1rem calc(1.1rem + env(safe-area-inset-bottom, 0));
+    #create-receipt-modal .modal-content,
+    #shop-contacts-modal .modal-content,
+    #add-product-modal .modal-content,
+    #add-register-modal .modal-content {
+        padding: 1.1rem 1rem 0;
+        display: flex;
+        flex-direction: column;
+    }
+
+    #create-receipt-modal .modal-content form,
+    #shop-contacts-modal .modal-content form,
+    #add-product-modal .modal-content form,
+    #add-register-modal .modal-content form {
+        display: flex;
+        flex-direction: column;
+        flex: 1;
+        min-height: 0;
+        overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
     }
 
     #create-receipt-modal .modal-heading-text p {
         display: none;
     }
 
-    #create-receipt-modal .modal-actions {
+    #create-receipt-modal .modal-actions,
+    #shop-contacts-modal .modal-actions,
+    #add-product-modal .modal-actions,
+    #add-register-modal .modal-actions {
+        position: sticky;
+        bottom: 0;
+        z-index: 6;
+        background: var(--card-bg);
+        border-top: 1px solid var(--border);
         display: flex;
         flex-direction: column-reverse;
-        gap: 0.65rem;
-        margin-top: 0.85rem;
+        gap: 0.55rem;
+        margin-top: auto;
+        padding: 0.75rem 0 calc(0.75rem + env(safe-area-inset-bottom, 0));
     }
 
     #create-receipt-modal .modal-actions button {
@@ -6798,7 +6824,7 @@ mark.search-hit {
 
 .shop-phone-pair {
     display: grid;
-    grid-template-columns: 118px minmax(0, 1fr);
+    grid-template-columns: 136px minmax(0, 1fr);
     gap: 0.55rem;
     align-items: stretch;
 }
@@ -6816,7 +6842,10 @@ mark.search-hit {
     width: 100%;
     height: 100%;
     min-height: 46px;
+    padding-left: 10px;
+    padding-right: 26px;
     box-sizing: border-box;
+    white-space: nowrap;
 }
 
 .shop-phone-pair input[type="tel"] {

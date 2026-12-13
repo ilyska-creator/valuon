@@ -14,7 +14,7 @@ class CustomSelect {
         if (!key) return '';
         const lang = (window.getValuonLang ? window.getValuonLang() : (document.documentElement.lang || 'en'));
         const dict = window.dashboardTranslations || window.businessTranslations || window.authTranslations;
-        const table = dict && (dict[lang] || dict.ru);
+        const table = dict && (dict[lang] || dict.en || dict.ru);
         return (table && table[key]) || '';
     }
 
@@ -697,9 +697,15 @@ class CustomSelect {
                 } else {
                     this.open();
                 }
-            } else if (e.key === ' ' && !this.isOpen) {
+            } else if (e.key === ' ') {
+                if (e.target && e.target.tagName === 'INPUT') return;
                 e.preventDefault();
-                this.open();
+                if (!this.isOpen) {
+                    this.open();
+                } else {
+                    const hl = this.dropdown.querySelector('.highlighted');
+                    if (hl) this.setValue(hl.dataset.value, { restoreFocus: true });
+                }
             } else if (e.key === 'Escape') {
                 if (this.isOpen) {
                     e.preventDefault();

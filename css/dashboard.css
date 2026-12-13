@@ -1884,23 +1884,24 @@ html:not([data-theme="dark"]) .bottom-nav {
 
 /* Quick Warranty Presets Chips */
 .warranty-presets {
-    display: flex;
-    gap: 4px;
-    margin-top: 6px;
-    align-items: center;
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 6px;
+    margin-top: 8px;
+    width: 100%;
 }
 
 .warranty-chip {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    padding: 3px 8px;
-    font-size: 0.72rem;
-    font-weight: 500;
+    width: 100%;
+    padding: 6px 4px;
+    font-size: 0.78rem;
+    font-weight: 600;
     line-height: 1;
-    min-height: 22px;
-    border-radius: 6px;
+    min-height: 34px;
+    border-radius: 9px;
     border: 1px solid var(--border);
     background: rgba(0, 0, 0, 0.04);
     color: var(--text-muted);
@@ -2117,9 +2118,9 @@ html:not([data-theme="dark"]) .bottom-nav {
     #delete-account-modal .modal-content {
         width: 100%;
         max-width: 100%;
-        max-height: calc(100dvh - env(safe-area-inset-bottom, 0) - 15px);
+        max-height: calc(100dvh - 12px);
         margin: 0;
-        padding: var(--space-6) var(--space-6) calc(var(--space-6) + env(safe-area-inset-bottom, 0));
+        padding: var(--space-5) var(--space-5) 0;
         border-radius: 22px 22px 0 0;
         transform: translateY(100%);
         opacity: 1;
@@ -2129,20 +2130,28 @@ html:not([data-theme="dark"]) .bottom-nav {
 
     #add-modal .modal-form,
     #edit-modal .modal-form,
-    #upload-modal .modal-form {
+    #upload-modal .modal-form,
+    #delete-account-modal .modal-form {
         display: flex;
         flex-direction: column;
         flex: 1;
         min-height: 0;
         overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
     }
 
     #add-modal .modal-actions,
     #edit-modal .modal-actions,
-    #upload-modal .modal-actions {
+    #upload-modal .modal-actions,
+    #delete-account-modal .modal-actions {
+        position: sticky;
+        bottom: 0;
+        z-index: 6;
+        background: var(--card-bg);
         border-top: 1px solid var(--border);
-        padding: 1rem 0 calc(0.5rem + env(safe-area-inset-bottom, 0));
-        margin-top: 1.25rem;
+        padding: 0.75rem 0 calc(0.75rem + env(safe-area-inset-bottom, 0));
+        margin-top: auto;
+        gap: 0.55rem;
     }
 
     #delete-item-modal .modal-content,
@@ -5259,7 +5268,7 @@ html:not([data-theme="dark"]) .mobile-top-bar {
 .warranty-calendar-promo {
     position: relative;
     display: flex;
-    align-items: stretch;
+    align-items: center;
     gap: 8px;
     margin-bottom: 1.4rem;
     transition: opacity 0.22s ease, transform 0.22s ease;
@@ -5290,16 +5299,18 @@ html:not([data-theme="dark"]) .mobile-top-bar {
 }
 
 .warranty-calendar-dismiss {
-    width: 44px;
+    width: 38px;
+    height: 38px;
+    align-self: center;
     flex-shrink: 0;
-    border-radius: 16px;
+    border-radius: 12px;
     border: 1px solid var(--border);
     background: var(--card-bg);
     color: var(--text-muted);
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    font-size: 0.92rem;
+    font-size: 0.9rem;
     cursor: pointer;
     touch-action: manipulation;
     transition: border-color 0.18s ease, color 0.18s ease, background-color 0.18s ease, transform 0.14s ease;

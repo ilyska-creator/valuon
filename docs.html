@@ -524,8 +524,8 @@
                 </div>
 
                 <h3 data-ru="Авторизация" data-en="Authentication">Authentication</h3>
-                <p data-ru="Создайте ключ vl_live_... в Бизнес-кабинете → «API и интеграции» и передавайте его в заголовке Authorization."
-                   data-en="Create a vl_live_... key in Business Panel → API &amp; Integrations and pass it in the Authorization header.">
+                <p data-ru="Создайте ключ `vl_live_...` в Бизнес-кабинете → «API и интеграции» и передавайте его в заголовке `Authorization`."
+                   data-en="Create a `vl_live_...` key in Business Panel → API &amp; Integrations and pass it in the `Authorization` header.">
                     Create a <code class="inline">vl_live_...</code> key in Business Panel → API &amp; Integrations and pass it in the <code class="inline">Authorization</code> header.
                 </p>
                 <div class="code-card">
@@ -609,8 +609,8 @@ Idempotency-Key: order-10042</pre>
                             <tr><td><code class="inline">external_order_id</code></td><td>string</td><td data-ru="ID заказа в вашей системе (для поиска, возвратов и отмены)" data-en="Your store order ID (used for lookup, refunds, and voiding)">Your store order ID (used for lookup, refunds, and voiding)</td></tr>
                             <tr><td><code class="inline">customer_email</code></td><td>string</td><td data-ru="Email покупателя (опционально; без email и телефона создаётся Walk-in чек с claim_url)" data-en="Customer email (optional; omit both email &amp; phone for walk-in QR claim)">Customer email (optional; omit both email &amp; phone for walk-in QR claim)</td></tr>
                             <tr><td><code class="inline">customer_phone</code></td><td>string</td><td data-ru="Телефон в формате E.164, напр. +37255512345 (опционально)" data-en="Phone in E.164 format, e.g. +37255512345 (optional)">Phone in E.164 format, e.g. +37255512345 (optional)</td></tr>
-                            <tr><td><code class="inline">payment_method</code></td><td>string</td><td data-ru="online, card, cash, transfer, other (по умолчанию online)" data-en="online, card, cash, transfer, other (default: online)">online, card, cash, transfer, other (default: online)</td></tr>
-                            <tr><td><code class="inline">items[]</code></td><td>array*</td><td data-ru="item_name*, qty, unit_price*, price_incl_vat, vat_rate, warranty_months, discount" data-en="item_name*, qty, unit_price*, price_incl_vat, vat_rate, warranty_months, discount">item_name*, qty, unit_price*, price_incl_vat, vat_rate, warranty_months, discount</td></tr>
+                            <tr><td><code class="inline">payment_method</code></td><td>string</td><td data-ru="online, card, cash, transfer, bank_transfer, other (по умолчанию online)" data-en="online, card, cash, transfer, bank_transfer, other (default: online)">online, card, cash, transfer, bank_transfer, other (default: online)</td></tr>
+                            <tr><td><code class="inline">items[]</code></td><td>array*</td><td data-ru="item_name*, item_kind (product | service), qty, unit_price*, price_incl_vat, vat_rate, warranty_months, warranty_days, discount" data-en="item_name*, item_kind (product | service), qty, unit_price*, price_incl_vat, vat_rate, warranty_months, warranty_days, discount">item_name*, item_kind (product | service), qty, unit_price*, price_incl_vat, vat_rate, warranty_months, warranty_days, discount</td></tr>
                         </tbody>
                     </table>
                 </div>
@@ -639,26 +639,31 @@ Idempotency-Key: order-10042</pre>
             </section>
 
             <section id="get">
-                <h2><span class="badge badge-get">GET</span> <span class="endpoint-path">/api/v1/receipts</span></h2>
-                <p data-ru="Список последних чеков (?limit=20) или поиск по ?external_order_id=..., ?receipt_number=... либо /api/v1/receipts/:id."
-                   data-en="List recent receipts (?limit=20) or look up a specific receipt by ?external_order_id=..., ?receipt_number=..., or /api/v1/receipts/:id.">
-                    List recent receipts (<code class="inline">?limit=20</code>) or look up a specific receipt by <code class="inline">?external_order_id=...</code>, <code class="inline">?receipt_number=...</code>, or <code class="inline">/api/v1/receipts/:id</code>.
+                <h2><span class="badge badge-get">GET</span> <span class="endpoint-path">/api/v1/receipts</span> &amp; <span class="endpoint-path">/shop</span></h2>
+                <p data-ru="Список последних чеков (`?limit=20`), поиск по `?external_order_id=...`, `?receipt_number=...` или `/api/v1/receipts/:id`, а также проверка ключа и валюты магазина через `/api/v1/receipts/shop`."
+                   data-en="List recent receipts (`?limit=20`), look up a specific receipt by `?external_order_id=...`, `?receipt_number=...`, or `/api/v1/receipts/:id`, or verify your API key &amp; shop currency via `/api/v1/receipts/shop`.">
+                    List recent receipts (<code class="inline">?limit=20</code>), look up a specific receipt by <code class="inline">?external_order_id=...</code>, <code class="inline">?receipt_number=...</code>, or <code class="inline">/api/v1/receipts/:id</code>, or verify your API key &amp; shop currency via <code class="inline">/api/v1/receipts/shop</code>.
                 </p>
                 <div class="code-card">
                     <div class="code-card-head">
                         <span>cURL</span>
                         <button type="button" class="copy-btn"><i class="fa-regular fa-copy"></i> <span>Copy</span></button>
                     </div>
-                    <pre>curl "https://valuon.online/api/v1/receipts?external_order_id=ORDER-10042" \
+                    <pre># Look up receipt by external order ID
+curl "https://valuon.online/api/v1/receipts?external_order_id=ORDER-10042" \
+  -H "Authorization: Bearer vl_live_YOUR_API_KEY"
+
+# Verify API key &amp; inspect shop metadata (name, currency, default VAT)
+curl "https://valuon.online/api/v1/receipts/shop" \
   -H "Authorization: Bearer vl_live_YOUR_API_KEY"</pre>
                 </div>
             </section>
 
             <section id="lifecycle">
                 <h2><span class="badge badge-post">POST</span> <span class="endpoint-path">/api/v1/receipts/refund</span> &amp; <span class="endpoint-path">/void</span></h2>
-                <p data-ru="Оформление возврата (refund) или аннулирования в течение 24 часов (void) по external_order_id или receipt_id. Покупатель автоматически получит уведомление."
-                   data-en="Issue a full refund or void a receipt (within 24h) by external_order_id or receipt_id. The buyer is notified automatically.">
-                    Issue a full refund or void a receipt (within 24h) by <code class="inline">external_order_id</code> or <code class="inline">receipt_id</code>. The buyer is notified automatically.
+                <p data-ru="Оформление полного/частичного возврата (`refund`, опционально с массивом `items`) или аннулирования в течение 24 часов (`void`) по `external_order_id` или `receipt_id`. Покупатель автоматически получит уведомление."
+                   data-en="Issue a full or partial refund (`refund`, optionally with `items`) or void a receipt within 24h (`void`) by `external_order_id` or `receipt_id`. The buyer is notified automatically.">
+                    Issue a full or partial refund (<code class="inline">refund</code>, optionally with <code class="inline">items</code>) or void a receipt within 24h (<code class="inline">void</code>) by <code class="inline">external_order_id</code> or <code class="inline">receipt_id</code>. The buyer is notified automatically.
                 </p>
                 <div class="code-card">
                     <div class="code-card-head">
@@ -670,6 +675,12 @@ curl -X POST https://valuon.online/api/v1/receipts/refund \
   -H "Authorization: Bearer vl_live_YOUR_API_KEY" \
   -H "Content-Type: application/json" \
   -d '{"external_order_id": "ORDER-10042", "reason": "Customer returned item"}'
+
+# Partial refund (specific line items from GET /api/v1/receipts)
+curl -X POST https://valuon.online/api/v1/receipts/refund \
+  -H "Authorization: Bearer vl_live_YOUR_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"external_order_id": "ORDER-10042", "reason": "Partial return", "items": [{"item_id": "ITEM_UUID", "qty": 1}]}'
 
 # Void within 24 hours
 curl -X POST https://valuon.online/api/v1/receipts/void \
@@ -794,14 +805,26 @@ Data: (JSON payload from Issue Receipt section above)</pre>
                 return (navigator.language || '').toLowerCase().startsWith('ru') ? 'ru' : 'en';
             })();
 
+            function formatInlineCode(str) {
+                var escaped = String(str || '')
+                    .replace(/&/g, '&amp;')
+                    .replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;');
+                return escaped.replace(/`([^`]+)`/g, '<code class="inline">$1</code>');
+            }
+
             var langBtn = document.getElementById('lang-toggle-btn');
             function applyLang(next) {
                 lang = next === 'ru' ? 'ru' : 'en';
                 document.documentElement.lang = lang;
                 if (langBtn) langBtn.textContent = lang === 'ru' ? 'EN' : 'RU';
                 document.querySelectorAll('[data-ru][data-en]').forEach(function (el) {
-                    if (el.querySelector('code.inline')) return;
-                    el.textContent = el.getAttribute(lang === 'ru' ? 'data-ru' : 'data-en');
+                    var val = el.getAttribute(lang === 'ru' ? 'data-ru' : 'data-en') || '';
+                    if (val.indexOf('`') !== -1) {
+                        el.innerHTML = formatInlineCode(val);
+                    } else {
+                        el.textContent = val;
+                    }
                 });
             }
             applyLang(lang);
@@ -1010,8 +1033,8 @@ Data: (JSON payload from Issue Receipt section above)</pre>
             }
         })();
     </script>
-    <script defer src="js/pwa.js?v=202612131254"></script>
-    <script defer src="js/cookie-banner.js?v=202612131254"></script>
+    <script defer src="js/pwa.js?v=202612131634"></script>
+    <script defer src="js/cookie-banner.js?v=202612131634"></script>
 </body>
 
 </html>

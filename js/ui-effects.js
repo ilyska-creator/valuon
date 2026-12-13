@@ -163,7 +163,7 @@ export function morphCopyButton(btn, duration = 1500) {
     }, duration);
 }
 
-export function pulseHighlight(el, duration = 1600) {
+export function pulseHighlight(el, duration = 2300) {
     if (!el) return;
     try {
         el.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'center' });

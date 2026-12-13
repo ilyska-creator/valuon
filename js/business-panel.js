@@ -1,18 +1,18 @@
-import { requireAuth } from './dashboard-auth.js?v=202612131254';
+import { requireAuth } from './dashboard-auth.js?v=202612131634';
 let _receiptGenMod = null;
 let _receiptGenPromise = null;
 function loadReceiptGenerator() {
     if (_receiptGenMod) return Promise.resolve(_receiptGenMod);
     if (!_receiptGenPromise) {
-        _receiptGenPromise = import('./receipt-generator.js?v=202612131254').then((mod) => {
+        _receiptGenPromise = import('./receipt-generator.js?v=202612131634').then((mod) => {
             _receiptGenMod = mod;
             return mod;
         });
     }
     return _receiptGenPromise;
 }
-import { escapeHtml, logError, pluralRu } from './security.js?v=202612131254';
-import { attachModalA11y } from './modal-a11y.js?v=202612131254';
+import { escapeHtml, logError, pluralRu } from './security.js?v=202612131634';
+import { attachModalA11y } from './modal-a11y.js?v=202612131634';
 import {
     normalizePhone,
     splitPhone,
@@ -26,10 +26,10 @@ import {
     escapeIlikePattern,
     quotePostgrestLiteral,
     fetchCurrentUserPhone
-} from './phone-utils.js?v=202612131254';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612131254';
-import { parseLocalDate } from './warranty-utils.js?v=202612131254';
-import { haptic, morphCopyButton } from './ui-effects.js?v=202612131254';
+} from './phone-utils.js?v=202612131634';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612131634';
+import { parseLocalDate } from './warranty-utils.js?v=202612131634';
+import { haptic, morphCopyButton } from './ui-effects.js?v=202612131634';
 
 const round2 = (v) => Math.round((v + Number.EPSILON) * 100) / 100;
 
@@ -290,7 +290,7 @@ async function initBusinessPanel() {
         const bt = window.businessTranslations || {};
         const t = bt[currentLang] || bt.en || {};
         const warrantySuffix = t.warranty_suffix || 'мес.';
-        const warrantyDaysSuffix = t.warranty_days_suffix || (lang !== 'ru' ? 'd.' : 'дн.');
+        const warrantyDaysSuffix = t.warranty_days_suffix || (currentLang !== 'ru' ? 'd.' : 'дн.');
         const payMethodMap = {
             card: formatPaymentMethodLabel('card', t, currentLang),
             cash: formatPaymentMethodLabel('cash', t, currentLang),
@@ -2107,6 +2107,9 @@ async function initBusinessPanel() {
         }, 2500);
     }
 
+    let successQrRenderSeq = 0;
+    let shareQrRenderSeq = 0;
+
     function buildReceiptVerifyUrl(receiptData, { includeClaim = true } = {}) {
         if (!receiptData) return null;
         const origin = (typeof window !== 'undefined' && window.location?.origin) ? window.location.origin : 'https://valuon.online';
@@ -2265,7 +2268,12 @@ async function initBusinessPanel() {
                 verifyUrl = `${origin}/verify.html#sig=${encodeURIComponent(receiptData.fiscal_hash)}`;
             }
 
+            if (qrImg) {
+                qrImg.removeAttribute('src');
+            }
+            const qrSeq = ++successQrRenderSeq;
             loadReceiptGenerator().then((rg) => {
+                if (qrSeq !== successQrRenderSeq) return;
                 rg.ensurePdfLibsLoaded().catch(() => {});
                 const { data: qrData } = rg.buildQrPayload({
                     ...receiptData,
@@ -2274,6 +2282,7 @@ async function initBusinessPanel() {
                 });
                 if (qrImg && qrData) {
                     const renderQr = () => {
+                        if (qrSeq !== successQrRenderSeq) return;
                         const qrDataUrl = rg.generateQRDataURL(qrData, 220);
                         if (qrDataUrl) qrImg.src = qrDataUrl;
                     };
@@ -2286,7 +2295,11 @@ async function initBusinessPanel() {
             }).catch(() => {});
 
             if (openBtn) {
-                const openUrl = buildReceiptVerifyUrl(receiptData, { includeClaim: true }) || verifyUrl;
+                // Merchant preview button must NOT include claim_token so the cashier doesn't accidentally claim the buyer's walk-in receipt.
+                const previewFallback = receiptData.fiscal_hash
+                    ? `${window.location.origin}/verify.html#sig=${encodeURIComponent(receiptData.fiscal_hash)}`
+                    : null;
+                const openUrl = buildReceiptVerifyUrl(receiptData, { includeClaim: false }) || previewFallback;
                 if (openUrl) {
                     openBtn.href = openUrl;
                     openBtn.classList.remove('is-hidden');
@@ -4085,7 +4098,7 @@ async function initBusinessPanel() {
     document.getElementById('open-file-import-catalog-btn')?.addEventListener('click', async () => {
         if (!currentShop || !currentClient) return;
         try {
-            const { openCatalogFileImportModal } = await import('./catalog-import.js?v=202612131254');
+            const { openCatalogFileImportModal } = await import('./catalog-import.js?v=202612131634');
             openCatalogFileImportModal({
                 getShop: () => currentShop,
                 getClient: () => currentClient,
@@ -5878,7 +5891,12 @@ async function initBusinessPanel() {
         if (shareQrMeta) shareQrMeta.textContent = `${num} · ${amountStr}`;
 
         try {
+            if (shareQrImg) {
+                shareQrImg.removeAttribute('src');
+            }
+            const shareQrSeq = ++shareQrRenderSeq;
             loadReceiptGenerator().then((rg) => {
+                if (shareQrSeq !== shareQrRenderSeq) return;
                 rg.ensurePdfLibsLoaded().catch(() => {});
                 const { data: qrData } = rg.buildQrPayload({
                     ...receipt,
@@ -5887,6 +5905,7 @@ async function initBusinessPanel() {
                 });
                 if (shareQrImg && qrData) {
                     const renderQr = () => {
+                        if (shareQrSeq !== shareQrRenderSeq) return;
                         const url = rg.generateQRDataURL(qrData, 220);
                         if (url) shareQrImg.src = url;
                     };
@@ -5901,7 +5920,11 @@ async function initBusinessPanel() {
                 : null);
 
             if (shareQrOpenBtn) {
-                const openUrl = buildReceiptVerifyUrl(receipt, { includeClaim: true }) || verifyUrl;
+                // Merchant preview must NOT include claim_token so the cashier doesn't accidentally claim the buyer's walk-in receipt.
+                const previewFallback = receipt.fiscal_hash
+                    ? `${window.location.origin}/verify.html#sig=${encodeURIComponent(receipt.fiscal_hash)}`
+                    : null;
+                const openUrl = buildReceiptVerifyUrl(receipt, { includeClaim: false }) || previewFallback;
                 if (openUrl) {
                     shareQrOpenBtn.href = openUrl;
                     shareQrOpenBtn.classList.remove('is-hidden');
@@ -7942,7 +7965,7 @@ async function initBusinessPanel() {
                 }
             }
 
-            const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612131254');
+            const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612131634');
             const blob = buildXlsxBlob([
                 {
                     name: t.export_sheet_receipts || (currentLang !== 'ru' ? 'Receipts' : 'Чеки'),

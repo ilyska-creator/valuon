@@ -553,6 +553,34 @@ function valuon_dr_resolve_item_warranty_months( $item, $default_warranty ) {
 }
 
 /**
+ * Map a WooCommerce payment gateway ID to Valuon's payment_method enum.
+ *
+ * @param WC_Order $order WooCommerce order.
+ * @return string One of: cash, bank_transfer, card, online, other.
+ */
+function valuon_dr_map_payment_method( $order ) {
+	$gateway = strtolower( trim( (string) $order->get_payment_method() ) );
+	if ( 'cod' === $gateway ) {
+		return 'cash';
+	}
+	if ( 'bacs' === $gateway ) {
+		return 'bank_transfer';
+	}
+	if ( 'cheque' === $gateway ) {
+		return 'other';
+	}
+	if (
+		false !== strpos( $gateway, 'card' ) ||
+		false !== strpos( $gateway, 'stripe' ) ||
+		false !== strpos( $gateway, 'square' ) ||
+		false !== strpos( $gateway, 'adyen' )
+	) {
+		return 'card';
+	}
+	return 'online';
+}
+
+/**
  * Issue a Valuon receipt for a WooCommerce order.
  *
  * @param int $order_id WooCommerce order ID.
@@ -595,11 +623,64 @@ function valuon_dr_issue_receipt_for_order( $order_id ) {
 
 		$items[] = array(
 			'item_name'       => mb_substr( wp_strip_all_tags( (string) $item->get_name() ), 0, 200 ),
+			'item_kind'       => 'product',
 			'qty'             => $qty,
 			'unit_price'      => $unit_net,
 			'price_incl_vat'  => false,
 			'vat_rate'        => $vat_rate,
 			'warranty_months' => $warranty_months,
+		);
+	}
+
+	// Include shipping methods so Valuon gross_total matches the WooCommerce order total.
+	foreach ( $order->get_shipping_methods() as $shipping_item ) {
+		if ( ! is_a( $shipping_item, 'WC_Order_Item_Shipping' ) ) {
+			continue;
+		}
+		$ship_net = max( 0, (float) $shipping_item->get_total() );
+		$ship_tax = max( 0, (float) $shipping_item->get_total_tax() );
+		if ( $ship_net <= 0 && $ship_tax <= 0 ) {
+			continue;
+		}
+		$ship_vat  = ( $ship_net > 0 && $ship_tax > 0 ) ? min( 100, round( ( $ship_tax / $ship_net ) * 100, 2 ) ) : 0;
+		$ship_name = trim( wp_strip_all_tags( (string) $shipping_item->get_name() ) );
+		if ( '' === $ship_name ) {
+			$ship_name = __( 'Shipping', 'valuon-digital-receipts-for-woocommerce' );
+		}
+		$items[] = array(
+			'item_name'       => mb_substr( $ship_name, 0, 200 ),
+			'item_kind'       => 'service',
+			'qty'             => 1,
+			'unit_price'      => round( $ship_net, 4 ),
+			'price_incl_vat'  => false,
+			'vat_rate'        => $ship_vat,
+			'warranty_months' => 0,
+		);
+	}
+
+	// Include positive order fees (e.g. handling / COD fee) so totals reconcile accurately.
+	foreach ( $order->get_fees() as $fee_item ) {
+		if ( ! is_a( $fee_item, 'WC_Order_Item_Fee' ) ) {
+			continue;
+		}
+		$fee_net = (float) $fee_item->get_total();
+		$fee_tax = (float) $fee_item->get_total_tax();
+		if ( $fee_net <= 0 ) {
+			continue;
+		}
+		$fee_vat  = ( $fee_net > 0 && $fee_tax > 0 ) ? min( 100, round( ( $fee_tax / $fee_net ) * 100, 2 ) ) : 0;
+		$fee_name = trim( wp_strip_all_tags( (string) $fee_item->get_name() ) );
+		if ( '' === $fee_name ) {
+			$fee_name = __( 'Fee', 'valuon-digital-receipts-for-woocommerce' );
+		}
+		$items[] = array(
+			'item_name'       => mb_substr( $fee_name, 0, 200 ),
+			'item_kind'       => 'service',
+			'qty'             => 1,
+			'unit_price'      => round( $fee_net, 4 ),
+			'price_incl_vat'  => false,
+			'vat_rate'        => $fee_vat,
+			'warranty_months' => 0,
 		);
 	}
 
@@ -609,7 +690,7 @@ function valuon_dr_issue_receipt_for_order( $order_id ) {
 
 	$payload = array(
 		'external_order_id' => 'wc:' . $order->get_id(),
-		'payment_method'    => 'online',
+		'payment_method'    => valuon_dr_map_payment_method( $order ),
 		'items'             => $items,
 	);
 
@@ -852,12 +933,23 @@ function valuon_dr_sync_partial_refund( $order_id, $refund_id ) {
 		)
 	);
 	if ( is_wp_error( $lookup_res ) || (int) wp_remote_retrieve_response_code( $lookup_res ) >= 300 ) {
+		$err_detail = is_wp_error( $lookup_res )
+			? $lookup_res->get_error_message()
+			: ( 'HTTP ' . (int) wp_remote_retrieve_response_code( $lookup_res ) );
+		$order->add_order_note(
+			sprintf(
+				/* translators: %s: error detail */
+				__( 'Valuon partial refund sync failed (receipt lookup error: %s).', 'valuon-digital-receipts-for-woocommerce' ),
+				sanitize_text_field( $err_detail )
+			)
+		);
 		return;
 	}
 
 	$receipt_data = json_decode( (string) wp_remote_retrieve_body( $lookup_res ), true );
 	$db_items     = isset( $receipt_data['items'] ) && is_array( $receipt_data['items'] ) ? $receipt_data['items'] : array();
 	if ( empty( $db_items ) ) {
+		$order->add_order_note( __( 'Valuon partial refund sync skipped: receipt has no items.', 'valuon-digital-receipts-for-woocommerce' ) );
 		return;
 	}
 
@@ -869,9 +961,11 @@ function valuon_dr_sync_partial_refund( $order_id, $refund_id ) {
 		$remaining[ (string) $di['id'] ] = max( 0, (int) ( $di['qty'] ?? 0 ) - (int) ( $di['refunded_qty'] ?? 0 ) );
 	}
 
-	$matched_items = array();
+	$matched_items   = array();
+	$unmatched_names = array();
 	foreach ( $refund_lines as $rl ) {
 		$to_alloc = $rl['qty'];
+		// Pass 1: exact normalized name match.
 		foreach ( $db_items as $di ) {
 			if ( $to_alloc <= 0 || empty( $di['id'] ) ) {
 				continue;
@@ -892,6 +986,44 @@ function valuon_dr_sync_partial_refund( $order_id, $refund_id ) {
 			$remaining[ (string) $di['id'] ]  -= $take;
 			$to_alloc                         -= $take;
 		}
+		// Pass 2: base product name fallback (handles variation suffix changes, e.g. "Shirt - Blue").
+		if ( $to_alloc > 0 ) {
+			$rl_base = trim( explode( ' - ', $rl['name'] )[0] );
+			foreach ( $db_items as $di ) {
+				if ( $to_alloc <= 0 || empty( $di['id'] ) ) {
+					continue;
+				}
+				$di_name = strtolower( trim( (string) ( $di['item_name'] ?? '' ) ) );
+				$di_base = trim( explode( ' - ', $di_name )[0] );
+				if ( '' === $rl_base || $di_base !== $rl_base ) {
+					continue;
+				}
+				$rem = (int) ( $remaining[ (string) $di['id'] ] ?? 0 );
+				if ( $rem <= 0 ) {
+					continue;
+				}
+				$take                              = min( $rem, $to_alloc );
+				$matched_items[]                   = array(
+					'item_id' => (string) $di['id'],
+					'qty'     => $take,
+				);
+				$remaining[ (string) $di['id'] ]  -= $take;
+				$to_alloc                         -= $take;
+			}
+		}
+		if ( $to_alloc > 0 ) {
+			$unmatched_names[] = $rl['name'];
+		}
+	}
+
+	if ( ! empty( $unmatched_names ) ) {
+		$order->add_order_note(
+			sprintf(
+				/* translators: %s: comma-separated item names */
+				__( 'Valuon partial refund sync warning: could not match item(s): %s.', 'valuon-digital-receipts-for-woocommerce' ),
+				sanitize_text_field( implode( ', ', array_unique( $unmatched_names ) ) )
+			)
+		);
 	}
 
 	if ( empty( $matched_items ) ) {

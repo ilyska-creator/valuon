@@ -217,8 +217,12 @@ def translate_html_body(content: str, ns: str, translations: dict[str, str]) -> 
 def localize_head_and_paths(content: str, lang: str, slug: str, translations: dict[str, str]) -> str:
     url = page_url(lang, slug)
     og_locale = OG_LOCALES[lang]
-    title = translations.get("page_title")
-    desc = translations.get("meta_description")
+    title = (
+        translations.get("page_title")
+        or translations.get("about_title")
+        or (f"{translations[f'{slug}_title']} — Valuon" if slug and translations.get(f"{slug}_title") else None)
+    )
+    desc = translations.get("meta_description") or translations.get("about_desc")
 
     # <html lang="...">
     content = re.sub(r'<html\s+lang="[^"]*"', f'<html lang="{lang}"', content, count=1)
@@ -310,6 +314,9 @@ def localize_head_and_paths(content: str, lang: str, slug: str, translations: di
         except Exception:
             return m.group(0)
 
+        def strip_html(val: str) -> str:
+            return re.sub(r"\s+", " ", re.sub(r"<[^>]+>", "", val)).strip()
+
         def patch_node(node: dict) -> None:
             t = node.get("@type")
             if t in ("WebPage", "AboutPage", "CollectionPage"):
@@ -320,12 +327,28 @@ def localize_head_and_paths(content: str, lang: str, slug: str, translations: di
                     node["name"] = title
                 if desc:
                     node["description"] = desc
+            elif t in ("Organization", "WebApplication"):
+                if desc:
+                    node["description"] = desc
+            elif t == "FAQPage" and isinstance(node.get("mainEntity"), list):
+                node["inLanguage"] = lang
+                for idx, qa in enumerate(node["mainEntity"], start=1):
+                    if not isinstance(qa, dict):
+                        continue
+                    q_txt = translations.get(f"faq_q{idx}")
+                    a_txt = translations.get(f"faq_a{idx}")
+                    if q_txt:
+                        qa["name"] = strip_html(q_txt)
+                    if a_txt and isinstance(qa.get("acceptedAnswer"), dict):
+                        qa["acceptedAnswer"]["text"] = strip_html(a_txt)
             elif t == "BreadcrumbList" and isinstance(node.get("itemListElement"), list):
                 items = node["itemListElement"]
                 if len(items) >= 1 and isinstance(items[0], dict):
                     items[0]["item"] = page_url(lang, "")
                 if len(items) >= 2 and isinstance(items[-1], dict):
                     items[-1]["item"] = url
+                    if title:
+                        items[-1]["name"] = title.split(" — ")[0]
 
         if isinstance(data, dict):
             if "@graph" in data and isinstance(data["@graph"], list):

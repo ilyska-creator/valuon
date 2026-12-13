@@ -28,14 +28,14 @@ HTML_ATTR_RE = re.compile(
     r'''(?P<attr>\b(?:href|src)=["'])(?P<path>(?:\./|/)?(?:css|js)/[^"'?\s#]+\.(?:css|js))(?:\?v=[^"'#\s]+)?(?P<quote>["'])'''
 )
 
-# Inline ES imports in HTML: from './js/foo.js', import('./js/foo.js?v=old')
+# Inline ES imports in HTML: from './js/foo.js', import './js/foo.js', import('./js/foo.js?v=old')
 HTML_IMPORT_RE = re.compile(
-    r'''(?P<prefix>(?:\bfrom\s+|\bimport\s*\(\s*)["'])(?P<path>(?:\./|/)?js/[^"'?\s#]+\.js)(?:\?v=[^"'#\s]+)?(?P<quote>["'])'''
+    r'''(?P<prefix>(?:\bfrom\s+|\bimport\s*\(\s*|\bimport\s+)["'])(?P<path>(?:\./|/)?js/[^"'?\s#]+\.js)(?:\?v=[^"'#\s]+)?(?P<quote>["'])'''
 )
 
-# Local ES imports in js/*.js: from './foo.js', import('./foo.js?v=old')
+# Local ES imports in js/*.js: from './foo.js', import './foo.js', import('./foo.js?v=old')
 JS_IMPORT_RE = re.compile(
-    r'''(?P<prefix>(?:\bfrom\s+|\bimport\s*\(\s*)["'])(?P<path>\./[^"'?\s#]+\.js)(?:\?v=[^"'#\s]+)?(?P<quote>["'])'''
+    r'''(?P<prefix>(?:\bfrom\s+|\bimport\s*\(\s*|\bimport\s+)["'])(?P<path>\./[^"'?\s#]+\.js)(?:\?v=[^"'#\s]+)?(?P<quote>["'])'''
 )
 
 

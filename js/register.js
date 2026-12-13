@@ -1,12 +1,12 @@
-import { supabase, setSessionOnly } from './supabase-client.js?v=202612131254';
-import { checkSignupRateLimit, isValidEmail, logError, mountTurnstile, executeTurnstileOnDemand, clearTurnstileOnDemand, getResendCooldownLeft, setResendCooldown } from './security.js?v=202612131254';
-import { initPasswordStrength, checkPasswordStrength, initPasswordMatch } from './password-strength.js?v=202612131254';
-import { getAuthSession } from './dashboard-auth.js?v=202612131254';
-import { prefersReducedMotion } from './segmented-indicator.js?v=202612131254';
-import { haptic } from './ui-effects.js?v=202612131254';
+import { supabase, setSessionOnly } from './supabase-client.js?v=202612131634';
+import { checkSignupRateLimit, isValidEmail, logError, mountTurnstile, executeTurnstileOnDemand, clearTurnstileOnDemand, getResendCooldownLeft, setResendCooldown } from './security.js?v=202612131634';
+import { initPasswordStrength, checkPasswordStrength, initPasswordMatch } from './password-strength.js?v=202612131634';
+import { getAuthSession } from './dashboard-auth.js?v=202612131634';
+import { prefersReducedMotion } from './segmented-indicator.js?v=202612131634';
+import { haptic } from './ui-effects.js?v=202612131634';
 import {
     linkTelegramInMiniApp,
-} from './telegram-miniapp.js?v=202612131254';
+} from './telegram-miniapp.js?v=202612131634';
 
 const getLang = () => (window.getValuonLang ? window.getValuonLang() : 'en');
 
@@ -760,7 +760,12 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
 
     const googleOAuthBtn = document.getElementById('google-oauth-btn');
-    if (googleOAuthBtn) {
+    const inTelegramMiniApp = Boolean(typeof window !== 'undefined' && window.Telegram?.WebApp?.initData);
+    if (googleOAuthBtn && inTelegramMiniApp) {
+        // Google OAuth rejects Telegram's embedded WebView with 403 disallowed_useragent
+        googleOAuthBtn.classList.add('hidden');
+        document.querySelector('.auth-divider')?.classList.add('hidden');
+    } else if (googleOAuthBtn) {
         googleOAuthBtn.addEventListener('click', async () => {
             if (googleOAuthBtn.disabled) return;
             const origHtml = googleOAuthBtn.innerHTML;

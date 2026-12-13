@@ -1,6 +1,6 @@
-import { SUPABASE_URL } from './supabase-client.js?v=202612131254';
-import { logError } from './security.js?v=202612131254';
-import { buildReceiptCard, ensureReceiptFontsLoaded } from './receipt-template.js?v=202612131254';
+import { SUPABASE_URL } from './supabase-client.js?v=202612131634';
+import { logError } from './security.js?v=202612131634';
+import { buildReceiptCard, ensureReceiptFontsLoaded } from './receipt-template.js?v=202612131634';
 
 let pdfLibsPromise = null;
 let qrLibPromise = null;
@@ -284,8 +284,9 @@ export async function downloadReceiptPDF(receipt, shop) {
         const cardHeightCss = card.offsetHeight;
         const atomicRanges = findAtomicRanges(card);
 
+        const isMobileViewport = typeof window !== 'undefined' && window.innerWidth <= 768;
         const canvas = await window.html2canvas(card, {
-            scale: 2,
+            scale: isMobileViewport ? 1.65 : 2,
             backgroundColor: '#FAFAF9',
             useCORS: true,
             logging: false,

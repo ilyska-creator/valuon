@@ -626,10 +626,13 @@ class CustomDatePicker {
 
         this._closeTimer = setTimeout(() => {
             this._closeTimer = null;
+            if (this._destroyed) return;
             this.panel.classList.remove('closing');
             this.panel.style.display = 'none';
             this.trigger.setAttribute('aria-expanded', 'false');
-            this.wrapper.appendChild(this.panel);
+            if (this.wrapper && this.wrapper.isConnected) {
+                this.wrapper.appendChild(this.panel);
+            }
         }, 130);
 
         if (hadPanelFocus) {
@@ -672,11 +675,12 @@ class CustomDatePicker {
     }
 
     destroy() {
+        this._destroyed = true;
+        this.close();
         if (this._closeTimer) {
             clearTimeout(this._closeTimer);
             this._closeTimer = null;
         }
-        this.close();
         if (this._observer) this._observer.disconnect();
         if (this._formHandler) this._form.removeEventListener('reset', this._formHandler);
         if (this._invalidHandler) this.input.removeEventListener('invalid', this._invalidHandler);
@@ -1172,7 +1176,15 @@ class CustomDatePicker {
         this._invalidHandler = (e) => {
             if (!this.input.validity.valueMissing) return;
             e.preventDefault();
-            this._showError(this.lang === 'ru' ? 'Поле обязательно' : 'This field is required');
+            const reqMsgs = {
+                ru: 'Поле обязательно',
+                et: 'See väli on kohustuslik',
+                de: 'Dieses Feld ist erforderlich',
+                fr: 'Ce champ est obligatoire',
+                es: 'Este campo es obligatorio',
+                en: 'This field is required',
+            };
+            this._showError(reqMsgs[this.lang] || reqMsgs.en);
             this._cdpInput.focus();
         };
         this.input.addEventListener('invalid', this._invalidHandler);

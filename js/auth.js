@@ -1,15 +1,15 @@
-import { supabase, setSessionOnly } from './supabase-client.js?v=202612131254';
-import { checkLoginRateLimit, resetLoginRateLimit, setLoadingButton, resetLoadingButton, isValidEmail, logError, mountTurnstile, executeTurnstileOnDemand, clearTurnstileOnDemand, getResendCooldownLeft, setResendCooldown } from './security.js?v=202612131254';
-import { populateDialCodeSelect, wirePhoneInputPair, getDefaultPhoneCountry } from './phone-utils.js?v=202612131254';
-import { createSegmentedIndicator, prefersReducedMotion } from './segmented-indicator.js?v=202612131254';
-import { attachModalA11y } from './modal-a11y.js?v=202612131254';
+import { supabase, setSessionOnly } from './supabase-client.js?v=202612131634';
+import { checkLoginRateLimit, resetLoginRateLimit, setLoadingButton, resetLoadingButton, isValidEmail, logError, mountTurnstile, executeTurnstileOnDemand, clearTurnstileOnDemand, getResendCooldownLeft, setResendCooldown } from './security.js?v=202612131634';
+import { populateDialCodeSelect, wirePhoneInputPair, getDefaultPhoneCountry } from './phone-utils.js?v=202612131634';
+import { createSegmentedIndicator, prefersReducedMotion } from './segmented-indicator.js?v=202612131634';
+import { attachModalA11y } from './modal-a11y.js?v=202612131634';
 import {
     isTelegramMiniApp,
     linkTelegramInMiniApp,
     startTelegramWebLogin,
     pollTelegramWebLogin,
     renderTelegramLoginQr,
-} from './telegram-miniapp.js?v=202612131254';
+} from './telegram-miniapp.js?v=202612131634';
 
 function tr(key, fallback, params) {
     const res = typeof window.t === 'function' ? window.t(key, params) : key;
@@ -679,7 +679,11 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
 
     const googleOAuthBtn = document.getElementById('google-oauth-btn');
-    if (googleOAuthBtn) {
+    if (googleOAuthBtn && isTelegramMiniApp()) {
+        // Google OAuth rejects Telegram's embedded WebView with 403 disallowed_useragent
+        googleOAuthBtn.classList.add('hidden');
+        document.querySelector('.auth-divider')?.classList.add('hidden');
+    } else if (googleOAuthBtn) {
         googleOAuthBtn.addEventListener('click', async () => {
             if (googleOAuthBtn.disabled) return;
             const origHtml = googleOAuthBtn.innerHTML;

@@ -596,22 +596,68 @@ function extractAmountDetailed(lines, currency = '') {
     return { value: allAmounts.length ? Math.max(...allAmounts) : null, strong: false };
 }
 
+function scoreStoreCandidate(line, index) {
+    const words = line.split(/\s+/).filter(Boolean);
+    if (words.length === 0 || words.length > 7) return -100;
+
+    // Reject OCR gibberish like "eS Ra ERR CRIS SR" (many 1-2 char fragments or random mid-word case flips)
+    let shortFragments = 0;
+    let mixedCaseNoise = 0;
+    let cleanWords = 0;
+    let vowelWords = 0;
+    const vowelRe = /[aeiouyаеёиоуыэюяäöüõéèêëàâîïôùû]/i;
+
+    for (const w of words) {
+        const alpha = w.replace(/[^a-zA-Zа-яА-ЯёЁäöüõéèêëàâîïôùûçÄÖÜÕÉÈÊËÀÂÎÏÔÙÛÇ]/g, '');
+        if (alpha.length === 0) continue;
+        if (alpha.length <= 2) shortFragments++;
+        if (alpha.length <= 3 && /[a-zа-яё][A-ZА-ЯЁ]/.test(alpha)) mixedCaseNoise++;
+        if (alpha.length >= 3) {
+            const isTitle = /^[A-ZА-ЯЁÄÖÜÕ][a-zа-яёäöüõéèêëàâîïôùûç-]+$/.test(alpha);
+            const isAllCaps = alpha.length >= 4 && /^[A-ZА-ЯЁÄÖÜÕ]+$/.test(alpha);
+            const isLower = /^[a-zа-яёäöüõéèêëàâîïôùûç]+$/.test(alpha);
+            if (isTitle || isAllCaps || isLower) cleanWords++;
+            if (vowelRe.test(alpha)) vowelWords++;
+        }
+    }
+
+    if (mixedCaseNoise > 0) return -100;
+    if (words.length >= 3 && shortFragments / words.length >= 0.45) return -100;
+    if (cleanWords === 0 || vowelWords === 0) return -100;
+
+    let score = 20 - index * 2;
+    score += cleanWords * 12;
+    score -= shortFragments * 10;
+    // Slight bonus for Title Case store names ("My Test Store", "Apple Store")
+    if (words.some((w) => /^[A-ZА-ЯЁ][a-zа-яё]{2,}$/.test(w))) score += 10;
+    return score;
+}
+
 function extractStoreName(lines) {
     const skipRe = /^(?:receipt|invoice|tax\s*invoice|cash\s*receipt|fiscal|digital\s*receipt|valuon|justificatif|non\s*valable.*|ticket\s*de\s*caisse|facture|duplicata|kassenbon|quittung|beleg|kviitung|arve|paragon.*|кассовый\s*чек|чек|товарный\s*чек|квитанция|сч[её]т|добро\s*пожаловать|welcome|bonjour|merci|thank\s*you|спасибо|date|дата|time|время|tel|phone|тел|инн|кпп|огрн|vat|tva|siret|siren|kmkr|reg\.?\s*nr|www\.|https?:|order|заказ|#|\d+[\d\s./:-]*)$/i;
 
-    for (let i = 0; i < Math.min(lines.length, 8); i++) {
+    let bestLine = '';
+    let bestScore = 15; // minimum quality threshold to avoid filling OCR gibberish
+
+    for (let i = 0; i < Math.min(lines.length, 10); i++) {
         let line = lines[i].replace(/\s+/g, ' ').trim();
-        if (line.length < 2 || line.length > 60) continue;
+        if (line.length < 3 || line.length > 60) continue;
         if (skipRe.test(line)) continue;
         // Skip lines that are mostly digits/punctuation (phones, IDs, dates)
         const letters = (line.match(/[a-zA-Zа-яА-ЯёЁäöüõéèêëàâîïôùûçÄÖÜÕÉÈÊËÀÂÎÏÔÙÛÇ]/g) || []).length;
-        if (letters < 2 || letters / line.length < 0.4) continue;
-        if (/^(?:инн|кпп|огрн|тел|tel|fax|vat|tva|siret|siren|reg\.?\s*no|kmkr|e-?mail|www\.|http)/i.test(line)) continue;
+        if (letters < 3 || letters / line.length < 0.5) continue;
+        if (/^(?:инн|кпп|огрн|тел|tel|fax|vat|tva|siret|siren|reg\.?\s*no|kmkr|e-?mail|www\.|http|rcp-|tax\s*id|customer|payment|item|qty|price|total|subtotal|net\s*amount)/i.test(line)) continue;
         // Clean stray leading/trailing non-word punctuation
         line = line.replace(/^[^a-zA-Zа-яА-ЯёЁ0-9]+|[^a-zA-Zа-яА-ЯёЁ0-9.+&)]+$/g, '').trim();
-        if (line.length >= 2) return line;
+        if (line.length < 3) continue;
+
+        const score = scoreStoreCandidate(line, i);
+        if (score > bestScore) {
+            bestScore = score;
+            bestLine = line;
+        }
     }
-    return '';
+    return bestLine;
 }
 
 export function parseReceiptText(rawText) {

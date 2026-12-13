@@ -1,7 +1,7 @@
-import { requireAuth, getCurrentProfile } from './dashboard-auth.js?v=202612131254';
-import { escapeHtml, logError } from './security.js?v=202612131254';
-import { calculateDaysLeft, parseLocalDate } from './warranty-utils.js?v=202612131254';
-import { collapseAndRemove, haptic, pulseHighlight, ringNotificationBell } from './ui-effects.js?v=202612131254';
+import { requireAuth, getCurrentProfile } from './dashboard-auth.js?v=202612131634';
+import { escapeHtml, logError } from './security.js?v=202612131634';
+import { calculateDaysLeft, parseLocalDate } from './warranty-utils.js?v=202612131634';
+import { collapseAndRemove, haptic, pulseHighlight, ringNotificationBell } from './ui-effects.js?v=202612131634';
 
 function getNotifLang() {
     return (window.getValuonLang ? window.getValuonLang() : 'en');
@@ -647,7 +647,7 @@ function bindNotificationActions(container) {
             haptic(10);
             markOneRead(id);
             try {
-                const { downloadICS } = await import('./calendar-export.js?v=202612131254');
+                const { downloadICS } = await import('./calendar-export.js?v=202612131634');
                 downloadICS({
                     name: row.payload.item_name || 'Item',
                     warranty_end_date: row.payload.warranty_end_date,
@@ -668,7 +668,7 @@ function bindNotificationActions(container) {
                 receiptsNav.click();
                 const loadMod = typeof window.__valuonLoadReceipts === 'function'
                     ? window.__valuonLoadReceipts()
-                    : import('./receipts.js?v=202612131254');
+                    : import('./receipts.js?v=202612131634');
                 loadMod
                     .then((m) => m.highlightReceiptCard(receiptId))
                     .catch((err) => logError('notif:openReceipt', err));
@@ -729,7 +729,7 @@ function bindNotificationActions(container) {
                 ? Notification.requestPermission()
                 : Promise.resolve('denied');
             if (btnEl) btnEl.disabled = true;
-            import('./push-helper.js?v=202612131254')
+            import('./push-helper.js?v=202612131634')
                 .then(({ subscribeWebPush }) => subscribeWebPush(cachedClient, cachedUserId, lang, { permissionPromise: permPromise }))
                 .then((res) => {
                     if (res?.ok) {
@@ -838,7 +838,9 @@ function bindNotificationActions(container) {
         markAllBtn.disabled = true;
         const nowIso = new Date().toISOString();
         const prevReadMap = new Map(cachedNotifications.map(n => [n.id, n.read_at]));
+        const prevTotalDbUnread = cachedTotalDbUnread;
         cachedNotifications.forEach(n => { if (!n.read_at) n.read_at = nowIso; });
+        cachedTotalDbUnread = 0;
         renderNotificationsList(container);
 
         try {
@@ -860,6 +862,7 @@ function bindNotificationActions(container) {
         } catch (err) {
             logError('notif:markAllRead', err);
             cachedNotifications.forEach(n => { n.read_at = prevReadMap.get(n.id) ?? null; });
+            cachedTotalDbUnread = prevTotalDbUnread;
             renderNotificationsList(container);
         } finally {
             markAllBtn.disabled = false;
@@ -1012,6 +1015,9 @@ function subscribeRealtimeNotifications(userId, client) {
                 if (notifInitialized) {
                     if (!cachedNotifications.some(n => n.id === row.id)) {
                         cachedNotifications = [row, ...cachedNotifications].slice(0, 50);
+                        if (!row.read_at && cachedTotalDbUnread !== null) {
+                            cachedTotalDbUnread += 1;
+                        }
                         const container = document.getElementById('notifications-container');
                         if (container) renderNotificationsList(container);
                     }

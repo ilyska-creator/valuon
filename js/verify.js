@@ -1,8 +1,8 @@
-import { supabase, SUPABASE_URL } from './supabase-client.js?v=202612131254';
-import { logError } from './security.js?v=202612131254';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612131254';
-import { morphCopyButton, haptic } from './ui-effects.js?v=202612131254';
-import './telegram-miniapp.js?v=202612131201';
+import { supabase, SUPABASE_URL } from './supabase-client.js?v=202612131634';
+import { logError } from './security.js?v=202612131634';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612131634';
+import { morphCopyButton, haptic } from './ui-effects.js?v=202612131634';
+import './telegram-miniapp.js?v=202612131634';
 
 const verifyTabsWrap = document.querySelector('.verify-tabs');
 const verifyTabIndicatorEl = document.getElementById('verify-tab-indicator');
@@ -958,7 +958,11 @@ function buildViewDataFromVerified(receipt, shop) {
 
 function computeWarrantyStatus(purchaseDateRaw, wMonths, wDays) {
     if (!purchaseDateRaw || (wMonths <= 0 && wDays <= 0)) return null;
-    const base = new Date(purchaseDateRaw);
+    const rawStr = String(purchaseDateRaw).trim();
+    const dateOnlyMatch = rawStr.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    const base = dateOnlyMatch
+        ? new Date(Number(dateOnlyMatch[1]), Number(dateOnlyMatch[2]) - 1, Number(dateOnlyMatch[3]))
+        : new Date(rawStr);
     if (Number.isNaN(base.getTime())) return null;
     const end = new Date(base.getFullYear(), base.getMonth(), base.getDate());
     if (wDays > 0) {

@@ -1,11 +1,11 @@
-import { requireAuth, setupLogout, getCurrentProfile } from './dashboard-auth.js?v=202612131254';
-import { escapeHtml, logError, pluralRu } from './security.js?v=202612131254';
-import { attachModalA11y } from './modal-a11y.js?v=202612131254';
-import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612131254';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612131254';
-import { parseLocalDate } from './warranty-utils.js?v=202612131254';
-import { collapseAndRemove, haptic, pulseHighlight } from './ui-effects.js?v=202612131254';
-import { isTelegramMiniApp, downloadFileInMiniApp } from './telegram-miniapp.js?v=202612131254';
+import { requireAuth, setupLogout, getCurrentProfile } from './dashboard-auth.js?v=202612131634';
+import { escapeHtml, logError, pluralRu } from './security.js?v=202612131634';
+import { attachModalA11y } from './modal-a11y.js?v=202612131634';
+import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612131634';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612131634';
+import { parseLocalDate } from './warranty-utils.js?v=202612131634';
+import { collapseAndRemove, haptic, pulseHighlight } from './ui-effects.js?v=202612131634';
+import { isTelegramMiniApp, downloadFileInMiniApp } from './telegram-miniapp.js?v=202612131634';
 
 let pendingDeleteId = null;
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
@@ -417,7 +417,7 @@ function focusAndHighlightReceiptCard(receiptId) {
     if (typeof activateReceiptsTab === 'function') activateReceiptsTab(found.tab, { instant: true });
     requestAnimationFrame(() => {
         _receiptsTabsIndicator?.update(true);
-        setTimeout(() => pulseHighlight(found.card), 120);
+        setTimeout(() => pulseHighlight(found.card, 2300), 280);
     });
     return true;
 }
@@ -1719,7 +1719,7 @@ function restoreListeners(client, userId) {
         document.documentElement.classList.add('modal-open');
 
         try {
-            const rg = await import('./receipt-generator.js?v=202612131254');
+            const rg = await import('./receipt-generator.js?v=202612131634');
             const qrPayload = verifyUrl || rg.buildQrPayload(receipt)?.data;
             if (qrPayload && imgEl) {
                 const renderQr = () => {
@@ -1747,9 +1747,11 @@ function restoreListeners(client, userId) {
             btn.disabled = true;
             btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
             try {
-                const { ensurePdfLibsLoaded, downloadReceiptPDF } = await import('./receipt-generator.js?v=202612131254');
-                await ensurePdfLibsLoaded();
-                const userPhoneForPdf = await fetchCurrentUserPhone(client, userId);
+                const [{ ensurePdfLibsLoaded, downloadReceiptPDF }, userPhoneForPdf] = await Promise.all([
+                    import('./receipt-generator.js?v=202612131634'),
+                    fetchCurrentUserPhone(client, userId),
+                ]);
+                const libsReadyPromise = ensurePdfLibsLoaded();
                 const pdfOrFilter = buildBuyerReceiptOrFilter({ userId, email: currentUserEmail, phone: userPhoneForPdf });
                 let pdfRes = pdfOrFilter
                     ? await client
@@ -1760,6 +1762,7 @@ function restoreListeners(client, userId) {
                         .order('sort_order', { referencedTable: 'receipt_items', ascending: true })
                         .single()
                     : { data: null, error: new Error('Receipt not found') };
+                await libsReadyPromise;
 
                 if (pdfRes.error && pdfRes.error.code === '42703' && currentUserEmail) {
                     pdfRes = await client
@@ -2029,7 +2032,7 @@ function createUploadModal(client, userId) {
 
     function getOcrFieldContainer(el) {
         if (!el) return null;
-        return el.closest('.form-group') || el.parentElement;
+        return el.closest('.input-group, .form-group') || el.parentElement;
     }
 
     function clearFieldOcrConfidence(keyOrEl) {
@@ -2521,7 +2524,7 @@ function createUploadModal(client, userId) {
         );
 
         try {
-            const ocrMod = await import('./receipt-ocr.js?v=202612131254');
+            const ocrMod = await import('./receipt-ocr.js?v=202612131634');
             ocrModRef = ocrMod;
             const { scanReceiptFile } = ocrMod;
             if (signal.aborted) return;
@@ -3177,6 +3180,20 @@ export async function highlightReceiptCard(receiptId) {
     if (!receiptId) return false;
     await ensureReceiptsLoaded();
     return focusAndHighlightReceiptCard(receiptId);
+}
+
+// Warm up PDF generator libraries in idle time once receipts module loads (speeds up mobile PDF download)
+const warmPdfLibs = () => {
+    import('./receipt-generator.js?v=202612131634')
+        .then((m) => m.ensurePdfLibsLoaded())
+        .catch(() => {});
+};
+if (typeof window !== 'undefined') {
+    if (typeof window.requestIdleCallback === 'function') {
+        window.requestIdleCallback(warmPdfLibs, { timeout: 3000 });
+    } else {
+        setTimeout(warmPdfLibs, 2000);
+    }
 }
 
 // Auto-run only if loaded on a standalone receipts page (not inside dashboard.html)

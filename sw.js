@@ -1,5 +1,5 @@
 // Valuon Service Worker — Stage 1 (App Shell + Static Cache + Offline Fallback + Web Push)
-const CACHE_VERSION = 'valuon-static-202612131254';
+const CACHE_VERSION = 'valuon-static-202612131634';
 const ASSET_VERSION = CACHE_VERSION.replace(/^valuon-static-/, '');
 const OFFLINE_URL = '/offline.html';
 
@@ -166,8 +166,29 @@ self.addEventListener('fetch', (event) => {
 
     const url = new URL(req.url);
 
-    // Never intercept localhost/127.0.0.1 dev servers, Supabase, Vercel analytics, or sw.js
+    // Never intercept localhost/127.0.0.1 dev servers, Supabase API, Vercel analytics, or sw.js
     if (url.hostname === 'localhost' || url.hostname === '127.0.0.1') return;
+
+    // Cache pinned @supabase/supabase-js ESM CDN bundle so offline app shell can boot cleanly
+    if (url.origin === 'https://cdn.jsdelivr.net' && url.pathname.startsWith('/npm/@supabase/supabase-js@')) {
+        event.respondWith(
+            caches.open(CACHE_VERSION).then(async (cache) => {
+                const cached = await cache.match(req);
+                if (cached) return cached;
+                try {
+                    const res = await fetch(req);
+                    if (res && res.ok) {
+                        cache.put(req, res.clone()).catch(() => {});
+                    }
+                    return res;
+                } catch (_) {
+                    return Response.error();
+                }
+            })
+        );
+        return;
+    }
+
     if (url.origin !== self.location.origin) return;
     if (url.pathname.startsWith('/_vercel/')) return;
     if (url.pathname === '/sw.js') return;

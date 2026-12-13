@@ -1,16 +1,16 @@
-import { requireAuth, invalidateProfileCache, markExplicitLogout, resolveAppRoute } from './dashboard-auth.js?v=202612131254';
-import { isValidEmail, logError } from './security.js?v=202612131254';
-import { refreshNotifBadge } from './dashboard-notifications.js?v=202612131254';
+import { requireAuth, invalidateProfileCache, markExplicitLogout, resolveAppRoute } from './dashboard-auth.js?v=202612131634';
+import { isValidEmail, logError } from './security.js?v=202612131634';
+import { refreshNotifBadge } from './dashboard-notifications.js?v=202612131634';
 import {
     checkPasswordStrength,
     initPasswordStrength,
     initPasswordMatch
-} from './password-strength.js?v=202612131254';
-import { formatPhoneDisplay, buildBuyerReceiptOrFilter } from './phone-utils.js?v=202612131254';
-import { attachModalA11y } from './modal-a11y.js?v=202612131254';
-import { subscribeWebPush } from './push-helper.js?v=202612131254';
-import { isNoWarranty, calculateDaysLeft } from './warranty-utils.js?v=202612131254';
-import { isTelegramMiniApp } from './telegram-miniapp.js?v=202612131254';
+} from './password-strength.js?v=202612131634';
+import { formatPhoneDisplay, buildBuyerReceiptOrFilter } from './phone-utils.js?v=202612131634';
+import { attachModalA11y } from './modal-a11y.js?v=202612131634';
+import { subscribeWebPush } from './push-helper.js?v=202612131634';
+import { isNoWarranty, calculateDaysLeft } from './warranty-utils.js?v=202612131634';
+import { isTelegramMiniApp } from './telegram-miniapp.js?v=202612131634';
 
 function getSettingsLang() {
     return (window.getValuonLang ? window.getValuonLang() : 'en');
@@ -350,7 +350,13 @@ async function initSettings() {
                 verifyPhoneTgBtn.classList.add('hidden');
                 if (tgVerifyPanel) tgVerifyPanel.classList.remove('hidden');
 
-                window.open(data.url, '_blank', 'noopener');
+                // Inside Telegram Mini App, use native openTelegramLink so it opens @Valuonbot seamlessly
+                const tgWebApp = typeof window !== 'undefined' ? window.Telegram?.WebApp : null;
+                if (tgWebApp?.initData && typeof tgWebApp.openTelegramLink === 'function') {
+                    tgWebApp.openTelegramLink(data.url);
+                } else {
+                    window.open(data.url, '_blank', 'noopener');
+                }
 
                 let checks = 0;
                 if (tgPollTimer) clearInterval(tgPollTimer);
@@ -536,6 +542,19 @@ async function initSettings() {
     let originalCurrency = currencySelect?.value || '';
 
     let isSavingProfile = false;
+
+    function syncProfileBaseline() {
+        originalFirstName = firstNameInput?.value?.trim() || '';
+        originalLastName = lastNameInput?.value?.trim() || '';
+        originalBirthdate = birthdateInput?.value?.trim() || '';
+        originalCurrency = currencySelect?.value || '';
+        updateSaveButtonState();
+    }
+
+    reloadSettingsProfileFn = async () => {
+        await loadProfile();
+        syncProfileBaseline();
+    };
 
     function updateSaveButtonState() {
         if (!saveBtn || !firstNameInput || !lastNameInput) return;
@@ -1532,7 +1551,7 @@ async function initSettings() {
                     window.showToast(t.export_data_success_json || (isRu ? 'Данные экспортированы в JSON' : 'Data exported to JSON'), 'success');
                 }
             } else {
-                const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612131254');
+                const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612131634');
                 const p = payload.profile || {};
                 const sheets = [
                     {
