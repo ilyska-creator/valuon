@@ -5254,15 +5254,30 @@ html:not([data-theme="dark"]) .mobile-top-bar {
 }
 
 
-/* === Batch Export All Warranties to Calendar Bar === */
+/* === Batch Export All Warranties to Calendar Promo === */
+
+.warranty-calendar-promo {
+    position: relative;
+    display: flex;
+    align-items: stretch;
+    gap: 8px;
+    margin-bottom: 1.4rem;
+    transition: opacity 0.22s ease, transform 0.22s ease;
+}
+
+.warranty-calendar-promo.is-dismissing {
+    opacity: 0;
+    transform: translateY(-6px);
+    pointer-events: none;
+}
 
 .warranty-calendar-bar {
-    width: 100%;
+    flex: 1;
+    min-width: 0;
     display: flex;
     align-items: center;
     gap: 0.85rem;
     padding: 0.78rem 1rem;
-    margin-bottom: 1.4rem;
     border-radius: 16px;
     border: 1px solid var(--border);
     background: var(--card-bg);
@@ -5272,6 +5287,36 @@ html:not([data-theme="dark"]) .mobile-top-bar {
     cursor: pointer;
     touch-action: manipulation;
     transition: border-color 0.2s ease, background 0.2s ease, transform 0.15s ease, box-shadow 0.2s ease;
+}
+
+.warranty-calendar-dismiss {
+    width: 44px;
+    flex-shrink: 0;
+    border-radius: 16px;
+    border: 1px solid var(--border);
+    background: var(--card-bg);
+    color: var(--text-muted);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.92rem;
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: border-color 0.18s ease, color 0.18s ease, background-color 0.18s ease, transform 0.14s ease;
+}
+
+.warranty-calendar-dismiss:hover {
+    color: var(--text-main);
+    border-color: rgba(148, 163, 184, 0.4);
+    background: rgba(148, 163, 184, 0.08);
+}
+
+.warranty-calendar-dismiss:active {
+    transform: scale(0.96);
+}
+
+[data-theme="dark"] .warranty-calendar-dismiss {
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
 }
 
 .warranty-calendar-bar:hover {

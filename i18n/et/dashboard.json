@@ -398,5 +398,9 @@
   "notif_setup_password_title": "Määra kontole parool",
   "notif_setup_password_text": "Loo turvaseadetes parool, et kaitsta oma kontot ja lisada varusisselogimisviis.",
   "btn_load_more": "Näita veel",
-  "load_more_shown": "Kuvatud {shown} / {total}"
+  "load_more_shown": "Kuvatud {shown} / {total}",
+  "calendar_settings_desc": "Ekspordi kõik aktiivsete garantiide meeldetuletused kalendrisse (.ics)",
+  "calendar_settings_empty": "Aktiivseid garantiisid eksportimiseks veel pole",
+  "calendar_promo_dismissed_toast": "Peidetud. Kõik garantiid saad alati kalendrisse (.ics) eksportida Seadetes.",
+  "calendar_dismiss_aria": "Peida bänner"
 }

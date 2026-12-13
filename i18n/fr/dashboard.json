@@ -398,5 +398,9 @@
   "notif_setup_password_title": "Définissez un mot de passe",
   "notif_setup_password_text": "Créez un mot de passe dans les paramètres de sécurité pour protéger votre compte et disposer d’un accès de secours.",
   "btn_load_more": "Afficher plus",
-  "load_more_shown": "{shown} sur {total} affichés"
+  "load_more_shown": "{shown} sur {total} affichés",
+  "calendar_settings_desc": "Exportez tous les rappels de fin de garantie vers votre calendrier (.ics)",
+  "calendar_settings_empty": "Aucune garantie active à exporter pour le moment",
+  "calendar_promo_dismissed_toast": "Masqué. Vous pouvez toujours exporter toutes vos garanties (.ics) dans les Paramètres.",
+  "calendar_dismiss_aria": "Masquer la bannière"
 }

@@ -132,5 +132,6 @@
   "demo_bar_label": "Beispielbeleg",
   "demo_switch_to_refunded": "Erstattetes Beispiel",
   "demo_switch_to_active": "Aktives Beispiel",
-  "demo_refund_reason": "Kundenrückgabe — vollständige Erstattung auf ursprüngliches Zahlungsmittel"
+  "demo_refund_reason": "Kundenrückgabe — vollständige Erstattung auf ursprüngliches Zahlungsmittel",
+  "try_demo_btn": "Kein Beleg zur Hand? Live-Demo testen"
 }

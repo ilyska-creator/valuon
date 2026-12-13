@@ -398,5 +398,9 @@
   "notif_setup_password_title": "Set an account password",
   "notif_setup_password_text": "Create a password in Security Settings to protect your account and have a backup sign-in method.",
   "btn_load_more": "Show more",
-  "load_more_shown": "Showing {shown} of {total}"
+  "load_more_shown": "Showing {shown} of {total}",
+  "calendar_settings_desc": "Export all active warranty expiry reminders to your calendar (.ics)",
+  "calendar_settings_empty": "No active warranties to export yet",
+  "calendar_promo_dismissed_toast": "Hidden. You can always export all warranties to your calendar (.ics) in Settings.",
+  "calendar_dismiss_aria": "Hide banner"
 }

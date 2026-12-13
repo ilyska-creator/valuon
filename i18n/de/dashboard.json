@@ -398,5 +398,9 @@
   "notif_setup_password_title": "Passwort festlegen",
   "notif_setup_password_text": "Erstelle in den Sicherheitseinstellungen ein Passwort, um dein Konto zu schützen und eine Ersatz-Anmeldemethode zu haben.",
   "btn_load_more": "Mehr anzeigen",
-  "load_more_shown": "{shown} von {total} angezeigt"
+  "load_more_shown": "{shown} von {total} angezeigt",
+  "calendar_settings_desc": "Alle aktiven Garantie-Erinnerungen in Ihren Kalender exportieren (.ics)",
+  "calendar_settings_empty": "Noch keine aktiven Garantien zum Exportieren",
+  "calendar_promo_dismissed_toast": "Ausgeblendet. Sie können alle Garantien jederzeit in den Einstellungen als .ics exportieren.",
+  "calendar_dismiss_aria": "Banner ausblenden"
 }

@@ -137,7 +137,9 @@
             if (liveLink) {
                 const curLang = (window.getValuonLang ? window.getValuonLang() : document.documentElement.lang) || 'en';
                 const langPrefix = (curLang && curLang !== 'en' && ['ru', 'et', 'de', 'fr', 'es'].includes(curLang)) ? `/${curLang}` : '';
-                liveLink.setAttribute('href', tabName === 'refunded' ? `${langPrefix}/verify?demo=refunded` : `${langPrefix}/verify?demo=active`);
+                const isRefunded = tabName === 'refunded';
+                liveLink.setAttribute('href', isRefunded ? `${langPrefix}/verify?demo=refunded` : `${langPrefix}/verify?demo=active`);
+                liveLink.classList.toggle('is-refunded', isRefunded);
             }
 
             updateIndicator(!userAction);

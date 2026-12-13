@@ -1,7 +1,7 @@
-import { supabase, SUPABASE_URL } from './supabase-client.js?v=202612131041';
-import { logError } from './security.js?v=202612131041';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612131041';
-import { morphCopyButton, haptic } from './ui-effects.js?v=202612131041';
+import { supabase, SUPABASE_URL } from './supabase-client.js?v=202612131107';
+import { logError } from './security.js?v=202612131107';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612131107';
+import { morphCopyButton, haptic } from './ui-effects.js?v=202612131107';
 import './telegram-miniapp.js?v=202612131201';
 
 const verifyTabsWrap = document.querySelector('.verify-tabs');
@@ -1445,6 +1445,10 @@ function openDemoReceipt(mode = 'active', { updateUrl = true } = {}) {
 verifyDemoSwitchBtn?.addEventListener('click', () => {
     const nextMode = activeDemoMode === 'refunded' ? 'active' : 'refunded';
     openDemoReceipt(nextMode, { updateUrl: true });
+});
+
+document.getElementById('verify-try-demo-btn')?.addEventListener('click', () => {
+    openDemoReceipt('active', { updateUrl: true });
 });
 
 let cameraStartSeq = 0;

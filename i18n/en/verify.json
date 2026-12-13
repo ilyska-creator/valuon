@@ -132,5 +132,6 @@
   "demo_bar_label": "Sample receipt",
   "demo_switch_to_refunded": "See refunded example",
   "demo_switch_to_active": "See active example",
-  "demo_refund_reason": "Customer return — full refund issued to original payment method"
+  "demo_refund_reason": "Customer return — full refund issued to original payment method",
+  "try_demo_btn": "No receipt handy? Try a live demo receipt"
 }

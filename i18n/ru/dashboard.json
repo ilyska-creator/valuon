@@ -398,5 +398,9 @@
   "notif_setup_password_title": "Задайте пароль",
   "notif_setup_password_text": "Установите пароль в настройках безопасности, чтобы защитить аккаунт и иметь запасной способ входа.",
   "btn_load_more": "Показать ещё",
-  "load_more_shown": "Показано {shown} из {total}"
+  "load_more_shown": "Показано {shown} из {total}",
+  "calendar_settings_desc": "Экспортируйте все напоминания об окончании гарантий в календарь (.ics)",
+  "calendar_settings_empty": "Нет активных гарантий для экспорта",
+  "calendar_promo_dismissed_toast": "Скрыто. Массовый экспорт всех гарантий в календарь (.ics) всегда доступен в Настройках.",
+  "calendar_dismiss_aria": "Скрыть баннер"
 }

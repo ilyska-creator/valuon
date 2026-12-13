@@ -398,5 +398,9 @@
   "notif_setup_password_title": "Establece una contraseña",
   "notif_setup_password_text": "Crea una contraseña en los ajustes de seguridad para proteger tu cuenta y tener un acceso de respaldo.",
   "btn_load_more": "Mostrar más",
-  "load_more_shown": "Mostrando {shown} de {total}"
+  "load_more_shown": "Mostrando {shown} de {total}",
+  "calendar_settings_desc": "Exporta todos los recordatorios de garantía activos a tu calendario (.ics)",
+  "calendar_settings_empty": "Aún no hay garantías activas para exportar",
+  "calendar_promo_dismissed_toast": "Oculto. Siempre puedes exportar todas tus garantías (.ics) en Ajustes.",
+  "calendar_dismiss_aria": "Ocultar banner"
 }

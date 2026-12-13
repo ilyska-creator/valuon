@@ -1,11 +1,11 @@
-import { requireAuth, setupLogout, getCurrentProfile } from './dashboard-auth.js?v=202612131041';
-import { escapeHtml, logError } from './security.js?v=202612131041';
-import { refreshNotifBadge } from './dashboard-notifications.js?v=202612131041';
-import { attachModalA11y } from './modal-a11y.js?v=202612131041';
-import { calculateDaysLeft, isNoWarranty, parseLocalDate } from './warranty-utils.js?v=202612131041';
-import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612131041';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612131041';
-import { collapseAndRemove, haptic, pulseHighlight } from './ui-effects.js?v=202612131041';
+import { requireAuth, setupLogout, getCurrentProfile } from './dashboard-auth.js?v=202612131107';
+import { escapeHtml, logError } from './security.js?v=202612131107';
+import { refreshNotifBadge } from './dashboard-notifications.js?v=202612131107';
+import { attachModalA11y } from './modal-a11y.js?v=202612131107';
+import { calculateDaysLeft, isNoWarranty, parseLocalDate } from './warranty-utils.js?v=202612131107';
+import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612131107';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612131107';
+import { collapseAndRemove, haptic, pulseHighlight } from './ui-effects.js?v=202612131107';
 
 let currentClient = null;
 let currentUserId = null;
@@ -19,6 +19,8 @@ let lastVerifiedItems = [];
 let linkedReceiptsByItemId = new Map();
 let currentItemsSort = sessionStorage.getItem('valuon-items-sort') || 'newest';
 let userDefaultCurrency = 'EUR';
+let calendarPromoDismissed = null;
+const CALENDAR_PROMO_THRESHOLD = 5;
 const verifiedReceiptPdfCache = new Map();
 const SIGNED_URL_TTL = 60 * 60;
 
@@ -190,6 +192,8 @@ async function initDashboardItems() {
         loadVerifiedItems(auth.user.email, auth.client)
     ]);
     userDefaultCurrency = profile?.currency || 'EUR';
+    calendarPromoDismissed = Boolean(profile?.calendar_promo_dismissed);
+    updateExportAllCalendarBar();
     if (profile && (profile.first_name || profile.last_name)) {
         renderSidebarProfile({
             firstName: profile.first_name || '',
@@ -515,7 +519,7 @@ async function openLinkedPersonalReceipt(itemId, btn) {
     btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
 
     try {
-        const { openPersonalReceiptViewer } = await import('./receipts.js?v=202612131041');
+        const { openPersonalReceiptViewer } = await import('./receipts.js?v=202612131107');
         await openPersonalReceiptViewer(receipt, currentClient);
     } catch (e) {
         logError('items:openLinkedReceipt', e);
@@ -592,7 +596,7 @@ async function downloadVerifiedReceiptPDF(receiptId, btn) {
     btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
 
     try {
-        const { ensurePdfLibsLoaded, downloadReceiptPDF } = await import('./receipt-generator.js?v=202612131041');
+        const { ensurePdfLibsLoaded, downloadReceiptPDF } = await import('./receipt-generator.js?v=202612131107');
         await ensurePdfLibsLoaded();
         let receipt = verifiedReceiptPdfCache.get(String(receiptId));
 
@@ -981,7 +985,7 @@ function renderItems(items, opts = {}) {
                 return;
             }
             try {
-                const { downloadICS } = await import('./calendar-export.js?v=202612131041');
+                const { downloadICS } = await import('./calendar-export.js?v=202612131107');
                 downloadICS(item);
             } catch (err) {
                 logError('items:calendarImport', err);
@@ -1220,7 +1224,7 @@ function renderVerifiedItems(receipts, t, opts = {}) {
                 return;
             }
             try {
-                const { downloadICS } = await import('./calendar-export.js?v=202612131041');
+                const { downloadICS } = await import('./calendar-export.js?v=202612131107');
                 downloadICS(item);
             } catch (err) {
                 logError('items:calendarImport', err);
@@ -1500,50 +1504,124 @@ function formatCalendarAllSub(n) {
 }
 
 function updateExportAllCalendarBar() {
-    const btn = document.getElementById('export-all-calendar-btn');
+    const wrap = document.getElementById('export-all-calendar-wrap');
     const sub = document.getElementById('export-all-calendar-sub');
-    if (!btn) return;
+    const settingsBtn = document.getElementById('settings-export-calendar-btn');
+    const settingsDesc = document.getElementById('settings-calendar-export-desc');
+    const lang = (window.getValuonLang ? window.getValuonLang() : 'en');
+    const t = window.dashboardTranslations?.[lang] || window.dashboardTranslations?.en || {};
+
     const active = getActiveWarrantyItems();
-    if (active.length === 0) {
-        btn.classList.add('hidden');
+    const count = active.length;
+
+    if (settingsBtn) {
+        settingsBtn.disabled = count === 0;
+    }
+    if (settingsDesc) {
+        settingsDesc.textContent = count > 0
+            ? formatCalendarAllSub(count)
+            : (t.calendar_settings_empty || (lang === 'ru'
+                ? 'Нет активных гарантий для экспорта'
+                : 'No active warranties to export yet'));
+    }
+
+    if (!wrap) return;
+    if (calendarPromoDismissed !== false || count <= CALENDAR_PROMO_THRESHOLD) {
+        wrap.classList.add('hidden');
         return;
     }
-    if (sub) sub.textContent = formatCalendarAllSub(active.length);
-    btn.classList.remove('hidden');
+    if (sub) sub.textContent = formatCalendarAllSub(count);
+    wrap.classList.remove('hidden', 'is-dismissing');
+}
+
+async function persistCalendarPromoDismissed({ showHintToast = false } = {}) {
+    calendarPromoDismissed = true;
+    const wrap = document.getElementById('export-all-calendar-wrap');
+    if (wrap && !wrap.classList.contains('hidden')) {
+        wrap.classList.add('is-dismissing');
+        setTimeout(() => {
+            wrap.classList.add('hidden');
+            wrap.classList.remove('is-dismissing');
+        }, 220);
+    }
+    if (showHintToast) {
+        const lang = (window.getValuonLang ? window.getValuonLang() : 'en');
+        const t = window.dashboardTranslations?.[lang] || window.dashboardTranslations?.en || {};
+        showToast(
+            t.calendar_promo_dismissed_toast || (lang === 'ru'
+                ? 'Скрыто. Массовый экспорт всех гарантий в календарь (.ics) всегда доступен в Настройках.'
+                : 'Hidden. You can always export all warranties to your calendar (.ics) in Settings.'),
+            'info'
+        );
+    }
+    if (currentClient && currentUserId) {
+        try {
+            await currentClient
+                .from('profiles')
+                .update({ calendar_promo_dismissed: true })
+                .eq('id', currentUserId);
+        } catch (err) {
+            logError('items:dismissCalendarPromo', err);
+        }
+    }
 }
 
 (function bindExportAllCalendarBtn() {
     const btn = document.getElementById('export-all-calendar-btn');
+    const dismissBtn = document.getElementById('dismiss-calendar-promo-btn');
     const iconWrap = document.getElementById('export-all-calendar-icon');
+    const settingsBtn = document.getElementById('settings-export-calendar-btn');
     let resetTimer = null;
-    async function runExportAllCalendar() {
+    let settingsResetTimer = null;
+
+    async function runExportAllCalendar({ fromPromo = false, fromSettings = false } = {}) {
         const active = getActiveWarrantyItems();
+        if (active.length === 0) return 0;
         let exported = 0;
         try {
-            const { downloadAllICS } = await import('./calendar-export.js?v=202612131041');
+            const { downloadAllICS } = await import('./calendar-export.js?v=202612131107');
             exported = downloadAllICS(active);
         } catch (err) {
             logError('items:calendarAllImport', err);
             const lang = (window.getValuonLang ? window.getValuonLang() : 'en');
             const t = window.dashboardTranslations?.[lang] || window.dashboardTranslations?.en || {};
             showToast(t.msg_calendar_error || 'Не удалось создать событие календаря', 'error');
-            return;
+            return 0;
         }
-        if (exported > 0 && iconWrap && btn) {
-            if (resetTimer) clearTimeout(resetTimer);
-            btn.classList.add('is-exported');
-            iconWrap.innerHTML = '<i class="fa-solid fa-check"></i>';
-            resetTimer = setTimeout(() => {
-                btn.classList.remove('is-exported');
-                iconWrap.innerHTML = '<i class="fa-solid fa-download"></i>';
-                resetTimer = null;
-            }, 1500);
+        if (exported > 0) {
+            if (fromPromo && iconWrap && btn) {
+                if (resetTimer) clearTimeout(resetTimer);
+                btn.classList.add('is-exported');
+                iconWrap.innerHTML = '<i class="fa-solid fa-check"></i>';
+                resetTimer = setTimeout(() => {
+                    btn.classList.remove('is-exported');
+                    iconWrap.innerHTML = '<i class="fa-solid fa-download"></i>';
+                    resetTimer = null;
+                    persistCalendarPromoDismissed({ showHintToast: false });
+                }, 1400);
+            }
+            if (fromSettings && settingsBtn) {
+                if (settingsResetTimer) clearTimeout(settingsResetTimer);
+                const iconEl = settingsBtn.querySelector('i');
+                if (iconEl) iconEl.className = 'fa-solid fa-check';
+                settingsBtn.classList.add('copied');
+                settingsResetTimer = setTimeout(() => {
+                    if (iconEl) iconEl.className = 'fa-regular fa-calendar-plus';
+                    settingsBtn.classList.remove('copied');
+                    settingsResetTimer = null;
+                }, 1500);
+            }
         }
         return exported;
     }
-    window.__valuonExportAllCalendar = runExportAllCalendar;
+    window.__valuonExportAllCalendar = () => runExportAllCalendar();
     window.__valuonHasActiveWarranties = () => getActiveWarrantyItems().length > 0;
-    btn?.addEventListener('click', runExportAllCalendar);
+    btn?.addEventListener('click', () => runExportAllCalendar({ fromPromo: true }));
+    dismissBtn?.addEventListener('click', () => {
+        haptic(8);
+        persistCalendarPromoDismissed({ showHintToast: true });
+    });
+    settingsBtn?.addEventListener('click', () => runExportAllCalendar({ fromSettings: true }));
     window.addEventListener('lang-changed', updateExportAllCalendarBar);
 })();
 

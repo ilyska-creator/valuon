@@ -132,5 +132,6 @@
   "demo_bar_label": "Reçu d’exemple",
   "demo_switch_to_refunded": "Voir l’exemple remboursé",
   "demo_switch_to_active": "Voir l’exemple actif",
-  "demo_refund_reason": "Retour client — remboursement intégral sur le moyen de paiement d’origine"
+  "demo_refund_reason": "Retour client — remboursement intégral sur le moyen de paiement d’origine",
+  "try_demo_btn": "Pas de reçu sous la main ? Tester la démo"
 }

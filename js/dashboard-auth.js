@@ -1,6 +1,6 @@
-import { supabase, SUPABASE_URL, SUPABASE_ANON_KEY } from './supabase-client.js?v=202612131041';
-import { logError } from './security.js?v=202612131041';
-import { getTelegramWebApp, isTelegramMiniApp, tryTelegramMiniAppAuth, initTelegramMiniAppUI } from './telegram-miniapp.js?v=202612131041';
+import { supabase, SUPABASE_URL, SUPABASE_ANON_KEY } from './supabase-client.js?v=202612131107';
+import { logError } from './security.js?v=202612131107';
+import { getTelegramWebApp, isTelegramMiniApp, tryTelegramMiniAppAuth, initTelegramMiniAppUI } from './telegram-miniapp.js?v=202612131107';
 
 if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
     console.error('Missing VITE_SUPABASE_URL or VITE_SUPABASE_ANON_KEY');
@@ -45,7 +45,7 @@ export async function getCurrentProfile(client, userId, { force = false } = {}) 
         try {
             const { data, error } = await client
                 .from('profiles')
-                .select('id, first_name, last_name, currency, phone, phone_verified, expiry_alerts')
+                .select('id, first_name, last_name, currency, phone, phone_verified, expiry_alerts, calendar_promo_dismissed')
                 .eq('id', userId)
                 .maybeSingle();
             if (error) {
