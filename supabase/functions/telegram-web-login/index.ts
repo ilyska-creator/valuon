@@ -4,6 +4,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 import { buildCorsHeaders } from "../_shared/cors.ts";
 import { normalizeLang } from "../_shared/i18n.ts";
+import { extractClientIp } from "../_shared/ip.ts";
 
 const LOGIN_TTL_MS = 5 * 60 * 1000; // 5 minutes
 const BOT_USERNAME = (Deno.env.get("TELEGRAM_BOT_USERNAME") || "Valuonbot").replace(/^@/, "");
@@ -61,6 +62,20 @@ Deno.serve(async (req: Request) => {
     const action = typeof body?.action === "string" ? body.action.trim() : "start";
 
     if (action === "start") {
+      const clientIp = extractClientIp(req) || "unknown";
+      const ipHash = await sha256Hex(`tg-web-login:${clientIp}`);
+      const { data: allowed, error: rlErr } = await admin.rpc("check_and_log_rate_limit", {
+        p_bucket: "telegram_web_login_start",
+        p_subject: ipHash,
+        p_limit: 15,
+        p_window: "00:05:00",
+      });
+      if (rlErr) {
+        console.error("[telegram-web-login] rate limit check failed:", rlErr.message);
+      } else if (allowed === false) {
+        return jsonResponse({ error: "rate_limited" }, 429, corsHeaders);
+      }
+
       const lang = normalizeLang(body?.lang, "en");
       const token = randomHex(16); // 32 hex chars (fits Telegram's 64-char start payload with "login_" prefix)
       const pollSecret = randomHex(24);

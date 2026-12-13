@@ -1,16 +1,16 @@
-import { requireAuth, invalidateProfileCache, markExplicitLogout, resolveAppRoute } from './dashboard-auth.js?v=202612130428';
-import { isValidEmail, logError } from './security.js?v=202612130428';
-import { refreshNotifBadge } from './dashboard-notifications.js?v=202612130428';
+import { requireAuth, invalidateProfileCache, markExplicitLogout, resolveAppRoute } from './dashboard-auth.js?v=202612130527';
+import { isValidEmail, logError } from './security.js?v=202612130527';
+import { refreshNotifBadge } from './dashboard-notifications.js?v=202612130527';
 import {
     checkPasswordStrength,
     initPasswordStrength,
     initPasswordMatch
-} from './password-strength.js?v=202612130428';
-import { formatPhoneDisplay, buildBuyerReceiptOrFilter } from './phone-utils.js?v=202612130428';
-import { attachModalA11y } from './modal-a11y.js?v=202612130428';
-import { subscribeWebPush } from './push-helper.js?v=202612130428';
-import { isNoWarranty, calculateDaysLeft } from './warranty-utils.js?v=202612130428';
-import { isTelegramMiniApp } from './telegram-miniapp.js?v=202612130428';
+} from './password-strength.js?v=202612130527';
+import { formatPhoneDisplay, buildBuyerReceiptOrFilter } from './phone-utils.js?v=202612130527';
+import { attachModalA11y } from './modal-a11y.js?v=202612130527';
+import { subscribeWebPush } from './push-helper.js?v=202612130527';
+import { isNoWarranty, calculateDaysLeft } from './warranty-utils.js?v=202612130527';
+import { isTelegramMiniApp } from './telegram-miniapp.js?v=202612130527';
 
 function getSettingsLang() {
     return (window.getValuonLang ? window.getValuonLang() : 'en');
@@ -31,7 +31,8 @@ async function initSettings() {
     if (settingsBound) return;
     settingsBound = true;
 
-    const { user, client } = auth;
+    let { user } = auth;
+    const { client } = auth;
 
     const userIdInput = document.getElementById('settings-user-id');
     const copyUserIdBtn = document.getElementById('copy-user-id-btn');
@@ -589,7 +590,7 @@ async function initSettings() {
             const t = getSettingsT();
             const isRu = getSettingsLang() === 'ru';
 
-            if (!firstName) {
+            if (originalFirstName.length > 0 && !firstName) {
                 showToast(t.msg_name_required || (isRu ? 'Введите имя' : 'First name is required'), 'warning');
                 return;
             }
@@ -1324,7 +1325,28 @@ async function initSettings() {
     const exportJsonBtn = document.getElementById('export-data-json-btn');
     const exportXlsxBtn = document.getElementById('export-data-xlsx-btn');
 
-    function triggerBlobDownload(blob, filename) {
+    async function triggerBlobDownload(blob, filename) {
+        if (isTelegramMiniApp()) {
+            try {
+                const file = new File([blob], filename, { type: blob.type || 'application/octet-stream' });
+                if (typeof navigator.share === 'function' && (!navigator.canShare || navigator.canShare({ files: [file] }))) {
+                    await navigator.share({ files: [file], title: filename });
+                    return true;
+                }
+            } catch (err) {
+                if (err?.name === 'AbortError') return false;
+            }
+            const isRu = getSettingsLang() === 'ru';
+            if (typeof window.showToast === 'function') {
+                window.showToast(
+                    isRu
+                        ? 'Откройте Valuon в браузере, чтобы скачать этот файл'
+                        : 'Open Valuon in your browser to download this file',
+                    'info'
+                );
+            }
+            return false;
+        }
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
@@ -1333,6 +1355,7 @@ async function initSettings() {
         a.click();
         a.remove();
         setTimeout(() => URL.revokeObjectURL(url), 10000);
+        return true;
     }
 
     async function collectGdprExportData() {
@@ -1357,7 +1380,7 @@ async function initSettings() {
         const [itemsRes, receiptsRes, verifiedRes, notifsRes, shopRes] = await Promise.all([
             client
                 .from('items')
-                .select('id, name, brand, type, item_kind, price, currency, purchase_date, warranty_months, warranty_end_date, store_name, serial_number, location, created_at, updated_at')
+                .select('id, name, brand, type, item_kind, price, currency, purchase_date, warranty_months, warranty_days, warranty_end_date, store_name, serial_number, location, created_at, updated_at')
                 .eq('user_id', user.id)
                 .order('created_at', { ascending: false }),
             client
@@ -1368,7 +1391,7 @@ async function initSettings() {
             buyerOrFilter
                 ? client
                     .from('business_receipts')
-                    .select('id, receipt_number, shop_name, tax_id, address, country, currency, purchase_date, payment_method, status, lifecycle_status, refunded_amount, net_total, vat_amount, gross_total, created_at, receipt_items(item_name, item_kind, qty, unit_price, discount_rate, vat_rate, warranty_months, warranty_end_date, net_total, vat_amount, gross_total, refunded_qty, category)')
+                    .select('id, receipt_number, shop_name, tax_id, address, country, currency, purchase_date, payment_method, status, lifecycle_status, refunded_amount, net_total, vat_amount, gross_total, created_at, receipt_items(item_name, item_kind, qty, unit_price, discount_rate, vat_rate, warranty_months, warranty_days, warranty_end_date, net_total, vat_amount, gross_total, refunded_qty, category)')
                     .or(buyerOrFilter)
                     .order('purchase_date', { ascending: false })
                 : Promise.resolve({ data: [], error: null }),
@@ -1496,12 +1519,12 @@ async function initSettings() {
 
             if (format === 'json') {
                 const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8' });
-                triggerBlobDownload(blob, `valuon-data-export-${dateStamp}.json`);
-                if (typeof window.showToast === 'function') {
+                const downloaded = await triggerBlobDownload(blob, `valuon-data-export-${dateStamp}.json`);
+                if (downloaded && typeof window.showToast === 'function') {
                     window.showToast(t.export_data_success_json || (isRu ? 'Данные экспортированы в JSON' : 'Data exported to JSON'), 'success');
                 }
             } else {
-                const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612130428');
+                const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612130527');
                 const p = payload.profile || {};
                 const sheets = [
                     {
@@ -1537,6 +1560,7 @@ async function initSettings() {
                             { header: isRu ? 'Цена' : 'Price', type: 'money', minWidth: 12 },
                             { header: isRu ? 'Валюта' : 'Currency', minWidth: 10 },
                             { header: isRu ? 'Гарантия (мес.)' : 'Warranty (mo)', type: 'int', minWidth: 14 },
+                            { header: isRu ? 'Гарантия (дн.)' : 'Warranty (days)', type: 'int', minWidth: 14 },
                             { header: isRu ? 'Гарантия до' : 'Warranty until', minWidth: 14 },
                             { header: isRu ? 'Статус гарантии' : 'Warranty status', minWidth: 16 },
                             { header: isRu ? 'Серийный №' : 'Serial No', minWidth: 16 },
@@ -1551,6 +1575,7 @@ async function initSettings() {
                             Number(it.price) || 0,
                             it.currency || '',
                             Number(it.warranty_months) || 0,
+                            Number(it.warranty_days) || 0,
                             fmtIsoDateOnly(it.warranty_end_date),
                             computeWarrantyStatusLabel(it, isRu),
                             it.serial_number || '',
@@ -1643,8 +1668,8 @@ async function initSettings() {
                 }
 
                 const blob = buildXlsxBlob(sheets);
-                triggerBlobDownload(blob, `valuon-data-export-${dateStamp}.xlsx`);
-                if (typeof window.showToast === 'function') {
+                const downloaded = await triggerBlobDownload(blob, `valuon-data-export-${dateStamp}.xlsx`);
+                if (downloaded && typeof window.showToast === 'function') {
                     window.showToast(t.export_data_success_xlsx || (isRu ? 'Данные экспортированы в Excel (.xlsx)' : 'Data exported to Excel (.xlsx)'), 'success');
                 }
             }
@@ -1684,9 +1709,13 @@ async function initSettings() {
     const confirmDeleteAccBtn = document.getElementById('confirm-delete-account-btn');
 
     if (openDeleteAccBtn && deleteAccModal && deleteAccForm) {
-        const identities = Array.isArray(user.identities) ? user.identities : [];
-        const hasEmailIdentity = identities.some((id) => id?.provider === 'email');
-        const userEmailLower = String(user.email || '').trim().toLowerCase();
+        const getDeleteAuthState = () => {
+            const identities = Array.isArray(user?.identities) ? user.identities : [];
+            const emailLower = String(user?.email || '').trim().toLowerCase();
+            const isSyntheticTg = /@telegram\.valuon\.local$/i.test(emailLower);
+            const hasEmailIdentity = !isSyntheticTg && identities.some((id) => id?.provider === 'email');
+            return { hasEmailIdentity, isSyntheticTg, emailLower };
+        };
 
         const setDeleteErr = (msg) => {
             if (deleteAccErr) deleteAccErr.textContent = msg || '';
@@ -1695,9 +1724,12 @@ async function initSettings() {
         const syncDeleteSubmitBtn = () => {
             if (!confirmDeleteAccBtn) return;
             const checked = Boolean(deleteAccCheck?.checked);
-            const identityOk = hasEmailIdentity
-                ? Boolean((deleteAccPwInput?.value || '').length > 0)
-                : (String(deleteAccEmailInput?.value || '').trim().toLowerCase() === userEmailLower && Boolean(userEmailLower));
+            const { hasEmailIdentity, isSyntheticTg, emailLower } = getDeleteAuthState();
+            const identityOk = isSyntheticTg
+                ? true
+                : hasEmailIdentity
+                    ? Boolean((deleteAccPwInput?.value || '').length > 0)
+                    : (String(deleteAccEmailInput?.value || '').trim().toLowerCase() === emailLower && Boolean(emailLower));
             confirmDeleteAccBtn.disabled = !(checked && identityOk);
         };
 
@@ -1738,11 +1770,16 @@ async function initSettings() {
         const openDeleteModal = async () => {
             const t = getSettingsT();
             const isRu = getSettingsLang() === 'ru';
+            try {
+                const { data: freshAuth } = await client.auth.getUser();
+                if (freshAuth?.user) user = freshAuth.user;
+            } catch (_) { /* keep cached user */ }
+            const { hasEmailIdentity, isSyntheticTg } = getDeleteAuthState();
             deleteAccForm.reset();
             setDeleteErr('');
-            if (deleteAccPwGroup) deleteAccPwGroup.classList.toggle('hidden', !hasEmailIdentity);
-            if (deleteAccEmailGroup) deleteAccEmailGroup.classList.toggle('hidden', hasEmailIdentity);
-            if (deleteAccEmailInput && user.email) deleteAccEmailInput.placeholder = user.email;
+            if (deleteAccPwGroup) deleteAccPwGroup.classList.toggle('hidden', !hasEmailIdentity || isSyntheticTg);
+            if (deleteAccEmailGroup) deleteAccEmailGroup.classList.toggle('hidden', hasEmailIdentity || isSyntheticTg);
+            if (deleteAccEmailInput && user?.email && !isSyntheticTg) deleteAccEmailInput.placeholder = user.email;
             if (deleteAccShopWarn) {
                 deleteAccShopWarn.classList.remove('is-open');
                 deleteAccShopWarn.setAttribute('aria-hidden', 'true');
@@ -1820,9 +1857,12 @@ async function initSettings() {
             const t = getSettingsT();
             const isRu = getSettingsLang() === 'ru';
 
-            const payload = hasEmailIdentity
-                ? { password: deleteAccPwInput?.value || '' }
-                : { confirm_email: String(deleteAccEmailInput?.value || '').trim().toLowerCase() };
+            const { hasEmailIdentity, isSyntheticTg } = getDeleteAuthState();
+            const payload = isSyntheticTg
+                ? { confirm_telegram: true }
+                : hasEmailIdentity
+                    ? { password: deleteAccPwInput?.value || '' }
+                    : { confirm_email: String(deleteAccEmailInput?.value || '').trim().toLowerCase() };
 
             isDeletingAccount = true;
             setDeleteErr('');

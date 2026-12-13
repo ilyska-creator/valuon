@@ -1,18 +1,18 @@
-import { requireAuth } from './dashboard-auth.js?v=202612130428';
+import { requireAuth } from './dashboard-auth.js?v=202612130527';
 let _receiptGenMod = null;
 let _receiptGenPromise = null;
 function loadReceiptGenerator() {
     if (_receiptGenMod) return Promise.resolve(_receiptGenMod);
     if (!_receiptGenPromise) {
-        _receiptGenPromise = import('./receipt-generator.js?v=202612130428').then((mod) => {
+        _receiptGenPromise = import('./receipt-generator.js?v=202612130527').then((mod) => {
             _receiptGenMod = mod;
             return mod;
         });
     }
     return _receiptGenPromise;
 }
-import { escapeHtml, logError, pluralRu } from './security.js?v=202612130428';
-import { attachModalA11y } from './modal-a11y.js?v=202612130428';
+import { escapeHtml, logError, pluralRu } from './security.js?v=202612130527';
+import { attachModalA11y } from './modal-a11y.js?v=202612130527';
 import {
     normalizePhone,
     splitPhone,
@@ -26,10 +26,10 @@ import {
     escapeIlikePattern,
     quotePostgrestLiteral,
     fetchCurrentUserPhone
-} from './phone-utils.js?v=202612130428';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612130428';
-import { parseLocalDate } from './warranty-utils.js?v=202612130428';
-import { haptic, morphCopyButton } from './ui-effects.js?v=202612130428';
+} from './phone-utils.js?v=202612130527';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612130527';
+import { parseLocalDate } from './warranty-utils.js?v=202612130527';
+import { haptic, morphCopyButton } from './ui-effects.js?v=202612130527';
 
 const round2 = (v) => Math.round((v + Number.EPSILON) * 100) / 100;
 
@@ -4079,7 +4079,7 @@ async function initBusinessPanel() {
     document.getElementById('open-file-import-catalog-btn')?.addEventListener('click', async () => {
         if (!currentShop || !currentClient) return;
         try {
-            const { openCatalogFileImportModal } = await import('./catalog-import.js?v=202612130428');
+            const { openCatalogFileImportModal } = await import('./catalog-import.js?v=202612130527');
             openCatalogFileImportModal({
                 getShop: () => currentShop,
                 getClient: () => currentClient,
@@ -5175,6 +5175,7 @@ async function initBusinessPanel() {
         if (!shopApiModal) return;
         shopApiModal.classList.add('is-hidden');
         shopApiModal.setAttribute('aria-hidden', 'true');
+        document.documentElement.classList.remove('modal-open');
         lastCreatedRawApiKey = '';
         if (newApiKeyBanner) newApiKeyBanner.classList.add('is-hidden');
         if (newApiKeyValueEl) newApiKeyValueEl.textContent = '';
@@ -5190,6 +5191,7 @@ async function initBusinessPanel() {
         if (shopApiCurlSnippetEl) shopApiCurlSnippetEl.textContent = buildApiCurlSnippet('');
         shopApiModal.classList.remove('is-hidden');
         shopApiModal.setAttribute('aria-hidden', 'false');
+        document.documentElement.classList.add('modal-open');
         switchShopApiTab('rest');
         loadShopApiKeys();
     };
@@ -5449,7 +5451,7 @@ async function initBusinessPanel() {
     });
 
     if (shopApiModal) {
-        attachModalA11y(shopApiModal, closeShopApiModal);
+        attachModalA11y(shopApiModal, { mode: 'hidden', onClose: closeShopApiModal });
         shopApiModal.querySelector('.modal-backdrop')?.addEventListener('click', closeShopApiModal);
     }
     document.getElementById('open-shop-api-btn')?.addEventListener('click', openShopApiModal);
@@ -7830,7 +7832,7 @@ async function initBusinessPanel() {
                 }
             }
 
-            const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612130428');
+            const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612130527');
             const blob = buildXlsxBlob([
                 {
                     name: t.export_sheet_receipts || (currentLang !== 'ru' ? 'Receipts' : 'Чеки'),
@@ -9086,41 +9088,155 @@ async function initBusinessPanel() {
             ? window.formatCurrency(Number(v) || 0, currency, lang)
             : `${(Number(v) || 0).toFixed(2)} ${currency}`);
 
-        const { currentStart, currentEnd } = getCalendarPeriod(period, new Date());
-        const startTs = currentStart.getTime();
-        const endTs = currentEnd.getTime();
-
-        const periodReceipts = (currentReceiptsList || []).filter((r) => {
-            const p = toLocalDateParts(r.purchase_date);
-            if (!p) return false;
-            const ts = new Date(p.y, p.m - 1, p.d).getTime();
-            return ts >= startTs && ts <= endTs;
-        });
-
         const emptyHtml = `<div class="insight-empty">${escapeHtml(t.insight_empty || (lang === 'ru' ? 'Нет данных за выбранный период' : 'No data for this period'))}</div>`;
 
-        // 1. Refund rate & total refunded/voided
+        const payLabels = {
+            card: t.pay_card || (lang === 'ru' ? 'Карта' : 'Card'),
+            cash: t.pay_cash || (lang === 'ru' ? 'Наличные' : 'Cash'),
+            online: t.pay_online || (lang === 'ru' ? 'Онлайн' : 'Online'),
+            transfer: t.pay_transfer || (lang === 'ru' ? 'Перевод' : 'Bank transfer'),
+            other: t.pay_other || (lang === 'ru' ? 'Другое' : 'Other'),
+        };
+        const normalizePayKey = (raw) => {
+            const k = String(raw || 'other').trim().toLowerCase();
+            if (k === 'bank_transfer') return 'transfer';
+            return Object.prototype.hasOwnProperty.call(payLabels, k) ? k : 'other';
+        };
+        const unknownReg = t.insight_register_unknown || (lang === 'ru' ? 'Без кассы' : 'Unassigned');
+
+        const serverInsights = serverAnalyticsByPeriod[period]?.insights || null;
+
+        let periodCount = 0;
         let grossIssued = 0;
         let refundedTotal = 0;
         let refundedCount = 0;
-        periodReceipts.forEach((r) => {
-            const gross = parseFloat(r.gross_total) || 0;
-            grossIssued += gross;
-            const lc = String(r.lifecycle_status || 'active');
-            if (lc === 'voided' || lc === 'refunded') {
-                refundedTotal += gross;
-                refundedCount++;
-            } else if (lc === 'partially_refunded') {
-                const refAmt = Math.min(gross, Math.max(0, parseFloat(r.refunded_amount) || 0));
-                if (refAmt > 0) {
-                    refundedTotal += refAmt;
+        let topItems = [];
+        let payRows = [];
+        let regRows = [];
+        let totalActiveRev = 0;
+
+        if (serverInsights && typeof serverInsights === 'object') {
+            periodCount = Number(serverInsights.period_count) || 0;
+            grossIssued = Number(serverInsights.gross_issued) || 0;
+            refundedTotal = Number(serverInsights.refunded_total) || 0;
+            refundedCount = Number(serverInsights.refunded_count) || 0;
+
+            topItems = (Array.isArray(serverInsights.top_items) ? serverInsights.top_items : [])
+                .map((it) => ({
+                    name: String(it.name || '').trim(),
+                    qty: Number(it.qty) || 0,
+                    revenue: Number(it.revenue) || 0,
+                    isService: Boolean(it.is_service),
+                }))
+                .filter((it) => it.name && it.qty > 0);
+
+            const payMap = new Map();
+            (Array.isArray(serverInsights.payments) ? serverInsights.payments : []).forEach((p) => {
+                const rev = Number(p.revenue) || 0;
+                if (rev <= 0) return;
+                const method = normalizePayKey(p.method);
+                const prev = payMap.get(method) || { key: method, label: payLabels[method], revenue: 0, count: 0 };
+                prev.revenue += rev;
+                prev.count += Number(p.count) || 0;
+                payMap.set(method, prev);
+                totalActiveRev += rev;
+            });
+            payRows = Array.from(payMap.values()).sort((a, b) => b.revenue - a.revenue);
+
+            regRows = (Array.isArray(serverInsights.registers) ? serverInsights.registers : [])
+                .map((r) => ({
+                    label: String(r.serial || '').trim() || unknownReg,
+                    revenue: Number(r.revenue) || 0,
+                    count: Number(r.count) || 0,
+                }))
+                .filter((r) => r.revenue > 0);
+        } else {
+            const { currentStart, currentEnd } = getCalendarPeriod(period, new Date());
+            const startTs = currentStart.getTime();
+            const endTs = currentEnd.getTime();
+
+            const periodReceipts = (currentReceiptsList || []).filter((r) => {
+                const p = toLocalDateParts(r.purchase_date);
+                if (!p) return false;
+                const ts = new Date(p.y, p.m - 1, p.d).getTime();
+                return ts >= startTs && ts <= endTs;
+            });
+            periodCount = periodReceipts.length;
+
+            periodReceipts.forEach((r) => {
+                const gross = parseFloat(r.gross_total) || 0;
+                grossIssued += gross;
+                const lc = String(r.lifecycle_status || 'active');
+                if (lc === 'voided' || lc === 'refunded') {
+                    refundedTotal += gross;
                     refundedCount++;
+                } else if (lc === 'partially_refunded') {
+                    const refAmt = Math.min(gross, Math.max(0, parseFloat(r.refunded_amount) || 0));
+                    if (refAmt > 0) {
+                        refundedTotal += refAmt;
+                        refundedCount++;
+                    }
                 }
-            }
-        });
+            });
+
+            const activeReceipts = periodReceipts.filter((r) => !isReceiptClosed(r));
+
+            const itemsMap = new Map();
+            activeReceipts.forEach((r) => {
+                const list = Array.isArray(r.receipt_items) ? r.receipt_items : [];
+                list.forEach((it) => {
+                    const name = String(it.item_name || '').trim();
+                    if (!name) return;
+                    const origQty = Math.max(1, parseInt(it.qty, 10) || 1);
+                    const refQty = Math.max(0, parseInt(it.refunded_qty, 10) || 0);
+                    const netQty = Math.max(0, origQty - refQty);
+                    if (netQty <= 0) return;
+                    const origGross = parseFloat(it.gross_total) || 0;
+                    const netGross = refQty > 0 ? origGross * (netQty / origQty) : origGross;
+                    const key = name.toLowerCase();
+                    const prev = itemsMap.get(key) || { name, qty: 0, revenue: 0, isService: it.item_kind === 'service' };
+                    prev.qty += netQty;
+                    prev.revenue += netGross;
+                    itemsMap.set(key, prev);
+                });
+            });
+            topItems = Array.from(itemsMap.values())
+                .sort((a, b) => b.revenue - a.revenue || b.qty - a.qty)
+                .slice(0, 5);
+
+            const payMap = new Map();
+            activeReceipts.forEach((r) => {
+                const net = getNetReceiptRevenue(r);
+                if (!Number.isFinite(net) || net <= 0) return;
+                const method = normalizePayKey(r.payment_method);
+                const prev = payMap.get(method) || { key: method, label: payLabels[method], revenue: 0, count: 0 };
+                prev.revenue += net;
+                prev.count++;
+                payMap.set(method, prev);
+                totalActiveRev += net;
+            });
+            payRows = Array.from(payMap.values()).sort((a, b) => b.revenue - a.revenue);
+
+            const regMap = new Map();
+            activeReceipts.forEach((r) => {
+                const net = getNetReceiptRevenue(r);
+                if (!Number.isFinite(net) || net <= 0) return;
+                const rawSerial = String(r.pos_serial || '').trim();
+                const label = rawSerial || unknownReg;
+                const prev = regMap.get(label) || { label, revenue: 0, count: 0 };
+                prev.revenue += net;
+                prev.count++;
+                regMap.set(label, prev);
+            });
+            regRows = Array.from(regMap.values())
+                .sort((a, b) => b.revenue - a.revenue)
+                .slice(0, 6);
+        }
+
+        // 1. Refund rate & total refunded/voided
         const refundPct = grossIssued > 0 ? Math.min(100, (refundedTotal / grossIssued) * 100) : 0;
         if (refundPill) {
-            if (periodReceipts.length === 0) {
+            if (periodCount === 0) {
                 refundPill.textContent = '—';
                 refundPill.className = 'insight-refund-pill';
             } else {
@@ -9131,33 +9247,7 @@ async function initBusinessPanel() {
             }
         }
 
-        const activeReceipts = periodReceipts.filter((r) => !isReceiptClosed(r));
-
         // 2. Top 5 Products & Services
-        const itemsMap = new Map();
-        activeReceipts.forEach((r) => {
-            const list = Array.isArray(r.receipt_items) ? r.receipt_items : [];
-            list.forEach((it) => {
-                const name = String(it.item_name || '').trim();
-                if (!name) return;
-                const origQty = Math.max(1, parseInt(it.qty, 10) || 1);
-                const refQty = Math.max(0, parseInt(it.refunded_qty, 10) || 0);
-                const netQty = Math.max(0, origQty - refQty);
-                if (netQty <= 0) return;
-                const origGross = parseFloat(it.gross_total) || 0;
-                const netGross = refQty > 0 ? origGross * (netQty / origQty) : origGross;
-                const key = name.toLowerCase();
-                const prev = itemsMap.get(key) || { name, qty: 0, revenue: 0, isService: it.item_kind === 'service' };
-                prev.qty += netQty;
-                prev.revenue += netGross;
-                itemsMap.set(key, prev);
-            });
-        });
-
-        const topItems = Array.from(itemsMap.values())
-            .sort((a, b) => b.revenue - a.revenue || b.qty - a.qty)
-            .slice(0, 5);
-
         if (topItems.length === 0) {
             topBody.innerHTML = emptyHtml;
         } else {
@@ -9181,28 +9271,6 @@ async function initBusinessPanel() {
         }
 
         // 3. Payment methods + refund summary
-        const payLabels = {
-            card: t.pay_card || (lang === 'ru' ? 'Карта' : 'Card'),
-            cash: t.pay_cash || (lang === 'ru' ? 'Наличные' : 'Cash'),
-            online: t.pay_online || (lang === 'ru' ? 'Онлайн' : 'Online'),
-            transfer: t.pay_transfer || (lang === 'ru' ? 'Перевод' : 'Bank transfer'),
-            other: t.pay_other || (lang === 'ru' ? 'Другое' : 'Other'),
-        };
-        const payMap = new Map();
-        let totalActiveRev = 0;
-        activeReceipts.forEach((r) => {
-            const net = getNetReceiptRevenue(r);
-            if (!Number.isFinite(net) || net <= 0) return;
-            const rawMethod = String(r.payment_method || 'other').trim().toLowerCase();
-            const method = Object.prototype.hasOwnProperty.call(payLabels, rawMethod) ? rawMethod : 'other';
-            const prev = payMap.get(method) || { key: method, label: payLabels[method], revenue: 0, count: 0 };
-            prev.revenue += net;
-            prev.count++;
-            payMap.set(method, prev);
-            totalActiveRev += net;
-        });
-
-        const payRows = Array.from(payMap.values()).sort((a, b) => b.revenue - a.revenue);
         const refundNoteHtml = refundedCount > 0
             ? `<div class="insight-refund-note">
                     <i class="fa-solid fa-rotate-left" aria-hidden="true"></i>
@@ -9233,23 +9301,6 @@ async function initBusinessPanel() {
         }
 
         // 4. Revenue by Register (pos_serial)
-        const regMap = new Map();
-        const unknownReg = t.insight_register_unknown || (lang === 'ru' ? 'Без кассы' : 'Unassigned');
-        activeReceipts.forEach((r) => {
-            const net = getNetReceiptRevenue(r);
-            if (!Number.isFinite(net) || net <= 0) return;
-            const rawSerial = String(r.pos_serial || '').trim();
-            const label = rawSerial || unknownReg;
-            const prev = regMap.get(label) || { label, revenue: 0, count: 0 };
-            prev.revenue += net;
-            prev.count++;
-            regMap.set(label, prev);
-        });
-
-        const regRows = Array.from(regMap.values())
-            .sort((a, b) => b.revenue - a.revenue)
-            .slice(0, 6);
-
         if (regRows.length === 0) {
             regBody.innerHTML = emptyHtml;
         } else {

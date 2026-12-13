@@ -48,7 +48,7 @@ html.modal-open:has(.auth-body) {
     }
 }
 
-:not([data-theme="dark"]) .auth-body::before {
+html:not([data-theme="dark"]) .auth-body::before {
     background-image:
         radial-gradient(640px circle at 12% 10%, rgba(59, 130, 246, 0.16), transparent 55%),
         radial-gradient(680px circle at 90% 14%, rgba(99, 102, 241, 0.14), transparent 52%),
@@ -56,7 +56,7 @@ html.modal-open:has(.auth-body) {
 }
 
 @media (max-width: 700px) {
-    :not([data-theme="dark"]) .auth-body::before {
+    html:not([data-theme="dark"]) .auth-body::before {
         background-image:
             radial-gradient(420px circle at 14% 8%, rgba(59, 130, 246, 0.16), transparent 55%),
             radial-gradient(460px circle at 92% 92%, rgba(99, 102, 241, 0.14), transparent 55%);
@@ -1513,7 +1513,7 @@ html.modal-open:has(.auth-body) {
     }
 
     [data-theme="light"] .forgot-modal-content::before,
-    :not([data-theme="dark"]) .forgot-modal-content::before {
+    html:not([data-theme="dark"]) .forgot-modal-content::before {
         background: rgba(0, 0, 0, 0.18);
     }
 

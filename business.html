@@ -6,7 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
     <script>(function(){var L=["en","et","de","fr","es","ru"];function n(v){var c=String(v||"").toLowerCase().split(/[-_]/)[0];return L.indexOf(c)!==-1?c:"";}function d(){try{var a=(navigator.languages&&navigator.languages.length)?navigator.languages:[navigator.language||""];for(var i=0;i<a.length;i++){var m=n(a[i]);if(m)return m;}}catch(_){}return"en";}function g(){try{var s=n(localStorage.getItem("valuon-lang"));if(s)return s;}catch(_){}return d();}window.getValuonLang=g;try{document.documentElement.lang=g();}catch(_){}})();</script>
-    <script defer src="js/i18n.js?v=202612130428" data-i18n-ns="business"></script>
+    <script defer src="js/i18n.js?v=202612130527" data-i18n-ns="business"></script>
     <title>Valuon — Business Panel</title>
     <meta name="description" content="Valuon — Seller dashboard for issuing cryptographically signed digital receipts.">
     <meta name="robots" content="noindex, nofollow">
@@ -25,11 +25,11 @@
     <link rel="icon" href="/favicon.ico" sizes="any">
     <link rel="icon" type="image/png" sizes="48x48" href="/assets/icons/favicon-48.png">
     <link rel="icon" type="image/png" sizes="192x192" href="/assets/icons/icon-192.png">
-    <link rel="stylesheet" href="css/style.css?v=202612130428">
-    <link rel="stylesheet" href="css/business.css?v=202612130428">
-    <link rel="stylesheet" href="css/toast.css?v=202612130428">
-    <link rel="stylesheet" href="css/custom-select.css?v=202612130428">
-    <link rel="stylesheet" href="css/custom-datepicker.css?v=202612130428">
+    <link rel="stylesheet" href="css/style.css?v=202612130527">
+    <link rel="stylesheet" href="css/business.css?v=202612130527">
+    <link rel="stylesheet" href="css/toast.css?v=202612130527">
+    <link rel="stylesheet" href="css/custom-select.css?v=202612130527">
+    <link rel="stylesheet" href="css/custom-datepicker.css?v=202612130527">
     <script>
         (function () {
             let savedTheme = null; try { savedTheme = localStorage.getItem('valuon-theme'); } catch (_) {}
@@ -80,10 +80,10 @@
 
                 <form id="create-shop-form" class="mt-6" action="#" novalidate>
                     <div class="input-group">
-                        <label><span data-i18n="logo_label">Logo</span> <span class="label-optional"
+                        <label for="reg-logo-input"><span data-i18n="logo_label">Logo</span> <span class="label-optional"
                                 data-i18n="optional_badge">(optional)</span></label>
                         <div class="logo-drop-zone" id="logo-drop-zone">
-                            <input type="file" id="reg-logo-input" name="logo" accept="image/png,image/jpeg" hidden>
+                            <input type="file" id="reg-logo-input" name="logo" accept="image/png,image/jpeg" aria-label="Shop logo" hidden>
                             <div class="logo-drop-content" id="logo-drop-content">
                                 <div class="logo-drop-icon"><i class="fa-solid fa-cloud-arrow-up"></i></div>
                                 <span class="logo-drop-text" data-i18n="logo_drop">Click to select a logo</span>
@@ -519,7 +519,7 @@
                             <i class="fa-solid fa-magnifying-glass receipt-search-icon" aria-hidden="true"></i>
                             <input type="search" id="receipt-search-input" class="receipt-search-input"
                                 data-i18n-placeholder="receipt_search_placeholder"
-                                placeholder="Search #RCP, email, phone, item..." autocomplete="off"
+                                placeholder="Search #RCP, email, phone, item..." aria-label="Search receipts" autocomplete="off"
                                 spellcheck="false">
                             <button type="button" id="receipt-search-clear" class="receipt-search-clear"
                                 data-i18n-title="receipt_search_clear" title="Clear search" aria-label="Clear search"
@@ -741,6 +741,7 @@
                                                         aria-label="Country code"></select>
                                                     <span class="autocomplete-anchor biz-phone-anchor">
                                                         <input type="tel" id="customer-phone" name="customer_phone"
+                                                            aria-label="Customer phone"
                                                             inputmode="tel" placeholder="5555 1234" autocomplete="off"
                                                             autocorrect="off" autocapitalize="off" spellcheck="false"
                                                             data-lpignore="true" data-1p-ignore data-bwignore="true"
@@ -765,7 +766,7 @@
                                     </div>
                                     <div class="receipt-meta-col">
                                         <div class="input-group" id="receipt-pos-group">
-                                            <label data-i18n="pos_select_label">Cash Register</label>
+                                            <label for="receipt-pos-select" data-i18n="pos_select_label">Cash Register</label>
                                             <select name="pos_terminal_id" class="custom-select"
                                                 id="receipt-pos-select">
                                                 <option value="" data-i18n="pos_no_terminal">No register</option>
@@ -775,8 +776,8 @@
                                                 section</small>
                                         </div>
                                         <div class="input-group">
-                                            <label data-i18n="payment_method_label">Payment Method</label>
-                                            <select name="payment_method" class="custom-select">
+                                            <label for="receipt-payment-method" data-i18n="payment_method_label">Payment Method</label>
+                                            <select id="receipt-payment-method" name="payment_method" class="custom-select">
                                                 <option value="card" data-i18n="payment_card">Card</option>
                                                 <option value="cash" data-i18n="payment_cash">Cash</option>
                                                 <option value="bank_transfer" data-i18n="payment_bank_transfer">Bank transfer</option>
@@ -784,8 +785,8 @@
                                             </select>
                                         </div>
                                         <div class="input-group">
-                                            <label data-i18n="purchase_date_label">Purchase Date</label>
-                                            <input type="datetime-local" name="purchase_date" class="custom-datepicker"
+                                            <label for="receipt-purchase-date" data-i18n="purchase_date_label">Purchase Date</label>
+                                            <input type="datetime-local" id="receipt-purchase-date" name="purchase_date" class="custom-datepicker"
                                                 required>
                                         </div>
                                     </div>
@@ -841,6 +842,7 @@
                                         <label data-i18n="item_name_label">Product</label>
                                         <div class="item-name-autocomplete-wrap">
                                             <input type="text" data-field="item_name" autocomplete="off"
+                                                aria-label="Product"
                                                 data-i18n-placeholder="item_name_placeholder"
                                                 placeholder="MacBook Air M2" required>
                                             <div class="item-autocomplete-list is-hidden" data-item-autocomplete
@@ -850,12 +852,12 @@
                                     <div class="item-fields">
                                         <div class="input-group item-qty">
                                             <label data-i18n="qty_label">Quantity</label>
-                                            <input type="number" data-field="qty" value="1" min="1" step="1" required>
+                                            <input type="number" data-field="qty" aria-label="Quantity" value="1" min="1" step="1" required>
                                         </div>
                                         <div class="input-group item-price">
                                             <label data-i18n="price_label">Price per Unit</label>
                                             <span class="input-suffix">
-                                                <input type="number" data-field="price" step="0.01" min="0"
+                                                <input type="number" data-field="price" aria-label="Price per Unit" step="0.01" min="0"
                                                     data-i18n-placeholder="price_placeholder" placeholder="0.00"
                                                     required>
                                                 <span class="suffix-hint">€</span>
@@ -864,7 +866,7 @@
                                         <div class="input-group item-vat">
                                             <label data-i18n="vat_rate_label">Tax Rate</label>
                                             <span class="input-suffix">
-                                                <input type="number" data-field="vat_rate" step="0.1" min="0" max="100"
+                                                <input type="number" data-field="vat_rate" aria-label="Tax Rate" step="0.1" min="0" max="100"
                                                     data-i18n-placeholder="vat_rate_placeholder" placeholder="0">
                                                 <span class="suffix-hint">%</span>
                                             </span>
@@ -872,7 +874,7 @@
                                         <div class="input-group item-warranty">
                                             <label data-i18n="warranty_months_label">Warranty</label>
                                             <div class="warranty-input-wrap">
-                                                <input type="number" data-field="warranty_months" min="0" max="600"
+                                                <input type="number" data-field="warranty_months" aria-label="Warranty" min="0" max="600"
                                                     step="1" data-i18n-placeholder="warranty_months_placeholder"
                                                     placeholder="12">
                                                 <div class="warranty-unit-toggle" role="group" aria-label="Warranty unit">
@@ -900,14 +902,14 @@
                                         <div class="input-group item-discount">
                                             <label data-i18n="discount_label">Discount</label>
                                             <span class="input-suffix">
-                                                <input type="number" data-field="discount" step="0.1" min="0" max="100"
+                                                <input type="number" data-field="discount" aria-label="Discount" step="0.1" min="0" max="100"
                                                     data-i18n-placeholder="discount_placeholder" placeholder="0">
                                                 <span class="suffix-hint">%</span>
                                             </span>
                                         </div>
                                         <div class="input-group item-category">
                                             <label data-i18n="category_label">Category</label>
-                                            <select data-field="category" class="custom-select" data-searchable
+                                            <select data-field="category" aria-label="Category" class="custom-select" data-searchable
                                                 data-search-placeholder="category_search_placeholder"
                                                 data-search-empty="category_search_empty"></select>
                                         </div>
@@ -1294,6 +1296,7 @@
                     <div class="receipt-search-box catalog-search-box">
                         <i class="fa-solid fa-magnifying-glass receipt-search-icon" aria-hidden="true"></i>
                         <input type="text" id="catalog-search-input" class="receipt-search-input" autocomplete="off"
+                            aria-label="Search catalog"
                             data-i18n-placeholder="catalog_search_placeholder" placeholder="Search by name or SKU...">
                         <button type="button" id="catalog-search-clear" class="receipt-search-clear"
                             style="display:none;" aria-label="Clear">
@@ -1398,6 +1401,7 @@
 
                     <input type="file" id="catalog-file-input"
                         accept=".csv,.xlsx,.xls,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel"
+                        aria-label="Import catalog file"
                         hidden>
                     <div id="catalog-file-dropzone" class="cfi-dropzone" role="button" tabindex="0">
                         <i class="fa-solid fa-cloud-arrow-up cfi-dropzone-icon" aria-hidden="true"></i>
@@ -1610,6 +1614,7 @@
                     <div class="receipt-search-box catalog-search-box">
                         <i class="fa-solid fa-magnifying-glass receipt-search-icon" aria-hidden="true"></i>
                         <input type="text" id="picker-search-input" class="receipt-search-input" autocomplete="off"
+                            aria-label="Search catalog"
                             data-i18n-placeholder="catalog_search_placeholder" placeholder="Search by name or SKU...">
                         <button type="button" id="picker-search-clear" class="receipt-search-clear"
                             style="display:none;" aria-label="Clear">
@@ -1767,6 +1772,7 @@
 
                         <form id="create-api-key-form" class="shop-api-create-row" action="#" novalidate>
                             <input type="text" id="new-api-key-name" maxlength="80" autocomplete="off"
+                                aria-label="API key name"
                                 data-i18n-placeholder="shop_api_key_name_placeholder"
                                 placeholder="Key name (e.g. Shopify, Make, POS)">
                             <button type="submit" id="create-api-key-btn" class="btn btn-primary">
@@ -1979,17 +1985,17 @@
 
     <div id="toast-container" class="toast-container"></div>
 
-    <script defer src="js/rotating-loader.js?v=202612130428"></script>
-    <script defer src="js/toast.js?v=202612130428"></script>
-    <script defer src="js/custom-select.js?v=202612130428"></script>
-    <script defer src="js/devices.js?v=202612130428"></script>
-    <script defer src="js/countries.js?v=202612130428"></script>
-    <script defer src="js/currencies.js?v=202612130428"></script>
-    <script defer src="js/custom-datepicker.js?v=202612130428"></script>
-    <script type="module" src="js/business-panel.js?v=202612130428"></script>
-    <script type="module" src="js/dashboard-notifications.js?v=202612130428"></script>
-    <script defer src="js/theme.js?v=202612130428"></script>
-    <script defer src="js/animations.js?v=202612130428"></script>
+    <script defer src="js/rotating-loader.js?v=202612130527"></script>
+    <script defer src="js/toast.js?v=202612130527"></script>
+    <script defer src="js/custom-select.js?v=202612130527"></script>
+    <script defer src="js/devices.js?v=202612130527"></script>
+    <script defer src="js/countries.js?v=202612130527"></script>
+    <script defer src="js/currencies.js?v=202612130527"></script>
+    <script defer src="js/custom-datepicker.js?v=202612130527"></script>
+    <script type="module" src="js/business-panel.js?v=202612130527"></script>
+    <script type="module" src="js/dashboard-notifications.js?v=202612130527"></script>
+    <script defer src="js/theme.js?v=202612130527"></script>
+    <script defer src="js/animations.js?v=202612130527"></script>
     <script>
         document.addEventListener('DOMContentLoaded', () => {
             const el = document.getElementById('business-loader');
@@ -2053,11 +2059,11 @@
         });
     </script>
 
-    <script defer src="js/cookie-banner.js?v=202612130428"></script>
+    <script defer src="js/cookie-banner.js?v=202612130527"></script>
     <script>  window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
     </script>
     <script defer src="/_vercel/insights/script.js"></script>
-    <script defer src="js/pwa.js?v=202612130428"></script>
+    <script defer src="js/pwa.js?v=202612130527"></script>
 </body>
 
 </html>

@@ -61,8 +61,17 @@ function valuon_dr_get_settings() {
  * @return array
  */
 function valuon_dr_sanitize_settings( $input ) {
-	$clean = array();
-	$clean['api_key'] = isset( $input['api_key'] ) ? sanitize_text_field( wp_unslash( $input['api_key'] ) ) : '';
+	$existing = valuon_dr_get_settings();
+	$clean    = array();
+
+	$submitted_key = isset( $input['api_key'] ) ? trim( sanitize_text_field( wp_unslash( $input['api_key'] ) ) ) : '';
+	if ( ! empty( $input['clear_api_key'] ) ) {
+		$clean['api_key'] = '';
+	} elseif ( '' !== $submitted_key ) {
+		$clean['api_key'] = $submitted_key;
+	} else {
+		$clean['api_key'] = (string) $existing['api_key'];
+	}
 
 	$allowed_triggers = array( 'processing_and_completed', 'completed_only' );
 	$trigger          = isset( $input['trigger_status'] ) ? sanitize_text_field( wp_unslash( $input['trigger_status'] ) ) : 'processing_and_completed';
@@ -158,15 +167,32 @@ function valuon_dr_render_settings_page() {
 						<label for="valuon_dr_api_key"><?php echo esc_html__( 'Shop API Key', 'valuon-digital-receipts-for-woocommerce' ); ?></label>
 					</th>
 					<td>
+						<?php
+						$has_saved_key = ! empty( $settings['api_key'] );
+						$masked_hint   = $has_saved_key
+							? substr( (string) $settings['api_key'], 0, 12 ) . str_repeat( '•', 12 ) . ' (' . __( 'saved — leave blank to keep', 'valuon-digital-receipts-for-woocommerce' ) . ')'
+							: 'vl_live_...';
+						?>
 						<input
 							type="password"
 							id="valuon_dr_api_key"
 							name="<?php echo esc_attr( VALUON_DR_OPTION_KEY ); ?>[api_key]"
-							value="<?php echo esc_attr( $settings['api_key'] ); ?>"
+							value=""
 							class="regular-text"
-							autocomplete="off"
-							placeholder="vl_live_..."
+							autocomplete="new-password"
+							placeholder="<?php echo esc_attr( $masked_hint ); ?>"
 						/>
+						<?php if ( $has_saved_key ) : ?>
+							<br />
+							<label style="display:inline-block;margin-top:6px;">
+								<input
+									type="checkbox"
+									name="<?php echo esc_attr( VALUON_DR_OPTION_KEY ); ?>[clear_api_key]"
+									value="1"
+								/>
+								<?php echo esc_html__( 'Remove saved API key', 'valuon-digital-receipts-for-woocommerce' ); ?>
+							</label>
+						<?php endif; ?>
 						<p class="description">
 							<?php echo esc_html__( 'Create a Shop API key in Valuon Business Panel → API & Integrations.', 'valuon-digital-receipts-for-woocommerce' ); ?>
 						</p>
@@ -241,20 +267,44 @@ function valuon_dr_render_settings_page() {
 }
 
 /**
- * Normalize phone number to E.164 when possible.
+ * Normalize phone number to E.164 when possible using explicit prefix or billing country dial code.
  *
- * @param string $raw Raw billing phone.
+ * @param string $raw          Raw billing phone.
+ * @param string $country_code ISO 3166-1 alpha-2 billing country code.
  * @return string
  */
-function valuon_dr_normalize_phone( $raw ) {
+function valuon_dr_normalize_phone( $raw, $country_code = '' ) {
 	$cleaned = preg_replace( '/[^\d+]/', '', trim( (string) $raw ) );
 	if ( empty( $cleaned ) ) {
 		return '';
 	}
-	if ( '+' !== substr( $cleaned, 0, 1 ) ) {
-		$cleaned = '+' . $cleaned;
+	if ( '+' === substr( $cleaned, 0, 1 ) ) {
+		return preg_match( '/^\+[1-9]\d{6,14}$/', $cleaned ) ? $cleaned : '';
 	}
-	return preg_match( '/^\+[1-9]\d{6,14}$/', $cleaned ) ? $cleaned : '';
+	if ( '00' === substr( $cleaned, 0, 2 ) ) {
+		$candidate = '+' . substr( $cleaned, 2 );
+		return preg_match( '/^\+[1-9]\d{6,14}$/', $candidate ) ? $candidate : '';
+	}
+	$dial_map = array(
+		'EE' => '372', 'LV' => '371', 'LT' => '370', 'FI' => '358', 'SE' => '46', 'NO' => '47', 'DK' => '45',
+		'DE' => '49',  'FR' => '33',  'ES' => '34',  'IT' => '39',  'NL' => '31', 'BE' => '32', 'AT' => '43',
+		'CH' => '41',  'PL' => '48',  'CZ' => '420', 'SK' => '421', 'PT' => '351', 'IE' => '353', 'GB' => '44',
+		'US' => '1',   'CA' => '1',   'RU' => '7',   'UA' => '380', 'KZ' => '7',  'GE' => '995', 'AM' => '374',
+		'AU' => '61',  'NZ' => '64',
+	);
+	$cc = strtoupper( trim( (string) $country_code ) );
+	if ( empty( $dial_map[ $cc ] ) ) {
+		return '';
+	}
+	$dial  = $dial_map[ $cc ];
+	$local = ltrim( $cleaned, '0' );
+	if ( '' === $local ) {
+		return '';
+	}
+	$candidate = ( 0 === strpos( $local, $dial ) && strlen( $local ) >= strlen( $dial ) + 6 )
+		? '+' . $local
+		: '+' . $dial . $local;
+	return preg_match( '/^\+[1-9]\d{6,14}$/', $candidate ) ? $candidate : '';
 }
 
 /**
@@ -321,7 +371,7 @@ function valuon_dr_issue_receipt_for_order( $order_id ) {
 		$payload['customer_email'] = $email;
 	}
 
-	$phone = valuon_dr_normalize_phone( (string) $order->get_billing_phone() );
+	$phone = valuon_dr_normalize_phone( (string) $order->get_billing_phone(), (string) $order->get_billing_country() );
 	if ( ! empty( $phone ) ) {
 		$payload['customer_phone'] = $phone;
 	}
@@ -393,11 +443,12 @@ function valuon_dr_issue_receipt_for_order( $order_id ) {
 /**
  * Sync refund or cancellation to Valuon.
  *
- * @param int    $order_id WooCommerce order ID.
- * @param string $action   Either 'refund' or 'void'.
- * @param string $reason   Lifecycle reason.
+ * @param int        $order_id WooCommerce order ID.
+ * @param string     $action   Either 'refund' or 'void'.
+ * @param string     $reason   Lifecycle reason.
+ * @param array|null $items    Optional partial refund items array (each with item_id & qty).
  */
-function valuon_dr_sync_lifecycle( $order_id, $action, $reason ) {
+function valuon_dr_sync_lifecycle( $order_id, $action, $reason, $items = null ) {
 	if ( ! function_exists( 'wc_get_order' ) ) {
 		return;
 	}
@@ -411,6 +462,14 @@ function valuon_dr_sync_lifecycle( $order_id, $action, $reason ) {
 		return;
 	}
 
+	$body = array(
+		'external_order_id' => 'wc:' . $order->get_id(),
+		'reason'            => $reason,
+	);
+	if ( 'refund' === $action && is_array( $items ) && ! empty( $items ) ) {
+		$body['items'] = $items;
+	}
+
 	$endpoint = VALUON_DR_API_BASE . '/' . ( 'void' === $action ? 'void' : 'refund' );
 	$response = wp_remote_post(
 		$endpoint,
@@ -420,19 +479,167 @@ function valuon_dr_sync_lifecycle( $order_id, $action, $reason ) {
 				'Authorization' => 'Bearer ' . $api_key,
 				'Content-Type'  => 'application/json',
 			),
-			'body'    => wp_json_encode(
-				array(
-					'external_order_id' => 'wc:' . $order->get_id(),
-					'reason'            => $reason,
-				)
-			),
+			'body'    => wp_json_encode( $body ),
 		)
 	);
 
-	// Fallback to refund if void window (>24h) has expired.
-	if ( 'void' === $action && ! is_wp_error( $response ) && (int) wp_remote_retrieve_response_code( $response ) >= 400 ) {
-		valuon_dr_sync_lifecycle( $order_id, 'refund', $reason );
+	if ( is_wp_error( $response ) ) {
+		$order->add_order_note(
+			sprintf(
+				/* translators: 1: action, 2: error message */
+				__( 'Valuon %1$s sync failed: %2$s', 'valuon-digital-receipts-for-woocommerce' ),
+				$action,
+				$response->get_error_message()
+			)
+		);
+		return;
 	}
+
+	$code = (int) wp_remote_retrieve_response_code( $response );
+	$data = json_decode( (string) wp_remote_retrieve_body( $response ), true );
+	$err  = ! empty( $data['error'] ) ? (string) $data['error'] : ( 'HTTP ' . $code );
+
+	if ( $code >= 200 && $code < 300 ) {
+		$order->add_order_note(
+			sprintf(
+				/* translators: %s: lifecycle action */
+				__( 'Valuon digital receipt updated (%s).', 'valuon-digital-receipts-for-woocommerce' ),
+				isset( $data['lifecycle_status'] ) ? sanitize_text_field( (string) $data['lifecycle_status'] ) : $action
+			)
+		);
+		return;
+	}
+
+	// Only fall back to refund when void is rejected due to >24h void window or prior partial refund.
+	if (
+		'void' === $action &&
+		( false !== strpos( $err, 'VOID_WINDOW_EXPIRED' ) || false !== strpos( $err, 'VOID_NOT_ALLOWED_AFTER_PARTIAL_REFUND' ) )
+	) {
+		valuon_dr_sync_lifecycle( $order_id, 'refund', $reason );
+		return;
+	}
+
+	if ( false === strpos( $err, 'RECEIPT_ALREADY_CLOSED' ) ) {
+		$order->add_order_note(
+			sprintf(
+				/* translators: 1: action, 2: error code */
+				__( 'Valuon %1$s sync error: %2$s', 'valuon-digital-receipts-for-woocommerce' ),
+				$action,
+				sanitize_text_field( $err )
+			)
+		);
+	}
+}
+
+/**
+ * Sync a WooCommerce partial refund (line-item level) to Valuon.
+ *
+ * @param int $order_id  WooCommerce order ID.
+ * @param int $refund_id WooCommerce refund ID.
+ */
+function valuon_dr_sync_partial_refund( $order_id, $refund_id ) {
+	if ( ! function_exists( 'wc_get_order' ) ) {
+		return;
+	}
+	$settings = valuon_dr_get_settings();
+	$api_key  = trim( (string) $settings['api_key'] );
+	if ( empty( $api_key ) ) {
+		return;
+	}
+	$order  = wc_get_order( $order_id );
+	$refund = wc_get_order( $refund_id );
+	if ( ! $order || ! $refund || ! $order->get_meta( '_valuon_receipt_id', true ) ) {
+		return;
+	}
+
+	$refund_lines = array();
+	foreach ( $refund->get_items() as $item ) {
+		if ( ! is_a( $item, 'WC_Order_Item_Product' ) ) {
+			continue;
+		}
+		$qty = abs( (int) $item->get_quantity() );
+		if ( $qty <= 0 ) {
+			continue;
+		}
+		$name = strtolower( trim( mb_substr( wp_strip_all_tags( (string) $item->get_name() ), 0, 200 ) ) );
+		if ( '' !== $name ) {
+			$refund_lines[] = array(
+				'name' => $name,
+				'qty'  => $qty,
+			);
+		}
+	}
+
+	// Shipping-only or goodwill partial refund with no refunded products: keep warranties intact.
+	if ( empty( $refund_lines ) ) {
+		return;
+	}
+
+	$lookup_url = add_query_arg(
+		array( 'external_order_id' => 'wc:' . $order->get_id() ),
+		VALUON_DR_API_BASE
+	);
+	$lookup_res = wp_remote_get(
+		$lookup_url,
+		array(
+			'timeout' => 10,
+			'headers' => array(
+				'Authorization' => 'Bearer ' . $api_key,
+			),
+		)
+	);
+	if ( is_wp_error( $lookup_res ) || (int) wp_remote_retrieve_response_code( $lookup_res ) >= 300 ) {
+		return;
+	}
+
+	$receipt_data = json_decode( (string) wp_remote_retrieve_body( $lookup_res ), true );
+	$db_items     = isset( $receipt_data['items'] ) && is_array( $receipt_data['items'] ) ? $receipt_data['items'] : array();
+	if ( empty( $db_items ) ) {
+		return;
+	}
+
+	$remaining = array();
+	foreach ( $db_items as $di ) {
+		if ( empty( $di['id'] ) ) {
+			continue;
+		}
+		$remaining[ (string) $di['id'] ] = max( 0, (int) ( $di['qty'] ?? 0 ) - (int) ( $di['refunded_qty'] ?? 0 ) );
+	}
+
+	$matched_items = array();
+	foreach ( $refund_lines as $rl ) {
+		$to_alloc = $rl['qty'];
+		foreach ( $db_items as $di ) {
+			if ( $to_alloc <= 0 || empty( $di['id'] ) ) {
+				continue;
+			}
+			$di_name = strtolower( trim( (string) ( $di['item_name'] ?? '' ) ) );
+			if ( $di_name !== $rl['name'] ) {
+				continue;
+			}
+			$rem = (int) ( $remaining[ (string) $di['id'] ] ?? 0 );
+			if ( $rem <= 0 ) {
+				continue;
+			}
+			$take                              = min( $rem, $to_alloc );
+			$matched_items[]                   = array(
+				'item_id' => (string) $di['id'],
+				'qty'     => $take,
+			);
+			$remaining[ (string) $di['id'] ]  -= $take;
+			$to_alloc                         -= $take;
+		}
+	}
+
+	if ( empty( $matched_items ) ) {
+		return;
+	}
+
+	$reason = trim( (string) $refund->get_reason() );
+	if ( '' === $reason ) {
+		$reason = 'Partially refunded in WooCommerce';
+	}
+	valuon_dr_sync_lifecycle( $order_id, 'refund', $reason, $matched_items );
 }
 
 add_action(
@@ -443,7 +650,7 @@ add_action(
 			valuon_dr_issue_receipt_for_order( $order_id );
 		}
 	},
-	20
+	5
 );
 
 add_action(
@@ -451,7 +658,7 @@ add_action(
 	function ( $order_id ) {
 		valuon_dr_issue_receipt_for_order( $order_id );
 	},
-	20
+	5
 );
 
 add_action(
@@ -460,6 +667,15 @@ add_action(
 		valuon_dr_sync_lifecycle( $order_id, 'refund', 'Order refunded in WooCommerce' );
 	},
 	20
+);
+
+add_action(
+	'woocommerce_order_partially_refunded',
+	function ( $order_id, $refund_id ) {
+		valuon_dr_sync_partial_refund( $order_id, $refund_id );
+	},
+	20,
+	2
 );
 
 add_action(

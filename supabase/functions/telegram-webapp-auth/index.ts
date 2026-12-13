@@ -162,11 +162,22 @@ Deno.serve(async (req: Request) => {
       }
       const userId = userData.user.id;
 
-      await admin
+      const { data: existingOwner, error: existingErr } = await admin
         .from("profiles")
-        .update({ telegram_chat_id: null, updated_at: new Date().toISOString() })
+        .select("id")
         .eq("telegram_chat_id", tgUser.id)
-        .neq("id", userId);
+        .neq("id", userId)
+        .limit(1)
+        .maybeSingle();
+
+      if (existingErr) {
+        console.error("[telegram-webapp-auth] link conflict check error:", existingErr.message);
+        return jsonResponse({ error: "db_error" }, 500, corsHeaders);
+      }
+
+      if (existingOwner?.id) {
+        return jsonResponse({ error: "telegram_taken" }, 409, corsHeaders);
+      }
 
       const { error: updErr } = await admin
         .from("profiles")

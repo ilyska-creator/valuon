@@ -323,7 +323,7 @@ ul {
 }
 
 [data-theme="light"] .navbar,
-:not([data-theme="dark"]) .navbar {
+html:not([data-theme="dark"]) .navbar {
     background: rgba(255, 255, 255, 0.75);
     border-bottom-color: rgba(0, 0, 0, 0.05);
 }
@@ -2814,7 +2814,7 @@ html.modal-open {
 }
 
 [data-theme="light"] .cookie-banner,
-:not([data-theme="dark"]) .cookie-banner {
+html:not([data-theme="dark"]) .cookie-banner {
     background: rgba(255, 255, 255, 0.95);
     border: 1px solid rgba(0, 0, 0, 0.08);
 }

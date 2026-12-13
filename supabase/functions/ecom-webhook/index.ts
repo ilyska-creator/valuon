@@ -11,6 +11,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 import { buildSignaturePayloadV2 } from "../_shared/receipt-signature.ts";
+import { extractClientIp } from "../_shared/ip.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -102,12 +103,33 @@ function sanitizeEmail(raw: unknown): string {
   return s && s.length <= 254 && EMAIL_REGEX.test(s) ? s : "";
 }
 
-function sanitizePhone(raw: unknown): string {
+const COUNTRY_DIAL_CODES: Record<string, string> = {
+  EE: "372", LV: "371", LT: "370", FI: "358", SE: "46", NO: "47", DK: "45",
+  DE: "49", FR: "33", ES: "34", IT: "39", NL: "31", BE: "32", AT: "43", CH: "41",
+  PL: "48", CZ: "420", SK: "421", PT: "351", IE: "353", GB: "44", US: "1", CA: "1",
+  RU: "7", UA: "380", KZ: "7", GE: "995", AM: "374", AU: "61", NZ: "64",
+};
+
+function sanitizePhone(raw: unknown, countryCode?: unknown): string {
   if (typeof raw !== "string") return "";
   const cleaned = raw.trim().replace(/[^\d+]/g, "");
   if (!cleaned) return "";
-  const withPlus = cleaned.startsWith("+") ? cleaned : `+${cleaned}`;
-  return E164_REGEX.test(withPlus) ? withPlus : "";
+  if (cleaned.startsWith("+")) {
+    return E164_REGEX.test(cleaned) ? cleaned : "";
+  }
+  if (cleaned.startsWith("00")) {
+    const candidate = `+${cleaned.slice(2)}`;
+    return E164_REGEX.test(candidate) ? candidate : "";
+  }
+  const cc = typeof countryCode === "string" ? countryCode.trim().toUpperCase() : "";
+  const dial = COUNTRY_DIAL_CODES[cc];
+  if (!dial) return "";
+  const local = cleaned.replace(/^0+/, "");
+  if (!local) return "";
+  const candidate = local.startsWith(dial) && local.length >= dial.length + 6
+    ? `+${local}`
+    : `+${dial}${local}`;
+  return E164_REGEX.test(candidate) ? candidate : "";
 }
 
 function extractProviderAndToken(url: URL): { provider: "shopify" | "woocommerce"; token: string } | null {
@@ -157,7 +179,8 @@ function parseShopifyOrder(
     : {};
 
   const customerEmail = sanitizeEmail(payload.email || payload.contact_email || customer.email);
-  const customerPhone = sanitizePhone(payload.phone || billing.phone || shipping.phone || customer.phone);
+  const customerCountry = billing.country_code || shipping.country_code || "";
+  const customerPhone = sanitizePhone(payload.phone || billing.phone || shipping.phone || customer.phone, customerCountry);
   const taxesIncluded = payload.taxes_included === true;
   const currency = typeof payload.currency === "string" && payload.currency.trim()
     ? payload.currency.trim().toUpperCase()
@@ -236,7 +259,7 @@ function parseWooCommerceOrder(
     : {};
 
   const customerEmail = sanitizeEmail(billing.email);
-  const customerPhone = sanitizePhone(billing.phone);
+  const customerPhone = sanitizePhone(billing.phone, billing.country);
   const currency = typeof payload.currency === "string" && payload.currency.trim()
     ? payload.currency.trim().toUpperCase()
     : shopCurrency;
@@ -498,10 +521,17 @@ async function issueReceiptForOrder(admin: any, shop: Record<string, unknown>, o
 }
 
 // deno-lint-ignore no-explicit-any
-async function applyOrderLifecycle(admin: any, shop: Record<string, unknown>, externalOrderId: string, preferredAction: "void" | "refund", reason: string) {
+async function applyOrderLifecycle(
+  admin: any,
+  shop: Record<string, unknown>,
+  externalOrderId: string,
+  preferredAction: "void" | "refund",
+  reason: string,
+  shopifyRefundPayload?: Record<string, unknown> | null,
+) {
   const { data: rec } = await admin
     .from("business_receipts")
-    .select("id, receipt_number, lifecycle_status")
+    .select("id, receipt_number, lifecycle_status, gross_total, refunded_amount")
     .eq("shop_id", shop.id)
     .eq("external_order_id", externalOrderId)
     .order("created_at", { ascending: false })
@@ -515,6 +545,69 @@ async function applyOrderLifecycle(admin: any, shop: Record<string, unknown>, ex
     return { ok: true, status: "duplicate" as const, receipt_number: Number(rec.receipt_number) };
   }
 
+  let refundItemsParam: Array<{ item_id: string; qty: number }> | null = null;
+  if (preferredAction === "refund" && shopifyRefundPayload) {
+    const rawRefundLines = Array.isArray(shopifyRefundPayload.refund_line_items)
+      ? (shopifyRefundPayload.refund_line_items as Array<Record<string, unknown>>)
+      : [];
+
+    if (rawRefundLines.length > 0) {
+      const { data: dbItems } = await admin
+        .from("receipt_items")
+        .select("id, item_name, qty, refunded_qty")
+        .eq("receipt_id", rec.id)
+        .order("sort_order", { ascending: true });
+
+      const remainingByItem = new Map<string, number>();
+      const itemList = Array.isArray(dbItems) ? dbItems : [];
+      for (const di of itemList) {
+        remainingByItem.set(String(di.id), Math.max(0, Number(di.qty || 0) - Number(di.refunded_qty || 0)));
+      }
+
+      const matched: Array<{ item_id: string; qty: number }> = [];
+      for (const rli of rawRefundLines) {
+        const reqQty = Math.max(0, Math.trunc(Number(rli?.quantity ?? 0) || 0));
+        if (reqQty <= 0) continue;
+        const li = (rli?.line_item && typeof rli.line_item === "object")
+          ? (rli.line_item as Record<string, unknown>)
+          : {};
+        const nameNorm = String(li.name || li.title || "").trim().slice(0, 200).toLowerCase();
+        if (!nameNorm) continue;
+
+        let toAllocate = reqQty;
+        for (const di of itemList) {
+          if (toAllocate <= 0) break;
+          const diName = String(di.item_name || "").trim().toLowerCase();
+          if (diName !== nameNorm) continue;
+          const rem = remainingByItem.get(String(di.id)) || 0;
+          if (rem <= 0) continue;
+          const take = Math.min(rem, toAllocate);
+          matched.push({ item_id: String(di.id), qty: take });
+          remainingByItem.set(String(di.id), rem - take);
+          toAllocate -= take;
+        }
+      }
+
+      if (matched.length === 0) {
+        return { ok: true, status: "ignored" as const, reason: "refund_items_already_refunded_or_unmatched", receipt_number: Number(rec.receipt_number) };
+      }
+      refundItemsParam = matched;
+    } else {
+      // No line items in Shopify refund (e.g. shipping-only or goodwill credit):
+      // Only treat as full refund if refunded transaction amount covers remaining gross total.
+      const txns = Array.isArray(shopifyRefundPayload.transactions)
+        ? (shopifyRefundPayload.transactions as Array<Record<string, unknown>>)
+        : [];
+      const refundedSum = txns
+        .filter((t) => String(t?.kind || "").toLowerCase() === "refund" && String(t?.status || "").toLowerCase() === "success")
+        .reduce((acc, t) => acc + Math.max(0, Number(t?.amount ?? 0) || 0), 0);
+      const remainingGross = Math.max(0, Number(rec.gross_total || 0) - Number(rec.refunded_amount || 0));
+      if (remainingGross > 0 && refundedSum + 0.02 < remainingGross) {
+        return { ok: true, status: "ignored" as const, reason: "non_item_partial_refund", receipt_number: Number(rec.receipt_number) };
+      }
+    }
+  }
+
   let actionToRun: "void" | "refund" = preferredAction;
   let { error: lcErr } = await admin.rpc("api_change_receipt_lifecycle", {
     p_shop_id: shop.id,
@@ -522,7 +615,7 @@ async function applyOrderLifecycle(admin: any, shop: Record<string, unknown>, ex
     p_receipt_id: rec.id,
     p_action: actionToRun,
     p_reason: reason.slice(0, 300),
-    p_items: null,
+    p_items: refundItemsParam,
   });
 
   // If void fails (e.g. > 24h window expired), gracefully fall back to full refund
@@ -586,6 +679,19 @@ Deno.serve(async (req: Request) => {
     return json({ ok: true, ignored: "integration_paused" }, 200);
   }
 
+  const clientIp = extractClientIp(req) || "unknown";
+  const { data: rlAllowed, error: rlErr } = await admin.rpc("check_and_log_rate_limit", {
+    p_bucket: "ecom_webhook",
+    p_subject: `${integration.id}:${clientIp}`,
+    p_limit: 120,
+    p_window: "00:01:00",
+  });
+  if (rlErr) {
+    console.error("[ecom-webhook] rate limit check failed:", rlErr.message);
+  } else if (rlAllowed === false) {
+    return json({ error: "rate_limited" }, 429);
+  }
+
   const topic = route.provider === "shopify"
     ? (req.headers.get("x-shopify-topic") || "unknown").trim().toLowerCase()
     : (req.headers.get("x-wc-webhook-topic") || "unknown").trim().toLowerCase();
@@ -609,14 +715,22 @@ Deno.serve(async (req: Request) => {
 
   const expectedSig = await computeHmacSha256Base64(signingSecret, rawBody);
   if (!incomingSig || !timingSafeEqual(incomingSig, expectedSig)) {
-    await logWebhookEvent(admin, {
-      shopId: integration.shop_id,
-      integrationId: integration.id,
-      provider: route.provider,
-      topic,
-      status: "error",
-      errorMessage: "Invalid HMAC signature (check Signing Secret)",
+    const { data: logAllowed } = await admin.rpc("check_and_log_rate_limit", {
+      p_bucket: "ecom_webhook_bad_sig",
+      p_subject: String(integration.id),
+      p_limit: 10,
+      p_window: "00:05:00",
     });
+    if (logAllowed !== false) {
+      await logWebhookEvent(admin, {
+        shopId: integration.shop_id,
+        integrationId: integration.id,
+        provider: route.provider,
+        topic,
+        status: "error",
+        errorMessage: "Invalid HMAC signature (check Signing Secret)",
+      });
+    }
     return json({ error: "invalid_signature" }, 401);
   }
 
@@ -641,7 +755,7 @@ Deno.serve(async (req: Request) => {
     .eq("id", integration.shop_id)
     .maybeSingle();
 
-  if (shopErr || !shop?.id) {
+  if (shopErr || !shop?.id || !shop.owner_id) {
     return json({ error: "shop_not_found" }, 404);
   }
 
@@ -695,7 +809,7 @@ Deno.serve(async (req: Request) => {
         if (!orderId) return json({ ok: true, ignored: true }, 200);
         const extId = `shopify:${orderId}`;
         const note = typeof payload.note === "string" && payload.note.trim() ? payload.note.trim() : "Refunded in Shopify";
-        const lc = await applyOrderLifecycle(admin, shop, extId, "refund", note);
+        const lc = await applyOrderLifecycle(admin, shop, extId, "refund", note, payload);
         await logWebhookEvent(admin, {
           shopId: shop.id,
           integrationId: integration.id,

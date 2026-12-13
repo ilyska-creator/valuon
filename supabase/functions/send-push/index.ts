@@ -49,7 +49,9 @@ function telegramEmojiForType(type: string): string {
     case 'phone_unlinked': return '🔕';
     case 'warranty_expiring_today':
     case 'warranty_expired': return '⚠️';
-    default: return '⏰';
+    case 'warranty_expiring_7d':
+    case 'warranty_expiring_30d': return '⏰';
+    default: return '🔔';
   }
 }
 

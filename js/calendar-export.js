@@ -1,4 +1,36 @@
-import { logError } from './security.js?v=202612130428';
+import { logError } from './security.js?v=202612130527';
+import { isTelegramMiniApp } from './telegram-miniapp.js?v=202612130527';
+
+async function saveBlobFile(blob, filename, notify, lang) {
+    if (isTelegramMiniApp()) {
+        try {
+            const file = new File([blob], filename, { type: blob.type || 'text/calendar' });
+            if (typeof navigator.share === 'function' && (!navigator.canShare || navigator.canShare({ files: [file] }))) {
+                await navigator.share({ files: [file], title: filename });
+                return true;
+            }
+        } catch (err) {
+            if (err?.name === 'AbortError') return false;
+        }
+        notify(
+            lang === 'ru'
+                ? 'Откройте Valuon в браузере, чтобы скачать файл календаря'
+                : 'Open Valuon in your browser to download the calendar file',
+            'info'
+        );
+        return false;
+    }
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = filename;
+    link.style.display = 'none';
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
+    return true;
+}
 
 const SUMMARY_TEMPLATES = {
     ru: 'Гарантия истекает: {name}',
@@ -197,20 +229,14 @@ export function downloadAllICS(items) {
         }
 
         const blob = new Blob([result.content], { type: 'text/calendar;charset=utf-8' });
-        const url = URL.createObjectURL(blob);
-        const link = document.createElement('a');
-        link.href = url;
-        link.download = `valuon-warranties-${formatDateValue(new Date())}.ics`;
-        link.style.display = 'none';
-        document.body.appendChild(link);
-        link.click();
-        link.remove();
-        setTimeout(() => URL.revokeObjectURL(url), 2000);
-
-        const tpl = t.calendar_all_toast || (lang === 'ru'
-            ? 'Экспортировано гарантий в календарь: {n}'
-            : 'Exported {n} warranties to calendar');
-        notify(tpl.replace('{n}', String(result.count)), 'success');
+        const filename = `valuon-warranties-${formatDateValue(new Date())}.ics`;
+        saveBlobFile(blob, filename, notify, lang).then((saved) => {
+            if (!saved) return;
+            const tpl = t.calendar_all_toast || (lang === 'ru'
+                ? 'Экспортировано гарантий в календарь: {n}'
+                : 'Exported {n} warranties to calendar');
+            notify(tpl.replace('{n}', String(result.count)), 'success');
+        });
         return result.count;
     } catch (err) {
         logError('calendar:exportAll', err);
@@ -244,19 +270,14 @@ export function downloadICS(item) {
         }
 
         const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
-        const url = URL.createObjectURL(blob);
-        const link = document.createElement('a');
-        link.href = url;
-        link.download = ['valuon-warranty', formatDateValue(endDate), slugify(item.name || item.item_name || '')].filter(Boolean).join('-') + '.ics';
-        link.style.display = 'none';
-        document.body.appendChild(link);
-        link.click();
-        link.remove();
-        setTimeout(() => URL.revokeObjectURL(url), 2000);
-
-        notify(t.calendar_added_toast || (currentLang() === 'ru'
-            ? 'Событие добавлено в календарь'
-            : 'Event added to your calendar'), 'success');
+        const filename = ['valuon-warranty', formatDateValue(endDate), slugify(item.name || item.item_name || '')].filter(Boolean).join('-') + '.ics';
+        const lang = currentLang();
+        saveBlobFile(blob, filename, notify, lang).then((saved) => {
+            if (!saved) return;
+            notify(t.calendar_added_toast || (lang === 'ru'
+                ? 'Событие добавлено в календарь'
+                : 'Event added to your calendar'), 'success');
+        });
     } catch (err) {
         logError('calendar:export', err);
         notify(t.msg_calendar_error || (currentLang() === 'ru'

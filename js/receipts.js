@@ -1,11 +1,11 @@
-import { requireAuth, setupLogout, getCurrentProfile } from './dashboard-auth.js?v=202612130428';
-import { escapeHtml, logError, pluralRu } from './security.js?v=202612130428';
-import { attachModalA11y } from './modal-a11y.js?v=202612130428';
-import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612130428';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612130428';
-import { parseLocalDate } from './warranty-utils.js?v=202612130428';
-import { collapseAndRemove, haptic, pulseHighlight } from './ui-effects.js?v=202612130428';
-import { isTelegramMiniApp, downloadFileInMiniApp } from './telegram-miniapp.js?v=202612130428';
+import { requireAuth, setupLogout, getCurrentProfile } from './dashboard-auth.js?v=202612130527';
+import { escapeHtml, logError, pluralRu } from './security.js?v=202612130527';
+import { attachModalA11y } from './modal-a11y.js?v=202612130527';
+import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612130527';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612130527';
+import { parseLocalDate } from './warranty-utils.js?v=202612130527';
+import { collapseAndRemove, haptic, pulseHighlight } from './ui-effects.js?v=202612130527';
+import { isTelegramMiniApp, downloadFileInMiniApp } from './telegram-miniapp.js?v=202612130527';
 
 let pendingDeleteId = null;
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
@@ -43,6 +43,11 @@ window.addEventListener('lang-changed', (e) => {
 
 function getLang() {
     return (window.getValuonLang ? window.getValuonLang() : 'en');
+}
+
+function getT() {
+    const lang = getLang();
+    return window.dashboardTranslations?.[lang] || window.dashboardTranslations?.en || {};
 }
 
 // Вкладки и заголовок секции теперь статичны в HTML (как на странице
@@ -1692,7 +1697,7 @@ function restoreListeners(client, userId) {
         modal.setAttribute('aria-hidden', 'false');
 
         try {
-            const rg = await import('./receipt-generator.js?v=202612130428');
+            const rg = await import('./receipt-generator.js?v=202612130527');
             const qrPayload = verifyUrl || rg.buildQrPayload(receipt)?.data;
             if (qrPayload && imgEl) {
                 const renderQr = () => {
@@ -1720,7 +1725,7 @@ function restoreListeners(client, userId) {
             btn.disabled = true;
             btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
             try {
-                const { ensurePdfLibsLoaded, downloadReceiptPDF } = await import('./receipt-generator.js?v=202612130428');
+                const { ensurePdfLibsLoaded, downloadReceiptPDF } = await import('./receipt-generator.js?v=202612130527');
                 await ensurePdfLibsLoaded();
                 const userPhoneForPdf = await fetchCurrentUserPhone(client, userId);
                 const pdfOrFilter = buildBuyerReceiptOrFilter({ userId, email: currentUserEmail, phone: userPhoneForPdf });
@@ -2177,6 +2182,7 @@ function createUploadModal(client, userId) {
         document.documentElement.classList.add('modal-open');
         setUploadModalMode(true);
         setFieldsLocked(false);
+        userEditedFields.clear();
         clearSelectedFile();
 
         const existingAtts = getReceiptAttachments(rec);
@@ -2433,7 +2439,7 @@ function createUploadModal(client, userId) {
         setOcrStatus(t.ocr_preparing || (isRu ? 'Загрузка распознавания (в браузере, фото никуда не отправляется)…' : 'Running local OCR in your browser…'));
 
         try {
-            const ocrMod = await import('./receipt-ocr.js?v=202612130428');
+            const ocrMod = await import('./receipt-ocr.js?v=202612130527');
             ocrModRef = ocrMod;
             const { scanReceiptFile } = ocrMod;
             if (signal.aborted) return;
@@ -2860,20 +2866,23 @@ function createUploadModal(client, userId) {
                 });
 
                 const primary = finalAttachments[0];
+                const updatePayload = {
+                    item_id: selectedItemId,
+                    receipt_name: receiptName,
+                    store_name: storeName,
+                    amount: parsedAmount,
+                    purchase_date: purchaseDateVal || null,
+                    currency: currencySelect?.value || userDefaultCurrency,
+                    file_path: primary.path || '',
+                    file_type: primary.type || '',
+                    attachments: finalAttachments.map(({ path, type, name }) => ({ path, type, name })),
+                };
+                if (primary.url) {
+                    updatePayload.file_url = primary.url;
+                }
                 const { error: updError } = await client
                     .from('receipts')
-                    .update({
-                        item_id: selectedItemId,
-                        receipt_name: receiptName,
-                        store_name: storeName,
-                        amount: parsedAmount,
-                        purchase_date: purchaseDateVal || null,
-                        currency: currencySelect?.value || userDefaultCurrency,
-                        file_url: primary.url || '',
-                        file_path: primary.path || '',
-                        file_type: primary.type || '',
-                        attachments: finalAttachments.map(({ path, type, name }) => ({ path, type, name })),
-                    })
+                    .update(updatePayload)
                     .eq('id', editingReceiptId)
                     .eq('user_id', userId);
                 if (updError) throw updError;

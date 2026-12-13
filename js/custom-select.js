@@ -82,6 +82,12 @@ class CustomSelect {
                 }
             }
         }
+        if (!this.trigger.hasAttribute('aria-labelledby') && !this.trigger.hasAttribute('aria-label')) {
+            const selectAriaLabel = this.select.getAttribute('aria-label');
+            if (selectAriaLabel) {
+                this.trigger.setAttribute('aria-label', selectAriaLabel);
+            }
+        }
 
         this.render();
         this.sync();
@@ -126,7 +132,13 @@ class CustomSelect {
             if (phKey) {
                 this.search.setAttribute('data-i18n-placeholder', phKey);
                 const phText = this.getTranslation(phKey);
-                if (phText) this.search.placeholder = phText;
+                if (phText) {
+                    this.search.placeholder = phText;
+                    this.search.setAttribute('aria-label', phText);
+                }
+            }
+            if (!this.search.hasAttribute('aria-label')) {
+                this.search.setAttribute('aria-label', this.search.placeholder || 'Search options');
             }
             header.appendChild(this.search);
 
@@ -301,11 +313,11 @@ class CustomSelect {
         } else if (e.key === 'Enter') {
             e.preventDefault();
             const hl = this.dropdown.querySelector('.custom-select-option.highlighted');
-            if (hl) this.setValue(hl.dataset.value);
+            if (hl) this.setValue(hl.dataset.value, { restoreFocus: true });
         } else if (e.key === 'Escape') {
             e.preventDefault();
             e.stopPropagation();
-            this.close();
+            this.close({ restoreFocus: true });
         } else if (e.key === 'Tab') {
             this.close();
         }
@@ -651,11 +663,11 @@ class CustomSelect {
         this.dropdown.style.transformOrigin = origin;
     }
 
-    setValue(val) {
+    setValue(val, { restoreFocus = false } = {}) {
         this.select.value = val;
         this.select.dispatchEvent(new Event('change', { bubbles: true }));
         this.sync();
-        this.close();
+        this.close({ restoreFocus });
     }
 
     bind() {
@@ -680,8 +692,8 @@ class CustomSelect {
                 e.preventDefault();
                 if (this.isOpen) {
                     const hl = this.dropdown.querySelector('.highlighted');
-                    if (hl) this.setValue(hl.dataset.value);
-                    else this.close();
+                    if (hl) this.setValue(hl.dataset.value, { restoreFocus: true });
+                    else this.close({ restoreFocus: true });
                 } else {
                     this.open();
                 }

@@ -1,15 +1,15 @@
-import { supabase, setSessionOnly } from './supabase-client.js?v=202612130428';
-import { checkLoginRateLimit, resetLoginRateLimit, setLoadingButton, resetLoadingButton, isValidEmail, logError, mountTurnstile, executeTurnstileOnDemand, clearTurnstileOnDemand, getResendCooldownLeft, setResendCooldown } from './security.js?v=202612130428';
-import { populateDialCodeSelect, wirePhoneInputPair, getDefaultPhoneCountry } from './phone-utils.js?v=202612130428';
-import { createSegmentedIndicator, prefersReducedMotion } from './segmented-indicator.js?v=202612130428';
-import { attachModalA11y } from './modal-a11y.js?v=202612130428';
+import { supabase, setSessionOnly } from './supabase-client.js?v=202612130527';
+import { checkLoginRateLimit, resetLoginRateLimit, setLoadingButton, resetLoadingButton, isValidEmail, logError, mountTurnstile, executeTurnstileOnDemand, clearTurnstileOnDemand, getResendCooldownLeft, setResendCooldown } from './security.js?v=202612130527';
+import { populateDialCodeSelect, wirePhoneInputPair, getDefaultPhoneCountry } from './phone-utils.js?v=202612130527';
+import { createSegmentedIndicator, prefersReducedMotion } from './segmented-indicator.js?v=202612130527';
+import { attachModalA11y } from './modal-a11y.js?v=202612130527';
 import {
     isTelegramMiniApp,
     linkTelegramInMiniApp,
     startTelegramWebLogin,
     pollTelegramWebLogin,
     renderTelegramLoginQr,
-} from './telegram-miniapp.js?v=202612130428';
+} from './telegram-miniapp.js?v=202612130527';
 
 function tr(key, fallback, params) {
     const res = typeof window.t === 'function' ? window.t(key, params) : key;
@@ -684,7 +684,9 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     tgWebCancelBtn?.addEventListener('click', stopTgWebLogin);
 
-    if (tgWebBtn && !isTelegramMiniApp()) {
+    if (tgWebBtn && isTelegramMiniApp()) {
+        tgWebBtn.classList.add('hidden');
+    } else if (tgWebBtn) {
         tgWebBtn.addEventListener('click', async () => {
             if (tgWebBtn.disabled) return;
             const origHtml = tgWebBtn.innerHTML;

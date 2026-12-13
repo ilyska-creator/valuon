@@ -2282,7 +2282,7 @@
 }
 
 [data-theme="light"] .warranty-chip,
-:not([data-theme="dark"]) .warranty-chip {
+html:not([data-theme="dark"]) .warranty-chip {
     background: rgba(0, 0, 0, 0.04);
     color: var(--text-muted);
 }
@@ -3583,7 +3583,7 @@
 }
 
 [data-theme="light"] .bottom-nav,
-:not([data-theme="dark"]) .bottom-nav {
+html:not([data-theme="dark"]) .bottom-nav {
     background: rgba(255, 255, 255, 0.3);
     border-color: rgba(0, 0, 0, 0.05);
 }

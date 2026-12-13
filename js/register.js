@@ -1,12 +1,12 @@
-import { supabase, setSessionOnly } from './supabase-client.js?v=202612130428';
-import { checkSignupRateLimit, isValidEmail, logError, mountTurnstile, executeTurnstileOnDemand, clearTurnstileOnDemand, getResendCooldownLeft, setResendCooldown } from './security.js?v=202612130428';
-import { initPasswordStrength, checkPasswordStrength, initPasswordMatch } from './password-strength.js?v=202612130428';
-import { getAuthSession } from './dashboard-auth.js?v=202612130428';
-import { prefersReducedMotion } from './segmented-indicator.js?v=202612130428';
-import { haptic } from './ui-effects.js?v=202612130428';
+import { supabase, setSessionOnly } from './supabase-client.js?v=202612130527';
+import { checkSignupRateLimit, isValidEmail, logError, mountTurnstile, executeTurnstileOnDemand, clearTurnstileOnDemand, getResendCooldownLeft, setResendCooldown } from './security.js?v=202612130527';
+import { initPasswordStrength, checkPasswordStrength, initPasswordMatch } from './password-strength.js?v=202612130527';
+import { getAuthSession } from './dashboard-auth.js?v=202612130527';
+import { prefersReducedMotion } from './segmented-indicator.js?v=202612130527';
+import { haptic } from './ui-effects.js?v=202612130527';
 import {
     linkTelegramInMiniApp,
-} from './telegram-miniapp.js?v=202612130428';
+} from './telegram-miniapp.js?v=202612130527';
 
 const getLang = () => (window.getValuonLang ? window.getValuonLang() : 'en');
 
@@ -771,7 +771,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 const safeRedirect = getSafeRedirect();
                 const viewHashMatch = safeRedirect.match(/#view-([a-z0-9_-]+)$/i);
                 if (viewHashMatch) {
-                    try { sessionStorage.setItem('dashboard-view', viewHashMatch[1]); } catch (_) { /* ignore */ }
+                    try { sessionStorage.setItem('dashboard-view', `view-${viewHashMatch[1]}`); } catch (_) { /* ignore */ }
                 }
                 const redirectTo = new URL(safeRedirect.replace(/#.*$/, ''), window.location.origin).href;
                 const { error } = await supabase.auth.signInWithOAuth({

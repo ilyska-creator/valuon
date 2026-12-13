@@ -1,7 +1,7 @@
-import { supabase, SUPABASE_URL } from './supabase-client.js?v=202612130428';
-import { logError } from './security.js?v=202612130428';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612130428';
-import { morphCopyButton, haptic } from './ui-effects.js?v=202612130428';
+import { supabase, SUPABASE_URL } from './supabase-client.js?v=202612130527';
+import { logError } from './security.js?v=202612130527';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612130527';
+import { morphCopyButton, haptic } from './ui-effects.js?v=202612130527';
 import './telegram-miniapp.js?v=202612131201';
 
 const verifyTabsWrap = document.querySelector('.verify-tabs');
@@ -1238,7 +1238,10 @@ function showResult(status, data, { isRerender = false } = {}) {
     if (status !== 'success') {
         copyBtn && (copyBtn.style.display = 'none');
         copyLinkBtn && (copyLinkBtn.style.display = 'none');
-        try { sessionStorage.removeItem(VERIFY_SESSION_SIG_KEY); } catch (_) { /* ignore */ }
+        try {
+            sessionStorage.removeItem(VERIFY_SESSION_SIG_KEY);
+            sessionStorage.removeItem(VERIFY_SESSION_SHORT_KEY);
+        } catch (_) { /* ignore */ }
         if (cryptoDetailsEl) {
             resetCryptoDetailsAnim();
             cryptoDetailsEl.open = false;
@@ -1831,8 +1834,7 @@ fileInput?.addEventListener('change', async () => {
     const file = fileInput.files?.[0];
     if (!file) return;
 
-    const isAllowedType = file.type === 'application/pdf' || file.type.startsWith('image/');
-    if (!isAllowedType) {
+    if (!isAllowedUploadFile(file)) {
         window.showToast(window.t('file_type_not_supported'), 'error');
         fileInput.value = '';
         return;

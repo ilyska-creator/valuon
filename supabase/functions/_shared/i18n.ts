@@ -218,8 +218,7 @@ export function formatPushNotification(
       return { ...map[lang], url: '/dashboard#view-notifications' };
     }
     case 'warranty_expiring_7d':
-    case 'warranty_expiring_30d':
-    default: {
+    case 'warranty_expiring_30d': {
       let days: number | null = null;
       if (typeof p.warranty_end_date === 'string') {
         const endMs = Date.parse(`${p.warranty_end_date}T00:00:00Z`);
@@ -257,6 +256,39 @@ export function formatPushNotification(
         body: days !== null ? bodiesWithDays[lang] : bodiesSoon[lang],
         url: '/dashboard#view-notifications',
       };
+    }
+    case 'setup_email': {
+      const map: Record<ValuonLang, { title: string; body: string }> = {
+        en: { title: 'Add your email address', body: 'Link an email in Settings to keep access to your Valuon account.' },
+        ru: { title: 'Добавьте email в настройках', body: 'Привяжите почту, чтобы не потерять доступ к аккаунту Valuon.' },
+        et: { title: 'Lisa oma e-posti aadress', body: 'Seo e-post seadetes, et säilitada ligipääs oma Valuoni kontole.' },
+        de: { title: 'E-Mail-Adresse hinzufügen', body: 'Verknüpfe eine E-Mail in den Einstellungen für sicheren Kontozugriff.' },
+        fr: { title: 'Ajoutez votre adresse e-mail', body: 'Liez un e-mail dans les paramètres pour sécuriser l’accès à votre compte.' },
+        es: { title: 'Añade tu correo electrónico', body: 'Vincula un correo en Ajustes para proteger el acceso a tu cuenta.' },
+      };
+      return { ...map[lang], url: '/dashboard#view-settings' };
+    }
+    case 'setup_password': {
+      const map: Record<ValuonLang, { title: string; body: string }> = {
+        en: { title: 'Set an account password', body: 'Create a password in Settings so you can sign in from any browser.' },
+        ru: { title: 'Установите пароль для аккаунта', body: 'Задайте пароль в настройках, чтобы входить с любого браузера.' },
+        et: { title: 'Määra konto parool', body: 'Loo seadetes parool, et saaksid sisse logida igast brauserist.' },
+        de: { title: 'Kontopasswort festlegen', body: 'Lege in den Einstellungen ein Passwort für die Anmeldung im Browser fest.' },
+        fr: { title: 'Définissez un mot de passe', body: 'Créez un mot de passe dans les paramètres pour vous connecter partout.' },
+        es: { title: 'Configura una contraseña', body: 'Crea una contraseña en Ajustes para iniciar sesión desde cualquier navegador.' },
+      };
+      return { ...map[lang], url: '/dashboard#view-settings' };
+    }
+    default: {
+      const map: Record<ValuonLang, { title: string; body: string }> = {
+        en: { title: 'Valuon notification', body: 'You have a new update in your Valuon account.' },
+        ru: { title: 'Уведомление Valuon', body: 'В вашем аккаунте Valuon появилось новое уведомление.' },
+        et: { title: 'Valuoni teavitus', body: 'Sinu Valuoni kontol on uus teavitus.' },
+        de: { title: 'Valuon-Benachrichtigung', body: 'Du hast eine neue Mitteilung in deinem Valuon-Konto.' },
+        fr: { title: 'Notification Valuon', body: 'Vous avez une nouvelle notification dans votre compte Valuon.' },
+        es: { title: 'Notificación de Valuon', body: 'Tienes una nueva notificación en tu cuenta de Valuon.' },
+      };
+      return { ...map[lang], url: '/dashboard#view-notifications' };
     }
   }
 }

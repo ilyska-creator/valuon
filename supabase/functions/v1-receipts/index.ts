@@ -12,6 +12,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 import { buildSignaturePayloadV2 } from "../_shared/receipt-signature.ts";
+import { extractClientIp } from "../_shared/ip.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -229,7 +230,7 @@ async function authenticateApiKey(
     .eq("id", keyRow.shop_id)
     .maybeSingle();
 
-  if (shopErr || !shop?.id) return null;
+  if (shopErr || !shop?.id || !shop.owner_id) return null;
 
   // Throttle last_used_at updates to once per 60s to avoid unnecessary write load
   const lastUsedMs = keyRow.last_used_at ? Date.parse(String(keyRow.last_used_at)) : 0;
@@ -264,6 +265,20 @@ Deno.serve(async (req: Request) => {
   const auth = await authenticateApiKey(req, serviceClient);
   if (!auth) {
     return json({ error: "unauthorized", message: "Valid Shop API key (Bearer vl_live_...) is required." }, 401);
+  }
+
+  const clientIp = extractClientIp(req) || "unknown";
+  const rlSubject = `${auth.shopId}:${await sha256Hex(clientIp)}`;
+  const { data: rlAllowed, error: rlErr } = await serviceClient.rpc("check_and_log_rate_limit", {
+    p_bucket: "v1_receipts",
+    p_subject: rlSubject,
+    p_limit: 120,
+    p_window: "00:01:00",
+  });
+  if (rlErr) {
+    console.error("[v1-receipts] rate limit check failed:", rlErr.message);
+  } else if (rlAllowed === false) {
+    return json({ error: "rate_limited", message: "Too many API requests. Please retry shortly." }, 429);
   }
 
   const url = new URL(req.url);
@@ -453,6 +468,8 @@ Deno.serve(async (req: Request) => {
     const category = typeof it?.category === "string" ? it.category.trim() : "";
     const qty = Number(it?.qty ?? 1);
     const unitPrice = Number(it?.unit_price);
+    const hasEnteredPrice = it?.price_incl_vat === true && it?.entered_price !== undefined && it?.entered_price !== null;
+    const enteredPrice = hasEnteredPrice ? Number(it.entered_price) : unitPrice;
     const warranty = Number(it?.warranty_months ?? 0);
     const warrantyDays = Number(it?.warranty_days ?? 0);
     if (
@@ -461,6 +478,7 @@ Deno.serve(async (req: Request) => {
       category.length > MAX_CATEGORY_LEN ||
       !Number.isFinite(qty) || qty <= 0 || qty > MAX_QTY ||
       !Number.isFinite(unitPrice) || unitPrice < 0 || unitPrice > MAX_UNIT_PRICE ||
+      (hasEnteredPrice && (!Number.isFinite(enteredPrice) || enteredPrice < 0 || enteredPrice > MAX_UNIT_PRICE)) ||
       !Number.isFinite(warranty) || !Number.isInteger(warranty) || warranty < 0 || warranty > MAX_WARRANTY_MONTHS ||
       !Number.isFinite(warrantyDays) || !Number.isInteger(warrantyDays) || warrantyDays < 0 || warrantyDays > 3650
     ) {

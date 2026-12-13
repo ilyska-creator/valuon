@@ -5,7 +5,7 @@
 // are in different trust domains (a shop's item/store name ends up
 // rendered in a *buyer's* browser when they download their receipt).
 
-import { getCustomerContactLines, formatPhoneDisplay } from './phone-utils.js?v=202612130428';
+import { getCustomerContactLines, formatPhoneDisplay } from './phone-utils.js?v=202612130527';
 
 const FONTS_LINK_ID = 'valuon-receipt-fonts';
 const CARD_WIDTH = 800; // css px — the layout units below assume this width
@@ -411,13 +411,24 @@ function buildTotalsBlock(receipt, items, moneyFn) {
     const vatAmount = Number(receipt.vat_amount) || 0;
     const grossTotal = Number(receipt.gross_total) || 0;
 
-    const grossBeforeDiscount = items.reduce((sum, it) => sum + (Number(it.qty) || 0) * (Number(it.unit_price) || 0), 0);
-    const totalDiscount = Math.max(0, grossBeforeDiscount - netTotal);
-
-    box.appendChild(row('Net amount', moneyFn(netTotal)));
-    if (totalDiscount > 0.005) {
-        box.appendChild(row('Discount', `−${moneyFn(totalDiscount)}`, { color: COLORS.discountText, fontWeight: '500' }));
+    let totalNetDiscount = 0;
+    let totalGrossDiscount = 0;
+    for (const it of items) {
+        const pct = deriveDiscountPct(it);
+        if (pct <= 0) continue;
+        const baseNet = (Number(it.qty) || 0) * (Number(it.unit_price) || 0);
+        const itemNet = Number.isFinite(Number(it.net_total)) ? Number(it.net_total) : baseNet * (1 - pct / 100);
+        const itemNetDisc = Math.max(0, baseNet - itemNet);
+        const itemVatRate = Number(it.vat_rate) || 0;
+        totalNetDiscount += itemNetDisc;
+        totalGrossDiscount += itemNetDisc * (1 + itemVatRate / 100);
     }
+
+    if (totalNetDiscount > 0.005) {
+        box.appendChild(row('Subtotal', moneyFn(netTotal + totalNetDiscount)));
+        box.appendChild(row('Discount', `−${moneyFn(totalNetDiscount)}`, { color: COLORS.discountText, fontWeight: '500' }));
+    }
+    box.appendChild(row('Net amount', moneyFn(netTotal)));
 
     const rates = [...new Set(items.map((it) => (it.vat_rate !== undefined && it.vat_rate !== null ? Number(it.vat_rate) : null)).filter((v) => v !== null))].sort((a, b) => a - b);
     const vatLabel = rates.length <= 1 ? `Tax${rates.length ? ` (${rates[0]}%)` : ''}` : `Tax (${rates.join('/')}%)`;
@@ -441,10 +452,10 @@ function buildTotalsBlock(receipt, items, moneyFn) {
 
     const wrapper = el('div', {});
     wrapper.appendChild(block);
-    if (totalDiscount > 0.005) {
+    if (totalGrossDiscount > 0.005) {
         wrapper.appendChild(el('div', {
             marginTop: '10px', textAlign: 'right', fontSize: '11.5px', color: COLORS.accent,
-        }, { text: `You saved ${moneyFn(totalDiscount)} on this order` }));
+        }, { text: `You saved ${moneyFn(totalGrossDiscount)} on this order` }));
     }
     return wrapper;
 }

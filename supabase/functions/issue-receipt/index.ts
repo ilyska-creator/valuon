@@ -260,6 +260,8 @@ Deno.serve(async (req: Request) => {
     const category = typeof it?.category === "string" ? it.category.trim() : "";
     const qty = Number(it?.qty);
     const unitPrice = Number(it?.unit_price);
+    const hasEnteredPrice = it?.price_incl_vat === true && it?.entered_price !== undefined && it?.entered_price !== null;
+    const enteredPrice = hasEnteredPrice ? Number(it.entered_price) : unitPrice;
     const warranty = Number(it?.warranty_months ?? 0);
     const warrantyDays = Number(it?.warranty_days ?? 0);
     if (
@@ -268,6 +270,7 @@ Deno.serve(async (req: Request) => {
       category.length > MAX_CATEGORY_LEN ||
       !Number.isFinite(qty) || qty <= 0 || qty > MAX_QTY ||
       !Number.isFinite(unitPrice) || unitPrice < 0 || unitPrice > MAX_UNIT_PRICE ||
+      (hasEnteredPrice && (!Number.isFinite(enteredPrice) || enteredPrice < 0 || enteredPrice > MAX_UNIT_PRICE)) ||
       !Number.isFinite(warranty) || !Number.isInteger(warranty) ||
       warranty < 0 || warranty > MAX_WARRANTY_MONTHS ||
       !Number.isFinite(warrantyDays) || !Number.isInteger(warrantyDays) ||

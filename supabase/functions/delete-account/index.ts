@@ -104,7 +104,7 @@ Deno.serve(async (req: Request) => {
   }
   const user = userData.user;
 
-  let body: { password?: string; confirm_email?: string } = {};
+  let body: { password?: string; confirm_email?: string; confirm_telegram?: boolean } = {};
   try {
     const parsed = await req.json();
     if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
@@ -132,11 +132,17 @@ Deno.serve(async (req: Request) => {
     return json({ error: "rate_limited" }, 429, corsHeaders);
   }
 
-  // Determine whether user has a password (email identity) or is OAuth-only
+  // Determine whether user has a password (email identity), is OAuth-only, or is a synthetic Telegram-only account
   const identities = Array.isArray(user.identities) ? user.identities : [];
-  const hasEmailIdentity = identities.some((id: { provider?: string }) => id?.provider === "email");
+  const actualEmail = String(user.email || "").trim().toLowerCase();
+  const isSyntheticTg = /@telegram\.valuon\.local$/i.test(actualEmail);
+  const hasEmailIdentity = !isSyntheticTg && identities.some((id: { provider?: string }) => id?.provider === "email");
 
-  if (hasEmailIdentity) {
+  if (isSyntheticTg) {
+    if (body.confirm_telegram !== true && String(body.confirm_email || "").trim().toLowerCase() !== actualEmail) {
+      return json({ error: "confirm_email_mismatch" }, 403, corsHeaders);
+    }
+  } else if (hasEmailIdentity) {
     const password = typeof body.password === "string" ? body.password : "";
     if (!password) {
       return json({ error: "password_required" }, 400, corsHeaders);
@@ -154,7 +160,6 @@ Deno.serve(async (req: Request) => {
     }
   } else {
     const confirmEmail = typeof body.confirm_email === "string" ? body.confirm_email.trim().toLowerCase() : "";
-    const actualEmail = String(user.email || "").trim().toLowerCase();
     if (!actualEmail || confirmEmail !== actualEmail) {
       return json({ error: "confirm_email_mismatch" }, 403, corsHeaders);
     }
@@ -234,6 +239,23 @@ Deno.serve(async (req: Request) => {
   if (prepErr) {
     console.error("[delete-account] gdpr_prepare_account_deletion error:", prepErr);
     return json({ error: "cleanup_failed" }, 500, corsHeaders);
+  }
+
+  // Ensure API keys are revoked and e-commerce integrations disabled for any retained/anonymized shops
+  const ownedShopIds = (userShops || []).map((s) => s.id).filter(Boolean);
+  if (ownedShopIds.length > 0) {
+    const nowIso = new Date().toISOString();
+    await Promise.all([
+      serviceClient
+        .from("shop_api_keys")
+        .update({ revoked_at: nowIso })
+        .in("shop_id", ownedShopIds)
+        .is("revoked_at", null),
+      serviceClient
+        .from("shop_integrations")
+        .update({ is_active: false, signing_secret: "", updated_at: nowIso })
+        .in("shop_id", ownedShopIds),
+    ]);
   }
 
   // Best-effort cleanup of any paths added in the race window between step 1 and step 3

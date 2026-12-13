@@ -1,7 +1,7 @@
 // Lazy-loaded CSV / Excel product catalog importer for Business Panel
 
-import { escapeHtml } from './security.js?v=202612130428';
-import { attachModalA11y } from './modal-a11y.js?v=202612130428';
+import { escapeHtml } from './security.js?v=202612130527';
+import { attachModalA11y } from './modal-a11y.js?v=202612130527';
 
 const MAX_FILE_BYTES = 5 * 1024 * 1024; // 5 MB
 const MAX_ROWS = 2000;
@@ -307,8 +307,10 @@ function parseRowsToCatalogEntries(rawRows, existingProducts, lang, defaultPrice
         }
 
         const rawWarStr = String(getCell('warranty_months') ?? '').trim();
+        const daysUnitRe = /\s*(?:d|day|days|д|дн|дней|дня|день|t|tag|tage|j|jour|jours|p|päev|päeva)\.?$/i;
         const isDaysCell = /(?:^|\d)\s*(?:d|day|days|д|дн|дней|дня|день|t|tag|tage|j|jour|jours|p|päev|päeva)\.?$/i.test(rawWarStr);
-        const warParsed = parseNumberCell(rawWarStr);
+        const cleanWarStr = isDaysCell ? rawWarStr.replace(daysUnitRe, '').trim() : rawWarStr;
+        const warParsed = parseNumberCell(cleanWarStr);
         const warNum = warParsed.empty ? 0 : Math.round(warParsed.value);
         const warDays = isDaysCell ? warNum : 0;
         const warVal = isDaysCell ? 0 : warNum;
