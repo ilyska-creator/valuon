@@ -1164,6 +1164,20 @@ html.scroll-locked {
     color: var(--primary);
 }
 
+.footer-col a.footer-social-link {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: fit-content;
+}
+
+.footer-col a.footer-social-link svg,
+.footer-col a.footer-social-link i {
+    flex-shrink: 0;
+    width: 15px;
+    text-align: center;
+}
+
 .socials {
     display: flex;
     gap: 16px;
