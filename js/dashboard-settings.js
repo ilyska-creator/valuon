@@ -1,16 +1,16 @@
-import { requireAuth, invalidateProfileCache, markExplicitLogout, resolveAppRoute } from './dashboard-auth.js?v=202612131034';
-import { isValidEmail, logError } from './security.js?v=202612131034';
-import { refreshNotifBadge } from './dashboard-notifications.js?v=202612131034';
+import { requireAuth, invalidateProfileCache, markExplicitLogout, resolveAppRoute } from './dashboard-auth.js?v=202612131041';
+import { isValidEmail, logError } from './security.js?v=202612131041';
+import { refreshNotifBadge } from './dashboard-notifications.js?v=202612131041';
 import {
     checkPasswordStrength,
     initPasswordStrength,
     initPasswordMatch
-} from './password-strength.js?v=202612131034';
-import { formatPhoneDisplay, buildBuyerReceiptOrFilter } from './phone-utils.js?v=202612131034';
-import { attachModalA11y } from './modal-a11y.js?v=202612131034';
-import { subscribeWebPush } from './push-helper.js?v=202612131034';
-import { isNoWarranty, calculateDaysLeft } from './warranty-utils.js?v=202612131034';
-import { isTelegramMiniApp } from './telegram-miniapp.js?v=202612131034';
+} from './password-strength.js?v=202612131041';
+import { formatPhoneDisplay, buildBuyerReceiptOrFilter } from './phone-utils.js?v=202612131041';
+import { attachModalA11y } from './modal-a11y.js?v=202612131041';
+import { subscribeWebPush } from './push-helper.js?v=202612131041';
+import { isNoWarranty, calculateDaysLeft } from './warranty-utils.js?v=202612131041';
+import { isTelegramMiniApp } from './telegram-miniapp.js?v=202612131041';
 
 function getSettingsLang() {
     return (window.getValuonLang ? window.getValuonLang() : 'en');
@@ -1525,7 +1525,7 @@ async function initSettings() {
                     window.showToast(t.export_data_success_json || (isRu ? 'Данные экспортированы в JSON' : 'Data exported to JSON'), 'success');
                 }
             } else {
-                const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612131034');
+                const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612131041');
                 const p = payload.profile || {};
                 const sheets = [
                     {

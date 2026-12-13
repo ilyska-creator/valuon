@@ -1,4 +1,54 @@
 const openModalStack = [];
+const managedInertSet = new Set();
+
+function syncModalStackInert() {
+    for (let i = openModalStack.length - 1; i >= 0; i--) {
+        if (!openModalStack[i]?.isConnected) {
+            openModalStack.splice(i, 1);
+        }
+    }
+
+    if (openModalStack.length === 0) {
+        managedInertSet.forEach((el) => {
+            if (el && el.isConnected) el.removeAttribute('inert');
+        });
+        managedInertSet.clear();
+        return;
+    }
+
+    const topModal = openModalStack[openModalStack.length - 1];
+    // Always ensure the top modal itself (and its ancestors) are interactive
+    if (managedInertSet.has(topModal)) {
+        topModal.removeAttribute('inert');
+        managedInertSet.delete(topModal);
+    } else if (topModal.hasAttribute('inert')) {
+        topModal.removeAttribute('inert');
+    }
+
+    const root = topModal.parentElement;
+    if (!root) return;
+    for (const child of Array.from(root.children)) {
+        if (child === topModal || child.tagName === 'SCRIPT' || child.tagName === 'STYLE') continue;
+        if (
+            child.id === 'toast-container' ||
+            child.classList.contains('custom-select-dropdown') ||
+            child.classList.contains('custom-datepicker-panel')
+        ) continue;
+        // Do not pre-lock other closed .modal-overlay siblings (so stacked modals without a11y binding still work);
+        // only inert underlying open modals that are behind topModal in openModalStack, plus page content.
+        if (child.classList.contains('modal-overlay') && !openModalStack.includes(child)) {
+            if (managedInertSet.has(child)) {
+                child.removeAttribute('inert');
+                managedInertSet.delete(child);
+            }
+            continue;
+        }
+        if (!child.hasAttribute('inert')) {
+            child.setAttribute('inert', '');
+            managedInertSet.add(child);
+        }
+    }
+}
 
 export function attachModalA11y(modal, { mode = 'active', onClose, beforeClose } = {}) {
     if (!modal || modal.dataset.a11yBound) return;
@@ -236,28 +286,6 @@ export function attachModalA11y(modal, { mode = 'active', onClose, beforeClose }
         }
     });
 
-    const inertSiblings = [];
-    const applyBackgroundInert = () => {
-        if (openModalStack.length !== 1) return;
-        const root = modal.parentElement;
-        if (!root) return;
-        for (const child of Array.from(root.children)) {
-            if (child === modal || child.tagName === 'SCRIPT' || child.tagName === 'STYLE') continue;
-            if (child.id === 'toast-container' || child.classList.contains('custom-select-dropdown') || child.classList.contains('custom-datepicker-panel')) continue;
-            if (!child.hasAttribute('inert')) {
-                child.setAttribute('inert', '');
-                inertSiblings.push(child);
-            }
-        }
-    };
-    const clearBackgroundInert = () => {
-        if (openModalStack.length > 0) return;
-        while (inertSiblings.length) {
-            const el = inertSiblings.pop();
-            if (el && el.isConnected) el.removeAttribute('inert');
-        }
-    };
-
     const observer = new MutationObserver(() => {
         if (modal.classList.contains('closing')) {
             window.__valuonActivePicker?.close?.();
@@ -270,7 +298,7 @@ export function attachModalA11y(modal, { mode = 'active', onClose, beforeClose }
             const idx = openModalStack.indexOf(modal);
             if (idx !== -1) openModalStack.splice(idx, 1);
             openModalStack.push(modal);
-            applyBackgroundInert();
+            syncModalStackInert();
             modal.setAttribute('aria-hidden', 'false');
             lastFocused = document.activeElement instanceof HTMLElement ? document.activeElement : null;
             document.addEventListener('keydown', handleKeydown);
@@ -289,7 +317,7 @@ export function attachModalA11y(modal, { mode = 'active', onClose, beforeClose }
             window.__valuonActivePicker?.close?.();
             const idx = openModalStack.indexOf(modal);
             if (idx !== -1) openModalStack.splice(idx, 1);
-            clearBackgroundInert();
+            syncModalStackInert();
             modal.setAttribute('aria-hidden', 'true');
             document.removeEventListener('keydown', handleKeydown);
             modal.classList.remove('keyboard-active');
