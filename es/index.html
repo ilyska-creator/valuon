@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <script>(function(){var L=["en","et","de","fr","es","ru"];function n(v){var c=String(v||"").toLowerCase().split(/[-_]/)[0];return L.indexOf(c)!==-1?c:"";}function d(){try{var a=(navigator.languages&&navigator.languages.length)?navigator.languages:[navigator.language||""];for(var i=0;i<a.length;i++){var m=n(a[i]);if(m)return m;}}catch(_){}return"en";}function g(){var u=/^\/(et|de|fr|es|ru)(?:\/|$)/i.exec(location.pathname||"");if(u)return u[1].toLowerCase();try{var s=n(localStorage.getItem("valuon-lang"));if(s)return s;}catch(_){}return d();}window.getValuonLang=g;try{document.documentElement.lang=g();}catch(_){}})();</script>
-    <script defer src="/js/i18n.js?v=202612131646" data-i18n-ns="index"></script>
+    <script defer src="/js/i18n.js?v=202612131704" data-i18n-ns="index"></script>
     <title>Valuon — Recibos digitales y seguimiento de garantías</title>
     <meta name="description"
         content="Guarda recibos digitales en la nube, controla garantías automáticamente y verifica recibos QR a prueba de manipulación en segundos. Gratis para compradores, diseñado para tiendas.">
@@ -99,11 +99,12 @@
                 "operatingSystem": "All",
                 "description": "Guarda recibos digitales en la nube, controla garantías automáticamente y verifica recibos QR a prueba de manipulación en segundos. Gratis para compradores, diseñado para tiendas.",
                 "featureList": [
-                    "Tamper-proof cryptographically signed digital receipts (Ed25519)",
-                    "Instant browser QR code and PDF receipt verification without an app",
+                    "Per-store Ed25519 cryptographically signed digital receipts with immutable audit trail",
+                    "Instant browser QR code and short-code receipt verification without an app",
                     "Live refund and void status to prevent return and resale fraud",
+                    "Shopify webhooks, WooCommerce plugin, REST API, and 15-second web register",
                     "Automatic warranty countdown, 30-day expiry alerts, and calendar reminders",
-                    "Business panel for issuing verified receipts, managing registers, and GDPR Art. 28 DPA"
+                    "EU hosting (Frankfurt), buyer privacy on public QR, and GDPR Art. 28 DPA"
                 ],
                 "publisher": {
                     "@id": "https://valuon.online/#organization"
@@ -120,42 +121,50 @@
                 "mainEntity": [
                     {
                         "@type": "Question",
-                        "name": "Does Valuon replace a certified fiscal cash register?",
+                        "name": "¿Valuon sustituye a una caja registradora fiscal certificada?",
                         "acceptedAnswer": {
                             "@type": "Answer",
-                            "text": "No. Valuon's digital signature proves that a receipt was issued by the merchant and has not been altered, and shows its live refund or void status. In countries that legally require a certified fiscal cash register, Valuon complements — rather than replaces — the official fiscal receipt."
+                            "text": "No. La firma digital de Valuon demuestra que el recibo fue emitido por el comercio y no ha sido alterado, y muestra su estado en vivo de reembolso o anulación. En los países que exigen legalmente una caja registradora fiscal certificada, Valuon complementa — en lugar de sustituir — el recibo fiscal oficial."
                         }
                     },
                     {
                         "@type": "Question",
-                        "name": "Does the buyer need to install an app to verify a receipt?",
+                        "name": "¿El comprador necesita instalar una app para verificar un recibo?",
                         "acceptedAnswer": {
                             "@type": "Answer",
-                            "text": "No app and no account are required to verify a Valuon receipt. Anyone can scan the QR code or open the verification link directly in their mobile or desktop browser. Creating a free account unlocks automatic receipt sync and 30-day warranty expiry alerts."
+                            "text": "No se requiere ninguna app ni cuenta para verificar un recibo de Valuon. Cualquiera puede escanear el código QR o abrir el enlace de verificación directamente en el navegador móvil o de escritorio. Crear una cuenta gratuita desbloquea la sincronización automática de recibos y alertas de garantía 30 días antes del vencimiento."
                         }
                     },
                     {
                         "@type": "Question",
-                        "name": "How does Valuon help when buying or selling used electronics?",
+                        "name": "¿Cómo ayuda Valuon al comprar o vender electrónica de segunda mano?",
                         "acceptedAnswer": {
                             "@type": "Answer",
-                            "text": "Unlike a static PDF that can be edited in seconds, a Valuon receipt carries a verifiable store signature and live status. A secondhand buyer can scan the QR code to confirm the purchase date, items, and that the receipt was never refunded or voided."
+                            "text": "A diferencia de un PDF estático que puede editarse en segundos, un recibo de Valuon incluye una firma verificable de la tienda y su estado en vivo. Un comprador de segunda mano puede escanear el código QR para confirmar la fecha de compra, los artículos y que el recibo nunca fue reembolsado ni anulado."
                         }
                     },
                     {
                         "@type": "Question",
-                        "name": "Where is data stored and is Valuon GDPR-compliant?",
+                        "name": "¿Dónde se almacenan los datos y cumple Valuon con el RGPD?",
                         "acceptedAnswer": {
                             "@type": "Answer",
-                            "text": "Core database and receipt files are hosted in the European Union (Frankfurt, Germany). Users can export all their data (JSON/Excel) or delete their account at any time in Settings, and partner shops receive a built-in GDPR Art. 28 Data Processing Agreement (DPA)."
+                            "text": "La base de datos principal y los archivos de recibos se alojan en la Unión Europea (Fráncfort, Alemania). Los usuarios pueden exportar todos sus datos (JSON/Excel) o eliminar su cuenta en cualquier momento desde Ajustes, y las tiendas asociadas cuentan con un Acuerdo de Encargado del Tratamiento (DPA) conforme al art. 28 del RGPD"
                         }
                     },
                     {
                         "@type": "Question",
-                        "name": "How much does Valuon cost?",
+                        "name": "¿Cuánto cuesta Valuon?",
                         "acceptedAnswer": {
                             "@type": "Answer",
-                            "text": "Valuon is completely free for buyers. For partner shops and independent retailers, early access is currently free with no credit card required."
+                            "text": "Valuon es completamente gratis para los compradores. Para tiendas asociadas y comercios independientes, el acceso anticipado es actualmente gratuito y sin necesidad de tarjeta de crédito."
+                        }
+                    },
+                    {
+                        "@type": "Question",
+                        "name": "¿Cómo se conecta Valuon a mi tienda y qué pasa si falla el escaneo QR en caja?",
+                        "acceptedAnswer": {
+                            "@type": "Answer",
+                            "text": "Conecta webhooks de Shopify, nuestro plugin de WooCommerce o la API REST para emisión y reembolsos automáticos — o emite recibos en 15 segundos desde la caja web sin hardware TPV. Si el QR no escanea, se puede verificar manualmente con el código corto (RCP-...) en valuon.online/verify."
                         }
                     }
                 ],
@@ -180,7 +189,7 @@
         <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     </noscript>
 
-    <link rel="stylesheet" href="/css/style.css?v=202612131646">
+    <link rel="stylesheet" href="/css/style.css?v=202612131704">
     <link rel="icon" href="/favicon.ico" sizes="any">
     <link rel="icon" type="image/png" sizes="48x48" href="/assets/icons/favicon-48.png">
     <link rel="icon" type="image/png" sizes="192x192" href="/assets/icons/icon-192.png">
@@ -226,7 +235,7 @@
                 <div class="hero-text fade-in-up">
                     <h1 data-i18n="hero_title">Recibos en los que <br>puedes confiar.</h1>
 
-                    <p data-i18n="hero_desc">Cada recibo digital es a prueba de manipulaciones y se verifica en segundos. No se borra, no se pierde y es imposible de falsificar.</p>
+                    <p data-i18n="hero_desc">Nunca se borra ni se pierde. Firmado con la clave Ed25519 única de cada tienda — cualquier edición rompe la verificación y los reembolsos se actualizan al instante.</p>
 
                     <div class="hero-actions">
                         <a href="/register" class="btn btn-primary large">
@@ -547,6 +556,25 @@
                     </div>
                 </div>
 
+                <div class="trust-proof-strip" data-animate>
+                    <a href="/es/dpa" class="trust-proof-chip trust-proof-link">
+                        <i class="fa-solid fa-earth-europe" aria-hidden="true"></i>
+                        <span data-i18n="trust_proof_1">Servidores UE (Fráncfort) · RGPD y DPA Art. 28</span>
+                    </a>
+                    <span class="trust-proof-chip">
+                        <i class="fa-solid fa-user-shield" aria-hidden="true"></i>
+                        <span data-i18n="trust_proof_2">Email y teléfono del comprador ocultos en el QR público</span>
+                    </span>
+                    <span class="trust-proof-chip">
+                        <i class="fa-solid fa-lock" aria-hidden="true"></i>
+                        <span data-i18n="trust_proof_3">Solo la tienda emisora puede reembolsar o anular</span>
+                    </span>
+                    <span class="trust-proof-chip">
+                        <i class="fa-solid fa-key" aria-hidden="true"></i>
+                        <span data-i18n="trust_proof_4">Claves Ed25519 por tienda · Registro de auditoría inmutable</span>
+                    </span>
+                </div>
+
                 <div class="verify-scanner-cta" data-animate>
                     <a href="/es/verify" class="btn btn-primary large">
                         <i class="fa-solid fa-qrcode"></i> <span data-i18n="ver_btn">Verificar recibo</span>
@@ -568,29 +596,34 @@
                     <div class="business-card" data-animate>
                         <div class="b-icon"><i class="fa-solid fa-bolt"></i></div>
                         <h3 data-i18n="biz_1_title">Emite en 15 segundos</h3>
-                        <p data-i18n="biz_1_desc">Artículos, IVA, descuentos y garantía por artículo. Envía por correo, teléfono, WhatsApp, Telegram o PDF con QR — sin integraciones POS complejas.</p>
+                        <p data-i18n="biz_1_desc">Artículos, IVA, descuentos y garantía por producto desde el navegador — envía por email, teléfono, WhatsApp, Telegram o PDF con QR. Sin hardware TPV.</p>
                     </div>
                     <div class="business-card" data-animate>
                         <div class="b-icon"><i class="fa-solid fa-shield-halved"></i></div>
-                        <h3 data-i18n="biz_2_title">Recibos verificados que generan confianza</h3>
-                        <p data-i18n="biz_2_desc">Firmas digitales de nivel bancario y verificación QR instantánea. Los clientes saben que su compra es auténtica y tu tienda destaca por su transparencia.</p>
+                        <h3 data-i18n="biz_2_title">Firmas Ed25519 por tienda</h3>
+                        <p data-i18n="biz_2_desc">Cada tienda tiene su propio par de claves Ed25519. Artículos, importes y fechas quedan bloqueados al emitirse y cada reembolso o anulación se registra en un historial de auditoría inmutable.</p>
                     </div>
                     <div class="business-card" data-animate>
                         <div class="b-icon"><i class="fa-solid fa-rotate-left"></i></div>
                         <h3 data-i18n="biz_3_title">Reembolsos y anulaciones inteligentes</h3>
-                        <p data-i18n="biz_3_desc">Reembolsos totales o parciales por artículo y anulación en un clic. El estado del recibo se actualiza en vivo en el registro y en la página QR, impidiendo reutilizar un recibo reembolsado.</p>
+                        <p data-i18n="biz_3_desc">Reembolsos totales o parciales por artículo y anulación en un clic. Los reembolsos de Shopify o WooCommerce se sincronizan en vivo con la página QR.</p>
                     </div>
                     <div class="business-card" data-animate>
-                        <div class="b-icon"><i class="fa-solid fa-chart-line"></i></div>
-                        <h3 data-i18n="biz_4_title">Analítica, cajas y exportación</h3>
-                        <p data-i18n="biz_4_desc">Ingresos, ticket promedio, gráficos por período, múltiples cajas POS y exportación completa a Excel/CSV.</p>
+                        <div class="b-icon"><i class="fa-solid fa-plug"></i></div>
+                        <h3 data-i18n="biz_4_title">Shopify, WooCommerce y API REST</h3>
+                        <p data-i18n="biz_4_desc">Conecta webhooks de Shopify, instala nuestro plugin de WooCommerce o usa la API REST para emitir recibos automáticamente — además de analíticas multi-caja y exportación Excel/CSV.</p>
                     </div>
                 </div>
 
                 <div class="business-cta" data-animate>
-                    <a href="/business" rel="nofollow" class="btn btn-primary large">
-                        <i class="fa-solid fa-store"></i> <span data-i18n="biz_btn">Emitir recibos verificados gratis</span>
-                    </a>
+                    <div class="business-cta-actions">
+                        <a href="/business" rel="nofollow" class="btn btn-primary large">
+                            <i class="fa-solid fa-store"></i> <span data-i18n="biz_btn">Emitir recibos verificados gratis</span>
+                        </a>
+                        <a href="/docs" class="btn btn-outline large">
+                            <i class="fa-solid fa-code"></i> <span data-i18n="biz_btn_docs">Docs de API e integraciones</span>
+                        </a>
+                    </div>
                     <p class="business-subtext" data-i18n="biz_subtext">Gratis durante el acceso anticipado · Sin tarjeta de crédito</p>
                 </div>
             </div>
@@ -662,7 +695,7 @@
                         <div class="t-number">1</div>
                         <div class="t-content">
                             <h3 data-i18n="proc_1_title">Se emite el recibo</h3>
-                            <p data-i18n="proc_1_desc">La tienda emite un recibo digital a tu correo o teléfono — protegido con una firma digital infalsificable que no puede alterarse sin dejar rastro.</p>
+                            <p data-i18n="proc_1_desc">La tienda emite un recibo digital a tu email o teléfono — firmado con la clave Ed25519 de la tienda, de modo que cualquier cambio en artículos, precios o fechas falla al instante en la verificación.</p>
                         </div>
                     </div>
                     <div class="timeline-item" data-animate>
@@ -750,6 +783,18 @@
                             </div>
                         </div>
                     </div>
+
+                    <div class="faq-item" data-animate>
+                        <button type="button" class="faq-trigger" aria-expanded="false">
+                            <span data-i18n="faq_6_q">¿Cómo se conecta Valuon a mi tienda y qué pasa si falla el escaneo QR en caja?</span>
+                            <i class="fa-solid fa-chevron-down" aria-hidden="true"></i>
+                        </button>
+                        <div class="faq-panel">
+                            <div class="faq-panel-inner">
+                                <div class="faq-answer" data-i18n="faq_6_a">Conecta webhooks de Shopify, nuestro plugin de WooCommerce o la API REST para emisión y reembolsos automáticos — o emite recibos en 15 segundos desde la caja web sin hardware TPV. Si el QR no escanea, se puede verificar manualmente con el código corto (RCP-...) en valuon.online/verify.</div>
+                            </div>
+                        </div>
+                    </div>
                 </div>
             </div>
         </section>
@@ -758,7 +803,7 @@
             <div class="container vision-wrapper" data-animate>
                 <div class="vision-content">
                     <h2 data-i18n="vision_title">Hacia dónde va Valuon</h2>
-                    <p data-i18n="vision_desc">Un estándar único para recibos digitales a prueba de manipulación y seguimiento automático de garantías — con integraciones POS, transferencias de propiedad y expansión global en la hoja de ruta.</p>
+                    <p data-i18n="vision_desc">Un estándar único para recibos digitales verificados y seguimiento automático de garantías — con terminales TPV nativos, transferencias de propiedad y despliegue global en la hoja de ruta.</p>
                     <a href="/es/roadmap" class="btn btn-outline" data-i18n="vision_btn">Ver hoja de ruta</a>
                 </div>
             </div>
@@ -804,16 +849,16 @@
         </div>
     </footer>
 
-    <script defer src="/js/theme.js?v=202612131646"></script>
-    <script defer src="/js/rotating-loader.js?v=202612131646"></script>
-    <script defer src="/js/animations.js?v=202612131646"></script>
-    <script defer src="/js/index-ui.js?v=202612131646"></script>
-    <script type="module" src="/js/script.js?v=202612131646"></script>
-    <script defer src="/js/cookie-banner.js?v=202612131646"></script>
+    <script defer src="/js/theme.js?v=202612131704"></script>
+    <script defer src="/js/rotating-loader.js?v=202612131704"></script>
+    <script defer src="/js/animations.js?v=202612131704"></script>
+    <script defer src="/js/index-ui.js?v=202612131704"></script>
+    <script type="module" src="/js/script.js?v=202612131704"></script>
+    <script defer src="/js/cookie-banner.js?v=202612131704"></script>
     <script>  window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
     </script>
     <script defer src="/_vercel/insights/script.js"></script>
-    <script defer src="/js/pwa.js?v=202612131646"></script>
+    <script defer src="/js/pwa.js?v=202612131704"></script>
 </body>
 
 </html>

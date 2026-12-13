@@ -335,8 +335,13 @@ def localize_head_and_paths(content: str, lang: str, slug: str, translations: di
                 for idx, qa in enumerate(node["mainEntity"], start=1):
                     if not isinstance(qa, dict):
                         continue
-                    q_txt = translations.get(f"faq_q{idx}")
-                    a_txt = translations.get(f"faq_a{idx}")
+                    q_txt = translations.get(f"faq_{idx}_q") or translations.get(f"faq_q{idx}")
+                    a_txt = translations.get(f"faq_{idx}_a") or translations.get(f"faq_a{idx}")
+                    if not a_txt and idx == 4:
+                        a1 = translations.get("faq_4_a1", "")
+                        dpa = translations.get("faq_4_dpa_link", "")
+                        if a1 or dpa:
+                            a_txt = f"{a1} {dpa}".strip()
                     if q_txt:
                         qa["name"] = strip_html(q_txt)
                     if a_txt and isinstance(qa.get("acceptedAnswer"), dict):

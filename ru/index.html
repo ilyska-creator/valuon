@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <script>(function(){var L=["en","et","de","fr","es","ru"];function n(v){var c=String(v||"").toLowerCase().split(/[-_]/)[0];return L.indexOf(c)!==-1?c:"";}function d(){try{var a=(navigator.languages&&navigator.languages.length)?navigator.languages:[navigator.language||""];for(var i=0;i<a.length;i++){var m=n(a[i]);if(m)return m;}}catch(_){}return"en";}function g(){var u=/^\/(et|de|fr|es|ru)(?:\/|$)/i.exec(location.pathname||"");if(u)return u[1].toLowerCase();try{var s=n(localStorage.getItem("valuon-lang"));if(s)return s;}catch(_){}return d();}window.getValuonLang=g;try{document.documentElement.lang=g();}catch(_){}})();</script>
-    <script defer src="/js/i18n.js?v=202612131646" data-i18n-ns="index"></script>
+    <script defer src="/js/i18n.js?v=202612131704" data-i18n-ns="index"></script>
     <title>Valuon — Цифровые чеки и учёт гарантий</title>
     <meta name="description"
         content="Храните цифровые чеки в облаке, отслеживайте сроки гарантии автоматически и проверяйте защищённые QR-чеки за секунду. Бесплатно для покупателей.">
@@ -99,11 +99,12 @@
                 "operatingSystem": "All",
                 "description": "Храните цифровые чеки в облаке, отслеживайте сроки гарантии автоматически и проверяйте защищённые QR-чеки за секунду. Бесплатно для покупателей.",
                 "featureList": [
-                    "Tamper-proof cryptographically signed digital receipts (Ed25519)",
-                    "Instant browser QR code and PDF receipt verification without an app",
+                    "Per-store Ed25519 cryptographically signed digital receipts with immutable audit trail",
+                    "Instant browser QR code and short-code receipt verification without an app",
                     "Live refund and void status to prevent return and resale fraud",
+                    "Shopify webhooks, WooCommerce plugin, REST API, and 15-second web register",
                     "Automatic warranty countdown, 30-day expiry alerts, and calendar reminders",
-                    "Business panel for issuing verified receipts, managing registers, and GDPR Art. 28 DPA"
+                    "EU hosting (Frankfurt), buyer privacy on public QR, and GDPR Art. 28 DPA"
                 ],
                 "publisher": {
                     "@id": "https://valuon.online/#organization"
@@ -120,42 +121,50 @@
                 "mainEntity": [
                     {
                         "@type": "Question",
-                        "name": "Does Valuon replace a certified fiscal cash register?",
+                        "name": "Заменяет ли Valuon сертифицированную налоговую кассу?",
                         "acceptedAnswer": {
                             "@type": "Answer",
-                            "text": "No. Valuon's digital signature proves that a receipt was issued by the merchant and has not been altered, and shows its live refund or void status. In countries that legally require a certified fiscal cash register, Valuon complements — rather than replaces — the official fiscal receipt."
+                            "text": "Нет. Цифровая подпись Valuon подтверждает, что чек выпущен конкретным магазином, не изменялся и показывает актуальный статус возврата/аннулирования. В странах, где закон требует сертифицированную фискальную кассу, Valuon дополняет, а не заменяет официальный фискальный документ."
                         }
                     },
                     {
                         "@type": "Question",
-                        "name": "Does the buyer need to install an app to verify a receipt?",
+                        "name": "Нужно ли покупателю устанавливать приложение для проверки чека?",
                         "acceptedAnswer": {
                             "@type": "Answer",
-                            "text": "No app and no account are required to verify a Valuon receipt. Anyone can scan the QR code or open the verification link directly in their mobile or desktop browser. Creating a free account unlocks automatic receipt sync and 30-day warranty expiry alerts."
+                            "text": "Нет — для проверки чека не нужны ни приложение, ни аккаунт. Достаточно отсканировать QR-код или открыть ссылку в браузере на телефоне или ПК. Бесплатный аккаунт открывает автосинхронизацию чеков и напоминания о гарантии за 30 дней."
                         }
                     },
                     {
                         "@type": "Question",
-                        "name": "How does Valuon help when buying or selling used electronics?",
+                        "name": "Как Valuon помогает при покупке или продаже б/у техники?",
                         "acceptedAnswer": {
                             "@type": "Answer",
-                            "text": "Unlike a static PDF that can be edited in seconds, a Valuon receipt carries a verifiable store signature and live status. A secondhand buyer can scan the QR code to confirm the purchase date, items, and that the receipt was never refunded or voided."
+                            "text": "В отличие от обычного PDF, который легко подделать, чек Valuon содержит проверяемую подпись магазина и живой статус. Покупатель б/у техники может отсканировать QR-код и убедиться в дате покупки, составе и том, что чек не был возвращён или аннулирован."
                         }
                     },
                     {
                         "@type": "Question",
-                        "name": "Where is data stored and is Valuon GDPR-compliant?",
+                        "name": "Где хранятся данные и соответствует ли Valuon требованиям GDPR?",
                         "acceptedAnswer": {
                             "@type": "Answer",
-                            "text": "Core database and receipt files are hosted in the European Union (Frankfurt, Germany). Users can export all their data (JSON/Excel) or delete their account at any time in Settings, and partner shops receive a built-in GDPR Art. 28 Data Processing Agreement (DPA)."
+                            "text": "Основная база данных и файлы чеков размещены в Европейском союзе (Франкфурт, Германия). Пользователи могут выгрузить все свои данные (JSON/Excel) или удалить аккаунт в любой момент в Настройках, а магазины-партнёры получают встроенное Соглашение об обработке данных (DPA, ст. 28 GDPR)"
                         }
                     },
                     {
                         "@type": "Question",
-                        "name": "How much does Valuon cost?",
+                        "name": "Сколько стоит Valuon?",
                         "acceptedAnswer": {
                             "@type": "Answer",
-                            "text": "Valuon is completely free for buyers. For partner shops and independent retailers, early access is currently free with no credit card required."
+                            "text": "Для покупателей Valuon полностью бесплатен. Для магазинов и независимого ритейла ранний доступ сейчас также бесплатен — без привязки банковской карты."
+                        }
+                    },
+                    {
+                        "@type": "Question",
+                        "name": "Как подключить Valuon к магазину — и что делать, если QR не сканируется на кассе?",
+                        "acceptedAnswer": {
+                            "@type": "Answer",
+                            "text": "Подключите вебхуки Shopify, наш плагин WooCommerce или REST API для автоматической выдачи чеков и возвратов — либо выписывайте чеки за 15 секунд в браузерной веб-кассе без POS-оборудования. Если QR не считывается на кассе, чек проверяется вручную по короткому коду (RCP-...) на valuon.online/verify."
                         }
                     }
                 ],
@@ -180,7 +189,7 @@
         <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     </noscript>
 
-    <link rel="stylesheet" href="/css/style.css?v=202612131646">
+    <link rel="stylesheet" href="/css/style.css?v=202612131704">
     <link rel="icon" href="/favicon.ico" sizes="any">
     <link rel="icon" type="image/png" sizes="48x48" href="/assets/icons/favicon-48.png">
     <link rel="icon" type="image/png" sizes="192x192" href="/assets/icons/icon-192.png">
@@ -226,7 +235,7 @@
                 <div class="hero-text fade-in-up">
                     <h1 data-i18n="hero_title">Чеки, которым <br>можно доверять.</h1>
 
-                    <p data-i18n="hero_desc">Каждый цифровой чек защищён от подделки и проверяется за секунду. Не выцветет, не потеряется, невозможно подделать.</p>
+                    <p data-i18n="hero_desc">Не выцветает и не теряется. Подписан уникальным ключом Ed25519 магазина — любая правка ломает проверку, а возврат обновляется за секунды.</p>
 
                     <div class="hero-actions">
                         <a href="/register" class="btn btn-primary large">
@@ -547,6 +556,25 @@
                     </div>
                 </div>
 
+                <div class="trust-proof-strip" data-animate>
+                    <a href="/ru/dpa" class="trust-proof-chip trust-proof-link">
+                        <i class="fa-solid fa-earth-europe" aria-hidden="true"></i>
+                        <span data-i18n="trust_proof_1">Хостинг в ЕС (Франкфурт) · GDPR и ст. 28 DPA</span>
+                    </a>
+                    <span class="trust-proof-chip">
+                        <i class="fa-solid fa-user-shield" aria-hidden="true"></i>
+                        <span data-i18n="trust_proof_2">Email и телефон покупателя скрыты в QR</span>
+                    </span>
+                    <span class="trust-proof-chip">
+                        <i class="fa-solid fa-lock" aria-hidden="true"></i>
+                        <span data-i18n="trust_proof_3">Возврат и отмена — только от магазина-эмитента</span>
+                    </span>
+                    <span class="trust-proof-chip">
+                        <i class="fa-solid fa-key" aria-hidden="true"></i>
+                        <span data-i18n="trust_proof_4">Ключи Ed25519 · Неизменяемый журнал событий</span>
+                    </span>
+                </div>
+
                 <div class="verify-scanner-cta" data-animate>
                     <a href="/ru/verify" class="btn btn-primary large">
                         <i class="fa-solid fa-qrcode"></i> <span data-i18n="ver_btn">Проверить чек</span>
@@ -568,29 +596,34 @@
                     <div class="business-card" data-animate>
                         <div class="b-icon"><i class="fa-solid fa-bolt"></i></div>
                         <h3 data-i18n="biz_1_title">Выписка чека за 15 секунд</h3>
-                        <p data-i18n="biz_1_desc">Позиции, НДС, скидки и гарантия по каждому товару. Отправка клиенту на email, телефон, в WhatsApp, Telegram или PDF с QR — без сложной интеграции кассы.</p>
+                        <p data-i18n="biz_1_desc">Позиции, НДС, скидки и гарантия на каждый товар прямо из браузера — отправка на email, телефон, WhatsApp, Telegram или PDF с QR. Без установки POS-железа.</p>
                     </div>
                     <div class="business-card" data-animate>
                         <div class="b-icon"><i class="fa-solid fa-shield-halved"></i></div>
-                        <h3 data-i18n="biz_2_title">Подлинный чек, которому доверяют</h3>
-                        <p data-i18n="biz_2_desc">Надёжная цифровая подпись и мгновенная проверка по QR. Покупатель уверен в подлинности покупки, а ваш магазин выделяется прозрачностью и сервисом.</p>
+                        <h3 data-i18n="biz_2_title">Подпись Ed25519 для каждого магазина</h3>
+                        <p data-i18n="biz_2_desc">У каждого магазина своя криптопара Ed25519. Товары, сумма и дата фиксируются при выдаче, а каждый возврат или аннулирование пишется в неизменяемый аудит-лог.</p>
                     </div>
                     <div class="business-card" data-animate>
                         <div class="b-icon"><i class="fa-solid fa-rotate-left"></i></div>
                         <h3 data-i18n="biz_3_title">Умные возвраты и аннулирование</h3>
-                        <p data-i18n="biz_3_desc">Полный или частичный возврат по позициям и аннулирование в один клик. Статус чека мгновенно обновляется в реестре и по QR-ссылке — старый чек после возврата не выдать за действующий.</p>
+                        <p data-i18n="biz_3_desc">Полный или частичный возврат по позициям и аннулирование в 1 клик. Возвраты в Shopify и WooCommerce автоматически обновляют live-статус на странице QR.</p>
                     </div>
                     <div class="business-card" data-animate>
-                        <div class="b-icon"><i class="fa-solid fa-chart-line"></i></div>
-                        <h3 data-i18n="biz_4_title">Аналитика, кассы и экспорт</h3>
-                        <p data-i18n="biz_4_desc">Выручка, средний чек, графики по периодам, несколько касс и полная выгрузка отчётов в Excel и CSV.</p>
+                        <div class="b-icon"><i class="fa-solid fa-plug"></i></div>
+                        <h3 data-i18n="biz_4_title">Shopify, WooCommerce и REST API</h3>
+                        <p data-i18n="biz_4_desc">Подключите вебхуки Shopify, плагин WooCommerce или REST API для автовыдачи чеков и синхронизации возвратов — плюс аналитика по кассам и экспорт в Excel/CSV.</p>
                     </div>
                 </div>
 
                 <div class="business-cta" data-animate>
-                    <a href="/business" rel="nofollow" class="btn btn-primary large">
-                        <i class="fa-solid fa-store"></i> <span data-i18n="biz_btn">Выдавать чеки бесплатно</span>
-                    </a>
+                    <div class="business-cta-actions">
+                        <a href="/business" rel="nofollow" class="btn btn-primary large">
+                            <i class="fa-solid fa-store"></i> <span data-i18n="biz_btn">Выдавать чеки бесплатно</span>
+                        </a>
+                        <a href="/docs" class="btn btn-outline large">
+                            <i class="fa-solid fa-code"></i> <span data-i18n="biz_btn_docs">Документация API и интеграций</span>
+                        </a>
+                    </div>
                     <p class="business-subtext" data-i18n="biz_subtext">Бесплатно на этапе раннего доступа · Без привязки карты</p>
                 </div>
             </div>
@@ -662,7 +695,7 @@
                         <div class="t-number">1</div>
                         <div class="t-content">
                             <h3 data-i18n="proc_1_title">Чек выпускается</h3>
-                            <p data-i18n="proc_1_desc">Магазин выдаёт цифровой чек на ваш email или номер телефона — с защищённой цифровой подписью, которую невозможно подделать или незаметно изменить.</p>
+                            <p data-i18n="proc_1_desc">Магазин выписывает цифровой чек на ваш email или телефон — он подписан ключом Ed25519 магазина, поэтому любая правка позиций, цены или даты сразу ломает проверку.</p>
                         </div>
                     </div>
                     <div class="timeline-item" data-animate>
@@ -750,6 +783,18 @@
                             </div>
                         </div>
                     </div>
+
+                    <div class="faq-item" data-animate>
+                        <button type="button" class="faq-trigger" aria-expanded="false">
+                            <span data-i18n="faq_6_q">Как подключить Valuon к магазину — и что делать, если QR не сканируется на кассе?</span>
+                            <i class="fa-solid fa-chevron-down" aria-hidden="true"></i>
+                        </button>
+                        <div class="faq-panel">
+                            <div class="faq-panel-inner">
+                                <div class="faq-answer" data-i18n="faq_6_a">Подключите вебхуки Shopify, наш плагин WooCommerce или REST API для автоматической выдачи чеков и возвратов — либо выписывайте чеки за 15 секунд в браузерной веб-кассе без POS-оборудования. Если QR не считывается на кассе, чек проверяется вручную по короткому коду (RCP-...) на valuon.online/verify.</div>
+                            </div>
+                        </div>
+                    </div>
                 </div>
             </div>
         </section>
@@ -758,7 +803,7 @@
             <div class="container vision-wrapper" data-animate>
                 <div class="vision-content">
                     <h2 data-i18n="vision_title">Куда Valuon движется дальше</h2>
-                    <p data-i18n="vision_desc">Единая платформа, где каждый чек подписан цифровой подписью, а гарантия отслеживается автоматически. Сейчас — работающий MVP. Дальше — международные рынки, интеграция с кассами и доверие между покупателем и магазином.</p>
+                    <p data-i18n="vision_desc">Единый стандарт подтверждённых цифровых чеков и автоматического учёта гарантий — в планах нативные POS-терминалы, передача права собственности и глобальный запуск.</p>
                     <a href="/ru/roadmap" class="btn btn-outline" data-i18n="vision_btn">Читать Roadmap</a>
                 </div>
             </div>
@@ -804,16 +849,16 @@
         </div>
     </footer>
 
-    <script defer src="/js/theme.js?v=202612131646"></script>
-    <script defer src="/js/rotating-loader.js?v=202612131646"></script>
-    <script defer src="/js/animations.js?v=202612131646"></script>
-    <script defer src="/js/index-ui.js?v=202612131646"></script>
-    <script type="module" src="/js/script.js?v=202612131646"></script>
-    <script defer src="/js/cookie-banner.js?v=202612131646"></script>
+    <script defer src="/js/theme.js?v=202612131704"></script>
+    <script defer src="/js/rotating-loader.js?v=202612131704"></script>
+    <script defer src="/js/animations.js?v=202612131704"></script>
+    <script defer src="/js/index-ui.js?v=202612131704"></script>
+    <script type="module" src="/js/script.js?v=202612131704"></script>
+    <script defer src="/js/cookie-banner.js?v=202612131704"></script>
     <script>  window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
     </script>
     <script defer src="/_vercel/insights/script.js"></script>
-    <script defer src="/js/pwa.js?v=202612131646"></script>
+    <script defer src="/js/pwa.js?v=202612131704"></script>
 </body>
 
 </html>

@@ -953,6 +953,14 @@ html.scroll-locked {
     padding: 40px 0;
 }
 
+.business-cta-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: 12px;
+}
+
 .business-subtext {
     margin-top: 16px;
     color: var(--text-muted);
@@ -1003,6 +1011,71 @@ html.scroll-locked {
     color: var(--text-muted);
     font-size: 0.9rem;
     line-height: 1.6;
+}
+
+.trust-proof-strip {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 10px;
+    margin: 28px auto 12px;
+    max-width: 980px;
+}
+
+.trust-proof-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 14px;
+    border-radius: 999px;
+    font-size: 0.84rem;
+    font-weight: 500;
+    line-height: 1.3;
+    color: var(--text-muted);
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    text-decoration: none;
+    transition: border-color 0.2s ease, color 0.2s ease, transform 0.2s ease;
+}
+
+.trust-proof-chip i {
+    color: var(--primary);
+    font-size: 0.85rem;
+    flex-shrink: 0;
+}
+
+.trust-proof-link:hover {
+    border-color: var(--primary);
+    color: var(--text-main);
+    transform: translateY(-1px);
+}
+
+[data-theme="dark"] .trust-proof-chip {
+    background: #111111;
+    border-color: rgba(255, 255, 255, 0.1);
+}
+
+[data-theme="dark"] .trust-proof-link:hover {
+    border-color: rgba(59, 130, 246, 0.55);
+}
+
+@media (max-width: 640px) {
+    .trust-proof-strip {
+        gap: 8px;
+        margin: 22px auto 8px;
+    }
+
+    .trust-proof-chip {
+        font-size: 0.8rem;
+        padding: 7px 12px;
+        width: 100%;
+        justify-content: center;
+    }
+
+    .business-cta-actions .btn {
+        width: 100%;
+        justify-content: center;
+    }
 }
 
 .verify-scanner-cta {
