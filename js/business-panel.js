@@ -1,18 +1,18 @@
-import { requireAuth } from './dashboard-auth.js?v=202612131009';
+import { requireAuth } from './dashboard-auth.js?v=202612131022';
 let _receiptGenMod = null;
 let _receiptGenPromise = null;
 function loadReceiptGenerator() {
     if (_receiptGenMod) return Promise.resolve(_receiptGenMod);
     if (!_receiptGenPromise) {
-        _receiptGenPromise = import('./receipt-generator.js?v=202612131009').then((mod) => {
+        _receiptGenPromise = import('./receipt-generator.js?v=202612131022').then((mod) => {
             _receiptGenMod = mod;
             return mod;
         });
     }
     return _receiptGenPromise;
 }
-import { escapeHtml, logError, pluralRu } from './security.js?v=202612131009';
-import { attachModalA11y } from './modal-a11y.js?v=202612131009';
+import { escapeHtml, logError, pluralRu } from './security.js?v=202612131022';
+import { attachModalA11y } from './modal-a11y.js?v=202612131022';
 import {
     normalizePhone,
     splitPhone,
@@ -26,10 +26,10 @@ import {
     escapeIlikePattern,
     quotePostgrestLiteral,
     fetchCurrentUserPhone
-} from './phone-utils.js?v=202612131009';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612131009';
-import { parseLocalDate } from './warranty-utils.js?v=202612131009';
-import { haptic, morphCopyButton } from './ui-effects.js?v=202612131009';
+} from './phone-utils.js?v=202612131022';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612131022';
+import { parseLocalDate } from './warranty-utils.js?v=202612131022';
+import { haptic, morphCopyButton } from './ui-effects.js?v=202612131022';
 
 const round2 = (v) => Math.round((v + Number.EPSILON) * 100) / 100;
 
@@ -1440,6 +1440,12 @@ async function initBusinessPanel() {
             totalPreviewEl.classList.remove('pop');
             void totalPreviewEl.offsetWidth;
             totalPreviewEl.classList.add('pop');
+            const totalWrap = totalPreviewEl.closest('.receipt-total-preview');
+            if (totalWrap) {
+                totalWrap.classList.remove('is-total-updated');
+                void totalWrap.offsetWidth;
+                totalWrap.classList.add('is-total-updated');
+            }
         }
 
         const gj = (window.getValuonLang ? window.getValuonLang() : 'en');
@@ -4079,7 +4085,7 @@ async function initBusinessPanel() {
     document.getElementById('open-file-import-catalog-btn')?.addEventListener('click', async () => {
         if (!currentShop || !currentClient) return;
         try {
-            const { openCatalogFileImportModal } = await import('./catalog-import.js?v=202612131009');
+            const { openCatalogFileImportModal } = await import('./catalog-import.js?v=202612131022');
             openCatalogFileImportModal({
                 getShop: () => currentShop,
                 getClient: () => currentClient,
@@ -7834,7 +7840,7 @@ async function initBusinessPanel() {
                 }
             }
 
-            const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612131009');
+            const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612131022');
             const blob = buildXlsxBlob([
                 {
                     name: t.export_sheet_receipts || (currentLang !== 'ru' ? 'Receipts' : 'Чеки'),
@@ -8868,6 +8874,14 @@ async function initBusinessPanel() {
 
     function buildReceiptChartDef(aggregated, t, lang, colors, period) {
         const opts = buildCommonChartOptions(period, colors, t, lang);
+        const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        opts.animation = reducedMotion
+            ? false
+            : {
+                duration: 540,
+                easing: 'easeOutQuart',
+                delay: (ctx) => (ctx.type === 'data' && ctx.mode === 'default' ? Math.min(ctx.dataIndex * 28, 280) : 0),
+            };
         opts.plugins.tooltip.callbacks = {
             label: function (context) {
                 const val = context.parsed.y;
@@ -8882,9 +8896,20 @@ async function initBusinessPanel() {
                 datasets: [{
                     label: t.chart_label_receipts || (lang !== 'ru' ? 'Sales count' : 'Количество продаж'),
                     data: aggregated.data,
-                    backgroundColor: 'rgba(59, 130, 246, 0.65)',
+                    backgroundColor: function (context) {
+                        const chart = context.chart;
+                        const { ctx, chartArea } = chart;
+                        if (!chartArea) return 'rgba(59, 130, 246, 0.72)';
+                        const grad = ctx.createLinearGradient(0, chartArea.top, 0, chartArea.bottom);
+                        grad.addColorStop(0, 'rgba(96, 165, 250, 0.88)');
+                        grad.addColorStop(1, 'rgba(59, 130, 246, 0.42)');
+                        return grad;
+                    },
+                    hoverBackgroundColor: 'rgba(59, 130, 246, 0.96)',
                     borderColor: '#3b82f6',
+                    hoverBorderColor: '#93c5fd',
                     borderWidth: 1,
+                    hoverBorderWidth: 1.5,
                     borderRadius: 6,
                     barPercentage: 0.5,
                     categoryPercentage: 0.7,

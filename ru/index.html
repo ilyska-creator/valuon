@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <script>(function(){var L=["en","et","de","fr","es","ru"];function n(v){var c=String(v||"").toLowerCase().split(/[-_]/)[0];return L.indexOf(c)!==-1?c:"";}function d(){try{var a=(navigator.languages&&navigator.languages.length)?navigator.languages:[navigator.language||""];for(var i=0;i<a.length;i++){var m=n(a[i]);if(m)return m;}}catch(_){}return"en";}function g(){var u=/^\/(et|de|fr|es|ru)(?:\/|$)/i.exec(location.pathname||"");if(u)return u[1].toLowerCase();try{var s=n(localStorage.getItem("valuon-lang"));if(s)return s;}catch(_){}return d();}window.getValuonLang=g;try{document.documentElement.lang=g();}catch(_){}})();</script>
-    <script defer src="/js/i18n.js?v=202612131009" data-i18n-ns="index"></script>
+    <script defer src="/js/i18n.js?v=202612131022" data-i18n-ns="index"></script>
     <title>Valuon — Цифровые чеки и учёт гарантий</title>
     <meta name="description"
         content="Храните цифровые чеки в облаке, отслеживайте сроки гарантии автоматически и проверяйте защищённые QR-чеки за секунду. Бесплатно для покупателей.">
@@ -174,7 +174,7 @@
         <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     </noscript>
 
-    <link rel="stylesheet" href="/css/style.css?v=202612131009">
+    <link rel="stylesheet" href="/css/style.css?v=202612131022">
     <link rel="icon" href="/favicon.ico" sizes="any">
     <link rel="icon" type="image/png" sizes="48x48" href="/assets/icons/favicon-48.png">
     <link rel="icon" type="image/png" sizes="192x192" href="/assets/icons/icon-192.png">
@@ -478,21 +478,38 @@
                     <p data-i18n="feat_desc">Работает уже сегодня с чеками из любых магазинов — и автоматически проверяет подлинность у магазинов-партнёров Valuon.</p>
                 </div>
 
-                <div class="features-grid" data-animate-group data-animate-step="55">
-                    <div class="feature-item" data-animate>
+                <div class="features-grid features-bento" data-animate-group data-animate-step="55">
+                    <div class="feature-item feature-accent-blue" data-animate>
                         <div class="f-icon"><i class="fa-solid fa-cloud-arrow-up"></i></div>
                         <h3 data-i18n="feat_1_title">Личный сейф покупок и чеков</h3>
                         <p data-i18n="feat_1_desc">Храните фото и PDF чеков из любых магазинов вместе с серийными номерами и ценами с быстрым поиском. Никаких выцветших бумажек.</p>
                     </div>
-                    <div class="feature-item" data-animate>
+                    <div class="feature-item feature-accent-green" data-animate>
                         <div class="f-icon"><i class="fa-solid fa-calendar-check"></i></div>
                         <h3 data-i18n="feat_3_title">Умный контроль гарантии</h3>
                         <p data-i18n="feat_3_desc">Автоматический расчёт остатка дней, предупреждение в кабинете за 30 дней до окончания и экспорт напоминания в календарь в один клик.</p>
                     </div>
-                    <div class="feature-item" data-animate>
-                        <div class="f-icon"><i class="fa-solid fa-file-signature"></i></div>
-                        <h3 data-i18n="feat_2_title">Подтверждённые чеки от партнёров</h3>
-                        <p data-i18n="feat_2_desc">Когда магазин использует Valuon, чек автоматически появляется в вашем кабинете по email или номеру телефона — с защищённой цифровой подписью, которую невозможно изменить.</p>
+                    <div class="feature-item feature-bento-wide feature-accent-indigo" data-animate>
+                        <div class="feature-bento-copy">
+                            <div class="f-icon"><i class="fa-solid fa-file-signature"></i></div>
+                            <h3 data-i18n="feat_2_title">Подтверждённые чеки от партнёров</h3>
+                            <p data-i18n="feat_2_desc">Когда магазин использует Valuon, чек автоматически появляется в вашем кабинете по email или номеру телефона — с защищённой цифровой подписью, которую невозможно изменить.</p>
+                        </div>
+                        <div class="feature-bento-preview" aria-hidden="true">
+                            <div class="bento-receipt-top">
+                                <span class="bento-receipt-badge"><span class="bento-live-dot"></span>Ed25519 Verified</span>
+                                <span class="bento-receipt-num">#RCP-10482</span>
+                            </div>
+                            <div class="bento-receipt-row">
+                                <span>MacBook Air M4</span>
+                                <strong>€1,249.00</strong>
+                            </div>
+                            <div class="bento-receipt-divider"></div>
+                            <div class="bento-receipt-foot">
+                                <span><i class="fa-solid fa-shield-halved"></i> 24 mo. warranty</span>
+                                <span class="bento-sig-chip">k/337e…5W59A==</span>
+                            </div>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -773,16 +790,16 @@
         </div>
     </footer>
 
-    <script defer src="/js/theme.js?v=202612131009"></script>
-    <script defer src="/js/rotating-loader.js?v=202612131009"></script>
-    <script defer src="/js/animations.js?v=202612131009"></script>
-    <script defer src="/js/index-ui.js?v=202612131009"></script>
-    <script type="module" src="/js/script.js?v=202612131009"></script>
-    <script defer src="/js/cookie-banner.js?v=202612131009"></script>
+    <script defer src="/js/theme.js?v=202612131022"></script>
+    <script defer src="/js/rotating-loader.js?v=202612131022"></script>
+    <script defer src="/js/animations.js?v=202612131022"></script>
+    <script defer src="/js/index-ui.js?v=202612131022"></script>
+    <script type="module" src="/js/script.js?v=202612131022"></script>
+    <script defer src="/js/cookie-banner.js?v=202612131022"></script>
     <script>  window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
     </script>
     <script defer src="/_vercel/insights/script.js"></script>
-    <script defer src="/js/pwa.js?v=202612131009"></script>
+    <script defer src="/js/pwa.js?v=202612131022"></script>
 </body>
 
 </html>

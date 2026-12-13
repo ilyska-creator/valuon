@@ -3,7 +3,7 @@ html:has(.auth-body) {
 }
 
 html[data-theme="dark"]:has(.auth-body) {
-    background-color: #0a0a0a;
+    background-color: #06070a;
 }
 
 html.modal-open:has(.auth-body) {
@@ -156,6 +156,10 @@ html:not([data-theme="dark"]) .auth-body::before {
     text-align: center;
     border: 1px solid var(--border);
     transition: var(--transition-base);
+}
+
+[data-theme="dark"] .auth-card {
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), var(--shadow-lg);
 }
 
 @supports not (backdrop-filter: blur(16px)) {
@@ -1358,6 +1362,9 @@ html:not([data-theme="dark"]) .auth-body::before {
 .auth-contact-panels {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+    transition: height 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    overflow: hidden;
 }
 
 .auth-field-panel {

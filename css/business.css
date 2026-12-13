@@ -18,18 +18,19 @@
     width: 100%;
     height: 100px;
     z-index: 500;
-    background: rgba(248, 250, 252, 0.5);
+    background: rgba(248, 250, 252, 0.72);
     padding: 0 var(--space-5);
     transition: background var(--transition-base), border-color var(--transition-base);
     isolation: isolate;
-    backdrop-filter: blur(5px);
-    -webkit-backdrop-filter: blur(5px);
+    backdrop-filter: blur(14px) saturate(160%);
+    -webkit-backdrop-filter: blur(14px) saturate(160%);
     will-change: transform;
-    border-bottom: 1px solid transparent;
+    border-bottom: 1px solid rgba(15, 23, 42, 0.06);
 }
 
 [data-theme="dark"] .business-top-bar {
-    background: rgba(0, 0, 0, 0.5);
+    background: rgba(6, 7, 10, 0.72);
+    border-bottom-color: rgba(255, 255, 255, 0.06);
 }
 
 .back-link {
@@ -9217,5 +9218,65 @@ mark.search-hit {
 @media (max-width: 680px) {
     .analytics-insights-grid {
         grid-template-columns: 1fr;
+    }
+}
+
+/* === Unified Dark Glass Highlights, Tabular Numbers & Motion Polish === */
+[data-theme="dark"] .stat-card,
+[data-theme="dark"] .chart-box,
+[data-theme="dark"] .insight-card,
+[data-theme="dark"] .receipt-card,
+[data-theme="dark"] .pos-terminal-card,
+[data-theme="dark"] .catalog-item-card,
+[data-theme="dark"] .shop-info-card {
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), var(--shadow-sm);
+}
+
+.stat-value,
+.receipt-card-amount,
+.receipt-total-preview strong,
+.insight-row-value,
+.insight-row-sub,
+.analytics-change-badge,
+.receipts-table td,
+.item-subtotal-amounts {
+    font-variant-numeric: tabular-nums;
+}
+
+.insight-bar-fill {
+    transform-origin: left center;
+    animation: insightBarGrow 0.48s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes insightBarGrow {
+    from {
+        transform: scaleX(0);
+    }
+    to {
+        transform: scaleX(1);
+    }
+}
+
+.receipt-total-preview.is-total-updated {
+    animation: receiptTotalPulse 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes receiptTotalPulse {
+    0% {
+        box-shadow: 0 0 0 0 rgba(59, 130, 246, 0.32);
+    }
+    50% {
+        box-shadow: 0 0 0 5px rgba(59, 130, 246, 0.14);
+        border-color: rgba(59, 130, 246, 0.5);
+    }
+    100% {
+        box-shadow: 0 0 0 0 rgba(59, 130, 246, 0);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .insight-bar-fill,
+    .receipt-total-preview.is-total-updated {
+        animation: none !important;
     }
 }

@@ -1,15 +1,15 @@
-import { supabase, setSessionOnly } from './supabase-client.js?v=202612131009';
-import { checkLoginRateLimit, resetLoginRateLimit, setLoadingButton, resetLoadingButton, isValidEmail, logError, mountTurnstile, executeTurnstileOnDemand, clearTurnstileOnDemand, getResendCooldownLeft, setResendCooldown } from './security.js?v=202612131009';
-import { populateDialCodeSelect, wirePhoneInputPair, getDefaultPhoneCountry } from './phone-utils.js?v=202612131009';
-import { createSegmentedIndicator, prefersReducedMotion } from './segmented-indicator.js?v=202612131009';
-import { attachModalA11y } from './modal-a11y.js?v=202612131009';
+import { supabase, setSessionOnly } from './supabase-client.js?v=202612131022';
+import { checkLoginRateLimit, resetLoginRateLimit, setLoadingButton, resetLoadingButton, isValidEmail, logError, mountTurnstile, executeTurnstileOnDemand, clearTurnstileOnDemand, getResendCooldownLeft, setResendCooldown } from './security.js?v=202612131022';
+import { populateDialCodeSelect, wirePhoneInputPair, getDefaultPhoneCountry } from './phone-utils.js?v=202612131022';
+import { createSegmentedIndicator, prefersReducedMotion } from './segmented-indicator.js?v=202612131022';
+import { attachModalA11y } from './modal-a11y.js?v=202612131022';
 import {
     isTelegramMiniApp,
     linkTelegramInMiniApp,
     startTelegramWebLogin,
     pollTelegramWebLogin,
     renderTelegramLoginQr,
-} from './telegram-miniapp.js?v=202612131009';
+} from './telegram-miniapp.js?v=202612131022';
 
 function tr(key, fallback, params) {
     const res = typeof window.t === 'function' ? window.t(key, params) : key;
@@ -115,6 +115,30 @@ document.addEventListener('DOMContentLoaded', async () => {
         modeIndicator.update(true);
     });
 
+    const contactPanelsWrap = document.querySelector('.auth-contact-panels');
+
+    function syncContactPanelsHeight(targetPanel, instant = false) {
+        if (!contactPanelsWrap || !targetPanel) return;
+        const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const targetH = targetPanel.scrollHeight;
+        if (!targetH) return;
+        if (instant || reduced) {
+            contactPanelsWrap.style.height = '';
+            return;
+        }
+        const currentH = contactPanelsWrap.getBoundingClientRect().height;
+        if (Math.abs(currentH - targetH) < 2) return;
+        contactPanelsWrap.style.height = `${Math.round(currentH)}px`;
+        void contactPanelsWrap.offsetHeight;
+        contactPanelsWrap.style.height = `${Math.round(targetH)}px`;
+        const cleanup = () => {
+            contactPanelsWrap.style.height = '';
+            contactPanelsWrap.removeEventListener('transitionend', cleanup);
+        };
+        contactPanelsWrap.addEventListener('transitionend', cleanup, { once: true });
+        setTimeout(cleanup, 280);
+    }
+
     function setLoginMode(mode, { focus = false, instant = false } = {}) {
         loginMode = mode === 'phone' ? 'phone' : 'email';
         const isPhone = loginMode === 'phone';
@@ -134,6 +158,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             phoneGroup.setAttribute('aria-hidden', String(!isPhone));
             phoneGroup.inert = !isPhone;
         }
+        syncContactPanelsHeight(isPhone ? phoneGroup : emailGroup, instant);
         if (emailInput) emailInput.required = !isPhone;
         if (phoneInput) phoneInput.required = isPhone;
         if (isPhone) {
