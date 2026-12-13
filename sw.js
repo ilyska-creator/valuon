@@ -1,5 +1,5 @@
 // Valuon Service Worker — Stage 1 (App Shell + Static Cache + Offline Fallback + Web Push)
-const CACHE_VERSION = 'valuon-static-202612131132';
+const CACHE_VERSION = 'valuon-static-202612131135';
 const ASSET_VERSION = CACHE_VERSION.replace(/^valuon-static-/, '');
 const OFFLINE_URL = '/offline.html';
 
@@ -244,7 +244,7 @@ self.addEventListener('fetch', (event) => {
         }
         event.respondWith(
             caches.open(CACHE_VERSION).then(async (cache) => {
-                const cached = await cache.match(req, { ignoreSearch: true });
+                const cached = await cache.match(req);
                 const networkPromise = fetch(req)
                     .then((res) => {
                         if (res && res.ok && res.type === 'basic') {
@@ -252,7 +252,7 @@ self.addEventListener('fetch', (event) => {
                         }
                         return res;
                     })
-                    .catch(() => cached || Response.error());
+                    .catch(async () => cached || (await cache.match(req, { ignoreSearch: true })) || Response.error());
                 return cached || networkPromise;
             })
         );
