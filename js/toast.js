@@ -18,13 +18,16 @@ function showToast(message, type = 'error', duration = 4000) {
         info: 'fa-solid fa-circle-info'
     };
 
-    const isRu = ((window.getValuonLang ? window.getValuonLang() : 'en')) === 'ru';
-    const titles = {
-        error: isRu ? 'Ошибка' : 'Error',
-        success: isRu ? 'Успешно' : 'Success',
-        warning: isRu ? 'Внимание' : 'Warning',
-        info: isRu ? 'Информация' : 'Info'
+    const rawLang = String((window.getValuonLang ? window.getValuonLang() : document.documentElement.lang) || 'en').toLowerCase().slice(0, 2);
+    const TOAST_I18N = {
+        en: { error: 'Error', success: 'Success', warning: 'Warning', info: 'Info', close: 'Close' },
+        ru: { error: 'Ошибка', success: 'Успешно', warning: 'Внимание', info: 'Информация', close: 'Закрыть' },
+        et: { error: 'Viga', success: 'Õnnestus', warning: 'Hoiatus', info: 'Teave', close: 'Sulge' },
+        de: { error: 'Fehler', success: 'Erfolg', warning: 'Warnung', info: 'Hinweis', close: 'Schließen' },
+        fr: { error: 'Erreur', success: 'Succès', warning: 'Attention', info: 'Info', close: 'Fermer' },
+        es: { error: 'Error', success: 'Éxito', warning: 'Aviso', info: 'Información', close: 'Cerrar' },
     };
+    const titles = TOAST_I18N[rawLang] || TOAST_I18N.en;
 
     const safeType = Object.prototype.hasOwnProperty.call(icons, type) ? type : 'info';
     const toastKey = `${safeType}:${String(message ?? '')}`;
@@ -49,7 +52,7 @@ function showToast(message, type = 'error', duration = 4000) {
             <div class="toast-title">${titles[safeType]}</div>
             <div class="toast-message">${escapeToastHtml(message)}</div>
         </div>
-        <button type="button" class="toast-close" aria-label="${isRu ? 'Закрыть' : 'Close'}"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+        <button type="button" class="toast-close" aria-label="${titles.close}"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
         <div class="toast-progress" style="animation-duration: ${safeDuration}ms"></div>
     `;
 

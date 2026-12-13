@@ -235,11 +235,15 @@ async function authenticateApiKey(
   // Throttle last_used_at updates to once per 60s to avoid unnecessary write load
   const lastUsedMs = keyRow.last_used_at ? Date.parse(String(keyRow.last_used_at)) : 0;
   if (!lastUsedMs || Date.now() - lastUsedMs > 60_000) {
-    serviceClient
+    const touchPromise = serviceClient
       .from("shop_api_keys")
       .update({ last_used_at: new Date().toISOString() })
       .eq("id", keyRow.id)
       .then(() => {});
+    const rt = (globalThis as { EdgeRuntime?: { waitUntil?: (p: Promise<unknown>) => void } }).EdgeRuntime;
+    if (rt && typeof rt.waitUntil === "function") {
+      rt.waitUntil(touchPromise);
+    }
   }
 
   return {
@@ -327,21 +331,41 @@ Deno.serve(async (req: Request) => {
 
     const limitRaw = Number(url.searchParams.get("limit") || "20");
     const limit = Number.isFinite(limitRaw) ? Math.min(100, Math.max(1, Math.trunc(limitRaw))) : 20;
-    const { data: rows, error } = await serviceClient
+    const beforeCursor = (url.searchParams.get("before") || url.searchParams.get("cursor") || "").trim();
+    if (beforeCursor && Number.isNaN(Date.parse(beforeCursor))) {
+      return json({ error: "invalid_cursor", message: "Cursor must be an ISO-8601 timestamp." }, 400);
+    }
+
+    let listQuery = serviceClient
       .from("business_receipts")
       .select(
         "id, receipt_number, external_order_id, status, lifecycle_status, customer_email, customer_phone, net_total, vat_amount, gross_total, refunded_amount, currency, purchase_date, payment_method, short_code, claim_token, claim_expires_at, created_at",
       )
       .eq("shop_id", auth.shopId)
       .order("created_at", { ascending: false })
-      .limit(limit);
+      .limit(limit + 1);
+
+    if (beforeCursor) {
+      listQuery = listQuery.lt("created_at", beforeCursor);
+    }
+
+    const { data: rows, error } = await listQuery;
 
     if (error) {
       console.error("[v1-receipts] list error:", error.message);
       return json({ error: "db_error" }, 500);
     }
+    const allRows = rows || [];
+    const hasMore = allRows.length > limit;
+    const pageRows = hasMore ? allRows.slice(0, limit) : allRows;
+    const nextCursor = hasMore && pageRows.length > 0
+      ? String((pageRows[pageRows.length - 1] as Record<string, unknown>).created_at || "")
+      : null;
+
     return json({
-      receipts: (rows || []).map((r) => formatReceiptResponse(r as Record<string, unknown>)),
+      receipts: pageRows.map((r) => formatReceiptResponse(r as Record<string, unknown>)),
+      next_cursor: nextCursor,
+      has_more: hasMore,
     }, 200);
   }
 

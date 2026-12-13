@@ -42,23 +42,23 @@
             btn: 'Accept'
         },
         ru: {
-            html: 'Мы используем cookies для работы сайта. Продолжая использовать сайт, вы соглашаетесь с <a href="/privacy">Политикой конфиденциальности</a>.',
+            html: 'Мы используем cookies для работы сайта. Продолжая использовать сайт, вы соглашаетесь с <a href="/ru/privacy">Политикой конфиденциальности</a>.',
             btn: 'Принять'
         },
         et: {
-            html: 'Kasutame saidi toimimiseks küpsiseid. Jätkates nõustute meie <a href="/privacy">privaatsuspoliitikaga</a>.',
+            html: 'Kasutame saidi toimimiseks küpsiseid. Jätkates nõustute meie <a href="/et/privacy">privaatsuspoliitikaga</a>.',
             btn: 'Nõustun'
         },
         de: {
-            html: 'Wir verwenden Cookies für den Betrieb der Website. Durch die weitere Nutzung stimmen Sie unserer <a href="/privacy">Datenschutzerklärung</a> zu.',
+            html: 'Wir verwenden Cookies für den Betrieb der Website. Durch die weitere Nutzung stimmen Sie unserer <a href="/de/privacy">Datenschutzerklärung</a> zu.',
             btn: 'Akzeptieren'
         },
         fr: {
-            html: 'Nous utilisons des cookies pour faire fonctionner le site. En continuant, vous acceptez notre <a href="/privacy">Politique de confidentialité</a>.',
+            html: 'Nous utilisons des cookies pour faire fonctionner le site. En continuant, vous acceptez notre <a href="/fr/privacy">Politique de confidentialité</a>.',
             btn: 'Accepter'
         },
         es: {
-            html: 'Usamos cookies para el funcionamiento del sitio. Al continuar, aceptas nuestra <a href="/privacy">Política de privacidad</a>.',
+            html: 'Usamos cookies para el funcionamiento del sitio. Al continuar, aceptas nuestra <a href="/es/privacy">Política de privacidad</a>.',
             btn: 'Aceptar'
         }
     };

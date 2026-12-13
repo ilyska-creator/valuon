@@ -1,7 +1,7 @@
-import { supabase, SUPABASE_URL } from './supabase-client.js?v=202612130558';
-import { logError } from './security.js?v=202612130558';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612130558';
-import { morphCopyButton, haptic } from './ui-effects.js?v=202612130558';
+import { supabase, SUPABASE_URL } from './supabase-client.js?v=202612130607';
+import { logError } from './security.js?v=202612130607';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612130607';
+import { morphCopyButton, haptic } from './ui-effects.js?v=202612130607';
 import './telegram-miniapp.js?v=202612131201';
 
 const verifyTabsWrap = document.querySelector('.verify-tabs');
@@ -1060,7 +1060,16 @@ function showResult(status, data, { isRerender = false } = {}) {
 
         resultReceiptNumber.textContent = view.receiptNumber || '—';
         resultReceiptDate.textContent = view.date || '—';
-        if (resultRegisterSerial) resultRegisterSerial.textContent = view.registerSerial || '—';
+        if (resultRegisterSerial) {
+            const regRow = resultRegisterSerial.closest('.detail-row');
+            if (view.registerSerial) {
+                resultRegisterSerial.textContent = view.registerSerial;
+                if (regRow) regRow.style.display = '';
+            } else {
+                resultRegisterSerial.textContent = '—';
+                if (regRow) regRow.style.display = 'none';
+            }
+        }
         resultReceiptAmount.textContent = view.amount || '—';
         resultReceiptAmount.classList.toggle('amount-struck', lc === 'voided' || lc === 'refunded');
         const breakdownEl = document.getElementById('result-amount-breakdown');

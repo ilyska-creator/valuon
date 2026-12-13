@@ -1,5 +1,5 @@
 // Valuon Service Worker — Stage 1 (App Shell + Static Cache + Offline Fallback + Web Push)
-const CACHE_VERSION = 'valuon-static-202612130558';
+const CACHE_VERSION = 'valuon-static-202612130607';
 const ASSET_VERSION = CACHE_VERSION.replace(/^valuon-static-/, '');
 const OFFLINE_URL = '/offline.html';
 
@@ -43,13 +43,7 @@ const PRECACHE_URLS = [
     '/assets/icons/icon-512-maskable.png',
     '/assets/icons/apple-touch-icon.png',
     `/css/style.css?v=${ASSET_VERSION}`,
-    `/css/auth.css?v=${ASSET_VERSION}`,
-    `/css/verify.css?v=${ASSET_VERSION}`,
-    `/css/business.css?v=${ASSET_VERSION}`,
-    `/css/dashboard.css?v=${ASSET_VERSION}`,
     `/css/toast.css?v=${ASSET_VERSION}`,
-    `/css/custom-select.css?v=${ASSET_VERSION}`,
-    `/css/custom-datepicker.css?v=${ASSET_VERSION}`,
     `/js/i18n.js?v=${ASSET_VERSION}`,
     `/js/theme.js?v=${ASSET_VERSION}`,
     `/js/toast.js?v=${ASSET_VERSION}`,
@@ -131,6 +125,7 @@ self.addEventListener('notificationclick', (event) => {
                 }
             });
             if (dashboardClient) {
+                try { dashboardClient.postMessage({ type: 'VALUON_NAVIGATE', url: targetUrl }); } catch (_) {}
                 try { await dashboardClient.navigate(targetUrl); } catch (_) {}
                 return dashboardClient.focus();
             }

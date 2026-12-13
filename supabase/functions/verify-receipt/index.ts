@@ -178,27 +178,12 @@ Deno.serve(async (req: Request) => {
     return json({ valid: false, error: "rate_limited" }, 200, corsHeaders);
   }
 
-  // Resolve short_code -> fiscal_hash if opened via /r/<code>
-  if (!fiscalHash && shortCode) {
-    const { data: scRow, error: scErr } = await supabase
-      .from("business_receipts")
-      .select("fiscal_hash, short_code")
-      .eq("short_code", shortCode)
-      .maybeSingle();
-    if (scErr) {
-      console.error("[verify-receipt] short_code lookup error:", scErr);
-      return json({ valid: false, error: "internal_error" }, 500, corsHeaders);
-    }
-    if (!scRow?.fiscal_hash) {
-      await safeMark(supabase, ipHash, false);
-      return json({ valid: false, error: "not_found" }, 200, corsHeaders);
-    }
-    fiscalHash = String(scRow.fiscal_hash);
-  }
-
-  // --- Получаем чек, позиции (с sort_order и refunded_qty), lifecycle и открытый ключ ---
+  // --- Получаем чек, позиции, lifecycle, метаданные и открытый ключ за 1 запрос (по fiscal_hash или short_code) ---
   const { data, error } = await supabase
-    .rpc("verify_get_receipt", { p_fiscal_hash: fiscalHash })
+    .rpc("verify_get_receipt", {
+      p_fiscal_hash: fiscalHash || null,
+      p_short_code: !fiscalHash && shortCode ? shortCode : null,
+    })
     .maybeSingle();
 
   if (error) {
@@ -324,47 +309,41 @@ Deno.serve(async (req: Request) => {
     }
 
     let shopTaxId: string | null = receipt.tax_id ?? shop.tax_id ?? null;
-    let shopAddress: string | null = null;
-    let shopCountry: string | null = null;
+    const shopAddress: string | null = typeof receipt.address === "string" && receipt.address.trim()
+      ? receipt.address.trim()
+      : null;
+    const shopCountry: string | null = typeof receipt.country === "string" && receipt.country.trim()
+      ? receipt.country.trim()
+      : null;
 
-    {
-      const { data: metaRow } = await supabase
-        .from("business_receipts")
-        .select("short_code, claim_token, claim_expires_at, customer_user_id, customer_email, tax_id, address, country, status, lifecycle_status")
-        .eq("fiscal_hash", receipt.fiscal_hash)
-        .maybeSingle();
-
-      if (metaRow) {
-        if (!resolvedShortCode && typeof metaRow.short_code === "string") {
-          resolvedShortCode = metaRow.short_code;
-        }
-        if (typeof metaRow.tax_id === "string" && metaRow.tax_id.trim()) shopTaxId = metaRow.tax_id.trim();
-        if (typeof metaRow.address === "string" && metaRow.address.trim()) shopAddress = metaRow.address.trim();
-        if (typeof metaRow.country === "string" && metaRow.country.trim()) shopCountry = metaRow.country.trim();
-        if (callerUserId) {
-          if (metaRow.customer_user_id && String(metaRow.customer_user_id) === callerUserId) {
-            isOwner = true;
-          } else if (
-            !metaRow.customer_user_id &&
-            callerEmail &&
-            typeof metaRow.customer_email === "string" &&
-            metaRow.customer_email.trim().toLowerCase() === callerEmail
-          ) {
-            isOwner = true;
-          }
-        }
-        if (claimToken) {
-          if (metaRow.customer_user_id) {
-            alreadyClaimed = true;
-          } else {
-            const lc = String(metaRow.lifecycle_status ?? "active");
-            const notClosed = lc !== "voided" && lc !== "refunded" && metaRow.status !== "voided";
-            const expMs = metaRow.claim_expires_at ? Date.parse(String(metaRow.claim_expires_at)) : NaN;
-            const notExpired = !metaRow.claim_expires_at || (Number.isFinite(expMs) && expMs > Date.now());
-            if (notClosed && notExpired && typeof metaRow.claim_token === "string" && timingSafeEqual(claimToken, metaRow.claim_token)) {
-              claimable = true;
-            }
-          }
+    if (!resolvedShortCode && typeof receipt.short_code === "string") {
+      resolvedShortCode = receipt.short_code;
+    }
+    if (typeof receipt.tax_id === "string" && receipt.tax_id.trim()) {
+      shopTaxId = receipt.tax_id.trim();
+    }
+    if (callerUserId) {
+      if (receipt.customer_user_id && String(receipt.customer_user_id) === callerUserId) {
+        isOwner = true;
+      } else if (
+        !receipt.customer_user_id &&
+        callerEmail &&
+        typeof receipt.customer_email === "string" &&
+        receipt.customer_email.trim().toLowerCase() === callerEmail
+      ) {
+        isOwner = true;
+      }
+    }
+    if (claimToken) {
+      if (receipt.customer_user_id) {
+        alreadyClaimed = true;
+      } else {
+        const lc = String(receipt.lifecycle_status ?? "active");
+        const notClosed = lc !== "voided" && lc !== "refunded" && receipt.status !== "voided";
+        const expMs = receipt.claim_expires_at ? Date.parse(String(receipt.claim_expires_at)) : NaN;
+        const notExpired = !receipt.claim_expires_at || (Number.isFinite(expMs) && expMs > Date.now());
+        if (notClosed && notExpired && typeof receipt.claim_token === "string" && timingSafeEqual(claimToken, receipt.claim_token)) {
+          claimable = true;
         }
       }
     }

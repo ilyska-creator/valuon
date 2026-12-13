@@ -199,10 +199,12 @@ export function attachModalA11y(modal, { mode = 'active', onClose, beforeClose }
                 contentEl.style.transform = 'translateY(100%)';
                 setTimeout(() => {
                     onClose?.();
-                    requestAnimationFrame(() => {
-                        contentEl.style.transform = '';
-                        contentEl.style.transition = '';
-                    });
+                    setTimeout(() => {
+                        if (!isOpen()) {
+                            contentEl.style.transform = '';
+                            contentEl.style.transition = '';
+                        }
+                    }, 320);
                 }, 260);
             } else {
                 snapBack();
@@ -234,6 +236,28 @@ export function attachModalA11y(modal, { mode = 'active', onClose, beforeClose }
         }
     });
 
+    const inertSiblings = [];
+    const applyBackgroundInert = () => {
+        if (openModalStack.length !== 1) return;
+        const root = modal.parentElement;
+        if (!root) return;
+        for (const child of Array.from(root.children)) {
+            if (child === modal || child.tagName === 'SCRIPT' || child.tagName === 'STYLE') continue;
+            if (child.id === 'toast-container' || child.classList.contains('custom-select-dropdown') || child.classList.contains('custom-datepicker-panel')) continue;
+            if (!child.hasAttribute('inert')) {
+                child.setAttribute('inert', '');
+                inertSiblings.push(child);
+            }
+        }
+    };
+    const clearBackgroundInert = () => {
+        if (openModalStack.length > 0) return;
+        while (inertSiblings.length) {
+            const el = inertSiblings.pop();
+            if (el && el.isConnected) el.removeAttribute('inert');
+        }
+    };
+
     const observer = new MutationObserver(() => {
         if (modal.classList.contains('closing')) {
             window.__valuonActivePicker?.close?.();
@@ -246,6 +270,7 @@ export function attachModalA11y(modal, { mode = 'active', onClose, beforeClose }
             const idx = openModalStack.indexOf(modal);
             if (idx !== -1) openModalStack.splice(idx, 1);
             openModalStack.push(modal);
+            applyBackgroundInert();
             modal.setAttribute('aria-hidden', 'false');
             lastFocused = document.activeElement instanceof HTMLElement ? document.activeElement : null;
             document.addEventListener('keydown', handleKeydown);
@@ -264,6 +289,7 @@ export function attachModalA11y(modal, { mode = 'active', onClose, beforeClose }
             window.__valuonActivePicker?.close?.();
             const idx = openModalStack.indexOf(modal);
             if (idx !== -1) openModalStack.splice(idx, 1);
+            clearBackgroundInert();
             modal.setAttribute('aria-hidden', 'true');
             document.removeEventListener('keydown', handleKeydown);
             modal.classList.remove('keyboard-active');

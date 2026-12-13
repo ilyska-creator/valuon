@@ -242,7 +242,7 @@ class CustomDatePicker {
             if (isSelected) cls += ' cal-day-selected';
             if (isDisabled) cls += ' cal-day-disabled';
 
-            let attrs = `data-date="${iso}" role="gridcell" aria-label="${this.lang === 'ru' ? `${d} ${monthGen[m]} ${y}` : `${monthNames[m]} ${d}, ${y}`}"`;
+            let attrs = `data-date="${iso}" role="button" tabindex="-1" aria-label="${this.lang === 'ru' ? `${d} ${monthGen[m]} ${y}` : `${monthNames[m]} ${d}, ${y}`}"`;
             if (isSelected) attrs += ' aria-selected="true"';
             if (isToday) attrs += ' aria-current="date"';
             if (isDisabled) attrs += ' aria-disabled="true"';
@@ -278,16 +278,25 @@ class CustomDatePicker {
                 <button class="cal-btn cal-today" type="button">${loc.today}</button>
                </div>`;
 
+        const navLabels = {
+            en: { pm: 'Previous month', pmy: 'Pick month and year', nm: 'Next month', py: 'Previous year', pyPick: 'Pick year', ny: 'Next year', pr: 'Previous range', nr: 'Next range' },
+            ru: { pm: 'Предыдущий месяц', pmy: 'Выбрать месяц и год', nm: 'Следующий месяц', py: 'Предыдущий год', pyPick: 'Выбрать год', ny: 'Следующий год', pr: 'Предыдущий диапазон', nr: 'Следующий диапазон' },
+            et: { pm: 'Eelmine kuu', pmy: 'Vali kuu ja aasta', nm: 'Järgmine kuu', py: 'Eelmine aasta', pyPick: 'Vali aasta', ny: 'Järgmine aasta', pr: 'Eelmine vahemik', nr: 'Järgmine vahemik' },
+            de: { pm: 'Vorheriger Monat', pmy: 'Monat und Jahr wählen', nm: 'Nächster Monat', py: 'Vorheriges Jahr', pyPick: 'Jahr wählen', ny: 'Nächstes Jahr', pr: 'Vorheriger Bereich', nr: 'Nächster Bereich' },
+            fr: { pm: 'Mois précédent', pmy: 'Choisir mois et année', nm: 'Mois suivant', py: 'Année précédente', pyPick: 'Choisir l’année', ny: 'Année suivante', pr: 'Plage précédente', nr: 'Plage suivante' },
+            es: { pm: 'Mes anterior', pmy: 'Elegir mes y año', nm: 'Mes siguiente', py: 'Año anterior', pyPick: 'Elegir año', ny: 'Año siguiente', pr: 'Rango anterior', nr: 'Rango siguiente' },
+        }[this.lang] || { pm: 'Previous month', pmy: 'Pick month and year', nm: 'Next month', py: 'Previous year', pyPick: 'Pick year', ny: 'Next year', pr: 'Previous range', nr: 'Next range' };
+
         this.panel.innerHTML = `
             <div class="cal-header">
-                <button class="cal-nav cal-prev" type="button" aria-label="${this.lang === 'ru' ? 'Предыдущий месяц' : 'Previous month'}">◀</button>
-                <button class="cal-title-btn" type="button" aria-label="${this.lang === 'ru' ? 'Выбрать месяц и год' : 'Pick month and year'}">${monthName} ${year}</button>
-                <button class="cal-nav cal-next" type="button" aria-label="${this.lang === 'ru' ? 'Следующий месяц' : 'Next month'}">▶</button>
+                <button class="cal-nav cal-prev" type="button" aria-label="${navLabels.pm}">◀</button>
+                <button class="cal-title-btn" type="button" aria-label="${navLabels.pmy}">${monthName} ${year}</button>
+                <button class="cal-nav cal-next" type="button" aria-label="${navLabels.nm}">▶</button>
             </div>
-            <div class="cal-day-names">
+            <div class="cal-day-names" aria-hidden="true">
                 ${dayNames.map(n => `<span class="cal-day-name">${n}</span>`).join('')}
             </div>
-            <div class="cal-days-grid">
+            <div class="cal-days-grid" role="group" aria-label="${monthName} ${year}">
                 ${cellsHtml}
             </div>
             ${footer}
@@ -304,42 +313,58 @@ class CustomDatePicker {
         const year = this.viewDate.getFullYear();
         const monthNames = this._monthNames();
         const curMonth = this.viewDate.getMonth();
+        const navLabels = {
+            en: { py: 'Previous year', pyPick: 'Pick year', ny: 'Next year' },
+            ru: { py: 'Предыдущий год', pyPick: 'Выбрать год', ny: 'Следующий год' },
+            et: { py: 'Eelmine aasta', pyPick: 'Vali aasta', ny: 'Järgmine aasta' },
+            de: { py: 'Vorheriges Jahr', pyPick: 'Jahr wählen', ny: 'Nächstes Jahr' },
+            fr: { py: 'Année précédente', pyPick: 'Choisir l’année', ny: 'Année suivante' },
+            es: { py: 'Año anterior', pyPick: 'Elegir año', ny: 'Año siguiente' },
+        }[this.lang] || { py: 'Previous year', pyPick: 'Pick year', ny: 'Next year' };
 
         let cells = '';
         for (let m = 0; m < 12; m++) {
             const sel = m === curMonth ? ' cal-cell-selected' : '';
             const cur = m === curMonth ? ' aria-current="true"' : '';
-            cells += `<span class="cal-cell${sel}" data-month="${m}" role="gridcell" aria-label="${monthNames[m]}"${cur}>${monthNames[m]}</span>`;
+            cells += `<span class="cal-cell${sel}" data-month="${m}" role="button" tabindex="-1" aria-label="${monthNames[m]}"${cur}>${monthNames[m]}</span>`;
         }
 
         this.panel.innerHTML = `
             <div class="cal-header">
-                <button class="cal-nav cal-prev" type="button" aria-label="${this.lang === 'ru' ? 'Предыдущий год' : 'Previous year'}">◀</button>
-                <button class="cal-title-btn" type="button" aria-label="${this.lang === 'ru' ? 'Выбрать год' : 'Pick year'}">${year}</button>
-                <button class="cal-nav cal-next" type="button" aria-label="${this.lang === 'ru' ? 'Следующий год' : 'Next year'}">▶</button>
+                <button class="cal-nav cal-prev" type="button" aria-label="${navLabels.py}">◀</button>
+                <button class="cal-title-btn" type="button" aria-label="${navLabels.pyPick}">${year}</button>
+                <button class="cal-nav cal-next" type="button" aria-label="${navLabels.ny}">▶</button>
             </div>
-            <div class="cal-grid">${cells}</div>
+            <div class="cal-grid" role="group" aria-label="${year}">${cells}</div>
         `;
     }
 
     _renderYears() {
         const year = this.viewDate.getFullYear();
         const base = Math.floor(year / 12) * 12;
+        const navLabels = {
+            en: { pr: 'Previous range', nr: 'Next range' },
+            ru: { pr: 'Предыдущий диапазон', nr: 'Следующий диапазон' },
+            et: { pr: 'Eelmine vahemik', nr: 'Järgmine vahemik' },
+            de: { pr: 'Vorheriger Bereich', nr: 'Nächster Bereich' },
+            fr: { pr: 'Plage précédente', nr: 'Plage suivante' },
+            es: { pr: 'Rango anterior', nr: 'Rango siguiente' },
+        }[this.lang] || { pr: 'Previous range', nr: 'Next range' };
 
         let cells = '';
         for (let y = base; y < base + 12; y++) {
             const sel = y === year ? ' cal-cell-selected' : '';
             const cur = y === year ? ' aria-current="true"' : '';
-            cells += `<span class="cal-cell${sel}" data-year="${y}" role="gridcell" aria-label="${y}"${cur}>${y}</span>`;
+            cells += `<span class="cal-cell${sel}" data-year="${y}" role="button" tabindex="-1" aria-label="${y}"${cur}>${y}</span>`;
         }
 
         this.panel.innerHTML = `
             <div class="cal-header">
-                <button class="cal-nav cal-prev" type="button" aria-label="${this.lang === 'ru' ? 'Предыдущий диапазон' : 'Previous range'}">◀</button>
+                <button class="cal-nav cal-prev" type="button" aria-label="${navLabels.pr}">◀</button>
                 <span class="cal-month-year">${base} — ${base + 11}</span>
-                <button class="cal-nav cal-next" type="button" aria-label="${this.lang === 'ru' ? 'Следующий диапазон' : 'Next range'}">▶</button>
+                <button class="cal-nav cal-next" type="button" aria-label="${navLabels.nr}">▶</button>
             </div>
-            <div class="cal-grid">${cells}</div>
+            <div class="cal-grid" role="group" aria-label="${base}–${base + 11}">${cells}</div>
         `;
     }
 
@@ -682,11 +707,13 @@ class CustomDatePicker {
     position() {
         const trigRect = this.trigger.getBoundingClientRect();
         const gap = 4;
-        const maxPanelH = Math.max(180, window.innerHeight - 16);
+        const vpH = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+        const vpW = window.visualViewport ? window.visualViewport.width : window.innerWidth;
+        const maxPanelH = Math.max(180, vpH - 16);
         this.panel.style.maxHeight = maxPanelH + 'px';
         this.panel.style.overflowY = 'auto';
         const panelH = Math.min(this.panel.scrollHeight, maxPanelH);
-        const spaceBelow = window.innerHeight - trigRect.bottom;
+        const spaceBelow = vpH - trigRect.bottom;
         const spaceAbove = trigRect.top;
 
         let top, origin;
@@ -699,7 +726,7 @@ class CustomDatePicker {
             top = trigRect.top - panelH - gap;
             origin = 'bottom';
         }
-        top = Math.max(8, Math.min(top, window.innerHeight - panelH - 8));
+        top = Math.max(8, Math.min(top, vpH - panelH - 8));
 
         const panelW = Math.min(Math.max(trigRect.width, 260), 320);
         let left;
@@ -708,7 +735,7 @@ class CustomDatePicker {
         } else {
             left = trigRect.right - panelW;
         }
-        if (left + panelW > window.innerWidth - 8) left = window.innerWidth - panelW - 8;
+        if (left + panelW > vpW - 8) left = vpW - panelW - 8;
         if (left < 8) left = 8;
 
         this.panel.style.left = left + 'px';

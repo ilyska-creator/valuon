@@ -135,7 +135,9 @@
                 titleEl.textContent = trKey(meta.titleKey, meta.titleFallback);
             }
             if (liveLink) {
-                liveLink.setAttribute('href', tabName === 'refunded' ? '/verify?demo=refunded' : '/verify?demo=active');
+                const curLang = (window.getValuonLang ? window.getValuonLang() : document.documentElement.lang) || 'en';
+                const langPrefix = (curLang && curLang !== 'en' && ['ru', 'et', 'de', 'fr', 'es'].includes(curLang)) ? `/${curLang}` : '';
+                liveLink.setAttribute('href', tabName === 'refunded' ? `${langPrefix}/verify?demo=refunded` : `${langPrefix}/verify?demo=active`);
             }
 
             updateIndicator(!userAction);

@@ -135,17 +135,55 @@
 
     <script>
         (function () {
+            var OFFLINE_I18N = {
+                en: {
+                    pageTitle: 'Valuon — Offline',
+                    title: 'No internet connection',
+                    desc: 'Check your mobile data or Wi-Fi connection and try again.',
+                    retry: 'Try again'
+                },
+                ru: {
+                    pageTitle: 'Valuon — Нет подключения',
+                    title: 'Нет подключения к интернету',
+                    desc: 'Проверьте мобильную связь или Wi-Fi и попробуйте обновить страницу.',
+                    retry: 'Повторить'
+                },
+                et: {
+                    pageTitle: 'Valuon — Ühendus puudub',
+                    title: 'Internetiühendus puudub',
+                    desc: 'Kontrollige mobiilset andmesidet või Wi-Fi-ühendust ja proovige uuesti.',
+                    retry: 'Proovi uuesti'
+                },
+                de: {
+                    pageTitle: 'Valuon — Offline',
+                    title: 'Keine Internetverbindung',
+                    desc: 'Prüfe deine mobile Datenverbindung oder dein WLAN und versuche es erneut.',
+                    retry: 'Erneut versuchen'
+                },
+                fr: {
+                    pageTitle: 'Valuon — Hors ligne',
+                    title: 'Aucune connexion Internet',
+                    desc: 'Vérifiez vos données mobiles ou votre Wi-Fi puis réessayez.',
+                    retry: 'Réessayer'
+                },
+                es: {
+                    pageTitle: 'Valuon — Sin conexión',
+                    title: 'Sin conexión a internet',
+                    desc: 'Comprueba tus datos móviles o Wi-Fi e inténtalo de nuevo.',
+                    retry: 'Reintentar'
+                }
+            };
             var saved = null;
             try { saved = localStorage.getItem('valuon-lang'); } catch (_) { }
             var rawNav = (navigator.languages && navigator.languages[0]) || navigator.language || '';
-            var lang = (saved === 'ru' || saved === 'en') ? saved : (String(rawNav).toLowerCase().startsWith('ru') ? 'ru' : 'en');
-            if (lang === 'ru') {
-                document.documentElement.lang = 'ru';
-                document.title = 'Valuon — Нет подключения';
-                document.getElementById('offline-title').textContent = 'Нет подключения к интернету';
-                document.getElementById('offline-desc').textContent = 'Проверьте мобильную связь или Wi-Fi и попробуйте обновить страницу.';
-                document.getElementById('offline-retry').textContent = 'Повторить';
-            }
+            var navCode = String(rawNav).toLowerCase().slice(0, 2);
+            var lang = (saved && OFFLINE_I18N[saved]) ? saved : (OFFLINE_I18N[navCode] ? navCode : 'en');
+            var dict = OFFLINE_I18N[lang] || OFFLINE_I18N.en;
+            document.documentElement.lang = lang;
+            document.title = dict.pageTitle;
+            document.getElementById('offline-title').textContent = dict.title;
+            document.getElementById('offline-desc').textContent = dict.desc;
+            document.getElementById('offline-retry').textContent = dict.retry;
             document.getElementById('offline-retry').addEventListener('click', () => {
                 window.location.reload();
             });

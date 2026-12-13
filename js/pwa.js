@@ -411,9 +411,15 @@
         return choice?.outcome === 'accepted';
     }
 
+    let pwaModalPrevFocus = null;
+
     function closeInstallModal() {
         const modal = document.getElementById('pwa-install-modal');
         if (modal) modal.classList.remove('active');
+        if (pwaModalPrevFocus && pwaModalPrevFocus.isConnected) {
+            try { pwaModalPrevFocus.focus({ preventScroll: true }); } catch (_) { /* ignore */ }
+        }
+        pwaModalPrevFocus = null;
     }
 
     function openInstallModal() {
@@ -421,6 +427,7 @@
             promptInstall();
             return;
         }
+        pwaModalPrevFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
 
         const inApp = isInAppBrowser();
         const ios = isIOS();
@@ -438,8 +445,23 @@
                 if (e.target === modal) closeInstallModal();
             });
             document.addEventListener('keydown', (e) => {
-                if (e.key === 'Escape' && modal.classList.contains('active')) {
+                if (!modal.classList.contains('active')) return;
+                if (e.key === 'Escape') {
                     closeInstallModal();
+                    return;
+                }
+                if (e.key === 'Tab') {
+                    const focusables = Array.from(modal.querySelectorAll('button:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])'));
+                    if (!focusables.length) return;
+                    const first = focusables[0];
+                    const last = focusables[focusables.length - 1];
+                    if (e.shiftKey && (document.activeElement === first || !modal.contains(document.activeElement))) {
+                        e.preventDefault();
+                        last.focus();
+                    } else if (!e.shiftKey && (document.activeElement === last || !modal.contains(document.activeElement))) {
+                        e.preventDefault();
+                        first.focus();
+                    }
                 }
             });
             document.body.appendChild(modal);
@@ -558,7 +580,11 @@
             window.__valuonExportAllCalendar?.();
         });
 
-        requestAnimationFrame(() => modal.classList.add('active'));
+        requestAnimationFrame(() => {
+            modal.classList.add('active');
+            const firstFocus = modal.querySelector('#pwa-guide-done-btn, #pwa-guide-close-btn');
+            firstFocus?.focus?.({ preventScroll: true });
+        });
     }
 
     window.ValuonPWA = {
@@ -682,6 +708,16 @@
         || window.location.hostname === '127.0.0.1';
 
     if ('serviceWorker' in navigator && isSecure) {
+        navigator.serviceWorker.addEventListener('message', (event) => {
+            if (event.data?.type === 'VALUON_NAVIGATE' && typeof event.data.url === 'string') {
+                try {
+                    const target = new URL(event.data.url, window.location.origin);
+                    if (target.origin === window.location.origin) {
+                        window.location.href = target.href;
+                    }
+                } catch (_) { /* ignore */ }
+            }
+        });
         const hadController = Boolean(navigator.serviceWorker.controller);
         let swUpdateNotified = false;
         navigator.serviceWorker.addEventListener('controllerchange', () => {

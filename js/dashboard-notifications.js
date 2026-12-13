@@ -1,7 +1,7 @@
-import { requireAuth, getCurrentProfile } from './dashboard-auth.js?v=202612130558';
-import { escapeHtml, logError } from './security.js?v=202612130558';
-import { calculateDaysLeft, parseLocalDate } from './warranty-utils.js?v=202612130558';
-import { collapseAndRemove, haptic, pulseHighlight, ringNotificationBell } from './ui-effects.js?v=202612130558';
+import { requireAuth, getCurrentProfile } from './dashboard-auth.js?v=202612130607';
+import { escapeHtml, logError } from './security.js?v=202612130607';
+import { calculateDaysLeft, parseLocalDate } from './warranty-utils.js?v=202612130607';
+import { collapseAndRemove, haptic, pulseHighlight, ringNotificationBell } from './ui-effects.js?v=202612130607';
 
 function getNotifLang() {
     return (window.getValuonLang ? window.getValuonLang() : 'en');
@@ -629,7 +629,7 @@ function bindNotificationActions(container) {
             haptic(10);
             markOneRead(id);
             try {
-                const { downloadICS } = await import('./calendar-export.js?v=202612130558');
+                const { downloadICS } = await import('./calendar-export.js?v=202612130607');
                 downloadICS({
                     name: row.payload.item_name || 'Item',
                     warranty_end_date: row.payload.warranty_end_date,
@@ -650,7 +650,7 @@ function bindNotificationActions(container) {
                 receiptsNav.click();
                 const loadMod = typeof window.__valuonLoadReceipts === 'function'
                     ? window.__valuonLoadReceipts()
-                    : import('./receipts.js?v=202612130558');
+                    : import('./receipts.js?v=202612130607');
                 loadMod
                     .then((m) => m.highlightReceiptCard(receiptId))
                     .catch((err) => logError('notif:openReceipt', err));
@@ -690,13 +690,6 @@ function bindNotificationActions(container) {
             window.ValuonPWA?.openInstallModal?.();
             return;
         }
-        const pwaCalBtn = e.target.closest('[data-notif-pwa-calendar]');
-        if (pwaCalBtn) {
-            e.stopPropagation();
-            haptic(8);
-            window.__valuonExportAllCalendar?.();
-            return;
-        }
         const pwaSnoozeBtn = e.target.closest('[data-notif-pwa-snooze]');
         if (pwaSnoozeBtn) {
             e.stopPropagation();
@@ -718,7 +711,7 @@ function bindNotificationActions(container) {
                 ? Notification.requestPermission()
                 : Promise.resolve('denied');
             if (btnEl) btnEl.disabled = true;
-            import('./push-helper.js?v=202612130558')
+            import('./push-helper.js?v=202612130607')
                 .then(({ subscribeWebPush }) => subscribeWebPush(cachedClient, cachedUserId, lang, { permissionPromise: permPromise }))
                 .then((res) => {
                     if (res?.ok) {
