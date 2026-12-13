@@ -516,6 +516,9 @@ Deno.serve(async (req: Request) => {
     return json({ error: "signing_failed" }, 500, corsHeaders);
   }
 
+  let shortCode: string | null = generateShortCode(10);
+  const claimToken: string | null = isWalkIn ? generateClaimToken(24) : null;
+
   const rpcParams = {
     p_shop_id: shopId,
     p_customer_email: resolvedEmail,
@@ -540,9 +543,19 @@ Deno.serve(async (req: Request) => {
     p_idempotency_key: idempotencyKey,
     p_customer_phone: resolvedPhone,
     p_customer_user_id: customerUserId,
+    p_short_code: shortCode,
+    p_claim_token: claimToken,
+    p_external_order_id: null,
   };
 
-  const { data: result, error: rpcError } = await serviceClient.rpc("issue_business_receipt", rpcParams);
+  let { data: result, error: rpcError } = await serviceClient.rpc("issue_business_receipt", rpcParams);
+
+  // Retry once if a rare unique collision happened on short_code (not idempotency_key)
+  if (rpcError && String(rpcError.code || "") === "23505" && String(rpcError.message || "").includes("short_code")) {
+    shortCode = generateShortCode(10);
+    rpcParams.p_short_code = shortCode;
+    ({ data: result, error: rpcError } = await serviceClient.rpc("issue_business_receipt", rpcParams));
+  }
 
   // Concurrent race handling: another identical request won the unique idempotency index
   if (rpcError && String(rpcError.code || "") === "23505" && idempotencyKey) {
@@ -574,40 +587,8 @@ Deno.serve(async (req: Request) => {
     return json({ error: "db_error" }, 500, corsHeaders);
   }
 
-  let shortCode: string | null = generateShortCode(10);
-  let claimToken: string | null = null;
-  let claimExpiresAt: string | null = null;
-  if (isWalkIn) {
-    claimToken = generateClaimToken(24);
-    claimExpiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
-  }
-
-  const patchPayload: Record<string, unknown> = { short_code: shortCode };
-  if (claimToken) {
-    patchPayload.claim_token = claimToken;
-    patchPayload.claim_expires_at = claimExpiresAt;
-  }
-
-  let { error: patchErr } = await serviceClient
-    .from("business_receipts")
-    .update(patchPayload)
-    .eq("id", result.id);
-
-  // Retry once on rare unique collision on short_code
-  if (patchErr && String(patchErr.code || "") === "23505") {
-    shortCode = generateShortCode(10);
-    patchPayload.short_code = shortCode;
-    ({ error: patchErr } = await serviceClient
-      .from("business_receipts")
-      .update(patchPayload)
-      .eq("id", result.id));
-  }
-  if (patchErr) {
-    console.error("[issue-receipt] short_code/claim_token update failed:", patchErr);
-    shortCode = null;
-    claimToken = null;
-    claimExpiresAt = null;
-  }
+  shortCode = (result.short_code as string | null) ?? shortCode;
+  const claimExpiresAt = (result.claim_expires_at as string | null) ?? null;
 
   return json({
     id: result.id,

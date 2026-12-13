@@ -1,7 +1,7 @@
-import { requireAuth, getCurrentProfile } from './dashboard-auth.js?v=202612130527';
-import { escapeHtml, logError } from './security.js?v=202612130527';
-import { calculateDaysLeft, parseLocalDate } from './warranty-utils.js?v=202612130527';
-import { collapseAndRemove, haptic, pulseHighlight, ringNotificationBell } from './ui-effects.js?v=202612130527';
+import { requireAuth, getCurrentProfile } from './dashboard-auth.js?v=202612130558';
+import { escapeHtml, logError } from './security.js?v=202612130558';
+import { calculateDaysLeft, parseLocalDate } from './warranty-utils.js?v=202612130558';
+import { collapseAndRemove, haptic, pulseHighlight, ringNotificationBell } from './ui-effects.js?v=202612130558';
 
 function getNotifLang() {
     return (window.getValuonLang ? window.getValuonLang() : 'en');
@@ -340,6 +340,7 @@ async function computeActiveAlertsCount(userId, client) {
 
 let cachedNotifications = [];
 let cachedExpiryAlertsEnabled = true;
+let cachedTotalDbUnread = null;
 let currentNotifFilter = 'all';
 
 function matchesNotifFilter(row) {
@@ -355,7 +356,8 @@ function renderNotificationsList(container) {
     const pwaMode = getActivePwaPromptMode();
     const showPwaCard = Boolean(pwaMode) && (currentNotifFilter === 'all' || currentNotifFilter === 'unread');
     const pwaBannerHtml = showPwaCard ? buildPwaPromptCardHtml(pwaMode, t) : '';
-    const dbUnreadCount = cachedNotifications.filter(n => !n.read_at).length;
+    const loadedUnreadCount = cachedNotifications.filter(n => !n.read_at).length;
+    const dbUnreadCount = cachedTotalDbUnread !== null ? Math.max(loadedUnreadCount, cachedTotalDbUnread) : loadedUnreadCount;
     const unreadCount = dbUnreadCount + (pwaMode ? 1 : 0);
     updateNotifBadge(unreadCount, dbUnreadCount);
 
@@ -482,8 +484,13 @@ function bindNotificationActions(container) {
         haptic(8);
         const nowIso = new Date().toISOString();
         const prev = cachedNotifications;
+        const wasUnread = Boolean(cachedNotifications.find(n => n.id === id && !n.read_at));
         cachedNotifications = cachedNotifications.filter(n => n.id !== id);
-        const dbUnread = cachedNotifications.filter(n => !n.read_at).length;
+        if (wasUnread && cachedTotalDbUnread !== null) {
+            cachedTotalDbUnread = Math.max(0, cachedTotalDbUnread - 1);
+        }
+        const loadedUnread = cachedNotifications.filter(n => !n.read_at).length;
+        const dbUnread = cachedTotalDbUnread !== null ? Math.max(loadedUnread, cachedTotalDbUnread) : loadedUnread;
         const pwaBonus = getActivePwaPromptMode() ? 1 : 0;
         updateNotifBadge(dbUnread + pwaBonus, dbUnread);
 
@@ -508,6 +515,9 @@ function bindNotificationActions(container) {
         if (!target || target.read_at) return;
         const nowIso = new Date().toISOString();
         target.read_at = nowIso;
+        if (cachedTotalDbUnread !== null) {
+            cachedTotalDbUnread = Math.max(0, cachedTotalDbUnread - 1);
+        }
         renderNotificationsList(container);
         cachedClient
             .from('notifications')
@@ -619,7 +629,7 @@ function bindNotificationActions(container) {
             haptic(10);
             markOneRead(id);
             try {
-                const { downloadICS } = await import('./calendar-export.js?v=202612130527');
+                const { downloadICS } = await import('./calendar-export.js?v=202612130558');
                 downloadICS({
                     name: row.payload.item_name || 'Item',
                     warranty_end_date: row.payload.warranty_end_date,
@@ -640,7 +650,7 @@ function bindNotificationActions(container) {
                 receiptsNav.click();
                 const loadMod = typeof window.__valuonLoadReceipts === 'function'
                     ? window.__valuonLoadReceipts()
-                    : import('./receipts.js?v=202612130527');
+                    : import('./receipts.js?v=202612130558');
                 loadMod
                     .then((m) => m.highlightReceiptCard(receiptId))
                     .catch((err) => logError('notif:openReceipt', err));
@@ -708,7 +718,7 @@ function bindNotificationActions(container) {
                 ? Notification.requestPermission()
                 : Promise.resolve('denied');
             if (btnEl) btnEl.disabled = true;
-            import('./push-helper.js?v=202612130527')
+            import('./push-helper.js?v=202612130558')
                 .then(({ subscribeWebPush }) => subscribeWebPush(cachedClient, cachedUserId, lang, { permissionPromise: permPromise }))
                 .then((res) => {
                     if (res?.ok) {
@@ -734,7 +744,9 @@ function bindNotificationActions(container) {
         if (warrantyPushBtn) {
             e.stopPropagation();
             haptic(10);
-            if (window.ValuonPWA?.isStandalone?.()) {
+            const canDirectPush = typeof Notification !== 'undefined' && 'PushManager' in window && 'serviceWorker' in navigator;
+            const isIosNonStandalone = /iP(hone|ad|od)/i.test(navigator.userAgent || '') && !window.ValuonPWA?.isStandalone?.();
+            if (canDirectPush && !isIosNonStandalone) {
                 triggerDirectPushSubscribe(warrantyPushBtn);
             } else {
                 window.ValuonPWA?.openInstallModal?.();
@@ -784,6 +796,11 @@ function bindNotificationActions(container) {
             const receiptId = card.getAttribute('data-receipt-id') || '';
 
             if (id) markOneRead(id);
+
+            if (notifType === 'receipt_claimed') {
+                window.location.href = '/business';
+                return;
+            }
 
             if ((entityType === 'item' || (entityType === 'receipt_item' && notifType.startsWith('warranty_'))) && entityId) {
                 navigateToItem(entityId);
@@ -881,11 +898,19 @@ async function loadNotifications(userId, client) {
         .order('created_at', { ascending: false })
         .limit(50);
 
+    let unreadQuery = client
+        .from('notifications')
+        .select('id', { count: 'exact', head: true })
+        .eq('user_id', userId)
+        .is('read_at', null)
+        .is('dismissed_at', null);
+
     if (!expiryAlertsEnabled) {
         query = query.not('type', 'like', 'warranty_%');
+        unreadQuery = unreadQuery.not('type', 'like', 'warranty_%');
     }
 
-    const { data, error } = await query;
+    const [{ data, error }, { count: exactUnreadCount }] = await Promise.all([query, unreadQuery]);
     if (seq !== loadNotificationsSeq) return;
 
     if (error) {
@@ -897,6 +922,7 @@ async function loadNotifications(userId, client) {
 
     cachedExpiryAlertsEnabled = expiryAlertsEnabled;
     cachedNotifications = data || [];
+    cachedTotalDbUnread = typeof exactUnreadCount === 'number' ? exactUnreadCount : null;
     renderNotificationsList(container);
     return true;
 }

@@ -55,8 +55,32 @@ function telegramEmojiForType(type: string): string {
   }
 }
 
-const testPushCooldownByUser = new Map<string, number>();
-const TEST_PUSH_COOLDOWN_MS = 15_000;
+const TEST_PUSH_COOLDOWN_SEC = 15;
+
+function isAllowedPushEndpoint(raw: unknown): boolean {
+  if (typeof raw !== 'string' || !raw.trim()) return false;
+  let parsed: URL;
+  try {
+    parsed = new URL(raw.trim());
+  } catch {
+    return false;
+  }
+  if (parsed.protocol !== 'https:' || parsed.username || parsed.password) return false;
+  if (parsed.port && parsed.port !== '443') return false;
+  const host = parsed.hostname.toLowerCase();
+  if (
+    host === 'fcm.googleapis.com' ||
+    host === 'android.googleapis.com' ||
+    host === 'web.push.apple.com' ||
+    host.endsWith('.push.apple.com') ||
+    host.endsWith('.push.services.mozilla.com') ||
+    host.endsWith('.notify.windows.com') ||
+    host.endsWith('.push.microsoft.com')
+  ) {
+    return true;
+  }
+  return false;
+}
 
 async function sendTelegramAlert(
   chatId: number,
@@ -176,18 +200,17 @@ Deno.serve(async (req: Request) => {
       const { data: userData, error: userErr } = await serviceClient.auth.getUser(jwt);
       if (userErr || !userData?.user?.id) return jsonResponse({ error: 'unauthorized' }, 401, corsHeaders);
 
-      const nowMs = Date.now();
-      // Prune expired cooldown entries to keep Map bounded
-      if (testPushCooldownByUser.size > 200) {
-        for (const [uid, ts] of testPushCooldownByUser.entries()) {
-          if (nowMs - ts >= TEST_PUSH_COOLDOWN_MS) testPushCooldownByUser.delete(uid);
-        }
-      }
-      const prevTestMs = testPushCooldownByUser.get(userData.user.id) || 0;
-      if (nowMs - prevTestMs < TEST_PUSH_COOLDOWN_MS) {
+      const { data: rlAllowed, error: rlErr } = await serviceClient.rpc('check_and_log_rate_limit', {
+        p_bucket: 'send_push_test',
+        p_subject: userData.user.id,
+        p_limit: 1,
+        p_window: `00:00:${String(TEST_PUSH_COOLDOWN_SEC).padStart(2, '0')}`,
+      });
+      if (rlErr) {
+        console.error('[send-push] rate limit check failed:', rlErr.message);
+      } else if (rlAllowed === false) {
         return jsonResponse({ error: 'rate_limited' }, 429, corsHeaders);
       }
-      testPushCooldownByUser.set(userData.user.id, nowMs);
 
       const pushCfg = await loadPushConfig();
       if (!pushCfg) return jsonResponse({ error: 'config_error' }, 500, corsHeaders);
@@ -203,6 +226,11 @@ Deno.serve(async (req: Request) => {
       let sent = 0;
       const staleIds: string[] = [];
       await Promise.allSettled((subs || []).map(async (sub) => {
+        if (!isAllowedPushEndpoint(sub.endpoint)) {
+          console.warn('[send-push] rejected disallowed push endpoint:', sub.id);
+          staleIds.push(sub.id);
+          return;
+        }
         const testMsg = getTestPushMessage(normalizeLang(sub.lang, 'en'));
         const pushPayload = JSON.stringify({
           title: testMsg.title,
@@ -320,6 +348,11 @@ Deno.serve(async (req: Request) => {
         .eq('user_id', notif.user_id);
 
       await Promise.allSettled((subs || []).map(async (sub) => {
+        if (!isAllowedPushEndpoint(sub.endpoint)) {
+          console.warn('[send-push] rejected disallowed push endpoint:', sub.id);
+          staleIds.push(sub.id);
+          return;
+        }
         const content = formatPushContent(notif, sub.lang || 'en');
         const pushPayload = JSON.stringify({
           title: content.title,

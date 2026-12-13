@@ -1,18 +1,18 @@
-import { requireAuth } from './dashboard-auth.js?v=202612130527';
+import { requireAuth } from './dashboard-auth.js?v=202612130558';
 let _receiptGenMod = null;
 let _receiptGenPromise = null;
 function loadReceiptGenerator() {
     if (_receiptGenMod) return Promise.resolve(_receiptGenMod);
     if (!_receiptGenPromise) {
-        _receiptGenPromise = import('./receipt-generator.js?v=202612130527').then((mod) => {
+        _receiptGenPromise = import('./receipt-generator.js?v=202612130558').then((mod) => {
             _receiptGenMod = mod;
             return mod;
         });
     }
     return _receiptGenPromise;
 }
-import { escapeHtml, logError, pluralRu } from './security.js?v=202612130527';
-import { attachModalA11y } from './modal-a11y.js?v=202612130527';
+import { escapeHtml, logError, pluralRu } from './security.js?v=202612130558';
+import { attachModalA11y } from './modal-a11y.js?v=202612130558';
 import {
     normalizePhone,
     splitPhone,
@@ -26,10 +26,10 @@ import {
     escapeIlikePattern,
     quotePostgrestLiteral,
     fetchCurrentUserPhone
-} from './phone-utils.js?v=202612130527';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612130527';
-import { parseLocalDate } from './warranty-utils.js?v=202612130527';
-import { haptic, morphCopyButton } from './ui-effects.js?v=202612130527';
+} from './phone-utils.js?v=202612130558';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612130558';
+import { parseLocalDate } from './warranty-utils.js?v=202612130558';
+import { haptic, morphCopyButton } from './ui-effects.js?v=202612130558';
 
 const round2 = (v) => Math.round((v + Number.EPSILON) * 100) / 100;
 
@@ -1090,7 +1090,7 @@ async function initBusinessPanel() {
     function applyDraft(d) {
         if (!forms.receipt || !d) return;
         loadSavedVatMode();
-        const mode = d.contact_mode === 'phone' ? 'phone' : 'email';
+        const mode = (d.contact_mode === 'phone' || d.contact_mode === 'qr') ? d.contact_mode : 'email';
         if (d.phone_country) ensureBizPhoneSelect(d.phone_country);
         else ensureBizPhoneSelect(getDefaultBizCountry());
         setContactMode(mode, { instant: true });
@@ -1483,7 +1483,7 @@ async function initBusinessPanel() {
             const totalQty = items.reduce((s, it) => s + it.qty, 0);
             const vat = items.reduce((s, it) => s + it.vatAmount, 0);
             const discTotal = items.reduce((s, it) => s + it.discountAmount, 0);
-            const word = gj === 'en'
+            const word = gj !== 'ru'
                 ? (positions === 1 ? (t.units?.one || 'item') : (t.units?.many || 'items'))
                 : (t.units
                     ? pluralRu(positions, t.units.one, t.units.few, t.units.many)
@@ -3336,7 +3336,7 @@ async function initBusinessPanel() {
         const t = bizT();
         const lang = bizLang();
         if (n === 0) return t.catalog_count_zero || (lang !== 'ru' ? 'No products' : 'Нет товаров');
-        if (lang === 'en') {
+        if (lang !== 'ru') {
             return (n === 1 ? (t.catalog_count_one || '{n} product') : (t.catalog_count_many || '{n} products')).replace('{n}', String(n));
         }
         const mod10 = n % 10;
@@ -4079,7 +4079,7 @@ async function initBusinessPanel() {
     document.getElementById('open-file-import-catalog-btn')?.addEventListener('click', async () => {
         if (!currentShop || !currentClient) return;
         try {
-            const { openCatalogFileImportModal } = await import('./catalog-import.js?v=202612130527');
+            const { openCatalogFileImportModal } = await import('./catalog-import.js?v=202612130558');
             openCatalogFileImportModal({
                 getShop: () => currentShop,
                 getClient: () => currentClient,
@@ -7808,6 +7808,7 @@ async function initBusinessPanel() {
                         : (t.kind_product || (currentLang !== 'ru' ? 'Product' : 'Товар'));
                     const categoryVal = it.category || '';
                     const warrantyMonths = Math.max(0, parseInt(it.warranty_months, 10) || 0);
+                    const warrantyDays = Math.max(0, parseInt(it.warranty_days, 10) || 0);
 
                     itemRows.push([
                         receiptNum,
@@ -7826,13 +7827,14 @@ async function initBusinessPanel() {
                         lineVat,
                         lineGross,
                         warrantyMonths,
+                        warrantyDays,
                         currency,
                         lcLabelMap[lc] || lc,
                     ]);
                 }
             }
 
-            const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612130527');
+            const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612130558');
             const blob = buildXlsxBlob([
                 {
                     name: t.export_sheet_receipts || (currentLang !== 'ru' ? 'Receipts' : 'Чеки'),
@@ -7875,6 +7877,7 @@ async function initBusinessPanel() {
                         { header: t.csv_col_vat || 'VAT', type: 'money', minWidth: 12 },
                         { header: t.csv_col_gross || 'Gross Total', type: 'money', minWidth: 14 },
                         { header: t.xlsx_item_col_warranty || 'Warranty (mo.)', type: 'int', minWidth: 15 },
+                        { header: t.xlsx_item_col_warranty_days || (currentLang !== 'ru' ? 'Warranty (days)' : 'Гарантия (дн.)'), type: 'int', minWidth: 15 },
                         { header: t.csv_col_currency || 'Currency', minWidth: 10 },
                         { header: t.csv_col_lifecycle || 'Receipt Status', minWidth: 18 },
                     ],

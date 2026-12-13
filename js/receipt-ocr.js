@@ -16,6 +16,7 @@ let jsqrModPromise = null;
 let sharedWorker = null;
 let sharedWorkerInitPromise = null;
 let sharedWorkerLangKey = '';
+let sharedWorkerEpoch = 0;
 let activeProgressCb = null;
 let activeErrorCb = null;
 
@@ -83,6 +84,7 @@ function loadJsQr() {
  * Terminate and release the reusable Tesseract worker (call when closing the upload modal).
  */
 export async function disposeOcrWorker() {
+    sharedWorkerEpoch++;
     const w = sharedWorker;
     sharedWorker = null;
     sharedWorkerInitPromise = null;
@@ -272,10 +274,11 @@ async function getOrCreateWorker() {
     const langKey = langs.join('+');
     if (sharedWorker && sharedWorkerLangKey === langKey) return sharedWorker;
     if (sharedWorkerInitPromise && sharedWorkerLangKey === langKey) return sharedWorkerInitPromise;
-    if (sharedWorker && sharedWorkerLangKey !== langKey) {
+    if (sharedWorker || sharedWorkerInitPromise) {
         await disposeOcrWorker();
     }
 
+    const myEpoch = ++sharedWorkerEpoch;
     sharedWorkerLangKey = langKey;
     sharedWorkerInitPromise = (async () => {
         const mod = await loadTesseract();
@@ -305,11 +308,17 @@ async function getOrCreateWorker() {
                 }
             },
         });
+        if (myEpoch !== sharedWorkerEpoch) {
+            try { await worker.terminate(); } catch (_) { /* ignore */ }
+            throw new Error('ocr_worker_superseded');
+        }
         sharedWorker = worker;
         return worker;
     })().catch((err) => {
-        sharedWorkerInitPromise = null;
-        sharedWorkerLangKey = '';
+        if (myEpoch === sharedWorkerEpoch) {
+            sharedWorkerInitPromise = null;
+            sharedWorkerLangKey = '';
+        }
         throw err;
     });
 
@@ -448,7 +457,7 @@ function extractCurrency(text) {
         ['GBP', /(?:£|\bGBP\b)/i],
         ['RUB', /(?:₽|\bRUB\b|\bRUR\b|(?<![\p{L}\p{N}_])руб\.?(?:\s|$))/iu],
         ['PLN', /(?:\bPLN\b|(?<![\p{L}\p{N}_])zł(?![\p{L}\p{N}_])|\bzl\b)/iu],
-        ['CHF', /(?:\bCHF\b|\bFr\.?(?=\s*\d))/i],
+        ['CHF', /(?:\bCHF\b|\bFr\.?(?!\s*\d{1,2}[./-]\d{1,2}[./-]\d{2,4})(?=\s*\d))/i],
         ['UAH', /(?:₴|\bUAH\b|(?<![\p{L}\p{N}_])грн\.?)/iu],
         ['KZT', /(?:₸|\bKZT\b|(?<![\p{L}\p{N}_])тг\.?)/iu],
         ['BYN', /(?:\bBYN\b|(?<![\p{L}\p{N}_])бел\.?\s*руб)/iu],
@@ -530,7 +539,9 @@ function parseAmountToken(raw) {
     return Number.isFinite(n) && n > 0 && n < 10000000 ? Math.round(n * 100) / 100 : null;
 }
 
-function extractAmountsFromLine(line) {
+const ZERO_DECIMAL_CURRENCIES = new Set(['JPY', 'KRW', 'HUF', 'ISK', 'VND', 'CLP', 'COP', 'IDR', 'KZT', 'UZS', 'AMD', 'KGS']);
+
+function extractAmountsFromLine(line, allowInteger = false) {
     const results = [];
     // Matches 123.45, 1 234,50, 1,234.56
     const re = /(?<![\d.,])(\d{1,3}(?:[\s\u00A0.,']\d{3})*[.,]\d{2}|\d+[.,]\d{2})(?!\d)/g;
@@ -538,22 +549,34 @@ function extractAmountsFromLine(line) {
         const val = parseAmountToken(m[1]);
         if (val !== null) results.push(val);
     }
+    if (allowInteger && results.length === 0) {
+        // Matches zero-decimal amounts like 12,800 / 15 900 / 5000 (excluding dates/years like 2026)
+        const intRe = /(?<![\d.,:/-])(\d{1,3}(?:[\s\u00A0,']\d{3})+|\d{2,7})(?![\d.,:/-])/g;
+        for (const m of line.matchAll(intRe)) {
+            const digits = m[1].replace(/[\s\u00A0,']/g, '');
+            const val = parseInt(digits, 10);
+            if (Number.isFinite(val) && val >= 10 && val < 10000000 && !(val >= 1990 && val <= 2099 && !/[\s\u00A0,']/.test(m[1]))) {
+                results.push(val);
+            }
+        }
+    }
     return results;
 }
 
-function extractAmount(lines) {
-    const totalStrongRe = /(?<![\p{L}\p{N}_])(?:grand\s*total|total\s*ttc|montant\s*ttc|net\s*[aà]\s*payer|[aà]\s*payer|total\s*[aà]\s*payer|total\s*due|amount\s*due|balance\s*due|total|totale|totaal|importe\s*total|итого|итог|к\s*оплате|всего|сумма\s*к\s*оплате|kokku|tasuda|summa|gesamt|summe|zu\s*zahlen|montant\s*total)(?![\p{L}\p{N}_])/iu;
+function extractAmount(lines, currency = '') {
+    const allowInteger = ZERO_DECIMAL_CURRENCIES.has(String(currency || '').toUpperCase());
+    const totalStrongRe = /(?<![\p{L}\p{N}_])(?:grand\s*total|total\s*ttc|montant\s*ttc|net\s*[aà]\s*payer|[aà]\s*payer|total\s*[aà]\s*payer|total\s*due|amount\s*due|balance\s*due|total|totale|totaal|importe\s*total|итого|итог|к\s*оплате|всего|сумма\s*к\s*оплате|kokku|tasuda|summa|gesamt|summe|zu\s*zahlen|montant\s*total|合計|총액|összesen)(?![\p{L}\p{N}_])/iu;
     const excludeRe = /(?<![\p{L}\p{N}_])(?:subtotal|sub\s*total|total\s*ht|montant\s*ht|hors\s*taxe|ht|vat|tva|tax|mwst|ндс|налог|скидка|discount|change|сдача|rendu|кэшбэк|cashback|bonus|бонус|km\s*\d|net\s*total|net\s*amount)(?![\p{L}\p{N}_])/iu;
 
     const strongCandidates = [];
     for (let i = 0; i < lines.length; i++) {
         const line = lines[i];
         if (!totalStrongRe.test(line) || excludeRe.test(line)) continue;
-        const onLine = extractAmountsFromLine(line);
+        const onLine = extractAmountsFromLine(line, true);
         if (onLine.length) {
             strongCandidates.push(onLine[onLine.length - 1]);
         } else if (i + 1 < lines.length) {
-            const nextLine = extractAmountsFromLine(lines[i + 1]);
+            const nextLine = extractAmountsFromLine(lines[i + 1], true);
             if (nextLine.length) strongCandidates.push(nextLine[nextLine.length - 1]);
         }
     }
@@ -561,11 +584,11 @@ function extractAmount(lines) {
         return Math.max(...strongCandidates);
     }
 
-    // Fallback: largest plausible decimal amount in the receipt
+    // Fallback: largest plausible amount in the receipt
     const allAmounts = [];
     for (const line of lines) {
         if (excludeRe.test(line)) continue;
-        allAmounts.push(...extractAmountsFromLine(line));
+        allAmounts.push(...extractAmountsFromLine(line, allowInteger));
     }
     return allAmounts.length ? Math.max(...allAmounts) : null;
 }
@@ -596,9 +619,9 @@ export function parseReceiptText(rawText) {
         .filter(Boolean);
 
     const store_name = extractStoreName(lines);
-    const amount = extractAmount(lines);
-    const purchase_date = extractDate(text);
     const currency = extractCurrency(text);
+    const amount = extractAmount(lines, currency);
+    const purchase_date = extractDate(text);
     const receipt_name = store_name || '';
 
     return {

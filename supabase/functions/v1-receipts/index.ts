@@ -401,9 +401,25 @@ Deno.serve(async (req: Request) => {
     });
 
     if (lcErr) {
-      const msg = String(lcErr.message || "lifecycle_error");
-      const status = msg.includes("NOT_FOUND") ? 404 : 400;
-      return json({ error: msg }, status);
+      const rawMsg = String(lcErr.message || "");
+      const ALLOWED_LIFECYCLE_CODES = [
+        "INVALID_ACTION",
+        "INVALID_REASON",
+        "RECEIPT_NOT_FOUND_OR_FORBIDDEN",
+        "RECEIPT_ALREADY_CLOSED",
+        "VOID_NOT_ALLOWED_AFTER_PARTIAL_REFUND",
+        "VOID_WINDOW_EXPIRED",
+        "INVALID_ITEMS",
+        "INVALID_REFUND_QTY",
+        "RECEIPT_ITEM_NOT_FOUND",
+      ];
+      const matched = ALLOWED_LIFECYCLE_CODES.find((code) => rawMsg.includes(code));
+      if (!matched) {
+        console.error("[v1-receipts] unexpected lifecycle error:", lcErr);
+        return json({ error: "lifecycle_error" }, 500);
+      }
+      const status = matched === "RECEIPT_NOT_FOUND_OR_FORBIDDEN" || matched === "RECEIPT_ITEM_NOT_FOUND" ? 404 : 400;
+      return json({ error: matched.toLowerCase() }, status);
     }
 
     return json({ ok: true, ...(lcRes as Record<string, unknown>) }, 200);
@@ -647,7 +663,11 @@ Deno.serve(async (req: Request) => {
     return json({ error: "signing_failed" }, 500);
   }
 
-  const { data: result, error: rpcError } = await serviceClient.rpc("issue_business_receipt", {
+  let shortCode: string | null = generateShortCode(10);
+  // Generate claim_token for unclaimed receipts (walk-in or pending) so merchant can embed a 1-click claim link in order emails
+  const claimToken: string | null = status === "pending" ? generateClaimToken(24) : null;
+
+  const issueParams = {
     p_shop_id: auth.shopId,
     p_customer_email: resolvedEmail,
     p_net_total: netTotal,
@@ -671,7 +691,18 @@ Deno.serve(async (req: Request) => {
     p_idempotency_key: idempotencyKey,
     p_customer_phone: resolvedPhone,
     p_customer_user_id: customerUserId,
-  });
+    p_short_code: shortCode,
+    p_claim_token: claimToken,
+    p_external_order_id: externalOrderId || null,
+  };
+
+  let { data: result, error: rpcError } = await serviceClient.rpc("issue_business_receipt", issueParams);
+
+  if (rpcError && String(rpcError.code || "") === "23505" && String(rpcError.message || "").includes("short_code")) {
+    shortCode = generateShortCode(10);
+    issueParams.p_short_code = shortCode;
+    ({ data: result, error: rpcError } = await serviceClient.rpc("issue_business_receipt", issueParams));
+  }
 
   // Race-condition idempotency fallback
   if (rpcError && String(rpcError.code || "") === "23505" && idempotencyKey) {
@@ -693,43 +724,8 @@ Deno.serve(async (req: Request) => {
     return json({ error: "db_error" }, 500);
   }
 
-  let shortCode: string | null = generateShortCode(10);
-  // Generate claim_token for unclaimed receipts (walk-in or pending) so merchant can embed a 1-click claim link in order emails
-  let claimToken: string | null = null;
-  let claimExpiresAt: string | null = null;
-  if (status === "pending") {
-    claimToken = generateClaimToken(24);
-    claimExpiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
-  }
-
-  const patchPayload: Record<string, unknown> = { short_code: shortCode };
-  if (claimToken) {
-    patchPayload.claim_token = claimToken;
-    patchPayload.claim_expires_at = claimExpiresAt;
-  }
-  if (externalOrderId) {
-    patchPayload.external_order_id = externalOrderId;
-  }
-
-  let { error: patchErr } = await serviceClient
-    .from("business_receipts")
-    .update(patchPayload)
-    .eq("id", result.id);
-
-  if (patchErr && String(patchErr.code || "") === "23505") {
-    shortCode = generateShortCode(10);
-    patchPayload.short_code = shortCode;
-    ({ error: patchErr } = await serviceClient
-      .from("business_receipts")
-      .update(patchPayload)
-      .eq("id", result.id));
-  }
-  if (patchErr) {
-    console.error("[v1-receipts] post-issue patch failed:", patchErr);
-    shortCode = null;
-    claimToken = null;
-    claimExpiresAt = null;
-  }
+  shortCode = (result.short_code as string | null) ?? shortCode;
+  const claimExpiresAt = (result.claim_expires_at as string | null) ?? null;
 
   return json(
     formatReceiptResponse(

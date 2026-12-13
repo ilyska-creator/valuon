@@ -1,7 +1,7 @@
-import { supabase, SUPABASE_URL } from './supabase-client.js?v=202612130527';
-import { logError } from './security.js?v=202612130527';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612130527';
-import { morphCopyButton, haptic } from './ui-effects.js?v=202612130527';
+import { supabase, SUPABASE_URL } from './supabase-client.js?v=202612130558';
+import { logError } from './security.js?v=202612130558';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612130558';
+import { morphCopyButton, haptic } from './ui-effects.js?v=202612130558';
 import './telegram-miniapp.js?v=202612131201';
 
 const verifyTabsWrap = document.querySelector('.verify-tabs');
@@ -807,31 +807,37 @@ function isAllowedUploadFile(file) {
 
 async function decodeQR(file) {
     if (isPdfFile(file)) {
+        let pdf = null;
         try {
             const pdfjsLib = await ensurePdfJsLoaded();
             const buf = await file.arrayBuffer();
-            const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
+            pdf = await pdfjsLib.getDocument({ data: buf }).promise;
             const maxPages = Math.min(pdf.numPages, 20);
             const pagesToScan = [];
             for (let i = pdf.numPages; i >= 1 && pagesToScan.length < maxPages; i--) {
                 pagesToScan.push(i);
             }
-            for (const pageNum of pagesToScan) {
-                const page = await pdf.getPage(pageNum);
-                const scale = 2;
-                const viewport = page.getViewport({ scale });
-                const canvas = document.createElement('canvas');
-                canvas.width = viewport.width;
-                canvas.height = viewport.height;
-                const ctx = canvas.getContext('2d', { willReadFrequently: true });
-                await page.render({ canvasContext: ctx, viewport }).promise;
-                const code = await detectQrFromCanvas(canvas, ctx);
-                if (code && code.data) return code.data;
+            for (const scale of [2, 3]) {
+                for (const pageNum of pagesToScan) {
+                    const page = await pdf.getPage(pageNum);
+                    const viewport = page.getViewport({ scale });
+                    const canvas = document.createElement('canvas');
+                    canvas.width = viewport.width;
+                    canvas.height = viewport.height;
+                    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+                    await page.render({ canvasContext: ctx, viewport }).promise;
+                    const code = await detectQrFromCanvas(canvas, ctx);
+                    if (code && code.data) return code.data;
+                }
             }
             return null;
         } catch (e) {
             logError('verify:pdfDecode', e);
             return null;
+        } finally {
+            if (pdf) {
+                try { await pdf.destroy(); } catch (_) { /* ignore */ }
+            }
         }
     }
 
@@ -1538,7 +1544,7 @@ function startScanLoop() {
         const h = video.videoHeight;
         if (!w || !h) return;
 
-        const maxSize = 480;
+        const maxSize = 720;
         let sw = w;
         let sh = h;
         if (sw > maxSize || sh > maxSize) {
@@ -1740,12 +1746,15 @@ copyBtn?.addEventListener('click', async () => {
         await navigator.clipboard.writeText(text);
         morphCopyButton(copyBtn, 2000);
         const span = copyBtn.querySelector('span') || copyBtn;
-        const original = span.textContent;
+        if (!copyBtn.dataset.origLabel) copyBtn.dataset.origLabel = span.textContent;
+        if (copyBtn._copyTimer) clearTimeout(copyBtn._copyTimer);
         span.textContent = window.t('copied');
         copyBtn.classList.add('copied');
-        setTimeout(() => {
-            span.textContent = original;
+        copyBtn._copyTimer = setTimeout(() => {
+            span.textContent = window.t('copy_btn') || copyBtn.dataset.origLabel || '';
             copyBtn.classList.remove('copied');
+            delete copyBtn.dataset.origLabel;
+            copyBtn._copyTimer = null;
         }, 2000);
     } catch (err) {
         logError('verify:copy', err);
@@ -1766,12 +1775,15 @@ copyLinkBtn?.addEventListener('click', async () => {
         await navigator.clipboard.writeText(shareUrl);
         morphCopyButton(copyLinkBtn, 2000);
         const span = copyLinkBtn.querySelector('span') || copyLinkBtn;
-        const original = window.t('copy_link_btn');
+        if (!copyLinkBtn.dataset.origLabel) copyLinkBtn.dataset.origLabel = window.t('copy_link_btn') || span.textContent;
+        if (copyLinkBtn._copyTimer) clearTimeout(copyLinkBtn._copyTimer);
         span.textContent = window.t('copied');
         copyLinkBtn.classList.add('copied');
-        setTimeout(() => {
-            span.textContent = window.t('copy_link_btn') || original;
+        copyLinkBtn._copyTimer = setTimeout(() => {
+            span.textContent = window.t('copy_link_btn') || copyLinkBtn.dataset.origLabel || '';
             copyLinkBtn.classList.remove('copied');
+            delete copyLinkBtn.dataset.origLabel;
+            copyLinkBtn._copyTimer = null;
         }, 2000);
     } catch (err) {
         logError('verify:copyLink', err);
@@ -1851,12 +1863,13 @@ fileInput?.addEventListener('change', async () => {
     revokePreviewObjectUrl();
 
     if (isPdfFile(file)) {
+        let pdf = null;
         try {
             const pdfjsLib = await ensurePdfJsLoaded();
             if (seq !== filePreviewSeq) return;
             const buf = await file.arrayBuffer();
             if (seq !== filePreviewSeq) return;
-            const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
+            pdf = await pdfjsLib.getDocument({ data: buf }).promise;
             if (seq !== filePreviewSeq) return;
             const page = await pdf.getPage(1);
             if (seq !== filePreviewSeq) return;
@@ -1874,6 +1887,10 @@ fileInput?.addEventListener('change', async () => {
             logError('verify:pdfPreview', e);
             previewImg.removeAttribute('src');
             previewImg.style.display = 'none';
+        } finally {
+            if (pdf) {
+                try { await pdf.destroy(); } catch (_) { /* ignore */ }
+            }
         }
     } else {
         activePreviewObjectUrl = URL.createObjectURL(file);

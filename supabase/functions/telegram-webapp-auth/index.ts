@@ -6,7 +6,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 import { buildCorsHeaders } from "../_shared/cors.ts";
 import { normalizeLang } from "../_shared/i18n.ts";
 
-const MAX_AUTH_AGE_SEC = 3600; // 1 hour window for Telegram Mini App initData
+const MAX_AUTH_AGE_SEC = 600; // 10-minute window for Telegram Mini App initData
 
 function jsonResponse(
   body: Record<string, unknown>,

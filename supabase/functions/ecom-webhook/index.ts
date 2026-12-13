@@ -462,7 +462,10 @@ async function issueReceiptForOrder(admin: any, shop: Record<string, unknown>, o
   });
   const fiscalSignature = await signPayload(signData, privateKey);
 
-  const { data: result, error: rpcError } = await admin.rpc("issue_business_receipt", {
+  let shortCode = generateShortCode(10);
+  const claimToken = status === "pending" ? generateClaimToken(24) : null;
+
+  const issueParams = {
     p_shop_id: shop.id,
     p_customer_email: resolvedEmail,
     p_net_total: netTotal,
@@ -486,7 +489,18 @@ async function issueReceiptForOrder(admin: any, shop: Record<string, unknown>, o
     p_idempotency_key: order.idempotency_key,
     p_customer_phone: resolvedPhone,
     p_customer_user_id: customerUserId,
-  });
+    p_short_code: shortCode,
+    p_claim_token: claimToken,
+    p_external_order_id: order.external_order_id,
+  };
+
+  let { data: result, error: rpcError } = await admin.rpc("issue_business_receipt", issueParams);
+
+  if (rpcError && String(rpcError.code || "") === "23505" && String(rpcError.message || "").includes("short_code")) {
+    shortCode = generateShortCode(10);
+    issueParams.p_short_code = shortCode;
+    ({ data: result, error: rpcError } = await admin.rpc("issue_business_receipt", issueParams));
+  }
 
   if (rpcError && String(rpcError.code || "") === "23505") {
     const { data: dup } = await admin
@@ -500,21 +514,6 @@ async function issueReceiptForOrder(admin: any, shop: Record<string, unknown>, o
 
   if (rpcError || !result?.id) {
     return { ok: false, error: rpcError?.message || "issue_failed" };
-  }
-
-  const patchPayload: Record<string, unknown> = {
-    short_code: generateShortCode(10),
-    external_order_id: order.external_order_id,
-  };
-  if (status === "pending") {
-    patchPayload.claim_token = generateClaimToken(24);
-    patchPayload.claim_expires_at = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
-  }
-
-  let { error: patchErr } = await admin.from("business_receipts").update(patchPayload).eq("id", result.id);
-  if (patchErr && String(patchErr.code || "") === "23505") {
-    patchPayload.short_code = generateShortCode(10);
-    ({ error: patchErr } = await admin.from("business_receipts").update(patchPayload).eq("id", result.id));
   }
 
   return { ok: true, duplicate: false, receipt_number: Number(result.receipt_number || receiptNumber) };

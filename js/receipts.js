@@ -1,11 +1,11 @@
-import { requireAuth, setupLogout, getCurrentProfile } from './dashboard-auth.js?v=202612130527';
-import { escapeHtml, logError, pluralRu } from './security.js?v=202612130527';
-import { attachModalA11y } from './modal-a11y.js?v=202612130527';
-import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612130527';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612130527';
-import { parseLocalDate } from './warranty-utils.js?v=202612130527';
-import { collapseAndRemove, haptic, pulseHighlight } from './ui-effects.js?v=202612130527';
-import { isTelegramMiniApp, downloadFileInMiniApp } from './telegram-miniapp.js?v=202612130527';
+import { requireAuth, setupLogout, getCurrentProfile } from './dashboard-auth.js?v=202612130558';
+import { escapeHtml, logError, pluralRu } from './security.js?v=202612130558';
+import { attachModalA11y } from './modal-a11y.js?v=202612130558';
+import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612130558';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612130558';
+import { parseLocalDate } from './warranty-utils.js?v=202612130558';
+import { collapseAndRemove, haptic, pulseHighlight } from './ui-effects.js?v=202612130558';
+import { isTelegramMiniApp, downloadFileInMiniApp } from './telegram-miniapp.js?v=202612130558';
 
 let pendingDeleteId = null;
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
@@ -327,7 +327,12 @@ function setupReceiptsSearch() {
     const clearBtn = document.getElementById('receipts-search-clear');
     if (!input) return;
 
+    let searchDebounceTimer = null;
     const applySearch = (val) => {
+        if (searchDebounceTimer) {
+            clearTimeout(searchDebounceTimer);
+            searchDebounceTimer = null;
+        }
         currentReceiptsSearch = String(val || '').trim().toLowerCase();
         visiblePersonalReceiptsLimit = RECEIPTS_PAGE_SIZE;
         visibleBusinessReceiptsLimit = RECEIPTS_PAGE_SIZE;
@@ -337,7 +342,16 @@ function setupReceiptsSearch() {
         }
     };
 
-    input.addEventListener('input', () => applySearch(input.value));
+    input.addEventListener('input', () => {
+        const val = input.value;
+        if (clearBtn) clearBtn.style.display = String(val || '').trim() ? '' : 'none';
+        if (searchDebounceTimer) clearTimeout(searchDebounceTimer);
+        if (!String(val || '').trim()) {
+            applySearch('');
+        } else {
+            searchDebounceTimer = setTimeout(() => applySearch(val), 180);
+        }
+    });
     input.addEventListener('keydown', (e) => {
         if (e.key === 'Escape' && input.value) {
             input.value = '';
@@ -964,8 +978,11 @@ function updateReceiptsSummary() {
     const countEl = document.getElementById('receipts-summary-count');
     if (!summaryStrip || !totalEl || !countEl) return;
 
-    let activeTab = 'personal';
-    try { activeTab = localStorage.getItem('valuon-receipts-tab') || 'personal'; } catch (_) { }
+    const activeTabEl = document.querySelector('#receipts-tabs .items-tab.active');
+    let activeTab = activeTabEl?.dataset?.receiptsTab || '';
+    if (!activeTab) {
+        try { activeTab = localStorage.getItem('valuon-receipts-tab') || 'personal'; } catch (_) { activeTab = 'personal'; }
+    }
     const rawReceipts = activeTab === 'personal' ? lastPersonalReceipts : lastBusinessReceipts;
     const receipts = currentReceiptsSearch
         ? rawReceipts.filter(r => activeTab === 'personal' ? matchesPersonalReceiptSearch(r) : matchesBusinessReceiptSearch(r))
@@ -1577,6 +1594,7 @@ function restoreListeners(client, userId) {
         const close = () => {
             modal.classList.remove('active');
             modal.setAttribute('aria-hidden', 'true');
+            document.documentElement.classList.remove('modal-open');
             activeBuyerQrData = null;
         };
 
@@ -1584,9 +1602,7 @@ function restoreListeners(client, userId) {
         modal.addEventListener('click', (e) => {
             if (e.target === modal) close();
         });
-        document.addEventListener('keydown', (e) => {
-            if (e.key === 'Escape' && modal.classList.contains('active')) close();
-        });
+        attachModalA11y(modal, { mode: 'active', onClose: close });
 
         document.getElementById('buyer-qr-box')?.addEventListener('click', () => {
             if (activeBuyerQrData?.verifyUrl) {
@@ -1680,8 +1696,13 @@ function restoreListeners(client, userId) {
             openBtn.href = verifyUrl || '#';
             openBtn.style.display = verifyUrl ? '' : 'none';
         }
+        const canShare = Boolean(verifyUrl && typeof navigator !== 'undefined' && typeof navigator.share === 'function');
         if (shareBtn) {
-            shareBtn.style.display = (verifyUrl && typeof navigator !== 'undefined' && typeof navigator.share === 'function') ? '' : 'none';
+            shareBtn.style.display = canShare ? '' : 'none';
+        }
+        const toolsEl = modal.querySelector('.buyer-qr-tools');
+        if (toolsEl) {
+            toolsEl.classList.toggle('is-single-secondary', !canShare);
         }
         if (sigRow && sigCode) {
             if (receipt.fiscal_hash) {
@@ -1695,9 +1716,10 @@ function restoreListeners(client, userId) {
 
         modal.classList.add('active');
         modal.setAttribute('aria-hidden', 'false');
+        document.documentElement.classList.add('modal-open');
 
         try {
-            const rg = await import('./receipt-generator.js?v=202612130527');
+            const rg = await import('./receipt-generator.js?v=202612130558');
             const qrPayload = verifyUrl || rg.buildQrPayload(receipt)?.data;
             if (qrPayload && imgEl) {
                 const renderQr = () => {
@@ -1725,7 +1747,7 @@ function restoreListeners(client, userId) {
             btn.disabled = true;
             btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
             try {
-                const { ensurePdfLibsLoaded, downloadReceiptPDF } = await import('./receipt-generator.js?v=202612130527');
+                const { ensurePdfLibsLoaded, downloadReceiptPDF } = await import('./receipt-generator.js?v=202612130558');
                 await ensurePdfLibsLoaded();
                 const userPhoneForPdf = await fetchCurrentUserPhone(client, userId);
                 const pdfOrFilter = buildBuyerReceiptOrFilter({ userId, email: currentUserEmail, phone: userPhoneForPdf });
@@ -2439,7 +2461,7 @@ function createUploadModal(client, userId) {
         setOcrStatus(t.ocr_preparing || (isRu ? 'Загрузка распознавания (в браузере, фото никуда не отправляется)…' : 'Running local OCR in your browser…'));
 
         try {
-            const ocrMod = await import('./receipt-ocr.js?v=202612130527');
+            const ocrMod = await import('./receipt-ocr.js?v=202612130558');
             ocrModRef = ocrMod;
             const { scanReceiptFile } = ocrMod;
             if (signal.aborted) return;
@@ -2594,6 +2616,20 @@ function createUploadModal(client, userId) {
                 break;
             }
             const file = await normalizeReceiptPhoto(rawFile);
+            const stillHeic = file && (
+                file.type === 'image/heic' ||
+                file.type === 'image/heif' ||
+                /\.(heic|heif)$/i.test(file.name || '')
+            );
+            if (stillHeic) {
+                showToast(
+                    t.msg_heic_unsupported || (lang === 'ru'
+                        ? 'Формат HEIC не поддерживается этим браузером. Сохраните фото как JPG или PNG.'
+                        : 'HEIC format is not supported in this browser. Please convert the photo to JPG or PNG.'),
+                    'warning'
+                );
+                continue;
+            }
             if (!validateReceiptFile(file)) continue;
             const previewUrl = String(file.type || '').startsWith('image/')
                 ? URL.createObjectURL(file)

@@ -6186,15 +6186,15 @@ html:not([data-theme="dark"]) .mobile-top-bar {
 
 /* === Buyer Receipt QR Modal === */
 .buyer-qr-modal-content {
-    max-width: 400px;
+    max-width: 420px;
 }
 
 .buyer-qr-body {
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 0.9rem;
-    padding-top: 0.25rem;
+    gap: 1rem;
+    padding-top: 0.35rem;
 }
 
 .buyer-qr-box {
@@ -6299,15 +6299,29 @@ html:not([data-theme="dark"]) .mobile-top-bar {
 
 .buyer-qr-tools {
     width: 100%;
-    display: flex;
-    gap: 0.55rem;
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.6rem;
 }
 
-.buyer-qr-tools > * {
-    flex: 1 1 0;
-    min-width: 100px;
+.buyer-qr-tools > .btn {
+    width: 100%;
+    min-width: 0;
+    padding: 0.68rem 0.9rem;
     justify-content: center;
+    gap: 0.45rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.buyer-qr-tools > .btn-primary {
+    grid-column: 1 / -1;
+    order: -1;
+}
+
+.buyer-qr-tools.is-single-secondary > .btn-outline {
+    grid-column: 1 / -1;
 }
 
 

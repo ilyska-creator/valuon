@@ -1,0 +1,40 @@
+project_id = "qjnzawjivqvgupbgxdao"
+
+[functions.create-shop]
+verify_jwt = true
+
+[functions.delete-account]
+verify_jwt = true
+
+[functions.issue-receipt]
+verify_jwt = true
+
+[functions.phone-login]
+verify_jwt = true
+
+[functions.register-user]
+verify_jwt = true
+
+[functions.telegram-verify-start]
+verify_jwt = true
+
+[functions.ecom-webhook]
+verify_jwt = false
+
+[functions.send-push]
+verify_jwt = false
+
+[functions.telegram-web-login]
+verify_jwt = false
+
+[functions.telegram-webapp-auth]
+verify_jwt = false
+
+[functions.telegram-webhook]
+verify_jwt = false
+
+[functions.v1-receipts]
+verify_jwt = false
+
+[functions.verify-receipt]
+verify_jwt = false

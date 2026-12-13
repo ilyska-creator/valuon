@@ -1,7 +1,7 @@
 // Lazy-loaded CSV / Excel product catalog importer for Business Panel
 
-import { escapeHtml } from './security.js?v=202612130527';
-import { attachModalA11y } from './modal-a11y.js?v=202612130527';
+import { escapeHtml } from './security.js?v=202612130558';
+import { attachModalA11y } from './modal-a11y.js?v=202612130558';
 
 const MAX_FILE_BYTES = 5 * 1024 * 1024; // 5 MB
 const MAX_ROWS = 2000;
@@ -170,7 +170,7 @@ function mapColumns(headerRow) {
 function buildCategoryLookup() {
     const lookup = new Map();
     if (typeof window.deviceTypeList === 'function') {
-        ['en', 'ru'].forEach((lang) => {
+        ['en', 'ru', 'et', 'de', 'fr', 'es'].forEach((lang) => {
             window.deviceTypeList(lang, { noEmoji: true, kind: 'all' }).forEach(({ value, label }) => {
                 lookup.set(String(value).toLowerCase(), value);
                 lookup.set(String(label).trim().toLowerCase(), value);
@@ -334,7 +334,8 @@ function parseRowsToCatalogEntries(rawRows, existingProducts, lang, defaultPrice
         const category = rawCat ? (categoryLookup.get(rawCat) || '') : '';
 
         const rawKind = String(getCell('item_kind') ?? '').trim().toLowerCase();
-        const item_kind = (rawKind === 'service' || rawKind === 'услуга' || rawKind === 'srv' || category.startsWith('svc_'))
+        const SERVICE_KIND_ALIASES = new Set(['service', 'srv', 'услуга', 'услуги', 'teenus', 'dienstleistung', 'dienst', 'prestation', 'servicio', 'servicios']);
+        const item_kind = (SERVICE_KIND_ALIASES.has(rawKind) || category.startsWith('svc_'))
             ? 'service'
             : 'product';
 
@@ -620,7 +621,8 @@ function createController(modal) {
                 try {
                     text = new TextDecoder('utf-8', { fatal: true }).decode(buf);
                 } catch (_) {
-                    text = new TextDecoder('windows-1251').decode(buf);
+                    const fallbackEncoding = lang === 'ru' ? 'windows-1251' : 'windows-1252';
+                    text = new TextDecoder(fallbackEncoding).decode(buf);
                 }
                 rawRows = parseCsvText(text);
             } else {

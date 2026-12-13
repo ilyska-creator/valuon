@@ -1,11 +1,11 @@
-import { requireAuth, setupLogout, getCurrentProfile } from './dashboard-auth.js?v=202612130527';
-import { escapeHtml, logError } from './security.js?v=202612130527';
-import { refreshNotifBadge } from './dashboard-notifications.js?v=202612130527';
-import { attachModalA11y } from './modal-a11y.js?v=202612130527';
-import { calculateDaysLeft, isNoWarranty, parseLocalDate } from './warranty-utils.js?v=202612130527';
-import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612130527';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612130527';
-import { collapseAndRemove, haptic, pulseHighlight } from './ui-effects.js?v=202612130527';
+import { requireAuth, setupLogout, getCurrentProfile } from './dashboard-auth.js?v=202612130558';
+import { escapeHtml, logError } from './security.js?v=202612130558';
+import { refreshNotifBadge } from './dashboard-notifications.js?v=202612130558';
+import { attachModalA11y } from './modal-a11y.js?v=202612130558';
+import { calculateDaysLeft, isNoWarranty, parseLocalDate } from './warranty-utils.js?v=202612130558';
+import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612130558';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612130558';
+import { collapseAndRemove, haptic, pulseHighlight } from './ui-effects.js?v=202612130558';
 
 let currentClient = null;
 let currentUserId = null;
@@ -432,11 +432,49 @@ function getItemDateTs(item) {
     return Number.isFinite(ms) ? ms : 0;
 }
 
+const APPROX_EUR_RATES = {
+    EUR: 1, USD: 0.92, GBP: 1.17, CHF: 1.06, PLN: 0.23, SEK: 0.088, NOK: 0.086,
+    DKK: 0.134, CZK: 0.04, HUF: 0.0025, RON: 0.2, BGN: 0.51, RSD: 0.0085,
+    RUB: 0.01, UAH: 0.022, KZT: 0.0019, BYN: 0.28, GEL: 0.34, AMD: 0.0024,
+    AZN: 0.54, UZS: 0.000072, MDL: 0.052, KGS: 0.0105, TRY: 0.026,
+    JPY: 0.006, CNY: 0.13, KRW: 0.00067, INR: 0.011, THB: 0.027, VND: 0.000036,
+    IDR: 0.000058, MYR: 0.21, PHP: 0.016, CAD: 0.66, AUD: 0.60, NZD: 0.54,
+    AED: 0.25, SAR: 0.25, QAR: 0.25, ILS: 0.25, EGP: 0.019, ZAR: 0.05,
+    BRL: 0.16, MXN: 0.046, CLP: 0.00095, COP: 0.00022, PEN: 0.25, ISK: 0.0066,
+};
+
+const CARD_DATE_LOCALES = {
+    en: 'en-GB',
+    ru: 'ru-RU',
+    et: 'et-EE',
+    de: 'de-DE',
+    fr: 'fr-FR',
+    es: 'es-ES',
+};
+
+function formatCardDate(isoStr, lang) {
+    if (!isoStr) return '';
+    const d = String(isoStr).slice(0, 10).split('-');
+    if (d.length !== 3) return String(isoStr);
+    const y = Number(d[0]), m = Number(d[1]), day = Number(d[2]);
+    if (!Number.isFinite(y) || !Number.isFinite(m) || !Number.isFinite(day)) return String(isoStr);
+    try {
+        const locale = CARD_DATE_LOCALES[lang] || 'en-GB';
+        return new Intl.DateTimeFormat(locale, { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'UTC' })
+            .format(new Date(Date.UTC(y, m - 1, day)));
+    } catch (_) {
+        return `${d[2]}.${d[1]}.${d[0]}`;
+    }
+}
+
 function sortDashboardItems(items, mode, isVerified) {
     const copy = [...(items || [])];
     const getPrice = (it) => {
         const val = parseFloat(isVerified ? it.gross_total : it.price);
-        return Number.isFinite(val) && val > 0 ? val : null;
+        if (!Number.isFinite(val) || val <= 0) return null;
+        const cur = String(it.currency || 'EUR').trim().toUpperCase();
+        const rate = APPROX_EUR_RATES[cur] || 1;
+        return val * rate;
     };
 
     copy.sort((a, b) => {
@@ -477,7 +515,7 @@ async function openLinkedPersonalReceipt(itemId, btn) {
     btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
 
     try {
-        const { openPersonalReceiptViewer } = await import('./receipts.js?v=202612130527');
+        const { openPersonalReceiptViewer } = await import('./receipts.js?v=202612130558');
         await openPersonalReceiptViewer(receipt, currentClient);
     } catch (e) {
         logError('items:openLinkedReceipt', e);
@@ -554,7 +592,7 @@ async function downloadVerifiedReceiptPDF(receiptId, btn) {
     btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
 
     try {
-        const { ensurePdfLibsLoaded, downloadReceiptPDF } = await import('./receipt-generator.js?v=202612130527');
+        const { ensurePdfLibsLoaded, downloadReceiptPDF } = await import('./receipt-generator.js?v=202612130558');
         await ensurePdfLibsLoaded();
         let receipt = verifiedReceiptPdfCache.get(String(receiptId));
 
@@ -785,8 +823,7 @@ function renderItems(items, opts = {}) {
         }
         let dateStr = '';
         if (item.purchase_date) {
-            const d = item.purchase_date.slice(0, 10).split('-');
-            dateStr = lang === 'ru' ? `${d[2]}.${d[1]}.${d[0]}` : `${d[1]}/${d[2]}/${d[0]}`;
+            dateStr = formatCardDate(item.purchase_date, lang);
             stats.push({ icon: 'fa-regular fa-calendar', labelKey: 'stat_date', fallback: 'Date', value: escapeHtml(dateStr) });
         }
         const statsHtml = stats.map(s => s.copyValue ? `
@@ -835,8 +872,7 @@ function renderItems(items, opts = {}) {
             const progressTextKey = daysLeft > 0 ? 'days_left' : (daysLeft === 0 ? 'warranty_expires_today' : 'warranty_expired_text');
             const progressLabel = escapeHtml(formatProgressLabel(t, lang, progressTextKey, daysLeft));
             const untilLabel = escapeHtml(t.progress_until || 'until');
-            const endD = item.warranty_end_date ? item.warranty_end_date.slice(0, 10).split('-') : null;
-            const endDateStr = endD ? (lang === 'ru' ? `${endD[2]}.${endD[1]}.${endD[0]}` : `${endD[1]}/${endD[2]}/${endD[0]}`) : '';
+            const endDateStr = item.warranty_end_date ? formatCardDate(item.warranty_end_date, lang) : '';
             progressSectionHtml = `
                         <div class="mine-progress">
                             <div class="mine-progress-top">
@@ -945,7 +981,7 @@ function renderItems(items, opts = {}) {
                 return;
             }
             try {
-                const { downloadICS } = await import('./calendar-export.js?v=202612130527');
+                const { downloadICS } = await import('./calendar-export.js?v=202612130558');
                 downloadICS(item);
             } catch (err) {
                 logError('items:calendarImport', err);
@@ -1050,8 +1086,7 @@ function renderVerifiedItems(receipts, t, opts = {}) {
         const iconClass = (item.category && Object.prototype.hasOwnProperty.call(window.DEVICE_ICONS, item.category))
             ? window.DEVICE_ICONS[item.category]
             : (item.item_kind === 'service' ? 'fa-screwdriver-wrench' : window.DEVICE_ICONS.other);
-        const d = item.purchase_date ? item.purchase_date.slice(0, 10).split('-') : null;
-        const dateStr = d ? (lang === 'ru' ? `${d[2]}.${d[1]}.${d[0]}` : `${d[1]}/${d[2]}/${d[0]}`) : '';
+        const dateStr = item.purchase_date ? formatCardDate(item.purchase_date, lang) : '';
         const qty = parseInt(item.qty, 10) || 1;
         const noWarranty = isNoWarranty(item);
         const daysLeft = noWarranty ? null : calculateDaysLeft(item.warranty_end_date);
@@ -1114,8 +1149,7 @@ function renderVerifiedItems(receipts, t, opts = {}) {
             const progressTextKey = daysLeft > 0 ? 'days_left' : (daysLeft === 0 ? 'warranty_expires_today' : 'warranty_expired_text');
             const progressLabel = escapeHtml(formatProgressLabel(t, lang, progressTextKey, daysLeft));
             const untilLabel = escapeHtml(t.progress_until || 'until');
-            const endD = item.warranty_end_date ? item.warranty_end_date.slice(0, 10).split('-') : null;
-            const endDateStr = endD ? (lang === 'ru' ? `${endD[2]}.${endD[1]}.${endD[0]}` : `${endD[1]}/${endD[2]}/${endD[0]}`) : '';
+            const endDateStr = item.warranty_end_date ? formatCardDate(item.warranty_end_date, lang) : '';
             progressSectionHtml = `
                         <div class="mine-progress">
                             <div class="mine-progress-top">
@@ -1186,7 +1220,7 @@ function renderVerifiedItems(receipts, t, opts = {}) {
                 return;
             }
             try {
-                const { downloadICS } = await import('./calendar-export.js?v=202612130527');
+                const { downloadICS } = await import('./calendar-export.js?v=202612130558');
                 downloadICS(item);
             } catch (err) {
                 logError('items:calendarImport', err);
@@ -1281,14 +1315,15 @@ async function loadVerifiedItems(userEmail, client, { silent = false } = {}) {
     renderVerifiedItems(lastVerifiedReceipts, t);
 
     const activeItems = extractActiveVerifiedItems(data || []);
-    let verifiedActive = 0, verifiedExpiring = 0, verifiedExpired = 0;
-    const verifiedTotal = activeItems.length;
+    let verifiedTotal = 0, verifiedActive = 0, verifiedExpiring = 0, verifiedExpired = 0;
     activeItems.forEach(it => {
+        const qtyWeight = Math.max(1, parseInt(it.qty, 10) || 1);
+        verifiedTotal += qtyWeight;
         if (isNoWarranty({ warranty_months: it.warranty_months, warranty_days: it.warranty_days, purchase_date: it.purchase_date, warranty_end_date: it.warranty_end_date })) return;
         const days = calculateDaysLeft(it.warranty_end_date);
-        if (days > 30) verifiedActive++;
-        else if (days >= 0 && days <= 30) verifiedExpiring++;
-        else verifiedExpired++;
+        if (days > 30) verifiedActive += qtyWeight;
+        else if (days >= 0 && days <= 30) verifiedExpiring += qtyWeight;
+        else verifiedExpired += qtyWeight;
     });
 
     verifiedStats = { total: verifiedTotal, active: verifiedActive, expiring: verifiedExpiring, expired: verifiedExpired };
@@ -1449,7 +1484,7 @@ function getActiveWarrantyItems() {
 function formatCalendarAllSub(n) {
     const lang = (window.getValuonLang ? window.getValuonLang() : 'en');
     const t = window.dashboardTranslations?.[lang] || window.dashboardTranslations?.en || {};
-    if (lang === 'en') {
+    if (lang !== 'ru') {
         const tpl = n === 1
             ? (t.calendar_all_sub_one || '{n} active warranty · reminder 7 days before expiry (.ics)')
             : (t.calendar_all_sub_many || '{n} active warranties · reminders 7 days before expiry (.ics)');
@@ -1485,7 +1520,7 @@ function updateExportAllCalendarBar() {
         const active = getActiveWarrantyItems();
         let exported = 0;
         try {
-            const { downloadAllICS } = await import('./calendar-export.js?v=202612130527');
+            const { downloadAllICS } = await import('./calendar-export.js?v=202612130558');
             exported = downloadAllICS(active);
         } catch (err) {
             logError('items:calendarAllImport', err);

@@ -59,6 +59,19 @@ Deno.serve(async (req: Request) => {
     } catch { /* optional body */ }
 
     const admin = createClient(supabaseUrl, supabaseServiceKey);
+
+    const { data: rlAllowed, error: rlErr } = await admin.rpc("check_and_log_rate_limit", {
+      p_bucket: "telegram_verify_start",
+      p_subject: user.id,
+      p_limit: 10,
+      p_window: "00:10:00",
+    });
+    if (rlErr) {
+      console.error("[telegram-verify-start] rate limit check failed:", rlErr.message);
+    } else if (rlAllowed === false) {
+      return json({ error: "rate_limited" }, 429, corsHeaders);
+    }
+
     const cleanupCutoffIso = new Date(Date.now() - EXPIRED_TOKEN_GRACE_MS).toISOString();
 
     // Clean up only tokens expired > 15m ago so other users' active UI pollers still see 'expired'

@@ -30,7 +30,21 @@ export async function subscribeWebPush(client, userId, lang = 'en', { permission
         return { ok: false, reason: permission === 'denied' ? 'denied' : 'dismissed' };
     }
 
-    const reg = await navigator.serviceWorker.ready;
+    const SW_READY_TIMEOUT_MS = 8000;
+    let swTimer;
+    const reg = await Promise.race([
+        navigator.serviceWorker.ready,
+        new Promise((_, reject) => {
+            swTimer = setTimeout(() => reject(new Error('sw_timeout')), SW_READY_TIMEOUT_MS);
+        }),
+    ]).catch((err) => {
+        if (err?.message === 'sw_timeout') return null;
+        throw err;
+    }).finally(() => clearTimeout(swTimer));
+
+    if (!reg) {
+        return { ok: false, reason: 'sw_timeout' };
+    }
     let sub = await reg.pushManager.getSubscription();
     if (!sub) {
         sub = await reg.pushManager.subscribe({

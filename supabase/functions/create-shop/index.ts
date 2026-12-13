@@ -150,6 +150,9 @@ Deno.serve(async (req: Request) => {
     .single();
 
   if (insertError || !shop) {
+    if (String(insertError?.message || "").includes("SHOP_LIMIT_REACHED")) {
+      return json({ error: "shop_limit_reached", max_shops: MAX_SHOPS_PER_USER }, 429, corsHeaders);
+    }
     console.error("[create-shop] insert failed:", insertError);
     return json({ error: "insert_failed", code: insertError?.code || null }, 500, corsHeaders);
   }

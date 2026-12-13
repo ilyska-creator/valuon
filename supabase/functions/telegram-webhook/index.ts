@@ -112,6 +112,29 @@ async function sendTelegramMessage(
   }
 }
 
+async function answerCallbackQuery(botToken: string, callbackQueryId: string, text?: string) {
+  const payload: Record<string, unknown> = { callback_query_id: callbackQueryId };
+  if (text) payload.text = text;
+  await fetch(`https://api.telegram.org/bot${botToken}/answerCallbackQuery`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  }).catch(() => {});
+}
+
+async function clearInlineKeyboard(botToken: string, chatId: number, messageId?: number) {
+  if (!messageId) return;
+  await fetch(`https://api.telegram.org/bot${botToken}/editMessageReplyMarkup`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      chat_id: chatId,
+      message_id: messageId,
+      reply_markup: { inline_keyboard: [] },
+    }),
+  }).catch(() => {});
+}
+
 function normalizeE164(raw: string): string | null {
   const digits = String(raw || "").replace(/\D/g, "");
   if (digits.length < 7 || digits.length > 15) return null;
@@ -157,8 +180,101 @@ Deno.serve(async (req: Request) => {
 
   try {
     const update = await req.json();
+
+    // Handle inline button callbacks for website Telegram login confirmation/cancellation
+    const cb = update?.callback_query;
+    if (cb?.id && typeof cb.data === "string") {
+      const cbChat = cb.message?.chat;
+      if (!cbChat?.id || cbChat.type !== "private") {
+        await answerCallbackQuery(botToken, cb.id);
+        return new Response("OK", { status: 200 });
+      }
+      const cbChatId: number = cbChat.id;
+      const cbMsgId: number | undefined = cb.message?.message_id;
+      const cbLang = String(cb.from?.language_code || "").toLowerCase();
+      const dataStr = cb.data.trim();
+      const isApprove = dataStr.startsWith("login_ok:");
+      const isCancel = dataStr.startsWith("login_no:");
+      if (isApprove || isCancel) {
+        const loginToken = dataStr.slice(9).trim();
+        const nowIso = new Date().toISOString();
+        const { data: loginTok } = await admin
+          .from("telegram_login_tokens")
+          .select("token, lang, status, telegram_chat_id, expires_at")
+          .eq("token", loginToken)
+          .maybeSingle();
+
+        const lt = getWebLoginStrings(loginTok?.lang || cbLang);
+        const expiresMs = loginTok?.expires_at ? Date.parse(String(loginTok.expires_at)) : NaN;
+        if (
+          !loginTok ||
+          loginTok.status !== "pending" ||
+          Number(loginTok.telegram_chat_id) !== cbChatId ||
+          !Number.isFinite(expiresMs) ||
+          expiresMs < Date.now()
+        ) {
+          await clearInlineKeyboard(botToken, cbChatId, cbMsgId);
+          await answerCallbackQuery(botToken, cb.id);
+          await sendTelegramMessage(botToken, cbChatId, lt.expired);
+          return new Response("OK", { status: 200 });
+        }
+
+        if (isCancel) {
+          await admin
+            .from("telegram_login_tokens")
+            .update({ status: "cancelled" })
+            .eq("token", loginTok.token)
+            .eq("status", "pending");
+          await clearInlineKeyboard(botToken, cbChatId, cbMsgId);
+          await answerCallbackQuery(botToken, cb.id);
+          await sendTelegramMessage(botToken, cbChatId, lt.cancelled);
+          return new Response("OK", { status: 200 });
+        }
+
+        const { data: prof } = await admin
+          .from("profiles")
+          .select("id")
+          .eq("telegram_chat_id", cbChatId)
+          .order("phone_verified", { ascending: false })
+          .limit(1)
+          .maybeSingle();
+
+        if (!prof?.id) {
+          await admin
+            .from("telegram_login_tokens")
+            .update({ status: "cancelled", bound_count: -1 })
+            .eq("token", loginTok.token)
+            .eq("status", "pending");
+          await clearInlineKeyboard(botToken, cbChatId, cbMsgId);
+          await answerCallbackQuery(botToken, cb.id);
+          await sendTelegramMessage(botToken, cbChatId, lt.notLinked);
+          return new Response("OK", { status: 200 });
+        }
+
+        const { data: updatedTok, error: approveErr } = await admin
+          .from("telegram_login_tokens")
+          .update({ status: "approved", user_id: prof.id })
+          .eq("token", loginTok.token)
+          .eq("status", "pending")
+          .gt("expires_at", nowIso)
+          .select("token")
+          .maybeSingle();
+
+        await clearInlineKeyboard(botToken, cbChatId, cbMsgId);
+        await answerCallbackQuery(botToken, cb.id);
+        if (approveErr || !updatedTok?.token) {
+          await sendTelegramMessage(botToken, cbChatId, lt.expired);
+        } else {
+          await sendTelegramMessage(botToken, cbChatId, lt.approved);
+        }
+        return new Response("OK", { status: 200 });
+      }
+      await answerCallbackQuery(botToken, cb.id);
+      return new Response("OK", { status: 200 });
+    }
+
     const msg = update?.message;
-    if (!msg || !msg.chat?.id) {
+    if (!msg || !msg.chat?.id || msg.chat.type !== "private") {
       return new Response("OK", { status: 200 });
     }
 
@@ -266,7 +382,7 @@ Deno.serve(async (req: Request) => {
       return new Response("OK", { status: 200 });
     }
 
-    // 1b. Handle website Telegram login confirmation / cancellation reply buttons
+    // 1b. Handle legacy website Telegram login confirmation / cancellation reply buttons (exact match only)
     if (text && (text.startsWith("✅ ") || text.startsWith("❌ "))) {
       const nowIso = new Date().toISOString();
       const { data: loginTok } = await admin
@@ -281,7 +397,7 @@ Deno.serve(async (req: Request) => {
 
       if (loginTok?.token) {
         const lt = getWebLoginStrings(loginTok.lang || userLangCode);
-        if (text.startsWith("❌ ")) {
+        if (text === lt.btnCancel) {
           await admin
             .from("telegram_login_tokens")
             .update({ status: "cancelled" })
@@ -289,32 +405,35 @@ Deno.serve(async (req: Request) => {
           await sendTelegramMessage(botToken, chatId, lt.cancelled, { remove_keyboard: true });
           return new Response("OK", { status: 200 });
         }
+        if (text !== lt.btnConfirm) {
+          // Ignore casual user messages that happen to start with ✅ / ❌
+        } else {
+          const { data: prof } = await admin
+            .from("profiles")
+            .select("id")
+            .eq("telegram_chat_id", chatId)
+            .order("phone_verified", { ascending: false })
+            .limit(1)
+            .maybeSingle();
 
-        const { data: prof } = await admin
-          .from("profiles")
-          .select("id")
-          .eq("telegram_chat_id", chatId)
-          .order("phone_verified", { ascending: false })
-          .limit(1)
-          .maybeSingle();
+          if (!prof?.id) {
+            await admin
+              .from("telegram_login_tokens")
+              .update({ status: "cancelled", bound_count: -1 })
+              .eq("token", loginTok.token);
+            await sendTelegramMessage(botToken, chatId, lt.notLinked, { remove_keyboard: true });
+            return new Response("OK", { status: 200 });
+          }
 
-        if (!prof?.id) {
           await admin
             .from("telegram_login_tokens")
-            .update({ status: "cancelled", bound_count: -1 })
-            .eq("token", loginTok.token);
-          await sendTelegramMessage(botToken, chatId, lt.notLinked, { remove_keyboard: true });
+            .update({ status: "approved", user_id: prof.id })
+            .eq("token", loginTok.token)
+            .eq("status", "pending");
+
+          await sendTelegramMessage(botToken, chatId, lt.approved, { remove_keyboard: true });
           return new Response("OK", { status: 200 });
         }
-
-        await admin
-          .from("telegram_login_tokens")
-          .update({ status: "approved", user_id: prof.id })
-          .eq("token", loginTok.token)
-          .eq("status", "pending");
-
-        await sendTelegramMessage(botToken, chatId, lt.approved, { remove_keyboard: true });
-        return new Response("OK", { status: 200 });
       }
     }
 
@@ -347,11 +466,21 @@ Deno.serve(async (req: Request) => {
           return new Response("OK", { status: 200 });
         }
 
-        await admin
-          .from("telegram_login_tokens")
-          .update({ telegram_chat_id: chatId })
-          .eq("token", loginToken)
-          .is("telegram_chat_id", null);
+        if (!loginRow.telegram_chat_id) {
+          const { data: boundRow, error: bindErr } = await admin
+            .from("telegram_login_tokens")
+            .update({ telegram_chat_id: chatId })
+            .eq("token", loginToken)
+            .eq("status", "pending")
+            .is("telegram_chat_id", null)
+            .select("token")
+            .maybeSingle();
+
+          if (bindErr || !boundRow?.token) {
+            await sendTelegramMessage(botToken, chatId, lt.expired, { remove_keyboard: true });
+            return new Response("OK", { status: 200 });
+          }
+        }
 
         const { data: linkedProf } = await admin
           .from("profiles")
@@ -362,12 +491,10 @@ Deno.serve(async (req: Request) => {
 
         if (linkedProf?.id) {
           await sendTelegramMessage(botToken, chatId, lt.confirmPrompt, {
-            keyboard: [
-              [{ text: lt.btnConfirm }],
-              [{ text: lt.btnCancel }],
+            inline_keyboard: [
+              [{ text: lt.btnConfirm, callback_data: `login_ok:${loginToken}` }],
+              [{ text: lt.btnCancel, callback_data: `login_no:${loginToken}` }],
             ],
-            resize_keyboard: true,
-            one_time_keyboard: true,
           });
         } else {
           await admin

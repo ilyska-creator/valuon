@@ -6,6 +6,18 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Valuon API &amp; Webhooks Documentation</title>
     <meta name="description" content="Valuon Merchant REST API v1 and native Shopify / WooCommerce webhooks documentation. Issue cryptographically signed digital receipts automatically.">
+    <link rel="canonical" href="https://valuon.online/docs">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Valuon">
+    <meta property="og:title" content="Valuon API &amp; Webhooks Documentation">
+    <meta property="og:description" content="Valuon Merchant REST API v1 and native Shopify / WooCommerce webhooks documentation. Issue cryptographically signed digital receipts automatically.">
+    <meta property="og:url" content="https://valuon.online/docs">
+    <meta property="og:image" content="https://valuon.online/assets/og-image.png">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Valuon API &amp; Webhooks Documentation">
+    <meta name="twitter:description" content="Valuon Merchant REST API v1 and native Shopify / WooCommerce webhooks documentation.">
+    <meta name="twitter:image" content="https://valuon.online/assets/og-image.png">
+    <link rel="manifest" href="/manifest.webmanifest">
     <link rel="icon" href="/favicon.ico" sizes="any">
     <link rel="icon" type="image/png" sizes="48x48" href="/assets/icons/favicon-48.png">
     <link rel="icon" type="image/png" sizes="192x192" href="/assets/icons/icon-192.png">
@@ -787,6 +799,7 @@ Data: (JSON payload from Issue Receipt section above)</pre>
                 document.documentElement.lang = lang;
                 if (langBtn) langBtn.textContent = lang === 'ru' ? 'EN' : 'RU';
                 document.querySelectorAll('[data-ru][data-en]').forEach(function (el) {
+                    if (el.querySelector('code.inline')) return;
                     el.textContent = el.getAttribute(lang === 'ru' ? 'data-ru' : 'data-en');
                 });
             }
@@ -821,16 +834,44 @@ Data: (JSON payload from Issue Receipt section above)</pre>
             var pgVat = document.getElementById('pg-vat');
             var pgWarranty = document.getElementById('pg-warranty');
 
+            function toPhpValue(val, indent) {
+                indent = indent || '';
+                if (val === null || val === undefined) return 'null';
+                if (typeof val === 'boolean') return val ? 'true' : 'false';
+                if (typeof val === 'number') return String(val);
+                if (typeof val === 'string') {
+                    return "'" + val.replace(/\\/g, '\\\\').replace(/'/g, "\\'") + "'";
+                }
+                if (Array.isArray(val)) {
+                    if (!val.length) return '[]';
+                    var inner = val.map(function (v) { return indent + '    ' + toPhpValue(v, indent + '    '); }).join(',\n');
+                    return '[\n' + inner + '\n' + indent + ']';
+                }
+                var keys = Object.keys(val);
+                if (!keys.length) return '[]';
+                var pairs = keys.map(function (k) {
+                    return indent + '    ' + toPhpValue(k) + ' => ' + toPhpValue(val[k], indent + '    ');
+                }).join(',\n');
+                return '[\n' + pairs + '\n' + indent + ']';
+            }
+
             function renderSdkSnippet() {
                 if (!sdkPre) return;
                 var orderId = (pgOrder && pgOrder.value.trim()) || 'ORDER-10042';
                 var email = (pgEmail && pgEmail.value.trim()) || 'buyer@example.com';
                 var item = (pgItem && pgItem.value.trim()) || 'Wireless Headphones';
-                var price = Number(pgPrice && pgPrice.value) || 120;
-                var vat = Number(pgVat && pgVat.value);
-                if (!isFinite(vat)) vat = 20;
-                var warranty = Math.max(0, Math.trunc(Number(pgWarranty && pgWarranty.value) || 24));
+                var rawPrice = pgPrice ? pgPrice.value.trim() : '';
+                var price = rawPrice === '' ? 120 : Number(rawPrice);
+                if (!isFinite(price) || price < 0) price = 0;
+                var rawVat = pgVat ? pgVat.value.trim() : '';
+                var vat = rawVat === '' ? 20 : Number(rawVat);
+                if (!isFinite(vat) || vat < 0) vat = 0;
+                var rawWarranty = pgWarranty ? pgWarranty.value.trim() : '';
+                var warranty = rawWarranty === '' ? 24 : Math.max(0, Math.trunc(Number(rawWarranty)));
+                if (!isFinite(warranty)) warranty = 0;
                 var idem = orderId.toLowerCase().replace(/[^a-z0-9_.:-]/g, '-');
+                if (idem.length < 8) idem = 'order-' + idem;
+                if (idem.length < 8) idem = 'valuon-' + idem;
 
                 var payload = {
                     external_order_id: orderId,
@@ -849,12 +890,14 @@ Data: (JSON payload from Issue Receipt section above)</pre>
 
                 if (activeSdk === 'curl') {
                     if (sdkLabel) sdkLabel.textContent = 'cURL';
+                    var curlBody = jsonStr.replace(/'/g, "'\\''");
+                    var curlIdem = idem.replace(/["\\$`]/g, '');
                     sdkPre.textContent =
                         'curl -X POST https://valuon.online/api/v1/receipts \\\n' +
                         '  -H "Authorization: Bearer vl_live_YOUR_API_KEY" \\\n' +
                         '  -H "Content-Type: application/json" \\\n' +
-                        '  -H "Idempotency-Key: ' + idem + '" \\\n' +
-                        "  -d '" + jsonStr + "'";
+                        '  -H "Idempotency-Key: ' + curlIdem + '" \\\n' +
+                        "  -d '" + curlBody + "'";
                 } else if (activeSdk === 'js') {
                     if (sdkLabel) sdkLabel.textContent = 'JavaScript (fetch)';
                     sdkPre.textContent =
@@ -877,7 +920,7 @@ Data: (JSON payload from Issue Receipt section above)</pre>
                         '        "Authorization": "Bearer vl_live_YOUR_API_KEY",\n' +
                         '        "Idempotency-Key": ' + JSON.stringify(idem) + ',\n' +
                         '    },\n' +
-                        '    json=' + jsonStr.replace(/\btrue\b/g, 'True').replace(/\bfalse\b/g, 'False') + '\n' +
+                        '    json=' + jsonStr.replace(/: true\b/g, ': True').replace(/: false\b/g, ': False') + '\n' +
                         ')\nprint(res.json())';
                 } else {
                     if (sdkLabel) sdkLabel.textContent = 'PHP (cURL)';
@@ -889,9 +932,9 @@ Data: (JSON payload from Issue Receipt section above)</pre>
                         '    CURLOPT_HTTPHEADER => [\n' +
                         '        "Authorization: Bearer vl_live_YOUR_API_KEY",\n' +
                         '        "Content-Type: application/json",\n' +
-                        '        "Idempotency-Key: ' + idem + '"\n' +
+                        '        "Idempotency-Key: ' + idem.replace(/["\\$]/g, '') + '"\n' +
                         '    ],\n' +
-                        '    CURLOPT_POSTFIELDS => json_encode(' + jsonStr.replace(/\{/g, '[').replace(/\}/g, ']').replace(/": /g, '" => ') + ')\n' +
+                        '    CURLOPT_POSTFIELDS => json_encode(' + toPhpValue(payload, '    ') + ')\n' +
                         ']);\n$response = curl_exec($ch);';
                 }
             }
@@ -919,14 +962,17 @@ Data: (JSON payload from Issue Receipt section above)</pre>
                     navigator.clipboard.writeText(pre.textContent || '').then(function () {
                         var span = btn.querySelector('span');
                         var icon = btn.querySelector('i');
-                        var origText = span ? span.textContent : 'Copy';
+                        if (!btn.dataset.origText) btn.dataset.origText = span ? span.textContent : 'Copy';
+                        if (btn._copyTimer) clearTimeout(btn._copyTimer);
                         btn.classList.add('copied');
                         if (span) span.textContent = lang === 'ru' ? 'Скопировано' : 'Copied';
                         if (icon) icon.className = 'fa-solid fa-check';
-                        setTimeout(function () {
+                        btn._copyTimer = setTimeout(function () {
                             btn.classList.remove('copied');
-                            if (span) span.textContent = origText;
+                            if (span) span.textContent = btn.dataset.origText;
                             if (icon) icon.className = 'fa-regular fa-copy';
+                            delete btn.dataset.origText;
+                            btn._copyTimer = null;
                         }, 1400);
                     });
                 });
@@ -963,6 +1009,8 @@ Data: (JSON payload from Issue Receipt section above)</pre>
             }
         })();
     </script>
+    <script defer src="js/pwa.js?v=202612130558"></script>
+    <script defer src="js/cookie-banner.js?v=202612130558"></script>
 </body>
 
 </html>
