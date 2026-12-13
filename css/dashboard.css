@@ -769,7 +769,7 @@ html:not([data-theme="dark"]) .bottom-nav {
 }
 
 [data-theme="dark"] .content-header {
-    background: rgba(6, 7, 10, 0.72);
+    background: rgba(0, 0, 0, 0.68);
     border-bottom-color: rgba(255, 255, 255, 0.06);
 }
 

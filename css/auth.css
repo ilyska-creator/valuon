@@ -3,7 +3,7 @@ html:has(.auth-body) {
 }
 
 html[data-theme="dark"]:has(.auth-body) {
-    background-color: #06070a;
+    background-color: #0a0a0a;
 }
 
 html.modal-open:has(.auth-body) {
