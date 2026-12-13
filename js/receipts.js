@@ -1,11 +1,11 @@
-import { requireAuth, setupLogout, getCurrentProfile } from './dashboard-auth.js?v=202612121715';
-import { escapeHtml, logError, pluralRu } from './security.js?v=202612121715';
-import { attachModalA11y } from './modal-a11y.js?v=202612121715';
-import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612121715';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612121715';
-import { parseLocalDate } from './warranty-utils.js?v=202612121715';
-import { collapseAndRemove, haptic, pulseHighlight } from './ui-effects.js?v=202612121715';
-import { isTelegramMiniApp, downloadFileInMiniApp } from './telegram-miniapp.js?v=202612121715';
+import { requireAuth, setupLogout, getCurrentProfile } from './dashboard-auth.js?v=202612130428';
+import { escapeHtml, logError, pluralRu } from './security.js?v=202612130428';
+import { attachModalA11y } from './modal-a11y.js?v=202612130428';
+import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612130428';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612130428';
+import { parseLocalDate } from './warranty-utils.js?v=202612130428';
+import { collapseAndRemove, haptic, pulseHighlight } from './ui-effects.js?v=202612130428';
+import { isTelegramMiniApp, downloadFileInMiniApp } from './telegram-miniapp.js?v=202612130428';
 
 let pendingDeleteId = null;
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
@@ -67,8 +67,39 @@ const ALLOWED_RECEIPT_MIME_EXT = {
     'image/jpg': 'jpg',
     'image/png': 'png',
     'image/webp': 'webp',
+    'image/heic': 'heic',
+    'image/heif': 'heif',
     'application/pdf': 'pdf'
 };
+
+const RECEIPT_EXT_MIME = {
+    jpg: 'image/jpeg',
+    jpeg: 'image/jpeg',
+    png: 'image/png',
+    webp: 'image/webp',
+    heic: 'image/heic',
+    heif: 'image/heif',
+    pdf: 'application/pdf'
+};
+
+function resolveReceiptMime(file) {
+    if (!file) return '';
+    if (file._detectedMime && Object.prototype.hasOwnProperty.call(ALLOWED_RECEIPT_MIME_EXT, file._detectedMime)) {
+        return file._detectedMime;
+    }
+    const rawType = String(file.type || '').split(';')[0].trim().toLowerCase();
+    if (Object.prototype.hasOwnProperty.call(ALLOWED_RECEIPT_MIME_EXT, rawType)) {
+        return rawType;
+    }
+    if (!rawType || rawType === 'application/octet-stream') {
+        const match = String(file.name || '').match(/\.([a-zA-Z0-9]{2,5})$/);
+        const ext = match ? match[1].toLowerCase() : '';
+        if (ext && Object.prototype.hasOwnProperty.call(RECEIPT_EXT_MIME, ext)) {
+            return RECEIPT_EXT_MIME[ext];
+        }
+    }
+    return '';
+}
 
 function buildDownloadFilename(rawName, fileType, filePath, blobType) {
     const cleanBase = String(rawName || 'receipt')
@@ -123,11 +154,14 @@ function validateReceiptFile(file) {
         );
         return false;
     }
-    if (!Object.prototype.hasOwnProperty.call(ALLOWED_RECEIPT_MIME_EXT, file.type)) {
+    const rawType = String(file.type || '').split(';')[0].trim().toLowerCase();
+    const resolvedMime = resolveReceiptMime(file);
+    // Allow empty/octet-stream MIME to proceed to magic-byte verification (common on Android Files / Telegram / Google Drive)
+    if (!resolvedMime && rawType && rawType !== 'application/octet-stream') {
         showToast(
             lang === 'ru'
-                ? 'Неподдерживаемый тип файла. Загрузите изображение (JPG, PNG, WebP) или PDF.'
-                : 'Unsupported file type. Please upload an image (JPG, PNG, WebP) or PDF.',
+                ? 'Неподдерживаемый тип файла. Загрузите изображение (JPG, PNG, WebP, HEIC) или PDF.'
+                : 'Unsupported file type. Please upload an image (JPG, PNG, WebP, HEIC) or PDF.',
             'error'
         );
         return false;
@@ -140,16 +174,44 @@ async function verifyReceiptMagicBytes(file) {
         const buf = await file.slice(0, 12).arrayBuffer();
         const b = new Uint8Array(buf);
         if (b.length < 4) return false;
+
+        let detectedMime = '';
         // JPEG: FF D8 FF
-        if (b[0] === 0xFF && b[1] === 0xD8 && b[2] === 0xFF) return file.type === 'image/jpeg' || file.type === 'image/jpg';
+        if (b[0] === 0xFF && b[1] === 0xD8 && b[2] === 0xFF) {
+            detectedMime = 'image/jpeg';
         // PNG: 89 50 4E 47 0D 0A 1A 0A
-        if (b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4E && b[3] === 0x47) return file.type === 'image/png';
+        } else if (b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4E && b[3] === 0x47) {
+            detectedMime = 'image/png';
         // WEBP: RIFF....WEBP
-        if (b.length >= 12 && b[0] === 0x52 && b[1] === 0x49 && b[2] === 0x46 && b[3] === 0x46 &&
-            b[8] === 0x57 && b[9] === 0x45 && b[10] === 0x42 && b[11] === 0x50) return file.type === 'image/webp';
+        } else if (b.length >= 12 && b[0] === 0x52 && b[1] === 0x49 && b[2] === 0x46 && b[3] === 0x46 &&
+            b[8] === 0x57 && b[9] === 0x45 && b[10] === 0x42 && b[11] === 0x50) {
+            detectedMime = 'image/webp';
         // PDF: %PDF-
-        if (b[0] === 0x25 && b[1] === 0x50 && b[2] === 0x44 && b[3] === 0x46) return file.type === 'application/pdf';
-        return false;
+        } else if (b[0] === 0x25 && b[1] === 0x50 && b[2] === 0x44 && b[3] === 0x46) {
+            detectedMime = 'application/pdf';
+        // HEIC/HEIF: ....ftyp(heic|heix|hevc|hevx|mif1|msf1)
+        } else if (b.length >= 12 && b[4] === 0x66 && b[5] === 0x74 && b[6] === 0x79 && b[7] === 0x70) {
+            const brand = String.fromCharCode(b[8], b[9], b[10], b[11]).toLowerCase();
+            if (brand === 'heic' || brand === 'heix' || brand === 'hevc' || brand === 'hevx') {
+                detectedMime = 'image/heic';
+            } else if (brand === 'mif1' || brand === 'msf1') {
+                detectedMime = 'image/heif';
+            }
+        }
+
+        if (!detectedMime) return false;
+
+        const rawType = String(file.type || '').split(';')[0].trim().toLowerCase();
+        // If browser omitted MIME or sent octet-stream, trust the verified magic bytes
+        if (!rawType || rawType === 'application/octet-stream') {
+            try { file._detectedMime = detectedMime; } catch (_) { /* ignore */ }
+            return true;
+        }
+        if (detectedMime === 'image/jpeg') return rawType === 'image/jpeg' || rawType === 'image/jpg';
+        if (detectedMime === 'image/heic' || detectedMime === 'image/heif') {
+            return rawType === 'image/heic' || rawType === 'image/heif';
+        }
+        return rawType === detectedMime;
     } catch (_) {
         return false;
     }
@@ -1630,7 +1692,7 @@ function restoreListeners(client, userId) {
         modal.setAttribute('aria-hidden', 'false');
 
         try {
-            const rg = await import('./receipt-generator.js?v=202612121715');
+            const rg = await import('./receipt-generator.js?v=202612130428');
             const qrPayload = verifyUrl || rg.buildQrPayload(receipt)?.data;
             if (qrPayload && imgEl) {
                 const renderQr = () => {
@@ -1658,7 +1720,7 @@ function restoreListeners(client, userId) {
             btn.disabled = true;
             btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
             try {
-                const { ensurePdfLibsLoaded, downloadReceiptPDF } = await import('./receipt-generator.js?v=202612121715');
+                const { ensurePdfLibsLoaded, downloadReceiptPDF } = await import('./receipt-generator.js?v=202612130428');
                 await ensurePdfLibsLoaded();
                 const userPhoneForPdf = await fetchCurrentUserPhone(client, userId);
                 const pdfOrFilter = buildBuyerReceiptOrFilter({ userId, email: currentUserEmail, phone: userPhoneForPdf });
@@ -2371,7 +2433,7 @@ function createUploadModal(client, userId) {
         setOcrStatus(t.ocr_preparing || (isRu ? 'Загрузка распознавания (в браузере, фото никуда не отправляется)…' : 'Running local OCR in your browser…'));
 
         try {
-            const ocrMod = await import('./receipt-ocr.js?v=202612121715');
+            const ocrMod = await import('./receipt-ocr.js?v=202612130428');
             ocrModRef = ocrMod;
             const { scanReceiptFile } = ocrMod;
             if (signal.aborted) return;
@@ -2544,7 +2606,8 @@ function createUploadModal(client, userId) {
     async function uploadNewFileBatch(filesToUpload, uploadedPaths) {
         const ts = Date.now();
         return Promise.all(filesToUpload.map(async (file, idx) => {
-            const ext = ALLOWED_RECEIPT_MIME_EXT[file.type];
+            const resolvedMime = resolveReceiptMime(file) || 'application/octet-stream';
+            const ext = ALLOWED_RECEIPT_MIME_EXT[resolvedMime] || 'bin';
             const baseName = file.name
                 .replace(/\.[^/.]+$/, '')
                 .normalize('NFKD')
@@ -2558,7 +2621,7 @@ function createUploadModal(client, userId) {
 
             const { error: uploadError } = await client.storage
                 .from('receipts')
-                .upload(filePath, file, { upsert: false, contentType: file.type });
+                .upload(filePath, file, { upsert: false, contentType: resolvedMime });
             if (uploadError) throw uploadError;
             uploadedPaths.push(filePath);
 
@@ -2570,7 +2633,7 @@ function createUploadModal(client, userId) {
             return {
                 path: filePath,
                 url: signedData.signedUrl,
-                type: file.type,
+                type: resolvedMime,
                 name: file.name,
             };
         }));

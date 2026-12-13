@@ -509,5 +509,7 @@
   "pay_cash": "Bargeld",
   "pay_online": "Online",
   "pay_transfer": "Überweisung",
-  "pay_other": "Sonstiges"
+  "pay_other": "Sonstiges",
+  "shop_api_docs_btn": "Doku",
+  "copy_btn": "Kopieren"
 }

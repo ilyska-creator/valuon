@@ -5,6 +5,7 @@ html {
 .dashboard-body {
     display: flex;
     min-height: 100vh;
+    min-height: 100dvh;
     background-color: var(--light);
 }
 
@@ -198,6 +199,7 @@ html:not([data-theme="dark"]) .bottom-nav {
     padding: var(--space-6);
     position: fixed;
     height: 100vh;
+    height: 100dvh;
     z-index: var(--z-sidebar);
     transition: transform var(--transition-base);
     will-change: transform;
@@ -842,6 +844,7 @@ html:not([data-theme="dark"]) .bottom-nav {
 
 .main-content>.rotating-loader {
     min-height: calc(100vh - 250px);
+    min-height: calc(100dvh - 250px);
     justify-content: center;
 }
 
@@ -1821,6 +1824,7 @@ html:not([data-theme="dark"]) .bottom-nav {
         width: 100%;
         max-width: 480px;
         max-height: calc(100vh - 8rem);
+        max-height: calc(100dvh - 8rem);
         margin: auto;
         padding: var(--space-6);
         border-radius: 16px;
@@ -6310,6 +6314,7 @@ html:not([data-theme="dark"]) .mobile-top-bar {
 /* === Telegram Mini App (WebApp) Polish === */
 html.tg-miniapp body {
     min-height: var(--tg-viewport-stable-height, 100vh);
+    min-height: var(--tg-viewport-stable-height, 100dvh);
 }
 
 html.tg-miniapp .pwa-install-banner,

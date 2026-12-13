@@ -509,5 +509,7 @@
   "pay_cash": "Sularaha",
   "pay_online": "Veebimakse",
   "pay_transfer": "Ülekanne",
-  "pay_other": "Muu"
+  "pay_other": "Muu",
+  "shop_api_docs_btn": "Dokumendid",
+  "copy_btn": "Kopeeri"
 }

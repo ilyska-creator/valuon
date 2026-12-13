@@ -1,5 +1,5 @@
 // Valuon Service Worker — Stage 1 (App Shell + Static Cache + Offline Fallback + Web Push)
-const CACHE_VERSION = 'valuon-static-202612121715';
+const CACHE_VERSION = 'valuon-static-202612130428';
 const ASSET_VERSION = CACHE_VERSION.replace(/^valuon-static-/, '');
 const OFFLINE_URL = '/offline.html';
 
@@ -10,6 +10,10 @@ const CACHEABLE_NAV_PATHS = new Set([
     '/index.html',
     '/dashboard',
     '/dashboard.html',
+    '/verify',
+    '/verify.html',
+    '/docs',
+    '/docs.html',
     '/about',
     '/about.html',
     '/privacy',
@@ -22,6 +26,13 @@ const CACHEABLE_NAV_PATHS = new Set([
     '/roadmap.html',
     '/offline.html',
 ]);
+
+function isCacheableNavPath(pathname) {
+    if (CACHEABLE_NAV_PATHS.has(pathname)) return true;
+    const stripped = pathname.replace(/^\/(ru|de|et|fr|es)(?=\/|$)/i, '') || '/';
+    const normalized = stripped.length > 1 ? stripped.replace(/\/+$/, '') : '/';
+    return CACHEABLE_NAV_PATHS.has(normalized);
+}
 
 const PRECACHE_URLS = [
     OFFLINE_URL,
@@ -168,7 +179,7 @@ self.addEventListener('fetch', (event) => {
 
     // HTML navigations: Network-First; cache only allowlisted public pages by pathname (no query strings)
     if (req.mode === 'navigate') {
-        const canCacheNav = CACHEABLE_NAV_PATHS.has(url.pathname);
+        const canCacheNav = isCacheableNavPath(url.pathname);
         const navCacheKey = url.pathname === '/' ? '/index.html' : url.pathname;
         event.respondWith(
             fetch(req)

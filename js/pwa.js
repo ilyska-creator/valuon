@@ -183,13 +183,17 @@
             const labelSpan = installBtn.querySelector('span');
             if (labelSpan) {
                 const isRu = isRuLang();
-                if (deferredInstallPrompt) {
-                    labelSpan.setAttribute('data-i18n', 'btn_install_app');
-                    labelSpan.textContent = isRu ? 'Установить' : 'Install';
-                } else {
-                    labelSpan.setAttribute('data-i18n', 'btn_how_to_install');
-                    labelSpan.textContent = isRu ? 'Как установить' : 'How to install';
-                }
+                const lang = (window.getValuonLang ? window.getValuonLang() : document.documentElement.lang) || 'en';
+                const dict = window.dashboardTranslations?.[lang] || window.i18n?.dict || {};
+                const key = deferredInstallPrompt ? 'btn_install_app' : 'btn_how_to_install';
+                const fallback = deferredInstallPrompt
+                    ? (isRu ? 'Установить' : 'Install')
+                    : (isRu ? 'Как установить' : 'How to install');
+                const translated = (typeof window.t === 'function' && window.t(key) !== key)
+                    ? window.t(key)
+                    : (dict[key] || fallback);
+                labelSpan.setAttribute('data-i18n', key);
+                labelSpan.textContent = translated;
             }
         }
     }

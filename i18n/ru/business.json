@@ -509,5 +509,7 @@
   "pay_cash": "Наличные",
   "pay_online": "Онлайн",
   "pay_transfer": "Перевод",
-  "pay_other": "Другое"
+  "pay_other": "Другое",
+  "shop_api_docs_btn": "Документация",
+  "copy_btn": "Копировать"
 }

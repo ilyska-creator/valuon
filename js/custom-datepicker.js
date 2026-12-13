@@ -1,4 +1,58 @@
+const CDP_I18N = {
+    en: {
+        order: 'mdy', sep: '/', hint: 'MM/DD/YYYY',
+        today: 'Today', clear: 'Clear',
+        openCalendar: 'Open calendar',
+        invalidFormat: 'Enter a date in the {hint} format',
+        invalidYear: 'Invalid year', invalidMonth: 'Invalid month', invalidDay: 'Invalid day',
+        outOfRange: 'Date is out of allowed range',
+    },
+    ru: {
+        order: 'dmy', sep: '.', hint: 'ДД.ММ.ГГГГ',
+        today: 'Сегодня', clear: 'Очистить',
+        openCalendar: 'Открыть календарь',
+        invalidFormat: 'Введите дату в формате {hint}',
+        invalidYear: 'Неверный год', invalidMonth: 'Неверный месяц', invalidDay: 'Неверный день',
+        outOfRange: 'Дата вне допустимого диапазона',
+    },
+    et: {
+        order: 'dmy', sep: '.', hint: 'PP.KK.AAAA',
+        today: 'Täna', clear: 'Tühjenda',
+        openCalendar: 'Ava kalender',
+        invalidFormat: 'Sisesta kuupäev formaadis {hint}',
+        invalidYear: 'Vigane aasta', invalidMonth: 'Vigane kuu', invalidDay: 'Vigane päev',
+        outOfRange: 'Kuupäev on lubatud vahemikust väljas',
+    },
+    de: {
+        order: 'dmy', sep: '.', hint: 'TT.MM.JJJJ',
+        today: 'Heute', clear: 'Löschen',
+        openCalendar: 'Kalender öffnen',
+        invalidFormat: 'Datum im Format {hint} eingeben',
+        invalidYear: 'Ungültiges Jahr', invalidMonth: 'Ungültiger Monat', invalidDay: 'Ungültiger Tag',
+        outOfRange: 'Datum liegt außerhalb des zulässigen Bereichs',
+    },
+    fr: {
+        order: 'dmy', sep: '/', hint: 'JJ/MM/AAAA',
+        today: 'Aujourd’hui', clear: 'Effacer',
+        openCalendar: 'Ouvrir le calendrier',
+        invalidFormat: 'Entrez une date au format {hint}',
+        invalidYear: 'Année invalide', invalidMonth: 'Mois invalide', invalidDay: 'Jour invalide',
+        outOfRange: 'La date est hors de la plage autorisée',
+    },
+    es: {
+        order: 'dmy', sep: '/', hint: 'DD/MM/AAAA',
+        today: 'Hoy', clear: 'Limpiar',
+        openCalendar: 'Abrir calendario',
+        invalidFormat: 'Introduce una fecha en formato {hint}',
+        invalidYear: 'Año no válido', invalidMonth: 'Mes no válido', invalidDay: 'Día no válido',
+        outOfRange: 'La fecha está fuera del rango permitido',
+    },
+};
+
 class CustomDatePicker {
+    _loc() {
+        return CDP_I18N[this.lang] || CDP_I18N.en;
+    }
     static getLang() {
         return (window.getValuonLang ? window.getValuonLang() : 'en');
     }
@@ -53,9 +107,9 @@ class CustomDatePicker {
         this.trigger.setAttribute('aria-haspopup', 'dialog');
         this.trigger.setAttribute('aria-expanded', 'false');
         this.trigger.innerHTML =
-            `<input class="custom-datepicker-input" type="text" inputmode="numeric" maxlength="10" autocomplete="off" placeholder="${this.lang === 'ru' ? 'ДД.ММ.ГГГГ' : 'MM/DD/YYYY'}">` +
+            `<input class="custom-datepicker-input" type="text" inputmode="numeric" maxlength="10" autocomplete="off" placeholder="${this._loc().hint}">` +
             (this.isDatetime ? `<span class="custom-datepicker-time"></span>` : '') +
-            `<button type="button" class="custom-datepicker-arrow-btn" tabindex="-1" aria-label="${this.lang === 'ru' ? 'Открыть календарь' : 'Open calendar'}">` +
+            `<button type="button" class="custom-datepicker-arrow-btn" tabindex="-1" aria-label="${this._loc().openCalendar}">` +
             `<svg class="custom-datepicker-arrow" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 6 8 10 12 6"/></svg>` +
             `</button>`;
         this.wrapper.appendChild(this.trigger);
@@ -214,13 +268,14 @@ class CustomDatePicker {
         }
 
         const monthName = monthNames[month];
+        const loc = this._loc();
         const footer = this.selectedDate
             ? `<div class="cal-footer">
-                <button class="cal-btn cal-today" type="button">${this.lang === 'ru' ? 'Сегодня' : 'Today'}</button>
-                <button class="cal-btn cal-clear" type="button">${this.lang === 'ru' ? 'Очистить' : 'Clear'}</button>
+                <button class="cal-btn cal-today" type="button">${loc.today}</button>
+                <button class="cal-btn cal-clear" type="button">${loc.clear}</button>
                </div>`
             : `<div class="cal-footer cal-footer-single">
-                <button class="cal-btn cal-today" type="button">${this.lang === 'ru' ? 'Сегодня' : 'Today'}</button>
+                <button class="cal-btn cal-today" type="button">${loc.today}</button>
                </div>`;
 
         this.panel.innerHTML = `
@@ -580,7 +635,7 @@ class CustomDatePicker {
 
     refresh() {
         this.lang = CustomDatePicker.getLang();
-        this._cdpInput.placeholder = this.lang === 'ru' ? 'ДД.ММ.ГГГГ' : 'MM/DD/YYYY';
+        this._cdpInput.placeholder = this._loc().hint;
         this.selectedDate = this.input.value ? this._parseDate(this.input.value) : null;
         this.viewDate = this._toViewMonth(this.selectedDate);
         this._syncDisplay();
@@ -803,7 +858,8 @@ class CustomDatePicker {
         const d = String(date.getDate()).padStart(2, '0');
         const m = String(date.getMonth() + 1).padStart(2, '0');
         const y = date.getFullYear();
-        return this.lang === 'ru' ? `${d}.${m}.${y}` : `${m}/${d}/${y}`;
+        const loc = this._loc();
+        return loc.order === 'dmy' ? `${d}${loc.sep}${m}${loc.sep}${y}` : `${m}${loc.sep}${d}${loc.sep}${y}`;
     }
 
     // --- Validation ---
@@ -823,23 +879,22 @@ class CustomDatePicker {
     }
 
     _inputFormatHint() {
-        return this.lang === 'ru' ? 'ДД.ММ.ГГГГ' : 'MM/DD/YYYY';
+        return this._loc().hint;
     }
 
     _invalidFormatMessage() {
-        return this.lang === 'ru'
-            ? `Введите дату в формате ${this._inputFormatHint()}`
-            : `Enter a date in the ${this._inputFormatHint()} format`;
+        return this._loc().invalidFormat.replace('{hint}', this._inputFormatHint());
     }
 
     _inputErrorMessage(code) {
+        const loc = this._loc();
         switch (code) {
             case 'year':
-                return this.lang === 'ru' ? 'Неверный год' : 'Invalid year';
+                return loc.invalidYear;
             case 'month':
-                return this.lang === 'ru' ? 'Неверный месяц' : 'Invalid month';
+                return loc.invalidMonth;
             case 'day':
-                return this.lang === 'ru' ? 'Неверный день' : 'Invalid day';
+                return loc.invalidDay;
             default:
                 return this._invalidFormatMessage();
         }
@@ -861,7 +916,7 @@ class CustomDatePicker {
         const digitsBeforeCursor = raw.slice(0, selStart).replace(/\D/g, '').length;
 
         const digits = raw.replace(/\D/g, '').slice(0, 8);
-        const sep = this.lang === 'ru' ? '.' : '/';
+        const sep = this._loc().sep;
         let out = '';
         for (let i = 0; i < digits.length; i++) {
             if (i === 2 || i === 4) out += sep;
@@ -893,7 +948,7 @@ class CustomDatePicker {
         const result = this._parseInputText(raw);
         if (result instanceof Date) {
             if (this._isOutOfRange(result)) {
-                this._showError(this.lang === 'ru' ? 'Дата вне допустимого диапазона' : 'Date is out of allowed range');
+                this._showError(this._loc().outOfRange);
             } else {
                 this._applySelection(result);
                 this._clearInvalid();
@@ -924,7 +979,7 @@ class CustomDatePicker {
     }
 
     _parseInputText(str) {
-        const parts = str.split(/[./]/);
+        const parts = str.split(/[./-]/);
         if (parts.length !== 3) return { error: 'format' };
         const [a, b, c] = parts;
         if (!a || !b || !c) return { error: 'format' };
@@ -936,7 +991,7 @@ class CustomDatePicker {
         const n2 = parseInt(b, 10);
 
         let day, mon;
-        if (this.lang === 'ru') {
+        if (this._loc().order === 'dmy') {
             day = n1;
             mon = n2;
         } else {

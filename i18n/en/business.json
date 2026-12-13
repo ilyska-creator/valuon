@@ -509,5 +509,7 @@
   "pay_cash": "Cash",
   "pay_online": "Online",
   "pay_transfer": "Bank transfer",
-  "pay_other": "Other"
+  "pay_other": "Other",
+  "shop_api_docs_btn": "Docs",
+  "copy_btn": "Copy"
 }

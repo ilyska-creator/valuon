@@ -90,6 +90,25 @@ Deno.serve(async (req: Request) => {
     return json({ error: "dpa_not_accepted" }, 400, corsHeaders);
   }
 
+  const serviceClient = createClient(SUPABASE_URL, SERVICE_ROLE_KEY, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+
+  // Prevent spam shop creation / unbounded Ed25519 keygen
+  const MAX_SHOPS_PER_USER = 10;
+  const { count: existingShopCount, error: countErr } = await serviceClient
+    .from("shops")
+    .select("id", { count: "exact", head: true })
+    .eq("owner_id", userData.user.id);
+
+  if (countErr) {
+    console.error("[create-shop] count check failed:", countErr);
+    return json({ error: "db_error" }, 500, corsHeaders);
+  }
+  if ((existingShopCount ?? 0) >= MAX_SHOPS_PER_USER) {
+    return json({ error: "shop_limit_reached", max_shops: MAX_SHOPS_PER_USER }, 429, corsHeaders);
+  }
+
   let publicKeyBase64: string;
   let privateKeyBase64: string;
   try {
@@ -112,10 +131,6 @@ Deno.serve(async (req: Request) => {
   const dpaAcceptedAt = new Date().toISOString();
 
   // Single atomic insert including Ed25519 keypair so a keyless shop can never be created
-  const serviceClient = createClient(SUPABASE_URL, SERVICE_ROLE_KEY, {
-    auth: { persistSession: false, autoRefreshToken: false },
-  });
-
   const { data: shop, error: insertError } = await serviceClient
     .from("shops")
     .insert([{

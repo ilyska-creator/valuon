@@ -106,23 +106,35 @@ html {
 
 
     --bg-body: var(--white);
+    --bg: var(--bg-body);
+    --bg-subtle: #f1f5f9;
+    --input-bg: #ffffff;
     --card-bg: rgba(255, 255, 255, 0.95);
     --nav-bg: rgba(255, 255, 255, 0.9);
-
+    --border-color: var(--border);
 
     --text-main: var(--dark);
+    --text: var(--text-main);
+    --text-primary: var(--text-main);
     --text-muted: var(--secondary);
-    --text-secondary: var(--secondary);
+    --text-secondary: var(--text-muted);
 }
 
 [data-theme="dark"] {
     --bg-body: #000000;
+    --bg: #000000;
+    --bg-subtle: #181818;
+    --input-bg: #141414;
     --text-main: #ffffff;
+    --text: #ffffff;
+    --text-primary: #ffffff;
     --text-heading: #ffffff;
     --text-muted: #888888;
+    --text-secondary: #9ca3af;
     --card-bg: #111111;
     --nav-bg: rgba(0, 0, 0, 0.8);
     --border: #222222;
+    --border-color: #222222;
     --light: #1a1a1a;
     --shadow-lg: 0 10px 40px -10px rgba(0, 0, 0, 0.8);
     --shadow-xl: 0 20px 60px -15px rgba(0, 0, 0, 0.6);

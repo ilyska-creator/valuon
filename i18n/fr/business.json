@@ -509,5 +509,7 @@
   "pay_cash": "Espèces",
   "pay_online": "En ligne",
   "pay_transfer": "Virement",
-  "pay_other": "Autre"
+  "pay_other": "Autre",
+  "shop_api_docs_btn": "Docs",
+  "copy_btn": "Copier"
 }

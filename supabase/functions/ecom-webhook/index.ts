@@ -176,7 +176,14 @@ function parseShopifyOrder(
     const title = String(it.name || it.title || "Item").trim().slice(0, 200);
     const qty = Math.max(1, Number(it.quantity ?? 1) || 1);
     const unitPrice = Math.max(0, Number(it.price ?? 0) || 0);
-    const totalDiscount = Math.max(0, Number(it.total_discount ?? 0) || 0);
+    const allocDiscount = Array.isArray(it.discount_allocations)
+      ? (it.discount_allocations as Array<Record<string, unknown>>).reduce(
+        (acc, alloc) => acc + Math.max(0, Number(alloc?.amount ?? 0) || 0),
+        0,
+      )
+      : 0;
+    const rawTotalDiscount = Math.max(0, Number(it.total_discount ?? 0) || 0);
+    const totalDiscount = allocDiscount > 0 ? allocDiscount : rawTotalDiscount;
     const grossLine = qty * unitPrice;
     const discountPct = grossLine > 0 && totalDiscount > 0
       ? Math.min(100, round2((totalDiscount / grossLine) * 100))

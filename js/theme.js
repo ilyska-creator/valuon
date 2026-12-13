@@ -113,6 +113,10 @@ document.addEventListener('DOMContentLoaded', () => {
             } else {
                 document.documentElement.removeAttribute('data-theme');
             }
+            try {
+                const meta = document.querySelector('meta[name="theme-color"]');
+                if (meta) meta.setAttribute('content', newTheme === 'dark' ? '#0b0d12' : '#2563eb');
+            } catch (_) {}
             syncThemeIcon(newTheme);
             window.dispatchEvent(new CustomEvent('themeChange', { detail: { theme: newTheme } }));
         }

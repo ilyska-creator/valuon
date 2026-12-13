@@ -142,11 +142,6 @@ document.addEventListener('DOMContentLoaded', () => {
     requestAnimationFrame(() => syncIndicators(true));
     window.addEventListener('resize', () => syncIndicators(true));
     window.addEventListener('orientationchange', () => setTimeout(() => syncIndicators(true), 80));
-    if (typeof ResizeObserver !== 'undefined') {
-        const ro = new ResizeObserver(() => syncIndicators(true));
-        if (sidebarNav) ro.observe(sidebarNav);
-        if (bottomNav) ro.observe(bottomNav);
-    }
 
     // Sidebar profile mini-menu popover
     const profileTrigger = document.getElementById('sidebar-profile-trigger');
@@ -159,6 +154,10 @@ document.addEventListener('DOMContentLoaded', () => {
         profileTrigger.classList.toggle('is-open', open);
         profileTrigger.setAttribute('aria-expanded', String(open));
         profileMenu.setAttribute('aria-hidden', String(!open));
+        profileMenu.inert = !open;
+    }
+    if (profileMenu && !profileMenu.classList.contains('is-open')) {
+        profileMenu.inert = true;
     }
 
     if (profileTrigger && profileMenu) {

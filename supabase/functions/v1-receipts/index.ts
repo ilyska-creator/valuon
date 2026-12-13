@@ -139,7 +139,7 @@ function buildPublicUrls(shortCode: string | null, claimToken: string | null) {
   if (!shortCode) return { verify_url: null, claim_url: null };
   const verifyUrl = `${APP_BASE_URL}/r/${encodeURIComponent(shortCode)}`;
   const claimUrl = claimToken
-    ? `${verifyUrl}?c=${encodeURIComponent(claimToken)}`
+    ? `${verifyUrl}#c=${encodeURIComponent(claimToken)}`
     : null;
   return { verify_url: verifyUrl, claim_url: claimUrl };
 }

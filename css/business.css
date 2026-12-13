@@ -3,6 +3,7 @@
     font-family: var(--font-main);
     color: var(--text-main);
     min-height: 100vh;
+    min-height: 100dvh;
     display: flex;
     flex-direction: column;
 }
@@ -1099,6 +1100,7 @@
 
     .modal-content {
         max-height: calc(100vh - 4rem);
+        max-height: calc(100dvh - 4rem);
 
         padding: 1.5rem;
         border-radius: 16px;
@@ -7953,6 +7955,7 @@ mark.search-hit {
     inset: 0;
     width: 100vw;
     height: 100vh;
+    height: 100dvh;
     pointer-events: none;
     z-index: 25000;
 }

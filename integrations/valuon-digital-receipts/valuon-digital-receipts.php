@@ -117,7 +117,7 @@ add_action(
 add_filter(
 	'plugin_action_links_' . plugin_basename( __FILE__ ),
 	function ( $links ) {
-		$settings_url = admin_url( 'admin.php?page=valuon-digital-receipts' );
+		$settings_url = admin_url( 'admin.php?page=valuon-digital-receipts-for-woocommerce' );
 		array_unshift(
 			$links,
 			'<a href="' . esc_url( $settings_url ) . '">' . esc_html__( 'Settings', 'valuon-digital-receipts-for-woocommerce' ) . '</a>'

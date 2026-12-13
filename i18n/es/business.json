@@ -509,5 +509,7 @@
   "pay_cash": "Efectivo",
   "pay_online": "En línea",
   "pay_transfer": "Transferencia",
-  "pay_other": "Otro"
+  "pay_other": "Otro",
+  "shop_api_docs_btn": "Docs",
+  "copy_btn": "Copiar"
 }
