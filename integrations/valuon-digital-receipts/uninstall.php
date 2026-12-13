@@ -8,3 +8,4 @@ if ( ! defined( 'WP_UNINSTALL_PLUGIN' ) ) {
 }
 
 delete_option( 'valuon_dr_settings' );
+delete_transient( 'valuon_dr_shop_info' );

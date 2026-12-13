@@ -2,9 +2,9 @@
 Contributors: ilyaognivets
 Tags: woocommerce, digital receipts, warranty, e-receipt, pos
 Requires at least: 6.2
-Tested up to: 6.8
+Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.0.0
+Stable tag: 1.1.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -55,6 +55,13 @@ No. Customers who already use Valuon receive free in-app and Telegram notificati
 Yes, the plugin explicitly declares and supports WooCommerce High-Performance Order Storage (Custom Order Tables).
 
 == Changelog ==
+
+= 1.1.0 =
+* Added Order Admin meta-box (HPOS & legacy compatible) showing receipt status, direct link, last error, and manual Issue / Retry button.
+* Added "Test API Key" button in plugin settings to verify connectivity and display the connected Valuon shop name and currency.
+* Added currency mismatch warning when WooCommerce store currency differs from the connected Valuon shop currency.
+* Added per-product warranty override (`_valuon_warranty_months`) in Product Data → General.
+* Improved partial refund line-item synchronization and email hook ordering so receipt links always appear in order confirmation emails.
 
 = 1.0.0 =
 * Initial release: automatic Ed25519 signed receipt issuance on Processing/Completed orders, refund/void sync, Thank You page button, and WooCommerce order email link.

@@ -1,7 +1,7 @@
-import { requireAuth, getCurrentProfile } from './dashboard-auth.js?v=202612130607';
-import { escapeHtml, logError } from './security.js?v=202612130607';
-import { calculateDaysLeft, parseLocalDate } from './warranty-utils.js?v=202612130607';
-import { collapseAndRemove, haptic, pulseHighlight, ringNotificationBell } from './ui-effects.js?v=202612130607';
+import { requireAuth, getCurrentProfile } from './dashboard-auth.js?v=202612131005';
+import { escapeHtml, logError } from './security.js?v=202612131005';
+import { calculateDaysLeft, parseLocalDate } from './warranty-utils.js?v=202612131005';
+import { collapseAndRemove, haptic, pulseHighlight, ringNotificationBell } from './ui-effects.js?v=202612131005';
 
 function getNotifLang() {
     return (window.getValuonLang ? window.getValuonLang() : 'en');
@@ -31,19 +31,37 @@ function formatAmount(rawVal, currency) {
     return escapeHtml(`${num.toFixed(2)} ${cur}`);
 }
 
+let _prevNotifBadgeCount = null;
+let _notifPulseTimer = null;
+
 function updateNotifBadge(count, dbUnreadCount = count) {
     const safeCount = Math.max(0, Number(count) || 0);
     const safeDbUnread = Math.max(0, Number(dbUnreadCount) || 0);
+    const shouldPulse = safeCount > 0 && (_prevNotifBadgeCount === null || safeCount > _prevNotifBadgeCount);
+    _prevNotifBadgeCount = safeCount;
     const label = safeCount > 99 ? '99+' : String(safeCount);
     document.querySelectorAll('[data-notif-badge]').forEach(el => {
         if (safeCount > 0) {
             el.textContent = label;
             el.classList.remove('hidden');
+            if (shouldPulse && el.classList.contains('nav-badge-pill')) {
+                el.classList.remove('is-pulsing');
+                void el.offsetWidth;
+                el.classList.add('is-pulsing');
+            }
         } else {
             el.textContent = '';
             el.classList.add('hidden');
+            el.classList.remove('is-pulsing');
         }
     });
+    if (shouldPulse) {
+        if (_notifPulseTimer) clearTimeout(_notifPulseTimer);
+        _notifPulseTimer = setTimeout(() => {
+            document.querySelectorAll('.nav-badge-pill.is-pulsing').forEach(el => el.classList.remove('is-pulsing'));
+            _notifPulseTimer = null;
+        }, 2300);
+    }
     const baseTitle = document.title.replace(/^\(\d+\+?\)\s*/, '');
     document.title = safeCount > 0 ? `(${label}) ${baseTitle}` : baseTitle;
     const markAllBtn = document.getElementById('notif-mark-all-read-btn');
@@ -629,7 +647,7 @@ function bindNotificationActions(container) {
             haptic(10);
             markOneRead(id);
             try {
-                const { downloadICS } = await import('./calendar-export.js?v=202612130607');
+                const { downloadICS } = await import('./calendar-export.js?v=202612131005');
                 downloadICS({
                     name: row.payload.item_name || 'Item',
                     warranty_end_date: row.payload.warranty_end_date,
@@ -650,7 +668,7 @@ function bindNotificationActions(container) {
                 receiptsNav.click();
                 const loadMod = typeof window.__valuonLoadReceipts === 'function'
                     ? window.__valuonLoadReceipts()
-                    : import('./receipts.js?v=202612130607');
+                    : import('./receipts.js?v=202612131005');
                 loadMod
                     .then((m) => m.highlightReceiptCard(receiptId))
                     .catch((err) => logError('notif:openReceipt', err));
@@ -711,7 +729,7 @@ function bindNotificationActions(container) {
                 ? Notification.requestPermission()
                 : Promise.resolve('denied');
             if (btnEl) btnEl.disabled = true;
-            import('./push-helper.js?v=202612130607')
+            import('./push-helper.js?v=202612131005')
                 .then(({ subscribeWebPush }) => subscribeWebPush(cachedClient, cachedUserId, lang, { permissionPromise: permPromise }))
                 .then((res) => {
                     if (res?.ok) {

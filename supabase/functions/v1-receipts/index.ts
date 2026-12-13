@@ -289,9 +289,20 @@ Deno.serve(async (req: Request) => {
   const parts = extractSubpath(url);
 
   // =========================================================================
-  // GET: Retrieve a single receipt or list recent receipts for this shop
+  // GET: Shop info (/shop), single receipt, or paginated list
   // =========================================================================
   if (req.method === "GET") {
+    if (parts[0] === "shop") {
+      return json({
+        shop_id: auth.shop.id,
+        shop_name: auth.shop.shop_name,
+        currency: auth.shop.currency || "EUR",
+        country: auth.shop.country ?? null,
+        default_vat_rate: auth.shop.default_vat_rate ?? null,
+        scopes: auth.scopes,
+      });
+    }
+
     if (!auth.scopes.includes("receipts:read")) {
       return json({ error: "forbidden_scope" }, 403);
     }

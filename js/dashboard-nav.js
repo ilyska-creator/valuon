@@ -13,14 +13,17 @@ document.addEventListener('DOMContentLoaded', () => {
         const activeLink = sidebarNav.querySelector('.nav-item.active');
         if (!activeLink || sidebarNav.offsetHeight === 0) {
             sidebarIndicator.classList.remove('is-ready');
+            sidebarNav.classList.remove('has-sliding-pill');
             return;
         }
-        const indHeight = sidebarIndicator.offsetHeight || 20;
-        const y = Math.round(activeLink.offsetTop + (activeLink.offsetHeight - indHeight) / 2);
+        const h = Math.round(activeLink.offsetHeight);
+        const y = Math.round(activeLink.offsetTop);
         const shouldInstant = instant || !sidebarIndicator.classList.contains('is-ready');
         if (shouldInstant) sidebarIndicator.classList.add('no-transition');
+        sidebarIndicator.style.height = `${h}px`;
         sidebarIndicator.style.transform = `translate3d(0, ${y}px, 0)`;
         sidebarIndicator.classList.add('is-ready');
+        sidebarNav.classList.add('has-sliding-pill');
         if (shouldInstant) {
             void sidebarIndicator.offsetHeight;
             sidebarIndicator.classList.remove('no-transition');
@@ -142,6 +145,11 @@ document.addEventListener('DOMContentLoaded', () => {
     requestAnimationFrame(() => syncIndicators(true));
     window.addEventListener('resize', () => syncIndicators(true));
     window.addEventListener('orientationchange', () => setTimeout(() => syncIndicators(true), 80));
+    window.addEventListener('lang-changed', () => requestAnimationFrame(() => syncIndicators(true)));
+    if (typeof ResizeObserver !== 'undefined' && sidebarNav) {
+        const ro = new ResizeObserver(() => updateSidebarIndicator(true));
+        ro.observe(sidebarNav);
+    }
 
     // Sidebar profile mini-menu popover
     const profileTrigger = document.getElementById('sidebar-profile-trigger');

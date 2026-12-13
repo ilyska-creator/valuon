@@ -357,7 +357,10 @@ async function runTesseractOnCanvas(canvas, { signal, onProgress } = {}) {
         checkAborted(signal);
         const { data } = await Promise.race([worker.recognize(canvas), workerErrPromise, timeoutPromise]);
         checkAborted(signal);
-        return String(data?.text || '');
+        const rawConf = typeof data?.confidence === 'number' && Number.isFinite(data.confidence)
+            ? Math.max(0, Math.min(100, Math.round(data.confidence)))
+            : null;
+        return { text: String(data?.text || ''), confidence: rawConf };
     } catch (err) {
         abortedOrFailed = true;
         throw err;
@@ -563,7 +566,7 @@ function extractAmountsFromLine(line, allowInteger = false) {
     return results;
 }
 
-function extractAmount(lines, currency = '') {
+function extractAmountDetailed(lines, currency = '') {
     const allowInteger = ZERO_DECIMAL_CURRENCIES.has(String(currency || '').toUpperCase());
     const totalStrongRe = /(?<![\p{L}\p{N}_])(?:grand\s*total|total\s*ttc|montant\s*ttc|net\s*[aà]\s*payer|[aà]\s*payer|total\s*[aà]\s*payer|total\s*due|amount\s*due|balance\s*due|total|totale|totaal|importe\s*total|итого|итог|к\s*оплате|всего|сумма\s*к\s*оплате|kokku|tasuda|summa|gesamt|summe|zu\s*zahlen|montant\s*total|合計|총액|összesen)(?![\p{L}\p{N}_])/iu;
     const excludeRe = /(?<![\p{L}\p{N}_])(?:subtotal|sub\s*total|total\s*ht|montant\s*ht|hors\s*taxe|ht|vat|tva|tax|mwst|ндс|налог|скидка|discount|change|сдача|rendu|кэшбэк|cashback|bonus|бонус|km\s*\d|net\s*total|net\s*amount)(?![\p{L}\p{N}_])/iu;
@@ -581,7 +584,7 @@ function extractAmount(lines, currency = '') {
         }
     }
     if (strongCandidates.length) {
-        return Math.max(...strongCandidates);
+        return { value: Math.max(...strongCandidates), strong: true };
     }
 
     // Fallback: largest plausible amount in the receipt
@@ -590,7 +593,7 @@ function extractAmount(lines, currency = '') {
         if (excludeRe.test(line)) continue;
         allAmounts.push(...extractAmountsFromLine(line, allowInteger));
     }
-    return allAmounts.length ? Math.max(...allAmounts) : null;
+    return { value: allAmounts.length ? Math.max(...allAmounts) : null, strong: false };
 }
 
 function extractStoreName(lines) {
@@ -620,13 +623,15 @@ export function parseReceiptText(rawText) {
 
     const store_name = extractStoreName(lines);
     const currency = extractCurrency(text);
-    const amount = extractAmount(lines, currency);
+    const amountInfo = extractAmountDetailed(lines, currency);
+    const amount = amountInfo.value;
     const purchase_date = extractDate(text);
     const receipt_name = store_name || '';
 
     return {
         store_name,
         amount,
+        amount_strong: amountInfo.strong,
         purchase_date,
         currency,
         receipt_name,
@@ -731,6 +736,8 @@ export async function scanReceiptFile(file, { signal, onProgress } = {}) {
 
     const isPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name || '');
     let rawText = '';
+    let isElectronicPdf = false;
+    let ocrConfidence = null;
     let qrParsed = { store_name: '', store_hint: '', amount: null, purchase_date: '', currency: '' };
 
     if (isPdf) {
@@ -738,6 +745,7 @@ export async function scanReceiptFile(file, { signal, onProgress } = {}) {
         if (pdfRes.text) {
             if (typeof onProgress === 'function') onProgress(100);
             rawText = pdfRes.text;
+            isElectronicPdf = true;
         } else if (pdfRes.canvas) {
             const { rawCanvas, ocrCanvas } = await prepareCanvases(pdfRes.canvas);
             checkAborted(signal);
@@ -745,7 +753,9 @@ export async function scanReceiptFile(file, { signal, onProgress } = {}) {
             if (qrRaw) qrParsed = parseQrPayload(qrRaw);
             const qrComplete = Boolean(qrParsed.store_name && qrParsed.amount && qrParsed.purchase_date && qrParsed.currency);
             if (!qrComplete) {
-                rawText = await runTesseractOnCanvas(ocrCanvas, { signal, onProgress });
+                const ocrRes = await runTesseractOnCanvas(ocrCanvas, { signal, onProgress });
+                rawText = ocrRes.text;
+                ocrConfidence = ocrRes.confidence;
             } else if (typeof onProgress === 'function') {
                 onProgress(100);
             }
@@ -758,7 +768,9 @@ export async function scanReceiptFile(file, { signal, onProgress } = {}) {
         if (qrRaw) qrParsed = parseQrPayload(qrRaw);
         const qrComplete = Boolean(qrParsed.store_name && qrParsed.amount && qrParsed.purchase_date && qrParsed.currency);
         if (!qrComplete) {
-            rawText = await runTesseractOnCanvas(ocrCanvas, { signal, onProgress });
+            const ocrRes = await runTesseractOnCanvas(ocrCanvas, { signal, onProgress });
+            rawText = ocrRes.text;
+            ocrConfidence = ocrRes.confidence;
         } else if (typeof onProgress === 'function') {
             onProgress(100);
         }
@@ -771,12 +783,44 @@ export async function scanReceiptFile(file, { signal, onProgress } = {}) {
     const currency = qrParsed.currency || ocrParsed.currency || '';
     const receipt_name = store_name || ocrParsed.receipt_name || '';
 
+    const confNum = typeof ocrConfidence === 'number' ? ocrConfidence : 65;
+    const confidence = {
+        store_name: !store_name ? null
+            : qrParsed.store_name ? 'high'
+            : (!ocrParsed.store_name && qrParsed.store_hint) ? 'medium'
+            : isElectronicPdf ? 'high'
+            : confNum >= 80 ? 'high'
+            : confNum >= 55 ? 'medium' : 'low',
+        amount: !(amount > 0) ? null
+            : qrParsed.amount != null ? 'high'
+            : isElectronicPdf ? (ocrParsed.amount_strong ? 'high' : 'medium')
+            : (ocrParsed.amount_strong && confNum >= 72) ? 'high'
+            : (ocrParsed.amount_strong || confNum >= 60) ? 'medium' : 'low',
+        purchase_date: !purchase_date ? null
+            : qrParsed.purchase_date ? 'high'
+            : isElectronicPdf ? 'high'
+            : confNum >= 72 ? 'high'
+            : confNum >= 50 ? 'medium' : 'low',
+        currency: !currency ? null
+            : qrParsed.currency ? 'high'
+            : isElectronicPdf ? 'high'
+            : confNum >= 70 ? 'high' : 'medium',
+        receipt_name: !receipt_name ? null
+            : qrParsed.store_name ? 'high'
+            : (!ocrParsed.store_name && qrParsed.store_hint) ? 'medium'
+            : isElectronicPdf ? 'high'
+            : confNum >= 80 ? 'high'
+            : confNum >= 55 ? 'medium' : 'low',
+    };
+
     return {
         store_name,
         amount,
         purchase_date,
         currency,
         receipt_name,
+        confidence,
+        ocr_confidence: ocrConfidence,
         raw_text: rawText,
     };
 }

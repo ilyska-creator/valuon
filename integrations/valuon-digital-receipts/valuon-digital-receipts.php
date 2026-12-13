@@ -3,7 +3,7 @@
  * Plugin Name:       Valuon Digital Receipts for WooCommerce
  * Plugin URI:        https://valuon.online/docs
  * Description:       Automatically issue cryptographically signed (Ed25519) digital receipts and warranties for WooCommerce orders via Valuon, with automatic refund/void sync and buyer receipt links.
- * Version:           1.0.0
+ * Version:           1.1.0
  * Requires at least: 6.2
  * Requires PHP:      7.4
  * Requires Plugins:  woocommerce
@@ -18,9 +18,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'VALUON_DR_VERSION', '1.0.0' );
+define( 'VALUON_DR_VERSION', '1.1.0' );
 define( 'VALUON_DR_API_BASE', 'https://valuon.online/api/v1/receipts' );
 define( 'VALUON_DR_OPTION_KEY', 'valuon_dr_settings' );
+define( 'VALUON_DR_SHOP_CACHE_KEY', 'valuon_dr_shop_info' );
 
 /**
  * Declare WooCommerce High-Performance Order Storage (HPOS) compatibility.
@@ -83,8 +84,111 @@ function valuon_dr_sanitize_settings( $input ) {
 	$clean['show_on_thankyou'] = ! empty( $input['show_on_thankyou'] ) ? 1 : 0;
 	$clean['show_in_email']    = ! empty( $input['show_in_email'] ) ? 1 : 0;
 
+	delete_transient( VALUON_DR_SHOP_CACHE_KEY );
+	if ( ! empty( $clean['api_key'] ) && 0 === strpos( $clean['api_key'], 'vl_live_' ) ) {
+		valuon_dr_fetch_shop_info( $clean['api_key'], true );
+	}
+
 	return $clean;
 }
+
+/**
+ * Fetch connected Valuon shop metadata (name, currency, country) using the Shop API key.
+ *
+ * @param string $api_key       Shop API key.
+ * @param bool   $force_refresh Bypass transient cache when true.
+ * @return array|WP_Error
+ */
+function valuon_dr_fetch_shop_info( $api_key = '', $force_refresh = false ) {
+	$key = trim( (string) $api_key );
+	if ( '' === $key ) {
+		$settings = valuon_dr_get_settings();
+		$key      = trim( (string) $settings['api_key'] );
+	}
+	if ( '' === $key || 0 !== strpos( $key, 'vl_live_' ) ) {
+		return new WP_Error(
+			'missing_key',
+			__( 'Please enter a valid Valuon Shop API key starting with vl_live_.', 'valuon-digital-receipts-for-woocommerce' )
+		);
+	}
+
+	if ( ! $force_refresh ) {
+		$cached = get_transient( VALUON_DR_SHOP_CACHE_KEY );
+		if ( is_array( $cached ) && ! empty( $cached['shop_name'] ) ) {
+			return $cached;
+		}
+	}
+
+	$response = wp_remote_get(
+		VALUON_DR_API_BASE . '/shop',
+		array(
+			'timeout' => 10,
+			'headers' => array(
+				'Authorization' => 'Bearer ' . $key,
+			),
+		)
+	);
+
+	if ( is_wp_error( $response ) ) {
+		return $response;
+	}
+
+	$code = (int) wp_remote_retrieve_response_code( $response );
+	$data = json_decode( (string) wp_remote_retrieve_body( $response ), true );
+	if ( $code < 200 || $code >= 300 || ! is_array( $data ) || empty( $data['shop_name'] ) ) {
+		$msg = ( is_array( $data ) && ! empty( $data['message'] ) )
+			? sanitize_text_field( (string) $data['message'] )
+			: ( ( is_array( $data ) && ! empty( $data['error'] ) ) ? sanitize_text_field( (string) $data['error'] ) : ( 'HTTP ' . $code ) );
+		return new WP_Error( 'api_error', $msg );
+	}
+
+	$info = array(
+		'shop_id'   => sanitize_text_field( (string) ( $data['shop_id'] ?? '' ) ),
+		'shop_name' => sanitize_text_field( (string) $data['shop_name'] ),
+		'currency'  => strtoupper( sanitize_text_field( (string) ( $data['currency'] ?? 'EUR' ) ) ),
+		'country'   => strtoupper( sanitize_text_field( (string) ( $data['country'] ?? '' ) ) ),
+	);
+	set_transient( VALUON_DR_SHOP_CACHE_KEY, $info, DAY_IN_SECONDS );
+	return $info;
+}
+
+/**
+ * AJAX handler: test API key connection from the plugin settings page.
+ */
+add_action(
+	'wp_ajax_valuon_dr_test_connection',
+	function () {
+		if ( ! current_user_can( 'manage_woocommerce' ) ) {
+			wp_send_json_error( array( 'message' => __( 'Permission denied.', 'valuon-digital-receipts-for-woocommerce' ) ), 403 );
+		}
+		check_ajax_referer( 'valuon_dr_test_connection', 'nonce' );
+
+		$submitted_key = isset( $_POST['api_key'] ) ? trim( sanitize_text_field( wp_unslash( $_POST['api_key'] ) ) ) : '';
+		$info          = valuon_dr_fetch_shop_info( $submitted_key, true );
+		if ( is_wp_error( $info ) ) {
+			wp_send_json_error( array( 'message' => $info->get_error_message() ), 400 );
+		}
+
+		$wc_currency       = function_exists( 'get_woocommerce_currency' ) ? strtoupper( (string) get_woocommerce_currency() ) : '';
+		$shop_currency     = strtoupper( (string) ( $info['currency'] ?? '' ) );
+		$currency_mismatch = ( '' !== $wc_currency && '' !== $shop_currency && $wc_currency !== $shop_currency );
+
+		wp_send_json_success(
+			array(
+				'shop_name'         => $info['shop_name'],
+				'currency'          => $shop_currency,
+				'wc_currency'       => $wc_currency,
+				'currency_mismatch' => $currency_mismatch,
+				'message'           => sprintf(
+					/* translators: 1: shop name, 2: shop currency */
+					__( 'Connected to %1$s (%2$s).', 'valuon-digital-receipts-for-woocommerce' ),
+					$info['shop_name'],
+					$shop_currency
+				),
+			)
+		);
+	}
+);
 
 /**
  * Register Settings API fields.
@@ -142,7 +246,12 @@ function valuon_dr_render_settings_page() {
 	if ( ! current_user_can( 'manage_woocommerce' ) ) {
 		return;
 	}
-	$settings = valuon_dr_get_settings();
+	$settings      = valuon_dr_get_settings();
+	$has_saved_key = ! empty( $settings['api_key'] );
+	$shop_info     = $has_saved_key ? valuon_dr_fetch_shop_info( $settings['api_key'], false ) : null;
+	$wc_currency   = function_exists( 'get_woocommerce_currency' ) ? strtoupper( (string) get_woocommerce_currency() ) : '';
+	$shop_currency = ( is_array( $shop_info ) && ! empty( $shop_info['currency'] ) ) ? strtoupper( (string) $shop_info['currency'] ) : '';
+	$has_mismatch  = ( '' !== $wc_currency && '' !== $shop_currency && $wc_currency !== $shop_currency );
 	?>
 	<div class="wrap">
 		<h1><?php echo esc_html__( 'Valuon Digital Receipts for WooCommerce', 'valuon-digital-receipts-for-woocommerce' ); ?></h1>
@@ -159,6 +268,25 @@ function valuon_dr_render_settings_page() {
 			?>
 		</p>
 
+		<?php if ( $has_mismatch ) : ?>
+			<div class="notice notice-warning" id="valuon-dr-currency-warning">
+				<p>
+					<strong><?php echo esc_html__( 'Currency mismatch detected:', 'valuon-digital-receipts-for-woocommerce' ); ?></strong>
+					<?php
+					echo esc_html(
+						sprintf(
+							/* translators: 1: WooCommerce currency, 2: Valuon shop currency, 3: Valuon shop name */
+							__( 'Your WooCommerce store currency is %1$s, but your Valuon shop "%3$s" is configured for %2$s. Receipts will be recorded in %2$s — please align currencies to avoid incorrect totals.', 'valuon-digital-receipts-for-woocommerce' ),
+							$wc_currency,
+							$shop_currency,
+							$shop_info['shop_name']
+						)
+					);
+					?>
+				</p>
+			</div>
+		<?php endif; ?>
+
 		<form method="post" action="options.php">
 			<?php settings_fields( 'valuon_dr_settings_group' ); ?>
 			<table class="form-table" role="presentation">
@@ -168,8 +296,7 @@ function valuon_dr_render_settings_page() {
 					</th>
 					<td>
 						<?php
-						$has_saved_key = ! empty( $settings['api_key'] );
-						$masked_hint   = $has_saved_key
+						$masked_hint = $has_saved_key
 							? substr( (string) $settings['api_key'], 0, 12 ) . str_repeat( '•', 12 ) . ' (' . __( 'saved — leave blank to keep', 'valuon-digital-receipts-for-woocommerce' ) . ')'
 							: 'vl_live_...';
 						?>
@@ -182,6 +309,25 @@ function valuon_dr_render_settings_page() {
 							autocomplete="new-password"
 							placeholder="<?php echo esc_attr( $masked_hint ); ?>"
 						/>
+						<button type="button" class="button button-secondary" id="valuon_dr_test_key_btn" style="margin-left:6px;">
+							<?php echo esc_html__( 'Test API Key', 'valuon-digital-receipts-for-woocommerce' ); ?>
+						</button>
+						<span id="valuon_dr_test_key_result" style="display:inline-block;margin-left:8px;font-weight:600;vertical-align:middle;">
+							<?php if ( is_array( $shop_info ) && ! empty( $shop_info['shop_name'] ) ) : ?>
+								<span style="color:#15803d;">
+									<?php
+									echo esc_html(
+										sprintf(
+											/* translators: 1: shop name, 2: shop currency */
+											__( 'Connected: %1$s (%2$s)', 'valuon-digital-receipts-for-woocommerce' ),
+											$shop_info['shop_name'],
+											$shop_currency
+										)
+									);
+									?>
+								</span>
+							<?php endif; ?>
+						</span>
 						<?php if ( $has_saved_key ) : ?>
 							<br />
 							<label style="display:inline-block;margin-top:6px;">
@@ -267,6 +413,81 @@ function valuon_dr_render_settings_page() {
 }
 
 /**
+ * Enqueue inline admin script for the "Test API Key" button on the plugin settings page.
+ *
+ * @param string $hook_suffix Current admin page hook suffix.
+ */
+add_action(
+	'admin_enqueue_scripts',
+	function ( $hook_suffix ) {
+		if ( 'woocommerce_page_valuon-digital-receipts-for-woocommerce' !== $hook_suffix ) {
+			return;
+		}
+		wp_register_script( 'valuon-dr-admin', '', array(), VALUON_DR_VERSION, true );
+		wp_enqueue_script( 'valuon-dr-admin' );
+		wp_localize_script(
+			'valuon-dr-admin',
+			'valuonDrAdmin',
+			array(
+				'ajaxUrl'      => admin_url( 'admin-ajax.php' ),
+				'nonce'        => wp_create_nonce( 'valuon_dr_test_connection' ),
+				'testingText'  => __( 'Testing…', 'valuon-digital-receipts-for-woocommerce' ),
+				'mismatchText' => __( 'Warning: store currency mismatch!', 'valuon-digital-receipts-for-woocommerce' ),
+				'failedText'   => __( 'Connection failed.', 'valuon-digital-receipts-for-woocommerce' ),
+				'networkText'  => __( 'Network error while testing API key.', 'valuon-digital-receipts-for-woocommerce' ),
+			)
+		);
+		$inline_js = <<<'JS'
+(function() {
+	var btn = document.getElementById('valuon_dr_test_key_btn');
+	var input = document.getElementById('valuon_dr_api_key');
+	var out = document.getElementById('valuon_dr_test_key_result');
+	if (!btn || !out || typeof valuonDrAdmin === 'undefined') return;
+	btn.addEventListener('click', function() {
+		btn.disabled = true;
+		out.textContent = valuonDrAdmin.testingText;
+		out.style.color = '#64748b';
+		var body = new URLSearchParams();
+		body.append('action', 'valuon_dr_test_connection');
+		body.append('nonce', valuonDrAdmin.nonce);
+		body.append('api_key', input ? input.value.trim() : '');
+		fetch(valuonDrAdmin.ajaxUrl, {
+			method: 'POST',
+			credentials: 'same-origin',
+			headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' },
+			body: body.toString()
+		})
+		.then(function(r) { return r.json(); })
+		.then(function(res) {
+			if (res && res.success && res.data) {
+				var text = res.data.message || 'OK';
+				if (res.data.currency_mismatch) {
+					text += ' — ' + valuonDrAdmin.mismatchText;
+					out.style.color = '#b45309';
+				} else {
+					out.style.color = '#15803d';
+				}
+				out.textContent = text;
+			} else {
+				out.style.color = '#b91c1c';
+				out.textContent = (res && res.data && res.data.message) ? res.data.message : valuonDrAdmin.failedText;
+			}
+		})
+		.catch(function() {
+			out.style.color = '#b91c1c';
+			out.textContent = valuonDrAdmin.networkText;
+		})
+		.finally(function() {
+			btn.disabled = false;
+		});
+	});
+})();
+JS;
+		wp_add_inline_script( 'valuon-dr-admin', $inline_js );
+	}
+);
+
+/**
  * Normalize phone number to E.164 when possible using explicit prefix or billing country dial code.
  *
  * @param string $raw          Raw billing phone.
@@ -308,29 +529,54 @@ function valuon_dr_normalize_phone( $raw, $country_code = '' ) {
 }
 
 /**
+ * Resolve warranty months for an order line item, honoring per-product override (_valuon_warranty_months).
+ *
+ * @param WC_Order_Item_Product $item             Order product item.
+ * @param int                   $default_warranty Fallback default warranty months.
+ * @return int
+ */
+function valuon_dr_resolve_item_warranty_months( $item, $default_warranty ) {
+	$product = $item->get_product();
+	if ( $product ) {
+		$raw = $product->get_meta( '_valuon_warranty_months', true );
+		if ( '' === $raw && $product->is_type( 'variation' ) && $product->get_parent_id() ) {
+			$parent = wc_get_product( $product->get_parent_id() );
+			if ( $parent ) {
+				$raw = $parent->get_meta( '_valuon_warranty_months', true );
+			}
+		}
+		if ( '' !== $raw && null !== $raw && is_numeric( $raw ) ) {
+			return min( 120, absint( $raw ) );
+		}
+	}
+	return min( 120, absint( $default_warranty ) );
+}
+
+/**
  * Issue a Valuon receipt for a WooCommerce order.
  *
  * @param int $order_id WooCommerce order ID.
+ * @return bool True if issued or already exists, false on error/skip.
  */
 function valuon_dr_issue_receipt_for_order( $order_id ) {
 	if ( ! function_exists( 'wc_get_order' ) ) {
-		return;
+		return false;
 	}
 
 	$settings = valuon_dr_get_settings();
 	$api_key  = trim( (string) $settings['api_key'] );
 	if ( empty( $api_key ) || 0 !== strpos( $api_key, 'vl_live_' ) ) {
-		return;
+		return false;
 	}
 
 	$order = wc_get_order( $order_id );
 	if ( ! $order ) {
-		return;
+		return false;
 	}
 
 	// Avoid duplicate API calls if already issued for this order.
 	if ( $order->get_meta( '_valuon_receipt_id', true ) ) {
-		return;
+		return true;
 	}
 
 	$default_warranty = absint( $settings['default_warranty_months'] );
@@ -340,11 +586,12 @@ function valuon_dr_issue_receipt_for_order( $order_id ) {
 		if ( ! is_a( $item, 'WC_Order_Item_Product' ) ) {
 			continue;
 		}
-		$qty      = max( 1, (int) $item->get_quantity() );
-		$line_net = max( 0, (float) $item->get_total() );
-		$line_tax = max( 0, (float) $item->get_total_tax() );
-		$unit_net = round( $line_net / $qty, 4 );
-		$vat_rate = ( $line_net > 0 && $line_tax > 0 ) ? min( 100, round( ( $line_tax / $line_net ) * 100, 2 ) ) : 0;
+		$qty             = max( 1, (int) $item->get_quantity() );
+		$line_net        = max( 0, (float) $item->get_total() );
+		$line_tax        = max( 0, (float) $item->get_total_tax() );
+		$unit_net        = round( $line_net / $qty, 4 );
+		$vat_rate        = ( $line_net > 0 && $line_tax > 0 ) ? min( 100, round( ( $line_tax / $line_net ) * 100, 2 ) ) : 0;
+		$warranty_months = valuon_dr_resolve_item_warranty_months( $item, $default_warranty );
 
 		$items[] = array(
 			'item_name'       => mb_substr( wp_strip_all_tags( (string) $item->get_name() ), 0, 200 ),
@@ -352,12 +599,12 @@ function valuon_dr_issue_receipt_for_order( $order_id ) {
 			'unit_price'      => $unit_net,
 			'price_incl_vat'  => false,
 			'vat_rate'        => $vat_rate,
-			'warranty_months' => $default_warranty,
+			'warranty_months' => $warranty_months,
 		);
 	}
 
 	if ( empty( $items ) ) {
-		return;
+		return false;
 	}
 
 	$payload = array(
@@ -395,14 +642,17 @@ function valuon_dr_issue_receipt_for_order( $order_id ) {
 	);
 
 	if ( is_wp_error( $response ) ) {
+		$err_msg = sanitize_text_field( $response->get_error_message() );
+		$order->update_meta_data( '_valuon_last_error', $err_msg );
+		$order->save();
 		$order->add_order_note(
 			sprintf(
 				/* translators: %s: error message */
 				__( 'Valuon receipt failed: %s', 'valuon-digital-receipts-for-woocommerce' ),
-				$response->get_error_message()
+				$err_msg
 			)
 		);
-		return;
+		return false;
 	}
 
 	$code = (int) wp_remote_retrieve_response_code( $response );
@@ -419,6 +669,11 @@ function valuon_dr_issue_receipt_for_order( $order_id ) {
 		if ( ! empty( $data['claim_url'] ) ) {
 			$order->update_meta_data( '_valuon_claim_url', esc_url_raw( (string) $data['claim_url'] ) );
 		}
+		$order->update_meta_data(
+			'_valuon_lifecycle_status',
+			! empty( $data['lifecycle_status'] ) ? sanitize_text_field( (string) $data['lifecycle_status'] ) : 'active'
+		);
+		$order->delete_meta_data( '_valuon_last_error' );
 		$order->save();
 
 		$order->add_order_note(
@@ -428,8 +683,11 @@ function valuon_dr_issue_receipt_for_order( $order_id ) {
 				isset( $data['receipt_number'] ) ? (string) absint( $data['receipt_number'] ) : ''
 			)
 		);
+		return true;
 	} else {
 		$err_msg = ! empty( $data['error'] ) ? sanitize_text_field( (string) $data['error'] ) : ( 'HTTP ' . $code );
+		$order->update_meta_data( '_valuon_last_error', $err_msg );
+		$order->save();
 		$order->add_order_note(
 			sprintf(
 				/* translators: %s: error code */
@@ -437,6 +695,7 @@ function valuon_dr_issue_receipt_for_order( $order_id ) {
 				$err_msg
 			)
 		);
+		return false;
 	}
 }
 
@@ -500,11 +759,15 @@ function valuon_dr_sync_lifecycle( $order_id, $action, $reason, $items = null ) 
 	$err  = ! empty( $data['error'] ) ? (string) $data['error'] : ( 'HTTP ' . $code );
 
 	if ( $code >= 200 && $code < 300 ) {
+		$new_status = isset( $data['lifecycle_status'] ) ? sanitize_text_field( (string) $data['lifecycle_status'] ) : ( 'void' === $action ? 'voided' : 'refunded' );
+		$order->update_meta_data( '_valuon_lifecycle_status', $new_status );
+		$order->delete_meta_data( '_valuon_last_error' );
+		$order->save();
 		$order->add_order_note(
 			sprintf(
 				/* translators: %s: lifecycle action */
 				__( 'Valuon digital receipt updated (%s).', 'valuon-digital-receipts-for-woocommerce' ),
-				isset( $data['lifecycle_status'] ) ? sanitize_text_field( (string) $data['lifecycle_status'] ) : $action
+				$new_status
 			)
 		);
 		return;
@@ -761,4 +1024,198 @@ add_action(
 	},
 	20,
 	3
+);
+
+/**
+ * Product-level warranty override field (_valuon_warranty_months) in Product Data → General.
+ */
+add_action(
+	'woocommerce_product_options_general_product_data',
+	function () {
+		$settings = valuon_dr_get_settings();
+		$default  = absint( $settings['default_warranty_months'] );
+		echo '<div class="options_group">';
+		woocommerce_wp_text_input(
+			array(
+				'id'                => '_valuon_warranty_months',
+				'label'             => __( 'Valuon Warranty (months)', 'valuon-digital-receipts-for-woocommerce' ),
+				'placeholder'       => sprintf(
+					/* translators: %d: default warranty months */
+					__( 'Default (%d months)', 'valuon-digital-receipts-for-woocommerce' ),
+					$default
+				),
+				'description'       => __( 'Override the default Valuon warranty period for this product (0–120 months). Leave blank to use the global plugin default.', 'valuon-digital-receipts-for-woocommerce' ),
+				'desc_tip'          => true,
+				'type'              => 'number',
+				'custom_attributes' => array(
+					'min'  => '0',
+					'max'  => '120',
+					'step' => '1',
+				),
+			)
+		);
+		echo '</div>';
+	}
+);
+
+add_action(
+	'woocommerce_process_product_meta',
+	function ( $post_id ) {
+		if (
+			empty( $_POST['woocommerce_meta_nonce'] ) ||
+			! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['woocommerce_meta_nonce'] ) ), 'woocommerce_save_data' )
+		) {
+			return;
+		}
+		if ( ! isset( $_POST['_valuon_warranty_months'] ) ) {
+			return;
+		}
+		$product = function_exists( 'wc_get_product' ) ? wc_get_product( $post_id ) : null;
+		if ( ! $product ) {
+			return;
+		}
+		$raw = trim( sanitize_text_field( wp_unslash( $_POST['_valuon_warranty_months'] ) ) );
+		if ( '' === $raw ) {
+			$product->delete_meta_data( '_valuon_warranty_months' );
+		} else {
+			$product->update_meta_data( '_valuon_warranty_months', min( 120, absint( $raw ) ) );
+		}
+		$product->save();
+	}
+);
+
+/**
+ * Register Valuon Digital Receipt meta-box on WooCommerce Order edit screen (HPOS + Legacy).
+ */
+add_action(
+	'add_meta_boxes',
+	function () {
+		$screens = array( 'shop_order' );
+		if ( function_exists( 'wc_get_page_screen_id' ) ) {
+			$hpos_screen = wc_get_page_screen_id( 'shop-order' );
+			if ( $hpos_screen && ! in_array( $hpos_screen, $screens, true ) ) {
+				$screens[] = $hpos_screen;
+			}
+		}
+		foreach ( $screens as $screen ) {
+			add_meta_box(
+				'valuon_dr_order_metabox',
+				__( 'Valuon Digital Receipt', 'valuon-digital-receipts-for-woocommerce' ),
+				'valuon_dr_render_order_metabox',
+				$screen,
+				'side',
+				'default'
+			);
+		}
+	}
+);
+
+/**
+ * Render Valuon Digital Receipt order meta-box.
+ *
+ * @param WP_Post|WC_Order $post_or_order Order object (HPOS) or WP_Post (legacy).
+ */
+function valuon_dr_render_order_metabox( $post_or_order ) {
+	if ( ! function_exists( 'wc_get_order' ) ) {
+		return;
+	}
+	$order = ( $post_or_order instanceof WC_Order ) ? $post_or_order : wc_get_order( $post_or_order->ID );
+	if ( ! $order ) {
+		return;
+	}
+
+	$receipt_id     = (string) $order->get_meta( '_valuon_receipt_id', true );
+	$receipt_num    = $order->get_meta( '_valuon_receipt_number', true );
+	$verify_url     = (string) $order->get_meta( '_valuon_verify_url', true );
+	$claim_url      = (string) $order->get_meta( '_valuon_claim_url', true );
+	$lifecycle      = (string) $order->get_meta( '_valuon_lifecycle_status', true );
+	$last_error     = (string) $order->get_meta( '_valuon_last_error', true );
+	$open_url       = $verify_url ? $verify_url : $claim_url;
+
+	if ( '' !== $receipt_id ) {
+		$status_labels = array(
+			'active'             => array( __( 'Issued (Active)', 'valuon-digital-receipts-for-woocommerce' ), '#15803d', '#dcfce7' ),
+			'partially_refunded' => array( __( 'Partially Refunded', 'valuon-digital-receipts-for-woocommerce' ), '#b45309', '#fef3c7' ),
+			'refunded'           => array( __( 'Refunded', 'valuon-digital-receipts-for-woocommerce' ), '#b91c1c', '#fee2e2' ),
+			'voided'             => array( __( 'Voided', 'valuon-digital-receipts-for-woocommerce' ), '#64748b', '#f1f5f9' ),
+		);
+		$badge = isset( $status_labels[ $lifecycle ] ) ? $status_labels[ $lifecycle ] : $status_labels['active'];
+		?>
+		<p style="margin:0 0 8px;">
+			<span style="display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:600;color:<?php echo esc_attr( $badge[1] ); ?>;background:<?php echo esc_attr( $badge[2] ); ?>;">
+				<?php echo esc_html( $badge[0] ); ?>
+			</span>
+		</p>
+		<?php if ( $receipt_num ) : ?>
+			<p style="margin:0 0 8px;">
+				<strong><?php echo esc_html__( 'Receipt:', 'valuon-digital-receipts-for-woocommerce' ); ?></strong>
+				<code>#RCP-<?php echo esc_html( (string) absint( $receipt_num ) ); ?></code>
+			</p>
+		<?php endif; ?>
+		<?php if ( '' !== $open_url ) : ?>
+			<p style="margin:0;">
+				<a href="<?php echo esc_url( $open_url ); ?>" target="_blank" rel="noopener noreferrer" class="button button-secondary" style="width:100%;text-align:center;">
+					<?php echo esc_html__( 'Open Verified Receipt', 'valuon-digital-receipts-for-woocommerce' ); ?>
+				</a>
+			</p>
+		<?php endif; ?>
+		<?php
+	} else {
+		$issue_url = wp_nonce_url(
+			add_query_arg(
+				array(
+					'action'   => 'valuon_dr_issue_order',
+					'order_id' => $order->get_id(),
+				),
+				admin_url( 'admin-post.php' )
+			),
+			'valuon_dr_issue_order_' . $order->get_id()
+		);
+		?>
+		<p style="margin:0 0 8px;color:#64748b;">
+			<?php echo esc_html__( 'No digital receipt has been issued for this order yet.', 'valuon-digital-receipts-for-woocommerce' ); ?>
+		</p>
+		<?php if ( '' !== $last_error ) : ?>
+			<p style="margin:0 0 10px;padding:6px 8px;background:#fef2f2;border-left:3px solid #dc2626;color:#991b1b;font-size:12px;">
+				<strong><?php echo esc_html__( 'Last error:', 'valuon-digital-receipts-for-woocommerce' ); ?></strong>
+				<?php echo esc_html( $last_error ); ?>
+			</p>
+		<?php endif; ?>
+		<p style="margin:0;">
+			<a href="<?php echo esc_url( $issue_url ); ?>" class="button button-primary" style="width:100%;text-align:center;">
+				<?php
+				echo esc_html(
+					'' !== $last_error
+						? __( 'Retry Issuing Receipt', 'valuon-digital-receipts-for-woocommerce' )
+						: __( 'Issue Digital Receipt', 'valuon-digital-receipts-for-woocommerce' )
+				);
+				?>
+			</a>
+		</p>
+		<?php
+	}
+}
+
+/**
+ * Admin action: manually issue or retry issuing a Valuon receipt from the order meta-box.
+ */
+add_action(
+	'admin_post_valuon_dr_issue_order',
+	function () {
+		$order_id = isset( $_GET['order_id'] ) ? absint( $_GET['order_id'] ) : 0;
+		if ( ! $order_id || ! current_user_can( 'edit_shop_orders' ) ) {
+			wp_die( esc_html__( 'You do not have permission to perform this action.', 'valuon-digital-receipts-for-woocommerce' ), 403 );
+		}
+		check_admin_referer( 'valuon_dr_issue_order_' . $order_id );
+
+		valuon_dr_issue_receipt_for_order( $order_id );
+
+		$order    = function_exists( 'wc_get_order' ) ? wc_get_order( $order_id ) : null;
+		$redirect = ( $order && method_exists( $order, 'get_edit_order_url' ) )
+			? $order->get_edit_order_url()
+			: admin_url( 'post.php?post=' . $order_id . '&action=edit' );
+
+		wp_safe_redirect( $redirect );
+		exit;
+	}
 );
