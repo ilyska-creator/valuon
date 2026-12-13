@@ -402,5 +402,12 @@
   "calendar_settings_desc": "Exportez tous les rappels de fin de garantie vers votre calendrier (.ics)",
   "calendar_settings_empty": "Aucune garantie active à exporter pour le moment",
   "calendar_promo_dismissed_toast": "Masqué. Vous pouvez toujours exporter toutes vos garanties (.ics) dans les Paramètres.",
-  "calendar_dismiss_aria": "Masquer la bannière"
+  "calendar_dismiss_aria": "Masquer la bannière",
+  "onboarding_title": "Bienvenue sur Valuon",
+  "onboarding_subtitle": "Stockez reçus et garanties, ou testez la vérification cryptographique en 10 secondes.",
+  "onboarding_upload_title": "Importer votre premier reçu (auto-OCR)",
+  "onboarding_upload_desc": "Prenez une photo ou importez un PDF — analyse locale dans le navigateur.",
+  "onboarding_business_title": "Essayer Valuon Business",
+  "onboarding_business_desc": "Émettez un reçu de test signé Ed25519 avec QR code instantané.",
+  "onboarding_demo_link": "Ou ouvrir un reçu de démonstration Ed25519"
 }

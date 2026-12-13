@@ -402,5 +402,12 @@
   "calendar_settings_desc": "Ekspordi kõik aktiivsete garantiide meeldetuletused kalendrisse (.ics)",
   "calendar_settings_empty": "Aktiivseid garantiisid eksportimiseks veel pole",
   "calendar_promo_dismissed_toast": "Peidetud. Kõik garantiid saad alati kalendrisse (.ics) eksportida Seadetes.",
-  "calendar_dismiss_aria": "Peida bänner"
+  "calendar_dismiss_aria": "Peida bänner",
+  "onboarding_title": "Tere tulemast Valuoni",
+  "onboarding_subtitle": "Salvesta kviitungid ja garantiid või proovi krüptograafilist kontrolli 10 sekundiga.",
+  "onboarding_upload_title": "Laadi esimene kviitung (auto-OCR)",
+  "onboarding_upload_desc": "Tee foto või laadi PDF — andmed loetakse lokaalselt sinu brauseris.",
+  "onboarding_business_title": "Proovi Valuon Businessit",
+  "onboarding_business_desc": "Väljasta Ed25519 allkirjaga testkviitung ja QR-kood hetkega.",
+  "onboarding_demo_link": "Või ava reaalajas Ed25519 demokviitung"
 }

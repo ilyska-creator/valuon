@@ -402,5 +402,12 @@
   "calendar_settings_desc": "Export all active warranty expiry reminders to your calendar (.ics)",
   "calendar_settings_empty": "No active warranties to export yet",
   "calendar_promo_dismissed_toast": "Hidden. You can always export all warranties to your calendar (.ics) in Settings.",
-  "calendar_dismiss_aria": "Hide banner"
+  "calendar_dismiss_aria": "Hide banner",
+  "onboarding_title": "Welcome to Valuon",
+  "onboarding_subtitle": "Store receipts and warranties, or test cryptographic verification in 10 seconds.",
+  "onboarding_upload_title": "Upload your first receipt (auto-OCR)",
+  "onboarding_upload_desc": "Snap a photo or upload a PDF — details are parsed locally in your browser.",
+  "onboarding_business_title": "Try Valuon Business",
+  "onboarding_business_desc": "Issue a test receipt signed with Ed25519 and an instant QR code.",
+  "onboarding_demo_link": "Or open a live Ed25519 demo receipt"
 }

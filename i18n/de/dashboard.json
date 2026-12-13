@@ -402,5 +402,12 @@
   "calendar_settings_desc": "Alle aktiven Garantie-Erinnerungen in Ihren Kalender exportieren (.ics)",
   "calendar_settings_empty": "Noch keine aktiven Garantien zum Exportieren",
   "calendar_promo_dismissed_toast": "Ausgeblendet. Sie können alle Garantien jederzeit in den Einstellungen als .ics exportieren.",
-  "calendar_dismiss_aria": "Banner ausblenden"
+  "calendar_dismiss_aria": "Banner ausblenden",
+  "onboarding_title": "Willkommen bei Valuon",
+  "onboarding_subtitle": "Belege und Garantien speichern oder kryptografische Verifizierung in 10 Sekunden testen.",
+  "onboarding_upload_title": "Ersten Beleg hochladen (Auto-OCR)",
+  "onboarding_upload_desc": "Foto aufnehmen oder PDF hochladen — Erkennung läuft lokal im Browser.",
+  "onboarding_business_title": "Valuon Business testen",
+  "onboarding_business_desc": "Testbeleg mit Ed25519-Signatur und QR-Code in Sekunden ausstellen.",
+  "onboarding_demo_link": "Oder Live-Demo-Beleg (Ed25519) öffnen"
 }

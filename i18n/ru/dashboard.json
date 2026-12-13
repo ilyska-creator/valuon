@@ -402,5 +402,12 @@
   "calendar_settings_desc": "Экспортируйте все напоминания об окончании гарантий в календарь (.ics)",
   "calendar_settings_empty": "Нет активных гарантий для экспорта",
   "calendar_promo_dismissed_toast": "Скрыто. Массовый экспорт всех гарантий в календарь (.ics) всегда доступен в Настройках.",
-  "calendar_dismiss_aria": "Скрыть баннер"
+  "calendar_dismiss_aria": "Скрыть баннер",
+  "onboarding_title": "Добро пожаловать в Valuon",
+  "onboarding_subtitle": "Сохраняйте чеки и гарантии или протестируйте криптографическую верификацию за 10 секунд.",
+  "onboarding_upload_title": "Загрузить первый чек (авто-OCR)",
+  "onboarding_upload_desc": "Сфоткайте или загрузите PDF — данные заполнятся локально в браузере.",
+  "onboarding_business_title": "Попробовать Valuon Business",
+  "onboarding_business_desc": "Выпишите тестовый чек с цифровой подписью Ed25519 и QR-кодом.",
+  "onboarding_demo_link": "Или откройте живой демо-чек Ed25519"
 }

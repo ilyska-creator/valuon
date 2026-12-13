@@ -402,5 +402,12 @@
   "calendar_settings_desc": "Exporta todos los recordatorios de garantía activos a tu calendario (.ics)",
   "calendar_settings_empty": "Aún no hay garantías activas para exportar",
   "calendar_promo_dismissed_toast": "Oculto. Siempre puedes exportar todas tus garantías (.ics) en Ajustes.",
-  "calendar_dismiss_aria": "Ocultar banner"
+  "calendar_dismiss_aria": "Ocultar banner",
+  "onboarding_title": "Bienvenido a Valuon",
+  "onboarding_subtitle": "Guarda recibos y garantías, o prueba la verificación criptográfica en 10 segundos.",
+  "onboarding_upload_title": "Subir tu primer recibo (auto-OCR)",
+  "onboarding_upload_desc": "Toma una foto o sube un PDF — se analiza localmente en tu navegador.",
+  "onboarding_business_title": "Probar Valuon Business",
+  "onboarding_business_desc": "Emite un recibo de prueba firmado con Ed25519 y código QR.",
+  "onboarding_demo_link": "O abrir un recibo de demo Ed25519"
 }

@@ -1,11 +1,11 @@
-import { requireAuth, setupLogout, getCurrentProfile } from './dashboard-auth.js?v=202612131107';
-import { escapeHtml, logError } from './security.js?v=202612131107';
-import { refreshNotifBadge } from './dashboard-notifications.js?v=202612131107';
-import { attachModalA11y } from './modal-a11y.js?v=202612131107';
-import { calculateDaysLeft, isNoWarranty, parseLocalDate } from './warranty-utils.js?v=202612131107';
-import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612131107';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612131107';
-import { collapseAndRemove, haptic, pulseHighlight } from './ui-effects.js?v=202612131107';
+import { requireAuth, setupLogout, getCurrentProfile } from './dashboard-auth.js?v=202612131111';
+import { escapeHtml, logError } from './security.js?v=202612131111';
+import { refreshNotifBadge } from './dashboard-notifications.js?v=202612131111';
+import { attachModalA11y } from './modal-a11y.js?v=202612131111';
+import { calculateDaysLeft, isNoWarranty, parseLocalDate } from './warranty-utils.js?v=202612131111';
+import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612131111';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612131111';
+import { collapseAndRemove, haptic, pulseHighlight } from './ui-effects.js?v=202612131111';
 
 let currentClient = null;
 let currentUserId = null;
@@ -519,7 +519,7 @@ async function openLinkedPersonalReceipt(itemId, btn) {
     btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
 
     try {
-        const { openPersonalReceiptViewer } = await import('./receipts.js?v=202612131107');
+        const { openPersonalReceiptViewer } = await import('./receipts.js?v=202612131111');
         await openPersonalReceiptViewer(receipt, currentClient);
     } catch (e) {
         logError('items:openLinkedReceipt', e);
@@ -596,7 +596,7 @@ async function downloadVerifiedReceiptPDF(receiptId, btn) {
     btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
 
     try {
-        const { ensurePdfLibsLoaded, downloadReceiptPDF } = await import('./receipt-generator.js?v=202612131107');
+        const { ensurePdfLibsLoaded, downloadReceiptPDF } = await import('./receipt-generator.js?v=202612131111');
         await ensurePdfLibsLoaded();
         let receipt = verifiedReceiptPdfCache.get(String(receiptId));
 
@@ -751,6 +751,66 @@ function getStatusInfo(daysLeft) {
     return { class: 'expired' };
 }
 
+function renderNewUserOnboarding(grid, t, lang) {
+    const isRu = lang === 'ru';
+    const langPrefix = (lang && lang !== 'en' && ['ru', 'et', 'de', 'fr', 'es'].includes(lang)) ? `/${lang}` : '';
+    const title = t.onboarding_title || (isRu ? 'Добро пожаловать в Valuon' : 'Welcome to Valuon');
+    const subtitle = t.onboarding_subtitle || (isRu
+        ? 'Сохраняйте чеки и гарантии или протестируйте криптографическую верификацию за 10 секунд.'
+        : 'Store receipts and warranties, or test cryptographic verification in 10 seconds.');
+    const uploadTitle = t.onboarding_upload_title || (isRu ? 'Загрузить первый чек (авто-OCR)' : 'Upload your first receipt (auto-OCR)');
+    const uploadDesc = t.onboarding_upload_desc || (isRu
+        ? 'Сфоткайте или загрузите PDF — данные заполнятся локально в браузере.'
+        : 'Snap a photo or upload a PDF — details are parsed locally in your browser.');
+    const bizTitle = t.onboarding_business_title || (isRu ? 'Попробовать Valuon Business' : 'Try Valuon Business');
+    const bizDesc = t.onboarding_business_desc || (isRu
+        ? 'Выпишите тестовый чек с цифровой подписью Ed25519 и QR-кодом.'
+        : 'Issue a test receipt signed with Ed25519 and an instant QR code.');
+    const demoText = t.onboarding_demo_link || (isRu
+        ? 'Или откройте живой демо-чек Ed25519'
+        : 'Or open a live Ed25519 demo receipt');
+
+    grid.innerHTML = `
+        <div class="onboarding-empty-card" data-animate="zoom">
+            <div class="onboarding-empty-head">
+                <h3 data-i18n="onboarding_title">${escapeHtml(title)}</h3>
+                <p data-i18n="onboarding_subtitle">${escapeHtml(subtitle)}</p>
+            </div>
+            <div class="onboarding-actions-grid">
+                <button type="button" class="onboarding-action-tile is-blue" data-onboarding-upload>
+                    <span class="onboarding-tile-icon" aria-hidden="true"><i class="fa-solid fa-cloud-arrow-up"></i></span>
+                    <span class="onboarding-tile-copy">
+                        <strong data-i18n="onboarding_upload_title">${escapeHtml(uploadTitle)}</strong>
+                        <span data-i18n="onboarding_upload_desc">${escapeHtml(uploadDesc)}</span>
+                    </span>
+                    <i class="fa-solid fa-arrow-right onboarding-tile-arrow" aria-hidden="true"></i>
+                </button>
+                <a href="business.html" class="onboarding-action-tile is-emerald">
+                    <span class="onboarding-tile-icon" aria-hidden="true"><i class="fa-solid fa-store"></i></span>
+                    <span class="onboarding-tile-copy">
+                        <strong data-i18n="onboarding_business_title">${escapeHtml(bizTitle)}</strong>
+                        <span data-i18n="onboarding_business_desc">${escapeHtml(bizDesc)}</span>
+                    </span>
+                    <i class="fa-solid fa-arrow-up-right-from-square onboarding-tile-arrow" aria-hidden="true"></i>
+                </a>
+            </div>
+            <a href="${escapeHtml(langPrefix)}/verify?demo=active" class="onboarding-demo-link">
+                <span class="onboarding-demo-dot" aria-hidden="true"></span>
+                <span data-i18n="onboarding_demo_link">${escapeHtml(demoText)}</span>
+                <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+            </a>
+        </div>`;
+
+    grid.querySelector('[data-onboarding-upload]')?.addEventListener('click', () => {
+        const navBtn = document.querySelector('.sidebar-nav .nav-item[data-view="receipts"]')
+            || document.querySelector('.bottom-nav-item[data-view="receipts"]');
+        navBtn?.click();
+        setTimeout(() => {
+            document.getElementById('upload-receipt-btn')?.click();
+        }, 120);
+    });
+}
+
 function renderItems(items, opts = {}) {
     const grid = document.querySelector('#items-grid-mine');
     if (!grid) return;
@@ -762,6 +822,10 @@ function renderItems(items, opts = {}) {
     if (countEl && opts.animateCount !== false) window.animateCount(countEl, items.length);
 
     if (items.length === 0) {
+        if (lastVerifiedItems.length === 0) {
+            renderNewUserOnboarding(grid, t, lang);
+            return;
+        }
         grid.innerHTML = `
             <div class="empty-state" data-animate="zoom">
                 <div class="empty-icon"><i class="fa-solid fa-box-open"></i></div>
@@ -985,7 +1049,7 @@ function renderItems(items, opts = {}) {
                 return;
             }
             try {
-                const { downloadICS } = await import('./calendar-export.js?v=202612131107');
+                const { downloadICS } = await import('./calendar-export.js?v=202612131111');
                 downloadICS(item);
             } catch (err) {
                 logError('items:calendarImport', err);
@@ -1064,6 +1128,11 @@ function renderVerifiedItems(receipts, t, opts = {}) {
     if (countEl && opts.animateCount !== false) window.animateCount(countEl, allItems.length);
 
     if (allItems.length === 0) {
+        lastVerifiedItems = [];
+        if (lastMineItems.length === 0) {
+            renderNewUserOnboarding(grid, t, lang);
+            return;
+        }
         grid.innerHTML = `
             <div class="empty-state" data-animate="zoom">
                 <div class="empty-icon"><i class="fa-solid fa-shield-halved"></i></div>
@@ -1172,6 +1241,8 @@ function renderVerifiedItems(receipts, t, opts = {}) {
         const isSvc = item.item_kind === 'service';
         const svcLang = (window.getValuonLang ? window.getValuonLang() : 'en');
         const svcBadgeHtml = isSvc ? `<span class="service-kind-badge">${escapeHtml(svcLang !== 'ru' ? 'Service' : 'Услуга')}</span>` : '';
+        const itemQty = Math.max(1, parseInt(item.qty, 10) || 1);
+        const qtyBadgeHtml = itemQty > 1 ? `<span class="item-qty-badge">×${itemQty}</span>` : '';
 
         const verifiedLabel = escapeHtml(t.verified_badge || 'Confirmed');
 
@@ -1186,6 +1257,7 @@ function renderVerifiedItems(receipts, t, opts = {}) {
                         <h3 class="mine-item-title" title="${itemName}">${itemName}</h3>
                         <div class="mine-item-subrow">
                             <span class="mine-item-brand">${escapeHtml(item.shop_name || '—')}</span>
+                            ${qtyBadgeHtml}
                             ${svcBadgeHtml}
                         </div>
                     </div>
@@ -1224,7 +1296,7 @@ function renderVerifiedItems(receipts, t, opts = {}) {
                 return;
             }
             try {
-                const { downloadICS } = await import('./calendar-export.js?v=202612131107');
+                const { downloadICS } = await import('./calendar-export.js?v=202612131111');
                 downloadICS(item);
             } catch (err) {
                 logError('items:calendarImport', err);
@@ -1579,7 +1651,7 @@ async function persistCalendarPromoDismissed({ showHintToast = false } = {}) {
         if (active.length === 0) return 0;
         let exported = 0;
         try {
-            const { downloadAllICS } = await import('./calendar-export.js?v=202612131107');
+            const { downloadAllICS } = await import('./calendar-export.js?v=202612131111');
             exported = downloadAllICS(active);
         } catch (err) {
             logError('items:calendarAllImport', err);

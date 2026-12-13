@@ -6768,3 +6768,185 @@ html.tg-miniapp .bottom-nav {
     color: var(--text-muted);
     font-variant-numeric: tabular-nums;
 }
+
+/* === Quantity Badge on Bulk Verified Cards (qty > 1) === */
+.item-qty-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 1px 7px;
+    border-radius: 999px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    line-height: 1.45;
+    background: rgba(59, 130, 246, 0.12);
+    color: var(--primary);
+    flex-shrink: 0;
+    font-variant-numeric: tabular-nums;
+}
+
+[data-theme="dark"] .item-qty-badge {
+    background: rgba(59, 130, 246, 0.18);
+    color: #93c5fd;
+}
+
+/* === New User Empty-State Onboarding Card === */
+.onboarding-empty-card {
+    grid-column: 1 / -1;
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-2xl, 22px);
+    padding: 28px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+[data-theme="dark"] .onboarding-empty-card {
+    border-color: rgba(255, 255, 255, 0.08);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+.onboarding-empty-head h3 {
+    margin: 0 0 6px;
+    font-size: 1.25rem;
+    font-weight: 800;
+    color: var(--text-main);
+}
+
+.onboarding-empty-head p {
+    margin: 0;
+    font-size: 0.9rem;
+    color: var(--text-muted);
+    line-height: 1.5;
+}
+
+.onboarding-actions-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+}
+
+.onboarding-action-tile {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 16px 18px;
+    border-radius: 16px;
+    border: 1px solid var(--border);
+    background: var(--light);
+    color: var(--text-main);
+    text-decoration: none;
+    text-align: left;
+    font: inherit;
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: border-color 0.18s ease, background-color 0.18s ease, transform 0.15s ease;
+}
+
+[data-theme="dark"] .onboarding-action-tile {
+    background: rgba(255, 255, 255, 0.03);
+    border-color: rgba(255, 255, 255, 0.08);
+}
+
+.onboarding-action-tile:active {
+    transform: scale(0.985);
+}
+
+.onboarding-action-tile.is-blue:hover {
+    border-color: rgba(59, 130, 246, 0.45);
+    background: rgba(59, 130, 246, 0.07);
+}
+
+.onboarding-action-tile.is-emerald:hover {
+    border-color: rgba(16, 185, 129, 0.45);
+    background: rgba(16, 185, 129, 0.07);
+}
+
+.onboarding-tile-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.05rem;
+    flex-shrink: 0;
+}
+
+.onboarding-action-tile.is-blue .onboarding-tile-icon {
+    background: rgba(59, 130, 246, 0.14);
+    color: #3b82f6;
+}
+
+.onboarding-action-tile.is-emerald .onboarding-tile-icon {
+    background: rgba(16, 185, 129, 0.14);
+    color: #10b981;
+}
+
+.onboarding-tile-copy {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+    flex: 1;
+}
+
+.onboarding-tile-copy strong {
+    font-size: 0.92rem;
+    font-weight: 700;
+    color: var(--text-main);
+    line-height: 1.3;
+}
+
+.onboarding-tile-copy span {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    line-height: 1.4;
+}
+
+.onboarding-tile-arrow {
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    flex-shrink: 0;
+    transition: transform 0.18s ease, color 0.18s ease;
+}
+
+.onboarding-action-tile:hover .onboarding-tile-arrow {
+    color: var(--text-main);
+    transform: translateX(3px);
+}
+
+.onboarding-demo-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    align-self: flex-start;
+    font-size: 0.84rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    text-decoration: none;
+    padding: 4px 2px;
+    transition: color 0.16s ease;
+}
+
+.onboarding-demo-link:hover {
+    color: #10b981;
+}
+
+.onboarding-demo-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #10b981;
+    box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.22);
+    flex-shrink: 0;
+}
+
+@media (max-width: 720px) {
+    .onboarding-empty-card {
+        padding: 20px;
+    }
+    .onboarding-actions-grid {
+        grid-template-columns: 1fr;
+    }
+}
