@@ -3643,13 +3643,6 @@ html:not([data-theme="dark"]) .mobile-top-bar {
     align-items: center;
     width: 260px;
     max-width: 100%;
-    transition: width 0.24s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-@media (min-width: 769px) {
-    .receipt-search-box:focus-within {
-        width: 292px;
-    }
 }
 
 .receipt-search-icon {
