@@ -597,17 +597,28 @@ function extractAmountDetailed(lines, currency = '') {
 }
 
 function scoreStoreCandidate(line, index) {
+    // Reject OCR border/separator garbage like "e-====s ..." or "---"
+    if (/[=_~*]{2,}|-{3,}/.test(line)) return -100;
+    // Reject address lines (e.g. "Test city, Test street, 67, France")
+    if (/,\s*\d{1,5}\b/.test(line) || /\b(?:street|st\.|str\.|avenue|ave\.|road|rd\.|blvd|city|france|germany|estonia|spain|italy|poland|netherlands|united\s+kingdom|улица|ул\.|пр-?т|дом|д\.)\b/i.test(line)) {
+        return -100;
+    }
+
     const words = line.split(/\s+/).filter(Boolean);
     if (words.length === 0 || words.length > 7) return -100;
 
     // Reject OCR gibberish like "eS Ra ERR CRIS SR" (many 1-2 char fragments or random mid-word case flips)
     let shortFragments = 0;
     let mixedCaseNoise = 0;
+    let symbolGarbageWords = 0;
     let cleanWords = 0;
     let vowelWords = 0;
     const vowelRe = /[aeiouyаеёиоуыэюяäöüõéèêëàâîïôùû]/i;
 
     for (const w of words) {
+        if (/[=—–]{2,}|[^a-zA-Zа-яА-ЯёЁäöüõéèêëàâîïôùûçÄÖÜÕÉÈÊËÀÂÎÏÔÙÛÇ0-9.&'’\-+/]/.test(w)) {
+            symbolGarbageWords++;
+        }
         const alpha = w.replace(/[^a-zA-Zа-яА-ЯёЁäöüõéèêëàâîïôùûçÄÖÜÕÉÈÊËÀÂÎÏÔÙÛÇ]/g, '');
         if (alpha.length === 0) continue;
         if (alpha.length <= 2) shortFragments++;
@@ -621,7 +632,7 @@ function scoreStoreCandidate(line, index) {
         }
     }
 
-    if (mixedCaseNoise > 0) return -100;
+    if (mixedCaseNoise > 0 || symbolGarbageWords > 0) return -100;
     if (words.length >= 3 && shortFragments / words.length >= 0.45) return -100;
     if (cleanWords === 0 || vowelWords === 0) return -100;
 
