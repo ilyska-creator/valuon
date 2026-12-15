@@ -73,7 +73,8 @@ document.addEventListener('DOMContentLoaded', () => {
         const sidebarLink = document.querySelector(`.sidebar-nav .nav-item[href="#${targetId}"]`);
         if (sidebarLink) sidebarLink.classList.add('active');
 
-        const bottomLink = document.querySelector(`.bottom-nav-item[href="#${targetId}"]`);
+        const bottomLink = document.querySelector(`.bottom-nav-item[href="#${targetId}"]`)
+            || (targetId === 'view-settings' ? document.querySelector('.bottom-nav-item[href="#view-more"]') : null);
         if (bottomLink) bottomLink.classList.add('active');
 
         syncIndicators(instant);
@@ -81,7 +82,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const view = document.getElementById(targetId);
         if (view) {
             view.classList.add('active');
-            if (targetId === 'view-settings' || targetId === 'view-receipts') {
+            if (targetId === 'view-settings' || targetId === 'view-receipts' || targetId === 'view-more') {
                 requestAnimationFrame(() => {
                     view.querySelectorAll('[data-animate]').forEach(el => el.classList.add('is-visible'));
                 });
@@ -116,6 +117,10 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     bottomLinks.forEach(link => {
+        link.addEventListener('click', (e) => handleNavClick(e, link));
+    });
+
+    document.querySelectorAll('[data-open-view]').forEach(link => {
         link.addEventListener('click', (e) => handleNavClick(e, link));
     });
 

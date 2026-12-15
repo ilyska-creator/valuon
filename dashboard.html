@@ -6,7 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
     <script>(function(){var L=["en","et","de","fr","es","ru"];function n(v){var c=String(v||"").toLowerCase().split(/[-_]/)[0];return L.indexOf(c)!==-1?c:"";}function d(){try{var a=(navigator.languages&&navigator.languages.length)?navigator.languages:[navigator.language||""];for(var i=0;i<a.length;i++){var m=n(a[i]);if(m)return m;}}catch(_){}return"en";}function g(){try{var s=n(localStorage.getItem("valuon-lang"));if(s)return s;}catch(_){}return d();}window.getValuonLang=g;try{document.documentElement.lang=g();}catch(_){}})();</script>
-    <script defer src="js/i18n.js?v=202612131709" data-i18n-ns="dashboard"></script>
+    <script defer src="js/i18n.js?v=202612151504" data-i18n-ns="dashboard"></script>
     <title>Valuon — My Items</title>
     <meta name="description"
         content="Valuon — Personal dashboard for tracking purchases, warranties, and verified digital receipts.">
@@ -26,11 +26,11 @@
     <link rel="icon" href="/favicon.ico" sizes="any">
     <link rel="icon" type="image/png" sizes="48x48" href="/assets/icons/favicon-48.png">
     <link rel="icon" type="image/png" sizes="192x192" href="/assets/icons/icon-192.png">
-    <link rel="stylesheet" href="css/style.css?v=202612131709">
-    <link rel="stylesheet" href="css/dashboard.css?v=202612131709">
-    <link rel="stylesheet" href="css/custom-select.css?v=202612131709">
-    <link rel="stylesheet" href="css/custom-datepicker.css?v=202612131709">
-    <link rel="stylesheet" href="css/toast.css?v=202612131709">
+    <link rel="stylesheet" href="css/style.css?v=202612151504">
+    <link rel="stylesheet" href="css/dashboard.css?v=202612151504">
+    <link rel="stylesheet" href="css/custom-select.css?v=202612151504">
+    <link rel="stylesheet" href="css/custom-datepicker.css?v=202612151504">
+    <link rel="stylesheet" href="css/toast.css?v=202612151504">
     <script>(function () { try { var t = localStorage.getItem('valuon-theme'); if (t === 'dark' || (!t && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches)) document.documentElement.setAttribute('data-theme', 'dark'); } catch (_) {} })();</script>
     <script>(function(){var m=location.hash.match(/^#(view-[a-z0-9-]+)/i);if(m){window.__targetView=m[1];try{history.replaceState(null,'',location.pathname+location.search);}catch(_){}}else{try{var sp=new URLSearchParams(location.search);var qv=sp.get('view');if(qv&&/^[a-z0-9-]+$/i.test(qv)){window.__targetView=qv.indexOf('view-')===0?qv:('view-'+qv);sp.delete('view');var qs=sp.toString();history.replaceState(null,'',location.pathname+(qs?'?'+qs:'')+location.hash);}}catch(_){}}})();</script>
     <meta name="theme-color" content="#2563eb">
@@ -356,7 +356,10 @@
 
 
         <section id="view-settings" class="dashboard-view hidden">
-            <header class="content-header">
+            <header class="content-header settings-view-header">
+                <a href="#view-more" class="mobile-back-more-btn" data-open-view="view-more" aria-label="Back">
+                    <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
+                </a>
                 <h1 data-i18n="nav_settings">Settings</h1>
             </header>
 
@@ -719,36 +722,96 @@
 
             </div>
         </section>
+
+        <section id="view-more" class="dashboard-view">
+            <header class="content-header" data-animate>
+                <h1 data-i18n="more_title">More</h1>
+            </header>
+
+            <div class="more-menu-container">
+                <div class="more-menu-group" data-animate>
+                    <h2 class="more-menu-group-title" data-i18n="more_group_tools">Tools &amp; Services</h2>
+                    <div class="more-menu-list">
+                        <a href="verify.html?from=dashboard.html" class="more-menu-card">
+                            <span class="more-menu-icon is-blue"><i class="fa-solid fa-qrcode" aria-hidden="true"></i></span>
+                            <span class="more-menu-body">
+                                <span class="more-menu-title" data-i18n="more_verify_title">Verify QR Receipt</span>
+                                <span class="more-menu-desc" data-i18n="more_verify_desc">Scan QR or upload PDF to verify Ed25519 signature &amp; live refund status</span>
+                            </span>
+                            <i class="fa-solid fa-chevron-right more-menu-arrow" aria-hidden="true"></i>
+                        </a>
+                        <a href="business.html" class="more-menu-card">
+                            <span class="more-menu-icon is-indigo"><i class="fa-solid fa-store" aria-hidden="true"></i></span>
+                            <span class="more-menu-body">
+                                <span class="more-menu-title" data-i18n="more_business_title">Valuon Business</span>
+                                <span class="more-menu-desc" data-i18n="more_business_desc">Issue signed digital receipts, track refunds, connect Shopify &amp; WooCommerce</span>
+                            </span>
+                            <i class="fa-solid fa-chevron-right more-menu-arrow" aria-hidden="true"></i>
+                        </a>
+                    </div>
+                </div>
+
+                <div class="more-menu-group" data-animate>
+                    <h2 class="more-menu-group-title" data-i18n="more_group_account">Account &amp; Resources</h2>
+                    <div class="more-menu-list">
+                        <a href="#view-settings" class="more-menu-card" data-open-view="view-settings">
+                            <span class="more-menu-icon is-slate"><i class="fa-solid fa-gear" aria-hidden="true"></i></span>
+                            <span class="more-menu-body">
+                                <span class="more-menu-title" data-i18n="nav_settings">Settings</span>
+                                <span class="more-menu-desc" data-i18n="more_settings_desc">Profile, theme, language, Telegram, calendar &amp; data export</span>
+                            </span>
+                            <i class="fa-solid fa-chevron-right more-menu-arrow" aria-hidden="true"></i>
+                        </a>
+                        <a href="docs.html" class="more-menu-card">
+                            <span class="more-menu-icon is-emerald"><i class="fa-solid fa-code" aria-hidden="true"></i></span>
+                            <span class="more-menu-body">
+                                <span class="more-menu-title" data-i18n="more_docs_title">API &amp; Integrations Docs</span>
+                                <span class="more-menu-desc" data-i18n="more_docs_desc">REST API, Shopify webhooks &amp; WooCommerce plugin guide</span>
+                            </span>
+                            <i class="fa-solid fa-chevron-right more-menu-arrow" aria-hidden="true"></i>
+                        </a>
+                        <a href="roadmap.html" class="more-menu-card">
+                            <span class="more-menu-icon is-amber"><i class="fa-solid fa-map" aria-hidden="true"></i></span>
+                            <span class="more-menu-body">
+                                <span class="more-menu-title" data-i18n="more_roadmap_title">Product Roadmap</span>
+                                <span class="more-menu-desc" data-i18n="more_roadmap_desc">Upcoming features: ownership transfer, native POS &amp; more</span>
+                            </span>
+                            <i class="fa-solid fa-chevron-right more-menu-arrow" aria-hidden="true"></i>
+                        </a>
+                        <a href="privacy.html" class="more-menu-card">
+                            <span class="more-menu-icon is-slate"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i></span>
+                            <span class="more-menu-body">
+                                <span class="more-menu-title" data-i18n="more_privacy_title">Privacy &amp; GDPR</span>
+                                <span class="more-menu-desc" data-i18n="more_privacy_desc">EU hosting (Frankfurt), data rights &amp; legal policies</span>
+                            </span>
+                            <i class="fa-solid fa-chevron-right more-menu-arrow" aria-hidden="true"></i>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </section>
     </main>
 
     <nav class="bottom-nav" aria-label="Main navigation">
         <div class="bottom-nav-indicator" aria-hidden="true"></div>
-        <a href="#view-items" class="bottom-nav-item active" data-view="items" aria-label="My Items" title="My Items">
+        <a href="#view-items" class="bottom-nav-item active" data-view="items">
             <i class="fa-solid fa-box-open" aria-hidden="true"></i>
-            <span data-i18n="nav_items">My Items</span>
+            <span data-i18n="nav_tab_items">Items</span>
         </a>
-        <a href="#view-receipts" class="bottom-nav-item" data-view="receipts" aria-label="Receipts &amp; Docs" title="Receipts &amp; Docs">
+        <a href="#view-receipts" class="bottom-nav-item" data-view="receipts">
             <i class="fa-solid fa-receipt" aria-hidden="true"></i>
-            <span data-i18n="nav_receipts">Receipts &amp; Docs</span>
+            <span data-i18n="nav_tab_receipts">Receipts</span>
         </a>
-        <a href="business.html" class="bottom-nav-item" aria-label="For Business" title="For Business">
-            <i class="fa-solid fa-store" aria-hidden="true"></i>
-            <span data-i18n="nav_business">For Business</span>
-        </a>
-        <a href="verify.html?from=dashboard.html" class="bottom-nav-item" aria-label="Verify Receipt" title="Verify Receipt">
-            <i class="fa-solid fa-qrcode" aria-hidden="true"></i>
-            <span data-i18n="nav_verify">Verify Receipt</span>
-        </a>
-        <a href="#view-notifications" class="bottom-nav-item" data-view="notifications" aria-label="Notifications" title="Notifications">
+        <a href="#view-notifications" class="bottom-nav-item" data-view="notifications">
             <span class="icon-badge-wrap">
                 <i class="fa-solid fa-bell" aria-hidden="true"></i>
                 <span class="nav-badge hidden" data-notif-badge></span>
             </span>
-            <span data-i18n="nav_notifications">Notifications</span>
+            <span data-i18n="nav_tab_alerts">Alerts</span>
         </a>
-        <a href="#view-settings" class="bottom-nav-item" data-view="settings" aria-label="Settings" title="Settings">
-            <i class="fa-solid fa-gear" aria-hidden="true"></i>
-            <span data-i18n="nav_settings">Settings</span>
+        <a href="#view-more" class="bottom-nav-item" data-view="more">
+            <i class="fa-solid fa-ellipsis" aria-hidden="true"></i>
+            <span data-i18n="nav_tab_more">More</span>
         </a>
     </nav>
 
@@ -1283,23 +1346,23 @@
     <div id="toast-container" class="toast-container"></div>
 
 
-    <script defer src="js/theme.js?v=202612131709"></script>
-    <script defer src="js/toast.js?v=202612131709"></script>
-    <script defer src="js/devices.js?v=202612131709"></script>
+    <script defer src="js/theme.js?v=202612151504"></script>
+    <script defer src="js/toast.js?v=202612151504"></script>
+    <script defer src="js/devices.js?v=202612151504"></script>
 
-    <script defer src="js/custom-select.js?v=202612131709"></script>
-    <script defer src="js/custom-datepicker.js?v=202612131709"></script>
-    <script defer src="js/currencies.js?v=202612131709"></script>
-    <script defer src="js/rotating-loader.js?v=202612131709"></script>
-    <script type="module" src="js/dashboard-auth.js?v=202612131709"></script>
-    <script type="module" src="js/dashboard-items.js?v=202612131709"></script>
-    <script type="module" src="js/dashboard-notifications.js?v=202612131709"></script>
-    <script defer src="js/dashboard-nav.js?v=202612131709"></script>
+    <script defer src="js/custom-select.js?v=202612151504"></script>
+    <script defer src="js/custom-datepicker.js?v=202612151504"></script>
+    <script defer src="js/currencies.js?v=202612151504"></script>
+    <script defer src="js/rotating-loader.js?v=202612151504"></script>
+    <script type="module" src="js/dashboard-auth.js?v=202612151504"></script>
+    <script type="module" src="js/dashboard-items.js?v=202612151504"></script>
+    <script type="module" src="js/dashboard-notifications.js?v=202612151504"></script>
+    <script defer src="js/dashboard-nav.js?v=202612151504"></script>
     <script type="module">
         let settingsModPromise = null;
         window.__valuonLoadSettings = () => {
             if (!settingsModPromise) {
-                settingsModPromise = import('./js/dashboard-settings.js?v=202612131709').catch((err) => {
+                settingsModPromise = import('./js/dashboard-settings.js?v=202612151504').catch((err) => {
                     settingsModPromise = null;
                     throw err;
                 });
@@ -1330,7 +1393,7 @@
         let receiptsModPromise = null;
         window.__valuonLoadReceipts = () => {
             if (!receiptsModPromise) {
-                receiptsModPromise = import('./js/receipts.js?v=202612131709').catch((err) => {
+                receiptsModPromise = import('./js/receipts.js?v=202612151504').catch((err) => {
                     receiptsModPromise = null;
                     throw err;
                 });
@@ -1356,12 +1419,12 @@
             window.addEventListener('scroll', updateTopBarScroll, { passive: true });
         })();
     </script>
-    <script defer src="js/animations.js?v=202612131709"></script>
-    <script defer src="js/cookie-banner.js?v=202612131709"></script>
+    <script defer src="js/animations.js?v=202612151504"></script>
+    <script defer src="js/cookie-banner.js?v=202612151504"></script>
     <script>  window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
     </script>
     <script defer src="/_vercel/insights/script.js"></script>
-    <script defer src="js/pwa.js?v=202612131709"></script>
+    <script defer src="js/pwa.js?v=202612151504"></script>
 </body>
 
 </html>

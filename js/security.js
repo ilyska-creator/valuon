@@ -327,6 +327,7 @@ export function mountTurnstile({ containerId, skeletonId, sitekey, theme = 'auto
             sitekey,
             theme: resolvedTheme,
             language: resolvedLang,
+            size: 'flexible',
             'error-callback': () => {
                 setTurnstileSkeletonError(skeleton, retry);
             },
@@ -441,6 +442,7 @@ export async function executeTurnstileOnDemand({ containerId, sitekey, theme = '
                 sitekey,
                 theme: resolvedTheme,
                 language: resolvedLang,
+                size: 'flexible',
                 execution: 'execute',
                 appearance: 'interaction-only',
                 callback: (token) => done(resolve, token),

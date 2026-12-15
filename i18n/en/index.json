@@ -143,5 +143,7 @@
   "trust_proof_3": "Only the issuing store can refund or void",
   "trust_proof_4": "Ed25519 per-store keys · Immutable audit log",
   "faq_6_q": "How does Valuon connect to my store — and what if a QR scan fails at the counter?",
-  "faq_6_a": "Connect Shopify webhooks, our WooCommerce plugin, or the REST API for automatic receipt issuance and refund sync — or issue receipts in 15 seconds from the browser web register with no POS hardware. If a QR code won't scan at the counter, staff or buyers can verify the receipt manually by its short code (RCP-...) on valuon.online/verify."
+  "faq_6_a": "Connect Shopify webhooks, our WooCommerce plugin, or the REST API for automatic receipt issuance and refund sync — or issue receipts in 15 seconds from the browser web register with no POS hardware. If a QR code won't scan at the counter, staff or buyers can verify the receipt manually by its short code (RCP-...) on valuon.online/verify.",
+  "skip_to_content": "Skip to content",
+  "footer_api": "API & Webhooks"
 }

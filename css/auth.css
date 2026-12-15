@@ -1100,12 +1100,18 @@ html:not([data-theme="dark"]) .auth-body::before {
 
 .turnstile-wrap {
     position: relative;
+    width: 100%;
     min-height: 65px;
+}
+
+.turnstile-wrap > div:not(.turnstile-skel) {
+    width: 100%;
 }
 
 .turnstile-on-demand {
     display: flex;
     justify-content: center;
+    width: 100%;
     margin: 10px auto;
 }
 

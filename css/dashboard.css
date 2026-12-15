@@ -20,18 +20,18 @@ html {
     left: 12px;
     right: 12px;
     z-index: var(--z-bottom-nav);
-    height: 56px;
+    height: 60px;
     padding-bottom: 0;
     backdrop-filter: blur(10px);
     -webkit-backdrop-filter: blur(10px);
-    border-radius: 28px;
+    border-radius: 30px;
     border: 1px solid transparent;
     box-shadow:
         0 2px 4px rgba(0, 0, 0, 0.02),
         0 8px 24px rgba(0, 0, 0, 0.06),
         0 0 0 1px rgba(0, 0, 0, 0.03) inset;
     will-change: transform;
-    clip-path: inset(0 round 28px);
+    clip-path: inset(0 round 30px);
 }
 
 .bottom-nav-indicator {
@@ -93,19 +93,19 @@ html:not([data-theme="dark"]) .bottom-nav {
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 0;
+    gap: 3px;
     text-decoration: none;
     color: var(--text-muted);
     font-size: 10px;
-    font-weight: 500;
+    font-weight: 600;
     line-height: 1;
     transition: color 0.2s;
-    padding: 4px 0;
+    padding: 4px 2px;
     -webkit-tap-highlight-color: transparent;
 }
 
 .bottom-nav-item i {
-    font-size: 20px;
+    font-size: 18px;
     line-height: 1;
     transition: color 0.2s, transform 0.16s cubic-bezier(0.22, 1, 0.36, 1);
 }
@@ -129,8 +129,26 @@ html:not([data-theme="dark"]) .bottom-nav {
 }
 
 @media (max-width: 480px) {
+    .bottom-nav {
+        height: 60px;
+        border-radius: 30px;
+        clip-path: inset(0 round 30px);
+    }
+
+    .bottom-nav-item {
+        gap: 3px;
+        padding: 4px 2px;
+    }
+
     .bottom-nav-item > span:not(.icon-badge-wrap) {
-        display: none;
+        display: block;
+        font-size: 10px;
+        font-weight: 600;
+        line-height: 1.05;
+        max-width: 100%;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
     }
 
     .bottom-nav-item .icon-badge-wrap {
@@ -146,8 +164,123 @@ html:not([data-theme="dark"]) .bottom-nav {
     }
 
     .bottom-nav-item i {
-        font-size: 22px;
+        font-size: 18px;
     }
+}
+
+/* === More View (#view-more) === */
+.more-menu-container {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    max-width: 680px;
+}
+
+.more-menu-group-title {
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin: 0 0 10px 4px;
+}
+
+.more-menu-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.more-menu-card {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 14px 16px;
+    border-radius: 16px;
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    text-decoration: none;
+    color: var(--text-main);
+    transition: border-color 0.2s ease, transform 0.16s ease, background-color 0.2s ease;
+}
+
+.more-menu-card:active {
+    transform: scale(0.985);
+}
+
+[data-theme="dark"] .more-menu-card {
+    background: #111111;
+    border-color: rgba(255, 255, 255, 0.08);
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .more-menu-card:hover {
+        border-color: var(--primary);
+    }
+}
+
+.more-menu-icon {
+    width: 42px;
+    height: 42px;
+    border-radius: 12px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.05rem;
+    flex-shrink: 0;
+}
+
+.more-menu-icon.is-blue {
+    background: rgba(59, 130, 246, 0.14);
+    color: #3b82f6;
+}
+
+.more-menu-icon.is-indigo {
+    background: rgba(99, 102, 241, 0.14);
+    color: #818cf8;
+}
+
+.more-menu-icon.is-emerald {
+    background: rgba(16, 185, 129, 0.14);
+    color: #10b981;
+}
+
+.more-menu-icon.is-amber {
+    background: rgba(245, 158, 11, 0.14);
+    color: #f59e0b;
+}
+
+.more-menu-icon.is-slate {
+    background: rgba(148, 163, 184, 0.14);
+    color: #94a3b8;
+}
+
+.more-menu-body {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+    flex: 1;
+}
+
+.more-menu-title {
+    font-size: 0.96rem;
+    font-weight: 700;
+    color: var(--text-main);
+    line-height: 1.25;
+}
+
+.more-menu-desc {
+    font-size: 0.82rem;
+    color: var(--text-muted);
+    line-height: 1.38;
+}
+
+.more-menu-arrow {
+    color: var(--text-muted);
+    font-size: 0.85rem;
+    opacity: 0.7;
+    flex-shrink: 0;
 }
 
 .icon-badge-wrap {
@@ -6735,7 +6868,47 @@ html.tg-miniapp .cookie-banner {
     display: none !important;
 }
 
+.mobile-back-more-btn {
+    display: none;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    background: var(--card-bg);
+    color: var(--text-main);
+    text-decoration: none;
+    flex-shrink: 0;
+    transition: border-color 0.2s ease, transform 0.15s ease;
+}
+
+.mobile-back-more-btn:active {
+    transform: scale(0.94);
+}
+
+[data-theme="dark"] .mobile-back-more-btn {
+    background: #111111;
+    border-color: rgba(255, 255, 255, 0.1);
+}
+
+@media (max-width: 900px) {
+    .settings-view-header {
+        display: flex;
+        align-items: center;
+        justify-content: flex-start;
+        gap: 12px;
+    }
+
+    .mobile-back-more-btn {
+        display: inline-flex;
+    }
+}
+
 html.tg-miniapp .bottom-nav {
+    height: auto;
+    min-height: 60px;
+    padding-top: 4px;
     padding-bottom: max(env(safe-area-inset-bottom, 0px), 8px);
 }
 

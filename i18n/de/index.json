@@ -143,5 +143,7 @@
   "trust_proof_3": "Nur der ausstellende Shop kann erstatten oder stornieren",
   "trust_proof_4": "Ed25519-Shop-Schlüssel · Unveränderliches Audit-Log",
   "faq_6_q": "Wie verbinde ich Valuon mit meinem Shop — und was, wenn ein QR-Scan an der Kasse fehlschlägt?",
-  "faq_6_a": "Verbinde Shopify-Webhooks, unser WooCommerce-Plugin oder die REST API für automatische Belege und Rückgaben — oder erstelle Belege in 15 Sekunden in der Browser-Webkasse ohne POS-Hardware. Wenn ein QR-Code nicht scannt, lässt sich der Beleg manuell per Kurzcode (RCP-...) auf valuon.online/verify prüfen."
+  "faq_6_a": "Verbinde Shopify-Webhooks, unser WooCommerce-Plugin oder die REST API für automatische Belege und Rückgaben — oder erstelle Belege in 15 Sekunden in der Browser-Webkasse ohne POS-Hardware. Wenn ein QR-Code nicht scannt, lässt sich der Beleg manuell per Kurzcode (RCP-...) auf valuon.online/verify prüfen.",
+  "skip_to_content": "Zum Inhalt springen",
+  "footer_api": "API & Webhooks"
 }

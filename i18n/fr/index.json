@@ -143,5 +143,7 @@
   "trust_proof_3": "Seul le magasin émetteur peut rembourser ou annuler",
   "trust_proof_4": "Clés Ed25519 par boutique · Journal d'audit immuable",
   "faq_6_q": "Comment connecter Valuon à ma boutique — et que faire si le scan QR échoue en caisse ?",
-  "faq_6_a": "Connectez les webhooks Shopify, notre plugin WooCommerce ou l'API REST pour l'émission et la synchronisation automatiques — ou émettez un reçu en 15 secondes depuis la caisse web sans matériel POS. Si un QR ne se scanne pas, vérifiez le reçu manuellement par son code court (RCP-...) sur valuon.online/verify."
+  "faq_6_a": "Connectez les webhooks Shopify, notre plugin WooCommerce ou l'API REST pour l'émission et la synchronisation automatiques — ou émettez un reçu en 15 secondes depuis la caisse web sans matériel POS. Si un QR ne se scanne pas, vérifiez le reçu manuellement par son code court (RCP-...) sur valuon.online/verify.",
+  "skip_to_content": "Aller au contenu",
+  "footer_api": "API & Webhooks"
 }
