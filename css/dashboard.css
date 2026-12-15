@@ -6884,7 +6884,7 @@ html.tg-miniapp .cookie-banner {
 }
 
 .mobile-back-more-btn:active {
-    transform: scale(0.94);
+    transform: translateY(-50%) scale(0.94);
 }
 
 [data-theme="dark"] .mobile-back-more-btn {
@@ -6894,14 +6894,20 @@ html.tg-miniapp .cookie-banner {
 
 @media (max-width: 900px) {
     .settings-view-header {
+        position: relative;
         display: flex;
+        flex-direction: row;
         align-items: center;
-        justify-content: flex-start;
-        gap: 12px;
+        justify-content: center;
+        min-height: 40px;
     }
 
     .mobile-back-more-btn {
         display: inline-flex;
+        position: absolute;
+        left: 0;
+        top: 50%;
+        transform: translateY(-50%);
     }
 }
 
