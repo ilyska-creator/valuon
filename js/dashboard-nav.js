@@ -150,16 +150,10 @@ document.addEventListener('DOMContentLoaded', () => {
     requestAnimationFrame(() => syncIndicators(true));
     window.addEventListener('resize', () => syncIndicators(true));
     window.addEventListener('orientationchange', () => setTimeout(() => syncIndicators(true), 80));
-    window.addEventListener('lang-changed', () => requestAnimationFrame(() => syncIndicators(true)));
-    if (typeof ResizeObserver !== 'undefined' && sidebarNav) {
-        const ro = new ResizeObserver(() => updateSidebarIndicator(true));
-        ro.observe(sidebarNav);
-    }
 
     // Sidebar profile mini-menu popover
     const profileTrigger = document.getElementById('sidebar-profile-trigger');
     const profileMenu = document.getElementById('sidebar-profile-menu');
-    const profileSettingsBtn = document.getElementById('sidebar-menu-settings');
 
     function setProfileMenuOpen(open) {
         if (!profileTrigger || !profileMenu) return;
@@ -177,21 +171,6 @@ document.addEventListener('DOMContentLoaded', () => {
         profileTrigger.addEventListener('click', (e) => {
             e.stopPropagation();
             setProfileMenuOpen(!profileMenu.classList.contains('is-open'));
-        });
-
-        profileSettingsBtn?.addEventListener('click', () => {
-            setProfileMenuOpen(false);
-            const settingsView = document.getElementById('view-settings');
-            if (settingsView && settingsView.classList.contains('active')) {
-                if (window.scrollY > 10) window.scrollTo({ top: 0, behavior: 'smooth' });
-                return;
-            }
-            activateView('view-settings');
-            sessionStorage.setItem('dashboard-view', 'view-settings');
-            if (window.location.hash !== '#view-settings') {
-                history.pushState(null, '', '#view-settings');
-            }
-            window.scrollTo({ top: 0, behavior: 'instant' });
         });
 
         document.addEventListener('click', (e) => {

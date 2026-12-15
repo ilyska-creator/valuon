@@ -1,5 +1,5 @@
 // Valuon Service Worker — Stage 1 (App Shell + Static Cache + Offline Fallback + Web Push)
-const CACHE_VERSION = 'valuon-static-202612151512';
+const CACHE_VERSION = 'valuon-static-202612151515';
 const ASSET_VERSION = CACHE_VERSION.replace(/^valuon-static-/, '');
 const OFFLINE_URL = '/offline.html';
 
@@ -126,7 +126,6 @@ self.addEventListener('notificationclick', (event) => {
             });
             if (dashboardClient) {
                 try { dashboardClient.postMessage({ type: 'VALUON_NAVIGATE', url: targetUrl }); } catch (_) {}
-                try { await dashboardClient.navigate(targetUrl); } catch (_) {}
                 return dashboardClient.focus();
             }
             const nonBusinessClient = clientList.find((c) => {
