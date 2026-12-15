@@ -517,5 +517,9 @@
   "shop_step_continue": "Edasi",
   "shop_step_back": "Tagasi",
   "shop_step_optional_hint": "Valikuline — saab hiljem seadetes muuta",
-  "shop_step_skip": "Jäta vahele"
+  "shop_step_skip": "Jäta vahele",
+  "nav_tab_items": "Asjad",
+  "nav_tab_receipts": "Tšekid",
+  "nav_tab_alerts": "Teated",
+  "nav_tab_more": "Veel"
 }

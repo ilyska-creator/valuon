@@ -1,18 +1,18 @@
-import { requireAuth } from './dashboard-auth.js?v=202612151504';
+import { requireAuth } from './dashboard-auth.js?v=202612151512';
 let _receiptGenMod = null;
 let _receiptGenPromise = null;
 function loadReceiptGenerator() {
     if (_receiptGenMod) return Promise.resolve(_receiptGenMod);
     if (!_receiptGenPromise) {
-        _receiptGenPromise = import('./receipt-generator.js?v=202612151504').then((mod) => {
+        _receiptGenPromise = import('./receipt-generator.js?v=202612151512').then((mod) => {
             _receiptGenMod = mod;
             return mod;
         });
     }
     return _receiptGenPromise;
 }
-import { escapeHtml, logError, pluralRu } from './security.js?v=202612151504';
-import { attachModalA11y } from './modal-a11y.js?v=202612151504';
+import { escapeHtml, logError, pluralRu } from './security.js?v=202612151512';
+import { attachModalA11y } from './modal-a11y.js?v=202612151512';
 import {
     normalizePhone,
     splitPhone,
@@ -26,10 +26,10 @@ import {
     escapeIlikePattern,
     quotePostgrestLiteral,
     fetchCurrentUserPhone
-} from './phone-utils.js?v=202612151504';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612151504';
-import { parseLocalDate } from './warranty-utils.js?v=202612151504';
-import { haptic, morphCopyButton } from './ui-effects.js?v=202612151504';
+} from './phone-utils.js?v=202612151512';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612151512';
+import { parseLocalDate } from './warranty-utils.js?v=202612151512';
+import { haptic, morphCopyButton } from './ui-effects.js?v=202612151512';
 
 const round2 = (v) => Math.round((v + Number.EPSILON) * 100) / 100;
 
@@ -4098,7 +4098,7 @@ async function initBusinessPanel() {
     document.getElementById('open-file-import-catalog-btn')?.addEventListener('click', async () => {
         if (!currentShop || !currentClient) return;
         try {
-            const { openCatalogFileImportModal } = await import('./catalog-import.js?v=202612151504');
+            const { openCatalogFileImportModal } = await import('./catalog-import.js?v=202612151512');
             openCatalogFileImportModal({
                 getShop: () => currentShop,
                 getClient: () => currentClient,
@@ -7965,7 +7965,7 @@ async function initBusinessPanel() {
                 }
             }
 
-            const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612151504');
+            const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612151512');
             const blob = buildXlsxBlob([
                 {
                     name: t.export_sheet_receipts || (currentLang !== 'ru' ? 'Receipts' : 'Чеки'),
@@ -9586,10 +9586,6 @@ document.addEventListener('DOMContentLoaded', () => {
     renderShopCountrySelect();
     renderShopCurrencySelect();
     if (typeof window.applyBusinessTranslations === 'function') window.applyBusinessTranslations();
-    document.querySelector('.bottom-nav-item.active')?.addEventListener('click', (e) => {
-        e.preventDefault();
-        if (window.scrollY > 10) window.scrollTo({ top: 0, behavior: 'smooth' });
-    });
 });
 
 initBusinessPanel().catch(e => logError('init:bizPanel', e));

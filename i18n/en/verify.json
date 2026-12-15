@@ -134,5 +134,7 @@
   "demo_switch_to_active": "See active example",
   "demo_refund_reason": "Customer return — full refund issued to original payment method",
   "try_demo_btn": "No receipt handy? Try a live demo receipt",
-  "skip_to_content": "Skip to content"
+  "skip_to_content": "Skip to content",
+  "recent_title": "Recently verified",
+  "recent_clear": "Clear"
 }

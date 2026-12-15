@@ -134,5 +134,7 @@
   "demo_switch_to_active": "Vaata aktiivset näidist",
   "demo_refund_reason": "Kliendi tagastus — täissumma tagastatud algsele makseviisile",
   "try_demo_btn": "Kviitungit pole käepärast? Proovi demokviitungit",
-  "skip_to_content": "Liigu sisu juurde"
+  "skip_to_content": "Liigu sisu juurde",
+  "recent_title": "Hiljuti kontrollitud",
+  "recent_clear": "Tühjenda"
 }

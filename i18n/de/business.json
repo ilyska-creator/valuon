@@ -517,5 +517,9 @@
   "shop_step_continue": "Weiter",
   "shop_step_back": "Zurück",
   "shop_step_optional_hint": "Optional — später in den Einstellungen änderbar",
-  "shop_step_skip": "Überspringen"
+  "shop_step_skip": "Überspringen",
+  "nav_tab_items": "Artikel",
+  "nav_tab_receipts": "Belege",
+  "nav_tab_alerts": "Hinweise",
+  "nav_tab_more": "Mehr"
 }

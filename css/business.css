@@ -3613,14 +3613,14 @@ html:not([data-theme="dark"]) .warranty-chip {
     left: 12px;
     right: 12px;
     z-index: var(--z-bottom-nav);
-    height: 56px;
+    height: 60px;
     padding-bottom: 0;
     backdrop-filter: blur(10px);
     -webkit-backdrop-filter: blur(10px);
-    border-radius: 28px;
+    border-radius: 30px;
     border: 1px solid transparent;
     will-change: transform;
-    clip-path: inset(0 round 28px);
+    clip-path: inset(0 round 30px);
     box-shadow:
         0px 2px 4px rgba(0, 0, 0, 0.02),
         0px 8px 24px rgba(0, 0, 0, 0.06),
@@ -3650,21 +3650,21 @@ html:not([data-theme="dark"]) .bottom-nav {
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 0;
+    gap: 3px;
     text-decoration: none;
     color: var(--text-muted);
     font-size: 10px;
-    font-weight: 500;
+    font-weight: 600;
     line-height: 1;
     transition: color 0.2s;
-    padding: 4px 0;
+    padding: 4px 2px;
     -webkit-tap-highlight-color: transparent;
 }
 
 .bottom-nav-item i {
     position: relative;
     z-index: 1;
-    font-size: 20px;
+    font-size: 18px;
     line-height: 1;
     transition: color 0.2s, transform 0.16s cubic-bezier(0.22, 1, 0.36, 1);
 }
@@ -3705,7 +3705,14 @@ html:not([data-theme="dark"]) .bottom-nav {
 
 @media (max-width: 480px) {
     .bottom-nav-item > span:not(.icon-badge-wrap) {
-        display: none;
+        display: block;
+        font-size: 10px;
+        font-weight: 600;
+        line-height: 1.05;
+        max-width: 100%;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
     }
 
     .bottom-nav-item .icon-badge-wrap {
@@ -3721,7 +3728,7 @@ html:not([data-theme="dark"]) .bottom-nav {
     }
 
     .bottom-nav-item i {
-        font-size: 22px;
+        font-size: 18px;
     }
 }
 

@@ -517,5 +517,9 @@
   "shop_step_continue": "Continuar",
   "shop_step_back": "Atrás",
   "shop_step_optional_hint": "Opcional — puedes completarlo luego en ajustes",
-  "shop_step_skip": "Omitir"
+  "shop_step_skip": "Omitir",
+  "nav_tab_items": "Artículos",
+  "nav_tab_receipts": "Recibos",
+  "nav_tab_alerts": "Avisos",
+  "nav_tab_more": "Más"
 }

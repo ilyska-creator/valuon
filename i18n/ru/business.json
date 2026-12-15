@@ -517,5 +517,9 @@
   "shop_step_continue": "Далее",
   "shop_step_back": "Назад",
   "shop_step_optional_hint": "Необязательно — можно заполнить позже в настройках",
-  "shop_step_skip": "Пропустить"
+  "shop_step_skip": "Пропустить",
+  "nav_tab_items": "Товары",
+  "nav_tab_receipts": "Чеки",
+  "nav_tab_alerts": "Увед.",
+  "nav_tab_more": "Ещё"
 }

@@ -134,5 +134,7 @@
   "demo_switch_to_active": "Ver ejemplo activo",
   "demo_refund_reason": "Devolución del cliente — reembolso completo al método de pago original",
   "try_demo_btn": "¿Sin recibo a mano? Probar recibo de demo",
-  "skip_to_content": "Ir al contenido"
+  "skip_to_content": "Ir al contenido",
+  "recent_title": "Verificados recientemente",
+  "recent_clear": "Borrar"
 }

@@ -1,8 +1,8 @@
-import { supabase, SUPABASE_URL } from './supabase-client.js?v=202612151504';
-import { logError } from './security.js?v=202612151504';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612151504';
-import { morphCopyButton, haptic } from './ui-effects.js?v=202612151504';
-import './telegram-miniapp.js?v=202612151504';
+import { supabase, SUPABASE_URL } from './supabase-client.js?v=202612151512';
+import { logError } from './security.js?v=202612151512';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612151512';
+import { morphCopyButton, haptic } from './ui-effects.js?v=202612151512';
+import './telegram-miniapp.js?v=202612151512';
 
 const verifyTabsWrap = document.querySelector('.verify-tabs');
 const verifyTabIndicatorEl = document.getElementById('verify-tab-indicator');
@@ -522,6 +522,7 @@ function resetAll() {
         const span = copyLinkBtn.querySelector('span');
         if (span) span.textContent = window.t('copy_link_btn');
     }
+    renderRecentVerifications();
     const lastTab = sessionStorage.getItem('verify-active-tab') || 'scan';
     tabs.forEach(t => {
         const isActive = t.dataset.tab === lastTab;
@@ -1279,6 +1280,16 @@ function showResult(status, data, { isRerender = false } = {}) {
             lastVerifiedShortCode = scVal;
             try { sessionStorage.setItem(VERIFY_SESSION_SHORT_KEY, scVal); } catch (_) { /* ignore */ }
         }
+        if (!isDemo && !isRerender && (scVal || sigVal) && lastResultData) {
+            saveRecentVerification({
+                shortCode: scVal,
+                sig: scVal ? '' : sigVal,
+                receiptNumber: lastResultData.receiptNumber || '',
+                storeName: lastResultData.store || '',
+                totalText: lastResultData.amount || '',
+                lifecycleStatus: lastResultData.lifecycleStatus || 'active',
+            });
+        }
         if (copyLinkBtn) {
             copyLinkBtn.style.display = (isDemo || sigVal || scVal) ? '' : 'none';
         }
@@ -1454,6 +1465,105 @@ verifyDemoSwitchBtn?.addEventListener('click', () => {
 document.getElementById('verify-try-demo-btn')?.addEventListener('click', () => {
     openDemoReceipt('active', { updateUrl: true });
 });
+
+// --- Recently Verified Receipts (local non-PII metadata, live re-check on click) ---
+const RECENT_VERIFICATIONS_KEY = 'valuon_recent_verifications';
+const MAX_RECENT_VERIFICATIONS = 5;
+const recentSectionEl = document.getElementById('verify-recent-section');
+const recentListEl = document.getElementById('verify-recent-list');
+const recentClearBtn = document.getElementById('verify-recent-clear-btn');
+
+function loadRecentVerifications() {
+    try {
+        const raw = localStorage.getItem(RECENT_VERIFICATIONS_KEY);
+        if (!raw) return [];
+        const parsed = JSON.parse(raw);
+        if (!Array.isArray(parsed)) return [];
+        return parsed.filter(item => item && (item.shortCode || item.sig)).slice(0, MAX_RECENT_VERIFICATIONS);
+    } catch (_) {
+        return [];
+    }
+}
+
+function saveRecentVerification(entry) {
+    const lookupKey = entry.shortCode || entry.sig;
+    if (!lookupKey) return;
+    try {
+        const list = loadRecentVerifications().filter(item => (item.shortCode || item.sig) !== lookupKey);
+        list.unshift({
+            shortCode: entry.shortCode || '',
+            sig: entry.shortCode ? '' : (entry.sig || ''),
+            receiptNumber: String(entry.receiptNumber || '').slice(0, 64),
+            storeName: String(entry.storeName || '').slice(0, 80),
+            totalText: String(entry.totalText || '').slice(0, 32),
+            lifecycleStatus: entry.lifecycleStatus || 'active',
+            checkedAt: Date.now(),
+        });
+        localStorage.setItem(RECENT_VERIFICATIONS_KEY, JSON.stringify(list.slice(0, MAX_RECENT_VERIFICATIONS)));
+    } catch (_) { /* ignore quota/private mode */ }
+    renderRecentVerifications();
+}
+
+function renderRecentVerifications() {
+    if (!recentSectionEl || !recentListEl) return;
+    const list = loadRecentVerifications();
+    if (list.length === 0) {
+        recentSectionEl.classList.add('hidden');
+        recentListEl.innerHTML = '';
+        return;
+    }
+    recentSectionEl.classList.remove('hidden');
+    recentListEl.innerHTML = '';
+    for (const item of list) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'verify-recent-item';
+
+        const left = document.createElement('span');
+        left.className = 'verify-recent-item-left';
+
+        const dot = document.createElement('span');
+        dot.className = 'verify-recent-dot';
+        dot.setAttribute('aria-hidden', 'true');
+        if (item.lifecycleStatus === 'refunded' || item.lifecycleStatus === 'voided') {
+            dot.classList.add('is-refunded');
+        } else if (item.lifecycleStatus === 'partially_refunded') {
+            dot.classList.add('is-partial');
+        }
+
+        const meta = document.createElement('span');
+        meta.className = 'verify-recent-meta';
+
+        const store = document.createElement('span');
+        store.className = 'verify-recent-store';
+        store.textContent = item.storeName || item.receiptNumber || item.shortCode;
+
+        const sub = document.createElement('span');
+        sub.className = 'verify-recent-sub';
+        sub.textContent = [item.receiptNumber, item.totalText].filter(Boolean).join(' · ');
+
+        meta.append(store);
+        if (sub.textContent) meta.append(sub);
+        left.append(dot, meta);
+
+        const arrow = document.createElement('i');
+        arrow.className = 'fa-solid fa-rotate-right verify-recent-arrow';
+        arrow.setAttribute('aria-hidden', 'true');
+
+        btn.append(left, arrow);
+        btn.addEventListener('click', () => {
+            verifyReceiptByHash(item.sig || '', { shortCode: item.shortCode || '' });
+        });
+        recentListEl.append(btn);
+    }
+}
+
+recentClearBtn?.addEventListener('click', () => {
+    try { localStorage.removeItem(RECENT_VERIFICATIONS_KEY); } catch (_) { /* ignore */ }
+    renderRecentVerifications();
+});
+
+renderRecentVerifications();
 
 let cameraStartSeq = 0;
 
