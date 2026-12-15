@@ -5,7 +5,7 @@
 // are in different trust domains (a shop's item/store name ends up
 // rendered in a *buyer's* browser when they download their receipt).
 
-import { getCustomerContactLines, formatPhoneDisplay } from './phone-utils.js?v=202612151518';
+import { getCustomerContactLines, formatPhoneDisplay } from './phone-utils.js?v=202612151533';
 
 const FONTS_LINK_ID = 'valuon-receipt-fonts';
 const CARD_WIDTH = 800; // css px — the layout units below assume this width
@@ -88,13 +88,258 @@ function deriveDiscountPct(item) {
     return pct > 0.05 ? pct : 0;
 }
 
+const RECEIPT_LOCALE_MAP = {
+    en: 'en-US',
+    ru: 'ru-RU',
+    et: 'et-EE',
+    de: 'de-DE',
+    fr: 'fr-FR',
+    es: 'es-ES',
+};
+
+const RECEIPT_I18N = {
+    en: {
+        eyebrow: 'VALUON · DIGITAL RECEIPT',
+        receipt: 'Receipt',
+        unnamedStore: 'Unnamed Store',
+        digitalReceipt: 'Digital Receipt',
+        taxId: 'TAX ID',
+        regSn: 'REG S/N',
+        date: 'Date',
+        customer: 'Customer',
+        payment: 'Payment',
+        payments: { card: 'Card', cash: 'Cash', bank_transfer: 'Bank Transfer', transfer: 'Bank Transfer', online: 'Online', other: 'Other' },
+        colItem: 'Item',
+        colQty: 'Qty',
+        colPrice: 'Price',
+        colDiscount: 'Discount',
+        colTax: 'Tax',
+        colTotal: 'Total',
+        serviceBadge: 'SERVICE',
+        warrantyPrefix: 'Warranty · ',
+        workWarrantyPrefix: 'Work warranty · ',
+        day: (n) => (n === 1 ? '1 day' : `${n} days`),
+        month: (n) => (n === 1 ? '1 month' : `${n} months`),
+        subtotal: 'Subtotal',
+        discount: 'Discount',
+        netAmount: 'Net amount',
+        tax: 'Tax',
+        grossTotal: 'Gross total',
+        saved: (amt) => `You saved ${amt} on this order`,
+        scanToVerify: 'Scan to verify',
+        scanDesc: 'Cryptographic proof of the total, tax, seller identity and timestamp on this receipt.',
+        pending: 'PENDING',
+        footerTitle: 'VALUON DIGITAL RECEIPT SYSTEM',
+        footerLine1: 'This document is cryptographically signed by the issuing merchant via Valuon.',
+        footerLine2: 'Verification questions — support@valuon.online',
+    },
+    ru: {
+        eyebrow: 'VALUON · ЦИФРОВОЙ ЧЕК',
+        receipt: 'Чек',
+        unnamedStore: 'Магазин',
+        digitalReceipt: 'Цифровой чек',
+        taxId: 'ИНН / VAT',
+        regSn: 'КАССА S/N',
+        date: 'Дата',
+        customer: 'Покупатель',
+        payment: 'Оплата',
+        payments: { card: 'Карта', cash: 'Наличные', bank_transfer: 'Перевод', transfer: 'Перевод', online: 'Онлайн', other: 'Другое' },
+        colItem: 'Позиция',
+        colQty: 'Кол-во',
+        colPrice: 'Цена',
+        colDiscount: 'Скидка',
+        colTax: 'Налог',
+        colTotal: 'Итого',
+        serviceBadge: 'УСЛУГА',
+        warrantyPrefix: 'Гарантия · ',
+        workWarrantyPrefix: 'Гарантия на работы · ',
+        day: (n) => {
+            const m10 = n % 10, m100 = n % 100;
+            if (m10 === 1 && m100 !== 11) return `${n} день`;
+            if (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) return `${n} дня`;
+            return `${n} дней`;
+        },
+        month: (n) => {
+            const m10 = n % 10, m100 = n % 100;
+            if (m10 === 1 && m100 !== 11) return `${n} месяц`;
+            if (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) return `${n} месяца`;
+            return `${n} месяцев`;
+        },
+        subtotal: 'Подытог',
+        discount: 'Скидка',
+        netAmount: 'Без налога',
+        tax: 'Налог',
+        grossTotal: 'Итого',
+        saved: (amt) => `Вы сэкономили ${amt} на этом заказе`,
+        scanToVerify: 'Сканируйте для проверки',
+        scanDesc: 'Криптографическое подтверждение суммы, налога, продавца и времени выдачи чека.',
+        pending: 'ОЖИДАНИЕ',
+        footerTitle: 'СИСТЕМА ЦИФРОВЫХ ЧЕКОВ VALUON',
+        footerLine1: 'Документ подписан криптографическим ключом магазина в инфраструктуре Valuon.',
+        footerLine2: 'Вопросы по проверке — support@valuon.online',
+    },
+    et: {
+        eyebrow: 'VALUON · DIGITAALNE TŠEKK',
+        receipt: 'Tšekk',
+        unnamedStore: 'Nimetu pood',
+        digitalReceipt: 'Digitaalne tšekk',
+        taxId: 'KMKR / REG',
+        regSn: 'KASSA S/N',
+        date: 'Kuupäev',
+        customer: 'Klient',
+        payment: 'Makse',
+        payments: { card: 'Kaart', cash: 'Sularaha', bank_transfer: 'Ülekanne', transfer: 'Ülekanne', online: 'Veebimakse', other: 'Muu' },
+        colItem: 'Toode',
+        colQty: 'Kogus',
+        colPrice: 'Hind',
+        colDiscount: 'Allah.',
+        colTax: 'KM',
+        colTotal: 'Kokku',
+        serviceBadge: 'TEENUS',
+        warrantyPrefix: 'Garantii · ',
+        workWarrantyPrefix: 'Töögarantii · ',
+        day: (n) => (n === 1 ? '1 päev' : `${n} päeva`),
+        month: (n) => (n === 1 ? '1 kuu' : `${n} kuud`),
+        subtotal: 'Vahesumma',
+        discount: 'Allahindlus',
+        netAmount: 'Netosumma',
+        tax: 'KM',
+        grossTotal: 'Kokku',
+        saved: (amt) => `Säästsid sellelt tellimuselt ${amt}`,
+        scanToVerify: 'Skaneeri kontrollimiseks',
+        scanDesc: 'Krüptograafiline kinnitus tšeki summa, maksu, müüja ja aja kohta.',
+        pending: 'OOTEL',
+        footerTitle: 'VALUON DIGITAALNE TŠEKISÜSTEEM',
+        footerLine1: 'Dokument on krüptograafiliselt allkirjastatud müüja võtmega Valuon platvormil.',
+        footerLine2: 'Küsimused kontrollimise kohta — support@valuon.online',
+    },
+    de: {
+        eyebrow: 'VALUON · DIGITALER BELEG',
+        receipt: 'Beleg',
+        unnamedStore: 'Unbenannter Shop',
+        digitalReceipt: 'Digitaler Beleg',
+        taxId: 'UST-ID',
+        regSn: 'KASSE S/N',
+        date: 'Datum',
+        customer: 'Kunde',
+        payment: 'Zahlung',
+        payments: { card: 'Karte', cash: 'Bar', bank_transfer: 'Überweisung', transfer: 'Überweisung', online: 'Online', other: 'Sonstige' },
+        colItem: 'Artikel',
+        colQty: 'Menge',
+        colPrice: 'Preis',
+        colDiscount: 'Rabatt',
+        colTax: 'MwSt.',
+        colTotal: 'Gesamt',
+        serviceBadge: 'SERVICE',
+        warrantyPrefix: 'Garantie · ',
+        workWarrantyPrefix: 'Arbeitsgarantie · ',
+        day: (n) => (n === 1 ? '1 Tag' : `${n} Tage`),
+        month: (n) => (n === 1 ? '1 Monat' : `${n} Monate`),
+        subtotal: 'Zwischensumme',
+        discount: 'Rabatt',
+        netAmount: 'Nettobetrag',
+        tax: 'MwSt.',
+        grossTotal: 'Gesamt',
+        saved: (amt) => `Sie haben ${amt} bei dieser Bestellung gespart`,
+        scanToVerify: 'Zur Prüfung scannen',
+        scanDesc: 'Kryptografischer Nachweis für Betrag, Steuer, Händler und Zeitstempel dieses Belegs.',
+        pending: 'AUSSTEHEND',
+        footerTitle: 'VALUON DIGITALES BELEGSYSTEM',
+        footerLine1: 'Dieses Dokument wurde kryptografisch mit dem Händlerschlüssel über Valuon signiert.',
+        footerLine2: 'Fragen zur Verifizierung — support@valuon.online',
+    },
+    fr: {
+        eyebrow: 'VALUON · REÇU NUMÉRIQUE',
+        receipt: 'Reçu',
+        unnamedStore: 'Boutique',
+        digitalReceipt: 'Reçu numérique',
+        taxId: 'TVA / ID',
+        regSn: 'CAISSE S/N',
+        date: 'Date',
+        customer: 'Client',
+        payment: 'Paiement',
+        payments: { card: 'Carte', cash: 'Espèces', bank_transfer: 'Virement', transfer: 'Virement', online: 'En ligne', other: 'Autre' },
+        colItem: 'Article',
+        colQty: 'Qté',
+        colPrice: 'Prix',
+        colDiscount: 'Remise',
+        colTax: 'TVA',
+        colTotal: 'Total',
+        serviceBadge: 'SERVICE',
+        warrantyPrefix: 'Garantie · ',
+        workWarrantyPrefix: 'Garantie main-d\'œuvre · ',
+        day: (n) => (n === 1 ? '1 jour' : `${n} jours`),
+        month: (n) => `${n} mois`,
+        subtotal: 'Sous-total',
+        discount: 'Remise',
+        netAmount: 'Montant HT',
+        tax: 'TVA',
+        grossTotal: 'Total TTC',
+        saved: (amt) => `Vous avez économisé ${amt} sur cette commande`,
+        scanToVerify: 'Scanner pour vérifier',
+        scanDesc: 'Preuve cryptographique du montant, de la taxe, du vendeur et de l\'horodatage de ce reçu.',
+        pending: 'EN ATTENTE',
+        footerTitle: 'SYSTÈME DE REÇUS NUMÉRIQUES VALUON',
+        footerLine1: 'Ce document est signé cryptographiquement par le commerçant via Valuon.',
+        footerLine2: 'Questions de vérification — support@valuon.online',
+    },
+    es: {
+        eyebrow: 'VALUON · RECIBO DIGITAL',
+        receipt: 'Recibo',
+        unnamedStore: 'Tienda',
+        digitalReceipt: 'Recibo digital',
+        taxId: 'NIF / IVA',
+        regSn: 'CAJA S/N',
+        date: 'Fecha',
+        customer: 'Cliente',
+        payment: 'Pago',
+        payments: { card: 'Tarjeta', cash: 'Efectivo', bank_transfer: 'Transferencia', transfer: 'Transferencia', online: 'Online', other: 'Otro' },
+        colItem: 'Artículo',
+        colQty: 'Cant.',
+        colPrice: 'Precio',
+        colDiscount: 'Dto.',
+        colTax: 'IVA',
+        colTotal: 'Total',
+        serviceBadge: 'SERVICIO',
+        warrantyPrefix: 'Garantía · ',
+        workWarrantyPrefix: 'Garantía de trabajo · ',
+        day: (n) => (n === 1 ? '1 día' : `${n} días`),
+        month: (n) => (n === 1 ? '1 mes' : `${n} meses`),
+        subtotal: 'Subtotal',
+        discount: 'Descuento',
+        netAmount: 'Importe neto',
+        tax: 'IVA',
+        grossTotal: 'Total',
+        saved: (amt) => `Ahorraste ${amt} en este pedido`,
+        scanToVerify: 'Escanear para verificar',
+        scanDesc: 'Prueba criptográfica del total, impuestos, vendedor y fecha de emisión de este recibo.',
+        pending: 'PENDIENTE',
+        footerTitle: 'SISTEMA DE RECIBOS DIGITALES VALUON',
+        footerLine1: 'Este documento está firmado criptográficamente por el comercio a través de Valuon.',
+        footerLine2: 'Consultas de verificación — support@valuon.online',
+    },
+};
+
+function resolveReceiptLang(explicitLang) {
+    const raw = explicitLang
+        || (typeof window !== 'undefined' && typeof window.getValuonLang === 'function' ? window.getValuonLang() : '')
+        || (typeof document !== 'undefined' ? document.documentElement.lang : '')
+        || 'en';
+    const code = String(raw).toLowerCase().split(/[-_]/)[0];
+    return RECEIPT_I18N[code] ? code : 'en';
+}
+
+function getReceiptDict(lang) {
+    return RECEIPT_I18N[lang] || RECEIPT_I18N.en;
+}
+
 // fiscal_hash is a base64-encoded Ed25519 signature, so it's case-sensitive
 // — unlike the placeholder hex string in the original mockup, it must not
 // be uppercased (that would silently fold distinct signatures together).
-function formatFiscalHashChip(hash) {
-    if (!hash) return 'PENDING';
+function formatFiscalHashChip(hash, pendingLabel = 'PENDING') {
+    if (!hash) return pendingLabel;
     const clean = String(hash).replace(/\s+/g, '').slice(0, 16);
-    if (!clean) return 'PENDING';
+    if (!clean) return pendingLabel;
     return clean.match(/.{1,4}/g).join(' ');
 }
 
@@ -115,37 +360,30 @@ function initialsFor(name) {
     return (words[0][0] + words[1][0]).toUpperCase();
 }
 
-function formatDate(isoString) {
+function formatDate(isoString, lang = 'en') {
     if (!isoString) return '—';
+    const locale = RECEIPT_LOCALE_MAP[lang] || 'en-US';
     const raw = String(isoString).trim();
     if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) {
         const [y, m, day] = raw.split('-').map(Number);
         const d = new Date(y, m - 1, day);
         if (Number.isNaN(d.getTime())) return '—';
-        return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+        return d.toLocaleDateString(locale, { month: 'short', day: 'numeric', year: 'numeric' });
     }
     const d = new Date(raw);
     if (Number.isNaN(d.getTime())) return '—';
-    const datePart = d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
-    const timePart = d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: false });
+    const datePart = d.toLocaleDateString(locale, { month: 'short', day: 'numeric', year: 'numeric' });
+    const timePart = d.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit', hour12: false });
     return `${datePart} · ${timePart}`;
 }
 
-const PAYMENT_LABELS = {
-    card: 'Card',
-    cash: 'Cash',
-    bank_transfer: 'Bank Transfer',
-    transfer: 'Bank Transfer',
-    online: 'Online',
-    other: 'Other',
-};
-function formatPayment(method) {
+function formatPayment(method, dict) {
     if (!method) return '—';
-    return PAYMENT_LABELS[method] || (method.charAt(0).toUpperCase() + method.slice(1));
+    return dict.payments[method] || (method.charAt(0).toUpperCase() + method.slice(1));
 }
 
-function moneyFormatter(currency) {
-    return (v) => window.formatCurrency(Number(v) || 0, currency || 'EUR', 'en');
+function moneyFormatter(currency, lang = 'en') {
+    return (v) => window.formatCurrency(Number(v) || 0, currency || 'EUR', lang);
 }
 
 function crosshair(vSide, hSide) {
@@ -157,7 +395,7 @@ function crosshair(vSide, hSide) {
     return wrap;
 }
 
-function buildHeader(receipt, shop, opts) {
+function buildHeader(receipt, shop, opts, lang, dict) {
     const wrap = el('div', { display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '24px', marginBottom: '34px' });
 
     const left = el('div', { display: 'flex', alignItems: 'flex-start', gap: '18px', minWidth: '0', flex: '1 1 auto' });
@@ -179,13 +417,13 @@ function buildHeader(receipt, shop, opts) {
     left.appendChild(avatar);
 
     const info = el('div', { minWidth: '0', flex: '1 1 auto' });
-    const shopName = shop.shop_name || 'Unnamed Store';
+    const shopName = shop.shop_name || dict.unnamedStore;
     info.appendChild(el('h1', {
         fontFamily: FONT_SERIF, fontWeight: '600', fontSize: titleFontSizeFor(shopName), letterSpacing: '-0.01em',
         margin: '0 0 10px', lineHeight: '1.15', overflowWrap: 'break-word',
     }, { text: shopName }));
 
-    const countryName = typeof window.countryName === 'function' ? window.countryName(shop.country, 'en') : shop.country;
+    const countryName = typeof window.countryName === 'function' ? window.countryName(shop.country, lang) : shop.country;
     const locationLine = [shop.address, countryName].filter(Boolean).join(', ');
     if (locationLine) {
         info.appendChild(el('p', {
@@ -208,8 +446,8 @@ function buildHeader(receipt, shop, opts) {
     }
 
     const idLine = [];
-    if (shop.tax_id) idLine.push(`TAX ID ${shop.tax_id}`);
-    if (receipt.pos_serial) idLine.push(`REG S/N ${receipt.pos_serial}`);
+    if (shop.tax_id) idLine.push(`${dict.taxId} ${shop.tax_id}`);
+    if (receipt.pos_serial) idLine.push(`${dict.regSn} ${receipt.pos_serial}`);
     if (idLine.length) {
         info.appendChild(el('p', {
             margin: '10px 0 0', fontFamily: FONT_MONO, fontSize: '11px', color: COLORS.muted,
@@ -222,7 +460,7 @@ function buildHeader(receipt, shop, opts) {
     const right = el('div', { textAlign: 'right', flex: 'none', minWidth: '0' });
     right.appendChild(el('div', {
         fontFamily: FONT_MONO, fontSize: '10px', letterSpacing: '0.14em', color: COLORS.muted, textTransform: 'uppercase',
-    }, { text: 'Receipt' }));
+    }, { text: dict.receipt }));
     const serial = receipt.receipt_number ? `RCP-${receipt.receipt_number}` : `RCP-${String(receipt.id || '').slice(0, 8).toUpperCase()}`;
     right.appendChild(el('div', {
         fontFamily: FONT_MONO, fontSize: '22px', fontWeight: '500', marginTop: '8px', color: COLORS.text,
@@ -245,7 +483,7 @@ function metaCol(label, value, opts = {}) {
     return col;
 }
 
-function buildTopBlock(receipt, shop, opts) {
+function buildTopBlock(receipt, shop, opts, lang, dict) {
     const block = atomic(el('div', {}));
 
     const eyebrow = el('div', {
@@ -253,22 +491,22 @@ function buildTopBlock(receipt, shop, opts) {
         letterSpacing: '0.14em', color: COLORS.muted, textTransform: 'uppercase', marginBottom: '40px',
     });
     eyebrow.appendChild(el('span', { width: '6px', height: '6px', borderRadius: '50%', background: COLORS.accent, flex: 'none' }));
-    eyebrow.appendChild(el('span', {}, { text: 'VALUON · DIGITAL RECEIPT' }));
+    eyebrow.appendChild(el('span', {}, { text: dict.eyebrow }));
     eyebrow.appendChild(el('span', { flex: '1', height: '1px', background: COLORS.divider }));
     block.appendChild(eyebrow);
 
-    block.appendChild(buildHeader(receipt, shop, opts));
+    block.appendChild(buildHeader(receipt, shop, opts, lang, dict));
     block.appendChild(el('div', { height: '1px', background: COLORS.divider }));
 
     const grid = el('div', { display: 'flex', padding: '26px 0' });
-    grid.appendChild(metaCol('Date', formatDate(receipt.purchase_date), { padding: '0 20px 0 0' }));
+    grid.appendChild(metaCol(dict.date, formatDate(receipt.purchase_date, lang), { padding: '0 20px 0 0' }));
 
     const contactLines = getCustomerContactLines(receipt);
     const customerCol = el('div', { padding: '0 20px', minWidth: '0', borderLeft: `1px solid ${COLORS.divider}` });
     customerCol.appendChild(el('div', {
         fontFamily: FONT_MONO, fontSize: '10px', letterSpacing: '0.12em', textTransform: 'uppercase',
         color: COLORS.muted, marginBottom: '7px',
-    }, { text: 'Customer' }));
+    }, { text: dict.customer }));
     if (contactLines.length === 0) {
         customerCol.appendChild(el('div', {
             fontSize: '14.5px', fontWeight: '500', overflowWrap: 'break-word', minWidth: '0',
@@ -286,30 +524,30 @@ function buildTopBlock(receipt, shop, opts) {
     }
     grid.appendChild(customerCol);
 
-    grid.appendChild(metaCol('Payment', formatPayment(receipt.payment_method), { border: true, padding: '0 0 0 20px' }));
+    grid.appendChild(metaCol(dict.payment, formatPayment(receipt.payment_method, dict), { border: true, padding: '0 0 0 20px' }));
     grid.style.display = 'grid';
-    grid.style.gridTemplateColumns = '0.7fr 1.75fr 0.55fr';
+    grid.style.gridTemplateColumns = '0.75fr 1.55fr 0.7fr';
     block.appendChild(grid);
 
     return block;
 }
 
-function tableHeaderRow() {
+function tableHeaderRow(dict) {
     const cols = [
-        ['Item', 'left'], ['Qty', 'right'], ['Price', 'right'], ['Discount', 'right'], ['Tax', 'right'], ['Total', 'right'],
+        [dict.colItem, 'left', true], [dict.colQty, 'right', false], [dict.colPrice, 'right', false], [dict.colDiscount, 'right', false], [dict.colTax, 'right', false], [dict.colTotal, 'right', false],
     ];
     const tr = el('tr', {});
-    cols.forEach(([label, align]) => {
+    cols.forEach(([label, align, isItem]) => {
         tr.appendChild(el('th', {
-            width: label === 'Item' ? '36%' : undefined, textAlign: align, fontFamily: FONT_MONO, fontSize: '10px',
+            width: isItem ? '36%' : undefined, textAlign: align, fontFamily: FONT_MONO, fontSize: '10px',
             letterSpacing: '0.12em', textTransform: 'uppercase', color: COLORS.muted, fontWeight: '500',
-            padding: '0 0 14px', borderBottom: `1px solid ${COLORS.text}`,
+            padding: isItem ? '0 0 14px' : '0 0 14px 8px', whiteSpace: 'nowrap', borderBottom: `1px solid ${COLORS.text}`,
         }, { text: label }));
     });
     return tr;
 }
 
-function itemRow(item, isLast, moneyFn) {
+function itemRow(item, isLast, moneyFn, dict) {
     const borderColor = isLast ? COLORS.text : COLORS.divider;
     const tr = atomic(el('tr', {}));
 
@@ -333,17 +571,15 @@ function itemRow(item, isLast, moneyFn) {
             letterSpacing: '0.05em',
             verticalAlign: 'middle',
             whiteSpace: 'nowrap',
-        }, { text: 'SERVICE' }));
+        }, { text: dict.serviceBadge }));
     }
     nameCell.appendChild(titleWrap);
     const wDays = Math.trunc(Number(item.warranty_days ?? item.warrantyDays ?? 0) || 0);
     const wMonths = Math.trunc(Number(item.warranty_months ?? item.warrantyMonths ?? 0) || 0);
     if (wDays > 0 || wMonths > 0) {
         const warrantyDiv = el('div', { fontSize: '12px', color: COLORS.secondary, overflowWrap: 'break-word' });
-        warrantyDiv.appendChild(el('span', { color: COLORS.muted }, { text: isService ? 'Work warranty · ' : 'Warranty · ' }));
-        const wLabel = wDays > 0
-            ? (wDays === 1 ? '1 day' : `${wDays} days`)
-            : (wMonths === 1 ? '1 month' : `${wMonths} months`);
+        warrantyDiv.appendChild(el('span', { color: COLORS.muted }, { text: isService ? dict.workWarrantyPrefix : dict.warrantyPrefix }));
+        const wLabel = wDays > 0 ? dict.day(wDays) : dict.month(wMonths);
         warrantyDiv.appendChild(document.createTextNode(wLabel));
         nameCell.appendChild(warrantyDiv);
     }
@@ -380,28 +616,28 @@ function itemRow(item, isLast, moneyFn) {
     return tr;
 }
 
-function buildItemsTable(items, moneyFn) {
+function buildItemsTable(items, moneyFn, dict) {
     const table = el('table', { width: '100%', borderCollapse: 'collapse', marginTop: '6px' });
     // Marked atomic so a page break can never land inside the header row
     // itself — receipt-generator.js separately crops this band out to
     // repeat it atop continuation pages, and relies on it staying intact.
     const thead = atomic(el('thead', {}));
-    thead.appendChild(tableHeaderRow());
+    thead.appendChild(tableHeaderRow(dict));
     table.appendChild(thead);
 
     const tbody = el('tbody', {});
-    items.forEach((item, i) => tbody.appendChild(itemRow(item, i === items.length - 1, moneyFn)));
+    items.forEach((item, i) => tbody.appendChild(itemRow(item, i === items.length - 1, moneyFn, dict)));
     table.appendChild(tbody);
 
     return table;
 }
 
-function buildTotalsBlock(receipt, items, moneyFn) {
+function buildTotalsBlock(receipt, items, moneyFn, dict) {
     const block = atomic(el('div', { display: 'flex', justifyContent: 'flex-end', marginTop: '28px' }));
-    const box = el('div', { width: '300px', background: COLORS.rowBg, padding: '18px 22px', display: 'flex', flexDirection: 'column' });
+    const box = el('div', { width: '320px', background: COLORS.rowBg, padding: '18px 22px', display: 'flex', flexDirection: 'column' });
 
     const row = (label, value, style = {}) => {
-        const r = el('div', { display: 'flex', justifyContent: 'space-between', fontSize: '13px', padding: '6px 0', color: COLORS.secondary, ...style });
+        const r = el('div', { display: 'flex', justifyContent: 'space-between', gap: '12px', fontSize: '13px', padding: '6px 0', color: COLORS.secondary, ...style });
         r.appendChild(el('span', {}, { text: label }));
         r.appendChild(el('span', {}, { text: value }));
         return r;
@@ -425,24 +661,24 @@ function buildTotalsBlock(receipt, items, moneyFn) {
     }
 
     if (totalNetDiscount > 0.005) {
-        box.appendChild(row('Subtotal', moneyFn(netTotal + totalNetDiscount)));
-        box.appendChild(row('Discount', `−${moneyFn(totalNetDiscount)}`, { color: COLORS.discountText, fontWeight: '500' }));
+        box.appendChild(row(dict.subtotal, moneyFn(netTotal + totalNetDiscount)));
+        box.appendChild(row(dict.discount, `−${moneyFn(totalNetDiscount)}`, { color: COLORS.discountText, fontWeight: '500' }));
     }
-    box.appendChild(row('Net amount', moneyFn(netTotal)));
+    box.appendChild(row(dict.netAmount, moneyFn(netTotal)));
 
     const rates = [...new Set(items.map((it) => (it.vat_rate !== undefined && it.vat_rate !== null ? Number(it.vat_rate) : null)).filter((v) => v !== null))].sort((a, b) => a - b);
-    const vatLabel = rates.length <= 1 ? `Tax${rates.length ? ` (${rates[0]}%)` : ''}` : `Tax (${rates.join('/')}%)`;
+    const vatLabel = rates.length <= 1 ? `${dict.tax}${rates.length ? ` (${rates[0]}%)` : ''}` : `${dict.tax} (${rates.join('/')}%)`;
     const vatRow = row(vatLabel, moneyFn(vatAmount));
     vatRow.style.flexWrap = 'wrap';
     box.appendChild(vatRow);
 
     const grossRow = el('div', {
-        display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginTop: '12px',
+        display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: '12px', marginTop: '12px',
         paddingTop: '16px', borderTop: `1px solid ${COLORS.text}`,
     });
     grossRow.appendChild(el('span', {
         fontFamily: FONT_MONO, fontSize: '11px', letterSpacing: '0.1em', textTransform: 'uppercase', color: COLORS.text,
-    }, { text: 'Gross total' }));
+    }, { text: dict.grossTotal }));
     grossRow.appendChild(el('span', {
         fontFamily: FONT_SERIF, fontWeight: '600', fontSize: '29px', color: COLORS.text, overflowWrap: 'break-word', textAlign: 'right',
     }, { text: moneyFn(grossTotal) }));
@@ -455,12 +691,12 @@ function buildTotalsBlock(receipt, items, moneyFn) {
     if (totalGrossDiscount > 0.005) {
         wrapper.appendChild(el('div', {
             marginTop: '10px', textAlign: 'right', fontSize: '11.5px', color: COLORS.accent,
-        }, { text: `You saved ${moneyFn(totalGrossDiscount)} on this order` }));
+        }, { text: dict.saved(moneyFn(totalGrossDiscount)) }));
     }
     return wrapper;
 }
 
-function buildVerifyBlock(receipt, qrDataUrl) {
+function buildVerifyBlock(receipt, qrDataUrl, dict) {
     const block = atomic(el('div', {
         marginTop: '48px', padding: '24px', background: COLORS.rowBg, display: 'flex',
         alignItems: 'center', justifyContent: 'space-between', gap: '24px', flexWrap: 'wrap',
@@ -474,13 +710,13 @@ function buildVerifyBlock(receipt, qrDataUrl) {
         }, { attrs: { src: qrDataUrl } }));
     }
     const textCol = el('div', { minWidth: '0' });
-    textCol.appendChild(el('h4', { margin: '0 0 5px', fontSize: '13.5px', fontWeight: '600' }, { text: 'Scan to verify' }));
+    textCol.appendChild(el('h4', { margin: '0 0 5px', fontSize: '13.5px', fontWeight: '600' }, { text: dict.scanToVerify }));
     textCol.appendChild(el('p', {
         margin: '0', fontSize: '11.5px', color: COLORS.secondary, lineHeight: '1.5', maxWidth: '230px', overflowWrap: 'break-word',
-    }, { text: 'Cryptographic proof of the total, tax, seller identity and timestamp on this receipt.' }));
+    }, { text: dict.scanDesc }));
     textCol.appendChild(el('div', {
         marginTop: '8px', fontFamily: FONT_MONO, fontSize: '10.5px', color: COLORS.muted, letterSpacing: '0.06em', overflowWrap: 'break-word',
-    }, { text: formatFiscalHashChip(receipt.fiscal_hash) }));
+    }, { text: formatFiscalHashChip(receipt.fiscal_hash, dict.pending) }));
     left.appendChild(textCol);
     block.appendChild(left);
 
@@ -525,35 +761,37 @@ function buildVerifyBlock(receipt, qrDataUrl) {
     return block;
 }
 
-function buildFooter() {
+function buildFooter(dict) {
     const block = atomic(el('div', {
         marginTop: '36px', paddingTop: '20px', borderTop: `1px solid ${COLORS.divider}`, textAlign: 'center',
         fontSize: '10.5px', color: COLORS.muted, lineHeight: '1.6',
     }));
     const strong = el('strong', {
         color: COLORS.secondary, fontFamily: FONT_MONO, fontSize: '10px', letterSpacing: '0.1em',
-    }, { text: 'VALUON DIGITAL RECEIPT SYSTEM' });
+    }, { text: dict.footerTitle });
     block.appendChild(strong);
     block.appendChild(document.createElement('br'));
-    block.appendChild(document.createTextNode('This document complies with international fiscal standards, signed by the Valuon digital infrastructure.'));
+    block.appendChild(document.createTextNode(dict.footerLine1));
     block.appendChild(document.createElement('br'));
-    block.appendChild(document.createTextNode('Verification questions — support@valuon.online'));
+    block.appendChild(document.createTextNode(dict.footerLine2));
     return block;
 }
 
 /**
  * @param {object} receipt - business_receipts row (+ receipt_items[])
  * @param {object} shop - shop_name/address/tax_id/country/currency/logo_path
- * @param {object} opts - { logoDataUrl, qrDataUrl }
+ * @param {object} opts - { logoDataUrl, qrDataUrl, lang }
  * @returns {HTMLElement} the card, already appended off-screen to <body>
  */
 export function buildReceiptCard(receipt, shop, opts = {}) {
+    const lang = resolveReceiptLang(opts.lang);
+    const dict = getReceiptDict(lang);
     const safeShop = shop || {};
     const items = Array.isArray(receipt.receipt_items) && receipt.receipt_items.length > 0
         ? receipt.receipt_items
-        : [{ item_name: safeShop.shop_name || 'Digital Receipt', qty: 1, unit_price: Number(receipt.net_total) || Number(receipt.gross_total) || 0, vat_rate: 0, net_total: Number(receipt.net_total) || 0, gross_total: Number(receipt.gross_total) || 0 }];
+        : [{ item_name: safeShop.shop_name || dict.digitalReceipt, qty: 1, unit_price: Number(receipt.net_total) || Number(receipt.gross_total) || 0, vat_rate: 0, net_total: Number(receipt.net_total) || 0, gross_total: Number(receipt.gross_total) || 0 }];
 
-    const moneyFn = moneyFormatter(receipt.currency || safeShop.currency || 'EUR');
+    const moneyFn = moneyFormatter(receipt.currency || safeShop.currency || 'EUR', lang);
 
     const card = el('div', {
         position: 'fixed', top: '0', left: '-10000px', width: `${CARD_WIDTH}px`, boxSizing: 'border-box',
@@ -577,11 +815,11 @@ export function buildReceiptCard(receipt, shop, opts = {}) {
     card.appendChild(watermark);
 
     const content = el('div', { position: 'relative', zIndex: '1', display: 'flex', flexDirection: 'column' });
-    content.appendChild(buildTopBlock(receipt, safeShop, opts));
-    content.appendChild(buildItemsTable(items, moneyFn));
-    content.appendChild(buildTotalsBlock(receipt, items, moneyFn));
-    content.appendChild(buildVerifyBlock(receipt, opts.qrDataUrl));
-    content.appendChild(buildFooter());
+    content.appendChild(buildTopBlock(receipt, safeShop, opts, lang, dict));
+    content.appendChild(buildItemsTable(items, moneyFn, dict));
+    content.appendChild(buildTotalsBlock(receipt, items, moneyFn, dict));
+    content.appendChild(buildVerifyBlock(receipt, opts.qrDataUrl, dict));
+    content.appendChild(buildFooter(dict));
     card.appendChild(content);
 
     document.body.appendChild(card);

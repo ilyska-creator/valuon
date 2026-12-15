@@ -6906,10 +6906,9 @@ html.tg-miniapp .cookie-banner {
 }
 
 html.tg-miniapp .bottom-nav {
-    height: auto;
-    min-height: 60px;
-    padding-top: 4px;
-    padding-bottom: max(env(safe-area-inset-bottom, 0px), 8px);
+    height: 60px;
+    padding: 0;
+    bottom: max(12px, calc(env(safe-area-inset-bottom, 0px) - 8px));
 }
 
 /* === List Pagination ("Load more" for My Items & My Receipts) === */
