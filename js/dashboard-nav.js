@@ -68,7 +68,10 @@ document.addEventListener('DOMContentLoaded', () => {
         sidebarLinks.forEach(l => l.classList.remove('active'));
         bottomLinks.forEach(l => l.classList.remove('active'));
 
-        views.forEach(view => view.classList.remove('active'));
+        views.forEach(view => {
+            view.classList.remove('active');
+            view.setAttribute('aria-hidden', 'true');
+        });
 
         const sidebarLink = document.querySelector(`.sidebar-nav .nav-item[href="#${targetId}"]`);
         if (sidebarLink) sidebarLink.classList.add('active');
@@ -82,6 +85,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const view = document.getElementById(targetId);
         if (view) {
             view.classList.add('active');
+            view.removeAttribute('aria-hidden');
             if (targetId === 'view-settings' || targetId === 'view-receipts' || targetId === 'view-more') {
                 requestAnimationFrame(() => {
                     view.querySelectorAll('[data-animate]').forEach(el => el.classList.add('is-visible'));

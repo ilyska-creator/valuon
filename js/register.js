@@ -1,12 +1,12 @@
-import { supabase, setSessionOnly } from './supabase-client.js?v=202612161021';
-import { checkSignupRateLimit, isValidEmail, logError, mountTurnstile, executeTurnstileOnDemand, clearTurnstileOnDemand, getResendCooldownLeft, setResendCooldown } from './security.js?v=202612161021';
-import { initPasswordStrength, checkPasswordStrength, initPasswordMatch } from './password-strength.js?v=202612161021';
-import { getAuthSession } from './dashboard-auth.js?v=202612161021';
-import { prefersReducedMotion } from './segmented-indicator.js?v=202612161021';
-import { haptic } from './ui-effects.js?v=202612161021';
+import { supabase, setSessionOnly } from './supabase-client.js?v=202612161055';
+import { checkSignupRateLimit, isValidEmail, logError, mountTurnstile, executeTurnstileOnDemand, clearTurnstileOnDemand, getResendCooldownLeft, setResendCooldown } from './security.js?v=202612161055';
+import { initPasswordStrength, checkPasswordStrength, initPasswordMatch } from './password-strength.js?v=202612161055';
+import { getAuthSession } from './dashboard-auth.js?v=202612161055';
+import { prefersReducedMotion } from './segmented-indicator.js?v=202612161055';
+import { haptic } from './ui-effects.js?v=202612161055';
 import {
     linkTelegramInMiniApp,
-} from './telegram-miniapp.js?v=202612161021';
+} from './telegram-miniapp.js?v=202612161055';
 
 const getLang = () => (window.getValuonLang ? window.getValuonLang() : 'en');
 
@@ -470,14 +470,35 @@ document.addEventListener('DOMContentLoaded', async () => {
                 } else {
                     const confirmScreen = document.getElementById('register-confirm-screen');
                     if (confirmScreen) {
+                        if (confirmScreen._otpAbort) {
+                            try { confirmScreen._otpAbort.abort(); } catch (_) {}
+                        }
+                        const otpAbort = new AbortController();
+                        confirmScreen._otpAbort = otpAbort;
+                        const sigOpt = { signal: otpAbort.signal };
+
                         const confirmIcon = document.getElementById('register-confirm-icon');
                         const titleEl = document.getElementById('register-confirm-title');
                         const descEl = document.getElementById('register-confirm-desc');
                         const resendBtn = document.getElementById('register-resend-btn');
+                        const changeEmailBtn = document.getElementById('register-change-email-btn');
                         const otpWrap = document.getElementById('register-otp-inputs');
                         const otpDigits = Array.from(otpWrap?.querySelectorAll('.otp-digit') || []);
                         const otpErrorEl = document.getElementById('register-otp-error');
                         const otpVerifyBtn = document.getElementById('register-otp-verify-btn');
+
+                        otpDigits.forEach((el) => {
+                            el.disabled = false;
+                            el.value = '';
+                            el.classList.remove('is-filled', 'is-error');
+                        });
+                        otpWrap?.classList.remove('is-verified');
+                        confirmIcon?.classList.remove('is-verified');
+                        if (otpVerifyBtn) {
+                            delete otpVerifyBtn.dataset.busy;
+                            otpVerifyBtn.disabled = true;
+                            otpVerifyBtn.textContent = tr('reg_confirm_verify_btn', 'Verify code');
+                        }
 
                         const updateConfirmCopy = () => {
                             if (titleEl) titleEl.textContent = tr('reg_confirm_title', 'Enter verification code');
@@ -492,7 +513,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                             }
                         };
                         updateConfirmCopy();
-                        window.addEventListener('lang-changed', () => updateConfirmCopy());
+                        window.addEventListener('lang-changed', () => updateConfirmCopy(), sigOpt);
 
                         let isVerifyingOtp = false;
                         const getOtpCode = () => otpDigits.map((el) => el.value.replace(/\D/g, '')).join('');
@@ -614,7 +635,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                                 } else if (getOtpCode().length === otpDigits.length) {
                                     submitOtpCode();
                                 }
-                            });
+                            }, sigOpt);
                             input.addEventListener('keydown', (e) => {
                                 if (e.key === 'Backspace' && !input.value && idx > 0) {
                                     e.preventDefault();
@@ -631,16 +652,16 @@ document.addEventListener('DOMContentLoaded', async () => {
                                     e.preventDefault();
                                     submitOtpCode();
                                 }
-                            });
+                            }, sigOpt);
                             input.addEventListener('paste', (e) => {
                                 e.preventDefault();
                                 const pasted = (e.clipboardData || window.clipboardData)?.getData('text') || '';
                                 fillFromString(pasted, idx);
-                            });
-                            input.addEventListener('focus', () => input.select());
+                            }, sigOpt);
+                            input.addEventListener('focus', () => input.select(), sigOpt);
                         });
 
-                        otpVerifyBtn?.addEventListener('click', submitOtpCode);
+                        otpVerifyBtn?.addEventListener('click', submitOtpCode, sigOpt);
 
                         let resendCooldownTimer = null;
                         const renderResendCooldown = () => {
@@ -669,7 +690,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
                         window.addEventListener('lang-changed', () => {
                             if (getResendCooldownLeft(email) > 0) renderResendCooldown();
-                        });
+                        }, sigOpt);
 
                         if (getResendCooldownLeft(email) > 0) {
                             startResendCooldown(0);
@@ -709,6 +730,49 @@ document.addEventListener('DOMContentLoaded', async () => {
                                     resendBtn.textContent = tr('reg_confirm_resend', 'Resend code');
                                 } finally {
                                     clearTurnstileOnDemand('resend-turnstile');
+                                }
+                            };
+                        }
+                        if (changeEmailBtn) {
+                            changeEmailBtn.onclick = () => {
+                                if (resendCooldownTimer) {
+                                    clearInterval(resendCooldownTimer);
+                                    resendCooldownTimer = null;
+                                }
+                                clearTurnstileOnDemand('resend-turnstile');
+                                otpAbort.abort();
+                                if (otpErrorEl) {
+                                    otpErrorEl.textContent = '';
+                                    otpErrorEl.classList.add('hidden');
+                                }
+                                confirmScreen.classList.add('hidden');
+                                confirmScreen.classList.remove('is-entering');
+                                registerForm.classList.remove('hidden');
+                                stepperEl?.classList.remove('hidden');
+                                oauthBlock?.classList.remove('hidden');
+                                const authCardBack = registerForm.closest('.auth-card');
+                                authCardBack?.querySelector('.auth-logo h1')?.classList.remove('hidden');
+                                authCardBack?.querySelector('.auth-subtitle')?.classList.remove('hidden');
+                                if (!Boolean(typeof window !== 'undefined' && window.Telegram?.WebApp?.initData)) {
+                                    authCardBack?.querySelector('#google-oauth-btn')?.classList.remove('hidden');
+                                    authCardBack?.querySelector('.auth-divider')?.classList.remove('hidden');
+                                }
+                                authCardBack?.querySelector('.oauth-terms-note')?.classList.remove('hidden');
+                                isRegisterSubmitting = false;
+                                if (btn) {
+                                    btn.innerHTML = originalText;
+                                    btn.disabled = false;
+                                }
+                                if (otherBtn) otherBtn.disabled = false;
+                                if (backBtn) backBtn.disabled = false;
+                                if (typeof turnstile !== 'undefined' && registerWidgetId !== null) {
+                                    try { turnstile.reset(registerWidgetId); } catch (_) {}
+                                }
+                                if (typeof goToRegStep === 'function') goToRegStep(1);
+                                const emailEl = document.getElementById('email');
+                                if (emailEl) {
+                                    emailEl.focus();
+                                    emailEl.select();
                                 }
                             };
                         }

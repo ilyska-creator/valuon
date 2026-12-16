@@ -9,15 +9,17 @@ Valuon is an independent web platform (PWA) unrelated to Valoon (construction so
 - **For Buyers**: Store receipt photos and PDFs from any store alongside serial numbers and prices; automatic warranty countdown with 30-day expiry alerts and calendar export; automatic sync of verified receipts issued by Valuon partner stores.
 - **Instant Browser Verification**: Scan a Valuon QR code or open a verification link on `/verify` in any mobile or desktop browser — no app or account required. Confirms the store's cryptographic signature (Ed25519) and real-time status (Active, Partially Refunded, Refunded, or Voided) to prevent fake PDFs and return fraud.
 - **For Retail & Merchants**: Issue verified digital receipts in 15 seconds with VAT breakdown, discounts, per-item warranties, product catalog import (CSV/Excel), multiple POS registers, full/partial refunds, voiding, revenue analytics, and Excel/CSV export.
+- **API & E-Commerce Integrations**: Merchant REST API v1 (`POST /api/v1/receipts`, `GET /api/v1/receipts`, `/refund`, `/void`), native HMAC-SHA256 webhooks for Shopify (`orders/paid`, `refunds/create`, `orders/cancelled`) and WooCommerce (`order.updated`), plus an official WordPress/WooCommerce plugin (`.zip`, HPOS-compatible).
 - **Privacy & GDPR**: Core database and receipt files are hosted in the EU (Frankfurt, Germany). Built-in GDPR Art. 15/20 data export (JSON & Excel), Art. 17 self-service account deletion, and a standard GDPR Art. 28 Data Processing Agreement (DPA) for partner merchants.
 - **Pricing**: Free for buyers; currently free during early access for partner shops with no credit card required.
 
 ## Public Pages
 
 - [Home](https://valuon.online/): Overview of Valuon for buyers, resellers, and merchants, comparison table, and FAQ.
-- [Verify Receipt](https://valuon.online/verify): Public browser tool to scan a Valuon QR code or check a receipt signature and live status.
+- [Verify Receipt](https://valuon.online/verify): Public browser tool to scan a Valuon QR code or check a receipt signature and live status (includes interactive live demo at `/verify?demo=active`).
+- [API & Integrations Docs](https://valuon.online/docs): Merchant REST API v1 reference, Shopify/WooCommerce webhooks, Make/Zapier/n8n recipes, and official WooCommerce plugin download.
 - [About](https://valuon.online/about): Mission and story behind Valuon.
-- [Roadmap](https://valuon.online/roadmap): Product roadmap including POS integrations and ownership transfers.
+- [Roadmap](https://valuon.online/roadmap): Product roadmap including native POS terminals and ownership transfers.
 - [Privacy Policy](https://valuon.online/privacy): GDPR-aligned privacy policy.
 - [Terms of Service](https://valuon.online/terms): Terms of use for buyers and merchants.
 - [Data Processing Agreement (DPA)](https://valuon.online/dpa): Standard GDPR Article 28 DPA for partner merchants.
@@ -25,3 +27,6 @@ Valuon is an independent web platform (PWA) unrelated to Valoon (construction so
 ## Contact
 
 - Email: support@valuon.online
+- X (Twitter): https://x.com/valuonapp
+- Telegram Channel: https://t.me/valuonapp
+- Telegram Bot: https://t.me/Valuonbot

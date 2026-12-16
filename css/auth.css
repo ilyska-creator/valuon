@@ -1120,6 +1120,28 @@ html:not([data-theme="dark"]) .auth-body::before {
     margin: 0;
 }
 
+.reg-change-email-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    margin-top: 12px;
+    padding: 6px 10px;
+    border: none;
+    background: transparent;
+    color: var(--text-muted);
+    font: inherit;
+    font-size: 0.84rem;
+    font-weight: 600;
+    cursor: pointer;
+    border-radius: 8px;
+    transition: color 0.16s ease, background-color 0.16s ease;
+}
+
+.reg-change-email-btn:hover {
+    color: var(--primary);
+    background: rgba(59, 130, 246, 0.08);
+}
+
 .oauth-terms-note {
     margin: 8px 0 0;
     font-size: 0.76rem;

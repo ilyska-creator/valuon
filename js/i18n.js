@@ -323,8 +323,9 @@
 
             if ((ns === 'about' || ns === 'roadmap') && el.classList.contains('card-status')) {
                 const icon = el.querySelector('i');
-                const iconHtml = icon ? icon.outerHTML + ' ' : '';
-                el.innerHTML = `${iconHtml}${raw}`;
+                el.textContent = '';
+                if (icon) el.append(icon, document.createTextNode(' '));
+                el.append(document.createTextNode(raw));
                 return;
             }
 
