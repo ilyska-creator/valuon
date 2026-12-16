@@ -53,7 +53,8 @@
             settings_hint: 'You can always return to this guide later in Settings → App',
             got_it: 'Got it',
             close: 'Close',
-            sw_update: 'A new version of Valuon is ready — refresh to update',
+            sw_update: 'New version of Valuon is ready',
+            sw_update_btn: 'Update',
             offline: 'You are offline',
             online: 'Back online',
         },
@@ -86,7 +87,8 @@
             settings_hint: 'Вы всегда сможете вернуться к этой инструкции в Настройках → Приложение',
             got_it: 'Понятно',
             close: 'Закрыть',
-            sw_update: 'Доступна новая версия Valuon — обновите страницу',
+            sw_update: 'Доступна новая версия Valuon',
+            sw_update_btn: 'Обновить',
             offline: 'Нет подключения к интернету',
             online: 'Соединение восстановлено',
         },
@@ -119,7 +121,8 @@
             settings_hint: 'Selle juhendi juurde saad alati naasta Seaded → Rakendus alt',
             got_it: 'Selge',
             close: 'Sulge',
-            sw_update: 'Valuoni uus versioon on saadaval — värskenda lehte',
+            sw_update: 'Valuoni uus versioon on saadaval',
+            sw_update_btn: 'Värskenda',
             offline: 'Internetiühendus puudub',
             online: 'Ühendus taastatud',
         },
@@ -152,7 +155,8 @@
             settings_hint: 'Diese Anleitung findest du jederzeit unter Einstellungen → App',
             got_it: 'Verstanden',
             close: 'Schließen',
-            sw_update: 'Eine neue Version von Valuon ist verfügbar — Seite neu laden',
+            sw_update: 'Neue Version von Valuon verfügbar',
+            sw_update_btn: 'Aktualisieren',
             offline: 'Du bist offline',
             online: 'Wieder online',
         },
@@ -185,7 +189,8 @@
             settings_hint: 'Retrouvez ce guide à tout moment dans Paramètres → Application',
             got_it: 'Compris',
             close: 'Fermer',
-            sw_update: 'Une nouvelle version de Valuon est disponible — actualisez la page',
+            sw_update: 'Nouvelle version de Valuon disponible',
+            sw_update_btn: 'Mettre à jour',
             offline: 'Vous êtes hors ligne',
             online: 'Connexion rétablie',
         },
@@ -218,7 +223,8 @@
             settings_hint: 'Siempre puedes volver a esta guía en Ajustes → Aplicación',
             got_it: 'Entendido',
             close: 'Cerrar',
-            sw_update: 'Hay una nueva versión de Valuon — actualiza la página',
+            sw_update: 'Nueva versión de Valuon disponible',
+            sw_update_btn: 'Actualizar',
             offline: 'Sin conexión a internet',
             online: 'Conexión restablecida',
         },
@@ -707,6 +713,149 @@
         || window.location.hostname === 'localhost'
         || window.location.hostname === '127.0.0.1';
 
+    const PAGE_ASSET_VERSION = (() => {
+        try {
+            const src = document.currentScript?.src
+                || document.querySelector('script[src*="pwa.js"]')?.getAttribute('src')
+                || '';
+            const m = src.match(/[?&]v=([^&#]+)/);
+            return m ? m[1] : '';
+        } catch (_) {
+            return '';
+        }
+    })();
+
+    let updatePillEl = null;
+    let notifiedSwVersion = null;
+
+    function showSwUpdateBanner(newVersion) {
+        if (!newVersion || !PAGE_ASSET_VERSION) return;
+        if (String(newVersion) === String(PAGE_ASSET_VERSION)) return;
+        if (notifiedSwVersion === newVersion) return;
+        notifiedSwVersion = newVersion;
+
+        if (!document.getElementById('valuon-sw-update-style')) {
+            const st = document.createElement('style');
+            st.id = 'valuon-sw-update-style';
+            st.textContent = `
+                .valuon-update-pill {
+                    position: fixed;
+                    top: max(12px, env(safe-area-inset-top, 12px));
+                    left: 50%;
+                    transform: translate(-50%, -140%);
+                    z-index: 15020;
+                    display: inline-flex;
+                    align-items: center;
+                    gap: 10px;
+                    max-width: calc(100vw - 24px);
+                    padding: 8px 10px 8px 14px;
+                    border-radius: 999px;
+                    background: rgba(15, 23, 42, 0.94);
+                    color: #f8fafc;
+                    border: 1px solid rgba(255, 255, 255, 0.12);
+                    font-family: inherit;
+                    font-size: 0.84rem;
+                    font-weight: 600;
+                    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.28);
+                    backdrop-filter: blur(10px);
+                    -webkit-backdrop-filter: blur(10px);
+                    opacity: 0;
+                    transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.24s ease;
+                }
+                .valuon-update-pill.is-visible {
+                    transform: translate(-50%, 0);
+                    opacity: 1;
+                }
+                .valuon-update-pill-dot {
+                    width: 8px;
+                    height: 8px;
+                    border-radius: 50%;
+                    background: #3b82f6;
+                    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.25);
+                    flex-shrink: 0;
+                }
+                .valuon-update-pill-text {
+                    white-space: nowrap;
+                    overflow: hidden;
+                    text-overflow: ellipsis;
+                }
+                .valuon-update-pill-btn {
+                    border: none;
+                    border-radius: 999px;
+                    padding: 5px 12px;
+                    background: #2563eb;
+                    color: #ffffff;
+                    font: inherit;
+                    font-size: 0.8rem;
+                    font-weight: 700;
+                    cursor: pointer;
+                    flex-shrink: 0;
+                    transition: background 0.16s ease;
+                }
+                .valuon-update-pill-btn:hover {
+                    background: #1d4ed8;
+                }
+                .valuon-update-pill-close {
+                    border: none;
+                    background: transparent;
+                    color: #94a3b8;
+                    width: 24px;
+                    height: 24px;
+                    border-radius: 50%;
+                    display: inline-flex;
+                    align-items: center;
+                    justify-content: center;
+                    cursor: pointer;
+                    font-size: 1rem;
+                    line-height: 1;
+                    flex-shrink: 0;
+                }
+                .valuon-update-pill-close:hover {
+                    color: #ffffff;
+                    background: rgba(255, 255, 255, 0.08);
+                }
+            `;
+            document.head.appendChild(st);
+        }
+
+        if (updatePillEl) updatePillEl.remove();
+        const pill = document.createElement('div');
+        pill.className = 'valuon-update-pill';
+        pill.setAttribute('role', 'status');
+        pill.setAttribute('aria-live', 'polite');
+
+        const dot = document.createElement('span');
+        dot.className = 'valuon-update-pill-dot';
+        dot.setAttribute('aria-hidden', 'true');
+
+        const textEl = document.createElement('span');
+        textEl.className = 'valuon-update-pill-text';
+        textEl.textContent = pwaT('sw_update');
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'valuon-update-pill-btn';
+        btn.textContent = pwaT('sw_update_btn');
+        btn.addEventListener('click', () => {
+            window.location.reload();
+        });
+
+        const closeBtn = document.createElement('button');
+        closeBtn.type = 'button';
+        closeBtn.className = 'valuon-update-pill-close';
+        closeBtn.setAttribute('aria-label', pwaT('close') || 'Close');
+        closeBtn.textContent = '×';
+        closeBtn.addEventListener('click', () => {
+            pill.classList.remove('is-visible');
+            setTimeout(() => pill.remove(), 260);
+        });
+
+        pill.append(dot, textEl, btn, closeBtn);
+        document.body.appendChild(pill);
+        updatePillEl = pill;
+        requestAnimationFrame(() => pill.classList.add('is-visible'));
+    }
+
     if ('serviceWorker' in navigator && isSecure) {
         navigator.serviceWorker.addEventListener('message', (event) => {
             if (event.data?.type === 'VALUON_NAVIGATE' && typeof event.data.url === 'string') {
@@ -716,22 +865,51 @@
                         window.location.href = target.href;
                     }
                 } catch (_) { /* ignore */ }
+            } else if ((event.data?.type === 'VALUON_SW_ACTIVATED' || event.data?.type === 'VALUON_SW_VERSION') && event.data.version) {
+                showSwUpdateBanner(event.data.version);
             }
         });
+
         const hadController = Boolean(navigator.serviceWorker.controller);
-        let swUpdateNotified = false;
+        let swRegistration = null;
+        let lastSwUpdateCheckAt = 0;
+        const SW_UPDATE_THROTTLE_MS = 5 * 60 * 1000;
+
+        function checkForSwUpdate(force = false) {
+            if (!swRegistration) return;
+            const now = Date.now();
+            if (!force && now - lastSwUpdateCheckAt < SW_UPDATE_THROTTLE_MS) return;
+            lastSwUpdateCheckAt = now;
+            swRegistration.update().catch(() => {});
+        }
+
         navigator.serviceWorker.addEventListener('controllerchange', () => {
-            if (!hadController || swUpdateNotified) return;
-            swUpdateNotified = true;
-            if (typeof window.showToast === 'function') {
-                window.showToast(pwaT('sw_update'), 'info');
-            }
+            if (!hadController) return;
+            try {
+                navigator.serviceWorker.controller?.postMessage({ type: 'GET_VERSION' });
+            } catch (_) { /* ignore */ }
         });
+
         window.addEventListener('load', () => {
-            navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => {
+            navigator.serviceWorker.register('/sw.js', { scope: '/' }).then((reg) => {
+                swRegistration = reg;
+                lastSwUpdateCheckAt = Date.now();
+                if (hadController && reg.active) {
+                    try {
+                        reg.active.postMessage({ type: 'GET_VERSION' });
+                    } catch (_) { /* ignore */ }
+                }
+            }).catch(() => {
                 // Ignore SW registration errors (e.g. private browsing restrictions)
             });
         });
+
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'visible') {
+                checkForSwUpdate(false);
+            }
+        });
+        window.addEventListener('online', () => checkForSwUpdate(false));
     }
 
     // Network online/offline compact status pill

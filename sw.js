@@ -1,5 +1,5 @@
 // Valuon Service Worker — Stage 1 (App Shell + Static Cache + Offline Fallback + Web Push)
-const CACHE_VERSION = 'valuon-static-202612161436';
+const CACHE_VERSION = 'valuon-static-202612161439';
 const ASSET_VERSION = CACHE_VERSION.replace(/^valuon-static-/, '');
 const OFFLINE_URL = '/offline.html';
 
@@ -67,12 +67,24 @@ self.addEventListener('activate', (event) => {
                     .map((key) => caches.delete(key))
             ))
             .then(() => self.clients.claim())
+            .then(() => self.clients.matchAll({ type: 'window', includeUncontrolled: true }))
+            .then((clients) => {
+                clients.forEach((client) => {
+                    try {
+                        client.postMessage({ type: 'VALUON_SW_ACTIVATED', version: ASSET_VERSION });
+                    } catch (_) { /* ignore */ }
+                });
+            })
     );
 });
 
 self.addEventListener('message', (event) => {
     if (event.data?.type === 'SKIP_WAITING') {
         self.skipWaiting();
+    } else if (event.data?.type === 'GET_VERSION') {
+        try {
+            event.source?.postMessage({ type: 'VALUON_SW_VERSION', version: ASSET_VERSION });
+        } catch (_) { /* ignore */ }
     } else if (event.data?.type === 'CLEAR_CACHES') {
         event.waitUntil(
             caches.keys().then((keys) => Promise.all(keys.map((k) => caches.delete(k))))
