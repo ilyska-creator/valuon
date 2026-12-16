@@ -340,8 +340,55 @@
 
     // Scroll-spy for top navigation links
     (function initNavScrollSpy() {
+        const navList = document.querySelector('.nav-list');
+        const allNavLinks = Array.from(document.querySelectorAll('.nav-list > li:not(.controls) > a:not(.btn)'));
         const links = Array.from(document.querySelectorAll('.nav-list a[href^="#"]:not(.btn)'));
-        if (!links.length || typeof IntersectionObserver === 'undefined') return;
+        if (!navList || !links.length || typeof IntersectionObserver === 'undefined') return;
+
+        const bar = document.createElement('span');
+        bar.className = 'nav-sliding-bar';
+        bar.setAttribute('aria-hidden', 'true');
+        navList.appendChild(bar);
+        navList.classList.add('has-sliding-bar');
+
+        let currentActive = null;
+        let currentHovered = null;
+
+        const moveBarTo = (targetLink) => {
+            if (!targetLink || !targetLink.offsetParent) {
+                bar.style.opacity = '0';
+                return;
+            }
+            const listRect = navList.getBoundingClientRect();
+            const linkRect = targetLink.getBoundingClientRect();
+            const x = linkRect.left - listRect.left;
+            const y = linkRect.bottom - listRect.top + 4;
+            bar.style.width = `${linkRect.width}px`;
+            bar.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+            bar.style.opacity = '1';
+        };
+
+        const syncBar = () => moveBarTo(currentHovered || currentActive);
+
+        allNavLinks.forEach((link) => {
+            link.addEventListener('mouseenter', () => {
+                currentHovered = link;
+                syncBar();
+            });
+            link.addEventListener('mouseleave', () => {
+                if (currentHovered === link) currentHovered = null;
+                syncBar();
+            });
+            link.addEventListener('focus', () => {
+                currentHovered = link;
+                syncBar();
+            });
+            link.addEventListener('blur', () => {
+                if (currentHovered === link) currentHovered = null;
+                syncBar();
+            });
+        });
+
         const entriesMap = new Map();
         const sections = [];
         links.forEach((link) => {
@@ -355,7 +402,9 @@
         if (!sections.length) return;
 
         const setActive = (activeLink) => {
+            currentActive = activeLink;
             links.forEach((l) => l.classList.toggle('is-active', l === activeLink));
+            syncBar();
         };
 
         const visible = new Set();
@@ -376,6 +425,8 @@
         window.addEventListener('scroll', () => {
             if (window.scrollY < 160) setActive(null);
         }, { passive: true });
+        window.addEventListener('resize', () => requestAnimationFrame(syncBar), { passive: true });
+        window.addEventListener('lang-changed', () => requestAnimationFrame(syncBar));
     })();
 
     // Subtle cursor spotlight on landing cards (desktop pointer devices only)

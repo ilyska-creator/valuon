@@ -518,9 +518,41 @@ html:not([data-theme="dark"]) .navbar.scrolled {
 }
 
 .nav-list {
+    position: relative;
     display: flex;
     gap: var(--space-8);
     align-items: center;
+}
+
+.nav-sliding-bar {
+    position: absolute;
+    left: 0;
+    top: 0;
+    height: 2px;
+    border-radius: 2px;
+    background: var(--primary);
+    pointer-events: none;
+    opacity: 0;
+    width: 0;
+    transform: translate3d(0, 0, 0);
+    transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), width 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+    will-change: transform, width;
+}
+
+.nav-list.has-sliding-bar a:not(.btn)::after {
+    display: none;
+}
+
+@media (max-width: 768px) {
+    .nav-sliding-bar {
+        display: none;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .nav-sliding-bar {
+        transition: none !important;
+    }
 }
 
 .nav-scroll-progress {
