@@ -1,16 +1,16 @@
-import { requireAuth, invalidateProfileCache, markExplicitLogout, resolveAppRoute } from './dashboard-auth.js?v=202612161357';
-import { isValidEmail, logError } from './security.js?v=202612161357';
-import { refreshNotifBadge } from './dashboard-notifications.js?v=202612161357';
+import { requireAuth, invalidateProfileCache, markExplicitLogout, resolveAppRoute } from './dashboard-auth.js?v=202612161359';
+import { isValidEmail, logError, copyTextToClipboard } from './security.js?v=202612161359';
+import { refreshNotifBadge } from './dashboard-notifications.js?v=202612161359';
 import {
     checkPasswordStrength,
     initPasswordStrength,
     initPasswordMatch
-} from './password-strength.js?v=202612161357';
-import { formatPhoneDisplay, buildBuyerReceiptOrFilter } from './phone-utils.js?v=202612161357';
-import { attachModalA11y } from './modal-a11y.js?v=202612161357';
-import { subscribeWebPush } from './push-helper.js?v=202612161357';
-import { isNoWarranty, calculateDaysLeft } from './warranty-utils.js?v=202612161357';
-import { isTelegramMiniApp } from './telegram-miniapp.js?v=202612161357';
+} from './password-strength.js?v=202612161359';
+import { formatPhoneDisplay, buildBuyerReceiptOrFilter } from './phone-utils.js?v=202612161359';
+import { attachModalA11y } from './modal-a11y.js?v=202612161359';
+import { subscribeWebPush } from './push-helper.js?v=202612161359';
+import { isNoWarranty, calculateDaysLeft } from './warranty-utils.js?v=202612161359';
+import { isTelegramMiniApp } from './telegram-miniapp.js?v=202612161359';
 
 function getSettingsLang() {
     return (window.getValuonLang ? window.getValuonLang() : 'en');
@@ -61,7 +61,7 @@ async function initSettings() {
         copyUserIdBtn.addEventListener('click', async () => {
             const t = getSettingsT();
             try {
-                await navigator.clipboard.writeText(user.id);
+                await copyTextToClipboard(user.id);
                 const iconEl = copyUserIdBtn.querySelector('i');
                 const spanEl = copyUserIdBtn.querySelector('span');
                 copyUserIdBtn.classList.add('is-copied');
@@ -1551,7 +1551,7 @@ async function initSettings() {
                     window.showToast(t.export_data_success_json || (isRu ? 'Данные экспортированы в JSON' : 'Data exported to JSON'), 'success');
                 }
             } else {
-                const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612161357');
+                const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612161359');
                 const p = payload.profile || {};
                 const sheets = [
                     {

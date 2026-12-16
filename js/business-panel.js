@@ -1,18 +1,18 @@
-import { requireAuth } from './dashboard-auth.js?v=202612161357';
+import { requireAuth } from './dashboard-auth.js?v=202612161359';
 let _receiptGenMod = null;
 let _receiptGenPromise = null;
 function loadReceiptGenerator() {
     if (_receiptGenMod) return Promise.resolve(_receiptGenMod);
     if (!_receiptGenPromise) {
-        _receiptGenPromise = import('./receipt-generator.js?v=202612161357').then((mod) => {
+        _receiptGenPromise = import('./receipt-generator.js?v=202612161359').then((mod) => {
             _receiptGenMod = mod;
             return mod;
         });
     }
     return _receiptGenPromise;
 }
-import { escapeHtml, logError, pluralRu } from './security.js?v=202612161357';
-import { attachModalA11y } from './modal-a11y.js?v=202612161357';
+import { escapeHtml, logError, pluralRu, copyTextToClipboard } from './security.js?v=202612161359';
+import { attachModalA11y } from './modal-a11y.js?v=202612161359';
 import {
     normalizePhone,
     splitPhone,
@@ -26,10 +26,10 @@ import {
     escapeIlikePattern,
     quotePostgrestLiteral,
     fetchCurrentUserPhone
-} from './phone-utils.js?v=202612161357';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612161357';
-import { parseLocalDate } from './warranty-utils.js?v=202612161357';
-import { haptic, morphCopyButton } from './ui-effects.js?v=202612161357';
+} from './phone-utils.js?v=202612161359';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612161359';
+import { parseLocalDate } from './warranty-utils.js?v=202612161359';
+import { haptic, morphCopyButton } from './ui-effects.js?v=202612161359';
 
 const round2 = (v) => Math.round((v + Number.EPSILON) * 100) / 100;
 
@@ -2181,7 +2181,7 @@ async function initBusinessPanel() {
             }
         }
         try {
-            await navigator.clipboard.writeText(payload.verifyUrl);
+            await copyTextToClipboard(payload.verifyUrl);
             window.showToast(t.share_link_copied || (lang !== 'ru' ? 'Receipt link copied' : 'Ссылка на чек скопирована'), 'success');
         } catch (_) {
             window.open(payload.waUrl, '_blank', 'noopener,noreferrer');
@@ -4098,7 +4098,7 @@ async function initBusinessPanel() {
     document.getElementById('open-file-import-catalog-btn')?.addEventListener('click', async () => {
         if (!currentShop || !currentClient) return;
         try {
-            const { openCatalogFileImportModal } = await import('./catalog-import.js?v=202612161357');
+            const { openCatalogFileImportModal } = await import('./catalog-import.js?v=202612161359');
             openCatalogFileImportModal({
                 getShop: () => currentShop,
                 getClient: () => currentClient,
@@ -5404,7 +5404,7 @@ async function initBusinessPanel() {
         if (!urlText || !urlText.startsWith('http')) return;
         const btn = e.currentTarget;
         try {
-            await navigator.clipboard.writeText(urlText);
+            await copyTextToClipboard(urlText);
             morphCopyButton(btn);
             haptic('light');
         } catch (_) {}
@@ -5479,7 +5479,7 @@ async function initBusinessPanel() {
     document.getElementById('copy-shop-api-endpoint-btn')?.addEventListener('click', async (e) => {
         const btn = e.currentTarget;
         try {
-            await navigator.clipboard.writeText(API_ENDPOINT_URL);
+            await copyTextToClipboard(API_ENDPOINT_URL);
             morphCopyButton(btn);
             haptic('light');
         } catch (_) {}
@@ -5489,7 +5489,7 @@ async function initBusinessPanel() {
         if (!lastCreatedRawApiKey) return;
         const btn = e.currentTarget;
         try {
-            await navigator.clipboard.writeText(lastCreatedRawApiKey);
+            await copyTextToClipboard(lastCreatedRawApiKey);
             morphCopyButton(btn);
             haptic('light');
         } catch (_) {}
@@ -5500,7 +5500,7 @@ async function initBusinessPanel() {
         if (!text) return;
         const btn = e.currentTarget;
         try {
-            await navigator.clipboard.writeText(text);
+            await copyTextToClipboard(text);
             morphCopyButton(btn);
             haptic('light');
         } catch (_) {}
@@ -7965,7 +7965,7 @@ async function initBusinessPanel() {
                 }
             }
 
-            const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612161357');
+            const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612161359');
             const blob = buildXlsxBlob([
                 {
                     name: t.export_sheet_receipts || (currentLang !== 'ru' ? 'Receipts' : 'Чеки'),
@@ -8162,7 +8162,7 @@ async function initBusinessPanel() {
                 const currentLang = (window.getValuonLang ? window.getValuonLang() : (window.businessCurrentLang || 'en'));
                 const t = window.businessTranslations?.[currentLang] || window.businessTranslations?.en || {};
                 try {
-                    await navigator.clipboard.writeText(num);
+                    await copyTextToClipboard(num);
                     morphCopyButton(copyBtn, 1800);
                     const textEl = copyBtn.querySelector('span');
                     const prevText = textEl?.textContent || '';

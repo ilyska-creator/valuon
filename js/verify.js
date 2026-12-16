@@ -1,8 +1,8 @@
-import { supabase, SUPABASE_URL } from './supabase-client.js?v=202612161357';
-import { logError } from './security.js?v=202612161357';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612161357';
-import { morphCopyButton, haptic } from './ui-effects.js?v=202612161357';
-import './telegram-miniapp.js?v=202612161357';
+import { supabase, SUPABASE_URL } from './supabase-client.js?v=202612161359';
+import { logError, copyTextToClipboard } from './security.js?v=202612161359';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612161359';
+import { morphCopyButton, haptic } from './ui-effects.js?v=202612161359';
+import './telegram-miniapp.js?v=202612161359';
 
 const verifyTabsWrap = document.querySelector('.verify-tabs');
 const verifyTabIndicatorEl = document.getElementById('verify-tab-indicator');
@@ -151,7 +151,7 @@ function formatShortSig(sig) {
 cryptoCopySigBtn?.addEventListener('click', async () => {
     if (!lastVerifiedSig) return;
     try {
-        await navigator.clipboard.writeText(lastVerifiedSig);
+        await copyTextToClipboard(lastVerifiedSig);
         haptic(10);
         const icon = cryptoCopySigBtn.querySelector('i');
         cryptoCopySigBtn.classList.add('is-copied');
@@ -1901,7 +1901,7 @@ copyBtn?.addEventListener('click', async () => {
     }
     const text = lines.join('\n');
     try {
-        await navigator.clipboard.writeText(text);
+        await copyTextToClipboard(text);
         morphCopyButton(copyBtn, 2000);
         const span = copyBtn.querySelector('span') || copyBtn;
         if (!copyBtn.dataset.origLabel) copyBtn.dataset.origLabel = span.textContent;
@@ -1930,7 +1930,7 @@ copyLinkBtn?.addEventListener('click', async () => {
                 : `${window.location.origin}/r/${encodeURIComponent(lastVerifiedShortCode)}`)
             : `${window.location.origin}/verify#sig=${encodeURIComponent(lastVerifiedSig)}`);
     try {
-        await navigator.clipboard.writeText(shareUrl);
+        await copyTextToClipboard(shareUrl);
         morphCopyButton(copyLinkBtn, 2000);
         const span = copyLinkBtn.querySelector('span') || copyLinkBtn;
         if (!copyLinkBtn.dataset.origLabel) copyLinkBtn.dataset.origLabel = window.t('copy_link_btn') || span.textContent;

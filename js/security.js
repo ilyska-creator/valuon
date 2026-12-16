@@ -151,6 +151,46 @@ export function pluralRu(n, one, few, many) {
     return many;
 }
 
+/**
+ * Copies text to clipboard with an execCommand fallback for Telegram Mini App / WebView / iOS Safari.
+ */
+export async function copyTextToClipboard(text) {
+    const value = String(text ?? '');
+    if (!value) throw new Error('Nothing to copy');
+    if (typeof navigator !== 'undefined' && navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+        try {
+            await navigator.clipboard.writeText(value);
+            return;
+        } catch (_) {
+            // Fall through to execCommand fallback (WKWebView / TMA / restricted contexts)
+        }
+    }
+    if (typeof document === 'undefined') {
+        throw new Error('Clipboard unavailable');
+    }
+    const ta = document.createElement('textarea');
+    ta.value = value;
+    ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed';
+    ta.style.top = '0';
+    ta.style.left = '-9999px';
+    ta.style.opacity = '0';
+    ta.style.fontSize = '16px';
+    document.body.appendChild(ta);
+    let ok = false;
+    try {
+        ta.focus({ preventScroll: true });
+        ta.select();
+        ta.setSelectionRange(0, value.length);
+        ok = document.execCommand('copy');
+    } finally {
+        ta.remove();
+    }
+    if (!ok) {
+        throw new Error('Clipboard copy failed');
+    }
+}
+
 let cleanupInterval = null;
 
 export function cleanupOldAttempts() {
