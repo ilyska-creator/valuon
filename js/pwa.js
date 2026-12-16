@@ -730,7 +730,13 @@
 
     function showSwUpdateBanner(newVersion) {
         if (!newVersion || !PAGE_ASSET_VERSION) return;
-        if (String(newVersion) === String(PAGE_ASSET_VERSION)) return;
+        const nextNum = Number(newVersion);
+        const curNum = Number(PAGE_ASSET_VERSION);
+        if (Number.isFinite(nextNum) && Number.isFinite(curNum)) {
+            if (nextNum <= curNum) return;
+        } else if (String(newVersion) <= String(PAGE_ASSET_VERSION)) {
+            return;
+        }
         if (notifiedSwVersion === newVersion) return;
         notifiedSwVersion = newVersion;
 
@@ -891,9 +897,12 @@
         });
 
         window.addEventListener('load', () => {
-            navigator.serviceWorker.register('/sw.js', { scope: '/' }).then((reg) => {
+            navigator.serviceWorker.register('/sw.js', { scope: '/', updateViaCache: 'none' }).then((reg) => {
                 swRegistration = reg;
                 lastSwUpdateCheckAt = Date.now();
+                if (reg.waiting) {
+                    try { reg.waiting.postMessage({ type: 'SKIP_WAITING' }); } catch (_) { /* ignore */ }
+                }
                 if (hadController && reg.active) {
                     try {
                         reg.active.postMessage({ type: 'GET_VERSION' });

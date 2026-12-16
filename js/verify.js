@@ -1,8 +1,8 @@
-import { supabase, SUPABASE_URL } from './supabase-client.js?v=202612161458';
-import { logError, copyTextToClipboard } from './security.js?v=202612161458';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612161458';
-import { morphCopyButton, haptic } from './ui-effects.js?v=202612161458';
-import './telegram-miniapp.js?v=202612161458';
+import { supabase, SUPABASE_URL } from './supabase-client.js?v=202612161501';
+import { logError, copyTextToClipboard } from './security.js?v=202612161501';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612161501';
+import { morphCopyButton, haptic } from './ui-effects.js?v=202612161501';
+import './telegram-miniapp.js?v=202612161501';
 
 const verifyTabsWrap = document.querySelector('.verify-tabs');
 const verifyTabIndicatorEl = document.getElementById('verify-tab-indicator');
@@ -2409,4 +2409,39 @@ async function verifyReceiptByHash(fiscalHash, opts = {}) {
         try { await window.i18n?.ready; } catch (_) { /* ignore */ }
         verifyReceiptByHash(sig || '', { shortCode });
     })();
+})();
+
+// Interactive Holographic Foil reflection on verified receipts (mouse / tilt, respects reduced motion)
+(function initHolographicFoil() {
+    const resultEl = document.getElementById('verify-result');
+    if (!resultEl) return;
+    const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduced) return;
+
+    if (window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
+        resultEl.addEventListener('pointermove', (e) => {
+            if (!resultEl.classList.contains('success')) return;
+            const rect = resultEl.getBoundingClientRect();
+            if (!rect.width) return;
+            const pct = Math.max(0, Math.min(100, ((e.clientX - rect.left) / rect.width) * 100));
+            resultEl.classList.add('is-holo-active');
+            resultEl.style.setProperty('--holo-x', `${pct.toFixed(1)}%`);
+        }, { passive: true });
+        resultEl.addEventListener('pointerleave', () => {
+            resultEl.classList.remove('is-holo-active');
+        }, { passive: true });
+    } else if (typeof window.DeviceOrientationEvent !== 'undefined' && typeof window.DeviceOrientationEvent.requestPermission !== 'function') {
+        let rafPending = false;
+        window.addEventListener('deviceorientation', (e) => {
+            if (rafPending || typeof e.gamma !== 'number' || !resultEl.classList.contains('success')) return;
+            rafPending = true;
+            requestAnimationFrame(() => {
+                rafPending = false;
+                const clamped = Math.max(-35, Math.min(35, e.gamma));
+                const pct = ((clamped + 35) / 70) * 100;
+                resultEl.classList.add('is-holo-active');
+                resultEl.style.setProperty('--holo-x', `${pct.toFixed(1)}%`);
+            });
+        }, { passive: true });
+    }
 })();

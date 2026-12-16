@@ -1026,8 +1026,44 @@ html.verify-auto-hash .verify-hash-loading,
 
 .verify-result.success {
     background: rgba(16, 185, 129, 0.08);
-    border: 1px solid rgba(16, 185, 129, 0.2);
+    border: 1px solid rgba(16, 185, 129, 0.22);
     border-bottom: none;
+}
+
+/* === Holographic Security Foil (Authentic Active Receipts Only) === */
+.verify-result.success::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 3px;
+    background: linear-gradient(
+        110deg,
+        #10b981 0%,
+        #34d399 18%,
+        #38bdf8 36%,
+        #a78bfa 50%,
+        #5eead4 66%,
+        #34d399 84%,
+        #10b981 100%
+    );
+    background-size: 260% 100%;
+    background-position: var(--holo-x, 50%) 50%;
+    opacity: 0.92;
+    pointer-events: none;
+    animation: holoFoilDrift 6.5s ease-in-out infinite;
+    transition: background-position 0.14s ease-out, opacity 0.25s ease;
+}
+
+.verify-result.success.is-holo-active::before {
+    animation: none;
+    opacity: 1;
+}
+
+@keyframes holoFoilDrift {
+    0%, 100% { background-position: 10% 50%; }
+    50% { background-position: 90% 50%; }
 }
 
 .verify-result.failure {
@@ -1204,6 +1240,35 @@ html.verify-auto-hash .verify-hash-loading,
     flex-shrink: 0;
 }
 
+.verify-result.success .verify-badge {
+    position: relative;
+    overflow: hidden;
+    border: 1px solid rgba(16, 185, 129, 0.28);
+}
+
+.verify-result.success .verify-badge::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+        115deg,
+        transparent 22%,
+        rgba(255, 255, 255, 0.36) 44%,
+        rgba(56, 189, 248, 0.24) 52%,
+        rgba(167, 139, 250, 0.2) 58%,
+        transparent 76%
+    );
+    background-size: 260% 100%;
+    background-position: var(--holo-x, 50%) 50%;
+    pointer-events: none;
+    animation: holoFoilDrift 6.5s ease-in-out infinite;
+    transition: background-position 0.14s ease-out;
+}
+
+.verify-result.success.is-holo-active .verify-badge::after {
+    animation: none;
+}
+
 .verify-result.success .verify-badge::before {
     background: #10b981;
     box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.24);
@@ -1234,7 +1299,9 @@ html.verify-auto-hash .verify-hash-loading,
     .verify-result.success .verify-success-shield,
     .verify-result.success .verify-success-shield::after,
     .verify-result.success .verify-success-shield .shield-check,
-    .verify-result.success .verify-badge::before {
+    .verify-result.success .verify-badge::before,
+    .verify-result.success .verify-badge::after,
+    .verify-result.success::before {
         animation: none !important;
         stroke-dashoffset: 0;
     }
