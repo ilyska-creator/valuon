@@ -5264,12 +5264,31 @@ html:not([data-theme="dark"]) .bottom-nav {
     flex-direction: column;
 }
 
+.receipt-ledger-item {
+    position: relative;
+    transition: box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
 .receipt-ledger-item+.receipt-ledger-item {
-    border-top: 1px solid var(--border);
+    border-top: 1px solid rgba(15, 23, 42, 0.1);
 }
 
 [data-theme="dark"] .receipt-ledger-item+.receipt-ledger-item {
-    border-top-color: rgba(255, 255, 255, 0.06);
+    border-top-color: rgba(255, 255, 255, 0.11);
+}
+
+.receipt-ledger-item.is-expanded {
+    box-shadow: inset 3px 0 0 var(--primary);
+    border-bottom: 1.5px solid rgba(37, 99, 235, 0.25);
+}
+
+[data-theme="dark"] .receipt-ledger-item.is-expanded {
+    box-shadow: inset 3px 0 0 #3b82f6;
+    border-bottom-color: rgba(59, 130, 246, 0.35);
+}
+
+.receipt-ledger-item.is-expanded+.receipt-ledger-item {
+    border-top-color: transparent;
 }
 
 .receipt-ledger-summary {
@@ -5735,16 +5754,16 @@ mark.search-hit {
 
 .ledger-drawer-content {
     padding: 1.25rem 1.45rem 1.35rem 2.95rem;
-    background: var(--light);
-    border-top: 1px solid var(--border);
+    background: rgba(15, 23, 42, 0.028);
+    border-top: 1px dashed var(--border);
     display: flex;
     flex-direction: column;
     gap: 1.15rem;
 }
 
 [data-theme="dark"] .ledger-drawer-content {
-    background: rgba(255, 255, 255, 0.022);
-    border-top-color: rgba(255, 255, 255, 0.07);
+    background: rgba(59, 130, 246, 0.045);
+    border-top-color: rgba(255, 255, 255, 0.1);
 }
 
 /* Drawer Top Bar: Metadata Grid + Quick Actions */
@@ -8347,8 +8366,13 @@ mark.search-hit {
 }
 
 .receipt-success-row.is-live-flash,
-.receipt-ledger-card.is-live-flash {
+.receipt-ledger-item.is-live-flash {
     animation: liveRowFlash 0.95s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.is-claimed-flash {
+    box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.45), 0 8px 24px rgba(16, 185, 129, 0.25) !important;
+    animation: walkinClaimPulse 0.75s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 @keyframes liveStatusFlipIn {
@@ -8419,7 +8443,7 @@ mark.search-hit {
     .walkin-live-badge.is-claimed span:not(.walkin-live-dot),
     .receipt-success-status-value.is-status-flip,
     .receipt-success-row.is-live-flash,
-    .receipt-ledger-card.is-live-flash {
+    .receipt-ledger-item.is-live-flash {
         animation: none !important;
     }
 }
