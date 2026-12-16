@@ -145,5 +145,6 @@
   "faq_6_q": "Wie verbinde ich Valuon mit meinem Shop — und was, wenn ein QR-Scan an der Kasse fehlschlägt?",
   "faq_6_a": "Verbinde Shopify-Webhooks, unser WooCommerce-Plugin oder die REST API für automatische Belege und Rückgaben — oder erstelle Belege in 15 Sekunden in der Browser-Webkasse ohne POS-Hardware. Wenn ein QR-Code nicht scannt, lässt sich der Beleg manuell per Kurzcode (RCP-...) auf valuon.online/verify prüfen.",
   "skip_to_content": "Zum Inhalt springen",
-  "footer_api": "API & Webhooks"
+  "footer_api": "API & Webhooks",
+  "hero_mobile_demo_cta": "Live-Demo-Beleg testen"
 }

@@ -145,5 +145,6 @@
   "faq_6_q": "Kuidas Valuon minu poega ühendub — ja mis siis, kui QR-kood kassas ei skaneeru?",
   "faq_6_a": "Ühenda Shopify webhookid, meie WooCommerce plugin või REST API tšekkide ja tagastuste automaatseks sünkroonimiseks — või väljasta tšekke 15 sekundiga brauseri veebikassast ilma POS-riistvarata. Kui QR-kood ei skaneeru, saab tšekki kontrollida käsitsi lühikoodiga (RCP-...) lehel valuon.online/verify.",
   "skip_to_content": "Liigu sisu juurde",
-  "footer_api": "API ja webhookid"
+  "footer_api": "API ja webhookid",
+  "hero_mobile_demo_cta": "Proovi reaalajas demo-tšekki"
 }

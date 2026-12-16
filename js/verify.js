@@ -1,8 +1,8 @@
-import { supabase, SUPABASE_URL } from './supabase-client.js?v=202612160957';
-import { logError } from './security.js?v=202612160957';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612160957';
-import { morphCopyButton, haptic } from './ui-effects.js?v=202612160957';
-import './telegram-miniapp.js?v=202612160957';
+import { supabase, SUPABASE_URL } from './supabase-client.js?v=202612161004';
+import { logError } from './security.js?v=202612161004';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612161004';
+import { morphCopyButton, haptic } from './ui-effects.js?v=202612161004';
+import './telegram-miniapp.js?v=202612161004';
 
 const verifyTabsWrap = document.querySelector('.verify-tabs');
 const verifyTabIndicatorEl = document.getElementById('verify-tab-indicator');
@@ -2347,7 +2347,7 @@ async function verifyReceiptByHash(fiscalHash, opts = {}) {
     const urlSig = querySig || hashSig;
     const urlClaim = queryClaim || hashClaim;
     const autoClaim = queryAutoClaim || hashAutoClaim;
-    const queryDemoMatch = rawSearch.match(/[?&]demo=(active|refunded)(?:&|$)/i);
+    const queryDemoMatch = rawSearch.match(/[?&]demo=(active|partial|refunded)(?:&|$)/i);
     const urlDemo = queryDemoMatch ? queryDemoMatch[1].toLowerCase() : '';
 
     if (!urlSig && !urlShort && urlDemo) {

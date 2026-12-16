@@ -802,8 +802,11 @@ Data: (JSON payload from Issue Receipt section above)</pre>
         (function () {
             var lang = (function () {
                 try {
+                    var ds = localStorage.getItem('valuon-docs-lang');
+                    if (ds === 'ru' || ds === 'en') return ds;
                     var s = localStorage.getItem('valuon-lang');
                     if (s === 'ru') return 'ru';
+                    if (s) return 'en';
                 } catch (_) {}
                 return (navigator.language || '').toLowerCase().startsWith('ru') ? 'ru' : 'en';
             })();
@@ -834,7 +837,7 @@ Data: (JSON payload from Issue Receipt section above)</pre>
 
             langBtn && langBtn.addEventListener('click', function () {
                 var next = lang === 'ru' ? 'en' : 'ru';
-                try { localStorage.setItem('valuon-lang', next); } catch (_) {}
+                try { localStorage.setItem('valuon-docs-lang', next); } catch (_) {}
                 applyLang(next);
             });
 
@@ -1036,8 +1039,8 @@ Data: (JSON payload from Issue Receipt section above)</pre>
             }
         })();
     </script>
-    <script defer src="js/pwa.js?v=202612160957"></script>
-    <script defer src="js/cookie-banner.js?v=202612160957"></script>
+    <script defer src="js/pwa.js?v=202612161004"></script>
+    <script defer src="js/cookie-banner.js?v=202612161004"></script>
 </body>
 
 </html>

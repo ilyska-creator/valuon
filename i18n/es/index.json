@@ -145,5 +145,6 @@
   "faq_6_q": "¿Cómo se conecta Valuon a mi tienda y qué pasa si falla el escaneo QR en caja?",
   "faq_6_a": "Conecta webhooks de Shopify, nuestro plugin de WooCommerce o la API REST para emisión y reembolsos automáticos — o emite recibos en 15 segundos desde la caja web sin hardware TPV. Si el QR no escanea, se puede verificar manualmente con el código corto (RCP-...) en valuon.online/verify.",
   "skip_to_content": "Ir al contenido",
-  "footer_api": "API y Webhooks"
+  "footer_api": "API y Webhooks",
+  "hero_mobile_demo_cta": "Probar recibo demo en vivo"
 }
