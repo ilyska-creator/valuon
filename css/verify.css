@@ -1001,9 +1001,33 @@ html.verify-auto-hash .verify-hash-loading,
     margin-bottom: var(--space-4);
 }
 
+.verify-result.success,
+.verify-result.warning {
+    border-bottom-left-radius: 6px;
+    border-bottom-right-radius: 6px;
+    border-bottom: none;
+    padding-bottom: calc(var(--space-6) + 10px);
+}
+
+.verify-result.success::after,
+.verify-result.warning::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 8px;
+    background-image:
+        radial-gradient(circle at 7px 8px, var(--card-bg) 5.5px, transparent 6px);
+    background-size: 14px 8px;
+    background-repeat: repeat-x;
+    pointer-events: none;
+}
+
 .verify-result.success {
     background: rgba(16, 185, 129, 0.08);
     border: 1px solid rgba(16, 185, 129, 0.2);
+    border-bottom: none;
 }
 
 .verify-result.failure {
@@ -1014,6 +1038,7 @@ html.verify-auto-hash .verify-hash-loading,
 .verify-result.warning {
     background: rgba(245, 158, 11, 0.08);
     border: 1px solid rgba(245, 158, 11, 0.25);
+    border-bottom: none;
 }
 
 .verify-result>i {
@@ -1062,21 +1087,21 @@ html.verify-auto-hash .verify-hash-loading,
 .verify-result .result-details::after {
     content: "";
     position: absolute;
-    top: -8px;
-    width: 14px;
-    height: 14px;
+    top: -10px;
+    width: 18px;
+    height: 18px;
     border-radius: 50%;
     background: var(--card-bg);
-    border: 1px solid color-mix(in srgb, var(--border) 85%, transparent);
+    border: 1px solid color-mix(in srgb, var(--border) 90%, transparent);
     pointer-events: none;
 }
 
 .verify-result .result-details::before {
-    left: -31px;
+    left: -33px;
 }
 
 .verify-result .result-details::after {
-    right: -31px;
+    right: -33px;
 }
 
 .verify-crypto-details {
