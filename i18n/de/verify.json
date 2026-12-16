@@ -140,5 +140,7 @@
   "demo_tab_active": "Aktiv",
   "demo_tab_partial": "Teilweise",
   "demo_tab_refunded": "Erstattet",
-  "demo_partial_reason": "Teilrückgabe — MagSafe-Kabel erstattet; MacBook-Air-Garantie bleibt aktiv"
+  "demo_partial_reason": "Teilrückgabe — MagSafe-Kabel erstattet; MacBook-Air-Garantie bleibt aktiv",
+  "preview_loading_photo": "Foto wird geladen...",
+  "preview_loading_pdf": "PDF wird geladen..."
 }

@@ -140,5 +140,7 @@
   "demo_tab_active": "Active",
   "demo_tab_partial": "Partial",
   "demo_tab_refunded": "Refunded",
-  "demo_partial_reason": "Partial return — MagSafe Cable refunded; MacBook Air warranty remains active"
+  "demo_partial_reason": "Partial return — MagSafe Cable refunded; MacBook Air warranty remains active",
+  "preview_loading_photo": "Loading photo...",
+  "preview_loading_pdf": "Loading PDF..."
 }

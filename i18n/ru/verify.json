@@ -140,5 +140,7 @@
   "demo_tab_active": "Активен",
   "demo_tab_partial": "Частичный",
   "demo_tab_refunded": "Возврат",
-  "demo_partial_reason": "Частичный возврат — MagSafe Cable возвращён, гарантия на MacBook Air действует"
+  "demo_partial_reason": "Частичный возврат — MagSafe Cable возвращён, гарантия на MacBook Air действует",
+  "preview_loading_photo": "Загрузка фото...",
+  "preview_loading_pdf": "Загрузка PDF..."
 }

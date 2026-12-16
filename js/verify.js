@@ -1,8 +1,8 @@
-import { supabase, SUPABASE_URL } from './supabase-client.js?v=202612160948';
-import { logError } from './security.js?v=202612160948';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612160948';
-import { morphCopyButton, haptic } from './ui-effects.js?v=202612160948';
-import './telegram-miniapp.js?v=202612160948';
+import { supabase, SUPABASE_URL } from './supabase-client.js?v=202612160957';
+import { logError } from './security.js?v=202612160957';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612160957';
+import { morphCopyButton, haptic } from './ui-effects.js?v=202612160957';
+import './telegram-miniapp.js?v=202612160957';
 
 const verifyTabsWrap = document.querySelector('.verify-tabs');
 const verifyTabIndicatorEl = document.getElementById('verify-tab-indicator');
@@ -374,6 +374,7 @@ const uploadZone = document.getElementById('upload-zone');
 const fileInput = document.getElementById('receipt-file');
 const uploadPreview = document.getElementById('upload-preview');
 const previewImg = document.getElementById('preview-img');
+const previewLoadingText = document.getElementById('preview-loading-text');
 const previewRemoveBtn = document.getElementById('preview-remove-btn');
 const scanArea = document.getElementById('scan-area');
 const scanFileInput = document.getElementById('scan-file-input');
@@ -534,9 +535,13 @@ function resetAll() {
     if (panels[lastTab]) panels[lastTab].classList.add('active');
     verifyTabsIndicator.update(true);
     uploadZone?.classList.remove('has-file');
-    uploadPreview?.classList.remove('active');
+    uploadPreview?.classList.remove('active', 'is-loading', 'is-loaded');
     revokePreviewObjectUrl();
-    previewImg?.removeAttribute('src');
+    if (previewImg) {
+        previewImg.onload = null;
+        previewImg.onerror = null;
+        previewImg.removeAttribute('src');
+    }
     fileInput.value = '';
     scanFileInput.value = '';
     if (codeInput) codeInput.value = '';
@@ -1828,10 +1833,15 @@ if (uploadZone) {
 
 previewRemoveBtn?.addEventListener('click', (e) => {
     e.stopPropagation();
+    filePreviewSeq++;
     fileInput.value = '';
-    uploadPreview?.classList.remove('active');
+    uploadPreview?.classList.remove('active', 'is-loading', 'is-loaded');
     revokePreviewObjectUrl();
-    previewImg.removeAttribute('src');
+    if (previewImg) {
+        previewImg.onload = null;
+        previewImg.onerror = null;
+        previewImg.removeAttribute('src');
+    }
     uploadZone?.classList.remove('has-file');
 });
 
@@ -2006,11 +2016,45 @@ fileInput?.addEventListener('change', async () => {
         return;
     }
 
+    const isPdf = isPdfFile(file);
     uploadZone?.classList.add('has-file');
-
     revokePreviewObjectUrl();
+    if (previewImg) {
+        previewImg.onload = null;
+        previewImg.onerror = null;
+        previewImg.removeAttribute('src');
+        previewImg.style.display = '';
+    }
+    if (previewLoadingText) {
+        const loadingKey = isPdf ? 'preview_loading_pdf' : 'preview_loading_photo';
+        const fallback = isPdf ? 'Loading PDF...' : 'Loading photo...';
+        const translated = typeof window.t === 'function' ? window.t(loadingKey) : '';
+        previewLoadingText.setAttribute('data-i18n', loadingKey);
+        previewLoadingText.textContent = (translated && translated !== loadingKey) ? translated : fallback;
+    }
+    uploadPreview?.classList.remove('is-loaded');
+    uploadPreview?.classList.add('active', 'is-loading');
 
-    if (isPdfFile(file)) {
+    const revealPreviewSrc = (src) => {
+        if (!previewImg || seq !== filePreviewSeq) return;
+        const finishLoad = () => {
+            if (seq !== filePreviewSeq) return;
+            uploadPreview?.classList.remove('is-loading');
+            uploadPreview?.classList.add('is-loaded');
+        };
+        previewImg.onload = finishLoad;
+        previewImg.onerror = () => {
+            if (seq !== filePreviewSeq) return;
+            uploadPreview?.classList.remove('is-loading');
+            previewImg.style.display = 'none';
+        };
+        previewImg.src = src;
+        if (previewImg.complete && previewImg.naturalWidth > 0) {
+            finishLoad();
+        }
+    };
+
+    if (isPdf) {
         let pdf = null;
         try {
             const pdfjsLib = await ensurePdfJsLoaded();
@@ -2028,11 +2072,11 @@ fileInput?.addEventListener('change', async () => {
             const ctx = c.getContext('2d');
             await page.render({ canvasContext: ctx, viewport: vp }).promise;
             if (seq !== filePreviewSeq) return;
-            previewImg.style.display = '';
-            previewImg.src = c.toDataURL();
+            revealPreviewSrc(c.toDataURL());
         } catch (e) {
             if (seq !== filePreviewSeq) return;
             logError('verify:pdfPreview', e);
+            uploadPreview?.classList.remove('is-loading', 'is-loaded');
             previewImg.removeAttribute('src');
             previewImg.style.display = 'none';
         } finally {
@@ -2042,12 +2086,8 @@ fileInput?.addEventListener('change', async () => {
         }
     } else {
         activePreviewObjectUrl = URL.createObjectURL(file);
-        previewImg.style.display = '';
-        previewImg.src = activePreviewObjectUrl;
+        revealPreviewSrc(activePreviewObjectUrl);
     }
-
-    if (seq !== filePreviewSeq) return;
-    uploadPreview?.classList.add('active');
 });
 
 document.getElementById('verify-upload-btn')?.addEventListener('click', async () => {

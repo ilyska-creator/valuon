@@ -140,5 +140,7 @@
   "demo_tab_active": "Actif",
   "demo_tab_partial": "Partiel",
   "demo_tab_refunded": "Remboursé",
-  "demo_partial_reason": "Retour partiel — câble MagSafe remboursé ; la garantie du MacBook Air reste active"
+  "demo_partial_reason": "Retour partiel — câble MagSafe remboursé ; la garantie du MacBook Air reste active",
+  "preview_loading_photo": "Chargement de la photo...",
+  "preview_loading_pdf": "Chargement du PDF..."
 }

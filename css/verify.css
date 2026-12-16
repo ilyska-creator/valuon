@@ -794,15 +794,92 @@ html.verify-auto-hash .verify-recent-section,
     margin-bottom: var(--space-4);
     border-radius: var(--radius-md);
     overflow: hidden;
+    min-height: 170px;
     max-height: 200px;
+    background: var(--light);
+    border: 1px solid var(--border);
+}
+
+[data-theme="dark"] .upload-preview {
+    background: rgba(255, 255, 255, 0.03);
+    border-color: rgba(255, 255, 255, 0.08);
 }
 
 .upload-preview img {
+    display: block;
     width: 100%;
     height: 100%;
+    max-height: 200px;
     object-fit: contain;
     border-radius: var(--radius-md);
-    background: var(--light);
+    opacity: 0;
+    transform: scale(0.985);
+    transition: opacity 0.28s ease, transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.upload-preview.is-loaded img {
+    opacity: 1;
+    transform: scale(1);
+}
+
+.upload-preview-loading {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 16px;
+    color: var(--text-muted);
+    font-size: 0.86rem;
+    font-weight: 600;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.24s ease;
+    overflow: hidden;
+}
+
+.upload-preview-loading i {
+    font-size: 1.25rem;
+    color: var(--primary);
+}
+
+.upload-preview.is-loading .upload-preview-loading {
+    opacity: 1;
+}
+
+.upload-preview.is-loading .upload-preview-loading::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(100deg, transparent 20%, rgba(255, 255, 255, 0.28) 50%, transparent 80%);
+    transform: translateX(-100%);
+    animation: previewShimmer 1.45s ease-in-out infinite;
+    pointer-events: none;
+}
+
+[data-theme="dark"] .upload-preview.is-loading .upload-preview-loading::after {
+    background: linear-gradient(100deg, transparent 20%, rgba(255, 255, 255, 0.06) 50%, transparent 80%);
+}
+
+@keyframes previewShimmer {
+    100% {
+        transform: translateX(100%);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .upload-preview img,
+    .upload-preview-loading {
+        transition: none;
+    }
+
+    .upload-preview.is-loading .upload-preview-loading::after {
+        animation: none;
+        display: none;
+    }
 }
 
 .preview-remove-btn {
