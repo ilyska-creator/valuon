@@ -142,5 +142,13 @@
   "demo_tab_refunded": "Tagastatud",
   "demo_partial_reason": "Osaline tagastus — MagSafe kaabel tagastatud; MacBook Air garantii kehtib",
   "preview_loading_photo": "Foto laadimine...",
-  "preview_loading_pdf": "PDF-i laadimine..."
+  "preview_loading_pdf": "PDF-i laadimine...",
+  "timeline_title": "Kviitungi elutsükkel",
+  "timeline_issued": "Väljastatud ja allkirjastatud (Ed25519)",
+  "timeline_claimed": "Seotud ostja kontoga",
+  "timeline_active": "Kinnitatud aktiivne",
+  "timeline_live_now": "Reaalajas kontroll",
+  "timeline_partial": "Osaline tagasimakse ({amount})",
+  "timeline_refunded": "Tagastatud ({amount})",
+  "timeline_voided": "Poe poolt tühistatud"
 }

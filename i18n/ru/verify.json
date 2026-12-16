@@ -142,5 +142,13 @@
   "demo_tab_refunded": "Возврат",
   "demo_partial_reason": "Частичный возврат — MagSafe Cable возвращён, гарантия на MacBook Air действует",
   "preview_loading_photo": "Загрузка фото...",
-  "preview_loading_pdf": "Загрузка PDF..."
+  "preview_loading_pdf": "Загрузка PDF...",
+  "timeline_title": "История чека",
+  "timeline_issued": "Выдан и подписан (Ed25519)",
+  "timeline_claimed": "Привязан к аккаунту покупателя",
+  "timeline_active": "Подлинность подтверждена",
+  "timeline_live_now": "Проверено сейчас",
+  "timeline_partial": "Частичный возврат ({amount})",
+  "timeline_refunded": "Возврат ({amount})",
+  "timeline_voided": "Аннулирован магазином"
 }

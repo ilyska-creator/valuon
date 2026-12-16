@@ -142,5 +142,13 @@
   "demo_tab_refunded": "Erstattet",
   "demo_partial_reason": "Teilrückgabe — MagSafe-Kabel erstattet; MacBook-Air-Garantie bleibt aktiv",
   "preview_loading_photo": "Foto wird geladen...",
-  "preview_loading_pdf": "PDF wird geladen..."
+  "preview_loading_pdf": "PDF wird geladen...",
+  "timeline_title": "Beleg-Verlauf",
+  "timeline_issued": "Ausgestellt & signiert (Ed25519)",
+  "timeline_claimed": "Mit Käuferkonto verknüpft",
+  "timeline_active": "Aktiv bestätigt",
+  "timeline_live_now": "Live-Prüfung",
+  "timeline_partial": "Teilerstattung ({amount})",
+  "timeline_refunded": "Erstattet ({amount})",
+  "timeline_voided": "Vom Geschäft storniert"
 }

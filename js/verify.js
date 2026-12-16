@@ -1,8 +1,8 @@
-import { supabase, SUPABASE_URL } from './supabase-client.js?v=202612161501';
-import { logError, copyTextToClipboard } from './security.js?v=202612161501';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612161501';
-import { morphCopyButton, haptic } from './ui-effects.js?v=202612161501';
-import './telegram-miniapp.js?v=202612161501';
+import { supabase, SUPABASE_URL } from './supabase-client.js?v=202612161505';
+import { logError, copyTextToClipboard } from './security.js?v=202612161505';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612161505';
+import { morphCopyButton, haptic } from './ui-effects.js?v=202612161505';
+import './telegram-miniapp.js?v=202612161505';
 
 const verifyTabsWrap = document.querySelector('.verify-tabs');
 const verifyTabIndicatorEl = document.getElementById('verify-tab-indicator');
@@ -1242,6 +1242,7 @@ function showResult(status, data, { isRerender = false } = {}) {
                 resultItemsWrap.style.display = 'none';
             }
         }
+        renderVerifyTimeline(view, data);
     } else {
         lastResultData = null;
         resultBlock.classList.add('failure');
@@ -1274,6 +1275,8 @@ function showResult(status, data, { isRerender = false } = {}) {
             resultBadge.textContent = window.t('result_error_badge');
         }
         if (resultDetails) resultDetails.style.display = 'none';
+        const tlEl = document.getElementById('verify-timeline');
+        if (tlEl) { tlEl.style.display = 'none'; tlEl.textContent = ''; }
     }
     if (status !== 'success') {
         copyBtn && (copyBtn.style.display = 'none');
@@ -2410,6 +2413,101 @@ async function verifyReceiptByHash(fiscalHash, opts = {}) {
         verifyReceiptByHash(sig || '', { shortCode });
     })();
 })();
+
+function renderVerifyTimeline(view, data) {
+    const tlEl = document.getElementById('verify-timeline');
+    if (!tlEl || !view) return;
+    tlEl.textContent = '';
+
+    const lang = window.getValuonLang ? window.getValuonLang() : 'en';
+    const tr = (key, fallback) => {
+        const val = typeof window.t === 'function' ? window.t(key) : '';
+        return (val && val !== key) ? val : fallback;
+    };
+    const fmtMoney = (amt, cur) => {
+        const num = parseFloat(amt);
+        if (!Number.isFinite(num)) return '';
+        return typeof window.formatCurrency === 'function'
+            ? window.formatCurrency(num, cur || 'EUR', lang)
+            : `${num.toFixed(2)} ${cur || 'EUR'}`;
+    };
+
+    const steps = [];
+    steps.push({
+        tone: 'is-emerald',
+        label: tr('timeline_issued', 'Issued & signed (Ed25519)'),
+        time: view.dateStr && view.dateStr !== '—' ? view.dateStr : '',
+    });
+
+    const isClaimed = Boolean(
+        data?.alreadyClaimed
+        || data?.isOwner
+        || data?.isDemo
+        || data?.receipt?.status === 'verified'
+    );
+    if (isClaimed) {
+        steps.push({
+            tone: 'is-blue',
+            label: tr('timeline_claimed', 'Linked to buyer account'),
+            time: view.dateStr && view.dateStr !== '—' ? view.dateStr : '',
+        });
+    }
+
+    const lc = view.lifecycleStatus || 'active';
+    const changedStr = view.statusChangedAt ? (formatVerifyDate(view.statusChangedAt) || '') : '';
+    if (lc === 'partially_refunded') {
+        const refAmt = fmtMoney(view.refundedNum, view.currency);
+        steps.push({
+            tone: 'is-amber',
+            label: tr('timeline_partial', 'Partial refund ({amount})').replace('{amount}', refAmt || '—'),
+            time: changedStr || tr('timeline_live_now', 'Live check'),
+        });
+    } else if (lc === 'refunded') {
+        const refAmt = fmtMoney(view.refundedNum > 0 ? view.refundedNum : view.gross, view.currency);
+        steps.push({
+            tone: 'is-red',
+            label: tr('timeline_refunded', 'Refunded ({amount})').replace('{amount}', refAmt || '—'),
+            time: changedStr || tr('timeline_live_now', 'Live check'),
+        });
+    } else if (lc === 'voided') {
+        steps.push({
+            tone: 'is-red',
+            label: tr('timeline_voided', 'Voided by store'),
+            time: changedStr || tr('timeline_live_now', 'Live check'),
+        });
+    } else {
+        steps.push({
+            tone: 'is-emerald',
+            label: tr('timeline_active', 'Verified active'),
+            time: tr('timeline_live_now', 'Live check'),
+        });
+    }
+
+    const heading = document.createElement('div');
+    heading.className = 'verify-timeline-heading';
+    heading.textContent = tr('timeline_title', 'Receipt lifecycle');
+    tlEl.appendChild(heading);
+
+    const ul = document.createElement('ul');
+    ul.className = 'verify-timeline-list';
+    steps.forEach((step) => {
+        const li = document.createElement('li');
+        li.className = `verify-timeline-step ${step.tone}`;
+        const labelEl = document.createElement('span');
+        labelEl.className = 'verify-timeline-label';
+        labelEl.textContent = step.label;
+        li.appendChild(labelEl);
+        if (step.time) {
+            const timeEl = document.createElement('span');
+            timeEl.className = 'verify-timeline-time';
+            timeEl.textContent = step.time;
+            li.appendChild(timeEl);
+        }
+        ul.appendChild(li);
+    });
+    tlEl.appendChild(ul);
+    tlEl.style.display = 'block';
+}
 
 // Interactive Holographic Foil reflection on verified receipts (mouse / tilt, respects reduced motion)
 (function initHolographicFoil() {

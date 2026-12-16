@@ -142,5 +142,13 @@
   "demo_tab_refunded": "Refunded",
   "demo_partial_reason": "Partial return — MagSafe Cable refunded; MacBook Air warranty remains active",
   "preview_loading_photo": "Loading photo...",
-  "preview_loading_pdf": "Loading PDF..."
+  "preview_loading_pdf": "Loading PDF...",
+  "timeline_title": "Receipt lifecycle",
+  "timeline_issued": "Issued & signed (Ed25519)",
+  "timeline_claimed": "Linked to buyer account",
+  "timeline_active": "Verified active",
+  "timeline_live_now": "Live check",
+  "timeline_partial": "Partial refund ({amount})",
+  "timeline_refunded": "Refunded ({amount})",
+  "timeline_voided": "Voided by store"
 }

@@ -1147,6 +1147,98 @@ html.verify-auto-hash .verify-hash-loading,
     border-top: 1.5px dashed color-mix(in srgb, var(--border) 85%, transparent);
 }
 
+/* === Receipt Lifecycle Timeline (Stripe Payment Timeline Style) === */
+.verify-timeline {
+    margin-top: var(--space-4);
+    padding-top: var(--space-4);
+    border-top: 1.5px dashed color-mix(in srgb, var(--border) 85%, transparent);
+    text-align: left;
+}
+
+.verify-timeline-heading {
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin: 0 0 0.75rem;
+}
+
+.verify-timeline-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+}
+
+.verify-timeline-step {
+    position: relative;
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding-left: 1.35rem;
+    font-size: 0.81rem;
+    line-height: 1.35;
+}
+
+.verify-timeline-step::before {
+    content: "";
+    position: absolute;
+    left: 2px;
+    top: 0.34rem;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--text-muted);
+    z-index: 1;
+}
+
+.verify-timeline-step:not(:last-child)::after {
+    content: "";
+    position: absolute;
+    left: 5.5px;
+    top: 0.88rem;
+    bottom: -0.95rem;
+    width: 1.5px;
+    background: color-mix(in srgb, var(--border) 95%, transparent);
+}
+
+.verify-timeline-step.is-emerald::before {
+    background: #10b981;
+    box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.2);
+}
+
+.verify-timeline-step.is-blue::before {
+    background: #3b82f6;
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2);
+}
+
+.verify-timeline-step.is-amber::before {
+    background: #f59e0b;
+    box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.22);
+}
+
+.verify-timeline-step.is-red::before {
+    background: #ef4444;
+    box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.22);
+}
+
+.verify-timeline-label {
+    font-weight: 600;
+    color: var(--text-main);
+}
+
+.verify-timeline-time {
+    font-size: 0.75rem;
+    font-variant-numeric: tabular-nums;
+    color: var(--text-muted);
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+
 /* === Animated Success Shield (Apple Pay / Face ID confirmation feel) === */
 .verify-success-shield {
     display: none;

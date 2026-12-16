@@ -142,5 +142,13 @@
   "demo_tab_refunded": "Reembolsado",
   "demo_partial_reason": "Devolución parcial — cable MagSafe reembolsado; la garantía del MacBook Air sigue activa",
   "preview_loading_photo": "Cargando foto...",
-  "preview_loading_pdf": "Cargando PDF..."
+  "preview_loading_pdf": "Cargando PDF...",
+  "timeline_title": "Ciclo de vida del recibo",
+  "timeline_issued": "Emitido y firmado (Ed25519)",
+  "timeline_claimed": "Vinculado a la cuenta del comprador",
+  "timeline_active": "Verificado activo",
+  "timeline_live_now": "Verificación en vivo",
+  "timeline_partial": "Reembolso parcial ({amount})",
+  "timeline_refunded": "Reembolsado ({amount})",
+  "timeline_voided": "Anulado por la tienda"
 }
