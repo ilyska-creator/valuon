@@ -645,7 +645,7 @@ html.scroll-locked {
 }
 
 .hero-section {
-    padding: 180px 0 120px;
+    padding: 152px 0 100px;
     position: relative;
     overflow: hidden;
 }
@@ -810,9 +810,10 @@ html.scroll-locked {
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 14px;
+    align-self: start;
+    gap: 10px;
     min-height: 400px;
-    margin-top: -12px;
+    margin-top: 0;
 }
 
 .hero-visual::before {
@@ -2122,18 +2123,15 @@ select:-webkit-autofill:focus {
 
 .iphone-frame {
     --iphone-ring: 0 0 0 0 rgba(0, 0, 0, 0);
-    --iphone-frame-edge: rgba(0, 0, 0, 0.22);
-    width: 296px;
-    padding: 9px;
-    background: linear-gradient(145deg, #f2f3f5 0%, #cfd2d7 24%, #fafbfc 48%, #b8bcc3 74%, #e4e6e9 100%);
-    border-radius: 56px;
+    width: 248px;
+    padding: 8px;
+    background: linear-gradient(160deg, #f2f3f5 0%, #dfe2e6 100%);
+    border-radius: 50px;
     box-shadow:
         var(--iphone-ring),
-        0 0 0 1px var(--iphone-frame-edge),
-        0 1px 0 rgba(255, 255, 255, 0.75) inset,
-        0 -1px 0 rgba(0, 0, 0, 0.28) inset,
-        0 26px 64px -14px rgba(0, 0, 0, 0.35),
-        0 10px 24px -10px rgba(0, 0, 0, 0.24);
+        0 0 0 1px rgba(0, 0, 0, 0.12),
+        0 22px 48px -18px rgba(0, 0, 0, 0.28),
+        0 8px 18px -10px rgba(0, 0, 0, 0.18);
     position: relative;
     z-index: 1;
     transition: box-shadow 0.45s cubic-bezier(0.22, 1, 0.36, 1);
@@ -2141,12 +2139,12 @@ select:-webkit-autofill:focus {
 
 .iphone-aura {
     position: absolute;
-    inset: -20px;
-    border-radius: 76px;
+    inset: -18px;
+    border-radius: 68px;
     z-index: -1;
     pointer-events: none;
     opacity: 0;
-    filter: blur(28px);
+    filter: blur(24px);
     transition: opacity 0.48s cubic-bezier(0.22, 1, 0.36, 1);
     will-change: opacity;
 }
@@ -2188,89 +2186,70 @@ select:-webkit-autofill:focus {
 }
 
 [data-theme="dark"] .iphone-frame {
-    --iphone-frame-edge: rgba(255, 255, 255, 0.1);
-    background: linear-gradient(145deg, #4a4d53 0%, #202226 24%, #61656d 48%, #141518 72%, #34373c 100%);
+    background: linear-gradient(160deg, #1d1f23 0%, #0d0e10 100%);
     box-shadow:
         var(--iphone-ring),
-        0 0 0 1px var(--iphone-frame-edge),
-        0 1px 0 rgba(255, 255, 255, 0.14) inset,
-        0 -1px 0 rgba(0, 0, 0, 0.6) inset,
-        0 30px 70px -16px rgba(0, 0, 0, 0.9),
-        0 12px 26px -10px rgba(0, 0, 0, 0.7);
+        0 0 0 1px rgba(255, 255, 255, 0.09),
+        0 24px 54px -18px rgba(0, 0, 0, 0.85),
+        0 8px 18px -10px rgba(0, 0, 0, 0.6);
 }
 
 .iphone-btn {
     position: absolute;
-    width: 3px;
+    width: 2px;
     border-radius: 2px;
-    background: linear-gradient(180deg, #f7f8fa 0%, #b9bdc4 45%, #9a9ea6 100%);
-    box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.12), inset 0 0 0 0.5px rgba(255, 255, 255, 0.45);
+    background: rgba(0, 0, 0, 0.16);
     z-index: 0;
     pointer-events: none;
 }
 
 .iphone-btn.is-action {
-    left: -3px;
-    top: 116px;
-    height: 30px;
+    left: -2px;
+    top: 96px;
+    height: 26px;
 }
 
 .iphone-btn.is-vol-up {
-    left: -3px;
-    top: 166px;
-    height: 50px;
+    left: -2px;
+    top: 134px;
+    height: 40px;
 }
 
 .iphone-btn.is-vol-down {
-    left: -3px;
-    top: 224px;
-    height: 50px;
+    left: -2px;
+    top: 182px;
+    height: 40px;
 }
 
 .iphone-btn.is-power {
-    right: -3px;
-    top: 166px;
-    height: 82px;
+    right: -2px;
+    top: 134px;
+    height: 68px;
 }
 
 [data-theme="dark"] .iphone-btn {
-    background: linear-gradient(180deg, #5d6168 0%, #26282c 45%, #17191c 100%);
-    box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.4), inset 0 0 0 0.5px rgba(255, 255, 255, 0.16);
+    background: rgba(255, 255, 255, 0.14);
 }
 
 .iphone-screen {
     position: relative;
     width: 100%;
-    aspect-ratio: 9 / 19.5;
+    aspect-ratio: 9 / 18;
     background: var(--bg-body);
-    border-radius: 47px;
-    padding: 48px 14px 30px;
+    border-radius: 42px;
+    padding: 42px 11px 26px;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
     gap: 8px;
     overflow: hidden;
-    box-shadow: 0 0 0 3px #08090a, inset 0 0 0 1px rgba(0, 0, 0, 0.05);
+    box-shadow: 0 0 0 3px #0a0b0d;
 }
 
 [data-theme="dark"] .iphone-screen {
     background: #000;
-    box-shadow: 0 0 0 3px #050506, inset 0 0 0 1px rgba(255, 255, 255, 0.07);
-}
-
-.iphone-screen::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    border-radius: inherit;
-    background: linear-gradient(128deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0.04) 18%, transparent 34%, transparent 76%, rgba(255, 255, 255, 0.04) 100%);
-    pointer-events: none;
-    z-index: 8;
-}
-
-[data-theme="dark"] .iphone-screen::after {
-    background: linear-gradient(128deg, rgba(255, 255, 255, 0.1) 0%, rgba(255, 255, 255, 0.025) 18%, transparent 34%, transparent 76%, rgba(255, 255, 255, 0.02) 100%);
+    box-shadow: 0 0 0 3px #060708;
 }
 
 .iphone-status-bar {
@@ -2278,13 +2257,13 @@ select:-webkit-autofill:focus {
     top: 0;
     left: 0;
     right: 0;
-    height: 46px;
-    padding: 5px 22px 0;
+    height: 40px;
+    padding: 4px 16px 0;
     display: flex;
     justify-content: space-between;
     align-items: center;
     color: var(--text-main);
-    font-size: 0.78rem;
+    font-size: 0.72rem;
     font-weight: 700;
     z-index: 6;
     pointer-events: none;
@@ -2299,7 +2278,7 @@ select:-webkit-autofill:focus {
 .status-icons {
     display: flex;
     align-items: center;
-    gap: 5px;
+    gap: 4px;
 }
 
 .status-icons .status-icon {
@@ -2307,23 +2286,38 @@ select:-webkit-autofill:focus {
     flex-shrink: 0;
 }
 
+.status-icon.is-signal {
+    width: 15px;
+    height: 10px;
+}
+
+.status-icon.is-wifi {
+    width: 13px;
+    height: 10px;
+}
+
+.status-icon.is-battery {
+    width: 22px;
+    height: 11px;
+}
+
 .iphone-island {
     position: absolute;
-    top: 9px;
+    top: 7px;
     left: 50%;
     transform: translateX(-50%);
-    width: 92px;
-    height: 27px;
+    width: 78px;
+    height: 23px;
     background: #000;
     border-radius: 999px;
-    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06), inset 0 1px 2px rgba(255, 255, 255, 0.05), 0 0 0 1px rgba(0, 0, 0, 0.35);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06);
     z-index: 1;
 }
 
 .iphone-island::before {
     content: '';
     position: absolute;
-    inset: 2px 10px auto 10px;
+    inset: 2px 8px auto 8px;
     height: 1px;
     border-radius: 1px;
     background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.16), transparent);
@@ -2332,22 +2326,21 @@ select:-webkit-autofill:focus {
 .iphone-camera {
     position: absolute;
     top: 50%;
-    right: 8px;
+    right: 7px;
     transform: translateY(-50%);
-    width: 10px;
-    height: 10px;
+    width: 8px;
+    height: 8px;
     border-radius: 50%;
-    background: radial-gradient(circle at 35% 32%, #33436f 0%, #141a30 42%, #070912 72%, #020308 100%);
-    box-shadow: inset 0 0 2px rgba(96, 165, 250, 0.55), inset 0 0 0 1px rgba(255, 255, 255, 0.08), 0 0 0 1px rgba(255, 255, 255, 0.05);
+    background: radial-gradient(circle at 35% 32%, #33436f 0%, #141a30 45%, #05070d 100%);
 }
 
 .iphone-camera::after {
     content: '';
     position: absolute;
-    top: 2px;
-    left: 2.5px;
-    width: 3px;
-    height: 3px;
+    top: 1.5px;
+    left: 2px;
+    width: 2.5px;
+    height: 2.5px;
     border-radius: 50%;
     background: rgba(147, 197, 253, 0.55);
 }
@@ -2355,10 +2348,10 @@ select:-webkit-autofill:focus {
 .iphone-home-bar {
     position: absolute;
     left: 50%;
-    bottom: 8px;
+    bottom: 7px;
     transform: translateX(-50%);
-    width: 116px;
-    height: 5px;
+    width: 100px;
+    height: 4px;
     background: rgba(0, 0, 0, 0.22);
     border-radius: 999px;
     z-index: 7;
