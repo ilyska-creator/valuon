@@ -424,6 +424,40 @@
                 card.style.setProperty('--my', `${Math.round(e.clientY - rect.top)}px`);
             }, { passive: true });
         });
+
+        // Stripe Radar-style Ed25519 signature scramble + green lock on Bento preview hover
+        const bentoPreview = document.querySelector('.feature-bento-preview');
+        const sigChip = bentoPreview?.querySelector('.bento-sig-chip');
+        const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (bentoPreview && sigChip && !reducedMotion) {
+            const origSig = sigChip.textContent.trim();
+            const charset = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz0123456789/+';
+            let scrambleTimer = null;
+            let lockTimer = null;
+
+            bentoPreview.addEventListener('mouseenter', () => {
+                clearInterval(scrambleTimer);
+                clearTimeout(lockTimer);
+                sigChip.classList.remove('is-sig-locked');
+                let ticks = 0;
+                const totalTicks = 7;
+                scrambleTimer = setInterval(() => {
+                    ticks++;
+                    if (ticks >= totalTicks) {
+                        clearInterval(scrambleTimer);
+                        sigChip.textContent = origSig;
+                        sigChip.classList.add('is-sig-locked');
+                        lockTimer = setTimeout(() => sigChip.classList.remove('is-sig-locked'), 1200);
+                        return;
+                    }
+                    const next = Array.from(origSig).map((ch, idx) => {
+                        if (ch === '…' || ch === '=' || ch === '/' || idx < 2) return ch;
+                        return Math.random() < 0.55 ? charset[Math.floor(Math.random() * charset.length)] : ch;
+                    }).join('');
+                    sigChip.textContent = next;
+                }, 36);
+            });
+        }
     }
 
     // One-shot reveal animations for process timeline and comparison table checkmarks

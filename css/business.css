@@ -4071,7 +4071,9 @@ html:not([data-theme="dark"]) .bottom-nav {
     #shop-contacts-modal.modal-overlay.is-hidden .modal-content,
     #shop-contacts-modal.modal-overlay.closing .modal-content,
     #share-receipt-qr-modal.modal-overlay.is-hidden .modal-content,
-    #share-receipt-qr-modal.modal-overlay.closing .modal-content {
+    #share-receipt-qr-modal.modal-overlay.closing .modal-content,
+    #shop-api-modal.modal-overlay.is-hidden .modal-content,
+    #shop-api-modal.modal-overlay.closing .modal-content {
         transform: translateY(100%);
         opacity: 1;
         animation: none;
@@ -8788,7 +8790,7 @@ mark.search-hit {
     overflow: hidden;
 }
 
-@media (max-width: 768px) {
+@media (max-width: 900px) {
     .shop-api-modal-content {
         max-width: 100%;
         height: 88dvh;
@@ -9785,8 +9787,68 @@ mark.search-hit {
     .receipt-success.is-visible .receipt-success-qr-card,
     .receipt-success.is-visible .receipt-slot-mask .receipt-success-card,
     .receipt-success.is-visible #receipt-success-total,
-    .receipt-success.is-visible .receipt-success-actions {
+    .receipt-success.is-visible .receipt-success-actions,
+    .pos-roll-digit,
+    #receipt-total-vat.is-vat-pulse {
         animation: none !important;
         transform: none !important;
     }
+}
+
+/* === POS Total Per-Digit Roll Drum & VAT Pulse === */
+.pos-roll-char {
+    display: inline-block;
+    white-space: pre;
+}
+
+.pos-roll-slot {
+    display: inline-block;
+    overflow: hidden;
+    vertical-align: bottom;
+    line-height: inherit;
+}
+
+.pos-roll-digit {
+    display: inline-block;
+    will-change: transform, opacity;
+}
+
+.pos-roll-digit.is-roll-up {
+    animation: posDigitRollUp 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.pos-roll-digit.is-roll-down {
+    animation: posDigitRollDown 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes posDigitRollUp {
+    from {
+        opacity: 0;
+        transform: translateY(72%);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes posDigitRollDown {
+    from {
+        opacity: 0;
+        transform: translateY(-72%);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+#receipt-total-vat.is-vat-pulse {
+    animation: posVatPulse 0.32s ease;
+}
+
+@keyframes posVatPulse {
+    0% { color: var(--text-muted); }
+    45% { color: var(--primary); }
+    100% { color: var(--text-muted); }
 }

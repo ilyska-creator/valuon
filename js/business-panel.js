@@ -1,18 +1,18 @@
-import { requireAuth } from './dashboard-auth.js?v=202612161539';
+import { requireAuth } from './dashboard-auth.js?v=202612161546';
 let _receiptGenMod = null;
 let _receiptGenPromise = null;
 function loadReceiptGenerator() {
     if (_receiptGenMod) return Promise.resolve(_receiptGenMod);
     if (!_receiptGenPromise) {
-        _receiptGenPromise = import('./receipt-generator.js?v=202612161539').then((mod) => {
+        _receiptGenPromise = import('./receipt-generator.js?v=202612161546').then((mod) => {
             _receiptGenMod = mod;
             return mod;
         });
     }
     return _receiptGenPromise;
 }
-import { escapeHtml, logError, pluralRu, copyTextToClipboard } from './security.js?v=202612161539';
-import { attachModalA11y } from './modal-a11y.js?v=202612161539';
+import { escapeHtml, logError, pluralRu, copyTextToClipboard } from './security.js?v=202612161546';
+import { attachModalA11y } from './modal-a11y.js?v=202612161546';
 import {
     normalizePhone,
     splitPhone,
@@ -26,10 +26,10 @@ import {
     escapeIlikePattern,
     quotePostgrestLiteral,
     fetchCurrentUserPhone
-} from './phone-utils.js?v=202612161539';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612161539';
-import { parseLocalDate } from './warranty-utils.js?v=202612161539';
-import { haptic, morphCopyButton } from './ui-effects.js?v=202612161539';
+} from './phone-utils.js?v=202612161546';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612161546';
+import { parseLocalDate } from './warranty-utils.js?v=202612161546';
+import { haptic, morphCopyButton } from './ui-effects.js?v=202612161546';
 
 const round2 = (v) => Math.round((v + Number.EPSILON) * 100) / 100;
 
@@ -1430,16 +1430,55 @@ async function initBusinessPanel() {
         });
     }
 
+    let lastTotalPreviewStr = '';
+    let lastTotalPreviewGross = 0;
+
+    function renderRollingTotal(el, prevStr, nextStr, goingUp) {
+        if (!el) return;
+        const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (reduced || !prevStr) {
+            el.textContent = nextStr;
+            return;
+        }
+        el.textContent = '';
+        const prevChars = Array.from(prevStr);
+        const nextChars = Array.from(nextStr);
+        const offset = nextChars.length - prevChars.length;
+        const animCls = goingUp ? 'is-roll-up' : 'is-roll-down';
+        let changedIdx = 0;
+
+        nextChars.forEach((ch, idx) => {
+            const prevCh = prevChars[idx - offset];
+            const isDigit = /\d/.test(ch);
+            if (!isDigit || prevCh === ch) {
+                const span = document.createElement('span');
+                span.className = 'pos-roll-char';
+                span.textContent = ch;
+                el.appendChild(span);
+            } else {
+                const slot = document.createElement('span');
+                slot.className = 'pos-roll-slot';
+                const inner = document.createElement('span');
+                inner.className = `pos-roll-digit ${animCls}`;
+                inner.style.animationDelay = `${Math.min(changedIdx, 5) * 18}ms`;
+                inner.textContent = ch;
+                slot.appendChild(inner);
+                el.appendChild(slot);
+                changedIdx++;
+            }
+        });
+    }
+
     function updateTotalPreview() {
         if (!totalPreviewEl) return;
         const items = readItemRows();
         const gross = items.reduce((sum, it) => sum + it.grossTotal, 0);
         const totalStr = fmtMoney(gross);
-        if (totalPreviewEl.textContent !== totalStr) {
-            totalPreviewEl.textContent = totalStr;
-            totalPreviewEl.classList.remove('pop');
-            void totalPreviewEl.offsetWidth;
-            totalPreviewEl.classList.add('pop');
+        if (lastTotalPreviewStr !== totalStr) {
+            const goingUp = gross >= lastTotalPreviewGross;
+            renderRollingTotal(totalPreviewEl, lastTotalPreviewStr, totalStr, goingUp);
+            lastTotalPreviewStr = totalStr;
+            lastTotalPreviewGross = gross;
             const totalWrap = totalPreviewEl.closest('.receipt-total-preview');
             if (totalWrap) {
                 totalWrap.classList.remove('is-total-updated');
@@ -1504,6 +1543,11 @@ async function initBusinessPanel() {
                 if (totalVatEl.textContent !== vatStr) {
                     totalVatEl.textContent = vatStr;
                     totalVatEl.classList.toggle('has-vat', vat > 0);
+                    if (vat > 0) {
+                        totalVatEl.classList.remove('is-vat-pulse');
+                        void totalVatEl.offsetWidth;
+                        totalVatEl.classList.add('is-vat-pulse');
+                    }
                 }
             }
         }
@@ -4112,7 +4156,7 @@ async function initBusinessPanel() {
     document.getElementById('open-file-import-catalog-btn')?.addEventListener('click', async () => {
         if (!currentShop || !currentClient) return;
         try {
-            const { openCatalogFileImportModal } = await import('./catalog-import.js?v=202612161539');
+            const { openCatalogFileImportModal } = await import('./catalog-import.js?v=202612161546');
             openCatalogFileImportModal({
                 getShop: () => currentShop,
                 getClient: () => currentClient,
@@ -5205,13 +5249,17 @@ async function initBusinessPanel() {
     };
 
     const closeShopApiModal = () => {
-        if (!shopApiModal) return;
-        shopApiModal.classList.add('is-hidden');
-        shopApiModal.setAttribute('aria-hidden', 'true');
-        document.documentElement.classList.remove('modal-open');
-        lastCreatedRawApiKey = '';
-        if (newApiKeyBanner) newApiKeyBanner.classList.add('is-hidden');
-        if (newApiKeyValueEl) newApiKeyValueEl.textContent = '';
+        if (!shopApiModal || shopApiModal.classList.contains('is-hidden') || shopApiModal.classList.contains('closing')) return;
+        shopApiModal.classList.add('closing');
+        setTimeout(() => {
+            shopApiModal.classList.remove('closing');
+            shopApiModal.classList.add('is-hidden');
+            shopApiModal.setAttribute('aria-hidden', 'true');
+            document.documentElement.classList.remove('modal-open');
+            lastCreatedRawApiKey = '';
+            if (newApiKeyBanner) newApiKeyBanner.classList.add('is-hidden');
+            if (newApiKeyValueEl) newApiKeyValueEl.textContent = '';
+        }, 240);
     };
 
     const openShopApiModal = () => {
@@ -7993,7 +8041,7 @@ async function initBusinessPanel() {
                 }
             }
 
-            const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612161539');
+            const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612161546');
             const blob = buildXlsxBlob([
                 {
                     name: t.export_sheet_receipts || (currentLang !== 'ru' ? 'Receipts' : 'Чеки'),

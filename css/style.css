@@ -1007,7 +1007,59 @@ html.scroll-locked {
 }
 
 .bento-receipt-divider {
+    position: relative;
+    height: 1px;
     border-top: 1px dashed var(--border);
+    overflow: hidden;
+}
+
+.bento-receipt-divider::after {
+    content: '';
+    position: absolute;
+    top: -1px;
+    left: 0;
+    height: 2px;
+    width: 42%;
+    background: linear-gradient(90deg, transparent 0%, #3b82f6 35%, #10b981 70%, transparent 100%);
+    transform: translateX(-120%);
+    opacity: 0;
+    pointer-events: none;
+}
+
+@media (hover: hover) {
+    .feature-bento-preview:hover .bento-receipt-divider::after {
+        animation: signatureBeamSweep 0.56s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+}
+
+@keyframes signatureBeamSweep {
+    0% {
+        opacity: 0;
+        transform: translateX(-110%);
+    }
+    20% {
+        opacity: 1;
+    }
+    85% {
+        opacity: 1;
+    }
+    100% {
+        opacity: 0;
+        transform: translateX(260%);
+    }
+}
+
+.bento-sig-chip.is-sig-locked {
+    color: #10b981 !important;
+    border-color: rgba(16, 185, 129, 0.4) !important;
+    background: rgba(16, 185, 129, 0.1) !important;
+    transition: color 0.2s ease, border-color 0.2s ease, background-color 0.2s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .feature-bento-preview:hover .bento-receipt-divider::after {
+        animation: none !important;
+    }
 }
 
 .bento-receipt-foot {
