@@ -3965,7 +3965,8 @@ html:not([data-theme="dark"]) .bottom-nav {
     #product-form-modal.modal-overlay,
     #catalog-picker-modal.modal-overlay,
     #shop-contacts-modal.modal-overlay,
-    #share-receipt-qr-modal.modal-overlay {
+    #share-receipt-qr-modal.modal-overlay,
+    #shop-api-modal.modal-overlay {
         padding: 0;
         align-items: flex-end;
     }
@@ -3981,7 +3982,8 @@ html:not([data-theme="dark"]) .bottom-nav {
     #product-form-modal .modal-content,
     #catalog-picker-modal .modal-content,
     #shop-contacts-modal .modal-content,
-    #share-receipt-qr-modal .modal-content {
+    #share-receipt-qr-modal .modal-content,
+    #shop-api-modal .modal-content {
         width: 100%;
         max-width: 100%;
         max-height: calc(100dvh - env(safe-area-inset-bottom, 0));
@@ -8784,6 +8786,15 @@ mark.search-hit {
     display: flex;
     flex-direction: column;
     overflow: hidden;
+}
+
+@media (max-width: 768px) {
+    .shop-api-modal-content {
+        max-width: 100%;
+        height: 88dvh;
+        max-height: calc(100dvh - env(safe-area-inset-top, 12px));
+        border-radius: 22px 22px 0 0;
+    }
 }
 
 .shop-api-body {
