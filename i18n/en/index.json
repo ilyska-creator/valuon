@@ -146,5 +146,13 @@
   "faq_6_a": "Connect Shopify webhooks, our WooCommerce plugin, or the REST API for automatic receipt issuance and refund sync — or issue receipts in 15 seconds from the browser web register with no POS hardware. If a QR code won't scan at the counter, staff or buyers can verify the receipt manually by its short code (RCP-...) on valuon.online/verify.",
   "skip_to_content": "Skip to content",
   "footer_api": "API & Webhooks",
-  "hero_mobile_demo_cta": "Try live demo receipt"
+  "hero_mobile_demo_cta": "Try live demo receipt",
+  "aria_toggle_theme": "Toggle theme",
+  "aria_switch_lang": "Switch language",
+  "aria_rescan_demo_qr": "Re-scan demo QR code",
+  "title_rescan_demo_qr": "Click to re-scan",
+  "aria_demo_status_tabs": "Receipt status demo",
+  "aria_verify_ed25519_demo": "Verify Ed25519 demo receipt live",
+  "cmp_yes": "Yes",
+  "cmp_no": "No"
 }

@@ -146,5 +146,13 @@
   "faq_6_a": "Verbinde Shopify-Webhooks, unser WooCommerce-Plugin oder die REST API für automatische Belege und Rückgaben — oder erstelle Belege in 15 Sekunden in der Browser-Webkasse ohne POS-Hardware. Wenn ein QR-Code nicht scannt, lässt sich der Beleg manuell per Kurzcode (RCP-...) auf valuon.online/verify prüfen.",
   "skip_to_content": "Zum Inhalt springen",
   "footer_api": "API & Webhooks",
-  "hero_mobile_demo_cta": "Live-Demo-Beleg testen"
+  "hero_mobile_demo_cta": "Live-Demo-Beleg testen",
+  "aria_toggle_theme": "Design wechseln",
+  "aria_switch_lang": "Sprache wechseln",
+  "aria_rescan_demo_qr": "Demo-QR-Code erneut scannen",
+  "title_rescan_demo_qr": "Zum erneuten Scannen klicken",
+  "aria_demo_status_tabs": "Belegstatus-Demo",
+  "aria_verify_ed25519_demo": "Ed25519-Demobeleg live prüfen",
+  "cmp_yes": "Ja",
+  "cmp_no": "Nein"
 }

@@ -146,5 +146,13 @@
   "faq_6_a": "Connectez les webhooks Shopify, notre plugin WooCommerce ou l'API REST pour l'émission et la synchronisation automatiques — ou émettez un reçu en 15 secondes depuis la caisse web sans matériel POS. Si un QR ne se scanne pas, vérifiez le reçu manuellement par son code court (RCP-...) sur valuon.online/verify.",
   "skip_to_content": "Aller au contenu",
   "footer_api": "API & Webhooks",
-  "hero_mobile_demo_cta": "Tester le reçu démo en direct"
+  "hero_mobile_demo_cta": "Tester le reçu démo en direct",
+  "aria_toggle_theme": "Changer de thème",
+  "aria_switch_lang": "Changer de langue",
+  "aria_rescan_demo_qr": "Scanner à nouveau le QR code démo",
+  "title_rescan_demo_qr": "Cliquer pour rescanner",
+  "aria_demo_status_tabs": "Démo des statuts du reçu",
+  "aria_verify_ed25519_demo": "Vérifier le reçu démo Ed25519 en direct",
+  "cmp_yes": "Oui",
+  "cmp_no": "Non"
 }

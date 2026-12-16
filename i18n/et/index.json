@@ -146,5 +146,13 @@
   "faq_6_a": "Ühenda Shopify webhookid, meie WooCommerce plugin või REST API tšekkide ja tagastuste automaatseks sünkroonimiseks — või väljasta tšekke 15 sekundiga brauseri veebikassast ilma POS-riistvarata. Kui QR-kood ei skaneeru, saab tšekki kontrollida käsitsi lühikoodiga (RCP-...) lehel valuon.online/verify.",
   "skip_to_content": "Liigu sisu juurde",
   "footer_api": "API ja webhookid",
-  "hero_mobile_demo_cta": "Proovi reaalajas demo-tšekki"
+  "hero_mobile_demo_cta": "Proovi reaalajas demo-tšekki",
+  "aria_toggle_theme": "Vaheta teemat",
+  "aria_switch_lang": "Vaheta keelt",
+  "aria_rescan_demo_qr": "Skanni demo QR-kood uuesti",
+  "title_rescan_demo_qr": "Klõpsa uuesti skannimiseks",
+  "aria_demo_status_tabs": "Kviitungi oleku demo",
+  "aria_verify_ed25519_demo": "Kontrolli Ed25519 demokviitungit reaalajas",
+  "cmp_yes": "Jah",
+  "cmp_no": "Ei"
 }

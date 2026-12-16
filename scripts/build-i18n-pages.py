@@ -136,7 +136,7 @@ def translate_html_body(content: str, ns: str, translations: dict[str, str]) -> 
     def replace_tag_attrs(match: re.Match[str]) -> str:
         tag_str = match.group(0)
         for data_attr, target_attr in attr_map:
-            dm = re.search(rf'\b{data_attr}="([^"]+)"', tag_str)
+            dm = re.search(rf'(?<![\w-]){data_attr}="([^"]+)"', tag_str)
             if not dm:
                 continue
             key = dm.group(1)
@@ -144,7 +144,7 @@ def translate_html_body(content: str, ns: str, translations: dict[str, str]) -> 
             if not isinstance(val, str) or not val:
                 continue
             escaped = html.escape(val, quote=True)
-            tm = re.search(rf'(\b{target_attr}=")([^"]*)(")', tag_str)
+            tm = re.search(rf'(?<![\w-])({target_attr}=")([^"]*)(")', tag_str)
             if tm:
                 tag_str = tag_str[: tm.start(2)] + escaped + tag_str[tm.end(2) :]
             else:

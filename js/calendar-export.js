@@ -1,5 +1,5 @@
-import { logError } from './security.js?v=202612161359';
-import { isTelegramMiniApp } from './telegram-miniapp.js?v=202612161359';
+import { logError } from './security.js?v=202612161401';
+import { isTelegramMiniApp } from './telegram-miniapp.js?v=202612161401';
 
 async function saveBlobFile(blob, filename, notify, lang) {
     if (isTelegramMiniApp()) {
@@ -12,12 +12,7 @@ async function saveBlobFile(blob, filename, notify, lang) {
         } catch (err) {
             if (err?.name === 'AbortError') return false;
         }
-        notify(
-            lang === 'ru'
-                ? 'Откройте Valuon в браузере, чтобы скачать файл календаря'
-                : 'Open Valuon in your browser to download the calendar file',
-            'info'
-        );
+        notify(TMA_DOWNLOAD_HINTS[lang] || TMA_DOWNLOAD_HINTS.en, 'info');
         return false;
     }
     const url = URL.createObjectURL(blob);
@@ -33,23 +28,57 @@ async function saveBlobFile(blob, filename, notify, lang) {
 }
 
 const SUMMARY_TEMPLATES = {
+    en: 'Warranty expires: {name}',
     ru: 'Гарантия истекает: {name}',
-    en: 'Warranty expires: {name}'
+    et: 'Garantii aegub: {name}',
+    de: 'Garantie läuft ab: {name}',
+    fr: 'Fin de garantie : {name}',
+    es: 'La garantía vence: {name}'
 };
 
 const REMINDER_LABELS = {
+    en: 'Warranty reminder',
     ru: 'Напоминание о гарантии',
-    en: 'Warranty reminder'
+    et: 'Garantii meeldetuletus',
+    de: 'Garantieerinnerung',
+    fr: 'Rappel de garantie',
+    es: 'Recordatorio de garantía'
 };
 
 const STORE_LABELS = {
+    en: 'Store',
     ru: 'Магазин',
-    en: 'Store'
+    et: 'Pood',
+    de: 'Geschäft',
+    fr: 'Magasin',
+    es: 'Tienda'
 };
 
 const SERIAL_LABELS = {
+    en: 'Serial number',
     ru: 'Серийный номер',
-    en: 'Serial number'
+    et: 'Seerianumber',
+    de: 'Seriennummer',
+    fr: 'Numéro de série',
+    es: 'Número de serie'
+};
+
+const ITEM_FALLBACK_LABELS = {
+    en: 'Item',
+    ru: 'Товар',
+    et: 'Toode',
+    de: 'Artikel',
+    fr: 'Article',
+    es: 'Artículo'
+};
+
+const TMA_DOWNLOAD_HINTS = {
+    en: 'Open Valuon in your browser to download the calendar file',
+    ru: 'Откройте Valuon в браузере, чтобы скачать файл календаря',
+    et: 'Kalendrifaili allalaadimiseks ava Valuon brauseris',
+    de: 'Öffne Valuon im Browser, um die Kalenderdatei herunterzuladen',
+    fr: 'Ouvrez Valuon dans votre navigateur pour télécharger le fichier calendrier',
+    es: 'Abre Valuon en tu navegador para descargar el archivo de calendario'
 };
 
 function currentLang() {
@@ -124,7 +153,7 @@ function buildVEventLines(item, lang) {
     const endDate = parseDateOnly(item?.warranty_end_date);
     if (!endDate) return null;
 
-    const name = String(item.name || item.item_name || '').trim() || (lang === 'ru' ? 'Товар' : 'Item');
+    const name = String(item.name || item.item_name || '').trim() || (ITEM_FALLBACK_LABELS[lang] || ITEM_FALLBACK_LABELS.en);
     const store = String(item.store_name || item.shop_name || '').trim();
     const serial = String(item.serial_number || '').trim();
 
