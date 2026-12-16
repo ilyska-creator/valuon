@@ -1,8 +1,8 @@
-import { supabase, SUPABASE_URL } from './supabase-client.js?v=202612161525';
-import { logError, copyTextToClipboard } from './security.js?v=202612161525';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612161525';
-import { morphCopyButton, haptic } from './ui-effects.js?v=202612161525';
-import './telegram-miniapp.js?v=202612161525';
+import { supabase, SUPABASE_URL } from './supabase-client.js?v=202612161529';
+import { logError, copyTextToClipboard } from './security.js?v=202612161529';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612161529';
+import { morphCopyButton, haptic } from './ui-effects.js?v=202612161529';
+import './telegram-miniapp.js?v=202612161529';
 
 const verifyTabsWrap = document.querySelector('.verify-tabs');
 const verifyTabIndicatorEl = document.getElementById('verify-tab-indicator');
@@ -1747,29 +1747,81 @@ function startScanLoop() {
                 qrOverlay.width = sw;
                 qrOverlay.height = sh;
                 const loc = code.location;
-                qrOverlayCtx.fillStyle = 'rgba(16, 185, 129, 0.12)';
-                qrOverlayCtx.strokeStyle = '#10b981';
-                qrOverlayCtx.lineWidth = 3;
-                qrOverlayCtx.setLineDash([6, 4]);
-                qrOverlayCtx.beginPath();
-                qrOverlayCtx.moveTo(loc.topLeftCorner.x, loc.topLeftCorner.y);
-                qrOverlayCtx.lineTo(loc.topRightCorner.x, loc.topRightCorner.y);
-                qrOverlayCtx.lineTo(loc.bottomRightCorner.x, loc.bottomRightCorner.y);
-                qrOverlayCtx.lineTo(loc.bottomLeftCorner.x, loc.bottomLeftCorner.y);
-                qrOverlayCtx.closePath();
-                qrOverlayCtx.fill();
-                qrOverlayCtx.stroke();
+                const targetPts = [
+                    loc.topLeftCorner,
+                    loc.topRightCorner,
+                    loc.bottomRightCorner,
+                    loc.bottomLeftCorner,
+                ];
+                const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+                const cx = (targetPts[0].x + targetPts[1].x + targetPts[2].x + targetPts[3].x) / 4;
+                const cy = (targetPts[0].y + targetPts[1].y + targetPts[2].y + targetPts[3].y) / 4;
+                // Start expanded outward from the QR center and spring-snap onto the 4 exact corners
+                const startPts = targetPts.map((p) => ({
+                    x: cx + (p.x - cx) * 1.48,
+                    y: cy + (p.y - cy) * 1.48,
+                }));
 
-                qrOverlayCtx.setLineDash([]);
-                qrOverlayCtx.fillStyle = '#10b981';
-                [
-                    loc.topLeftCorner, loc.topRightCorner,
-                    loc.bottomRightCorner, loc.bottomLeftCorner
-                ].forEach(p => {
+                const drawMagneticFrame = (t) => {
+                    // Elastic easeOutBack for crisp magnetic iPhone-camera lock
+                    const c1 = 1.70158;
+                    const c3 = c1 + 1;
+                    const eased = t >= 1 ? 1 : 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
+                    const pts = targetPts.map((tp, i) => ({
+                        x: startPts[i].x + (tp.x - startPts[i].x) * eased,
+                        y: startPts[i].y + (tp.y - startPts[i].y) * eased,
+                    }));
+
+                    qrOverlayCtx.clearRect(0, 0, sw, sh);
+
+                    // Soft emerald lock wash inside QR bounds
+                    const fillAlpha = Math.min(0.22, t * 0.24);
+                    qrOverlayCtx.fillStyle = `rgba(16, 185, 129, ${fillAlpha.toFixed(3)})`;
                     qrOverlayCtx.beginPath();
-                    qrOverlayCtx.arc(p.x, p.y, 4, 0, Math.PI * 2);
+                    qrOverlayCtx.moveTo(pts[0].x, pts[0].y);
+                    qrOverlayCtx.lineTo(pts[1].x, pts[1].y);
+                    qrOverlayCtx.lineTo(pts[2].x, pts[2].y);
+                    qrOverlayCtx.lineTo(pts[3].x, pts[3].y);
+                    qrOverlayCtx.closePath();
                     qrOverlayCtx.fill();
-                });
+
+                    // 4 crisp iPhone-style rounded corner brackets
+                    qrOverlayCtx.save();
+                    qrOverlayCtx.strokeStyle = '#10b981';
+                    qrOverlayCtx.lineWidth = Math.max(4, Math.round(Math.min(sw, sh) * 0.011));
+                    qrOverlayCtx.lineCap = 'round';
+                    qrOverlayCtx.lineJoin = 'round';
+                    qrOverlayCtx.shadowColor = 'rgba(16, 185, 129, 0.85)';
+                    qrOverlayCtx.shadowBlur = 14 * Math.min(1, t * 1.3);
+
+                    for (let i = 0; i < 4; i++) {
+                        const prev = pts[(i + 3) % 4];
+                        const cur = pts[i];
+                        const next = pts[(i + 1) % 4];
+                        const leg = 0.26;
+                        const p1 = { x: cur.x + (prev.x - cur.x) * leg, y: cur.y + (prev.y - cur.y) * leg };
+                        const p2 = { x: cur.x + (next.x - cur.x) * leg, y: cur.y + (next.y - cur.y) * leg };
+                        qrOverlayCtx.beginPath();
+                        qrOverlayCtx.moveTo(p1.x, p1.y);
+                        qrOverlayCtx.lineTo(cur.x, cur.y);
+                        qrOverlayCtx.lineTo(p2.x, p2.y);
+                        qrOverlayCtx.stroke();
+                    }
+                    qrOverlayCtx.restore();
+                };
+
+                if (reduced) {
+                    drawMagneticFrame(1);
+                } else {
+                    const startTs = performance.now();
+                    const dur = 260;
+                    const tick = (now) => {
+                        const t = Math.min(1, (now - startTs) / dur);
+                        drawMagneticFrame(t);
+                        if (t < 1 && mediaStream) requestAnimationFrame(tick);
+                    };
+                    requestAnimationFrame(tick);
+                }
             }
 
             navigator.vibrate?.(100);
