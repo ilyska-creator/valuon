@@ -392,6 +392,168 @@
         }
         .pg-field input:focus { outline: none; border-color: var(--primary); }
 
+        /* Stripe-style Live Receipt Preview next to SDK Code */
+        .docs-live-split {
+            display: grid;
+            grid-template-columns: minmax(0, 1.38fr) minmax(250px, 0.88fr);
+            gap: 1rem;
+            align-items: start;
+            margin: 0.75rem 0 1.25rem;
+        }
+        .docs-live-split .code-card {
+            margin: 0;
+        }
+        @media (max-width: 960px) {
+            .docs-live-split {
+                grid-template-columns: 1fr;
+            }
+        }
+        .docs-receipt-preview {
+            position: relative;
+            border-radius: 14px 14px 4px 4px;
+            border: 1px solid var(--border);
+            border-bottom: none;
+            background: var(--card);
+            padding: 1rem 1.05rem 1.25rem;
+            box-shadow: 0 10px 28px rgba(15, 23, 42, 0.08);
+            overflow: hidden;
+        }
+        [data-theme="dark"] .docs-receipt-preview {
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+        }
+        .docs-receipt-preview::after {
+            content: "";
+            position: absolute;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            height: 7px;
+            background-image: radial-gradient(circle at 6px 7px, var(--bg) 5px, transparent 5.5px);
+            background-size: 12px 7px;
+            background-repeat: repeat-x;
+            pointer-events: none;
+        }
+        .drp-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin-bottom: 0.75rem;
+            padding-bottom: 0.65rem;
+            border-bottom: 1.5px dashed var(--border);
+        }
+        .drp-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 3px 9px;
+            border-radius: 999px;
+            background: rgba(16, 185, 129, 0.12);
+            color: #10b981;
+            font-size: 0.71rem;
+            font-weight: 700;
+            letter-spacing: 0.02em;
+        }
+        .drp-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: #10b981;
+        }
+        .drp-order {
+            font-family: "JetBrains Mono", ui-monospace, monospace;
+            font-size: 0.72rem;
+            font-weight: 600;
+            color: var(--muted);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            max-width: 120px;
+        }
+        .drp-item-row {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 10px;
+            margin-bottom: 0.65rem;
+        }
+        .drp-item-name {
+            font-size: 0.88rem;
+            font-weight: 700;
+            color: var(--text);
+            line-height: 1.3;
+            word-break: break-word;
+        }
+        .drp-item-price {
+            font-size: 0.88rem;
+            font-weight: 700;
+            font-variant-numeric: tabular-nums;
+            color: var(--text);
+            white-space: nowrap;
+        }
+        .drp-warranty-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 3px 8px;
+            border-radius: 7px;
+            background: rgba(59, 130, 246, 0.1);
+            color: var(--primary);
+            font-size: 0.73rem;
+            font-weight: 600;
+            margin-bottom: 0.75rem;
+        }
+        .drp-meta {
+            display: flex;
+            flex-direction: column;
+            gap: 0.35rem;
+            padding-top: 0.6rem;
+            border-top: 1px dashed var(--border);
+            font-size: 0.77rem;
+        }
+        .drp-meta-row {
+            display: flex;
+            justify-content: space-between;
+            gap: 8px;
+            color: var(--muted);
+        }
+        .drp-meta-row strong {
+            color: var(--text);
+            font-weight: 600;
+            font-variant-numeric: tabular-nums;
+            text-align: right;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .drp-total-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            margin-top: 0.5rem;
+            padding-top: 0.55rem;
+            border-top: 1px solid var(--border);
+            font-size: 0.85rem;
+            font-weight: 700;
+            color: var(--text);
+        }
+        .drp-total-val {
+            font-size: 1.05rem;
+            font-weight: 800;
+            color: #10b981;
+            font-variant-numeric: tabular-nums;
+        }
+        .drp-val {
+            border-radius: 4px;
+            transition: background-color 0.4s ease, color 0.25s ease;
+        }
+        .drp-val.is-flash {
+            background: rgba(59, 130, 246, 0.18);
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .drp-val { transition: none !important; }
+        }
+
         /* Tables */
         .table-wrap { overflow-x: auto; margin: 0.75rem 0; }
         table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
@@ -616,12 +778,47 @@ Idempotency-Key: order-10042</pre>
                     <button type="button" class="tab-btn" data-sdk="php">PHP</button>
                 </div>
 
-                <div class="code-card">
-                    <div class="code-card-head">
-                        <span id="sdk-code-label">cURL</span>
-                        <button type="button" class="copy-btn"><i class="fa-regular fa-copy"></i> <span>Copy</span></button>
+                <div class="docs-live-split">
+                    <div class="code-card">
+                        <div class="code-card-head">
+                            <span id="sdk-code-label">cURL</span>
+                            <button type="button" class="copy-btn"><i class="fa-regular fa-copy"></i> <span>Copy</span></button>
+                        </div>
+                        <pre id="sdk-code-pre"></pre>
                     </div>
-                    <pre id="sdk-code-pre"></pre>
+
+                    <aside class="docs-receipt-preview" aria-label="Live receipt preview">
+                        <div class="drp-top">
+                            <span class="drp-badge"><span class="drp-dot" aria-hidden="true"></span>Ed25519 Signed</span>
+                            <span class="drp-order drp-val" id="drp-order">#ORDER-10042</span>
+                        </div>
+                        <div class="drp-item-row">
+                            <span class="drp-item-name drp-val" id="drp-item">Wireless Headphones</span>
+                            <span class="drp-item-price drp-val" id="drp-price">€120.00</span>
+                        </div>
+                        <div class="drp-warranty-pill drp-val" id="drp-warranty">
+                            <i class="fa-solid fa-shield-halved" aria-hidden="true"></i>
+                            <span id="drp-warranty-text">24 mo warranty</span>
+                        </div>
+                        <div class="drp-meta">
+                            <div class="drp-meta-row">
+                                <span data-ru="Покупатель" data-en="Buyer">Buyer</span>
+                                <strong class="drp-val" id="drp-email">buyer@example.com</strong>
+                            </div>
+                            <div class="drp-meta-row">
+                                <span data-ru="Нетто (без НДС)" data-en="Net (excl. VAT)">Net (excl. VAT)</span>
+                                <strong class="drp-val" id="drp-net">€100.00</strong>
+                            </div>
+                            <div class="drp-meta-row">
+                                <span id="drp-vat-label">VAT (20%)</span>
+                                <strong class="drp-val" id="drp-vat">€20.00</strong>
+                            </div>
+                        </div>
+                        <div class="drp-total-row">
+                            <span data-ru="Итого" data-en="Total">Total</span>
+                            <span class="drp-total-val drp-val" id="drp-total">€120.00</span>
+                        </div>
+                    </aside>
                 </div>
 
                 <div class="table-wrap">
@@ -883,6 +1080,7 @@ Data: (JSON payload from Issue Receipt section above)</pre>
                 var next = lang === 'ru' ? 'en' : 'ru';
                 try { localStorage.setItem('valuon-docs-lang', next); } catch (_) {}
                 applyLang(next);
+                if (typeof renderSdkSnippet === 'function') renderSdkSnippet();
             });
 
             var themeBtn = document.getElementById('theme-toggle-btn');
@@ -1024,6 +1222,46 @@ Data: (JSON payload from Issue Receipt section above)</pre>
                         '    CURLOPT_POSTFIELDS => json_encode(' + toPhpValue(payload, '    ') + ')\n' +
                         ']);\n$response = curl_exec($ch);';
                 }
+
+                updateLiveReceiptPreview({ orderId: orderId, email: email, item: item, price: price, vat: vat, warranty: warranty });
+            }
+
+            var prevPreview = {};
+            function setDrpField(id, nextText) {
+                var el = document.getElementById(id);
+                if (!el) return;
+                if (prevPreview[id] !== undefined && prevPreview[id] !== nextText) {
+                    el.classList.remove('is-flash');
+                    void el.offsetWidth;
+                    el.classList.add('is-flash');
+                    clearTimeout(el._flashTimer);
+                    el._flashTimer = setTimeout(function () { el.classList.remove('is-flash'); }, 450);
+                }
+                prevPreview[id] = nextText;
+                el.textContent = nextText;
+            }
+
+            function updateLiveReceiptPreview(d) {
+                var isRu = (document.documentElement.lang || 'en').toLowerCase().indexOf('ru') === 0;
+                var gross = Number(d.price) || 0;
+                var vatRate = Math.max(0, Number(d.vat) || 0);
+                var net = vatRate > 0 ? gross / (1 + vatRate / 100) : gross;
+                var vatAmt = gross - net;
+                var fmt = function (n) { return '€' + n.toFixed(2); };
+
+                setDrpField('drp-order', '#' + d.orderId);
+                setDrpField('drp-item', d.item);
+                setDrpField('drp-price', fmt(gross));
+                setDrpField('drp-email', d.email || (isRu ? 'Walk-in QR' : 'Walk-in QR'));
+                setDrpField('drp-net', fmt(net));
+                setDrpField('drp-vat-label', (isRu ? 'НДС (' : 'VAT (') + vatRate + '%)');
+                setDrpField('drp-vat', fmt(vatAmt));
+                setDrpField('drp-total', fmt(gross));
+
+                var wText = d.warranty > 0
+                    ? (isRu ? ('Гарантия ' + d.warranty + ' мес.') : (d.warranty + ' mo warranty'))
+                    : (isRu ? 'Без гарантии' : 'No warranty');
+                setDrpField('drp-warranty-text', wText);
             }
 
             [pgOrder, pgEmail, pgItem, pgPrice, pgVat, pgWarranty].forEach(function (inp) {
@@ -1096,8 +1334,8 @@ Data: (JSON payload from Issue Receipt section above)</pre>
             }
         })();
     </script>
-    <script defer src="js/pwa.js?v=202612161512"></script>
-    <script defer src="js/cookie-banner.js?v=202612161512"></script>
+    <script defer src="js/pwa.js?v=202612161514"></script>
+    <script defer src="js/cookie-banner.js?v=202612161514"></script>
     <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
     <script defer src="/_vercel/insights/script.js"></script>
 </body>
