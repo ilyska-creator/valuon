@@ -341,7 +341,6 @@
     // Scroll-spy for top navigation links
     (function initNavScrollSpy() {
         const navList = document.querySelector('.nav-list');
-        const allNavLinks = Array.from(document.querySelectorAll('.nav-list > li:not(.controls) > a:not(.btn)'));
         const links = Array.from(document.querySelectorAll('.nav-list a[href^="#"]:not(.btn)'));
         if (!navList || !links.length || typeof IntersectionObserver === 'undefined') return;
 
@@ -352,7 +351,7 @@
         navList.classList.add('has-sliding-bar');
 
         let currentActive = null;
-        let currentHovered = null;
+        let clickLockUntil = 0;
 
         const moveBarTo = (targetLink) => {
             if (!targetLink || !targetLink.offsetParent) {
@@ -368,26 +367,7 @@
             bar.style.opacity = '1';
         };
 
-        const syncBar = () => moveBarTo(currentHovered || currentActive);
-
-        allNavLinks.forEach((link) => {
-            link.addEventListener('mouseenter', () => {
-                currentHovered = link;
-                syncBar();
-            });
-            link.addEventListener('mouseleave', () => {
-                if (currentHovered === link) currentHovered = null;
-                syncBar();
-            });
-            link.addEventListener('focus', () => {
-                currentHovered = link;
-                syncBar();
-            });
-            link.addEventListener('blur', () => {
-                if (currentHovered === link) currentHovered = null;
-                syncBar();
-            });
-        });
+        const syncBar = () => moveBarTo(currentActive);
 
         const entriesMap = new Map();
         const sections = [];
@@ -398,6 +378,10 @@
                 sections.push(sec);
                 entriesMap.set(sec, link);
             }
+            link.addEventListener('click', () => {
+                clickLockUntil = Date.now() + 850;
+                setActive(link);
+            });
         });
         if (!sections.length) return;
 
@@ -413,6 +397,7 @@
                 if (e.isIntersecting) visible.add(e.target);
                 else visible.delete(e.target);
             });
+            if (Date.now() < clickLockUntil) return;
             if (window.scrollY < 160) {
                 setActive(null);
                 return;
@@ -423,6 +408,7 @@
 
         sections.forEach((s) => io.observe(s));
         window.addEventListener('scroll', () => {
+            if (Date.now() < clickLockUntil) return;
             if (window.scrollY < 160) setActive(null);
         }, { passive: true });
         window.addEventListener('resize', () => requestAnimationFrame(syncBar), { passive: true });
