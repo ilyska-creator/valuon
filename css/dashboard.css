@@ -3850,9 +3850,15 @@ html:not([data-theme="dark"]) .mobile-top-bar.scrolled {
     box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
 }
 
-@media (max-width: 768px) {
+@media (max-width: 768px), (pointer: coarse) {
     .receipt-search-input,
-    input[type="search"] {
+    input[type="search"],
+    .profile-field input,
+    .password-change-form .password-wrapper input,
+    .delete-account-form .password-wrapper input,
+    .input-group input,
+    .input-group select,
+    .input-group textarea {
         font-size: 16px !important;
     }
 }

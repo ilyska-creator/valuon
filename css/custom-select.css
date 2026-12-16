@@ -490,6 +490,12 @@ html.cs-sheet-lock body {
     font-size: 1rem;
 }
 
+@media (max-width: 768px), (pointer: coarse) {
+    .custom-select-search {
+        font-size: 16px;
+    }
+}
+
 @media (prefers-reduced-motion: reduce) {
 
     .custom-select-dropdown.cs-sheet.visible,

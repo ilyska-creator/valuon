@@ -8627,9 +8627,17 @@ mark.search-hit {
     }
 }
 
-@media (max-width: 768px) {
+@media (max-width: 768px), (pointer: coarse) {
+    .receipt-search-input,
     .receipts-search-input,
     .catalog-search-input,
+    .receipt-adv-input,
+    .ecom-settings-grid input,
+    .shop-api-create-row input,
+    .lifecycle-reason-group textarea,
+    .input-group input,
+    .input-group textarea,
+    .input-group select,
     input[type="search"] {
         font-size: 16px !important;
     }
