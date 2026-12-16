@@ -6648,73 +6648,73 @@ html:not([data-theme="dark"]) .mobile-top-bar.scrolled {
 }
 
 /* --- OCR Confidence Field Highlight & Badge --- */
-.input-group.ocr-field-high input,
+.input-group.ocr-field-high input:not(.custom-datepicker-input),
 .input-group.ocr-field-high .custom-select-trigger,
-.input-group.ocr-field-high .cdp-display-input,
-.form-group.ocr-field-high input,
+.input-group.ocr-field-high .custom-datepicker-trigger,
+.form-group.ocr-field-high input:not(.custom-datepicker-input),
 .form-group.ocr-field-high .custom-select-trigger,
-.form-group.ocr-field-high .cdp-display-input {
+.form-group.ocr-field-high .custom-datepicker-trigger {
     border-color: rgba(22, 163, 74, 0.55) !important;
     background-color: rgba(22, 163, 74, 0.04);
 }
 
-.input-group.ocr-field-medium input,
+.input-group.ocr-field-medium input:not(.custom-datepicker-input),
 .input-group.ocr-field-medium .custom-select-trigger,
-.input-group.ocr-field-medium .cdp-display-input,
-.form-group.ocr-field-medium input,
+.input-group.ocr-field-medium .custom-datepicker-trigger,
+.form-group.ocr-field-medium input:not(.custom-datepicker-input),
 .form-group.ocr-field-medium .custom-select-trigger,
-.form-group.ocr-field-medium .cdp-display-input {
+.form-group.ocr-field-medium .custom-datepicker-trigger {
     border-color: rgba(217, 119, 6, 0.55) !important;
     background-color: rgba(217, 119, 6, 0.05);
 }
 
-.input-group.ocr-field-low input,
+.input-group.ocr-field-low input:not(.custom-datepicker-input),
 .input-group.ocr-field-low .custom-select-trigger,
-.input-group.ocr-field-low .cdp-display-input,
-.form-group.ocr-field-low input,
+.input-group.ocr-field-low .custom-datepicker-trigger,
+.form-group.ocr-field-low input:not(.custom-datepicker-input),
 .form-group.ocr-field-low .custom-select-trigger,
-.form-group.ocr-field-low .cdp-display-input {
+.form-group.ocr-field-low .custom-datepicker-trigger {
     border-color: rgba(225, 29, 72, 0.55) !important;
     background-color: rgba(225, 29, 72, 0.05);
 }
 
-[data-theme="dark"] .input-group.ocr-field-high input,
+[data-theme="dark"] .input-group.ocr-field-high input:not(.custom-datepicker-input),
 [data-theme="dark"] .input-group.ocr-field-high .custom-select-trigger,
-[data-theme="dark"] .input-group.ocr-field-high .cdp-display-input,
-[data-theme="dark"] .form-group.ocr-field-high input,
+[data-theme="dark"] .input-group.ocr-field-high .custom-datepicker-trigger,
+[data-theme="dark"] .form-group.ocr-field-high input:not(.custom-datepicker-input),
 [data-theme="dark"] .form-group.ocr-field-high .custom-select-trigger,
-[data-theme="dark"] .form-group.ocr-field-high .cdp-display-input {
+[data-theme="dark"] .form-group.ocr-field-high .custom-datepicker-trigger {
     border-color: rgba(74, 222, 128, 0.5) !important;
     background-color: rgba(34, 197, 94, 0.08);
 }
 
-[data-theme="dark"] .input-group.ocr-field-medium input,
+[data-theme="dark"] .input-group.ocr-field-medium input:not(.custom-datepicker-input),
 [data-theme="dark"] .input-group.ocr-field-medium .custom-select-trigger,
-[data-theme="dark"] .input-group.ocr-field-medium .cdp-display-input,
-[data-theme="dark"] .form-group.ocr-field-medium input,
+[data-theme="dark"] .input-group.ocr-field-medium .custom-datepicker-trigger,
+[data-theme="dark"] .form-group.ocr-field-medium input:not(.custom-datepicker-input),
 [data-theme="dark"] .form-group.ocr-field-medium .custom-select-trigger,
-[data-theme="dark"] .form-group.ocr-field-medium .cdp-display-input {
+[data-theme="dark"] .form-group.ocr-field-medium .custom-datepicker-trigger {
     border-color: rgba(251, 191, 36, 0.5) !important;
     background-color: rgba(245, 158, 11, 0.09);
 }
 
-[data-theme="dark"] .input-group.ocr-field-low input,
+[data-theme="dark"] .input-group.ocr-field-low input:not(.custom-datepicker-input),
 [data-theme="dark"] .input-group.ocr-field-low .custom-select-trigger,
-[data-theme="dark"] .input-group.ocr-field-low .cdp-display-input,
-[data-theme="dark"] .form-group.ocr-field-low input,
+[data-theme="dark"] .input-group.ocr-field-low .custom-datepicker-trigger,
+[data-theme="dark"] .form-group.ocr-field-low input:not(.custom-datepicker-input),
 [data-theme="dark"] .form-group.ocr-field-low .custom-select-trigger,
-[data-theme="dark"] .form-group.ocr-field-low .cdp-display-input {
+[data-theme="dark"] .form-group.ocr-field-low .custom-datepicker-trigger {
     border-color: rgba(251, 113, 133, 0.55) !important;
     background-color: rgba(244, 63, 94, 0.1);
 }
 
 /* Staggered soft blue ring flash on each OCR-populated form field (placed after confidence colors so blue flash wins during burst) */
-.input-group.is-ocr-filled-flash input,
+.input-group.is-ocr-filled-flash input:not(.custom-datepicker-input),
 .input-group.is-ocr-filled-flash .custom-select-trigger,
-.input-group.is-ocr-filled-flash .cdp-display-input,
-.form-group.is-ocr-filled-flash input,
+.input-group.is-ocr-filled-flash .custom-datepicker-trigger,
+.form-group.is-ocr-filled-flash input:not(.custom-datepicker-input),
 .form-group.is-ocr-filled-flash .custom-select-trigger,
-.form-group.is-ocr-filled-flash .cdp-display-input {
+.form-group.is-ocr-filled-flash .custom-datepicker-trigger {
     border-color: #3b82f6 !important;
     animation: ocrFieldBlueFlash 0.98s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
@@ -6733,12 +6733,12 @@ html:not([data-theme="dark"]) .mobile-top-bar.scrolled {
     }
 }
 
-[data-theme="dark"] .input-group.is-ocr-filled-flash input,
+[data-theme="dark"] .input-group.is-ocr-filled-flash input:not(.custom-datepicker-input),
 [data-theme="dark"] .input-group.is-ocr-filled-flash .custom-select-trigger,
-[data-theme="dark"] .input-group.is-ocr-filled-flash .cdp-display-input,
-[data-theme="dark"] .form-group.is-ocr-filled-flash input,
+[data-theme="dark"] .input-group.is-ocr-filled-flash .custom-datepicker-trigger,
+[data-theme="dark"] .form-group.is-ocr-filled-flash input:not(.custom-datepicker-input),
 [data-theme="dark"] .form-group.is-ocr-filled-flash .custom-select-trigger,
-[data-theme="dark"] .form-group.is-ocr-filled-flash .cdp-display-input {
+[data-theme="dark"] .form-group.is-ocr-filled-flash .custom-datepicker-trigger {
     border-color: #60a5fa !important;
     animation: ocrFieldBlueFlashDark 0.98s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
@@ -6914,12 +6914,12 @@ html:not([data-theme="dark"]) .mobile-top-bar.scrolled {
     .receipt-photo-preview.is-ocr-scanning::before,
     .receipt-photo-preview.is-ocr-scanning .receipt-photo-thumb-wrap::after,
     .receipt-photo-preview.is-ocr-complete,
-    .input-group.is-ocr-filled-flash input,
+    .input-group.is-ocr-filled-flash input:not(.custom-datepicker-input),
     .input-group.is-ocr-filled-flash .custom-select-trigger,
-    .input-group.is-ocr-filled-flash .cdp-display-input,
-    .form-group.is-ocr-filled-flash input,
+    .input-group.is-ocr-filled-flash .custom-datepicker-trigger,
+    .form-group.is-ocr-filled-flash input:not(.custom-datepicker-input),
     .form-group.is-ocr-filled-flash .custom-select-trigger,
-    .form-group.is-ocr-filled-flash .cdp-display-input,
+    .form-group.is-ocr-filled-flash .custom-datepicker-trigger,
     .ocr-conf-badge {
         animation: none !important;
     }
