@@ -1,8 +1,8 @@
-import { supabase, SUPABASE_URL } from './supabase-client.js?v=202612161508';
-import { logError, copyTextToClipboard } from './security.js?v=202612161508';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612161508';
-import { morphCopyButton, haptic } from './ui-effects.js?v=202612161508';
-import './telegram-miniapp.js?v=202612161508';
+import { supabase, SUPABASE_URL } from './supabase-client.js?v=202612161512';
+import { logError, copyTextToClipboard } from './security.js?v=202612161512';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612161512';
+import { morphCopyButton, haptic } from './ui-effects.js?v=202612161512';
+import './telegram-miniapp.js?v=202612161512';
 
 const verifyTabsWrap = document.querySelector('.verify-tabs');
 const verifyTabIndicatorEl = document.getElementById('verify-tab-indicator');
@@ -1469,6 +1469,7 @@ function buildDemoReceiptPayload(mode = 'active') {
 
 function openDemoReceipt(mode = 'active', { updateUrl = true } = {}) {
     const normalized = (mode === 'refunded' || mode === 'partial') ? mode : 'active';
+    const wasAlreadyDemo = Boolean(activeDemoMode && activeDemoMode !== normalized);
     activeDemoMode = normalized;
     resetClaimState({ clearStorage: false });
     verifyTabsWrap?.classList.add('is-hidden');
@@ -1480,7 +1481,19 @@ function openDemoReceipt(mode = 'active', { updateUrl = true } = {}) {
             window.history.replaceState(null, '', url.pathname + url.search);
         } catch (_) { /* ignore */ }
     }
+    const segWrap = document.getElementById('verify-demo-segmented');
+    if (segWrap) segWrap.dataset.activeMode = normalized;
     showResult('success', buildDemoReceiptPayload(normalized));
+    if (wasAlreadyDemo) {
+        haptic('selection');
+        const resEl = document.getElementById('verify-result');
+        if (resEl) {
+            resEl.classList.remove('is-demo-switching');
+            void resEl.offsetWidth;
+            resEl.classList.add('is-demo-switching');
+            setTimeout(() => resEl.classList.remove('is-demo-switching'), 300);
+        }
+    }
 }
 
 verifyDemoSegBtns.forEach((btn) => {
@@ -2419,24 +2432,21 @@ function renderVerifyTimeline(view, data) {
     if (!tlEl || !view) return;
     tlEl.textContent = '';
 
-    const lang = window.getValuonLang ? window.getValuonLang() : 'en';
+    const locale = typeof window.getVerifyLocale === 'function'
+        ? window.getVerifyLocale()
+        : (window.getValuonLang ? window.getValuonLang() : 'en');
     const tr = (key, fallback) => {
         const val = typeof window.t === 'function' ? window.t(key) : '';
         return (val && val !== key) ? val : fallback;
     };
-    const fmtMoney = (amt, cur) => {
-        const num = parseFloat(amt);
-        if (!Number.isFinite(num)) return '';
-        return typeof window.formatCurrency === 'function'
-            ? window.formatCurrency(num, cur || 'EUR', lang)
-            : `${num.toFixed(2)} ${cur || 'EUR'}`;
-    };
+    const nowTime = new Date().toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' });
+    const issuedDate = (view.date && view.date !== '—') ? view.date : '';
 
     const steps = [];
     steps.push({
         tone: 'is-emerald',
         label: tr('timeline_issued', 'Issued & signed (Ed25519)'),
-        time: view.dateStr && view.dateStr !== '—' ? view.dateStr : '',
+        time: issuedDate,
     });
 
     const isClaimed = Boolean(
@@ -2449,37 +2459,45 @@ function renderVerifyTimeline(view, data) {
         steps.push({
             tone: 'is-blue',
             label: tr('timeline_claimed', 'Linked to buyer account'),
-            time: view.dateStr && view.dateStr !== '—' ? view.dateStr : '',
+            time: issuedDate,
         });
     }
 
     const lc = view.lifecycleStatus || 'active';
-    const changedStr = view.statusChangedAt ? (formatVerifyDate(view.statusChangedAt) || '') : '';
+    const rawChangedAt = data?.receipt?.statusChangedAt ?? data?.receipt?.status_changed_at ?? null;
+    const changedStr = rawChangedAt ? (formatVerifyDate(rawChangedAt) || '') : '';
+    const cleanRefundAmt = view.refundedFormatted
+        ? String(view.refundedFormatted).replace(/^[−-]\s*/, '').trim()
+        : '';
+    const fallbackGrossAmt = (view.amount && view.amount !== '—') ? String(view.amount).trim() : '';
+
+    const formatWithOptAmount = (tpl, amt) => (
+        amt ? tpl.replace('{amount}', amt) : tpl.replace(/\s*\(\{amount\}\)/, '')
+    );
+
     if (lc === 'partially_refunded') {
-        const refAmt = fmtMoney(view.refundedNum, view.currency);
         steps.push({
             tone: 'is-amber',
-            label: tr('timeline_partial', 'Partial refund ({amount})').replace('{amount}', refAmt || '—'),
-            time: changedStr || tr('timeline_live_now', 'Live check'),
+            label: formatWithOptAmount(tr('timeline_partial', 'Partial refund ({amount})'), cleanRefundAmt),
+            time: changedStr || nowTime,
         });
     } else if (lc === 'refunded') {
-        const refAmt = fmtMoney(view.refundedNum > 0 ? view.refundedNum : view.gross, view.currency);
         steps.push({
             tone: 'is-red',
-            label: tr('timeline_refunded', 'Refunded ({amount})').replace('{amount}', refAmt || '—'),
-            time: changedStr || tr('timeline_live_now', 'Live check'),
+            label: formatWithOptAmount(tr('timeline_refunded', 'Refunded ({amount})'), cleanRefundAmt || fallbackGrossAmt),
+            time: changedStr || nowTime,
         });
     } else if (lc === 'voided') {
         steps.push({
             tone: 'is-red',
             label: tr('timeline_voided', 'Voided by store'),
-            time: changedStr || tr('timeline_live_now', 'Live check'),
+            time: changedStr || nowTime,
         });
     } else {
         steps.push({
             tone: 'is-emerald',
             label: tr('timeline_active', 'Verified active'),
-            time: tr('timeline_live_now', 'Live check'),
+            time: nowTime,
         });
     }
 
