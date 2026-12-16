@@ -8320,10 +8320,11 @@ mark.search-hit {
     font-size: 0.78rem;
     font-weight: 600;
     margin-top: 0.5rem;
+    overflow: hidden;
     background: rgba(245, 158, 11, 0.12);
     color: #b45309;
     border: 1px solid rgba(245, 158, 11, 0.3);
-    transition: background-color 0.25s ease, color 0.25s ease, border-color 0.25s ease;
+    transition: background-color 0.28s ease, color 0.28s ease, border-color 0.28s ease, box-shadow 0.35s ease;
 }
 
 [data-theme="dark"] .walkin-live-badge {
@@ -8336,6 +8337,56 @@ mark.search-hit {
     background: rgba(16, 185, 129, 0.13);
     color: #047857;
     border-color: rgba(16, 185, 129, 0.35);
+    animation: walkinClaimPulse 0.75s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.walkin-live-badge.is-claimed span:not(.walkin-live-dot),
+.receipt-success-status-value.is-status-flip {
+    display: inline-block;
+    animation: liveStatusFlipIn 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.receipt-success-row.is-live-flash,
+.receipt-ledger-card.is-live-flash {
+    animation: liveRowFlash 0.95s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes liveStatusFlipIn {
+    0% {
+        opacity: 0;
+        transform: translateY(115%);
+    }
+    70% {
+        opacity: 1;
+        transform: translateY(-2px);
+    }
+    100% {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes walkinClaimPulse {
+    0% {
+        box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.45);
+    }
+    50% {
+        box-shadow: 0 0 0 8px rgba(16, 185, 129, 0.12);
+    }
+    100% {
+        box-shadow: 0 0 0 0 rgba(16, 185, 129, 0);
+    }
+}
+
+@keyframes liveRowFlash {
+    0% {
+        background-color: rgba(16, 185, 129, 0.22);
+        box-shadow: inset 0 0 0 1px rgba(16, 185, 129, 0.45);
+    }
+    100% {
+        background-color: transparent;
+        box-shadow: inset 0 0 0 1px transparent;
+    }
 }
 
 [data-theme="dark"] .walkin-live-badge.is-claimed {
@@ -8363,8 +8414,13 @@ mark.search-hit {
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .walkin-live-dot {
-        animation: none;
+    .walkin-live-dot,
+    .walkin-live-badge.is-claimed,
+    .walkin-live-badge.is-claimed span:not(.walkin-live-dot),
+    .receipt-success-status-value.is-status-flip,
+    .receipt-success-row.is-live-flash,
+    .receipt-ledger-card.is-live-flash {
+        animation: none !important;
     }
 }
 

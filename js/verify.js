@@ -1,8 +1,8 @@
-import { supabase, SUPABASE_URL } from './supabase-client.js?v=202612161514';
-import { logError, copyTextToClipboard } from './security.js?v=202612161514';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612161514';
-import { morphCopyButton, haptic } from './ui-effects.js?v=202612161514';
-import './telegram-miniapp.js?v=202612161514';
+import { supabase, SUPABASE_URL } from './supabase-client.js?v=202612161520';
+import { logError, copyTextToClipboard } from './security.js?v=202612161520';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612161520';
+import { morphCopyButton, haptic } from './ui-effects.js?v=202612161520';
+import './telegram-miniapp.js?v=202612161520';
 
 const verifyTabsWrap = document.querySelector('.verify-tabs');
 const verifyTabIndicatorEl = document.getElementById('verify-tab-indicator');
@@ -357,6 +357,7 @@ const resultBadge = document.getElementById('result-badge');
 const resultDetails = document.getElementById('result-details');
 const resultReceiptNumber = document.getElementById('result-receipt-number');
 const resultReceiptDate = document.getElementById('result-receipt-date');
+const resultRegisterDt = document.getElementById('result-register-dt');
 const resultRegisterSerial = document.getElementById('result-register-serial');
 const resultReceiptAmount = document.getElementById('result-receipt-amount');
 const resultReceiptStore = document.getElementById('result-receipt-store');
@@ -1086,13 +1087,15 @@ function showResult(status, data, { isRerender = false } = {}) {
         resultReceiptNumber.textContent = view.receiptNumber || '—';
         resultReceiptDate.textContent = view.date || '—';
         if (resultRegisterSerial) {
-            const regRow = resultRegisterSerial.closest('.detail-row');
-            if (view.registerSerial) {
-                resultRegisterSerial.textContent = view.registerSerial;
-                if (regRow) regRow.style.display = '';
+            const regVal = view.registerSerial ? String(view.registerSerial).trim() : '';
+            if (regVal) {
+                resultRegisterSerial.textContent = regVal;
+                resultRegisterSerial.style.display = '';
+                if (resultRegisterDt) resultRegisterDt.style.display = '';
             } else {
-                resultRegisterSerial.textContent = '—';
-                if (regRow) regRow.style.display = 'none';
+                resultRegisterSerial.textContent = '';
+                resultRegisterSerial.style.display = 'none';
+                if (resultRegisterDt) resultRegisterDt.style.display = 'none';
             }
         }
         resultReceiptAmount.textContent = view.amount || '—';

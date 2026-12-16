@@ -1,11 +1,11 @@
-import { requireAuth, setupLogout, getCurrentProfile } from './dashboard-auth.js?v=202612161514';
-import { escapeHtml, logError, pluralRu, copyTextToClipboard } from './security.js?v=202612161514';
-import { attachModalA11y } from './modal-a11y.js?v=202612161514';
-import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612161514';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612161514';
-import { parseLocalDate } from './warranty-utils.js?v=202612161514';
-import { collapseAndRemove, haptic, pulseHighlight } from './ui-effects.js?v=202612161514';
-import { isTelegramMiniApp, downloadFileInMiniApp } from './telegram-miniapp.js?v=202612161514';
+import { requireAuth, setupLogout, getCurrentProfile } from './dashboard-auth.js?v=202612161520';
+import { escapeHtml, logError, pluralRu, copyTextToClipboard } from './security.js?v=202612161520';
+import { attachModalA11y } from './modal-a11y.js?v=202612161520';
+import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612161520';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612161520';
+import { parseLocalDate } from './warranty-utils.js?v=202612161520';
+import { collapseAndRemove, haptic, pulseHighlight } from './ui-effects.js?v=202612161520';
+import { isTelegramMiniApp, downloadFileInMiniApp } from './telegram-miniapp.js?v=202612161520';
 
 let pendingDeleteId = null;
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
@@ -928,29 +928,61 @@ function renderSplitReceipts(businessReceipts, personalReceipts, client, userId,
     personalGrid.innerHTML = buildPersonalGridHTML(personalReceipts, t, lang);
     businessGrid.innerHTML = buildBusinessGridHTML(businessReceipts, t, lang);
 
+    const settleGridCards = (gridEl, prevCount) => {
+        if (!gridEl || !prevCount || prevCount <= 0) return;
+        gridEl.querySelectorAll('.receipt-doc-card').forEach((card, idx) => {
+            if (idx < prevCount) {
+                card.classList.add('is-settled');
+            } else {
+                card.style.animationDelay = `${Math.min(idx - prevCount, 8) * 35}ms`;
+            }
+        });
+    };
+    settleGridCards(personalGrid, opts.prevPersonalCount || 0);
+    settleGridCards(businessGrid, opts.prevBusinessCount || 0);
+
     const visiblePersonalSlice = getVisiblePersonalReceipts(personalReceipts);
     if (client && visiblePersonalSlice.some(r => (r.file_path || (Array.isArray(r.attachments) && r.attachments.some(a => a?.path))) && !r._signedAt)) {
         ensureSignedUrlsForPersonalList(visiblePersonalSlice, client).then((updated) => {
             if (updated) {
-                renderSplitReceipts(lastBusinessReceipts, lastPersonalReceipts, client, userId, { animateCounts: false, skipLangApply: true });
+                renderSplitReceipts(lastBusinessReceipts, lastPersonalReceipts, client, userId, {
+                    animateCounts: false,
+                    skipLangApply: true,
+                    prevPersonalCount: Infinity,
+                    prevBusinessCount: Infinity,
+                });
             }
         }).catch(() => { /* ignore */ });
     }
 
     personalGrid.querySelector('[data-load-more-receipts="personal"]')?.addEventListener('click', async (e) => {
         const btn = e.currentTarget;
+        const prevCount = personalGrid.querySelectorAll('.receipt-doc-card').length;
         visiblePersonalReceiptsLimit += RECEIPTS_PAGE_SIZE;
         const nextSlice = getVisiblePersonalReceipts(lastPersonalReceipts);
-        if (btn) btn.disabled = true;
+        if (btn) {
+            btn.disabled = true;
+            const icon = btn.querySelector('i');
+            if (icon) icon.className = 'fa-solid fa-circle-notch fa-spin';
+        }
         try {
             await ensureSignedUrlsForPersonalList(nextSlice, client);
         } catch (_) { /* ignore */ }
-        renderSplitReceipts(lastBusinessReceipts, lastPersonalReceipts, client, userId, { animateCounts: false });
+        renderSplitReceipts(lastBusinessReceipts, lastPersonalReceipts, client, userId, {
+            animateCounts: false,
+            prevPersonalCount: prevCount,
+            prevBusinessCount: Infinity,
+        });
     });
 
     businessGrid.querySelector('[data-load-more-receipts="business"]')?.addEventListener('click', () => {
+        const prevCount = businessGrid.querySelectorAll('.receipt-doc-card').length;
         visibleBusinessReceiptsLimit += RECEIPTS_PAGE_SIZE;
-        renderSplitReceipts(lastBusinessReceipts, lastPersonalReceipts, client, userId, { animateCounts: false });
+        renderSplitReceipts(lastBusinessReceipts, lastPersonalReceipts, client, userId, {
+            animateCounts: false,
+            prevBusinessCount: prevCount,
+            prevPersonalCount: Infinity,
+        });
     });
 
     if (opts.animateCounts !== false) {
@@ -1719,7 +1751,7 @@ function restoreListeners(client, userId) {
         document.documentElement.classList.add('modal-open');
 
         try {
-            const rg = await import('./receipt-generator.js?v=202612161514');
+            const rg = await import('./receipt-generator.js?v=202612161520');
             const qrPayload = verifyUrl || rg.buildQrPayload(receipt)?.data;
             if (qrPayload && imgEl) {
                 const renderQr = () => {
@@ -1748,7 +1780,7 @@ function restoreListeners(client, userId) {
             btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
             try {
                 const [{ ensurePdfLibsLoaded, downloadReceiptPDF }, userPhoneForPdf] = await Promise.all([
-                    import('./receipt-generator.js?v=202612161514'),
+                    import('./receipt-generator.js?v=202612161520'),
                     fetchCurrentUserPhone(client, userId),
                 ]);
                 const libsReadyPromise = ensurePdfLibsLoaded();
@@ -2524,7 +2556,7 @@ function createUploadModal(client, userId) {
         );
 
         try {
-            const ocrMod = await import('./receipt-ocr.js?v=202612161514');
+            const ocrMod = await import('./receipt-ocr.js?v=202612161520');
             ocrModRef = ocrMod;
             const { scanReceiptFile } = ocrMod;
             if (signal.aborted) return;
@@ -3184,7 +3216,7 @@ export async function highlightReceiptCard(receiptId) {
 
 // Warm up PDF generator libraries in idle time once receipts module loads (speeds up mobile PDF download)
 const warmPdfLibs = () => {
-    import('./receipt-generator.js?v=202612161514')
+    import('./receipt-generator.js?v=202612161520')
         .then((m) => m.ensurePdfLibsLoaded())
         .catch(() => {});
 };

@@ -1,11 +1,11 @@
-import { requireAuth, setupLogout, getCurrentProfile } from './dashboard-auth.js?v=202612161514';
-import { escapeHtml, logError, copyTextToClipboard } from './security.js?v=202612161514';
-import { refreshNotifBadge } from './dashboard-notifications.js?v=202612161514';
-import { attachModalA11y } from './modal-a11y.js?v=202612161514';
-import { calculateDaysLeft, isNoWarranty, parseLocalDate } from './warranty-utils.js?v=202612161514';
-import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612161514';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612161514';
-import { collapseAndRemove, haptic, pulseHighlight } from './ui-effects.js?v=202612161514';
+import { requireAuth, setupLogout, getCurrentProfile } from './dashboard-auth.js?v=202612161520';
+import { escapeHtml, logError, copyTextToClipboard } from './security.js?v=202612161520';
+import { refreshNotifBadge } from './dashboard-notifications.js?v=202612161520';
+import { attachModalA11y } from './modal-a11y.js?v=202612161520';
+import { calculateDaysLeft, isNoWarranty, parseLocalDate } from './warranty-utils.js?v=202612161520';
+import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612161520';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612161520';
+import { collapseAndRemove, haptic, pulseHighlight } from './ui-effects.js?v=202612161520';
 
 let currentClient = null;
 let currentUserId = null;
@@ -527,7 +527,7 @@ async function openLinkedPersonalReceipt(itemId, btn) {
     btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
 
     try {
-        const { openPersonalReceiptViewer } = await import('./receipts.js?v=202612161514');
+        const { openPersonalReceiptViewer } = await import('./receipts.js?v=202612161520');
         await openPersonalReceiptViewer(receipt, currentClient);
     } catch (e) {
         logError('items:openLinkedReceipt', e);
@@ -604,7 +604,7 @@ async function downloadVerifiedReceiptPDF(receiptId, btn) {
     btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
 
     try {
-        const { ensurePdfLibsLoaded, downloadReceiptPDF } = await import('./receipt-generator.js?v=202612161514');
+        const { ensurePdfLibsLoaded, downloadReceiptPDF } = await import('./receipt-generator.js?v=202612161520');
         await ensurePdfLibsLoaded();
         let receipt = verifiedReceiptPdfCache.get(String(receiptId));
 
@@ -996,9 +996,25 @@ function renderItems(items, opts = {}) {
         `;
     }).join('') + buildItemsLoadMoreHtml(visibleItems.length, sortedItems.length, 'mine', t, lang);
 
+    const prevMineCount = Number(opts.prevVisibleCount) || 0;
+    if (prevMineCount > 0) {
+        grid.querySelectorAll('.mine-item-card').forEach((card, idx) => {
+            if (idx < prevMineCount) {
+                card.classList.add('is-settled');
+                card.querySelectorAll('.mine-progress-fill[data-progress]').forEach((el) => {
+                    el.style.width = `${parseFloat(el.dataset.progress)}%`;
+                    el.removeAttribute('data-progress');
+                });
+            } else {
+                card.style.animationDelay = `${Math.min(idx - prevMineCount, 8) * 35}ms`;
+            }
+        });
+    }
+
     grid.querySelector('[data-load-more-items="mine"]')?.addEventListener('click', () => {
+        const prevCount = visibleItems.length;
         visibleMineItemsLimit += ITEMS_PAGE_SIZE;
-        renderItems(items, { animateCount: false });
+        renderItems(items, { animateCount: false, prevVisibleCount: prevCount });
     });
 
     requestAnimationFrame(() => {
@@ -1057,7 +1073,7 @@ function renderItems(items, opts = {}) {
                 return;
             }
             try {
-                const { downloadICS } = await import('./calendar-export.js?v=202612161514');
+                const { downloadICS } = await import('./calendar-export.js?v=202612161520');
                 downloadICS(item);
             } catch (err) {
                 logError('items:calendarImport', err);
@@ -1285,6 +1301,21 @@ function renderVerifiedItems(receipts, t, opts = {}) {
             </div>`;
     }).join('');
 
+    const prevVerCount = Number(opts.prevVisibleCount) || 0;
+    if (prevVerCount > 0) {
+        grid.querySelectorAll('.mine-item-card').forEach((card, idx) => {
+            if (idx < prevVerCount) {
+                card.classList.add('is-settled');
+                card.querySelectorAll('.mine-progress-fill[data-progress]').forEach((el) => {
+                    el.style.width = `${parseFloat(el.dataset.progress)}%`;
+                    el.removeAttribute('data-progress');
+                });
+            } else {
+                card.style.animationDelay = `${Math.min(idx - prevVerCount, 8) * 35}ms`;
+            }
+        });
+    }
+
     requestAnimationFrame(() => {
         requestAnimationFrame(() => {
             grid.querySelectorAll('.mine-progress-fill[data-progress]').forEach(el => {
@@ -1304,7 +1335,7 @@ function renderVerifiedItems(receipts, t, opts = {}) {
                 return;
             }
             try {
-                const { downloadICS } = await import('./calendar-export.js?v=202612161514');
+                const { downloadICS } = await import('./calendar-export.js?v=202612161520');
                 downloadICS(item);
             } catch (err) {
                 logError('items:calendarImport', err);
@@ -1322,8 +1353,9 @@ function renderVerifiedItems(receipts, t, opts = {}) {
     if (sortedItems.length > visibleItems.length) {
         grid.insertAdjacentHTML('beforeend', buildItemsLoadMoreHtml(visibleItems.length, sortedItems.length, 'verified', t, lang));
         grid.querySelector('[data-load-more-items="verified"]')?.addEventListener('click', () => {
+            const prevCount = visibleItems.length;
             visibleVerifiedItemsLimit += ITEMS_PAGE_SIZE;
-            renderVerifiedItems(receipts, t, { animateCount: false });
+            renderVerifiedItems(receipts, t, { animateCount: false, prevVisibleCount: prevCount });
         });
     }
 
@@ -1659,7 +1691,7 @@ async function persistCalendarPromoDismissed({ showHintToast = false } = {}) {
         if (active.length === 0) return 0;
         let exported = 0;
         try {
-            const { downloadAllICS } = await import('./calendar-export.js?v=202612161514');
+            const { downloadAllICS } = await import('./calendar-export.js?v=202612161520');
             exported = downloadAllICS(active);
         } catch (err) {
             logError('items:calendarAllImport', err);
