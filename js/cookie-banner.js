@@ -94,9 +94,91 @@
         }, 800);
     }
 
-    if (document.body) {
+    function initScrollTopButton() {
+        var b = document.body;
+        if (!b || b.classList.contains('auth-body') || b.classList.contains('dashboard-body') || b.classList.contains('business-body')) {
+            return;
+        }
+        if (document.getElementById('valuon-scroll-top-btn')) return;
+
+        if (!document.getElementById('valuon-scroll-top-style')) {
+            var st = document.createElement('style');
+            st.id = 'valuon-scroll-top-style';
+            st.textContent =
+                '.valuon-scroll-top{position:fixed;right:20px;bottom:max(20px,env(safe-area-inset-bottom,0px));z-index:900;' +
+                'width:44px;height:44px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;' +
+                'border:1px solid rgba(15,23,42,0.12);background:rgba(255,255,255,0.82);color:#0f172a;' +
+                'backdrop-filter:blur(12px) saturate(160%);-webkit-backdrop-filter:blur(12px) saturate(160%);' +
+                'box-shadow:0 6px 20px rgba(15,23,42,0.12);cursor:pointer;touch-action:manipulation;' +
+                'opacity:0;transform:translateY(12px) scale(0.92);pointer-events:none;' +
+                'transition:opacity 0.24s ease,transform 0.24s cubic-bezier(0.22,1,0.36,1),border-color 0.18s ease,color 0.18s ease;}' +
+                '[data-theme="dark"] .valuon-scroll-top{background:rgba(17,17,17,0.82);color:#f8fafc;border-color:rgba(255,255,255,0.14);box-shadow:0 8px 24px rgba(0,0,0,0.45);}' +
+                '.valuon-scroll-top.is-visible{opacity:1;transform:translateY(0) scale(1);pointer-events:auto;}' +
+                '.valuon-scroll-top:hover{border-color:#3b82f6;color:#3b82f6;transform:translateY(-2px) scale(1);}' +
+                '.valuon-scroll-top:active{transform:translateY(0) scale(0.94);}' +
+                '.valuon-scroll-top:focus-visible{outline:2px solid #3b82f6;outline-offset:2px;}' +
+                '@media (max-width:640px){.valuon-scroll-top{right:14px;bottom:max(16px,env(safe-area-inset-bottom,0px));width:42px;height:42px;}}' +
+                '@media (prefers-reduced-motion:reduce){.valuon-scroll-top{transition:opacity 0.15s ease;transform:none;}}' +
+                '@media print{.valuon-scroll-top{display:none!important;}}';
+            document.head.appendChild(st);
+        }
+
+        var LABELS = {
+            en: 'Back to top',
+            ru: 'Наверх',
+            et: 'Tagasi üles',
+            de: 'Nach oben',
+            fr: 'Haut de page',
+            es: 'Volver arriba'
+        };
+        var getLabel = function () {
+            var code = String((typeof window.getValuonLang === 'function' ? window.getValuonLang() : document.documentElement.lang) || 'en').toLowerCase().split(/[-_]/)[0];
+            return LABELS[code] || LABELS.en;
+        };
+
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.id = 'valuon-scroll-top-btn';
+        btn.className = 'valuon-scroll-top';
+        btn.setAttribute('aria-label', getLabel());
+        btn.innerHTML = '<i class="fa-solid fa-arrow-up" aria-hidden="true"></i>';
+        b.appendChild(btn);
+
+        var raf = 0;
+        var update = function () {
+            raf = 0;
+            var cookieOpen = Boolean(document.querySelector('.cookie-banner.show'));
+            var show = window.scrollY > 420 && !cookieOpen;
+            btn.classList.toggle('is-visible', show);
+        };
+        var onScroll = function () {
+            if (!raf) raf = requestAnimationFrame(update);
+        };
+        update();
+        window.addEventListener('scroll', onScroll, { passive: true });
+        document.addEventListener('click', function (e) {
+            if (e.target && e.target.closest && e.target.closest('.cookie-accept-btn')) {
+                setTimeout(update, 120);
+            }
+        });
+        window.addEventListener('lang-changed', function () {
+            btn.setAttribute('aria-label', getLabel());
+        });
+
+        btn.addEventListener('click', function () {
+            var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            window.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' });
+        });
+    }
+
+    function bootAll() {
         init();
+        initScrollTopButton();
+    }
+
+    if (document.body) {
+        bootAll();
     } else {
-        document.addEventListener('DOMContentLoaded', init, { once: true });
+        document.addEventListener('DOMContentLoaded', bootAll, { once: true });
     }
 })();

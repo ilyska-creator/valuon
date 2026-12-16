@@ -458,10 +458,35 @@
             margin: 0.9rem 0 0;
         }
         .callout i { color: var(--primary); margin-top: 0.2rem; flex-shrink: 0; }
+        .skip-link {
+            position: absolute;
+            left: -9999px;
+            top: 8px;
+            z-index: 9999;
+            padding: 8px 14px;
+            border-radius: 8px;
+            background: var(--primary);
+            color: #ffffff;
+            font-weight: 700;
+            text-decoration: none;
+        }
+        .skip-link:focus { left: 12px; }
+        .is-theme-spin {
+            display: inline-block;
+            animation: docsThemeSpin 0.36s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        @keyframes docsThemeSpin {
+            0% { transform: rotate(-135deg) scale(0.72); opacity: 0.6; }
+            100% { transform: rotate(0deg) scale(1); opacity: 1; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .is-theme-spin { animation: none; }
+        }
     </style>
 </head>
 
 <body>
+    <a href="#main-content" class="skip-link" data-ru="Перейти к содержимому" data-en="Skip to content">Skip to content</a>
     <header>
         <div class="header-inner">
             <a href="/" class="brand">
@@ -471,7 +496,7 @@
             <div class="header-actions">
                 <button type="button" id="lang-toggle-btn" class="btn">RU</button>
                 <button type="button" id="theme-toggle-btn" class="btn" aria-label="Toggle theme">
-                    <i class="fa-solid fa-circle-half-stroke"></i>
+                    <i class="fa-solid fa-moon"></i>
                 </button>
                 <a href="/business" class="btn btn-primary">
                     <i class="fa-solid fa-store"></i>
@@ -493,7 +518,7 @@
             <a href="#errors" data-ru="Коды ошибок" data-en="Error Codes">Error Codes</a>
         </nav>
 
-        <main>
+        <main id="main-content" tabindex="-1">
             <section id="overview" class="hero-section">
                 <h1 data-ru="Valuon Merchant API и вебхуки" data-en="Valuon Merchant API &amp; Webhooks">Valuon Merchant API &amp; Webhooks</h1>
                 <p data-ru="Выписывайте криптографически подписанные цифровые чеки и гарантии автоматически из Shopify, WooCommerce, вашей кассы, CRM, Make, Zapier или n8n."
@@ -722,6 +747,25 @@ curl -X POST https://valuon.online/api/v1/receipts/void \
                         </tbody>
                     </table>
                 </div>
+                <div class="card" style="margin-top: 1.25rem;">
+                    <div style="display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;margin-bottom:0.75rem;">
+                        <h3 style="margin:0;" data-ru="Официальный плагин для WooCommerce (.zip)" data-en="Official WooCommerce Plugin (.zip)">Official WooCommerce Plugin (.zip)</h3>
+                        <a href="/integrations/valuon-digital-receipts.zip" download class="btn btn-primary" style="text-decoration:none;">
+                            <i class="fa-solid fa-download" aria-hidden="true"></i>
+                            <span data-ru="Скачать плагин (.zip)" data-en="Download Plugin (.zip)">Download Plugin (.zip)</span>
+                        </a>
+                    </div>
+                    <p style="margin-bottom:0.75rem;"
+                       data-ru="Если вам удобнее нативный плагин WordPress (с автоматической привязкой чека и QR прямо в письмах заказа, частичными возвратами и поддержкой HPOS):"
+                       data-en="Prefer a native WordPress plugin (adds verified QR receipts directly to order emails, supports partial per-item refunds and HPOS):">
+                        Prefer a native WordPress plugin (adds verified QR receipts directly to order emails, supports partial per-item refunds and HPOS):
+                    </p>
+                    <ol style="margin:0;padding-left:1.25rem;color:var(--muted);font-size:0.9rem;line-height:1.65;">
+                        <li data-ru="Скачайте `valuon-digital-receipts.zip` по кнопке выше." data-en="Download `valuon-digital-receipts.zip` using the button above.">Download <code class="inline">valuon-digital-receipts.zip</code> using the button above.</li>
+                        <li data-ru="В админке WordPress откройте `Plugins → Add New → Upload Plugin`, загрузите архив и активируйте плагин." data-en="In WordPress Admin, go to `Plugins → Add New → Upload Plugin`, upload the zip file, and click Activate.">In WordPress Admin, go to <code class="inline">Plugins → Add New → Upload Plugin</code>, upload the zip file, and click Activate.</li>
+                        <li data-ru="Откройте `WooCommerce → Valuon Receipts` и вставьте ваш ключ `vl_live_...` из Бизнес-кабинета." data-en="Open `WooCommerce → Valuon Receipts` and paste your `vl_live_...` key from the Business Panel.">Open <code class="inline">WooCommerce → Valuon Receipts</code> and paste your <code class="inline">vl_live_...</code> key from the Business Panel.</li>
+                    </ol>
+                </div>
             </section>
 
             <section id="recipes">
@@ -842,6 +886,18 @@ Data: (JSON payload from Issue Receipt section above)</pre>
             });
 
             var themeBtn = document.getElementById('theme-toggle-btn');
+            function syncDocsThemeIcon(animate) {
+                var icon = themeBtn && themeBtn.querySelector('i');
+                if (!icon) return;
+                var isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+                icon.className = isDark ? 'fa-solid fa-sun' : 'fa-solid fa-moon';
+                if (animate && !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) {
+                    icon.classList.remove('is-theme-spin');
+                    void icon.offsetWidth;
+                    icon.classList.add('is-theme-spin');
+                }
+            }
+            syncDocsThemeIcon(false);
             themeBtn && themeBtn.addEventListener('click', function () {
                 var isDark = document.documentElement.getAttribute('data-theme') === 'dark';
                 if (isDark) {
@@ -851,6 +907,7 @@ Data: (JSON payload from Issue Receipt section above)</pre>
                     document.documentElement.setAttribute('data-theme', 'dark');
                     try { localStorage.setItem('valuon-theme', 'dark'); } catch (_) {}
                 }
+                syncDocsThemeIcon(true);
             });
 
             // Interactive snippet builder
@@ -1039,8 +1096,10 @@ Data: (JSON payload from Issue Receipt section above)</pre>
             }
         })();
     </script>
-    <script defer src="js/pwa.js?v=202612161004"></script>
-    <script defer src="js/cookie-banner.js?v=202612161004"></script>
+    <script defer src="js/pwa.js?v=202612161016"></script>
+    <script defer src="js/cookie-banner.js?v=202612161016"></script>
+    <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
+    <script defer src="/_vercel/insights/script.js"></script>
 </body>
 
 </html>
