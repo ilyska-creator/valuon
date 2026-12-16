@@ -136,5 +136,9 @@
   "try_demo_btn": "No receipt handy? Try a live demo receipt",
   "skip_to_content": "Skip to content",
   "recent_title": "Recently verified",
-  "recent_clear": "Clear"
+  "recent_clear": "Clear",
+  "demo_tab_active": "Active",
+  "demo_tab_partial": "Partial",
+  "demo_tab_refunded": "Refunded",
+  "demo_partial_reason": "Partial return — MagSafe Cable refunded; MacBook Air warranty remains active"
 }

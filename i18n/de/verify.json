@@ -136,5 +136,9 @@
   "try_demo_btn": "Kein Beleg zur Hand? Live-Demo testen",
   "skip_to_content": "Zum Inhalt springen",
   "recent_title": "Kürzlich geprüft",
-  "recent_clear": "Leeren"
+  "recent_clear": "Leeren",
+  "demo_tab_active": "Aktiv",
+  "demo_tab_partial": "Teilweise",
+  "demo_tab_refunded": "Erstattet",
+  "demo_partial_reason": "Teilrückgabe — MagSafe-Kabel erstattet; MacBook-Air-Garantie bleibt aktiv"
 }

@@ -136,5 +136,9 @@
   "try_demo_btn": "¿Sin recibo a mano? Probar recibo de demo",
   "skip_to_content": "Ir al contenido",
   "recent_title": "Verificados recientemente",
-  "recent_clear": "Borrar"
+  "recent_clear": "Borrar",
+  "demo_tab_active": "Activo",
+  "demo_tab_partial": "Parcial",
+  "demo_tab_refunded": "Reembolsado",
+  "demo_partial_reason": "Devolución parcial — cable MagSafe reembolsado; la garantía del MacBook Air sigue activa"
 }

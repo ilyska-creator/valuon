@@ -1,8 +1,8 @@
-import { supabase, SUPABASE_URL } from './supabase-client.js?v=202612151536';
-import { logError } from './security.js?v=202612151536';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612151536';
-import { morphCopyButton, haptic } from './ui-effects.js?v=202612151536';
-import './telegram-miniapp.js?v=202612151536';
+import { supabase, SUPABASE_URL } from './supabase-client.js?v=202612160942';
+import { logError } from './security.js?v=202612160942';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612160942';
+import { morphCopyButton, haptic } from './ui-effects.js?v=202612160942';
+import './telegram-miniapp.js?v=202612160942';
 
 const verifyTabsWrap = document.querySelector('.verify-tabs');
 const verifyTabIndicatorEl = document.getElementById('verify-tab-indicator');
@@ -480,6 +480,7 @@ function resetAll() {
     verifyTabsWrap?.classList.remove('is-hidden');
     activeDemoMode = null;
     if (verifyDemoBar) verifyDemoBar.style.display = 'none';
+    delete document.body.dataset.verifyAmbient;
     try {
         const cleanParams = new URLSearchParams(window.location.search);
         if (cleanParams.has('demo')) {
@@ -1007,13 +1008,27 @@ function showResult(status, data, { isRerender = false } = {}) {
     const isDemo = Boolean(status === 'success' && data && data.isDemo);
     if (verifyDemoBar) {
         verifyDemoBar.style.display = isDemo ? '' : 'none';
-        if (isDemo && verifyDemoSwitchLabel) {
-            const nextIsActive = data.demoMode === 'refunded';
-            const key = nextIsActive ? 'demo_switch_to_active' : 'demo_switch_to_refunded';
-            const fb = nextIsActive ? 'See active example' : 'See refunded example';
-            verifyDemoSwitchLabel.setAttribute('data-i18n', key);
-            verifyDemoSwitchLabel.textContent = (window.t && window.t(key) !== key) ? window.t(key) : fb;
+        if (isDemo && verifyDemoSegBtns.length) {
+            const curMode = data.demoMode || 'active';
+            verifyDemoSegBtns.forEach((btn) => {
+                const isActive = btn.dataset.demoMode === curMode;
+                btn.classList.toggle('active', isActive);
+                btn.setAttribute('aria-selected', isActive ? 'true' : 'false');
+            });
         }
+    }
+
+    if (status === 'success' && data && data.receipt) {
+        const lcRaw = data.receipt.lifecycleStatus || data.receipt.lifecycle_status || 'active';
+        if (lcRaw === 'refunded' || lcRaw === 'voided') {
+            document.body.dataset.verifyAmbient = 'danger';
+        } else if (lcRaw === 'partially_refunded') {
+            document.body.dataset.verifyAmbient = 'warning';
+        } else {
+            document.body.dataset.verifyAmbient = 'success';
+        }
+    } else {
+        document.body.dataset.verifyAmbient = 'danger';
     }
 
     lastResultState = { status, raw: data };
@@ -1375,19 +1390,22 @@ const VERIFY_SESSION_SIG_KEY = 'valuon-verify-last-sig';
 const copyBtn = document.getElementById('verify-copy-btn');
 const copyLinkBtn = document.getElementById('verify-copy-link-btn');
 const verifyDemoBar = document.getElementById('verify-demo-bar');
-const verifyDemoSwitchBtn = document.getElementById('verify-demo-switch-btn');
-const verifyDemoSwitchLabel = document.getElementById('verify-demo-switch-label');
+const verifyDemoSegBtns = Array.from(document.querySelectorAll('.verify-demo-seg-btn[data-demo-mode]'));
 let activeDemoMode = null;
 
 function buildDemoReceiptPayload(mode = 'active') {
-    const normalized = mode === 'refunded' ? 'refunded' : 'active';
+    const normalized = (mode === 'refunded' || mode === 'partial') ? mode : 'active';
     const now = Date.now();
     const purchaseDateIso = new Date(now - 14 * 24 * 60 * 60 * 1000).toISOString();
     const refundedDateIso = new Date(now - 24 * 60 * 60 * 1000).toISOString();
     const isRefunded = normalized === 'refunded';
-    const reasonText = (typeof window.t === 'function' && window.t('demo_refund_reason') !== 'demo_refund_reason')
+    const isPartial = normalized === 'partial';
+    const fullReason = (typeof window.t === 'function' && window.t('demo_refund_reason') !== 'demo_refund_reason')
         ? window.t('demo_refund_reason')
         : 'Customer return — full refund issued to original payment method';
+    const partialReason = (typeof window.t === 'function' && window.t('demo_partial_reason') !== 'demo_partial_reason')
+        ? window.t('demo_partial_reason')
+        : 'Partial return — MagSafe Cable refunded; MacBook Air warranty remains active';
 
     return {
         isDemo: true,
@@ -1400,10 +1418,10 @@ function buildDemoReceiptPayload(mode = 'active') {
             netTotal: 1330.83,
             vatAmount: 266.17,
             status: 'verified',
-            lifecycleStatus: isRefunded ? 'refunded' : 'active',
-            statusChangedAt: isRefunded ? refundedDateIso : null,
-            statusReason: isRefunded ? reasonText : null,
-            refundedAmount: isRefunded ? 1597.00 : 0,
+            lifecycleStatus: isRefunded ? 'refunded' : (isPartial ? 'partially_refunded' : 'active'),
+            statusChangedAt: (isRefunded || isPartial) ? refundedDateIso : null,
+            statusReason: isRefunded ? fullReason : (isPartial ? partialReason : null),
+            refundedAmount: isRefunded ? 1597.00 : (isPartial ? 99.00 : 0),
             posSerial: 'POS-LON-042',
             sigVersion: 2,
             sigFingerprint: 'demo·ed25519·9f4a…c21e',
@@ -1420,7 +1438,7 @@ function buildDemoReceiptPayload(mode = 'active') {
                     qty: 1,
                     gross_total: 99.00,
                     warranty_months: 12,
-                    refunded_qty: isRefunded ? 1 : 0,
+                    refunded_qty: (isRefunded || isPartial) ? 1 : 0,
                 },
                 {
                     item_name: 'AppleCare+',
@@ -1442,7 +1460,7 @@ function buildDemoReceiptPayload(mode = 'active') {
 }
 
 function openDemoReceipt(mode = 'active', { updateUrl = true } = {}) {
-    const normalized = mode === 'refunded' ? 'refunded' : 'active';
+    const normalized = (mode === 'refunded' || mode === 'partial') ? mode : 'active';
     activeDemoMode = normalized;
     resetClaimState({ clearStorage: false });
     verifyTabsWrap?.classList.add('is-hidden');
@@ -1457,9 +1475,12 @@ function openDemoReceipt(mode = 'active', { updateUrl = true } = {}) {
     showResult('success', buildDemoReceiptPayload(normalized));
 }
 
-verifyDemoSwitchBtn?.addEventListener('click', () => {
-    const nextMode = activeDemoMode === 'refunded' ? 'active' : 'refunded';
-    openDemoReceipt(nextMode, { updateUrl: true });
+verifyDemoSegBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+        const nextMode = btn.dataset.demoMode;
+        if (!nextMode || nextMode === activeDemoMode) return;
+        openDemoReceipt(nextMode, { updateUrl: true });
+    });
 });
 
 document.getElementById('verify-try-demo-btn')?.addEventListener('click', () => {

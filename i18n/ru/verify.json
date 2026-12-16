@@ -136,5 +136,9 @@
   "try_demo_btn": "Нет чека под рукой? Посмотреть демо-чек",
   "skip_to_content": "Перейти к содержимому",
   "recent_title": "Недавно проверенные",
-  "recent_clear": "Очистить"
+  "recent_clear": "Очистить",
+  "demo_tab_active": "Активен",
+  "demo_tab_partial": "Частичный",
+  "demo_tab_refunded": "Возврат",
+  "demo_partial_reason": "Частичный возврат — MagSafe Cable возвращён, гарантия на MacBook Air действует"
 }

@@ -84,12 +84,17 @@
 document.addEventListener('DOMContentLoaded', () => {
     const themeToggle = document.getElementById('theme-toggle');
 
-    function syncThemeIcon(themeOverride) {
+    function syncThemeIcon(themeOverride, animate = false) {
         const icon = themeToggle?.querySelector('i');
         if (!icon) return;
 
         const theme = themeOverride || document.documentElement.getAttribute('data-theme') || 'light';
         icon.className = theme === 'dark' ? 'fa-solid fa-sun' : 'fa-solid fa-moon';
+        if (animate && !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) {
+            icon.classList.remove('is-theme-spin');
+            void icon.offsetWidth;
+            icon.classList.add('is-theme-spin');
+        }
     }
 
     if (themeToggle) {
@@ -102,7 +107,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     window.addEventListener('themeChange', () => {
-        syncThemeIcon();
+        syncThemeIcon(undefined, true);
     });
 
     window.addEventListener('storage', (e) => {

@@ -136,5 +136,9 @@
   "try_demo_btn": "Kviitungit pole käepärast? Proovi demokviitungit",
   "skip_to_content": "Liigu sisu juurde",
   "recent_title": "Hiljuti kontrollitud",
-  "recent_clear": "Tühjenda"
+  "recent_clear": "Tühjenda",
+  "demo_tab_active": "Aktiivne",
+  "demo_tab_partial": "Osaline",
+  "demo_tab_refunded": "Tagastatud",
+  "demo_partial_reason": "Osaline tagastus — MagSafe kaabel tagastatud; MacBook Air garantii kehtib"
 }

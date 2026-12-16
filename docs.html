@@ -63,7 +63,7 @@
             --subtle: #181818;
             --border: #222222;
             --text: #ffffff;
-            --muted: #888888;
+            --muted: #a1a1aa;
             --primary: #3b82f6;
             --primary-hover: #60a5fa;
             --primary-soft: rgba(59, 130, 246, 0.16);
@@ -339,10 +339,13 @@
             font-size: 0.73rem;
             font-weight: 600;
             cursor: pointer;
-            transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
+            transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease, transform 0.14s ease, box-shadow 0.15s ease;
         }
-        .copy-btn:hover { border-color: #60a5fa; color: #ffffff; background: rgba(59, 130, 246, 0.15); }
-        .copy-btn.copied { border-color: #10b981; color: #34d399; background: rgba(16, 185, 129, 0.15); }
+        .copy-btn:hover { border-color: #60a5fa; color: #ffffff; background: rgba(59, 130, 246, 0.18); }
+        .copy-btn:active { transform: scale(0.94); }
+        .copy-btn.copied { border-color: #10b981; color: #34d399; background: rgba(16, 185, 129, 0.18); box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.12); }
+        .code-card, .card { transition: border-color 0.2s ease, box-shadow 0.2s ease; }
+        .code-card:hover, .card:hover { border-color: rgba(96, 165, 250, 0.36); }
         pre {
             margin: 0;
             padding: 1rem 1.1rem;
@@ -1033,8 +1036,8 @@ Data: (JSON payload from Issue Receipt section above)</pre>
             }
         })();
     </script>
-    <script defer src="js/pwa.js?v=202612151536"></script>
-    <script defer src="js/cookie-banner.js?v=202612151536"></script>
+    <script defer src="js/pwa.js?v=202612160942"></script>
+    <script defer src="js/cookie-banner.js?v=202612160942"></script>
 </body>
 
 </html>

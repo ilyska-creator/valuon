@@ -39,6 +39,7 @@
         const titleEl = document.getElementById('hero-demo-title');
         const calBtn = document.getElementById('hero-demo-cal-btn');
         const liveLink = document.getElementById('hero-demo-live-link');
+        const scanArea = document.getElementById('hero-demo-scan-area');
         if (!phone || !tabsWrap) return;
 
         const tabs = Array.from(tabsWrap.querySelectorAll('.hero-demo-tab[data-demo-tab]'));
@@ -198,6 +199,40 @@
             document.fonts.ready.then(() => updateIndicator(true)).catch(() => {});
         }
 
+        function replayScan() {
+            if (reduced) {
+                const meta = TAB_META[currentTab];
+                if (meta) triggerIconAnim(meta.anim);
+                return;
+            }
+            if (scanTimer) {
+                clearTimeout(scanTimer);
+                scanTimer = null;
+            }
+            phone.setAttribute('data-demo-state', 'scanning');
+            if (qrDemoLoader && typeof qrDemoLoader.reset === 'function') {
+                qrDemoLoader.reset();
+            }
+            if (typeof window.valuonHaptic === 'function') {
+                window.valuonHaptic('light');
+            }
+            scanTimer = setTimeout(() => {
+                setReady(false);
+                const meta = TAB_META[currentTab];
+                if (meta) triggerIconAnim(meta.anim);
+            }, 1050);
+        }
+
+        if (scanArea) {
+            scanArea.addEventListener('click', replayScan);
+            scanArea.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    replayScan();
+                }
+            });
+        }
+
         if (reduced) {
             setReady(false);
         } else {
@@ -283,12 +318,95 @@
     });
 
     if (navbar) {
+        const progressEl = document.getElementById('nav-scroll-progress');
+        let scrollRaf = 0;
         const updateNavbarScrollState = () => {
-            navbar.classList.toggle('scrolled', window.scrollY > 12);
+            scrollRaf = 0;
+            const y = window.scrollY;
+            navbar.classList.toggle('scrolled', y > 12);
+            if (progressEl) {
+                const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+                const ratio = docHeight > 0 ? Math.min(1, Math.max(0, y / docHeight)) : 0;
+                progressEl.style.transform = `scaleX(${ratio.toFixed(4)})`;
+            }
+        };
+        const onScroll = () => {
+            if (!scrollRaf) scrollRaf = requestAnimationFrame(updateNavbarScrollState);
         };
         updateNavbarScrollState();
-        window.addEventListener('scroll', updateNavbarScrollState, { passive: true });
+        window.addEventListener('scroll', onScroll, { passive: true });
+        window.addEventListener('resize', onScroll, { passive: true });
     }
+
+    // Scroll-spy for top navigation links
+    (function initNavScrollSpy() {
+        const links = Array.from(document.querySelectorAll('.nav-list a[href^="#"]:not(.btn)'));
+        if (!links.length || typeof IntersectionObserver === 'undefined') return;
+        const entriesMap = new Map();
+        const sections = [];
+        links.forEach((link) => {
+            const id = link.getAttribute('href').slice(1);
+            const sec = id ? document.getElementById(id) : null;
+            if (sec) {
+                sections.push(sec);
+                entriesMap.set(sec, link);
+            }
+        });
+        if (!sections.length) return;
+
+        const setActive = (activeLink) => {
+            links.forEach((l) => l.classList.toggle('is-active', l === activeLink));
+        };
+
+        const visible = new Set();
+        const io = new IntersectionObserver((obsEntries) => {
+            obsEntries.forEach((e) => {
+                if (e.isIntersecting) visible.add(e.target);
+                else visible.delete(e.target);
+            });
+            if (window.scrollY < 160) {
+                setActive(null);
+                return;
+            }
+            const firstVisible = sections.find((s) => visible.has(s));
+            if (firstVisible) setActive(entriesMap.get(firstVisible));
+        }, { rootMargin: '-25% 0px -55% 0px', threshold: 0 });
+
+        sections.forEach((s) => io.observe(s));
+        window.addEventListener('scroll', () => {
+            if (window.scrollY < 160) setActive(null);
+        }, { passive: true });
+    })();
+
+    // Subtle cursor spotlight on landing cards (desktop pointer devices only)
+    if (window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
+        document.querySelectorAll('.scenario-card, .feature-item, .verify-scanner-card, .business-card').forEach((card) => {
+            card.addEventListener('pointermove', (e) => {
+                const rect = card.getBoundingClientRect();
+                card.style.setProperty('--mx', `${Math.round(e.clientX - rect.left)}px`);
+                card.style.setProperty('--my', `${Math.round(e.clientY - rect.top)}px`);
+            }, { passive: true });
+        });
+    }
+
+    // One-shot reveal animations for process timeline and comparison table checkmarks
+    (function initSectionReveals() {
+        const targets = document.querySelectorAll('.timeline, .comparison-table-wrap');
+        if (!targets.length) return;
+        const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (reducedMotion || typeof IntersectionObserver === 'undefined') {
+            targets.forEach((el) => el.classList.add('is-revealed'));
+            return;
+        }
+        const revealIo = new IntersectionObserver((obsEntries, obs) => {
+            obsEntries.forEach((e) => {
+                if (!e.isIntersecting) return;
+                e.target.classList.add('is-revealed');
+                obs.unobserve(e.target);
+            });
+        }, { threshold: 0.2 });
+        targets.forEach((el) => revealIo.observe(el));
+    })();
 
     // One-time confirmation banner after GDPR account deletion redirect
     try {
