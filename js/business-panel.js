@@ -1,18 +1,18 @@
-import { requireAuth } from './dashboard-auth.js?v=202612161546';
+import { requireAuth } from './dashboard-auth.js?v=202612161555';
 let _receiptGenMod = null;
 let _receiptGenPromise = null;
 function loadReceiptGenerator() {
     if (_receiptGenMod) return Promise.resolve(_receiptGenMod);
     if (!_receiptGenPromise) {
-        _receiptGenPromise = import('./receipt-generator.js?v=202612161546').then((mod) => {
+        _receiptGenPromise = import('./receipt-generator.js?v=202612161555').then((mod) => {
             _receiptGenMod = mod;
             return mod;
         });
     }
     return _receiptGenPromise;
 }
-import { escapeHtml, logError, pluralRu, copyTextToClipboard } from './security.js?v=202612161546';
-import { attachModalA11y } from './modal-a11y.js?v=202612161546';
+import { escapeHtml, logError, pluralRu, copyTextToClipboard } from './security.js?v=202612161555';
+import { attachModalA11y } from './modal-a11y.js?v=202612161555';
 import {
     normalizePhone,
     splitPhone,
@@ -26,10 +26,10 @@ import {
     escapeIlikePattern,
     quotePostgrestLiteral,
     fetchCurrentUserPhone
-} from './phone-utils.js?v=202612161546';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612161546';
-import { parseLocalDate } from './warranty-utils.js?v=202612161546';
-import { haptic, morphCopyButton } from './ui-effects.js?v=202612161546';
+} from './phone-utils.js?v=202612161555';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612161555';
+import { parseLocalDate } from './warranty-utils.js?v=202612161555';
+import { haptic, morphCopyButton, openQrFullscreen } from './ui-effects.js?v=202612161555';
 
 const round2 = (v) => Math.round((v + Number.EPSILON) * 100) / 100;
 
@@ -2625,10 +2625,18 @@ async function initBusinessPanel() {
     });
 
     document.getElementById('receipt-success-qr-box')?.addEventListener('click', () => {
-        const openBtn = document.getElementById('success-open-url-btn');
-        if (openBtn && openBtn.href && openBtn.href !== '#' && !openBtn.classList.contains('is-hidden')) {
-            window.open(openBtn.href, '_blank', 'noopener,noreferrer');
-            markOnboardingStep('verified');
+        const qrImg = document.getElementById('receipt-success-qr-img');
+        const numText = document.getElementById('receipt-success-number')?.textContent?.trim() || '';
+        if (qrImg?.src) {
+            openQrFullscreen(qrImg.src, numText);
+        }
+    });
+
+    document.querySelector('#share-receipt-qr-modal .share-qr-box, #share-receipt-qr-modal .receipt-success-qr-box')?.addEventListener('click', (e) => {
+        const img = e.currentTarget.querySelector('img');
+        const numText = document.getElementById('share-qr-receipt-num')?.textContent?.trim() || '';
+        if (img?.src) {
+            openQrFullscreen(img.src, numText);
         }
     });
 
@@ -4156,7 +4164,7 @@ async function initBusinessPanel() {
     document.getElementById('open-file-import-catalog-btn')?.addEventListener('click', async () => {
         if (!currentShop || !currentClient) return;
         try {
-            const { openCatalogFileImportModal } = await import('./catalog-import.js?v=202612161546');
+            const { openCatalogFileImportModal } = await import('./catalog-import.js?v=202612161555');
             openCatalogFileImportModal({
                 getShop: () => currentShop,
                 getClient: () => currentClient,
@@ -8041,7 +8049,7 @@ async function initBusinessPanel() {
                 }
             }
 
-            const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612161546');
+            const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612161555');
             const blob = buildXlsxBlob([
                 {
                     name: t.export_sheet_receipts || (currentLang !== 'ru' ? 'Receipts' : 'Чеки'),

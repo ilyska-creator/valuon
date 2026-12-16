@@ -1881,8 +1881,91 @@ html.verify-auto-hash .verify-hash-loading,
 }
 
 #result-receipt-amount.amount-struck {
-    text-decoration: line-through;
-    opacity: 0.62;
+    position: relative;
+    display: inline-block;
+    color: var(--text-muted);
+    opacity: 0.72;
+}
+
+#result-receipt-amount.amount-struck::after {
+    content: "";
+    position: absolute;
+    left: -1px;
+    right: -1px;
+    top: 52%;
+    height: 1.75px;
+    background: currentColor;
+    border-radius: 2px;
+    transform-origin: left center;
+    animation: invoiceStrikeDraw 0.48s cubic-bezier(0.22, 1, 0.36, 1) 0.2s both;
+    pointer-events: none;
+}
+
+#result-receipt-amount.has-partial-split {
+    display: inline-flex;
+    align-items: baseline;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.amount-original-struck {
+    position: relative;
+    display: inline-block;
+    font-size: 0.86em;
+    font-weight: 500;
+    color: var(--text-muted);
+    opacity: 0.75;
+}
+
+.amount-original-struck::after {
+    content: "";
+    position: absolute;
+    left: -1px;
+    right: -1px;
+    top: 52%;
+    height: 1.5px;
+    background: currentColor;
+    border-radius: 2px;
+    transform-origin: left center;
+    animation: invoiceStrikeDraw 0.46s cubic-bezier(0.22, 1, 0.36, 1) 0.24s both;
+    pointer-events: none;
+}
+
+.amount-active-net {
+    font-weight: 700;
+    color: var(--text-main);
+    animation: amountActiveReveal 0.4s cubic-bezier(0.22, 1, 0.36, 1) 0.32s both;
+}
+
+@keyframes invoiceStrikeDraw {
+    from {
+        transform: scaleX(0);
+    }
+    to {
+        transform: scaleX(1);
+    }
+}
+
+@keyframes amountActiveReveal {
+    from {
+        opacity: 0;
+        transform: translateY(3px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes invoiceRowDim {
+    from {
+        opacity: 1;
+    }
+    to {
+        opacity: 0.72;
+    }
 }
 
 .result-refunded-dd {
@@ -1917,10 +2000,28 @@ html.verify-auto-hash .verify-hash-loading,
     color: var(--text-main);
 }
 
+.verify-item-li.is-struck {
+    animation: invoiceRowDim 0.42s ease var(--strike-delay, 160ms) both;
+}
+
 .verify-item-li.is-struck .verify-item-name {
-    text-decoration: line-through;
+    position: relative;
+    display: inline-block;
     color: var(--text-muted);
-    opacity: 0.72;
+}
+
+.verify-item-li.is-struck .verify-item-name::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 52%;
+    height: 1.5px;
+    background: currentColor;
+    border-radius: 2px;
+    transform-origin: left center;
+    animation: invoiceStrikeDraw 0.46s cubic-bezier(0.22, 1, 0.36, 1) var(--strike-delay, 160ms) both;
+    pointer-events: none;
 }
 
 .verify-item-warranty {
@@ -2392,8 +2493,39 @@ html.verify-auto-hash .verify-hash-loading,
 }
 
 .verify-item-li.is-struck .verify-item-price {
-    text-decoration: line-through;
+    position: relative;
+    display: inline-block;
     color: var(--text-muted);
+}
+
+.verify-item-li.is-struck .verify-item-price::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 52%;
+    height: 1.5px;
+    background: currentColor;
+    border-radius: 2px;
+    transform-origin: left center;
+    animation: invoiceStrikeDraw 0.38s cubic-bezier(0.22, 1, 0.36, 1) calc(var(--strike-delay, 160ms) + 120ms) both;
+    pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    #result-receipt-amount.amount-struck::after,
+    .amount-original-struck::after,
+    .amount-active-net,
+    .verify-item-li.is-struck,
+    .verify-item-li.is-struck .verify-item-name::after,
+    .verify-item-li.is-struck .verify-item-price::after {
+        animation: none !important;
+        transform: none !important;
+        opacity: 1;
+    }
+    .verify-item-li.is-struck {
+        opacity: 0.72;
+    }
 }
 
 .verify-item-warranty.is-active {

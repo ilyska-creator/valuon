@@ -208,3 +208,114 @@ if (typeof document !== 'undefined' && !window.__valuonNumAutoSelectBound) {
         setTimeout(() => el.removeEventListener('mouseup', onMouseUp), 300);
     });
 }
+
+/**
+ * Apple Wallet-style Tap-to-Expand Fullscreen QR lightbox on a pure white high-contrast card.
+ * Tap anywhere or press Escape to smoothly dismiss.
+ */
+export function openQrFullscreen(imgSrc, caption = '') {
+    if (!imgSrc || typeof document === 'undefined') return;
+    if (!document.getElementById('valuon-qr-lightbox-style')) {
+        const st = document.createElement('style');
+        st.id = 'valuon-qr-lightbox-style';
+        st.textContent = `
+            .valuon-qr-lightbox {
+                position: fixed;
+                inset: 0;
+                z-index: 20050;
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                justify-content: center;
+                gap: 16px;
+                padding: 24px;
+                background: rgba(5, 8, 15, 0.84);
+                backdrop-filter: blur(12px);
+                -webkit-backdrop-filter: blur(12px);
+                opacity: 0;
+                cursor: zoom-out;
+                transition: opacity 0.22s ease;
+            }
+            .valuon-qr-lightbox.is-open {
+                opacity: 1;
+            }
+            .valuon-qr-lightbox-card {
+                background: #ffffff;
+                padding: 20px;
+                border-radius: 26px;
+                box-shadow: 0 28px 80px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(255, 255, 255, 0.18), 0 0 64px rgba(59, 130, 246, 0.22);
+                transform: scale(0.84);
+                transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+            }
+            .valuon-qr-lightbox.is-open .valuon-qr-lightbox-card {
+                transform: scale(1);
+            }
+            .valuon-qr-lightbox-img {
+                display: block;
+                width: min(76vw, 310px);
+                height: min(76vw, 310px);
+                object-fit: contain;
+                image-rendering: pixelated;
+                border-radius: 8px;
+            }
+            .valuon-qr-lightbox-caption {
+                color: rgba(248, 250, 252, 0.92);
+                font-size: 0.9rem;
+                font-weight: 700;
+                letter-spacing: 0.03em;
+                text-align: center;
+                margin: 0;
+            }
+            @media (prefers-reduced-motion: reduce) {
+                .valuon-qr-lightbox,
+                .valuon-qr-lightbox-card {
+                    transition: none !important;
+                }
+            }
+        `;
+        document.head.appendChild(st);
+    }
+
+    document.querySelector('.valuon-qr-lightbox')?.remove();
+    haptic('light');
+
+    const overlay = document.createElement('div');
+    overlay.className = 'valuon-qr-lightbox';
+    overlay.setAttribute('role', 'dialog');
+    overlay.setAttribute('aria-modal', 'true');
+    overlay.setAttribute('aria-label', caption || 'QR Code');
+
+    const card = document.createElement('div');
+    card.className = 'valuon-qr-lightbox-card';
+
+    const img = document.createElement('img');
+    img.className = 'valuon-qr-lightbox-img';
+    img.src = imgSrc;
+    img.alt = caption || 'QR Code';
+    card.appendChild(img);
+    overlay.appendChild(card);
+
+    if (caption) {
+        const cap = document.createElement('p');
+        cap.className = 'valuon-qr-lightbox-caption';
+        cap.textContent = caption;
+        overlay.appendChild(cap);
+    }
+
+    let closed = false;
+    const close = () => {
+        if (closed) return;
+        closed = true;
+        document.removeEventListener('keydown', onKey);
+        overlay.classList.remove('is-open');
+        setTimeout(() => overlay.remove(), 220);
+    };
+    const onKey = (e) => {
+        if (e.key === 'Escape') close();
+    };
+    overlay.addEventListener('click', close);
+    document.addEventListener('keydown', onKey);
+
+    document.body.appendChild(overlay);
+    requestAnimationFrame(() => overlay.classList.add('is-open'));
+}

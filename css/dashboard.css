@@ -5751,6 +5751,8 @@ html:not([data-theme="dark"]) .mobile-top-bar.scrolled {
 }
 
 .receipt-photo-preview {
+    position: relative;
+    overflow: hidden;
     display: flex;
     align-items: center;
     gap: 0.75rem;
@@ -5759,6 +5761,17 @@ html:not([data-theme="dark"]) .mobile-top-bar.scrolled {
     border-radius: 12px;
     border: 1px solid var(--border);
     background: var(--bg-body);
+    transition: border-color 0.25s ease, box-shadow 0.25s ease, background-color 0.25s ease;
+}
+
+.receipt-photo-thumb-wrap {
+    position: relative;
+    width: 48px;
+    height: 48px;
+    border-radius: 8px;
+    overflow: hidden;
+    flex-shrink: 0;
+    transition: box-shadow 0.25s ease;
 }
 
 .receipt-photo-preview img {
@@ -5768,6 +5781,7 @@ html:not([data-theme="dark"]) .mobile-top-bar.scrolled {
     border-radius: 8px;
     border: 1px solid var(--border);
     flex-shrink: 0;
+    display: block;
 }
 
 .receipt-photo-preview-info {
@@ -6529,7 +6543,114 @@ html:not([data-theme="dark"]) .mobile-top-bar.scrolled {
     }
 }
 
+/* --- OCR Scanning Wave Over Photo Preview + Staggered Field Glow --- */
+.receipt-photo-preview.is-ocr-scanning {
+    border-color: rgba(59, 130, 246, 0.55);
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.12);
+}
+
+[data-theme="dark"] .receipt-photo-preview.is-ocr-scanning {
+    border-color: rgba(96, 165, 250, 0.55);
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.18);
+}
+
+/* Soft sweeping sheen across the preview row */
+.receipt-photo-preview.is-ocr-scanning::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+        105deg,
+        transparent 0%,
+        rgba(59, 130, 246, 0.08) 45%,
+        rgba(96, 165, 250, 0.16) 50%,
+        rgba(59, 130, 246, 0.08) 55%,
+        transparent 100%
+    );
+    transform: translateX(-100%);
+    animation: ocrRowSweep 1.85s ease-in-out infinite;
+    pointer-events: none;
+    z-index: 1;
+}
+
+/* Live OCR progress hairline along bottom edge of preview card */
+.receipt-photo-preview.is-ocr-scanning::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    height: 2.5px;
+    width: var(--ocr-progress, 12%);
+    background: linear-gradient(90deg, #3b82f6, #60a5fa, #38bdf8);
+    box-shadow: 0 0 8px rgba(59, 130, 246, 0.65);
+    transition: width 0.22s ease-out;
+    pointer-events: none;
+    z-index: 2;
+}
+
+.receipt-photo-preview.is-ocr-scanning .receipt-photo-thumb-wrap {
+    box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.55), 0 0 12px rgba(59, 130, 246, 0.28);
+}
+
+/* Glowing scanner laser beam gliding vertically across the receipt photo */
+.receipt-photo-preview.is-ocr-scanning .receipt-photo-thumb-wrap::after {
+    content: "";
+    position: absolute;
+    left: -2px;
+    right: -2px;
+    top: -18px;
+    height: 20px;
+    background: linear-gradient(
+        180deg,
+        rgba(59, 130, 246, 0) 0%,
+        rgba(59, 130, 246, 0.32) 72%,
+        rgba(147, 197, 253, 0.95) 90%,
+        #ffffff 100%
+    );
+    border-bottom: 1.5px solid #60a5fa;
+    box-shadow: 0 2px 10px rgba(59, 130, 246, 0.85);
+    animation: ocrThumbScan 1.45s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite alternate;
+    pointer-events: none;
+    z-index: 3;
+}
+
+.receipt-photo-preview.is-ocr-complete {
+    animation: ocrPreviewLock 0.68s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes ocrThumbScan {
+    0% {
+        transform: translateY(0);
+    }
+    100% {
+        transform: translateY(48px);
+    }
+}
+
+@keyframes ocrRowSweep {
+    0% {
+        transform: translateX(-100%);
+    }
+    100% {
+        transform: translateX(100%);
+    }
+}
+
+@keyframes ocrPreviewLock {
+    0% {
+        border-color: rgba(16, 185, 129, 0.72);
+        box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.22);
+    }
+    100% {
+        border-color: var(--border);
+        box-shadow: 0 0 0 0 rgba(16, 185, 129, 0);
+    }
+}
+
 /* --- OCR Confidence Field Highlight & Badge --- */
+.input-group.ocr-field-high input,
+.input-group.ocr-field-high .custom-select-trigger,
+.input-group.ocr-field-high .cdp-display-input,
 .form-group.ocr-field-high input,
 .form-group.ocr-field-high .custom-select-trigger,
 .form-group.ocr-field-high .cdp-display-input {
@@ -6537,6 +6658,9 @@ html:not([data-theme="dark"]) .mobile-top-bar.scrolled {
     background-color: rgba(22, 163, 74, 0.04);
 }
 
+.input-group.ocr-field-medium input,
+.input-group.ocr-field-medium .custom-select-trigger,
+.input-group.ocr-field-medium .cdp-display-input,
 .form-group.ocr-field-medium input,
 .form-group.ocr-field-medium .custom-select-trigger,
 .form-group.ocr-field-medium .cdp-display-input {
@@ -6544,6 +6668,9 @@ html:not([data-theme="dark"]) .mobile-top-bar.scrolled {
     background-color: rgba(217, 119, 6, 0.05);
 }
 
+.input-group.ocr-field-low input,
+.input-group.ocr-field-low .custom-select-trigger,
+.input-group.ocr-field-low .cdp-display-input,
 .form-group.ocr-field-low input,
 .form-group.ocr-field-low .custom-select-trigger,
 .form-group.ocr-field-low .cdp-display-input {
@@ -6551,6 +6678,9 @@ html:not([data-theme="dark"]) .mobile-top-bar.scrolled {
     background-color: rgba(225, 29, 72, 0.05);
 }
 
+[data-theme="dark"] .input-group.ocr-field-high input,
+[data-theme="dark"] .input-group.ocr-field-high .custom-select-trigger,
+[data-theme="dark"] .input-group.ocr-field-high .cdp-display-input,
 [data-theme="dark"] .form-group.ocr-field-high input,
 [data-theme="dark"] .form-group.ocr-field-high .custom-select-trigger,
 [data-theme="dark"] .form-group.ocr-field-high .cdp-display-input {
@@ -6558,6 +6688,9 @@ html:not([data-theme="dark"]) .mobile-top-bar.scrolled {
     background-color: rgba(34, 197, 94, 0.08);
 }
 
+[data-theme="dark"] .input-group.ocr-field-medium input,
+[data-theme="dark"] .input-group.ocr-field-medium .custom-select-trigger,
+[data-theme="dark"] .input-group.ocr-field-medium .cdp-display-input,
 [data-theme="dark"] .form-group.ocr-field-medium input,
 [data-theme="dark"] .form-group.ocr-field-medium .custom-select-trigger,
 [data-theme="dark"] .form-group.ocr-field-medium .cdp-display-input {
@@ -6565,11 +6698,63 @@ html:not([data-theme="dark"]) .mobile-top-bar.scrolled {
     background-color: rgba(245, 158, 11, 0.09);
 }
 
+[data-theme="dark"] .input-group.ocr-field-low input,
+[data-theme="dark"] .input-group.ocr-field-low .custom-select-trigger,
+[data-theme="dark"] .input-group.ocr-field-low .cdp-display-input,
 [data-theme="dark"] .form-group.ocr-field-low input,
 [data-theme="dark"] .form-group.ocr-field-low .custom-select-trigger,
 [data-theme="dark"] .form-group.ocr-field-low .cdp-display-input {
     border-color: rgba(251, 113, 133, 0.55) !important;
     background-color: rgba(244, 63, 94, 0.1);
+}
+
+/* Staggered soft blue ring flash on each OCR-populated form field (placed after confidence colors so blue flash wins during burst) */
+.input-group.is-ocr-filled-flash input,
+.input-group.is-ocr-filled-flash .custom-select-trigger,
+.input-group.is-ocr-filled-flash .cdp-display-input,
+.form-group.is-ocr-filled-flash input,
+.form-group.is-ocr-filled-flash .custom-select-trigger,
+.form-group.is-ocr-filled-flash .cdp-display-input {
+    border-color: #3b82f6 !important;
+    animation: ocrFieldBlueFlash 0.98s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes ocrFieldBlueFlash {
+    0% {
+        box-shadow: 0 0 0 0 rgba(59, 130, 246, 0.45);
+        background-color: rgba(59, 130, 246, 0.11);
+    }
+    28% {
+        box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.34);
+        background-color: rgba(59, 130, 246, 0.12);
+    }
+    100% {
+        box-shadow: 0 0 0 0 rgba(59, 130, 246, 0);
+    }
+}
+
+[data-theme="dark"] .input-group.is-ocr-filled-flash input,
+[data-theme="dark"] .input-group.is-ocr-filled-flash .custom-select-trigger,
+[data-theme="dark"] .input-group.is-ocr-filled-flash .cdp-display-input,
+[data-theme="dark"] .form-group.is-ocr-filled-flash input,
+[data-theme="dark"] .form-group.is-ocr-filled-flash .custom-select-trigger,
+[data-theme="dark"] .form-group.is-ocr-filled-flash .cdp-display-input {
+    border-color: #60a5fa !important;
+    animation: ocrFieldBlueFlashDark 0.98s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes ocrFieldBlueFlashDark {
+    0% {
+        box-shadow: 0 0 0 0 rgba(96, 165, 250, 0.5);
+        background-color: rgba(59, 130, 246, 0.18);
+    }
+    28% {
+        box-shadow: 0 0 0 4px rgba(96, 165, 250, 0.36);
+        background-color: rgba(59, 130, 246, 0.2);
+    }
+    100% {
+        box-shadow: 0 0 0 0 rgba(96, 165, 250, 0);
+    }
 }
 
 .ocr-conf-badge {
@@ -6583,6 +6768,18 @@ html:not([data-theme="dark"]) .mobile-top-bar.scrolled {
     line-height: 1.45;
     vertical-align: middle;
     letter-spacing: 0.01em;
+    animation: ocrBadgePop 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes ocrBadgePop {
+    from {
+        opacity: 0;
+        transform: scale(0.84);
+    }
+    to {
+        opacity: 1;
+        transform: scale(1);
+    }
 }
 
 .ocr-conf-badge.is-high {
@@ -6713,8 +6910,18 @@ html:not([data-theme="dark"]) .mobile-top-bar.scrolled {
 
 @media (prefers-reduced-motion: reduce) {
     .receipt-ocr-bar.is-entering,
-    .receipt-photo-preview.is-promoted {
-        animation: none;
+    .receipt-photo-preview.is-promoted,
+    .receipt-photo-preview.is-ocr-scanning::before,
+    .receipt-photo-preview.is-ocr-scanning .receipt-photo-thumb-wrap::after,
+    .receipt-photo-preview.is-ocr-complete,
+    .input-group.is-ocr-filled-flash input,
+    .input-group.is-ocr-filled-flash .custom-select-trigger,
+    .input-group.is-ocr-filled-flash .cdp-display-input,
+    .form-group.is-ocr-filled-flash input,
+    .form-group.is-ocr-filled-flash .custom-select-trigger,
+    .form-group.is-ocr-filled-flash .cdp-display-input,
+    .ocr-conf-badge {
+        animation: none !important;
     }
 }
 

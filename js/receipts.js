@@ -1,11 +1,11 @@
-import { requireAuth, setupLogout, getCurrentProfile } from './dashboard-auth.js?v=202612161546';
-import { escapeHtml, logError, pluralRu, copyTextToClipboard } from './security.js?v=202612161546';
-import { attachModalA11y } from './modal-a11y.js?v=202612161546';
-import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612161546';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612161546';
-import { parseLocalDate } from './warranty-utils.js?v=202612161546';
-import { collapseAndRemove, haptic, pulseHighlight } from './ui-effects.js?v=202612161546';
-import { isTelegramMiniApp, downloadFileInMiniApp } from './telegram-miniapp.js?v=202612161546';
+import { requireAuth, setupLogout, getCurrentProfile } from './dashboard-auth.js?v=202612161555';
+import { escapeHtml, logError, pluralRu, copyTextToClipboard } from './security.js?v=202612161555';
+import { attachModalA11y } from './modal-a11y.js?v=202612161555';
+import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612161555';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612161555';
+import { parseLocalDate } from './warranty-utils.js?v=202612161555';
+import { collapseAndRemove, haptic, pulseHighlight, openQrFullscreen } from './ui-effects.js?v=202612161555';
+import { isTelegramMiniApp, downloadFileInMiniApp } from './telegram-miniapp.js?v=202612161555';
 
 let pendingDeleteId = null;
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
@@ -1637,8 +1637,10 @@ function restoreListeners(client, userId) {
         attachModalA11y(modal, { mode: 'active', onClose: close });
 
         document.getElementById('buyer-qr-box')?.addEventListener('click', () => {
-            if (activeBuyerQrData?.verifyUrl) {
-                window.open(activeBuyerQrData.verifyUrl, '_blank', 'noopener,noreferrer');
+            const img = document.getElementById('buyer-qr-img');
+            const numText = document.getElementById('buyer-qr-receipt-num')?.textContent?.trim() || '';
+            if (img?.src) {
+                openQrFullscreen(img.src, numText);
             }
         });
 
@@ -1751,7 +1753,7 @@ function restoreListeners(client, userId) {
         document.documentElement.classList.add('modal-open');
 
         try {
-            const rg = await import('./receipt-generator.js?v=202612161546');
+            const rg = await import('./receipt-generator.js?v=202612161555');
             const qrPayload = verifyUrl || rg.buildQrPayload(receipt)?.data;
             if (qrPayload && imgEl) {
                 const renderQr = () => {
@@ -1780,7 +1782,7 @@ function restoreListeners(client, userId) {
             btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
             try {
                 const [{ ensurePdfLibsLoaded, downloadReceiptPDF }, userPhoneForPdf] = await Promise.all([
-                    import('./receipt-generator.js?v=202612161546'),
+                    import('./receipt-generator.js?v=202612161555'),
                     fetchCurrentUserPhone(client, userId),
                 ]);
                 const libsReadyPromise = ensurePdfLibsLoaded();
@@ -2449,7 +2451,7 @@ function createUploadModal(client, userId) {
                 : '';
             return `
                 <div class="receipt-photo-preview${extraCls}" data-file-idx="${idx}">
-                    ${thumbHtml}
+                    <div class="receipt-photo-thumb-wrap">${thumbHtml}</div>
                     <div class="receipt-photo-preview-info">
                         <span class="receipt-photo-preview-name">${escapeHtml(fileName)}</span>
                         <span class="receipt-photo-preview-meta">${primaryBadgeHtml}<span>${escapeHtml(metaText)}</span></span>
@@ -2471,6 +2473,58 @@ function createUploadModal(client, userId) {
     const ocrStatusEl = document.getElementById('receipt-ocr-status');
     let ocrAbortController = null;
     let ocrModRef = null;
+    let ocrFlashTimers = [];
+
+    function clearOcrFlashTimers() {
+        ocrFlashTimers.forEach((id) => clearTimeout(id));
+        ocrFlashTimers = [];
+        Object.values(ocrFieldMap).forEach((el) => {
+            getOcrFieldContainer(el)?.classList.remove('is-ocr-filled-flash');
+        });
+    }
+
+    function setPreviewScanningState(active, pct = null) {
+        const previewEl = filesListEl?.querySelector('.receipt-photo-preview[data-file-idx="0"]');
+        if (!previewEl) return;
+        previewEl.classList.toggle('is-ocr-scanning', Boolean(active));
+        if (active) {
+            previewEl.classList.remove('is-ocr-complete');
+            if (typeof pct === 'number' && Number.isFinite(pct)) {
+                previewEl.style.setProperty('--ocr-progress', `${Math.max(4, Math.min(100, Math.round(pct)))}%`);
+            }
+        } else {
+            previewEl.style.removeProperty('--ocr-progress');
+        }
+    }
+
+    function flashPreviewComplete() {
+        const previewEl = filesListEl?.querySelector('.receipt-photo-preview[data-file-idx="0"]');
+        if (!previewEl) return;
+        previewEl.classList.remove('is-ocr-complete');
+        void previewEl.offsetWidth;
+        previewEl.classList.add('is-ocr-complete');
+        const id = setTimeout(() => previewEl.classList.remove('is-ocr-complete'), 720);
+        ocrFlashTimers.push(id);
+    }
+
+    function flashOcrFilledFields(containers) {
+        clearOcrFlashTimers();
+        const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+        containers.forEach((container, idx) => {
+            if (!container) return;
+            const delay = reduced ? 0 : idx * 115;
+            const startId = setTimeout(() => {
+                container.classList.remove('is-ocr-filled-flash');
+                void container.offsetWidth;
+                container.classList.add('is-ocr-filled-flash');
+                const endId = setTimeout(() => {
+                    container.classList.remove('is-ocr-filled-flash');
+                }, 1050);
+                ocrFlashTimers.push(endId);
+            }, delay);
+            ocrFlashTimers.push(startId);
+        });
+    }
 
     function getOcrT() {
         const lang = getLang();
@@ -2503,6 +2557,8 @@ function createUploadModal(client, userId) {
             ocrAbortController.abort();
             ocrAbortController = null;
         }
+        clearOcrFlashTimers();
+        setPreviewScanningState(false);
         resetOcrBtnLabel();
         ocrCancelEl?.classList.add('hidden');
         setOcrStatus('');
@@ -2544,6 +2600,8 @@ function createUploadModal(client, userId) {
         ocrAbortController = new AbortController();
         const { signal } = ocrAbortController;
         if (!auto) haptic(8);
+        clearOcrFlashTimers();
+        setPreviewScanningState(true, 6);
         if (ocrBtnEl) {
             ocrBtnEl.disabled = true;
             ocrBtnEl.innerHTML = `<i class="fa-solid fa-circle-notch fa-spin" aria-hidden="true"></i> <span>${escapeHtml(scanningLabel)}</span>`;
@@ -2556,7 +2614,7 @@ function createUploadModal(client, userId) {
         );
 
         try {
-            const ocrMod = await import('./receipt-ocr.js?v=202612161546');
+            const ocrMod = await import('./receipt-ocr.js?v=202612161555');
             ocrModRef = ocrMod;
             const { scanReceiptFile } = ocrMod;
             if (signal.aborted) return;
@@ -2564,36 +2622,52 @@ function createUploadModal(client, userId) {
             const result = await scanReceiptFile(targetEntry.file, {
                 signal,
                 onProgress: (pct) => {
-                    if (signal.aborted || !ocrBtnEl) return;
+                    if (signal.aborted) return;
                     const clamped = Math.max(1, Math.min(100, Math.round(pct)));
-                    ocrBtnEl.innerHTML = `<i class="fa-solid fa-circle-notch fa-spin" aria-hidden="true"></i> <span>${escapeHtml(scanningLabel)} ${clamped}%</span>`;
+                    setPreviewScanningState(true, clamped);
+                    if (ocrBtnEl) {
+                        ocrBtnEl.innerHTML = `<i class="fa-solid fa-circle-notch fa-spin" aria-hidden="true"></i> <span>${escapeHtml(scanningLabel)} ${clamped}%</span>`;
+                    }
                 },
             });
             if (signal.aborted) return;
 
             const conf = result.confidence || {};
             const filledLabels = [];
+            const filledContainers = [];
             const canFill = (input, key) => Boolean(input && !input.readOnly && (!input.value.trim() || !userEditedFields.has(key)));
 
             isApplyingOcr = true;
             try {
+                if (canFill(receiptNameInput, 'name') && result.receipt_name) {
+                    receiptNameInput.value = result.receipt_name;
+                    setFieldOcrConfidence(receiptNameInput, conf.receipt_name);
+                    filledContainers.push(getOcrFieldContainer(receiptNameInput));
+                    filledLabels.push(t.ocr_field_name || (isRu ? 'название' : 'name'));
+                }
                 if (canFill(storeInput, 'store') && result.store_name) {
                     storeInput.value = result.store_name;
-                    pulseHighlight(storeInput, 1200);
                     setFieldOcrConfidence(storeInput, conf.store_name);
-                    filledLabels.push(t.ocr_field_store || (isRu ? 'магазин' : 'store'));
+                    filledContainers.push(getOcrFieldContainer(storeInput));
+                    const nameLbl = t.ocr_field_name || (isRu ? 'название' : 'name');
+                    const storeLbl = t.ocr_field_store || (isRu ? 'магазин' : 'store');
+                    if (filledLabels[filledLabels.length - 1] === nameLbl) {
+                        filledLabels[filledLabels.length - 1] = storeLbl;
+                    } else {
+                        filledLabels.push(storeLbl);
+                    }
                 }
                 if (canFill(amountInput, 'amount') && result.amount > 0) {
                     amountInput.value = Number(result.amount).toFixed(2);
-                    pulseHighlight(amountInput, 1200);
                     setFieldOcrConfidence(amountInput, conf.amount);
+                    filledContainers.push(getOcrFieldContainer(amountInput));
                     filledLabels.push(t.ocr_field_amount || (isRu ? 'сумма' : 'amount'));
                 }
                 if (canFill(dateInput, 'date') && result.purchase_date) {
                     dateInput.value = result.purchase_date;
                     if (dateInput._cdp) dateInput._cdp.syncDisplay();
-                    pulseHighlight(dateInput.closest('.custom-datepicker-wrapper') || dateInput, 1200);
                     setFieldOcrConfidence(dateInput, conf.purchase_date);
+                    filledContainers.push(getOcrFieldContainer(dateInput));
                     filledLabels.push(t.ocr_field_date || (isRu ? 'дата' : 'date'));
                 }
                 if (currencySelect && !currencySelect.disabled && !userEditedFields.has('currency') && result.currency) {
@@ -2603,22 +2677,19 @@ function createUploadModal(client, userId) {
                         if (typeof CustomSelect !== 'undefined') CustomSelect.refreshAll();
                         updateAmountSuffix();
                         setFieldOcrConfidence(currencySelect, conf.currency);
+                        filledContainers.push(getOcrFieldContainer(currencySelect));
                         filledLabels.push(t.ocr_field_currency || (isRu ? 'валюта' : 'currency'));
-                    }
-                }
-                if (canFill(receiptNameInput, 'name') && result.receipt_name) {
-                    receiptNameInput.value = result.receipt_name;
-                    pulseHighlight(receiptNameInput, 1200);
-                    setFieldOcrConfidence(receiptNameInput, conf.receipt_name);
-                    if (!filledLabels.includes(t.ocr_field_store || (isRu ? 'магазин' : 'store'))) {
-                        filledLabels.push(t.ocr_field_name || (isRu ? 'название' : 'name'));
                     }
                 }
             } finally {
                 isApplyingOcr = false;
             }
 
+            setPreviewScanningState(false);
+
             if (filledLabels.length > 0) {
+                flashPreviewComplete();
+                flashOcrFilledFields(filledContainers);
                 haptic([10, 25, 14]);
                 const tpl = t.ocr_done_filled || (isRu
                     ? 'Заполнено: {fields} — проверьте перед сохранением'
@@ -2643,6 +2714,7 @@ function createUploadModal(client, userId) {
             );
         } finally {
             ocrAbortController = null;
+            setPreviewScanningState(false);
             resetOcrBtnLabel();
             ocrCancelEl?.classList.add('hidden');
         }
@@ -3216,7 +3288,7 @@ export async function highlightReceiptCard(receiptId) {
 
 // Warm up PDF generator libraries in idle time once receipts module loads (speeds up mobile PDF download)
 const warmPdfLibs = () => {
-    import('./receipt-generator.js?v=202612161546')
+    import('./receipt-generator.js?v=202612161555')
         .then((m) => m.ensurePdfLibsLoaded())
         .catch(() => {});
 };

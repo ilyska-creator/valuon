@@ -1,8 +1,8 @@
-import { supabase, SUPABASE_URL } from './supabase-client.js?v=202612161546';
-import { logError, copyTextToClipboard } from './security.js?v=202612161546';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612161546';
-import { morphCopyButton, haptic } from './ui-effects.js?v=202612161546';
-import './telegram-miniapp.js?v=202612161546';
+import { supabase, SUPABASE_URL } from './supabase-client.js?v=202612161555';
+import { logError, copyTextToClipboard } from './security.js?v=202612161555';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612161555';
+import { morphCopyButton, haptic } from './ui-effects.js?v=202612161555';
+import './telegram-miniapp.js?v=202612161555';
 
 const verifyTabsWrap = document.querySelector('.verify-tabs');
 const verifyTabIndicatorEl = document.getElementById('verify-tab-indicator');
@@ -901,6 +901,12 @@ function buildViewDataFromVerified(receipt, shop) {
     const statusDateStr = formatVerifyDate(statusChangedAt);
     const gross = parseFloat(receipt.grossTotal);
     const amount = Number.isFinite(gross) ? window.formatCurrency(gross, currency, locale) : '—';
+    const remainingNum = (lifecycleStatus === 'partially_refunded' && Number.isFinite(gross) && refundedAmountNum > 0 && gross > refundedAmountNum)
+        ? Math.max(0, gross - refundedAmountNum)
+        : null;
+    const activeAmountFormatted = remainingNum !== null
+        ? window.formatCurrency(remainingNum, currency, locale)
+        : null;
     const refundedFormatted = refundedAmountNum > 0
         ? `−${window.formatCurrency(refundedAmountNum, currency, locale)}`
         : null;
@@ -946,6 +952,7 @@ function buildViewDataFromVerified(receipt, shop) {
         purchaseDateRaw: receipt?.purchaseDate || receipt?.purchase_date || null,
         date: dateStr,
         amount,
+        activeAmountFormatted,
         netTotalFormatted: hasVatBreakdown ? fmtMoneyLocal(netNum) : null,
         vatAmountFormatted: hasVatBreakdown ? fmtMoneyLocal(vatNum) : null,
         hasVatBreakdown,
@@ -1098,8 +1105,24 @@ function showResult(status, data, { isRerender = false } = {}) {
                 if (resultRegisterDt) resultRegisterDt.style.display = 'none';
             }
         }
-        resultReceiptAmount.textContent = view.amount || '—';
-        resultReceiptAmount.classList.toggle('amount-struck', lc === 'voided' || lc === 'refunded');
+        resultReceiptAmount.classList.remove('amount-struck', 'has-partial-split');
+        if (lc === 'partially_refunded' && view.activeAmountFormatted && view.amount && view.amount !== '—') {
+            resultReceiptAmount.textContent = '';
+            resultReceiptAmount.classList.add('has-partial-split');
+            const origSpan = document.createElement('span');
+            origSpan.className = 'amount-original-struck';
+            origSpan.textContent = view.amount;
+            const activeSpan = document.createElement('span');
+            activeSpan.className = 'amount-active-net';
+            activeSpan.textContent = view.activeAmountFormatted;
+            resultReceiptAmount.append(origSpan, activeSpan);
+        } else {
+            resultReceiptAmount.textContent = view.amount || '—';
+            if (lc === 'voided' || lc === 'refunded') {
+                void resultReceiptAmount.offsetWidth;
+                resultReceiptAmount.classList.add('amount-struck');
+            }
+        }
         const breakdownEl = document.getElementById('result-amount-breakdown');
         if (breakdownEl) {
             if (view.hasVatBreakdown && view.netTotalFormatted && view.vatAmountFormatted) {
@@ -1148,6 +1171,7 @@ function showResult(status, data, { isRerender = false } = {}) {
         if (resultItemsList && resultItemsRow && resultItemsWrap) {
             resultItemsList.innerHTML = '';
             if (lineItems.length > 0) {
+                let struckIndex = 0;
                 lineItems.forEach(it => {
                     const qty = Math.max(1, parseInt(it.qty, 10) || 1);
                     const refundedQty = Math.max(0, parseInt(it.refunded_qty, 10) || 0);
@@ -1158,6 +1182,10 @@ function showResult(status, data, { isRerender = false } = {}) {
 
                     const li = document.createElement('li');
                     li.className = 'verify-item-li' + (isStruck ? ' is-struck' : '');
+                    if (isStruck) {
+                        li.style.setProperty('--strike-delay', `${160 + struckIndex * 95}ms`);
+                        struckIndex += 1;
+                    }
 
                     const mainRow = document.createElement('div');
                     mainRow.className = 'verify-item-main';
