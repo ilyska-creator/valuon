@@ -109,6 +109,64 @@ export function resetLoadingButton(button, originalHTML) {
     button.innerHTML = originalHTML;
 }
 
+const BTN_SUCCESS_STYLE_ID = 'valuon-btn-success-style';
+let btnSuccessStyleInjected = false;
+
+function ensureButtonSuccessStyle() {
+    if (btnSuccessStyleInjected || typeof document === 'undefined' || !document.head) return;
+    if (document.getElementById(BTN_SUCCESS_STYLE_ID)) {
+        btnSuccessStyleInjected = true;
+        return;
+    }
+    const style = document.createElement('style');
+    style.id = BTN_SUCCESS_STYLE_ID;
+    style.textContent = `
+        .is-btn-success {
+            background: var(--success, #10b981) !important;
+            border-color: var(--success, #10b981) !important;
+            color: #ffffff !important;
+        }
+        .btn-success-check {
+            display: inline-block;
+        }
+        @keyframes valuonBtnSuccessPop {
+            0% { transform: scale(0.4); opacity: 0; }
+            60% { transform: scale(1.12); }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .btn-success-check { animation: none !important; }
+        }
+    `;
+    document.head.appendChild(style);
+    btnSuccessStyleInjected = true;
+}
+
+/**
+ * Morphs a button into a short green success state (✓ + optional label).
+ * The caller keeps its own restore logic; call clearButtonSuccess() (or restore
+ * innerHTML) to revert. Respects prefers-reduced-motion.
+ */
+export function setButtonSuccess(button, label = '') {
+    if (!button) return;
+    ensureButtonSuccessStyle();
+    const reduced = typeof window !== 'undefined'
+        && typeof window.matchMedia === 'function'
+        && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const anim = reduced ? '' : 'animation:valuonBtnSuccessPop 0.28s cubic-bezier(0.34,1.56,0.64,1) both;';
+    const check = `<i class="fa-solid fa-circle-check btn-success-check" style="font-size:1.1em;${anim}" aria-hidden="true"></i>`;
+    const text = label ? ` <span>${escapeHtml(label)}</span>` : '';
+    button.classList.add('is-btn-success');
+    button.setAttribute('aria-live', 'polite');
+    button.innerHTML = check + text;
+}
+
+export function clearButtonSuccess(button) {
+    if (!button) return;
+    button.classList.remove('is-btn-success');
+    button.removeAttribute('aria-live');
+}
+
 
 
 

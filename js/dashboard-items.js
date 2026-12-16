@@ -1,11 +1,11 @@
-import { requireAuth, setupLogout, getCurrentProfile } from './dashboard-auth.js?v=202612161600';
-import { escapeHtml, logError, copyTextToClipboard } from './security.js?v=202612161600';
-import { refreshNotifBadge } from './dashboard-notifications.js?v=202612161600';
-import { attachModalA11y } from './modal-a11y.js?v=202612161600';
-import { calculateDaysLeft, isNoWarranty, parseLocalDate } from './warranty-utils.js?v=202612161600';
-import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612161600';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612161600';
-import { collapseAndRemove, haptic, pulseHighlight } from './ui-effects.js?v=202612161600';
+import { requireAuth, setupLogout, getCurrentProfile } from './dashboard-auth.js?v=202612161659';
+import { escapeHtml, logError, copyTextToClipboard, setButtonSuccess, clearButtonSuccess } from './security.js?v=202612161659';
+import { refreshNotifBadge } from './dashboard-notifications.js?v=202612161659';
+import { attachModalA11y } from './modal-a11y.js?v=202612161659';
+import { calculateDaysLeft, isNoWarranty, parseLocalDate } from './warranty-utils.js?v=202612161659';
+import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612161659';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612161659';
+import { collapseAndRemove, haptic, pulseHighlight } from './ui-effects.js?v=202612161659';
 
 let currentClient = null;
 let currentUserId = null;
@@ -527,7 +527,7 @@ async function openLinkedPersonalReceipt(itemId, btn) {
     btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
 
     try {
-        const { openPersonalReceiptViewer } = await import('./receipts.js?v=202612161600');
+        const { openPersonalReceiptViewer } = await import('./receipts.js?v=202612161659');
         await openPersonalReceiptViewer(receipt, currentClient);
     } catch (e) {
         logError('items:openLinkedReceipt', e);
@@ -604,7 +604,7 @@ async function downloadVerifiedReceiptPDF(receiptId, btn) {
     btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
 
     try {
-        const { ensurePdfLibsLoaded, downloadReceiptPDF } = await import('./receipt-generator.js?v=202612161600');
+        const { ensurePdfLibsLoaded, downloadReceiptPDF } = await import('./receipt-generator.js?v=202612161659');
         await ensurePdfLibsLoaded();
         let receipt = verifiedReceiptPdfCache.get(String(receiptId));
 
@@ -1073,7 +1073,7 @@ function renderItems(items, opts = {}) {
                 return;
             }
             try {
-                const { downloadICS } = await import('./calendar-export.js?v=202612161600');
+                const { downloadICS } = await import('./calendar-export.js?v=202612161659');
                 downloadICS(item);
             } catch (err) {
                 logError('items:calendarImport', err);
@@ -1335,7 +1335,7 @@ function renderVerifiedItems(receipts, t, opts = {}) {
                 return;
             }
             try {
-                const { downloadICS } = await import('./calendar-export.js?v=202612161600');
+                const { downloadICS } = await import('./calendar-export.js?v=202612161659');
                 downloadICS(item);
             } catch (err) {
                 logError('items:calendarImport', err);
@@ -1691,7 +1691,7 @@ async function persistCalendarPromoDismissed({ showHintToast = false } = {}) {
         if (active.length === 0) return 0;
         let exported = 0;
         try {
-            const { downloadAllICS } = await import('./calendar-export.js?v=202612161600');
+            const { downloadAllICS } = await import('./calendar-export.js?v=202612161659');
             exported = downloadAllICS(active);
         } catch (err) {
             logError('items:calendarAllImport', err);
@@ -1950,6 +1950,7 @@ function setupEditModal(client, userId) {
             successCloseTimer = null;
         }
         if (submitBtn && submitBtnOriginalHTML) {
+            clearButtonSuccess(submitBtn);
             submitBtn.innerHTML = submitBtnOriginalHTML;
             submitBtn.disabled = false;
         }
@@ -2048,7 +2049,7 @@ function setupEditModal(client, userId) {
 
             if (error) throw error;
 
-            btn.innerHTML = '<i class="fa-solid fa-check"></i>';
+            setButtonSuccess(btn, lang === 'ru' ? 'Готово' : 'Done');
             showToast(t.msg_item_updated || 'Item updated', 'success');
             pendingReload = true;
             window.dispatchEvent(new CustomEvent('valuon:items-updated', { detail: { action: 'update', itemId } }));
@@ -2145,6 +2146,7 @@ function setupModal(client, userId) {
             successCloseTimer = null;
         }
         if (submitBtn && submitBtnOriginalHTML) {
+            clearButtonSuccess(submitBtn);
             submitBtn.innerHTML = submitBtnOriginalHTML;
             submitBtn.disabled = false;
         }
@@ -2290,7 +2292,7 @@ function setupModal(client, userId) {
 
             if (error) throw error;
 
-            btn.innerHTML = '<i class="fa-solid fa-check"></i>';
+            setButtonSuccess(btn, lang === 'ru' ? 'Готово' : 'Done');
 
             showToast(t.msg_item_added || 'Товар добавлен', 'success');
             pendingReloadUserId = userId;

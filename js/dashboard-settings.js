@@ -1,16 +1,16 @@
-import { requireAuth, invalidateProfileCache, markExplicitLogout, resolveAppRoute } from './dashboard-auth.js?v=202612161600';
-import { isValidEmail, logError, copyTextToClipboard } from './security.js?v=202612161600';
-import { refreshNotifBadge } from './dashboard-notifications.js?v=202612161600';
+import { requireAuth, invalidateProfileCache, markExplicitLogout, resolveAppRoute } from './dashboard-auth.js?v=202612161659';
+import { isValidEmail, logError, copyTextToClipboard, setButtonSuccess, clearButtonSuccess } from './security.js?v=202612161659';
+import { refreshNotifBadge } from './dashboard-notifications.js?v=202612161659';
 import {
     checkPasswordStrength,
     initPasswordStrength,
     initPasswordMatch
-} from './password-strength.js?v=202612161600';
-import { formatPhoneDisplay, buildBuyerReceiptOrFilter } from './phone-utils.js?v=202612161600';
-import { attachModalA11y } from './modal-a11y.js?v=202612161600';
-import { subscribeWebPush } from './push-helper.js?v=202612161600';
-import { isNoWarranty, calculateDaysLeft } from './warranty-utils.js?v=202612161600';
-import { isTelegramMiniApp } from './telegram-miniapp.js?v=202612161600';
+} from './password-strength.js?v=202612161659';
+import { formatPhoneDisplay, buildBuyerReceiptOrFilter } from './phone-utils.js?v=202612161659';
+import { attachModalA11y } from './modal-a11y.js?v=202612161659';
+import { subscribeWebPush } from './push-helper.js?v=202612161659';
+import { isNoWarranty, calculateDaysLeft } from './warranty-utils.js?v=202612161659';
+import { isTelegramMiniApp } from './telegram-miniapp.js?v=202612161659';
 
 function getSettingsLang() {
     return (window.getValuonLang ? window.getValuonLang() : 'en');
@@ -679,10 +679,11 @@ async function initSettings() {
                 window.dispatchEvent(new CustomEvent('currency-changed', { detail: { currency } }));
                 window.dispatchEvent(new CustomEvent('valuon:profile-updated', { detail: { firstName, lastName, displayName } }));
 
-                saveBtn.innerHTML = '<i class="fa-solid fa-check"></i>';
+                setButtonSuccess(saveBtn, isRu ? 'Готово' : 'Done');
                 const tSuccess = getSettingsT();
                 showToast(tSuccess.msg_save_success || 'Данные успешно сохранены', 'success');
                 setTimeout(() => {
+                    clearButtonSuccess(saveBtn);
                     saveBtn.innerHTML = originalHTML;
                     isSavingProfile = false;
                     updateSaveButtonState();
@@ -690,6 +691,7 @@ async function initSettings() {
             } catch (err) {
                 logError('settings:save', err);
                 showToast(t.msg_save_error || 'Save failed', 'error');
+                clearButtonSuccess(saveBtn);
                 saveBtn.innerHTML = originalHTML;
                 isSavingProfile = false;
                 updateSaveButtonState();
@@ -1553,7 +1555,7 @@ async function initSettings() {
                     window.showToast(t.export_data_success_json || (isRu ? 'Данные экспортированы в JSON' : 'Data exported to JSON'), 'success');
                 }
             } else {
-                const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612161600');
+                const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612161659');
                 const p = payload.profile || {};
                 const sheets = [
                     {
