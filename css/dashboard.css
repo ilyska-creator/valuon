@@ -7226,3 +7226,24 @@ html.tg-miniapp .bottom-nav {
         grid-template-columns: 1fr;
     }
 }
+
+/* === iOS Sheet Push-Back Depth Effect on Mobile === */
+@media (max-width: 768px) {
+    main.main-content {
+        transform-origin: center top;
+        transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), border-radius 0.3s ease, filter 0.3s ease;
+    }
+    html.modal-open main.main-content {
+        transform: scale(0.965);
+        border-radius: 16px;
+        filter: brightness(0.86);
+        overflow: hidden;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    html.modal-open main.main-content {
+        transform: none !important;
+        transition: none !important;
+    }
+}

@@ -1,5 +1,5 @@
-import { logError } from './security.js?v=202612161529';
-import { isTelegramMiniApp } from './telegram-miniapp.js?v=202612161529';
+import { logError } from './security.js?v=202612161533';
+import { isTelegramMiniApp } from './telegram-miniapp.js?v=202612161533';
 
 async function saveBlobFile(blob, filename, notify, lang) {
     if (isTelegramMiniApp()) {
