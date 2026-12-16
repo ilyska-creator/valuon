@@ -1687,7 +1687,7 @@ select:-webkit-autofill:focus {
     flex: 1;
 }
 
-.hero-mobile-demo-link {
+.hero-demo-live-link.hero-mobile-demo-link {
     display: none;
 }
 
@@ -1725,7 +1725,7 @@ select:-webkit-autofill:focus {
         justify-content: center;
     }
 
-    .hero-mobile-demo-link {
+    .hero-demo-live-link.hero-mobile-demo-link {
         display: inline-flex;
         margin-top: 14px;
     }
