@@ -2252,6 +2252,20 @@ select:-webkit-autofill:focus {
     box-shadow: 0 0 0 3px #060708;
 }
 
+.iphone-screen::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: linear-gradient(128deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0.04) 18%, transparent 34%, transparent 76%, rgba(255, 255, 255, 0.04) 100%);
+    pointer-events: none;
+    z-index: 8;
+}
+
+[data-theme="dark"] .iphone-screen::after {
+    background: linear-gradient(128deg, rgba(255, 255, 255, 0.1) 0%, rgba(255, 255, 255, 0.025) 18%, transparent 34%, transparent 76%, rgba(255, 255, 255, 0.02) 100%);
+}
+
 .iphone-status-bar {
     position: absolute;
     top: 0;
@@ -2260,7 +2274,7 @@ select:-webkit-autofill:focus {
     height: 40px;
     padding: 4px 16px 0;
     display: flex;
-    justify-content: space-between;
+    justify-content: flex-end;
     align-items: center;
     color: var(--text-main);
     font-size: 0.72rem;
@@ -2270,6 +2284,15 @@ select:-webkit-autofill:focus {
 }
 
 .status-time {
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: calc(50% - 39px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding-top: 4px;
     line-height: 1;
     letter-spacing: 0.01em;
     font-variant-numeric: tabular-nums;
