@@ -1,16 +1,16 @@
-import { requireAuth, invalidateProfileCache, markExplicitLogout, resolveAppRoute } from './dashboard-auth.js?v=202612161425';
-import { isValidEmail, logError, copyTextToClipboard } from './security.js?v=202612161425';
-import { refreshNotifBadge } from './dashboard-notifications.js?v=202612161425';
+import { requireAuth, invalidateProfileCache, markExplicitLogout, resolveAppRoute } from './dashboard-auth.js?v=202612161432';
+import { isValidEmail, logError, copyTextToClipboard } from './security.js?v=202612161432';
+import { refreshNotifBadge } from './dashboard-notifications.js?v=202612161432';
 import {
     checkPasswordStrength,
     initPasswordStrength,
     initPasswordMatch
-} from './password-strength.js?v=202612161425';
-import { formatPhoneDisplay, buildBuyerReceiptOrFilter } from './phone-utils.js?v=202612161425';
-import { attachModalA11y } from './modal-a11y.js?v=202612161425';
-import { subscribeWebPush } from './push-helper.js?v=202612161425';
-import { isNoWarranty, calculateDaysLeft } from './warranty-utils.js?v=202612161425';
-import { isTelegramMiniApp } from './telegram-miniapp.js?v=202612161425';
+} from './password-strength.js?v=202612161432';
+import { formatPhoneDisplay, buildBuyerReceiptOrFilter } from './phone-utils.js?v=202612161432';
+import { attachModalA11y } from './modal-a11y.js?v=202612161432';
+import { subscribeWebPush } from './push-helper.js?v=202612161432';
+import { isNoWarranty, calculateDaysLeft } from './warranty-utils.js?v=202612161432';
+import { isTelegramMiniApp } from './telegram-miniapp.js?v=202612161432';
 
 function getSettingsLang() {
     return (window.getValuonLang ? window.getValuonLang() : 'en');
@@ -55,7 +55,8 @@ async function initSettings() {
     let tgPrevPhone = null;
     let tgPrevVerified = false;
 
-    if (userIdInput) userIdInput.value = user.id || '';
+    const settingsViewEl = document.getElementById('view-settings');
+    settingsViewEl?.classList.add('is-settings-loading');
 
     if (copyUserIdBtn && user.id) {
         copyUserIdBtn.addEventListener('click', async () => {
@@ -393,10 +394,16 @@ async function initSettings() {
     }
 
     async function loadProfile() {
-        try {
-            const { data: freshAuth } = await client.auth.getUser();
-            if (freshAuth?.user) user = freshAuth.user;
-        } catch (_) { /* use cached session user */ }
+        const [authRes, profileRes] = await Promise.all([
+            client.auth.getUser().catch(() => ({ data: null })),
+            client
+                .from('profiles')
+                .select('*')
+                .eq('id', user.id)
+                .single()
+        ]);
+
+        if (authRes?.data?.user) user = authRes.data.user;
 
         const emailInput = document.getElementById('settings-email');
         const emailVerifiedBadge = document.getElementById('email-verified-badge');
@@ -407,6 +414,14 @@ async function initSettings() {
         const toggleExpiry = document.getElementById('toggle-expiry');
         const toggleDigest = document.getElementById('toggle-digest');
 
+        const { data, error } = profileRes;
+
+        if (error && error.code !== 'PGRST116') {
+            logError('settings:loadProfile', error);
+            throw error;
+        }
+
+        if (userIdInput) userIdInput.value = user.id || '';
         if (emailInput) {
             emailInput.value = user.email || '';
         }
@@ -417,17 +432,6 @@ async function initSettings() {
 
         if (currencySelect && typeof window.renderCurrencyOptions === 'function') {
             window.renderCurrencyOptions(currencySelect, getSettingsLang());
-        }
-
-        const { data, error } = await client
-            .from('profiles')
-            .select('*')
-            .eq('id', user.id)
-            .single();
-
-        if (error && error.code !== 'PGRST116') {
-            logError('settings:loadProfile', error);
-            throw error;
         }
 
         function extractMetaNames(meta) {
@@ -506,13 +510,9 @@ async function initSettings() {
 
         syncPhoneDisplayUI();
 
-        const needsBirthdateFallback = Boolean(birthdateInput && !birthdateInput.value);
-        if (needsBirthdateFallback) {
-            const { data: { user: freshUser } } = await client.auth.getUser();
-            if (freshUser?.user_metadata?.birthdate) {
-                birthdateInput.value = freshUser.user_metadata.birthdate;
-                if (birthdateInput._cdp) birthdateInput._cdp.syncDisplay();
-            }
+        if (birthdateInput && !birthdateInput.value && user?.user_metadata?.birthdate) {
+            birthdateInput.value = user.user_metadata.birthdate;
+            if (birthdateInput._cdp) birthdateInput._cdp.syncDisplay();
         }
     }
 
@@ -530,6 +530,8 @@ async function initSettings() {
     if (typeof window.applyDashboardLang === 'function') {
         window.applyDashboardLang(getSettingsLang());
     }
+
+    settingsViewEl?.classList.remove('is-settings-loading');
 
     const saveBtn = document.getElementById('save-profile-btn');
     const firstNameInput = document.getElementById('settings-first-name');
@@ -1551,7 +1553,7 @@ async function initSettings() {
                     window.showToast(t.export_data_success_json || (isRu ? 'Данные экспортированы в JSON' : 'Data exported to JSON'), 'success');
                 }
             } else {
-                const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612161425');
+                const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612161432');
                 const p = payload.profile || {};
                 const sheets = [
                     {

@@ -3191,8 +3191,51 @@ html:not([data-theme="dark"]) .mobile-top-bar.scrolled {
     font-size: 0.95rem;
     background: var(--white);
     color: var(--dark);
-    transition: border-color 0.2s;
+    transition: border-color 0.2s, color 0.18s ease;
     box-sizing: border-box;
+}
+
+#view-settings.is-settings-loading .profile-field input,
+#view-settings.is-settings-loading .custom-select-trigger,
+#view-settings.is-settings-loading .custom-datepicker-trigger {
+    color: transparent !important;
+    caret-color: transparent;
+    pointer-events: none;
+    background-image: linear-gradient(90deg, rgba(148, 163, 184, 0.12) 0%, rgba(148, 163, 184, 0.24) 50%, rgba(148, 163, 184, 0.12) 100%);
+    background-size: 200% 100%;
+    animation: settingsFieldShimmer 1.2s ease-in-out infinite;
+}
+
+#view-settings.is-settings-loading .profile-field input::placeholder,
+#view-settings.is-settings-loading .custom-select-trigger *,
+#view-settings.is-settings-loading .custom-datepicker-trigger * {
+    opacity: 0;
+}
+
+#view-settings.is-settings-loading .verified-badge,
+#view-settings.is-settings-loading #tg-verify-row,
+#view-settings.is-settings-loading .toggle-switch {
+    opacity: 0.35;
+    pointer-events: none;
+}
+
+[data-theme="dark"] #view-settings.is-settings-loading .profile-field input,
+[data-theme="dark"] #view-settings.is-settings-loading .custom-select-trigger,
+[data-theme="dark"] #view-settings.is-settings-loading .custom-datepicker-trigger {
+    background-image: linear-gradient(90deg, rgba(255, 255, 255, 0.04) 0%, rgba(255, 255, 255, 0.11) 50%, rgba(255, 255, 255, 0.04) 100%);
+}
+
+@keyframes settingsFieldShimmer {
+    0% { background-position: 200% 0; }
+    100% { background-position: -200% 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    #view-settings.is-settings-loading .profile-field input,
+    #view-settings.is-settings-loading .custom-select-trigger,
+    #view-settings.is-settings-loading .custom-datepicker-trigger {
+        animation: none;
+    }
 }
 
 [data-theme="dark"] .profile-field input {
