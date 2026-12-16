@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <script>(function(){var L=["en","et","de","fr","es","ru"];function n(v){var c=String(v||"").toLowerCase().split(/[-_]/)[0];return L.indexOf(c)!==-1?c:"";}function d(){try{var a=(navigator.languages&&navigator.languages.length)?navigator.languages:[navigator.language||""];for(var i=0;i<a.length;i++){var m=n(a[i]);if(m)return m;}}catch(_){}return"en";}function g(){var u=/^\/(et|de|fr|es|ru)(?:\/|$)/i.exec(location.pathname||"");if(u)return u[1].toLowerCase();try{var s=n(localStorage.getItem("valuon-lang"));if(s)return s;}catch(_){}return d();}window.getValuonLang=g;try{document.documentElement.lang=g();}catch(_){}})();</script>
-    <script defer src="/js/i18n.js?v=202612161659" data-i18n-ns="index"></script>
+    <script defer src="/js/i18n.js?v=202612161733" data-i18n-ns="index"></script>
     <title>Valuon — Digitaalsed kviitungid ja garantiide jälgimine</title>
     <meta name="description"
         content="Säilita digitaalseid kviitungeid pilves, jälgi garantiisid automaatselt ja kontrolli võltsimiskindlaid QR-kviitungeid sekunditega. Ostjatele tasuta, loodud poodidele.">
@@ -190,7 +190,7 @@
         <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     </noscript>
 
-    <link rel="stylesheet" href="/css/style.css?v=202612161659">
+    <link rel="stylesheet" href="/css/style.css?v=202612161733">
     <link rel="icon" href="/favicon.ico" sizes="any">
     <link rel="icon" type="image/png" sizes="48x48" href="/assets/icons/favicon-48.png">
     <link rel="icon" type="image/png" sizes="192x192" href="/assets/icons/icon-192.png">
@@ -269,16 +269,36 @@
                         <span class="iphone-aura is-active" aria-hidden="true"></span>
                         <span class="iphone-aura is-refunded" aria-hidden="true"></span>
                         <span class="iphone-aura is-alert" aria-hidden="true"></span>
-                        <div class="iphone-notch"></div>
-                        <div class="iphone-status-bar">
-                            <span class="status-time">9:41</span>
-                            <div class="status-icons">
-                                <i class="fa-solid fa-signal"></i>
-                                <i class="fa-solid fa-wifi"></i>
-                                <i class="fa-solid fa-battery-three-quarters"></i>
-                            </div>
-                        </div>
+                        <span class="iphone-btn is-action" aria-hidden="true"></span>
+                        <span class="iphone-btn is-vol-up" aria-hidden="true"></span>
+                        <span class="iphone-btn is-vol-down" aria-hidden="true"></span>
+                        <span class="iphone-btn is-power" aria-hidden="true"></span>
                         <div class="iphone-screen">
+                            <div class="iphone-status-bar">
+                                <span class="status-time">9:41</span>
+                                <div class="iphone-island" aria-hidden="true">
+                                    <span class="iphone-camera"></span>
+                                </div>
+                                <div class="status-icons" aria-hidden="true">
+                                    <svg class="status-icon is-signal" viewBox="0 0 18 12" width="17" height="11" fill="currentColor">
+                                        <rect x="0" y="8" width="3" height="4" rx="1" />
+                                        <rect x="5" y="5.5" width="3" height="6.5" rx="1" />
+                                        <rect x="10" y="3" width="3" height="9" rx="1" />
+                                        <rect x="15" y="0" width="3" height="12" rx="1" />
+                                    </svg>
+                                    <svg class="status-icon is-wifi" viewBox="0 0 16 12" width="15" height="11" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
+                                        <path d="M1.4 4.1a9.3 9.3 0 0 1 13.2 0" />
+                                        <path d="M3.9 6.9a5.8 5.8 0 0 1 8.2 0" />
+                                        <path d="M6.4 9.5a2.5 2.5 0 0 1 3.2 0" />
+                                        <circle cx="8" cy="11.1" r="1" fill="currentColor" stroke="none" />
+                                    </svg>
+                                    <svg class="status-icon is-battery" viewBox="0 0 27 13" width="25" height="12">
+                                        <rect x="0.6" y="0.6" width="22.8" height="11.8" rx="3.6" fill="none" stroke="currentColor" stroke-opacity="0.42" stroke-width="1.2" />
+                                        <rect x="2.2" y="2.2" width="17.2" height="8.6" rx="2.1" fill="currentColor" />
+                                        <path d="M25 4.2c.9.3 1.5 1 1.5 2.3s-.6 2-1.5 2.3V4.2z" fill="currentColor" fill-opacity="0.5" />
+                                    </svg>
+                                </div>
+                            </div>
                             <div class="scan-area" id="hero-demo-scan-area" role="button" tabindex="0"
                                 data-i18n-aria-label="aria_rescan_demo_qr" data-i18n-title="title_rescan_demo_qr"
                                 aria-label="Skanni demo QR-kood uuesti" title="Klõpsa uuesti skannimiseks">
@@ -429,8 +449,8 @@
                                     </div>
                                 </div>
                             </div>
+                            <div class="iphone-home-bar" aria-hidden="true"></div>
                         </div>
-                        <div class="iphone-home-bar"></div>
                     </div>
 
                     <div class="hero-demo-tabs" id="hero-demo-tabs" data-active-tab="active" role="tablist"
@@ -879,16 +899,16 @@
         </div>
     </footer>
 
-    <script defer src="/js/theme.js?v=202612161659"></script>
-    <script defer src="/js/rotating-loader.js?v=202612161659"></script>
-    <script defer src="/js/animations.js?v=202612161659"></script>
-    <script defer src="/js/index-ui.js?v=202612161659"></script>
-    <script type="module" src="/js/script.js?v=202612161659"></script>
-    <script defer src="/js/cookie-banner.js?v=202612161659"></script>
+    <script defer src="/js/theme.js?v=202612161733"></script>
+    <script defer src="/js/rotating-loader.js?v=202612161733"></script>
+    <script defer src="/js/animations.js?v=202612161733"></script>
+    <script defer src="/js/index-ui.js?v=202612161733"></script>
+    <script type="module" src="/js/script.js?v=202612161733"></script>
+    <script defer src="/js/cookie-banner.js?v=202612161733"></script>
     <script>  window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
     </script>
     <script defer src="/_vercel/insights/script.js"></script>
-    <script defer src="/js/pwa.js?v=202612161659"></script>
+    <script defer src="/js/pwa.js?v=202612161733"></script>
 </body>
 
 </html>

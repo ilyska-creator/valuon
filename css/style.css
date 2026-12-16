@@ -2121,12 +2121,19 @@ select:-webkit-autofill:focus {
 }
 
 .iphone-frame {
-    width: 274px;
-    background: var(--card-bg);
-    border-radius: 40px;
-    padding: 10px;
-    outline: 1px solid rgba(0, 0, 0, 0.12);
-    box-shadow: var(--shadow-xl);
+    --iphone-ring: 0 0 0 0 rgba(0, 0, 0, 0);
+    --iphone-frame-edge: rgba(0, 0, 0, 0.22);
+    width: 296px;
+    padding: 9px;
+    background: linear-gradient(145deg, #f2f3f5 0%, #cfd2d7 24%, #fafbfc 48%, #b8bcc3 74%, #e4e6e9 100%);
+    border-radius: 56px;
+    box-shadow:
+        var(--iphone-ring),
+        0 0 0 1px var(--iphone-frame-edge),
+        0 1px 0 rgba(255, 255, 255, 0.75) inset,
+        0 -1px 0 rgba(0, 0, 0, 0.28) inset,
+        0 26px 64px -14px rgba(0, 0, 0, 0.35),
+        0 10px 24px -10px rgba(0, 0, 0, 0.24);
     position: relative;
     z-index: 1;
     transition: box-shadow 0.45s cubic-bezier(0.22, 1, 0.36, 1);
@@ -2134,12 +2141,12 @@ select:-webkit-autofill:focus {
 
 .iphone-aura {
     position: absolute;
-    inset: -16px;
-    border-radius: 54px;
+    inset: -20px;
+    border-radius: 76px;
     z-index: -1;
     pointer-events: none;
     opacity: 0;
-    filter: blur(26px);
+    filter: blur(28px);
     transition: opacity 0.48s cubic-bezier(0.22, 1, 0.36, 1);
     will-change: opacity;
 }
@@ -2163,15 +2170,15 @@ select:-webkit-autofill:focus {
 }
 
 .iphone-frame[data-demo-state="ready"][data-demo-tab="active"] {
-    box-shadow: var(--shadow-xl), 0 0 0 1px rgba(16, 185, 129, 0.22);
+    --iphone-ring: 0 0 0 1px rgba(16, 185, 129, 0.22);
 }
 
 .iphone-frame[data-demo-state="ready"][data-demo-tab="refunded"] {
-    box-shadow: var(--shadow-xl), 0 0 0 1px rgba(239, 68, 68, 0.24);
+    --iphone-ring: 0 0 0 1px rgba(239, 68, 68, 0.24);
 }
 
 .iphone-frame[data-demo-state="ready"][data-demo-tab="alert"] {
-    box-shadow: var(--shadow-xl), 0 0 0 1px rgba(245, 158, 11, 0.24);
+    --iphone-ring: 0 0 0 1px rgba(245, 158, 11, 0.24);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -2181,80 +2188,185 @@ select:-webkit-autofill:focus {
 }
 
 [data-theme="dark"] .iphone-frame {
-    background: #0a0a0a;
-    box-shadow: var(--shadow-xl), 0 0 0 1px rgba(255, 255, 255, 0.06);
+    --iphone-frame-edge: rgba(255, 255, 255, 0.1);
+    background: linear-gradient(145deg, #4a4d53 0%, #202226 24%, #61656d 48%, #141518 72%, #34373c 100%);
+    box-shadow:
+        var(--iphone-ring),
+        0 0 0 1px var(--iphone-frame-edge),
+        0 1px 0 rgba(255, 255, 255, 0.14) inset,
+        0 -1px 0 rgba(0, 0, 0, 0.6) inset,
+        0 30px 70px -16px rgba(0, 0, 0, 0.9),
+        0 12px 26px -10px rgba(0, 0, 0, 0.7);
 }
 
-.iphone-notch {
+.iphone-btn {
     position: absolute;
-    top: 12px;
-    left: 50%;
-    transform: translateX(-50%);
-    width: 100px;
-    height: 26px;
-    background: #000;
-    border-radius: 14px;
-    z-index: 10;
+    width: 3px;
+    border-radius: 2px;
+    background: linear-gradient(180deg, #f7f8fa 0%, #b9bdc4 45%, #9a9ea6 100%);
+    box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.12), inset 0 0 0 0.5px rgba(255, 255, 255, 0.45);
+    z-index: 0;
+    pointer-events: none;
 }
 
-.iphone-notch::after {
+.iphone-btn.is-action {
+    left: -3px;
+    top: 116px;
+    height: 30px;
+}
+
+.iphone-btn.is-vol-up {
+    left: -3px;
+    top: 166px;
+    height: 50px;
+}
+
+.iphone-btn.is-vol-down {
+    left: -3px;
+    top: 224px;
+    height: 50px;
+}
+
+.iphone-btn.is-power {
+    right: -3px;
+    top: 166px;
+    height: 82px;
+}
+
+[data-theme="dark"] .iphone-btn {
+    background: linear-gradient(180deg, #5d6168 0%, #26282c 45%, #17191c 100%);
+    box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.4), inset 0 0 0 0.5px rgba(255, 255, 255, 0.16);
+}
+
+.iphone-screen {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 9 / 19.5;
+    background: var(--bg-body);
+    border-radius: 47px;
+    padding: 48px 14px 30px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    overflow: hidden;
+    box-shadow: 0 0 0 3px #08090a, inset 0 0 0 1px rgba(0, 0, 0, 0.05);
+}
+
+[data-theme="dark"] .iphone-screen {
+    background: #000;
+    box-shadow: 0 0 0 3px #050506, inset 0 0 0 1px rgba(255, 255, 255, 0.07);
+}
+
+.iphone-screen::after {
     content: '';
     position: absolute;
-    top: 50%;
-    right: 10px;
-    transform: translateY(-50%);
-    width: 9px;
-    height: 9px;
-    background: radial-gradient(circle at 35% 35%, #2b3556 0%, #111424 65%, #07080f 100%);
-    border-radius: 50%;
-    border: 1px solid rgba(255, 255, 255, 0.14);
-    box-shadow: inset 0 0 2px rgba(96, 165, 250, 0.45);
+    inset: 0;
+    border-radius: inherit;
+    background: linear-gradient(128deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0.04) 18%, transparent 34%, transparent 76%, rgba(255, 255, 255, 0.04) 100%);
+    pointer-events: none;
+    z-index: 8;
+}
+
+[data-theme="dark"] .iphone-screen::after {
+    background: linear-gradient(128deg, rgba(255, 255, 255, 0.1) 0%, rgba(255, 255, 255, 0.025) 18%, transparent 34%, transparent 76%, rgba(255, 255, 255, 0.02) 100%);
 }
 
 .iphone-status-bar {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 46px;
+    padding: 5px 22px 0;
     display: flex;
     justify-content: space-between;
     align-items: center;
-    padding: 8px 16px 0;
-    font-size: 0.7rem;
     color: var(--text-main);
-    font-weight: 600;
+    font-size: 0.78rem;
+    font-weight: 700;
+    z-index: 6;
+    pointer-events: none;
+}
+
+.status-time {
+    line-height: 1;
+    letter-spacing: 0.01em;
+    font-variant-numeric: tabular-nums;
 }
 
 .status-icons {
     display: flex;
-    gap: 5px;
-    font-size: 0.65rem;
-    opacity: 0.8;
-}
-
-.iphone-screen {
-    background: var(--bg-body);
-    border-radius: 28px;
-    padding: 16px;
-    display: flex;
-    flex-direction: column;
     align-items: center;
-    gap: 8px;
-    min-height: 270px;
-    position: relative;
-    overflow: hidden;
+    gap: 5px;
 }
 
-[data-theme="dark"] .iphone-screen {
-    background: #0a0a0a;
+.status-icons .status-icon {
+    display: block;
+    flex-shrink: 0;
+}
+
+.iphone-island {
+    position: absolute;
+    top: 9px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 92px;
+    height: 27px;
+    background: #000;
+    border-radius: 999px;
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06), inset 0 1px 2px rgba(255, 255, 255, 0.05), 0 0 0 1px rgba(0, 0, 0, 0.35);
+    z-index: 1;
+}
+
+.iphone-island::before {
+    content: '';
+    position: absolute;
+    inset: 2px 10px auto 10px;
+    height: 1px;
+    border-radius: 1px;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.16), transparent);
+}
+
+.iphone-camera {
+    position: absolute;
+    top: 50%;
+    right: 8px;
+    transform: translateY(-50%);
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 32%, #33436f 0%, #141a30 42%, #070912 72%, #020308 100%);
+    box-shadow: inset 0 0 2px rgba(96, 165, 250, 0.55), inset 0 0 0 1px rgba(255, 255, 255, 0.08), 0 0 0 1px rgba(255, 255, 255, 0.05);
+}
+
+.iphone-camera::after {
+    content: '';
+    position: absolute;
+    top: 2px;
+    left: 2.5px;
+    width: 3px;
+    height: 3px;
+    border-radius: 50%;
+    background: rgba(147, 197, 253, 0.55);
 }
 
 .iphone-home-bar {
-    width: 120px;
-    height: 4px;
-    background: rgba(0, 0, 0, 0.12);
-    border-radius: 2px;
-    margin: 8px auto 4px;
+    position: absolute;
+    left: 50%;
+    bottom: 8px;
+    transform: translateX(-50%);
+    width: 116px;
+    height: 5px;
+    background: rgba(0, 0, 0, 0.22);
+    border-radius: 999px;
+    z-index: 7;
+    pointer-events: none;
 }
 
 [data-theme="dark"] .iphone-home-bar {
-    background: rgba(255, 255, 255, 0.2);
+    background: rgba(255, 255, 255, 0.32);
 }
 
 .scan-area {
@@ -2264,7 +2376,7 @@ select:-webkit-autofill:focus {
     justify-content: center;
     width: 112px;
     height: 112px;
-    margin-top: 8px;
+    margin-top: 0;
     cursor: pointer;
     border-radius: 14px;
     transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1), filter 0.2s ease;
