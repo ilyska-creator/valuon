@@ -1888,13 +1888,61 @@ html:not([data-theme="dark"]) .auth-body::before {
 
 .otp-digit:focus {
     border-color: var(--primary);
-    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.18);
-    transform: translateY(-1px);
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2);
+    transform: translateY(-2px);
+}
+
+.otp-digit:focus:not(.is-filled) {
+    animation: otpFocusPulse 1.8s ease-in-out infinite;
+}
+
+@keyframes otpFocusPulse {
+    0%, 100% {
+        box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.16);
+    }
+    50% {
+        box-shadow: 0 0 0 5px rgba(59, 130, 246, 0.28);
+    }
 }
 
 .otp-digit.is-filled {
     border-color: rgba(59, 130, 246, 0.55);
     background: rgba(59, 130, 246, 0.04);
+}
+
+.otp-digit.is-clearing {
+    animation: otpDigitClear 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes otpDigitClear {
+    0% { transform: scale(1); }
+    45% { transform: scale(0.92); }
+    100% { transform: scale(1); }
+}
+
+.otp-inputs.is-verifying .otp-digit {
+    border-color: rgba(59, 130, 246, 0.5);
+    animation: otpVerifyPulse 0.9s ease-in-out infinite;
+}
+
+.otp-inputs.is-verifying .otp-digit:nth-child(1) { animation-delay: 0ms; }
+.otp-inputs.is-verifying .otp-digit:nth-child(2) { animation-delay: 65ms; }
+.otp-inputs.is-verifying .otp-digit:nth-child(3) { animation-delay: 130ms; }
+.otp-inputs.is-verifying .otp-digit:nth-child(4) { animation-delay: 195ms; }
+.otp-inputs.is-verifying .otp-digit:nth-child(5) { animation-delay: 260ms; }
+.otp-inputs.is-verifying .otp-digit:nth-child(6) { animation-delay: 325ms; }
+.otp-inputs.is-verifying .otp-digit:nth-child(7) { animation-delay: 390ms; }
+.otp-inputs.is-verifying .otp-digit:nth-child(8) { animation-delay: 455ms; }
+
+@keyframes otpVerifyPulse {
+    0%, 100% {
+        transform: translateY(0) scale(1);
+        opacity: 1;
+    }
+    50% {
+        transform: translateY(-3px) scale(1.04);
+        opacity: 0.72;
+    }
 }
 
 [data-theme="dark"] .otp-digit {
@@ -2024,6 +2072,11 @@ html:not([data-theme="dark"]) .auth-body::before {
 
 @media (prefers-reduced-motion: reduce) {
     .otp-digit,
+    .otp-digit:focus:not(.is-filled),
+    .otp-digit.is-popping,
+    .otp-digit.is-clearing,
+    .otp-inputs.is-verifying .otp-digit,
+    .otp-inputs.is-verified .otp-digit,
     .otp-inputs.is-error {
         transition: none !important;
         animation: none !important;
@@ -2202,11 +2255,10 @@ html:not([data-theme="dark"]) .auth-body::before {
 
 .reg-step2-top {
     display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.75rem;
-    flex-wrap: wrap;
-    margin-bottom: 0.25rem;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.65rem;
+    margin-bottom: 0.5rem;
 }
 
 .reg-step-back {
@@ -2236,8 +2288,34 @@ html:not([data-theme="dark"]) .auth-body::before {
 }
 
 .reg-step2-hint {
-    font-size: 0.78rem;
-    color: var(--text-muted);
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    padding: 0.62rem 0.85rem;
+    border-radius: 12px;
+    background: rgba(59, 130, 246, 0.06);
+    border: 1px solid rgba(59, 130, 246, 0.15);
+    font-size: 0.81rem;
+    line-height: 1.4;
+    font-weight: 500;
+    color: var(--text-secondary, #475569);
+}
+
+.reg-step2-hint i {
+    color: var(--primary, #2563eb);
+    font-size: 0.9rem;
+    flex-shrink: 0;
+}
+
+[data-theme="dark"] .reg-step2-hint {
+    background: rgba(59, 130, 246, 0.1);
+    border-color: rgba(96, 165, 250, 0.2);
+    color: #cbd5e1;
+}
+
+[data-theme="dark"] .reg-step2-hint i {
+    color: #60a5fa;
 }
 
 .reg-step2-actions {

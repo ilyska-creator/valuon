@@ -1,13 +1,13 @@
-import { supabase, setSessionOnly } from './supabase-client.js?v=202612161401';
-import { mountGoogleGsi } from './google-gsi.js?v=202612161401';
-import { checkSignupRateLimit, isValidEmail, logError, mountTurnstile, executeTurnstileOnDemand, clearTurnstileOnDemand, getResendCooldownLeft, setResendCooldown } from './security.js?v=202612161401';
-import { initPasswordStrength, checkPasswordStrength, initPasswordMatch } from './password-strength.js?v=202612161401';
-import { getAuthSession } from './dashboard-auth.js?v=202612161401';
-import { prefersReducedMotion } from './segmented-indicator.js?v=202612161401';
-import { haptic } from './ui-effects.js?v=202612161401';
+import { supabase, setSessionOnly } from './supabase-client.js?v=202612161425';
+import { mountGoogleGsi } from './google-gsi.js?v=202612161425';
+import { checkSignupRateLimit, isValidEmail, logError, mountTurnstile, executeTurnstileOnDemand, clearTurnstileOnDemand, getResendCooldownLeft, setResendCooldown } from './security.js?v=202612161425';
+import { initPasswordStrength, checkPasswordStrength, initPasswordMatch } from './password-strength.js?v=202612161425';
+import { getAuthSession } from './dashboard-auth.js?v=202612161425';
+import { prefersReducedMotion } from './segmented-indicator.js?v=202612161425';
+import { haptic } from './ui-effects.js?v=202612161425';
 import {
     linkTelegramInMiniApp,
-} from './telegram-miniapp.js?v=202612161401';
+} from './telegram-miniapp.js?v=202612161425';
 
 const getLang = () => (window.getValuonLang ? window.getValuonLang() : 'en');
 
@@ -541,6 +541,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                                 otpVerifyBtn.innerHTML = `<i class="fa-solid fa-circle-notch fa-spin"></i> ${tr('reg_confirm_verifying', 'Verifying...')}`;
                             }
                             otpDigits.forEach((el) => { el.disabled = true; });
+                            otpWrap?.classList.add('is-verifying');
                             try {
                                 const { data: verifyData, error: verifyErr } = await supabase.auth.verifyOtp({
                                     email,
@@ -550,6 +551,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                                 if (verifyErr || !verifyData?.session) {
                                     throw verifyErr || new Error('invalid_otp');
                                 }
+                                otpWrap?.classList.remove('is-verifying');
                                 otpWrap?.classList.add('is-verified');
                                 confirmIcon?.classList.add('is-verified');
                                 haptic('success');
@@ -570,6 +572,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                                 }
                             } catch (otpErr) {
                                 logError('reg:verifyOtp', otpErr);
+                                otpWrap?.classList.remove('is-verifying');
                                 haptic('error');
                                 isVerifyingOtp = false;
                                 if (otpVerifyBtn) {
@@ -594,21 +597,37 @@ document.addEventListener('DOMContentLoaded', async () => {
                         const fillFromString = (raw, startIdx = 0) => {
                             const digits = String(raw || '').replace(/\D/g, '');
                             if (!digits) return;
+                            const reduced = prefersReducedMotion();
                             let cursor = startIdx;
+                            let step = 0;
                             for (const ch of digits) {
                                 if (cursor >= otpDigits.length) break;
-                                otpDigits[cursor].value = ch;
+                                const cell = otpDigits[cursor];
+                                cell.value = ch;
+                                if (!reduced) {
+                                    const delay = step * 28;
+                                    setTimeout(() => {
+                                        cell.classList.remove('is-popping');
+                                        void cell.offsetWidth;
+                                        cell.classList.add('is-popping');
+                                    }, delay);
+                                }
                                 cursor++;
+                                step++;
                             }
+                            if (!reduced && step > 0) haptic('selection');
                             setOtpError('');
                             syncOtpState();
                             const code = getOtpCode();
+                            const submitDelay = !reduced && step > 1 ? Math.min(260, step * 28 + 40) : 0;
                             if (code.length === 8 || code.length === otpDigits.length) {
                                 otpDigits[otpDigits.length - 1]?.focus();
-                                submitOtpCode();
+                                if (submitDelay) setTimeout(submitOtpCode, submitDelay);
+                                else submitOtpCode();
                             } else if (digits.length === 6 && code.length === 6) {
                                 otpDigits[5]?.focus();
-                                submitOtpCode();
+                                if (submitDelay) setTimeout(submitOtpCode, submitDelay);
+                                else submitOtpCode();
                             } else if (cursor < otpDigits.length) {
                                 otpDigits[cursor]?.focus();
                             }
@@ -640,9 +659,19 @@ document.addEventListener('DOMContentLoaded', async () => {
                             input.addEventListener('keydown', (e) => {
                                 if (e.key === 'Backspace' && !input.value && idx > 0) {
                                     e.preventDefault();
-                                    otpDigits[idx - 1].value = '';
-                                    otpDigits[idx - 1].focus();
+                                    const prev = otpDigits[idx - 1];
+                                    prev.value = '';
+                                    if (!prefersReducedMotion()) {
+                                        prev.classList.remove('is-clearing');
+                                        void prev.offsetWidth;
+                                        prev.classList.add('is-clearing');
+                                    }
+                                    prev.focus();
                                     syncOtpState();
+                                } else if (e.key === 'Backspace' && input.value && !prefersReducedMotion()) {
+                                    input.classList.remove('is-clearing');
+                                    void input.offsetWidth;
+                                    input.classList.add('is-clearing');
                                 } else if (e.key === 'ArrowLeft' && idx > 0) {
                                     e.preventDefault();
                                     otpDigits[idx - 1].focus();
