@@ -3,8 +3,6 @@
         try { return Boolean(localStorage.getItem('cookie-consent')); } catch (_) { return false; }
     }
 
-    if (hasConsent()) return;
-
     var toggleSelector = '#lang-toggle, #lang-toggle-business, #settings-lang-toggle';
 
     function ensureBanner() {
@@ -74,6 +72,7 @@
     }
 
     function init() {
+        if (hasConsent()) return;
         var banner = ensureBanner();
         updateBannerText();
 
@@ -157,7 +156,7 @@
         update();
         window.addEventListener('scroll', onScroll, { passive: true });
         document.addEventListener('click', function (e) {
-            if (e.target && e.target.closest && e.target.closest('.cookie-accept-btn')) {
+            if (e.target && e.target.closest && e.target.closest('#cookie-btn')) {
                 setTimeout(update, 120);
             }
         });
