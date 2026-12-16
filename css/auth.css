@@ -1142,6 +1142,24 @@ html:not([data-theme="dark"]) .auth-body::before {
     background: rgba(59, 130, 246, 0.08);
 }
 
+.google-gsi-slot {
+    width: 100%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 44px;
+    transition: opacity 0.2s ease;
+}
+
+.google-gsi-slot.hidden {
+    display: none;
+}
+
+.google-gsi-slot.is-busy {
+    opacity: 0.6;
+    pointer-events: none;
+}
+
 .oauth-terms-note {
     margin: 8px 0 0;
     font-size: 0.76rem;

@@ -1,12 +1,13 @@
-import { supabase, setSessionOnly } from './supabase-client.js?v=202612161228';
-import { checkSignupRateLimit, isValidEmail, logError, mountTurnstile, executeTurnstileOnDemand, clearTurnstileOnDemand, getResendCooldownLeft, setResendCooldown } from './security.js?v=202612161228';
-import { initPasswordStrength, checkPasswordStrength, initPasswordMatch } from './password-strength.js?v=202612161228';
-import { getAuthSession } from './dashboard-auth.js?v=202612161228';
-import { prefersReducedMotion } from './segmented-indicator.js?v=202612161228';
-import { haptic } from './ui-effects.js?v=202612161228';
+import { supabase, setSessionOnly } from './supabase-client.js?v=202612161328';
+import { mountGoogleGsi } from './google-gsi.js?v=202612161328';
+import { checkSignupRateLimit, isValidEmail, logError, mountTurnstile, executeTurnstileOnDemand, clearTurnstileOnDemand, getResendCooldownLeft, setResendCooldown } from './security.js?v=202612161328';
+import { initPasswordStrength, checkPasswordStrength, initPasswordMatch } from './password-strength.js?v=202612161328';
+import { getAuthSession } from './dashboard-auth.js?v=202612161328';
+import { prefersReducedMotion } from './segmented-indicator.js?v=202612161328';
+import { haptic } from './ui-effects.js?v=202612161328';
 import {
     linkTelegramInMiniApp,
-} from './telegram-miniapp.js?v=202612161228';
+} from './telegram-miniapp.js?v=202612161328';
 
 const getLang = () => (window.getValuonLang ? window.getValuonLang() : 'en');
 
@@ -754,7 +755,13 @@ document.addEventListener('DOMContentLoaded', async () => {
                                 authCardBack?.querySelector('.auth-logo h1')?.classList.remove('hidden');
                                 authCardBack?.querySelector('.auth-subtitle')?.classList.remove('hidden');
                                 if (!Boolean(typeof window !== 'undefined' && window.Telegram?.WebApp?.initData)) {
-                                    authCardBack?.querySelector('#google-oauth-btn')?.classList.remove('hidden');
+                                    const gsiEl = authCardBack?.querySelector('#google-gsi-slot');
+                                    const oauthEl = authCardBack?.querySelector('#google-oauth-btn');
+                                    if (gsiEl && gsiEl.childElementCount > 0) {
+                                        gsiEl.classList.remove('hidden');
+                                    } else {
+                                        oauthEl?.classList.remove('hidden');
+                                    }
                                     authCardBack?.querySelector('.auth-divider')?.classList.remove('hidden');
                                 }
                                 authCardBack?.querySelector('.oauth-terms-note')?.classList.remove('hidden');
@@ -782,6 +789,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                         const authCard = registerForm.closest('.auth-card');
                         authCard?.querySelector('.auth-logo h1')?.classList.add('hidden');
                         authCard?.querySelector('.auth-subtitle')?.classList.add('hidden');
+                        authCard?.querySelector('#google-gsi-slot')?.classList.add('hidden');
                         authCard?.querySelector('#google-oauth-btn')?.classList.add('hidden');
                         authCard?.querySelector('.oauth-terms-note')?.classList.add('hidden');
                         authCard?.querySelector('.auth-divider')?.classList.add('hidden');
@@ -824,12 +832,25 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
 
     const googleOAuthBtn = document.getElementById('google-oauth-btn');
+    const googleGsiSlot = document.getElementById('google-gsi-slot');
     const inTelegramMiniApp = Boolean(typeof window !== 'undefined' && window.Telegram?.WebApp?.initData);
     if (googleOAuthBtn && inTelegramMiniApp) {
         // Google OAuth rejects Telegram's embedded WebView with 403 disallowed_useragent
         googleOAuthBtn.classList.add('hidden');
+        googleGsiSlot?.classList.add('hidden');
         document.querySelector('.auth-divider')?.classList.add('hidden');
     } else if (googleOAuthBtn) {
+        mountGoogleGsi({
+            slotEl: googleGsiSlot,
+            fallbackBtn: googleOAuthBtn,
+            supabase,
+            getRedirectUrl: getSafeRedirect,
+            setSessionOnly,
+            onError: (err) => {
+                logError('reg:googleGsi', err);
+                showToast(tr('toast_oauth_failed', 'Could not start Google sign-in. Please try again.'), 'error');
+            },
+        });
         googleOAuthBtn.addEventListener('click', async () => {
             if (googleOAuthBtn.disabled) return;
             const origHtml = googleOAuthBtn.innerHTML;

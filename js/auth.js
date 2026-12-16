@@ -1,15 +1,16 @@
-import { supabase, setSessionOnly } from './supabase-client.js?v=202612161228';
-import { checkLoginRateLimit, resetLoginRateLimit, setLoadingButton, resetLoadingButton, isValidEmail, logError, mountTurnstile, executeTurnstileOnDemand, clearTurnstileOnDemand, getResendCooldownLeft, setResendCooldown } from './security.js?v=202612161228';
-import { populateDialCodeSelect, wirePhoneInputPair, getDefaultPhoneCountry } from './phone-utils.js?v=202612161228';
-import { createSegmentedIndicator, prefersReducedMotion } from './segmented-indicator.js?v=202612161228';
-import { attachModalA11y } from './modal-a11y.js?v=202612161228';
+import { supabase, setSessionOnly } from './supabase-client.js?v=202612161328';
+import { mountGoogleGsi } from './google-gsi.js?v=202612161328';
+import { checkLoginRateLimit, resetLoginRateLimit, setLoadingButton, resetLoadingButton, isValidEmail, logError, mountTurnstile, executeTurnstileOnDemand, clearTurnstileOnDemand, getResendCooldownLeft, setResendCooldown } from './security.js?v=202612161328';
+import { populateDialCodeSelect, wirePhoneInputPair, getDefaultPhoneCountry } from './phone-utils.js?v=202612161328';
+import { createSegmentedIndicator, prefersReducedMotion } from './segmented-indicator.js?v=202612161328';
+import { attachModalA11y } from './modal-a11y.js?v=202612161328';
 import {
     isTelegramMiniApp,
     linkTelegramInMiniApp,
     startTelegramWebLogin,
     pollTelegramWebLogin,
     renderTelegramLoginQr,
-} from './telegram-miniapp.js?v=202612161228';
+} from './telegram-miniapp.js?v=202612161328';
 
 function tr(key, fallback, params) {
     const res = typeof window.t === 'function' ? window.t(key, params) : key;
@@ -679,11 +680,24 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
 
     const googleOAuthBtn = document.getElementById('google-oauth-btn');
+    const googleGsiSlot = document.getElementById('google-gsi-slot');
     if (googleOAuthBtn && isTelegramMiniApp()) {
         // Google OAuth rejects Telegram's embedded WebView with 403 disallowed_useragent
         googleOAuthBtn.classList.add('hidden');
+        googleGsiSlot?.classList.add('hidden');
         document.querySelector('.auth-divider')?.classList.add('hidden');
     } else if (googleOAuthBtn) {
+        mountGoogleGsi({
+            slotEl: googleGsiSlot,
+            fallbackBtn: googleOAuthBtn,
+            supabase,
+            getRedirectUrl: getSafeRedirect,
+            setSessionOnly,
+            onError: (err) => {
+                logError('auth:googleGsi', err);
+                showToast(tr('toast_oauth_failed', 'Could not start Google sign-in. Please try again.'));
+            },
+        });
         googleOAuthBtn.addEventListener('click', async () => {
             if (googleOAuthBtn.disabled) return;
             const origHtml = googleOAuthBtn.innerHTML;
