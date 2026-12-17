@@ -1854,6 +1854,16 @@ html.verify-auto-hash .verify-hash-loading,
     color: #cbd5e1;
 }
 
+/* Prevent entrance animations (badgePopIn / verifyShieldPop) from re-firing after demo cross-fade finishes */
+.verify-result.is-demo-swapped:not(.is-demo-switching) .verify-badge.verified,
+.verify-result.is-demo-swapped:not(.is-demo-switching) .verify-badge.partial,
+.verify-result.is-demo-swapped:not(.is-demo-switching) .verify-badge.refunded,
+.verify-result.is-demo-swapped:not(.is-demo-switching) .verify-badge.voided,
+.verify-result.is-demo-swapped:not(.is-demo-switching) #result-icon,
+.verify-result.is-demo-swapped:not(.is-demo-switching) .verify-success-shield {
+    animation: none;
+}
+
 .result-lifecycle-dd {
     font-weight: 600;
     color: var(--text-main);

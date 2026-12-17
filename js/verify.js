@@ -1,8 +1,8 @@
-import { supabase, SUPABASE_URL } from './supabase-client.js?v=202612171230';
-import { logError, copyTextToClipboard } from './security.js?v=202612171230';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612171230';
-import { morphCopyButton, haptic } from './ui-effects.js?v=202612171230';
-import './telegram-miniapp.js?v=202612171230';
+import { supabase, SUPABASE_URL } from './supabase-client.js?v=202612171244';
+import { logError, copyTextToClipboard } from './security.js?v=202612171244';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612171244';
+import { morphCopyButton, haptic } from './ui-effects.js?v=202612171244';
+import './telegram-miniapp.js?v=202612171244';
 
 const verifyTabsWrap = document.querySelector('.verify-tabs');
 const verifyTabIndicatorEl = document.getElementById('verify-tab-indicator');
@@ -1498,6 +1498,8 @@ function buildDemoReceiptPayload(mode = 'active') {
     };
 }
 
+let demoSwitchTimer = null;
+
 function openDemoReceipt(mode = 'active', { updateUrl = true } = {}) {
     const normalized = (mode === 'refunded' || mode === 'partial') ? mode : 'active';
     const wasAlreadyDemo = Boolean(activeDemoMode && activeDemoMode !== normalized);
@@ -1519,10 +1521,18 @@ function openDemoReceipt(mode = 'active', { updateUrl = true } = {}) {
         haptic('selection');
         const resEl = document.getElementById('verify-result');
         if (resEl) {
+            if (demoSwitchTimer) {
+                clearTimeout(demoSwitchTimer);
+                demoSwitchTimer = null;
+            }
+            resEl.classList.add('is-demo-swapped');
             resEl.classList.remove('is-demo-switching');
             void resEl.offsetWidth;
             resEl.classList.add('is-demo-switching');
-            setTimeout(() => resEl.classList.remove('is-demo-switching'), 300);
+            demoSwitchTimer = setTimeout(() => {
+                resEl.classList.remove('is-demo-switching');
+                demoSwitchTimer = null;
+            }, 280);
         }
     }
 }
