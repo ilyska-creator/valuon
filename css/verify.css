@@ -2034,6 +2034,25 @@ html.verify-auto-hash .verify-hash-loading,
     pointer-events: none;
 }
 
+.verify-item-serial {
+    display: inline-flex;
+    align-items: center;
+    align-self: flex-start;
+    margin-top: 0.1rem;
+    padding: 0.1rem 0.45rem;
+    border-radius: 5px;
+    background: rgba(100, 116, 139, 0.1);
+    color: var(--text-main);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 0.71rem;
+    letter-spacing: 0.02em;
+    word-break: break-all;
+}
+
+[data-theme="dark"] .verify-item-serial {
+    background: rgba(148, 163, 184, 0.14);
+}
+
 .verify-item-warranty {
     font-size: 0.72rem;
     color: var(--text-muted);

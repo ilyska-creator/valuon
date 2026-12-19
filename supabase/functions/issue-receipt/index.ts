@@ -63,6 +63,7 @@ function generateShortCode(len = 10): string {
 interface ItemInput {
   item_name: string;
   item_kind?: string | null;
+  serial_number?: string | null;
   qty: number;
   unit_price: number;
   price_incl_vat?: boolean;
@@ -376,9 +377,11 @@ Deno.serve(async (req: Request) => {
       grossTotal = round2(netTotal + vatAmount);
     }
 
+    const serialRaw = typeof it.serial_number === "string" ? it.serial_number.trim().slice(0, 80) : "";
     return {
       item_name: String(it.item_name).trim(),
       item_kind: it.item_kind === "service" ? "service" : "product",
+      serial_number: serialRaw || null,
       qty,
       unit_price: unitPrice,
       vat_rate: vatRate,
@@ -497,6 +500,7 @@ Deno.serve(async (req: Request) => {
       items: computedItems.map((it) => ({
         itemName: it.item_name,
         itemKind: it.item_kind,
+        serialNumber: it.serial_number,
         qty: it.qty,
         unitPrice: it.unit_price,
         discountRate: it.discount_rate,

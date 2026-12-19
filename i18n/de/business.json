@@ -522,5 +522,7 @@
   "nav_tab_receipts": "Belege",
   "nav_tab_alerts": "Hinweise",
   "nav_tab_more": "Mehr",
-  "skip_to_content": "Zum Inhalt springen"
+  "skip_to_content": "Zum Inhalt springen",
+  "item_serial_label": "IMEI / Seriennr.",
+  "item_serial_placeholder": "Optional — z. B. 358912104829104"
 }

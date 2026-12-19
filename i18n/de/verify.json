@@ -150,5 +150,6 @@
   "timeline_live_now": "Live-Prüfung",
   "timeline_partial": "Teilerstattung ({amount})",
   "timeline_refunded": "Erstattet ({amount})",
-  "timeline_voided": "Vom Geschäft storniert"
+  "timeline_voided": "Vom Geschäft storniert",
+  "item_serial_prefix": "IMEI / S/N"
 }

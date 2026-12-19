@@ -522,5 +522,7 @@
   "nav_tab_receipts": "Recibos",
   "nav_tab_alerts": "Avisos",
   "nav_tab_more": "Más",
-  "skip_to_content": "Ir al contenido"
+  "skip_to_content": "Ir al contenido",
+  "item_serial_label": "IMEI / N.º de serie",
+  "item_serial_placeholder": "Opcional — ej. 358912104829104"
 }

@@ -150,5 +150,6 @@
   "timeline_live_now": "Vérification en direct",
   "timeline_partial": "Remboursement partiel ({amount})",
   "timeline_refunded": "Remboursé ({amount})",
-  "timeline_voided": "Annulé par le magasin"
+  "timeline_voided": "Annulé par le magasin",
+  "item_serial_prefix": "IMEI / N° série"
 }

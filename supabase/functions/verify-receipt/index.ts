@@ -218,6 +218,7 @@ Deno.serve(async (req: Request) => {
       const itemsV2: CanonicalItemV2[] = receipt.items.map((it: Record<string, unknown>) => ({
         itemName: it.item_name,
         itemKind: it.item_kind,
+        serialNumber: it.serial_number ?? null,
         qty: it.qty,
         unitPrice: it.unit_price,
         discountRate: it.discount_rate,
@@ -274,6 +275,7 @@ Deno.serve(async (req: Request) => {
     const responseItems = receipt.items.map((it: Record<string, unknown>) => ({
       item_name: it.item_name,
       item_kind: it.item_kind === "service" ? "service" : "product",
+      serial_number: typeof it.serial_number === "string" && it.serial_number.trim() ? it.serial_number.trim() : null,
       qty: it.qty,
       unit_price: it.unit_price,
       warranty_months: it.warranty_months,

@@ -150,5 +150,6 @@
   "timeline_live_now": "Reaalajas kontroll",
   "timeline_partial": "Osaline tagasimakse ({amount})",
   "timeline_refunded": "Tagastatud ({amount})",
-  "timeline_voided": "Poe poolt tühistatud"
+  "timeline_voided": "Poe poolt tühistatud",
+  "item_serial_prefix": "IMEI / S/N"
 }

@@ -150,5 +150,6 @@
   "timeline_live_now": "Live check",
   "timeline_partial": "Partial refund ({amount})",
   "timeline_refunded": "Refunded ({amount})",
-  "timeline_voided": "Voided by store"
+  "timeline_voided": "Voided by store",
+  "item_serial_prefix": "IMEI / S/N"
 }

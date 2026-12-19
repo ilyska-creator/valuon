@@ -1,18 +1,18 @@
-import { requireAuth } from './dashboard-auth.js?v=202612191649';
+import { requireAuth } from './dashboard-auth.js?v=202612191658';
 let _receiptGenMod = null;
 let _receiptGenPromise = null;
 function loadReceiptGenerator() {
     if (_receiptGenMod) return Promise.resolve(_receiptGenMod);
     if (!_receiptGenPromise) {
-        _receiptGenPromise = import('./receipt-generator.js?v=202612191649').then((mod) => {
+        _receiptGenPromise = import('./receipt-generator.js?v=202612191658').then((mod) => {
             _receiptGenMod = mod;
             return mod;
         });
     }
     return _receiptGenPromise;
 }
-import { escapeHtml, logError, pluralRu, copyTextToClipboard } from './security.js?v=202612191649';
-import { attachModalA11y } from './modal-a11y.js?v=202612191649';
+import { escapeHtml, logError, pluralRu, copyTextToClipboard } from './security.js?v=202612191658';
+import { attachModalA11y } from './modal-a11y.js?v=202612191658';
 import {
     normalizePhone,
     splitPhone,
@@ -26,10 +26,10 @@ import {
     escapeIlikePattern,
     quotePostgrestLiteral,
     fetchCurrentUserPhone
-} from './phone-utils.js?v=202612191649';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612191649';
-import { parseLocalDate } from './warranty-utils.js?v=202612191649';
-import { haptic, morphCopyButton, openQrFullscreen } from './ui-effects.js?v=202612191649';
+} from './phone-utils.js?v=202612191658';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612191658';
+import { parseLocalDate } from './warranty-utils.js?v=202612191658';
+import { haptic, morphCopyButton, openQrFullscreen } from './ui-effects.js?v=202612191658';
 
 const round2 = (v) => Math.round((v + Number.EPSILON) * 100) / 100;
 
@@ -70,8 +70,8 @@ async function initBusinessPanel() {
 
     let currentReceiptsList = [];
     const RECEIPTS_PAGE_SIZE = 25;
-    const RECEIPTS_SELECT_FULL = 'id, receipt_number, short_code, status, lifecycle_status, status_changed_at, status_reason, refunded_amount, purchase_date, customer_email, customer_phone, customer_user_id, claim_token, claim_expires_at, claimed_at, gross_total, net_total, vat_amount, currency, fiscal_hash, shop_id, created_at, shop_name, payment_method, pos_terminal_id, pos_serial, receipt_items(id, item_name, item_kind, qty, unit_price, vat_rate, warranty_months, warranty_days, discount_rate, category, net_total, vat_amount, gross_total, sort_order, refunded_qty)';
-    const RECEIPTS_SELECT_NOPHONE = 'id, receipt_number, status, lifecycle_status, status_changed_at, status_reason, refunded_amount, purchase_date, customer_email, gross_total, net_total, vat_amount, currency, fiscal_hash, shop_id, created_at, shop_name, payment_method, pos_terminal_id, pos_serial, receipt_items(id, item_name, item_kind, qty, unit_price, vat_rate, warranty_months, net_total, vat_amount, gross_total, sort_order, refunded_qty)';
+    const RECEIPTS_SELECT_FULL = 'id, receipt_number, short_code, status, lifecycle_status, status_changed_at, status_reason, refunded_amount, purchase_date, customer_email, customer_phone, customer_user_id, claim_token, claim_expires_at, claimed_at, gross_total, net_total, vat_amount, currency, fiscal_hash, shop_id, created_at, shop_name, payment_method, pos_terminal_id, pos_serial, receipt_items(id, item_name, item_kind, serial_number, qty, unit_price, vat_rate, warranty_months, warranty_days, discount_rate, category, net_total, vat_amount, gross_total, sort_order, refunded_qty)';
+    const RECEIPTS_SELECT_NOPHONE = 'id, receipt_number, status, lifecycle_status, status_changed_at, status_reason, refunded_amount, purchase_date, customer_email, gross_total, net_total, vat_amount, currency, fiscal_hash, shop_id, created_at, shop_name, payment_method, pos_terminal_id, pos_serial, receipt_items(id, item_name, item_kind, serial_number, qty, unit_price, vat_rate, warranty_months, net_total, vat_amount, gross_total, sort_order, refunded_qty)';
     const RECEIPTS_SELECT_LEGACY = 'id, receipt_number, status, purchase_date, customer_email, gross_total, net_total, vat_amount, currency, fiscal_hash, shop_id, created_at, shop_name, payment_method, receipt_items(id, item_name, qty, unit_price, vat_rate, warranty_months, net_total, vat_amount, gross_total, sort_order)';
     let receiptsTotalMatched = 0;
     let receiptsAllCount = 0;
@@ -565,6 +565,9 @@ async function initBusinessPanel() {
                     const vatPrefix = currentLang !== 'ru' ? 'VAT' : 'НДС';
                     unitSubParts.push(`${vatPrefix} ${escapeHtml(String(vatVal))}%`);
                 }
+                if (it.serial_number && String(it.serial_number).trim()) {
+                    unitSubParts.unshift(`<span class="ledger-item-serial">S/N: ${highlightMatch(String(it.serial_number).trim(), searchQueryTrimmed)}</span>`);
+                }
                 const unitSubHtml = unitSubParts.length
                     ? `<span class="ledger-item-unit">${unitSubParts.join(' · ')}</span>`
                     : '';
@@ -975,6 +978,7 @@ async function initBusinessPanel() {
             .map((it) => ({
                 item_name: it.itemName,
                 item_kind: it.itemKind || 'product',
+                serial_number: it.serialNumber || '',
                 qty: it.qty || 1,
                 price: it.enteredPrice,
                 vat_rate: it.vatRate,
@@ -1013,6 +1017,7 @@ async function initBusinessPanel() {
             const y = bi[i];
             if ((x.item_name || '') !== (y.item_name || '')) return false;
             if ((x.item_kind || 'product') !== (y.item_kind || 'product')) return false;
+            if ((x.serial_number || '') !== (y.serial_number || '')) return false;
             if ((Number(x.qty) || 0) !== (Number(y.qty) || 0)) return false;
             if ((Number(x.price) || 0) !== (Number(y.price) || 0)) return false;
             if ((Number(x.vat_rate) || 0) !== (Number(y.vat_rate) || 0)) return false;
@@ -1138,6 +1143,10 @@ async function initBusinessPanel() {
                 if (draftCatEl) {
                     draftCatEl.value = it.category || '';
                     if (draftCatEl._cs) draftCatEl._cs.refresh();
+                }
+                const draftSerialEl = row.querySelector('[data-field="serial_number"]');
+                if (draftSerialEl) {
+                    draftSerialEl.value = it.serial_number || '';
                 }
             });
             updateRemoveButtonsState();
@@ -1409,6 +1418,7 @@ async function initBusinessPanel() {
             if (isNaN(discount) || discount < 0) discount = 0;
             if (discount > 100) discount = 100;
             const category = (row.querySelector('[data-field="category"]').value || '').trim();
+            const serialNumber = (row.querySelector('[data-field="serial_number"]')?.value || '').trim().slice(0, 80);
 
             let discountAmount, netTotal, vatAmount, grossTotal;
             if (inclVat && vatRate > 0 && enteredPrice > 0) {
@@ -1426,7 +1436,7 @@ async function initBusinessPanel() {
                 grossTotal = round2(netTotal + vatAmount);
             }
 
-            return { itemName, itemKind, qty, enteredPrice, unitPrice, priceInclVat: inclVat, vatRate, warrantyMonths, warrantyDays, discount, category, discountAmount, netTotal, vatAmount, grossTotal, sortOrder: index };
+            return { itemName, itemKind, serialNumber, qty, enteredPrice, unitPrice, priceInclVat: inclVat, vatRate, warrantyMonths, warrantyDays, discount, category, discountAmount, netTotal, vatAmount, grossTotal, sortOrder: index };
         });
     }
 
@@ -4156,7 +4166,7 @@ async function initBusinessPanel() {
     document.getElementById('open-file-import-catalog-btn')?.addEventListener('click', async () => {
         if (!currentShop || !currentClient) return;
         try {
-            const { openCatalogFileImportModal } = await import('./catalog-import.js?v=202612191649');
+            const { openCatalogFileImportModal } = await import('./catalog-import.js?v=202612191658');
             openCatalogFileImportModal({
                 getShop: () => currentShop,
                 getClient: () => currentClient,
@@ -6922,6 +6932,7 @@ async function initBusinessPanel() {
                     items: items.map((it) => ({
                         item_name: it.itemName,
                         item_kind: it.itemKind || 'product',
+                        ...(it.serialNumber ? { serial_number: it.serialNumber } : {}),
                         qty: it.qty,
                         unit_price: it.unitPrice,
                         ...(it.priceInclVat ? { price_incl_vat: true, entered_price: it.enteredPrice } : {}),
@@ -7075,6 +7086,7 @@ async function initBusinessPanel() {
                     receipt_items: items.map((it) => ({
                         item_name: it.itemName,
                         item_kind: it.itemKind,
+                        serial_number: it.serialNumber || null,
                         qty: it.qty,
                         unit_price: it.unitPrice,
                         vat_rate: it.vatRate,
@@ -8042,7 +8054,7 @@ async function initBusinessPanel() {
                 }
             }
 
-            const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612191649');
+            const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612191658');
             const blob = buildXlsxBlob([
                 {
                     name: t.export_sheet_receipts || (currentLang !== 'ru' ? 'Receipts' : 'Чеки'),

@@ -522,5 +522,7 @@
   "nav_tab_receipts": "Tšekid",
   "nav_tab_alerts": "Teated",
   "nav_tab_more": "Veel",
-  "skip_to_content": "Liigu sisu juurde"
+  "skip_to_content": "Liigu sisu juurde",
+  "item_serial_label": "IMEI / Seerianr",
+  "item_serial_placeholder": "Valikuline — nt 358912104829104"
 }

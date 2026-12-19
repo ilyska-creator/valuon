@@ -64,6 +64,7 @@ export interface CanonicalItemV2 extends CanonicalItemV1 {
   itemKind?: unknown;
   discountRate?: unknown;
   warrantyDays?: unknown;
+  serialNumber?: unknown;
 }
 
 const canonicalItemLineV1 = (item: CanonicalItemV1): string =>
@@ -101,7 +102,7 @@ const canonicalItemLineV2 = (item: CanonicalItemV2): string => {
   const warrantyToken = Number.isFinite(wDays) && wDays > 0
     ? `${wDays}d`
     : canonicalInt(item.warrantyMonths ?? 0);
-  return [
+  const parts = [
     canonicalText(item.itemName),
     canonicalItemKind(item.itemKind),
     canonicalQty(item.qty),
@@ -111,7 +112,12 @@ const canonicalItemLineV2 = (item: CanonicalItemV2): string => {
     warrantyToken,
     canonicalAmount(item.netTotal),
     canonicalAmount(item.vatAmount),
-  ].join("~");
+  ];
+  const sn = String(item.serialNumber ?? "").trim();
+  if (sn) {
+    parts.push(`sn:${canonicalText(sn)}`);
+  }
+  return parts.join("~");
 };
 
 export function buildSignaturePayloadV2(params: {

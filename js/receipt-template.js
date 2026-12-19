@@ -5,7 +5,7 @@
 // are in different trust domains (a shop's item/store name ends up
 // rendered in a *buyer's* browser when they download their receipt).
 
-import { getCustomerContactLines, formatPhoneDisplay } from './phone-utils.js?v=202612191649';
+import { getCustomerContactLines, formatPhoneDisplay } from './phone-utils.js?v=202612191658';
 
 const FONTS_LINK_ID = 'valuon-receipt-fonts';
 const CARD_WIDTH = 800; // css px — the layout units below assume this width
@@ -574,6 +574,19 @@ function itemRow(item, isLast, moneyFn, dict) {
         }, { text: dict.serviceBadge }));
     }
     nameCell.appendChild(titleWrap);
+    const serialStr = typeof item.serial_number === 'string' ? item.serial_number.trim() : '';
+    if (serialStr) {
+        const snDiv = el('div', {
+            fontSize: '11.5px',
+            fontFamily: FONT_MONO,
+            color: COLORS.secondary,
+            marginBottom: '3px',
+            overflowWrap: 'break-word',
+        });
+        snDiv.appendChild(el('span', { color: COLORS.muted }, { text: 'IMEI / S/N: ' }));
+        snDiv.appendChild(document.createTextNode(serialStr));
+        nameCell.appendChild(snDiv);
+    }
     const wDays = Math.trunc(Number(item.warranty_days ?? item.warrantyDays ?? 0) || 0);
     const wMonths = Math.trunc(Number(item.warranty_months ?? item.warrantyMonths ?? 0) || 0);
     if (wDays > 0 || wMonths > 0) {

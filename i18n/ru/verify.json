@@ -150,5 +150,6 @@
   "timeline_live_now": "Проверено сейчас",
   "timeline_partial": "Частичный возврат ({amount})",
   "timeline_refunded": "Возврат ({amount})",
-  "timeline_voided": "Аннулирован магазином"
+  "timeline_voided": "Аннулирован магазином",
+  "item_serial_prefix": "IMEI / S/N"
 }

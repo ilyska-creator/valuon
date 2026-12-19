@@ -4239,7 +4239,8 @@ html:not([data-theme="dark"]) .bottom-nav {
         gap: 0.45rem 0.6rem;
     }
 
-    #create-receipt-modal .item-category {
+    #create-receipt-modal .item-category,
+    #create-receipt-modal .item-serial {
         grid-column: 1 / -1;
     }
 
@@ -4316,7 +4317,8 @@ html:not([data-theme="dark"]) .bottom-nav {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
-    #create-receipt-modal .item-category {
+    #create-receipt-modal .item-category,
+    #create-receipt-modal .item-serial {
         grid-column: 1 / -1;
     }
 }
@@ -5993,6 +5995,29 @@ mark.search-hit {
     font-size: 0.75rem;
     color: var(--text-muted);
     font-variant-numeric: tabular-nums;
+}
+
+#create-receipt-modal .item-serial {
+    grid-column: 1 / -1;
+}
+
+#create-receipt-modal .item-serial input {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    letter-spacing: 0.02em;
+}
+
+.ledger-item-serial {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 0.72rem;
+    color: var(--text-main);
+    background: rgba(100, 116, 139, 0.1);
+    padding: 0.08rem 0.42rem;
+    border-radius: 5px;
+    letter-spacing: 0.01em;
+}
+
+[data-theme="dark"] .ledger-item-serial {
+    background: rgba(148, 163, 184, 0.14);
 }
 
 .ledger-item-col-qty {

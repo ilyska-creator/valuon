@@ -1,8 +1,8 @@
-import { supabase, SUPABASE_URL } from './supabase-client.js?v=202612191649';
-import { logError, copyTextToClipboard } from './security.js?v=202612191649';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612191649';
-import { morphCopyButton, haptic } from './ui-effects.js?v=202612191649';
-import './telegram-miniapp.js?v=202612191649';
+import { supabase, SUPABASE_URL } from './supabase-client.js?v=202612191658';
+import { logError, copyTextToClipboard } from './security.js?v=202612191658';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612191658';
+import { morphCopyButton, haptic } from './ui-effects.js?v=202612191658';
+import './telegram-miniapp.js?v=202612191658';
 
 const verifyTabsWrap = document.querySelector('.verify-tabs');
 const verifyTabIndicatorEl = document.getElementById('verify-tab-indicator');
@@ -1237,6 +1237,16 @@ function showResult(status, data, { isRerender = false } = {}) {
                     }
 
                     li.appendChild(mainRow);
+
+                    const serialStr = typeof it.serial_number === 'string' ? it.serial_number.trim() : '';
+                    if (serialStr) {
+                        const snSpan = document.createElement('span');
+                        snSpan.className = 'verify-item-serial';
+                        const snPrefixRaw = typeof window.t === 'function' ? window.t('item_serial_prefix') : '';
+                        const snPrefix = (snPrefixRaw && snPrefixRaw !== 'item_serial_prefix') ? snPrefixRaw : 'IMEI / S/N';
+                        snSpan.textContent = `${snPrefix}: ${serialStr}`;
+                        li.appendChild(snSpan);
+                    }
 
                     const wDays = Math.trunc(Number(it.warranty_days ?? it.warrantyDays ?? 0) || 0);
                     const wMonths = Math.trunc(Number(it.warranty_months ?? it.warrantyMonths ?? 0) || 0);

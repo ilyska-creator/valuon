@@ -315,7 +315,7 @@ Deno.serve(async (req: Request) => {
     const receiptNumParam = (url.searchParams.get("receipt_number") || "").trim();
 
     const selectCols =
-      "id, receipt_number, external_order_id, status, lifecycle_status, customer_email, customer_phone, net_total, vat_amount, gross_total, refunded_amount, currency, purchase_date, payment_method, short_code, claim_token, claim_expires_at, created_at, receipt_items(id, item_name, item_kind, qty, refunded_qty, unit_price, vat_rate, discount_rate, warranty_months, warranty_days, net_total, vat_amount, gross_total, category, sort_order)";
+      "id, receipt_number, external_order_id, status, lifecycle_status, customer_email, customer_phone, net_total, vat_amount, gross_total, refunded_amount, currency, purchase_date, payment_method, short_code, claim_token, claim_expires_at, created_at, receipt_items(id, item_name, item_kind, serial_number, qty, refunded_qty, unit_price, vat_rate, discount_rate, warranty_months, warranty_days, net_total, vat_amount, gross_total, category, sort_order)";
 
     if (idParam || extOrderParam || receiptNumParam) {
       let query = serviceClient
@@ -609,9 +609,11 @@ Deno.serve(async (req: Request) => {
       grossTotal = round2(netTotal + vatAmount);
     }
 
+    const serialRaw = typeof it.serial_number === "string" ? it.serial_number.trim().slice(0, 80) : "";
     return {
       item_name: String(it.item_name).trim(),
       item_kind: it.item_kind === "service" ? "service" : "product",
+      serial_number: serialRaw || null,
       qty,
       unit_price: unitPrice,
       vat_rate: vatRate,
@@ -682,6 +684,7 @@ Deno.serve(async (req: Request) => {
       items: computedItems.map((it) => ({
         itemName: it.item_name,
         itemKind: it.item_kind,
+        serialNumber: it.serial_number,
         qty: it.qty,
         unitPrice: it.unit_price,
         discountRate: it.discount_rate,
