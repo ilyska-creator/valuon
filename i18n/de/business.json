@@ -524,5 +524,6 @@
   "nav_tab_more": "Mehr",
   "skip_to_content": "Zum Inhalt springen",
   "item_serial_label": "IMEI / Seriennr.",
-  "item_serial_placeholder": "Optional — z. B. 358912104829104"
+  "item_serial_placeholder": "Optional — z. B. 358912104829104",
+  "btn_split_serial_rows": "In {n} Zeilen (je 1 Stk.) aufteilen"
 }

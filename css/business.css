@@ -6006,6 +6006,49 @@ mark.search-hit {
     letter-spacing: 0.02em;
 }
 
+.btn-split-serial-rows {
+    margin-top: 0.35rem;
+    align-self: flex-start;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.32rem 0.68rem;
+    border-radius: 8px;
+    border: 1px dashed rgba(59, 130, 246, 0.45);
+    background: rgba(59, 130, 246, 0.08);
+    color: var(--primary, #2563eb);
+    font-size: 0.76rem;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+    transition: background 0.16s ease, border-color 0.16s ease, transform 0.14s ease;
+    touch-action: manipulation;
+}
+
+.btn-split-serial-rows:hover {
+    background: rgba(59, 130, 246, 0.15);
+    border-color: var(--primary, #2563eb);
+}
+
+.btn-split-serial-rows:active {
+    transform: scale(0.97);
+}
+
+.btn-split-serial-rows.is-hidden {
+    display: none;
+}
+
+[data-theme="dark"] .btn-split-serial-rows {
+    background: rgba(59, 130, 246, 0.14);
+    border-color: rgba(96, 165, 250, 0.42);
+    color: #93c5fd;
+}
+
+[data-theme="dark"] .btn-split-serial-rows:hover {
+    background: rgba(59, 130, 246, 0.22);
+    border-color: rgba(96, 165, 250, 0.72);
+}
+
 .ledger-item-serial {
     font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
     font-size: 0.72rem;

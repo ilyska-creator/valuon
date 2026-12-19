@@ -524,5 +524,6 @@
   "nav_tab_more": "Ещё",
   "skip_to_content": "Перейти к содержимому",
   "item_serial_label": "IMEI / Серийный №",
-  "item_serial_placeholder": "Необязательно — напр. 358912104829104"
+  "item_serial_placeholder": "Необязательно — напр. 358912104829104",
+  "btn_split_serial_rows": "Разбить на {n} строк по 1 шт."
 }

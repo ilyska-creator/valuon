@@ -1,18 +1,18 @@
-import { requireAuth } from './dashboard-auth.js?v=202612191707';
+import { requireAuth } from './dashboard-auth.js?v=202612191800';
 let _receiptGenMod = null;
 let _receiptGenPromise = null;
 function loadReceiptGenerator() {
     if (_receiptGenMod) return Promise.resolve(_receiptGenMod);
     if (!_receiptGenPromise) {
-        _receiptGenPromise = import('./receipt-generator.js?v=202612191707').then((mod) => {
+        _receiptGenPromise = import('./receipt-generator.js?v=202612191800').then((mod) => {
             _receiptGenMod = mod;
             return mod;
         });
     }
     return _receiptGenPromise;
 }
-import { escapeHtml, logError, pluralRu, copyTextToClipboard } from './security.js?v=202612191707';
-import { attachModalA11y } from './modal-a11y.js?v=202612191707';
+import { escapeHtml, logError, pluralRu, copyTextToClipboard } from './security.js?v=202612191800';
+import { attachModalA11y } from './modal-a11y.js?v=202612191800';
 import {
     normalizePhone,
     splitPhone,
@@ -26,10 +26,10 @@ import {
     escapeIlikePattern,
     quotePostgrestLiteral,
     fetchCurrentUserPhone
-} from './phone-utils.js?v=202612191707';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612191707';
-import { parseLocalDate } from './warranty-utils.js?v=202612191707';
-import { haptic, morphCopyButton, openQrFullscreen } from './ui-effects.js?v=202612191707';
+} from './phone-utils.js?v=202612191800';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612191800';
+import { parseLocalDate } from './warranty-utils.js?v=202612191800';
+import { haptic, morphCopyButton, openQrFullscreen } from './ui-effects.js?v=202612191800';
 
 const round2 = (v) => Math.round((v + Number.EPSILON) * 100) / 100;
 
@@ -1565,7 +1565,111 @@ async function initBusinessPanel() {
         updateSubmitLabel();
     }
 
-    itemsList?.addEventListener('input', updateTotalPreview);
+    function syncRowSplitSerialHint(row) {
+        if (!row) return;
+        const btn = row.querySelector('[data-split-serial-btn]');
+        if (!btn) return;
+        const rawQty = Math.floor(Number(row.querySelector('[data-field="qty"]')?.value || 0));
+        const serialInput = row.querySelector('[data-field="serial_number"]');
+        const hasSerialOrFocus = Boolean(serialInput && (serialInput.value.trim().length > 0 || document.activeElement === serialInput));
+        const shouldShow = rawQty >= 2 && rawQty <= 20 && hasSerialOrFocus;
+        btn.classList.toggle('is-hidden', !shouldShow);
+        if (shouldShow) {
+            const t = bizT();
+            const tpl = t.btn_split_serial_rows || (bizLang() !== 'ru' ? 'Split into {n} rows (1 each)' : 'Разбить на {n} строк по 1 шт.');
+            btn.innerHTML = `<i class="fa-solid fa-layer-group" aria-hidden="true"></i> <span>${escapeHtml(tpl.replace('{n}', String(rawQty)))}</span>`;
+        }
+    }
+
+    function splitRowByQty(row) {
+        if (!row || !itemsList) return;
+        const qtyInput = row.querySelector('[data-field="qty"]');
+        const count = Math.floor(Number(qtyInput?.value || 0));
+        if (!Number.isFinite(count) || count < 2 || count > 20) return;
+
+        const kind = row.querySelector('[data-field="item_kind"]')?.value === 'service' ? 'service' : 'product';
+        const itemName = row.querySelector('[data-field="item_name"]')?.value || '';
+        const priceVal = row.querySelector('[data-field="price"]')?.value || '';
+        const vatVal = row.querySelector('[data-field="vat_rate"]')?.value || '';
+        const wUnit = row.querySelector('[data-field="warranty_unit"]')?.value === 'days' ? 'days' : 'months';
+        const wVal = row.querySelector('[data-field="warranty_months"]')?.value || '';
+        const discVal = row.querySelector('[data-field="discount"]')?.value || '';
+        const catVal = row.querySelector('[data-field="category"]')?.value || '';
+        const rawSerial = (row.querySelector('[data-field="serial_number"]')?.value || '').trim();
+        const serialParts = rawSerial
+            ? rawSerial.split(/[,;\n]+/).map((s) => s.trim()).filter(Boolean)
+            : [];
+
+        if (qtyInput) qtyInput.value = '1';
+        const firstSerialInput = row.querySelector('[data-field="serial_number"]');
+        if (firstSerialInput) firstSerialInput.value = serialParts[0] || '';
+        syncRowSplitSerialHint(row);
+
+        let insertAfter = row;
+        let secondRowSerialInput = null;
+        for (let i = 1; i < count; i++) {
+            addItemRow(false, { scroll: false });
+            const newRow = itemsList.lastElementChild;
+            if (!newRow) break;
+            if (insertAfter.nextSibling !== newRow) {
+                itemsList.insertBefore(newRow, insertAfter.nextSibling);
+            }
+            setRowItemKind(newRow, kind);
+            const nameEl = newRow.querySelector('[data-field="item_name"]');
+            if (nameEl) nameEl.value = itemName;
+            const qEl = newRow.querySelector('[data-field="qty"]');
+            if (qEl) qEl.value = '1';
+            const pEl = newRow.querySelector('[data-field="price"]');
+            if (pEl) pEl.value = priceVal;
+            const vEl = newRow.querySelector('[data-field="vat_rate"]');
+            if (vEl) vEl.value = vatVal;
+            setRowWarrantyUnit(newRow, wUnit);
+            const wEl = newRow.querySelector('[data-field="warranty_months"]');
+            if (wEl) wEl.value = wVal;
+            syncRowWarrantyChips(newRow);
+            const dEl = newRow.querySelector('[data-field="discount"]');
+            if (dEl) dEl.value = discVal;
+            const cEl = newRow.querySelector('[data-field="category"]');
+            if (cEl) {
+                cEl.value = catVal;
+                if (cEl._cs) cEl._cs.refresh();
+            }
+            const sEl = newRow.querySelector('[data-field="serial_number"]');
+            if (sEl) {
+                sEl.value = serialParts[i] || '';
+                if (i === 1) secondRowSerialInput = sEl;
+            }
+            insertAfter = newRow;
+        }
+
+        haptic('selection');
+        updateRemoveButtonsState();
+        renumberRows();
+        updateTotalPreview();
+        scheduleDraftSave();
+        if (secondRowSerialInput && window.innerWidth > 768) {
+            secondRowSerialInput.focus();
+        }
+    }
+
+    itemsList?.addEventListener('input', (e) => {
+        updateTotalPreview();
+        const row = e.target?.closest?.('[data-item-row]');
+        if (row && (e.target.matches('[data-field="qty"]') || e.target.matches('[data-field="serial_number"]'))) {
+            syncRowSplitSerialHint(row);
+        }
+    });
+    itemsList?.addEventListener('focusin', (e) => {
+        if (e.target?.matches?.('[data-field="serial_number"]')) {
+            syncRowSplitSerialHint(e.target.closest('[data-item-row]'));
+        }
+    });
+    itemsList?.addEventListener('focusout', (e) => {
+        if (e.target?.matches?.('[data-field="serial_number"]')) {
+            const row = e.target.closest('[data-item-row]');
+            setTimeout(() => syncRowSplitSerialHint(row), 120);
+        }
+    });
     addItemBtn?.addEventListener('click', () => {
         addItemRow(true, { scroll: true });
     });
@@ -1585,6 +1689,12 @@ async function initBusinessPanel() {
     }
 
     itemsList?.addEventListener('click', (e) => {
+        const splitBtn = e.target.closest('[data-split-serial-btn]');
+        if (splitBtn) {
+            e.preventDefault();
+            splitRowByQty(splitBtn.closest('[data-item-row]'));
+            return;
+        }
         const unitBtn = e.target.closest('.item-warranty .warranty-unit-btn');
         if (unitBtn) {
             e.preventDefault();
@@ -4166,7 +4276,7 @@ async function initBusinessPanel() {
     document.getElementById('open-file-import-catalog-btn')?.addEventListener('click', async () => {
         if (!currentShop || !currentClient) return;
         try {
-            const { openCatalogFileImportModal } = await import('./catalog-import.js?v=202612191707');
+            const { openCatalogFileImportModal } = await import('./catalog-import.js?v=202612191800');
             openCatalogFileImportModal({
                 getShop: () => currentShop,
                 getClient: () => currentClient,
@@ -8054,7 +8164,7 @@ async function initBusinessPanel() {
                 }
             }
 
-            const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612191707');
+            const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612191800');
             const blob = buildXlsxBlob([
                 {
                     name: t.export_sheet_receipts || (currentLang !== 'ru' ? 'Receipts' : 'Чеки'),
