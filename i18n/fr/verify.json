@@ -69,7 +69,7 @@
   "crypto_version_v2": "v2 · Renforcé",
   "crypto_version_v1": "v1 · Historique",
   "crypto_scope": "Données protégées",
-  "crypto_scope_v2": "N° de reçu, articles, remises, TVA, devise, paiement, caisse, date, N° fiscal",
+  "crypto_scope_v2": "N° de reçu, articles, IMEI / N° série, remises, TVA, devise, paiement, caisse, date, N° fiscal",
   "crypto_scope_v1": "Articles, totaux, TVA, date, N° fiscal",
   "crypto_sig": "Signature (sig)",
   "crypto_verified_at": "Vérifié le",

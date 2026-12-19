@@ -69,7 +69,7 @@
   "crypto_version_v2": "v2 · Gehärtet",
   "crypto_version_v1": "v1 · Legacy",
   "crypto_scope": "Geschützte Daten",
-  "crypto_scope_v2": "Beleg-Nr., Positionen, Rabatte, MwSt., Währung, Zahlung, Kasse, Datum, Steuernummer",
+  "crypto_scope_v2": "Beleg-Nr., Positionen, IMEI / S/N, Rabatte, MwSt., Währung, Zahlung, Kasse, Datum, Steuernummer",
   "crypto_scope_v1": "Positionen, Summen, MwSt., Datum, Steuernummer",
   "crypto_sig": "Signatur (sig)",
   "crypto_verified_at": "Geprüft am",

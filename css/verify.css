@@ -1018,6 +1018,7 @@ html.verify-auto-hash .verify-hash-loading,
 .verify-result.is-demo-switching h3,
 .verify-result.is-demo-switching > p,
 .verify-result.is-demo-switching .verify-badge,
+.verify-result.is-demo-swapped.is-demo-switching .verify-badge.verified,
 .verify-result.is-demo-switching .result-details,
 .verify-result.is-demo-switching .verify-timeline {
     animation: verifyDemoSwap 0.26s cubic-bezier(0.22, 1, 0.36, 1) both;

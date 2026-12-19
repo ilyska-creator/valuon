@@ -69,7 +69,7 @@
   "crypto_version_v2": "v2 · Tugevdatud",
   "crypto_version_v1": "v1 · Vanem",
   "crypto_scope": "Kaitstud andmed",
-  "crypto_scope_v2": "Kviitung nr, tooted, allahindlused, KM, valuuta, makse, kassa, kuupäev, registrikood",
+  "crypto_scope_v2": "Kviitung nr, tooted, IMEI / S/N, allahindlused, KM, valuuta, makse, kassa, kuupäev, registrikood",
   "crypto_scope_v1": "Tooted, summad, KM, kuupäev, registrikood",
   "crypto_sig": "Allkiri (sig)",
   "crypto_verified_at": "Kontrollitud",

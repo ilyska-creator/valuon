@@ -69,7 +69,7 @@
   "crypto_version_v2": "v2 · Reforzada",
   "crypto_version_v1": "v1 · Heredada",
   "crypto_scope": "Datos protegidos",
-  "crypto_scope_v2": "N.º de recibo, artículos, descuentos, IVA, moneda, pago, caja, fecha, NIF/CIF",
+  "crypto_scope_v2": "N.º de recibo, artículos, IMEI / N.º serie, descuentos, IVA, moneda, pago, caja, fecha, NIF/CIF",
   "crypto_scope_v1": "Artículos, totales, IVA, fecha, NIF/CIF",
   "crypto_sig": "Firma (sig)",
   "crypto_verified_at": "Verificado el",

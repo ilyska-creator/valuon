@@ -1,8 +1,8 @@
-import { supabase, SUPABASE_URL } from './supabase-client.js?v=202612191658';
-import { logError, copyTextToClipboard } from './security.js?v=202612191658';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612191658';
-import { morphCopyButton, haptic } from './ui-effects.js?v=202612191658';
-import './telegram-miniapp.js?v=202612191658';
+import { supabase, SUPABASE_URL } from './supabase-client.js?v=202612191707';
+import { logError, copyTextToClipboard } from './security.js?v=202612191707';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612191707';
+import { morphCopyButton, haptic } from './ui-effects.js?v=202612191707';
+import './telegram-miniapp.js?v=202612191707';
 
 const verifyTabsWrap = document.querySelector('.verify-tabs');
 const verifyTabIndicatorEl = document.getElementById('verify-tab-indicator');

@@ -69,7 +69,7 @@
   "crypto_version_v2": "v2 · Hardened",
   "crypto_version_v1": "v1 · Legacy",
   "crypto_scope": "Protected data",
-  "crypto_scope_v2": "Receipt #, items, discounts, VAT, currency, payment, register, date, Tax ID",
+  "crypto_scope_v2": "Receipt #, items, IMEI / S/N, discounts, VAT, currency, payment, register, date, Tax ID",
   "crypto_scope_v1": "Items, totals, VAT, date, Tax ID",
   "crypto_sig": "Signature (sig)",
   "crypto_verified_at": "Verified at",
