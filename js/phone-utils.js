@@ -732,7 +732,7 @@ export function buildBuyerReceiptOrFilter({ userId, email, phone }) {
 export async function fetchCurrentUserPhone(client, userId) {
     if (!client || !userId) return null;
     try {
-        const { getCurrentProfile } = await import('./dashboard-auth.js?v=202612171244');
+        const { getCurrentProfile } = await import('./dashboard-auth.js?v=202612191649');
         const data = await getCurrentProfile(client, userId);
         if (data?.phone_verified === true && data?.phone) {
             return String(data.phone).trim();

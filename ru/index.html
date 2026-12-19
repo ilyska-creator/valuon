@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <script>(function(){var L=["en","et","de","fr","es","ru"];function n(v){var c=String(v||"").toLowerCase().split(/[-_]/)[0];return L.indexOf(c)!==-1?c:"";}function d(){try{var a=(navigator.languages&&navigator.languages.length)?navigator.languages:[navigator.language||""];for(var i=0;i<a.length;i++){var m=n(a[i]);if(m)return m;}}catch(_){}return"en";}function g(){var u=/^\/(et|de|fr|es|ru)(?:\/|$)/i.exec(location.pathname||"");if(u)return u[1].toLowerCase();try{var s=n(localStorage.getItem("valuon-lang"));if(s)return s;}catch(_){}return d();}window.getValuonLang=g;try{document.documentElement.lang=g();}catch(_){}})();</script>
-    <script defer src="/js/i18n.js?v=202612171244" data-i18n-ns="index"></script>
+    <script defer src="/js/i18n.js?v=202612191649" data-i18n-ns="index"></script>
     <title>Valuon — Цифровые чеки и учёт гарантий</title>
     <meta name="description"
         content="Храните цифровые чеки в облаке, отслеживайте сроки гарантии автоматически и проверяйте защищённые QR-чеки за секунду. Бесплатно для покупателей.">
@@ -190,7 +190,7 @@
         <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     </noscript>
 
-    <link rel="stylesheet" href="/css/style.css?v=202612171244">
+    <link rel="stylesheet" href="/css/style.css?v=202612191649">
     <link rel="icon" href="/favicon.ico" sizes="any">
     <link rel="icon" type="image/png" sizes="48x48" href="/assets/icons/favicon-48.png">
     <link rel="icon" type="image/png" sizes="192x192" href="/assets/icons/icon-192.png">
@@ -239,7 +239,7 @@
                 <div class="hero-text fade-in-up">
                     <h1 data-i18n="hero_title">Чеки, которым <br>можно доверять.</h1>
 
-                    <p data-i18n="hero_desc">Не выцветает и не теряется. Подписан уникальным ключом Ed25519 магазина — любая правка ломает проверку, а возврат обновляется за секунды.</p>
+                    <p data-i18n="hero_desc">Не выцветает и не теряется. Защищён цифровой подписью магазина — любая правка ломает проверку, а возврат обновляется за секунды.</p>
 
                     <div class="hero-actions">
                         <a href="/register" class="btn btn-primary large">
@@ -406,7 +406,7 @@
                                         <div class="qr-result-icon" id="hero-demo-icon"><i class="fa-solid fa-circle-check"></i></div>
                                         <div class="qr-result-text">
                                             <strong id="hero-demo-title" data-i18n="demo_qr_verified">Чек подлинный</strong>
-                                            <span class="result-store" data-i18n="demo_store">Nordic Tech · Таллин</span>
+                                            <span class="result-store" data-i18n="demo_store">iFix Lab · Таллин</span>
                                         </div>
                                     </div>
 
@@ -414,7 +414,7 @@
                                         <div class="demo-panel demo-panel--active">
                                             <div class="qr-signature-badge">
                                                 <i class="fa-solid fa-shield-halved"></i>
-                                                <span data-i18n="demo_badge_active">Активен · гарантия 22 мес</span>
+                                                <span data-i18n="demo_badge_active">Активен · гарантия 180 дн</span>
                                             </div>
                                             <div class="demo-warranty-bar" aria-hidden="true">
                                                 <span class="demo-warranty-bar-fill"></span>
@@ -445,21 +445,21 @@
                                     <div class="qr-result-divider"></div>
                                     <div class="qr-result-items">
                                         <div class="result-item">
-                                            <span class="ri-name" data-i18n="demo_item1">MacBook Air M4</span>
-                                            <span class="ri-qty">1 × <span class="ri-price">€1,249</span></span>
+                                            <span class="ri-name" data-i18n="demo_item1">Экран iPhone 15 Pro</span>
+                                            <span class="ri-qty">1 × <span class="ri-price" data-i18n="demo_price1">€249</span></span>
                                         </div>
                                         <div class="result-item">
-                                            <span class="ri-name" data-i18n="demo_item2">Кабель MagSafe</span>
-                                            <span class="ri-qty">1 × <span class="ri-price">€99</span></span>
+                                            <span class="ri-name" data-i18n="demo_item2">Замена батареи</span>
+                                            <span class="ri-qty">1 × <span class="ri-price" data-i18n="demo_price2">€69</span></span>
                                         </div>
                                         <div class="result-item">
-                                            <span class="ri-name" data-i18n="demo_item3">AppleCare+</span>
-                                            <span class="ri-qty">1 × <span class="ri-price">€249</span></span>
+                                            <span class="ri-name" data-i18n="demo_item3">Влагозащитная проклейка</span>
+                                            <span class="ri-qty">1 × <span class="ri-price" data-i18n="demo_price3">€20</span></span>
                                         </div>
                                     </div>
                                     <div class="qr-result-total">
                                         <span data-i18n="demo_total_label">Итого:</span>
-                                        <span class="total-amount">€1,597</span>
+                                        <span class="total-amount" data-i18n="demo_total_amount">€338</span>
                                     </div>
                                 </div>
                             </div>
@@ -913,16 +913,16 @@
         </div>
     </footer>
 
-    <script defer src="/js/theme.js?v=202612171244"></script>
-    <script defer src="/js/rotating-loader.js?v=202612171244"></script>
-    <script defer src="/js/animations.js?v=202612171244"></script>
-    <script defer src="/js/index-ui.js?v=202612171244"></script>
-    <script type="module" src="/js/script.js?v=202612171244"></script>
-    <script defer src="/js/cookie-banner.js?v=202612171244"></script>
+    <script defer src="/js/theme.js?v=202612191649"></script>
+    <script defer src="/js/rotating-loader.js?v=202612191649"></script>
+    <script defer src="/js/animations.js?v=202612191649"></script>
+    <script defer src="/js/index-ui.js?v=202612191649"></script>
+    <script type="module" src="/js/script.js?v=202612191649"></script>
+    <script defer src="/js/cookie-banner.js?v=202612191649"></script>
     <script>  window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
     </script>
     <script defer src="/_vercel/insights/script.js"></script>
-    <script defer src="/js/pwa.js?v=202612171244"></script>
+    <script defer src="/js/pwa.js?v=202612191649"></script>
 </body>
 
 </html>

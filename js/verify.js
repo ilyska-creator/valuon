@@ -1,8 +1,8 @@
-import { supabase, SUPABASE_URL } from './supabase-client.js?v=202612171244';
-import { logError, copyTextToClipboard } from './security.js?v=202612171244';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612171244';
-import { morphCopyButton, haptic } from './ui-effects.js?v=202612171244';
-import './telegram-miniapp.js?v=202612171244';
+import { supabase, SUPABASE_URL } from './supabase-client.js?v=202612191649';
+import { logError, copyTextToClipboard } from './security.js?v=202612191649';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612191649';
+import { morphCopyButton, haptic } from './ui-effects.js?v=202612191649';
+import './telegram-miniapp.js?v=202612191649';
 
 const verifyTabsWrap = document.querySelector('.verify-tabs');
 const verifyTabIndicatorEl = document.getElementById('verify-tab-indicator');
@@ -1452,7 +1452,7 @@ function buildDemoReceiptPayload(mode = 'active') {
         receipt: {
             receiptNumber: 100842,
             purchaseDate: purchaseDateIso,
-            currency: 'EUR',
+            currency: 'GBP',
             grossTotal: 1597.00,
             netTotal: 1330.83,
             vatAmount: 266.17,
@@ -1490,7 +1490,7 @@ function buildDemoReceiptPayload(mode = 'active') {
             ],
         },
         shop: {
-            shopName: 'Apex Audio',
+            shopName: 'Regent Tech Store',
             taxId: 'GB394812045',
             address: '142 Regent St, London',
             country: 'United Kingdom',
