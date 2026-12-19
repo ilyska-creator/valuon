@@ -525,5 +525,8 @@
   "skip_to_content": "Skip to content",
   "item_serial_label": "IMEI / Serial No.",
   "item_serial_placeholder": "Optional — e.g. 358912104829104",
-  "btn_split_serial_rows": "Split into {n} rows (1 each)"
+  "btn_split_serial_rows": "Split into {n} rows (1 each)",
+  "email_quota_today": "Auto-email receipt · {used}/{limit} today",
+  "email_quota_reached": "Daily email limit reached ({used}/{limit}) — QR & WhatsApp still work",
+  "success_email_sent": "Sent to email"
 }

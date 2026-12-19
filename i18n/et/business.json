@@ -525,5 +525,8 @@
   "skip_to_content": "Liigu sisu juurde",
   "item_serial_label": "IMEI / Seerianr",
   "item_serial_placeholder": "Valikuline — nt 358912104829104",
-  "btn_split_serial_rows": "Jaga {n} reaks (1 tk real)"
+  "btn_split_serial_rows": "Jaga {n} reaks (1 tk real)",
+  "email_quota_today": "Automaatne e-kiri · {used}/{limit} täna",
+  "email_quota_reached": "Päevalimiit täis ({used}/{limit}) — QR ja WhatsApp töötavad",
+  "success_email_sent": "Saadetud e-postile"
 }

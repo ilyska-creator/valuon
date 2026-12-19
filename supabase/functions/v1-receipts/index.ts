@@ -13,6 +13,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 import { buildSignaturePayloadV2 } from "../_shared/receipt-signature.ts";
 import { extractClientIp } from "../_shared/ip.ts";
+import { sendReceiptEmailWithQuota } from "../_shared/receipt-email.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -768,6 +769,21 @@ Deno.serve(async (req: Request) => {
   shortCode = (result.short_code as string | null) ?? shortCode;
   const claimExpiresAt = (result.claim_expires_at as string | null) ?? null;
 
+  const emailResult = resolvedEmail
+    ? await sendReceiptEmailWithQuota(serviceClient, {
+        shopId: auth.shopId,
+        shopName: auth.shop.shop_name,
+        toEmail: resolvedEmail,
+        receiptNumber: Number(result.receipt_number ?? receiptNumber),
+        currency: shopCurrency,
+        grossTotal,
+        purchaseDate,
+        shortCode,
+        claimToken,
+        items: computedItems,
+      })
+    : { sent: false, provider: null, reason: "no_email" };
+
   return json(
     formatReceiptResponse(
       {
@@ -789,7 +805,11 @@ Deno.serve(async (req: Request) => {
         claim_token: claimToken,
         claim_expires_at: claimExpiresAt,
       },
-      { idempotent_replay: false },
+      {
+        idempotent_replay: false,
+        email_sent: emailResult.sent,
+        email_quota: emailResult.quota ?? null,
+      },
     ),
     201,
   );

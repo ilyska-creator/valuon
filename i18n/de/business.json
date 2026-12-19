@@ -525,5 +525,8 @@
   "skip_to_content": "Zum Inhalt springen",
   "item_serial_label": "IMEI / Seriennr.",
   "item_serial_placeholder": "Optional — z. B. 358912104829104",
-  "btn_split_serial_rows": "In {n} Zeilen (je 1 Stk.) aufteilen"
+  "btn_split_serial_rows": "In {n} Zeilen (je 1 Stk.) aufteilen",
+  "email_quota_today": "Automatischer E-Mail-Beleg · {used}/{limit} heute",
+  "email_quota_reached": "Tageslimit erreicht ({used}/{limit}) — QR & WhatsApp weiterhin aktiv",
+  "success_email_sent": "Per E-Mail gesendet"
 }

@@ -6049,6 +6049,68 @@ mark.search-hit {
     border-color: rgba(96, 165, 250, 0.72);
 }
 
+.email-quota-pill {
+    margin-top: 0.4rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.38rem;
+    padding: 0.22rem 0.6rem;
+    border-radius: 999px;
+    background: rgba(16, 185, 129, 0.1);
+    color: #047857;
+    font-size: 0.73rem;
+    font-weight: 600;
+    line-height: 1.35;
+    font-variant-numeric: tabular-nums;
+}
+
+.email-quota-pill.is-hidden {
+    display: none;
+}
+
+.email-quota-pill.is-warn {
+    background: rgba(245, 158, 11, 0.14);
+    color: #b45309;
+}
+
+.email-quota-pill.is-limit {
+    background: rgba(239, 68, 68, 0.12);
+    color: #b91c1c;
+}
+
+[data-theme="dark"] .email-quota-pill {
+    background: rgba(16, 185, 129, 0.16);
+    color: #34d399;
+}
+
+[data-theme="dark"] .email-quota-pill.is-warn {
+    background: rgba(245, 158, 11, 0.18);
+    color: #fbbf24;
+}
+
+[data-theme="dark"] .email-quota-pill.is-limit {
+    background: rgba(239, 68, 68, 0.18);
+    color: #fca5a5;
+}
+
+.success-email-sent-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    margin-top: 0.2rem;
+    padding: 0.12rem 0.5rem;
+    border-radius: 999px;
+    background: rgba(16, 185, 129, 0.12);
+    color: #059669;
+    font-size: 0.71rem;
+    font-weight: 600;
+}
+
+[data-theme="dark"] .success-email-sent-badge {
+    background: rgba(16, 185, 129, 0.18);
+    color: #34d399;
+}
+
 .ledger-item-serial {
     font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
     font-size: 0.72rem;

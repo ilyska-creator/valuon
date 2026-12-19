@@ -1,18 +1,18 @@
-import { requireAuth } from './dashboard-auth.js?v=202612191800';
+import { requireAuth } from './dashboard-auth.js?v=202612191825';
 let _receiptGenMod = null;
 let _receiptGenPromise = null;
 function loadReceiptGenerator() {
     if (_receiptGenMod) return Promise.resolve(_receiptGenMod);
     if (!_receiptGenPromise) {
-        _receiptGenPromise = import('./receipt-generator.js?v=202612191800').then((mod) => {
+        _receiptGenPromise = import('./receipt-generator.js?v=202612191825').then((mod) => {
             _receiptGenMod = mod;
             return mod;
         });
     }
     return _receiptGenPromise;
 }
-import { escapeHtml, logError, pluralRu, copyTextToClipboard } from './security.js?v=202612191800';
-import { attachModalA11y } from './modal-a11y.js?v=202612191800';
+import { escapeHtml, logError, pluralRu, copyTextToClipboard } from './security.js?v=202612191825';
+import { attachModalA11y } from './modal-a11y.js?v=202612191825';
 import {
     normalizePhone,
     splitPhone,
@@ -26,10 +26,10 @@ import {
     escapeIlikePattern,
     quotePostgrestLiteral,
     fetchCurrentUserPhone
-} from './phone-utils.js?v=202612191800';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612191800';
-import { parseLocalDate } from './warranty-utils.js?v=202612191800';
-import { haptic, morphCopyButton, openQrFullscreen } from './ui-effects.js?v=202612191800';
+} from './phone-utils.js?v=202612191825';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612191825';
+import { parseLocalDate } from './warranty-utils.js?v=202612191825';
+import { haptic, morphCopyButton, openQrFullscreen } from './ui-effects.js?v=202612191825';
 
 const round2 = (v) => Math.round((v + Number.EPSILON) * 100) / 100;
 
@@ -2382,6 +2382,13 @@ async function initBusinessPanel() {
                     part.textContent = line;
                     emailEl.appendChild(part);
                 });
+                if (receiptData.email_sent) {
+                    const sentBadge = document.createElement('span');
+                    sentBadge.className = 'success-email-sent-badge';
+                    const sentLabel = t.success_email_sent || (bizLang() !== 'ru' ? 'Sent to email' : 'Отправлено на email');
+                    sentBadge.innerHTML = `<i class="fa-solid fa-paper-plane" aria-hidden="true"></i> ${escapeHtml(sentLabel)}`;
+                    emailEl.appendChild(sentBadge);
+                }
             }
         }
         if (paymentEl) {
@@ -4276,7 +4283,7 @@ async function initBusinessPanel() {
     document.getElementById('open-file-import-catalog-btn')?.addEventListener('click', async () => {
         if (!currentShop || !currentClient) return;
         try {
-            const { openCatalogFileImportModal } = await import('./catalog-import.js?v=202612191800');
+            const { openCatalogFileImportModal } = await import('./catalog-import.js?v=202612191825');
             openCatalogFileImportModal({
                 getShop: () => currentShop,
                 getClient: () => currentClient,
@@ -6777,6 +6784,44 @@ async function initBusinessPanel() {
         forceClose();
     }
 
+    let cachedEmailQuota = null;
+
+    function renderEmailQuotaPill(quota) {
+        const pill = document.getElementById('receipt-email-quota-pill');
+        if (!pill) return;
+        if (!quota || typeof quota.limit !== 'number') {
+            pill.classList.add('is-hidden');
+            return;
+        }
+        cachedEmailQuota = quota;
+        const used = Math.max(0, Number(quota.used) || 0);
+        const limit = Math.max(1, Number(quota.limit) || 30);
+        const isLimit = used >= limit;
+        const isWarn = !isLimit && used >= Math.max(1, limit - 5);
+        pill.classList.remove('is-hidden', 'is-warn', 'is-limit');
+        if (isLimit) pill.classList.add('is-limit');
+        else if (isWarn) pill.classList.add('is-warn');
+
+        const t = bizT();
+        const isEn = bizLang() !== 'ru';
+        const text = isLimit
+            ? (t.email_quota_reached || (isEn ? 'Daily email limit reached ({used}/{limit}) — QR & WhatsApp still work' : 'Дневной лимит писем исчерпан ({used}/{limit}) — QR и WhatsApp работают'))
+            : (t.email_quota_today || (isEn ? 'Auto-email receipt · {used}/{limit} today' : 'Автоотправка на email · {used}/{limit} сегодня'));
+        const formatted = text.replace('{used}', String(used)).replace('{limit}', String(limit));
+        const iconCls = isLimit ? 'fa-solid fa-circle-exclamation' : 'fa-regular fa-paper-plane';
+        pill.innerHTML = `<i class="${iconCls}" aria-hidden="true"></i> <span>${escapeHtml(formatted)}</span>`;
+    }
+
+    async function refreshShopEmailQuota() {
+        if (!currentShop?.id) return;
+        try {
+            const { data, error } = await client.rpc('get_shop_email_quota', { p_shop_id: currentShop.id });
+            if (!error && data && typeof data.limit === 'number') {
+                renderEmailQuotaPill(data);
+            }
+        } catch (_) { /* non-critical */ }
+    }
+
     function toggleModal(show, { resumeDraft = false } = {}) {
         if (!modal.el) return;
 
@@ -6792,6 +6837,8 @@ async function initBusinessPanel() {
             clearAllValidationState();
             hideAutocomplete();
             loadCustomerHistory();
+            if (cachedEmailQuota) renderEmailQuotaPill(cachedEmailQuota);
+            refreshShopEmailQuota();
             const draft = resumeDraft ? readDraft() : null;
             if (draft) {
                 applyDraft(draft);
@@ -7174,6 +7221,9 @@ async function initBusinessPanel() {
                     }
                 }
 
+                if (issued.email_quota && typeof issued.email_quota.limit === 'number') {
+                    renderEmailQuotaPill(issued.email_quota);
+                }
                 showSuccessScreen({
                     id: issued.id,
                     receipt_number: issued.receipt_number,
@@ -7181,6 +7231,7 @@ async function initBusinessPanel() {
                     customer_email: resolvedEmail,
                     customer_phone: resolvedPhone,
                     customer_user_id: issued.customer_user_id || null,
+                    email_sent: Boolean(issued.email_sent),
                     claim_token: issued.claim_token || null,
                     claim_expires_at: issued.claim_expires_at || null,
                     payment_method: fd.get('payment_method'),
@@ -8164,7 +8215,7 @@ async function initBusinessPanel() {
                 }
             }
 
-            const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612191800');
+            const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612191825');
             const blob = buildXlsxBlob([
                 {
                     name: t.export_sheet_receipts || (currentLang !== 'ru' ? 'Receipts' : 'Чеки'),

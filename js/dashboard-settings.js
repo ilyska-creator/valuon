@@ -1,16 +1,16 @@
-import { requireAuth, invalidateProfileCache, markExplicitLogout, resolveAppRoute } from './dashboard-auth.js?v=202612191800';
-import { isValidEmail, logError, copyTextToClipboard, setButtonSuccess, clearButtonSuccess } from './security.js?v=202612191800';
-import { refreshNotifBadge } from './dashboard-notifications.js?v=202612191800';
+import { requireAuth, invalidateProfileCache, markExplicitLogout, resolveAppRoute } from './dashboard-auth.js?v=202612191825';
+import { isValidEmail, logError, copyTextToClipboard, setButtonSuccess, clearButtonSuccess } from './security.js?v=202612191825';
+import { refreshNotifBadge } from './dashboard-notifications.js?v=202612191825';
 import {
     checkPasswordStrength,
     initPasswordStrength,
     initPasswordMatch
-} from './password-strength.js?v=202612191800';
-import { formatPhoneDisplay, buildBuyerReceiptOrFilter } from './phone-utils.js?v=202612191800';
-import { attachModalA11y } from './modal-a11y.js?v=202612191800';
-import { subscribeWebPush } from './push-helper.js?v=202612191800';
-import { isNoWarranty, calculateDaysLeft } from './warranty-utils.js?v=202612191800';
-import { isTelegramMiniApp } from './telegram-miniapp.js?v=202612191800';
+} from './password-strength.js?v=202612191825';
+import { formatPhoneDisplay, buildBuyerReceiptOrFilter } from './phone-utils.js?v=202612191825';
+import { attachModalA11y } from './modal-a11y.js?v=202612191825';
+import { subscribeWebPush } from './push-helper.js?v=202612191825';
+import { isNoWarranty, calculateDaysLeft } from './warranty-utils.js?v=202612191825';
+import { isTelegramMiniApp } from './telegram-miniapp.js?v=202612191825';
 
 function getSettingsLang() {
     return (window.getValuonLang ? window.getValuonLang() : 'en');
@@ -1555,7 +1555,7 @@ async function initSettings() {
                     window.showToast(t.export_data_success_json || (isRu ? 'Данные экспортированы в JSON' : 'Data exported to JSON'), 'success');
                 }
             } else {
-                const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612191800');
+                const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612191825');
                 const p = payload.profile || {};
                 const sheets = [
                     {

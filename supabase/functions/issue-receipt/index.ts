@@ -6,6 +6,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 import { buildCorsHeaders } from "../_shared/cors.ts";
 import { buildSignaturePayloadV2 } from "../_shared/receipt-signature.ts";
+import { sendReceiptEmailWithQuota } from "../_shared/receipt-email.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY")!;
@@ -594,6 +595,21 @@ Deno.serve(async (req: Request) => {
   shortCode = (result.short_code as string | null) ?? shortCode;
   const claimExpiresAt = (result.claim_expires_at as string | null) ?? null;
 
+  const emailResult = resolvedEmail
+    ? await sendReceiptEmailWithQuota(serviceClient, {
+        shopId,
+        shopName: shop.shop_name,
+        toEmail: resolvedEmail,
+        receiptNumber: Number(result.receipt_number ?? receiptNumber),
+        currency: shopCurrency,
+        grossTotal,
+        purchaseDate,
+        shortCode,
+        claimToken,
+        items: computedItems,
+      })
+    : { sent: false, provider: null, reason: "no_email" };
+
   return json({
     id: result.id,
     receipt_number: result.receipt_number,
@@ -610,5 +626,9 @@ Deno.serve(async (req: Request) => {
     short_code: shortCode,
     claim_token: claimToken,
     claim_expires_at: claimExpiresAt,
+    email_sent: emailResult.sent,
+    email_provider: emailResult.provider,
+    email_reason: emailResult.reason ?? null,
+    email_quota: emailResult.quota ?? null,
   }, 200, corsHeaders);
 });

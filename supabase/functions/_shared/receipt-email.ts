@@ -1,0 +1,368 @@
+// supabase/functions/_shared/receipt-email.ts
+//
+// Transactional digital receipt email delivery with per-shop daily quota (30/day)
+// and Resend (primary) -> Brevo (fallback, capped at 150/day globally to protect Supabase Auth emails).
+
+const SHOP_DAILY_EMAIL_LIMIT = 30;
+const BREVO_FALLBACK_GLOBAL_CAP = 150;
+const EMAIL_TIMEOUT_MS = 6500;
+const DEFAULT_APP_URL = "https://valuon.online";
+
+export interface ReceiptEmailItem {
+  item_name: string;
+  item_kind?: string | null;
+  serial_number?: string | null;
+  qty: number;
+  gross_total: number;
+  warranty_months?: number | null;
+  warranty_days?: number | null;
+}
+
+export interface SendReceiptEmailParams {
+  shopId: string;
+  shopName: string;
+  toEmail: string | null | undefined;
+  receiptNumber: number;
+  currency: string;
+  grossTotal: number;
+  purchaseDate: string;
+  shortCode: string | null;
+  claimToken?: string | null;
+  items: ReceiptEmailItem[];
+}
+
+export interface ReceiptEmailResult {
+  sent: boolean;
+  provider: "resend" | "brevo" | null;
+  reason?: string;
+  quota?: {
+    used: number;
+    limit: number;
+  };
+}
+
+function escapeHtml(val: unknown): string {
+  return String(val ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function formatMoney(amount: number, currency: string): string {
+  const code = String(currency || "EUR").trim().toUpperCase();
+  const num = Number.isFinite(amount) ? amount : 0;
+  try {
+    return new Intl.NumberFormat("en-GB", {
+      style: "currency",
+      currency: code,
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    }).format(num);
+  } catch {
+    return `${num.toFixed(2)} ${code}`;
+  }
+}
+
+function formatDate(raw: string): string {
+  const d = new Date(raw);
+  if (Number.isNaN(d.getTime())) return String(raw || "").slice(0, 10);
+  return d.toLocaleDateString("en-GB", { year: "numeric", month: "short", day: "numeric" });
+}
+
+function formatWarranty(it: ReceiptEmailItem): string {
+  const wDays = Math.trunc(Number(it.warranty_days ?? 0) || 0);
+  const wMonths = Math.trunc(Number(it.warranty_months ?? 0) || 0);
+  if (wDays > 0) return `${wDays}-day warranty`;
+  if (wMonths > 0) return `${wMonths}-month warranty`;
+  return "";
+}
+
+function parseFromHeader(raw: string): { raw: string; name: string; email: string } {
+  const cleaned = (raw || "").trim() || "Valuon Receipts <receipts@valuon.online>";
+  const m = cleaned.match(/^(.+?)\s*<([^<>@\s]+@[^<>@\s]+)>$/);
+  if (m) {
+    return {
+      raw: cleaned,
+      name: m[1].trim().replace(/^["']|["']$/g, "") || "Valuon Receipts",
+      email: m[2].trim(),
+    };
+  }
+  return {
+    raw: cleaned,
+    name: "Valuon Receipts",
+    email: cleaned.includes("@") ? cleaned : "receipts@valuon.online",
+  };
+}
+
+function buildVerifyUrl(shortCode: string | null, claimToken?: string | null): string {
+  const base = (Deno.env.get("APP_BASE_URL") || DEFAULT_APP_URL).replace(/\/+$/, "");
+  if (!shortCode) return `${base}/verify`;
+  const url = `${base}/r/${encodeURIComponent(shortCode)}`;
+  return claimToken ? `${url}#c=${encodeURIComponent(claimToken)}` : url;
+}
+
+function buildEmailContent(params: SendReceiptEmailParams) {
+  const shopName = String(params.shopName || "Merchant").trim();
+  const receiptLabel = `#RCP-${params.receiptNumber}`;
+  const totalFormatted = formatMoney(params.grossTotal, params.currency);
+  const dateFormatted = formatDate(params.purchaseDate);
+  const verifyUrl = buildVerifyUrl(params.shortCode, params.claimToken);
+
+  const subject = `Your digital receipt ${receiptLabel} from ${shopName} (${totalFormatted})`;
+
+  const itemsRowsHtml = (params.items || []).slice(0, 30).map((it) => {
+    const qty = Number(it.qty) || 1;
+    const linePrice = formatMoney(Number(it.gross_total) || 0, params.currency);
+    const sn = typeof it.serial_number === "string" && it.serial_number.trim()
+      ? it.serial_number.trim()
+      : "";
+    const warranty = formatWarranty(it);
+    const metaParts: string[] = [];
+    if (sn) metaParts.push(`IMEI / S/N: ${escapeHtml(sn)}`);
+    if (warranty) metaParts.push(escapeHtml(warranty));
+    const metaHtml = metaParts.length
+      ? `<div style="margin-top:3px;font-size:12px;color:#64748b;font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;">${metaParts.join(" · ")}</div>`
+      : "";
+    return `
+      <tr>
+        <td style="padding:10px 0;border-bottom:1px solid #f1f5f9;vertical-align:top;">
+          <div style="font-size:14px;font-weight:600;color:#0f172a;">${escapeHtml(it.item_name)} <span style="font-weight:500;color:#64748b;">×${qty}</span></div>
+          ${metaHtml}
+        </td>
+        <td style="padding:10px 0 10px 12px;border-bottom:1px solid #f1f5f9;vertical-align:top;text-align:right;white-space:nowrap;font-size:14px;font-weight:600;color:#0f172a;font-variant-numeric:tabular-nums;">
+          ${escapeHtml(linePrice)}
+        </td>
+      </tr>`;
+  }).join("");
+
+  const html = `<!doctype html>
+<html lang="en">
+<body style="margin:0;padding:0;background:#f8fafc;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#0f172a;">
+  <div style="padding:28px 14px;">
+    <div style="max-width:520px;margin:0 auto;background:#ffffff;border:1px solid #e2e8f0;border-radius:16px;overflow:hidden;">
+      <div style="padding:24px 24px 18px;border-bottom:1px solid #f1f5f9;">
+        <div style="display:inline-block;padding:4px 10px;border-radius:999px;background:#ecfdf5;color:#047857;font-size:11px;font-weight:700;letter-spacing:0.04em;text-transform:uppercase;margin-bottom:12px;">
+          Verified Digital Receipt
+        </div>
+        <h1 style="margin:0 0 6px;font-size:20px;font-weight:700;color:#0f172a;">${escapeHtml(shopName)}</h1>
+        <p style="margin:0;font-size:13px;color:#64748b;">
+          ${escapeHtml(receiptLabel)} · ${escapeHtml(dateFormatted)}
+        </p>
+      </div>
+
+      <div style="padding:18px 24px 8px;">
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border-collapse:collapse;">
+          ${itemsRowsHtml}
+          <tr>
+            <td style="padding:14px 0 6px;font-size:15px;font-weight:700;color:#0f172a;">Total</td>
+            <td style="padding:14px 0 6px;text-align:right;font-size:18px;font-weight:800;color:#0f172a;font-variant-numeric:tabular-nums;">${escapeHtml(totalFormatted)}</td>
+          </tr>
+        </table>
+      </div>
+
+      <div style="padding:16px 24px 24px;text-align:center;">
+        <a href="${escapeHtml(verifyUrl)}" target="_blank" rel="noopener noreferrer"
+           style="display:inline-block;padding:12px 24px;border-radius:10px;background:#2563eb;color:#ffffff;font-size:14px;font-weight:600;text-decoration:none;">
+          Verify &amp; Save Warranty
+        </a>
+        <p style="margin:14px 0 0;font-size:12px;line-height:1.5;color:#64748b;">
+          This receipt is protected by a tamper-proof digital signature. Open the link above anytime to verify authenticity, check live refund status, or track warranty expiry — no app required.
+        </p>
+      </div>
+    </div>
+
+    <div style="max-width:520px;margin:14px auto 0;text-align:center;font-size:11px;color:#94a3b8;">
+      Powered by <a href="https://valuon.online" style="color:#64748b;text-decoration:none;font-weight:600;">Valuon</a> · Tamper-proof digital receipts &amp; warranties
+    </div>
+  </div>
+</body>
+</html>`;
+
+  const itemsText = (params.items || []).slice(0, 30).map((it) => {
+    const qty = Number(it.qty) || 1;
+    const linePrice = formatMoney(Number(it.gross_total) || 0, params.currency);
+    const sn = typeof it.serial_number === "string" && it.serial_number.trim() ? ` [S/N: ${it.serial_number.trim()}]` : "";
+    const w = formatWarranty(it);
+    const wPart = w ? ` (${w})` : "";
+    return `- ${it.item_name} x${qty}${sn}${wPart}: ${linePrice}`;
+  }).join("\n");
+
+  const text = [
+    `${shopName} — Digital Receipt ${receiptLabel}`,
+    `Date: ${dateFormatted}`,
+    "",
+    itemsText,
+    "",
+    `Total: ${totalFormatted}`,
+    "",
+    `Verify & save warranty: ${verifyUrl}`,
+    "",
+    "Protected by a tamper-proof digital signature via Valuon (https://valuon.online).",
+  ].join("\n");
+
+  return { subject, html, text };
+}
+
+async function fetchWithTimeout(url: string, init: RequestInit): Promise<Response> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), EMAIL_TIMEOUT_MS);
+  try {
+    return await fetch(url, { ...init, signal: controller.signal });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function sendViaResend(
+  apiKey: string,
+  fromRaw: string,
+  toEmail: string,
+  subject: string,
+  html: string,
+  text: string,
+): Promise<boolean> {
+  const res = await fetchWithTimeout("https://api.resend.com/emails", {
+    method: "POST",
+    headers: {
+      "Authorization": `Bearer ${apiKey}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      from: fromRaw,
+      to: [toEmail],
+      subject,
+      html,
+      text,
+    }),
+  });
+  if (!res.ok) {
+    const errText = await res.text().catch(() => "");
+    console.warn("[receipt-email] Resend failed:", res.status, errText.slice(0, 200));
+    return false;
+  }
+  return true;
+}
+
+async function sendViaBrevo(
+  apiKey: string,
+  from: { name: string; email: string },
+  toEmail: string,
+  subject: string,
+  html: string,
+  text: string,
+): Promise<boolean> {
+  const res = await fetchWithTimeout("https://api.brevo.com/v3/smtp/email", {
+    method: "POST",
+    headers: {
+      "api-key": apiKey,
+      "Content-Type": "application/json",
+      "Accept": "application/json",
+    },
+    body: JSON.stringify({
+      sender: { name: from.name, email: from.email },
+      to: [{ email: toEmail }],
+      subject,
+      htmlContent: html,
+      textContent: text,
+    }),
+  });
+  if (!res.ok) {
+    const errText = await res.text().catch(() => "");
+    console.warn("[receipt-email] Brevo fallback failed:", res.status, errText.slice(0, 200));
+    return false;
+  }
+  return true;
+}
+
+export async function sendReceiptEmailWithQuota(
+  // deno-lint-ignore no-explicit-any
+  serviceClient: any,
+  params: SendReceiptEmailParams,
+): Promise<ReceiptEmailResult> {
+  const toEmail = String(params.toEmail || "").trim().toLowerCase();
+  if (!toEmail) {
+    return { sent: false, provider: null, reason: "no_email" };
+  }
+
+  const resendKey = (Deno.env.get("EMAIL_RECEIPTS_RESEND_API_KEY") || Deno.env.get("RESEND_API_KEY") || "").trim();
+  const brevoKey = (Deno.env.get("EMAIL_RECEIPTS_BREVO_API_KEY") || Deno.env.get("BREVO_API_KEY") || "").trim();
+  if (!resendKey && !brevoKey) {
+    return { sent: false, provider: null, reason: "not_configured" };
+  }
+
+  const from = parseFromHeader(Deno.env.get("RECEIPT_EMAIL_FROM") || "");
+
+  let quotaUsed = 0;
+  let quotaLimit = SHOP_DAILY_EMAIL_LIMIT;
+  let brevoGlobalUsed = 0;
+
+  try {
+    const { data: qData, error: qErr } = await serviceClient.rpc("reserve_receipt_email_quota", {
+      p_shop_id: params.shopId,
+      p_daily_limit: SHOP_DAILY_EMAIL_LIMIT,
+    });
+    if (qErr || !qData) {
+      console.error("[receipt-email] quota rpc error:", qErr);
+      return { sent: false, provider: null, reason: "quota_unavailable" };
+    }
+    quotaUsed = Number(qData.used ?? 0);
+    quotaLimit = Number(qData.limit ?? SHOP_DAILY_EMAIL_LIMIT);
+    brevoGlobalUsed = Number(qData.brevo_global_used ?? 0);
+
+    if (qData.allowed !== true) {
+      return {
+        sent: false,
+        provider: null,
+        reason: "daily_limit_reached",
+        quota: { used: quotaUsed, limit: quotaLimit },
+      };
+    }
+  } catch (err) {
+    console.error("[receipt-email] quota check threw:", err);
+    return { sent: false, provider: null, reason: "quota_unavailable" };
+  }
+
+  const { subject, html, text } = buildEmailContent(params);
+  let sent = false;
+  let provider: "resend" | "brevo" | null = null;
+
+  try {
+    if (resendKey) {
+      const ok = await sendViaResend(resendKey, from.raw, toEmail, subject, html, text);
+      if (ok) {
+        sent = true;
+        provider = "resend";
+      }
+    }
+
+    if (!sent && brevoKey && brevoGlobalUsed < BREVO_FALLBACK_GLOBAL_CAP) {
+      const ok = await sendViaBrevo(brevoKey, from, toEmail, subject, html, text);
+      if (ok) {
+        sent = true;
+        provider = "brevo";
+      }
+    }
+  } catch (err) {
+    console.error("[receipt-email] delivery error:", err);
+  }
+
+  try {
+    await serviceClient.rpc("finalize_receipt_email_usage", {
+      p_shop_id: params.shopId,
+      p_succeeded: sent,
+      p_used_brevo: provider === "brevo",
+    });
+  } catch (err) {
+    console.error("[receipt-email] finalize quota error:", err);
+  }
+
+  const finalUsed = sent ? quotaUsed : Math.max(0, quotaUsed - 1);
+  return {
+    sent,
+    provider,
+    reason: sent ? undefined : "delivery_failed",
+    quota: { used: finalUsed, limit: quotaLimit },
+  };
+}

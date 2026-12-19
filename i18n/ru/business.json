@@ -525,5 +525,8 @@
   "skip_to_content": "Перейти к содержимому",
   "item_serial_label": "IMEI / Серийный №",
   "item_serial_placeholder": "Необязательно — напр. 358912104829104",
-  "btn_split_serial_rows": "Разбить на {n} строк по 1 шт."
+  "btn_split_serial_rows": "Разбить на {n} строк по 1 шт.",
+  "email_quota_today": "Автоотправка на email · {used}/{limit} сегодня",
+  "email_quota_reached": "Дневной лимит писем исчерпан ({used}/{limit}) — QR и WhatsApp работают",
+  "success_email_sent": "Отправлено на email"
 }
