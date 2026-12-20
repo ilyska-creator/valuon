@@ -110,7 +110,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 transition: transform 0.48s cubic-bezier(0.34, 1.56, 0.64, 1);
             }
             .valuon-theme-glyph .vt-moon-cut {
-                transform: translate(-6.8px, 7.2px);
+                transform: translate(-6.8px, 7.4px);
                 transition: transform 0.44s cubic-bezier(0.22, 1, 0.36, 1);
             }
             .valuon-theme-glyph .vt-sun-rays {
@@ -152,13 +152,13 @@ document.addEventListener('DOMContentLoaded', () => {
         glyph.className = 'valuon-theme-glyph';
         glyph.setAttribute('aria-hidden', 'true');
         glyph.innerHTML = `
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <svg viewBox="0 0 24 24" fill="none">
                 <mask id="${maskId}">
-                    <rect x="0" y="0" width="24" height="24" fill="white" />
-                    <circle class="vt-moon-cut" cx="22" cy="2" r="4.2" fill="black" />
+                    <rect x="0" y="0" width="24" height="24" fill="white" stroke="none" />
+                    <circle class="vt-moon-cut" cx="22" cy="2" r="4.5" fill="black" stroke="none" />
                 </mask>
                 <circle class="vt-sun-core" cx="12" cy="12" r="5" fill="currentColor" stroke="none" mask="url(#${maskId})" />
-                <g class="vt-sun-rays" stroke="currentColor">
+                <g class="vt-sun-rays" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                     <line x1="12" y1="1.5" x2="12" y2="3.5" />
                     <line x1="12" y1="20.5" x2="12" y2="22.5" />
                     <line x1="4.58" y1="4.58" x2="5.99" y2="5.99" />

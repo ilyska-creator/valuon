@@ -753,6 +753,246 @@
         .badge-preview-stage.is-brand-stage .badge-preview-hint {
             color: #cbd5e1;
         }
+
+        /* === Stripe-style Interactive API Demo === */
+        .api-demo-shell {
+            margin: 1.35rem 0 1.85rem;
+            border-radius: 16px;
+            background: #0b1120;
+            border: 1px solid rgba(148, 163, 184, 0.22);
+            box-shadow: 0 18px 44px -18px rgba(15, 23, 42, 0.35);
+            overflow: hidden;
+            transition: border-color 0.45s ease, box-shadow 0.45s ease;
+        }
+        .api-demo-shell.is-complete {
+            border-color: rgba(16, 185, 129, 0.42);
+            box-shadow:
+                0 0 0 1px rgba(16, 185, 129, 0.16),
+                0 18px 46px -14px rgba(16, 185, 129, 0.22);
+        }
+        .api-demo-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 0.6rem;
+            padding: 0.65rem 0.95rem;
+            background: rgba(255, 255, 255, 0.03);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        }
+        .api-demo-head-left {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.6rem;
+            min-width: 0;
+        }
+        .api-demo-dots {
+            display: inline-flex;
+            gap: 5px;
+        }
+        .api-demo-dots span {
+            width: 9px;
+            height: 9px;
+            border-radius: 50%;
+            background: rgba(148, 163, 184, 0.32);
+        }
+        .api-demo-dots span:nth-child(1) { background: rgba(248, 113, 113, 0.72); }
+        .api-demo-dots span:nth-child(2) { background: rgba(251, 191, 36, 0.72); }
+        .api-demo-dots span:nth-child(3) { background: rgba(52, 211, 153, 0.72); }
+        .api-demo-endpoint {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.42rem;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 0.78rem;
+            color: #cbd5e1;
+        }
+        .api-demo-method {
+            padding: 0.12rem 0.42rem;
+            border-radius: 5px;
+            font-size: 0.68rem;
+            font-weight: 800;
+            letter-spacing: 0.04em;
+            background: rgba(59, 130, 246, 0.2);
+            color: #93c5fd;
+        }
+        .api-demo-head-right {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        .api-demo-status {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+            padding: 0.18rem 0.55rem;
+            border-radius: 999px;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 0.72rem;
+            font-weight: 700;
+            background: rgba(148, 163, 184, 0.14);
+            color: #94a3b8;
+            transition: background 0.3s ease, color 0.3s ease;
+        }
+        .api-demo-status.is-ok {
+            background: rgba(16, 185, 129, 0.18);
+            color: #34d399;
+        }
+        .api-demo-replay {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+            padding: 0.24rem 0.6rem;
+            border-radius: 8px;
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            background: rgba(255, 255, 255, 0.05);
+            color: #e2e8f0;
+            font-size: 0.74rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.16s ease, border-color 0.16s ease, transform 0.12s ease;
+        }
+        .api-demo-replay:hover {
+            background: rgba(255, 255, 255, 0.11);
+            border-color: rgba(255, 255, 255, 0.26);
+        }
+        .api-demo-replay:active {
+            transform: scale(0.96);
+        }
+        .api-demo-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+        }
+        @media (max-width: 760px) {
+            .api-demo-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+        .api-demo-pane {
+            padding: 0.9rem 1rem 1rem;
+            min-width: 0;
+        }
+        .api-demo-pane + .api-demo-pane {
+            border-left: 1px solid rgba(255, 255, 255, 0.08);
+            background: rgba(255, 255, 255, 0.015);
+        }
+        @media (max-width: 760px) {
+            .api-demo-pane + .api-demo-pane {
+                border-left: none;
+                border-top: 1px solid rgba(255, 255, 255, 0.08);
+            }
+        }
+        .api-demo-pane-label {
+            font-size: 0.68rem;
+            font-weight: 700;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            color: #64748b;
+            margin-bottom: 0.5rem;
+        }
+        .api-demo-code {
+            margin: 0;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 0.78rem;
+            line-height: 1.58;
+            color: #e2e8f0;
+            white-space: pre-wrap;
+            word-break: break-word;
+            min-height: 196px;
+        }
+        .api-demo-caret {
+            display: inline-block;
+            width: 7px;
+            height: 1.05em;
+            background: #60a5fa;
+            vertical-align: -0.15em;
+            margin-left: 2px;
+            animation: apiDemoBlink 0.75s steps(1) infinite;
+        }
+        @keyframes apiDemoBlink {
+            50% { opacity: 0; }
+        }
+        .api-demo-json-line {
+            display: block;
+            animation: apiDemoLineIn 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+        }
+        @keyframes apiDemoLineIn {
+            from { opacity: 0; transform: translateY(4px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .ad-k { color: #93c5fd; }
+        .ad-s { color: #86efac; }
+        .ad-n { color: #fcd34d; }
+        .ad-p { color: #64748b; }
+        .api-demo-foot {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 0.65rem;
+            padding: 0.65rem 0.95rem;
+            border-top: 1px solid rgba(255, 255, 255, 0.08);
+            background: rgba(255, 255, 255, 0.025);
+        }
+        .api-demo-steps {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 0.55rem 1rem;
+        }
+        .api-demo-step {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.38rem;
+            font-size: 0.76rem;
+            font-weight: 600;
+            color: #64748b;
+            transition: color 0.28s ease;
+        }
+        .api-demo-step i {
+            font-size: 0.82rem;
+            transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), color 0.28s ease;
+        }
+        .api-demo-step.is-done {
+            color: #e2e8f0;
+        }
+        .api-demo-step.is-done i {
+            color: #34d399;
+            transform: scale(1.12);
+        }
+        .api-demo-verify-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+            font-size: 0.76rem;
+            font-weight: 700;
+            color: #60a5fa;
+            text-decoration: none;
+            opacity: 0;
+            transform: translateX(-4px);
+            pointer-events: none;
+            transition: opacity 0.3s ease, transform 0.3s ease, color 0.16s ease;
+        }
+        .api-demo-shell.is-complete .api-demo-verify-link {
+            opacity: 1;
+            transform: translateX(0);
+            pointer-events: auto;
+        }
+        .api-demo-verify-link:hover {
+            color: #93c5fd;
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .api-demo-caret,
+            .api-demo-json-line {
+                animation: none !important;
+            }
+            .api-demo-shell,
+            .api-demo-step,
+            .api-demo-step i,
+            .api-demo-verify-link {
+                transition: none !important;
+            }
+        }
     </style>
 </head>
 
@@ -820,6 +1060,46 @@
                         <span class="flow-num">3</span>
                         <strong data-ru="Доставка клиенту" data-en="Instant Delivery">Instant Delivery</strong>
                         <p class="flow-desc" data-ru="Чек сам появляется в ЛК покупателя + пуш в Telegram." data-en="Receipt auto-links to buyer's vault + Telegram / Web Push.">Receipt auto-links to buyer's vault + Telegram / Web Push.</p>
+                    </div>
+                </div>
+
+                <div class="api-demo-shell" id="docs-api-demo" aria-label="Interactive API request and response demo">
+                    <div class="api-demo-head">
+                        <div class="api-demo-head-left">
+                            <span class="api-demo-dots" aria-hidden="true"><span></span><span></span><span></span></span>
+                            <span class="api-demo-endpoint">
+                                <span class="api-demo-method">POST</span>
+                                <span>/api/v1/receipts</span>
+                            </span>
+                        </div>
+                        <div class="api-demo-head-right">
+                            <span class="api-demo-status" id="api-demo-status">Waiting…</span>
+                            <button type="button" class="api-demo-replay" id="api-demo-replay">
+                                <i class="fa-solid fa-rotate-right" aria-hidden="true"></i>
+                                <span data-ru="Повторить" data-en="Replay">Replay</span>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="api-demo-grid">
+                        <div class="api-demo-pane">
+                            <div class="api-demo-pane-label" data-ru="Запрос" data-en="Request">Request</div>
+                            <pre class="api-demo-code" id="api-demo-req"></pre>
+                        </div>
+                        <div class="api-demo-pane">
+                            <div class="api-demo-pane-label" data-ru="Ответ" data-en="Response">Response</div>
+                            <pre class="api-demo-code" id="api-demo-res"></pre>
+                        </div>
+                    </div>
+                    <div class="api-demo-foot">
+                        <div class="api-demo-steps">
+                            <span class="api-demo-step" id="api-demo-step-1"><i class="fa-regular fa-circle-check" aria-hidden="true"></i> <span data-ru="1. Проверен" data-en="1. Validated">1. Validated</span></span>
+                            <span class="api-demo-step" id="api-demo-step-2"><i class="fa-regular fa-circle-check" aria-hidden="true"></i> <span data-ru="2. Подписан Ed25519" data-en="2. Ed25519 Signed">2. Ed25519 Signed</span></span>
+                            <span class="api-demo-step" id="api-demo-step-3"><i class="fa-regular fa-circle-check" aria-hidden="true"></i> <span data-ru="3. Доставлен" data-en="3. Delivered">3. Delivered</span></span>
+                        </div>
+                        <a href="/verify?demo=active" target="_blank" rel="noopener noreferrer" class="api-demo-verify-link">
+                            <span data-ru="Открыть живой демо-чек" data-en="Inspect live demo receipt">Inspect live demo receipt</span>
+                            <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>
+                        </a>
                     </div>
                 </div>
 
@@ -1686,10 +1966,171 @@ Data: (JSON payload from Issue Receipt section above)</pre>
                 });
                 updateActiveToc();
             }
+
+            // Stripe-style interactive API demo (plays once on viewport enter + Replay button)
+            (function initDocsApiDemo() {
+                var shell = document.getElementById('docs-api-demo');
+                var reqEl = document.getElementById('api-demo-req');
+                var resEl = document.getElementById('api-demo-res');
+                var statusEl = document.getElementById('api-demo-status');
+                var replayBtn = document.getElementById('api-demo-replay');
+                var stepEls = [
+                    document.getElementById('api-demo-step-1'),
+                    document.getElementById('api-demo-step-2'),
+                    document.getElementById('api-demo-step-3')
+                ];
+                if (!shell || !reqEl || !resEl) return;
+
+                var reqText = [
+                    '{',
+                    '  "external_order_id": "FIX-10482",',
+                    '  "customer_email": "alex@london.co.uk",',
+                    '  "currency": "GBP",',
+                    '  "items": [{',
+                    '    "item_name": "iPhone 15 Pro Screen",',
+                    '    "serial_number": "358429104829104",',
+                    '    "unit_price": 289.00,',
+                    '    "warranty_days": 180',
+                    '  }]',
+                    '}'
+                ].join('\n');
+
+                var resLines = [
+                    '<span class="ad-p">{</span>',
+                    '  <span class="ad-k">"ok"</span><span class="ad-p">:</span> <span class="ad-n">true</span><span class="ad-p">,</span>',
+                    '  <span class="ad-k">"receipt_number"</span><span class="ad-p">:</span> <span class="ad-n">10482</span><span class="ad-p">,</span>',
+                    '  <span class="ad-k">"short_code"</span><span class="ad-p">:</span> <span class="ad-s">"RCP-10482"</span><span class="ad-p">,</span>',
+                    '  <span class="ad-k">"status"</span><span class="ad-p">:</span> <span class="ad-s">"active"</span><span class="ad-p">,</span>',
+                    '  <span class="ad-k">"gross_total"</span><span class="ad-p">:</span> <span class="ad-n">289.00</span><span class="ad-p">,</span>',
+                    '  <span class="ad-k">"signature"</span><span class="ad-p">:</span> <span class="ad-s">"ed25519:v2:9f3a…8c2e"</span><span class="ad-p">,</span>',
+                    '  <span class="ad-k">"verify_url"</span><span class="ad-p">:</span> <span class="ad-s">"https://valuon.online/r/RCP-10482"</span>',
+                    '<span class="ad-p">}</span>'
+                ];
+
+                var timers = [];
+                var hasPlayed = false;
+                var reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+                function clearTimers() {
+                    while (timers.length) clearTimeout(timers.pop());
+                }
+
+                function setStep(idx, done) {
+                    var el = stepEls[idx];
+                    if (!el) return;
+                    el.classList.toggle('is-done', done);
+                    var icon = el.querySelector('i');
+                    if (icon) icon.className = done ? 'fa-solid fa-circle-check' : 'fa-regular fa-circle-check';
+                }
+
+                function highlightReq(raw) {
+                    return raw
+                        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+                        .replace(/"([^"]+)"(\s*:)/g, '<span class="ad-k">"$1"</span>$2')
+                        .replace(/:\s*"([^"]*)"/g, ': <span class="ad-s">"$1"</span>')
+                        .replace(/:\s*(\d+(?:\.\d+)?)/g, ': <span class="ad-n">$1</span>');
+                }
+
+                function renderInstant() {
+                    clearTimers();
+                    reqEl.innerHTML = highlightReq(reqText);
+                    resEl.innerHTML = resLines.map(function (l) {
+                        return '<span class="api-demo-json-line">' + l + '</span>';
+                    }).join('');
+                    if (statusEl) {
+                        statusEl.textContent = '201 Created · 48ms';
+                        statusEl.classList.add('is-ok');
+                    }
+                    setStep(0, true);
+                    setStep(1, true);
+                    setStep(2, true);
+                    shell.classList.add('is-complete');
+                }
+
+                function playDemo() {
+                    if (reducedMotion) {
+                        renderInstant();
+                        return;
+                    }
+                    clearTimers();
+                    shell.classList.remove('is-complete');
+                    setStep(0, false);
+                    setStep(1, false);
+                    setStep(2, false);
+                    reqEl.innerHTML = '<span class="api-demo-caret"></span>';
+                    resEl.innerHTML = '';
+                    if (statusEl) {
+                        statusEl.textContent = 'Sending…';
+                        statusEl.classList.remove('is-ok');
+                    }
+
+                    // Snappy chunked typewriter (~820ms total)
+                    var pos = 0;
+                    var chunk = 8;
+                    function typeStep() {
+                        pos = Math.min(reqText.length, pos + chunk);
+                        var slice = reqText.slice(0, pos);
+                        reqEl.innerHTML = highlightReq(slice) + (pos < reqText.length ? '<span class="api-demo-caret"></span>' : '');
+                        if (pos < reqText.length) {
+                            timers.push(setTimeout(typeStep, 26));
+                        } else {
+                            setStep(0, true);
+                            timers.push(setTimeout(streamResponse, 180));
+                        }
+                    }
+
+                    function streamResponse() {
+                        if (statusEl) {
+                            statusEl.textContent = '201 Created · 48ms';
+                            statusEl.classList.add('is-ok');
+                        }
+                        resLines.forEach(function (lineHtml, idx) {
+                            timers.push(setTimeout(function () {
+                                var span = document.createElement('span');
+                                span.className = 'api-demo-json-line';
+                                span.innerHTML = lineHtml;
+                                resEl.appendChild(span);
+                                if (idx === 4) setStep(1, true);
+                                if (idx === resLines.length - 1) {
+                                    setStep(2, true);
+                                    shell.classList.add('is-complete');
+                                }
+                            }, idx * 75));
+                        });
+                    }
+
+                    timers.push(setTimeout(typeStep, 120));
+                }
+
+                if (replayBtn) {
+                    replayBtn.addEventListener('click', function () {
+                        hasPlayed = true;
+                        playDemo();
+                    });
+                }
+
+                if (reducedMotion) {
+                    renderInstant();
+                } else if ('IntersectionObserver' in window) {
+                    var io = new IntersectionObserver(function (entries) {
+                        entries.forEach(function (entry) {
+                            if (entry.isIntersecting && !hasPlayed) {
+                                hasPlayed = true;
+                                playDemo();
+                                io.disconnect();
+                            }
+                        });
+                    }, { threshold: 0.25 });
+                    io.observe(shell);
+                } else {
+                    hasPlayed = true;
+                    playDemo();
+                }
+            })();
         })();
     </script>
-    <script defer src="js/pwa.js?v=202612201011"></script>
-    <script defer src="js/cookie-banner.js?v=202612201011"></script>
+    <script defer src="js/pwa.js?v=202612201022"></script>
+    <script defer src="js/cookie-banner.js?v=202612201022"></script>
     <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
     <script defer src="/_vercel/insights/script.js"></script>
 </body>

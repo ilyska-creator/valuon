@@ -513,6 +513,11 @@ html:not([data-theme="dark"]) .business-top-bar.scrolled {
     pointer-events: none;
 }
 
+.modal-overlay.is-hidden * {
+    visibility: hidden !important;
+    pointer-events: none !important;
+}
+
 .modal-backdrop {
     position: absolute;
     inset: 0;

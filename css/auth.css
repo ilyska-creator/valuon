@@ -368,15 +368,11 @@ html:not([data-theme="dark"]) .auth-body::before {
     border-color: rgba(255, 255, 255, 0.1);
 }
 
-.input-group input:focus {
+.input-group input:focus,
+.input-group input:focus-visible {
     outline: none;
     border-color: var(--primary);
-    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
-}
-
-.input-group input:focus-visible {
-    outline: 2px solid var(--primary);
-    outline-offset: 2px;
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.18);
 }
 
 .password-wrapper {
@@ -1024,15 +1020,21 @@ html:not([data-theme="dark"]) .auth-body::before {
     border-color: rgba(255, 255, 255, 0.1);
 }
 
-.input-wrap input:focus {
+.input-wrap input:focus,
+.input-wrap input:focus-visible {
+    outline: none;
     border-color: var(--primary) !important;
-    box-shadow: 0 0 0 1000px var(--card-bg) inset, 0 0 0 3px rgba(59, 130, 246, 0.15) !important;
+    box-shadow: 0 0 0 1000px var(--card-bg) inset, 0 0 0 3px rgba(59, 130, 246, 0.18) !important;
     background: color-mix(in srgb, var(--card-bg) 98%, var(--primary));
 }
 
-.input-wrap input:focus-visible {
-    outline: 2px solid var(--primary);
-    outline-offset: 2px;
+.input-wrap input:-webkit-autofill,
+.input-wrap input:-webkit-autofill:hover,
+.input-wrap input:-webkit-autofill:focus {
+    -webkit-text-fill-color: var(--text-main);
+    -webkit-box-shadow: 0 0 0 1000px var(--card-bg) inset;
+    caret-color: var(--text-main);
+    transition: background-color 9999s ease-out 0s;
 }
 
 @supports not (color-mix(in srgb, red, blue)) {
@@ -1041,13 +1043,12 @@ html:not([data-theme="dark"]) .auth-body::before {
     }
 }
 
-[data-theme="dark"] .input-wrap input:focus {
-    box-shadow: 0 0 0 1000px var(--card-bg) inset, 0 0 0 3px rgba(96, 165, 250, 0.2) !important;
-    background: rgba(255, 255, 255, 0.06);
-}
-
+[data-theme="dark"] .input-wrap input:focus,
 [data-theme="dark"] .input-wrap input:focus-visible {
-    outline-color: #60a5fa;
+    outline: none;
+    border-color: #60a5fa !important;
+    box-shadow: 0 0 0 1000px var(--card-bg) inset, 0 0 0 3px rgba(96, 165, 250, 0.24) !important;
+    background: rgba(255, 255, 255, 0.06);
 }
 
 .input-icon {
