@@ -2000,10 +2000,10 @@ html.verify-auto-hash .verify-hash-loading,
 
 .verify-item-main {
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     justify-content: space-between;
-    gap: 0.5rem;
-    flex-wrap: wrap;
+    gap: 0.5rem 0.75rem;
+    flex-wrap: nowrap;
 }
 
 .verify-item-name {
@@ -2499,10 +2499,10 @@ html.verify-auto-hash .verify-hash-loading,
 
 .verify-item-main {
     display: flex;
-    align-items: baseline;
+    align-items: flex-start;
     justify-content: space-between;
-    gap: 0.5rem;
-    flex-wrap: wrap;
+    gap: 0.5rem 0.75rem;
+    flex-wrap: nowrap;
 }
 
 .verify-item-left {
@@ -2510,6 +2510,7 @@ html.verify-auto-hash .verify-hash-loading,
     align-items: center;
     gap: 0.35rem;
     flex-wrap: wrap;
+    flex: 1 1 auto;
     min-width: 0;
 }
 
@@ -2519,7 +2520,9 @@ html.verify-auto-hash .verify-hash-loading,
     color: var(--text);
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
+    flex-shrink: 0;
     margin-left: auto;
+    padding-top: 0.05rem;
 }
 
 .verify-item-li.is-struck .verify-item-price {

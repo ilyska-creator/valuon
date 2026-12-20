@@ -12,6 +12,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 import { buildSignaturePayloadV2 } from "../_shared/receipt-signature.ts";
 import { extractClientIp } from "../_shared/ip.ts";
+import { sendReceiptEmailWithQuota } from "../_shared/receipt-email.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -516,7 +517,25 @@ async function issueReceiptForOrder(admin: any, shop: Record<string, unknown>, o
     return { ok: false, error: rpcError?.message || "issue_failed" };
   }
 
-  return { ok: true, duplicate: false, receipt_number: Number(result.receipt_number || receiptNumber) };
+  const finalShortCode = (result.short_code as string | null) ?? shortCode;
+  const finalReceiptNumber = Number(result.receipt_number || receiptNumber);
+  if (resolvedEmail) {
+    await sendReceiptEmailWithQuota(admin, {
+      shopId: String(shop.id),
+      shopName: String(shop.shop_name || "Merchant"),
+      shopCountry: shop.country ? String(shop.country) : null,
+      toEmail: resolvedEmail,
+      receiptNumber: finalReceiptNumber,
+      currency: order.currency,
+      grossTotal,
+      purchaseDate: order.purchase_date,
+      shortCode: finalShortCode,
+      claimToken,
+      items: computedItems,
+    });
+  }
+
+  return { ok: true, duplicate: false, receipt_number: finalReceiptNumber };
 }
 
 // deno-lint-ignore no-explicit-any

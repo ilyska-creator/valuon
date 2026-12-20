@@ -773,6 +773,8 @@ Deno.serve(async (req: Request) => {
     ? await sendReceiptEmailWithQuota(serviceClient, {
         shopId: auth.shopId,
         shopName: auth.shop.shop_name,
+        shopCountry: auth.shop.country,
+        lang: typeof body.lang === "string" ? body.lang : null,
         toEmail: resolvedEmail,
         receiptNumber: Number(result.receipt_number ?? receiptNumber),
         currency: shopCurrency,

@@ -2240,6 +2240,7 @@ html:not([data-theme="dark"]) .bottom-nav {
     #edit-modal.modal-overlay,
     #upload-modal.modal-overlay,
     #attachments-viewer-modal.modal-overlay,
+    #buyer-receipt-qr-modal.modal-overlay,
     #delete-account-modal.modal-overlay,
     #signout-all-modal.modal-overlay,
     #delete-item-modal.modal-overlay,
@@ -2264,7 +2265,8 @@ html:not([data-theme="dark"]) .bottom-nav {
         flex-direction: column;
     }
 
-    #attachments-viewer-modal .modal-content {
+    #attachments-viewer-modal .modal-content,
+    #buyer-receipt-qr-modal .modal-content {
         width: 100%;
         max-width: 100%;
         max-height: calc(100dvh - 12px);
@@ -2353,6 +2355,7 @@ html:not([data-theme="dark"]) .bottom-nav {
     #edit-modal.modal-overlay.active .modal-content,
     #upload-modal.modal-overlay.active .modal-content,
     #attachments-viewer-modal.modal-overlay.active .modal-content,
+    #buyer-receipt-qr-modal.modal-overlay.active .modal-content,
     #delete-account-modal.modal-overlay.active .modal-content {
         transform: translateY(0);
         opacity: 1;
@@ -2362,6 +2365,7 @@ html:not([data-theme="dark"]) .bottom-nav {
     #edit-modal.modal-overlay.closing .modal-content,
     #upload-modal.modal-overlay.closing .modal-content,
     #attachments-viewer-modal.modal-overlay.closing .modal-content,
+    #buyer-receipt-qr-modal.modal-overlay.closing .modal-content,
     #delete-account-modal.modal-overlay.closing .modal-content {
         transform: translateY(100%);
         opacity: 1;

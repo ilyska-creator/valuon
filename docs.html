@@ -1316,26 +1316,55 @@ Data: (JSON payload from Issue Receipt section above)</pre>
                 });
             });
 
-            // Scroll-spy for active TOC link
+            // Scroll-spy for active TOC link (handles bottom-of-page short sections like #errors)
             var tocLinks = Array.from(document.querySelectorAll('.toc a[href^="#"]'));
             var sections = tocLinks.map(function (a) { return document.querySelector(a.getAttribute('href')); }).filter(Boolean);
-            if ('IntersectionObserver' in window && sections.length) {
-                var io = new IntersectionObserver(function (entries) {
-                    entries.forEach(function (entry) {
-                        if (entry.isIntersecting) {
-                            var id = '#' + entry.target.id;
-                            tocLinks.forEach(function (a) {
-                                a.classList.toggle('active', a.getAttribute('href') === id);
-                            });
-                        }
+            if (sections.length) {
+                var setActiveToc = function (id) {
+                    tocLinks.forEach(function (a) {
+                        a.classList.toggle('active', a.getAttribute('href') === id);
                     });
-                }, { rootMargin: '-18% 0px -65% 0px' });
-                sections.forEach(function (s) { io.observe(s); });
+                };
+                var updateActiveToc = function () {
+                    var atBottom = (window.scrollY + window.innerHeight) >= (document.documentElement.scrollHeight - 24);
+                    if (atBottom) {
+                        setActiveToc('#' + sections[sections.length - 1].id);
+                        return;
+                    }
+                    var triggerY = Math.min(180, Math.round(window.innerHeight * 0.28));
+                    var activeSection = sections[0];
+                    for (var i = 0; i < sections.length; i++) {
+                        if (sections[i].getBoundingClientRect().top <= triggerY) {
+                            activeSection = sections[i];
+                        } else {
+                            break;
+                        }
+                    }
+                    setActiveToc('#' + activeSection.id);
+                };
+                var tocTicking = false;
+                var onTocScroll = function () {
+                    if (tocTicking) return;
+                    tocTicking = true;
+                    window.requestAnimationFrame(function () {
+                        tocTicking = false;
+                        updateActiveToc();
+                    });
+                };
+                window.addEventListener('scroll', onTocScroll, { passive: true });
+                window.addEventListener('resize', onTocScroll, { passive: true });
+                tocLinks.forEach(function (a) {
+                    a.addEventListener('click', function () {
+                        var href = a.getAttribute('href');
+                        if (href) setActiveToc(href);
+                    });
+                });
+                updateActiveToc();
             }
         })();
     </script>
-    <script defer src="js/pwa.js?v=202612191825"></script>
-    <script defer src="js/cookie-banner.js?v=202612191825"></script>
+    <script defer src="js/pwa.js?v=202612200648"></script>
+    <script defer src="js/cookie-banner.js?v=202612200648"></script>
     <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
     <script defer src="/_vercel/insights/script.js"></script>
 </body>

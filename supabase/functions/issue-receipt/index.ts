@@ -82,6 +82,7 @@ interface IssuePayload {
   customer_email?: string | null;
   customer_phone?: string | null;
   walk_in?: boolean;
+  lang?: string | null;
   purchase_date: string;
   payment_method: string;
   pos_terminal_id: string | null;
@@ -599,6 +600,8 @@ Deno.serve(async (req: Request) => {
     ? await sendReceiptEmailWithQuota(serviceClient, {
         shopId,
         shopName: shop.shop_name,
+        shopCountry: shop.country,
+        lang: typeof body.lang === "string" ? body.lang : null,
         toEmail: resolvedEmail,
         receiptNumber: Number(result.receipt_number ?? receiptNumber),
         currency: shopCurrency,
