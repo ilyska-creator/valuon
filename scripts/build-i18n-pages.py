@@ -418,11 +418,12 @@ def write_sitemap() -> None:
             lines.append(f"    <loc>{u}</loc>")
             lines.append(f"    <lastmod>{existing_lastmod.get(u, lm)}</lastmod>")
             lines.append("  </url>")
-    docs_url = f"{ORIGIN}/docs"
-    lines.append("  <url>")
-    lines.append(f"    <loc>{docs_url}</loc>")
-    lines.append(f"    <lastmod>{existing_lastmod.get(docs_url, today)}</lastmod>")
-    lines.append("  </url>")
+    for extra_slug in ("docs", "repair-shops"):
+        extra_url = f"{ORIGIN}/{extra_slug}"
+        lines.append("  <url>")
+        lines.append(f"    <loc>{extra_url}</loc>")
+        lines.append(f"    <lastmod>{existing_lastmod.get(extra_url, today)}</lastmod>")
+        lines.append("  </url>")
     lines.append("</urlset>")
     sm_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
