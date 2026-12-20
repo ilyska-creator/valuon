@@ -1,16 +1,16 @@
-import { supabase, setSessionOnly } from './supabase-client.js?v=202612200906';
-import { mountGoogleGsi } from './google-gsi.js?v=202612200906';
-import { checkLoginRateLimit, resetLoginRateLimit, setLoadingButton, resetLoadingButton, isValidEmail, logError, mountTurnstile, executeTurnstileOnDemand, clearTurnstileOnDemand, getResendCooldownLeft, setResendCooldown } from './security.js?v=202612200906';
-import { populateDialCodeSelect, wirePhoneInputPair, getDefaultPhoneCountry } from './phone-utils.js?v=202612200906';
-import { createSegmentedIndicator, prefersReducedMotion } from './segmented-indicator.js?v=202612200906';
-import { attachModalA11y } from './modal-a11y.js?v=202612200906';
+import { supabase, setSessionOnly } from './supabase-client.js?v=202612200915';
+import { mountGoogleGsi } from './google-gsi.js?v=202612200915';
+import { checkLoginRateLimit, resetLoginRateLimit, setLoadingButton, resetLoadingButton, isValidEmail, logError, mountTurnstile, executeTurnstileOnDemand, clearTurnstileOnDemand, getResendCooldownLeft, setResendCooldown } from './security.js?v=202612200915';
+import { populateDialCodeSelect, wirePhoneInputPair, getDefaultPhoneCountry } from './phone-utils.js?v=202612200915';
+import { createSegmentedIndicator, prefersReducedMotion } from './segmented-indicator.js?v=202612200915';
+import { attachModalA11y } from './modal-a11y.js?v=202612200915';
 import {
     isTelegramMiniApp,
     linkTelegramInMiniApp,
     startTelegramWebLogin,
     pollTelegramWebLogin,
     renderTelegramLoginQr,
-} from './telegram-miniapp.js?v=202612200906';
+} from './telegram-miniapp.js?v=202612200915';
 
 function tr(key, fallback, params) {
     const res = typeof window.t === 'function' ? window.t(key, params) : key;

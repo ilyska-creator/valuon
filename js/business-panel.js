@@ -1,18 +1,18 @@
-import { requireAuth } from './dashboard-auth.js?v=202612200906';
+import { requireAuth } from './dashboard-auth.js?v=202612200915';
 let _receiptGenMod = null;
 let _receiptGenPromise = null;
 function loadReceiptGenerator() {
     if (_receiptGenMod) return Promise.resolve(_receiptGenMod);
     if (!_receiptGenPromise) {
-        _receiptGenPromise = import('./receipt-generator.js?v=202612200906').then((mod) => {
+        _receiptGenPromise = import('./receipt-generator.js?v=202612200915').then((mod) => {
             _receiptGenMod = mod;
             return mod;
         });
     }
     return _receiptGenPromise;
 }
-import { escapeHtml, logError, pluralRu, copyTextToClipboard } from './security.js?v=202612200906';
-import { attachModalA11y } from './modal-a11y.js?v=202612200906';
+import { escapeHtml, logError, pluralRu, copyTextToClipboard } from './security.js?v=202612200915';
+import { attachModalA11y } from './modal-a11y.js?v=202612200915';
 import {
     normalizePhone,
     splitPhone,
@@ -26,10 +26,10 @@ import {
     escapeIlikePattern,
     quotePostgrestLiteral,
     fetchCurrentUserPhone
-} from './phone-utils.js?v=202612200906';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612200906';
-import { parseLocalDate } from './warranty-utils.js?v=202612200906';
-import { haptic, morphCopyButton, openQrFullscreen, attachHoldToConfirm, bindDelegatedHoldToConfirm } from './ui-effects.js?v=202612200906';
+} from './phone-utils.js?v=202612200915';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612200915';
+import { parseLocalDate } from './warranty-utils.js?v=202612200915';
+import { haptic, morphCopyButton, openQrFullscreen, attachHoldToConfirm, bindDelegatedHoldToConfirm } from './ui-effects.js?v=202612200915';
 
 const round2 = (v) => Math.round((v + Number.EPSILON) * 100) / 100;
 
@@ -4294,7 +4294,7 @@ async function initBusinessPanel() {
     document.getElementById('open-file-import-catalog-btn')?.addEventListener('click', async () => {
         if (!currentShop || !currentClient) return;
         try {
-            const { openCatalogFileImportModal } = await import('./catalog-import.js?v=202612200906');
+            const { openCatalogFileImportModal } = await import('./catalog-import.js?v=202612200915');
             openCatalogFileImportModal({
                 getShop: () => currentShop,
                 getClient: () => currentClient,
@@ -5367,10 +5367,37 @@ async function initBusinessPanel() {
         }).join('');
     };
 
+    const renderApiKeysSkeleton = () => `
+        <div class="shop-api-key-row shop-api-key-skel" aria-hidden="true">
+            <div class="shop-api-key-main">
+                <div class="shop-api-key-title">
+                    <span class="api-skel-block" style="width:124px;height:14px;"></span>
+                    <span class="api-skel-block" style="width:54px;height:18px;border-radius:999px;"></span>
+                </div>
+                <div class="shop-api-key-meta">
+                    <span class="api-skel-block" style="width:176px;height:11px;"></span>
+                </div>
+            </div>
+            <span class="api-skel-block" style="width:68px;height:30px;border-radius:8px;flex-shrink:0;"></span>
+        </div>
+        <div class="shop-api-key-row shop-api-key-skel" aria-hidden="true">
+            <div class="shop-api-key-main">
+                <div class="shop-api-key-title">
+                    <span class="api-skel-block" style="width:96px;height:14px;"></span>
+                    <span class="api-skel-block" style="width:54px;height:18px;border-radius:999px;"></span>
+                </div>
+                <div class="shop-api-key-meta">
+                    <span class="api-skel-block" style="width:148px;height:11px;"></span>
+                </div>
+            </div>
+            <span class="api-skel-block" style="width:68px;height:30px;border-radius:8px;flex-shrink:0;"></span>
+        </div>
+    `;
+
     const loadShopApiKeys = async () => {
         if (!currentShop?.id || !shopApiKeysList) return;
         const { lang } = getApiT();
-        shopApiKeysList.innerHTML = `<div class="shop-api-empty"><i class="fa-solid fa-spinner fa-spin"></i></div>`;
+        shopApiKeysList.innerHTML = renderApiKeysSkeleton();
         try {
             const { data, error } = await client
                 .from('shop_api_keys')
@@ -5436,6 +5463,41 @@ async function initBusinessPanel() {
 
     let activeApiTab = 'rest';
     let currentEcomIntegration = null;
+    let ecomLoadSeq = 0;
+    let ecomEventsSeq = 0;
+    const copyEcomUrlBtn = document.getElementById('copy-ecom-url-btn');
+    const regenEcomUrlBtn = document.getElementById('regen-ecom-url-btn');
+
+    function renderEcomEventsSkeleton() {
+        return `
+            <div class="ecom-event-row ecom-event-skel" aria-hidden="true">
+                <div class="ecom-event-main">
+                    <span class="api-skel-block" style="width:92px;height:13px;"></span>
+                    <span class="api-skel-block" style="width:64px;height:12px;"></span>
+                    <span class="api-skel-block" style="width:74px;height:11px;"></span>
+                </div>
+                <span class="api-skel-block" style="width:62px;height:20px;border-radius:999px;"></span>
+            </div>
+            <div class="ecom-event-row ecom-event-skel" aria-hidden="true">
+                <div class="ecom-event-main">
+                    <span class="api-skel-block" style="width:78px;height:13px;"></span>
+                    <span class="api-skel-block" style="width:56px;height:12px;"></span>
+                    <span class="api-skel-block" style="width:70px;height:11px;"></span>
+                </div>
+                <span class="api-skel-block" style="width:54px;height:20px;border-radius:999px;"></span>
+            </div>
+        `;
+    }
+
+    function setEcomLoadingState(isLoading) {
+        shopApiEcomPanel?.classList.toggle('is-ecom-loading', isLoading);
+        if (ecomActiveToggle) ecomActiveToggle.disabled = isLoading;
+        if (ecomSecretInput) ecomSecretInput.disabled = isLoading;
+        if (ecomWarrantyInput) ecomWarrantyInput.disabled = isLoading;
+        if (saveEcomBtn) saveEcomBtn.disabled = isLoading;
+        if (copyEcomUrlBtn) copyEcomUrlBtn.disabled = isLoading;
+        if (regenEcomUrlBtn) regenEcomUrlBtn.disabled = isLoading;
+    }
 
     function generateWebhookTokenHex() {
         const bytes = new Uint8Array(16);
@@ -5480,8 +5542,9 @@ async function initBusinessPanel() {
 
     async function loadEcomEvents(provider) {
         if (!ecomEventsList || !currentShop?.id) return;
+        const seq = ++ecomEventsSeq;
         const isRu = bizLang() === 'ru';
-        ecomEventsList.innerHTML = `<div class="ecom-events-empty">${isRu ? 'Загрузка…' : 'Loading…'}</div>`;
+        ecomEventsList.innerHTML = renderEcomEventsSkeleton();
         try {
             const { data, error } = await client
                 .from('ecom_webhook_events')
@@ -5490,6 +5553,7 @@ async function initBusinessPanel() {
                 .eq('provider', provider)
                 .order('created_at', { ascending: false })
                 .limit(8);
+            if (seq !== ecomEventsSeq) return;
             if (error) throw error;
             if (!data || data.length === 0) {
                 ecomEventsList.innerHTML = `<div class="ecom-events-empty">${isRu ? 'Событий пока нет — сделайте тестовый заказ.' : 'No events yet — place a test order.'}</div>`;
@@ -5516,6 +5580,7 @@ async function initBusinessPanel() {
                 </div>`;
             }).join('');
         } catch (err) {
+            if (seq !== ecomEventsSeq) return;
             logError('biz:loadEcomEvents', err);
             ecomEventsList.innerHTML = `<div class="ecom-events-empty">${isRu ? 'Не удалось загрузить события' : 'Failed to load events'}</div>`;
         }
@@ -5523,9 +5588,13 @@ async function initBusinessPanel() {
 
     async function loadEcomIntegration(provider) {
         if (!currentShop?.id) return;
+        const seq = ++ecomLoadSeq;
         currentEcomIntegration = null;
         renderEcomSteps(provider);
-        if (ecomWebhookUrlEl) ecomWebhookUrlEl.textContent = '…';
+        setEcomLoadingState(true);
+        if (ecomWebhookUrlEl) ecomWebhookUrlEl.innerHTML = '<span class="api-skel-block api-skel-url" aria-hidden="true"></span>';
+        if (ecomSecretInput) ecomSecretInput.value = '';
+        const eventsPromise = loadEcomEvents(provider);
         try {
             let { data, error } = await client
                 .from('shop_integrations')
@@ -5533,6 +5602,7 @@ async function initBusinessPanel() {
                 .eq('shop_id', currentShop.id)
                 .eq('provider', provider)
                 .maybeSingle();
+            if (seq !== ecomLoadSeq) return;
             if (error) throw error;
 
             if (!data) {
@@ -5549,6 +5619,7 @@ async function initBusinessPanel() {
                     })
                     .select('*')
                     .single();
+                if (seq !== ecomLoadSeq) return;
                 if (inserted.error) throw inserted.error;
                 data = inserted.data;
             }
@@ -5557,8 +5628,12 @@ async function initBusinessPanel() {
             if (ecomSecretInput) ecomSecretInput.value = data.signing_secret || '';
             if (ecomWarrantyInput) ecomWarrantyInput.value = String(data.default_warranty_months ?? 24);
             if (ecomActiveToggle) ecomActiveToggle.checked = data.is_active !== false;
-            await loadEcomEvents(provider);
+            setEcomLoadingState(false);
+            await eventsPromise;
         } catch (err) {
+            if (seq !== ecomLoadSeq) return;
+            setEcomLoadingState(false);
+            if (ecomWebhookUrlEl) ecomWebhookUrlEl.textContent = '—';
             logError('biz:loadEcomIntegration', err);
             const isRu = bizLang() === 'ru';
             window.showToast(isRu ? 'Не удалось загрузить интеграцию' : 'Failed to load integration', 'error');
@@ -8356,7 +8431,7 @@ async function initBusinessPanel() {
                 }
             }
 
-            const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612200906');
+            const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612200915');
             const blob = buildXlsxBlob([
                 {
                     name: t.export_sheet_receipts || (currentLang !== 'ru' ? 'Receipts' : 'Чеки'),
