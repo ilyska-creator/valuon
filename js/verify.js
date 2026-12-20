@@ -1,9 +1,9 @@
-import { supabase, SUPABASE_URL } from './supabase-client.js?v=202612201237';
-import { logError, copyTextToClipboard } from './security.js?v=202612201237';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612201237';
-import { morphCopyButton, haptic, attachWindowFileDrop } from './ui-effects.js?v=202612201237';
-import { mountGoogleGsi } from './google-gsi.js?v=202612201237';
-import './telegram-miniapp.js?v=202612201237';
+import { supabase, SUPABASE_URL } from './supabase-client.js?v=202612201240';
+import { logError, copyTextToClipboard, executeTurnstileOnDemand, clearTurnstileOnDemand } from './security.js?v=202612201240';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612201240';
+import { morphCopyButton, haptic, attachWindowFileDrop } from './ui-effects.js?v=202612201240';
+import { mountGoogleGsi } from './google-gsi.js?v=202612201240';
+import './telegram-miniapp.js?v=202612201240';
 
 const verifyTabsWrap = document.querySelector('.verify-tabs');
 const verifyTabIndicatorEl = document.getElementById('verify-tab-indicator');
@@ -348,7 +348,7 @@ async function ensureVerifyGoogleGsiMounted() {
         getRedirectUrl: () => buildClaimRedirectParam(),
         onSuccess: async () => {
             closeVerifyClaimModal();
-            await checkVerifySession();
+            await refreshAuthState();
             if (lastClaimable && pendingClaimToken) {
                 pendingAutoClaim = true;
                 updateVerifyCta(true);
@@ -407,12 +407,17 @@ verifyMagicForm?.addEventListener('submit', async (e) => {
         verifyMagicBtnLabel.textContent = window.t('claim_magic_sending') || 'Sending…';
     }
     try {
+        const captchaToken = await executeTurnstileOnDemand({
+            containerId: 'verify-magic-turnstile',
+            sitekey: '0x4AAAAAADxC9yNLOh3uKLe-',
+        });
         const emailRedirectTo = window.location.origin + buildClaimRedirectParam();
         const { error } = await supabase.auth.signInWithOtp({
             email,
             options: {
                 emailRedirectTo,
                 shouldCreateUser: true,
+                captchaToken,
             },
         });
         if (error) throw error;
@@ -429,6 +434,7 @@ verifyMagicForm?.addEventListener('submit', async (e) => {
             window.showToast?.(window.t('claim_magic_err') || 'Could not send link. Please try Google or sign in with password.', 'error');
         }
     } finally {
+        clearTurnstileOnDemand('verify-magic-turnstile');
         magicLinkSending = false;
         if (verifyMagicBtn) verifyMagicBtn.disabled = false;
         if (verifyMagicBtnLabel) {
@@ -2767,7 +2773,7 @@ async function verifyReceiptByHash(fiscalHash, opts = {}) {
     (async () => {
         try { await window.i18n?.ready; } catch (_) { /* ignore */ }
         if (hasAuthCallback) {
-            try { await checkVerifySession(); } catch (_) { /* ignore */ }
+            try { await refreshAuthState(); } catch (_) { /* ignore */ }
         }
         verifyReceiptByHash(sig || '', { shortCode });
     })();
