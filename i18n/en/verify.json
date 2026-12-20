@@ -151,5 +151,8 @@
   "timeline_partial": "Partial refund ({amount})",
   "timeline_refunded": "Refunded ({amount})",
   "timeline_voided": "Voided by store",
-  "item_serial_prefix": "IMEI / S/N"
+  "item_serial_prefix": "IMEI / S/N",
+  "verify_shop_owner_badge": "Issued by your store",
+  "verify_shop_owner_refund_void": "Refund / Void",
+  "verify_shop_owner_open_biz": "Open in Business"
 }

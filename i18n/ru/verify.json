@@ -151,5 +151,8 @@
   "timeline_partial": "Частичный возврат ({amount})",
   "timeline_refunded": "Возврат ({amount})",
   "timeline_voided": "Аннулирован магазином",
-  "item_serial_prefix": "IMEI / S/N"
+  "item_serial_prefix": "IMEI / S/N",
+  "verify_shop_owner_badge": "Выдано вашим магазином",
+  "verify_shop_owner_refund_void": "Возврат / Аннулировать",
+  "verify_shop_owner_open_biz": "Открыть в бизнес-панели"
 }

@@ -2835,3 +2835,50 @@ body[data-verify-ambient="danger"] .verify-ambient-glow.is-danger {
 .verify-demo-switch-btn:hover i {
     transform: translateX(2px);
 }
+
+/* === Shop Owner Quick-Actions on /verify === */
+.verify-shop-owner-bar {
+    margin: var(--space-4) 0 var(--space-2);
+    padding: 0.85rem 1rem;
+    border-radius: 14px;
+    border: 1px solid rgba(37, 99, 235, 0.24);
+    background: rgba(37, 99, 235, 0.05);
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+}
+
+[data-theme="dark"] .verify-shop-owner-bar {
+    background: rgba(59, 130, 246, 0.08);
+    border-color: rgba(96, 165, 250, 0.28);
+}
+
+.verify-shop-owner-head {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: var(--primary);
+    letter-spacing: 0.01em;
+}
+
+.verify-shop-owner-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.55rem;
+}
+
+.verify-shop-owner-btn {
+    flex: 1 1 160px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.42rem;
+    min-height: 40px;
+    padding: 0.5rem 0.85rem;
+    font-size: 0.84rem;
+    font-weight: 600;
+    border-radius: 10px;
+}

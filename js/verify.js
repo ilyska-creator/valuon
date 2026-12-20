@@ -1,8 +1,8 @@
-import { supabase, SUPABASE_URL } from './supabase-client.js?v=202612200704';
-import { logError, copyTextToClipboard } from './security.js?v=202612200704';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612200704';
-import { morphCopyButton, haptic } from './ui-effects.js?v=202612200704';
-import './telegram-miniapp.js?v=202612200704';
+import { supabase, SUPABASE_URL } from './supabase-client.js?v=202612200714';
+import { logError, copyTextToClipboard } from './security.js?v=202612200714';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612200714';
+import { morphCopyButton, haptic } from './ui-effects.js?v=202612200714';
+import './telegram-miniapp.js?v=202612200714';
 
 const verifyTabsWrap = document.querySelector('.verify-tabs');
 const verifyTabIndicatorEl = document.getElementById('verify-tab-indicator');
@@ -47,6 +47,9 @@ let pendingAutoClaim = false;
 let lastClaimable = false;
 let lastAlreadyClaimed = false;
 let lastIsOwner = false;
+let lastIsShopOwner = false;
+let lastOwnerReceiptId = '';
+let lastOwnerReceiptNum = '';
 let justClaimed = false;
 let claimingNow = false;
 let isUserSignedIn = false;
@@ -180,6 +183,11 @@ function resetClaimState({ clearStorage = false } = {}) {
     lastClaimable = false;
     lastAlreadyClaimed = false;
     lastIsOwner = false;
+    lastIsShopOwner = false;
+    lastOwnerReceiptId = '';
+    lastOwnerReceiptNum = '';
+    const shopOwnerBar = document.getElementById('verify-shop-owner-bar');
+    if (shopOwnerBar) shopOwnerBar.style.display = 'none';
     justClaimed = false;
     claimingNow = false;
     if (clearStorage) {
@@ -316,9 +324,33 @@ function updateClaimCard(visible) {
     return false;
 }
 
+function updateShopOwnerBar(visible) {
+    const bar = document.getElementById('verify-shop-owner-bar');
+    if (!bar) return;
+    if (!visible || !lastIsShopOwner || !lastOwnerReceiptId) {
+        bar.style.display = 'none';
+        return;
+    }
+    const lc = lastResultData?.lifecycleStatus;
+    const isClosed = lc === 'voided' || lc === 'refunded';
+    const lifecycleBtn = document.getElementById('verify-shop-owner-lifecycle-btn');
+    const openBtn = document.getElementById('verify-shop-owner-open-btn');
+    if (lifecycleBtn) {
+        lifecycleBtn.style.display = isClosed ? 'none' : '';
+        lifecycleBtn.href = `/business?action=lifecycle&receipt=${encodeURIComponent(lastOwnerReceiptId)}`;
+    }
+    if (openBtn) {
+        openBtn.href = lastOwnerReceiptNum
+            ? `/business?receipt=${encodeURIComponent(lastOwnerReceiptNum)}`
+            : '/business';
+    }
+    bar.style.display = '';
+}
+
 function updateVerifyCta(visible) {
     const ctaHint = document.getElementById('verify-cta-hint');
     const claimActive = updateClaimCard(visible);
+    updateShopOwnerBar(visible);
     if (!ctaBtn) return;
     const lc = lastResultData?.lifecycleStatus;
     const isVoidedOrRefunded = lc === 'voided' || lc === 'refunded';
@@ -2420,6 +2452,9 @@ async function verifyReceiptByHash(fiscalHash, opts = {}) {
             return;
         }
         lastIsOwner = Boolean(data.isOwner);
+        lastIsShopOwner = Boolean(data.isShopOwner && data.ownerReceiptId);
+        lastOwnerReceiptId = lastIsShopOwner ? String(data.ownerReceiptId) : '';
+        lastOwnerReceiptNum = data.receipt?.receiptNumber ? String(data.receipt.receiptNumber) : '';
         lastClaimable = Boolean(data.claimable);
         lastAlreadyClaimed = Boolean(data.alreadyClaimed);
         if (!lastClaimable && pendingClaimToken) {

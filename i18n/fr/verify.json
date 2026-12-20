@@ -151,5 +151,8 @@
   "timeline_partial": "Remboursement partiel ({amount})",
   "timeline_refunded": "Remboursé ({amount})",
   "timeline_voided": "Annulé par le magasin",
-  "item_serial_prefix": "IMEI / N° série"
+  "item_serial_prefix": "IMEI / N° série",
+  "verify_shop_owner_badge": "Émis par votre boutique",
+  "verify_shop_owner_refund_void": "Rembourser / Annuler",
+  "verify_shop_owner_open_biz": "Ouvrir dans Business"
 }

@@ -151,5 +151,8 @@
   "timeline_partial": "Teilerstattung ({amount})",
   "timeline_refunded": "Erstattet ({amount})",
   "timeline_voided": "Vom Geschäft storniert",
-  "item_serial_prefix": "IMEI / S/N"
+  "item_serial_prefix": "IMEI / S/N",
+  "verify_shop_owner_badge": "Von Ihrem Geschäft ausgestellt",
+  "verify_shop_owner_refund_void": "Erstattung / Storno",
+  "verify_shop_owner_open_biz": "Im Business-Panel öffnen"
 }

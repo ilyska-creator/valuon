@@ -350,6 +350,21 @@ Deno.serve(async (req: Request) => {
       }
     }
 
+    let isShopOwner = false;
+    if (callerUserId && receipt.id) {
+      try {
+        const { data: recShop } = await supabase
+          .from("business_receipts")
+          .select("shop_id, shops!inner(owner_id)")
+          .eq("id", receipt.id)
+          .maybeSingle();
+        const ownerId = (recShop as { shops?: { owner_id?: string } } | null)?.shops?.owner_id;
+        if (ownerId && String(ownerId) === callerUserId) {
+          isShopOwner = true;
+        }
+      } catch (_) { /* ignore */ }
+    }
+
     const rawSig = String(receipt.fiscal_hash || "").trim();
     const sigFingerprint = rawSig.length > 24
       ? `${rawSig.slice(0, 14)}…${rawSig.slice(-8)}`
@@ -357,9 +372,12 @@ Deno.serve(async (req: Request) => {
 
     // Клиенту отдаём только то, что нужно для отображения результата —
     // без public_key, без сырой подписи, без внутренних id и контактов покупателя.
+    // ownerReceiptId отдаётся только подтверждённому владельцу магазина для быстрого перехода в возврат/аннулирование.
     return json({
       valid: true,
       isOwner,
+      isShopOwner,
+      ownerReceiptId: isShopOwner ? receipt.id : null,
       claimable,
       alreadyClaimed,
       receipt: {
