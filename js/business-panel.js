@@ -1,18 +1,18 @@
-import { requireAuth } from './dashboard-auth.js?v=202612200915';
+import { requireAuth } from './dashboard-auth.js?v=202612200919';
 let _receiptGenMod = null;
 let _receiptGenPromise = null;
 function loadReceiptGenerator() {
     if (_receiptGenMod) return Promise.resolve(_receiptGenMod);
     if (!_receiptGenPromise) {
-        _receiptGenPromise = import('./receipt-generator.js?v=202612200915').then((mod) => {
+        _receiptGenPromise = import('./receipt-generator.js?v=202612200919').then((mod) => {
             _receiptGenMod = mod;
             return mod;
         });
     }
     return _receiptGenPromise;
 }
-import { escapeHtml, logError, pluralRu, copyTextToClipboard } from './security.js?v=202612200915';
-import { attachModalA11y } from './modal-a11y.js?v=202612200915';
+import { escapeHtml, logError, pluralRu, copyTextToClipboard } from './security.js?v=202612200919';
+import { attachModalA11y } from './modal-a11y.js?v=202612200919';
 import {
     normalizePhone,
     splitPhone,
@@ -26,10 +26,10 @@ import {
     escapeIlikePattern,
     quotePostgrestLiteral,
     fetchCurrentUserPhone
-} from './phone-utils.js?v=202612200915';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612200915';
-import { parseLocalDate } from './warranty-utils.js?v=202612200915';
-import { haptic, morphCopyButton, openQrFullscreen, attachHoldToConfirm, bindDelegatedHoldToConfirm } from './ui-effects.js?v=202612200915';
+} from './phone-utils.js?v=202612200919';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612200919';
+import { parseLocalDate } from './warranty-utils.js?v=202612200919';
+import { haptic, morphCopyButton, openQrFullscreen, attachHoldToConfirm, bindDelegatedHoldToConfirm } from './ui-effects.js?v=202612200919';
 
 const round2 = (v) => Math.round((v + Number.EPSILON) * 100) / 100;
 
@@ -4294,7 +4294,7 @@ async function initBusinessPanel() {
     document.getElementById('open-file-import-catalog-btn')?.addEventListener('click', async () => {
         if (!currentShop || !currentClient) return;
         try {
-            const { openCatalogFileImportModal } = await import('./catalog-import.js?v=202612200915');
+            const { openCatalogFileImportModal } = await import('./catalog-import.js?v=202612200919');
             openCatalogFileImportModal({
                 getShop: () => currentShop,
                 getClient: () => currentClient,
@@ -5438,7 +5438,7 @@ async function initBusinessPanel() {
         shopApiModal.classList.remove('is-hidden');
         shopApiModal.setAttribute('aria-hidden', 'false');
         document.documentElement.classList.add('modal-open');
-        switchShopApiTab('rest');
+        switchShopApiTab('rest', { instant: true });
         loadShopApiKeys();
     };
 
@@ -5642,18 +5642,41 @@ async function initBusinessPanel() {
 
     const shopApiTabIndicator = document.getElementById('shop-api-tab-indicator');
 
-    function switchShopApiTab(tab) {
-        activeApiTab = tab;
-        const tabOrder = ['rest', 'shopify', 'woocommerce', 'badge'];
-        const tabIdx = Math.max(0, tabOrder.indexOf(tab));
-        if (shopApiTabIndicator) {
-            shopApiTabIndicator.style.transform = `translateX(${tabIdx * 100}%)`;
+    function updateShopApiTabIndicator(activeBtn, instant = false) {
+        if (!shopApiTabIndicator || !activeBtn) return;
+        const w = activeBtn.offsetWidth;
+        const h = activeBtn.offsetHeight;
+        if (!w || !h) return;
+        const x = activeBtn.offsetLeft - 4;
+        const y = activeBtn.offsetTop - 4;
+        if (instant) {
+            shopApiTabIndicator.style.transition = 'none';
         }
+        shopApiTabIndicator.style.width = `${w}px`;
+        shopApiTabIndicator.style.height = `${h}px`;
+        shopApiTabIndicator.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+        if (instant) {
+            void shopApiTabIndicator.offsetWidth;
+            shopApiTabIndicator.style.transition = '';
+        }
+    }
+
+    function switchShopApiTab(tab, opts = {}) {
+        const tabOrder = ['rest', 'shopify', 'woocommerce', 'badge'];
+        const prevIdx = tabOrder.indexOf(activeApiTab);
+        const tabIdx = Math.max(0, tabOrder.indexOf(tab));
+        activeApiTab = tab;
+
+        let activeBtn = null;
         shopApiTabs.forEach((btn) => {
             const isActive = btn.dataset.apiTab === tab;
             btn.classList.toggle('active', isActive);
             btn.setAttribute('aria-selected', String(isActive));
+            if (isActive) activeBtn = btn;
         });
+
+        requestAnimationFrame(() => updateShopApiTabIndicator(activeBtn, Boolean(opts.instant)));
+
         const isRest = tab === 'rest';
         const isBadge = tab === 'badge';
         const isEcom = !isRest && !isBadge;
@@ -5662,9 +5685,12 @@ async function initBusinessPanel() {
         shopApiBadgePanel?.classList.toggle('is-hidden', !isBadge);
         const activePanel = isRest ? shopApiRestPanel : (isBadge ? shopApiBadgePanel : shopApiEcomPanel);
         if (activePanel) {
-            activePanel.classList.remove('is-entering');
+            activePanel.classList.remove('is-entering', 'is-entering-right', 'is-entering-left');
             void activePanel.offsetWidth;
-            activePanel.classList.add('is-entering');
+            const enterClass = opts.instant || prevIdx === -1 || prevIdx === tabIdx
+                ? 'is-entering'
+                : (tabIdx > prevIdx ? 'is-entering-right' : 'is-entering-left');
+            activePanel.classList.add(enterClass);
         }
         if (isEcom) {
             loadEcomIntegration(tab);
@@ -5672,6 +5698,12 @@ async function initBusinessPanel() {
             renderBizBadgeBuilder();
         }
     }
+
+    window.addEventListener('resize', () => {
+        if (!shopApiModal || shopApiModal.classList.contains('is-hidden')) return;
+        const activeBtn = shopApiTabs.find((btn) => btn.dataset.apiTab === activeApiTab);
+        updateShopApiTabIndicator(activeBtn, true);
+    });
 
     // Trust Badge generator inside API & Integrations modal (auto-filled with currentShop.shop_name UTM)
     let bizBadgeTheme = 'light';
@@ -5763,7 +5795,10 @@ async function initBusinessPanel() {
     shopApiTabs.forEach((btn) => {
         btn.addEventListener('click', () => {
             const tab = btn.dataset.apiTab;
-            if (tab && tab !== activeApiTab) switchShopApiTab(tab);
+            if (tab && tab !== activeApiTab) {
+                haptic('light');
+                switchShopApiTab(tab);
+            }
         });
     });
 
@@ -8431,7 +8466,7 @@ async function initBusinessPanel() {
                 }
             }
 
-            const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612200915');
+            const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612200919');
             const blob = buildXlsxBlob([
                 {
                     name: t.export_sheet_receipts || (currentLang !== 'ru' ? 'Receipts' : 'Чеки'),
