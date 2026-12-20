@@ -161,14 +161,18 @@
   "claim_google_err": "Échec de la connexion Google. Essayez le lien par e-mail.",
   "claim_or_email": "ou enregistrer par e-mail (sans mot de passe)",
   "claim_magic_email_ph": "vous@email.fr",
-  "claim_magic_btn": "Envoyer le lien",
+  "claim_magic_btn": "Se connecter et ouvrir le reçu",
   "claim_magic_sending": "Envoi…",
   "claim_magic_sent_title": "Vérifiez votre boîte mail !",
-  "claim_magic_sent_desc": "Touchez le lien envoyé par e-mail — ce reçu sera enregistré automatiquement.",
-  "claim_magic_sent_toast": "Lien envoyé ! Vérifiez votre boîte mail.",
+  "claim_magic_sent_desc": "Saisissez le code à 6 chiffres envoyé par e-mail — ce reçu sera enregistré et ouvert automatiquement.",
+  "claim_magic_sent_toast": "Code à 6 chiffres envoyé ! Vérifiez votre boîte mail.",
   "claim_magic_change_email": "Modifier",
   "claim_magic_invalid_email": "Veuillez saisir une adresse e-mail valide",
   "claim_magic_rate_limit": "Veuillez patienter une minute avant de renvoyer un lien.",
   "claim_magic_err": "Impossible d'envoyer le lien. Essayez Google ou le mot de passe.",
-  "claim_register_password_link": "S'inscrire avec un mot de passe"
+  "claim_register_password_link": "S'inscrire avec un mot de passe",
+  "claim_otp_confirm_btn": "Confirmer",
+  "claim_otp_invalid": "Veuillez saisir le code à 6 chiffres reçu par e-mail",
+  "claim_otp_wrong": "Code invalide ou expiré. Vérifiez votre e-mail ou demandez-en un nouveau.",
+  "claim_otp_link_expired": "Lien expiré — saisissez le code à 6 chiffres ou utilisez Google."
 }

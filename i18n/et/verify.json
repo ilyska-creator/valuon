@@ -161,14 +161,18 @@
   "claim_google_err": "Google'iga sisselogimine ebaõnnestus. Proovi e-posti linki.",
   "claim_or_email": "või salvesta e-postiga (paroolita)",
   "claim_magic_email_ph": "sina@email.ee",
-  "claim_magic_btn": "Saada link",
+  "claim_magic_btn": "Logi sisse ja ava tšekk",
   "claim_magic_sending": "Saatmine…",
   "claim_magic_sent_title": "Kontrolli oma postkasti!",
-  "claim_magic_sent_desc": "Ava e-kirjas olev link — see tšekk salvestatakse automaatselt.",
-  "claim_magic_sent_toast": "Link saadetud! Kontrolli oma postkasti.",
+  "claim_magic_sent_desc": "Sisesta e-kirjas olev 6-kohaline kood — tšekk salvestatakse ja avatakse automaatselt.",
+  "claim_magic_sent_toast": "6-kohaline kood saadetud! Kontrolli oma postkasti.",
   "claim_magic_change_email": "Muuda",
   "claim_magic_invalid_email": "Sisesta kehtiv e-posti aadress",
   "claim_magic_rate_limit": "Oota enne uue lingi saatmist üks minut.",
   "claim_magic_err": "Lingi saatmine ebaõnnestus. Proovi Google'it või parooli.",
-  "claim_register_password_link": "Registreeru parooliga"
+  "claim_register_password_link": "Registreeru parooliga",
+  "claim_otp_confirm_btn": "Kinnita",
+  "claim_otp_invalid": "Sisesta e-kirjas olev 6-kohaline kood",
+  "claim_otp_wrong": "Vale või aegunud kood. Kontrolli e-kirja või telli uus.",
+  "claim_otp_link_expired": "Link on aegunud — sisesta 6-kohaline kood või logi sisse Google'iga."
 }

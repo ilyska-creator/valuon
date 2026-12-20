@@ -161,14 +161,18 @@
   "claim_google_err": "Не удалось войти через Google. Попробуйте ссылку на email.",
   "claim_or_email": "или сохранить по email без пароля",
   "claim_magic_email_ph": "ваш@email.com",
-  "claim_magic_btn": "Получить ссылку",
+  "claim_magic_btn": "Войти и открыть чек",
   "claim_magic_sending": "Отправка…",
   "claim_magic_sent_title": "Проверьте почту!",
-  "claim_magic_sent_desc": "Нажмите ссылку из письма — чек автоматически сохранится в ваш Valuon.",
-  "claim_magic_sent_toast": "Ссылка отправлена! Проверьте почту.",
+  "claim_magic_sent_desc": "Введите 6-значный код из письма — чек автоматически сохранится и откроется в дашборде.",
+  "claim_magic_sent_toast": "6-значный код отправлен! Проверьте почту.",
   "claim_magic_change_email": "Изменить",
   "claim_magic_invalid_email": "Введите корректный email",
   "claim_magic_rate_limit": "Подождите минуту перед повторной отправкой ссылки.",
   "claim_magic_err": "Не удалось отправить ссылку. Попробуйте Google или вход по паролю.",
-  "claim_register_password_link": "Зарегистрироваться с паролем"
+  "claim_register_password_link": "Зарегистрироваться с паролем",
+  "claim_otp_confirm_btn": "Подтвердить",
+  "claim_otp_invalid": "Введите 6-значный код из письма",
+  "claim_otp_wrong": "Неверный или просроченный код. Проверьте письмо или запросите новый.",
+  "claim_otp_link_expired": "Ссылка устарела — введите 6-значный код из письма или войдите через Google."
 }

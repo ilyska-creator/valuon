@@ -161,14 +161,18 @@
   "claim_google_err": "Google sign-in failed. Please try email link instead.",
   "claim_or_email": "or save with email (no password)",
   "claim_magic_email_ph": "you@email.com",
-  "claim_magic_btn": "Send link",
+  "claim_magic_btn": "Sign in & open receipt",
   "claim_magic_sending": "Sending…",
   "claim_magic_sent_title": "Check your inbox!",
-  "claim_magic_sent_desc": "Tap the sign-in link we sent to your email — this receipt will be saved automatically.",
-  "claim_magic_sent_toast": "Sign-in link sent! Check your inbox.",
+  "claim_magic_sent_desc": "Enter the 6-digit code we sent to your email — this receipt will be saved and opened automatically.",
+  "claim_magic_sent_toast": "6-digit code sent! Check your inbox.",
   "claim_magic_change_email": "Change",
   "claim_magic_invalid_email": "Please enter a valid email address",
   "claim_magic_rate_limit": "Please wait a minute before requesting another link.",
   "claim_magic_err": "Could not send link. Please try Google or sign in with password.",
-  "claim_register_password_link": "Sign up with password"
+  "claim_register_password_link": "Sign up with password",
+  "claim_otp_confirm_btn": "Confirm",
+  "claim_otp_invalid": "Please enter the 6-digit code from your email",
+  "claim_otp_wrong": "Invalid or expired code. Please check your email or request a new one.",
+  "claim_otp_link_expired": "Sign-in link expired — enter the 6-digit code or sign in with Google."
 }

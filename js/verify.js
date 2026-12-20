@@ -1,9 +1,9 @@
-import { supabase, SUPABASE_URL } from './supabase-client.js?v=202612201244';
-import { logError, copyTextToClipboard, executeTurnstileOnDemand, clearTurnstileOnDemand, preloadTurnstileScript } from './security.js?v=202612201244';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612201244';
-import { morphCopyButton, haptic, attachWindowFileDrop } from './ui-effects.js?v=202612201244';
-import { mountGoogleGsi } from './google-gsi.js?v=202612201244';
-import './telegram-miniapp.js?v=202612201244';
+import { supabase, SUPABASE_URL } from './supabase-client.js?v=202612201249';
+import { logError, copyTextToClipboard, executeTurnstileOnDemand, clearTurnstileOnDemand, preloadTurnstileScript } from './security.js?v=202612201249';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612201249';
+import { morphCopyButton, haptic, attachWindowFileDrop } from './ui-effects.js?v=202612201249';
+import { mountGoogleGsi } from './google-gsi.js?v=202612201249';
+import './telegram-miniapp.js?v=202612201249';
 
 const verifyTabsWrap = document.querySelector('.verify-tabs');
 const verifyTabIndicatorEl = document.getElementById('verify-tab-indicator');
@@ -49,15 +49,22 @@ const verifyMagicBtn = document.getElementById('verify-magic-btn');
 const verifyMagicBtnLabel = document.getElementById('verify-magic-btn-label');
 const verifyMagicSentEl = document.getElementById('verify-magic-sent');
 const verifyMagicResetBtn = document.getElementById('verify-magic-reset-btn');
+const verifyOtpForm = document.getElementById('verify-otp-form');
+const verifyOtpInput = document.getElementById('verify-otp-input');
+const verifyOtpBtn = document.getElementById('verify-otp-btn');
+const verifyOtpBtnLabel = document.getElementById('verify-otp-btn-label');
 const alreadyClaimedNoteEl = document.getElementById('verify-already-claimed-note');
 let verifyGsiMounted = false;
 let magicLinkSending = false;
+let otpVerifying = false;
+let pendingMagicEmail = '';
 const VERIFY_SESSION_CLAIM_KEY = 'valuon-verify-claim-token';
 const VERIFY_SESSION_SHORT_KEY = 'valuon-verify-last-short';
 let lastVerifiedSig = '';
 let lastVerifiedShortCode = '';
 let pendingClaimToken = '';
 let pendingAutoClaim = false;
+let pendingOpenDashAfterClaim = false;
 let lastClaimable = false;
 let lastAlreadyClaimed = false;
 let lastIsOwner = false;
@@ -222,13 +229,14 @@ function resetClaimState({ clearStorage = false } = {}) {
     if (alreadyClaimedNoteEl) alreadyClaimedNoteEl.style.display = 'none';
 }
 
-function buildClaimRedirectParam() {
-    if (!pendingClaimToken) return '/dashboard';
+function buildClaimRedirectParam({ openDash = false } = {}) {
+    if (!pendingClaimToken) return '/dashboard#view-receipts';
+    const tail = openDash ? '&autoclaim=1&open_dash=1' : '&autoclaim=1';
     if (lastVerifiedShortCode) {
-        return `/verify?r=${encodeURIComponent(lastVerifiedShortCode)}&c=${encodeURIComponent(pendingClaimToken)}&autoclaim=1`;
+        return `/verify?r=${encodeURIComponent(lastVerifiedShortCode)}&c=${encodeURIComponent(pendingClaimToken)}${tail}`;
     }
-    if (!lastVerifiedSig) return '/dashboard';
-    return `/verify?sig=${encodeURIComponent(lastVerifiedSig)}&c=${encodeURIComponent(pendingClaimToken)}&autoclaim=1`;
+    if (!lastVerifiedSig) return '/dashboard#view-receipts';
+    return `/verify?sig=${encodeURIComponent(lastVerifiedSig)}&c=${encodeURIComponent(pendingClaimToken)}${tail}`;
 }
 
 async function performWalkinClaim() {
@@ -251,13 +259,24 @@ async function performWalkinClaim() {
             lastClaimable = false;
             lastAlreadyClaimed = false;
             pendingClaimToken = '';
+            const shouldOpenDash = pendingOpenDashAfterClaim;
+            pendingOpenDashAfterClaim = false;
             try { sessionStorage.removeItem(VERIFY_SESSION_CLAIM_KEY); } catch (_) { /* ignore */ }
             if (resultSellerStatus) {
                 resultSellerStatus.textContent = window.t('status_verified') || 'Verified';
             }
+            const claimedId = data.receipt_id ? String(data.receipt_id) : '';
+            const dashUrl = claimedId
+                ? `/dashboard?highlight=${encodeURIComponent(claimedId)}#view-receipts`
+                : '/dashboard#view-receipts';
+            const doneDashLink = claimDoneEl?.querySelector('a[href*="/dashboard"]');
+            if (doneDashLink) doneDashLink.href = dashUrl;
             haptic([12, 35, 18]);
             window.showToast?.(window.t('claim_success_toast') || 'Receipt saved to your Valuon!', 'success');
             updateVerifyCta(true);
+            if (shouldOpenDash) {
+                setTimeout(() => { window.location.href = dashUrl; }, 450);
+            }
             return;
         }
         const errCode = data?.error || 'unknown';
@@ -388,9 +407,81 @@ verifyGoogleFallbackBtn?.addEventListener('click', async () => {
 });
 
 verifyMagicResetBtn?.addEventListener('click', () => {
+    pendingMagicEmail = '';
+    if (verifyOtpInput) verifyOtpInput.value = '';
     if (verifyMagicSentEl) verifyMagicSentEl.style.display = 'none';
     if (verifyMagicForm) verifyMagicForm.style.display = '';
     verifyMagicEmailInput?.focus();
+});
+
+async function submitVerifyOtpCode() {
+    if (otpVerifying || !pendingMagicEmail) return;
+    const rawCode = (verifyOtpInput?.value || '').replace(/\D+/g, '').slice(0, 6);
+    if (verifyOtpInput && verifyOtpInput.value !== rawCode) {
+        verifyOtpInput.value = rawCode;
+    }
+    if (rawCode.length !== 6) {
+        window.showToast?.(window.t('claim_otp_invalid') || 'Please enter the 6-digit code from your email', 'warning');
+        verifyOtpInput?.focus();
+        return;
+    }
+    otpVerifying = true;
+    if (verifyOtpBtn) verifyOtpBtn.disabled = true;
+    if (verifyOtpInput) verifyOtpInput.disabled = true;
+    if (verifyOtpBtnLabel) {
+        verifyOtpBtnLabel.textContent = window.t('claim_btn_loading') || 'Saving…';
+    }
+    try {
+        const { data, error } = await supabase.auth.verifyOtp({
+            email: pendingMagicEmail,
+            token: rawCode,
+            type: 'email',
+        });
+        if (error || !data?.session) {
+            throw error || new Error('otp_verify_failed');
+        }
+        try { await supabase.rpc('bind_pending_receipts'); } catch (_) { /* non-fatal */ }
+        closeVerifyClaimModal();
+        await refreshAuthState();
+        if (lastClaimable && pendingClaimToken) {
+            pendingAutoClaim = true;
+            pendingOpenDashAfterClaim = true;
+            updateVerifyCta(true);
+            if (!claimingNow) {
+                await performWalkinClaim();
+            }
+        } else {
+            window.location.href = '/dashboard#view-receipts';
+        }
+    } catch (err) {
+        logError('verify:verifyOtp', err);
+        window.showToast?.(window.t('claim_otp_wrong') || 'Invalid or expired code. Please check your email or request a new one.', 'error');
+        if (verifyOtpInput) {
+            verifyOtpInput.disabled = false;
+            verifyOtpInput.focus();
+            verifyOtpInput.select();
+        }
+    } finally {
+        otpVerifying = false;
+        if (verifyOtpBtn) verifyOtpBtn.disabled = false;
+        if (verifyOtpInput) verifyOtpInput.disabled = false;
+        if (verifyOtpBtnLabel) {
+            verifyOtpBtnLabel.textContent = window.t('claim_otp_confirm_btn') || 'Confirm';
+        }
+    }
+}
+
+verifyOtpForm?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    submitVerifyOtpCode();
+});
+
+verifyOtpInput?.addEventListener('input', () => {
+    const clean = (verifyOtpInput.value || '').replace(/\D+/g, '').slice(0, 6);
+    if (verifyOtpInput.value !== clean) verifyOtpInput.value = clean;
+    if (clean.length === 6 && !otpVerifying) {
+        submitVerifyOtpCode();
+    }
 });
 
 verifyMagicForm?.addEventListener('submit', async (e) => {
@@ -412,7 +503,7 @@ verifyMagicForm?.addEventListener('submit', async (e) => {
             containerId: 'verify-magic-turnstile',
             sitekey: '0x4AAAAAADxC9yNLOh3uKLe-',
         });
-        const emailRedirectTo = window.location.origin + buildClaimRedirectParam();
+        const emailRedirectTo = window.location.origin + buildClaimRedirectParam({ openDash: true });
         const { error } = await supabase.auth.signInWithOtp({
             email,
             options: {
@@ -422,10 +513,13 @@ verifyMagicForm?.addEventListener('submit', async (e) => {
             },
         });
         if (error) throw error;
+        pendingMagicEmail = email;
+        if (verifyOtpInput) verifyOtpInput.value = '';
         if (verifyMagicForm) verifyMagicForm.style.display = 'none';
         if (verifyMagicSentEl) verifyMagicSentEl.style.display = '';
         haptic([10, 30, 12]);
-        window.showToast?.(window.t('claim_magic_sent_toast') || 'Sign-in link sent! Check your inbox.', 'success');
+        window.showToast?.(window.t('claim_magic_sent_toast') || 'Code sent! Check your inbox.', 'success');
+        setTimeout(() => verifyOtpInput?.focus(), 80);
     } catch (err) {
         logError('verify:magicLink', err);
         const msg = String(err?.message || '').toLowerCase();
@@ -2696,6 +2790,7 @@ async function verifyReceiptByHash(fiscalHash, opts = {}) {
     const queryClaimMatch = rawSearch.match(/[?&](?:claim|c)=([A-Za-z0-9_-]{16,128})/i);
     const queryClaim = queryClaimMatch ? safeDecode(queryClaimMatch[1]).trim() : '';
     const queryAutoClaim = /[?&]autoclaim=1(?:&|$)/i.test(rawSearch);
+    const queryOpenDash = /[?&]open_dash=1(?:&|$)/i.test(rawSearch);
 
     const rawHash = window.location.hash || '';
     const hashMatch = rawHash.match(/#(?:[^&]*&)?(?:sig|seg|signature|hash)=([^&#]+)/i);
@@ -2752,6 +2847,7 @@ async function verifyReceiptByHash(fiscalHash, opts = {}) {
     if (resolvedClaim) {
         pendingClaimToken = resolvedClaim;
         pendingAutoClaim = autoClaim;
+        pendingOpenDashAfterClaim = queryOpenDash;
         try {
             sessionStorage.setItem(VERIFY_SESSION_CLAIM_KEY, JSON.stringify({ sig: claimScopeKey, token: resolvedClaim }));
         } catch (_) { /* ignore */ }
@@ -2759,21 +2855,26 @@ async function verifyReceiptByHash(fiscalHash, opts = {}) {
 
     const hasAuthCallback = /[#&](?:access_token|refresh_token|type=magiclink|error_description)=/i.test(rawHash)
         || /[?&]code=[^&]+/i.test(rawSearch);
+    const hasOtpExpiredErr = /[#&]error_code=otp_expired(?:&|$)/i.test(rawHash)
+        || /[#&]error=access_denied(?:&|$)/i.test(rawHash);
 
-    if (urlSig || queryShort || urlClaim || autoClaim) {
+    if (urlSig || queryShort || urlClaim || autoClaim || queryOpenDash) {
         try {
             const cleanParams = new URLSearchParams(window.location.search);
-            ['sig', 'seg', 'signature', 'hash', 'r', 'claim', 'c', 'autoclaim'].forEach((k) => cleanParams.delete(k));
+            ['sig', 'seg', 'signature', 'hash', 'r', 'claim', 'c', 'autoclaim', 'open_dash'].forEach((k) => cleanParams.delete(k));
             const nextSearch = cleanParams.toString();
             // Preserve #access_token hash until Supabase Auth consumes the magic link session
-            const preserveHash = hasAuthCallback ? rawHash : '';
+            const preserveHash = (hasAuthCallback && !hasOtpExpiredErr) ? rawHash : '';
             const nextUrl = window.location.pathname + (nextSearch ? `?${nextSearch}` : '') + preserveHash;
             window.history.replaceState(null, '', nextUrl);
         } catch (_) { /* ignore */ }
     }
     (async () => {
         try { await window.i18n?.ready; } catch (_) { /* ignore */ }
-        if (hasAuthCallback) {
+        if (hasOtpExpiredErr) {
+            window.showToast?.(window.t('claim_otp_link_expired') || 'Sign-in link expired — enter the 6-digit code or sign in with Google.', 'warning');
+        }
+        if (hasAuthCallback && !hasOtpExpiredErr) {
             try { await refreshAuthState(); } catch (_) { /* ignore */ }
         }
         verifyReceiptByHash(sig || '', { shortCode });

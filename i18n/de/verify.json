@@ -161,14 +161,18 @@
   "claim_google_err": "Google-Anmeldung fehlgeschlagen. Bitte nutzen Sie den E-Mail-Link.",
   "claim_or_email": "oder per E-Mail speichern (ohne Passwort)",
   "claim_magic_email_ph": "name@email.de",
-  "claim_magic_btn": "Link senden",
+  "claim_magic_btn": "Anmelden & Beleg öffnen",
   "claim_magic_sending": "Senden…",
   "claim_magic_sent_title": "Postfach prüfen!",
-  "claim_magic_sent_desc": "Tippen Sie auf den Link in Ihrer E-Mail — dieser Beleg wird automatisch gespeichert.",
-  "claim_magic_sent_toast": "Anmeldelink gesendet! Prüfen Sie Ihr Postfach.",
+  "claim_magic_sent_desc": "Geben Sie den 6-stelligen Code aus Ihrer E-Mail ein — der Beleg wird automatisch gespeichert und geöffnet.",
+  "claim_magic_sent_toast": "6-stelliger Code gesendet! Prüfen Sie Ihr Postfach.",
   "claim_magic_change_email": "Ändern",
   "claim_magic_invalid_email": "Bitte geben Sie eine gültige E-Mail-Adresse ein",
   "claim_magic_rate_limit": "Bitte warten Sie eine Minute, bevor Sie einen neuen Link anfordern.",
   "claim_magic_err": "Link konnte nicht gesendet werden. Nutzen Sie Google oder Passwort.",
-  "claim_register_password_link": "Mit Passwort registrieren"
+  "claim_register_password_link": "Mit Passwort registrieren",
+  "claim_otp_confirm_btn": "Bestätigen",
+  "claim_otp_invalid": "Bitte geben Sie den 6-stelligen Code aus Ihrer E-Mail ein",
+  "claim_otp_wrong": "Ungültiger oder abgelaufener Code. Bitte prüfen Sie Ihre E-Mail.",
+  "claim_otp_link_expired": "Anmeldelink abgelaufen — nutzen Sie den 6-stelligen Code oder Google."
 }
