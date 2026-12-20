@@ -42,9 +42,9 @@
     <link rel="icon" href="/favicon.ico" sizes="any">
     <link rel="icon" type="image/png" sizes="48x48" href="/assets/icons/favicon-48.png">
     <link rel="icon" type="image/png" sizes="192x192" href="/assets/icons/icon-192.png">
-    <link rel="stylesheet" href="/css/style.css?v=202612201159">
+    <link rel="stylesheet" href="/css/style.css?v=202612201209">
 
-    <script src="/js/i18n.js?v=202612201159" data-i18n-ns="repair-shops"></script>
+    <script src="/js/i18n.js?v=202612201209" data-i18n-ns="repair-shops"></script>
     <script>
         (function () {
             try {
@@ -204,22 +204,59 @@
         /* Instant Static Receipt Card with Live VALID / VOIDED Toggle */
         .rs-sample-card {
             position: relative;
+            overflow: hidden;
             width: 100%;
             max-width: 440px;
             background: var(--card-bg);
             border: 1px solid rgba(16, 185, 129, 0.32);
             border-radius: 22px;
             padding: 24px;
-            box-shadow: 0 24px 56px -20px rgba(15, 23, 42, 0.24), 0 0 0 1px rgba(16, 185, 129, 0.08);
-            transition: border-color 0.3s ease, box-shadow 0.3s ease;
+            box-shadow: 0 24px 56px -20px rgba(0, 0, 0, 0.24), 0 0 0 1px rgba(16, 185, 129, 0.08);
+            transition: border-color 0.32s ease, box-shadow 0.32s ease, transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+            animation: rsFloatCard 6s ease-in-out infinite;
+        }
+        .rs-sample-card::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(115deg, transparent 30%, rgba(255, 255, 255, 0.08) 50%, transparent 70%);
+            transform: translateX(-120%);
+            pointer-events: none;
+            transition: transform 0.75s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .rs-sample-card:hover {
+            transform: translateY(-4px);
+            animation-play-state: paused;
+        }
+        .rs-sample-card:hover::before {
+            transform: translateX(120%);
         }
         [data-theme="dark"] .rs-sample-card {
-            background: rgba(18, 22, 31, 0.92);
-            box-shadow: 0 28px 64px -20px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(16, 185, 129, 0.14);
+            background: rgba(17, 17, 17, 0.94);
+            box-shadow: 0 28px 64px -20px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(16, 185, 129, 0.16);
         }
         .rs-sample-card.is-voided {
-            border-color: rgba(239, 68, 68, 0.45);
-            box-shadow: 0 24px 56px -20px rgba(239, 68, 68, 0.24), 0 0 0 1px rgba(239, 68, 68, 0.14);
+            border-color: rgba(239, 68, 68, 0.48);
+            box-shadow: 0 24px 56px -20px rgba(239, 68, 68, 0.28), 0 0 0 1px rgba(239, 68, 68, 0.16);
+        }
+        .rs-sample-card.is-flipping {
+            animation: rsCardFlipPulse 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        @keyframes rsFloatCard {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-5px); }
+        }
+        @keyframes rsCardFlipPulse {
+            0% { transform: scale(1); }
+            35% { transform: scale(0.985) translateY(2px); }
+            100% { transform: scale(1) translateY(0); }
+        }
+        /* Semantic Hero aurora shift when previewing VOIDED state */
+        .rs-hero-section.is-void-preview .hero-orb.is-orb-3 {
+            background: radial-gradient(circle, rgba(239, 68, 68, 0.34), transparent 68%) !important;
+        }
+        .rs-hero-section .hero-orb.is-orb-3 {
+            transition: background 0.55s ease;
         }
         .rs-sample-top {
             display: flex;
@@ -257,9 +294,10 @@
             color: var(--text-muted);
         }
         .rs-status-pill {
+            position: relative;
             display: inline-flex;
             align-items: center;
-            gap: 0.4rem;
+            gap: 0.42rem;
             padding: 0.34rem 0.76rem;
             border-radius: 999px;
             font-size: 0.74rem;
@@ -267,8 +305,31 @@
             letter-spacing: 0.03em;
             background: rgba(16, 185, 129, 0.14);
             color: #059669;
-            transition: background 0.25s ease, color 0.25s ease;
+            transition: background 0.25s ease, color 0.25s ease, transform 0.22s ease;
             white-space: nowrap;
+        }
+        .rs-status-pill::before {
+            content: '';
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: currentColor;
+            box-shadow: 0 0 0 0 currentColor;
+            animation: rsLiveDot 2.1s ease-out infinite;
+            flex-shrink: 0;
+        }
+        .rs-status-pill.is-pop {
+            animation: rsBadgePop 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        @keyframes rsLiveDot {
+            0% { box-shadow: 0 0 0 0 currentColor; opacity: 1; }
+            70% { box-shadow: 0 0 0 6px transparent; opacity: 0.9; }
+            100% { box-shadow: 0 0 0 0 transparent; opacity: 1; }
+        }
+        @keyframes rsBadgePop {
+            0% { transform: scale(0.86); }
+            55% { transform: scale(1.07); }
+            100% { transform: scale(1); }
         }
         [data-theme="dark"] .rs-status-pill {
             background: rgba(16, 185, 129, 0.18);
@@ -282,8 +343,23 @@
             background: rgba(239, 68, 68, 0.22);
             color: #f87171;
         }
+        .rs-void-banner-wrap {
+            display: grid;
+            grid-template-rows: 0fr;
+            opacity: 0;
+            margin-bottom: 0;
+            transition: grid-template-rows 0.32s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.24s ease, margin-bottom 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .rs-void-banner-wrap > div {
+            overflow: hidden;
+        }
+        .rs-sample-card.is-voided .rs-void-banner-wrap {
+            grid-template-rows: 1fr;
+            opacity: 1;
+            margin-bottom: 14px;
+        }
         .rs-void-banner {
-            display: none;
+            display: flex;
             align-items: center;
             gap: 0.55rem;
             padding: 0.68rem 0.85rem;
@@ -293,10 +369,8 @@
             color: #dc2626;
             font-size: 0.8rem;
             font-weight: 700;
-            margin-bottom: 14px;
         }
         [data-theme="dark"] .rs-void-banner { color: #fca5a5; }
-        .rs-sample-card.is-voided .rs-void-banner { display: flex; }
 
         .rs-line-box {
             padding: 15px;
@@ -439,21 +513,73 @@
             border: 1px solid var(--border);
             margin-bottom: 10px;
             font-size: 0.86rem;
+            transition: border-color 0.28s ease, background 0.28s ease, box-shadow 0.28s ease, transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
         }
         [data-theme="dark"] .rs-pos-field {
             background: rgba(255, 255, 255, 0.03);
         }
+        .rs-pos-field.is-active {
+            border-color: rgba(59, 130, 246, 0.55);
+            background: rgba(59, 130, 246, 0.08);
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.12);
+            transform: translateX(3px);
+        }
+        [data-theme="dark"] .rs-pos-field.is-active {
+            background: rgba(59, 130, 246, 0.12);
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.16);
+        }
         .rs-pos-field span { color: var(--text-muted); font-size: 0.78rem; }
         .rs-pos-field strong { color: var(--text-main); font-weight: 700; text-align: right; }
+        .rs-pos-cta-btn {
+            position: relative;
+            overflow: hidden;
+            width: 100%;
+            margin-top: 8px;
+        }
+        .rs-pos-cta-btn.is-pulse {
+            box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.22), 0 10px 26px -6px rgba(37, 99, 235, 0.55);
+        }
+        .rs-pos-cta-btn.is-pulse::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(110deg, transparent 25%, rgba(255, 255, 255, 0.28) 50%, transparent 75%);
+            animation: rsBtnSweep 0.9s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+            pointer-events: none;
+        }
+        @keyframes rsBtnSweep {
+            0% { transform: translateX(-110%); }
+            100% { transform: translateX(110%); }
+        }
         .rs-steps-list {
             display: flex;
             flex-direction: column;
-            gap: 20px;
+            gap: 12px;
         }
         .rs-step-item {
             display: flex;
             gap: 16px;
             align-items: flex-start;
+            padding: 14px 16px;
+            border-radius: 16px;
+            border: 1px solid transparent;
+            cursor: pointer;
+            transition: background 0.24s ease, border-color 0.24s ease, transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .rs-step-item:hover {
+            transform: translateX(4px);
+            background: rgba(148, 163, 184, 0.06);
+        }
+        [data-theme="dark"] .rs-step-item:hover {
+            background: rgba(255, 255, 255, 0.03);
+        }
+        .rs-step-item.is-active {
+            background: rgba(59, 130, 246, 0.06);
+            border-color: rgba(59, 130, 246, 0.25);
+        }
+        [data-theme="dark"] .rs-step-item.is-active {
+            background: rgba(59, 130, 246, 0.09);
+            border-color: rgba(59, 130, 246, 0.32);
         }
         .rs-step-num {
             width: 36px;
@@ -467,6 +593,13 @@
             align-items: center;
             justify-content: center;
             flex-shrink: 0;
+            transition: background 0.24s ease, color 0.24s ease, transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.24s ease;
+        }
+        .rs-step-item.is-active .rs-step-num {
+            background: var(--primary);
+            color: #ffffff;
+            transform: scale(1.06);
+            box-shadow: 0 6px 18px -4px rgba(59, 130, 246, 0.55);
         }
         .rs-step-item h3 {
             font-size: 1.04rem;
@@ -577,7 +710,9 @@
         }
         .rs-calc-box.is-win {
             background: rgba(16, 185, 129, 0.1);
-            border-color: rgba(16, 185, 129, 0.32);
+            border-color: rgba(16, 185, 129, 0.34);
+            box-shadow: 0 12px 32px -14px rgba(16, 185, 129, var(--calc-glow, 0.25));
+            transition: box-shadow 0.25s ease, border-color 0.25s ease;
         }
         .rs-calc-box span {
             display: block;
@@ -587,13 +722,18 @@
             margin-bottom: 4px;
         }
         .rs-calc-box strong {
+            display: inline-block;
             font-size: 1.4rem;
             font-weight: 800;
             color: var(--text-main);
             font-variant-numeric: tabular-nums;
+            transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
         }
         .rs-calc-box.is-win strong { color: #059669; }
         [data-theme="dark"] .rs-calc-box.is-win strong { color: #34d399; }
+        .rs-calc-box.is-win strong.is-tick {
+            transform: scale(1.035);
+        }
         .rs-calc-sub {
             font-size: 0.78rem;
             color: var(--text-muted);
@@ -609,10 +749,16 @@
             border-radius: 10px;
             background: rgba(148, 163, 184, 0.08);
             border: 1px solid var(--border);
+            border-left: 2px solid rgba(59, 130, 246, 0.35);
             color: var(--text-muted);
+            transition: border-color 0.24s ease, background 0.24s ease, color 0.24s ease;
         }
         [data-theme="dark"] .rs-niche-example {
             background: rgba(255, 255, 255, 0.04);
+        }
+        .business-card:hover .rs-niche-example {
+            border-left-color: var(--primary);
+            color: var(--text-main);
         }
 
         /* Pricing */
@@ -636,6 +782,8 @@
             box-shadow: 0 22px 50px -22px rgba(37, 99, 235, 0.28);
         }
         .rs-founding-badge {
+            position: relative;
+            overflow: hidden;
             display: inline-flex;
             align-self: flex-start;
             padding: 0.28rem 0.7rem;
@@ -644,6 +792,19 @@
             font-weight: 800;
             background: rgba(16, 185, 129, 0.14);
             color: #059669;
+        }
+        .rs-founding-badge::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(110deg, transparent 25%, rgba(255, 255, 255, 0.35) 50%, transparent 75%);
+            transform: translateX(-120%);
+            animation: rsBadgeShimmer 4.5s ease-in-out infinite;
+            pointer-events: none;
+        }
+        @keyframes rsBadgeShimmer {
+            0%, 72% { transform: translateX(-120%); }
+            100% { transform: translateX(130%); }
         }
         [data-theme="dark"] .rs-founding-badge { color: #34d399; }
         .rs-price-num {
@@ -682,7 +843,19 @@
             font-size: 0.9rem;
             color: var(--text-muted);
             line-height: 1.48;
+            opacity: 0;
+            transform: translateY(6px);
+            transition: opacity 0.36s cubic-bezier(0.22, 1, 0.36, 1), transform 0.36s cubic-bezier(0.22, 1, 0.36, 1);
         }
+        .rs-price-card.is-inview .rs-price-list li {
+            opacity: 1;
+            transform: translateY(0);
+        }
+        .rs-price-card.is-inview .rs-price-list li:nth-child(1) { transition-delay: 0.06s; }
+        .rs-price-card.is-inview .rs-price-list li:nth-child(2) { transition-delay: 0.12s; }
+        .rs-price-card.is-inview .rs-price-list li:nth-child(3) { transition-delay: 0.18s; }
+        .rs-price-card.is-inview .rs-price-list li:nth-child(4) { transition-delay: 0.24s; }
+        .rs-price-card.is-inview .rs-price-list li:nth-child(5) { transition-delay: 0.30s; }
         .rs-price-list i {
             color: #10b981;
             margin-top: 3px;
@@ -812,8 +985,21 @@
         }
         @media (prefers-reduced-motion: reduce) {
             .rs-modal-overlay,
-            .rs-lead-modal {
+            .rs-lead-modal,
+            .rs-sample-card,
+            .rs-sample-card::before,
+            .rs-status-pill::before,
+            .rs-founding-badge::after,
+            .rs-pos-cta-btn.is-pulse::after,
+            .rs-void-banner-wrap,
+            .rs-price-list li,
+            .rs-lead-success-icon {
                 transition: none !important;
+                animation: none !important;
+            }
+            .rs-price-list li {
+                opacity: 1 !important;
+                transform: none !important;
             }
         }
         .rs-lead-grid {
@@ -953,6 +1139,14 @@
             padding: 12px 6px 4px;
         }
         .rs-lead-success.is-visible { display: block; }
+        .rs-lead-success.is-visible .rs-lead-success-icon {
+            animation: rsSuccessPop 0.48s cubic-bezier(0.22, 1, 0.36, 1) both;
+        }
+        @keyframes rsSuccessPop {
+            0% { transform: scale(0.5); opacity: 0; box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.45); }
+            60% { transform: scale(1.1); opacity: 1; box-shadow: 0 0 0 14px rgba(16, 185, 129, 0); }
+            100% { transform: scale(1); opacity: 1; box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+        }
         .rs-lead-success-icon {
             width: 52px;
             height: 52px;
@@ -1057,9 +1251,13 @@
                             </span>
                         </div>
 
-                        <div class="rs-void-banner" role="status">
-                            <i class="fa-solid fa-ban" aria-hidden="true"></i>
-                            <span data-i18n="rs_void_banner">Remboursé / Annulé par FixLab Paris — Garantie expirée</span>
+                        <div class="rs-void-banner-wrap">
+                            <div>
+                                <div class="rs-void-banner" role="status">
+                                    <i class="fa-solid fa-ban" aria-hidden="true"></i>
+                                    <span data-i18n="rs_void_banner">Remboursé / Annulé par FixLab Paris — Garantie expirée</span>
+                                </div>
+                            </div>
                         </div>
 
                         <div class="rs-line-box">
@@ -1132,50 +1330,50 @@
                     <p data-i18n="rs_flow_desc">Gardez votre terminal de paiement. Ouvrez Valuon dans un onglet et commencez.</p>
                 </div>
 
-                <div class="rs-flow-grid" data-animate>
+                <div class="rs-flow-grid" id="rs-flow-grid" data-animate>
                     <div class="rs-pos-mock" aria-label="Browser counter preview">
                         <div class="rs-pos-bar">
                             <span><i class="fa-solid fa-cash-register" aria-hidden="true"></i> <span data-i18n="rs_pos_title">Caisse Web Valuon</span></span>
                             <span class="rs-pos-timer"><i class="fa-solid fa-stopwatch" aria-hidden="true"></i> <span data-i18n="rs_pos_timer">~15 s</span></span>
                         </div>
-                        <div class="rs-pos-field">
+                        <div class="rs-pos-field is-active" data-pos-step="1">
                             <span data-i18n="rs_pos_f1_label">Prestation (catalogue)</span>
                             <strong data-i18n="rs_pos_f1_val">Écran OLED iPhone 15 Pro · €219</strong>
                         </div>
-                        <div class="rs-pos-field">
+                        <div class="rs-pos-field" data-pos-step="2">
                             <span data-i18n="rs_pos_f2_label">IMEI / Numéro de série</span>
                             <strong>358921094812345</strong>
                         </div>
-                        <div class="rs-pos-field">
+                        <div class="rs-pos-field" data-pos-step="2">
                             <span data-i18n="rs_pos_f3_label">Durée de garantie</span>
                             <strong data-i18n="rs_pos_f3_val">180 jours</strong>
                         </div>
-                        <div class="rs-pos-field">
+                        <div class="rs-pos-field" data-pos-step="3">
                             <span data-i18n="rs_pos_f4_label">Envoi client</span>
                             <strong data-i18n="rs_pos_f4_val">E-mail auto + QR comptoir / WhatsApp</strong>
                         </div>
-                        <a href="/register?redirect=/business" class="btn btn-primary large" style="width:100%;margin-top:8px;">
+                        <a href="/register?redirect=/business" class="btn btn-primary large rs-pos-cta-btn" id="rs-pos-cta-btn">
                             <i class="fa-solid fa-check" aria-hidden="true"></i>
                             <span data-i18n="rs_pos_cta">Émettre un reçu — Essai gratuit</span>
                         </a>
                     </div>
 
-                    <div class="rs-steps-list">
-                        <div class="rs-step-item">
+                    <div class="rs-steps-list" data-animate-group data-animate-step="70">
+                        <div class="rs-step-item is-active" data-flow-step="1" data-animate tabindex="0" role="button">
                             <span class="rs-step-num">1</span>
                             <div>
                                 <h3 data-i18n="rs_step_1_title">Sélectionnez la réparation dans votre catalogue</h3>
                                 <p data-i18n="rs_step_1_desc">Choisissez un forfait (ex. Écran OLED — €219, 180 jours). Importez votre grille tarifaire depuis CSV ou Excel en quelques secondes.</p>
                             </div>
                         </div>
-                        <div class="rs-step-item">
+                        <div class="rs-step-item" data-flow-step="2" data-animate tabindex="0" role="button">
                             <span class="rs-step-num">2</span>
                             <div>
                                 <h3 data-i18n="rs_step_2_title">Saisissez l&#x27;IMEI / n° de série et l&#x27;e-mail (optionnel)</h3>
                                 <p data-i18n="rs_step_2_desc">Entrez l&#x27;IMEI et l&#x27;e-mail du client — ou passez l&#x27;e-mail et montrez directement le QR code au comptoir.</p>
                             </div>
                         </div>
-                        <div class="rs-step-item">
+                        <div class="rs-step-item" data-flow-step="3" data-animate tabindex="0" role="button">
                             <span class="rs-step-num">3</span>
                             <div>
                                 <h3 data-i18n="rs_step_3_title">Remettez un reçu infalsifiable</h3>
@@ -1566,9 +1764,9 @@
         </div>
     </footer>
 
-    <script src="/js/theme.js?v=202612201159" defer></script>
-    <script src="/js/animations.js?v=202612201159" defer></script>
-    <script src="/js/index-ui.js?v=202612201159" defer></script>
+    <script src="/js/theme.js?v=202612201209" defer></script>
+    <script src="/js/animations.js?v=202612201209" defer></script>
+    <script src="/js/index-ui.js?v=202612201209" defer></script>
     <script>
         (function () {
             function tr(key, fallback) {
@@ -1580,6 +1778,7 @@
             }
 
             // Instant VALID <-> VOIDED live preview toggle on Hero sample receipt
+            var heroSection = document.querySelector('.rs-hero-section');
             var sampleCard = document.getElementById('rs-sample-card');
             var statusPill = document.getElementById('rs-status-pill');
             var warrantyLine = document.getElementById('rs-warranty-line');
@@ -1587,9 +1786,20 @@
             var toggleLabel = document.getElementById('rs-toggle-void-label');
             var isVoided = false;
 
-            function renderSampleState() {
+            function renderSampleState(animate) {
                 if (!sampleCard) return;
                 sampleCard.classList.toggle('is-voided', isVoided);
+                if (heroSection) heroSection.classList.toggle('is-void-preview', isVoided);
+                if (animate) {
+                    sampleCard.classList.remove('is-flipping');
+                    void sampleCard.offsetWidth;
+                    sampleCard.classList.add('is-flipping');
+                    if (statusPill) {
+                        statusPill.classList.remove('is-pop');
+                        void statusPill.offsetWidth;
+                        statusPill.classList.add('is-pop');
+                    }
+                }
                 if (statusPill) {
                     statusPill.innerHTML = isVoided
                         ? '<i class="fa-solid fa-ban" aria-hidden="true"></i> <span>' + tr('rs_status_voided', 'VOIDED / REFUNDED') + '</span>'
@@ -1610,9 +1820,79 @@
             if (toggleBtn && sampleCard) {
                 toggleBtn.addEventListener('click', function () {
                     isVoided = !isVoided;
-                    renderSampleState();
+                    renderSampleState(true);
                 });
             }
+
+            // Interactive auto-cycling 15-sec POS Workflow demo (pauses on hover, clickable steps)
+            (function () {
+                var flowGrid = document.getElementById('rs-flow-grid');
+                if (!flowGrid) return;
+                var stepItems = Array.prototype.slice.call(flowGrid.querySelectorAll('[data-flow-step]'));
+                var posFields = Array.prototype.slice.call(flowGrid.querySelectorAll('[data-pos-step]'));
+                var posCta = document.getElementById('rs-pos-cta-btn');
+                var currentStep = 1;
+                var flowTimer = null;
+                var isPaused = false;
+                var isVisible = false;
+                var reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+                function setStep(stepNum) {
+                    currentStep = stepNum;
+                    stepItems.forEach(function (el) {
+                        el.classList.toggle('is-active', Number(el.getAttribute('data-flow-step')) === stepNum);
+                    });
+                    posFields.forEach(function (el) {
+                        el.classList.toggle('is-active', Number(el.getAttribute('data-pos-step')) === stepNum);
+                    });
+                    if (posCta) {
+                        posCta.classList.remove('is-pulse');
+                        if (stepNum === 3 && !reducedMotion) {
+                            void posCta.offsetWidth;
+                            posCta.classList.add('is-pulse');
+                        }
+                    }
+                }
+                function startCycle() {
+                    if (reducedMotion || flowTimer || isPaused || !isVisible) return;
+                    flowTimer = setInterval(function () {
+                        setStep(currentStep >= 3 ? 1 : currentStep + 1);
+                    }, 2800);
+                }
+                function stopCycle() {
+                    if (flowTimer) {
+                        clearInterval(flowTimer);
+                        flowTimer = null;
+                    }
+                }
+                stepItems.forEach(function (el) {
+                    var stepNum = Number(el.getAttribute('data-flow-step')) || 1;
+                    el.addEventListener('click', function () {
+                        setStep(stepNum);
+                        stopCycle();
+                        startCycle();
+                    });
+                    el.addEventListener('keydown', function (e) {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            setStep(stepNum);
+                        }
+                    });
+                });
+                flowGrid.addEventListener('mouseenter', function () { isPaused = true; stopCycle(); });
+                flowGrid.addEventListener('mouseleave', function () { isPaused = false; startCycle(); });
+
+                if ('IntersectionObserver' in window) {
+                    var io = new IntersectionObserver(function (entries) {
+                        isVisible = entries[0] && entries[0].isIntersecting;
+                        if (isVisible) startCycle(); else stopCycle();
+                    }, { threshold: 0.25 });
+                    io.observe(flowGrid);
+                } else {
+                    isVisible = true;
+                    startCycle();
+                }
+            })();
 
             // Smooth continuous Savings Calculator (50–600 repairs/month, step=1, rAF throttled)
             var slider = document.getElementById('rs-repairs-slider');
@@ -1620,10 +1900,12 @@
             var compEl = document.getElementById('rs-calc-competitor');
             var valEl = document.getElementById('rs-calc-valuon');
             var savEl = document.getElementById('rs-calc-savings');
+            var winBox = savEl ? savEl.closest('.rs-calc-box') : null;
             var paperEl = document.getElementById('rs-calc-paper');
             var calcRaf = 0;
+            var tickTimer = 0;
 
-            function renderCalc() {
+            function renderCalc(fromInput) {
                 calcRaf = 0;
                 if (!slider) return;
                 var min = Number(slider.min) || 50;
@@ -1631,6 +1913,9 @@
                 var repairs = Number(slider.value) || 150;
                 var pct = ((repairs - min) / (max - min)) * 100;
                 slider.style.setProperty('--slider-pct', pct.toFixed(2) + '%');
+                if (winBox) {
+                    winBox.style.setProperty('--calc-glow', (0.18 + (pct / 100) * 0.34).toFixed(2));
+                }
 
                 var sym = getCurrSym();
                 var competitorMonthly = repairs > 300 ? 95 : 79;
@@ -1643,14 +1928,21 @@
                 if (countEl) countEl.textContent = String(repairs);
                 if (compEl) compEl.textContent = sym + competitorYr.toLocaleString('en-GB') + ' ' + perYr;
                 if (valEl) valEl.textContent = sym + '0 ' + perYr;
-                if (savEl) savEl.textContent = tr('rs_calc_save_tpl', 'Save {amount} / yr').replace('{amount}', sym + totalSavings.toLocaleString('en-GB'));
+                if (savEl) {
+                    savEl.textContent = tr('rs_calc_save_tpl', 'Save {amount} / yr').replace('{amount}', sym + totalSavings.toLocaleString('en-GB'));
+                    if (fromInput) {
+                        savEl.classList.add('is-tick');
+                        clearTimeout(tickTimer);
+                        tickTimer = setTimeout(function () { savEl.classList.remove('is-tick'); }, 140);
+                    }
+                }
                 if (paperEl) paperEl.textContent = tr('rs_calc_paper_tpl', 'Plus ~{rolls} thermal paper rolls saved').replace('{rolls}', String(paperRollsYr));
             }
             if (slider) {
                 slider.addEventListener('input', function () {
-                    if (!calcRaf) calcRaf = requestAnimationFrame(renderCalc);
+                    if (!calcRaf) calcRaf = requestAnimationFrame(function () { renderCalc(true); });
                 }, { passive: true });
-                renderCalc();
+                renderCalc(false);
             }
 
             window.addEventListener('lang-changed', function () {
@@ -1798,8 +2090,8 @@
             }
         })();
     </script>
-    <script defer src="/js/pwa.js?v=202612201159"></script>
-    <script defer src="/js/cookie-banner.js?v=202612201159"></script>
+    <script defer src="/js/pwa.js?v=202612201209"></script>
+    <script defer src="/js/cookie-banner.js?v=202612201209"></script>
     <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
     <script defer src="/_vercel/insights/script.js"></script>
 </body>
