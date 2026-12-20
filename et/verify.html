@@ -7,7 +7,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
     <script>(function(){var L=["en","et","de","fr","es","ru"];function n(v){var c=String(v||"").toLowerCase().split(/[-_]/)[0];return L.indexOf(c)!==-1?c:"";}function d(){try{var a=(navigator.languages&&navigator.languages.length)?navigator.languages:[navigator.language||""];for(var i=0;i<a.length;i++){var m=n(a[i]);if(m)return m;}}catch(_){}return"en";}function g(){var u=/^\/(et|de|fr|es|ru)(?:\/|$)/i.exec(location.pathname||"");if(u)return u[1].toLowerCase();try{var s=n(localStorage.getItem("valuon-lang"));if(s)return s;}catch(_){}return d();}window.getValuonLang=g;try{document.documentElement.lang=g();}catch(_){}})();</script>
-    <script defer src="/js/i18n.js?v=202612201305" data-i18n-ns="verify"></script>
+    <script defer src="/js/i18n.js?v=202612201320" data-i18n-ns="verify"></script>
     <title>Kontrolli digitaalset kviitungit QR-koodi või PDF-iga — Valuon</title>
     <meta name="description"
         content="Kontrolli mis tahes Valuoni digitaalse kviitungi ehtsust sekunditega, skannides QR-koodi või laadides üles foto või PDF-i. Põhineb Ed25519 krüptograafial.">
@@ -114,10 +114,10 @@
             }
         })();
     </script>
-    <link rel="stylesheet" href="/css/style.css?v=202612201305">
-    <link rel="stylesheet" href="/css/auth.css?v=202612201305">
-    <link rel="stylesheet" href="/css/verify.css?v=202612201305">
-    <link rel="stylesheet" href="/css/toast.css?v=202612201305">
+    <link rel="stylesheet" href="/css/style.css?v=202612201320">
+    <link rel="stylesheet" href="/css/auth.css?v=202612201320">
+    <link rel="stylesheet" href="/css/verify.css?v=202612201320">
+    <link rel="stylesheet" href="/css/toast.css?v=202612201320">
     <script defer src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"
         integrity="sha384-hStSInNIZ8ljtOVrmrgf7zdHMapaLBWoSnPTtF0nzsybp4+LuhDz6sHuEVpWIX8o"
         crossorigin="anonymous"></script>
@@ -270,124 +270,171 @@
             </div>
 
             <div id="result-block" class="verify-result-block">
-                <div id="verify-result" class="verify-result" aria-live="polite">
-                    <div id="verify-demo-bar" class="verify-demo-bar" style="display:none">
-                        <div class="verify-demo-bar-left">
-                            <span class="verify-demo-pill" data-i18n="demo_pill">DEMO</span>
-                            <span class="verify-demo-label" data-i18n="demo_bar_label">Näidiskviitung</span>
-                        </div>
-                        <div class="verify-demo-segmented" id="verify-demo-segmented" data-active-mode="active" role="tablist" aria-label="Demo receipt status">
-                            <span class="verify-demo-seg-indicator" aria-hidden="true"></span>
-                            <button type="button" class="verify-demo-seg-btn active" role="tab" aria-selected="true" data-demo-mode="active">
-                                <span class="verify-demo-seg-dot is-green" aria-hidden="true"></span>
-                                <span data-i18n="demo_tab_active">Aktiivne</span>
-                            </button>
-                            <button type="button" class="verify-demo-seg-btn" role="tab" aria-selected="false" data-demo-mode="partial">
-                                <span class="verify-demo-seg-dot is-amber" aria-hidden="true"></span>
-                                <span data-i18n="demo_tab_partial">Osaline</span>
-                            </button>
-                            <button type="button" class="verify-demo-seg-btn" role="tab" aria-selected="false" data-demo-mode="refunded">
-                                <span class="verify-demo-seg-dot is-red" aria-hidden="true"></span>
-                                <span data-i18n="demo_tab_refunded">Tagastatud</span>
-                            </button>
-                        </div>
-                    </div>
-                    <div class="verify-success-shield" aria-hidden="true">
-                        <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
-                            <path class="shield-outline" d="M24 44s15-7.2 15-18V11.2L24 5.5 9 11.2V26c0 10.8 15 18 15 18z" />
-                            <path class="shield-check" d="M16.5 24.5l5.2 5.2 10.3-10.7" />
-                        </svg>
-                    </div>
-                    <i id="result-icon" class="fa-solid fa-circle-check"></i>
-                    <h3 id="result-title" data-i18n="result_success_title">Kviitung kinnitatud</h3>
-                    <p id="result-desc" data-i18n="result_success_desc">Kviitungi allkiri on kehtiv. Andmeid ei ole muudetud.</p>
-                    <div id="result-badge" class="verify-badge verified" data-i18n="result_success_badge">Ehtne</div>
-                    <dl id="result-details" class="result-details">
-                        <dt id="result-lifecycle-dt" data-i18n="detail_lifecycle_status" style="display:none">Kviitungi staatus</dt>
-                        <dd id="result-lifecycle-dd" class="result-lifecycle-dd" style="display:none">—</dd>
-                        <dt id="result-reason-dt" data-i18n="detail_reason" style="display:none">Põhjus</dt>
-                        <dd id="result-reason-dd" class="result-reason-dd" style="display:none">—</dd>
-                        <dt data-i18n="detail_receipt_number">Kviitung nr</dt>
-                        <dd id="result-receipt-number">—</dd>
-                        <dt id="result-items-row" class="result-items-row" data-i18n="detail_items"
-                            style="display:none">Tooted</dt>
-                        <dd id="result-items-wrap" style="display:none">
-                            <ul id="result-items-list" class="verify-items-list"></ul>
-                        </dd>
-                        <dt data-i18n="detail_date">Ostukuupäev</dt>
-                        <dd id="result-receipt-date">—</dd>
-                        <dt id="result-register-dt" data-i18n="detail_register" style="display:none">Kassa S/N</dt>
-                        <dd id="result-register-serial" style="display:none">—</dd>
-                        <dt data-i18n="detail_amount">Summa</dt>
-                        <dd class="result-amount-dd">
-                            <span id="result-receipt-amount">—</span>
-                            <span id="result-amount-breakdown" class="result-amount-breakdown" style="display:none"></span>
-                        </dd>
-                        <dt id="result-refunded-dt" data-i18n="detail_refunded" style="display:none">Tagastatud</dt>
-                        <dd id="result-refunded-dd" class="result-refunded-dd" style="display:none">—</dd>
-                        <dt data-i18n="detail_store">Müüja</dt>
-                        <dd id="result-receipt-store" class="result-store-dd">
-                            <img id="result-shop-logo" alt="" width="24" height="24" style="display:none">
-                            <div class="result-store-text">
-                                <span id="result-shop-name">—</span>
-                                <div id="result-shop-meta" class="result-shop-meta" style="display:none"></div>
-                            </div>
-                        </dd>
-                        <dt data-i18n="detail_status">Kviitungi sidumise staatus</dt>
-                        <dd id="result-seller-status">—</dd>
-                    </dl>
-                    <div id="verify-warranty-terms" class="verify-warranty-terms" style="display:none">
-                        <div class="verify-warranty-terms-head">
-                            <i class="fa-solid fa-file-contract" aria-hidden="true"></i>
-                            <span data-i18n="warranty_terms_title">Garantiitingimused</span>
-                        </div>
-                        <p id="verify-warranty-terms-text" class="verify-warranty-terms-text"></p>
-                    </div>
-                    <div id="verify-timeline" class="verify-timeline" style="display:none"></div>
-                    <details id="verify-crypto-details" class="verify-crypto-details" style="display:none">
-                        <summary class="verify-crypto-summary">
-                            <span class="verify-crypto-icon" aria-hidden="true"><i
-                                    class="fa-solid fa-shield-halved"></i></span>
-                            <span class="verify-crypto-title" data-i18n="crypto_summary">Krüptograafiline tõend (Ed25519)</span>
-                            <i class="fa-solid fa-chevron-down verify-crypto-chevron" aria-hidden="true"></i>
-                        </summary>
-                        <div class="verify-crypto-body">
-                            <div class="verify-crypto-row">
-                                <span class="verify-crypto-label" data-i18n="crypto_algo">Algoritm</span>
-                                <code class="verify-crypto-chip">Ed25519</code>
-                            </div>
-                            <div class="verify-crypto-row">
-                                <span class="verify-crypto-label" data-i18n="crypto_version">Allkirja vorming</span>
-                                <code id="verify-crypto-version" class="verify-crypto-chip">—</code>
-                            </div>
-                            <div class="verify-crypto-row verify-crypto-row--scope">
-                                <span class="verify-crypto-label" data-i18n="crypto_scope">Kaitstud andmed</span>
-                                <span id="verify-crypto-scope"
-                                    class="verify-crypto-val verify-crypto-scope-val">—</span>
-                            </div>
-                            <div class="verify-crypto-row">
-                                <span class="verify-crypto-label" data-i18n="crypto_sig">Allkiri (sig)</span>
-                                <span class="verify-crypto-sig-wrap">
-                                    <code id="verify-crypto-sig" class="verify-crypto-code">—</code>
-                                    <button type="button" id="verify-crypto-copy-sig" class="verify-crypto-copy-btn"
-                                        aria-label="Copy signature">
-                                        <i class="fa-regular fa-copy"></i>
+                <div id="verify-flip-stage" class="verify-flip-stage">
+                    <div id="verify-flip-inner" class="verify-flip-inner">
+                        <div id="verify-result" class="verify-result verify-flip-face verify-flip-front" aria-live="polite">
+                            <div id="verify-demo-bar" class="verify-demo-bar" style="display:none">
+                                <div class="verify-demo-bar-left">
+                                    <span class="verify-demo-pill" data-i18n="demo_pill">DEMO</span>
+                                    <span class="verify-demo-label" data-i18n="demo_bar_label">Näidiskviitung</span>
+                                </div>
+                                <div class="verify-demo-segmented" id="verify-demo-segmented" data-active-mode="active" role="tablist" aria-label="Demo receipt status">
+                                    <span class="verify-demo-seg-indicator" aria-hidden="true"></span>
+                                    <button type="button" class="verify-demo-seg-btn active" role="tab" aria-selected="true" data-demo-mode="active">
+                                        <span class="verify-demo-seg-dot is-green" aria-hidden="true"></span>
+                                        <span data-i18n="demo_tab_active">Aktiivne</span>
                                     </button>
+                                    <button type="button" class="verify-demo-seg-btn" role="tab" aria-selected="false" data-demo-mode="partial">
+                                        <span class="verify-demo-seg-dot is-amber" aria-hidden="true"></span>
+                                        <span data-i18n="demo_tab_partial">Osaline</span>
+                                    </button>
+                                    <button type="button" class="verify-demo-seg-btn" role="tab" aria-selected="false" data-demo-mode="refunded">
+                                        <span class="verify-demo-seg-dot is-red" aria-hidden="true"></span>
+                                        <span data-i18n="demo_tab_refunded">Tagastatud</span>
+                                    </button>
+                                </div>
+                            </div>
+                            <div id="verify-front-topbar" class="verify-front-topbar" style="display:none">
+                                <button type="button" id="verify-flip-to-back" class="verify-flip-trigger"
+                                    data-i18n-aria-label="crypto_flip_open" aria-label="Ava krüptopass (Ed25519)"
+                                    data-i18n-title="crypto_flip_open" title="Ava krüptopass (Ed25519)"
+                                    aria-expanded="false" aria-controls="verify-crypto-back">
+                                    <i class="fa-solid fa-shield-halved" aria-hidden="true"></i>
+                                    <span>Ed25519</span>
+                                    <i class="fa-solid fa-circle-info verify-flip-trigger-i" aria-hidden="true"></i>
+                                </button>
+                            </div>
+                            <div class="verify-success-shield" aria-hidden="true">
+                                <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+                                    <path class="shield-outline" d="M24 44s15-7.2 15-18V11.2L24 5.5 9 11.2V26c0 10.8 15 18 15 18z" />
+                                    <path class="shield-check" d="M16.5 24.5l5.2 5.2 10.3-10.7" />
+                                </svg>
+                            </div>
+                            <i id="result-icon" class="fa-solid fa-circle-check"></i>
+                            <h3 id="result-title" data-i18n="result_success_title">Kviitung kinnitatud</h3>
+                            <p id="result-desc" data-i18n="result_success_desc">Kviitungi allkiri on kehtiv. Andmeid ei ole muudetud.</p>
+                            <div id="result-badge" class="verify-badge verified" data-i18n="result_success_badge">Ehtne</div>
+                            <dl id="result-details" class="result-details">
+                                <dt id="result-lifecycle-dt" data-i18n="detail_lifecycle_status" style="display:none">Kviitungi staatus</dt>
+                                <dd id="result-lifecycle-dd" class="result-lifecycle-dd" style="display:none">—</dd>
+                                <dt id="result-reason-dt" data-i18n="detail_reason" style="display:none">Põhjus</dt>
+                                <dd id="result-reason-dd" class="result-reason-dd" style="display:none">—</dd>
+                                <dt data-i18n="detail_receipt_number">Kviitung nr</dt>
+                                <dd id="result-receipt-number">—</dd>
+                                <dt id="result-items-row" class="result-items-row" data-i18n="detail_items"
+                                    style="display:none">Tooted</dt>
+                                <dd id="result-items-wrap" style="display:none">
+                                    <ul id="result-items-list" class="verify-items-list"></ul>
+                                </dd>
+                                <dt data-i18n="detail_date">Ostukuupäev</dt>
+                                <dd id="result-receipt-date">—</dd>
+                                <dt id="result-register-dt" data-i18n="detail_register" style="display:none">Kassa S/N</dt>
+                                <dd id="result-register-serial" style="display:none">—</dd>
+                                <dt data-i18n="detail_amount">Summa</dt>
+                                <dd class="result-amount-dd">
+                                    <span id="result-receipt-amount">—</span>
+                                    <span id="result-amount-breakdown" class="result-amount-breakdown" style="display:none"></span>
+                                </dd>
+                                <dt id="result-refunded-dt" data-i18n="detail_refunded" style="display:none">Tagastatud</dt>
+                                <dd id="result-refunded-dd" class="result-refunded-dd" style="display:none">—</dd>
+                                <dt data-i18n="detail_store">Müüja</dt>
+                                <dd id="result-receipt-store" class="result-store-dd">
+                                    <img id="result-shop-logo" alt="" width="24" height="24" style="display:none">
+                                    <div class="result-store-text">
+                                        <span id="result-shop-name">—</span>
+                                        <div id="result-shop-meta" class="result-shop-meta" style="display:none"></div>
+                                    </div>
+                                </dd>
+                                <dt data-i18n="detail_status">Kviitungi sidumise staatus</dt>
+                                <dd id="result-seller-status">—</dd>
+                            </dl>
+                            <div id="verify-warranty-terms" class="verify-warranty-terms" style="display:none">
+                                <div class="verify-warranty-terms-head">
+                                    <i class="fa-solid fa-file-contract" aria-hidden="true"></i>
+                                    <span data-i18n="warranty_terms_title">Garantiitingimused</span>
+                                </div>
+                                <p id="verify-warranty-terms-text" class="verify-warranty-terms-text"></p>
+                            </div>
+                            <div id="verify-timeline" class="verify-timeline" style="display:none"></div>
+                            <div class="verify-result-actions">
+                                <button type="button" id="verify-copy-link-btn" class="copy-btn" style="display:none">
+                                    <i class="fa-solid fa-link"></i> <span data-i18n="copy_link_btn">Kopeeri kontrollilink</span>
+                                </button>
+                                <button type="button" id="verify-copy-btn" class="copy-btn" style="display:none">
+                                    <i class="fa-solid fa-copy"></i> <span data-i18n="copy_btn">Kopeeri tulemus</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <section id="verify-crypto-back" class="verify-crypto-back verify-flip-face" aria-hidden="true" aria-labelledby="verify-back-title">
+                            <div class="verify-back-top">
+                                <button type="button" id="verify-flip-to-front" class="verify-back-return-btn">
+                                    <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
+                                    <span data-i18n="crypto_back_to_receipt">Tagasi tšekile</span>
+                                </button>
+                                <span id="verify-back-badge" class="verify-back-badge">
+                                    <i class="fa-solid fa-lock" aria-hidden="true"></i>
+                                    <span id="verify-back-badge-text" data-i18n="crypto_passport_badge">Ed25519 Kinnitatud</span>
                                 </span>
                             </div>
-                            <div class="verify-crypto-row">
-                                <span class="verify-crypto-label" data-i18n="crypto_verified_at">Kontrollitud</span>
-                                <span id="verify-crypto-time" class="verify-crypto-val">—</span>
+
+                            <div class="verify-back-hero">
+                                <div class="verify-back-emblem" aria-hidden="true">
+                                    <i class="fa-solid fa-fingerprint"></i>
+                                </div>
+                                <h3 id="verify-back-title" class="verify-back-title" data-i18n="crypto_passport_title">Krüptograafiline pass</h3>
+                                <p class="verify-back-sub" data-i18n="crypto_passport_sub">Iga väli sellel tšekil on kaitstud kaupmehe Ed25519 digiallkirjaga.</p>
                             </div>
-                        </div>
-                    </details>
-                    <div class="verify-result-actions">
-                        <button type="button" id="verify-copy-link-btn" class="copy-btn" style="display:none">
-                            <i class="fa-solid fa-link"></i> <span data-i18n="copy_link_btn">Kopeeri kontrollilink</span>
-                        </button>
-                        <button type="button" id="verify-copy-btn" class="copy-btn" style="display:none">
-                            <i class="fa-solid fa-copy"></i> <span data-i18n="copy_btn">Kopeeri tulemus</span>
-                        </button>
+
+                            <div class="verify-back-divider" aria-hidden="true"></div>
+
+                            <div class="verify-crypto-body verify-back-body">
+                                <div class="verify-crypto-row">
+                                    <span class="verify-crypto-label" data-i18n="crypto_algo">Algoritm</span>
+                                    <code class="verify-crypto-chip">Ed25519</code>
+                                </div>
+                                <div class="verify-crypto-row">
+                                    <span class="verify-crypto-label" data-i18n="crypto_version">Allkirja vorming</span>
+                                    <code id="verify-crypto-version" class="verify-crypto-chip">—</code>
+                                </div>
+                                <div id="verify-crypto-pos-row" class="verify-crypto-row" style="display:none">
+                                    <span class="verify-crypto-label" data-i18n="detail_register">Kassa S/N</span>
+                                    <code id="verify-crypto-pos" class="verify-crypto-chip">—</code>
+                                </div>
+                                <div class="verify-crypto-row verify-crypto-row--scope">
+                                    <span class="verify-crypto-label" data-i18n="crypto_scope">Kaitstud andmed</span>
+                                    <span id="verify-crypto-scope" class="verify-crypto-val verify-crypto-scope-val">—</span>
+                                </div>
+                                <div class="verify-crypto-row">
+                                    <span class="verify-crypto-label" data-i18n="crypto_sig">Allkiri (sig)</span>
+                                    <span class="verify-crypto-sig-wrap">
+                                        <code id="verify-crypto-sig" class="verify-crypto-code">—</code>
+                                        <button type="button" id="verify-crypto-copy-sig" class="verify-crypto-copy-btn"
+                                            aria-label="Copy signature">
+                                            <i class="fa-regular fa-copy"></i>
+                                        </button>
+                                    </span>
+                                </div>
+                                <div class="verify-crypto-row">
+                                    <span class="verify-crypto-label" data-i18n="crypto_verified_at">Kontrollitud</span>
+                                    <span id="verify-crypto-time" class="verify-crypto-val">—</span>
+                                </div>
+                            </div>
+
+                            <div id="verify-tamper-box" class="verify-tamper-box">
+                                <div id="verify-tamper-status" class="verify-tamper-status" style="display:none" role="status" aria-live="polite">
+                                    <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
+                                    <div class="verify-tamper-status-copy">
+                                        <strong data-i18n="crypto_tamper_failed_title">Allkiri ei klapi — tuvastati võltsimine</strong>
+                                        <p data-i18n="crypto_tamper_failed_desc">Isegi ühe märgi muutmine rikub Ed25519 allkirja koheselt.</p>
+                                    </div>
+                                </div>
+                                <button type="button" id="verify-tamper-btn" class="verify-tamper-btn">
+                                    <i id="verify-tamper-btn-icon" class="fa-solid fa-flask-vial" aria-hidden="true"></i>
+                                    <span id="verify-tamper-btn-label" data-i18n="crypto_tamper_btn">Proovi võltsida (muuda 1 märk)</span>
+                                </button>
+                            </div>
+                        </section>
                     </div>
                 </div>
                 <div id="verify-claim-card" class="verify-claim-card" style="display:none">
@@ -537,9 +584,9 @@
     </div>
 
     <div id="toast-container" class="toast-container"></div>
-    <script defer src="/js/toast.js?v=202612201305"></script>
-    <script defer src="/js/theme.js?v=202612201305"></script>
-    <script defer src="/js/rotating-loader.js?v=202612201305"></script>
+    <script defer src="/js/toast.js?v=202612201320"></script>
+    <script defer src="/js/theme.js?v=202612201320"></script>
+    <script defer src="/js/rotating-loader.js?v=202612201320"></script>
     <script>
         (function () {
             var items = document.querySelectorAll('[data-animate]');
@@ -561,13 +608,13 @@
             });
         })();
     </script>
-    <script defer src="/js/currencies.js?v=202612201305"></script>
-    <script type="module" src="/js/verify.js?v=202612201305"></script>
-    <script defer src="/js/cookie-banner.js?v=202612201305"></script>
+    <script defer src="/js/currencies.js?v=202612201320"></script>
+    <script type="module" src="/js/verify.js?v=202612201320"></script>
+    <script defer src="/js/cookie-banner.js?v=202612201320"></script>
     <script>  window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
     </script>
     <script defer src="/_vercel/insights/script.js"></script>
-    <script defer src="/js/pwa.js?v=202612201305"></script>
+    <script defer src="/js/pwa.js?v=202612201320"></script>
 </body>
 
 </html>

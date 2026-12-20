@@ -1,9 +1,9 @@
-import { supabase, SUPABASE_URL } from './supabase-client.js?v=202612201305';
-import { logError, copyTextToClipboard, executeTurnstileOnDemand, clearTurnstileOnDemand, preloadTurnstileScript } from './security.js?v=202612201305';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612201305';
-import { morphCopyButton, haptic, attachWindowFileDrop } from './ui-effects.js?v=202612201305';
-import { mountGoogleGsi } from './google-gsi.js?v=202612201305';
-import './telegram-miniapp.js?v=202612201305';
+import { supabase, SUPABASE_URL } from './supabase-client.js?v=202612201320';
+import { logError, copyTextToClipboard, executeTurnstileOnDemand, clearTurnstileOnDemand, preloadTurnstileScript } from './security.js?v=202612201320';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612201320';
+import { morphCopyButton, haptic, attachWindowFileDrop } from './ui-effects.js?v=202612201320';
+import { mountGoogleGsi } from './google-gsi.js?v=202612201320';
+import './telegram-miniapp.js?v=202612201320';
 
 const verifyTabsWrap = document.querySelector('.verify-tabs');
 const verifyTabIndicatorEl = document.getElementById('verify-tab-indicator');
@@ -21,14 +21,24 @@ const retryBtn = document.getElementById('verify-retry-btn');
 const ctaBtn = document.getElementById('verify-cta-btn');
 const ctaIcon = document.getElementById('verify-cta-icon');
 const ctaLabel = document.getElementById('verify-cta-label');
-const cryptoDetailsEl = document.getElementById('verify-crypto-details');
-const cryptoSummaryEl = cryptoDetailsEl?.querySelector('.verify-crypto-summary');
-const cryptoBodyEl = cryptoDetailsEl?.querySelector('.verify-crypto-body');
+const flipStageEl = document.getElementById('verify-flip-stage');
+const flipInnerEl = document.getElementById('verify-flip-inner');
+const frontTopbarEl = document.getElementById('verify-front-topbar');
+const flipToBackBtn = document.getElementById('verify-flip-to-back');
+const flipToFrontBtn = document.getElementById('verify-flip-to-front');
+const cryptoBackEl = document.getElementById('verify-crypto-back');
+const backBadgeTextEl = document.getElementById('verify-back-badge-text');
 const cryptoVersionEl = document.getElementById('verify-crypto-version');
+const cryptoPosRowEl = document.getElementById('verify-crypto-pos-row');
+const cryptoPosEl = document.getElementById('verify-crypto-pos');
 const cryptoScopeEl = document.getElementById('verify-crypto-scope');
 const cryptoSigEl = document.getElementById('verify-crypto-sig');
 const cryptoTimeEl = document.getElementById('verify-crypto-time');
 const cryptoCopySigBtn = document.getElementById('verify-crypto-copy-sig');
+const tamperStatusEl = document.getElementById('verify-tamper-status');
+const tamperBtn = document.getElementById('verify-tamper-btn');
+const tamperBtnIcon = document.getElementById('verify-tamper-btn-icon');
+const tamperBtnLabel = document.getElementById('verify-tamper-btn-label');
 const claimCardEl = document.getElementById('verify-claim-card');
 const claimHeaderEl = claimCardEl?.querySelector('.verify-claim-header');
 const claimActionsAuthedEl = document.getElementById('verify-claim-actions-authed');
@@ -75,94 +85,139 @@ let justClaimed = false;
 let claimingNow = false;
 let isUserSignedIn = false;
 let currentAccessToken = '';
-let cryptoHeightAnim = null;
-let cryptoBodyAnim = null;
-let cryptoClosing = false;
-let cryptoExpanding = false;
+let isCardFlipped = false;
+let isTamperSimulated = false;
+let currentSigDisplay = '';
+let flipHeightCleanupTimer = null;
 
-function resetCryptoDetailsAnim() {
-    if (cryptoHeightAnim) {
-        cryptoHeightAnim.cancel();
-        cryptoHeightAnim = null;
+function syncFlipHeight() {
+    if (!flipInnerEl || !isCardFlipped || !cryptoBackEl) return;
+    const h = cryptoBackEl.offsetHeight;
+    if (h > 0) flipInnerEl.style.height = `${h}px`;
+}
+
+if (typeof ResizeObserver === 'function' && cryptoBackEl) {
+    const backResizeObserver = new ResizeObserver(() => {
+        if (isCardFlipped) syncFlipHeight();
+    });
+    backResizeObserver.observe(cryptoBackEl);
+}
+
+function renderTamperSignature() {
+    if (!cryptoSigEl) return;
+    const base = currentSigDisplay || '—';
+    if (!isTamperSimulated || !base || base === '—') {
+        cryptoSigEl.textContent = base;
+        return;
     }
-    if (cryptoBodyAnim) {
-        cryptoBodyAnim.cancel();
-        cryptoBodyAnim = null;
+    // Mutate 1 character near the middle of the visible signature string
+    let idx = Math.min(Math.max(4, Math.floor(base.length / 2)), base.length - 1);
+    while (idx > 0 && (base[idx] === '…' || base[idx] === '·' || base[idx] === ' ')) idx -= 1;
+    const origChar = base[idx];
+    const altChar = origChar === 'X' ? '9' : (origChar === '7' ? 'A' : 'X');
+    cryptoSigEl.textContent = '';
+    cryptoSigEl.appendChild(document.createTextNode(base.slice(0, idx)));
+    const mark = document.createElement('mark');
+    mark.className = 'verify-tamper-char';
+    mark.textContent = altChar;
+    cryptoSigEl.appendChild(mark);
+    cryptoSigEl.appendChild(document.createTextNode(base.slice(idx + 1)));
+}
+
+function setTamperSimulated(active) {
+    isTamperSimulated = Boolean(active);
+    cryptoBackEl?.classList.toggle('is-tampered', isTamperSimulated);
+    if (tamperStatusEl) tamperStatusEl.style.display = isTamperSimulated ? '' : 'none';
+    if (backBadgeTextEl) {
+        backBadgeTextEl.textContent = isTamperSimulated
+            ? (window.t('crypto_passport_tampered') || 'Signature Invalid')
+            : (window.t('crypto_passport_badge') || 'Ed25519 Verified');
     }
-    cryptoClosing = false;
-    cryptoExpanding = false;
-    if (cryptoDetailsEl) {
-        cryptoDetailsEl.classList.remove('is-closing');
-        cryptoDetailsEl.style.height = '';
+    if (tamperBtnIcon) {
+        tamperBtnIcon.className = isTamperSimulated
+            ? 'fa-solid fa-rotate-left'
+            : 'fa-solid fa-flask-vial';
+    }
+    if (tamperBtnLabel) {
+        tamperBtnLabel.textContent = isTamperSimulated
+            ? (window.t('crypto_tamper_restore') || 'Restore original signature')
+            : (window.t('crypto_tamper_btn') || 'Try tampering (alter 1 char)');
+    }
+    renderTamperSignature();
+    if (isCardFlipped) {
+        requestAnimationFrame(() => syncFlipHeight());
     }
 }
 
-cryptoSummaryEl?.addEventListener('click', (e) => {
-    if (!cryptoDetailsEl || !cryptoBodyEl) return;
+function setVerifyCardFlipped(flipped, { instant = false } = {}) {
+    if (!flipStageEl || !flipInnerEl || !resultBlock || !cryptoBackEl) return;
+    const next = Boolean(flipped);
+    if (flipHeightCleanupTimer) {
+        clearTimeout(flipHeightCleanupTimer);
+        flipHeightCleanupTimer = null;
+    }
+
+    if (instant) {
+        isCardFlipped = next;
+        flipStageEl.classList.toggle('is-flipped', next);
+        resultBlock.setAttribute('aria-hidden', String(next));
+        cryptoBackEl.setAttribute('aria-hidden', String(!next));
+        flipToBackBtn?.setAttribute('aria-expanded', String(next));
+        if (next) {
+            syncFlipHeight();
+        } else {
+            flipInnerEl.style.height = '';
+            setTamperSimulated(false);
+        }
+        return;
+    }
+
     const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    if (reducedMotion || typeof cryptoDetailsEl.animate !== 'function') return;
+    const frontH = resultBlock.offsetHeight;
+    const backH = cryptoBackEl.offsetHeight;
 
-    e.preventDefault();
-
-    const currentlyClosed = !cryptoDetailsEl.open || cryptoClosing;
-    const currentHeight = cryptoDetailsEl.getBoundingClientRect().height;
-    const currentBodyOpacity = parseFloat(getComputedStyle(cryptoBodyEl).opacity) || (currentlyClosed ? 0 : 1);
-
-    if (cryptoHeightAnim) cryptoHeightAnim.cancel();
-    if (cryptoBodyAnim) cryptoBodyAnim.cancel();
-
-    if (currentlyClosed) {
-        cryptoClosing = false;
-        cryptoExpanding = true;
-        cryptoDetailsEl.classList.remove('is-closing');
-        cryptoDetailsEl.style.height = '';
-        cryptoDetailsEl.open = true;
-
-        const targetHeight = cryptoDetailsEl.offsetHeight;
-        cryptoHeightAnim = cryptoDetailsEl.animate(
-            [{ height: `${currentHeight}px` }, { height: `${targetHeight}px` }],
-            { duration: 280, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
-        );
-        cryptoBodyAnim = cryptoBodyEl.animate(
-            [
-                { opacity: Math.min(currentBodyOpacity, 0.99), transform: 'translateY(-6px)' },
-                { opacity: 1, transform: 'translateY(0)' }
-            ],
-            { duration: 240, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
-        );
-        cryptoHeightAnim.onfinish = () => {
-            cryptoHeightAnim = null;
-            cryptoBodyAnim = null;
-            cryptoExpanding = false;
-            cryptoDetailsEl.style.height = '';
-        };
+    if (next) {
+        isCardFlipped = true;
+        if (frontH > 0) flipInnerEl.style.height = `${frontH}px`;
+        void flipInnerEl.offsetHeight;
+        flipStageEl.classList.add('is-flipped');
+        if (backH > 0) flipInnerEl.style.height = `${backH}px`;
+        resultBlock.setAttribute('aria-hidden', 'true');
+        cryptoBackEl.setAttribute('aria-hidden', 'false');
+        flipToBackBtn?.setAttribute('aria-expanded', 'true');
+        haptic([12]);
+        if (flipStageEl.getBoundingClientRect().top < 0) {
+            flipStageEl.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'nearest' });
+        }
     } else {
-        cryptoExpanding = false;
-        cryptoClosing = true;
-        cryptoDetailsEl.classList.add('is-closing');
+        isCardFlipped = false;
+        setTamperSimulated(false);
+        const curH = cryptoBackEl.offsetHeight;
+        if (curH > 0) flipInnerEl.style.height = `${curH}px`;
+        void flipInnerEl.offsetHeight;
+        flipStageEl.classList.remove('is-flipped');
+        if (frontH > 0) flipInnerEl.style.height = `${frontH}px`;
+        resultBlock.setAttribute('aria-hidden', 'false');
+        cryptoBackEl.setAttribute('aria-hidden', 'true');
+        flipToBackBtn?.setAttribute('aria-expanded', 'false');
+        haptic([10]);
+        flipHeightCleanupTimer = setTimeout(() => {
+            flipHeightCleanupTimer = null;
+            if (!isCardFlipped && flipInnerEl) flipInnerEl.style.height = '';
+        }, reducedMotion ? 220 : 460);
+    }
+}
 
-        const borderY = cryptoDetailsEl.offsetHeight - cryptoDetailsEl.clientHeight;
-        const targetHeight = Math.round(cryptoSummaryEl.getBoundingClientRect().height + borderY);
-        cryptoHeightAnim = cryptoDetailsEl.animate(
-            [{ height: `${currentHeight}px` }, { height: `${targetHeight}px` }],
-            { duration: 230, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
-        );
-        cryptoBodyAnim = cryptoBodyEl.animate(
-            [
-                { opacity: currentBodyOpacity, transform: 'translateY(0)' },
-                { opacity: 0, transform: 'translateY(-4px)' }
-            ],
-            { duration: 170, easing: 'ease-out', fill: 'forwards' }
-        );
-        cryptoHeightAnim.onfinish = () => {
-            cryptoDetailsEl.open = false;
-            cryptoDetailsEl.classList.remove('is-closing');
-            cryptoDetailsEl.style.height = '';
-            cryptoBodyAnim?.cancel();
-            cryptoHeightAnim = null;
-            cryptoBodyAnim = null;
-            cryptoClosing = false;
-        };
+flipToBackBtn?.addEventListener('click', () => setVerifyCardFlipped(true));
+flipToFrontBtn?.addEventListener('click', () => setVerifyCardFlipped(false));
+tamperBtn?.addEventListener('click', () => {
+    const next = !isTamperSimulated;
+    setTamperSimulated(next);
+    haptic(next ? [25, 45, 25] : [12]);
+});
+document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && isCardFlipped && !claimModalEl?.classList.contains('is-open')) {
+        setVerifyCardFlipped(false);
     }
 });
 
@@ -813,11 +868,10 @@ function resetAll() {
         sessionStorage.removeItem(VERIFY_SESSION_SIG_KEY);
         sessionStorage.removeItem(VERIFY_SESSION_SHORT_KEY);
     } catch (_) { /* ignore */ }
-    if (cryptoDetailsEl) {
-        resetCryptoDetailsAnim();
-        cryptoDetailsEl.open = false;
-        cryptoDetailsEl.style.display = 'none';
-    }
+    setVerifyCardFlipped(false, { instant: true });
+    currentSigDisplay = '';
+    if (frontTopbarEl) frontTopbarEl.style.display = 'none';
+    if (cryptoPosRowEl) cryptoPosRowEl.style.display = 'none';
     if (cryptoVersionEl) {
         cryptoVersionEl.textContent = '—';
         cryptoVersionEl.classList.remove('verify-crypto-chip--legacy');
@@ -1653,11 +1707,10 @@ function showResult(status, data, { isRerender = false } = {}) {
             sessionStorage.removeItem(VERIFY_SESSION_SIG_KEY);
             sessionStorage.removeItem(VERIFY_SESSION_SHORT_KEY);
         } catch (_) { /* ignore */ }
-        if (cryptoDetailsEl) {
-            resetCryptoDetailsAnim();
-            cryptoDetailsEl.open = false;
-            cryptoDetailsEl.style.display = 'none';
-        }
+        setVerifyCardFlipped(false, { instant: true });
+        currentSigDisplay = '';
+        if (frontTopbarEl) frontTopbarEl.style.display = 'none';
+        if (cryptoPosRowEl) cryptoPosRowEl.style.display = 'none';
         updateVerifyCta(false);
         if (!isRerender) haptic([30, 50, 30]);
     } else {
@@ -1684,38 +1737,50 @@ function showResult(status, data, { isRerender = false } = {}) {
         if (copyLinkBtn) {
             copyLinkBtn.style.display = (isDemo || sigVal || scVal) ? '' : 'none';
         }
-        if (cryptoDetailsEl) {
-            const wasOpen = isRerender && cryptoDetailsEl.open;
-            if (!isRerender) resetCryptoDetailsAnim();
-            cryptoDetailsEl.open = wasOpen;
-            const sigDisplay = sigVal ? formatShortSig(sigVal) : (data?.receipt?.sigFingerprint || '');
-            if (sigDisplay) {
-                const sigVer = Number(data?.receipt?.sigVersion ?? data?.receipt?.sig_version) === 2 ? 2 : 1;
-                if (cryptoVersionEl) {
-                    cryptoVersionEl.textContent = sigVer === 2
-                        ? window.t('crypto_version_v2')
-                        : window.t('crypto_version_v1');
-                    cryptoVersionEl.classList.toggle('verify-crypto-chip--legacy', sigVer !== 2);
-                }
-                if (cryptoScopeEl) {
-                    cryptoScopeEl.textContent = sigVer === 2
-                        ? window.t('crypto_scope_v2')
-                        : window.t('crypto_scope_v1');
-                }
-                if (cryptoSigEl) cryptoSigEl.textContent = sigDisplay;
-                if (cryptoCopySigBtn) cryptoCopySigBtn.style.display = sigVal ? '' : 'none';
-                if (cryptoTimeEl) {
-                    const loc = typeof window.getValuonLocale === 'function' ? window.getValuonLocale() : 'en-GB';
-                    const ts = lastVerifiedAt || new Date();
-                    cryptoTimeEl.textContent = ts.toLocaleString(loc, {
-                        year: 'numeric', month: '2-digit', day: '2-digit',
-                        hour: '2-digit', minute: '2-digit', second: '2-digit'
-                    });
-                }
-                cryptoDetailsEl.style.display = '';
-            } else {
-                cryptoDetailsEl.style.display = 'none';
+        const sigDisplay = sigVal ? formatShortSig(sigVal) : (data?.receipt?.sigFingerprint || '');
+        currentSigDisplay = sigDisplay;
+        if (!isRerender) {
+            setVerifyCardFlipped(false, { instant: true });
+        }
+        if (sigDisplay) {
+            const sigVer = Number(data?.receipt?.sigVersion ?? data?.receipt?.sig_version) === 2 ? 2 : 1;
+            if (cryptoVersionEl) {
+                cryptoVersionEl.textContent = sigVer === 2
+                    ? window.t('crypto_version_v2')
+                    : window.t('crypto_version_v1');
+                cryptoVersionEl.classList.toggle('verify-crypto-chip--legacy', sigVer !== 2);
             }
+            const posVal = data?.receipt?.posSerial || data?.receipt?.pos_serial || '';
+            if (cryptoPosRowEl && cryptoPosEl) {
+                if (posVal) {
+                    cryptoPosEl.textContent = String(posVal);
+                    cryptoPosRowEl.style.display = '';
+                } else {
+                    cryptoPosRowEl.style.display = 'none';
+                }
+            }
+            if (cryptoScopeEl) {
+                cryptoScopeEl.textContent = sigVer === 2
+                    ? window.t('crypto_scope_v2')
+                    : window.t('crypto_scope_v1');
+            }
+            renderTamperSignature();
+            if (cryptoCopySigBtn) cryptoCopySigBtn.style.display = sigVal ? '' : 'none';
+            if (cryptoTimeEl) {
+                const loc = typeof window.getValuonLocale === 'function' ? window.getValuonLocale() : 'en-GB';
+                const ts = lastVerifiedAt || new Date();
+                cryptoTimeEl.textContent = ts.toLocaleString(loc, {
+                    year: 'numeric', month: '2-digit', day: '2-digit',
+                    hour: '2-digit', minute: '2-digit', second: '2-digit'
+                });
+            }
+            if (frontTopbarEl) frontTopbarEl.style.display = '';
+            if (isRerender && isCardFlipped) {
+                setTamperSimulated(isTamperSimulated);
+            }
+        } else {
+            if (frontTopbarEl) frontTopbarEl.style.display = 'none';
+            if (cryptoPosRowEl) cryptoPosRowEl.style.display = 'none';
         }
         const lcStatus = lastResultData?.lifecycleStatus;
         if (!isRerender) haptic(lcStatus === 'voided' ? [30, 50, 30] : [10, 40, 15]);
