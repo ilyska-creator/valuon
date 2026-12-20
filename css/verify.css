@@ -2352,6 +2352,46 @@ html.verify-auto-hash .verify-hash-loading,
     color: #c4b5fd;
 }
 
+/* === Shop Warranty Terms Box === */
+.verify-warranty-terms {
+    margin: 0.75rem 0 0.85rem;
+    padding: 0.75rem 0.9rem;
+    border-radius: 12px;
+    background: rgba(148, 163, 184, 0.08);
+    border: 1px solid var(--border);
+    text-align: left;
+}
+
+[data-theme="dark"] .verify-warranty-terms {
+    background: rgba(255, 255, 255, 0.03);
+}
+
+.verify-warranty-terms-head {
+    display: flex;
+    align-items: center;
+    gap: 0.42rem;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 0.3rem;
+}
+
+.verify-warranty-terms-head i {
+    color: var(--primary);
+    font-size: 0.78rem;
+}
+
+.verify-warranty-terms-text {
+    margin: 0;
+    font-size: 0.82rem;
+    line-height: 1.5;
+    color: var(--text);
+    white-space: pre-wrap;
+    word-break: break-word;
+}
+
 /* === Walk-in QR claim card === */
 .verify-claim-card {
     margin: 0.75rem 0 0.85rem;

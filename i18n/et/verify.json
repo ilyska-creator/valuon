@@ -174,5 +174,6 @@
   "claim_otp_confirm_btn": "Kinnita",
   "claim_otp_invalid": "Sisesta e-kirjas olev kood",
   "claim_otp_wrong": "Vale või aegunud kood. Kontrolli e-kirja või telli uus.",
-  "claim_otp_link_expired": "Link on aegunud — sisesta e-kirjas olev kood või logi sisse Google'iga."
+  "claim_otp_link_expired": "Link on aegunud — sisesta e-kirjas olev kood või logi sisse Google'iga.",
+  "warranty_terms_title": "Garantiitingimused"
 }

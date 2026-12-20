@@ -174,5 +174,6 @@
   "claim_otp_confirm_btn": "Confirmar",
   "claim_otp_invalid": "Introduce el código de tu correo",
   "claim_otp_wrong": "Código inválido o caducado. Revisa tu correo o solicita uno nuevo.",
-  "claim_otp_link_expired": "El enlace caducó — introduce el código del correo o entra con Google."
+  "claim_otp_link_expired": "El enlace caducó — introduce el código del correo o entra con Google.",
+  "warranty_terms_title": "Condiciones de garantía"
 }

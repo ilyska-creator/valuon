@@ -541,5 +541,12 @@
   "shop_badge_accent": "Couleur",
   "shop_badge_lang": "Langue",
   "shop_badge_copy_btn": "Copier le HTML",
-  "shop_badge_copied": "HTML du badge copié !"
+  "shop_badge_copied": "HTML du badge copié !",
+  "warranty_terms_label": "Conditions de garantie",
+  "warranty_terms_placeholder": "Ex. La garantie couvre uniquement la pièce remplacée et la main-d'œuvre. Hors chutes, fissures et oxydation.",
+  "warranty_terms_hint": "Affiché en bas des reçus vérifiés, des e-mails et des PDF",
+  "warranty_preset_repair_btn": "Réparation tech",
+  "warranty_preset_retail_btn": "Commerce",
+  "warranty_preset_repair_text": "La garantie couvre uniquement la pièce remplacée et la main-d'œuvre. Elle exclut les chutes, fissures d'écran, dommages liquides et interventions tierces.",
+  "warranty_preset_retail_text": "La garantie est valable sur présentation de ce reçu numérique et du numéro de série. Hors dommages physiques et usure normale."
 }

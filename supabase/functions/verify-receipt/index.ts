@@ -351,16 +351,20 @@ Deno.serve(async (req: Request) => {
     }
 
     let isShopOwner = false;
-    if (callerUserId && receipt.id) {
+    let shopWarrantyTerms: string | null = null;
+    if (receipt.id) {
       try {
         const { data: recShop } = await supabase
           .from("business_receipts")
-          .select("shop_id, shops!inner(owner_id)")
+          .select("shop_id, shops!inner(owner_id, warranty_terms)")
           .eq("id", receipt.id)
           .maybeSingle();
-        const ownerId = (recShop as { shops?: { owner_id?: string } } | null)?.shops?.owner_id;
-        if (ownerId && String(ownerId) === callerUserId) {
+        const shopRow = (recShop as { shops?: { owner_id?: string; warranty_terms?: string | null } } | null)?.shops;
+        if (callerUserId && shopRow?.owner_id && String(shopRow.owner_id) === callerUserId) {
           isShopOwner = true;
+        }
+        if (typeof shopRow?.warranty_terms === "string" && shopRow.warranty_terms.trim()) {
+          shopWarrantyTerms = shopRow.warranty_terms.trim().slice(0, 350);
         }
       } catch (_) { /* ignore */ }
     }
@@ -405,6 +409,7 @@ Deno.serve(async (req: Request) => {
         taxId: shopTaxId,
         address: shopAddress,
         country: shopCountry,
+        warrantyTerms: shopWarrantyTerms,
       },
     }, 200, corsHeaders);
   } catch (err) {

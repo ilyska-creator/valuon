@@ -1,18 +1,18 @@
-import { requireAuth } from './dashboard-auth.js?v=202612201253';
+import { requireAuth } from './dashboard-auth.js?v=202612201305';
 let _receiptGenMod = null;
 let _receiptGenPromise = null;
 function loadReceiptGenerator() {
     if (_receiptGenMod) return Promise.resolve(_receiptGenMod);
     if (!_receiptGenPromise) {
-        _receiptGenPromise = import('./receipt-generator.js?v=202612201253').then((mod) => {
+        _receiptGenPromise = import('./receipt-generator.js?v=202612201305').then((mod) => {
             _receiptGenMod = mod;
             return mod;
         });
     }
     return _receiptGenPromise;
 }
-import { escapeHtml, logError, pluralRu, copyTextToClipboard } from './security.js?v=202612201253';
-import { attachModalA11y } from './modal-a11y.js?v=202612201253';
+import { escapeHtml, logError, pluralRu, copyTextToClipboard } from './security.js?v=202612201305';
+import { attachModalA11y } from './modal-a11y.js?v=202612201305';
 import {
     normalizePhone,
     splitPhone,
@@ -26,10 +26,10 @@ import {
     escapeIlikePattern,
     quotePostgrestLiteral,
     fetchCurrentUserPhone
-} from './phone-utils.js?v=202612201253';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612201253';
-import { parseLocalDate } from './warranty-utils.js?v=202612201253';
-import { haptic, morphCopyButton, openQrFullscreen, attachHoldToConfirm, bindDelegatedHoldToConfirm } from './ui-effects.js?v=202612201253';
+} from './phone-utils.js?v=202612201305';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612201305';
+import { parseLocalDate } from './warranty-utils.js?v=202612201305';
+import { haptic, morphCopyButton, openQrFullscreen, attachHoldToConfirm, bindDelegatedHoldToConfirm } from './ui-effects.js?v=202612201305';
 
 const round2 = (v) => Math.round((v + Number.EPSILON) * 100) / 100;
 
@@ -4296,7 +4296,7 @@ async function initBusinessPanel() {
     document.getElementById('open-file-import-catalog-btn')?.addEventListener('click', async () => {
         if (!currentShop || !currentClient) return;
         try {
-            const { openCatalogFileImportModal } = await import('./catalog-import.js?v=202612201253');
+            const { openCatalogFileImportModal } = await import('./catalog-import.js?v=202612201305');
             openCatalogFileImportModal({
                 getShop: () => currentShop,
                 getClient: () => currentClient,
@@ -5123,6 +5123,28 @@ async function initBusinessPanel() {
     const editShopEmailErr = document.getElementById('shop-contacts-email-error');
     const editShopPhoneErr = document.getElementById('shop-contacts-phone-error');
     const editShopVatErr = document.getElementById('shop-contacts-vat-error');
+    const editShopWarrantyInput = document.getElementById('edit-shop-warranty-terms');
+    const editShopWarrantyCounter = document.getElementById('edit-shop-warranty-counter');
+    const editShopWarrantyPresets = document.getElementById('edit-shop-warranty-presets');
+
+    function syncWarrantyCounter() {
+        if (!editShopWarrantyCounter || !editShopWarrantyInput) return;
+        const len = (editShopWarrantyInput.value || '').length;
+        editShopWarrantyCounter.textContent = `${len} / 350`;
+    }
+    editShopWarrantyInput?.addEventListener('input', syncWarrantyCounter);
+    editShopWarrantyPresets?.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-warranty-preset]');
+        if (!btn || !editShopWarrantyInput) return;
+        const t = bizT();
+        const kind = btn.getAttribute('data-warranty-preset');
+        const text = kind === 'retail'
+            ? (t.warranty_preset_retail_text || 'Warranty is valid with this digital receipt and device serial number. Excludes physical damage and normal wear.')
+            : (t.warranty_preset_repair_text || 'Warranty covers replaced parts and labor only. Excludes drops, screen cracks, liquid damage, and unauthorized repairs.');
+        editShopWarrantyInput.value = text.slice(0, 350);
+        syncWarrantyCounter();
+        editShopWarrantyInput.focus();
+    });
     const editEmailClear = wireClearButton(editShopEmailInput, document.getElementById('clear-edit-shop-contact-email'), () => {
         if (editShopEmailErr) editShopEmailErr.textContent = '';
     });
@@ -5147,6 +5169,10 @@ async function initBusinessPanel() {
             const curDefVat = Number(currentShop.default_vat_rate);
             editShopDefaultVatInput.value = Number.isFinite(curDefVat) ? String(curDefVat) : '0';
             renderVatPresetChips(editShopVatChipsEl, editShopDefaultVatInput, currentShop.country);
+        }
+        if (editShopWarrantyInput) {
+            editShopWarrantyInput.value = currentShop.warranty_terms || '';
+            syncWarrantyCounter();
         }
 
         const fallbackCountry = getDefaultPhoneCountry(currentShop.country, bizLang());
@@ -5245,6 +5271,8 @@ async function initBusinessPanel() {
         shopContactsSaving = true;
         if (saveBtn) saveBtn.disabled = true;
 
+        const normalizedWarrantyTerms = String(editShopWarrantyInput?.value || '').trim().slice(0, 350) || null;
+
         try {
             const { error } = await client
                 .from('shops')
@@ -5252,6 +5280,7 @@ async function initBusinessPanel() {
                     contact_email: rawEmail,
                     contact_phone: normalizedPhone,
                     default_vat_rate: normalizedDefaultVat,
+                    warranty_terms: normalizedWarrantyTerms,
                 })
                 .eq('id', currentShop.id);
             if (error) throw error;
@@ -5261,6 +5290,7 @@ async function initBusinessPanel() {
                 contact_email: rawEmail,
                 contact_phone: normalizedPhone,
                 default_vat_rate: normalizedDefaultVat,
+                warranty_terms: normalizedWarrantyTerms,
             };
             sessionStorage.setItem('current_shop', JSON.stringify(currentShop));
             updateShopInfo(currentShop);
@@ -6539,7 +6569,7 @@ async function initBusinessPanel() {
     try {
         const { data: shopsList, error } = await client
             .from('shops')
-            .select('id, shop_name, tax_id, address, country, currency, default_vat_rate, logo_path, public_key, owner_id, contact_email, contact_phone, onboarding_state')
+            .select('id, shop_name, tax_id, address, country, currency, default_vat_rate, logo_path, public_key, owner_id, contact_email, contact_phone, warranty_terms, onboarding_state')
             .eq('owner_id', user.id)
             .order('created_at', { ascending: true })
             .limit(1);
@@ -8532,7 +8562,7 @@ async function initBusinessPanel() {
                 }
             }
 
-            const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612201253');
+            const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612201305');
             const blob = buildXlsxBlob([
                 {
                     name: t.export_sheet_receipts || (currentLang !== 'ru' ? 'Receipts' : 'Чеки'),

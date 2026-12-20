@@ -541,5 +541,12 @@
   "shop_badge_accent": "Farbe",
   "shop_badge_lang": "Sprache",
   "shop_badge_copy_btn": "HTML kopieren",
-  "shop_badge_copied": "Badge-HTML kopiert!"
+  "shop_badge_copied": "Badge-HTML kopiert!",
+  "warranty_terms_label": "Garantiebedingungen",
+  "warranty_terms_placeholder": "z. B. Garantie gilt nur für ersetzte Teile und Arbeit. Ausgeschlossen sind Stürze, Glasbruch und Flüssigkeitsschäden.",
+  "warranty_terms_hint": "Wird unten auf verifizierten Belegen, E-Mail-Belegen und PDFs angezeigt",
+  "warranty_preset_repair_btn": "Technik-Reparatur",
+  "warranty_preset_retail_btn": "Einzelhandel",
+  "warranty_preset_repair_text": "Die Garantie gilt nur für ersetzte Teile und Arbeit. Ausgeschlossen sind Stürze, Glasbruch, Flüssigkeitsschäden und Eingriffe Dritter.",
+  "warranty_preset_retail_text": "Die Garantie gilt gegen Vorlage dieses digitalen Belegs und der Seriennummer. Ausgeschlossen sind mechanische Schäden und normaler Verschleiß."
 }

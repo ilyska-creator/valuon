@@ -174,5 +174,6 @@
   "claim_otp_confirm_btn": "Bestätigen",
   "claim_otp_invalid": "Bitte geben Sie den Code aus Ihrer E-Mail ein",
   "claim_otp_wrong": "Ungültiger oder abgelaufener Code. Bitte prüfen Sie Ihre E-Mail.",
-  "claim_otp_link_expired": "Anmeldelink abgelaufen — nutzen Sie den Code aus der E-Mail oder Google."
+  "claim_otp_link_expired": "Anmeldelink abgelaufen — nutzen Sie den Code aus der E-Mail oder Google.",
+  "warranty_terms_title": "Garantiebedingungen"
 }

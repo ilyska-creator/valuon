@@ -5,7 +5,7 @@
 // are in different trust domains (a shop's item/store name ends up
 // rendered in a *buyer's* browser when they download their receipt).
 
-import { getCustomerContactLines, formatPhoneDisplay } from './phone-utils.js?v=202612201253';
+import { getCustomerContactLines, formatPhoneDisplay } from './phone-utils.js?v=202612201305';
 
 const FONTS_LINK_ID = 'valuon-receipt-fonts';
 const CARD_WIDTH = 800; // css px — the layout units below assume this width
@@ -774,6 +774,34 @@ function buildVerifyBlock(receipt, qrDataUrl, dict) {
     return block;
 }
 
+function buildWarrantyTermsBlock(terms, dict) {
+    const clean = typeof terms === 'string' ? terms.trim() : '';
+    if (!clean) return null;
+    const block = atomic(el('div', {
+        marginTop: '24px',
+        padding: '14px 18px',
+        borderRadius: '10px',
+        background: '#f8fafc',
+        border: `1px solid ${COLORS.divider}`,
+        fontSize: '11.5px',
+        lineHeight: '1.55',
+        color: COLORS.secondary,
+    }));
+    const heading = el('div', {
+        fontFamily: FONT_MONO,
+        fontSize: '9.5px',
+        fontWeight: '700',
+        letterSpacing: '0.1em',
+        textTransform: 'uppercase',
+        color: COLORS.muted,
+        marginBottom: '5px',
+    }, { text: dict.warrantyTermsTitle || 'WARRANTY TERMS' });
+    const body = el('div', { whiteSpace: 'pre-wrap' }, { text: clean });
+    block.appendChild(heading);
+    block.appendChild(body);
+    return block;
+}
+
 function buildFooter(dict) {
     const block = atomic(el('div', {
         marginTop: '36px', paddingTop: '20px', borderTop: `1px solid ${COLORS.divider}`, textAlign: 'center',
@@ -831,6 +859,8 @@ export function buildReceiptCard(receipt, shop, opts = {}) {
     content.appendChild(buildTopBlock(receipt, safeShop, opts, lang, dict));
     content.appendChild(buildItemsTable(items, moneyFn, dict));
     content.appendChild(buildTotalsBlock(receipt, items, moneyFn, dict));
+    const warrantyTermsBlock = buildWarrantyTermsBlock(safeShop.warranty_terms, dict);
+    if (warrantyTermsBlock) content.appendChild(warrantyTermsBlock);
     content.appendChild(buildVerifyBlock(receipt, opts.qrDataUrl, dict));
     content.appendChild(buildFooter(dict));
     card.appendChild(content);

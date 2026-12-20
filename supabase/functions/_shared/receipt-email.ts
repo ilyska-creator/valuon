@@ -31,6 +31,7 @@ export interface SendReceiptEmailParams {
   shopCountry?: string | null;
   shopLogoPath?: string | null;
   dailyEmailLimit?: number | null;
+  warrantyTerms?: string | null;
   lang?: string | null;
   replyTo?: string | null;
   toEmail: string | null | undefined;
@@ -63,6 +64,7 @@ interface EmailDict {
   footerPowered: string;
   footerTagline: string;
   replyNote: (shop: string) => string;
+  warrantyTermsTitle: string;
   serialPrefix: string;
   warrantyDays: (n: number) => string;
   warrantyMonths: (n: number) => string;
@@ -82,6 +84,7 @@ const EMAIL_DICTS: Record<SupportedLang, EmailDict> = {
     footerPowered: "Powered by",
     footerTagline: "Tamper-proof digital receipts & warranties",
     replyNote: (shop) => `Questions about this receipt? Reply directly to this email to contact ${shop}.`,
+    warrantyTermsTitle: "Warranty Terms",
     serialPrefix: "IMEI / S/N",
     warrantyDays: (n) => `${n}-day warranty`,
     warrantyMonths: (n) => `${n}-month warranty`,
@@ -99,6 +102,7 @@ const EMAIL_DICTS: Record<SupportedLang, EmailDict> = {
     footerPowered: "Выдано через",
     footerTagline: "Защищённые цифровые чеки и гарантии",
     replyNote: (shop) => `Есть вопрос по чеку? Просто ответьте на это письмо — оно уйдёт напрямую в ${shop}.`,
+    warrantyTermsTitle: "Условия гарантии",
     serialPrefix: "IMEI / S/N",
     warrantyDays: (n) => `Гарантия ${n} дн.`,
     warrantyMonths: (n) => `Гарантия ${n} мес.`,
@@ -116,6 +120,7 @@ const EMAIL_DICTS: Record<SupportedLang, EmailDict> = {
     footerPowered: "Bereitgestellt von",
     footerTagline: "Fälschungssichere digitale Belege & Garantien",
     replyNote: (shop) => `Fragen zu diesem Beleg? Antworten Sie einfach auf diese E-Mail, um ${shop} direkt zu erreichen.`,
+    warrantyTermsTitle: "Garantiebedingungen",
     serialPrefix: "IMEI / S/N",
     warrantyDays: (n) => `${n} Tage Garantie`,
     warrantyMonths: (n) => `${n} Monate Garantie`,
@@ -133,6 +138,7 @@ const EMAIL_DICTS: Record<SupportedLang, EmailDict> = {
     footerPowered: "Propulsé par",
     footerTagline: "Reçus numériques et garanties infalsifiables",
     replyNote: (shop) => `Une question sur ce reçu ? Répondez directement à cet e-mail pour contacter ${shop}.`,
+    warrantyTermsTitle: "Conditions de garantie",
     serialPrefix: "IMEI / N° série",
     warrantyDays: (n) => `Garantie ${n} j`,
     warrantyMonths: (n) => `Garantie ${n} mois`,
@@ -150,6 +156,7 @@ const EMAIL_DICTS: Record<SupportedLang, EmailDict> = {
     footerPowered: "Con tecnología de",
     footerTagline: "Recibos digitales y garantías verificables",
     replyNote: (shop) => `¿Tienes dudas sobre este recibo? Responde directamente a este correo para contactar con ${shop}.`,
+    warrantyTermsTitle: "Condiciones de garantía",
     serialPrefix: "IMEI / N.º serie",
     warrantyDays: (n) => `Garantía ${n} días`,
     warrantyMonths: (n) => `Garantía ${n} meses`,
@@ -167,6 +174,7 @@ const EMAIL_DICTS: Record<SupportedLang, EmailDict> = {
     footerPowered: "Väljastatud läbi",
     footerTagline: "Võltsimiskindlad digitaalsed tšekid ja garantiid",
     replyNote: (shop) => `Küsimusi tšeki kohta? Vasta otse sellele kirjale, et võtta ühendust poega ${shop}.`,
+    warrantyTermsTitle: "Garantiitingimused",
     serialPrefix: "IMEI / S/N",
     warrantyDays: (n) => `${n} p garantii`,
     warrantyMonths: (n) => `${n} kuud garantii`,
@@ -310,6 +318,13 @@ function buildEmailContent(params: SendReceiptEmailParams, hasShopReplyTo: boole
   const replyNoteHtml = hasShopReplyTo
     ? `<p style="margin:10px 0 0;font-size:12px;line-height:1.45;color:#64748b;">${escapeHtml(dict.replyNote(shopName))}</p>`
     : "";
+  const cleanWarrantyTerms = typeof params.warrantyTerms === "string" ? params.warrantyTerms.trim().slice(0, 350) : "";
+  const warrantyTermsHtml = cleanWarrantyTerms
+    ? `<div style="margin:16px 0 0;padding:12px 14px;border-radius:10px;background:#f8fafc;border:1px solid #e2e8f0;text-align:left;">
+         <div style="font-size:11px;font-weight:700;letter-spacing:0.04em;text-transform:uppercase;color:#64748b;margin-bottom:4px;">${escapeHtml(dict.warrantyTermsTitle)}</div>
+         <div style="font-size:12px;line-height:1.5;color:#334155;">${escapeHtml(cleanWarrantyTerms).replace(/\n/g, "<br>")}</div>
+       </div>`
+    : "";
 
   const itemsRowsHtml = (params.items || []).slice(0, 30).map((it) => {
     const qty = Number(it.qty) || 1;
@@ -366,6 +381,7 @@ function buildEmailContent(params: SendReceiptEmailParams, hasShopReplyTo: boole
         <p style="margin:14px 0 0;font-size:12px;line-height:1.5;color:#64748b;">
           ${escapeHtml(dict.note)}
         </p>
+        ${warrantyTermsHtml}
         ${replyNoteHtml}
       </div>
     </div>
@@ -397,6 +413,7 @@ function buildEmailContent(params: SendReceiptEmailParams, hasShopReplyTo: boole
     `${dict.totalLabel}: ${totalFormatted}`,
     "",
     `${dict.textVerify}: ${verifyUrl}`,
+    ...(cleanWarrantyTerms ? ["", `${dict.warrantyTermsTitle}: ${cleanWarrantyTerms}`] : []),
     "",
     `${dict.footerPowered} Valuon (https://valuon.online).`,
   ].join("\n");

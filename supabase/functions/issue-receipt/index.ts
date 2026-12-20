@@ -285,7 +285,7 @@ Deno.serve(async (req: Request) => {
 
   const { data: shop, error: shopError } = await userClient
     .from("shops")
-    .select("id, shop_name, tax_id, address, country, currency, logo_path, contact_email, daily_email_limit, owner_id")
+    .select("id, shop_name, tax_id, address, country, currency, logo_path, contact_email, daily_email_limit, warranty_terms, owner_id")
     .eq("id", shopId)
     .single();
 
@@ -603,6 +603,7 @@ Deno.serve(async (req: Request) => {
         shopCountry: shop.country,
         shopLogoPath: shop.logo_path,
         dailyEmailLimit: shop.daily_email_limit,
+        warrantyTerms: shop.warranty_terms,
         replyTo: shop.contact_email,
         lang: typeof body.lang === "string" ? body.lang : null,
         toEmail: resolvedEmail,

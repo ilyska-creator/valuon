@@ -541,5 +541,12 @@
   "shop_badge_accent": "Värv",
   "shop_badge_lang": "Keel",
   "shop_badge_copy_btn": "Kopeeri HTML",
-  "shop_badge_copied": "Märgise HTML kopeeritud!"
+  "shop_badge_copied": "Märgise HTML kopeeritud!",
+  "warranty_terms_label": "Garantiitingimused",
+  "warranty_terms_placeholder": "Nt garantii katab ainult vahetatud varuosa ja töö. Ei kata kukkumisi, pragusid ega vedelikukahjustusi.",
+  "warranty_terms_hint": "Kuvatakse kinnitatud tšekkide, e-kirjade ja PDF-ide allosas",
+  "warranty_preset_repair_btn": "Tehnika remont",
+  "warranty_preset_retail_btn": "Jaepood",
+  "warranty_preset_repair_text": "Garantii katab ainult vahetatud varuosa ja töö. Ei kata kukkumisi, ekraanipragusid, vedelikukahjustusi ega kolmandate isikute sekkumist.",
+  "warranty_preset_retail_text": "Garantii kehtib selle digitaalse tšeki ja seadme seerianumbri esitamisel. Ei kata mehaanilisi kahjustusi ega loomulikku kulumist."
 }

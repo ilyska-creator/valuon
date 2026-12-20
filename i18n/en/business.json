@@ -541,5 +541,12 @@
   "shop_badge_accent": "Shield color",
   "shop_badge_lang": "Language",
   "shop_badge_copy_btn": "Copy HTML",
-  "shop_badge_copied": "Badge HTML copied!"
+  "shop_badge_copied": "Badge HTML copied!",
+  "warranty_terms_label": "Warranty Terms",
+  "warranty_terms_placeholder": "e.g. Warranty covers replaced parts and labor only. Excludes drops, screen cracks, and liquid damage.",
+  "warranty_terms_hint": "Shown at the bottom of verified receipts, email receipts, and PDFs",
+  "warranty_preset_repair_btn": "Tech Repair",
+  "warranty_preset_retail_btn": "Retail Store",
+  "warranty_preset_repair_text": "Warranty covers replaced parts and labor only. Excludes drops, screen cracks, liquid damage, and unauthorized repairs.",
+  "warranty_preset_retail_text": "Warranty is valid with this digital receipt and device serial number. Excludes physical damage and normal wear."
 }

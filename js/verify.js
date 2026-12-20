@@ -1,9 +1,9 @@
-import { supabase, SUPABASE_URL } from './supabase-client.js?v=202612201253';
-import { logError, copyTextToClipboard, executeTurnstileOnDemand, clearTurnstileOnDemand, preloadTurnstileScript } from './security.js?v=202612201253';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612201253';
-import { morphCopyButton, haptic, attachWindowFileDrop } from './ui-effects.js?v=202612201253';
-import { mountGoogleGsi } from './google-gsi.js?v=202612201253';
-import './telegram-miniapp.js?v=202612201253';
+import { supabase, SUPABASE_URL } from './supabase-client.js?v=202612201305';
+import { logError, copyTextToClipboard, executeTurnstileOnDemand, clearTurnstileOnDemand, preloadTurnstileScript } from './security.js?v=202612201305';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612201305';
+import { morphCopyButton, haptic, attachWindowFileDrop } from './ui-effects.js?v=202612201305';
+import { mountGoogleGsi } from './google-gsi.js?v=202612201305';
+import './telegram-miniapp.js?v=202612201305';
 
 const verifyTabsWrap = document.querySelector('.verify-tabs');
 const verifyTabIndicatorEl = document.getElementById('verify-tab-indicator');
@@ -1596,8 +1596,22 @@ function showResult(status, data, { isRerender = false } = {}) {
                 resultItemsWrap.style.display = 'none';
             }
         }
+        const wtBox = document.getElementById('verify-warranty-terms');
+        const wtText = document.getElementById('verify-warranty-terms-text');
+        const rawWarrantyTerms = typeof data?.shop?.warrantyTerms === 'string' ? data.shop.warrantyTerms.trim() : '';
+        if (wtBox && wtText) {
+            if (rawWarrantyTerms) {
+                wtText.textContent = rawWarrantyTerms;
+                wtBox.style.display = '';
+            } else {
+                wtText.textContent = '';
+                wtBox.style.display = 'none';
+            }
+        }
         renderVerifyTimeline(view, data);
     } else {
+        const wtBox = document.getElementById('verify-warranty-terms');
+        if (wtBox) wtBox.style.display = 'none';
         lastResultData = null;
         resultBlock.classList.add('failure');
         resultIcon.className = 'fa-solid fa-circle-xmark';

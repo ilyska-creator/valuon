@@ -174,5 +174,6 @@
   "claim_otp_confirm_btn": "Confirmer",
   "claim_otp_invalid": "Veuillez saisir le code reçu par e-mail",
   "claim_otp_wrong": "Code invalide ou expiré. Vérifiez votre e-mail ou demandez-en un nouveau.",
-  "claim_otp_link_expired": "Lien expiré — saisissez le code reçu par e-mail ou utilisez Google."
+  "claim_otp_link_expired": "Lien expiré — saisissez le code reçu par e-mail ou utilisez Google.",
+  "warranty_terms_title": "Conditions de garantie"
 }

@@ -541,5 +541,12 @@
   "shop_badge_accent": "Color",
   "shop_badge_lang": "Idioma",
   "shop_badge_copy_btn": "Copiar HTML",
-  "shop_badge_copied": "¡HTML de la insignia copiado!"
+  "shop_badge_copied": "¡HTML de la insignia copiado!",
+  "warranty_terms_label": "Condiciones de garantía",
+  "warranty_terms_placeholder": "Ej. La garantía cubre solo la pieza sustituida y la mano de obra. Excluye golpes, roturas y líquidos.",
+  "warranty_terms_hint": "Se muestra al pie de los recibos verificados, correos y PDF",
+  "warranty_preset_repair_btn": "Taller técnico",
+  "warranty_preset_retail_btn": "Tienda",
+  "warranty_preset_repair_text": "La garantía cubre solo la pieza sustituida y la mano de obra. No cubre caídas, roturas de pantalla, daños por líquidos ni manipulación de terceros.",
+  "warranty_preset_retail_text": "La garantía es válida presentando este recibo digital y el número de serie del dispositivo. Excluye daños físicos y desgaste normal."
 }
