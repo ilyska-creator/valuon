@@ -42,9 +42,9 @@
     <link rel="icon" href="/favicon.ico" sizes="any">
     <link rel="icon" type="image/png" sizes="48x48" href="/assets/icons/favicon-48.png">
     <link rel="icon" type="image/png" sizes="192x192" href="/assets/icons/icon-192.png">
-    <link rel="stylesheet" href="/css/style.css?v=202612201209">
+    <link rel="stylesheet" href="/css/style.css?v=202612201211">
 
-    <script src="/js/i18n.js?v=202612201209" data-i18n-ns="repair-shops"></script>
+    <script src="/js/i18n.js?v=202612201211" data-i18n-ns="repair-shops"></script>
     <script>
         (function () {
             try {
@@ -847,15 +847,15 @@
             transform: translateY(6px);
             transition: opacity 0.36s cubic-bezier(0.22, 1, 0.36, 1), transform 0.36s cubic-bezier(0.22, 1, 0.36, 1);
         }
-        .rs-price-card.is-inview .rs-price-list li {
+        .rs-price-card.is-visible .rs-price-list li {
             opacity: 1;
             transform: translateY(0);
         }
-        .rs-price-card.is-inview .rs-price-list li:nth-child(1) { transition-delay: 0.06s; }
-        .rs-price-card.is-inview .rs-price-list li:nth-child(2) { transition-delay: 0.12s; }
-        .rs-price-card.is-inview .rs-price-list li:nth-child(3) { transition-delay: 0.18s; }
-        .rs-price-card.is-inview .rs-price-list li:nth-child(4) { transition-delay: 0.24s; }
-        .rs-price-card.is-inview .rs-price-list li:nth-child(5) { transition-delay: 0.30s; }
+        .rs-price-card.is-visible .rs-price-list li:nth-child(1) { transition-delay: 0.06s; }
+        .rs-price-card.is-visible .rs-price-list li:nth-child(2) { transition-delay: 0.12s; }
+        .rs-price-card.is-visible .rs-price-list li:nth-child(3) { transition-delay: 0.18s; }
+        .rs-price-card.is-visible .rs-price-list li:nth-child(4) { transition-delay: 0.24s; }
+        .rs-price-card.is-visible .rs-price-list li:nth-child(5) { transition-delay: 0.30s; }
         .rs-price-list i {
             color: #10b981;
             margin-top: 3px;
@@ -1764,9 +1764,9 @@
         </div>
     </footer>
 
-    <script src="/js/theme.js?v=202612201209" defer></script>
-    <script src="/js/animations.js?v=202612201209" defer></script>
-    <script src="/js/index-ui.js?v=202612201209" defer></script>
+    <script src="/js/theme.js?v=202612201211" defer></script>
+    <script src="/js/animations.js?v=202612201211" defer></script>
+    <script src="/js/index-ui.js?v=202612201211" defer></script>
     <script>
         (function () {
             function tr(key, fallback) {
@@ -2090,8 +2090,8 @@
             }
         })();
     </script>
-    <script defer src="/js/pwa.js?v=202612201209"></script>
-    <script defer src="/js/cookie-banner.js?v=202612201209"></script>
+    <script defer src="/js/pwa.js?v=202612201211"></script>
+    <script defer src="/js/cookie-banner.js?v=202612201211"></script>
     <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
     <script defer src="/_vercel/insights/script.js"></script>
 </body>
