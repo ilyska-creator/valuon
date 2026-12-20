@@ -1,8 +1,8 @@
-import { supabase, SUPABASE_URL } from './supabase-client.js?v=202612200826';
-import { logError, copyTextToClipboard } from './security.js?v=202612200826';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612200826';
-import { morphCopyButton, haptic } from './ui-effects.js?v=202612200826';
-import './telegram-miniapp.js?v=202612200826';
+import { supabase, SUPABASE_URL } from './supabase-client.js?v=202612200833';
+import { logError, copyTextToClipboard } from './security.js?v=202612200833';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612200833';
+import { morphCopyButton, haptic } from './ui-effects.js?v=202612200833';
+import './telegram-miniapp.js?v=202612200833';
 
 const verifyTabsWrap = document.querySelector('.verify-tabs');
 const verifyTabIndicatorEl = document.getElementById('verify-tab-indicator');
@@ -283,7 +283,7 @@ claimBtn?.addEventListener('click', () => {
 
 function updateClaimCard(visible) {
     if (!claimCardEl || !alreadyClaimedNoteEl) return false;
-    if (!visible) {
+    if (!visible || lastIsShopOwner) {
         claimCardEl.style.display = 'none';
         alreadyClaimedNoteEl.style.display = 'none';
         return false;

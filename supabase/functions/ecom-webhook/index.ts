@@ -524,6 +524,8 @@ async function issueReceiptForOrder(admin: any, shop: Record<string, unknown>, o
       shopId: String(shop.id),
       shopName: String(shop.shop_name || "Merchant"),
       shopCountry: shop.country ? String(shop.country) : null,
+      shopLogoPath: shop.logo_path ? String(shop.logo_path) : null,
+      replyTo: shop.contact_email ? String(shop.contact_email) : null,
       toEmail: resolvedEmail,
       receiptNumber: finalReceiptNumber,
       currency: order.currency,
@@ -801,7 +803,7 @@ Deno.serve(async (req: Request) => {
 
   const { data: shop, error: shopErr } = await admin
     .from("shops")
-    .select("id, owner_id, shop_name, tax_id, address, country, currency, default_vat_rate, logo_path, private_key")
+    .select("id, owner_id, shop_name, tax_id, address, country, currency, default_vat_rate, logo_path, contact_email, private_key")
     .eq("id", integration.shop_id)
     .maybeSingle();
 

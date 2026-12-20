@@ -376,6 +376,27 @@ function injectHoldConfirmStyles() {
         .btn-hold-confirm.is-hold-short {
             animation: valuonHoldShake 0.3s ease;
         }
+        .btn-hold-cue {
+            display: inline-flex;
+            align-items: center;
+            margin-left: 0.45rem;
+            padding: 0.14rem 0.48rem;
+            border-radius: 999px;
+            font-size: 0.7rem;
+            font-weight: 600;
+            line-height: 1.2;
+            letter-spacing: 0.01em;
+            background: rgba(255, 255, 255, 0.18);
+            color: rgba(255, 255, 255, 0.94);
+            white-space: nowrap;
+            transition: opacity 0.16s ease;
+        }
+        .btn-hold-confirm.is-hold-short .btn-hold-cue {
+            opacity: 0;
+        }
+        .btn-hold-confirm:disabled .btn-hold-cue {
+            opacity: 0.55;
+        }
         @keyframes valuonHoldShake {
             0%, 100% { transform: translateX(0); }
             25% { transform: translateX(-4px); }

@@ -28,6 +28,7 @@ export interface SendReceiptEmailParams {
   shopId: string;
   shopName: string;
   shopCountry?: string | null;
+  shopLogoPath?: string | null;
   lang?: string | null;
   replyTo?: string | null;
   toEmail: string | null | undefined;
@@ -59,6 +60,7 @@ interface EmailDict {
   note: string;
   footerPowered: string;
   footerTagline: string;
+  replyNote: (shop: string) => string;
   serialPrefix: string;
   warrantyDays: (n: number) => string;
   warrantyMonths: (n: number) => string;
@@ -77,6 +79,7 @@ const EMAIL_DICTS: Record<SupportedLang, EmailDict> = {
     note: "This receipt is protected by a tamper-proof digital signature. Open the link above anytime to verify authenticity, check live refund status, or track warranty expiry — no app required.",
     footerPowered: "Powered by",
     footerTagline: "Tamper-proof digital receipts & warranties",
+    replyNote: (shop) => `Questions about this receipt? Reply directly to this email to contact ${shop}.`,
     serialPrefix: "IMEI / S/N",
     warrantyDays: (n) => `${n}-day warranty`,
     warrantyMonths: (n) => `${n}-month warranty`,
@@ -93,6 +96,7 @@ const EMAIL_DICTS: Record<SupportedLang, EmailDict> = {
     note: "Этот чек защищён цифровой подписью магазина. Откройте ссылку выше в любой момент, чтобы проверить подлинность, статус возврата и остаток гарантии — приложение не требуется.",
     footerPowered: "Выдано через",
     footerTagline: "Защищённые цифровые чеки и гарантии",
+    replyNote: (shop) => `Есть вопрос по чеку? Просто ответьте на это письмо — оно уйдёт напрямую в ${shop}.`,
     serialPrefix: "IMEI / S/N",
     warrantyDays: (n) => `Гарантия ${n} дн.`,
     warrantyMonths: (n) => `Гарантия ${n} мес.`,
@@ -109,6 +113,7 @@ const EMAIL_DICTS: Record<SupportedLang, EmailDict> = {
     note: "Dieser Beleg ist durch eine fälschungssichere digitale Signatur geschützt. Öffnen Sie den Link oben jederzeit, um Echtheit, Rückgabestatus und Garantiezeit zu prüfen — ohne App.",
     footerPowered: "Bereitgestellt von",
     footerTagline: "Fälschungssichere digitale Belege & Garantien",
+    replyNote: (shop) => `Fragen zu diesem Beleg? Antworten Sie einfach auf diese E-Mail, um ${shop} direkt zu erreichen.`,
     serialPrefix: "IMEI / S/N",
     warrantyDays: (n) => `${n} Tage Garantie`,
     warrantyMonths: (n) => `${n} Monate Garantie`,
@@ -125,6 +130,7 @@ const EMAIL_DICTS: Record<SupportedLang, EmailDict> = {
     note: "Ce reçu est protégé par une signature numérique infalsifiable. Ouvrez le lien ci-dessus à tout moment pour vérifier son authenticité, le statut de remboursement et la garantie — sans application.",
     footerPowered: "Propulsé par",
     footerTagline: "Reçus numériques et garanties infalsifiables",
+    replyNote: (shop) => `Une question sur ce reçu ? Répondez directement à cet e-mail pour contacter ${shop}.`,
     serialPrefix: "IMEI / N° série",
     warrantyDays: (n) => `Garantie ${n} j`,
     warrantyMonths: (n) => `Garantie ${n} mois`,
@@ -141,6 +147,7 @@ const EMAIL_DICTS: Record<SupportedLang, EmailDict> = {
     note: "Este recibo está protegido por una firma digital a prueba de manipulaciones. Abre el enlace superior en cualquier momento para comprobar su autenticidad, estado de reembolso y garantía — sin app.",
     footerPowered: "Con tecnología de",
     footerTagline: "Recibos digitales y garantías verificables",
+    replyNote: (shop) => `¿Tienes dudas sobre este recibo? Responde directamente a este correo para contactar con ${shop}.`,
     serialPrefix: "IMEI / N.º serie",
     warrantyDays: (n) => `Garantía ${n} días`,
     warrantyMonths: (n) => `Garantía ${n} meses`,
@@ -157,6 +164,7 @@ const EMAIL_DICTS: Record<SupportedLang, EmailDict> = {
     note: "See tšekk on kaitstud võltsimiskindla digitaalallkirjaga. Ava ülaltoodud link igal ajal, et kontrollida ehtsust, tagastuse staatust ja garantii kehtivust — äppi pole vaja.",
     footerPowered: "Väljastatud läbi",
     footerTagline: "Võltsimiskindlad digitaalsed tšekid ja garantiid",
+    replyNote: (shop) => `Küsimusi tšeki kohta? Vasta otse sellele kirjale, et võtta ühendust poega ${shop}.`,
     serialPrefix: "IMEI / S/N",
     warrantyDays: (n) => `${n} p garantii`,
     warrantyMonths: (n) => `${n} kuud garantii`,
@@ -242,6 +250,27 @@ function parseFromHeader(raw: string): { raw: string; name: string; email: strin
   };
 }
 
+const SIMPLE_EMAIL_RE = /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/;
+
+function sanitizeReplyTo(raw?: string | null): string | null {
+  const s = typeof raw === "string" ? raw.trim().toLowerCase() : "";
+  return s && s.length <= 254 && SIMPLE_EMAIL_RE.test(s) ? s : null;
+}
+
+function buildShopLogoUrl(logoPath?: string | null): string | null {
+  if (!logoPath || typeof logoPath !== "string") return null;
+  const supabaseUrl = (Deno.env.get("SUPABASE_URL") || "").replace(/\/+$/, "");
+  if (!supabaseUrl) return null;
+  const safePath = logoPath
+    .split("/")
+    .map((s) => s.trim())
+    .filter((s) => s && s !== "." && s !== "..")
+    .map(encodeURIComponent)
+    .join("/");
+  if (!safePath) return null;
+  return `${supabaseUrl}/storage/v1/object/public/shop-logos/${safePath}`;
+}
+
 function buildVerifyUrl(shortCode: string | null, claimToken?: string | null): string {
   const base = (Deno.env.get("APP_BASE_URL") || DEFAULT_APP_URL).replace(/\/+$/, "");
   if (!shortCode) return `${base}/verify`;
@@ -249,7 +278,7 @@ function buildVerifyUrl(shortCode: string | null, claimToken?: string | null): s
   return claimToken ? `${url}#c=${encodeURIComponent(claimToken)}` : url;
 }
 
-function buildEmailContent(params: SendReceiptEmailParams) {
+function buildEmailContent(params: SendReceiptEmailParams, hasShopReplyTo: boolean) {
   const lang = resolveEmailLang(params.lang, params.shopCountry);
   const dict = EMAIL_DICTS[lang];
   const shopName = String(params.shopName || "Merchant").trim();
@@ -257,8 +286,28 @@ function buildEmailContent(params: SendReceiptEmailParams) {
   const totalFormatted = formatMoney(params.grossTotal, params.currency, dict.locale);
   const dateFormatted = formatDate(params.purchaseDate, dict.locale);
   const verifyUrl = buildVerifyUrl(params.shortCode, params.claimToken);
+  const logoUrl = buildShopLogoUrl(params.shopLogoPath);
 
   const subject = dict.subject(receiptLabel, shopName, totalFormatted);
+  const headerBrandHtml = logoUrl
+    ? `<table role="presentation" cellspacing="0" cellpadding="0" style="border-collapse:collapse;">
+          <tr>
+            <td style="padding-right:12px;vertical-align:middle;">
+              <img src="${escapeHtml(logoUrl)}" alt="${escapeHtml(shopName)}" width="40" height="40" style="display:block;width:40px;height:40px;border-radius:10px;object-fit:cover;border:1px solid #e2e8f0;" />
+            </td>
+            <td style="vertical-align:middle;">
+              <h1 style="margin:0 0 4px;font-size:20px;font-weight:700;color:#0f172a;line-height:1.2;">${escapeHtml(shopName)}</h1>
+              <p style="margin:0;font-size:13px;color:#64748b;">${escapeHtml(receiptLabel)} · ${escapeHtml(dateFormatted)}</p>
+            </td>
+          </tr>
+        </table>`
+    : `<h1 style="margin:0 0 6px;font-size:20px;font-weight:700;color:#0f172a;">${escapeHtml(shopName)}</h1>
+        <p style="margin:0;font-size:13px;color:#64748b;">
+          ${escapeHtml(receiptLabel)} · ${escapeHtml(dateFormatted)}
+        </p>`;
+  const replyNoteHtml = hasShopReplyTo
+    ? `<p style="margin:10px 0 0;font-size:12px;line-height:1.45;color:#64748b;">${escapeHtml(dict.replyNote(shopName))}</p>`
+    : "";
 
   const itemsRowsHtml = (params.items || []).slice(0, 30).map((it) => {
     const qty = Number(it.qty) || 1;
@@ -294,10 +343,7 @@ function buildEmailContent(params: SendReceiptEmailParams) {
         <div style="display:inline-block;padding:4px 10px;border-radius:999px;background:#ecfdf5;color:#047857;font-size:11px;font-weight:700;letter-spacing:0.04em;text-transform:uppercase;margin-bottom:12px;">
           ${escapeHtml(dict.badge)}
         </div>
-        <h1 style="margin:0 0 6px;font-size:20px;font-weight:700;color:#0f172a;">${escapeHtml(shopName)}</h1>
-        <p style="margin:0;font-size:13px;color:#64748b;">
-          ${escapeHtml(receiptLabel)} · ${escapeHtml(dateFormatted)}
-        </p>
+        ${headerBrandHtml}
       </div>
 
       <div style="padding:18px 24px 8px;">
@@ -318,6 +364,7 @@ function buildEmailContent(params: SendReceiptEmailParams) {
         <p style="margin:14px 0 0;font-size:12px;line-height:1.5;color:#64748b;">
           ${escapeHtml(dict.note)}
         </p>
+        ${replyNoteHtml}
       </div>
     </div>
 
@@ -447,7 +494,8 @@ export async function sendReceiptEmailWithQuota(
   }
 
   const from = parseFromHeader(Deno.env.get("RECEIPT_EMAIL_FROM") || "");
-  const replyTo = (params.replyTo || Deno.env.get("RECEIPT_EMAIL_REPLY_TO") || DEFAULT_REPLY_TO).trim();
+  const shopReplyTo = sanitizeReplyTo(params.replyTo);
+  const replyTo = shopReplyTo || sanitizeReplyTo(Deno.env.get("RECEIPT_EMAIL_REPLY_TO")) || DEFAULT_REPLY_TO;
 
   let quotaUsed = 0;
   let quotaLimit = SHOP_DAILY_EMAIL_LIMIT;
@@ -479,7 +527,7 @@ export async function sendReceiptEmailWithQuota(
     return { sent: false, provider: null, reason: "quota_unavailable" };
   }
 
-  const { subject, html, text } = buildEmailContent(params);
+  const { subject, html, text } = buildEmailContent(params, Boolean(shopReplyTo));
   let sent = false;
   let provider: "resend" | "brevo" | null = null;
 

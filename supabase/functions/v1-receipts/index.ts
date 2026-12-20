@@ -196,6 +196,7 @@ interface AuthContext {
     currency: string | null;
     default_vat_rate: number | null;
     logo_path: string | null;
+    contact_email: string | null;
     private_key: string | null;
   };
 }
@@ -228,7 +229,7 @@ async function authenticateApiKey(
 
   const { data: shop, error: shopErr } = await serviceClient
     .from("shops")
-    .select("id, owner_id, shop_name, tax_id, address, country, currency, default_vat_rate, logo_path, private_key")
+    .select("id, owner_id, shop_name, tax_id, address, country, currency, default_vat_rate, logo_path, contact_email, private_key")
     .eq("id", keyRow.shop_id)
     .maybeSingle();
 
@@ -774,6 +775,8 @@ Deno.serve(async (req: Request) => {
         shopId: auth.shopId,
         shopName: auth.shop.shop_name,
         shopCountry: auth.shop.country,
+        shopLogoPath: auth.shop.logo_path,
+        replyTo: auth.shop.contact_email,
         lang: typeof body.lang === "string" ? body.lang : null,
         toEmail: resolvedEmail,
         receiptNumber: Number(result.receipt_number ?? receiptNumber),

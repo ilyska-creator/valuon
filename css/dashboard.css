@@ -3032,6 +3032,7 @@ html:not([data-theme="dark"]) .mobile-top-bar.scrolled {
     display: flex;
     flex-direction: column;
     gap: 24px;
+    margin-top: 20px;
 }
 
 .settings-section {
@@ -4535,6 +4536,7 @@ html:not([data-theme="dark"]) .mobile-top-bar.scrolled {
     align-items: center;
     gap: 8px;
     flex-wrap: wrap;
+    margin-top: 20px;
     margin-bottom: 16px;
 }
 
