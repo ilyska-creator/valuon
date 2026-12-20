@@ -1,18 +1,18 @@
-import { requireAuth } from './dashboard-auth.js?v=202612200714';
+import { requireAuth } from './dashboard-auth.js?v=202612200826';
 let _receiptGenMod = null;
 let _receiptGenPromise = null;
 function loadReceiptGenerator() {
     if (_receiptGenMod) return Promise.resolve(_receiptGenMod);
     if (!_receiptGenPromise) {
-        _receiptGenPromise = import('./receipt-generator.js?v=202612200714').then((mod) => {
+        _receiptGenPromise = import('./receipt-generator.js?v=202612200826').then((mod) => {
             _receiptGenMod = mod;
             return mod;
         });
     }
     return _receiptGenPromise;
 }
-import { escapeHtml, logError, pluralRu, copyTextToClipboard } from './security.js?v=202612200714';
-import { attachModalA11y } from './modal-a11y.js?v=202612200714';
+import { escapeHtml, logError, pluralRu, copyTextToClipboard } from './security.js?v=202612200826';
+import { attachModalA11y } from './modal-a11y.js?v=202612200826';
 import {
     normalizePhone,
     splitPhone,
@@ -26,10 +26,10 @@ import {
     escapeIlikePattern,
     quotePostgrestLiteral,
     fetchCurrentUserPhone
-} from './phone-utils.js?v=202612200714';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612200714';
-import { parseLocalDate } from './warranty-utils.js?v=202612200714';
-import { haptic, morphCopyButton, openQrFullscreen, attachHoldToConfirm, bindDelegatedHoldToConfirm } from './ui-effects.js?v=202612200714';
+} from './phone-utils.js?v=202612200826';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612200826';
+import { parseLocalDate } from './warranty-utils.js?v=202612200826';
+import { haptic, morphCopyButton, openQrFullscreen, attachHoldToConfirm, bindDelegatedHoldToConfirm } from './ui-effects.js?v=202612200826';
 
 const round2 = (v) => Math.round((v + Number.EPSILON) * 100) / 100;
 
@@ -4294,7 +4294,7 @@ async function initBusinessPanel() {
     document.getElementById('open-file-import-catalog-btn')?.addEventListener('click', async () => {
         if (!currentShop || !currentClient) return;
         try {
-            const { openCatalogFileImportModal } = await import('./catalog-import.js?v=202612200714');
+            const { openCatalogFileImportModal } = await import('./catalog-import.js?v=202612200826');
             openCatalogFileImportModal({
                 getShop: () => currentShop,
                 getClient: () => currentClient,
@@ -6308,7 +6308,6 @@ async function initBusinessPanel() {
                 ensureBizPhoneSelect(getDefaultBizCountry());
                 renderView(views.dashboard);
                 await refreshDashboard(client, currentShop.id, stats, list);
-                handleDeepLinkReceiptAction();
             } else if (views.shop) {
                 renderView(views.shop);
             }
@@ -6332,7 +6331,6 @@ async function initBusinessPanel() {
                     loadShopProducts(shop.id),
                     refreshDashboard(client, shop.id, stats, list)
                 ]);
-                handleDeepLinkReceiptAction();
             } else {
                 renderView(views.dashboard);
             }
@@ -6347,56 +6345,6 @@ async function initBusinessPanel() {
         } else if (views.shop) {
             renderView(views.shop);
         }
-    }
-
-    let deepLinkHandled = false;
-    async function handleDeepLinkReceiptAction() {
-        if (deepLinkHandled || !currentShop?.id) return;
-        const params = new URLSearchParams(window.location.search);
-        const action = (params.get('action') || '').trim().toLowerCase();
-        const receiptParam = (params.get('receipt') || '').trim();
-        if (!receiptParam) return;
-        deepLinkHandled = true;
-
-        try {
-            params.delete('action');
-            params.delete('receipt');
-            const nextSearch = params.toString();
-            const nextUrl = window.location.pathname + (nextSearch ? `?${nextSearch}` : '') + (window.location.hash || '');
-            window.history.replaceState(null, '', nextUrl);
-        } catch (_) { /* ignore */ }
-
-        const applySearchFilter = (query) => {
-            const inp = document.getElementById('receipt-search-input');
-            if (!inp) return;
-            inp.value = String(query);
-            inp.dispatchEvent(new Event('input', { bubbles: true }));
-            try { inp.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (_) { /* ignore */ }
-        };
-
-        const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(receiptParam);
-        if (action === 'lifecycle' && isUuid) {
-            try {
-                const { data: rec } = await client
-                    .from('business_receipts')
-                    .select('*, receipt_items(*)')
-                    .eq('id', receiptParam)
-                    .eq('shop_id', currentShop.id)
-                    .maybeSingle();
-                if (rec?.id) {
-                    if (!isReceiptClosed(rec)) {
-                        openLifecycleModal(rec);
-                    } else if (rec.receipt_number) {
-                        applySearchFilter(rec.receipt_number);
-                    }
-                }
-            } catch (err) {
-                logError('biz:deepLinkLifecycle', err);
-            }
-            return;
-        }
-
-        applySearchFilter(receiptParam);
     }
 
     function renderView(targetView) {
@@ -7319,7 +7267,6 @@ async function initBusinessPanel() {
 
                 issuingClose = false;
                 await refreshDashboard(client, currentShop.id, stats, list);
-                handleDeepLinkReceiptAction();
             } catch (err) {
                 logError('biz:issueReceiptCatch', err);
                 const errLang = (window.getValuonLang ? window.getValuonLang() : 'en');
@@ -8316,7 +8263,7 @@ async function initBusinessPanel() {
                 }
             }
 
-            const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612200714');
+            const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612200826');
             const blob = buildXlsxBlob([
                 {
                     name: t.export_sheet_receipts || (currentLang !== 'ru' ? 'Receipts' : 'Чеки'),
@@ -9912,6 +9859,54 @@ async function initBusinessPanel() {
         }
         setTimeout(updateChart, 50);
     });
+
+    // Handle deep-link from /verify ("Refund / Void" or "Open in Business")
+    // Runs after all modals, lifecycle handlers, and search listeners are initialized.
+    if (currentShop?.id) {
+        const params = new URLSearchParams(window.location.search);
+        const action = (params.get('action') || '').trim().toLowerCase();
+        const receiptParam = (params.get('receipt') || '').trim();
+        if (receiptParam) {
+            try {
+                params.delete('action');
+                params.delete('receipt');
+                const nextSearch = params.toString();
+                const nextUrl = window.location.pathname + (nextSearch ? `?${nextSearch}` : '') + (window.location.hash || '');
+                window.history.replaceState(null, '', nextUrl);
+            } catch (_) { /* ignore */ }
+
+            const applySearchFilter = (query) => {
+                const inp = document.getElementById('receipt-search-input');
+                if (!inp) return;
+                inp.value = String(query);
+                inp.dispatchEvent(new Event('input', { bubbles: true }));
+                try { inp.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (_) { /* ignore */ }
+            };
+
+            const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(receiptParam);
+            if (action === 'lifecycle' && isUuid) {
+                try {
+                    const { data: rec } = await client
+                        .from('business_receipts')
+                        .select('*, receipt_items(*)')
+                        .eq('id', receiptParam)
+                        .eq('shop_id', currentShop.id)
+                        .maybeSingle();
+                    if (rec?.id) {
+                        if (!isReceiptClosed(rec)) {
+                            openLifecycleModal(rec);
+                        } else if (rec.receipt_number) {
+                            applySearchFilter(rec.receipt_number);
+                        }
+                    }
+                } catch (err) {
+                    logError('biz:deepLinkLifecycle', err);
+                }
+            } else {
+                applySearchFilter(receiptParam);
+            }
+        }
+    }
 }
 
 function renderShopCountrySelect() {
