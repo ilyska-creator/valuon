@@ -2725,15 +2725,15 @@ html.verify-modal-open {
 .verify-otp-input {
     flex: 1;
     min-width: 0;
-    padding: 0.65rem 0.9rem;
+    padding: 0.65rem 0.85rem;
     border-radius: 12px;
     border: 1px solid var(--border);
     background: var(--input-bg, #ffffff);
     color: var(--text);
     font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-    font-size: 20px;
+    font-size: 18px;
     font-weight: 800;
-    letter-spacing: 0.32em;
+    letter-spacing: 0.22em;
     text-align: center;
     transition: border-color 0.18s ease, box-shadow 0.18s ease;
 }

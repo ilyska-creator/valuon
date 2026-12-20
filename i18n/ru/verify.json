@@ -164,15 +164,15 @@
   "claim_magic_btn": "Войти и открыть чек",
   "claim_magic_sending": "Отправка…",
   "claim_magic_sent_title": "Проверьте почту!",
-  "claim_magic_sent_desc": "Введите 6-значный код из письма — чек автоматически сохранится и откроется в дашборде.",
-  "claim_magic_sent_toast": "6-значный код отправлен! Проверьте почту.",
+  "claim_magic_sent_desc": "Введите код из письма — чек автоматически сохранится и откроется в дашборде.",
+  "claim_magic_sent_toast": "Код отправлен! Проверьте почту.",
   "claim_magic_change_email": "Изменить",
   "claim_magic_invalid_email": "Введите корректный email",
   "claim_magic_rate_limit": "Подождите минуту перед повторной отправкой ссылки.",
   "claim_magic_err": "Не удалось отправить ссылку. Попробуйте Google или вход по паролю.",
   "claim_register_password_link": "Зарегистрироваться с паролем",
   "claim_otp_confirm_btn": "Подтвердить",
-  "claim_otp_invalid": "Введите 6-значный код из письма",
+  "claim_otp_invalid": "Введите код из письма",
   "claim_otp_wrong": "Неверный или просроченный код. Проверьте письмо или запросите новый.",
-  "claim_otp_link_expired": "Ссылка устарела — введите 6-значный код из письма или войдите через Google."
+  "claim_otp_link_expired": "Ссылка устарела — введите код из письма или войдите через Google."
 }

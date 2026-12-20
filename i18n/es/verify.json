@@ -164,15 +164,15 @@
   "claim_magic_btn": "Entrar y abrir recibo",
   "claim_magic_sending": "Enviando…",
   "claim_magic_sent_title": "¡Revisa tu correo!",
-  "claim_magic_sent_desc": "Introduce el código de 6 dígitos enviado a tu correo — el recibo se guardará y abrirá automáticamente.",
-  "claim_magic_sent_toast": "¡Código de 6 dígitos enviado! Revisa tu correo.",
+  "claim_magic_sent_desc": "Introduce el código enviado a tu correo — el recibo se guardará y abrirá automáticamente.",
+  "claim_magic_sent_toast": "¡Código enviado! Revisa tu correo.",
   "claim_magic_change_email": "Cambiar",
   "claim_magic_invalid_email": "Introduce un correo electrónico válido",
   "claim_magic_rate_limit": "Espera un minuto antes de solicitar otro enlace.",
   "claim_magic_err": "No se pudo enviar el enlace. Prueba con Google o contraseña.",
   "claim_register_password_link": "Registrarse con contraseña",
   "claim_otp_confirm_btn": "Confirmar",
-  "claim_otp_invalid": "Introduce el código de 6 dígitos de tu correo",
+  "claim_otp_invalid": "Introduce el código de tu correo",
   "claim_otp_wrong": "Código inválido o caducado. Revisa tu correo o solicita uno nuevo.",
-  "claim_otp_link_expired": "El enlace caducó — introduce el código de 6 dígitos o entra con Google."
+  "claim_otp_link_expired": "El enlace caducó — introduce el código del correo o entra con Google."
 }

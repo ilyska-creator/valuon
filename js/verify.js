@@ -1,9 +1,9 @@
-import { supabase, SUPABASE_URL } from './supabase-client.js?v=202612201249';
-import { logError, copyTextToClipboard, executeTurnstileOnDemand, clearTurnstileOnDemand, preloadTurnstileScript } from './security.js?v=202612201249';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612201249';
-import { morphCopyButton, haptic, attachWindowFileDrop } from './ui-effects.js?v=202612201249';
-import { mountGoogleGsi } from './google-gsi.js?v=202612201249';
-import './telegram-miniapp.js?v=202612201249';
+import { supabase, SUPABASE_URL } from './supabase-client.js?v=202612201253';
+import { logError, copyTextToClipboard, executeTurnstileOnDemand, clearTurnstileOnDemand, preloadTurnstileScript } from './security.js?v=202612201253';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612201253';
+import { morphCopyButton, haptic, attachWindowFileDrop } from './ui-effects.js?v=202612201253';
+import { mountGoogleGsi } from './google-gsi.js?v=202612201253';
+import './telegram-miniapp.js?v=202612201253';
 
 const verifyTabsWrap = document.querySelector('.verify-tabs');
 const verifyTabIndicatorEl = document.getElementById('verify-tab-indicator');
@@ -416,12 +416,12 @@ verifyMagicResetBtn?.addEventListener('click', () => {
 
 async function submitVerifyOtpCode() {
     if (otpVerifying || !pendingMagicEmail) return;
-    const rawCode = (verifyOtpInput?.value || '').replace(/\D+/g, '').slice(0, 6);
+    const rawCode = (verifyOtpInput?.value || '').replace(/\D+/g, '').slice(0, 8);
     if (verifyOtpInput && verifyOtpInput.value !== rawCode) {
         verifyOtpInput.value = rawCode;
     }
-    if (rawCode.length !== 6) {
-        window.showToast?.(window.t('claim_otp_invalid') || 'Please enter the 6-digit code from your email', 'warning');
+    if (rawCode.length < 6 || rawCode.length > 8) {
+        window.showToast?.(window.t('claim_otp_invalid') || 'Please enter the verification code from your email', 'warning');
         verifyOtpInput?.focus();
         return;
     }
@@ -477,9 +477,9 @@ verifyOtpForm?.addEventListener('submit', (e) => {
 });
 
 verifyOtpInput?.addEventListener('input', () => {
-    const clean = (verifyOtpInput.value || '').replace(/\D+/g, '').slice(0, 6);
+    const clean = (verifyOtpInput.value || '').replace(/\D+/g, '').slice(0, 8);
     if (verifyOtpInput.value !== clean) verifyOtpInput.value = clean;
-    if (clean.length === 6 && !otpVerifying) {
+    if (clean.length === 8 && !otpVerifying) {
         submitVerifyOtpCode();
     }
 });
