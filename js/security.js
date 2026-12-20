@@ -320,6 +320,8 @@ function reloadTurnstileScript() {
 function waitForTurnstileReady(timeoutMs = 6000) {
     return new Promise((resolve) => {
         if (typeof turnstile !== 'undefined') return resolve(true);
+        const existingScript = document.querySelector('script[src*="challenges.cloudflare.com/turnstile"]');
+        if (!existingScript) return resolve(false);
 
         let settled = false;
         const finish = (ok) => {
@@ -327,15 +329,12 @@ function waitForTurnstileReady(timeoutMs = 6000) {
             settled = true;
             clearInterval(checkTimer);
             clearTimeout(timeoutTimer);
-            if (existingScript) existingScript.removeEventListener('error', onScriptError);
+            existingScript.removeEventListener('error', onScriptError);
             resolve(ok);
         };
 
         const onScriptError = () => finish(false);
-        const existingScript = document.querySelector('script[src*="challenges.cloudflare.com/turnstile"]');
-        if (existingScript) {
-            existingScript.addEventListener('error', onScriptError, { once: true });
-        }
+        existingScript.addEventListener('error', onScriptError, { once: true });
 
         const checkTimer = setInterval(() => {
             if (typeof turnstile !== 'undefined') finish(true);
@@ -343,6 +342,16 @@ function waitForTurnstileReady(timeoutMs = 6000) {
 
         const timeoutTimer = setTimeout(() => finish(false), timeoutMs);
     });
+}
+
+export function preloadTurnstileScript() {
+    if (typeof turnstile !== 'undefined') return;
+    if (document.querySelector('script[src*="challenges.cloudflare.com/turnstile"]')) return;
+    const script = document.createElement('script');
+    script.src = TURNSTILE_SCRIPT_URL;
+    script.async = true;
+    script.defer = true;
+    document.head.appendChild(script);
 }
 
 function setTurnstileSkeletonLoading(skeletonEl) {

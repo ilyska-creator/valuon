@@ -1,9 +1,9 @@
-import { supabase, SUPABASE_URL } from './supabase-client.js?v=202612201240';
-import { logError, copyTextToClipboard, executeTurnstileOnDemand, clearTurnstileOnDemand } from './security.js?v=202612201240';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612201240';
-import { morphCopyButton, haptic, attachWindowFileDrop } from './ui-effects.js?v=202612201240';
-import { mountGoogleGsi } from './google-gsi.js?v=202612201240';
-import './telegram-miniapp.js?v=202612201240';
+import { supabase, SUPABASE_URL } from './supabase-client.js?v=202612201244';
+import { logError, copyTextToClipboard, executeTurnstileOnDemand, clearTurnstileOnDemand, preloadTurnstileScript } from './security.js?v=202612201244';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612201244';
+import { morphCopyButton, haptic, attachWindowFileDrop } from './ui-effects.js?v=202612201244';
+import { mountGoogleGsi } from './google-gsi.js?v=202612201244';
+import './telegram-miniapp.js?v=202612201244';
 
 const verifyTabsWrap = document.querySelector('.verify-tabs');
 const verifyTabIndicatorEl = document.getElementById('verify-tab-indicator');
@@ -307,6 +307,7 @@ function openVerifyClaimModal() {
     document.documentElement.classList.add('verify-modal-open');
     requestAnimationFrame(() => {
         ensureVerifyGoogleGsiMounted();
+        preloadTurnstileScript();
     });
 }
 
