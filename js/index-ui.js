@@ -535,4 +535,82 @@
             btn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
         });
     });
+
+    // Subtle magnetic pull (max ±3.5px) on primary landing CTA buttons (desktop mouse only)
+    const canMagnet = window.matchMedia
+        && window.matchMedia('(hover: hover) and (pointer: fine)').matches
+        && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (canMagnet) {
+        const MAX_PULL = 3.5;
+        const magneticBtns = document.querySelectorAll('.hero-actions .btn, .business-cta-actions .btn, .cta-actions .btn');
+        magneticBtns.forEach((btn) => {
+            let rafId = 0;
+            let targetX = 0;
+            let targetY = 0;
+
+            const apply = () => {
+                rafId = 0;
+                btn.style.translate = `${targetX.toFixed(2)}px ${targetY.toFixed(2)}px`;
+            };
+
+            btn.addEventListener('pointerenter', () => {
+                btn.style.transition = 'translate 0.14s cubic-bezier(0.22, 1, 0.36, 1), transform 0.2s ease, box-shadow 0.2s ease, background 0.2s ease, border-color 0.2s ease';
+            });
+
+            btn.addEventListener('pointermove', (e) => {
+                const rect = btn.getBoundingClientRect();
+                if (!rect.width || !rect.height) return;
+                const nx = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+                const ny = ((e.clientY - rect.top) / rect.height) * 2 - 1;
+                targetX = Math.max(-1, Math.min(1, nx)) * MAX_PULL;
+                targetY = Math.max(-1, Math.min(1, ny)) * MAX_PULL;
+                if (!rafId) rafId = requestAnimationFrame(apply);
+            });
+
+            const reset = () => {
+                if (rafId) {
+                    cancelAnimationFrame(rafId);
+                    rafId = 0;
+                }
+                btn.style.transition = 'translate 0.32s cubic-bezier(0.22, 1, 0.36, 1), transform 0.2s ease, box-shadow 0.2s ease, background 0.2s ease, border-color 0.2s ease';
+                btn.style.translate = '0px 0px';
+            };
+
+            btn.addEventListener('pointerleave', reset);
+            btn.addEventListener('pointercancel', reset);
+        });
+
+        // Gentle mouse parallax for Hero Stripe-style aurora orbs
+        const heroSection = document.querySelector('.hero-section');
+        const heroAurora = document.getElementById('hero-aurora');
+        if (heroSection && heroAurora) {
+            const MAX_SHIFT = 14;
+            let auroraRaf = 0;
+            let ax = 0;
+            let ay = 0;
+
+            const applyAurora = () => {
+                auroraRaf = 0;
+                heroAurora.style.translate = `${ax.toFixed(1)}px ${ay.toFixed(1)}px`;
+            };
+
+            heroSection.addEventListener('pointermove', (e) => {
+                const rect = heroSection.getBoundingClientRect();
+                if (!rect.width || !rect.height) return;
+                const nx = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+                const ny = ((e.clientY - rect.top) / rect.height) * 2 - 1;
+                ax = -Math.max(-1, Math.min(1, nx)) * MAX_SHIFT;
+                ay = -Math.max(-1, Math.min(1, ny)) * MAX_SHIFT;
+                if (!auroraRaf) auroraRaf = requestAnimationFrame(applyAurora);
+            }, { passive: true });
+
+            heroSection.addEventListener('pointerleave', () => {
+                if (auroraRaf) {
+                    cancelAnimationFrame(auroraRaf);
+                    auroraRaf = 0;
+                }
+                heroAurora.style.translate = '0px 0px';
+            });
+        }
+    }
 })();

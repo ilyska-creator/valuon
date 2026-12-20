@@ -84,31 +84,105 @@
 document.addEventListener('DOMContentLoaded', () => {
     const themeToggle = document.getElementById('theme-toggle');
 
-    function syncThemeIcon(themeOverride, animate = false) {
-        const icon = themeToggle?.querySelector('i');
-        if (!icon) return;
-
-        const theme = themeOverride || document.documentElement.getAttribute('data-theme') || 'light';
-        icon.className = theme === 'dark' ? 'fa-solid fa-sun' : 'fa-solid fa-moon';
-        if (animate && !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) {
-            icon.classList.remove('is-theme-spin');
-            void icon.offsetWidth;
-            icon.classList.add('is-theme-spin');
-        }
+    function ensureThemeMorphStyles() {
+        if (document.getElementById('valuon-theme-morph-styles')) return;
+        const style = document.createElement('style');
+        style.id = 'valuon-theme-morph-styles';
+        style.textContent = `
+            .valuon-theme-glyph {
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                width: 1.15em;
+                height: 1.15em;
+                line-height: 1;
+                flex-shrink: 0;
+            }
+            .valuon-theme-glyph svg {
+                width: 100%;
+                height: 100%;
+                overflow: visible;
+                display: block;
+            }
+            .valuon-theme-glyph .vt-sun-core {
+                transform-origin: center;
+                transform: scale(1.62);
+                transition: transform 0.48s cubic-bezier(0.34, 1.56, 0.64, 1);
+            }
+            .valuon-theme-glyph .vt-moon-cut {
+                transform: translate(-7px, 2px);
+                transition: transform 0.44s cubic-bezier(0.22, 1, 0.36, 1);
+            }
+            .valuon-theme-glyph .vt-sun-rays {
+                transform-origin: center;
+                transform: rotate(-32deg) scale(0.45);
+                opacity: 0;
+                transition: transform 0.48s cubic-bezier(0.34, 1.56, 0.64, 1),
+                            opacity 0.26s ease;
+            }
+            [data-theme="dark"] .valuon-theme-glyph .vt-sun-core {
+                transform: scale(1);
+            }
+            [data-theme="dark"] .valuon-theme-glyph .vt-moon-cut {
+                transform: translate(0, 0);
+            }
+            [data-theme="dark"] .valuon-theme-glyph .vt-sun-rays {
+                transform: rotate(0deg) scale(1);
+                opacity: 1;
+            }
+            @media (prefers-reduced-motion: reduce) {
+                .valuon-theme-glyph .vt-sun-core,
+                .valuon-theme-glyph .vt-moon-cut,
+                .valuon-theme-glyph .vt-sun-rays {
+                    transition: none !important;
+                }
+            }
+        `;
+        document.head.appendChild(style);
     }
 
-    if (themeToggle) {
-        syncThemeIcon();
+    let maskSeq = 0;
+    function mountMorphIcon(btn) {
+        if (!btn || btn.querySelector('.valuon-theme-glyph')) return;
+        const faIcon = btn.querySelector('i.fa-moon, i.fa-sun');
+        if (!faIcon) return;
+        ensureThemeMorphStyles();
+        const maskId = `vt-moon-mask-${++maskSeq}`;
+        const glyph = document.createElement('span');
+        glyph.className = 'valuon-theme-glyph';
+        glyph.setAttribute('aria-hidden', 'true');
+        glyph.innerHTML = `
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <mask id="${maskId}">
+                    <rect x="0" y="0" width="24" height="24" fill="white" />
+                    <circle class="vt-moon-cut" cx="24" cy="10" r="6" fill="black" />
+                </mask>
+                <circle class="vt-sun-core" cx="12" cy="12" r="5" fill="currentColor" stroke="none" mask="url(#${maskId})" />
+                <g class="vt-sun-rays" stroke="currentColor">
+                    <line x1="12" y1="1.5" x2="12" y2="3.5" />
+                    <line x1="12" y1="20.5" x2="12" y2="22.5" />
+                    <line x1="4.58" y1="4.58" x2="5.99" y2="5.99" />
+                    <line x1="18.01" y1="18.01" x2="19.42" y2="19.42" />
+                    <line x1="1.5" y1="12" x2="3.5" y2="12" />
+                    <line x1="20.5" y1="12" x2="22.5" y2="12" />
+                    <line x1="4.58" y1="19.42" x2="5.99" y2="18.01" />
+                    <line x1="18.01" y1="5.99" x2="19.42" y2="4.58" />
+                </g>
+            </svg>
+        `;
+        faIcon.replaceWith(glyph);
+    }
 
+    ['#theme-toggle', '#theme-toggle-btn', '#settings-theme-toggle'].forEach((sel) => {
+        document.querySelectorAll(sel).forEach(mountMorphIcon);
+    });
+
+    if (themeToggle) {
         themeToggle.addEventListener('click', (e) => {
             e.preventDefault();
             window.toggleValuonTheme(themeToggle);
         });
     }
-
-    window.addEventListener('themeChange', () => {
-        syncThemeIcon(undefined, true);
-    });
 
     window.addEventListener('storage', (e) => {
         if (e.key === 'valuon-theme') {
@@ -122,7 +196,6 @@ document.addEventListener('DOMContentLoaded', () => {
                 const meta = document.querySelector('meta[name="theme-color"]');
                 if (meta) meta.setAttribute('content', newTheme === 'dark' ? '#0b0d12' : '#2563eb');
             } catch (_) {}
-            syncThemeIcon(newTheme);
             window.dispatchEvent(new CustomEvent('themeChange', { detail: { theme: newTheme } }));
         }
     });
