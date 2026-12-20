@@ -1,5 +1,5 @@
 // Valuon Service Worker — Stage 1 (App Shell + Static Cache + Offline Fallback + Web Push)
-const CACHE_VERSION = 'valuon-static-202612200833';
+const CACHE_VERSION = 'valuon-static-202612200844';
 const ASSET_VERSION = CACHE_VERSION.replace(/^valuon-static-/, '');
 const OFFLINE_URL = '/offline.html';
 
@@ -180,8 +180,11 @@ self.addEventListener('fetch', (event) => {
     // Never intercept localhost/127.0.0.1 dev servers, Supabase API, Vercel analytics, or sw.js
     if (url.hostname === 'localhost' || url.hostname === '127.0.0.1') return;
 
-    // Cache pinned @supabase/supabase-js ESM CDN bundle so offline app shell can boot cleanly
-    if (url.origin === 'https://cdn.jsdelivr.net' && url.pathname.startsWith('/npm/@supabase/supabase-js@')) {
+    // Cache pinned @supabase/supabase-js and qrcode-generator CDN bundles so offline dashboard & QR modal work cleanly
+    if (
+        url.origin === 'https://cdn.jsdelivr.net'
+        && (url.pathname.startsWith('/npm/@supabase/supabase-js@') || url.pathname.startsWith('/npm/qrcode-generator@'))
+    ) {
         event.respondWith(
             caches.open(CACHE_VERSION).then(async (cache) => {
                 const cached = await cache.match(req);

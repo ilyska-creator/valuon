@@ -1,18 +1,18 @@
-import { requireAuth } from './dashboard-auth.js?v=202612200833';
+import { requireAuth } from './dashboard-auth.js?v=202612200844';
 let _receiptGenMod = null;
 let _receiptGenPromise = null;
 function loadReceiptGenerator() {
     if (_receiptGenMod) return Promise.resolve(_receiptGenMod);
     if (!_receiptGenPromise) {
-        _receiptGenPromise = import('./receipt-generator.js?v=202612200833').then((mod) => {
+        _receiptGenPromise = import('./receipt-generator.js?v=202612200844').then((mod) => {
             _receiptGenMod = mod;
             return mod;
         });
     }
     return _receiptGenPromise;
 }
-import { escapeHtml, logError, pluralRu, copyTextToClipboard } from './security.js?v=202612200833';
-import { attachModalA11y } from './modal-a11y.js?v=202612200833';
+import { escapeHtml, logError, pluralRu, copyTextToClipboard } from './security.js?v=202612200844';
+import { attachModalA11y } from './modal-a11y.js?v=202612200844';
 import {
     normalizePhone,
     splitPhone,
@@ -26,10 +26,10 @@ import {
     escapeIlikePattern,
     quotePostgrestLiteral,
     fetchCurrentUserPhone
-} from './phone-utils.js?v=202612200833';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612200833';
-import { parseLocalDate } from './warranty-utils.js?v=202612200833';
-import { haptic, morphCopyButton, openQrFullscreen, attachHoldToConfirm, bindDelegatedHoldToConfirm } from './ui-effects.js?v=202612200833';
+} from './phone-utils.js?v=202612200844';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612200844';
+import { parseLocalDate } from './warranty-utils.js?v=202612200844';
+import { haptic, morphCopyButton, openQrFullscreen, attachHoldToConfirm, bindDelegatedHoldToConfirm } from './ui-effects.js?v=202612200844';
 
 const round2 = (v) => Math.round((v + Number.EPSILON) * 100) / 100;
 
@@ -4294,7 +4294,7 @@ async function initBusinessPanel() {
     document.getElementById('open-file-import-catalog-btn')?.addEventListener('click', async () => {
         if (!currentShop || !currentClient) return;
         try {
-            const { openCatalogFileImportModal } = await import('./catalog-import.js?v=202612200833');
+            const { openCatalogFileImportModal } = await import('./catalog-import.js?v=202612200844');
             openCatalogFileImportModal({
                 getShop: () => currentShop,
                 getClient: () => currentClient,
@@ -8263,7 +8263,7 @@ async function initBusinessPanel() {
                 }
             }
 
-            const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612200833');
+            const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612200844');
             const blob = buildXlsxBlob([
                 {
                     name: t.export_sheet_receipts || (currentLang !== 'ru' ? 'Receipts' : 'Чеки'),
@@ -9858,6 +9858,34 @@ async function initBusinessPanel() {
             updateLifecycleTabUI({ instant: true, animatePresets: false });
         }
         setTimeout(updateChart, 50);
+    });
+
+    // Desktop keyboard shortcut: Cmd/Ctrl + Enter to issue receipt from anywhere inside POS modal
+    const kbdHintEl = document.getElementById('issue-receipt-kbd-hint');
+    if (kbdHintEl) {
+        const isMac = /Mac|iPhone|iPad|iPod/i.test(navigator.platform || navigator.userAgent || '');
+        kbdHintEl.textContent = isMac ? '⌘↵' : 'Ctrl↵';
+    }
+    document.addEventListener('keydown', (e) => {
+        if (!(e.metaKey || e.ctrlKey) || e.key !== 'Enter' || e.repeat || e.altKey || e.shiftKey || e.isComposing) return;
+        const posModal = document.getElementById('create-receipt-modal');
+        if (!posModal || posModal.classList.contains('is-hidden')) return;
+        // Ignore if a nested modal or close-draft guard is open on top
+        const nestedOpen = document.querySelector('#catalog-picker-modal:not(.is-hidden), #terminals-modal:not(.is-hidden), #catalog-modal:not(.is-hidden), #receipt-lifecycle-modal:not(.is-hidden)');
+        if (nestedOpen) return;
+        const guardEl = document.getElementById('receipt-close-guard');
+        if (guardEl && !guardEl.classList.contains('is-hidden')) return;
+        // Ignore on success screen so cashier never accidentally dismisses/resubmits while customer scans QR
+        const successEl = document.getElementById('receipt-success-screen');
+        if (successEl && !successEl.classList.contains('is-hidden')) return;
+        const btn = document.getElementById('issue-receipt-submit-btn');
+        if (!btn || btn.disabled) return;
+        e.preventDefault();
+        if (forms.receipt && typeof forms.receipt.requestSubmit === 'function') {
+            forms.receipt.requestSubmit(btn);
+        } else {
+            btn.click();
+        }
     });
 
     // Handle deep-link from /verify ("Refund / Void" or "Open in Business")

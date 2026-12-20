@@ -1,11 +1,12 @@
-import { requireAuth, setupLogout, getCurrentProfile } from './dashboard-auth.js?v=202612200833';
-import { escapeHtml, logError, pluralRu, copyTextToClipboard } from './security.js?v=202612200833';
-import { attachModalA11y } from './modal-a11y.js?v=202612200833';
-import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612200833';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612200833';
-import { parseLocalDate } from './warranty-utils.js?v=202612200833';
-import { collapseAndRemove, haptic, pulseHighlight, openQrFullscreen } from './ui-effects.js?v=202612200833';
-import { isTelegramMiniApp, downloadFileInMiniApp } from './telegram-miniapp.js?v=202612200833';
+import { requireAuth, setupLogout, getCurrentProfile } from './dashboard-auth.js?v=202612200844';
+import { escapeHtml, logError, pluralRu, copyTextToClipboard } from './security.js?v=202612200844';
+import { attachModalA11y } from './modal-a11y.js?v=202612200844';
+import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612200844';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612200844';
+import { parseLocalDate } from './warranty-utils.js?v=202612200844';
+import { collapseAndRemove, haptic, pulseHighlight, openQrFullscreen } from './ui-effects.js?v=202612200844';
+import { isTelegramMiniApp, downloadFileInMiniApp } from './telegram-miniapp.js?v=202612200844';
+import { saveOfflineSnapshot, loadOfflineSnapshot } from './offline-cache.js?v=202612200844';
 
 let pendingDeleteId = null;
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
@@ -897,6 +898,11 @@ async function loadAllReceipts(userEmail, userId, client, { silent = false } = {
         lastPersonalReceipts = rawPersonal.map(r => signedById.get(String(r.id)) || r);
         receiptsLoaded = true;
 
+        saveOfflineSnapshot(userId, 'receipts_split', {
+            businessReceipts: lastBusinessReceipts,
+            personalReceipts: lastPersonalReceipts,
+        });
+
         renderSplitReceipts(lastBusinessReceipts, lastPersonalReceipts, client, userId);
 
         const params = new URLSearchParams(window.location.search);
@@ -909,6 +915,14 @@ async function loadAllReceipts(userEmail, userId, client, { silent = false } = {
             focusAndHighlightReceiptCard(highlightId);
         }
     } catch (e) {
+        const snap = await loadOfflineSnapshot(userId, 'receipts_split');
+        if (snap?.payload && (Array.isArray(snap.payload.businessReceipts) || Array.isArray(snap.payload.personalReceipts))) {
+            lastBusinessReceipts = Array.isArray(snap.payload.businessReceipts) ? snap.payload.businessReceipts : [];
+            lastPersonalReceipts = Array.isArray(snap.payload.personalReceipts) ? snap.payload.personalReceipts : [];
+            receiptsLoaded = true;
+            renderSplitReceipts(lastBusinessReceipts, lastPersonalReceipts, client, userId);
+            return;
+        }
         logError('receipts:load', e);
         const errLang = getLang();
         const errorHtml = `<p class="empty-state error">${errLang !== 'ru' ? 'Data load error.' : 'Ошибка загрузки данных.'}</p>`;
@@ -1786,7 +1800,7 @@ function restoreListeners(client, userId) {
         document.documentElement.classList.add('modal-open');
 
         try {
-            const rg = await import('./receipt-generator.js?v=202612200833');
+            const rg = await import('./receipt-generator.js?v=202612200844');
             const qrPayload = verifyUrl || rg.buildQrPayload(receipt)?.data;
             if (qrPayload && imgEl) {
                 const renderQr = () => {
@@ -1815,7 +1829,7 @@ function restoreListeners(client, userId) {
             btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
             try {
                 const [{ ensurePdfLibsLoaded, downloadReceiptPDF }, userPhoneForPdf] = await Promise.all([
-                    import('./receipt-generator.js?v=202612200833'),
+                    import('./receipt-generator.js?v=202612200844'),
                     fetchCurrentUserPhone(client, userId),
                 ]);
                 const libsReadyPromise = ensurePdfLibsLoaded();
@@ -2654,7 +2668,7 @@ function createUploadModal(client, userId) {
         );
 
         try {
-            const ocrMod = await import('./receipt-ocr.js?v=202612200833');
+            const ocrMod = await import('./receipt-ocr.js?v=202612200844');
             ocrModRef = ocrMod;
             const { scanReceiptFile } = ocrMod;
             if (signal.aborted) return;
@@ -3332,11 +3346,16 @@ export async function highlightReceiptCard(receiptId) {
 
 // Warm up PDF generator libraries in idle time once receipts module loads (speeds up mobile PDF download)
 const warmPdfLibs = () => {
-    import('./receipt-generator.js?v=202612200833')
+    import('./receipt-generator.js?v=202612200844')
         .then((m) => m.ensurePdfLibsLoaded())
         .catch(() => {});
 };
 if (typeof window !== 'undefined') {
+    window.addEventListener('online', () => {
+        if (receiptsLoaded && currentClient && currentUserId) {
+            loadAllReceipts(currentUserEmail, currentUserId, currentClient, { silent: true }).catch(() => {});
+        }
+    });
     if (typeof window.requestIdleCallback === 'function') {
         window.requestIdleCallback(warmPdfLibs, { timeout: 3000 });
     } else {

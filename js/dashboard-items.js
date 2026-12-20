@@ -1,11 +1,12 @@
-import { requireAuth, setupLogout, getCurrentProfile } from './dashboard-auth.js?v=202612200833';
-import { escapeHtml, logError, copyTextToClipboard, setButtonSuccess, clearButtonSuccess } from './security.js?v=202612200833';
-import { refreshNotifBadge } from './dashboard-notifications.js?v=202612200833';
-import { attachModalA11y } from './modal-a11y.js?v=202612200833';
-import { calculateDaysLeft, isNoWarranty, parseLocalDate } from './warranty-utils.js?v=202612200833';
-import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612200833';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612200833';
-import { collapseAndRemove, haptic, pulseHighlight } from './ui-effects.js?v=202612200833';
+import { requireAuth, setupLogout, getCurrentProfile } from './dashboard-auth.js?v=202612200844';
+import { escapeHtml, logError, copyTextToClipboard, setButtonSuccess, clearButtonSuccess } from './security.js?v=202612200844';
+import { refreshNotifBadge } from './dashboard-notifications.js?v=202612200844';
+import { attachModalA11y } from './modal-a11y.js?v=202612200844';
+import { calculateDaysLeft, isNoWarranty, parseLocalDate } from './warranty-utils.js?v=202612200844';
+import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612200844';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612200844';
+import { collapseAndRemove, haptic, pulseHighlight } from './ui-effects.js?v=202612200844';
+import { saveOfflineSnapshot, loadOfflineSnapshot } from './offline-cache.js?v=202612200844';
 
 let currentClient = null;
 let currentUserId = null;
@@ -527,7 +528,7 @@ async function openLinkedPersonalReceipt(itemId, btn) {
     btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
 
     try {
-        const { openPersonalReceiptViewer } = await import('./receipts.js?v=202612200833');
+        const { openPersonalReceiptViewer } = await import('./receipts.js?v=202612200844');
         await openPersonalReceiptViewer(receipt, currentClient);
     } catch (e) {
         logError('items:openLinkedReceipt', e);
@@ -604,7 +605,7 @@ async function downloadVerifiedReceiptPDF(receiptId, btn) {
     btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
 
     try {
-        const { ensurePdfLibsLoaded, downloadReceiptPDF } = await import('./receipt-generator.js?v=202612200833');
+        const { ensurePdfLibsLoaded, downloadReceiptPDF } = await import('./receipt-generator.js?v=202612200844');
         await ensurePdfLibsLoaded();
         let receipt = verifiedReceiptPdfCache.get(String(receiptId));
 
@@ -705,25 +706,43 @@ async function loadItems(userId, client, { silent = false } = {}) {
         }
     }
 
-    const [itemsRes, receiptsRes] = await Promise.all([
-        client
-            .from('items')
-            .select('*')
-            .eq('user_id', userId)
-            .order('created_at', { ascending: false }),
-        client
-            .from('receipts')
-            .select('id, item_id, file_url, file_path, file_type, receipt_name, attachments, created_at')
-            .eq('user_id', userId)
-            .not('item_id', 'is', null)
-            .order('created_at', { ascending: false })
-    ]);
+    let itemsRes;
+    let receiptsRes;
+    try {
+        [itemsRes, receiptsRes] = await Promise.all([
+            client
+                .from('items')
+                .select('*')
+                .eq('user_id', userId)
+                .order('created_at', { ascending: false }),
+            client
+                .from('receipts')
+                .select('id, item_id, file_url, file_path, file_type, receipt_name, attachments, created_at')
+                .eq('user_id', userId)
+                .not('item_id', 'is', null)
+                .order('created_at', { ascending: false })
+        ]);
+    } catch (netErr) {
+        itemsRes = { data: null, error: netErr };
+        receiptsRes = { data: null, error: netErr };
+    }
 
     if (seq !== loadItemsSeq) return;
 
     const { data: items, error } = itemsRes;
 
     if (error) {
+        const snap = await loadOfflineSnapshot(userId, 'items_mine');
+        if (snap?.payload && Array.isArray(snap.payload.items)) {
+            linkedReceiptsByItemId = new Map(Array.isArray(snap.payload.linkedReceipts) ? snap.payload.linkedReceipts : []);
+            lastMineItems = snap.payload.items;
+            renderItems(lastMineItems);
+            updateStats(lastMineItems);
+            if (typeof window.applyDashboardLang === 'function') {
+                window.applyDashboardLang((window.getValuonLang ? window.getValuonLang() : 'en'));
+            }
+            return;
+        }
         logError('items:load', error);
         const loadLang = (window.getValuonLang ? window.getValuonLang() : 'en');
         grid.innerHTML = '<p class="empty-state error">' + (loadLang !== 'ru' ? 'Data load error.' : 'Ошибка загрузки данных.') + '</p>';
@@ -743,6 +762,10 @@ async function loadItems(userId, client, { silent = false } = {}) {
     const safeItems = items || [];
 
     lastMineItems = safeItems;
+    saveOfflineSnapshot(userId, 'items_mine', {
+        items: safeItems,
+        linkedReceipts: Array.from(linkedReceiptsByItemId.entries()),
+    });
     renderItems(safeItems);
     updateStats(safeItems);
 
@@ -1088,7 +1111,7 @@ function renderItems(items, opts = {}) {
                 return;
             }
             try {
-                const { downloadICS } = await import('./calendar-export.js?v=202612200833');
+                const { downloadICS } = await import('./calendar-export.js?v=202612200844');
                 downloadICS(item);
             } catch (err) {
                 logError('items:calendarImport', err);
@@ -1350,7 +1373,7 @@ function renderVerifiedItems(receipts, t, opts = {}) {
                 return;
             }
             try {
-                const { downloadICS } = await import('./calendar-export.js?v=202612200833');
+                const { downloadICS } = await import('./calendar-export.js?v=202612200844');
                 downloadICS(item);
             } catch (err) {
                 logError('items:calendarImport', err);
@@ -1401,37 +1424,52 @@ async function loadVerifiedItems(userEmail, client, { silent = false } = {}) {
         }
     }
 
-    const userPhone = await fetchCurrentUserPhone(client, currentUserId);
-    if (seq !== loadVerifiedItemsSeq) return;
-    const buyerOrFilter = buildBuyerReceiptOrFilter({ userId: currentUserId, email: userEmail, phone: userPhone });
+    let res;
+    try {
+        const userPhone = await fetchCurrentUserPhone(client, currentUserId);
+        if (seq !== loadVerifiedItemsSeq) return;
+        const buyerOrFilter = buildBuyerReceiptOrFilter({ userId: currentUserId, email: userEmail, phone: userPhone });
 
-    let res = buyerOrFilter
-        ? await client
-            .from('business_receipts')
-            .select('id, lifecycle_status, purchase_date, shop_name, receipt_items(id, item_name, item_kind, qty, refunded_qty, gross_total, currency, warranty_months, warranty_days, warranty_end_date, category)')
-            .or(buyerOrFilter)
-            .order('purchase_date', { ascending: false })
-        : { data: [], error: null };
+        res = buyerOrFilter
+            ? await client
+                .from('business_receipts')
+                .select('id, lifecycle_status, purchase_date, shop_name, receipt_items(id, item_name, item_kind, qty, refunded_qty, gross_total, currency, warranty_months, warranty_days, warranty_end_date, category)')
+                .or(buyerOrFilter)
+                .order('purchase_date', { ascending: false })
+            : { data: [], error: null };
 
-    if (res.error && res.error.code === '42703' && userEmail) {
-        res = await client
-            .from('business_receipts')
-            .select('id, lifecycle_status, purchase_date, shop_name, receipt_items(id, item_name, item_kind, qty, refunded_qty, gross_total, currency, warranty_months, warranty_days, warranty_end_date, category)')
-            .eq('customer_email', userEmail)
-            .order('purchase_date', { ascending: false });
+        if (res.error && res.error.code === '42703' && userEmail) {
+            res = await client
+                .from('business_receipts')
+                .select('id, lifecycle_status, purchase_date, shop_name, receipt_items(id, item_name, item_kind, qty, refunded_qty, gross_total, currency, warranty_months, warranty_days, warranty_end_date, category)')
+                .eq('customer_email', userEmail)
+                .order('purchase_date', { ascending: false });
+        }
+
+        if (res.error && res.error.code === '42703' && userEmail) {
+            res = await client
+                .from('business_receipts')
+                .select('id, purchase_date, shop_name, receipt_items(id, item_name, qty, gross_total, currency, warranty_months, warranty_end_date, category)')
+                .eq('customer_email', userEmail)
+                .order('purchase_date', { ascending: false });
+        }
+    } catch (netErr) {
+        res = { data: null, error: netErr };
     }
 
-    if (res.error && res.error.code === '42703' && userEmail) {
-        res = await client
-            .from('business_receipts')
-            .select('id, purchase_date, shop_name, receipt_items(id, item_name, qty, gross_total, currency, warranty_months, warranty_end_date, category)')
-            .eq('customer_email', userEmail)
-            .order('purchase_date', { ascending: false });
-    }
-
     if (seq !== loadVerifiedItemsSeq) return;
 
-    const { data, error } = res;
+    let { data, error } = res;
+    let fromOfflineCache = false;
+
+    if (error) {
+        const snap = await loadOfflineSnapshot(currentUserId, 'items_verified');
+        if (snap?.payload && Array.isArray(snap.payload.receipts)) {
+            data = snap.payload.receipts;
+            error = null;
+            fromOfflineCache = true;
+        }
+    }
 
     if (error) {
         logError('items:loadVerified', error);
@@ -1443,6 +1481,9 @@ async function loadVerifiedItems(userEmail, client, { silent = false } = {}) {
     const lang = (window.getValuonLang ? window.getValuonLang() : 'en');
     const t = window.dashboardTranslations?.[lang] || window.dashboardTranslations?.en || {};
     lastVerifiedReceipts = data || [];
+    if (!fromOfflineCache && currentUserId) {
+        saveOfflineSnapshot(currentUserId, 'items_verified', { receipts: lastVerifiedReceipts });
+    }
     renderVerifiedItems(lastVerifiedReceipts, t);
 
     const activeItems = extractActiveVerifiedItems(data || []);
@@ -1706,7 +1747,7 @@ async function persistCalendarPromoDismissed({ showHintToast = false } = {}) {
         if (active.length === 0) return 0;
         let exported = 0;
         try {
-            const { downloadAllICS } = await import('./calendar-export.js?v=202612200833');
+            const { downloadAllICS } = await import('./calendar-export.js?v=202612200844');
             exported = downloadAllICS(active);
         } catch (err) {
             logError('items:calendarAllImport', err);
@@ -2362,4 +2403,10 @@ export async function highlightItemCard(itemId) {
 
 if (typeof window !== 'undefined') {
     window.__valuonHighlightItem = highlightItemCard;
+    window.addEventListener('online', () => {
+        if (currentClient && currentUserId) {
+            loadItems(currentUserId, currentClient, { silent: true }).catch(() => {});
+            loadVerifiedItems(currentUserEmail, currentClient, { silent: true }).catch(() => {});
+        }
+    });
 }

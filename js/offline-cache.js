@@ -1,0 +1,96 @@
+// Lightweight IndexedDB read-only snapshot cache for Dashboard offline mode.
+// Stores the latest items & receipts per userId so buyers can open receipts,
+// view warranty status, and show QR codes even without an internet connection.
+// Cleared automatically on logout / SIGNED_OUT / account deletion.
+
+const DB_NAME = 'valuon-offline-v1';
+const STORE_NAME = 'snapshots';
+const DB_VERSION = 1;
+
+let dbPromise = null;
+
+function openOfflineDb() {
+    if (typeof indexedDB === 'undefined') return Promise.resolve(null);
+    if (dbPromise) return dbPromise;
+    dbPromise = new Promise((resolve) => {
+        try {
+            const req = indexedDB.open(DB_NAME, DB_VERSION);
+            req.onupgradeneeded = () => {
+                const db = req.result;
+                if (!db.objectStoreNames.contains(STORE_NAME)) {
+                    db.createObjectStore(STORE_NAME, { keyPath: 'k' });
+                }
+            };
+            req.onsuccess = () => resolve(req.result);
+            req.onerror = () => {
+                dbPromise = null;
+                resolve(null);
+            };
+        } catch (_) {
+            dbPromise = null;
+            resolve(null);
+        }
+    });
+    return dbPromise;
+}
+
+export async function saveOfflineSnapshot(userId, key, payload) {
+    if (!userId || !key) return false;
+    try {
+        const db = await openOfflineDb();
+        if (!db) return false;
+        return await new Promise((resolve) => {
+            const tx = db.transaction(STORE_NAME, 'readwrite');
+            tx.objectStore(STORE_NAME).put({
+                k: `${userId}:${key}`,
+                userId: String(userId),
+                payload,
+                savedAt: Date.now(),
+            });
+            tx.oncomplete = () => resolve(true);
+            tx.onerror = () => resolve(false);
+            tx.onabort = () => resolve(false);
+        });
+    } catch (_) {
+        return false;
+    }
+}
+
+export async function loadOfflineSnapshot(userId, key) {
+    if (!userId || !key) return null;
+    try {
+        const db = await openOfflineDb();
+        if (!db) return null;
+        return await new Promise((resolve) => {
+            const tx = db.transaction(STORE_NAME, 'readonly');
+            const req = tx.objectStore(STORE_NAME).get(`${userId}:${key}`);
+            req.onsuccess = () => {
+                const row = req.result;
+                if (!row || !row.payload) {
+                    resolve(null);
+                    return;
+                }
+                resolve({ payload: row.payload, savedAt: row.savedAt || 0 });
+            };
+            req.onerror = () => resolve(null);
+        });
+    } catch (_) {
+        return null;
+    }
+}
+
+export async function clearOfflineSnapshots() {
+    try {
+        const db = await openOfflineDb();
+        if (!db) return false;
+        return await new Promise((resolve) => {
+            const tx = db.transaction(STORE_NAME, 'readwrite');
+            tx.objectStore(STORE_NAME).clear();
+            tx.oncomplete = () => resolve(true);
+            tx.onerror = () => resolve(false);
+            tx.onabort = () => resolve(false);
+        });
+    } catch (_) {
+        return false;
+    }
+}

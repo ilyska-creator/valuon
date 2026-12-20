@@ -10144,3 +10144,27 @@ mark.search-hit {
         transform: none;
     }
 }
+
+/* === Desktop Keyboard Shortcut Hint on POS Submit Button === */
+.kbd-shortcut-hint {
+    display: inline-flex;
+    align-items: center;
+    margin-left: 0.45rem;
+    padding: 0.12rem 0.42rem;
+    border-radius: 6px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 0.7rem;
+    font-weight: 600;
+    line-height: 1.2;
+    letter-spacing: 0.01em;
+    background: rgba(255, 255, 255, 0.18);
+    border: 1px solid rgba(255, 255, 255, 0.24);
+    color: rgba(255, 255, 255, 0.92);
+    white-space: nowrap;
+}
+
+@media (hover: none), (pointer: coarse), (max-width: 768px) {
+    .kbd-shortcut-hint {
+        display: none !important;
+    }
+}

@@ -1,6 +1,7 @@
-import { supabase, SUPABASE_URL, SUPABASE_ANON_KEY } from './supabase-client.js?v=202612200833';
-import { logError } from './security.js?v=202612200833';
-import { getTelegramWebApp, isTelegramMiniApp, tryTelegramMiniAppAuth, initTelegramMiniAppUI } from './telegram-miniapp.js?v=202612200833';
+import { supabase, SUPABASE_URL, SUPABASE_ANON_KEY } from './supabase-client.js?v=202612200844';
+import { logError } from './security.js?v=202612200844';
+import { getTelegramWebApp, isTelegramMiniApp, tryTelegramMiniAppAuth, initTelegramMiniAppUI } from './telegram-miniapp.js?v=202612200844';
+import { clearOfflineSnapshots } from './offline-cache.js?v=202612200844';
 
 if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
     console.error('Missing VITE_SUPABASE_URL or VITE_SUPABASE_ANON_KEY');
@@ -18,6 +19,7 @@ let profileCache = { userId: null, data: null, promise: null };
 
 export function markExplicitLogout() {
     isExplicitLogout = true;
+    clearOfflineSnapshots();
 }
 
 export function invalidateProfileCache() {
@@ -72,6 +74,21 @@ export async function getCurrentProfile(client, userId, { force = false } = {}) 
     return fetchPromise;
 }
 
+function getCachedOfflineUser() {
+    try {
+        const re = /^sb-[a-z0-9-]+-auth-token$/i;
+        for (const st of [localStorage, sessionStorage]) {
+            for (let i = 0; i < st.length; i++) {
+                const k = st.key(i);
+                if (!k || !re.test(k)) continue;
+                const parsed = JSON.parse(st.getItem(k) || 'null');
+                if (parsed && parsed.user && parsed.user.id) return parsed.user;
+            }
+        }
+    } catch (_) {}
+    return null;
+}
+
 function hasStoredRefreshToken() {
     try {
         const re = /^sb-[a-z0-9-]+-auth-token$/i;
@@ -106,6 +123,7 @@ export function setupLogout(currentClient) {
                 logError('auth:logout', err);
             } finally {
                 invalidateProfileCache();
+                clearOfflineSnapshots();
                 localStorage.removeItem('valuon-remember-email');
                 localStorage.removeItem('valuon-remember-login');
                 localStorage.removeItem('valuon-sidebar-profile');
@@ -196,6 +214,14 @@ async function resolveAuthInternal() {
         }
     }
 
+    // Offline PWA read-only fallback: if offline and access_token expired, boot with cached user instead of redirecting to /login
+    if (!session && typeof navigator !== 'undefined' && navigator.onLine === false) {
+        const cachedUser = getCachedOfflineUser();
+        if (cachedUser) {
+            return { user: cachedUser, client, offline: true };
+        }
+    }
+
     if (!session) {
         const searchParams = new URLSearchParams(window.location.search);
         const hashParams = new URLSearchParams((window.location.hash || '').replace(/^#/, ''));
@@ -224,6 +250,7 @@ async function resolveAuthInternal() {
             }
             if (event === 'SIGNED_OUT') {
                 invalidateProfileCache();
+                clearOfflineSnapshots();
                 if (isExplicitLogout) return;
                 // Re-check after a short grace window in case another tab just rotated the refresh token
                 setTimeout(async () => {
@@ -244,7 +271,9 @@ async function resolveAuthInternal() {
         });
     }
     // Run pending receipt binding in background so initial dashboard/business render isn't blocked
-    bindPendingReceiptsOnce(client, session.user).catch(() => {});
+    if (typeof navigator === 'undefined' || navigator.onLine !== false) {
+        bindPendingReceiptsOnce(client, session.user).catch(() => {});
+    }
     return { user: session.user, client };
 }
 
