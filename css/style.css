@@ -806,8 +806,8 @@ html.scroll-locked {
 }
 
 .hero-text h1 {
-    font-size: clamp(2.5rem, 4vw, 3.35rem);
-    line-height: 1.12;
+    font-size: clamp(2.15rem, 3.45vw, 2.95rem);
+    line-height: 1.13;
     font-weight: 800;
     letter-spacing: -0.025em;
     margin-bottom: 20px;
@@ -3598,6 +3598,25 @@ select:-webkit-autofill:focus {
     flex-direction: column;
     gap: 4px;
     margin-bottom: 6px;
+}
+
+.result-item--has-imei {
+    align-items: flex-start;
+}
+
+.ri-name-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    min-width: 0;
+}
+
+.ri-imei {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 0.6rem;
+    letter-spacing: 0.02em;
+    color: var(--text-muted);
+    opacity: 0.85;
 }
 
 .result-item {
