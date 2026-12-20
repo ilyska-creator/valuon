@@ -9237,7 +9237,11 @@ mark.search-hit {
     .shop-api-tab-panel.is-entering-right,
     .shop-api-tab-panel.is-entering-left,
     .shop-api-key-row,
-    .ecom-event-row {
+    .ecom-event-row,
+    .chart-section.is-analytics-loading .chart-box::after,
+    .chart-section.is-analytics-loading .insight-card::after,
+    .chart-section.is-analytics-entering .chart-grid,
+    .chart-section.is-analytics-entering .analytics-insights-grid {
         animation: none !important;
     }
 
@@ -9245,6 +9249,86 @@ mark.search-hit {
     .shop-api-tab i {
         transition: none !important;
     }
+}
+
+/* === Analytics Period Loading Shimmer & Reveal === */
+.chart-box,
+.insight-card {
+    position: relative;
+    overflow: hidden;
+}
+
+.chart-section.is-analytics-loading .chart-wrapper,
+.chart-section.is-analytics-loading .chart-change-badge,
+.chart-section.is-analytics-loading .insight-card-body,
+.chart-section.is-analytics-loading .insight-refund-pill {
+    opacity: 0.35;
+    transition: opacity 0.18s ease;
+}
+
+.chart-section.is-analytics-loading .chart-box::after,
+.chart-section.is-analytics-loading .insight-card::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+        90deg,
+        transparent 20%,
+        rgba(148, 163, 184, 0.16) 50%,
+        transparent 80%
+    );
+    background-size: 220% 100%;
+    animation: apiSkelShimmer 1.35s ease-in-out infinite;
+    pointer-events: none;
+    z-index: 2;
+}
+
+[data-theme="dark"] .chart-section.is-analytics-loading .chart-box::after,
+[data-theme="dark"] .chart-section.is-analytics-loading .insight-card::after {
+    background: linear-gradient(
+        90deg,
+        transparent 20%,
+        rgba(255, 255, 255, 0.08) 50%,
+        transparent 80%
+    );
+    background-size: 220% 100%;
+}
+
+.chart-section.is-analytics-entering .chart-grid,
+.chart-section.is-analytics-entering .analytics-insights-grid {
+    animation: apiTabFadeIn 0.26s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* === Issued Receipts Skeleton Cards === */
+.receipt-card-skel {
+    pointer-events: none;
+    user-select: none;
+    display: flex;
+    flex-direction: column;
+    gap: 0.72rem;
+    padding: 1.05rem 1.15rem;
+    border-radius: 16px;
+    border: 1px solid var(--border-color, rgba(148, 163, 184, 0.2));
+    background: var(--card-bg, #ffffff);
+}
+
+[data-theme="dark"] .receipt-card-skel {
+    background: rgba(255, 255, 255, 0.03);
+    border-color: rgba(255, 255, 255, 0.08);
+}
+
+.receipt-card-skel-top,
+.receipt-card-skel-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+}
+
+.receipt-card-skel-mid {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
 }
 
 .shop-api-docs-link {

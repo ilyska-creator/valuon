@@ -1,18 +1,18 @@
-import { requireAuth } from './dashboard-auth.js?v=202612200919';
+import { requireAuth } from './dashboard-auth.js?v=202612200924';
 let _receiptGenMod = null;
 let _receiptGenPromise = null;
 function loadReceiptGenerator() {
     if (_receiptGenMod) return Promise.resolve(_receiptGenMod);
     if (!_receiptGenPromise) {
-        _receiptGenPromise = import('./receipt-generator.js?v=202612200919').then((mod) => {
+        _receiptGenPromise = import('./receipt-generator.js?v=202612200924').then((mod) => {
             _receiptGenMod = mod;
             return mod;
         });
     }
     return _receiptGenPromise;
 }
-import { escapeHtml, logError, pluralRu, copyTextToClipboard } from './security.js?v=202612200919';
-import { attachModalA11y } from './modal-a11y.js?v=202612200919';
+import { escapeHtml, logError, pluralRu, copyTextToClipboard } from './security.js?v=202612200924';
+import { attachModalA11y } from './modal-a11y.js?v=202612200924';
 import {
     normalizePhone,
     splitPhone,
@@ -26,10 +26,10 @@ import {
     escapeIlikePattern,
     quotePostgrestLiteral,
     fetchCurrentUserPhone
-} from './phone-utils.js?v=202612200919';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612200919';
-import { parseLocalDate } from './warranty-utils.js?v=202612200919';
-import { haptic, morphCopyButton, openQrFullscreen, attachHoldToConfirm, bindDelegatedHoldToConfirm } from './ui-effects.js?v=202612200919';
+} from './phone-utils.js?v=202612200924';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612200924';
+import { parseLocalDate } from './warranty-utils.js?v=202612200924';
+import { haptic, morphCopyButton, openQrFullscreen, attachHoldToConfirm, bindDelegatedHoldToConfirm } from './ui-effects.js?v=202612200924';
 
 const round2 = (v) => Math.round((v + Number.EPSILON) * 100) / 100;
 
@@ -4294,7 +4294,7 @@ async function initBusinessPanel() {
     document.getElementById('open-file-import-catalog-btn')?.addEventListener('click', async () => {
         if (!currentShop || !currentClient) return;
         try {
-            const { openCatalogFileImportModal } = await import('./catalog-import.js?v=202612200919');
+            const { openCatalogFileImportModal } = await import('./catalog-import.js?v=202612200924');
             openCatalogFileImportModal({
                 getShop: () => currentShop,
                 getClient: () => currentClient,
@@ -5422,6 +5422,8 @@ async function initBusinessPanel() {
             shopApiModal.setAttribute('aria-hidden', 'true');
             document.documentElement.classList.remove('modal-open');
             lastCreatedRawApiKey = '';
+            ecomIntegrationCache = {};
+            ecomEventsCache = {};
             if (newApiKeyBanner) newApiKeyBanner.classList.add('is-hidden');
             if (newApiKeyValueEl) newApiKeyValueEl.textContent = '';
         }, 240);
@@ -5465,6 +5467,8 @@ async function initBusinessPanel() {
     let currentEcomIntegration = null;
     let ecomLoadSeq = 0;
     let ecomEventsSeq = 0;
+    let ecomIntegrationCache = {};
+    let ecomEventsCache = {};
     const copyEcomUrlBtn = document.getElementById('copy-ecom-url-btn');
     const regenEcomUrlBtn = document.getElementById('regen-ecom-url-btn');
 
@@ -5540,11 +5544,41 @@ async function initBusinessPanel() {
         }
     }
 
-    async function loadEcomEvents(provider) {
+    function renderEcomEventsHtml(data) {
+        const isRu = bizLang() === 'ru';
+        if (!data || data.length === 0) {
+            return `<div class="ecom-events-empty">${isRu ? 'Событий пока нет — сделайте тестовый заказ.' : 'No events yet — place a test order.'}</div>`;
+        }
+        return data.map((ev) => {
+            const badgeClass = ev.status === 'processed'
+                ? 'is-ok'
+                : (ev.status === 'error' ? 'is-err' : 'is-muted');
+            const statusText = ev.status === 'processed'
+                ? (ev.receipt_number ? `#RCP-${ev.receipt_number}` : 'OK')
+                : (ev.status === 'duplicate' ? (isRu ? 'Дубль' : 'Duplicate')
+                    : (ev.status === 'ignored' ? (isRu ? 'Пропущено' : 'Ignored') : (isRu ? 'Ошибка' : 'Error')));
+            const dt = ev.created_at ? new Date(ev.created_at).toLocaleString(isRu ? 'ru-RU' : 'en-GB', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
+            const errHtml = ev.error_message ? `<div class="ecom-event-err">${escapeHtml(ev.error_message)}</div>` : '';
+            return `<div class="ecom-event-row">
+                <div class="ecom-event-main">
+                    <span class="ecom-event-topic">${escapeHtml(ev.topic)}</span>
+                    ${ev.external_order_id ? `<code class="ecom-event-order">${escapeHtml(ev.external_order_id)}</code>` : ''}
+                    <span class="ecom-event-time">${escapeHtml(dt)}</span>
+                </div>
+                <span class="ecom-event-badge ${badgeClass}">${escapeHtml(statusText)}</span>
+                ${errHtml}
+            </div>`;
+        }).join('');
+    }
+
+    async function loadEcomEvents(provider, { silent = false } = {}) {
         if (!ecomEventsList || !currentShop?.id) return;
         const seq = ++ecomEventsSeq;
         const isRu = bizLang() === 'ru';
-        ecomEventsList.innerHTML = renderEcomEventsSkeleton();
+        const cached = ecomEventsCache[provider];
+        if (!silent) {
+            ecomEventsList.innerHTML = cached ? renderEcomEventsHtml(cached) : renderEcomEventsSkeleton();
+        }
         try {
             const { data, error } = await client
                 .from('ecom_webhook_events')
@@ -5555,42 +5589,49 @@ async function initBusinessPanel() {
                 .limit(8);
             if (seq !== ecomEventsSeq) return;
             if (error) throw error;
-            if (!data || data.length === 0) {
-                ecomEventsList.innerHTML = `<div class="ecom-events-empty">${isRu ? 'Событий пока нет — сделайте тестовый заказ.' : 'No events yet — place a test order.'}</div>`;
-                return;
+            const rows = Array.isArray(data) ? data : [];
+            const prevSig = cached ? JSON.stringify(cached) : null;
+            const nextSig = JSON.stringify(rows);
+            ecomEventsCache[provider] = rows;
+            if (!silent || prevSig !== nextSig) {
+                ecomEventsList.innerHTML = renderEcomEventsHtml(rows);
             }
-            ecomEventsList.innerHTML = data.map((ev) => {
-                const badgeClass = ev.status === 'processed'
-                    ? 'is-ok'
-                    : (ev.status === 'error' ? 'is-err' : 'is-muted');
-                const statusText = ev.status === 'processed'
-                    ? (ev.receipt_number ? `#RCP-${ev.receipt_number}` : 'OK')
-                    : (ev.status === 'duplicate' ? (isRu ? 'Дубль' : 'Duplicate')
-                        : (ev.status === 'ignored' ? (isRu ? 'Пропущено' : 'Ignored') : (isRu ? 'Ошибка' : 'Error')));
-                const dt = ev.created_at ? new Date(ev.created_at).toLocaleString(isRu ? 'ru-RU' : 'en-GB', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
-                const errHtml = ev.error_message ? `<div class="ecom-event-err">${escapeHtml(ev.error_message)}</div>` : '';
-                return `<div class="ecom-event-row">
-                    <div class="ecom-event-main">
-                        <span class="ecom-event-topic">${escapeHtml(ev.topic)}</span>
-                        ${ev.external_order_id ? `<code class="ecom-event-order">${escapeHtml(ev.external_order_id)}</code>` : ''}
-                        <span class="ecom-event-time">${escapeHtml(dt)}</span>
-                    </div>
-                    <span class="ecom-event-badge ${badgeClass}">${escapeHtml(statusText)}</span>
-                    ${errHtml}
-                </div>`;
-            }).join('');
         } catch (err) {
             if (seq !== ecomEventsSeq) return;
             logError('biz:loadEcomEvents', err);
-            ecomEventsList.innerHTML = `<div class="ecom-events-empty">${isRu ? 'Не удалось загрузить события' : 'Failed to load events'}</div>`;
+            if (!cached) {
+                ecomEventsList.innerHTML = `<div class="ecom-events-empty">${isRu ? 'Не удалось загрузить события' : 'Failed to load events'}</div>`;
+            }
         }
+    }
+
+    function applyEcomIntegrationToUI(provider, data) {
+        currentEcomIntegration = data;
+        if (ecomWebhookUrlEl) ecomWebhookUrlEl.textContent = buildEcomWebhookUrl(provider, data.webhook_token);
+        if (ecomSecretInput) ecomSecretInput.value = data.signing_secret || '';
+        if (ecomWarrantyInput) ecomWarrantyInput.value = String(data.default_warranty_months ?? 24);
+        if (ecomActiveToggle) ecomActiveToggle.checked = data.is_active !== false;
     }
 
     async function loadEcomIntegration(provider) {
         if (!currentShop?.id) return;
         const seq = ++ecomLoadSeq;
-        currentEcomIntegration = null;
         renderEcomSteps(provider);
+
+        const cachedIntegration = ecomIntegrationCache[provider];
+        if (cachedIntegration) {
+            setEcomLoadingState(false);
+            applyEcomIntegrationToUI(provider, cachedIntegration);
+            if (ecomEventsCache[provider] && ecomEventsList) {
+                ecomEventsList.innerHTML = renderEcomEventsHtml(ecomEventsCache[provider]);
+                loadEcomEvents(provider, { silent: true });
+            } else {
+                loadEcomEvents(provider);
+            }
+            return;
+        }
+
+        currentEcomIntegration = null;
         setEcomLoadingState(true);
         if (ecomWebhookUrlEl) ecomWebhookUrlEl.innerHTML = '<span class="api-skel-block api-skel-url" aria-hidden="true"></span>';
         if (ecomSecretInput) ecomSecretInput.value = '';
@@ -5623,11 +5664,8 @@ async function initBusinessPanel() {
                 if (inserted.error) throw inserted.error;
                 data = inserted.data;
             }
-            currentEcomIntegration = data;
-            if (ecomWebhookUrlEl) ecomWebhookUrlEl.textContent = buildEcomWebhookUrl(provider, data.webhook_token);
-            if (ecomSecretInput) ecomSecretInput.value = data.signing_secret || '';
-            if (ecomWarrantyInput) ecomWarrantyInput.value = String(data.default_warranty_months ?? 24);
-            if (ecomActiveToggle) ecomActiveToggle.checked = data.is_active !== false;
+            ecomIntegrationCache[provider] = data;
+            applyEcomIntegrationToUI(provider, data);
             setEcomLoadingState(false);
             await eventsPromise;
         } catch (err) {
@@ -5826,6 +5864,7 @@ async function initBusinessPanel() {
                 .single();
             if (error) throw error;
             currentEcomIntegration = data;
+            if (data?.provider) ecomIntegrationCache[data.provider] = data;
             if (ecomWebhookUrlEl) ecomWebhookUrlEl.textContent = buildEcomWebhookUrl(data.provider, data.webhook_token);
             window.showToast(isRu ? 'Webhook URL обновлён — обновите его в магазине' : 'Webhook URL regenerated — update it in your store', 'success');
         } catch (err) {
@@ -5836,6 +5875,7 @@ async function initBusinessPanel() {
 
     document.getElementById('refresh-ecom-events-btn')?.addEventListener('click', () => {
         if (activeApiTab === 'shopify' || activeApiTab === 'woocommerce') {
+            delete ecomEventsCache[activeApiTab];
             loadEcomEvents(activeApiTab);
         }
     });
@@ -5862,6 +5902,7 @@ async function initBusinessPanel() {
                 .single();
             if (error) throw error;
             currentEcomIntegration = data;
+            if (data?.provider) ecomIntegrationCache[data.provider] = data;
             haptic('success');
             window.showToast(isRu ? 'Настройки вебхука сохранены' : 'Webhook settings saved', 'success');
         } catch (err) {
@@ -7995,6 +8036,7 @@ async function initBusinessPanel() {
             if (!btn) return;
             const nextFilter = btn.dataset.receiptFilter || 'all';
             if (nextFilter === receiptFilter) return;
+            haptic('light');
             receiptFilter = nextFilter;
             filterBar.querySelectorAll('.receipt-filter-btn').forEach(b => {
                 const active = b === btn;
@@ -8005,17 +8047,23 @@ async function initBusinessPanel() {
 
             if (filterFadeTimer) clearTimeout(filterFadeTimer);
             releaseReceiptsContainerHeight();
+            const cacheHit = getCachedReceiptsPage(currentShop?.id);
+            if (cacheHit) {
+                // Instant switch from SWR cache + silent background revalidation
+                loadReceiptsPage({ append: false, animateRows: true });
+                return;
+            }
             if (list.grid) {
                 list.grid.classList.add('filter-fade-out');
                 filterFadeTimer = setTimeout(async () => {
-                    await loadReceiptsPage({ append: false, animateRows: true });
+                    await loadReceiptsPage({ append: false, animateRows: true, showSkeleton: true });
                     releaseReceiptsContainerHeight();
                     list.grid?.classList.remove('filter-fade-out');
                     list.grid?.classList.add('filter-fade-in');
                     setTimeout(() => list.grid?.classList.remove('filter-fade-in'), 200);
-                }, 90);
+                }, 70);
             } else {
-                loadReceiptsPage({ append: false, animateRows: true });
+                loadReceiptsPage({ append: false, animateRows: true, showSkeleton: true });
             }
         });
     }
@@ -8466,7 +8514,7 @@ async function initBusinessPanel() {
                 }
             }
 
-            const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612200919');
+            const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612200924');
             const blob = buildXlsxBlob([
                 {
                     name: t.export_sheet_receipts || (currentLang !== 'ru' ? 'Receipts' : 'Чеки'),
@@ -8979,14 +9027,118 @@ async function initBusinessPanel() {
         wrap.classList.remove('is-hidden');
     }
 
-    async function loadReceiptsPage({ append = false, animateRows = true } = {}) {
+    const RECEIPTS_CACHE_TTL_MS = 30_000;
+    const receiptsPageCache = new Map();
+
+    function getReceiptsCacheKey(shopId) {
+        return [
+            shopId || '',
+            receiptFilter || 'all',
+            String(receiptSearchQuery || '').trim(),
+            receiptDateFrom || '',
+            receiptDateTo || '',
+            receiptPaymentFilter || '',
+            receiptPosFilter || ''
+        ].join('|');
+    }
+
+    function getCachedReceiptsPage(shopId) {
+        if (!shopId) return null;
+        const key = getReceiptsCacheKey(shopId);
+        const entry = receiptsPageCache.get(key);
+        if (!entry) return null;
+        if (Date.now() - entry.ts > RECEIPTS_CACHE_TTL_MS) {
+            receiptsPageCache.delete(key);
+            return null;
+        }
+        return entry;
+    }
+
+    function setCachedReceiptsPage(shopId, rows, total) {
+        if (!shopId) return;
+        const key = getReceiptsCacheKey(shopId);
+        receiptsPageCache.set(key, { rows: rows.slice(), total, ts: Date.now() });
+        if (receiptsPageCache.size > 16) {
+            const firstKey = receiptsPageCache.keys().next().value;
+            if (firstKey !== undefined) receiptsPageCache.delete(firstKey);
+        }
+    }
+
+    function buildReceiptsSignature(rows, total) {
+        return `${total}|${(rows || []).map(r => `${r.id}:${r.status || ''}:${r.refunded_amount || 0}:${r.claimed_at || ''}`).join(',')}`;
+    }
+
+    function renderReceiptSkeletonCards(count = 3) {
+        return Array.from({ length: count }).map((_, idx) => `
+            <div class="receipt-card-skel" aria-hidden="true">
+                <div class="receipt-card-skel-top">
+                    <span class="api-skel-block" style="width:${92 + (idx % 2) * 18}px;height:15px;"></span>
+                    <span class="api-skel-block" style="width:74px;height:22px;border-radius:999px;"></span>
+                </div>
+                <div class="receipt-card-skel-mid">
+                    <span class="api-skel-block" style="width:${64 + (idx % 3) * 11}%;height:14px;"></span>
+                    <span class="api-skel-block" style="width:${42 + (idx % 2) * 14}%;height:11px;"></span>
+                </div>
+                <div class="receipt-card-skel-foot">
+                    <span class="api-skel-block" style="width:110px;height:12px;"></span>
+                    <span class="api-skel-block" style="width:72px;height:16px;"></span>
+                </div>
+            </div>
+        `).join('');
+    }
+
+    function applyReceiptsListToDOM(rows, total, { append = false, animateRows = true } = {}) {
+        receiptsTotalMatched = total;
+        if (append) {
+            const existingIds = new Set(currentReceiptsList.map(r => String(r.id)));
+            const fresh = rows.filter(r => !existingIds.has(String(r.id)));
+            currentReceiptsList = currentReceiptsList.concat(fresh);
+        } else {
+            currentReceiptsList = rows;
+        }
+
+        const emptyMsg = document.getElementById('no-receipts-msg');
+        if (receiptsAllCount === 0 && currentReceiptsList.length === 0 && !hasAnyReceiptFilter()) {
+            list.grid.innerHTML = '';
+            list.grid.style.display = 'none';
+            if (emptyMsg) emptyMsg.style.display = 'block';
+            updateLoadMoreUI();
+            updateExportMenuState();
+            return;
+        }
+        if (emptyMsg) emptyMsg.style.display = 'none';
+
+        renderReceiptCards(list, currentReceiptsList, { animateRows: !append && animateRows });
+        window.applyBusinessTranslations?.();
+        updateLoadMoreUI();
+        updateExportMenuState();
+    }
+
+    async function loadReceiptsPage({ append = false, animateRows = true, showSkeleton = false } = {}) {
         if (!currentClient || !currentShop?.id) return;
         const seq = ++receiptsQuerySeq;
         const offset = append ? currentReceiptsList.length : 0;
+        let cachedSig = null;
+        let skelTimer = null;
 
         if (append) {
             isLoadingMoreReceipts = true;
             updateLoadMoreUI();
+        } else {
+            const cached = getCachedReceiptsPage(currentShop.id);
+            if (cached) {
+                cachedSig = buildReceiptsSignature(cached.rows, cached.total);
+                applyReceiptsListToDOM(cached.rows, cached.total, { append: false, animateRows });
+            } else if (showSkeleton && list.grid) {
+                skelTimer = setTimeout(() => {
+                    if (seq !== receiptsQuerySeq || !list.grid) return;
+                    list.grid.classList.remove('filter-fade-out');
+                    list.grid.style.display = '';
+                    const filteredEmptyMsg = document.getElementById('no-filtered-receipts-msg');
+                    if (filteredEmptyMsg) filteredEmptyMsg.style.display = 'none';
+                    list.grid.innerHTML = renderReceiptSkeletonCards(3);
+                }, 110);
+            }
         }
 
         try {
@@ -8996,38 +9148,28 @@ async function initBusinessPanel() {
                 filter: receiptFilter,
                 search: receiptSearchQuery,
             });
+            if (skelTimer) clearTimeout(skelTimer);
             if (seq !== receiptsQuerySeq) return;
 
-            receiptsTotalMatched = total;
-            if (append) {
-                const existingIds = new Set(currentReceiptsList.map(r => String(r.id)));
-                const fresh = rows.filter(r => !existingIds.has(String(r.id)));
-                currentReceiptsList = currentReceiptsList.concat(fresh);
-            } else {
-                currentReceiptsList = rows;
+            if (!append) {
+                setCachedReceiptsPage(currentShop.id, rows, total);
+                const nextSig = buildReceiptsSignature(rows, total);
+                if (cachedSig !== null && cachedSig === nextSig) {
+                    return;
+                }
             }
 
-            const emptyMsg = document.getElementById('no-receipts-msg');
-            if (receiptsAllCount === 0 && currentReceiptsList.length === 0 && !hasAnyReceiptFilter()) {
-                list.grid.innerHTML = '';
-                list.grid.style.display = 'none';
-                if (emptyMsg) emptyMsg.style.display = 'block';
-                updateLoadMoreUI();
-                updateExportMenuState();
-                return;
-            }
-            if (emptyMsg) emptyMsg.style.display = 'none';
-
-            renderReceiptCards(list, currentReceiptsList, { animateRows: !append && animateRows });
-            window.applyBusinessTranslations?.();
-            updateLoadMoreUI();
-            updateExportMenuState();
+            applyReceiptsListToDOM(rows, total, { append, animateRows: cachedSig === null && animateRows });
         } catch (err) {
+            if (skelTimer) clearTimeout(skelTimer);
             if (seq !== receiptsQuerySeq) return;
             logError('biz:loadReceiptsPage', err);
-            const lang = (window.getValuonLang ? window.getValuonLang() : 'en');
-            window.showToast(lang !== 'ru' ? 'Failed to load receipts' : 'Не удалось загрузить чеки', 'error');
+            if (cachedSig === null) {
+                const lang = (window.getValuonLang ? window.getValuonLang() : 'en');
+                window.showToast(lang !== 'ru' ? 'Failed to load receipts' : 'Не удалось загрузить чеки', 'error');
+            }
         } finally {
+            if (skelTimer) clearTimeout(skelTimer);
             if (append) {
                 isLoadingMoreReceipts = false;
                 updateLoadMoreUI();
@@ -9067,7 +9209,7 @@ async function initBusinessPanel() {
         if (!shopId) return;
 
         listEl.grid.style.display = '';
-        listEl.grid.innerHTML = '<div class="loading-spinner" style="text-align:center;padding:2rem;"><i class="fa-solid fa-circle-notch fa-spin fa-2x"></i></div>';
+        listEl.grid.innerHTML = renderReceiptSkeletonCards(3);
 
         const emptyMsg = document.getElementById('no-receipts-msg');
         if (emptyMsg) emptyMsg.style.display = 'none';
@@ -9076,6 +9218,7 @@ async function initBusinessPanel() {
         document.getElementById('receipts-load-more-wrap')?.classList.add('is-hidden');
 
         serverAnalyticsByPeriod = {};
+        receiptsPageCache.clear();
         const seq = ++receiptsQuerySeq;
 
         try {
@@ -9093,6 +9236,7 @@ async function initBusinessPanel() {
             const receipts = pageResult.rows || [];
             receiptsTotalMatched = pageResult.total;
             currentReceiptsList = receipts;
+            setCachedReceiptsPage(shopId, receipts, pageResult.total);
             if (!hasAnyReceiptFilter()) {
                 recentUnfilteredReceipts = receipts.slice();
             }
@@ -10000,10 +10144,14 @@ async function initBusinessPanel() {
         activeClass: 'active'
     });
 
+    const chartSectionEl = document.querySelector('.chart-section');
     const periodBtns = document.querySelectorAll('.chart-period-btn');
+    let chartPeriodSeq = 0;
     periodBtns.forEach(btn => {
         btn.addEventListener('click', async () => {
             if (btn.dataset.period === chartPeriod && btn.classList.contains('active')) return;
+            haptic('light');
+            const seq = ++chartPeriodSeq;
             periodBtns.forEach(b => {
                 const isActive = b === btn;
                 b.classList.toggle('active', isActive);
@@ -10012,11 +10160,25 @@ async function initBusinessPanel() {
             chartPeriodIndicator.update(false);
             const nextPeriod = btn.dataset.period;
             chartPeriod = nextPeriod;
-            if (currentClient && currentShop?.id && !serverAnalyticsByPeriod[nextPeriod]) {
-                await fetchShopAnalytics(currentClient, currentShop.id, nextPeriod);
-                if (chartPeriod !== nextPeriod) return;
+            const needsFetch = Boolean(currentClient && currentShop?.id && !serverAnalyticsByPeriod[nextPeriod]);
+            if (needsFetch) {
+                chartSectionEl?.classList.remove('is-analytics-entering');
+                chartSectionEl?.classList.add('is-analytics-loading');
+                try {
+                    await fetchShopAnalytics(currentClient, currentShop.id, nextPeriod);
+                } finally {
+                    if (seq === chartPeriodSeq) {
+                        chartSectionEl?.classList.remove('is-analytics-loading');
+                    }
+                }
+                if (seq !== chartPeriodSeq || chartPeriod !== nextPeriod) return;
             }
             updateChart();
+            if (chartSectionEl) {
+                chartSectionEl.classList.remove('is-analytics-entering');
+                void chartSectionEl.offsetWidth;
+                chartSectionEl.classList.add('is-analytics-entering');
+            }
         });
     });
 
