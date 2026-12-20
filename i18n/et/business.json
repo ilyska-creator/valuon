@@ -528,5 +528,7 @@
   "btn_split_serial_rows": "Jaga {n} reaks (1 tk real)",
   "email_quota_today": "Automaatne e-kiri · {used}/{limit} täna",
   "email_quota_reached": "Päevalimiit täis ({used}/{limit}) — QR ja WhatsApp töötavad",
-  "success_email_sent": "Saadetud e-postile"
+  "success_email_sent": "Saadetud e-postile",
+  "ghost_preview_badge": "Näidis",
+  "hold_to_confirm_hint": "Hoia 1,2 s"
 }

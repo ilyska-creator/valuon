@@ -428,5 +428,8 @@
   "more_roadmap_desc": "Tulekul: omandiõiguse üleandmine, natiivsed POS-terminalid jm",
   "more_privacy_title": "Privaatsus ja GDPR",
   "more_privacy_desc": "EL majutus (Frankfurt), andmeõigused ja reeglid",
-  "skip_to_content": "Liigu sisu juurde"
+  "skip_to_content": "Liigu sisu juurde",
+  "ghost_preview_badge": "Näidis",
+  "business_empty_demo_cta": "Proovi näidistšekki",
+  "hold_to_confirm_hint": "Hoia 1,2 s"
 }

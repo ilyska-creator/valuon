@@ -425,7 +425,7 @@
             }, { passive: true });
         });
 
-        // Stripe Radar-style Ed25519 signature scramble + green lock on Bento preview hover
+        // Stripe Radar-style Ed25519 signature scramble + green lock on Bento preview (hover + first scroll reveal)
         const bentoPreview = document.querySelector('.feature-bento-preview');
         const sigChip = bentoPreview?.querySelector('.bento-sig-chip');
         const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -434,11 +434,18 @@
             const charset = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz0123456789/+';
             let scrambleTimer = null;
             let lockTimer = null;
+            let beamTimer = null;
 
-            bentoPreview.addEventListener('mouseenter', () => {
+            const runSignaturePulse = () => {
                 clearInterval(scrambleTimer);
                 clearTimeout(lockTimer);
+                clearTimeout(beamTimer);
                 sigChip.classList.remove('is-sig-locked');
+                bentoPreview.classList.remove('is-beam-active');
+                void bentoPreview.offsetWidth;
+                bentoPreview.classList.add('is-beam-active');
+                beamTimer = setTimeout(() => bentoPreview.classList.remove('is-beam-active'), 650);
+
                 let ticks = 0;
                 const totalTicks = 7;
                 scrambleTimer = setInterval(() => {
@@ -456,7 +463,20 @@
                     }).join('');
                     sigChip.textContent = next;
                 }, 36);
-            });
+            };
+
+            bentoPreview.addEventListener('mouseenter', runSignaturePulse);
+
+            if (typeof IntersectionObserver !== 'undefined') {
+                const bentoIo = new IntersectionObserver((entries, obs) => {
+                    entries.forEach((entry) => {
+                        if (!entry.isIntersecting) return;
+                        setTimeout(runSignaturePulse, 260);
+                        obs.unobserve(entry.target);
+                    });
+                }, { threshold: 0.45 });
+                bentoIo.observe(bentoPreview);
+            }
         }
     }
 

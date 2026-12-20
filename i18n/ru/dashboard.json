@@ -428,5 +428,8 @@
   "more_roadmap_desc": "Скоро: передача прав при перепродаже, нативные POS и другое",
   "more_privacy_title": "Приватность и GDPR",
   "more_privacy_desc": "Серверы в ЕС (Франкфурт), права на данные и политика",
-  "skip_to_content": "Перейти к содержимому"
+  "skip_to_content": "Перейти к содержимому",
+  "ghost_preview_badge": "Пример",
+  "business_empty_demo_cta": "Открыть демо-чек",
+  "hold_to_confirm_hint": "Удерживайте 1.2с"
 }

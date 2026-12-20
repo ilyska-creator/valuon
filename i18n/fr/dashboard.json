@@ -428,5 +428,8 @@
   "more_roadmap_desc": "À venir : transfert de propriété, terminaux POS natifs et plus",
   "more_privacy_title": "Confidentialité & RGPD",
   "more_privacy_desc": "Hébergement UE (Francfort), droits sur les données & politiques",
-  "skip_to_content": "Aller au contenu"
+  "skip_to_content": "Aller au contenu",
+  "ghost_preview_badge": "Exemple",
+  "business_empty_demo_cta": "Essayer le reçu démo",
+  "hold_to_confirm_hint": "Maintenir 1,2 s"
 }

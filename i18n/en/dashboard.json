@@ -428,5 +428,8 @@
   "more_roadmap_desc": "Upcoming features: ownership transfer, native POS & more",
   "more_privacy_title": "Privacy & GDPR",
   "more_privacy_desc": "EU hosting (Frankfurt), data rights & legal policies",
-  "skip_to_content": "Skip to content"
+  "skip_to_content": "Skip to content",
+  "ghost_preview_badge": "Example",
+  "business_empty_demo_cta": "Try live demo receipt",
+  "hold_to_confirm_hint": "Hold 1.2s"
 }

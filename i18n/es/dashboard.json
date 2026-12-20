@@ -428,5 +428,8 @@
   "more_roadmap_desc": "Próximamente: transferencia de propiedad, TPV nativos y más",
   "more_privacy_title": "Privacidad y RGPD",
   "more_privacy_desc": "Servidores en la UE (Fráncfort), derechos de datos y políticas",
-  "skip_to_content": "Ir al contenido"
+  "skip_to_content": "Ir al contenido",
+  "ghost_preview_badge": "Ejemplo",
+  "business_empty_demo_cta": "Probar recibo demo",
+  "hold_to_confirm_hint": "Mantén 1,2 s"
 }

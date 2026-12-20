@@ -528,5 +528,7 @@
   "btn_split_serial_rows": "Diviser en {n} lignes (1 chacun)",
   "email_quota_today": "Envoi auto par e-mail · {used}/{limit} aujourd'hui",
   "email_quota_reached": "Limite quotidienne atteinte ({used}/{limit}) — QR & WhatsApp actifs",
-  "success_email_sent": "Envoyé par e-mail"
+  "success_email_sent": "Envoyé par e-mail",
+  "ghost_preview_badge": "Exemple",
+  "hold_to_confirm_hint": "Maintenir 1,2 s"
 }

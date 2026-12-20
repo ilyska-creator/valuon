@@ -1,11 +1,11 @@
-import { requireAuth, setupLogout, getCurrentProfile } from './dashboard-auth.js?v=202612200648';
-import { escapeHtml, logError, pluralRu, copyTextToClipboard } from './security.js?v=202612200648';
-import { attachModalA11y } from './modal-a11y.js?v=202612200648';
-import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612200648';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612200648';
-import { parseLocalDate } from './warranty-utils.js?v=202612200648';
-import { collapseAndRemove, haptic, pulseHighlight, openQrFullscreen } from './ui-effects.js?v=202612200648';
-import { isTelegramMiniApp, downloadFileInMiniApp } from './telegram-miniapp.js?v=202612200648';
+import { requireAuth, setupLogout, getCurrentProfile } from './dashboard-auth.js?v=202612200659';
+import { escapeHtml, logError, pluralRu, copyTextToClipboard } from './security.js?v=202612200659';
+import { attachModalA11y } from './modal-a11y.js?v=202612200659';
+import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612200659';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612200659';
+import { parseLocalDate } from './warranty-utils.js?v=202612200659';
+import { collapseAndRemove, haptic, pulseHighlight, openQrFullscreen } from './ui-effects.js?v=202612200659';
+import { isTelegramMiniApp, downloadFileInMiniApp } from './telegram-miniapp.js?v=202612200659';
 
 let pendingDeleteId = null;
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
@@ -1078,9 +1078,23 @@ function getVisiblePersonalReceipts(receipts) {
 
 function buildPersonalGridHTML(receipts, t, lang) {
     if (receipts.length === 0) {
+        const previewLabel = escapeHtml(t.ghost_preview_badge || (lang === 'ru' ? 'Пример' : 'Example'));
         return `
-            <div class="empty-state" data-animate="zoom">
-                <div class="empty-icon"><i class="fa-solid fa-receipt"></i></div>
+            <div class="empty-state empty-state-ghost" data-animate="zoom">
+                <button type="button" class="ghost-preview-card is-clickable" id="ghost-upload-receipt-card" aria-label="${escapeHtml(t.personal_empty_cta || (lang === 'ru' ? 'Загрузить чек' : 'Upload receipt'))}">
+                    <div class="ghost-preview-top">
+                        <span class="ghost-preview-brand"><i class="fa-solid fa-receipt"></i> Regent Tech · London</span>
+                        <span class="ghost-preview-pill" data-i18n="ghost_preview_badge">${previewLabel}</span>
+                    </div>
+                    <div class="ghost-preview-main">
+                        <span class="ghost-preview-title">Sony WH-1000XM5</span>
+                        <strong class="ghost-preview-price">£289.00</strong>
+                    </div>
+                    <div class="ghost-preview-foot">
+                        <span class="ghost-chip"><i class="fa-regular fa-file-pdf"></i> PDF / OCR</span>
+                        <span class="ghost-chip ghost-chip-ok"><i class="fa-solid fa-shield-halved"></i> 24 mo.</span>
+                    </div>
+                </button>
                 <h3 data-i18n="no_personal_receipts">${t.no_personal_receipts || (lang === 'ru' ? 'Пока нет загруженных чеков' : 'No personal receipts yet')}</h3>
                 <p data-i18n="personal_empty_desc">${t.personal_empty_desc || (lang === 'ru' ? 'Сфотографируйте или загрузите первый чек — он останется здесь навсегда.' : 'Photograph or upload your first receipt — it will stay here for good.')}</p>
                 <button type="button" class="btn btn-outline empty-state-cta" id="empty-upload-receipt-btn">
@@ -1112,11 +1126,29 @@ function buildPersonalGridHTML(receipts, t, lang) {
 
 function buildBusinessGridHTML(receipts, t, lang) {
     if (receipts.length === 0) {
+        const previewLabel = escapeHtml(t.ghost_preview_badge || (lang === 'ru' ? 'Пример' : 'Example'));
+        const demoCta = escapeHtml(t.business_empty_demo_cta || (lang === 'ru' ? 'Открыть демо-чек' : 'Try live demo receipt'));
         return `
-            <div class="empty-state" data-animate="zoom">
-                <div class="empty-icon"><i class="fa-solid fa-store"></i></div>
+            <div class="empty-state empty-state-ghost" data-animate="zoom">
+                <a href="/verify?demo=active" class="ghost-preview-card is-clickable" aria-label="${demoCta}">
+                    <div class="ghost-preview-top">
+                        <span class="ghost-preview-brand"><i class="fa-solid fa-store"></i> iFix Lab · London</span>
+                        <span class="ghost-preview-pill" data-i18n="ghost_preview_badge">${previewLabel}</span>
+                    </div>
+                    <div class="ghost-preview-main">
+                        <span class="ghost-preview-title">iPhone 15 Pro Screen</span>
+                        <strong class="ghost-preview-price">£289.00</strong>
+                    </div>
+                    <div class="ghost-preview-foot">
+                        <span class="ghost-chip ghost-chip-ok"><i class="fa-solid fa-circle-check"></i> Ed25519 Verified</span>
+                        <span class="ghost-chip ghost-chip-mono">#RCP-10482</span>
+                    </div>
+                </a>
                 <h3 data-i18n="no_business_receipts">${t.no_business_receipts || (lang === 'ru' ? 'Пока нет чеков от партнёров' : 'No business receipts yet')}</h3>
                 <p data-i18n="business_empty_desc">${t.business_empty_desc || (lang === 'ru' ? 'Как только магазин-партнёр Valuon выпишет чек на ваш email или телефон, он появится здесь автоматически.' : 'Once a Valuon partner store issues a receipt to your email or phone, it will appear here automatically.')}</p>
+                <a href="/verify?demo=active" class="btn btn-outline empty-state-cta">
+                    <i class="fa-solid fa-qrcode"></i> <span data-i18n="business_empty_demo_cta">${demoCta}</span>
+                </a>
             </div>`;
     }
 
@@ -1510,6 +1542,7 @@ function restoreListeners(client, userId) {
     // заново при обновлении содержимого, поэтому биндим её здесь, а не
     // один раз при инициализации (в отличие от статичных upload-zone/шапки).
     document.getElementById('empty-upload-receipt-btn')?.addEventListener('click', () => uploadModal?.open());
+    document.getElementById('ghost-upload-receipt-card')?.addEventListener('click', () => uploadModal?.open());
 
     const urlSignedAt = Date.now();
     const resolveFreshReceiptUrl = async (btn) => {
@@ -1753,7 +1786,7 @@ function restoreListeners(client, userId) {
         document.documentElement.classList.add('modal-open');
 
         try {
-            const rg = await import('./receipt-generator.js?v=202612200648');
+            const rg = await import('./receipt-generator.js?v=202612200659');
             const qrPayload = verifyUrl || rg.buildQrPayload(receipt)?.data;
             if (qrPayload && imgEl) {
                 const renderQr = () => {
@@ -1782,7 +1815,7 @@ function restoreListeners(client, userId) {
             btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
             try {
                 const [{ ensurePdfLibsLoaded, downloadReceiptPDF }, userPhoneForPdf] = await Promise.all([
-                    import('./receipt-generator.js?v=202612200648'),
+                    import('./receipt-generator.js?v=202612200659'),
                     fetchCurrentUserPhone(client, userId),
                 ]);
                 const libsReadyPromise = ensurePdfLibsLoaded();
@@ -2614,7 +2647,7 @@ function createUploadModal(client, userId) {
         );
 
         try {
-            const ocrMod = await import('./receipt-ocr.js?v=202612200648');
+            const ocrMod = await import('./receipt-ocr.js?v=202612200659');
             ocrModRef = ocrMod;
             const { scanReceiptFile } = ocrMod;
             if (signal.aborted) return;
@@ -3288,7 +3321,7 @@ export async function highlightReceiptCard(receiptId) {
 
 // Warm up PDF generator libraries in idle time once receipts module loads (speeds up mobile PDF download)
 const warmPdfLibs = () => {
-    import('./receipt-generator.js?v=202612200648')
+    import('./receipt-generator.js?v=202612200659')
         .then((m) => m.ensurePdfLibsLoaded())
         .catch(() => {});
 };

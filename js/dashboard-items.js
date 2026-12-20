@@ -1,11 +1,11 @@
-import { requireAuth, setupLogout, getCurrentProfile } from './dashboard-auth.js?v=202612200648';
-import { escapeHtml, logError, copyTextToClipboard, setButtonSuccess, clearButtonSuccess } from './security.js?v=202612200648';
-import { refreshNotifBadge } from './dashboard-notifications.js?v=202612200648';
-import { attachModalA11y } from './modal-a11y.js?v=202612200648';
-import { calculateDaysLeft, isNoWarranty, parseLocalDate } from './warranty-utils.js?v=202612200648';
-import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612200648';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612200648';
-import { collapseAndRemove, haptic, pulseHighlight } from './ui-effects.js?v=202612200648';
+import { requireAuth, setupLogout, getCurrentProfile } from './dashboard-auth.js?v=202612200659';
+import { escapeHtml, logError, copyTextToClipboard, setButtonSuccess, clearButtonSuccess } from './security.js?v=202612200659';
+import { refreshNotifBadge } from './dashboard-notifications.js?v=202612200659';
+import { attachModalA11y } from './modal-a11y.js?v=202612200659';
+import { calculateDaysLeft, isNoWarranty, parseLocalDate } from './warranty-utils.js?v=202612200659';
+import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612200659';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612200659';
+import { collapseAndRemove, haptic, pulseHighlight } from './ui-effects.js?v=202612200659';
 
 let currentClient = null;
 let currentUserId = null;
@@ -527,7 +527,7 @@ async function openLinkedPersonalReceipt(itemId, btn) {
     btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
 
     try {
-        const { openPersonalReceiptViewer } = await import('./receipts.js?v=202612200648');
+        const { openPersonalReceiptViewer } = await import('./receipts.js?v=202612200659');
         await openPersonalReceiptViewer(receipt, currentClient);
     } catch (e) {
         logError('items:openLinkedReceipt', e);
@@ -604,7 +604,7 @@ async function downloadVerifiedReceiptPDF(receiptId, btn) {
     btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
 
     try {
-        const { ensurePdfLibsLoaded, downloadReceiptPDF } = await import('./receipt-generator.js?v=202612200648');
+        const { ensurePdfLibsLoaded, downloadReceiptPDF } = await import('./receipt-generator.js?v=202612200659');
         await ensurePdfLibsLoaded();
         let receipt = verifiedReceiptPdfCache.get(String(receiptId));
 
@@ -834,9 +834,24 @@ function renderItems(items, opts = {}) {
             renderNewUserOnboarding(grid, t, lang);
             return;
         }
+        const previewLabel = escapeHtml(t.ghost_preview_badge || (lang === 'ru' ? 'Пример' : 'Example'));
         grid.innerHTML = `
-            <div class="empty-state" data-animate="zoom">
-                <div class="empty-icon"><i class="fa-solid fa-box-open"></i></div>
+            <div class="empty-state empty-state-ghost" data-animate="zoom">
+                <button type="button" class="ghost-preview-card is-clickable" id="ghost-add-item-card" aria-label="${escapeHtml(t.empty_state_cta || 'Add item')}">
+                    <div class="ghost-preview-top">
+                        <span class="ghost-preview-brand"><i class="fa-solid fa-mobile-screen-button"></i> Apple</span>
+                        <span class="ghost-preview-pill" data-i18n="ghost_preview_badge">${previewLabel}</span>
+                    </div>
+                    <div class="ghost-preview-main">
+                        <span class="ghost-preview-title">iPhone 15 Pro 256GB</span>
+                        <strong class="ghost-preview-price">£999.00</strong>
+                    </div>
+                    <div class="ghost-preview-bar"><span style="width: 78%;"></span></div>
+                    <div class="ghost-preview-foot">
+                        <span class="ghost-chip ghost-chip-ok"><i class="fa-solid fa-shield-halved"></i> 365d</span>
+                        <span class="ghost-chip ghost-chip-mono">S/N: F2L9…8X4K</span>
+                    </div>
+                </button>
                 <h3 data-i18n="empty_state_title">${escapeHtml(t.empty_state_title || 'Пока нет добавленных вещей')}</h3>
                 <p data-i18n="empty_state">${escapeHtml(t.empty_state || 'Добавьте первую покупку — чек, гарантию, серийный номер.')}</p>
                 <button type="button" class="btn btn-outline empty-state-cta" id="empty-add-item-btn">
@@ -844,9 +859,9 @@ function renderItems(items, opts = {}) {
                 </button>
             </div>`;
 
-        document.getElementById('empty-add-item-btn')?.addEventListener('click', () => {
-            document.getElementById('add-item-btn')?.click();
-        });
+        const triggerAdd = () => document.getElementById('add-item-btn')?.click();
+        document.getElementById('empty-add-item-btn')?.addEventListener('click', triggerAdd);
+        document.getElementById('ghost-add-item-card')?.addEventListener('click', triggerAdd);
         return;
     }
 
@@ -1073,7 +1088,7 @@ function renderItems(items, opts = {}) {
                 return;
             }
             try {
-                const { downloadICS } = await import('./calendar-export.js?v=202612200648');
+                const { downloadICS } = await import('./calendar-export.js?v=202612200659');
                 downloadICS(item);
             } catch (err) {
                 logError('items:calendarImport', err);
@@ -1335,7 +1350,7 @@ function renderVerifiedItems(receipts, t, opts = {}) {
                 return;
             }
             try {
-                const { downloadICS } = await import('./calendar-export.js?v=202612200648');
+                const { downloadICS } = await import('./calendar-export.js?v=202612200659');
                 downloadICS(item);
             } catch (err) {
                 logError('items:calendarImport', err);
@@ -1691,7 +1706,7 @@ async function persistCalendarPromoDismissed({ showHintToast = false } = {}) {
         if (active.length === 0) return 0;
         let exported = 0;
         try {
-            const { downloadAllICS } = await import('./calendar-export.js?v=202612200648');
+            const { downloadAllICS } = await import('./calendar-export.js?v=202612200659');
             exported = downloadAllICS(active);
         } catch (err) {
             logError('items:calendarAllImport', err);

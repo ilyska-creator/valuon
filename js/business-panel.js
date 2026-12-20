@@ -1,18 +1,18 @@
-import { requireAuth } from './dashboard-auth.js?v=202612200648';
+import { requireAuth } from './dashboard-auth.js?v=202612200659';
 let _receiptGenMod = null;
 let _receiptGenPromise = null;
 function loadReceiptGenerator() {
     if (_receiptGenMod) return Promise.resolve(_receiptGenMod);
     if (!_receiptGenPromise) {
-        _receiptGenPromise = import('./receipt-generator.js?v=202612200648').then((mod) => {
+        _receiptGenPromise = import('./receipt-generator.js?v=202612200659').then((mod) => {
             _receiptGenMod = mod;
             return mod;
         });
     }
     return _receiptGenPromise;
 }
-import { escapeHtml, logError, pluralRu, copyTextToClipboard } from './security.js?v=202612200648';
-import { attachModalA11y } from './modal-a11y.js?v=202612200648';
+import { escapeHtml, logError, pluralRu, copyTextToClipboard } from './security.js?v=202612200659';
+import { attachModalA11y } from './modal-a11y.js?v=202612200659';
 import {
     normalizePhone,
     splitPhone,
@@ -26,10 +26,10 @@ import {
     escapeIlikePattern,
     quotePostgrestLiteral,
     fetchCurrentUserPhone
-} from './phone-utils.js?v=202612200648';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612200648';
-import { parseLocalDate } from './warranty-utils.js?v=202612200648';
-import { haptic, morphCopyButton, openQrFullscreen } from './ui-effects.js?v=202612200648';
+} from './phone-utils.js?v=202612200659';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612200659';
+import { parseLocalDate } from './warranty-utils.js?v=202612200659';
+import { haptic, morphCopyButton, openQrFullscreen, attachHoldToConfirm, bindDelegatedHoldToConfirm } from './ui-effects.js?v=202612200659';
 
 const round2 = (v) => Math.round((v + Number.EPSILON) * 100) / 100;
 
@@ -4283,7 +4283,7 @@ async function initBusinessPanel() {
     document.getElementById('open-file-import-catalog-btn')?.addEventListener('click', async () => {
         if (!currentShop || !currentClient) return;
         try {
-            const { openCatalogFileImportModal } = await import('./catalog-import.js?v=202612200648');
+            const { openCatalogFileImportModal } = await import('./catalog-import.js?v=202612200659');
             openCatalogFileImportModal({
                 getShop: () => currentShop,
                 getClient: () => currentClient,
@@ -5350,7 +5350,7 @@ async function initBusinessPanel() {
                             <span>${escapeHtml(lastUsedLabel)}</span>
                         </div>
                     </div>
-                    ${isRevoked ? '' : `<button type="button" class="btn btn-outline btn-sm btn-revoke-api-key" data-key-id="${escapeHtml(k.id)}">${escapeHtml(revokeLabel)}</button>`}
+                    ${isRevoked ? '' : `<button type="button" class="btn btn-outline btn-sm btn-revoke-api-key btn-hold-confirm" data-key-id="${escapeHtml(k.id)}">${escapeHtml(revokeLabel)}</button>`}
                 </div>
             `;
         }).join('');
@@ -5737,42 +5737,35 @@ async function initBusinessPanel() {
         }
     });
 
-    shopApiKeysList?.addEventListener('click', async (e) => {
-        const btn = e.target?.closest?.('.btn-revoke-api-key');
-        if (!btn || btn.disabled) return;
-        const keyId = btn.dataset.keyId;
-        if (!keyId) return;
-        const { lang, t } = getApiT();
-        if (btn.dataset.confirming !== '1') {
-            btn.dataset.confirming = '1';
-            btn.classList.add('is-danger');
-            btn.textContent = t.shop_api_revoke_confirm || (lang !== 'ru' ? 'Confirm revoke?' : 'Точно отозвать?');
-            setTimeout(() => {
-                if (btn.isConnected && btn.dataset.confirming === '1') {
-                    delete btn.dataset.confirming;
-                    btn.classList.remove('is-danger');
+    if (shopApiKeysList) {
+        bindDelegatedHoldToConfirm(shopApiKeysList, '.btn-revoke-api-key', {
+            duration: 1200,
+            getHintText: () => {
+                const { lang, t } = getApiT();
+                return t.hold_to_confirm_hint || (lang !== 'ru' ? 'Hold 1.2s' : 'Удерживайте 1.2с');
+            },
+            onConfirm: async (btn) => {
+                if (!btn || btn.disabled) return;
+                const keyId = btn.dataset.keyId;
+                if (!keyId) return;
+                const { lang, t } = getApiT();
+                btn.disabled = true;
+                btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
+                try {
+                    const { error } = await client.rpc('revoke_shop_api_key', { p_key_id: keyId });
+                    if (error) throw error;
+                    haptic('light');
+                    window.showToast(t.shop_api_revoked || (lang !== 'ru' ? 'API key revoked' : 'API-ключ отозван'), 'success');
+                    await loadShopApiKeys();
+                } catch (err) {
+                    logError('biz:revokeApiKey', err);
+                    window.showToast(lang !== 'ru' ? 'Failed to revoke key' : 'Не удалось отозвать ключ', 'error');
+                    btn.disabled = false;
                     btn.textContent = t.shop_api_revoke_btn || (lang !== 'ru' ? 'Revoke' : 'Отозвать');
                 }
-            }, 3500);
-            return;
-        }
-        btn.disabled = true;
-        btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
-        try {
-            const { error } = await client.rpc('revoke_shop_api_key', { p_key_id: keyId });
-            if (error) throw error;
-            haptic('light');
-            window.showToast(t.shop_api_revoked || (lang !== 'ru' ? 'API key revoked' : 'API-ключ отозван'), 'success');
-            await loadShopApiKeys();
-        } catch (err) {
-            logError('biz:revokeApiKey', err);
-            window.showToast(lang !== 'ru' ? 'Failed to revoke key' : 'Не удалось отозвать ключ', 'error');
-            btn.disabled = false;
-            delete btn.dataset.confirming;
-            btn.classList.remove('is-danger');
-            btn.textContent = t.shop_api_revoke_btn || (lang !== 'ru' ? 'Revoke' : 'Отозвать');
-        }
-    });
+            },
+        });
+    }
 
     // === Seller Quick-Start Onboarding Checklist & Share QR Modal ===
     const onboardingCard = document.getElementById('shop-onboarding-card');
@@ -7636,8 +7629,51 @@ async function initBusinessPanel() {
         renderLifecyclePresets();
     });
 
+    let lcHoldApproved = false;
+    if (lcConfirmBtn && lcForm) {
+        attachHoldToConfirm(lcConfirmBtn, {
+            duration: 1200,
+            labelEl: lcConfirmLabel,
+            getHintText: () => {
+                const { lang, t } = getBizT();
+                return t.hold_to_confirm_hint || (lang !== 'ru' ? 'Hold 1.2s' : 'Удерживайте 1.2с');
+            },
+            canStart: () => {
+                if (!lcReceipt || lcSubmitting || !currentShop) return false;
+                const { t } = getBizT();
+                const reason = (lcReasonInput?.value || '').trim();
+                if (!reason) {
+                    setLifecycleError(t.lifecycle_err_reason_required || 'Укажите причину операции');
+                    lcReasonInput?.focus();
+                    return false;
+                }
+                if (lcAction === 'refund') {
+                    let hasSelected = false;
+                    (lcReceipt.receipt_items || []).forEach(it => {
+                        if ((lcSelections.get(String(it.id)) || 0) > 0 && it.id) hasSelected = true;
+                    });
+                    if (!hasSelected) {
+                        setLifecycleError(t.lifecycle_err_items_required || 'Выберите хотя бы одну позицию для возврата');
+                        return false;
+                    }
+                }
+                setLifecycleError('');
+                return true;
+            },
+            onConfirm: () => {
+                lcHoldApproved = true;
+                lcForm.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }));
+            },
+        });
+    }
+
     lcForm?.addEventListener('submit', async (e) => {
         e.preventDefault();
+        if (!lcHoldApproved) {
+            lcConfirmBtn?.focus();
+            return;
+        }
+        lcHoldApproved = false;
         if (!lcReceipt || lcSubmitting || !currentShop) return;
 
         const { t } = getBizT();
@@ -8216,7 +8252,7 @@ async function initBusinessPanel() {
                 }
             }
 
-            const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612200648');
+            const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612200659');
             const blob = buildXlsxBlob([
                 {
                     name: t.export_sheet_receipts || (currentLang !== 'ru' ? 'Receipts' : 'Чеки'),
@@ -8951,13 +8987,14 @@ async function initBusinessPanel() {
         }
     });
 
+    const openFirstReceiptModal = () => {
+        const openBtn = document.getElementById('open-create-receipt-btn');
+        if (openBtn) openBtn.click();
+    };
     const firstReceiptBtn = document.getElementById('create-first-receipt-btn');
-    if (firstReceiptBtn) {
-        firstReceiptBtn.addEventListener('click', () => {
-            const openBtn = document.getElementById('open-create-receipt-btn');
-            if (openBtn) openBtn.click();
-        });
-    }
+    if (firstReceiptBtn) firstReceiptBtn.addEventListener('click', openFirstReceiptModal);
+    const ghostReceiptCard = document.getElementById('ghost-create-receipt-card');
+    if (ghostReceiptCard) ghostReceiptCard.addEventListener('click', openFirstReceiptModal);
 
     function getMonday(date) {
         const d = new Date(date);

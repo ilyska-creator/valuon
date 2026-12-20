@@ -7437,3 +7437,183 @@ html.tg-miniapp .bottom-nav {
         grid-template-columns: 1fr;
     }
 }
+
+/* === Ghost Preview Empty States === */
+.empty-state-ghost {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.ghost-preview-card {
+    position: relative;
+    width: 100%;
+    max-width: 360px;
+    margin: 0 auto 1.25rem;
+    padding: 0.95rem 1.05rem;
+    border-radius: 16px;
+    border: 1.5px dashed var(--border);
+    background: var(--card-bg);
+    color: var(--text-main);
+    text-align: left;
+    text-decoration: none;
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+    opacity: 0.78;
+    box-shadow: 0 6px 20px rgba(15, 23, 42, 0.04);
+    transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
+    font-family: inherit;
+    overflow: hidden;
+}
+
+.ghost-preview-card::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, transparent 62%, rgba(248, 250, 252, 0.42) 100%);
+    pointer-events: none;
+    transition: opacity 0.22s ease;
+}
+
+[data-theme="dark"] .ghost-preview-card {
+    background: rgba(24, 24, 27, 0.65);
+    border-color: rgba(148, 163, 184, 0.28);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.24);
+}
+
+[data-theme="dark"] .ghost-preview-card::after {
+    background: linear-gradient(180deg, transparent 62%, rgba(9, 9, 11, 0.48) 100%);
+}
+
+.ghost-preview-card.is-clickable {
+    cursor: pointer;
+}
+
+.ghost-preview-card.is-clickable:hover,
+.ghost-preview-card.is-clickable:focus-visible {
+    opacity: 1;
+    border-color: var(--primary);
+    transform: translateY(-2px);
+    box-shadow: 0 12px 28px rgba(37, 99, 235, 0.12);
+    outline: none;
+}
+
+.ghost-preview-card.is-clickable:hover::after,
+.ghost-preview-card.is-clickable:focus-visible::after {
+    opacity: 0;
+}
+
+.ghost-preview-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    font-size: 0.76rem;
+    color: var(--text-muted);
+}
+
+.ghost-preview-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.38rem;
+    font-weight: 600;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.ghost-preview-pill {
+    font-size: 0.65rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    padding: 0.15rem 0.45rem;
+    border-radius: 999px;
+    background: rgba(148, 163, 184, 0.16);
+    color: var(--text-muted);
+    flex-shrink: 0;
+}
+
+.ghost-preview-main {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.75rem;
+}
+
+.ghost-preview-title {
+    font-size: 0.92rem;
+    font-weight: 600;
+    color: var(--text-main);
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.ghost-preview-price {
+    font-size: 0.94rem;
+    font-weight: 700;
+    color: var(--text-main);
+    font-variant-numeric: tabular-nums;
+    flex-shrink: 0;
+}
+
+.ghost-preview-bar {
+    height: 4px;
+    border-radius: 999px;
+    background: rgba(148, 163, 184, 0.22);
+    overflow: hidden;
+}
+
+.ghost-preview-bar > span {
+    display: block;
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #10b981, #34d399);
+}
+
+.ghost-preview-foot {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+}
+
+.ghost-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.28rem;
+    padding: 0.16rem 0.48rem;
+    border-radius: 6px;
+    font-size: 0.7rem;
+    font-weight: 600;
+    background: rgba(148, 163, 184, 0.14);
+    color: var(--text-muted);
+}
+
+.ghost-chip-ok {
+    background: rgba(16, 185, 129, 0.12);
+    color: #059669;
+}
+
+[data-theme="dark"] .ghost-chip-ok {
+    background: rgba(16, 185, 129, 0.18);
+    color: #34d399;
+}
+
+.ghost-chip-mono {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 0.68rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .ghost-preview-card {
+        transition: none;
+    }
+    .ghost-preview-card.is-clickable:hover {
+        transform: none;
+    }
+}

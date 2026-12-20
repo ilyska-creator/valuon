@@ -428,5 +428,8 @@
   "more_roadmap_desc": "Bald: Eigentumsübertragung, native POS-Terminals & mehr",
   "more_privacy_title": "Datenschutz & DSGVO",
   "more_privacy_desc": "EU-Hosting (Frankfurt), Datenrechte & Richtlinien",
-  "skip_to_content": "Zum Inhalt springen"
+  "skip_to_content": "Zum Inhalt springen",
+  "ghost_preview_badge": "Beispiel",
+  "business_empty_demo_cta": "Live-Demo-Beleg testen",
+  "hold_to_confirm_hint": "1,2 s halten"
 }

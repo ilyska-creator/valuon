@@ -1027,6 +1027,10 @@ html.scroll-locked {
     pointer-events: none;
 }
 
+.feature-bento-preview.is-beam-active .bento-receipt-divider::after {
+    animation: signatureBeamSweep 0.56s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
 @media (hover: hover) {
     .feature-bento-preview:hover .bento-receipt-divider::after {
         animation: signatureBeamSweep 0.56s cubic-bezier(0.22, 1, 0.36, 1) forwards;
@@ -1058,7 +1062,8 @@ html.scroll-locked {
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .feature-bento-preview:hover .bento-receipt-divider::after {
+    .feature-bento-preview:hover .bento-receipt-divider::after,
+    .feature-bento-preview.is-beam-active .bento-receipt-divider::after {
         animation: none !important;
     }
 }
@@ -1378,6 +1383,71 @@ html.scroll-locked {
 
 .timeline.is-revealed::after {
     transform: scaleX(1);
+}
+
+.timeline-beam {
+    position: absolute;
+    top: 24px;
+    left: 0;
+    right: 0;
+    height: 4px;
+    overflow: hidden;
+    pointer-events: none;
+    z-index: 0;
+    opacity: 0;
+}
+
+.timeline-beam::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 140px;
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, transparent 0%, rgba(96, 165, 250, 0.9) 45%, rgba(52, 211, 153, 0.98) 78%, transparent 100%);
+    filter: drop-shadow(0 0 8px rgba(52, 211, 153, 0.75));
+    transform: translateX(-160px);
+}
+
+.timeline.is-revealed .timeline-beam {
+    opacity: 1;
+}
+
+.timeline.is-revealed .timeline-beam::after {
+    animation: processSignatureBeam 4.4s cubic-bezier(0.35, 0, 0.25, 1) 0.95s infinite;
+}
+
+@keyframes processSignatureBeam {
+    0% {
+        opacity: 0;
+        transform: translateX(-160px);
+    }
+    8% {
+        opacity: 1;
+    }
+    34% {
+        opacity: 1;
+        transform: translateX(min(100vw, 1240px));
+    }
+    35%, 100% {
+        opacity: 0;
+        transform: translateX(min(100vw, 1240px));
+    }
+}
+
+@media (max-width: 768px) {
+    .timeline-beam {
+        display: none;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .timeline-beam,
+    .timeline-beam::after {
+        display: none !important;
+        animation: none !important;
+    }
 }
 
 .timeline-item {

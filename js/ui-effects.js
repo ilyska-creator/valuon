@@ -319,3 +319,288 @@ export function openQrFullscreen(imgSrc, caption = '') {
     document.body.appendChild(overlay);
     requestAnimationFrame(() => overlay.classList.add('is-open'));
 }
+
+// =========================================================================
+// Hold-to-Confirm (1.2s) for irreversible actions
+// =========================================================================
+
+let holdConfirmStylesInjected = false;
+
+function injectHoldConfirmStyles() {
+    if (holdConfirmStylesInjected || typeof document === 'undefined') return;
+    holdConfirmStylesInjected = true;
+    const style = document.createElement('style');
+    style.id = 'valuon-hold-confirm-styles';
+    style.textContent = `
+        .btn-hold-confirm {
+            position: relative;
+            overflow: hidden;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-touch-callout: none;
+            touch-action: none;
+            transition: transform 0.14s ease, border-color 0.16s ease, color 0.16s ease, background-color 0.16s ease;
+        }
+        .btn-hold-confirm > * {
+            position: relative;
+            z-index: 1;
+        }
+        .btn-hold-confirm::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: rgba(127, 29, 29, 0.48);
+            transform-origin: left center;
+            transform: scaleX(0);
+            transition: transform 0.14s ease-out;
+            pointer-events: none;
+            z-index: 0;
+        }
+        .btn-hold-confirm.btn-outline::before {
+            background: rgba(239, 68, 68, 0.24);
+        }
+        .btn-hold-confirm.btn-outline.is-holding {
+            border-color: rgba(239, 68, 68, 0.7);
+            color: #dc2626;
+        }
+        [data-theme="dark"] .btn-hold-confirm.btn-outline.is-holding {
+            color: #fca5a5;
+        }
+        .btn-hold-confirm.is-holding {
+            transform: scale(0.985);
+        }
+        .btn-hold-confirm.is-holding::before {
+            transform: scaleX(1);
+            transition: transform var(--hold-duration, 1200ms) linear;
+        }
+        .btn-hold-confirm.is-hold-short {
+            animation: valuonHoldShake 0.3s ease;
+        }
+        @keyframes valuonHoldShake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-4px); }
+            55% { transform: translateX(4px); }
+            80% { transform: translateX(-2px); }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .btn-hold-confirm.is-hold-short {
+                animation: none;
+            }
+            .btn-hold-confirm.is-holding {
+                transform: none;
+            }
+        }
+    `;
+    document.head.appendChild(style);
+}
+
+function getButtonTextTarget(btn, explicitLabelEl) {
+    if (explicitLabelEl) return explicitLabelEl;
+    const span = btn.querySelector('span');
+    return span || btn;
+}
+
+function flashShortHoldHint(btn, labelEl, hintText) {
+    btn.classList.remove('is-hold-short');
+    void btn.offsetWidth;
+    btn.classList.add('is-hold-short');
+    haptic('selection');
+
+    const target = getButtonTextTarget(btn, labelEl);
+    if (!target || !hintText) return;
+
+    if (btn._holdHintTimer) {
+        clearTimeout(btn._holdHintTimer);
+        btn._holdHintTimer = null;
+    } else {
+        btn._holdOrigText = target.textContent;
+    }
+    target.textContent = hintText;
+    btn._holdHintTimer = setTimeout(() => {
+        btn._holdHintTimer = null;
+        if (btn.isConnected && !btn.disabled && typeof btn._holdOrigText === 'string') {
+            target.textContent = btn._holdOrigText;
+        }
+        delete btn._holdOrigText;
+        btn.classList.remove('is-hold-short');
+    }, 1450);
+}
+
+function restoreHintIfActive(btn, labelEl) {
+    if (!btn._holdHintTimer) return;
+    clearTimeout(btn._holdHintTimer);
+    btn._holdHintTimer = null;
+    const target = getButtonTextTarget(btn, labelEl);
+    if (target && typeof btn._holdOrigText === 'string') {
+        target.textContent = btn._holdOrigText;
+    }
+    delete btn._holdOrigText;
+    btn.classList.remove('is-hold-short');
+}
+
+export function attachHoldToConfirm(btn, {
+    duration = 1200,
+    canStart = () => true,
+    getHintText = () => 'Hold 1.2s',
+    labelEl = null,
+    onConfirm = () => {},
+} = {}) {
+    if (!btn || btn._holdConfirmBound) return;
+    btn._holdConfirmBound = true;
+    injectHoldConfirmStyles();
+
+    btn.classList.add('btn-hold-confirm');
+    btn.style.setProperty('--hold-duration', `${duration}ms`);
+
+    let holdTimer = null;
+    let holding = false;
+    let confirmed = false;
+
+    const cancelHold = (showHint) => {
+        if (!holding) return;
+        holding = false;
+        if (holdTimer) {
+            clearTimeout(holdTimer);
+            holdTimer = null;
+        }
+        btn.classList.remove('is-holding');
+        if (showHint && !confirmed && !btn.disabled) {
+            flashShortHoldHint(btn, labelEl, getHintText(btn));
+        }
+    };
+
+    const startHold = () => {
+        if (holding || btn.disabled) return;
+        if (typeof canStart === 'function' && !canStart(btn)) return;
+        restoreHintIfActive(btn, labelEl);
+        holding = true;
+        confirmed = false;
+        haptic('light');
+        btn.classList.remove('is-holding');
+        void btn.offsetWidth;
+        btn.classList.add('is-holding');
+
+        holdTimer = setTimeout(() => {
+            holdTimer = null;
+            holding = false;
+            confirmed = true;
+            btn.classList.remove('is-holding');
+            haptic('warning');
+            onConfirm(btn);
+        }, duration);
+    };
+
+    btn.addEventListener('click', (e) => {
+        e.preventDefault();
+    });
+    btn.addEventListener('contextmenu', (e) => {
+        if (holding) e.preventDefault();
+    });
+    btn.addEventListener('pointerdown', (e) => {
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
+        startHold();
+    });
+    btn.addEventListener('pointerup', () => cancelHold(true));
+    btn.addEventListener('pointercancel', () => cancelHold(false));
+    btn.addEventListener('pointerleave', () => cancelHold(true));
+    btn.addEventListener('blur', () => cancelHold(false));
+
+    btn.addEventListener('keydown', (e) => {
+        if ((e.key === 'Enter' || e.key === ' ') && !e.repeat) {
+            e.preventDefault();
+            startHold();
+        }
+    });
+    btn.addEventListener('keyup', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+            cancelHold(true);
+        }
+    });
+}
+
+export function bindDelegatedHoldToConfirm(container, selector, {
+    duration = 1200,
+    canStart = () => true,
+    getHintText = () => 'Hold 1.2s',
+    onConfirm = () => {},
+} = {}) {
+    if (!container || container._delegatedHoldBound) return;
+    container._delegatedHoldBound = true;
+    injectHoldConfirmStyles();
+
+    let activeBtn = null;
+    let holdTimer = null;
+    let confirmed = false;
+
+    const cancelActive = (showHint) => {
+        if (!activeBtn) return;
+        const btn = activeBtn;
+        activeBtn = null;
+        if (holdTimer) {
+            clearTimeout(holdTimer);
+            holdTimer = null;
+        }
+        btn.classList.remove('is-holding');
+        if (showHint && !confirmed && !btn.disabled && btn.isConnected) {
+            flashShortHoldHint(btn, null, getHintText(btn));
+        }
+    };
+
+    const startForBtn = (btn) => {
+        if (!btn || btn.disabled || activeBtn === btn) return;
+        if (typeof canStart === 'function' && !canStart(btn)) return;
+        cancelActive(false);
+        restoreHintIfActive(btn, null);
+        btn.classList.add('btn-hold-confirm');
+        btn.style.setProperty('--hold-duration', `${duration}ms`);
+        activeBtn = btn;
+        confirmed = false;
+        haptic('light');
+        btn.classList.remove('is-holding');
+        void btn.offsetWidth;
+        btn.classList.add('is-holding');
+
+        holdTimer = setTimeout(() => {
+            holdTimer = null;
+            const targetBtn = activeBtn;
+            activeBtn = null;
+            confirmed = true;
+            if (targetBtn) {
+                targetBtn.classList.remove('is-holding');
+                haptic('warning');
+                onConfirm(targetBtn);
+            }
+        }, duration);
+    };
+
+    container.addEventListener('click', (e) => {
+        const btn = e.target?.closest?.(selector);
+        if (btn) e.preventDefault();
+    });
+    container.addEventListener('pointerdown', (e) => {
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
+        const btn = e.target?.closest?.(selector);
+        if (btn) startForBtn(btn);
+    });
+    container.addEventListener('pointerup', () => cancelActive(true));
+    container.addEventListener('pointercancel', () => cancelActive(false));
+    container.addEventListener('pointerout', (e) => {
+        if (activeBtn && !activeBtn.contains(e.relatedTarget)) {
+            cancelActive(true);
+        }
+    });
+    container.addEventListener('keydown', (e) => {
+        if ((e.key === 'Enter' || e.key === ' ') && !e.repeat) {
+            const btn = e.target?.closest?.(selector);
+            if (btn) {
+                e.preventDefault();
+                startForBtn(btn);
+            }
+        }
+    });
+    container.addEventListener('keyup', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+            cancelActive(true);
+        }
+    });
+}
