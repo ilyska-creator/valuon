@@ -156,5 +156,19 @@
   "verify_shop_owner_refund_void": "Erstattung / Storno",
   "verify_shop_owner_open_biz": "Im Business-Panel öffnen",
   "window_drop_title": "Beleg ablegen, um Echtheit zu prüfen",
-  "window_drop_subtitle": "JPG, PNG, WebP oder PDF — bis zu 10 MB"
+  "window_drop_subtitle": "JPG, PNG, WebP oder PDF — bis zu 10 MB",
+  "claim_google_btn": "Mit Google fortfahren",
+  "claim_google_err": "Google-Anmeldung fehlgeschlagen. Bitte nutzen Sie den E-Mail-Link.",
+  "claim_or_email": "oder per E-Mail speichern (ohne Passwort)",
+  "claim_magic_email_ph": "name@email.de",
+  "claim_magic_btn": "Link senden",
+  "claim_magic_sending": "Senden…",
+  "claim_magic_sent_title": "Postfach prüfen!",
+  "claim_magic_sent_desc": "Tippen Sie auf den Link in Ihrer E-Mail — dieser Beleg wird automatisch gespeichert.",
+  "claim_magic_sent_toast": "Anmeldelink gesendet! Prüfen Sie Ihr Postfach.",
+  "claim_magic_change_email": "Ändern",
+  "claim_magic_invalid_email": "Bitte geben Sie eine gültige E-Mail-Adresse ein",
+  "claim_magic_rate_limit": "Bitte warten Sie eine Minute, bevor Sie einen neuen Link anfordern.",
+  "claim_magic_err": "Link konnte nicht gesendet werden. Nutzen Sie Google oder Passwort.",
+  "claim_register_password_link": "Mit Passwort"
 }

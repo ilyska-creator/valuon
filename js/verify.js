@@ -1,8 +1,9 @@
-import { supabase, SUPABASE_URL } from './supabase-client.js?v=202612201211';
-import { logError, copyTextToClipboard } from './security.js?v=202612201211';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612201211';
-import { morphCopyButton, haptic, attachWindowFileDrop } from './ui-effects.js?v=202612201211';
-import './telegram-miniapp.js?v=202612201211';
+import { supabase, SUPABASE_URL } from './supabase-client.js?v=202612201231';
+import { logError, copyTextToClipboard } from './security.js?v=202612201231';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612201231';
+import { morphCopyButton, haptic, attachWindowFileDrop } from './ui-effects.js?v=202612201231';
+import { mountGoogleGsi } from './google-gsi.js?v=202612201231';
+import './telegram-miniapp.js?v=202612201231';
 
 const verifyTabsWrap = document.querySelector('.verify-tabs');
 const verifyTabIndicatorEl = document.getElementById('verify-tab-indicator');
@@ -37,7 +38,20 @@ const claimBtn = document.getElementById('verify-claim-btn');
 const claimBtnLabel = document.getElementById('verify-claim-btn-label');
 const claimRegisterBtn = document.getElementById('verify-claim-register-btn');
 const claimLoginBtn = document.getElementById('verify-claim-login-btn');
+const claimOpenModalBtn = document.getElementById('verify-claim-open-modal-btn');
+const claimModalEl = document.getElementById('verify-claim-modal');
+const claimModalCloseBtn = document.getElementById('verify-claim-modal-close');
+const verifyGoogleGsiSlot = document.getElementById('verify-google-gsi-slot');
+const verifyGoogleFallbackBtn = document.getElementById('verify-google-fallback-btn');
+const verifyMagicForm = document.getElementById('verify-magic-form');
+const verifyMagicEmailInput = document.getElementById('verify-magic-email');
+const verifyMagicBtn = document.getElementById('verify-magic-btn');
+const verifyMagicBtnLabel = document.getElementById('verify-magic-btn-label');
+const verifyMagicSentEl = document.getElementById('verify-magic-sent');
+const verifyMagicResetBtn = document.getElementById('verify-magic-reset-btn');
 const alreadyClaimedNoteEl = document.getElementById('verify-already-claimed-note');
+let verifyGsiMounted = false;
+let magicLinkSending = false;
 const VERIFY_SESSION_CLAIM_KEY = 'valuon-verify-claim-token';
 const VERIFY_SESSION_SHORT_KEY = 'valuon-verify-last-short';
 let lastVerifiedSig = '';
@@ -202,6 +216,8 @@ function resetClaimState({ clearStorage = false } = {}) {
     if (claimHeaderEl) claimHeaderEl.style.display = '';
     if (claimActionsAuthedEl) claimActionsAuthedEl.style.display = 'none';
     if (claimActionsGuestEl) claimActionsGuestEl.style.display = 'none';
+    if (verifyMagicForm) verifyMagicForm.style.display = '';
+    if (verifyMagicSentEl) verifyMagicSentEl.style.display = 'none';
     if (claimDoneEl) claimDoneEl.style.display = 'none';
     if (alreadyClaimedNoteEl) alreadyClaimedNoteEl.style.display = 'none';
 }
@@ -279,6 +295,170 @@ async function performWalkinClaim() {
 
 claimBtn?.addEventListener('click', () => {
     performWalkinClaim();
+});
+
+function openVerifyClaimModal() {
+    if (!claimModalEl) return;
+    const redir = encodeURIComponent(buildClaimRedirectParam());
+    if (claimRegisterBtn) claimRegisterBtn.href = `/register?redirect=${redir}`;
+    if (claimLoginBtn) claimLoginBtn.href = `/login?redirect=${redir}`;
+    claimModalEl.classList.add('is-open');
+    claimModalEl.setAttribute('aria-hidden', 'false');
+    document.documentElement.classList.add('verify-modal-open');
+    requestAnimationFrame(() => {
+        ensureVerifyGoogleGsiMounted();
+    });
+}
+
+function closeVerifyClaimModal() {
+    if (!claimModalEl) return;
+    claimModalEl.classList.remove('is-open');
+    claimModalEl.setAttribute('aria-hidden', 'true');
+    document.documentElement.classList.remove('verify-modal-open');
+}
+
+claimOpenModalBtn?.addEventListener('click', () => {
+    openVerifyClaimModal();
+});
+
+ctaBtn?.addEventListener('click', (e) => {
+    if (!isUserSignedIn && claimModalEl) {
+        e.preventDefault();
+        openVerifyClaimModal();
+    }
+});
+
+claimModalCloseBtn?.addEventListener('click', closeVerifyClaimModal);
+claimModalEl?.addEventListener('click', (e) => {
+    if (e.target === claimModalEl) closeVerifyClaimModal();
+});
+window.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && claimModalEl?.classList.contains('is-open')) {
+        closeVerifyClaimModal();
+    }
+});
+
+async function ensureVerifyGoogleGsiMounted() {
+    if (verifyGsiMounted || !verifyGoogleGsiSlot || !verifyGoogleFallbackBtn) return;
+    verifyGsiMounted = true;
+    const mounted = await mountGoogleGsi({
+        slotEl: verifyGoogleGsiSlot,
+        fallbackBtn: verifyGoogleFallbackBtn,
+        supabase,
+        getRedirectUrl: () => buildClaimRedirectParam(),
+        onSuccess: async () => {
+            closeVerifyClaimModal();
+            await checkVerifySession();
+            if (lastClaimable && pendingClaimToken) {
+                pendingAutoClaim = true;
+                updateVerifyCta(true);
+                if (!claimingNow) {
+                    await performWalkinClaim();
+                }
+            } else {
+                window.location.href = '/dashboard#view-receipts';
+            }
+        },
+        onError: (err) => {
+            logError('verify:googleGsi', err);
+            window.showToast?.(window.t('claim_google_err') || 'Google sign-in failed. Please try email link instead.', 'error');
+        },
+    });
+    if (!mounted) {
+        verifyGoogleGsiSlot.classList.add('hidden');
+        verifyGoogleFallbackBtn.classList.remove('hidden');
+    }
+}
+
+verifyGoogleFallbackBtn?.addEventListener('click', async () => {
+    verifyGoogleFallbackBtn.disabled = true;
+    try {
+        const redirectTo = window.location.origin + buildClaimRedirectParam();
+        const { error } = await supabase.auth.signInWithOAuth({
+            provider: 'google',
+            options: { redirectTo },
+        });
+        if (error) throw error;
+    } catch (err) {
+        logError('verify:googleOAuth', err);
+        verifyGoogleFallbackBtn.disabled = false;
+        window.showToast?.(window.t('claim_google_err') || 'Google sign-in failed. Please try email link instead.', 'error');
+    }
+});
+
+verifyMagicResetBtn?.addEventListener('click', () => {
+    if (verifyMagicSentEl) verifyMagicSentEl.style.display = 'none';
+    if (verifyMagicForm) verifyMagicForm.style.display = '';
+    verifyMagicEmailInput?.focus();
+});
+
+verifyMagicForm?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (magicLinkSending) return;
+    const email = (verifyMagicEmailInput?.value || '').trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
+        window.showToast?.(window.t('claim_magic_invalid_email') || 'Please enter a valid email address', 'warning');
+        verifyMagicEmailInput?.focus();
+        return;
+    }
+    magicLinkSending = true;
+    if (verifyMagicBtn) verifyMagicBtn.disabled = true;
+    if (verifyMagicBtnLabel) {
+        verifyMagicBtnLabel.textContent = window.t('claim_magic_sending') || 'Sending…';
+    }
+    try {
+        const emailRedirectTo = window.location.origin + buildClaimRedirectParam();
+        const { error } = await supabase.auth.signInWithOtp({
+            email,
+            options: {
+                emailRedirectTo,
+                shouldCreateUser: true,
+            },
+        });
+        if (error) throw error;
+        if (verifyMagicForm) verifyMagicForm.style.display = 'none';
+        if (verifyMagicSentEl) verifyMagicSentEl.style.display = '';
+        haptic([10, 30, 12]);
+        window.showToast?.(window.t('claim_magic_sent_toast') || 'Sign-in link sent! Check your inbox.', 'success');
+    } catch (err) {
+        logError('verify:magicLink', err);
+        const msg = String(err?.message || '').toLowerCase();
+        if (msg.includes('rate') || msg.includes('seconds') || Number(err?.status) === 429) {
+            window.showToast?.(window.t('claim_magic_rate_limit') || 'Please wait a minute before requesting another link.', 'warning');
+        } else {
+            window.showToast?.(window.t('claim_magic_err') || 'Could not send link. Please try Google or sign in with password.', 'error');
+        }
+    } finally {
+        magicLinkSending = false;
+        if (verifyMagicBtn) verifyMagicBtn.disabled = false;
+        if (verifyMagicBtnLabel) {
+            verifyMagicBtnLabel.textContent = window.t('claim_magic_btn') || 'Send link';
+        }
+    }
+});
+
+supabase.auth.onAuthStateChange(async (event, session) => {
+    if ((event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED') && session?.access_token) {
+        isUserSignedIn = true;
+        currentAccessToken = session.access_token;
+        closeVerifyClaimModal();
+        // Strip leftover #access_token=... hash once Supabase has consumed it
+        if (/#(?:[^&]*&)?access_token=/i.test(window.location.hash || '')) {
+            try {
+                window.history.replaceState(null, '', window.location.pathname + window.location.search);
+            } catch (_) { /* ignore */ }
+        }
+        if (lastResultData) {
+            updateVerifyCta(true);
+            if (lastClaimable && pendingClaimToken && pendingAutoClaim && !claimingNow) {
+                await performWalkinClaim();
+            }
+        }
+    } else if (event === 'SIGNED_OUT') {
+        isUserSignedIn = false;
+        currentAccessToken = '';
+        if (lastResultData) updateVerifyCta(true);
+    }
 });
 
 function updateClaimCard(visible) {
@@ -2570,17 +2750,25 @@ async function verifyReceiptByHash(fiscalHash, opts = {}) {
         } catch (_) { /* ignore */ }
     }
 
+    const hasAuthCallback = /[#&](?:access_token|refresh_token|type=magiclink|error_description)=/i.test(rawHash)
+        || /[?&]code=[^&]+/i.test(rawSearch);
+
     if (urlSig || queryShort || urlClaim || autoClaim) {
         try {
             const cleanParams = new URLSearchParams(window.location.search);
             ['sig', 'seg', 'signature', 'hash', 'r', 'claim', 'c', 'autoclaim'].forEach((k) => cleanParams.delete(k));
             const nextSearch = cleanParams.toString();
-            const nextUrl = window.location.pathname + (nextSearch ? `?${nextSearch}` : '');
+            // Preserve #access_token hash until Supabase Auth consumes the magic link session
+            const preserveHash = hasAuthCallback ? rawHash : '';
+            const nextUrl = window.location.pathname + (nextSearch ? `?${nextSearch}` : '') + preserveHash;
             window.history.replaceState(null, '', nextUrl);
         } catch (_) { /* ignore */ }
     }
     (async () => {
         try { await window.i18n?.ready; } catch (_) { /* ignore */ }
+        if (hasAuthCallback) {
+            try { await checkVerifySession(); } catch (_) { /* ignore */ }
+        }
         verifyReceiptByHash(sig || '', { shortCode });
     })();
 })();

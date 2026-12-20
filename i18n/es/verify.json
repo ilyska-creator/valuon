@@ -156,5 +156,19 @@
   "verify_shop_owner_refund_void": "Reembolsar / Anular",
   "verify_shop_owner_open_biz": "Abrir en Business",
   "window_drop_title": "Suelta el recibo para verificar su autenticidad",
-  "window_drop_subtitle": "JPG, PNG, WebP o PDF — hasta 10 MB"
+  "window_drop_subtitle": "JPG, PNG, WebP o PDF — hasta 10 MB",
+  "claim_google_btn": "Continuar con Google",
+  "claim_google_err": "Error al iniciar sesión con Google. Prueba con el enlace por correo.",
+  "claim_or_email": "o guardar con tu correo (sin contraseña)",
+  "claim_magic_email_ph": "tu@email.com",
+  "claim_magic_btn": "Enviar enlace",
+  "claim_magic_sending": "Enviando…",
+  "claim_magic_sent_title": "¡Revisa tu correo!",
+  "claim_magic_sent_desc": "Pulsa el enlace que te enviamos — este recibo se guardará automáticamente.",
+  "claim_magic_sent_toast": "¡Enlace enviado! Revisa tu correo.",
+  "claim_magic_change_email": "Cambiar",
+  "claim_magic_invalid_email": "Introduce un correo electrónico válido",
+  "claim_magic_rate_limit": "Espera un minuto antes de solicitar otro enlace.",
+  "claim_magic_err": "No se pudo enviar el enlace. Prueba con Google o contraseña.",
+  "claim_register_password_link": "Con contraseña"
 }

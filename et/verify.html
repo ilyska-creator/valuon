@@ -7,7 +7,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
     <script>(function(){var L=["en","et","de","fr","es","ru"];function n(v){var c=String(v||"").toLowerCase().split(/[-_]/)[0];return L.indexOf(c)!==-1?c:"";}function d(){try{var a=(navigator.languages&&navigator.languages.length)?navigator.languages:[navigator.language||""];for(var i=0;i<a.length;i++){var m=n(a[i]);if(m)return m;}}catch(_){}return"en";}function g(){var u=/^\/(et|de|fr|es|ru)(?:\/|$)/i.exec(location.pathname||"");if(u)return u[1].toLowerCase();try{var s=n(localStorage.getItem("valuon-lang"));if(s)return s;}catch(_){}return d();}window.getValuonLang=g;try{document.documentElement.lang=g();}catch(_){}})();</script>
-    <script defer src="/js/i18n.js?v=202612201211" data-i18n-ns="verify"></script>
+    <script defer src="/js/i18n.js?v=202612201231" data-i18n-ns="verify"></script>
     <title>Kontrolli digitaalset kviitungit QR-koodi või PDF-iga — Valuon</title>
     <meta name="description"
         content="Kontrolli mis tahes Valuoni digitaalse kviitungi ehtsust sekunditega, skannides QR-koodi või laadides üles foto või PDF-i. Põhineb Ed25519 krüptograafial.">
@@ -114,10 +114,10 @@
             }
         })();
     </script>
-    <link rel="stylesheet" href="/css/style.css?v=202612201211">
-    <link rel="stylesheet" href="/css/auth.css?v=202612201211">
-    <link rel="stylesheet" href="/css/verify.css?v=202612201211">
-    <link rel="stylesheet" href="/css/toast.css?v=202612201211">
+    <link rel="stylesheet" href="/css/style.css?v=202612201231">
+    <link rel="stylesheet" href="/css/auth.css?v=202612201231">
+    <link rel="stylesheet" href="/css/verify.css?v=202612201231">
+    <link rel="stylesheet" href="/css/toast.css?v=202612201231">
     <script defer src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"
         integrity="sha384-hStSInNIZ8ljtOVrmrgf7zdHMapaLBWoSnPTtF0nzsybp4+LuhDz6sHuEVpWIX8o"
         crossorigin="anonymous"></script>
@@ -398,11 +398,10 @@
                         </button>
                     </div>
                     <div id="verify-claim-actions-guest" class="verify-claim-actions" style="display:none">
-                        <a id="verify-claim-register-btn" href="/register" class="btn btn-primary verify-auth-btn" style="text-decoration:none;">
-                            <i class="fa-solid fa-user-plus" aria-hidden="true"></i>
+                        <button type="button" id="verify-claim-open-modal-btn" class="btn btn-primary verify-auth-btn">
+                            <i class="fa-solid fa-shield-halved" aria-hidden="true"></i>
                             <span data-i18n="claim_register_btn">Salvesta tasuta Valuoni</span>
-                        </a>
-                        <a id="verify-claim-login-btn" href="/login" class="verify-claim-login-link" data-i18n="claim_login_link">Konto on juba olemas? Logi sisse</a>
+                        </button>
                     </div>
                     <div id="verify-claim-done" class="verify-claim-done" style="display:none">
                         <div class="verify-claim-done-row">
@@ -459,10 +458,70 @@
         </div>
     </main>
 
+    <!-- Responsive Save Warranty & Sign-In Modal (Centered on Desktop, Bottom-Sheet on Mobile) -->
+    <div id="verify-claim-modal" class="verify-claim-modal-overlay" role="dialog" aria-modal="true"
+        aria-labelledby="verify-claim-modal-title" aria-hidden="true">
+        <div class="verify-claim-modal">
+            <div class="verify-claim-modal-handle" aria-hidden="true"></div>
+            <div class="verify-claim-modal-head">
+                <div class="verify-claim-modal-title-wrap">
+                    <span class="verify-claim-icon" aria-hidden="true"><i class="fa-solid fa-shield-halved"></i></span>
+                    <div>
+                        <h3 id="verify-claim-modal-title" data-i18n="claim_card_title">Salvesta see tšekk oma Valuoni</h3>
+                        <p data-i18n="claim_card_desc">Siduge tšekk oma kontoga, et säilitada garantiimeeldetuletused ja ostutõend igaveseks.</p>
+                    </div>
+                </div>
+                <button type="button" id="verify-claim-modal-close" class="verify-claim-modal-close" aria-label="Close">
+                    <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+                </button>
+            </div>
+
+            <div class="verify-claim-actions">
+                <div id="verify-google-gsi-slot" class="verify-google-gsi-slot hidden"></div>
+                <button type="button" id="verify-google-fallback-btn" class="btn btn-outline verify-google-btn">
+                    <svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true">
+                        <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+                        <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+                        <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
+                        <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
+                    </svg>
+                    <span data-i18n="claim_google_btn">Jätka Google&#x27;iga</span>
+                </button>
+
+                <div class="verify-claim-or"><span data-i18n="claim_or_email">või salvesta e-postiga (paroolita)</span></div>
+
+                <form id="verify-magic-form" class="verify-magic-form" novalidate>
+                    <input type="email" id="verify-magic-email" class="verify-magic-input"
+                        autocomplete="email" inputmode="email"
+                        data-i18n-placeholder="claim_magic_email_ph" placeholder="sina@email.ee" required>
+                    <button type="submit" id="verify-magic-btn" class="btn btn-primary verify-magic-btn">
+                        <i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i>
+                        <span id="verify-magic-btn-label" data-i18n="claim_magic_btn">Saada link</span>
+                    </button>
+                </form>
+
+                <div id="verify-magic-sent" class="verify-magic-sent" style="display:none" role="status">
+                    <i class="fa-solid fa-envelope-circle-check" aria-hidden="true"></i>
+                    <div class="verify-magic-sent-body">
+                        <strong data-i18n="claim_magic_sent_title">Kontrolli oma postkasti!</strong>
+                        <p id="verify-magic-sent-desc" data-i18n="claim_magic_sent_desc">Ava e-kirjas olev link — see tšekk salvestatakse automaatselt.</p>
+                    </div>
+                    <button type="button" id="verify-magic-reset-btn" class="verify-magic-reset" data-i18n="claim_magic_change_email">Muuda</button>
+                </div>
+
+                <div class="verify-claim-footer-links">
+                    <a id="verify-claim-login-btn" href="/login" class="verify-claim-login-link" data-i18n="claim_login_link">Konto on juba olemas? Logi sisse</a>
+                    <span aria-hidden="true">·</span>
+                    <a id="verify-claim-register-btn" href="/register" class="verify-claim-login-link" data-i18n="claim_register_password_link">Parooliga</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <div id="toast-container" class="toast-container"></div>
-    <script defer src="/js/toast.js?v=202612201211"></script>
-    <script defer src="/js/theme.js?v=202612201211"></script>
-    <script defer src="/js/rotating-loader.js?v=202612201211"></script>
+    <script defer src="/js/toast.js?v=202612201231"></script>
+    <script defer src="/js/theme.js?v=202612201231"></script>
+    <script defer src="/js/rotating-loader.js?v=202612201231"></script>
     <script>
         (function () {
             var items = document.querySelectorAll('[data-animate]');
@@ -484,13 +543,13 @@
             });
         })();
     </script>
-    <script defer src="/js/currencies.js?v=202612201211"></script>
-    <script type="module" src="/js/verify.js?v=202612201211"></script>
-    <script defer src="/js/cookie-banner.js?v=202612201211"></script>
+    <script defer src="/js/currencies.js?v=202612201231"></script>
+    <script type="module" src="/js/verify.js?v=202612201231"></script>
+    <script defer src="/js/cookie-banner.js?v=202612201231"></script>
     <script>  window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
     </script>
     <script defer src="/_vercel/insights/script.js"></script>
-    <script defer src="/js/pwa.js?v=202612201211"></script>
+    <script defer src="/js/pwa.js?v=202612201231"></script>
 </body>
 
 </html>

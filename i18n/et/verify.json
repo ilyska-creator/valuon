@@ -156,5 +156,19 @@
   "verify_shop_owner_refund_void": "Tagastus / Tühista",
   "verify_shop_owner_open_biz": "Ava äripaneelis",
   "window_drop_title": "Lohista tšekk siia ehtsuse kontrollimiseks",
-  "window_drop_subtitle": "JPG, PNG, WebP või PDF — kuni 10 MB"
+  "window_drop_subtitle": "JPG, PNG, WebP või PDF — kuni 10 MB",
+  "claim_google_btn": "Jätka Google'iga",
+  "claim_google_err": "Google'iga sisselogimine ebaõnnestus. Proovi e-posti linki.",
+  "claim_or_email": "või salvesta e-postiga (paroolita)",
+  "claim_magic_email_ph": "sina@email.ee",
+  "claim_magic_btn": "Saada link",
+  "claim_magic_sending": "Saatmine…",
+  "claim_magic_sent_title": "Kontrolli oma postkasti!",
+  "claim_magic_sent_desc": "Ava e-kirjas olev link — see tšekk salvestatakse automaatselt.",
+  "claim_magic_sent_toast": "Link saadetud! Kontrolli oma postkasti.",
+  "claim_magic_change_email": "Muuda",
+  "claim_magic_invalid_email": "Sisesta kehtiv e-posti aadress",
+  "claim_magic_rate_limit": "Oota enne uue lingi saatmist üks minut.",
+  "claim_magic_err": "Lingi saatmine ebaõnnestus. Proovi Google'it või parooli.",
+  "claim_register_password_link": "Parooliga"
 }

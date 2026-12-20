@@ -6,8 +6,9 @@
 // - Per-shop daily quota (30/day)
 // - Resend (primary) -> Brevo (fallback, capped at 150/day globally to protect Supabase Auth emails)
 
-const SHOP_DAILY_EMAIL_LIMIT = 30;
-const BREVO_FALLBACK_GLOBAL_CAP = 150;
+const DEFAULT_SHOP_DAILY_EMAIL_LIMIT = 30;
+const MAX_SHOP_DAILY_EMAIL_LIMIT = 5000;
+const DEFAULT_BREVO_FALLBACK_GLOBAL_CAP = 150;
 const EMAIL_TIMEOUT_MS = 6500;
 const DEFAULT_APP_URL = "https://valuon.online";
 const DEFAULT_REPLY_TO = "support@valuon.online";
@@ -29,6 +30,7 @@ export interface SendReceiptEmailParams {
   shopName: string;
   shopCountry?: string | null;
   shopLogoPath?: string | null;
+  dailyEmailLimit?: number | null;
   lang?: string | null;
   replyTo?: string | null;
   toEmail: string | null | undefined;
@@ -497,21 +499,39 @@ export async function sendReceiptEmailWithQuota(
   const shopReplyTo = sanitizeReplyTo(params.replyTo);
   const replyTo = shopReplyTo || sanitizeReplyTo(Deno.env.get("RECEIPT_EMAIL_REPLY_TO")) || DEFAULT_REPLY_TO;
 
+  const rawShopLimit = params.dailyEmailLimit;
+  const resolvedDailyLimit = (typeof rawShopLimit === "number" && Number.isFinite(rawShopLimit))
+    ? Math.max(0, Math.min(MAX_SHOP_DAILY_EMAIL_LIMIT, Math.trunc(rawShopLimit)))
+    : DEFAULT_SHOP_DAILY_EMAIL_LIMIT;
+  const rawBrevoCap = Number(Deno.env.get("BREVO_FALLBACK_GLOBAL_CAP") || "");
+  const brevoGlobalCap = Number.isFinite(rawBrevoCap) && rawBrevoCap >= 0
+    ? Math.trunc(rawBrevoCap)
+    : DEFAULT_BREVO_FALLBACK_GLOBAL_CAP;
+
+  if (resolvedDailyLimit === 0) {
+    return {
+      sent: false,
+      provider: null,
+      reason: "daily_limit_reached",
+      quota: { used: 0, limit: 0 },
+    };
+  }
+
   let quotaUsed = 0;
-  let quotaLimit = SHOP_DAILY_EMAIL_LIMIT;
+  let quotaLimit = resolvedDailyLimit;
   let brevoGlobalUsed = 0;
 
   try {
     const { data: qData, error: qErr } = await serviceClient.rpc("reserve_receipt_email_quota", {
       p_shop_id: params.shopId,
-      p_daily_limit: SHOP_DAILY_EMAIL_LIMIT,
+      p_daily_limit: resolvedDailyLimit,
     });
     if (qErr || !qData) {
       console.error("[receipt-email] quota rpc error:", qErr);
       return { sent: false, provider: null, reason: "quota_unavailable" };
     }
     quotaUsed = Number(qData.used ?? 0);
-    quotaLimit = Number(qData.limit ?? SHOP_DAILY_EMAIL_LIMIT);
+    quotaLimit = Number(qData.limit ?? resolvedDailyLimit);
     brevoGlobalUsed = Number(qData.brevo_global_used ?? 0);
 
     if (qData.allowed !== true) {
@@ -540,7 +560,7 @@ export async function sendReceiptEmailWithQuota(
       }
     }
 
-    if (!sent && brevoKey && brevoGlobalUsed < BREVO_FALLBACK_GLOBAL_CAP) {
+    if (!sent && brevoKey && brevoGlobalUsed < brevoGlobalCap) {
       const ok = await sendViaBrevo(brevoKey, from, replyTo, toEmail, subject, html, text);
       if (ok) {
         sent = true;

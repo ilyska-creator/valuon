@@ -156,5 +156,19 @@
   "verify_shop_owner_refund_void": "Rembourser / Annuler",
   "verify_shop_owner_open_biz": "Ouvrir dans Business",
   "window_drop_title": "Déposez le reçu pour vérifier son authenticité",
-  "window_drop_subtitle": "JPG, PNG, WebP ou PDF — jusqu'à 10 Mo"
+  "window_drop_subtitle": "JPG, PNG, WebP ou PDF — jusqu'à 10 Mo",
+  "claim_google_btn": "Continuer avec Google",
+  "claim_google_err": "Échec de la connexion Google. Essayez le lien par e-mail.",
+  "claim_or_email": "ou enregistrer par e-mail (sans mot de passe)",
+  "claim_magic_email_ph": "vous@email.fr",
+  "claim_magic_btn": "Envoyer le lien",
+  "claim_magic_sending": "Envoi…",
+  "claim_magic_sent_title": "Vérifiez votre boîte mail !",
+  "claim_magic_sent_desc": "Touchez le lien envoyé par e-mail — ce reçu sera enregistré automatiquement.",
+  "claim_magic_sent_toast": "Lien envoyé ! Vérifiez votre boîte mail.",
+  "claim_magic_change_email": "Modifier",
+  "claim_magic_invalid_email": "Veuillez saisir une adresse e-mail valide",
+  "claim_magic_rate_limit": "Veuillez patienter une minute avant de renvoyer un lien.",
+  "claim_magic_err": "Impossible d'envoyer le lien. Essayez Google ou le mot de passe.",
+  "claim_register_password_link": "Avec mot de passe"
 }
