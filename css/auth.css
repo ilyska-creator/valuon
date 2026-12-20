@@ -1187,6 +1187,14 @@ html:not([data-theme="dark"]) .auth-body::before {
     align-items: center;
     min-height: 44px;
     transition: opacity 0.2s ease;
+    /* Keep iframe color-scheme aligned with Google's GSI document so browsers render a transparent canvas in dark mode */
+    color-scheme: light;
+}
+
+.google-gsi-slot iframe {
+    color-scheme: light !important;
+    background: transparent !important;
+    border-radius: 999px;
 }
 
 .google-gsi-slot.hidden {

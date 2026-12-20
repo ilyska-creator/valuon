@@ -781,6 +781,30 @@ html.scroll-locked {
     z-index: 1;
 }
 
+@keyframes heroMaskReveal {
+    0% {
+        opacity: 0;
+        clip-path: inset(0 0 100% 0);
+        transform: translateY(16px);
+    }
+    100% {
+        opacity: 1;
+        clip-path: inset(0 0 -12% 0);
+        transform: translateY(0);
+    }
+}
+
+@keyframes heroFadeRise {
+    0% {
+        opacity: 0;
+        transform: translateY(12px);
+    }
+    100% {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
 .hero-text h1 {
     font-size: clamp(2.5rem, 4vw, 3.35rem);
     line-height: 1.12;
@@ -789,6 +813,7 @@ html.scroll-locked {
     margin-bottom: 20px;
     color: var(--text-main);
     text-wrap: balance;
+    animation: heroMaskReveal 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 :where(html[lang="ru"]) .hero-text h1 {
@@ -830,6 +855,7 @@ html.scroll-locked {
     color: var(--text-muted);
     margin-bottom: 32px;
     max-width: 500px;
+    animation: heroFadeRise 0.56s cubic-bezier(0.22, 1, 0.36, 1) 0.1s both;
 }
 
 .hero-actions {
@@ -837,6 +863,7 @@ html.scroll-locked {
     gap: 14px;
     margin-bottom: 16px;
     flex-wrap: wrap;
+    animation: heroFadeRise 0.56s cubic-bezier(0.22, 1, 0.36, 1) 0.18s both;
 }
 
 .hero-b2b-track {
@@ -844,6 +871,7 @@ html.scroll-locked {
     align-items: center;
     flex-wrap: wrap;
     gap: 6px;
+    animation: heroFadeRise 0.52s cubic-bezier(0.22, 1, 0.36, 1) 0.25s both;
     font-size: 0.9rem;
     color: var(--text-muted);
 }
@@ -2354,6 +2382,66 @@ select:-webkit-autofill:focus {
     position: relative;
     z-index: 1;
     transition: box-shadow 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Specular metallic shine sweep across the titanium frame */
+.iphone-frame::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    clip-path: inset(0 round 50px);
+    background: linear-gradient(
+        118deg,
+        transparent 34%,
+        rgba(255, 255, 255, 0.36) 49%,
+        rgba(255, 255, 255, 0.08) 54%,
+        transparent 66%
+    );
+    background-size: 240% 100%;
+    background-position: 140% 0;
+    pointer-events: none;
+    z-index: 6;
+    opacity: 0;
+    animation: iphoneBezelShine 1.15s cubic-bezier(0.22, 1, 0.36, 1) 0.68s 1 both;
+}
+
+[data-theme="dark"] .iphone-frame::after {
+    background: linear-gradient(
+        118deg,
+        transparent 34%,
+        rgba(255, 255, 255, 0.22) 49%,
+        rgba(255, 255, 255, 0.05) 54%,
+        transparent 66%
+    );
+    background-size: 240% 100%;
+    background-position: 140% 0;
+}
+
+@keyframes iphoneBezelShine {
+    0% {
+        opacity: 0;
+        background-position: 140% 0;
+    }
+    18% {
+        opacity: 1;
+    }
+    82% {
+        opacity: 0.9;
+    }
+    100% {
+        opacity: 0;
+        background-position: -60% 0;
+    }
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .iphone-frame:hover::after {
+        animation: none;
+        opacity: 1;
+        background-position: -60% 0;
+        transition: background-position 0.85s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease;
+    }
 }
 
 .iphone-aura {
@@ -4813,6 +4901,15 @@ main#main-content:focus {
     .business-card {
         position: relative;
         overflow: hidden;
+        transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+            border-color 0.25s ease,
+            box-shadow 0.28s ease;
+    }
+
+    .scenario-card:hover,
+    .feature-item:hover,
+    .business-card:hover {
+        transform: translateY(-3px);
     }
 
     .scenario-card::before,
@@ -4826,7 +4923,11 @@ main#main-content:focus {
         pointer-events: none;
         opacity: 0;
         transition: opacity 0.28s ease;
-        background: radial-gradient(280px circle at var(--mx, 50%) var(--my, 50%), rgba(59, 130, 246, 0.08), transparent 65%);
+        background: radial-gradient(
+            360px circle at var(--mx, 50%) var(--my, 50%),
+            color-mix(in srgb, var(--feat-accent, #3b82f6) 11%, transparent),
+            transparent 66%
+        );
         z-index: 0;
     }
 
@@ -4834,13 +4935,54 @@ main#main-content:focus {
     [data-theme="dark"] .feature-item::before,
     [data-theme="dark"] .verify-scanner-card::before,
     [data-theme="dark"] .business-card::before {
-        background: radial-gradient(300px circle at var(--mx, 50%) var(--my, 50%), rgba(96, 165, 250, 0.14), transparent 65%);
+        background: radial-gradient(
+            380px circle at var(--mx, 50%) var(--my, 50%),
+            color-mix(in srgb, var(--feat-accent, #60a5fa) 18%, transparent),
+            transparent 66%
+        );
+    }
+
+    /* Linear-style cursor-tracked 1px gradient border highlight */
+    .scenario-card::after,
+    .feature-item::after,
+    .business-card::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        padding: 1px;
+        border-radius: inherit;
+        pointer-events: none;
+        opacity: 0;
+        transition: opacity 0.28s ease;
+        background: radial-gradient(
+            260px circle at var(--mx, 50%) var(--my, 50%),
+            color-mix(in srgb, var(--feat-accent, #3b82f6) 58%, transparent),
+            transparent 68%
+        );
+        -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+        -webkit-mask-composite: xor;
+        mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+        mask-composite: exclude;
+        z-index: 2;
+    }
+
+    [data-theme="dark"] .scenario-card::after,
+    [data-theme="dark"] .feature-item::after,
+    [data-theme="dark"] .business-card::after {
+        background: radial-gradient(
+            280px circle at var(--mx, 50%) var(--my, 50%),
+            color-mix(in srgb, var(--feat-accent, #60a5fa) 72%, transparent),
+            transparent 68%
+        );
     }
 
     .scenario-card:hover::before,
     .feature-item:hover::before,
     .verify-scanner-card:hover::before,
-    .business-card:hover::before {
+    .business-card:hover::before,
+    .scenario-card:hover::after,
+    .feature-item:hover::after,
+    .business-card:hover::after {
         opacity: 1;
     }
 
@@ -4854,11 +4996,22 @@ main#main-content:focus {
 }
 
 @media (prefers-reduced-motion: reduce) {
+    .hero-text h1,
+    .hero-text p,
+    .hero-actions,
+    .hero-b2b-track,
+    .iphone-frame::after {
+        animation: none !important;
+    }
     .nav-scroll-progress,
     .nav-list a:not(.btn)::after,
     .timeline::after,
     .btn .fa-arrow-right,
-    .comparison-table-wrap td.col-valuon .cmp-yes {
+    .comparison-table-wrap td.col-valuon .cmp-yes,
+    .scenario-card,
+    .feature-item,
+    .business-card,
+    .iphone-frame::after {
         transition: none !important;
     }
 
