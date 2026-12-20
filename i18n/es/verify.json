@@ -179,11 +179,6 @@
     "crypto_flip_open": "Ver pasaporte criptográfico",
     "crypto_back_to_receipt": "Volver al recibo",
     "crypto_passport_badge": "Ed25519 Verificado",
-    "crypto_passport_tampered": "Firma inválida",
     "crypto_passport_title": "Pasaporte criptográfico",
-    "crypto_passport_sub": "Cada campo de este recibo está sellado con la firma digital Ed25519 del comercio.",
-    "crypto_tamper_btn": "Probar alteración (cambiar 1 carácter)",
-    "crypto_tamper_restore": "Restaurar firma original",
-    "crypto_tamper_failed_title": "Firma no válida — Alteración detectada",
-    "crypto_tamper_failed_desc": "Cambiar aunque sea 1 carácter rompe la firma Ed25519 al instante."
+    "crypto_passport_sub": "Cada campo de este recibo está sellado con la firma digital Ed25519 del comercio."
 }

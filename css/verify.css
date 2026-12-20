@@ -1569,7 +1569,7 @@ html.verify-auto-hash .verify-hash-loading,
     }
 }
 
-.verify-result-block.active .verify-result {
+.verify-result-block.active .verify-flip-stage {
     animation: resultSlide 0.35s ease both;
 }
 
@@ -3428,10 +3428,24 @@ body[data-verify-ambient="danger"] .verify-ambient-glow.is-danger {
     width: 100%;
     transform: rotateY(0deg) translateZ(1px);
     -webkit-transform: rotateY(0deg) translateZ(1px);
+    opacity: 1;
+    visibility: visible;
+    transition:
+        background-color 0.36s ease,
+        border-color 0.36s ease,
+        opacity 0.14s ease 0.18s,
+        visibility 0s linear 0s;
 }
 
 .verify-flip-stage.is-flipped .verify-flip-front {
     pointer-events: none;
+    opacity: 0;
+    visibility: hidden;
+    transition:
+        background-color 0.36s ease,
+        border-color 0.36s ease,
+        opacity 0.14s ease 0.16s,
+        visibility 0s linear 0.3s;
 }
 
 .verify-front-topbar {
@@ -3473,8 +3487,7 @@ body[data-verify-ambient="danger"] .verify-ambient-glow.is-danger {
 }
 
 .verify-flip-trigger:focus-visible,
-.verify-back-return-btn:focus-visible,
-.verify-tamper-btn:focus-visible {
+.verify-back-return-btn:focus-visible {
     outline: 2px solid var(--primary);
     outline-offset: 2px;
 }
@@ -3516,22 +3529,28 @@ body[data-verify-ambient="danger"] .verify-ambient-glow.is-danger {
     transform: rotateY(180deg) translateZ(1px);
     -webkit-transform: rotateY(180deg) translateZ(1px);
     pointer-events: none;
+    opacity: 0;
+    visibility: hidden;
     box-sizing: border-box;
-    transition: border-color 0.28s ease, box-shadow 0.28s ease;
+    transition:
+        border-color 0.28s ease,
+        opacity 0.14s ease 0.14s,
+        visibility 0s linear 0.28s;
 }
 
 .verify-flip-stage.is-flipped .verify-crypto-back {
     pointer-events: auto;
+    opacity: 1;
+    visibility: visible;
+    transition:
+        border-color 0.28s ease,
+        opacity 0.14s ease 0.18s,
+        visibility 0s linear 0s;
 }
 
 [data-theme="dark"] .verify-crypto-back {
     background: linear-gradient(180deg, #151517 0%, #101012 100%);
     border-color: rgba(255, 255, 255, 0.12);
-}
-
-.verify-crypto-back.is-tampered {
-    border-color: rgba(239, 68, 68, 0.55);
-    box-shadow: 0 0 0 1px rgba(239, 68, 68, 0.18), 0 16px 34px -16px rgba(239, 68, 68, 0.35);
 }
 
 .verify-back-top {
@@ -3688,117 +3707,10 @@ body[data-verify-ambient="danger"] .verify-ambient-glow.is-danger {
     padding-top: 0;
 }
 
-.verify-tamper-box {
+.verify-back-timeline {
     margin-top: var(--space-4);
     padding-top: var(--space-4);
-    border-top: 1px solid color-mix(in srgb, var(--border) 80%, transparent);
-    display: flex;
-    flex-direction: column;
-    gap: 0.65rem;
-}
-
-.verify-tamper-status {
-    display: flex;
-    align-items: flex-start;
-    gap: 10px;
-    padding: 0.7rem 0.85rem;
-    border-radius: 12px;
-    background: rgba(239, 68, 68, 0.1);
-    border: 1px solid rgba(239, 68, 68, 0.28);
-    color: #b91c1c;
-    font-size: 0.78rem;
-    line-height: 1.4;
-    animation: panelIn 0.22s ease;
-}
-
-[data-theme="dark"] .verify-tamper-status {
-    background: rgba(239, 68, 68, 0.14);
-    border-color: rgba(248, 113, 113, 0.34);
-    color: #fca5a5;
-}
-
-.verify-tamper-status i {
-    font-size: 0.95rem;
-    margin-top: 2px;
-    color: #ef4444;
-    flex-shrink: 0;
-}
-
-.verify-tamper-status-copy strong {
-    display: block;
-    font-size: 0.8rem;
-    font-weight: 700;
-    margin-bottom: 2px;
-}
-
-.verify-tamper-status-copy p {
-    margin: 0;
-    font-size: 0.75rem;
-    opacity: 0.9;
-}
-
-.verify-tamper-char {
-    background: rgba(239, 68, 68, 0.24);
-    color: #dc2626;
-    border-radius: 4px;
-    padding: 0 3px;
-    font-weight: 800;
-    box-shadow: 0 0 0 1px rgba(239, 68, 68, 0.45);
-}
-
-[data-theme="dark"] .verify-tamper-char {
-    background: rgba(239, 68, 68, 0.32);
-    color: #fecaca;
-}
-
-.verify-tamper-btn {
-    width: 100%;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    padding: 0.65rem 1rem;
-    border-radius: 12px;
-    border: 1px dashed rgba(239, 68, 68, 0.42);
-    background: rgba(239, 68, 68, 0.05);
-    color: #dc2626;
-    font-family: inherit;
-    font-size: 0.8rem;
-    font-weight: 700;
-    cursor: pointer;
-    transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease, transform 0.16s ease;
-}
-
-.verify-tamper-btn:hover {
-    background: rgba(239, 68, 68, 0.11);
-    border-color: rgba(239, 68, 68, 0.7);
-}
-
-.verify-tamper-btn:active {
-    transform: scale(0.98);
-}
-
-[data-theme="dark"] .verify-tamper-btn {
-    color: #f87171;
-    background: rgba(239, 68, 68, 0.08);
-    border-color: rgba(248, 113, 113, 0.38);
-}
-
-[data-theme="dark"] .verify-tamper-btn:hover {
-    background: rgba(239, 68, 68, 0.16);
-}
-
-.verify-crypto-back.is-tampered .verify-tamper-btn {
-    border-style: solid;
-    border-color: rgba(16, 185, 129, 0.45);
-    background: rgba(16, 185, 129, 0.08);
-    color: #059669;
-}
-
-[data-theme="dark"] .verify-crypto-back.is-tampered .verify-tamper-btn {
-    color: #34d399;
-    background: rgba(16, 185, 129, 0.12);
-    border-color: rgba(52, 211, 153, 0.4);
+    border-top: 1.5px dashed color-mix(in srgb, var(--border) 85%, transparent);
 }
 
 @media (max-width: 600px) {

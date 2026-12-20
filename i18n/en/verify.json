@@ -179,11 +179,6 @@
     "crypto_flip_open": "View Cryptographic Passport",
     "crypto_back_to_receipt": "Back to receipt",
     "crypto_passport_badge": "Ed25519 Verified",
-    "crypto_passport_tampered": "Signature Invalid",
     "crypto_passport_title": "Cryptographic Passport",
-    "crypto_passport_sub": "Every field on this receipt is sealed by the merchant's Ed25519 digital signature.",
-    "crypto_tamper_btn": "Try tampering (alter 1 char)",
-    "crypto_tamper_restore": "Restore original signature",
-    "crypto_tamper_failed_title": "Signature Mismatch — Tampering Detected",
-    "crypto_tamper_failed_desc": "Altering even 1 character breaks the Ed25519 signature immediately."
+    "crypto_passport_sub": "Every field on this receipt is sealed by the merchant's Ed25519 digital signature."
 }

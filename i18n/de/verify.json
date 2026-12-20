@@ -179,11 +179,6 @@
     "crypto_flip_open": "Kryptografischen Pass anzeigen",
     "crypto_back_to_receipt": "Zurück zum Beleg",
     "crypto_passport_badge": "Ed25519 Verifiziert",
-    "crypto_passport_tampered": "Signatur ungültig",
     "crypto_passport_title": "Kryptografischer Pass",
-    "crypto_passport_sub": "Jedes Feld dieses Belegs ist durch die Ed25519-Signatur des Händlers versiegelt.",
-    "crypto_tamper_btn": "Manipulation testen (1 Zeichen ändern)",
-    "crypto_tamper_restore": "Originale Signatur wiederherstellen",
-    "crypto_tamper_failed_title": "Signaturfehler — Manipulation erkannt",
-    "crypto_tamper_failed_desc": "Schon das Ändern eines einzigen Zeichens macht die Ed25519-Signatur sofort ungültig."
+    "crypto_passport_sub": "Jedes Feld dieses Belegs ist durch die Ed25519-Signatur des Händlers versiegelt."
 }

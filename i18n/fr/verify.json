@@ -179,11 +179,6 @@
     "crypto_flip_open": "Voir le passeport cryptographique",
     "crypto_back_to_receipt": "Retour au reçu",
     "crypto_passport_badge": "Ed25519 Vérifié",
-    "crypto_passport_tampered": "Signature invalide",
     "crypto_passport_title": "Passeport cryptographique",
-    "crypto_passport_sub": "Chaque champ de ce reçu est scellé par la signature numérique Ed25519 du commerçant.",
-    "crypto_tamper_btn": "Simuler une falsification (1 caractère)",
-    "crypto_tamper_restore": "Restaurer la signature d'origine",
-    "crypto_tamper_failed_title": "Signature invalide — Falsification détectée",
-    "crypto_tamper_failed_desc": "Modifier ne serait-ce qu'un seul caractère invalide immédiatement la signature Ed25519."
+    "crypto_passport_sub": "Chaque champ de ce reçu est scellé par la signature numérique Ed25519 du commerçant."
 }

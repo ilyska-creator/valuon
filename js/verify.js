@@ -1,9 +1,9 @@
-import { supabase, SUPABASE_URL } from './supabase-client.js?v=202612201320';
-import { logError, copyTextToClipboard, executeTurnstileOnDemand, clearTurnstileOnDemand, preloadTurnstileScript } from './security.js?v=202612201320';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612201320';
-import { morphCopyButton, haptic, attachWindowFileDrop } from './ui-effects.js?v=202612201320';
-import { mountGoogleGsi } from './google-gsi.js?v=202612201320';
-import './telegram-miniapp.js?v=202612201320';
+import { supabase, SUPABASE_URL } from './supabase-client.js?v=202612201323';
+import { logError, copyTextToClipboard, executeTurnstileOnDemand, clearTurnstileOnDemand, preloadTurnstileScript } from './security.js?v=202612201323';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612201323';
+import { morphCopyButton, haptic, attachWindowFileDrop } from './ui-effects.js?v=202612201323';
+import { mountGoogleGsi } from './google-gsi.js?v=202612201323';
+import './telegram-miniapp.js?v=202612201323';
 
 const verifyTabsWrap = document.querySelector('.verify-tabs');
 const verifyTabIndicatorEl = document.getElementById('verify-tab-indicator');
@@ -27,7 +27,6 @@ const frontTopbarEl = document.getElementById('verify-front-topbar');
 const flipToBackBtn = document.getElementById('verify-flip-to-back');
 const flipToFrontBtn = document.getElementById('verify-flip-to-front');
 const cryptoBackEl = document.getElementById('verify-crypto-back');
-const backBadgeTextEl = document.getElementById('verify-back-badge-text');
 const cryptoVersionEl = document.getElementById('verify-crypto-version');
 const cryptoPosRowEl = document.getElementById('verify-crypto-pos-row');
 const cryptoPosEl = document.getElementById('verify-crypto-pos');
@@ -35,10 +34,6 @@ const cryptoScopeEl = document.getElementById('verify-crypto-scope');
 const cryptoSigEl = document.getElementById('verify-crypto-sig');
 const cryptoTimeEl = document.getElementById('verify-crypto-time');
 const cryptoCopySigBtn = document.getElementById('verify-crypto-copy-sig');
-const tamperStatusEl = document.getElementById('verify-tamper-status');
-const tamperBtn = document.getElementById('verify-tamper-btn');
-const tamperBtnIcon = document.getElementById('verify-tamper-btn-icon');
-const tamperBtnLabel = document.getElementById('verify-tamper-btn-label');
 const claimCardEl = document.getElementById('verify-claim-card');
 const claimHeaderEl = claimCardEl?.querySelector('.verify-claim-header');
 const claimActionsAuthedEl = document.getElementById('verify-claim-actions-authed');
@@ -86,8 +81,6 @@ let claimingNow = false;
 let isUserSignedIn = false;
 let currentAccessToken = '';
 let isCardFlipped = false;
-let isTamperSimulated = false;
-let currentSigDisplay = '';
 let flipHeightCleanupTimer = null;
 
 function syncFlipHeight() {
@@ -101,52 +94,6 @@ if (typeof ResizeObserver === 'function' && cryptoBackEl) {
         if (isCardFlipped) syncFlipHeight();
     });
     backResizeObserver.observe(cryptoBackEl);
-}
-
-function renderTamperSignature() {
-    if (!cryptoSigEl) return;
-    const base = currentSigDisplay || '—';
-    if (!isTamperSimulated || !base || base === '—') {
-        cryptoSigEl.textContent = base;
-        return;
-    }
-    // Mutate 1 character near the middle of the visible signature string
-    let idx = Math.min(Math.max(4, Math.floor(base.length / 2)), base.length - 1);
-    while (idx > 0 && (base[idx] === '…' || base[idx] === '·' || base[idx] === ' ')) idx -= 1;
-    const origChar = base[idx];
-    const altChar = origChar === 'X' ? '9' : (origChar === '7' ? 'A' : 'X');
-    cryptoSigEl.textContent = '';
-    cryptoSigEl.appendChild(document.createTextNode(base.slice(0, idx)));
-    const mark = document.createElement('mark');
-    mark.className = 'verify-tamper-char';
-    mark.textContent = altChar;
-    cryptoSigEl.appendChild(mark);
-    cryptoSigEl.appendChild(document.createTextNode(base.slice(idx + 1)));
-}
-
-function setTamperSimulated(active) {
-    isTamperSimulated = Boolean(active);
-    cryptoBackEl?.classList.toggle('is-tampered', isTamperSimulated);
-    if (tamperStatusEl) tamperStatusEl.style.display = isTamperSimulated ? '' : 'none';
-    if (backBadgeTextEl) {
-        backBadgeTextEl.textContent = isTamperSimulated
-            ? (window.t('crypto_passport_tampered') || 'Signature Invalid')
-            : (window.t('crypto_passport_badge') || 'Ed25519 Verified');
-    }
-    if (tamperBtnIcon) {
-        tamperBtnIcon.className = isTamperSimulated
-            ? 'fa-solid fa-rotate-left'
-            : 'fa-solid fa-flask-vial';
-    }
-    if (tamperBtnLabel) {
-        tamperBtnLabel.textContent = isTamperSimulated
-            ? (window.t('crypto_tamper_restore') || 'Restore original signature')
-            : (window.t('crypto_tamper_btn') || 'Try tampering (alter 1 char)');
-    }
-    renderTamperSignature();
-    if (isCardFlipped) {
-        requestAnimationFrame(() => syncFlipHeight());
-    }
 }
 
 function setVerifyCardFlipped(flipped, { instant = false } = {}) {
@@ -167,7 +114,6 @@ function setVerifyCardFlipped(flipped, { instant = false } = {}) {
             syncFlipHeight();
         } else {
             flipInnerEl.style.height = '';
-            setTamperSimulated(false);
         }
         return;
     }
@@ -191,7 +137,6 @@ function setVerifyCardFlipped(flipped, { instant = false } = {}) {
         }
     } else {
         isCardFlipped = false;
-        setTamperSimulated(false);
         const curH = cryptoBackEl.offsetHeight;
         if (curH > 0) flipInnerEl.style.height = `${curH}px`;
         void flipInnerEl.offsetHeight;
@@ -210,11 +155,6 @@ function setVerifyCardFlipped(flipped, { instant = false } = {}) {
 
 flipToBackBtn?.addEventListener('click', () => setVerifyCardFlipped(true));
 flipToFrontBtn?.addEventListener('click', () => setVerifyCardFlipped(false));
-tamperBtn?.addEventListener('click', () => {
-    const next = !isTamperSimulated;
-    setTamperSimulated(next);
-    haptic(next ? [25, 45, 25] : [12]);
-});
 document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && isCardFlipped && !claimModalEl?.classList.contains('is-open')) {
         setVerifyCardFlipped(false);
@@ -869,7 +809,6 @@ function resetAll() {
         sessionStorage.removeItem(VERIFY_SESSION_SHORT_KEY);
     } catch (_) { /* ignore */ }
     setVerifyCardFlipped(false, { instant: true });
-    currentSigDisplay = '';
     if (frontTopbarEl) frontTopbarEl.style.display = 'none';
     if (cryptoPosRowEl) cryptoPosRowEl.style.display = 'none';
     if (cryptoVersionEl) {
@@ -1708,7 +1647,6 @@ function showResult(status, data, { isRerender = false } = {}) {
             sessionStorage.removeItem(VERIFY_SESSION_SHORT_KEY);
         } catch (_) { /* ignore */ }
         setVerifyCardFlipped(false, { instant: true });
-        currentSigDisplay = '';
         if (frontTopbarEl) frontTopbarEl.style.display = 'none';
         if (cryptoPosRowEl) cryptoPosRowEl.style.display = 'none';
         updateVerifyCta(false);
@@ -1738,7 +1676,6 @@ function showResult(status, data, { isRerender = false } = {}) {
             copyLinkBtn.style.display = (isDemo || sigVal || scVal) ? '' : 'none';
         }
         const sigDisplay = sigVal ? formatShortSig(sigVal) : (data?.receipt?.sigFingerprint || '');
-        currentSigDisplay = sigDisplay;
         if (!isRerender) {
             setVerifyCardFlipped(false, { instant: true });
         }
@@ -1764,7 +1701,7 @@ function showResult(status, data, { isRerender = false } = {}) {
                     ? window.t('crypto_scope_v2')
                     : window.t('crypto_scope_v1');
             }
-            renderTamperSignature();
+            if (cryptoSigEl) cryptoSigEl.textContent = sigDisplay;
             if (cryptoCopySigBtn) cryptoCopySigBtn.style.display = sigVal ? '' : 'none';
             if (cryptoTimeEl) {
                 const loc = typeof window.getValuonLocale === 'function' ? window.getValuonLocale() : 'en-GB';
@@ -1776,7 +1713,7 @@ function showResult(status, data, { isRerender = false } = {}) {
             }
             if (frontTopbarEl) frontTopbarEl.style.display = '';
             if (isRerender && isCardFlipped) {
-                setTamperSimulated(isTamperSimulated);
+                requestAnimationFrame(() => syncFlipHeight());
             }
         } else {
             if (frontTopbarEl) frontTopbarEl.style.display = 'none';

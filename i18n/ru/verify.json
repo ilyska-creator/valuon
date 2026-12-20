@@ -179,11 +179,6 @@
     "crypto_flip_open": "Открыть криптопаспорт (Ed25519)",
     "crypto_back_to_receipt": "К чеку",
     "crypto_passport_badge": "Ed25519 Подтверждено",
-    "crypto_passport_tampered": "Подпись нарушена",
     "crypto_passport_title": "Криптопаспорт чека",
-    "crypto_passport_sub": "Каждое поле этого чека защищено цифровой подписью магазина Ed25519.",
-    "crypto_tamper_btn": "Попробовать подделать (1 символ)",
-    "crypto_tamper_restore": "Вернуть оригинальную подпись",
-    "crypto_tamper_failed_title": "Подпись не совпадает — обнаружена подделка",
-    "crypto_tamper_failed_desc": "Изменение даже одного символа мгновенно нарушает подпись Ed25519."
+    "crypto_passport_sub": "Каждое поле этого чека защищено цифровой подписью магазина Ed25519."
 }

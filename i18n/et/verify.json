@@ -179,11 +179,6 @@
     "crypto_flip_open": "Ava krüptopass (Ed25519)",
     "crypto_back_to_receipt": "Tagasi tšekile",
     "crypto_passport_badge": "Ed25519 Kinnitatud",
-    "crypto_passport_tampered": "Allkiri vigane",
     "crypto_passport_title": "Krüptograafiline pass",
-    "crypto_passport_sub": "Iga väli sellel tšekil on kaitstud kaupmehe Ed25519 digiallkirjaga.",
-    "crypto_tamper_btn": "Proovi võltsida (muuda 1 märk)",
-    "crypto_tamper_restore": "Taasta algne allkiri",
-    "crypto_tamper_failed_title": "Allkiri ei klapi — tuvastati võltsimine",
-    "crypto_tamper_failed_desc": "Isegi ühe märgi muutmine rikub Ed25519 allkirja koheselt."
+    "crypto_passport_sub": "Iga väli sellel tšekil on kaitstud kaupmehe Ed25519 digiallkirjaga."
 }
