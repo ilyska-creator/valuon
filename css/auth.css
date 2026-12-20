@@ -36,6 +36,44 @@ html.modal-open:has(.auth-body) {
     animation: authAmbientDrift 22s ease-in-out infinite alternate;
 }
 
+/* Second counter-drifting Stripe-style aurora orb layer on /login & /register */
+.auth-body:not(.verify-body)::after {
+    content: '';
+    position: fixed;
+    inset: -12%;
+    pointer-events: none;
+    z-index: 0;
+    background-repeat: no-repeat;
+    background-image:
+        radial-gradient(560px circle at 84% 78%, rgba(16, 185, 129, 0.13), transparent 64%),
+        radial-gradient(520px circle at 18% 82%, rgba(139, 92, 246, 0.13), transparent 64%);
+    animation: authAmbientDriftReverse 26s ease-in-out infinite alternate;
+}
+
+[data-theme="dark"] .auth-body:not(.verify-body)::after {
+    background-image:
+        radial-gradient(600px circle at 84% 78%, rgba(16, 185, 129, 0.2), transparent 64%),
+        radial-gradient(560px circle at 18% 82%, rgba(139, 92, 246, 0.22), transparent 64%);
+}
+
+@keyframes authAmbientDriftReverse {
+    0% {
+        transform: translate3d(0%, 0%, 0) scale(1);
+    }
+    50% {
+        transform: translate3d(-2.4%, 2%, 0) scale(1.05);
+    }
+    100% {
+        transform: translate3d(2%, -1.8%, 0) scale(0.97);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .auth-body:not(.verify-body)::after {
+        animation: none !important;
+    }
+}
+
 @keyframes authAmbientDrift {
     0% {
         transform: translate3d(0%, 0%, 0) scale(1);

@@ -648,7 +648,8 @@ html.scroll-locked {
 .hero-section {
     padding: 152px 0 100px;
     position: relative;
-    overflow: hidden;
+    overflow-x: clip;
+    overflow-y: visible;
     --hero-orb-1: rgba(59, 130, 246, 0.16);
     --hero-orb-2: rgba(139, 92, 246, 0.14);
     --hero-orb-3: rgba(16, 185, 129, 0.12);
@@ -662,10 +663,14 @@ html.scroll-locked {
 
 .hero-aurora {
     position: absolute;
-    inset: -40px;
+    top: -40px;
+    left: -40px;
+    right: -40px;
+    bottom: -180px;
     z-index: 0;
     pointer-events: none;
-    overflow: hidden;
+    -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 62%, transparent 100%);
+    mask-image: linear-gradient(to bottom, #000 0%, #000 62%, transparent 100%);
     transition: translate 0.45s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -694,10 +699,10 @@ html.scroll-locked {
 }
 
 .hero-orb.is-orb-3 {
-    width: 520px;
-    height: 520px;
-    bottom: -200px;
-    left: 34%;
+    width: 560px;
+    height: 560px;
+    bottom: 20px;
+    left: 32%;
     background: radial-gradient(circle, var(--hero-orb-3) 0%, transparent 68%);
     animation: heroOrbDrift3 24s ease-in-out infinite alternate;
 }
@@ -1587,11 +1592,58 @@ html.scroll-locked {
 }
 
 .vision-section {
+    position: relative;
     padding: 140px 0;
     background: var(--bg-body);
+    overflow-x: clip;
+    overflow-y: visible;
+    --hero-orb-1: rgba(59, 130, 246, 0.14);
+    --hero-orb-2: rgba(139, 92, 246, 0.13);
+    --hero-orb-3: rgba(16, 185, 129, 0.11);
+}
+
+[data-theme="dark"] .vision-section {
+    --hero-orb-1: rgba(59, 130, 246, 0.22);
+    --hero-orb-2: rgba(139, 92, 246, 0.2);
+    --hero-orb-3: rgba(16, 185, 129, 0.17);
+}
+
+.vision-aurora {
+    position: absolute;
+    top: -120px;
+    left: -40px;
+    right: -40px;
+    bottom: -40px;
+    z-index: 0;
+    pointer-events: none;
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 22%, #000 84%, transparent 100%);
+    mask-image: linear-gradient(to bottom, transparent 0%, #000 22%, #000 84%, transparent 100%);
+}
+
+.vision-aurora .hero-orb.is-orb-1 {
+    top: 40px;
+    left: 6%;
+    width: 520px;
+    height: 520px;
+}
+
+.vision-aurora .hero-orb.is-orb-2 {
+    top: 20px;
+    right: 6%;
+    width: 500px;
+    height: 500px;
+}
+
+.vision-aurora .hero-orb.is-orb-3 {
+    bottom: -40px;
+    left: 36%;
+    width: 480px;
+    height: 480px;
 }
 
 .vision-wrapper {
+    position: relative;
+    z-index: 1;
     max-width: 800px;
     margin: 0 auto;
     text-align: center;

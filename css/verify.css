@@ -2574,51 +2574,116 @@ html.verify-auto-hash .verify-hash-loading,
     color: var(--text-muted);
 }
 
-/* === Reactive Ambient Glow Behind Verification Card === */
+/* === Reactive Semantic Aurora Orbs Behind Verification Card === */
 .verify-ambient-layer {
     position: fixed;
-    inset: 0;
+    inset: -60px;
     pointer-events: none;
     z-index: 0;
     overflow: hidden;
 }
 
+.verify-ambient-layer::before,
+.verify-ambient-layer::after {
+    content: '';
+    position: absolute;
+    border-radius: 50%;
+    pointer-events: none;
+    transition: opacity 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Idle calm blue + indigo aurora orbs (fade gently when a receipt status takes over) */
+.verify-ambient-layer::before {
+    width: 680px;
+    height: 680px;
+    top: -140px;
+    left: -80px;
+    background: radial-gradient(circle, rgba(59, 130, 246, 0.16) 0%, transparent 68%);
+    animation: verifyOrbDriftA 22s ease-in-out infinite alternate;
+    opacity: 1;
+}
+
+.verify-ambient-layer::after {
+    width: 620px;
+    height: 620px;
+    bottom: -140px;
+    right: -60px;
+    background: radial-gradient(circle, rgba(139, 92, 246, 0.15) 0%, transparent 68%);
+    animation: verifyOrbDriftB 26s ease-in-out infinite alternate;
+    opacity: 1;
+}
+
+[data-theme="dark"] .verify-ambient-layer::before {
+    background: radial-gradient(circle, rgba(59, 130, 246, 0.24) 0%, transparent 68%);
+}
+
+[data-theme="dark"] .verify-ambient-layer::after {
+    background: radial-gradient(circle, rgba(139, 92, 246, 0.22) 0%, transparent 68%);
+}
+
+body[data-verify-ambient="success"] .verify-ambient-layer::before,
+body[data-verify-ambient="success"] .verify-ambient-layer::after,
+body[data-verify-ambient="warning"] .verify-ambient-layer::before,
+body[data-verify-ambient="warning"] .verify-ambient-layer::after,
+body[data-verify-ambient="danger"] .verify-ambient-layer::before,
+body[data-verify-ambient="danger"] .verify-ambient-layer::after {
+    opacity: 0.18;
+}
+
+@keyframes verifyOrbDriftA {
+    0% { transform: translate3d(0, 0, 0) scale(1); }
+    50% { transform: translate3d(42px, 30px, 0) scale(1.06); }
+    100% { transform: translate3d(-18px, 46px, 0) scale(0.96); }
+}
+
+@keyframes verifyOrbDriftB {
+    0% { transform: translate3d(0, 0, 0) scale(1); }
+    50% { transform: translate3d(-44px, -28px, 0) scale(1.07); }
+    100% { transform: translate3d(24px, -16px, 0) scale(0.95); }
+}
+
 .verify-ambient-glow {
     position: absolute;
-    top: -18%;
-    left: 50%;
-    transform: translateX(-50%);
-    width: min(820px, 140vw);
-    height: min(620px, 75vh);
-    border-radius: 50%;
-    filter: blur(80px);
+    inset: 0;
     opacity: 0;
-    transition: opacity 0.55s cubic-bezier(0.22, 1, 0.36, 1);
-    will-change: opacity;
+    transition: opacity 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+    animation: verifyOrbDriftA 24s ease-in-out infinite alternate;
 }
 
 .verify-ambient-glow.is-success {
-    background: radial-gradient(circle at 50% 40%, rgba(16, 185, 129, 0.22), rgba(16, 185, 129, 0.04) 58%, transparent 76%);
+    background:
+        radial-gradient(640px circle at 22% 18%, rgba(16, 185, 129, 0.22), transparent 68%),
+        radial-gradient(580px circle at 80% 78%, rgba(5, 150, 105, 0.16), transparent 68%);
 }
 
 .verify-ambient-glow.is-warning {
-    background: radial-gradient(circle at 50% 40%, rgba(245, 158, 11, 0.22), rgba(245, 158, 11, 0.04) 58%, transparent 76%);
+    background:
+        radial-gradient(640px circle at 22% 18%, rgba(245, 158, 11, 0.22), transparent 68%),
+        radial-gradient(580px circle at 80% 78%, rgba(217, 119, 6, 0.16), transparent 68%);
 }
 
 .verify-ambient-glow.is-danger {
-    background: radial-gradient(circle at 50% 40%, rgba(239, 68, 68, 0.24), rgba(239, 68, 68, 0.05) 58%, transparent 76%);
+    background:
+        radial-gradient(640px circle at 22% 18%, rgba(239, 68, 68, 0.22), transparent 68%),
+        radial-gradient(580px circle at 80% 78%, rgba(220, 38, 38, 0.16), transparent 68%);
 }
 
 [data-theme="dark"] .verify-ambient-glow.is-success {
-    background: radial-gradient(circle at 50% 40%, rgba(16, 185, 129, 0.28), rgba(16, 185, 129, 0.06) 58%, transparent 76%);
+    background:
+        radial-gradient(660px circle at 22% 18%, rgba(16, 185, 129, 0.3), transparent 68%),
+        radial-gradient(600px circle at 80% 78%, rgba(5, 150, 105, 0.22), transparent 68%);
 }
 
 [data-theme="dark"] .verify-ambient-glow.is-warning {
-    background: radial-gradient(circle at 50% 40%, rgba(245, 158, 11, 0.26), rgba(245, 158, 11, 0.06) 58%, transparent 76%);
+    background:
+        radial-gradient(660px circle at 22% 18%, rgba(245, 158, 11, 0.28), transparent 68%),
+        radial-gradient(600px circle at 80% 78%, rgba(217, 119, 6, 0.2), transparent 68%);
 }
 
 [data-theme="dark"] .verify-ambient-glow.is-danger {
-    background: radial-gradient(circle at 50% 40%, rgba(239, 68, 68, 0.3), rgba(239, 68, 68, 0.06) 58%, transparent 76%);
+    background:
+        radial-gradient(660px circle at 22% 18%, rgba(239, 68, 68, 0.3), transparent 68%),
+        radial-gradient(600px circle at 80% 78%, rgba(220, 38, 38, 0.22), transparent 68%);
 }
 
 body[data-verify-ambient="success"] .verify-ambient-glow.is-success,
@@ -2628,8 +2693,11 @@ body[data-verify-ambient="danger"] .verify-ambient-glow.is-danger {
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .verify-ambient-glow {
-        transition: none;
+    .verify-ambient-glow,
+    .verify-ambient-layer::before,
+    .verify-ambient-layer::after {
+        transition: none !important;
+        animation: none !important;
     }
 }
 

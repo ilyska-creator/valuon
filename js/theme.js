@@ -93,8 +93,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 display: inline-flex;
                 align-items: center;
                 justify-content: center;
-                width: 1.15em;
-                height: 1.15em;
+                width: 1.24em;
+                height: 1.24em;
                 line-height: 1;
                 flex-shrink: 0;
             }
@@ -105,16 +105,16 @@ document.addEventListener('DOMContentLoaded', () => {
                 display: block;
             }
             .valuon-theme-glyph .vt-sun-core {
-                transform-origin: center;
-                transform: scale(1.62);
+                transform-origin: 12px 12px;
+                transform: scale(1.64);
                 transition: transform 0.48s cubic-bezier(0.34, 1.56, 0.64, 1);
             }
             .valuon-theme-glyph .vt-moon-cut {
-                transform: translate(-7px, 2px);
+                transform: translate(-6.8px, 7.2px);
                 transition: transform 0.44s cubic-bezier(0.22, 1, 0.36, 1);
             }
             .valuon-theme-glyph .vt-sun-rays {
-                transform-origin: center;
+                transform-origin: 12px 12px;
                 transform: rotate(-32deg) scale(0.45);
                 opacity: 0;
                 transition: transform 0.48s cubic-bezier(0.34, 1.56, 0.64, 1),
@@ -155,7 +155,7 @@ document.addEventListener('DOMContentLoaded', () => {
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <mask id="${maskId}">
                     <rect x="0" y="0" width="24" height="24" fill="white" />
-                    <circle class="vt-moon-cut" cx="24" cy="10" r="6" fill="black" />
+                    <circle class="vt-moon-cut" cx="22" cy="2" r="4.2" fill="black" />
                 </mask>
                 <circle class="vt-sun-core" cx="12" cy="12" r="5" fill="currentColor" stroke="none" mask="url(#${maskId})" />
                 <g class="vt-sun-rays" stroke="currentColor">
