@@ -159,5 +159,6 @@
   "demo_price3": "€20",
   "demo_total_amount": "€338",
   "bento_price": "€1,249.00",
-  "biz_btn_repair_shops": "Für Werkstätten"
+  "biz_btn_repair_shops": "Für Werkstätten",
+  "footer_repair_shops": "Für Werkstätten"
 }

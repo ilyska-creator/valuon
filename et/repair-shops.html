@@ -42,9 +42,9 @@
     <link rel="icon" href="/favicon.ico" sizes="any">
     <link rel="icon" type="image/png" sizes="48x48" href="/assets/icons/favicon-48.png">
     <link rel="icon" type="image/png" sizes="192x192" href="/assets/icons/icon-192.png">
-    <link rel="stylesheet" href="/css/style.css?v=202612201137">
+    <link rel="stylesheet" href="/css/style.css?v=202612201151">
 
-    <script src="/js/i18n.js?v=202612201137" data-i18n-ns="repair-shops"></script>
+    <script src="/js/i18n.js?v=202612201151" data-i18n-ns="repair-shops"></script>
     <script>
         (function () {
             try {
@@ -688,6 +688,187 @@
             margin-top: 3px;
             flex-shrink: 0;
         }
+
+        /* Concierge Shop Setup & Price List Lead Form */
+        .rs-lead-card {
+            margin: 28px auto 0;
+            max-width: 560px;
+            text-align: left;
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 22px;
+            padding: 26px;
+            box-shadow: 0 22px 54px -22px rgba(15, 23, 42, 0.24);
+        }
+        [data-theme="dark"] .rs-lead-card {
+            background: rgba(18, 22, 31, 0.92);
+            box-shadow: 0 28px 64px -20px rgba(0, 0, 0, 0.6);
+        }
+        .rs-lead-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 14px;
+            margin-bottom: 14px;
+        }
+        @media (max-width: 600px) {
+            .rs-lead-grid { grid-template-columns: 1fr; }
+        }
+        .rs-lead-field {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            margin-bottom: 14px;
+        }
+        .rs-lead-grid .rs-lead-field {
+            margin-bottom: 0;
+        }
+        .rs-lead-field label {
+            font-size: 0.8rem;
+            font-weight: 700;
+            color: var(--text-main);
+        }
+        .rs-lead-field input[type="text"],
+        .rs-lead-field input[type="email"],
+        .rs-lead-field textarea {
+            width: 100%;
+            padding: 11px 13px;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            background: rgba(148, 163, 184, 0.06);
+            color: var(--text-main);
+            font-family: var(--font-main);
+            font-size: 0.9rem;
+            transition: border-color 0.18s ease, box-shadow 0.18s ease;
+        }
+        [data-theme="dark"] .rs-lead-field input[type="text"],
+        [data-theme="dark"] .rs-lead-field input[type="email"],
+        [data-theme="dark"] .rs-lead-field textarea {
+            background: rgba(255, 255, 255, 0.04);
+        }
+        .rs-lead-field input:focus,
+        .rs-lead-field textarea:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.18);
+        }
+        .rs-lead-field textarea {
+            resize: vertical;
+            min-height: 74px;
+        }
+        .rs-file-drop {
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 12px 14px;
+            border-radius: 12px;
+            border: 1.5px dashed var(--border);
+            background: rgba(59, 130, 246, 0.04);
+            cursor: pointer;
+            transition: border-color 0.18s ease, background 0.18s ease;
+        }
+        .rs-file-drop:hover {
+            border-color: var(--primary);
+            background: rgba(59, 130, 246, 0.08);
+        }
+        .rs-file-drop input[type="file"] {
+            position: absolute;
+            inset: 0;
+            opacity: 0;
+            cursor: pointer;
+        }
+        .rs-file-drop-info {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-width: 0;
+            font-size: 0.84rem;
+            color: var(--text-muted);
+        }
+        .rs-file-drop-info i {
+            color: var(--primary);
+            font-size: 1rem;
+            flex-shrink: 0;
+        }
+        .rs-file-drop-name {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            color: var(--text-main);
+            font-weight: 600;
+        }
+        .rs-file-clear {
+            position: relative;
+            z-index: 2;
+            width: 26px;
+            height: 26px;
+            border-radius: 50%;
+            border: none;
+            background: rgba(148, 163, 184, 0.18);
+            color: var(--text-main);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+        .rs-file-clear.is-visible { display: inline-flex; }
+        .rs-lead-hp {
+            position: absolute;
+            left: -9999px;
+            opacity: 0;
+            pointer-events: none;
+        }
+        .rs-lead-err {
+            display: none;
+            margin: 0 0 12px;
+            padding: 10px 12px;
+            border-radius: 10px;
+            background: rgba(239, 68, 68, 0.12);
+            border: 1px solid rgba(239, 68, 68, 0.28);
+            color: #ef4444;
+            font-size: 0.84rem;
+            font-weight: 600;
+        }
+        .rs-lead-err.is-visible { display: block; }
+        .rs-lead-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            align-items: center;
+            margin-top: 6px;
+        }
+        .rs-lead-actions .btn { flex: 1; min-width: 190px; }
+        .rs-lead-success {
+            display: none;
+            text-align: center;
+            padding: 12px 6px 4px;
+        }
+        .rs-lead-success.is-visible { display: block; }
+        .rs-lead-success-icon {
+            width: 52px;
+            height: 52px;
+            border-radius: 50%;
+            margin: 0 auto 14px;
+            background: rgba(16, 185, 129, 0.16);
+            color: #10b981;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.4rem;
+        }
+        .rs-lead-success h3 {
+            margin: 0 0 8px;
+            font-size: 1.2rem;
+            color: var(--text-main);
+        }
+        .rs-lead-success p {
+            margin: 0 0 18px;
+            font-size: 0.92rem;
+            color: var(--text-muted);
+            line-height: 1.55;
+        }
     </style>
 </head>
 
@@ -712,7 +893,7 @@
                         aria-label="Toggle theme"><i class="fa-solid fa-moon"></i></button>
                     <button type="button" id="lang-toggle" class="icon-btn" title="Switch language"
                         aria-label="Switch language">EN</button>
-                    <a href="/register?next=/business" class="btn btn-primary small" data-i18n="rs_nav_cta">Alusta tasuta</a>
+                    <a href="/register?redirect=/business" class="btn btn-primary small" data-i18n="rs_nav_cta">Alusta tasuta</a>
                 </li>
             </ul>
         </div>
@@ -736,7 +917,7 @@
                     <h1 data-i18n="rs_hero_h1">Lõpeta raha kaotamine tuhmunud pabertšekkide ja võltsitud garantiide tõttu.</h1>
                     <p data-i18n="rs_hero_sub">Väljasta oma poe logoga digitaalseid garantiitšekke IMEI/seerianumbri ja reaalajas kontrolliga 15 sekundiga otse leti brauserist. Tasuta algus.</p>
                     <div class="hero-actions">
-                        <a href="/register?next=/business" class="btn btn-primary large">
+                        <a href="/register?redirect=/business" class="btn btn-primary large">
                             <span data-i18n="rs_hero_cta_primary">Loo tasuta töökoda (60 sek)</span>
                             <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
                         </a>
@@ -866,7 +1047,7 @@
                             <span data-i18n="rs_pos_f4_label">Kohaletoimetamine</span>
                             <strong data-i18n="rs_pos_f4_val">Auto-e-post + leti QR / WhatsApp</strong>
                         </div>
-                        <a href="/register?next=/business" class="btn btn-primary large" style="width:100%;margin-top:8px;">
+                        <a href="/register?redirect=/business" class="btn btn-primary large" style="width:100%;margin-top:8px;">
                             <i class="fa-solid fa-check" aria-hidden="true"></i>
                             <span data-i18n="rs_pos_cta">Väljasta tšekk — proovi tasuta</span>
                         </a>
@@ -1038,7 +1219,7 @@
 
                 <div class="rs-pricing-grid" data-animate-group data-animate-step="65">
                     <div class="business-card rs-price-card" data-animate>
-                        <h3 data-i18n="rs_plan_free_title">Igavesti tasuta</h3>
+                        <h3 data-i18n="rs_plan_free_title">Starter</h3>
                         <div class="rs-price-num">
                             <strong data-i18n="rs_plan_free_price">€0</strong>
                             <span data-i18n="rs_per_month">/ kuu</span>
@@ -1050,7 +1231,7 @@
                             <li><i class="fa-solid fa-check" aria-hidden="true"></i><span data-i18n="rs_plan_free_4">Leti QR, WhatsAppi jagamine ja e-posti saatmine</span></li>
                             <li><i class="fa-solid fa-check" aria-hidden="true"></i><span data-i18n="rs_plan_free_5">Reaalajas staatus KEHTIV / TÜHISTATUD / TAGASTATUD</span></li>
                         </ul>
-                        <a href="/register?next=/business" class="btn btn-outline large" data-i18n="rs_plan_free_cta">Alusta tasuta</a>
+                        <a href="/register?redirect=/business" class="btn btn-outline large" data-i18n="rs_plan_free_cta">Alusta tasuta</a>
                     </div>
 
                     <div class="business-card rs-price-card is-featured" data-animate>
@@ -1062,13 +1243,13 @@
                             <span data-i18n="rs_per_month">/ kuu</span>
                         </div>
                         <ul class="rs-price-list">
-                            <li><i class="fa-solid fa-check" aria-hidden="true"></i><span data-i18n="rs_plan_pro_1">Kõik tasuta paketist + piiramatud tšekid</span></li>
+                            <li><i class="fa-solid fa-check" aria-hidden="true"></i><span data-i18n="rs_plan_pro_1">Kõik Starter-paketist + piiramatud tšekid</span></li>
                             <li><i class="fa-solid fa-check" aria-hidden="true"></i><span data-i18n="rs_plan_pro_2">Sinu logo, kontaktid ja otsene Reply-To e-kirjades</span></li>
                             <li><i class="fa-solid fa-check" aria-hidden="true"></i><span data-i18n="rs_plan_pro_3">Mitme kassa jälgimine ja Excel / CSV eksport</span></li>
                             <li><i class="fa-solid fa-check" aria-hidden="true"></i><span data-i18n="rs_plan_pro_4">Tasuta hinnakirja import (saada pilt menüüst)</span></li>
                             <li><i class="fa-solid fa-clock" aria-hidden="true"></i><span data-i18n="rs_plan_pro_5">Töötajate kontod ja SumUpi sünkroon (Tulekul)</span></li>
                         </ul>
-                        <a href="/register?next=/business" class="btn btn-primary large" data-i18n="rs_plan_pro_cta">Broneeri Founding Shop koht</a>
+                        <a href="#setup-request" class="btn btn-primary large" data-i18n="rs_plan_pro_cta">Broneeri Founding Shop koht</a>
                     </div>
                 </div>
             </div>
@@ -1146,8 +1327,8 @@
             </div>
         </section>
 
-        <!-- 8. Concierge CTA (exact .vision-section + aurora orbs matching index.html) -->
-        <section class="vision-section">
+        <!-- 8. Concierge Setup Request Form (exact .vision-section + aurora orbs matching index.html) -->
+        <section id="setup-request" class="vision-section">
             <div class="vision-aurora" aria-hidden="true">
                 <span class="hero-orb is-orb-1"></span>
                 <span class="hero-orb is-orb-2"></span>
@@ -1156,17 +1337,67 @@
             <div class="container vision-wrapper" data-animate>
                 <div class="vision-content">
                     <h2 data-i18n="rs_cta_title">Pole aega seadistada? Seadistame sinu töökoja tasuta.</h2>
-                    <p data-i18n="rs_cta_desc">Loo tasuta konto või saada meile foto oma hinnakirjast — lisame sinu top 20 remonti ja saadame 24 tunni jooksul valmis näidistšeki.</p>
-                    <div class="vision-actions business-cta-actions">
-                        <a href="/register?next=/business" class="btn btn-primary large">
-                            <span data-i18n="rs_cta_btn_start">Alusta tasuta kohe</span>
-                            <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
-                        </a>
-                        <a href="mailto:support@valuon.online?subject=Free%20Shop%20Setup%20%E2%80%94%20Price%20List"
-                            class="btn btn-outline large">
-                            <i class="fa-regular fa-envelope" aria-hidden="true"></i>
-                            <span data-i18n="rs_cta_btn_email">Saada hinnakiri e-postiga</span>
-                        </a>
+                    <p data-i18n="rs_cta_desc">Jäta päring ja lisa oma hinnakiri (foto, PDF, CSV või Excel) — sisestame sinu top 20 teenust otse kataloogi ja vastame e-postiga 24 tunni jooksul.</p>
+
+                    <div class="rs-lead-card">
+                        <form id="rs-lead-form" novalidate>
+                            <input type="text" name="website" class="rs-lead-hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+                            <div class="rs-lead-grid">
+                                <div class="rs-lead-field">
+                                    <label for="rs-lead-shop" data-i18n="rs_form_shop_label">Töökoja nimi *</label>
+                                    <input type="text" id="rs-lead-shop" name="shop_name" required maxlength="120"
+                                        data-i18n-placeholder="rs_form_shop_ph" placeholder="nt FixLab Tallinn">
+                                </div>
+                                <div class="rs-lead-field">
+                                    <label for="rs-lead-email" data-i18n="rs_form_email_label">Töö e-post *</label>
+                                    <input type="email" id="rs-lead-email" name="email" required maxlength="160"
+                                        data-i18n-placeholder="rs_form_email_ph" placeholder="info@tookoda.ee">
+                                </div>
+                            </div>
+
+                            <div class="rs-lead-field">
+                                <label for="rs-lead-file" data-i18n="rs_form_file_label">Hinnakiri (valikuline — foto, PDF, CSV või Excel kuni 10 MB)</label>
+                                <div class="rs-file-drop" id="rs-file-drop">
+                                    <input type="file" id="rs-lead-file" name="pricelist"
+                                        accept=".jpg,.jpeg,.png,.webp,.pdf,.csv,.xls,.xlsx,image/jpeg,image/png,image/webp,application/pdf,text/csv">
+                                    <div class="rs-file-drop-info">
+                                        <i class="fa-solid fa-paperclip" aria-hidden="true"></i>
+                                        <span class="rs-file-drop-name" id="rs-file-name" data-i18n="rs_form_file_ph">Lisa hinnakirja foto, PDF või tabel</span>
+                                    </div>
+                                    <button type="button" class="rs-file-clear" id="rs-file-clear" aria-label="Remove file">
+                                        <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div class="rs-lead-field">
+                                <label for="rs-lead-notes" data-i18n="rs_form_notes_label">Veebileht või märkused (valikuline)</label>
+                                <textarea id="rs-lead-notes" name="notes" maxlength="1000"
+                                    data-i18n-placeholder="rs_form_notes_ph" placeholder="Link veebilehele, tavapärane garantiiaeg või küsimused…"></textarea>
+                            </div>
+
+                            <p class="rs-lead-err" id="rs-lead-err" role="alert"></p>
+
+                            <div class="rs-lead-actions">
+                                <button type="submit" id="rs-lead-submit" class="btn btn-primary large">
+                                    <i class="fa-solid fa-paper-plane" aria-hidden="true"></i>
+                                    <span data-i18n="rs_form_submit">Saada päring ja hinnakiri</span>
+                                </button>
+                                <a href="/register?redirect=/business" class="btn btn-outline large">
+                                    <span data-i18n="rs_cta_btn_start">Või alusta ise tasuta</span>
+                                </a>
+                            </div>
+                        </form>
+
+                        <div class="rs-lead-success" id="rs-lead-success" role="status">
+                            <div class="rs-lead-success-icon"><i class="fa-solid fa-check" aria-hidden="true"></i></div>
+                            <h3 data-i18n="rs_form_ok_title">Päring vastu võetud!</h3>
+                            <p id="rs-lead-ok-desc" data-i18n="rs_form_ok_desc">Vaatame sinu hinnakirja üle ja vastame 24 tunni jooksul e-postiga. Loo sama e-postiga tasuta töökoda kohe, et saaksime kataloogi otse sisse laadida:</p>
+                            <a href="/register?redirect=/business" id="rs-lead-register-cta" class="btn btn-primary large">
+                                <span data-i18n="rs_form_ok_cta">Loo tasuta töökoda kohe (60 sek)</span>
+                                <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+                            </a>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -1207,9 +1438,9 @@
         </div>
     </footer>
 
-    <script src="/js/theme.js?v=202612201137" defer></script>
-    <script src="/js/animations.js?v=202612201137" defer></script>
-    <script src="/js/index-ui.js?v=202612201137" defer></script>
+    <script src="/js/theme.js?v=202612201151" defer></script>
+    <script src="/js/animations.js?v=202612201151" defer></script>
+    <script src="/js/index-ui.js?v=202612201151" defer></script>
     <script>
         (function () {
             function tr(key, fallback) {
@@ -1298,10 +1529,115 @@
                 renderSampleState();
                 renderCalc();
             });
+
+            // Concierge Setup & Price List Request Form
+            var leadForm = document.getElementById('rs-lead-form');
+            var leadFileInput = document.getElementById('rs-lead-file');
+            var leadFileNameEl = document.getElementById('rs-file-name');
+            var leadFileClearBtn = document.getElementById('rs-file-clear');
+            var leadErrEl = document.getElementById('rs-lead-err');
+            var leadSubmitBtn = document.getElementById('rs-lead-submit');
+            var leadSuccessEl = document.getElementById('rs-lead-success');
+            var leadRegCta = document.getElementById('rs-lead-register-cta');
+
+            function showLeadError(msg) {
+                if (!leadErrEl) return;
+                leadErrEl.textContent = msg;
+                leadErrEl.classList.add('is-visible');
+            }
+            function clearLeadError() {
+                if (!leadErrEl) return;
+                leadErrEl.textContent = '';
+                leadErrEl.classList.remove('is-visible');
+            }
+            function syncFileDisplay() {
+                var f = leadFileInput && leadFileInput.files && leadFileInput.files[0];
+                if (f) {
+                    if (leadFileNameEl) leadFileNameEl.textContent = f.name + ' (' + Math.max(1, Math.round(f.size / 1024)) + ' KB)';
+                    if (leadFileClearBtn) leadFileClearBtn.classList.add('is-visible');
+                } else {
+                    if (leadFileNameEl) leadFileNameEl.textContent = tr('rs_form_file_ph', 'Attach price list photo, PDF, or spreadsheet');
+                    if (leadFileClearBtn) leadFileClearBtn.classList.remove('is-visible');
+                }
+            }
+            if (leadFileInput) {
+                leadFileInput.addEventListener('change', function () {
+                    clearLeadError();
+                    var f = leadFileInput.files && leadFileInput.files[0];
+                    if (f && f.size > 10 * 1024 * 1024) {
+                        leadFileInput.value = '';
+                        showLeadError(tr('rs_form_err_size', 'File must be under 10 MB.'));
+                    }
+                    syncFileDisplay();
+                });
+            }
+            if (leadFileClearBtn && leadFileInput) {
+                leadFileClearBtn.addEventListener('click', function (e) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    leadFileInput.value = '';
+                    syncFileDisplay();
+                });
+            }
+            if (leadForm) {
+                leadForm.addEventListener('submit', async function (e) {
+                    e.preventDefault();
+                    clearLeadError();
+                    var shopName = (document.getElementById('rs-lead-shop')?.value || '').trim();
+                    var email = (document.getElementById('rs-lead-email')?.value || '').trim();
+                    if (shopName.length < 2) {
+                        showLeadError(tr('rs_form_err_shop', 'Please enter your shop name.'));
+                        return;
+                    }
+                    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
+                        showLeadError(tr('rs_form_err_email', 'Please enter a valid email address.'));
+                        return;
+                    }
+                    var fd = new FormData(leadForm);
+                    var curLang = (typeof window.getValuonLang === 'function' ? window.getValuonLang() : document.documentElement.lang) || 'en';
+                    fd.set('lang', curLang);
+                    fd.set('source', 'repair-shops');
+
+                    var origHtml = leadSubmitBtn ? leadSubmitBtn.innerHTML : '';
+                    if (leadSubmitBtn) {
+                        leadSubmitBtn.disabled = true;
+                        leadSubmitBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i> <span>' + tr('rs_form_sending', 'Sending…') + '</span>';
+                    }
+                    try {
+                        var resp = await fetch('https://qjnzawjivqvgupbgxdao.supabase.co/functions/v1/submit-shop-lead', {
+                            method: 'POST',
+                            body: fd
+                        });
+                        var payload = await resp.json().catch(function () { return {}; });
+                        if (!resp.ok || !payload.ok) {
+                            if (resp.status === 429) {
+                                showLeadError(tr('rs_form_err_rate', 'Too many requests — please try again in an hour.'));
+                            } else if (payload.error === 'unsupported_file_type' || payload.error === 'invalid_file_content') {
+                                showLeadError(tr('rs_form_err_type', 'Unsupported file format. Please upload JPG, PNG, WebP, PDF, CSV, or Excel.'));
+                            } else {
+                                showLeadError(tr('rs_form_err_generic', 'Could not send request. Please try again or email support@valuon.online.'));
+                            }
+                            return;
+                        }
+                        leadForm.style.display = 'none';
+                        if (leadRegCta) {
+                            leadRegCta.href = '/register?redirect=/business&email=' + encodeURIComponent(email);
+                        }
+                        if (leadSuccessEl) leadSuccessEl.classList.add('is-visible');
+                    } catch (_) {
+                        showLeadError(tr('rs_form_err_generic', 'Could not send request. Please try again or email support@valuon.online.'));
+                    } finally {
+                        if (leadSubmitBtn) {
+                            leadSubmitBtn.disabled = false;
+                            leadSubmitBtn.innerHTML = origHtml;
+                        }
+                    }
+                });
+            }
         })();
     </script>
-    <script defer src="/js/pwa.js?v=202612201137"></script>
-    <script defer src="/js/cookie-banner.js?v=202612201137"></script>
+    <script defer src="/js/pwa.js?v=202612201151"></script>
+    <script defer src="/js/cookie-banner.js?v=202612201151"></script>
     <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
     <script defer src="/_vercel/insights/script.js"></script>
 </body>

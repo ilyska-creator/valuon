@@ -1,13 +1,13 @@
-import { supabase, setSessionOnly } from './supabase-client.js?v=202612201137';
-import { mountGoogleGsi } from './google-gsi.js?v=202612201137';
-import { checkSignupRateLimit, isValidEmail, logError, mountTurnstile, executeTurnstileOnDemand, clearTurnstileOnDemand, getResendCooldownLeft, setResendCooldown } from './security.js?v=202612201137';
-import { initPasswordStrength, checkPasswordStrength, initPasswordMatch } from './password-strength.js?v=202612201137';
-import { getAuthSession } from './dashboard-auth.js?v=202612201137';
-import { prefersReducedMotion } from './segmented-indicator.js?v=202612201137';
-import { haptic } from './ui-effects.js?v=202612201137';
+import { supabase, setSessionOnly } from './supabase-client.js?v=202612201151';
+import { mountGoogleGsi } from './google-gsi.js?v=202612201151';
+import { checkSignupRateLimit, isValidEmail, logError, mountTurnstile, executeTurnstileOnDemand, clearTurnstileOnDemand, getResendCooldownLeft, setResendCooldown } from './security.js?v=202612201151';
+import { initPasswordStrength, checkPasswordStrength, initPasswordMatch } from './password-strength.js?v=202612201151';
+import { getAuthSession } from './dashboard-auth.js?v=202612201151';
+import { prefersReducedMotion } from './segmented-indicator.js?v=202612201151';
+import { haptic } from './ui-effects.js?v=202612201151';
 import {
     linkTelegramInMiniApp,
-} from './telegram-miniapp.js?v=202612201137';
+} from './telegram-miniapp.js?v=202612201151';
 
 const getLang = () => (window.getValuonLang ? window.getValuonLang() : 'en');
 
@@ -99,12 +99,18 @@ window.addEventListener('lang-changed', (e) => {
 let registerWidgetId = null;
 
 document.addEventListener('DOMContentLoaded', async () => {
-    const rawRedirectParam = (new URLSearchParams(window.location.search).get('redirect') || '').trim();
+    const searchParams = new URLSearchParams(window.location.search);
+    const rawRedirectParam = (searchParams.get('redirect') || '').trim();
     if (rawRedirectParam) {
         const loginLink = document.querySelector('.auth-footer a[href="/login"], .auth-footer a[href="login.html"]');
         if (loginLink) {
             loginLink.href = `/login?redirect=${encodeURIComponent(rawRedirectParam)}`;
         }
+    }
+    const prefillEmail = (searchParams.get('email') || '').trim();
+    if (prefillEmail && /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(prefillEmail)) {
+        const emailInput = document.getElementById('email');
+        if (emailInput && !emailInput.value) emailInput.value = prefillEmail;
     }
 
     let { session } = await getAuthSession();
