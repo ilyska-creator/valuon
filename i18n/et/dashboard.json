@@ -433,5 +433,9 @@
   "business_empty_demo_cta": "Proovi näidistšekki",
   "hold_to_confirm_hint": "Hoia 1,2 s",
   "window_drop_receipt_title": "Lohista tšekk siia skannimiseks ja salvestamiseks",
-  "window_drop_receipt_subtitle": "JPG, PNG, WebP või PDF — kuni 10 MB"
+  "window_drop_receipt_subtitle": "JPG, PNG, WebP või PDF — kuni 10 MB",
+  "label_linked_items": "Seo toodetega",
+  "option_link_another": "+ Seo veel üks toode…",
+  "link_hint_prefilled": "Eeltäidetud seotud toodetest — kõiki välju saab muuta",
+  "receipt_linked_items_label": "Tooted"
 }

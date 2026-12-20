@@ -433,5 +433,9 @@
   "business_empty_demo_cta": "Try live demo receipt",
   "hold_to_confirm_hint": "Hold 1.2s",
   "window_drop_receipt_title": "Drop receipt to scan & save",
-  "window_drop_receipt_subtitle": "JPG, PNG, WebP, or PDF — up to 10 MB"
+  "window_drop_receipt_subtitle": "JPG, PNG, WebP, or PDF — up to 10 MB",
+  "label_linked_items": "Link to Items",
+  "option_link_another": "+ Link another item…",
+  "link_hint_prefilled": "Pre-filled from linked items — you can edit any field",
+  "receipt_linked_items_label": "Items"
 }

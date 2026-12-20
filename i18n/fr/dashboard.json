@@ -433,5 +433,9 @@
   "business_empty_demo_cta": "Essayer le reçu démo",
   "hold_to_confirm_hint": "Maintenir 1,2 s",
   "window_drop_receipt_title": "Déposez le reçu pour scanner et enregistrer",
-  "window_drop_receipt_subtitle": "JPG, PNG, WebP ou PDF — jusqu'à 10 Mo"
+  "window_drop_receipt_subtitle": "JPG, PNG, WebP ou PDF — jusqu'à 10 Mo",
+  "label_linked_items": "Associer aux articles",
+  "option_link_another": "+ Associer un autre article…",
+  "link_hint_prefilled": "Pré-rempli depuis les articles liés — tous les champs restent modifiables",
+  "receipt_linked_items_label": "Articles"
 }

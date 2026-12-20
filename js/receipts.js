@@ -1,12 +1,12 @@
-import { requireAuth, setupLogout, getCurrentProfile } from './dashboard-auth.js?v=202612200932';
-import { escapeHtml, logError, pluralRu, copyTextToClipboard } from './security.js?v=202612200932';
-import { attachModalA11y } from './modal-a11y.js?v=202612200932';
-import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612200932';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612200932';
-import { parseLocalDate } from './warranty-utils.js?v=202612200932';
-import { collapseAndRemove, haptic, pulseHighlight, openQrFullscreen, attachWindowFileDrop } from './ui-effects.js?v=202612200932';
-import { isTelegramMiniApp, downloadFileInMiniApp } from './telegram-miniapp.js?v=202612200932';
-import { saveOfflineSnapshot, loadOfflineSnapshot } from './offline-cache.js?v=202612200932';
+import { requireAuth, setupLogout, getCurrentProfile } from './dashboard-auth.js?v=202612200946';
+import { escapeHtml, logError, pluralRu, copyTextToClipboard } from './security.js?v=202612200946';
+import { attachModalA11y } from './modal-a11y.js?v=202612200946';
+import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612200946';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612200946';
+import { parseLocalDate } from './warranty-utils.js?v=202612200946';
+import { collapseAndRemove, haptic, pulseHighlight, openQrFullscreen, attachWindowFileDrop } from './ui-effects.js?v=202612200946';
+import { isTelegramMiniApp, downloadFileInMiniApp } from './telegram-miniapp.js?v=202612200946';
+import { saveOfflineSnapshot, loadOfflineSnapshot } from './offline-cache.js?v=202612200946';
 
 let pendingDeleteId = null;
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
@@ -423,9 +423,58 @@ function focusAndHighlightReceiptCard(receiptId) {
     return true;
 }
 
+function getLinkedItemsArray(r) {
+    if (!r) return [];
+    const seen = new Set();
+    const out = [];
+    if (Array.isArray(r.receipt_item_links)) {
+        r.receipt_item_links.forEach((link) => {
+            const it = link?.items;
+            const id = it?.id ?? link?.item_id;
+            if (it && id != null && !seen.has(String(id))) {
+                seen.add(String(id));
+                out.push({ ...it, id });
+            }
+        });
+    }
+    if (r.items && r.item_id != null && !seen.has(String(r.item_id))) {
+        seen.add(String(r.item_id));
+        out.push({ ...r.items, id: r.item_id });
+    }
+    return out;
+}
+
+function getLinkedItemIds(r) {
+    if (!r) return [];
+    const seen = new Set();
+    const out = [];
+    if (Array.isArray(r.receipt_item_links)) {
+        r.receipt_item_links.forEach((link) => {
+            const id = link?.item_id ?? link?.items?.id;
+            if (id != null && !seen.has(String(id))) {
+                seen.add(String(id));
+                out.push(String(id));
+            }
+        });
+    }
+    if (r.item_id != null && !seen.has(String(r.item_id))) {
+        seen.add(String(r.item_id));
+        out.push(String(r.item_id));
+    }
+    return out;
+}
+
 function matchesPersonalReceiptSearch(r) {
     if (!currentReceiptsSearch) return true;
-    const fields = [r.receipt_name, r.store_name, r.items?.name, r.items?.store_name, r.items?.brand];
+    const linked = getLinkedItemsArray(r);
+    const fields = [
+        r.receipt_name,
+        r.store_name,
+        r.items?.name,
+        r.items?.store_name,
+        r.items?.brand,
+        ...linked.flatMap((it) => [it.name, it.store_name]),
+    ];
     return fields.some(v => v && String(v).toLowerCase().includes(currentReceiptsSearch));
 }
 
@@ -882,7 +931,7 @@ async function loadAllReceipts(userEmail, userId, client, { silent = false } = {
 
         const { data: personalData, error: personalError } = await client
             .from('receipts')
-            .select('*, items(name, price, purchase_date, store_name, currency)')
+            .select('*, items(id, name, price, purchase_date, store_name, currency), receipt_item_links(item_id, items(id, name, price, purchase_date, store_name, currency))')
             .eq('user_id', userId)
             .order('created_at', { ascending: false });
 
@@ -1074,18 +1123,33 @@ function updateReceiptsSummary() {
     summaryStrip.classList.remove('hidden');
 }
 
+function normalizePersonalReceipt(r) {
+    const linkedItems = getLinkedItemsArray(r);
+    const firstItem = linkedItems[0] || r.items || null;
+    const linkedNames = linkedItems.map((it) => it.name).filter(Boolean);
+    const displayName = r.receipt_name
+        || (linkedNames.length > 1 ? `${linkedNames[0]} +${linkedNames.length - 1}` : linkedNames[0])
+        || r.store_name
+        || (getLang() === 'ru' ? 'Чек без названия' : 'Untitled Receipt');
+    const displayAmount = (r.amount !== null && r.amount !== undefined && r.amount !== '')
+        ? r.amount
+        : (firstItem?.price ?? null);
+    return {
+        ...r,
+        linked_items: linkedItems,
+        item_name: linkedNames.length > 0 ? linkedNames.join(', ') : (r.items?.name || null),
+        display_name: displayName,
+        display_amount: displayAmount,
+        display_currency: r.currency || firstItem?.currency || 'EUR',
+        display_date: r.purchase_date || firstItem?.purchase_date || null,
+        display_store: r.store_name || firstItem?.store_name || null,
+        is_linked: linkedItems.length > 0,
+    };
+}
+
 function getVisiblePersonalReceipts(receipts) {
     const filtered = currentReceiptsSearch ? receipts.filter(matchesPersonalReceiptSearch) : receipts;
-    const flatData = filtered.map(r => ({
-        ...r,
-        item_name: r.items?.name || null,
-        display_name: r.items?.name || r.receipt_name || r.store_name || (getLang() === 'ru' ? 'Чек без названия' : 'Untitled Receipt'),
-        display_amount: r.items?.price ?? r.amount,
-        display_currency: r.items?.currency ?? r.currency,
-        display_date: r.items?.purchase_date || r.purchase_date,
-        display_store: r.items?.store_name || r.store_name,
-        is_linked: !!r.items
-    }));
+    const flatData = filtered.map(normalizePersonalReceipt);
     const sorted = sortReceiptsArray(flatData, currentReceiptsSort, false);
     return sorted.slice(0, visiblePersonalReceiptsLimit);
 }
@@ -1122,16 +1186,7 @@ function buildPersonalGridHTML(receipts, t, lang) {
         return buildReceiptsSearchEmptyHTML(t);
     }
 
-    const flatData = filtered.map(r => ({
-        ...r,
-        item_name: r.items?.name || null,
-        display_name: r.items?.name || r.receipt_name || r.store_name || (getLang() === 'ru' ? 'Чек без названия' : 'Untitled Receipt'),
-        display_amount: r.items?.price ?? r.amount,
-        display_currency: r.items?.currency ?? r.currency,
-        display_date: r.items?.purchase_date || r.purchase_date,
-        display_store: r.items?.store_name || r.store_name,
-        is_linked: !!r.items
-    }));
+    const flatData = filtered.map(normalizePersonalReceipt);
 
     const sorted = sortReceiptsArray(flatData, currentReceiptsSort, false);
     const visible = sorted.slice(0, visiblePersonalReceiptsLimit);
@@ -1423,11 +1478,19 @@ function renderPersonalCard(r, t) {
             ${dateStr ? `<span class="receipt-doc-date"><i class="fa-regular fa-calendar" aria-hidden="true"></i><span>${dateStr}</span></span>` : ''}
         </div>` : '';
 
+    const linkedList = Array.isArray(r.linked_items) ? r.linked_items : [];
+    const linkedSummaryText = linkedList.length > 2
+        ? `${linkedList.slice(0, 2).map(it => it.name).filter(Boolean).join(', ')} +${linkedList.length - 2}`
+        : (r.item_name || '');
+    const linkedLabelKey = linkedList.length > 1 ? 'receipt_linked_items_label' : 'receipt_linked_label';
+    const linkedLabelText = linkedList.length > 1
+        ? (t.receipt_linked_items_label || (lang === 'ru' ? 'Товары' : 'Items'))
+        : (t.receipt_linked_label || (lang === 'ru' ? 'Товар' : 'Item'));
     const linkedHtml = r.is_linked ? `
-        <div class="receipt-doc-linked" title="${escapeHtml(r.item_name)}">
+        <div class="receipt-doc-linked" title="${escapeHtml(r.item_name || '')}">
             <i class="fa-solid fa-link" aria-hidden="true"></i>
-            <span class="receipt-doc-linked-label" data-i18n="receipt_linked_label">${escapeHtml(t.receipt_linked_label || (lang === 'ru' ? 'Товар' : 'Item'))}:</span>
-            <span class="receipt-doc-linked-val">${escapeHtml(r.item_name)}</span>
+            <span class="receipt-doc-linked-label" data-i18n="${linkedLabelKey}">${escapeHtml(linkedLabelText)}${linkedList.length > 1 ? ` (${linkedList.length})` : ''}:</span>
+            <span class="receipt-doc-linked-val">${escapeHtml(linkedSummaryText)}</span>
         </div>` : '';
 
     const btnViewText = escapeHtml(t.btn_view || 'Просмотр');
@@ -1833,7 +1896,7 @@ function restoreListeners(client, userId) {
         document.documentElement.classList.add('modal-open');
 
         try {
-            const rg = await import('./receipt-generator.js?v=202612200932');
+            const rg = await import('./receipt-generator.js?v=202612200946');
             const qrPayload = verifyUrl || rg.buildQrPayload(receipt)?.data;
             if (qrPayload && imgEl) {
                 const renderQr = () => {
@@ -1862,7 +1925,7 @@ function restoreListeners(client, userId) {
             btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
             try {
                 const [{ ensurePdfLibsLoaded, downloadReceiptPDF }, userPhoneForPdf] = await Promise.all([
-                    import('./receipt-generator.js?v=202612200932'),
+                    import('./receipt-generator.js?v=202612200946'),
                     fetchCurrentUserPhone(client, userId),
                 ]);
                 const libsReadyPromise = ensurePdfLibsLoaded();
@@ -1952,64 +2015,97 @@ function restoreListeners(client, userId) {
     });
 }
 
-async function populateItemSelect(userId, client, { currentItemId = null } = {}) {
+let availableLinkItemsList = [];
+let availableLinkItemsById = new Map();
+let busyLinkedItemIds = new Set();
+
+function renderLinkItemSelectOptions(selectedIds = []) {
     const select = document.getElementById('linked-item-select');
     if (!select) return;
+    const selectedSet = new Set((selectedIds || []).map(String));
+    const lang = getLang();
+    const t = window.dashboardTranslations?.[lang] || window.dashboardTranslations?.en || {};
 
-    const [{ data: itemsData }, { data: linkedReceipts }] = await Promise.all([
-        client
-            .from('items')
-            .select('id, name, price, purchase_date, store_name, type, currency')
-            .eq('user_id', userId)
-            .order('name'),
-        client
-            .from('receipts')
-            .select('item_id')
-            .eq('user_id', userId)
-            .not('item_id', 'is', null),
-    ]);
+    const placeholderOpt = select.querySelector('option[value=""]');
+    if (placeholderOpt) {
+        if (selectedSet.size > 0) {
+            placeholderOpt.textContent = t.option_link_another || (lang === 'ru' ? '+ Привязать ещё товар…' : '+ Link another item…');
+            placeholderOpt.setAttribute('data-i18n', 'option_link_another');
+        } else {
+            placeholderOpt.textContent = t.option_no_link || (lang === 'ru' ? 'Не привязывать' : "Don't link");
+            placeholderOpt.setAttribute('data-i18n', 'option_no_link');
+        }
+    }
 
-    const currentItemIdStr = currentItemId ? String(currentItemId) : null;
-    const linkedItemIds = new Set(
-        (linkedReceipts || [])
-            .map(r => String(r.item_id))
-            .filter(id => id && id !== currentItemIdStr)
-    );
-
-    // Keep only the placeholder option (value="")
     Array.from(select.options).forEach((opt) => {
         if (opt.value !== '') opt.remove();
     });
     select.value = '';
 
-    if (itemsData) {
-        itemsData.forEach(item => {
-            if (linkedItemIds.has(String(item.id))) return;
-            const opt = document.createElement('option');
-            opt.value = item.id;
-            opt.textContent = item.name;
-            opt.dataset.price = item.price ?? '';
-            opt.dataset.date = item.purchase_date || '';
-            opt.dataset.store = item.store_name || '';
-            opt.dataset.name = item.name || '';
-            opt.dataset.currency = item.currency || 'EUR';
-            const icon = deviceIconMarkup(item.type);
-            if (icon) {
-                opt.setAttribute('data-icon', icon);
-            }
-            select.appendChild(opt);
-        });
-    }
-
-    if (currentItemIdStr && Array.from(select.options).some(opt => String(opt.value) === currentItemIdStr)) {
-        select.value = currentItemIdStr;
-    }
+    availableLinkItemsList.forEach((item) => {
+        const idStr = String(item.id);
+        if (busyLinkedItemIds.has(idStr) || selectedSet.has(idStr)) return;
+        const opt = document.createElement('option');
+        opt.value = idStr;
+        opt.textContent = item.name;
+        opt.dataset.price = item.price ?? '';
+        opt.dataset.date = item.purchase_date || '';
+        opt.dataset.store = item.store_name || '';
+        opt.dataset.name = item.name || '';
+        opt.dataset.currency = item.currency || 'EUR';
+        const icon = deviceIconMarkup(item.type);
+        if (icon) {
+            opt.setAttribute('data-icon', icon);
+        }
+        select.appendChild(opt);
+    });
 
     if (select._cs) {
         select._cs.refresh();
     } else if (typeof CustomSelect !== 'undefined') {
         CustomSelect.refreshAll();
     }
+}
+
+async function populateItemSelect(userId, client, { excludeReceiptId = null, selectedItemIds = [] } = {}) {
+    const select = document.getElementById('linked-item-select');
+    if (!select) return;
+
+    const [{ data: itemsData }, { data: linkRows }, { data: legacyReceipts }] = await Promise.all([
+        client
+            .from('items')
+            .select('id, name, price, purchase_date, store_name, type, currency')
+            .eq('user_id', userId)
+            .order('name'),
+        client
+            .from('receipt_item_links')
+            .select('receipt_id, item_id')
+            .eq('user_id', userId),
+        client
+            .from('receipts')
+            .select('id, item_id')
+            .eq('user_id', userId)
+            .not('item_id', 'is', null),
+    ]);
+
+    const excludeIdStr = excludeReceiptId ? String(excludeReceiptId) : null;
+    const busy = new Set();
+    (linkRows || []).forEach((row) => {
+        if (!row?.item_id) return;
+        if (excludeIdStr && String(row.receipt_id) === excludeIdStr) return;
+        busy.add(String(row.item_id));
+    });
+    (legacyReceipts || []).forEach((row) => {
+        if (!row?.item_id) return;
+        if (excludeIdStr && String(row.id) === excludeIdStr) return;
+        busy.add(String(row.item_id));
+    });
+
+    availableLinkItemsList = Array.isArray(itemsData) ? itemsData : [];
+    availableLinkItemsById = new Map(availableLinkItemsList.map((it) => [String(it.id), it]));
+    busyLinkedItemIds = busy;
+
+    renderLinkItemSelectOptions(selectedItemIds);
 }
 
 function syncModalOpenClass() {
@@ -2196,7 +2292,9 @@ function createUploadModal(client, userId) {
     currencySelect?.addEventListener('change', () => markUserEdited('currency'));
     const lockIcons = form.querySelectorAll('.lock-icon');
     const linkHint = document.getElementById('link-hint');
+    const linkedItemsChipsEl = document.getElementById('linked-items-chips');
     const lockedFields = [receiptNameInput, amountInput, dateInput, storeInput];
+    let selectedLinkedItemIds = [];
 
     function updateAmountSuffix() {
         const suffix = form.querySelector('.input-with-lock .suffix-hint');
@@ -2206,17 +2304,18 @@ function createUploadModal(client, userId) {
     }
     currencySelect?.addEventListener('change', updateAmountSuffix);
 
-    function updateHintText(locked) {
+    function updateHintText(linkedCount = 0) {
         if (!linkHint) return;
         const lang = getLang();
-        if (locked) {
-            linkHint.textContent = lang === 'ru'
-                ? '🔒 Данные из товара. Изменить можно в управлении товаром.'
-                : '🔒 Data from item. Edit in item management.';
-            linkHint.classList.add('locked');
+        const t = window.dashboardTranslations?.[lang] || window.dashboardTranslations?.en || {};
+        linkHint.classList.remove('locked');
+        if (linkedCount > 0) {
+            linkHint.textContent = t.link_hint_prefilled
+                || (lang === 'ru'
+                    ? 'Данные подставлены из выбранных товаров — можно отредактировать вручную'
+                    : 'Pre-filled from linked items — you can edit any field');
         } else {
-            linkHint.textContent = lang === 'ru' ? 'Ручной ввод данных' : 'Manual data entry';
-            linkHint.classList.remove('locked');
+            linkHint.textContent = t.link_hint_manual || (lang === 'ru' ? 'Ручной ввод данных' : 'Manual data entry');
         }
     }
 
@@ -2238,66 +2337,80 @@ function createUploadModal(client, userId) {
         if (!locked) {
             lockIcons.forEach(icon => icon.classList.add('hidden'));
         }
-        updateHintText(locked);
+        updateHintText(selectedLinkedItemIds.length);
         syncOcrBarVisibility();
     }
 
-    function applyLinkedItemValues(vals, { preserveUnfilled = false } = {}) {
-        const nameVal = String(vals?.name ?? '').trim();
-        const priceVal = (vals?.price !== null && vals?.price !== undefined && String(vals.price).trim() !== '')
-            ? String(vals.price).trim()
-            : '';
-        const dateVal = vals?.purchase_date ? String(vals.purchase_date).slice(0, 10).trim() : '';
-        const storeVal = String(vals?.store_name ?? '').trim();
-        const currVal = String(vals?.currency ?? '').trim();
-
-        if (receiptNameInput) {
-            if (nameVal || !preserveUnfilled) receiptNameInput.value = nameVal;
-            setFieldLock(receiptNameInput, Boolean(nameVal));
-        }
-
-        if (amountInput) {
-            const hasPositivePrice = priceVal !== '' && Number(priceVal) > 0;
-            if (hasPositivePrice) {
-                amountInput.value = priceVal;
-            } else if (!preserveUnfilled) {
-                amountInput.value = '';
+    function renderLinkedItemChips() {
+        if (linkedItemsChipsEl) {
+            if (selectedLinkedItemIds.length === 0) {
+                linkedItemsChipsEl.innerHTML = '';
+                linkedItemsChipsEl.classList.add('hidden');
+            } else {
+                const lang = getLang();
+                const removeLabel = lang === 'ru' ? 'Отвязать товар' : 'Unlink item';
+                linkedItemsChipsEl.innerHTML = selectedLinkedItemIds.map((idStr) => {
+                    const it = availableLinkItemsById.get(idStr);
+                    const name = it?.name || `#${idStr}`;
+                    return `<span class="linked-item-chip" role="listitem" data-item-id="${escapeHtml(idStr)}">
+                        <span class="linked-item-chip-name" title="${escapeHtml(name)}">${escapeHtml(name)}</span>
+                        <button type="button" class="linked-item-chip-remove" data-remove-linked-item="${escapeHtml(idStr)}" aria-label="${escapeHtml(removeLabel)}" title="${escapeHtml(removeLabel)}">
+                            <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+                        </button>
+                    </span>`;
+                }).join('');
+                linkedItemsChipsEl.classList.remove('hidden');
             }
-            setFieldLock(amountInput, hasPositivePrice);
         }
+        renderLinkItemSelectOptions(selectedLinkedItemIds);
+        updateHintText(selectedLinkedItemIds.length);
+        syncOcrBarVisibility();
+    }
 
-        if (dateInput) {
-            if (dateVal || !preserveUnfilled) {
-                dateInput.value = dateVal;
-                if (dateInput._cdp) dateInput._cdp.syncDisplay();
-            }
-            setFieldLock(dateInput, Boolean(dateVal));
+    function autofillFromSelectedItems({ preserveExisting = false } = {}) {
+        const items = selectedLinkedItemIds
+            .map((idStr) => availableLinkItemsById.get(idStr))
+            .filter(Boolean);
+        if (items.length === 0) {
+            updateHintText(0);
+            return;
         }
+        const first = items[0];
+        const autoName = items.length === 1
+            ? String(first.name || '').trim()
+            : `${String(first.name || '').trim()} +${items.length - 1}`;
 
-        if (storeInput) {
-            if (storeVal || !preserveUnfilled) storeInput.value = storeVal;
-            setFieldLock(storeInput, Boolean(storeVal));
+        const currencies = [...new Set(items.map((it) => String(it.currency || '').trim()).filter(Boolean))];
+        const sameCurrency = currencies.length <= 1;
+        const sumPrice = sameCurrency
+            ? items.reduce((acc, it) => {
+                const p = Number(it.price);
+                return Number.isFinite(p) && p > 0 ? acc + p : acc;
+            }, 0)
+            : 0;
+        const firstDate = items.map((it) => it.purchase_date ? String(it.purchase_date).slice(0, 10) : '').find(Boolean) || '';
+        const firstStore = items.map((it) => String(it.store_name || '').trim()).find(Boolean) || '';
+        const firstCurrency = currencies[0] || '';
+
+        if (receiptNameInput && autoName && !userEditedFields.has('name') && (!preserveExisting || !receiptNameInput.value.trim())) {
+            receiptNameInput.value = autoName;
         }
-
-        if (currencySelect) {
-            if (currVal || !preserveUnfilled) currencySelect.value = currVal || userDefaultCurrency;
-            currencySelect.disabled = Boolean(currVal);
-            currencySelect.closest('.input-group')?.querySelector('.lock-icon')?.classList.toggle('hidden', !currVal);
+        if (amountInput && sumPrice > 0 && !userEditedFields.has('amount') && (!preserveExisting || !amountInput.value.trim())) {
+            amountInput.value = String(Number(sumPrice.toFixed(2)));
+        }
+        if (dateInput && firstDate && !userEditedFields.has('date') && (!preserveExisting || !dateInput.value)) {
+            dateInput.value = firstDate;
+            if (dateInput._cdp) dateInput._cdp.syncDisplay();
+        }
+        if (storeInput && firstStore && !userEditedFields.has('store') && (!preserveExisting || !storeInput.value.trim())) {
+            storeInput.value = firstStore;
+        }
+        if (currencySelect && firstCurrency && !userEditedFields.has('currency') && (!preserveExisting || !currencySelect.value)) {
+            currencySelect.value = firstCurrency;
             if (typeof CustomSelect !== 'undefined') CustomSelect.refreshAll();
             updateAmountSuffix();
         }
-        updateHintText(Boolean(nameVal || priceVal || dateVal || storeVal || currVal));
-        syncOcrBarVisibility();
-    }
-
-    function fillFromItem(selected, opts = {}) {
-        applyLinkedItemValues({
-            name: selected.dataset.name || '',
-            price: selected.dataset.price || '',
-            purchase_date: selected.dataset.date || '',
-            store_name: selected.dataset.store || '',
-            currency: selected.dataset.currency || '',
-        }, opts);
+        setFieldsLocked(false);
     }
 
     function clearLockedFields() {
@@ -2340,9 +2453,12 @@ function createUploadModal(client, userId) {
         modal.classList.add('active');
         document.documentElement.classList.add('modal-open');
         setUploadModalMode(false);
+        selectedLinkedItemIds = [];
+        userEditedFields.clear();
         clearSelectedFile();
         clearLockedFields();
         setFieldsLocked(false);
+        renderLinkedItemChips();
         if (dateInput) {
             const now = new Date();
             const y = now.getFullYear();
@@ -2357,7 +2473,9 @@ function createUploadModal(client, userId) {
             if (typeof CustomSelect !== 'undefined') CustomSelect.refreshAll();
         }
         updateAmountSuffix();
-        populateItemSelect(userId, client).catch(() => { });
+        populateItemSelect(userId, client, { selectedItemIds: selectedLinkedItemIds })
+            .then(() => renderLinkedItemChips())
+            .catch(() => { });
     }
 
     function openEdit(rec) {
@@ -2409,19 +2527,22 @@ function createUploadModal(client, userId) {
         }
         updateAmountSuffix();
 
-        if (rec.items) {
-            applyLinkedItemValues(rec.items, { preserveUnfilled: true });
-        }
+        const initialLinkedIds = getLinkedItemIds(rec);
+        selectedLinkedItemIds = initialLinkedIds.slice();
+        getLinkedItemsArray(rec).forEach((it) => {
+            if (it?.id != null && !availableLinkItemsById.has(String(it.id))) {
+                availableLinkItemsById.set(String(it.id), it);
+            }
+        });
+        renderLinkedItemChips();
 
-        populateItemSelect(userId, client, { currentItemId: rec.item_id || null })
+        populateItemSelect(userId, client, {
+            excludeReceiptId: rec.id,
+            selectedItemIds: selectedLinkedItemIds,
+        })
             .then(() => {
                 if (openSeq !== editOpenSeq || editingReceiptId !== rec.id) return;
-                if (linkedItemSelect && rec.item_id) {
-                    const selected = linkedItemSelect.options[linkedItemSelect.selectedIndex];
-                    if (selected && selected.value) {
-                        fillFromItem(selected, { preserveUnfilled: true });
-                    }
-                }
+                renderLinkedItemChips();
             })
             .catch(() => { });
     }
@@ -2441,6 +2562,8 @@ function createUploadModal(client, userId) {
             syncModalOpenClass();
             clearLockedFields();
             setFieldsLocked(false);
+            selectedLinkedItemIds = [];
+            renderLinkedItemChips();
             editingReceiptId = null;
             setUploadModalMode(false);
             form.reset();
@@ -2701,7 +2824,7 @@ function createUploadModal(client, userId) {
         );
 
         try {
-            const ocrMod = await import('./receipt-ocr.js?v=202612200932');
+            const ocrMod = await import('./receipt-ocr.js?v=202612200946');
             ocrModRef = ocrMod;
             const { scanReceiptFile } = ocrMod;
             if (signal.aborted) return;
@@ -3068,15 +3191,32 @@ function createUploadModal(client, userId) {
 
     if (linkedItemSelect) {
         linkedItemSelect.addEventListener('change', () => {
-            const selected = linkedItemSelect.options[linkedItemSelect.selectedIndex];
-            if (!selected || !selected.value) {
-                if (!editingReceiptId) clearLockedFields();
-                setFieldsLocked(false);
-                return;
+            const val = String(linkedItemSelect.value || '').trim();
+            if (!val) return;
+            if (!selectedLinkedItemIds.includes(val)) {
+                selectedLinkedItemIds.push(val);
+                haptic('light');
+                renderLinkedItemChips();
+                autofillFromSelectedItems({ preserveExisting: Boolean(editingReceiptId) });
+            } else {
+                linkedItemSelect.value = '';
+                linkedItemSelect._cs?.refresh();
             }
-            fillFromItem(selected, { preserveUnfilled: Boolean(editingReceiptId) });
         });
     }
+
+    linkedItemsChipsEl?.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-remove-linked-item]');
+        if (!btn) return;
+        const removeId = String(btn.dataset.removeLinkedItem || '');
+        if (!removeId) return;
+        selectedLinkedItemIds = selectedLinkedItemIds.filter((id) => id !== removeId);
+        haptic('light');
+        renderLinkedItemChips();
+        if (!editingReceiptId) {
+            autofillFromSelectedItems({ preserveExisting: false });
+        }
+    });
 
     form.addEventListener('submit', async (e) => {
         e.preventDefault();
@@ -3101,9 +3241,10 @@ function createUploadModal(client, userId) {
             const amount = form.querySelector('[name="amount"]').value;
             const rawAmount = parseFloat(amount);
             const parsedAmount = isNaN(rawAmount) ? null : Math.max(0, rawAmount);
-            const selectedItemId = linkedItemSelect?.value || null;
+            const linkedIdsSnapshot = selectedLinkedItemIds.slice();
+            const primaryItemId = linkedIdsSnapshot[0] ? Number(linkedIdsSnapshot[0]) : null;
 
-            if (!receiptName || (!storeName && !selectedItemId)) {
+            if (!receiptName || (!storeName && linkedIdsSnapshot.length === 0)) {
                 showToast(lang === 'ru' ? 'Заполните название и магазин' : 'Fill in name and store', 'warning');
                 return;
             }
@@ -3140,22 +3281,23 @@ function createUploadModal(client, userId) {
                     }
                 }
 
-                if (selectedItemId) {
-                    const { data: existingLink } = await client
-                        .from('receipts')
-                        .select('id')
+                if (linkedIdsSnapshot.length > 0) {
+                    const numericIds = linkedIdsSnapshot.map(Number).filter(Number.isFinite);
+                    const { data: existingLinks } = await client
+                        .from('receipt_item_links')
+                        .select('receipt_id, item_id')
                         .eq('user_id', userId)
-                        .eq('item_id', selectedItemId)
-                        .neq('id', editingReceiptId)
+                        .in('item_id', numericIds)
+                        .neq('receipt_id', editingReceiptId)
                         .limit(1);
-                    if (existingLink && existingLink.length > 0) {
+                    if (existingLinks && existingLinks.length > 0) {
                         showToast(
                             lang === 'ru'
-                                ? 'К этому товару уже привязан другой чек.'
-                                : 'Another receipt is already linked to this item.',
+                                ? 'К одному из выбранных товаров уже привязан другой чек.'
+                                : 'Another receipt is already linked to one of the selected items.',
                             'warning'
                         );
-                        await populateItemSelect(userId, client, { currentItemId: selectedItemId });
+                        await populateItemSelect(userId, client, { excludeReceiptId: editingReceiptId, selectedItemIds: linkedIdsSnapshot });
                         return;
                     }
                 }
@@ -3179,7 +3321,7 @@ function createUploadModal(client, userId) {
 
                 const primary = finalAttachments[0];
                 const updatePayload = {
-                    item_id: selectedItemId,
+                    item_id: primaryItemId,
                     receipt_name: receiptName,
                     store_name: storeName,
                     amount: parsedAmount,
@@ -3198,6 +3340,30 @@ function createUploadModal(client, userId) {
                     .eq('id', editingReceiptId)
                     .eq('user_id', userId);
                 if (updError) throw updError;
+
+                const { error: delLinksErr } = await client
+                    .from('receipt_item_links')
+                    .delete()
+                    .eq('receipt_id', editingReceiptId)
+                    .eq('user_id', userId);
+                if (delLinksErr) throw delLinksErr;
+
+                if (linkedIdsSnapshot.length > 0) {
+                    const linkRows = linkedIdsSnapshot
+                        .map(Number)
+                        .filter(Number.isFinite)
+                        .map((itemIdNum) => ({
+                            receipt_id: editingReceiptId,
+                            item_id: itemIdNum,
+                            user_id: userId,
+                        }));
+                    if (linkRows.length > 0) {
+                        const { error: insLinksErr } = await client
+                            .from('receipt_item_links')
+                            .insert(linkRows);
+                        if (insLinksErr) throw insLinksErr;
+                    }
+                }
 
                 const finalPathSet = new Set(finalAttachments.map(a => a.path).filter(Boolean));
                 const pathsToDelete = [...pendingRemovalPaths].filter(p => p && !finalPathSet.has(p));
@@ -3255,22 +3421,23 @@ function createUploadModal(client, userId) {
                 }
             }
 
-            const preCheckItemId = form.querySelector('[name="item_id"]')?.value || null;
-            if (preCheckItemId) {
-                const { data: existingLink } = await client
-                    .from('receipts')
-                    .select('id')
+            const linkedIdsSnapshot = selectedLinkedItemIds.slice();
+            if (linkedIdsSnapshot.length > 0) {
+                const numericIds = linkedIdsSnapshot.map(Number).filter(Number.isFinite);
+                const { data: existingLinks } = await client
+                    .from('receipt_item_links')
+                    .select('receipt_id, item_id')
                     .eq('user_id', userId)
-                    .eq('item_id', preCheckItemId)
+                    .in('item_id', numericIds)
                     .limit(1);
-                if (existingLink && existingLink.length > 0) {
+                if (existingLinks && existingLinks.length > 0) {
                     showToast(
                         lang === 'ru'
-                            ? 'К этому товару уже привязан чек.'
-                            : 'A receipt is already linked to this item.',
+                            ? 'К одному из выбранных товаров уже привязан чек.'
+                            : 'A receipt is already linked to one of the selected items.',
                         'warning'
                     );
-                    await populateItemSelect(userId, client);
+                    await populateItemSelect(userId, client, { selectedItemIds: linkedIdsSnapshot });
                     return;
                 }
             }
@@ -3290,14 +3457,13 @@ function createUploadModal(client, userId) {
             const uploadedAttachments = await uploadNewFileBatch(filesToUpload, uploadedPaths);
 
             const primary = uploadedAttachments[0];
-            const rawItemId = form.querySelector('[name="item_id"]').value;
-            const itemId = rawItemId || null;
+            const primaryItemId = linkedIdsSnapshot[0] ? Number(linkedIdsSnapshot[0]) : null;
             const rawAmount = parseFloat(amount);
             const parsedAmount = isNaN(rawAmount) ? null : Math.max(0, rawAmount);
 
-            const { error: dbError } = await client.from('receipts').insert({
+            const { data: insertedReceipt, error: dbError } = await client.from('receipts').insert({
                 user_id: userId,
-                item_id: itemId,
+                item_id: primaryItemId,
                 receipt_name: receiptName,
                 file_url: primary.url,
                 file_path: primary.path,
@@ -3307,16 +3473,33 @@ function createUploadModal(client, userId) {
                 purchase_date: purchaseDate,
                 store_name: storeName,
                 currency: currencySelect?.value || userDefaultCurrency
-            });
+            }).select('id').single();
 
             if (dbError) throw dbError;
+
+            if (insertedReceipt?.id && linkedIdsSnapshot.length > 0) {
+                const linkRows = linkedIdsSnapshot
+                    .map(Number)
+                    .filter(Number.isFinite)
+                    .map((itemIdNum) => ({
+                        receipt_id: insertedReceipt.id,
+                        item_id: itemIdNum,
+                        user_id: userId,
+                    }));
+                if (linkRows.length > 0) {
+                    const { error: linkErr } = await client
+                        .from('receipt_item_links')
+                        .insert(linkRows);
+                    if (linkErr) logError('receipts:insertItemLinks', linkErr);
+                }
+            }
 
             showToast(lang === 'ru' ? 'Чек успешно загружен!' : 'Receipt uploaded successfully!', 'success');
             close(true);
             activateReceiptsTab('personal');
             await loadAllReceipts(currentUserEmail, userId, client);
             await populateItemSelect(userId, client);
-            if (itemId) {
+            if (linkedIdsSnapshot.length > 0) {
                 window.dispatchEvent(new CustomEvent('valuon:items-receipt-link-changed'));
             }
 
@@ -3379,7 +3562,7 @@ export async function highlightReceiptCard(receiptId) {
 
 // Warm up PDF generator libraries in idle time once receipts module loads (speeds up mobile PDF download)
 const warmPdfLibs = () => {
-    import('./receipt-generator.js?v=202612200932')
+    import('./receipt-generator.js?v=202612200946')
         .then((m) => m.ensurePdfLibsLoaded())
         .catch(() => {});
 };

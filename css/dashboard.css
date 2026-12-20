@@ -7618,4 +7618,94 @@ html.tg-miniapp .bottom-nav {
     .ghost-preview-card.is-clickable:hover {
         transform: none;
     }
+    .linked-item-chip {
+        animation: none !important;
+    }
+}
+
+/* === Multi-Item Receipt Link Chips === */
+@keyframes linkedChipIn {
+    from {
+        opacity: 0;
+        transform: scale(0.92) translateY(3px);
+    }
+    to {
+        opacity: 1;
+        transform: scale(1) translateY(0);
+    }
+}
+
+.linked-items-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+    margin-top: 0.55rem;
+}
+
+.linked-items-chips.hidden {
+    display: none;
+}
+
+.linked-item-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    max-width: 100%;
+    padding: 0.34rem 0.42rem 0.34rem 0.65rem;
+    border-radius: 999px;
+    background: rgba(37, 99, 235, 0.1);
+    border: 1px solid rgba(37, 99, 235, 0.22);
+    color: var(--primary, #2563eb);
+    font-size: 0.8rem;
+    font-weight: 600;
+    line-height: 1.25;
+    animation: linkedChipIn 0.2s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+[data-theme="dark"] .linked-item-chip {
+    background: rgba(59, 130, 246, 0.16);
+    border-color: rgba(96, 165, 250, 0.28);
+    color: #93c5fd;
+}
+
+.linked-item-chip-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    max-width: 210px;
+}
+
+.linked-item-chip-remove {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    border: none;
+    background: rgba(37, 99, 235, 0.14);
+    color: inherit;
+    cursor: pointer;
+    padding: 0;
+    flex-shrink: 0;
+    font-size: 0.72rem;
+    transition: background 0.15s ease, transform 0.12s ease;
+}
+
+.linked-item-chip-remove:hover {
+    background: rgba(239, 68, 68, 0.18);
+    color: #ef4444;
+}
+
+.linked-item-chip-remove:active {
+    transform: scale(0.9);
+}
+
+[data-theme="dark"] .linked-item-chip-remove {
+    background: rgba(96, 165, 250, 0.22);
+}
+
+[data-theme="dark"] .linked-item-chip-remove:hover {
+    background: rgba(239, 68, 68, 0.28);
+    color: #f87171;
 }

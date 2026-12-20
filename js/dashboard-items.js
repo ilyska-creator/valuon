@@ -1,12 +1,12 @@
-import { requireAuth, setupLogout, getCurrentProfile } from './dashboard-auth.js?v=202612200932';
-import { escapeHtml, logError, copyTextToClipboard, setButtonSuccess, clearButtonSuccess } from './security.js?v=202612200932';
-import { refreshNotifBadge } from './dashboard-notifications.js?v=202612200932';
-import { attachModalA11y } from './modal-a11y.js?v=202612200932';
-import { calculateDaysLeft, isNoWarranty, parseLocalDate } from './warranty-utils.js?v=202612200932';
-import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612200932';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612200932';
-import { collapseAndRemove, haptic, pulseHighlight } from './ui-effects.js?v=202612200932';
-import { saveOfflineSnapshot, loadOfflineSnapshot } from './offline-cache.js?v=202612200932';
+import { requireAuth, setupLogout, getCurrentProfile } from './dashboard-auth.js?v=202612200946';
+import { escapeHtml, logError, copyTextToClipboard, setButtonSuccess, clearButtonSuccess } from './security.js?v=202612200946';
+import { refreshNotifBadge } from './dashboard-notifications.js?v=202612200946';
+import { attachModalA11y } from './modal-a11y.js?v=202612200946';
+import { calculateDaysLeft, isNoWarranty, parseLocalDate } from './warranty-utils.js?v=202612200946';
+import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612200946';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612200946';
+import { collapseAndRemove, haptic, pulseHighlight } from './ui-effects.js?v=202612200946';
+import { saveOfflineSnapshot, loadOfflineSnapshot } from './offline-cache.js?v=202612200946';
 
 let currentClient = null;
 let currentUserId = null;
@@ -528,7 +528,7 @@ async function openLinkedPersonalReceipt(itemId, btn) {
     btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
 
     try {
-        const { openPersonalReceiptViewer } = await import('./receipts.js?v=202612200932');
+        const { openPersonalReceiptViewer } = await import('./receipts.js?v=202612200946');
         await openPersonalReceiptViewer(receipt, currentClient);
     } catch (e) {
         logError('items:openLinkedReceipt', e);
@@ -605,7 +605,7 @@ async function downloadVerifiedReceiptPDF(receiptId, btn) {
     btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
 
     try {
-        const { ensurePdfLibsLoaded, downloadReceiptPDF } = await import('./receipt-generator.js?v=202612200932');
+        const { ensurePdfLibsLoaded, downloadReceiptPDF } = await import('./receipt-generator.js?v=202612200946');
         await ensurePdfLibsLoaded();
         let receipt = verifiedReceiptPdfCache.get(String(receiptId));
 
@@ -708,8 +708,9 @@ async function loadItems(userId, client, { silent = false } = {}) {
 
     let itemsRes;
     let receiptsRes;
+    let receiptLinksRes;
     try {
-        [itemsRes, receiptsRes] = await Promise.all([
+        [itemsRes, receiptsRes, receiptLinksRes] = await Promise.all([
             client
                 .from('items')
                 .select('*')
@@ -720,11 +721,16 @@ async function loadItems(userId, client, { silent = false } = {}) {
                 .select('id, item_id, file_url, file_path, file_type, receipt_name, attachments, created_at')
                 .eq('user_id', userId)
                 .not('item_id', 'is', null)
-                .order('created_at', { ascending: false })
+                .order('created_at', { ascending: false }),
+            client
+                .from('receipt_item_links')
+                .select('item_id, receipt_id, receipts(id, item_id, file_url, file_path, file_type, receipt_name, attachments, created_at)')
+                .eq('user_id', userId)
         ]);
     } catch (netErr) {
         itemsRes = { data: null, error: netErr };
         receiptsRes = { data: null, error: netErr };
+        receiptLinksRes = { data: null, error: netErr };
     }
 
     if (seq !== loadItemsSeq) return;
@@ -750,6 +756,16 @@ async function loadItems(userId, client, { silent = false } = {}) {
     }
 
     linkedReceiptsByItemId = new Map();
+    if (!receiptLinksRes?.error && Array.isArray(receiptLinksRes?.data)) {
+        receiptLinksRes.data.forEach(link => {
+            const rec = link?.receipts;
+            if (!rec || !link?.item_id) return;
+            const key = String(link.item_id);
+            if (!linkedReceiptsByItemId.has(key)) {
+                linkedReceiptsByItemId.set(key, rec);
+            }
+        });
+    }
     if (!receiptsRes.error && Array.isArray(receiptsRes.data)) {
         receiptsRes.data.forEach(r => {
             const key = String(r.item_id);
@@ -1111,7 +1127,7 @@ function renderItems(items, opts = {}) {
                 return;
             }
             try {
-                const { downloadICS } = await import('./calendar-export.js?v=202612200932');
+                const { downloadICS } = await import('./calendar-export.js?v=202612200946');
                 downloadICS(item);
             } catch (err) {
                 logError('items:calendarImport', err);
@@ -1373,7 +1389,7 @@ function renderVerifiedItems(receipts, t, opts = {}) {
                 return;
             }
             try {
-                const { downloadICS } = await import('./calendar-export.js?v=202612200932');
+                const { downloadICS } = await import('./calendar-export.js?v=202612200946');
                 downloadICS(item);
             } catch (err) {
                 logError('items:calendarImport', err);
@@ -1747,7 +1763,7 @@ async function persistCalendarPromoDismissed({ showHintToast = false } = {}) {
         if (active.length === 0) return 0;
         let exported = 0;
         try {
-            const { downloadAllICS } = await import('./calendar-export.js?v=202612200932');
+            const { downloadAllICS } = await import('./calendar-export.js?v=202612200946');
             exported = downloadAllICS(active);
         } catch (err) {
             logError('items:calendarAllImport', err);

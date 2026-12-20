@@ -433,5 +433,9 @@
   "business_empty_demo_cta": "Probar recibo demo",
   "hold_to_confirm_hint": "Mantén 1,2 s",
   "window_drop_receipt_title": "Suelta el recibo para escanear y guardar",
-  "window_drop_receipt_subtitle": "JPG, PNG, WebP o PDF — hasta 10 MB"
+  "window_drop_receipt_subtitle": "JPG, PNG, WebP o PDF — hasta 10 MB",
+  "label_linked_items": "Vincular a artículos",
+  "option_link_another": "+ Vincular otro artículo…",
+  "link_hint_prefilled": "Rellenado desde los artículos vinculados — puedes editar cualquier campo",
+  "receipt_linked_items_label": "Artículos"
 }

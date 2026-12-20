@@ -433,5 +433,9 @@
   "business_empty_demo_cta": "Live-Demo-Beleg testen",
   "hold_to_confirm_hint": "1,2 s halten",
   "window_drop_receipt_title": "Beleg ablegen zum Scannen & Speichern",
-  "window_drop_receipt_subtitle": "JPG, PNG, WebP oder PDF — bis zu 10 MB"
+  "window_drop_receipt_subtitle": "JPG, PNG, WebP oder PDF — bis zu 10 MB",
+  "label_linked_items": "Mit Artikeln verknüpfen",
+  "option_link_another": "+ Weiteren Artikel verknüpfen…",
+  "link_hint_prefilled": "Aus verknüpften Artikeln vorausgefüllt — jedes Feld bleibt bearbeitbar",
+  "receipt_linked_items_label": "Artikel"
 }

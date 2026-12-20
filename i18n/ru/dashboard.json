@@ -433,5 +433,9 @@
   "business_empty_demo_cta": "Открыть демо-чек",
   "hold_to_confirm_hint": "Удерживайте 1.2с",
   "window_drop_receipt_title": "Отпустите чек, чтобы распознать и сохранить",
-  "window_drop_receipt_subtitle": "JPG, PNG, WebP или PDF — до 10 МБ"
+  "window_drop_receipt_subtitle": "JPG, PNG, WebP или PDF — до 10 МБ",
+  "label_linked_items": "Привязать к товарам",
+  "option_link_another": "+ Привязать ещё товар…",
+  "link_hint_prefilled": "Данные подставлены из выбранных товаров — можно отредактировать вручную",
+  "receipt_linked_items_label": "Товары"
 }
