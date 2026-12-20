@@ -42,9 +42,9 @@
     <link rel="icon" href="/favicon.ico" sizes="any">
     <link rel="icon" type="image/png" sizes="48x48" href="/assets/icons/favicon-48.png">
     <link rel="icon" type="image/png" sizes="192x192" href="/assets/icons/icon-192.png">
-    <link rel="stylesheet" href="/css/style.css?v=202612201151">
+    <link rel="stylesheet" href="/css/style.css?v=202612201156">
 
-    <script src="/js/i18n.js?v=202612201151" data-i18n-ns="repair-shops"></script>
+    <script src="/js/i18n.js?v=202612201156" data-i18n-ns="repair-shops"></script>
     <script>
         (function () {
             try {
@@ -689,20 +689,129 @@
             flex-shrink: 0;
         }
 
-        /* Concierge Shop Setup & Price List Lead Form */
-        .rs-lead-card {
-            margin: 28px auto 0;
-            max-width: 560px;
+        /* Concierge Shop Setup Modal (centered on desktop, bottom-sheet on mobile) */
+        html.rs-modal-open {
+            overflow: hidden;
+        }
+        .rs-modal-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 1200;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            background: rgba(15, 23, 42, 0.56);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+            transition: opacity 0.24s ease, visibility 0.24s ease;
+        }
+        .rs-modal-overlay.is-open {
+            opacity: 1;
+            visibility: visible;
+            pointer-events: auto;
+        }
+        .rs-lead-modal {
+            position: relative;
+            width: 100%;
+            max-width: 540px;
+            max-height: min(90vh, 720px);
+            overflow-y: auto;
             text-align: left;
             background: var(--card-bg);
             border: 1px solid var(--border);
             border-radius: 22px;
             padding: 26px;
-            box-shadow: 0 22px 54px -22px rgba(15, 23, 42, 0.24);
+            box-shadow: 0 28px 68px -18px rgba(15, 23, 42, 0.35);
+            transform: translateY(16px) scale(0.96);
+            transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
         }
-        [data-theme="dark"] .rs-lead-card {
-            background: rgba(18, 22, 31, 0.92);
-            box-shadow: 0 28px 64px -20px rgba(0, 0, 0, 0.6);
+        [data-theme="dark"] .rs-lead-modal {
+            background: #111622;
+            border-color: rgba(255, 255, 255, 0.12);
+            box-shadow: 0 32px 72px -18px rgba(0, 0, 0, 0.72);
+        }
+        .rs-modal-overlay.is-open .rs-lead-modal {
+            transform: translateY(0) scale(1);
+        }
+        .rs-modal-handle {
+            display: none;
+            width: 40px;
+            height: 4px;
+            border-radius: 999px;
+            background: rgba(148, 163, 184, 0.4);
+            margin: 0 auto 14px;
+        }
+        .rs-modal-head {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 18px;
+        }
+        .rs-modal-head h3 {
+            margin: 0 0 4px;
+            font-size: 1.2rem;
+            font-weight: 800;
+            color: var(--text-main);
+        }
+        .rs-modal-head p {
+            margin: 0;
+            font-size: 0.86rem;
+            color: var(--text-muted);
+            line-height: 1.45;
+        }
+        .rs-modal-close {
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            border: 1px solid var(--border);
+            background: rgba(148, 163, 184, 0.1);
+            color: var(--text-main);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            flex-shrink: 0;
+            transition: background 0.16s ease, transform 0.12s ease;
+        }
+        .rs-modal-close:hover {
+            background: rgba(148, 163, 184, 0.22);
+        }
+        .rs-modal-close:active {
+            transform: scale(0.94);
+        }
+        @media (max-width: 640px) {
+            .rs-modal-overlay {
+                align-items: flex-end;
+                padding: 0;
+            }
+            .rs-lead-modal {
+                max-width: 100%;
+                max-height: 92dvh;
+                border-radius: 24px 24px 0 0;
+                border-bottom: none;
+                border-left: none;
+                border-right: none;
+                padding: 12px 20px calc(22px + env(safe-area-inset-bottom, 0px));
+                transform: translateY(100%);
+                transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+            }
+            .rs-modal-overlay.is-open .rs-lead-modal {
+                transform: translateY(0);
+            }
+            .rs-modal-handle {
+                display: block;
+            }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .rs-modal-overlay,
+            .rs-lead-modal {
+                transition: none !important;
+            }
         }
         .rs-lead-grid {
             display: grid;
@@ -1249,7 +1358,7 @@
                             <li><i class="fa-solid fa-check" aria-hidden="true"></i><span data-i18n="rs_plan_pro_4">Concierge-Import (Foto Ihrer Preisliste senden)</span></li>
                             <li><i class="fa-solid fa-clock" aria-hidden="true"></i><span data-i18n="rs_plan_pro_5">Mitarbeiterkonten &amp; direkte SumUp-Sync (Demnächst)</span></li>
                         </ul>
-                        <a href="#setup-request" class="btn btn-primary large" data-i18n="rs_plan_pro_cta">Founding-Shop-Platz sichern</a>
+                        <button type="button" class="btn btn-primary large" data-open-lead-modal data-i18n="rs_plan_pro_cta">Founding-Shop-Platz sichern</button>
                     </div>
                 </div>
             </div>
@@ -1327,7 +1436,7 @@
             </div>
         </section>
 
-        <!-- 8. Concierge Setup Request Form (exact .vision-section + aurora orbs matching index.html) -->
+        <!-- 8. Concierge CTA (opens responsive Setup & Price List modal) -->
         <section id="setup-request" class="vision-section">
             <div class="vision-aurora" aria-hidden="true">
                 <span class="hero-orb is-orb-1"></span>
@@ -1338,71 +1447,92 @@
                 <div class="vision-content">
                     <h2 data-i18n="rs_cta_title">Keine Zeit an der Werkbank? Wir richten Ihre Werkstatt kostenlos ein.</h2>
                     <p data-i18n="rs_cta_desc">Senden Sie uns eine Anfrage inkl. Preisliste (Foto, PDF, CSV oder Excel) — wir pflegen Ihre Top-20-Reparaturen direkt in Ihren Katalog ein und melden uns binnen 24 Stunden per E-Mail.</p>
-
-                    <div class="rs-lead-card">
-                        <form id="rs-lead-form" novalidate>
-                            <input type="text" name="website" class="rs-lead-hp" tabindex="-1" autocomplete="off" aria-hidden="true">
-                            <div class="rs-lead-grid">
-                                <div class="rs-lead-field">
-                                    <label for="rs-lead-shop" data-i18n="rs_form_shop_label">Werkstattname *</label>
-                                    <input type="text" id="rs-lead-shop" name="shop_name" required maxlength="120"
-                                        data-i18n-placeholder="rs_form_shop_ph" placeholder="z. B. FixLab Berlin">
-                                </div>
-                                <div class="rs-lead-field">
-                                    <label for="rs-lead-email" data-i18n="rs_form_email_label">Geschäftliche E-Mail *</label>
-                                    <input type="email" id="rs-lead-email" name="email" required maxlength="160"
-                                        data-i18n-placeholder="rs_form_email_ph" placeholder="info@werkstatt.de">
-                                </div>
-                            </div>
-
-                            <div class="rs-lead-field">
-                                <label for="rs-lead-file" data-i18n="rs_form_file_label">Preisliste (optional — Foto, PDF, CSV oder Excel bis 10 MB)</label>
-                                <div class="rs-file-drop" id="rs-file-drop">
-                                    <input type="file" id="rs-lead-file" name="pricelist"
-                                        accept=".jpg,.jpeg,.png,.webp,.pdf,.csv,.xls,.xlsx,image/jpeg,image/png,image/webp,application/pdf,text/csv">
-                                    <div class="rs-file-drop-info">
-                                        <i class="fa-solid fa-paperclip" aria-hidden="true"></i>
-                                        <span class="rs-file-drop-name" id="rs-file-name" data-i18n="rs_form_file_ph">Foto der Preisliste, PDF oder Tabelle anhängen</span>
-                                    </div>
-                                    <button type="button" class="rs-file-clear" id="rs-file-clear" aria-label="Remove file">
-                                        <i class="fa-solid fa-xmark" aria-hidden="true"></i>
-                                    </button>
-                                </div>
-                            </div>
-
-                            <div class="rs-lead-field">
-                                <label for="rs-lead-notes" data-i18n="rs_form_notes_label">Website oder Hinweise (optional)</label>
-                                <textarea id="rs-lead-notes" name="notes" maxlength="1000"
-                                    data-i18n-placeholder="rs_form_notes_ph" placeholder="Link zu Ihrer Website, Standard-Garantiedauer oder Fragen…"></textarea>
-                            </div>
-
-                            <p class="rs-lead-err" id="rs-lead-err" role="alert"></p>
-
-                            <div class="rs-lead-actions">
-                                <button type="submit" id="rs-lead-submit" class="btn btn-primary large">
-                                    <i class="fa-solid fa-paper-plane" aria-hidden="true"></i>
-                                    <span data-i18n="rs_form_submit">Anfrage &amp; Preisliste senden</span>
-                                </button>
-                                <a href="/register?redirect=/business" class="btn btn-outline large">
-                                    <span data-i18n="rs_cta_btn_start">Oder direkt selbst starten</span>
-                                </a>
-                            </div>
-                        </form>
-
-                        <div class="rs-lead-success" id="rs-lead-success" role="status">
-                            <div class="rs-lead-success-icon"><i class="fa-solid fa-check" aria-hidden="true"></i></div>
-                            <h3 data-i18n="rs_form_ok_title">Anfrage erhalten!</h3>
-                            <p id="rs-lead-ok-desc" data-i18n="rs_form_ok_desc">Wir prüfen Ihre Preisliste und antworten binnen 24 Stunden per E-Mail. Legen Sie jetzt mit derselben E-Mail Ihre kostenlose Werkstatt an, damit wir den Katalog direkt importieren können:</p>
-                            <a href="/register?redirect=/business" id="rs-lead-register-cta" class="btn btn-primary large">
-                                <span data-i18n="rs_form_ok_cta">Werkstatt jetzt kostenlos anlegen (60 Sek.)</span>
-                                <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
-                            </a>
-                        </div>
+                    <div class="vision-actions business-cta-actions">
+                        <button type="button" class="btn btn-primary large" data-open-lead-modal>
+                            <i class="fa-solid fa-paper-plane" aria-hidden="true"></i>
+                            <span data-i18n="rs_form_submit">Anfrage &amp; Preisliste senden</span>
+                        </button>
+                        <a href="/register?redirect=/business" class="btn btn-outline large">
+                            <span data-i18n="rs_cta_btn_start">Oder direkt selbst starten</span>
+                            <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+                        </a>
                     </div>
                 </div>
             </div>
         </section>
     </main>
+
+    <!-- Responsive Setup & Price List Request Modal (Bottom-Sheet on Mobile) -->
+    <div class="rs-modal-overlay" id="rs-lead-modal" role="dialog" aria-modal="true" aria-labelledby="rs-lead-modal-title" aria-hidden="true">
+        <div class="rs-lead-modal">
+            <div class="rs-modal-handle" aria-hidden="true"></div>
+            <div class="rs-modal-head">
+                <div>
+                    <h3 id="rs-lead-modal-title" data-i18n="rs_form_submit">Anfrage &amp; Preisliste senden</h3>
+                    <p data-i18n="rs_cta_desc">Senden Sie uns eine Anfrage inkl. Preisliste (Foto, PDF, CSV oder Excel) — wir pflegen Ihre Top-20-Reparaturen direkt in Ihren Katalog ein und melden uns binnen 24 Stunden per E-Mail.</p>
+                </div>
+                <button type="button" class="rs-modal-close" id="rs-lead-modal-close" aria-label="Close">
+                    <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+                </button>
+            </div>
+
+            <form id="rs-lead-form" novalidate>
+                <input type="text" name="hp_fax_9x" class="rs-lead-hp" tabindex="-1" autocomplete="new-password" data-lpignore="true" data-1p-ignore="true" aria-hidden="true">
+                <div class="rs-lead-grid">
+                    <div class="rs-lead-field">
+                        <label for="rs-lead-shop" data-i18n="rs_form_shop_label">Werkstattname *</label>
+                        <input type="text" id="rs-lead-shop" name="shop_name" required maxlength="120"
+                            data-i18n-placeholder="rs_form_shop_ph" placeholder="z. B. FixLab Berlin">
+                    </div>
+                    <div class="rs-lead-field">
+                        <label for="rs-lead-email" data-i18n="rs_form_email_label">Geschäftliche E-Mail *</label>
+                        <input type="email" id="rs-lead-email" name="email" required maxlength="160"
+                            data-i18n-placeholder="rs_form_email_ph" placeholder="info@werkstatt.de">
+                    </div>
+                </div>
+
+                <div class="rs-lead-field">
+                    <label for="rs-lead-file" data-i18n="rs_form_file_label">Preisliste (optional — Foto, PDF, CSV oder Excel bis 10 MB)</label>
+                    <div class="rs-file-drop" id="rs-file-drop">
+                        <input type="file" id="rs-lead-file" name="pricelist"
+                            accept=".jpg,.jpeg,.png,.webp,.pdf,.csv,.xls,.xlsx,image/jpeg,image/png,image/webp,application/pdf,text/csv">
+                        <div class="rs-file-drop-info">
+                            <i class="fa-solid fa-paperclip" aria-hidden="true"></i>
+                            <span class="rs-file-drop-name" id="rs-file-name" data-i18n="rs_form_file_ph">Foto der Preisliste, PDF oder Tabelle anhängen</span>
+                        </div>
+                        <button type="button" class="rs-file-clear" id="rs-file-clear" aria-label="Remove file">
+                            <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="rs-lead-field">
+                    <label for="rs-lead-notes" data-i18n="rs_form_notes_label">Website oder Hinweise (optional)</label>
+                    <textarea id="rs-lead-notes" name="notes" maxlength="1000"
+                        data-i18n-placeholder="rs_form_notes_ph" placeholder="Link zu Ihrer Website, Standard-Garantiedauer oder Fragen…"></textarea>
+                </div>
+
+                <p class="rs-lead-err" id="rs-lead-err" role="alert"></p>
+
+                <div class="rs-lead-actions">
+                    <button type="submit" id="rs-lead-submit" class="btn btn-primary large">
+                        <i class="fa-solid fa-paper-plane" aria-hidden="true"></i>
+                        <span data-i18n="rs_form_submit">Anfrage &amp; Preisliste senden</span>
+                    </button>
+                </div>
+            </form>
+
+            <div class="rs-lead-success" id="rs-lead-success" role="status">
+                <div class="rs-lead-success-icon"><i class="fa-solid fa-check" aria-hidden="true"></i></div>
+                <h3 data-i18n="rs_form_ok_title">Anfrage erhalten!</h3>
+                <p id="rs-lead-ok-desc" data-i18n="rs_form_ok_desc">Wir prüfen Ihre Preisliste und antworten binnen 24 Stunden per E-Mail. Legen Sie jetzt mit derselben E-Mail Ihre kostenlose Werkstatt an, damit wir den Katalog direkt importieren können:</p>
+                <a href="/register?redirect=/business" id="rs-lead-register-cta" class="btn btn-primary large">
+                    <span data-i18n="rs_form_ok_cta">Werkstatt jetzt kostenlos anlegen (60 Sek.)</span>
+                    <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+                </a>
+            </div>
+        </div>
+    </div>
 
     <footer class="footer">
         <div class="container footer-grid">
@@ -1438,9 +1568,9 @@
         </div>
     </footer>
 
-    <script src="/js/theme.js?v=202612201151" defer></script>
-    <script src="/js/animations.js?v=202612201151" defer></script>
-    <script src="/js/index-ui.js?v=202612201151" defer></script>
+    <script src="/js/theme.js?v=202612201156" defer></script>
+    <script src="/js/animations.js?v=202612201156" defer></script>
+    <script src="/js/index-ui.js?v=202612201156" defer></script>
     <script>
         (function () {
             function tr(key, fallback) {
@@ -1530,7 +1660,9 @@
                 renderCalc();
             });
 
-            // Concierge Setup & Price List Request Form
+            // Concierge Setup & Price List Request Modal (Desktop centered + Mobile bottom-sheet)
+            var leadModal = document.getElementById('rs-lead-modal');
+            var leadModalClose = document.getElementById('rs-lead-modal-close');
             var leadForm = document.getElementById('rs-lead-form');
             var leadFileInput = document.getElementById('rs-lead-file');
             var leadFileNameEl = document.getElementById('rs-file-name');
@@ -1539,6 +1671,38 @@
             var leadSubmitBtn = document.getElementById('rs-lead-submit');
             var leadSuccessEl = document.getElementById('rs-lead-success');
             var leadRegCta = document.getElementById('rs-lead-register-cta');
+
+            function openLeadModal() {
+                if (!leadModal) return;
+                leadModal.classList.add('is-open');
+                leadModal.setAttribute('aria-hidden', 'false');
+                document.documentElement.classList.add('rs-modal-open');
+                setTimeout(function () {
+                    if (leadForm && leadForm.style.display !== 'none') {
+                        document.getElementById('rs-lead-shop')?.focus();
+                    }
+                }, 120);
+            }
+            function closeLeadModal() {
+                if (!leadModal) return;
+                leadModal.classList.remove('is-open');
+                leadModal.setAttribute('aria-hidden', 'true');
+                document.documentElement.classList.remove('rs-modal-open');
+            }
+            document.querySelectorAll('[data-open-lead-modal]').forEach(function (btn) {
+                btn.addEventListener('click', openLeadModal);
+            });
+            if (leadModalClose) leadModalClose.addEventListener('click', closeLeadModal);
+            if (leadModal) {
+                leadModal.addEventListener('click', function (e) {
+                    if (e.target === leadModal) closeLeadModal();
+                });
+            }
+            window.addEventListener('keydown', function (e) {
+                if (e.key === 'Escape' && leadModal && leadModal.classList.contains('is-open')) {
+                    closeLeadModal();
+                }
+            });
 
             function showLeadError(msg) {
                 if (!leadErrEl) return;
@@ -1636,8 +1800,8 @@
             }
         })();
     </script>
-    <script defer src="/js/pwa.js?v=202612201151"></script>
-    <script defer src="/js/cookie-banner.js?v=202612201151"></script>
+    <script defer src="/js/pwa.js?v=202612201156"></script>
+    <script defer src="/js/cookie-banner.js?v=202612201156"></script>
     <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
     <script defer src="/_vercel/insights/script.js"></script>
 </body>

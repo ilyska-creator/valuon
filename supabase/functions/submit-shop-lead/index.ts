@@ -88,10 +88,15 @@ async function notifySupportEmail(params: {
     pricelistName: string | null;
     signedUrl: string | null;
 }) {
-    const resendKey = Deno.env.get("EMAIL_RECEIPTS_RESEND_API_KEY") || "";
-    const brevoKey = Deno.env.get("EMAIL_RECEIPTS_BREVO_API_KEY") || "";
-    const fromHeader = Deno.env.get("RECEIPT_EMAIL_FROM") || "Valuon <receipts@valuon.online>";
-    const toEmail = "support@valuon.online";
+    const resendKey = (Deno.env.get("EMAIL_RECEIPTS_RESEND_API_KEY") || Deno.env.get("RESEND_API_KEY") || "").trim();
+    const brevoKey = (Deno.env.get("EMAIL_RECEIPTS_BREVO_API_KEY") || Deno.env.get("BREVO_API_KEY") || "").trim();
+    const fromHeader = (Deno.env.get("RECEIPT_EMAIL_FROM") || "").trim() || "Valuon <receipts@valuon.online>";
+    const toEmail = (Deno.env.get("LEAD_NOTIFY_EMAIL") || "support@valuon.online").trim();
+
+    if (!resendKey && !brevoKey) {
+        console.error("[submit-shop-lead] No Resend or Brevo API key configured in Edge Function secrets");
+        return false;
+    }
 
     const subject = `New Repair Shop Setup Request: ${params.shopName}`;
     const fileBlock = params.signedUrl
@@ -112,6 +117,16 @@ async function notifySupportEmail(params: {
         </div>
     `;
 
+    const text = [
+        `New Repair Shop Request`,
+        `Shop: ${params.shopName}`,
+        `Email: ${params.email}`,
+        `Language: ${params.lang}`,
+        params.notes ? `Notes: ${params.notes}` : "",
+        params.signedUrl ? `Price list (${params.pricelistName || "file"}): ${params.signedUrl}` : "No price list file attached.",
+        `Lead ID: ${params.leadId}`,
+    ].filter(Boolean).join("\n");
+
     if (resendKey) {
         try {
             const res = await fetch("https://api.resend.com/emails", {
@@ -126,22 +141,31 @@ async function notifySupportEmail(params: {
                     reply_to: params.email,
                     subject,
                     html,
+                    text,
                 }),
             });
-            if (res.ok) return true;
-        } catch (_) { /* fall through to Brevo */ }
+            if (res.ok) {
+                console.log("[submit-shop-lead] Notification email sent via Resend to", toEmail);
+                return true;
+            }
+            const errBody = await res.text().catch(() => "");
+            console.warn("[submit-shop-lead] Resend failed:", res.status, errBody.slice(0, 300));
+        } catch (err) {
+            console.warn("[submit-shop-lead] Resend threw:", err);
+        }
     }
 
     if (brevoKey) {
         try {
             const m = /^(.*?)<([^>]+)>$/.exec(fromHeader.trim());
-            const senderName = m ? m[1].trim() || "Valuon" : "Valuon";
+            const senderName = m ? m[1].trim().replace(/^["']|["']$/g, "") || "Valuon" : "Valuon";
             const senderEmail = m ? m[2].trim() : fromHeader.trim();
             const res = await fetch("https://api.brevo.com/v3/smtp/email", {
                 method: "POST",
                 headers: {
                     "api-key": brevoKey,
                     "Content-Type": "application/json",
+                    "Accept": "application/json",
                 },
                 body: JSON.stringify({
                     sender: { name: senderName, email: senderEmail },
@@ -149,10 +173,18 @@ async function notifySupportEmail(params: {
                     replyTo: { email: params.email },
                     subject,
                     htmlContent: html,
+                    textContent: text,
                 }),
             });
-            if (res.ok) return true;
-        } catch (_) { /* ignore */ }
+            if (res.ok) {
+                console.log("[submit-shop-lead] Notification email sent via Brevo to", toEmail);
+                return true;
+            }
+            const errBody = await res.text().catch(() => "");
+            console.warn("[submit-shop-lead] Brevo failed:", res.status, errBody.slice(0, 300));
+        } catch (err) {
+            console.warn("[submit-shop-lead] Brevo threw:", err);
+        }
     }
     return false;
 }
@@ -168,9 +200,10 @@ serve(async (req: Request) => {
     try {
         const formData = await req.formData();
 
-        // Silent honeypot trap for bots
-        const trap = String(formData.get("website") || "").trim();
+        // Silent honeypot trap for bots (non-autofillable field name)
+        const trap = String(formData.get("hp_fax_9x") || "").trim();
         if (trap) {
+            console.warn("[submit-shop-lead] honeypot triggered, dropping submission");
             return jsonResp(req, 200, { ok: true });
         }
 
@@ -269,7 +302,7 @@ serve(async (req: Request) => {
         }
 
         // Best-effort notification email to support@valuon.online
-        await notifySupportEmail({
+        const emailSent = await notifySupportEmail({
             leadId,
             shopName,
             email,
@@ -279,7 +312,7 @@ serve(async (req: Request) => {
             signedUrl,
         });
 
-        return jsonResp(req, 200, { ok: true, id: leadId });
+        return jsonResp(req, 200, { ok: true, id: leadId, email_sent: emailSent });
     } catch (err) {
         console.error("submit-shop-lead error:", err);
         return jsonResp(req, 500, { error: "internal_error" });
