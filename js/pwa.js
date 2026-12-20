@@ -936,8 +936,20 @@
             return pill;
         }
 
+        let offlineShownInIsland = false;
+
         function showOffline() {
             if (hideTimer) { clearTimeout(hideTimer); hideTimer = null; }
+            if (window.ValuonIsland) {
+                offlineShownInIsland = true;
+                window.ValuonIsland.start('network', {
+                    text: pwaT('offline'),
+                    icon: 'fa-solid fa-wifi',
+                    tone: 'offline',
+                    priority: 30,
+                });
+                return;
+            }
             const el = ensurePill();
             el.classList.remove('is-online');
             el.innerHTML = `<i class="fa-solid fa-wifi" aria-hidden="true"></i> <span>${pwaT('offline')}</span>`;
@@ -945,6 +957,11 @@
         }
 
         function showOnline() {
+            if (offlineShownInIsland && window.ValuonIsland) {
+                offlineShownInIsland = false;
+                window.ValuonIsland.done('network', pwaT('online'), { holdMs: 2000 });
+                return;
+            }
             if (!pill || !pill.classList.contains('is-visible')) return;
             if (hideTimer) clearTimeout(hideTimer);
             pill.classList.add('is-online');

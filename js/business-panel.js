@@ -1,18 +1,18 @@
-import { requireAuth } from './dashboard-auth.js?v=202612200659';
+import { requireAuth } from './dashboard-auth.js?v=202612200704';
 let _receiptGenMod = null;
 let _receiptGenPromise = null;
 function loadReceiptGenerator() {
     if (_receiptGenMod) return Promise.resolve(_receiptGenMod);
     if (!_receiptGenPromise) {
-        _receiptGenPromise = import('./receipt-generator.js?v=202612200659').then((mod) => {
+        _receiptGenPromise = import('./receipt-generator.js?v=202612200704').then((mod) => {
             _receiptGenMod = mod;
             return mod;
         });
     }
     return _receiptGenPromise;
 }
-import { escapeHtml, logError, pluralRu, copyTextToClipboard } from './security.js?v=202612200659';
-import { attachModalA11y } from './modal-a11y.js?v=202612200659';
+import { escapeHtml, logError, pluralRu, copyTextToClipboard } from './security.js?v=202612200704';
+import { attachModalA11y } from './modal-a11y.js?v=202612200704';
 import {
     normalizePhone,
     splitPhone,
@@ -26,10 +26,10 @@ import {
     escapeIlikePattern,
     quotePostgrestLiteral,
     fetchCurrentUserPhone
-} from './phone-utils.js?v=202612200659';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612200659';
-import { parseLocalDate } from './warranty-utils.js?v=202612200659';
-import { haptic, morphCopyButton, openQrFullscreen, attachHoldToConfirm, bindDelegatedHoldToConfirm } from './ui-effects.js?v=202612200659';
+} from './phone-utils.js?v=202612200704';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612200704';
+import { parseLocalDate } from './warranty-utils.js?v=202612200704';
+import { haptic, morphCopyButton, openQrFullscreen, attachHoldToConfirm, bindDelegatedHoldToConfirm } from './ui-effects.js?v=202612200704';
 
 const round2 = (v) => Math.round((v + Number.EPSILON) * 100) / 100;
 
@@ -2181,6 +2181,7 @@ async function initBusinessPanel() {
             try { client.removeChannel(walkinClaimChannel); } catch (_) { /* ignore */ }
             walkinClaimChannel = null;
         }
+        window.ValuonIsland?.dismiss('walkin');
     }
 
     function watchWalkinClaim(receiptData, badgeEl, textEl, expiryNoteEl, onClaimed) {
@@ -2204,6 +2205,15 @@ async function initBusinessPanel() {
 
         if (!receiptData.id) return;
 
+        const walkinNum = receiptData.receipt_number
+            ? `#RCP-${receiptData.receipt_number}`
+            : `#${String(receiptData.id).slice(0, 8).toUpperCase()}`;
+        window.ValuonIsland?.start('walkin', {
+            text: bizLang() !== 'ru' ? `Walk-in ${walkinNum} · Waiting…` : `Walk-in ${walkinNum} · Ждём скан…`,
+            icon: 'dot',
+            priority: 12,
+        });
+
         let handled = false;
         const handleClaimed = (row) => {
             if (handled) return;
@@ -2220,6 +2230,7 @@ async function initBusinessPanel() {
             const num = receiptData.receipt_number
                 ? `#RCP-${receiptData.receipt_number}`
                 : `#${String(receiptData.id).slice(0, 8).toUpperCase()}`;
+            window.ValuonIsland?.done('walkin', curLang !== 'ru' ? `${num} claimed!` : `Чек ${num} получен!`);
             const toastTpl = curT.walkin_claimed_toast || (curLang !== 'ru' ? 'Receipt {num} linked to customer!' : 'Чек {num} привязан к аккаунту покупателя!');
             window.showToast?.(toastTpl.replace('{num}', num), 'success');
 
@@ -4283,7 +4294,7 @@ async function initBusinessPanel() {
     document.getElementById('open-file-import-catalog-btn')?.addEventListener('click', async () => {
         if (!currentShop || !currentClient) return;
         try {
-            const { openCatalogFileImportModal } = await import('./catalog-import.js?v=202612200659');
+            const { openCatalogFileImportModal } = await import('./catalog-import.js?v=202612200704');
             openCatalogFileImportModal({
                 getShop: () => currentShop,
                 getClient: () => currentClient,
@@ -8252,7 +8263,7 @@ async function initBusinessPanel() {
                 }
             }
 
-            const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612200659');
+            const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612200704');
             const blob = buildXlsxBlob([
                 {
                     name: t.export_sheet_receipts || (currentLang !== 'ru' ? 'Receipts' : 'Чеки'),

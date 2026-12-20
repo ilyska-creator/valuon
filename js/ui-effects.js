@@ -604,3 +604,299 @@ export function bindDelegatedHoldToConfirm(container, selector, {
         }
     });
 }
+
+// =========================================================================
+// Dynamic Island Live Activity Pill (OCR, PDF, Walk-in QR, Network status)
+// =========================================================================
+
+let liveIslandStylesInjected = false;
+
+function injectLiveIslandStyles() {
+    if (liveIslandStylesInjected || typeof document === 'undefined') return;
+    liveIslandStylesInjected = true;
+    const style = document.createElement('style');
+    style.id = 'valuon-live-island-styles';
+    style.textContent = `
+        #valuon-live-island {
+            position: fixed;
+            top: calc(10px + env(safe-area-inset-top, 0px));
+            left: 50%;
+            z-index: 12000;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.52rem;
+            min-height: 36px;
+            max-width: min(92vw, 340px);
+            padding: 0.44rem 0.92rem;
+            border-radius: 999px;
+            background: rgba(15, 23, 42, 0.92);
+            color: #f8fafc;
+            border: 1px solid rgba(255, 255, 255, 0.13);
+            box-shadow: 0 14px 34px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            font-family: -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', sans-serif;
+            font-size: 0.8rem;
+            font-weight: 600;
+            line-height: 1.2;
+            letter-spacing: -0.01em;
+            overflow: hidden;
+            pointer-events: none;
+            opacity: 0;
+            transform: translate(-50%, -140%) scale(0.86);
+            transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.24s ease, border-color 0.24s ease, background-color 0.24s ease;
+        }
+        #valuon-live-island.is-visible {
+            opacity: 1;
+            transform: translate(-50%, 0) scale(1);
+        }
+        #valuon-live-island.is-done {
+            background: rgba(6, 78, 59, 0.94);
+            border-color: rgba(52, 211, 153, 0.45);
+        }
+        #valuon-live-island.is-error {
+            background: rgba(127, 29, 29, 0.94);
+            border-color: rgba(248, 113, 113, 0.45);
+        }
+        #valuon-live-island.is-offline {
+            background: rgba(30, 41, 59, 0.95);
+            border-color: rgba(251, 191, 36, 0.45);
+        }
+        .vli-icon {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 16px;
+            height: 16px;
+            flex-shrink: 0;
+            font-size: 0.82rem;
+            color: #60a5fa;
+        }
+        #valuon-live-island.is-done .vli-icon {
+            color: #34d399;
+        }
+        #valuon-live-island.is-error .vli-icon {
+            color: #fca5a5;
+        }
+        #valuon-live-island.is-offline .vli-icon {
+            color: #fbbf24;
+        }
+        .vli-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #38bdf8;
+            box-shadow: 0 0 0 0 rgba(56, 189, 248, 0.7);
+            animation: vliPulse 1.6s ease-out infinite;
+        }
+        @keyframes vliPulse {
+            0% { box-shadow: 0 0 0 0 rgba(56, 189, 248, 0.7); }
+            70% { box-shadow: 0 0 0 6px rgba(56, 189, 248, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(56, 189, 248, 0); }
+        }
+        .vli-text {
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            min-width: 0;
+        }
+        .vli-pct {
+            font-variant-numeric: tabular-nums;
+            font-size: 0.75rem;
+            color: #93c5fd;
+            flex-shrink: 0;
+        }
+        .vli-bar {
+            position: absolute;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            height: 2px;
+            background: rgba(255, 255, 255, 0.08);
+            overflow: hidden;
+            opacity: 0;
+            transition: opacity 0.2s ease;
+        }
+        #valuon-live-island.has-progress .vli-bar {
+            opacity: 1;
+        }
+        .vli-bar-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, #3b82f6 0%, #10b981 100%);
+            transition: width 0.22s ease;
+        }
+        @media (prefers-reduced-motion: reduce) {
+            #valuon-live-island {
+                transition: opacity 0.15s ease;
+                transform: translate(-50%, 0);
+            }
+            .vli-dot {
+                animation: none;
+            }
+        }
+    `;
+    document.head.appendChild(style);
+}
+
+function createLiveIslandController() {
+    const tasks = new Map();
+    let el = null;
+    let iconEl = null;
+    let textEl = null;
+    let pctEl = null;
+    let barFillEl = null;
+    let transientTimer = null;
+    let transientState = null;
+
+    function ensureEl() {
+        if (el && el.isConnected) return el;
+        if (typeof document === 'undefined' || !document.body) return null;
+        injectLiveIslandStyles();
+        el = document.createElement('div');
+        el.id = 'valuon-live-island';
+        el.setAttribute('role', 'status');
+        el.setAttribute('aria-live', 'polite');
+
+        iconEl = document.createElement('span');
+        iconEl.className = 'vli-icon';
+        textEl = document.createElement('span');
+        textEl.className = 'vli-text';
+        pctEl = document.createElement('span');
+        pctEl.className = 'vli-pct';
+
+        const bar = document.createElement('span');
+        bar.className = 'vli-bar';
+        barFillEl = document.createElement('span');
+        barFillEl.className = 'vli-bar-fill';
+        bar.appendChild(barFillEl);
+
+        el.appendChild(iconEl);
+        el.appendChild(textEl);
+        el.appendChild(pctEl);
+        el.appendChild(bar);
+        document.body.appendChild(el);
+        return el;
+    }
+
+    function pickTopTask() {
+        let best = null;
+        for (const item of tasks.values()) {
+            if (!best || item.priority > best.priority || (item.priority === best.priority && item.updatedAt > best.updatedAt)) {
+                best = item;
+            }
+        }
+        return best;
+    }
+
+    function render() {
+        const node = ensureEl();
+        if (!node) return;
+
+        const current = transientState || pickTopTask();
+        if (!current) {
+            node.classList.remove('is-visible', 'is-done', 'is-error', 'is-offline', 'has-progress');
+            return;
+        }
+
+        node.classList.remove('is-done', 'is-error', 'is-offline', 'has-progress');
+        if (current.tone === 'done') node.classList.add('is-done');
+        else if (current.tone === 'error') node.classList.add('is-error');
+        else if (current.tone === 'offline') node.classList.add('is-offline');
+
+        iconEl.textContent = '';
+        if (current.icon === 'dot') {
+            const dot = document.createElement('span');
+            dot.className = 'vli-dot';
+            iconEl.appendChild(dot);
+        } else {
+            const i = document.createElement('i');
+            i.className = current.icon || 'fa-solid fa-circle-notch fa-spin';
+            i.setAttribute('aria-hidden', 'true');
+            iconEl.appendChild(i);
+        }
+
+        textEl.textContent = current.text || '';
+
+        if (typeof current.progress === 'number' && Number.isFinite(current.progress)) {
+            const clamped = Math.max(0, Math.min(100, Math.round(current.progress)));
+            pctEl.textContent = `${clamped}%`;
+            pctEl.style.display = '';
+            barFillEl.style.width = `${clamped}%`;
+            node.classList.add('has-progress');
+        } else {
+            pctEl.textContent = '';
+            pctEl.style.display = 'none';
+            barFillEl.style.width = '0%';
+        }
+
+        requestAnimationFrame(() => node.classList.add('is-visible'));
+    }
+
+    function clearTransient() {
+        if (transientTimer) {
+            clearTimeout(transientTimer);
+            transientTimer = null;
+        }
+        transientState = null;
+    }
+
+    return {
+        start(id, { text = '', icon = 'fa-solid fa-circle-notch fa-spin', progress = null, tone = 'active', priority = 10 } = {}) {
+            if (!id) return;
+            clearTransient();
+            tasks.set(id, { id, text, icon, progress, tone, priority, updatedAt: Date.now() });
+            render();
+        },
+        update(id, patch = {}) {
+            const existing = tasks.get(id);
+            if (!existing) return;
+            Object.assign(existing, patch, { updatedAt: Date.now() });
+            if (!transientState) render();
+        },
+        done(id, text, { holdMs = 1350 } = {}) {
+            tasks.delete(id);
+            clearTransient();
+            haptic('light');
+            transientState = {
+                text: text || 'Done',
+                icon: 'fa-solid fa-circle-check',
+                progress: null,
+                tone: 'done',
+            };
+            render();
+            transientTimer = setTimeout(() => {
+                transientTimer = null;
+                transientState = null;
+                render();
+            }, holdMs);
+        },
+        error(id, text, { holdMs = 2100 } = {}) {
+            tasks.delete(id);
+            clearTransient();
+            transientState = {
+                text: text || 'Error',
+                icon: 'fa-solid fa-triangle-exclamation',
+                progress: null,
+                tone: 'error',
+            };
+            render();
+            transientTimer = setTimeout(() => {
+                transientTimer = null;
+                transientState = null;
+                render();
+            }, holdMs);
+        },
+        dismiss(id) {
+            if (tasks.delete(id)) {
+                render();
+            }
+        },
+    };
+}
+
+export const liveIsland = createLiveIslandController();
+
+if (typeof window !== 'undefined') {
+    window.ValuonIsland = liveIsland;
+}
