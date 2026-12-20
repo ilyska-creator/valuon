@@ -80,7 +80,7 @@
   "privacy_s9_p1": "We apply reasonable technical and organizational safeguards: password encryption, database-level access policies (Row Level Security), cryptographic receipt signing (Ed25519), and bot protection on sign-in and sign-up.",
   "privacy_s9_p2": "No system can guarantee 100% protection — if you become aware of a vulnerability, please report it to us directly using the contact details below before disclosing it publicly.",
   "privacy_s10_title": "10. Children",
-  "privacy_s10_p1": "Valuon is intended for individuals aged 16+ (or a higher age where required by local law), and we do not knowingly collect data from children under this age. If you become aware that a child has provided us with their data, please contact us and we will delete it.",
+  "privacy_s10_p1": "Valuon is intended for individuals aged 16+ (or the applicable digital consent age in your jurisdiction), and we do not knowingly collect data from children under this age. If you become aware that a child has provided us with their data, please contact us and we will delete it.",
   "privacy_s11_title": "11. Changes to this policy",
   "privacy_s11_p1": "We may update this policy from time to time — for example, as the product grows or the law changes. The last-updated date is shown at the top of the page. For material changes, we will notify you additionally (e.g. by email or an on-site banner).",
   "privacy_s12_title": "12. Contact",

@@ -644,6 +644,114 @@
         @media (prefers-reduced-motion: reduce) {
             .is-theme-spin { animation: none; }
         }
+
+        /* Trust Badge Builder */
+        .badge-builder-panel {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+            gap: 0.75rem;
+            padding: 1rem;
+            border-radius: 14px;
+            border: 1px solid var(--border);
+            background: var(--card);
+            margin-bottom: 0.9rem;
+        }
+        .badge-control-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.4rem;
+        }
+        .badge-control-label {
+            font-size: 0.72rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--text-muted);
+        }
+        .badge-store-input {
+            width: 100%;
+            padding: 0.48rem 0.72rem;
+            border-radius: 9px;
+            border: 1px solid var(--border);
+            background: var(--bg);
+            color: var(--text);
+            font-family: inherit;
+            font-size: 0.83rem;
+            outline: none;
+            transition: border-color 0.16s ease;
+        }
+        .badge-store-input:focus {
+            border-color: var(--primary);
+        }
+        .badge-swatches {
+            display: flex;
+            align-items: center;
+            gap: 0.45rem;
+            min-height: 34px;
+        }
+        .badge-swatch {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            border: 2px solid transparent;
+            cursor: pointer;
+            padding: 0;
+            transition: transform 0.15s ease, box-shadow 0.15s ease;
+        }
+        .badge-swatch:hover {
+            transform: scale(1.1);
+        }
+        .badge-swatch.active {
+            box-shadow: 0 0 0 2px var(--card), 0 0 0 4px var(--primary);
+            transform: scale(1.08);
+        }
+        .badge-preview-wrap {
+            border-radius: 14px;
+            border: 1px solid var(--border);
+            overflow: hidden;
+            margin-bottom: 0.9rem;
+        }
+        .badge-preview-topbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            padding: 0.5rem 0.85rem;
+            background: var(--card);
+            border-bottom: 1px solid var(--border);
+            font-size: 0.75rem;
+            color: var(--text-muted);
+        }
+        .badge-preview-stage {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 0.65rem;
+            min-height: 118px;
+            padding: 1.75rem 1rem;
+            background: #f8fafc;
+            background-image: radial-gradient(rgba(15, 23, 42, 0.08) 1px, transparent 1px);
+            background-size: 16px 16px;
+            transition: background 0.22s ease;
+        }
+        .badge-preview-stage.is-dark-stage {
+            background-color: #090d16;
+            background-image: radial-gradient(rgba(255, 255, 255, 0.1) 1px, transparent 1px);
+        }
+        .badge-preview-stage.is-brand-stage {
+            background: linear-gradient(135deg, #1d4ed8 0%, #0f172a 100%);
+        }
+        .badge-preview-hint {
+            font-size: 0.72rem;
+            color: #64748b;
+            opacity: 0.85;
+        }
+        .badge-preview-stage.is-dark-stage .badge-preview-hint,
+        .badge-preview-stage.is-brand-stage .badge-preview-hint {
+            color: #cbd5e1;
+        }
     </style>
 </head>
 
@@ -677,6 +785,7 @@
             <a href="#lifecycle" data-ru="Возврат и отмена" data-en="Refund &amp; Void">Refund &amp; Void</a>
             <a href="#webhooks" data-ru="Shopify и WooCommerce" data-en="Shopify &amp; WooCommerce">Shopify &amp; WooCommerce</a>
             <a href="#recipes" data-ru="Make / Zapier / n8n" data-en="Make / Zapier / n8n">Make / Zapier / n8n</a>
+            <a href="#badge" data-ru="Виджет на сайт" data-en="Trust Badge">Trust Badge</a>
             <a href="#errors" data-ru="Коды ошибок" data-en="Error Codes">Error Codes</a>
         </nav>
 
@@ -1016,6 +1125,91 @@ Data: (JSON payload from Issue Receipt section above)</pre>
                 </div>
             </section>
 
+            <section id="badge">
+                <h2 data-ru="Виджет «Verified by Valuon» для вашего сайта" data-en="“Verified by Valuon” Trust Badge">“Verified by Valuon” Trust Badge</h2>
+                <p data-ru="Добавьте компактный бейдж в футер или на страницу оплаты, чтобы покупатели сразу видели, что ваши цифровые чеки и гарантии защищены криптоподписью. Чистый HTML + inline SVG — ноль внешнего JS и нулевое влияние на скорость сайта."
+                   data-en="Drop a compact trust badge into your footer or checkout page so customers know their digital receipts and warranties are tamper-proof. Pure inline HTML + SVG — zero external JavaScript and zero PageSpeed impact.">
+                    Drop a compact trust badge into your footer or checkout page so customers know their digital receipts and warranties are tamper-proof. Pure inline HTML + SVG — zero external JavaScript and zero PageSpeed impact.
+                </p>
+
+                <div class="badge-builder-panel">
+                    <div class="badge-control-group">
+                        <span class="badge-control-label" data-ru="Стиль" data-en="Style">Style</span>
+                        <div class="tabs" role="tablist" aria-label="Badge style">
+                            <button type="button" class="tab-btn active" data-badge-theme="light" data-ru="Светлый" data-en="Light">Light</button>
+                            <button type="button" class="tab-btn" data-badge-theme="dark" data-ru="Тёмный" data-en="Dark">Dark</button>
+                            <button type="button" class="tab-btn" data-badge-theme="glass" data-ru="Стекло" data-en="Glass">Glass</button>
+                        </div>
+                    </div>
+
+                    <div class="badge-control-group">
+                        <span class="badge-control-label" data-ru="Размер" data-en="Size">Size</span>
+                        <div class="tabs" role="tablist" aria-label="Badge size">
+                            <button type="button" class="tab-btn" data-badge-size="sm">S</button>
+                            <button type="button" class="tab-btn active" data-badge-size="md">M</button>
+                            <button type="button" class="tab-btn" data-badge-size="lg">L</button>
+                        </div>
+                    </div>
+
+                    <div class="badge-control-group">
+                        <span class="badge-control-label" data-ru="Язык бейджа" data-en="Badge language">Badge language</span>
+                        <select id="badge-lang-select" class="badge-store-input" aria-label="Badge language">
+                            <option value="en">English (EN)</option>
+                            <option value="ru">Русский (RU)</option>
+                            <option value="de">Deutsch (DE)</option>
+                            <option value="fr">Français (FR)</option>
+                            <option value="es">Español (ES)</option>
+                            <option value="et">Eesti (ET)</option>
+                        </select>
+                    </div>
+
+                    <div class="badge-control-group">
+                        <span class="badge-control-label" data-ru="Цвет щита" data-en="Shield accent">Shield accent</span>
+                        <div class="badge-swatches" role="radiogroup" aria-label="Shield accent color">
+                            <button type="button" class="badge-swatch active" data-badge-accent="#10b981" style="background:#10b981;" aria-label="Emerald"></button>
+                            <button type="button" class="badge-swatch" data-badge-accent="#3b82f6" style="background:#3b82f6;" aria-label="Blue"></button>
+                            <button type="button" class="badge-swatch" data-badge-accent="#6366f1" style="background:#6366f1;" aria-label="Indigo"></button>
+                            <button type="button" class="badge-swatch" data-badge-accent="#f59e0b" style="background:#f59e0b;" aria-label="Amber"></button>
+                            <button type="button" class="badge-swatch" data-badge-accent="#64748b" style="background:#64748b;" aria-label="Slate"></button>
+                        </div>
+                    </div>
+
+                    <div class="badge-control-group">
+                        <label class="badge-control-label" for="badge-custom-text" data-ru="Текст (опционально)" data-en="Custom label (optional)">Custom label (optional)</label>
+                        <input type="text" id="badge-custom-text" class="badge-store-input" maxlength="44"
+                            placeholder="Digital receipts verified by">
+                    </div>
+
+                    <div class="badge-control-group">
+                        <label class="badge-control-label" for="badge-store-slug" data-ru="Ваш магазин (UTM)" data-en="Your store (UTM)">Your store (UTM)</label>
+                        <input type="text" id="badge-store-slug" class="badge-store-input" maxlength="48"
+                            placeholder="ifix-lab-london">
+                    </div>
+                </div>
+
+                <div class="badge-preview-wrap">
+                    <div class="badge-preview-topbar">
+                        <span data-ru="Живое превью — можно нажать и проверить переход" data-en="Live preview — click the badge to test">Live preview — click the badge to test</span>
+                        <div class="tabs" role="tablist" aria-label="Preview surface">
+                            <button type="button" class="tab-btn active" data-badge-surface="light" data-ru="Светлый фон" data-en="Light bg">Light bg</button>
+                            <button type="button" class="tab-btn" data-badge-surface="dark" data-ru="Тёмный фон" data-en="Dark bg">Dark bg</button>
+                            <button type="button" class="tab-btn" data-badge-surface="brand" data-ru="Цветной" data-en="Gradient">Gradient</button>
+                        </div>
+                    </div>
+                    <div id="badge-preview-stage" class="badge-preview-stage" aria-label="Live badge preview"></div>
+                </div>
+
+                <div class="code-card">
+                    <div class="code-head">
+                        <span>HTML · Copy &amp; paste into footer / checkout</span>
+                        <button type="button" class="copy-btn" data-copy-target="badge-snippet-code">
+                            <i class="fa-regular fa-copy"></i> <span data-ru="Копировать" data-en="Copy">Copy</span>
+                        </button>
+                    </div>
+                    <pre id="badge-snippet-code"></pre>
+                </div>
+            </section>
+
             <section id="errors">
                 <h2 data-ru="Коды ошибок" data-en="Error Codes">Error Codes</h2>
                 <div class="table-wrap">
@@ -1073,6 +1267,7 @@ Data: (JSON payload from Issue Receipt section above)</pre>
                         el.textContent = val;
                     }
                 });
+                if (typeof renderTrustBadgeBuilder === 'function') renderTrustBadgeBuilder();
             }
             applyLang(lang);
 
@@ -1316,6 +1511,135 @@ Data: (JSON payload from Issue Receipt section above)</pre>
                 });
             });
 
+            // "Verified by Valuon" Compact Pill Trust Badge Builder
+            var badgeTheme = 'light';
+            var badgeSize = 'md';
+            var badgeAccent = '#10b981';
+            var badgeSurface = 'light';
+            var badgeSurfaceManual = false;
+            var badgeStage = document.getElementById('badge-preview-stage');
+            var badgeCodeEl = document.getElementById('badge-snippet-code');
+            var badgeStoreInput = document.getElementById('badge-store-slug');
+            var badgeCustomInput = document.getElementById('badge-custom-text');
+            var badgeLangSelect = document.getElementById('badge-lang-select');
+            if (badgeLangSelect && lang === 'ru') badgeLangSelect.value = 'ru';
+
+            var BADGE_DEFAULT_LABELS = {
+                en: 'Digital receipts verified by',
+                ru: 'Цифровые чеки защищены',
+                de: 'Digitale Belege geprüft von',
+                fr: 'Reçus numériques vérifiés par',
+                es: 'Recibos digitales verificados por',
+                et: 'Digitaalsed tšekid kinnitatud'
+            };
+
+            function escapeBadgeText(str) {
+                return String(str || '')
+                    .replace(/&/g, '&amp;')
+                    .replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;')
+                    .replace(/"/g, '&quot;');
+            }
+
+            function buildTrustBadgeHtml() {
+                var bLang = badgeLangSelect ? badgeLangSelect.value : lang;
+                var defaultLabel = BADGE_DEFAULT_LABELS[bLang] || BADGE_DEFAULT_LABELS.en;
+                var customRaw = badgeCustomInput ? badgeCustomInput.value.trim() : '';
+                var labelText = escapeBadgeText(customRaw || defaultLabel);
+                var slug = String(badgeStoreInput ? badgeStoreInput.value : '')
+                    .trim()
+                    .toLowerCase()
+                    .replace(/[^a-z0-9]+/g, '-')
+                    .replace(/^-+|-+$/g, '')
+                    .slice(0, 40);
+                var href = 'https://valuon.online/verify?utm_source=partner_badge&utm_medium=widget' + (slug ? '&utm_campaign=' + encodeURIComponent(slug) : '');
+
+                var isDark = badgeTheme === 'dark';
+                var isGlass = badgeTheme === 'glass';
+                var bg = isGlass ? 'rgba(255,255,255,0.12)' : (isDark ? '#0f172a' : '#ffffff');
+                var border = isGlass ? 'rgba(255,255,255,0.28)' : (isDark ? 'rgba(255,255,255,0.16)' : '#e2e8f0');
+                var muted = (isDark || isGlass) ? '#cbd5e1' : '#64748b';
+                var strong = (isDark || isGlass) ? '#ffffff' : '#0f172a';
+                var backdrop = isGlass ? 'backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);' : '';
+
+                var pad = badgeSize === 'sm' ? '6px 11px' : (badgeSize === 'lg' ? '10px 18px' : '8px 14px');
+                var fs = badgeSize === 'sm' ? '12px' : (badgeSize === 'lg' ? '14px' : '13px');
+                var iconSize = badgeSize === 'sm' ? '14' : (badgeSize === 'lg' ? '18' : '16');
+
+                return '<a href="' + href + '" target="_blank" rel="noopener noreferrer" style="display:inline-flex;align-items:center;gap:8px;padding:' + pad + ';border-radius:999px;background:' + bg + ';border:1px solid ' + border + ';' + backdrop + 'color:' + strong + ';font-family:-apple-system,BlinkMacSystemFont,\'Segoe UI\',Roboto,sans-serif;font-size:' + fs + ';line-height:1.2;text-decoration:none;box-shadow:0 2px 10px rgba(15,23,42,0.08);">'
+                    + '<svg width="' + iconSize + '" height="' + iconSize + '" viewBox="0 0 24 24" fill="none" aria-hidden="true" style="flex-shrink:0;"><path d="M12 2L4 5v6c0 5.25 3.4 10.15 8 11 4.6-.85 8-5.75 8-11V5l-8-3z" fill="' + badgeAccent + '" fill-opacity="0.2" stroke="' + badgeAccent + '" stroke-width="2" stroke-linejoin="round"/><path d="M9 12.2l2 2 4-4.2" stroke="' + badgeAccent + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+                    + '<span style="color:' + muted + ';font-weight:500;">' + labelText + '</span>'
+                    + '<strong style="color:' + strong + ';font-weight:700;letter-spacing:0.02em;">VALUON</strong>'
+                    + '<span aria-hidden="true" style="color:' + muted + ';font-size:12px;">&#8599;</span>'
+                    + '</a>';
+            }
+
+            function syncSurfaceBtns() {
+                document.querySelectorAll('[data-badge-surface]').forEach(function (b) {
+                    b.classList.toggle('active', b.getAttribute('data-badge-surface') === badgeSurface);
+                });
+            }
+
+            function renderTrustBadgeBuilder() {
+                if (!badgeStage || !badgeCodeEl) return;
+                var bLang = badgeLangSelect ? badgeLangSelect.value : lang;
+                if (badgeCustomInput) {
+                    badgeCustomInput.placeholder = BADGE_DEFAULT_LABELS[bLang] || BADGE_DEFAULT_LABELS.en;
+                }
+                if (badgeStoreInput) {
+                    badgeStoreInput.placeholder = lang === 'ru' ? 'напр. ifix-lab-london' : 'e.g. ifix-lab-london';
+                }
+                var html = buildTrustBadgeHtml();
+                badgeStage.classList.toggle('is-dark-stage', badgeSurface === 'dark');
+                badgeStage.classList.toggle('is-brand-stage', badgeSurface === 'brand');
+                badgeStage.innerHTML = html;
+                badgeCodeEl.textContent = html;
+            }
+
+            document.querySelectorAll('[data-badge-theme]').forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    badgeTheme = btn.getAttribute('data-badge-theme') || 'light';
+                    document.querySelectorAll('[data-badge-theme]').forEach(function (b) {
+                        b.classList.toggle('active', b === btn);
+                    });
+                    if (!badgeSurfaceManual) {
+                        badgeSurface = badgeTheme === 'dark' ? 'dark' : (badgeTheme === 'glass' ? 'brand' : 'light');
+                        syncSurfaceBtns();
+                    }
+                    renderTrustBadgeBuilder();
+                });
+            });
+            document.querySelectorAll('[data-badge-size]').forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    badgeSize = btn.getAttribute('data-badge-size') || 'md';
+                    document.querySelectorAll('[data-badge-size]').forEach(function (b) {
+                        b.classList.toggle('active', b === btn);
+                    });
+                    renderTrustBadgeBuilder();
+                });
+            });
+            document.querySelectorAll('[data-badge-accent]').forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    badgeAccent = btn.getAttribute('data-badge-accent') || '#10b981';
+                    document.querySelectorAll('[data-badge-accent]').forEach(function (b) {
+                        b.classList.toggle('active', b === btn);
+                    });
+                    renderTrustBadgeBuilder();
+                });
+            });
+            document.querySelectorAll('[data-badge-surface]').forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    badgeSurface = btn.getAttribute('data-badge-surface') || 'light';
+                    badgeSurfaceManual = true;
+                    syncSurfaceBtns();
+                    renderTrustBadgeBuilder();
+                });
+            });
+            if (badgeLangSelect) badgeLangSelect.addEventListener('change', renderTrustBadgeBuilder);
+            if (badgeCustomInput) badgeCustomInput.addEventListener('input', renderTrustBadgeBuilder);
+            if (badgeStoreInput) badgeStoreInput.addEventListener('input', renderTrustBadgeBuilder);
+            renderTrustBadgeBuilder();
+
             // Scroll-spy for active TOC link (handles bottom-of-page short sections like #errors)
             var tocLinks = Array.from(document.querySelectorAll('.toc a[href^="#"]'));
             var sections = tocLinks.map(function (a) { return document.querySelector(a.getAttribute('href')); }).filter(Boolean);
@@ -1363,8 +1687,8 @@ Data: (JSON payload from Issue Receipt section above)</pre>
             }
         })();
     </script>
-    <script defer src="js/pwa.js?v=202612200844"></script>
-    <script defer src="js/cookie-banner.js?v=202612200844"></script>
+    <script defer src="js/pwa.js?v=202612200854"></script>
+    <script defer src="js/cookie-banner.js?v=202612200854"></script>
     <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
     <script defer src="/_vercel/insights/script.js"></script>
 </body>
