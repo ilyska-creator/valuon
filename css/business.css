@@ -4636,15 +4636,18 @@ html:not([data-theme="dark"]) .bottom-nav {
     width: 0;
     opacity: 0;
     border-radius: var(--radius-sm, 8px);
-    background: var(--card-bg);
-    box-shadow: var(--shadow-sm);
-    transition: transform 0.35s cubic-bezier(0.65, 0, 0.35, 1), width 0.35s cubic-bezier(0.65, 0, 0.35, 1);
+    background: var(--card-bg, #ffffff);
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.1), 0 1px 2px rgba(15, 23, 42, 0.06);
+    transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+                width 0.3s cubic-bezier(0.22, 1, 0.36, 1);
     z-index: 0;
     pointer-events: none;
+    will-change: transform, width;
 }
 
 [data-theme="dark"] .receipt-filter-indicator {
-    background: rgba(255, 255, 255, 0.1);
+    background: rgba(255, 255, 255, 0.13);
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.32);
 }
 
 .receipt-filter-btn {
@@ -4664,7 +4667,11 @@ html:not([data-theme="dark"]) .bottom-nav {
     padding: 8px 14px;
     border-radius: var(--radius-sm, 8px);
     cursor: pointer;
-    transition: color 0.2s ease;
+    transition: color 0.2s ease, transform 0.14s ease;
+}
+
+.receipt-filter-btn:active {
+    transform: scale(0.97);
 }
 
 .receipt-filter-btn:hover {
@@ -4712,6 +4719,38 @@ html:not([data-theme="dark"]) .bottom-nav {
 #business-receipts-grid.filter-fade-in {
     opacity: 1;
     transform: translateY(0);
+}
+
+@keyframes receiptsTabSlideRight {
+    from {
+        opacity: 0;
+        transform: translateX(18px);
+    }
+    to {
+        opacity: 1;
+        transform: translateX(0);
+    }
+}
+
+@keyframes receiptsTabSlideLeft {
+    from {
+        opacity: 0;
+        transform: translateX(-18px);
+    }
+    to {
+        opacity: 1;
+        transform: translateX(0);
+    }
+}
+
+#business-receipts-grid.is-receipts-enter-right,
+#no-filtered-receipts-msg.is-receipts-enter-right {
+    animation: receiptsTabSlideRight 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+#business-receipts-grid.is-receipts-enter-left,
+#no-filtered-receipts-msg.is-receipts-enter-left {
+    animation: receiptsTabSlideLeft 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .item-card.lifecycle-voided::before {
@@ -5725,7 +5764,7 @@ mark.search-hit {
 @keyframes ledgerRowEnter {
     from {
         opacity: 0;
-        transform: translateY(5px);
+        transform: translateY(10px);
     }
 
     to {
@@ -5735,7 +5774,7 @@ mark.search-hit {
 }
 
 .receipt-ledger-item.is-row-enter {
-    animation: ledgerRowEnter 0.18s cubic-bezier(0.16, 1, 0.3, 1) both;
+    animation: ledgerRowEnter 0.26s cubic-bezier(0.22, 1, 0.36, 1) both;
     animation-delay: var(--row-delay, 0ms);
 }
 
@@ -6542,7 +6581,11 @@ mark.search-hit {
         transform: none;
     }
 
-    .receipt-ledger-item.is-row-enter {
+    .receipt-ledger-item.is-row-enter,
+    #business-receipts-grid.is-receipts-enter-right,
+    #business-receipts-grid.is-receipts-enter-left,
+    #no-filtered-receipts-msg.is-receipts-enter-right,
+    #no-filtered-receipts-msg.is-receipts-enter-left {
         animation: none;
     }
 }

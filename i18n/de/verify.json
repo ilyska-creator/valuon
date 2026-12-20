@@ -154,5 +154,7 @@
   "item_serial_prefix": "IMEI / S/N",
   "verify_shop_owner_badge": "Von Ihrem Geschäft ausgestellt",
   "verify_shop_owner_refund_void": "Erstattung / Storno",
-  "verify_shop_owner_open_biz": "Im Business-Panel öffnen"
+  "verify_shop_owner_open_biz": "Im Business-Panel öffnen",
+  "window_drop_title": "Beleg ablegen, um Echtheit zu prüfen",
+  "window_drop_subtitle": "JPG, PNG, WebP oder PDF — bis zu 10 MB"
 }

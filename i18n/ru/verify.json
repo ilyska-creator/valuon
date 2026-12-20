@@ -154,5 +154,7 @@
   "item_serial_prefix": "IMEI / S/N",
   "verify_shop_owner_badge": "Выдано вашим магазином",
   "verify_shop_owner_refund_void": "Возврат / Аннулировать",
-  "verify_shop_owner_open_biz": "Открыть в бизнес-панели"
+  "verify_shop_owner_open_biz": "Открыть в бизнес-панели",
+  "window_drop_title": "Отпустите чек, чтобы проверить подлинность",
+  "window_drop_subtitle": "JPG, PNG, WebP или PDF — до 10 МБ"
 }

@@ -431,5 +431,7 @@
   "skip_to_content": "Liigu sisu juurde",
   "ghost_preview_badge": "Näidis",
   "business_empty_demo_cta": "Proovi näidistšekki",
-  "hold_to_confirm_hint": "Hoia 1,2 s"
+  "hold_to_confirm_hint": "Hoia 1,2 s",
+  "window_drop_receipt_title": "Lohista tšekk siia skannimiseks ja salvestamiseks",
+  "window_drop_receipt_subtitle": "JPG, PNG, WebP või PDF — kuni 10 MB"
 }

@@ -1,18 +1,18 @@
-import { requireAuth } from './dashboard-auth.js?v=202612200926';
+import { requireAuth } from './dashboard-auth.js?v=202612200932';
 let _receiptGenMod = null;
 let _receiptGenPromise = null;
 function loadReceiptGenerator() {
     if (_receiptGenMod) return Promise.resolve(_receiptGenMod);
     if (!_receiptGenPromise) {
-        _receiptGenPromise = import('./receipt-generator.js?v=202612200926').then((mod) => {
+        _receiptGenPromise = import('./receipt-generator.js?v=202612200932').then((mod) => {
             _receiptGenMod = mod;
             return mod;
         });
     }
     return _receiptGenPromise;
 }
-import { escapeHtml, logError, pluralRu, copyTextToClipboard } from './security.js?v=202612200926';
-import { attachModalA11y } from './modal-a11y.js?v=202612200926';
+import { escapeHtml, logError, pluralRu, copyTextToClipboard } from './security.js?v=202612200932';
+import { attachModalA11y } from './modal-a11y.js?v=202612200932';
 import {
     normalizePhone,
     splitPhone,
@@ -26,10 +26,10 @@ import {
     escapeIlikePattern,
     quotePostgrestLiteral,
     fetchCurrentUserPhone
-} from './phone-utils.js?v=202612200926';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612200926';
-import { parseLocalDate } from './warranty-utils.js?v=202612200926';
-import { haptic, morphCopyButton, openQrFullscreen, attachHoldToConfirm, bindDelegatedHoldToConfirm } from './ui-effects.js?v=202612200926';
+} from './phone-utils.js?v=202612200932';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612200932';
+import { parseLocalDate } from './warranty-utils.js?v=202612200932';
+import { haptic, morphCopyButton, openQrFullscreen, attachHoldToConfirm, bindDelegatedHoldToConfirm } from './ui-effects.js?v=202612200932';
 
 const round2 = (v) => Math.round((v + Number.EPSILON) * 100) / 100;
 
@@ -644,7 +644,7 @@ async function initBusinessPanel() {
                     </div>
                 </div>`;
 
-            const animDelayStyle = animateRows && rowIdx < 12 ? ` style="--row-delay:${rowIdx * 18}ms"` : '';
+            const animDelayStyle = animateRows && rowIdx < 12 ? ` style="--row-delay:${rowIdx * 26}ms"` : '';
 
             const rawCustomerEmail = (r.customer_email || '').trim();
             const customerEmail = /@telegram\.valuon\.local$/i.test(rawCustomerEmail) ? '' : rawCustomerEmail;
@@ -4296,7 +4296,7 @@ async function initBusinessPanel() {
     document.getElementById('open-file-import-catalog-btn')?.addEventListener('click', async () => {
         if (!currentShop || !currentClient) return;
         try {
-            const { openCatalogFileImportModal } = await import('./catalog-import.js?v=202612200926');
+            const { openCatalogFileImportModal } = await import('./catalog-import.js?v=202612200932');
             openCatalogFileImportModal({
                 getShop: () => currentShop,
                 getClient: () => currentClient,
@@ -8032,12 +8032,28 @@ async function initBusinessPanel() {
         receiptFilterIndicator.update(true);
     }
 
+    function triggerReceiptsTabSlide(direction) {
+        if (!direction) return;
+        const enterCls = direction === 'right' ? 'is-receipts-enter-right' : 'is-receipts-enter-left';
+        const filteredEmptyEl = document.getElementById('no-filtered-receipts-msg');
+        [list.grid, filteredEmptyEl].forEach((el) => {
+            if (!el) return;
+            el.classList.remove('is-receipts-enter-right', 'is-receipts-enter-left');
+            void el.offsetWidth;
+            el.classList.add(enterCls);
+        });
+    }
+
     if (filterBar) {
+        const filterOrder = ['all', 'active', 'closed'];
         filterBar.addEventListener('click', (e) => {
             const btn = e.target.closest('.receipt-filter-btn');
             if (!btn) return;
             const nextFilter = btn.dataset.receiptFilter || 'all';
             if (nextFilter === receiptFilter) return;
+            const prevIdx = filterOrder.indexOf(receiptFilter);
+            const nextIdx = filterOrder.indexOf(nextFilter);
+            const slideDir = nextIdx > prevIdx ? 'right' : 'left';
             haptic('light');
             receiptFilter = nextFilter;
             filterBar.querySelectorAll('.receipt-filter-btn').forEach(b => {
@@ -8045,14 +8061,15 @@ async function initBusinessPanel() {
                 b.classList.toggle('active', active);
                 b.setAttribute('aria-selected', String(active));
             });
-            receiptFilterIndicator.update();
+            receiptFilterIndicator.update(false);
 
             if (filterFadeTimer) clearTimeout(filterFadeTimer);
             releaseReceiptsContainerHeight();
             const cacheHit = getCachedReceiptsPage(currentShop?.id);
             if (cacheHit) {
-                // Instant switch from SWR cache + silent background revalidation
+                // Instant switch from SWR cache with directional slide + silent background revalidation
                 loadReceiptsPage({ append: false, animateRows: true });
+                triggerReceiptsTabSlide(slideDir);
                 return;
             }
             if (list.grid) {
@@ -8061,8 +8078,7 @@ async function initBusinessPanel() {
                     await loadReceiptsPage({ append: false, animateRows: true, showSkeleton: true });
                     releaseReceiptsContainerHeight();
                     list.grid?.classList.remove('filter-fade-out');
-                    list.grid?.classList.add('filter-fade-in');
-                    setTimeout(() => list.grid?.classList.remove('filter-fade-in'), 200);
+                    triggerReceiptsTabSlide(slideDir);
                 }, 70);
             } else {
                 loadReceiptsPage({ append: false, animateRows: true, showSkeleton: true });
@@ -8516,7 +8532,7 @@ async function initBusinessPanel() {
                 }
             }
 
-            const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612200926');
+            const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612200932');
             const blob = buildXlsxBlob([
                 {
                     name: t.export_sheet_receipts || (currentLang !== 'ru' ? 'Receipts' : 'Чеки'),

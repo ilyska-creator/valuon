@@ -921,3 +921,236 @@ export const liveIsland = createLiveIslandController();
 if (typeof window !== 'undefined') {
     window.ValuonIsland = liveIsland;
 }
+
+// === Full-Window File Drop Overlay (Linear / Vercel style) ===
+function ensureWindowDropStyles() {
+    if (typeof document === 'undefined' || document.getElementById('valuon-window-drop-styles')) return;
+    const style = document.createElement('style');
+    style.id = 'valuon-window-drop-styles';
+    style.textContent = `
+        .valuon-window-drop-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 10500;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            background: rgba(15, 23, 42, 0.34);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        [data-theme="dark"] .valuon-window-drop-overlay {
+            background: rgba(2, 6, 23, 0.56);
+        }
+        .valuon-window-drop-overlay.is-visible {
+            opacity: 1;
+            pointer-events: auto;
+        }
+        .valuon-window-drop-frame {
+            width: 100%;
+            height: 100%;
+            border-radius: 24px;
+            border: 2px dashed rgba(59, 130, 246, 0.78);
+            background: rgba(59, 130, 246, 0.06);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            pointer-events: none;
+        }
+        [data-theme="dark"] .valuon-window-drop-frame {
+            border-color: rgba(96, 165, 250, 0.72);
+            background: rgba(59, 130, 246, 0.08);
+        }
+        .valuon-window-drop-card {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 12px;
+            padding: 28px 36px;
+            border-radius: 22px;
+            background: rgba(255, 255, 255, 0.94);
+            border: 1px solid rgba(148, 163, 184, 0.28);
+            box-shadow: 0 24px 60px rgba(15, 23, 42, 0.22);
+            text-align: center;
+            max-width: 420px;
+            transform: scale(0.94) translateY(8px);
+            transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        [data-theme="dark"] .valuon-window-drop-card {
+            background: rgba(15, 23, 42, 0.92);
+            border-color: rgba(255, 255, 255, 0.14);
+            box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55);
+        }
+        .valuon-window-drop-overlay.is-visible .valuon-window-drop-card {
+            transform: scale(1) translateY(0);
+        }
+        .valuon-window-drop-icon {
+            width: 60px;
+            height: 60px;
+            border-radius: 18px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 26px;
+            background: rgba(37, 99, 235, 0.12);
+            color: #2563eb;
+            animation: valuonDropFloat 1.5s ease-in-out infinite;
+        }
+        [data-theme="dark"] .valuon-window-drop-icon {
+            background: rgba(59, 130, 246, 0.2);
+            color: #60a5fa;
+        }
+        .valuon-window-drop-title {
+            font-size: 1.12rem;
+            font-weight: 700;
+            color: #0f172a;
+            margin: 0;
+            line-height: 1.3;
+        }
+        [data-theme="dark"] .valuon-window-drop-title {
+            color: #f8fafc;
+        }
+        .valuon-window-drop-subtitle {
+            font-size: 0.86rem;
+            color: #64748b;
+            margin: 0;
+            line-height: 1.4;
+        }
+        [data-theme="dark"] .valuon-window-drop-subtitle {
+            color: #94a3b8;
+        }
+        @keyframes valuonDropFloat {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-5px); }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .valuon-window-drop-overlay,
+            .valuon-window-drop-card {
+                transition: none !important;
+            }
+            .valuon-window-drop-icon {
+                animation: none !important;
+            }
+        }
+    `;
+    document.head.appendChild(style);
+}
+
+export function attachWindowFileDrop({
+    getText = () => ({ title: 'Drop receipt here', subtitle: 'JPG, PNG, WebP, or PDF' }),
+    icon = 'fa-solid fa-cloud-arrow-up',
+    shouldHandle = () => true,
+    onDropFiles,
+} = {}) {
+    if (typeof window === 'undefined' || typeof document === 'undefined' || typeof onDropFiles !== 'function') {
+        return () => {};
+    }
+    ensureWindowDropStyles();
+
+    const overlay = document.createElement('div');
+    overlay.className = 'valuon-window-drop-overlay';
+    overlay.setAttribute('aria-hidden', 'true');
+    overlay.innerHTML = `
+        <div class="valuon-window-drop-frame">
+            <div class="valuon-window-drop-card">
+                <div class="valuon-window-drop-icon"><i class="${icon}" aria-hidden="true"></i></div>
+                <p class="valuon-window-drop-title"></p>
+                <p class="valuon-window-drop-subtitle"></p>
+            </div>
+        </div>
+    `;
+    const titleEl = overlay.querySelector('.valuon-window-drop-title');
+    const subEl = overlay.querySelector('.valuon-window-drop-subtitle');
+    document.body.appendChild(overlay);
+
+    let dragDepth = 0;
+    let isVisible = false;
+
+    const isFileDrag = (e) => {
+        const types = e?.dataTransfer?.types;
+        if (!types) return false;
+        return Array.from(types).includes('Files');
+    };
+
+    const show = () => {
+        const copy = getText() || {};
+        if (titleEl) titleEl.textContent = copy.title || 'Drop receipt here';
+        if (subEl) subEl.textContent = copy.subtitle || 'JPG, PNG, WebP, or PDF';
+        if (!isVisible) {
+            isVisible = true;
+            overlay.classList.add('is-visible');
+            overlay.setAttribute('aria-hidden', 'false');
+        }
+    };
+
+    const hide = () => {
+        dragDepth = 0;
+        if (isVisible) {
+            isVisible = false;
+            overlay.classList.remove('is-visible');
+            overlay.setAttribute('aria-hidden', 'true');
+        }
+    };
+
+    const onDragEnter = (e) => {
+        if (!isFileDrag(e) || !shouldHandle()) return;
+        e.preventDefault();
+        dragDepth++;
+        show();
+    };
+
+    const onDragOver = (e) => {
+        if (!isFileDrag(e) || !shouldHandle()) return;
+        e.preventDefault();
+        if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy';
+        if (!isVisible) show();
+    };
+
+    const onDragLeave = (e) => {
+        if (!isVisible) return;
+        dragDepth = Math.max(0, dragDepth - 1);
+        if (dragDepth === 0 || !e.relatedTarget) {
+            hide();
+        }
+    };
+
+    const onDrop = (e) => {
+        if (!isVisible && (!isFileDrag(e) || !shouldHandle())) return;
+        e.preventDefault();
+        e.stopPropagation();
+        hide();
+        const files = e.dataTransfer?.files;
+        if (files && files.length > 0) {
+            haptic('light');
+            onDropFiles(files);
+        }
+    };
+
+    const onKeyDown = (e) => {
+        if (e.key === 'Escape' && isVisible) hide();
+    };
+
+    window.addEventListener('dragenter', onDragEnter);
+    window.addEventListener('dragover', onDragOver);
+    window.addEventListener('dragleave', onDragLeave);
+    window.addEventListener('drop', onDrop, true);
+    window.addEventListener('dragend', hide);
+    window.addEventListener('blur', hide);
+    window.addEventListener('keydown', onKeyDown);
+
+    return () => {
+        hide();
+        window.removeEventListener('dragenter', onDragEnter);
+        window.removeEventListener('dragover', onDragOver);
+        window.removeEventListener('dragleave', onDragLeave);
+        window.removeEventListener('drop', onDrop, true);
+        window.removeEventListener('dragend', hide);
+        window.removeEventListener('blur', hide);
+        window.removeEventListener('keydown', onKeyDown);
+        overlay.remove();
+    };
+}

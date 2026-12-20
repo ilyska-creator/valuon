@@ -1,8 +1,8 @@
-import { supabase, SUPABASE_URL } from './supabase-client.js?v=202612200926';
-import { logError, copyTextToClipboard } from './security.js?v=202612200926';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612200926';
-import { morphCopyButton, haptic } from './ui-effects.js?v=202612200926';
-import './telegram-miniapp.js?v=202612200926';
+import { supabase, SUPABASE_URL } from './supabase-client.js?v=202612200932';
+import { logError, copyTextToClipboard } from './security.js?v=202612200932';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612200932';
+import { morphCopyButton, haptic, attachWindowFileDrop } from './ui-effects.js?v=202612200932';
+import './telegram-miniapp.js?v=202612200932';
 
 const verifyTabsWrap = document.querySelector('.verify-tabs');
 const verifyTabIndicatorEl = document.getElementById('verify-tab-indicator');
@@ -1964,23 +1964,43 @@ if (uploadZone) {
 
         const files = e.dataTransfer?.files;
         if (!files?.length) return;
-
-        const file = files[0];
-        if (!isAllowedUploadFile(file)) {
-            window.showToast(window.t('file_type_not_supported') || 'Unsupported file type. Please upload an image or PDF.', 'error');
-            return;
-        }
-        if (file.size > 10 * 1024 * 1024) {
-            window.showToast(window.t('file_too_big'), 'error');
-            return;
-        }
-
-        const dt = new DataTransfer();
-        dt.items.add(file);
-        fileInput.files = dt.files;
-        fileInput.dispatchEvent(new Event('change'));
+        handleDroppedVerifyFile(files[0]);
     });
 }
+
+function handleDroppedVerifyFile(file) {
+    if (!file || !fileInput) return;
+    if (!isAllowedUploadFile(file)) {
+        window.showToast(window.t('file_type_not_supported') || 'Unsupported file type. Please upload an image or PDF.', 'error');
+        return;
+    }
+    if (file.size > 10 * 1024 * 1024) {
+        window.showToast(window.t('file_too_big'), 'error');
+        return;
+    }
+
+    const uploadTabBtn = document.querySelector('.verify-tab[data-tab="upload"]');
+    if (uploadTabBtn && !uploadTabBtn.classList.contains('active')) {
+        uploadTabBtn.click();
+    }
+
+    const dt = new DataTransfer();
+    dt.items.add(file);
+    fileInput.files = dt.files;
+    fileInput.dispatchEvent(new Event('change'));
+}
+
+attachWindowFileDrop({
+    icon: 'fa-solid fa-shield-halved',
+    getText: () => ({
+        title: window.t?.('window_drop_title') || 'Drop receipt to verify authenticity',
+        subtitle: window.t?.('window_drop_subtitle') || 'JPG, PNG, WebP, or PDF — up to 10 MB',
+    }),
+    shouldHandle: () => Boolean(fileInput),
+    onDropFiles: (files) => {
+        if (files?.[0]) handleDroppedVerifyFile(files[0]);
+    },
+});
 
 previewRemoveBtn?.addEventListener('click', (e) => {
     e.stopPropagation();

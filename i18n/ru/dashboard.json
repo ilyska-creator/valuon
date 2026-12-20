@@ -431,5 +431,7 @@
   "skip_to_content": "Перейти к содержимому",
   "ghost_preview_badge": "Пример",
   "business_empty_demo_cta": "Открыть демо-чек",
-  "hold_to_confirm_hint": "Удерживайте 1.2с"
+  "hold_to_confirm_hint": "Удерживайте 1.2с",
+  "window_drop_receipt_title": "Отпустите чек, чтобы распознать и сохранить",
+  "window_drop_receipt_subtitle": "JPG, PNG, WebP или PDF — до 10 МБ"
 }

@@ -154,5 +154,7 @@
   "item_serial_prefix": "IMEI / S/N",
   "verify_shop_owner_badge": "Väljastatud sinu poe poolt",
   "verify_shop_owner_refund_void": "Tagastus / Tühista",
-  "verify_shop_owner_open_biz": "Ava äripaneelis"
+  "verify_shop_owner_open_biz": "Ava äripaneelis",
+  "window_drop_title": "Lohista tšekk siia ehtsuse kontrollimiseks",
+  "window_drop_subtitle": "JPG, PNG, WebP või PDF — kuni 10 MB"
 }

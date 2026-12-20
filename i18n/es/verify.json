@@ -154,5 +154,7 @@
   "item_serial_prefix": "IMEI / N.º serie",
   "verify_shop_owner_badge": "Emitido por tu tienda",
   "verify_shop_owner_refund_void": "Reembolsar / Anular",
-  "verify_shop_owner_open_biz": "Abrir en Business"
+  "verify_shop_owner_open_biz": "Abrir en Business",
+  "window_drop_title": "Suelta el recibo para verificar su autenticidad",
+  "window_drop_subtitle": "JPG, PNG, WebP o PDF — hasta 10 MB"
 }

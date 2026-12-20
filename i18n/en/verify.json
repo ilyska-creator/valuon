@@ -154,5 +154,7 @@
   "item_serial_prefix": "IMEI / S/N",
   "verify_shop_owner_badge": "Issued by your store",
   "verify_shop_owner_refund_void": "Refund / Void",
-  "verify_shop_owner_open_biz": "Open in Business"
+  "verify_shop_owner_open_biz": "Open in Business",
+  "window_drop_title": "Drop receipt to verify authenticity",
+  "window_drop_subtitle": "JPG, PNG, WebP, or PDF — up to 10 MB"
 }

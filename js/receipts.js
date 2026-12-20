@@ -1,12 +1,12 @@
-import { requireAuth, setupLogout, getCurrentProfile } from './dashboard-auth.js?v=202612200926';
-import { escapeHtml, logError, pluralRu, copyTextToClipboard } from './security.js?v=202612200926';
-import { attachModalA11y } from './modal-a11y.js?v=202612200926';
-import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612200926';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612200926';
-import { parseLocalDate } from './warranty-utils.js?v=202612200926';
-import { collapseAndRemove, haptic, pulseHighlight, openQrFullscreen } from './ui-effects.js?v=202612200926';
-import { isTelegramMiniApp, downloadFileInMiniApp } from './telegram-miniapp.js?v=202612200926';
-import { saveOfflineSnapshot, loadOfflineSnapshot } from './offline-cache.js?v=202612200926';
+import { requireAuth, setupLogout, getCurrentProfile } from './dashboard-auth.js?v=202612200932';
+import { escapeHtml, logError, pluralRu, copyTextToClipboard } from './security.js?v=202612200932';
+import { attachModalA11y } from './modal-a11y.js?v=202612200932';
+import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612200932';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612200932';
+import { parseLocalDate } from './warranty-utils.js?v=202612200932';
+import { collapseAndRemove, haptic, pulseHighlight, openQrFullscreen, attachWindowFileDrop } from './ui-effects.js?v=202612200932';
+import { isTelegramMiniApp, downloadFileInMiniApp } from './telegram-miniapp.js?v=202612200932';
+import { saveOfflineSnapshot, loadOfflineSnapshot } from './offline-cache.js?v=202612200932';
 
 let pendingDeleteId = null;
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
@@ -1547,6 +1547,39 @@ function setupUploadListeners(modal) {
             }
         }
     });
+
+    if (!window.__valuonReceiptsWindowDropBound) {
+        window.__valuonReceiptsWindowDropBound = true;
+        attachWindowFileDrop({
+            icon: 'fa-solid fa-receipt',
+            getText: () => {
+                const lang = getLang();
+                const dict = window.i18n?.[lang] || {};
+                return {
+                    title: dict.window_drop_receipt_title || (lang === 'ru' ? 'Отпустите чек, чтобы распознать и сохранить' : 'Drop receipt to scan & save'),
+                    subtitle: dict.window_drop_receipt_subtitle || (lang === 'ru' ? 'JPG, PNG, WebP или PDF — до 10 МБ' : 'JPG, PNG, WebP, or PDF — up to 10 MB'),
+                };
+            },
+            shouldHandle: () => {
+                const receiptsView = document.getElementById('view-receipts');
+                if (!receiptsView || !receiptsView.classList.contains('active')) return false;
+                // Do not intercept if an unrelated modal (delete, QR, viewer) is open
+                const blockingModal = document.querySelector('.modal-overlay.active:not(#upload-modal)');
+                return !blockingModal;
+            },
+            onDropFiles: (files) => {
+                if (!files || !files.length) return;
+                const uploadModalEl = document.getElementById('upload-modal');
+                const alreadyOpen = Boolean(uploadModalEl?.classList.contains('active'));
+                if (!alreadyOpen) modal.open();
+                if (typeof modal.addFiles === 'function') {
+                    modal.addFiles(files);
+                } else {
+                    modal.setFile(files[0]);
+                }
+            },
+        });
+    }
 }
 
 function restoreListeners(client, userId) {
@@ -1800,7 +1833,7 @@ function restoreListeners(client, userId) {
         document.documentElement.classList.add('modal-open');
 
         try {
-            const rg = await import('./receipt-generator.js?v=202612200926');
+            const rg = await import('./receipt-generator.js?v=202612200932');
             const qrPayload = verifyUrl || rg.buildQrPayload(receipt)?.data;
             if (qrPayload && imgEl) {
                 const renderQr = () => {
@@ -1829,7 +1862,7 @@ function restoreListeners(client, userId) {
             btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
             try {
                 const [{ ensurePdfLibsLoaded, downloadReceiptPDF }, userPhoneForPdf] = await Promise.all([
-                    import('./receipt-generator.js?v=202612200926'),
+                    import('./receipt-generator.js?v=202612200932'),
                     fetchCurrentUserPhone(client, userId),
                 ]);
                 const libsReadyPromise = ensurePdfLibsLoaded();
@@ -2668,7 +2701,7 @@ function createUploadModal(client, userId) {
         );
 
         try {
-            const ocrMod = await import('./receipt-ocr.js?v=202612200926');
+            const ocrMod = await import('./receipt-ocr.js?v=202612200932');
             ocrModRef = ocrMod;
             const { scanReceiptFile } = ocrMod;
             if (signal.aborted) return;
@@ -3346,7 +3379,7 @@ export async function highlightReceiptCard(receiptId) {
 
 // Warm up PDF generator libraries in idle time once receipts module loads (speeds up mobile PDF download)
 const warmPdfLibs = () => {
-    import('./receipt-generator.js?v=202612200926')
+    import('./receipt-generator.js?v=202612200932')
         .then((m) => m.ensurePdfLibsLoaded())
         .catch(() => {});
 };

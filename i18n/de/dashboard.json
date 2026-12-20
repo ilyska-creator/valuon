@@ -431,5 +431,7 @@
   "skip_to_content": "Zum Inhalt springen",
   "ghost_preview_badge": "Beispiel",
   "business_empty_demo_cta": "Live-Demo-Beleg testen",
-  "hold_to_confirm_hint": "1,2 s halten"
+  "hold_to_confirm_hint": "1,2 s halten",
+  "window_drop_receipt_title": "Beleg ablegen zum Scannen & Speichern",
+  "window_drop_receipt_subtitle": "JPG, PNG, WebP oder PDF — bis zu 10 MB"
 }

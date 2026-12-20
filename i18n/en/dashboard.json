@@ -431,5 +431,7 @@
   "skip_to_content": "Skip to content",
   "ghost_preview_badge": "Example",
   "business_empty_demo_cta": "Try live demo receipt",
-  "hold_to_confirm_hint": "Hold 1.2s"
+  "hold_to_confirm_hint": "Hold 1.2s",
+  "window_drop_receipt_title": "Drop receipt to scan & save",
+  "window_drop_receipt_subtitle": "JPG, PNG, WebP, or PDF — up to 10 MB"
 }
