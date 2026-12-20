@@ -170,5 +170,5 @@
   "claim_magic_invalid_email": "Introduce un correo electrónico válido",
   "claim_magic_rate_limit": "Espera un minuto antes de solicitar otro enlace.",
   "claim_magic_err": "No se pudo enviar el enlace. Prueba con Google o contraseña.",
-  "claim_register_password_link": "Con contraseña"
+  "claim_register_password_link": "Registrarse con contraseña"
 }

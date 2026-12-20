@@ -170,5 +170,5 @@
   "claim_magic_invalid_email": "Sisesta kehtiv e-posti aadress",
   "claim_magic_rate_limit": "Oota enne uue lingi saatmist üks minut.",
   "claim_magic_err": "Lingi saatmine ebaõnnestus. Proovi Google'it või parooli.",
-  "claim_register_password_link": "Parooliga"
+  "claim_register_password_link": "Registreeru parooliga"
 }

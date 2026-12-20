@@ -170,5 +170,5 @@
   "claim_magic_invalid_email": "Veuillez saisir une adresse e-mail valide",
   "claim_magic_rate_limit": "Veuillez patienter une minute avant de renvoyer un lien.",
   "claim_magic_err": "Impossible d'envoyer le lien. Essayez Google ou le mot de passe.",
-  "claim_register_password_link": "Avec mot de passe"
+  "claim_register_password_link": "S'inscrire avec un mot de passe"
 }

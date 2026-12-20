@@ -170,5 +170,5 @@
   "claim_magic_invalid_email": "Введите корректный email",
   "claim_magic_rate_limit": "Подождите минуту перед повторной отправкой ссылки.",
   "claim_magic_err": "Не удалось отправить ссылку. Попробуйте Google или вход по паролю.",
-  "claim_register_password_link": "С паролем"
+  "claim_register_password_link": "Зарегистрироваться с паролем"
 }
