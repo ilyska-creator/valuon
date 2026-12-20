@@ -530,5 +530,16 @@
   "email_quota_reached": "Tageslimit erreicht ({used}/{limit}) — QR & WhatsApp weiterhin aktiv",
   "success_email_sent": "Per E-Mail gesendet",
   "ghost_preview_badge": "Beispiel",
-  "hold_to_confirm_hint": "1,2 s halten"
+  "hold_to_confirm_hint": "1,2 s halten",
+  "shop_api_tab_badge": "Badge",
+  "shop_badge_desc": "Fügen Sie ein Vertrauens-Badge in Footer, Checkout oder E-Mail-Signatur ein. Reines Inline-HTML + SVG — null externes JS.",
+  "shop_badge_style": "Stil",
+  "shop_badge_light": "Hell",
+  "shop_badge_dark": "Dunkel",
+  "shop_badge_glass": "Glas",
+  "shop_badge_size": "Größe",
+  "shop_badge_accent": "Farbe",
+  "shop_badge_lang": "Sprache",
+  "shop_badge_copy_btn": "HTML kopieren",
+  "shop_badge_copied": "Badge-HTML kopiert!"
 }

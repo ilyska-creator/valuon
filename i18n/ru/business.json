@@ -530,5 +530,16 @@
   "email_quota_reached": "Дневной лимит писем исчерпан ({used}/{limit}) — QR и WhatsApp работают",
   "success_email_sent": "Отправлено на email",
   "ghost_preview_badge": "Пример",
-  "hold_to_confirm_hint": "Удерживайте 1.2с"
+  "hold_to_confirm_hint": "Удерживайте 1.2с",
+  "shop_api_tab_badge": "Бейдж",
+  "shop_badge_desc": "Вставьте бейдж доверия в футер сайта, страницу оплаты или подпись в письмах. Чистый inline HTML + SVG — ноль внешнего JS.",
+  "shop_badge_style": "Стиль",
+  "shop_badge_light": "Светлый",
+  "shop_badge_dark": "Тёмный",
+  "shop_badge_glass": "Стекло",
+  "shop_badge_size": "Размер",
+  "shop_badge_accent": "Цвет щита",
+  "shop_badge_lang": "Язык",
+  "shop_badge_copy_btn": "Копировать HTML",
+  "shop_badge_copied": "HTML-код бейджа скопирован!"
 }

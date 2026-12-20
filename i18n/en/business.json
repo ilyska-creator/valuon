@@ -530,5 +530,16 @@
   "email_quota_reached": "Daily email limit reached ({used}/{limit}) — QR & WhatsApp still work",
   "success_email_sent": "Sent to email",
   "ghost_preview_badge": "Example",
-  "hold_to_confirm_hint": "Hold 1.2s"
+  "hold_to_confirm_hint": "Hold 1.2s",
+  "shop_api_tab_badge": "Badge",
+  "shop_badge_desc": "Add a verified trust badge to your website footer, checkout, or email signature. Pure inline HTML + SVG — zero external JS.",
+  "shop_badge_style": "Style",
+  "shop_badge_light": "Light",
+  "shop_badge_dark": "Dark",
+  "shop_badge_glass": "Glass",
+  "shop_badge_size": "Size",
+  "shop_badge_accent": "Shield color",
+  "shop_badge_lang": "Language",
+  "shop_badge_copy_btn": "Copy HTML",
+  "shop_badge_copied": "Badge HTML copied!"
 }

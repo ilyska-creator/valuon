@@ -530,5 +530,16 @@
   "email_quota_reached": "Päevalimiit täis ({used}/{limit}) — QR ja WhatsApp töötavad",
   "success_email_sent": "Saadetud e-postile",
   "ghost_preview_badge": "Näidis",
-  "hold_to_confirm_hint": "Hoia 1,2 s"
+  "hold_to_confirm_hint": "Hoia 1,2 s",
+  "shop_api_tab_badge": "Märgis",
+  "shop_badge_desc": "Lisa usaldusmärgis oma kodulehe jalusesse, kassasse või e-kirja allkirja. Puhas inline HTML + SVG — ilma välise JS-ita.",
+  "shop_badge_style": "Stiil",
+  "shop_badge_light": "Hele",
+  "shop_badge_dark": "Tume",
+  "shop_badge_glass": "Klaas",
+  "shop_badge_size": "Suurus",
+  "shop_badge_accent": "Värv",
+  "shop_badge_lang": "Keel",
+  "shop_badge_copy_btn": "Kopeeri HTML",
+  "shop_badge_copied": "Märgise HTML kopeeritud!"
 }

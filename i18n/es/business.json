@@ -530,5 +530,16 @@
   "email_quota_reached": "Límite diario alcanzado ({used}/{limit}) — QR y WhatsApp siguen activos",
   "success_email_sent": "Enviado por email",
   "ghost_preview_badge": "Ejemplo",
-  "hold_to_confirm_hint": "Mantén 1,2 s"
+  "hold_to_confirm_hint": "Mantén 1,2 s",
+  "shop_api_tab_badge": "Insignia",
+  "shop_badge_desc": "Añade una insignia verificada al pie de tu web, checkout o firma de correo. HTML + SVG puro — cero JS externo.",
+  "shop_badge_style": "Estilo",
+  "shop_badge_light": "Claro",
+  "shop_badge_dark": "Oscuro",
+  "shop_badge_glass": "Cristal",
+  "shop_badge_size": "Tamaño",
+  "shop_badge_accent": "Color",
+  "shop_badge_lang": "Idioma",
+  "shop_badge_copy_btn": "Copiar HTML",
+  "shop_badge_copied": "¡HTML de la insignia copiado!"
 }

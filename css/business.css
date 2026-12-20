@@ -8942,7 +8942,7 @@ mark.search-hit {
 .shop-api-tabs {
     position: relative;
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     padding: 4px;
     border-radius: 12px;
     background: var(--bg-subtle, rgba(148, 163, 184, 0.12));
@@ -8953,7 +8953,7 @@ mark.search-hit {
     position: absolute;
     top: 4px;
     left: 4px;
-    width: calc((100% - 8px) / 3);
+    width: calc((100% - 8px) / 4);
     height: calc(100% - 8px);
     border-radius: 9px;
     background: var(--card-bg, #ffffff);
@@ -10166,5 +10166,163 @@ mark.search-hit {
 @media (hover: none), (pointer: coarse), (max-width: 768px) {
     .kbd-shortcut-hint {
         display: none !important;
+    }
+}
+
+/* === Trust Badge Tab inside API & Integrations Modal === */
+.shop-badge-desc {
+    margin: 0 0 0.85rem;
+    font-size: 0.84rem;
+    line-height: 1.48;
+    color: var(--text-muted);
+}
+
+.shop-badge-controls {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.7rem;
+    margin-bottom: 0.9rem;
+}
+
+.shop-badge-ctrl {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+}
+
+.shop-badge-ctrl-label {
+    font-size: 0.7rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--text-muted);
+}
+
+.shop-badge-pills {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    padding: 3px;
+    border-radius: 9px;
+    background: var(--bg-subtle, rgba(148, 163, 184, 0.12));
+    width: fit-content;
+}
+
+.shop-badge-pill {
+    border: none;
+    background: transparent;
+    color: var(--text-muted);
+    font-size: 0.76rem;
+    font-weight: 600;
+    padding: 0.32rem 0.62rem;
+    border-radius: 7px;
+    cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.shop-badge-pill.active {
+    background: var(--card-bg, #ffffff);
+    color: var(--text-main);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+}
+
+[data-theme="dark"] .shop-badge-pill.active {
+    background: rgba(255, 255, 255, 0.12);
+    color: #f8fafc;
+}
+
+.shop-badge-swatches {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    min-height: 30px;
+}
+
+.shop-badge-swatch {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    border: 2px solid transparent;
+    cursor: pointer;
+    padding: 0;
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.shop-badge-swatch.active {
+    box-shadow: 0 0 0 2px var(--card-bg), 0 0 0 4px var(--primary);
+    transform: scale(1.08);
+}
+
+.shop-badge-select {
+    padding: 0.36rem 0.6rem;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--card-bg);
+    color: var(--text-main);
+    font-size: 0.8rem;
+    font-weight: 600;
+    width: fit-content;
+    min-width: 78px;
+}
+
+.shop-badge-stage {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 92px;
+    padding: 1.25rem 1rem;
+    border-radius: 13px;
+    border: 1px solid var(--border);
+    background: #f8fafc;
+    background-image: radial-gradient(rgba(15, 23, 42, 0.08) 1px, transparent 1px);
+    background-size: 16px 16px;
+    margin-bottom: 0.85rem;
+    transition: background 0.2s ease;
+}
+
+.shop-badge-stage.is-dark-stage {
+    background-color: #090d16;
+    background-image: radial-gradient(rgba(255, 255, 255, 0.1) 1px, transparent 1px);
+    border-color: rgba(255, 255, 255, 0.12);
+}
+
+.shop-badge-stage.is-brand-stage {
+    background: linear-gradient(135deg, #1d4ed8 0%, #0f172a 100%);
+    border-color: rgba(255, 255, 255, 0.12);
+}
+
+.shop-badge-code-box {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+}
+
+.shop-badge-code {
+    margin: 0;
+    padding: 0.7rem 0.85rem;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--bg-subtle, rgba(15, 23, 42, 0.04));
+    color: var(--text-main);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 0.72rem;
+    line-height: 1.45;
+    white-space: pre-wrap;
+    word-break: break-all;
+    max-height: 112px;
+    overflow-y: auto;
+}
+
+.shop-badge-copy-btn {
+    align-self: flex-end;
+}
+
+@media (max-width: 560px) {
+    .shop-badge-controls {
+        grid-template-columns: 1fr;
+    }
+    .shop-badge-copy-btn {
+        width: 100%;
+        justify-content: center;
     }
 }

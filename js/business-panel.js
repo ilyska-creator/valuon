@@ -1,18 +1,18 @@
-import { requireAuth } from './dashboard-auth.js?v=202612200854';
+import { requireAuth } from './dashboard-auth.js?v=202612200906';
 let _receiptGenMod = null;
 let _receiptGenPromise = null;
 function loadReceiptGenerator() {
     if (_receiptGenMod) return Promise.resolve(_receiptGenMod);
     if (!_receiptGenPromise) {
-        _receiptGenPromise = import('./receipt-generator.js?v=202612200854').then((mod) => {
+        _receiptGenPromise = import('./receipt-generator.js?v=202612200906').then((mod) => {
             _receiptGenMod = mod;
             return mod;
         });
     }
     return _receiptGenPromise;
 }
-import { escapeHtml, logError, pluralRu, copyTextToClipboard } from './security.js?v=202612200854';
-import { attachModalA11y } from './modal-a11y.js?v=202612200854';
+import { escapeHtml, logError, pluralRu, copyTextToClipboard } from './security.js?v=202612200906';
+import { attachModalA11y } from './modal-a11y.js?v=202612200906';
 import {
     normalizePhone,
     splitPhone,
@@ -26,10 +26,10 @@ import {
     escapeIlikePattern,
     quotePostgrestLiteral,
     fetchCurrentUserPhone
-} from './phone-utils.js?v=202612200854';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612200854';
-import { parseLocalDate } from './warranty-utils.js?v=202612200854';
-import { haptic, morphCopyButton, openQrFullscreen, attachHoldToConfirm, bindDelegatedHoldToConfirm } from './ui-effects.js?v=202612200854';
+} from './phone-utils.js?v=202612200906';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612200906';
+import { parseLocalDate } from './warranty-utils.js?v=202612200906';
+import { haptic, morphCopyButton, openQrFullscreen, attachHoldToConfirm, bindDelegatedHoldToConfirm } from './ui-effects.js?v=202612200906';
 
 const round2 = (v) => Math.round((v + Number.EPSILON) * 100) / 100;
 
@@ -4294,7 +4294,7 @@ async function initBusinessPanel() {
     document.getElementById('open-file-import-catalog-btn')?.addEventListener('click', async () => {
         if (!currentShop || !currentClient) return;
         try {
-            const { openCatalogFileImportModal } = await import('./catalog-import.js?v=202612200854');
+            const { openCatalogFileImportModal } = await import('./catalog-import.js?v=202612200906');
             openCatalogFileImportModal({
                 getShop: () => currentShop,
                 getClient: () => currentClient,
@@ -5419,6 +5419,7 @@ async function initBusinessPanel() {
     const shopApiTabs = shopApiModal ? Array.from(shopApiModal.querySelectorAll('[data-api-tab]')) : [];
     const shopApiRestPanel = document.getElementById('shop-api-tab-rest');
     const shopApiEcomPanel = document.getElementById('shop-api-tab-ecom');
+    const shopApiBadgePanel = document.getElementById('shop-api-tab-badge');
     const ecomActiveToggle = document.getElementById('ecom-active-toggle');
     const ecomActiveLabel = document.getElementById('ecom-active-label');
     const ecomWebhookUrlEl = document.getElementById('ecom-webhook-url');
@@ -5568,7 +5569,7 @@ async function initBusinessPanel() {
 
     function switchShopApiTab(tab) {
         activeApiTab = tab;
-        const tabOrder = ['rest', 'shopify', 'woocommerce'];
+        const tabOrder = ['rest', 'shopify', 'woocommerce', 'badge'];
         const tabIdx = Math.max(0, tabOrder.indexOf(tab));
         if (shopApiTabIndicator) {
             shopApiTabIndicator.style.transform = `translateX(${tabIdx * 100}%)`;
@@ -5579,17 +5580,109 @@ async function initBusinessPanel() {
             btn.setAttribute('aria-selected', String(isActive));
         });
         const isRest = tab === 'rest';
+        const isBadge = tab === 'badge';
+        const isEcom = !isRest && !isBadge;
         shopApiRestPanel?.classList.toggle('is-hidden', !isRest);
-        shopApiEcomPanel?.classList.toggle('is-hidden', isRest);
-        const activePanel = isRest ? shopApiRestPanel : shopApiEcomPanel;
+        shopApiEcomPanel?.classList.toggle('is-hidden', !isEcom);
+        shopApiBadgePanel?.classList.toggle('is-hidden', !isBadge);
+        const activePanel = isRest ? shopApiRestPanel : (isBadge ? shopApiBadgePanel : shopApiEcomPanel);
         if (activePanel) {
             activePanel.classList.remove('is-entering');
             void activePanel.offsetWidth;
             activePanel.classList.add('is-entering');
         }
-        if (!isRest) {
+        if (isEcom) {
             loadEcomIntegration(tab);
+        } else if (isBadge) {
+            renderBizBadgeBuilder();
         }
+    }
+
+    // Trust Badge generator inside API & Integrations modal (auto-filled with currentShop.shop_name UTM)
+    let bizBadgeTheme = 'light';
+    let bizBadgeSize = 'md';
+    let bizBadgeAccent = '#10b981';
+    const bizBadgeStageEl = document.getElementById('biz-badge-preview-stage');
+    const bizBadgeCodeEl = document.getElementById('biz-badge-code');
+    const bizBadgeLangSel = document.getElementById('biz-badge-lang-select');
+    const BIZ_BADGE_LABELS = {
+        en: 'Digital receipts verified by',
+        ru: 'Цифровые чеки защищены',
+        de: 'Digitale Belege geprüft von',
+        fr: 'Reçus numériques vérifiés par',
+        es: 'Recibos digitales verificados por',
+        et: 'Digitaalsed tšekid kinnitatud',
+    };
+
+    function renderBizBadgeBuilder() {
+        if (!bizBadgeStageEl || !bizBadgeCodeEl) return;
+        const bLang = bizBadgeLangSel?.value || bizLang() || 'en';
+        const labelText = BIZ_BADGE_LABELS[bLang] || BIZ_BADGE_LABELS.en;
+        const slug = String(currentShop?.shop_name || '')
+            .trim()
+            .toLowerCase()
+            .replace(/[^a-z0-9]+/g, '-')
+            .replace(/^-+|-+$/g, '')
+            .slice(0, 40);
+        const href = `https://valuon.online/verify?utm_source=partner_badge&utm_medium=widget${slug ? `&utm_campaign=${encodeURIComponent(slug)}` : ''}`;
+        const isDark = bizBadgeTheme === 'dark';
+        const isGlass = bizBadgeTheme === 'glass';
+        const bg = isGlass ? 'rgba(255,255,255,0.12)' : (isDark ? '#0f172a' : '#ffffff');
+        const border = isGlass ? 'rgba(255,255,255,0.28)' : (isDark ? 'rgba(255,255,255,0.16)' : '#e2e8f0');
+        const muted = (isDark || isGlass) ? '#cbd5e1' : '#64748b';
+        const strong = (isDark || isGlass) ? '#ffffff' : '#0f172a';
+        const backdrop = isGlass ? 'backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);' : '';
+        const pad = bizBadgeSize === 'sm' ? '6px 11px' : (bizBadgeSize === 'lg' ? '10px 18px' : '8px 14px');
+        const fs = bizBadgeSize === 'sm' ? '12px' : (bizBadgeSize === 'lg' ? '14px' : '13px');
+        const iconSize = bizBadgeSize === 'sm' ? '14' : (bizBadgeSize === 'lg' ? '18' : '16');
+
+        const html = `<a href="${href}" target="_blank" rel="noopener noreferrer" style="display:inline-flex;align-items:center;gap:8px;padding:${pad};border-radius:999px;background:${bg};border:1px solid ${border};${backdrop}color:${strong};font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;font-size:${fs};line-height:1.2;text-decoration:none;box-shadow:0 2px 10px rgba(15,23,42,0.08);"><svg width="${iconSize}" height="${iconSize}" viewBox="0 0 24 24" fill="none" aria-hidden="true" style="flex-shrink:0;"><path d="M12 2L4 5v6c0 5.25 3.4 10.15 8 11 4.6-.85 8-5.75 8-11V5l-8-3z" fill="${bizBadgeAccent}" fill-opacity="0.2" stroke="${bizBadgeAccent}" stroke-width="2" stroke-linejoin="round"/><path d="M9 12.2l2 2 4-4.2" stroke="${bizBadgeAccent}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span style="color:${muted};font-weight:500;">${escapeHtml(labelText)}</span><strong style="color:${strong};font-weight:700;letter-spacing:0.02em;">VALUON</strong><span aria-hidden="true" style="color:${muted};font-size:12px;">&#8599;</span></a>`;
+
+        bizBadgeStageEl.classList.toggle('is-dark-stage', isDark);
+        bizBadgeStageEl.classList.toggle('is-brand-stage', isGlass);
+        bizBadgeStageEl.innerHTML = html;
+        bizBadgeCodeEl.textContent = html;
+    }
+
+    if (shopApiBadgePanel) {
+        if (bizBadgeLangSel) {
+            const initLang = bizLang();
+            if (BIZ_BADGE_LABELS[initLang]) bizBadgeLangSel.value = initLang;
+            bizBadgeLangSel.addEventListener('change', renderBizBadgeBuilder);
+        }
+        shopApiBadgePanel.querySelectorAll('[data-biz-badge-theme]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                bizBadgeTheme = btn.dataset.bizBadgeTheme || 'light';
+                shopApiBadgePanel.querySelectorAll('[data-biz-badge-theme]').forEach((b) => b.classList.toggle('active', b === btn));
+                renderBizBadgeBuilder();
+            });
+        });
+        shopApiBadgePanel.querySelectorAll('[data-biz-badge-size]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                bizBadgeSize = btn.dataset.bizBadgeSize || 'md';
+                shopApiBadgePanel.querySelectorAll('[data-biz-badge-size]').forEach((b) => b.classList.toggle('active', b === btn));
+                renderBizBadgeBuilder();
+            });
+        });
+        shopApiBadgePanel.querySelectorAll('[data-biz-badge-accent]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                bizBadgeAccent = btn.dataset.bizBadgeAccent || '#10b981';
+                shopApiBadgePanel.querySelectorAll('[data-biz-badge-accent]').forEach((b) => b.classList.toggle('active', b === btn));
+                renderBizBadgeBuilder();
+            });
+        });
+        document.getElementById('copy-biz-badge-btn')?.addEventListener('click', async (e) => {
+            const code = bizBadgeCodeEl?.textContent || '';
+            if (!code) return;
+            const btn = e.currentTarget;
+            try {
+                await copyTextToClipboard(code);
+                morphCopyButton(btn);
+                haptic('light');
+                const { lang, t } = getApiT();
+                window.showToast(t.shop_badge_copied || (lang !== 'ru' ? 'Badge HTML copied!' : 'HTML-код бейджа скопирован!'), 'success');
+            } catch (_) {}
+        });
     }
 
     shopApiTabs.forEach((btn) => {
@@ -8263,7 +8356,7 @@ async function initBusinessPanel() {
                 }
             }
 
-            const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612200854');
+            const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612200906');
             const blob = buildXlsxBlob([
                 {
                     name: t.export_sheet_receipts || (currentLang !== 'ru' ? 'Receipts' : 'Чеки'),

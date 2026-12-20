@@ -530,5 +530,16 @@
   "email_quota_reached": "Limite quotidienne atteinte ({used}/{limit}) — QR & WhatsApp actifs",
   "success_email_sent": "Envoyé par e-mail",
   "ghost_preview_badge": "Exemple",
-  "hold_to_confirm_hint": "Maintenir 1,2 s"
+  "hold_to_confirm_hint": "Maintenir 1,2 s",
+  "shop_api_tab_badge": "Badge",
+  "shop_badge_desc": "Ajoutez un badge de confiance dans votre pied de page, paiement ou signature e-mail. HTML + SVG pur — zéro JS externe.",
+  "shop_badge_style": "Style",
+  "shop_badge_light": "Clair",
+  "shop_badge_dark": "Sombre",
+  "shop_badge_glass": "Verre",
+  "shop_badge_size": "Taille",
+  "shop_badge_accent": "Couleur",
+  "shop_badge_lang": "Langue",
+  "shop_badge_copy_btn": "Copier le HTML",
+  "shop_badge_copied": "HTML du badge copié !"
 }
