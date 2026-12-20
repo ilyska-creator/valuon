@@ -1570,7 +1570,17 @@ html.verify-auto-hash .verify-hash-loading,
 }
 
 .verify-result-block.active .verify-flip-stage {
-    animation: resultSlide 0.35s ease both;
+    animation: verifyFadeIn 0.3s ease both;
+}
+
+@keyframes verifyFadeIn {
+    from {
+        opacity: 0;
+    }
+
+    to {
+        opacity: 1;
+    }
 }
 
 @keyframes resultSlide {
@@ -3444,8 +3454,12 @@ body[data-verify-ambient="danger"] .verify-ambient-glow.is-danger {
     transition:
         background-color 0.36s ease,
         border-color 0.36s ease,
-        opacity 0.14s ease 0.16s,
-        visibility 0s linear 0.3s;
+        opacity 0.14s ease 0.12s,
+        visibility 0s linear 0.26s;
+}
+
+.verify-flip-front.is-front-collapsed {
+    display: none !important;
 }
 
 .verify-front-topbar {

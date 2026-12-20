@@ -1,9 +1,9 @@
-import { supabase, SUPABASE_URL } from './supabase-client.js?v=202612201323';
-import { logError, copyTextToClipboard, executeTurnstileOnDemand, clearTurnstileOnDemand, preloadTurnstileScript } from './security.js?v=202612201323';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612201323';
-import { morphCopyButton, haptic, attachWindowFileDrop } from './ui-effects.js?v=202612201323';
-import { mountGoogleGsi } from './google-gsi.js?v=202612201323';
-import './telegram-miniapp.js?v=202612201323';
+import { supabase, SUPABASE_URL } from './supabase-client.js?v=202612201325';
+import { logError, copyTextToClipboard, executeTurnstileOnDemand, clearTurnstileOnDemand, preloadTurnstileScript } from './security.js?v=202612201325';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612201325';
+import { morphCopyButton, haptic, attachWindowFileDrop } from './ui-effects.js?v=202612201325';
+import { mountGoogleGsi } from './google-gsi.js?v=202612201325';
+import './telegram-miniapp.js?v=202612201325';
 
 const verifyTabsWrap = document.querySelector('.verify-tabs');
 const verifyTabIndicatorEl = document.getElementById('verify-tab-indicator');
@@ -82,6 +82,7 @@ let isUserSignedIn = false;
 let currentAccessToken = '';
 let isCardFlipped = false;
 let flipHeightCleanupTimer = null;
+let flipFrontCollapseTimer = null;
 
 function syncFlipHeight() {
     if (!flipInnerEl || !isCardFlipped || !cryptoBackEl) return;
@@ -103,10 +104,15 @@ function setVerifyCardFlipped(flipped, { instant = false } = {}) {
         clearTimeout(flipHeightCleanupTimer);
         flipHeightCleanupTimer = null;
     }
+    if (flipFrontCollapseTimer) {
+        clearTimeout(flipFrontCollapseTimer);
+        flipFrontCollapseTimer = null;
+    }
 
     if (instant) {
         isCardFlipped = next;
         flipStageEl.classList.toggle('is-flipped', next);
+        resultBlock.classList.toggle('is-front-collapsed', next);
         resultBlock.setAttribute('aria-hidden', String(next));
         cryptoBackEl.setAttribute('aria-hidden', String(!next));
         flipToBackBtn?.setAttribute('aria-expanded', String(next));
@@ -119,11 +125,12 @@ function setVerifyCardFlipped(flipped, { instant = false } = {}) {
     }
 
     const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    const frontH = resultBlock.offsetHeight;
-    const backH = cryptoBackEl.offsetHeight;
 
     if (next) {
         isCardFlipped = true;
+        resultBlock.classList.remove('is-front-collapsed');
+        const frontH = resultBlock.offsetHeight;
+        const backH = cryptoBackEl.offsetHeight;
         if (frontH > 0) flipInnerEl.style.height = `${frontH}px`;
         void flipInnerEl.offsetHeight;
         flipStageEl.classList.add('is-flipped');
@@ -132,12 +139,21 @@ function setVerifyCardFlipped(flipped, { instant = false } = {}) {
         cryptoBackEl.setAttribute('aria-hidden', 'false');
         flipToBackBtn?.setAttribute('aria-expanded', 'true');
         haptic([12]);
+        flipFrontCollapseTimer = setTimeout(() => {
+            flipFrontCollapseTimer = null;
+            if (isCardFlipped) {
+                resultBlock.classList.add('is-front-collapsed');
+                syncFlipHeight();
+            }
+        }, reducedMotion ? 160 : 250);
         if (flipStageEl.getBoundingClientRect().top < 0) {
             flipStageEl.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'nearest' });
         }
     } else {
         isCardFlipped = false;
         const curH = cryptoBackEl.offsetHeight;
+        resultBlock.classList.remove('is-front-collapsed');
+        const frontH = resultBlock.offsetHeight;
         if (curH > 0) flipInnerEl.style.height = `${curH}px`;
         void flipInnerEl.offsetHeight;
         flipStageEl.classList.remove('is-flipped');
