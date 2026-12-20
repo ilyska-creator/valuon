@@ -1,0 +1,1309 @@
+<!DOCTYPE html>
+<html lang="de">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Valuon für Werkstätten — Digitale Garantiebelege mit IMEI in 15 Sekunden</title>
+    <meta name="description"
+        content="Erstellen Sie gebrandete digitale Garantiebelege mit IMEI/Seriennummer und Live-Prüfung (VALID/VOIDED) in 15 Sekunden direkt im Browser. Funktioniert neben SumUp &amp; EC.">
+    <meta name="robots" content="index, follow">
+    <link rel="canonical" href="https://valuon.online/de/repair-shops">
+    <!-- hreflang:start -->
+    <link rel="alternate" hreflang="en" href="https://valuon.online/repair-shops">
+    <link rel="alternate" hreflang="et" href="https://valuon.online/et/repair-shops">
+    <link rel="alternate" hreflang="de" href="https://valuon.online/de/repair-shops">
+    <link rel="alternate" hreflang="fr" href="https://valuon.online/fr/repair-shops">
+    <link rel="alternate" hreflang="es" href="https://valuon.online/es/repair-shops">
+    <link rel="alternate" hreflang="ru" href="https://valuon.online/ru/repair-shops">
+    <link rel="alternate" hreflang="x-default" href="https://valuon.online/repair-shops">
+    <!-- hreflang:end -->
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Valuon">
+    <meta property="og:url" content="https://valuon.online/de/repair-shops">
+    <meta property="og:title" content="Valuon für Werkstätten — Digitale Garantiebelege mit IMEI in 15 Sekunden">
+    <meta property="og:description"
+        content="Erstellen Sie gebrandete digitale Garantiebelege mit IMEI/Seriennummer und Live-Prüfung (VALID/VOIDED) in 15 Sekunden direkt im Browser. Funktioniert neben SumUp &amp; EC.">
+    <meta property="og:image" content="https://valuon.online/assets/og-banner.png">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Valuon für Werkstätten — Digitale Garantiebelege mit IMEI in 15 Sekunden">
+    <meta name="twitter:description"
+        content="Erstellen Sie gebrandete digitale Garantiebelege mit IMEI/Seriennummer und Live-Prüfung (VALID/VOIDED) in 15 Sekunden direkt im Browser. Funktioniert neben SumUp &amp; EC.">
+    <meta name="twitter:image" content="https://valuon.online/assets/og-banner.png">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
+    <link rel="stylesheet"
+        href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800&family=Manrope:wght@400;500;600;700;800&display=swap">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
+        integrity="sha384-iw3OoTErCYJJB9mCa8LNS2hbsQ7M3C0EpIsO/H5+EGAkPGc6rk+V8i04oW/K5xq0"
+        crossorigin="anonymous">
+    <link rel="icon" href="/favicon.ico" sizes="any">
+    <link rel="icon" type="image/png" sizes="48x48" href="/assets/icons/favicon-48.png">
+    <link rel="icon" type="image/png" sizes="192x192" href="/assets/icons/icon-192.png">
+    <link rel="stylesheet" href="/css/style.css?v=202612201137">
+
+    <script src="/js/i18n.js?v=202612201137" data-i18n-ns="repair-shops"></script>
+    <script>
+        (function () {
+            try {
+                const t = localStorage.getItem('valuon-theme');
+                if (t === 'dark' || (!t && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+                    document.documentElement.setAttribute('data-theme', 'dark');
+                }
+            } catch (_) {}
+            if (window.getValuonLang) document.documentElement.lang = window.getValuonLang();
+        })();
+    </script>
+    <script type="application/ld+json">
+    {
+        "@context": "https://schema.org",
+        "@type": "SoftwareApplication",
+        "name": "Valuon for Repair Shops",
+        "applicationCategory": "BusinessApplication",
+        "operatingSystem": "Web",
+        "url": "https://valuon.online/repair-shops",
+        "offers": {
+            "@type": "Offer",
+            "price": "0",
+            "priceCurrency": "GBP"
+        },
+        "description": "Browser-based digital warranty receipt and IMEI tracking tool for phone, laptop, console, and e-bike repair shops."
+    }
+    </script>
+    <script type="application/ld+json">
+    {
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        "mainEntity": [
+            {
+                "@type": "Question",
+                "name": "Do I have to stop using SumUp, Square, or cash?",
+                "acceptedAnswer": {
+                    "@type": "Answer",
+                    "text": "No. Valuon works alongside SumUp, Square, Zettle, Dojo, or cash — you take payment as usual and issue the branded warranty receipt in 15 seconds from your browser."
+                }
+            },
+            {
+                "@type": "Question",
+                "name": "Do my customers need to install an app or create an account?",
+                "acceptedAnswer": {
+                    "@type": "Answer",
+                    "text": "No. Customers scan the QR code at your counter or click the link in their email receipt and see the verified warranty page directly in Safari or Chrome."
+                }
+            },
+            {
+                "@type": "Question",
+                "name": "How do I know a customer didn't photoshop the receipt?",
+                "acceptedAnswer": {
+                    "@type": "Answer",
+                    "text": "Every receipt is verified via its unique QR link against our server's tamper-proof signature. If you refund or void a repair, the live page updates to VOIDED immediately."
+                }
+            },
+            {
+                "@type": "Question",
+                "name": "Can I import my current repair price list?",
+                "acceptedAnswer": {
+                    "@type": "Answer",
+                    "text": "Yes. Upload your CSV or Excel price list in 10 seconds inside the Business Panel — or email a photo of your menu and we will upload your top 20 repairs for free."
+                }
+            },
+            {
+                "@type": "Question",
+                "name": "Where is customer data stored? Is it UK/EU GDPR compliant?",
+                "acceptedAnswer": {
+                    "@type": "Answer",
+                    "text": "All core data is hosted in the European Union (Frankfurt, Germany) with minimal data collection and a built-in GDPR Art. 28 Data Processing Agreement."
+                }
+            }
+        ],
+        "inLanguage": "de"
+    }
+    </script>
+
+    <style>
+        .rs-brand-wrap {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.6rem;
+        }
+        .rs-brand-pill {
+            font-family: var(--font-main);
+            letter-spacing: 0;
+            font-size: 0.72rem;
+            font-weight: 700;
+            padding: 0.18rem 0.58rem;
+            border-radius: 999px;
+            background: rgba(59, 130, 246, 0.12);
+            border: 1px solid rgba(59, 130, 246, 0.22);
+            color: var(--primary);
+            white-space: nowrap;
+        }
+        [data-theme="dark"] .rs-brand-pill {
+            background: rgba(96, 165, 250, 0.14);
+            border-color: rgba(96, 165, 250, 0.28);
+            color: #93c5fd;
+        }
+        @media (max-width: 480px) {
+            .rs-brand-pill { display: none; }
+        }
+
+        /* Full-viewport Hero matching index.html proportions */
+        .rs-hero-section {
+            min-height: calc(100vh - 10px);
+            min-height: calc(100svh - 10px);
+            display: flex;
+            align-items: center;
+            padding: 132px 0 96px;
+        }
+        @media (max-width: 960px) {
+            .rs-hero-section {
+                min-height: auto;
+                padding: 118px 0 72px;
+            }
+        }
+        .rs-hero-kicker {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.45rem;
+            padding: 0.34rem 0.85rem;
+            margin-bottom: 18px;
+            border-radius: 999px;
+            font-size: 0.78rem;
+            font-weight: 700;
+            letter-spacing: 0.02em;
+            color: var(--primary);
+            background: rgba(59, 130, 246, 0.1);
+            border: 1px solid rgba(59, 130, 246, 0.22);
+        }
+        [data-theme="dark"] .rs-hero-kicker {
+            color: #93c5fd;
+            background: rgba(96, 165, 250, 0.14);
+            border-color: rgba(96, 165, 250, 0.26);
+        }
+        .rs-micro-proof {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px 18px;
+            font-size: 0.84rem;
+            font-weight: 600;
+            color: var(--text-muted);
+            animation: heroFadeRise 0.52s cubic-bezier(0.22, 1, 0.36, 1) 0.25s both;
+        }
+        .rs-micro-proof span {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+        }
+        .rs-micro-proof i {
+            color: #10b981;
+            font-size: 0.8rem;
+        }
+
+        /* Instant Static Receipt Card with Live VALID / VOIDED Toggle */
+        .rs-sample-card {
+            position: relative;
+            width: 100%;
+            max-width: 440px;
+            background: var(--card-bg);
+            border: 1px solid rgba(16, 185, 129, 0.32);
+            border-radius: 22px;
+            padding: 24px;
+            box-shadow: 0 24px 56px -20px rgba(15, 23, 42, 0.24), 0 0 0 1px rgba(16, 185, 129, 0.08);
+            transition: border-color 0.3s ease, box-shadow 0.3s ease;
+        }
+        [data-theme="dark"] .rs-sample-card {
+            background: rgba(18, 22, 31, 0.92);
+            box-shadow: 0 28px 64px -20px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(16, 185, 129, 0.14);
+        }
+        .rs-sample-card.is-voided {
+            border-color: rgba(239, 68, 68, 0.45);
+            box-shadow: 0 24px 56px -20px rgba(239, 68, 68, 0.24), 0 0 0 1px rgba(239, 68, 68, 0.14);
+        }
+        .rs-sample-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+        .rs-shop-brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .rs-shop-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 12px;
+            background: linear-gradient(135deg, #2563eb, #1e293b);
+            color: #fff;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 800;
+            font-size: 0.9rem;
+            flex-shrink: 0;
+        }
+        .rs-shop-meta strong {
+            display: block;
+            font-size: 0.98rem;
+            color: var(--text-main);
+            line-height: 1.2;
+        }
+        .rs-shop-meta span {
+            font-size: 0.78rem;
+            color: var(--text-muted);
+        }
+        .rs-status-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            padding: 0.34rem 0.76rem;
+            border-radius: 999px;
+            font-size: 0.74rem;
+            font-weight: 800;
+            letter-spacing: 0.03em;
+            background: rgba(16, 185, 129, 0.14);
+            color: #059669;
+            transition: background 0.25s ease, color 0.25s ease;
+            white-space: nowrap;
+        }
+        [data-theme="dark"] .rs-status-pill {
+            background: rgba(16, 185, 129, 0.18);
+            color: #34d399;
+        }
+        .rs-sample-card.is-voided .rs-status-pill {
+            background: rgba(239, 68, 68, 0.15);
+            color: #dc2626;
+        }
+        [data-theme="dark"] .rs-sample-card.is-voided .rs-status-pill {
+            background: rgba(239, 68, 68, 0.22);
+            color: #f87171;
+        }
+        .rs-void-banner {
+            display: none;
+            align-items: center;
+            gap: 0.55rem;
+            padding: 0.68rem 0.85rem;
+            border-radius: 12px;
+            background: rgba(239, 68, 68, 0.11);
+            border: 1px solid rgba(239, 68, 68, 0.26);
+            color: #dc2626;
+            font-size: 0.8rem;
+            font-weight: 700;
+            margin-bottom: 14px;
+        }
+        [data-theme="dark"] .rs-void-banner { color: #fca5a5; }
+        .rs-sample-card.is-voided .rs-void-banner { display: flex; }
+
+        .rs-line-box {
+            padding: 15px;
+            border-radius: 14px;
+            background: rgba(148, 163, 184, 0.08);
+            border: 1px solid var(--border);
+            margin-bottom: 16px;
+        }
+        [data-theme="dark"] .rs-line-box {
+            background: rgba(255, 255, 255, 0.03);
+        }
+        .rs-line-row {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 8px;
+        }
+        .rs-line-title {
+            font-weight: 700;
+            font-size: 0.95rem;
+            color: var(--text-main);
+        }
+        .rs-sample-card.is-voided .rs-line-title,
+        .rs-sample-card.is-voided .rs-line-price {
+            text-decoration: line-through;
+            opacity: 0.55;
+        }
+        .rs-line-price {
+            font-weight: 800;
+            font-size: 1.02rem;
+            color: var(--text-main);
+            white-space: nowrap;
+        }
+        .rs-imei-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.38rem;
+            padding: 0.24rem 0.58rem;
+            border-radius: 7px;
+            background: rgba(15, 23, 42, 0.06);
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 0.74rem;
+            color: var(--text-main);
+            margin-bottom: 9px;
+        }
+        [data-theme="dark"] .rs-imei-chip {
+            background: rgba(255, 255, 255, 0.08);
+        }
+        .rs-warranty-line {
+            display: flex;
+            align-items: center;
+            gap: 0.45rem;
+            font-size: 0.82rem;
+            font-weight: 600;
+            color: #059669;
+        }
+        [data-theme="dark"] .rs-warranty-line { color: #34d399; }
+        .rs-sample-card.is-voided .rs-warranty-line { color: #dc2626; }
+        [data-theme="dark"] .rs-sample-card.is-voided .rs-warranty-line { color: #f87171; }
+        .rs-sample-foot {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 10px;
+            padding-top: 14px;
+            border-top: 1px dashed var(--border);
+        }
+        .rs-receipt-code {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 0.74rem;
+            color: var(--text-muted);
+        }
+        .rs-state-toggle {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            padding: 0.42rem 0.82rem;
+            border-radius: 10px;
+            border: 1px solid var(--border);
+            background: rgba(148, 163, 184, 0.1);
+            color: var(--text-main);
+            font-size: 0.78rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: background 0.18s ease, border-color 0.18s ease, transform 0.12s ease;
+        }
+        .rs-state-toggle:hover {
+            border-color: var(--primary);
+        }
+        .rs-state-toggle:active {
+            transform: scale(0.97);
+        }
+
+        /* 15-sec Flow */
+        .rs-flow-grid {
+            display: grid;
+            grid-template-columns: 1.02fr 0.98fr;
+            gap: 36px;
+            align-items: center;
+        }
+        @media (max-width: 900px) {
+            .rs-flow-grid { grid-template-columns: 1fr; }
+        }
+        .rs-pos-mock {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: 24px;
+            box-shadow: var(--shadow-md);
+        }
+        .rs-pos-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding-bottom: 12px;
+            margin-bottom: 14px;
+            border-bottom: 1px solid var(--border);
+            font-size: 0.82rem;
+            font-weight: 700;
+            color: var(--text-muted);
+        }
+        .rs-pos-timer {
+            padding: 0.2rem 0.58rem;
+            border-radius: 999px;
+            background: rgba(16, 185, 129, 0.14);
+            color: #059669;
+            font-size: 0.74rem;
+        }
+        [data-theme="dark"] .rs-pos-timer { color: #34d399; }
+        .rs-pos-field {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            padding: 11px 13px;
+            border-radius: 12px;
+            background: rgba(148, 163, 184, 0.08);
+            border: 1px solid var(--border);
+            margin-bottom: 10px;
+            font-size: 0.86rem;
+        }
+        [data-theme="dark"] .rs-pos-field {
+            background: rgba(255, 255, 255, 0.03);
+        }
+        .rs-pos-field span { color: var(--text-muted); font-size: 0.78rem; }
+        .rs-pos-field strong { color: var(--text-main); font-weight: 700; text-align: right; }
+        .rs-steps-list {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+        .rs-step-item {
+            display: flex;
+            gap: 16px;
+            align-items: flex-start;
+        }
+        .rs-step-num {
+            width: 36px;
+            height: 36px;
+            border-radius: 11px;
+            background: rgba(59, 130, 246, 0.12);
+            color: var(--primary);
+            font-weight: 800;
+            font-size: 0.92rem;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+        .rs-step-item h3 {
+            font-size: 1.04rem;
+            font-weight: 700;
+            color: var(--text-main);
+            margin: 0 0 5px;
+        }
+        .rs-step-item p {
+            font-size: 0.92rem;
+            color: var(--text-muted);
+            line-height: 1.6;
+            margin: 0;
+        }
+
+        /* Smooth Continuous Savings Calculator */
+        .rs-calc-card {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: 28px;
+            margin-bottom: 32px;
+        }
+        .rs-calc-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 18px;
+        }
+        .rs-calc-head label {
+            font-weight: 700;
+            font-size: 1.02rem;
+            color: var(--text-main);
+        }
+        .rs-calc-val {
+            font-size: 1.18rem;
+            font-weight: 800;
+            color: var(--primary);
+            font-variant-numeric: tabular-nums;
+        }
+        .rs-calc-slider-wrap {
+            position: relative;
+            padding: 8px 0 18px;
+        }
+        .rs-calc-slider {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 100%;
+            height: 6px;
+            border-radius: 999px;
+            background: linear-gradient(
+                to right,
+                var(--primary) 0%,
+                var(--primary) var(--slider-pct, 18%),
+                rgba(148, 163, 184, 0.28) var(--slider-pct, 18%),
+                rgba(148, 163, 184, 0.28) 100%
+            );
+            outline: none;
+            cursor: pointer;
+            touch-action: pan-y;
+        }
+        .rs-calc-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            background: #ffffff;
+            border: 3px solid var(--primary);
+            box-shadow: 0 3px 10px rgba(37, 99, 235, 0.35);
+            cursor: grab;
+            transition: transform 0.14s ease, box-shadow 0.14s ease;
+        }
+        .rs-calc-slider::-webkit-slider-thumb:hover {
+            transform: scale(1.1);
+            box-shadow: 0 4px 14px rgba(37, 99, 235, 0.45);
+        }
+        .rs-calc-slider::-webkit-slider-thumb:active {
+            cursor: grabbing;
+            transform: scale(1.04);
+        }
+        .rs-calc-slider::-moz-range-thumb {
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            background: #ffffff;
+            border: 3px solid var(--primary);
+            box-shadow: 0 3px 10px rgba(37, 99, 235, 0.35);
+            cursor: grab;
+        }
+        .rs-calc-results {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 16px;
+        }
+        @media (max-width: 720px) {
+            .rs-calc-results { grid-template-columns: 1fr; }
+        }
+        .rs-calc-box {
+            padding: 18px;
+            border-radius: 14px;
+            background: rgba(148, 163, 184, 0.07);
+            border: 1px solid var(--border);
+        }
+        [data-theme="dark"] .rs-calc-box {
+            background: rgba(255, 255, 255, 0.03);
+        }
+        .rs-calc-box.is-win {
+            background: rgba(16, 185, 129, 0.1);
+            border-color: rgba(16, 185, 129, 0.32);
+        }
+        .rs-calc-box span {
+            display: block;
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: var(--text-muted);
+            margin-bottom: 4px;
+        }
+        .rs-calc-box strong {
+            font-size: 1.4rem;
+            font-weight: 800;
+            color: var(--text-main);
+            font-variant-numeric: tabular-nums;
+        }
+        .rs-calc-box.is-win strong { color: #059669; }
+        [data-theme="dark"] .rs-calc-box.is-win strong { color: #34d399; }
+        .rs-calc-sub {
+            font-size: 0.78rem;
+            color: var(--text-muted);
+            margin-top: 4px;
+        }
+
+        /* Niches example line inside business-card */
+        .rs-niche-example {
+            margin-top: 10px;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 0.78rem;
+            padding: 10px 12px;
+            border-radius: 10px;
+            background: rgba(148, 163, 184, 0.08);
+            border: 1px solid var(--border);
+            color: var(--text-muted);
+        }
+        [data-theme="dark"] .rs-niche-example {
+            background: rgba(255, 255, 255, 0.04);
+        }
+
+        /* Pricing */
+        .rs-pricing-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 24px;
+            max-width: 880px;
+            margin: 0 auto;
+        }
+        @media (max-width: 760px) {
+            .rs-pricing-grid { grid-template-columns: 1fr; }
+        }
+        .rs-price-card {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+        .rs-price-card.is-featured {
+            border-color: rgba(59, 130, 246, 0.45);
+            box-shadow: 0 22px 50px -22px rgba(37, 99, 235, 0.28);
+        }
+        .rs-founding-badge {
+            display: inline-flex;
+            align-self: flex-start;
+            padding: 0.28rem 0.7rem;
+            border-radius: 999px;
+            font-size: 0.74rem;
+            font-weight: 800;
+            background: rgba(16, 185, 129, 0.14);
+            color: #059669;
+        }
+        [data-theme="dark"] .rs-founding-badge { color: #34d399; }
+        .rs-price-num {
+            display: flex;
+            align-items: baseline;
+            gap: 7px;
+        }
+        .rs-price-num strong {
+            font-size: 2.4rem;
+            font-weight: 800;
+            color: var(--text-main);
+            line-height: 1;
+        }
+        .rs-price-num s {
+            color: var(--text-muted);
+            font-size: 1.08rem;
+            font-weight: 600;
+        }
+        .rs-price-num span {
+            color: var(--text-muted);
+            font-size: 0.92rem;
+        }
+        .rs-price-list {
+            list-style: none;
+            margin: 0;
+            padding: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 11px;
+            flex: 1;
+        }
+        .rs-price-list li {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            font-size: 0.9rem;
+            color: var(--text-muted);
+            line-height: 1.48;
+        }
+        .rs-price-list i {
+            color: #10b981;
+            margin-top: 3px;
+            flex-shrink: 0;
+        }
+    </style>
+</head>
+
+<body>
+    <a href="#main-content" class="skip-link" data-i18n="skip_to_content">Zum Inhalt springen</a>
+
+    <!-- Identical Landing Navbar with scroll-spy, sliding bar & scroll progress -->
+    <nav class="navbar">
+        <div class="nav-scroll-progress" id="nav-scroll-progress" aria-hidden="true"></div>
+        <div class="container nav-wrapper">
+            <a href="/de/" class="brand rs-brand-wrap">
+                <span>VALUON</span>
+                <span class="rs-brand-pill" data-i18n="rs_brand_pill">für Werkstätten</span>
+            </a>
+
+            <ul class="nav-list">
+                <li><a href="#how-it-works" data-i18n="rs_nav_how">Ablauf</a></li>
+                <li><a href="#compare" data-i18n="rs_nav_compare">Vergleich</a></li>
+                <li><a href="#pricing" data-i18n="rs_nav_pricing">Preise</a></li>
+                <li class="controls">
+                    <button type="button" id="theme-toggle" class="icon-btn" title="Toggle theme"
+                        aria-label="Toggle theme"><i class="fa-solid fa-moon"></i></button>
+                    <button type="button" id="lang-toggle" class="icon-btn" title="Switch language"
+                        aria-label="Switch language">EN</button>
+                    <a href="/register?next=/business" class="btn btn-primary small" data-i18n="rs_nav_cta">Kostenlos starten</a>
+                </li>
+            </ul>
+        </div>
+    </nav>
+
+    <main id="main-content" tabindex="-1">
+        <!-- 1. Full-Viewport Hero matching index.html -->
+        <header class="hero-section rs-hero-section">
+            <div class="hero-aurora" id="hero-aurora" aria-hidden="true">
+                <span class="hero-orb is-orb-1"></span>
+                <span class="hero-orb is-orb-2"></span>
+                <span class="hero-orb is-orb-3"></span>
+            </div>
+
+            <div class="container hero-grid">
+                <div class="hero-text fade-in-up">
+                    <div class="rs-hero-kicker">
+                        <i class="fa-solid fa-bolt" aria-hidden="true"></i>
+                        <span data-i18n="rs_hero_kicker">Funktioniert neben SumUp, Square &amp; Zettle · Im Browser</span>
+                    </div>
+                    <h1 data-i18n="rs_hero_h1">Kein Geld mehr verlieren durch verblasste Bons und gefälschte Garantieansprüche.</h1>
+                    <p data-i18n="rs_hero_sub">Erstellen Sie gebrandete digitale Garantiebelege mit IMEI/Seriennummer und fälschungssicherer Live-Prüfung in 15 Sekunden — direkt im Browser am Tresen. Kostenlos starten.</p>
+                    <div class="hero-actions">
+                        <a href="/register?next=/business" class="btn btn-primary large">
+                            <span data-i18n="rs_hero_cta_primary">Werkstatt kostenlos anlegen (60 Sek.)</span>
+                            <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+                        </a>
+                        <a href="/de/verify?demo=active" target="_blank" rel="noopener noreferrer" class="btn btn-outline large">
+                            <span data-i18n="rs_hero_cta_secondary">Live-Beispielbeleg ansehen</span>
+                            <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>
+                        </a>
+                    </div>
+                    <div class="rs-micro-proof">
+                        <span><i class="fa-solid fa-check" aria-hidden="true"></i> <span data-i18n="rs_proof_1">Keine Hardware nötig</span></span>
+                        <span><i class="fa-solid fa-check" aria-hidden="true"></i> <span data-i18n="rs_proof_2">Keine App für Kunden nötig</span></span>
+                        <span><i class="fa-solid fa-check" aria-hidden="true"></i> <span data-i18n="rs_proof_3">Live-Storno- &amp; Rückerstattungsstatus</span></span>
+                    </div>
+                </div>
+
+                <!-- Instant static sample receipt card with live VALID <-> VOIDED toggle -->
+                <div class="hero-visual fade-in-up delay-1">
+                    <div class="rs-sample-card" id="rs-sample-card">
+                        <div class="rs-sample-top">
+                            <div class="rs-shop-brand">
+                                <div class="rs-shop-avatar" aria-hidden="true">FL</div>
+                                <div class="rs-shop-meta">
+                                    <strong data-i18n="rs_sample_shop">FixLab Berlin</strong>
+                                    <span data-i18n="rs_sample_subtitle">Verifizierter Reparaturbeleg</span>
+                                </div>
+                            </div>
+                            <span class="rs-status-pill" id="rs-status-pill">
+                                <i class="fa-solid fa-circle-check" aria-hidden="true"></i>
+                                <span data-i18n="rs_status_valid">GÜLTIG · Fälschungssicher</span>
+                            </span>
+                        </div>
+
+                        <div class="rs-void-banner" role="status">
+                            <i class="fa-solid fa-ban" aria-hidden="true"></i>
+                            <span data-i18n="rs_void_banner">Von FixLab Berlin erstattet / storniert — Garantie erloschen</span>
+                        </div>
+
+                        <div class="rs-line-box">
+                            <div class="rs-line-row">
+                                <span class="rs-line-title" data-i18n="rs_sample_item">iPhone 15 Pro OLED Displaytausch</span>
+                                <span class="rs-line-price" data-i18n="rs_sample_price">€219.00</span>
+                            </div>
+                            <div class="rs-imei-chip">
+                                <i class="fa-solid fa-microchip" aria-hidden="true"></i>
+                                <span>IMEI: 358921094812345</span>
+                            </div>
+                            <div class="rs-warranty-line" id="rs-warranty-line">
+                                <i class="fa-solid fa-shield-halved" aria-hidden="true"></i>
+                                <span data-i18n="rs_sample_warranty_valid">Garantie: 180 Tage (Gültig bis 18.06.2027)</span>
+                            </div>
+                        </div>
+
+                        <div class="rs-sample-foot">
+                            <span class="rs-receipt-code">#RCP-10482 · valuon.online/r/RCP-10482</span>
+                            <button type="button" class="rs-state-toggle" id="rs-toggle-void-btn">
+                                <i class="fa-solid fa-rotate-left" aria-hidden="true"></i>
+                                <span id="rs-toggle-void-label" data-i18n="rs_toggle_to_void">Storno- / Erstattungsstatus testen</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- 2. 3 Daily Pains (uses exact .scenarios-section & .scenario-card spotlight style) -->
+        <section class="section scenarios-section">
+            <div class="container">
+                <div class="section-header" data-animate>
+                    <span class="section-eyebrow" data-i18n="rs_pains_eyebrow">Für den Reparatur-Tresen gemacht</span>
+                    <h2 data-i18n="rs_pains_title">3 tägliche Probleme — gelöst in einem Browser-Tab</h2>
+                    <p data-i18n="rs_pains_desc">Kein aufgeblähtes ERP. Nur schnelle, professionelle Garantienachweise, die Ihre Marge schützen.</p>
+                </div>
+
+                <div class="scenarios-grid" data-animate-group data-animate-step="65">
+                    <div class="scenario-card" data-animate>
+                        <div class="scenario-icon"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i></div>
+                        <h3 data-i18n="rs_pain_1_title">Gefälschte Screenshots &amp; Gerätewechsel</h3>
+                        <p class="scenario-pain" data-i18n="rs_pain_1_q">„Der Kunde kam mit einem anderen Gerät oder bearbeiteten PDF-Screenshot.“</p>
+                        <p class="scenario-solution" data-i18n="rs_pain_1_a">Jede Position verknüpft die genaue IMEI / Seriennummer und Garantiedauer in Tagen. Bei Erstattung wechselt der Live-Link mit einem Klick auf STORNIERT.</p>
+                    </div>
+
+                    <div class="scenario-card" data-animate>
+                        <div class="scenario-icon"><i class="fa-solid fa-qrcode" aria-hidden="true"></i></div>
+                        <h3 data-i18n="rs_pain_2_title">Verlorene Zettel &amp; verblasstes Thermopapier</h3>
+                        <p class="scenario-pain" data-i18n="rs_pain_2_q">„Der Kunde hat den Bon verloren oder die Tinte ist nach 3 Wochen verblasst.“</p>
+                        <p class="scenario-solution" data-i18n="rs_pain_2_a">Zeigen Sie den QR-Code am Tresen oder senden Sie automatisch einen E-Mail-Beleg mit Ihrem Logo. Öffnet sich direkt im Browser — ohne App.</p>
+                    </div>
+
+                    <div class="scenario-card" data-animate>
+                        <div class="scenario-icon"><i class="fa-solid fa-laptop" aria-hidden="true"></i></div>
+                        <h3 data-i18n="rs_pain_3_title">Teure, überladene Werkstatt-ERPs</h3>
+                        <p class="scenario-pain" data-i18n="rs_pain_3_q">„RepairDesk und RepairShopr kosten €79–€95/Monat und brauchen Tage zur Einrichtung.“</p>
+                        <p class="scenario-solution" data-i18n="rs_pain_3_a">Kassieren Sie weiter mit SumUp, EC oder bar. Valuon läuft in Chrome/Safari auf jedem Handy, iPad oder PC in 2 Minuten.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 3. Issue a Receipt in 15 Seconds -->
+        <section id="how-it-works" class="section features-section">
+            <div class="container">
+                <div class="section-header" data-animate>
+                    <span class="section-eyebrow" data-i18n="rs_flow_eyebrow">15-Sekunden-Workflow</span>
+                    <h2 data-i18n="rs_flow_title">Verifizierten Reparaturbeleg in 15 Sekunden ausstellen</h2>
+                    <p data-i18n="rs_flow_desc">Behalten Sie Ihr Kartenlesegerät. Öffnen Sie Valuon im Browser und legen Sie los.</p>
+                </div>
+
+                <div class="rs-flow-grid" data-animate>
+                    <div class="rs-pos-mock" aria-label="Browser counter preview">
+                        <div class="rs-pos-bar">
+                            <span><i class="fa-solid fa-cash-register" aria-hidden="true"></i> <span data-i18n="rs_pos_title">Valuon Web-Kasse</span></span>
+                            <span class="rs-pos-timer"><i class="fa-solid fa-stopwatch" aria-hidden="true"></i> <span data-i18n="rs_pos_timer">~15 Sek.</span></span>
+                        </div>
+                        <div class="rs-pos-field">
+                            <span data-i18n="rs_pos_f1_label">Reparaturleistung (aus Katalog)</span>
+                            <strong data-i18n="rs_pos_f1_val">iPhone 15 Pro OLED Display · €219</strong>
+                        </div>
+                        <div class="rs-pos-field">
+                            <span data-i18n="rs_pos_f2_label">IMEI / Seriennummer</span>
+                            <strong>358921094812345</strong>
+                        </div>
+                        <div class="rs-pos-field">
+                            <span data-i18n="rs_pos_f3_label">Garantiezeit</span>
+                            <strong data-i18n="rs_pos_f3_val">180 Tage</strong>
+                        </div>
+                        <div class="rs-pos-field">
+                            <span data-i18n="rs_pos_f4_label">Zustellung</span>
+                            <strong data-i18n="rs_pos_f4_val">Auto-E-Mail + Tresen-QR / WhatsApp</strong>
+                        </div>
+                        <a href="/register?next=/business" class="btn btn-primary large" style="width:100%;margin-top:8px;">
+                            <i class="fa-solid fa-check" aria-hidden="true"></i>
+                            <span data-i18n="rs_pos_cta">Beleg ausstellen — kostenlos testen</span>
+                        </a>
+                    </div>
+
+                    <div class="rs-steps-list">
+                        <div class="rs-step-item">
+                            <span class="rs-step-num">1</span>
+                            <div>
+                                <h3 data-i18n="rs_step_1_title">Leistung aus dem Katalog wählen</h3>
+                                <p data-i18n="rs_step_1_desc">Wählen Sie eine Vorlage wie Displaytausch — €219, 180 Tage. Importieren Sie Ihre Preisliste in Sekunden aus CSV oder Excel.</p>
+                            </div>
+                        </div>
+                        <div class="rs-step-item">
+                            <span class="rs-step-num">2</span>
+                            <div>
+                                <h3 data-i18n="rs_step_2_title">IMEI / Seriennummer &amp; optional E-Mail eingeben</h3>
+                                <p data-i18n="rs_step_2_desc">Geben Sie die IMEI/S/N und optional die Kunden-E-Mail ein — oder nutzen Sie einfach den sofortigen Walk-in-QR am Tresen.</p>
+                            </div>
+                        </div>
+                        <div class="rs-step-item">
+                            <span class="rs-step-num">3</span>
+                            <div>
+                                <h3 data-i18n="rs_step_3_title">Fälschungssicheren Beleg übergeben</h3>
+                                <p data-i18n="rs_step_3_desc">Der Kunde erhält einen gebrandeten E-Mail-Beleg mit Ihrem Logo (oder scannt den QR / WhatsApp-Link) inkl. Kalender-Erinnerung.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 4. Interactive Calculator + Comparison (exact .comparison-section & .comparison-table!) -->
+        <section id="compare" class="section comparison-section">
+            <div class="container">
+                <div class="section-header" data-animate>
+                    <span class="section-eyebrow" data-i18n="rs_cmp_eyebrow">Ersparnis &amp; Vergleich</span>
+                    <h2 data-i18n="rs_cmp_title">So viel spart Ihre Werkstatt jedes Jahr</h2>
+                    <p data-i18n="rs_cmp_desc">Vergleichen Sie teure Werkstatt-ERPs und Bonrollen mit einer schlanken Browser-Kasse.</p>
+                </div>
+
+                <div class="rs-calc-card" data-animate>
+                    <div class="rs-calc-head">
+                        <label for="rs-repairs-slider" data-i18n="rs_calc_label">Wie viele Reparaturen erledigen Sie pro Monat?</label>
+                        <span class="rs-calc-val"><span id="rs-repairs-count">150</span> <span data-i18n="rs_calc_unit">Reparaturen / Monat</span></span>
+                    </div>
+                    <div class="rs-calc-slider-wrap">
+                        <input type="range" id="rs-repairs-slider" class="rs-calc-slider" min="50" max="600" step="1" value="150">
+                    </div>
+
+                    <div class="rs-calc-results">
+                        <div class="rs-calc-box">
+                            <span>RepairDesk / RepairShopr</span>
+                            <strong id="rs-calc-competitor">£948 / yr</strong>
+                            <div class="rs-calc-sub" data-i18n="rs_calc_comp_sub">~€79–€95/Monat + Bonrollen</div>
+                        </div>
+                        <div class="rs-calc-box">
+                            <span>Valuon</span>
+                            <strong id="rs-calc-valuon">£0 / yr</strong>
+                            <div class="rs-calc-sub" data-i18n="rs_calc_val_sub">Kostenlos für Founding Shops (12 Mon.)</div>
+                        </div>
+                        <div class="rs-calc-box is-win">
+                            <span data-i18n="rs_calc_save_label">Ihre jährliche Ersparnis</span>
+                            <strong id="rs-calc-savings">Save £984 / yr</strong>
+                            <div class="rs-calc-sub" id="rs-calc-paper">Plus ~18 thermal paper rolls saved</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="comparison-table-wrap" data-animate>
+                    <table class="comparison-table">
+                        <thead>
+                            <tr>
+                                <th data-i18n="rs_tbl_col1">Funktion</th>
+                                <th data-i18n="rs_tbl_col2">Papier + SumUp</th>
+                                <th data-i18n="rs_tbl_col3">RepairDesk (€80/Mo.)</th>
+                                <th class="col-valuon" data-i18n="rs_tbl_col4">Valuon (€0–€19/Mo.)</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td data-i18n="rs_tbl_r1">Funktioniert mit SumUp / Square / Bar</td>
+                                <td><i class="fa-solid fa-check cmp-yes" aria-label="Yes"></i></td>
+                                <td data-i18n="rs_tbl_partial">Teilweise</td>
+                                <td class="col-valuon"><i class="fa-solid fa-check cmp-yes" aria-label="Yes"></i></td>
+                            </tr>
+                            <tr>
+                                <td data-i18n="rs_tbl_r2">IMEI / Seriennummer pro Reparatur</td>
+                                <td data-i18n="rs_tbl_handwritten">Handschriftlich</td>
+                                <td><i class="fa-solid fa-check cmp-yes" aria-label="Yes"></i></td>
+                                <td class="col-valuon"><i class="fa-solid fa-check cmp-yes" aria-label="Yes"></i></td>
+                            </tr>
+                            <tr>
+                                <td data-i18n="rs_tbl_r3">Anti-Betrug Live-Link GÜLTIG / STORNIERT</td>
+                                <td><i class="fa-solid fa-xmark cmp-no" aria-label="No"></i></td>
+                                <td><i class="fa-solid fa-xmark cmp-no" aria-label="No"></i></td>
+                                <td class="col-valuon"><i class="fa-solid fa-check cmp-yes" aria-label="Yes"></i></td>
+                            </tr>
+                            <tr>
+                                <td data-i18n="rs_tbl_r4">Einrichtungszeit</td>
+                                <td data-i18n="rs_tbl_instant">Sofort</td>
+                                <td data-i18n="rs_tbl_days">Tage</td>
+                                <td class="col-valuon"><strong data-i18n="rs_tbl_2min">2 Minuten</strong></td>
+                            </tr>
+                            <tr>
+                                <td data-i18n="rs_tbl_r5">Kunden-App erforderlich?</td>
+                                <td data-i18n="rs_tbl_no">Nein</td>
+                                <td data-i18n="rs_tbl_no">Nein</td>
+                                <td class="col-valuon"><strong data-i18n="rs_tbl_no">Nein</strong></td>
+                            </tr>
+                            <tr>
+                                <td data-i18n="rs_tbl_r6">Monatspreis</td>
+                                <td data-i18n="rs_tbl_rolls">Bonrollen</td>
+                                <td data-i18n="rs_tbl_comp_price">€79–€95/Mo.</td>
+                                <td class="col-valuon"><strong data-i18n="rs_tbl_val_price">€0 (Founding) / €19</strong></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- 5. 4 Micro-Niches (exact .business-section & .business-card spotlight grid) -->
+        <section class="section business-section">
+            <div class="container">
+                <div class="section-header" data-animate>
+                    <span class="section-eyebrow" data-i18n="rs_niches_eyebrow">Für unabhängige Werkstätten</span>
+                    <h2 data-i18n="rs_niches_title">Passend für jede Werkbank</h2>
+                    <p data-i18n="rs_niches_desc">Ein klares Belegformat für Smartphones, Laptops, Konsolen und E-Bikes.</p>
+                </div>
+
+                <div class="business-grid" data-animate-group data-animate-step="55">
+                    <div class="business-card" data-animate>
+                        <div class="b-icon"><i class="fa-solid fa-mobile-screen-button" aria-hidden="true"></i></div>
+                        <h3 data-i18n="rs_niche_1_title">Handy- &amp; Tablet-Reparatur</h3>
+                        <p data-i18n="rs_niche_1_desc">Verknüpfen Sie jede Geräte-IMEI direkt mit der Display- oder Akkugarantie.</p>
+                        <div class="rs-niche-example" data-i18n="rs_niche_1_ex">iPhone 15 Pro OLED · IMEI 3589…2345 · 180 Tage Garantie · €219</div>
+                    </div>
+                    <div class="business-card" data-animate>
+                        <div class="b-icon"><i class="fa-solid fa-laptop" aria-hidden="true"></i></div>
+                        <h3 data-i18n="rs_niche_2_title">Laptop- &amp; MacBook-Reparatur</h3>
+                        <p data-i18n="rs_niche_2_desc">Dokumentieren Sie Logic-Board-Reparaturen und Seriennummern mit 12 Monaten Nachweis.</p>
+                        <div class="rs-niche-example" data-i18n="rs_niche_2_ex">MacBook Pro Logic Board · S/N C02Z…9K1 · 12 Mon. Garantie · €350</div>
+                    </div>
+                    <div class="business-card" data-animate>
+                        <div class="b-icon"><i class="fa-solid fa-gamepad" aria-hidden="true"></i></div>
+                        <h3 data-i18n="rs_niche_3_title">Konsolen &amp; Mikrolöten</h3>
+                        <p data-i18n="rs_niche_3_desc">Vermeiden Sie Streitigkeiten bei HDMI-Ports mit prüfbaren 90-Tage-Belegen.</p>
+                        <div class="rs-niche-example" data-i18n="rs_niche_3_ex">PS5 HDMI-Port Tausch · S/N S01-84…92 · 90 Tage Garantie · €95</div>
+                    </div>
+                    <div class="business-card" data-animate>
+                        <div class="b-icon"><i class="fa-solid fa-bicycle" aria-hidden="true"></i></div>
+                        <h3 data-i18n="rs_niche_4_title">E-Bike- &amp; Scooter-Werkstätten</h3>
+                        <p data-i18n="rs_niche_4_desc">Hinterlegen Sie Rahmennummer und Akkugarantie bei jeder Übergabe.</p>
+                        <div class="rs-niche-example" data-i18n="rs_niche_4_ex">Bosch Akku-Service · Rahmen #WB-49102 · 1 Jahr Garantie · €160</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 6. Simple Pricing -->
+        <section id="pricing" class="section features-section">
+            <div class="container">
+                <div class="section-header" data-animate>
+                    <span class="section-eyebrow" data-i18n="rs_pricing_eyebrow">Preise</span>
+                    <h2 data-i18n="rs_pricing_title">Einfache, faire Preise — ohne Vertragsbindung</h2>
+                    <p data-i18n="rs_pricing_desc">Heute kostenlos starten. Keine Kreditkarte, keine Verkaufsgespräche.</p>
+                </div>
+
+                <div class="rs-pricing-grid" data-animate-group data-animate-step="65">
+                    <div class="business-card rs-price-card" data-animate>
+                        <h3 data-i18n="rs_plan_free_title">Dauerhaft Kostenlos</h3>
+                        <div class="rs-price-num">
+                            <strong data-i18n="rs_plan_free_price">€0</strong>
+                            <span data-i18n="rs_per_month">/ Monat</span>
+                        </div>
+                        <ul class="rs-price-list">
+                            <li><i class="fa-solid fa-check" aria-hidden="true"></i><span data-i18n="rs_plan_free_1">Signierte digitale Belege in jedem Browser ausstellen</span></li>
+                            <li><i class="fa-solid fa-check" aria-hidden="true"></i><span data-i18n="rs_plan_free_2">Leistungskatalog mit CSV- / Excel-Import</span></li>
+                            <li><i class="fa-solid fa-check" aria-hidden="true"></i><span data-i18n="rs_plan_free_3">IMEI / Seriennummer pro Position &amp; Garantie in Tagen</span></li>
+                            <li><i class="fa-solid fa-check" aria-hidden="true"></i><span data-i18n="rs_plan_free_4">Tresen-QR, WhatsApp-Link &amp; E-Mail-Versand</span></li>
+                            <li><i class="fa-solid fa-check" aria-hidden="true"></i><span data-i18n="rs_plan_free_5">Live-Statusseite GÜLTIG / STORNIERT / ERSTATTET</span></li>
+                        </ul>
+                        <a href="/register?next=/business" class="btn btn-outline large" data-i18n="rs_plan_free_cta">Kostenlos starten</a>
+                    </div>
+
+                    <div class="business-card rs-price-card is-featured" data-animate>
+                        <span class="rs-founding-badge" data-i18n="rs_founding_badge">12 Monate kostenlos — Founding Shops (erste 30 Plätze)</span>
+                        <h3 data-i18n="rs_plan_pro_title">Pro Werkstatt</h3>
+                        <div class="rs-price-num">
+                            <strong data-i18n="rs_plan_pro_price">€0</strong>
+                            <s data-i18n="rs_plan_pro_old">€19</s>
+                            <span data-i18n="rs_per_month">/ Monat</span>
+                        </div>
+                        <ul class="rs-price-list">
+                            <li><i class="fa-solid fa-check" aria-hidden="true"></i><span data-i18n="rs_plan_pro_1">Alles aus Free + unbegrenzte Belege</span></li>
+                            <li><i class="fa-solid fa-check" aria-hidden="true"></i><span data-i18n="rs_plan_pro_2">Ihr Logo, Kontaktdaten &amp; direktes Reply-To in E-Mails</span></li>
+                            <li><i class="fa-solid fa-check" aria-hidden="true"></i><span data-i18n="rs_plan_pro_3">Mehrere Kassen &amp; Excel-/CSV-Export für die Buchhaltung</span></li>
+                            <li><i class="fa-solid fa-check" aria-hidden="true"></i><span data-i18n="rs_plan_pro_4">Concierge-Import (Foto Ihrer Preisliste senden)</span></li>
+                            <li><i class="fa-solid fa-clock" aria-hidden="true"></i><span data-i18n="rs_plan_pro_5">Mitarbeiterkonten &amp; direkte SumUp-Sync (Demnächst)</span></li>
+                        </ul>
+                        <a href="/register?next=/business" class="btn btn-primary large" data-i18n="rs_plan_pro_cta">Founding-Shop-Platz sichern</a>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 7. FAQ -->
+        <section class="section faq-section">
+            <div class="container">
+                <div class="section-header" data-animate>
+                    <span class="section-eyebrow" data-i18n="rs_faq_eyebrow">FAQ</span>
+                    <h2 data-i18n="rs_faq_title">Häufige Fragen von Werkstattinhabern</h2>
+                </div>
+
+                <div class="faq-list">
+                    <div class="faq-item is-open" data-animate>
+                        <button type="button" class="faq-trigger" aria-expanded="true">
+                            <span data-i18n="rs_faq_1_q">Muss ich SumUp, Square oder Bargeld ersetzen?</span>
+                            <i class="fa-solid fa-chevron-down" aria-hidden="true"></i>
+                        </button>
+                        <div class="faq-panel">
+                            <div class="faq-panel-inner">
+                                <div class="faq-answer" data-i18n="rs_faq_1_a">Nein. Valuon läuft neben SumUp, Square, Zettle oder Barzahlung. Kassieren Sie wie gewohnt und erstellen Sie den Garantiebeleg in 15 Sekunden im Browser.</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="faq-item" data-animate>
+                        <button type="button" class="faq-trigger" aria-expanded="false">
+                            <span data-i18n="rs_faq_2_q">Müssen Kunden eine App installieren oder ein Konto anlegen?</span>
+                            <i class="fa-solid fa-chevron-down" aria-hidden="true"></i>
+                        </button>
+                        <div class="faq-panel">
+                            <div class="faq-panel-inner">
+                                <div class="faq-answer" data-i18n="rs_faq_2_a">Nein. Kunden scannen einfach den QR-Code am Tresen oder öffnen den Link aus ihrer E-Mail direkt in Safari oder Chrome.</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="faq-item" data-animate>
+                        <button type="button" class="faq-trigger" aria-expanded="false">
+                            <span data-i18n="rs_faq_3_q">Woher weiß ich, dass ein Beleg nicht in Photoshop manipuliert wurde?</span>
+                            <i class="fa-solid fa-chevron-down" aria-hidden="true"></i>
+                        </button>
+                        <div class="faq-panel">
+                            <div class="faq-panel-inner">
+                                <div class="faq-answer" data-i18n="rs_faq_3_a">Jeder Beleg wird über seinen QR-Link gegen unsere fälschungssichere Serversignatur geprüft. Bei Storno oder Erstattung springt der Status sofort auf STORNIERT.</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="faq-item" data-animate>
+                        <button type="button" class="faq-trigger" aria-expanded="false">
+                            <span data-i18n="rs_faq_4_q">Kann ich meine bestehende Preisliste importieren?</span>
+                            <i class="fa-solid fa-chevron-down" aria-hidden="true"></i>
+                        </button>
+                        <div class="faq-panel">
+                            <div class="faq-panel-inner">
+                                <div class="faq-answer" data-i18n="rs_faq_4_a">Ja — per CSV- oder Excel-Upload in 10 Sekunden. Oder senden Sie uns einfach ein Foto Ihrer Preisliste und wir pflegen Ihre Top-20-Reparaturen kostenlos ein.</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="faq-item" data-animate>
+                        <button type="button" class="faq-trigger" aria-expanded="false">
+                            <span data-i18n="rs_faq_5_q">Wo werden Kundendaten gespeichert? Ist das DSGVO-konform?</span>
+                            <i class="fa-solid fa-chevron-down" aria-hidden="true"></i>
+                        </button>
+                        <div class="faq-panel">
+                            <div class="faq-panel-inner">
+                                <div class="faq-answer"><span data-i18n="rs_faq_5_a1">Alle Kerndaten liegen in der EU (Frankfurt, Deutschland) mit minimaler Datenerhebung, Privatsphäre-Schutz auf öffentlichen QR-Seiten und integriertem</span> <a href="/de/dpa" data-i18n="rs_faq_5_dpa">Auftragsverarbeitungsvertrag nach Art. 28 DSGVO (AVV)</a>.</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 8. Concierge CTA (exact .vision-section + aurora orbs matching index.html) -->
+        <section class="vision-section">
+            <div class="vision-aurora" aria-hidden="true">
+                <span class="hero-orb is-orb-1"></span>
+                <span class="hero-orb is-orb-2"></span>
+                <span class="hero-orb is-orb-3"></span>
+            </div>
+            <div class="container vision-wrapper" data-animate>
+                <div class="vision-content">
+                    <h2 data-i18n="rs_cta_title">Keine Zeit an der Werkbank? Wir richten Ihre Werkstatt kostenlos ein.</h2>
+                    <p data-i18n="rs_cta_desc">Erstellen Sie ein kostenloses Konto oder senden Sie uns ein Foto Ihrer Preisliste — wir pflegen Ihre Top-20-Reparaturen ein und senden binnen 24 Stunden einen fertigen Demo-Beleg.</p>
+                    <div class="vision-actions business-cta-actions">
+                        <a href="/register?next=/business" class="btn btn-primary large">
+                            <span data-i18n="rs_cta_btn_start">Jetzt kostenlos starten</span>
+                            <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+                        </a>
+                        <a href="mailto:support@valuon.online?subject=Free%20Shop%20Setup%20%E2%80%94%20Price%20List"
+                            class="btn btn-outline large">
+                            <i class="fa-regular fa-envelope" aria-hidden="true"></i>
+                            <span data-i18n="rs_cta_btn_email">Preisliste per E-Mail senden</span>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="footer">
+        <div class="container footer-grid">
+            <div class="footer-col">
+                <a href="/de/" class="brand">VALUON</a>
+                <p data-i18n="rs_footer_tagline">Fälschungssichere digitale Garantiebelege für unabhängige Werkstätten.</p>
+            </div>
+            <div class="footer-col">
+                <h4 data-i18n="rs_footer_prod">Produkt</h4>
+                <a href="/de/" data-i18n="rs_footer_home">Startseite</a>
+                <a href="/de/verify" data-i18n="rs_footer_verify">Beleg prüfen</a>
+                <a href="/docs" data-i18n="rs_footer_api">API &amp; Webhooks</a>
+                <a href="/de/roadmap" data-i18n="rs_footer_roadmap">Roadmap</a>
+            </div>
+            <div class="footer-col">
+                <h4 data-i18n="rs_footer_comp">Unternehmen</h4>
+                <a href="/de/about" data-i18n="rs_footer_about">Über uns</a>
+                <a href="/de/privacy" data-i18n="rs_footer_privacy">Datenschutz</a>
+                <a href="/de/terms" data-i18n="rs_footer_terms">Nutzungsbedingungen</a>
+                <a href="/de/dpa" data-i18n="rs_footer_dpa">AVV (DSGVO)</a>
+            </div>
+            <div class="footer-col">
+                <h4 data-i18n="rs_footer_contact">Kontakt</h4>
+                <a href="mailto:support@valuon.online">support@valuon.online</a>
+                <a href="https://x.com/valuonapp" target="_blank" rel="noopener noreferrer" class="footer-social-link" aria-label="Valuon on X">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
+                    <span>@valuonapp</span>
+                </a>
+            </div>
+        </div>
+        <div class="container copyright">
+            <p data-i18n="rs_footer_copy">© 2026 Valuon. Alle Rechte vorbehalten.</p>
+        </div>
+    </footer>
+
+    <script src="/js/theme.js?v=202612201137" defer></script>
+    <script src="/js/animations.js?v=202612201137" defer></script>
+    <script src="/js/index-ui.js?v=202612201137" defer></script>
+    <script>
+        (function () {
+            function tr(key, fallback) {
+                return (typeof window.t === 'function' && window.t(key)) || fallback;
+            }
+            function getCurrSym() {
+                var lang = (typeof window.getValuonLang === 'function' ? window.getValuonLang() : document.documentElement.lang) || 'en';
+                return String(lang).toLowerCase().startsWith('en') ? '£' : '€';
+            }
+
+            // Instant VALID <-> VOIDED live preview toggle on Hero sample receipt
+            var sampleCard = document.getElementById('rs-sample-card');
+            var statusPill = document.getElementById('rs-status-pill');
+            var warrantyLine = document.getElementById('rs-warranty-line');
+            var toggleBtn = document.getElementById('rs-toggle-void-btn');
+            var toggleLabel = document.getElementById('rs-toggle-void-label');
+            var isVoided = false;
+
+            function renderSampleState() {
+                if (!sampleCard) return;
+                sampleCard.classList.toggle('is-voided', isVoided);
+                if (statusPill) {
+                    statusPill.innerHTML = isVoided
+                        ? '<i class="fa-solid fa-ban" aria-hidden="true"></i> <span>' + tr('rs_status_voided', 'VOIDED / REFUNDED') + '</span>'
+                        : '<i class="fa-solid fa-circle-check" aria-hidden="true"></i> <span>' + tr('rs_status_valid', 'VALID · Tamper-Proof') + '</span>';
+                }
+                if (warrantyLine) {
+                    warrantyLine.innerHTML = isVoided
+                        ? '<i class="fa-solid fa-ban" aria-hidden="true"></i> <span>' + tr('rs_sample_warranty_void', 'Warranty cancelled on refund') + '</span>'
+                        : '<i class="fa-solid fa-shield-halved" aria-hidden="true"></i> <span>' + tr('rs_sample_warranty_valid', 'Warranty: 180 days (Valid until 18 Jun 2027)') + '</span>';
+                }
+                if (toggleLabel) {
+                    toggleLabel.textContent = isVoided
+                        ? tr('rs_toggle_to_valid', 'Back to VALID State')
+                        : tr('rs_toggle_to_void', 'Preview Refunded / Void State');
+                }
+            }
+
+            if (toggleBtn && sampleCard) {
+                toggleBtn.addEventListener('click', function () {
+                    isVoided = !isVoided;
+                    renderSampleState();
+                });
+            }
+
+            // Smooth continuous Savings Calculator (50–600 repairs/month, step=1, rAF throttled)
+            var slider = document.getElementById('rs-repairs-slider');
+            var countEl = document.getElementById('rs-repairs-count');
+            var compEl = document.getElementById('rs-calc-competitor');
+            var valEl = document.getElementById('rs-calc-valuon');
+            var savEl = document.getElementById('rs-calc-savings');
+            var paperEl = document.getElementById('rs-calc-paper');
+            var calcRaf = 0;
+
+            function renderCalc() {
+                calcRaf = 0;
+                if (!slider) return;
+                var min = Number(slider.min) || 50;
+                var max = Number(slider.max) || 600;
+                var repairs = Number(slider.value) || 150;
+                var pct = ((repairs - min) / (max - min)) * 100;
+                slider.style.setProperty('--slider-pct', pct.toFixed(2) + '%');
+
+                var sym = getCurrSym();
+                var competitorMonthly = repairs > 300 ? 95 : 79;
+                var paperRollsYr = Math.max(6, Math.round((repairs * 12) / 100));
+                var paperCostYr = paperRollsYr * 2;
+                var competitorYr = competitorMonthly * 12;
+                var totalSavings = competitorYr + paperCostYr;
+                var perYr = tr('rs_calc_per_yr', '/ yr');
+
+                if (countEl) countEl.textContent = String(repairs);
+                if (compEl) compEl.textContent = sym + competitorYr.toLocaleString('en-GB') + ' ' + perYr;
+                if (valEl) valEl.textContent = sym + '0 ' + perYr;
+                if (savEl) savEl.textContent = tr('rs_calc_save_tpl', 'Save {amount} / yr').replace('{amount}', sym + totalSavings.toLocaleString('en-GB'));
+                if (paperEl) paperEl.textContent = tr('rs_calc_paper_tpl', 'Plus ~{rolls} thermal paper rolls saved').replace('{rolls}', String(paperRollsYr));
+            }
+            if (slider) {
+                slider.addEventListener('input', function () {
+                    if (!calcRaf) calcRaf = requestAnimationFrame(renderCalc);
+                }, { passive: true });
+                renderCalc();
+            }
+
+            window.addEventListener('lang-changed', function () {
+                renderSampleState();
+                renderCalc();
+            });
+        })();
+    </script>
+    <script defer src="/js/pwa.js?v=202612201137"></script>
+    <script defer src="/js/cookie-banner.js?v=202612201137"></script>
+    <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
+    <script defer src="/_vercel/insights/script.js"></script>
+</body>
+
+</html>
