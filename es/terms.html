@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <script>(function(){var L=["en","et","de","fr","es","ru"];function n(v){var c=String(v||"").toLowerCase().split(/[-_]/)[0];return L.indexOf(c)!==-1?c:"";}function d(){try{var a=(navigator.languages&&navigator.languages.length)?navigator.languages:[navigator.language||""];for(var i=0;i<a.length;i++){var m=n(a[i]);if(m)return m;}}catch(_){}return"en";}function g(){var u=/^\/(et|de|fr|es|ru)(?:\/|$)/i.exec(location.pathname||"");if(u)return u[1].toLowerCase();try{var s=n(localStorage.getItem("valuon-lang"));if(s)return s;}catch(_){}return d();}window.getValuonLang=g;try{document.documentElement.lang=g();}catch(_){}})();</script>
-    <script defer src="/js/i18n.js?v=202612201022" data-i18n-ns="terms"></script>
+    <script defer src="/js/i18n.js?v=202612201056" data-i18n-ns="terms"></script>
     <title>Términos de servicio — Valuon</title>
     <meta name="description"
         content="Valuon — Términos de servicio. Normas de uso del servicio para compradores y comercios, y limitación de responsabilidad.">
@@ -91,8 +91,8 @@
     <script>
         (function () { try { var t = localStorage.getItem('valuon-theme'); if (t === 'dark' || (!t && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches)) document.documentElement.setAttribute('data-theme', 'dark'); } catch (_) {} if (window.getValuonLang) document.documentElement.lang = window.getValuonLang(); })();
     </script>
-    <link rel="stylesheet" href="/css/style.css?v=202612201022">
-    <link rel="stylesheet" href="/css/privacy.css?v=202612201022">
+    <link rel="stylesheet" href="/css/style.css?v=202612201056">
+    <link rel="stylesheet" href="/css/privacy.css?v=202612201056">
     <meta name="theme-color" content="#2563eb">
     <link rel="manifest" href="/manifest.webmanifest">
     <link rel="apple-touch-icon" sizes="180x180" href="/assets/icons/apple-touch-icon.png">
@@ -148,7 +148,7 @@
                 <div class="legal-card fade-in-up" id="who-we-are" data-animate="up">
                     <h2><i class="fa-solid fa-circle-info"></i> <span data-i18n="terms_s1_title">1. Quiénes somos y qué es este documento</span></h2>
                     <p data-i18n="terms_s1_p1">Estos Términos de Servicio («Términos») rigen el uso del sitio web y la aplicación de Valuon — un servicio de recibos digitales y seguimiento de garantías. Al registrarte o utilizar Valuon, aceptas estos Términos. Si no estás de acuerdo, no utilices el servicio.</p>
-                    <p><span data-i18n="terms_s1_p2a">Actualmente nos encontramos en una fase piloto inicial. Las cuestiones relativas al tratamiento de datos personales se describen por separado en nuestra</span>
+                    <p><span data-i18n="terms_s1_p2a">Valuon se encuentra actualmente en acceso anticipado (Early Access). Todo lo relativo al tratamiento de datos personales se describe por separado en nuestra</span>
                         <a href="/es/privacy" data-i18n="terms_s1_privacy_link">Política de privacidad</a>
                         <span data-i18n="terms_s1_p2b">— este documento regula las normas de uso del propio servicio.</span>
                     </p>
@@ -157,7 +157,7 @@
                 <div class="legal-card fade-in-up" id="the-service" data-animate="up">
                     <h2><i class="fa-solid fa-layer-group"></i> <span data-i18n="terms_s2_title">2. Qué es el servicio</span></h2>
                     <p data-i18n="terms_s2_p1">Valuon permite a los comercios emitir recibos digitales firmados criptográficamente, y a los compradores guardar esos recibos, llevar el seguimiento de los plazos de garantía y verificar la autenticidad de un recibo mediante la página de verificación.</p>
-                    <p data-i18n="terms_s2_p2">El servicio se proporciona «tal cual», se encuentra en desarrollo activo y fase piloto, y su conjunto de funciones puede cambiar, ampliarse o estar temporalmente no disponible.</p>
+                    <p data-i18n="terms_s2_p2">El servicio se proporciona «tal cual» durante su desarrollo activo, y sus funciones pueden evolucionar o ampliarse con futuras actualizaciones.</p>
                 </div>
 
                 <div class="legal-card fade-in-up" id="account" data-animate="up">
@@ -254,14 +254,14 @@
         </div>
     </footer>
 
-    <script defer src="/js/theme.js?v=202612201022"></script>
-    <script defer src="/js/animations.js?v=202612201022"></script>
+    <script defer src="/js/theme.js?v=202612201056"></script>
+    <script defer src="/js/animations.js?v=202612201056"></script>
     <script>document.addEventListener('DOMContentLoaded', () => { const n = document.querySelector('.navbar'); if (n) { const t = () => n.classList.toggle('scrolled', window.scrollY > 12); t(); window.addEventListener('scroll', t, { passive: !0 }) } })</script>
-    <script defer src="/js/cookie-banner.js?v=202612201022"></script>
+    <script defer src="/js/cookie-banner.js?v=202612201056"></script>
     <script>  window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
     </script>
     <script defer src="/_vercel/insights/script.js"></script>
-    <script defer src="/js/pwa.js?v=202612201022"></script>
+    <script defer src="/js/pwa.js?v=202612201056"></script>
 </body>
 
 </html> 

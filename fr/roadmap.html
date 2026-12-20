@@ -5,7 +5,7 @@
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
         <script>(function(){var L=["en","et","de","fr","es","ru"];function n(v){var c=String(v||"").toLowerCase().split(/[-_]/)[0];return L.indexOf(c)!==-1?c:"";}function d(){try{var a=(navigator.languages&&navigator.languages.length)?navigator.languages:[navigator.language||""];for(var i=0;i<a.length;i++){var m=n(a[i]);if(m)return m;}}catch(_){}return"en";}function g(){var u=/^\/(et|de|fr|es|ru)(?:\/|$)/i.exec(location.pathname||"");if(u)return u[1].toLowerCase();try{var s=n(localStorage.getItem("valuon-lang"));if(s)return s;}catch(_){}return d();}window.getValuonLang=g;try{document.documentElement.lang=g();}catch(_){}})();</script>
-        <script defer src="/js/i18n.js?v=202612201022" data-i18n-ns="roadmap"></script>
+        <script defer src="/js/i18n.js?v=202612201056" data-i18n-ns="roadmap"></script>
         <title>Feuille de route Valuon — Jalons de la plateforme de reçus numériques</title>
         <meta name="description"
                 content="Découvrez la feuille de route Valuon : fonctionnalités MVP déjà lancées, intégrations POS, scan OCR de reçus, alertes de garantie et étapes de déploiement international.">
@@ -95,8 +95,8 @@
         <script>
                 (function () { try { var t = localStorage.getItem('valuon-theme'); if (t === 'dark' || (!t && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches)) document.documentElement.setAttribute('data-theme', 'dark'); } catch (_) {} if (window.getValuonLang) document.documentElement.lang = window.getValuonLang(); })();
         </script>
-        <link rel="stylesheet" href="/css/style.css?v=202612201022">
-        <link rel="stylesheet" href="/css/roadmap.css?v=202612201022">
+        <link rel="stylesheet" href="/css/style.css?v=202612201056">
+        <link rel="stylesheet" href="/css/roadmap.css?v=202612201056">
         <meta name="theme-color" content="#2563eb">
         <link rel="manifest" href="/manifest.webmanifest">
         <link rel="apple-touch-icon" sizes="180x180" href="/assets/icons/apple-touch-icon.png">
@@ -339,34 +339,34 @@
                                         </ul>
                                         <div class="decision-gate">
                                                 <i class="fa-solid fa-signs-post"></i>
-                                                <span data-i18n="step4_gate">L&#x27;offre payante n&#x27;est lancée qu&#x27;après confirmation écrite des commerçants, jamais en même temps que le pilote.</span>
+                                                <span data-i18n="step4_gate">Les boutiques en accès anticipé conservent un accès gratuit pendant le déploiement ; les offres payantes ajoutent des limites d&#x27;équipe et d&#x27;API étendues.</span>
                                         </div>
                                 </div>
 
                                 <div class="timeline-card" data-animate="right">
                                         <div class="card-status vision" data-i18n="step5_badge"><i
                                                         class="fa-solid fa-earth-europe"></i> Année 2</div>
-                                        <span class="role-tag role-tag-both" data-i18n="step5_role_tag">A + B → décision C</span>
+                                        <span class="role-tag role-tag-both" data-i18n="step5_role_tag">Expansion internationale</span>
                                         <h2 data-i18n="step5_title">Étape 5 : expansion géographique et juridique</h2>
                                         <p class="stage-context" data-i18n="step5_context">D&#x27;un seul pays et d&#x27;un seul rôle vers plusieurs juridictions. Chaque nouveau marché n&#x27;est lancé qu&#x27;après un succès mesurable sur le précédent.</p>
                                         <ul class="feature-list">
                                                 <li><i class="fa-regular fa-circle"></i> <span
-                                                                data-i18n="step5_item_1">Pilote Rôle A au Royaume-Uni (5 à 10 commerçants) — Valuon comme unique système de reçus</span>
+                                                                data-i18n="step5_item_1">Déploiement au Royaume-Uni pour les ateliers de réparation et revendeurs d&#x27;électronique</span>
                                                 </li>
                                                 <li><i class="fa-regular fa-circle"></i> <span
-                                                                data-i18n="step5_item_2">Pilote Rôle A parallèle à petite échelle aux États-Unis</span></li>
+                                                                data-i18n="step5_item_2">Déploiement aux États-Unis pour le commerce indépendant et les ateliers</span></li>
                                                 <li><i class="fa-regular fa-circle"></i> <span
                                                                 data-i18n="step5_item_3">Première intégration Rôle B : connecteur API TSE/caisse enregistreuse (Allemagne)</span></li>
                                                 <li><i class="fa-regular fa-circle"></i> <span
-                                                                data-i18n="step5_item_4">Consultation juridique : un reçu importé peut-il être qualifié d&#x27;« officiel »</span></li>
+                                                                data-i18n="step5_item_4">Conformité juridique transfrontalière et alignement sur les standards e-reçu</span></li>
                                                 <li><i class="fa-regular fa-circle"></i> <span
                                                                 data-i18n="step5_item_7">Conformité réglementaire au Royaume-Uni et dans l&#x27;UE et déploiement multi-pays (à partir du Royaume-Uni)</span></li>
                                                 <li><i class="fa-regular fa-circle"></i> <span
-                                                                data-i18n="step5_item_5">Extension du Rôle A vers l&#x27;Irlande/la Finlande après le succès au Royaume-Uni</span></li>
+                                                                data-i18n="step5_item_5">Expansion vers l&#x27;Irlande et les marchés nordiques</span></li>
                                                 <li><i class="fa-regular fa-circle"></i> <span
                                                                 data-i18n="step5_item_6">Extension du Rôle B vers la France (certification des caisses à partir de sept. 2026)</span></li>
                                                 <li><i class="fa-regular fa-circle"></i> <span
-                                                                data-i18n="step5_item_8">Décision Rôle C — uniquement sur demande confirmée, pas avant 2028</span></li>
+                                                                data-i18n="step5_item_8">Intégrations fiscales natives pour les marchés réglementés de l&#x27;UE selon la demande</span></li>
                                         </ul>
                                 </div>
 
@@ -387,14 +387,14 @@
                 </div>
         </footer>
 
-        <script defer src="/js/theme.js?v=202612201022"></script>
-        <script defer src="/js/animations.js?v=202612201022"></script>
+        <script defer src="/js/theme.js?v=202612201056"></script>
+        <script defer src="/js/animations.js?v=202612201056"></script>
         <script>document.addEventListener('DOMContentLoaded', () => { const n = document.querySelector('.navbar'); if (n) { const t = () => n.classList.toggle('scrolled', window.scrollY > 12); t(); window.addEventListener('scroll', t, { passive: !0 }) } })</script>
-        <script defer src="/js/cookie-banner.js?v=202612201022"></script>
+        <script defer src="/js/cookie-banner.js?v=202612201056"></script>
         <script>  window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
         </script>
         <script defer src="/_vercel/insights/script.js"></script>
-        <script defer src="/js/pwa.js?v=202612201022"></script>
+        <script defer src="/js/pwa.js?v=202612201056"></script>
 </body>
 
 </html>

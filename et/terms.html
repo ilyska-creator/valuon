@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <script>(function(){var L=["en","et","de","fr","es","ru"];function n(v){var c=String(v||"").toLowerCase().split(/[-_]/)[0];return L.indexOf(c)!==-1?c:"";}function d(){try{var a=(navigator.languages&&navigator.languages.length)?navigator.languages:[navigator.language||""];for(var i=0;i<a.length;i++){var m=n(a[i]);if(m)return m;}}catch(_){}return"en";}function g(){var u=/^\/(et|de|fr|es|ru)(?:\/|$)/i.exec(location.pathname||"");if(u)return u[1].toLowerCase();try{var s=n(localStorage.getItem("valuon-lang"));if(s)return s;}catch(_){}return d();}window.getValuonLang=g;try{document.documentElement.lang=g();}catch(_){}})();</script>
-    <script defer src="/js/i18n.js?v=202612201022" data-i18n-ns="terms"></script>
+    <script defer src="/js/i18n.js?v=202612201056" data-i18n-ns="terms"></script>
     <title>Kasutustingimused — Valuon</title>
     <meta name="description"
         content="Valuon — Kasutustingimused. Teenuse kasutamise reeglid ostjatele ja kaupmeestele, vastutuse piiramine.">
@@ -91,8 +91,8 @@
     <script>
         (function () { try { var t = localStorage.getItem('valuon-theme'); if (t === 'dark' || (!t && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches)) document.documentElement.setAttribute('data-theme', 'dark'); } catch (_) {} if (window.getValuonLang) document.documentElement.lang = window.getValuonLang(); })();
     </script>
-    <link rel="stylesheet" href="/css/style.css?v=202612201022">
-    <link rel="stylesheet" href="/css/privacy.css?v=202612201022">
+    <link rel="stylesheet" href="/css/style.css?v=202612201056">
+    <link rel="stylesheet" href="/css/privacy.css?v=202612201056">
     <meta name="theme-color" content="#2563eb">
     <link rel="manifest" href="/manifest.webmanifest">
     <link rel="apple-touch-icon" sizes="180x180" href="/assets/icons/apple-touch-icon.png">
@@ -148,7 +148,7 @@
                 <div class="legal-card fade-in-up" id="who-we-are" data-animate="up">
                     <h2><i class="fa-solid fa-circle-info"></i> <span data-i18n="terms_s1_title">1. Kes me oleme ja mis dokument see on</span></h2>
                     <p data-i18n="terms_s1_p1">Käesolevad kasutustingimused (&quot;Tingimused&quot;) reguleerivad sinu juurdepääsu Valuoni veebisaidile ja rakendusele — digitaalsete kviitungite ja garantiide jälgimise teenusele. Valuonis registreerudes või teenust kasutades nõustud käesolevate Tingimustega. Kui sa ei nõustu, palun ära teenust kasuta.</p>
-                    <p><span data-i18n="terms_s1_p2a">Oleme praegu varajases pilootfaasis. Isikuandmete töötlemisega seotud küsimused on eraldi kirjeldatud meie</span>
+                    <p><span data-i18n="terms_s1_p2a">Valuon on praegu varajases juurdepääsus (Early Access). Isikuandmete töötlemist käsitletakse eraldi meie</span>
                         <a href="/et/privacy" data-i18n="terms_s1_privacy_link">privaatsuspoliitikas</a>
                         <span data-i18n="terms_s1_p2b">— käesolev dokument reguleerib teenuse enda kasutamise reegleid.</span>
                     </p>
@@ -157,7 +157,7 @@
                 <div class="legal-card fade-in-up" id="the-service" data-animate="up">
                     <h2><i class="fa-solid fa-layer-group"></i> <span data-i18n="terms_s2_title">2. Mis teenus see on</span></h2>
                     <p data-i18n="terms_s2_p1">Valuon võimaldab kaupmeestel väljastada krüptograafiliselt allkirjastatud digitaalseid kviitungeid ning ostjatel neid kviitungeid säilitada, jälgida garantiiaegu ja kontrollida kviitungi ehtsust kontrollilehe kaudu.</p>
-                    <p data-i18n="terms_s2_p2">Teenust osutatakse põhimõttel &quot;nagu on&quot;, see on aktiivses arenduses ja pilootfaasis ning selle funktsioonid võivad muutuda, laieneda või olla ajutiselt kättesaamatud.</p>
+                    <p data-i18n="terms_s2_p2">Teenust pakutakse aktiivse arenduse käigus „nagu on“ põhimõttel ning selle funktsioonid võivad uuenduste käigus areneda ja laieneda.</p>
                 </div>
 
                 <div class="legal-card fade-in-up" id="account" data-animate="up">
@@ -254,14 +254,14 @@
         </div>
     </footer>
 
-    <script defer src="/js/theme.js?v=202612201022"></script>
-    <script defer src="/js/animations.js?v=202612201022"></script>
+    <script defer src="/js/theme.js?v=202612201056"></script>
+    <script defer src="/js/animations.js?v=202612201056"></script>
     <script>document.addEventListener('DOMContentLoaded', () => { const n = document.querySelector('.navbar'); if (n) { const t = () => n.classList.toggle('scrolled', window.scrollY > 12); t(); window.addEventListener('scroll', t, { passive: !0 }) } })</script>
-    <script defer src="/js/cookie-banner.js?v=202612201022"></script>
+    <script defer src="/js/cookie-banner.js?v=202612201056"></script>
     <script>  window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
     </script>
     <script defer src="/_vercel/insights/script.js"></script>
-    <script defer src="/js/pwa.js?v=202612201022"></script>
+    <script defer src="/js/pwa.js?v=202612201056"></script>
 </body>
 
 </html> 

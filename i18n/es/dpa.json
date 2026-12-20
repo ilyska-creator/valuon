@@ -62,8 +62,8 @@
   "dpa_s6_r2_c3": "UE / Red perimetral global (CCT de la UE y DPF)",
   "dpa_s6_r3_c2": "Protección antibots (Turnstile) en formularios de inicio de sesión y registro",
   "dpa_s6_r3_c3": "UE / Red perimetral global (CCT de la UE y DPF)",
-  "dpa_s6_r4_c2": "Verificación opcional de teléfono iniciada por el comprador y alertas instantáneas (@Valuonbot)",
-  "dpa_s6_r4_c3": "Solo se utiliza si el comprador lo activa",
+  "dpa_s6_r4_c2": "Envío transaccional principal de recibos digitales por correo electrónico a compradores (cuando se indica el email del cliente)",
+  "dpa_s6_r4_c3": "UE / EE. UU. (CCT UE y DPF)",
   "dpa_s6_p2": "Valuon actualizará esta página y notificará con antelación razonable (al menos 14 días cuando sea factible) antes de añadir o sustituir un subencargado principal que trate datos personales de clientes, brindando al Comercio la oportunidad de oponerse por motivos razonables de protección de datos.",
   "dpa_s7_title": "7. Transferencias internacionales de datos",
   "dpa_s7_p1": "Los datos personales principales, los recibos y los archivos adjuntos subidos se almacenan dentro del Espacio Económico Europeo (Fráncfort, Alemania). Cuando un subencargado de infraestructura auxiliar trate metadatos técnicos de enrutamiento o autenticación fuera del EEE, dicha transferencia se rige por el capítulo V del RGPD mediante las Cláusulas Contractuales Tipo (CCT) de la Comisión Europea y/o el Marco de Privacidad de Datos UE–EE. UU. (DPF).",
@@ -86,5 +86,7 @@
   "footer_nav_terms": "Términos",
   "footer_copyright": "© 2026 Valuon. Todos los derechos reservados.",
   "dpa_s6_telegram_note": "Integración opcional para consumidores (Telegram Messenger): Telegram Messenger (Telegram FZ-LLC, EAU) no es un subencargado obligatorio del Comercio ni recibe datos de clientes en nombre del Comercio. Es una integración opcional (@Valuonbot) activada únicamente mediante el consentimiento explícito del comprador conforme al art. 49(1)(a) del RGPD para verificación telefónica y alertas instantáneas, que el comprador puede desconectar con un clic en Configuración sin perder acceso a sus recibos.",
-  "skip_to_content": "Ir al contenido"
+  "skip_to_content": "Ir al contenido",
+  "dpa_s6_r5_c2": "Correos de autenticación y envío de respaldo de recibos digitales por correo electrónico",
+  "dpa_s6_r5_c3": "Unión Europea (Francia — RGPD)"
 }

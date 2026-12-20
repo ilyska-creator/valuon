@@ -18,7 +18,7 @@
   "privacy_toc_10": "Contact",
   "privacy_s1_title": "1. Who we are and what this document is",
   "privacy_s1_p1": "Valuon is a digital receipt and warranty tracking service. This policy explains what personal data we collect when you use the Valuon website and app, why, on what legal basis, how long we keep it, and what rights you have over your data.",
-  "privacy_s1_p2": "This policy is written in accordance with the EU General Data Protection Regulation (GDPR, Regulation (EU) 2016/679). We are currently in an early pilot stage — if you have questions, please contact us directly using the address in the \"Contact\" section below.",
+  "privacy_s1_p2": "This policy is written in accordance with the EU General Data Protection Regulation (GDPR, Regulation (EU) 2016/679). If you have any questions about how your data is handled, please contact us directly using the address in the \"Contact\" section below.",
   "privacy_s2_title": "2. What data we collect",
   "privacy_s2_p1": "We collect different data depending on whether you use Valuon as a buyer or as a merchant.",
   "privacy_s2_h1": "If you are a buyer",
@@ -56,9 +56,9 @@
   "privacy_s5_i3": "Vercel — website hosting and anonymous cookieless traffic statistics (Vercel Web Analytics)",
   "privacy_s5_i4": "Google (Google OAuth) — optional one-click sign-in and sign-up using your Google account",
   "privacy_s5_i5": "Telegram (@Valuonbot) — optional phone number verification and instant receipt/warranty alerts",
-  "privacy_s5_p2": "We do not share your data with ad networks or sell it to third parties. If new processors are added in the future (e.g. an email delivery provider), this section will be updated in advance.",
+  "privacy_s5_p2": "We do not share your data with ad networks or sell it to third parties. If new processors are added in the future, this section will be updated in advance.",
   "privacy_s5_h1": "International data transfers",
-  "privacy_s5_p3": "Core personal data and uploaded files are stored on Supabase servers in Germany — physically within the European Economic Area (EEA). Certain third-party processors (Cloudflare, Vercel, Google, Telegram) operate global infrastructure and may process technical or authentication data outside the EEA under appropriate GDPR safeguards, including EU Standard Contractual Clauses (SCCs) and the EU–US Data Privacy Framework.",
+  "privacy_s5_p3": "Core personal data and uploaded files are stored on Supabase servers in Germany — physically within the European Economic Area (EEA). Certain third-party processors (Cloudflare, Vercel, Resend, Google, Telegram) operate global infrastructure and may process technical, email delivery, or authentication data outside the EEA under appropriate GDPR safeguards, including EU Standard Contractual Clauses (SCCs) and the EU–US Data Privacy Framework.",
   "privacy_s6_title": "6. How long we keep data",
   "privacy_s6_p1": "Account profile data, items, and uploaded personal receipts are kept while your account is active. When you delete your account, personal data and uploaded files are deleted immediately, and encrypted database backups are purged within 30 days. Merchant fiscal receipt records are retained for 7–10 years where required by applicable tax or accounting law, with consumer personal identifiers anonymized upon consumer account deletion.",
   "privacy_s6_p2": "Temporary verification tokens (e.g. Telegram phone linking) expire and are automatically deleted after 15–30 minutes; abuse-protection logs (hashed IP rate-limit counters) are automatically deleted within 24 hours.",
@@ -93,5 +93,7 @@
   "footer_nav_dpa": "DPA (GDPR)",
   "footer_copyright": "© 2026 Valuon. All rights reserved.",
   "privacy_s7_regional": "UK & US (California) residents: Users in the United Kingdom have equivalent rights under the UK GDPR and Data Protection Act 2018 (and may lodge a complaint with the ICO). California residents have the right under the CCPA/CPRA to know, access, correct, and delete personal information — Valuon does not sell or share personal data for cross-context behavioral advertising.",
-  "skip_to_content": "Skip to content"
+  "skip_to_content": "Skip to content",
+  "privacy_s5_i6": "<strong>Resend</strong> — transactional email delivery of digital receipts issued by partner stores",
+  "privacy_s5_i7": "<strong>Brevo (Sendinblue SAS, EU)</strong> — authentication emails (confirmation, password reset) and fallback receipt email delivery"
 }

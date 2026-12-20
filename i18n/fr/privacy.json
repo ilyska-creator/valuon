@@ -18,7 +18,7 @@
   "privacy_toc_10": "Contact",
   "privacy_s1_title": "1. Qui nous sommes et objet de ce document",
   "privacy_s1_p1": "Valuon est un service de gestion de reçus numériques et de suivi des garanties. La présente politique explique quelles données personnelles nous collectons lorsque vous utilisez le site web et l'application Valuon, pourquoi, sur quelle base légale, combien de temps nous les conservons et quels sont vos droits sur vos données.",
-  "privacy_s1_p2": "Cette politique est rédigée conformément au Règlement général sur la protection des données de l'UE (RGPD, Règlement (UE) 2016/679). Nous sommes actuellement en phase pilote initiale — pour toute question, veuillez nous contacter directement à l'adresse indiquée dans la section « Contact » ci-dessous.",
+  "privacy_s1_p2": "Cette politique est rédigée conformément au Règlement général sur la protection des données de l'UE (RGPD, Règlement (UE) 2016/679). Pour toute question sur le traitement de vos données, contactez-nous directement à l'adresse indiquée dans la section « Contact » ci-dessous.",
   "privacy_s2_title": "2. Quelles données nous collectons",
   "privacy_s2_p1": "Nous collectons des données différentes selon que vous utilisez Valuon en tant qu'acheteur ou en tant que commerçant.",
   "privacy_s2_h1": "Si vous êtes un acheteur",
@@ -56,9 +56,9 @@
   "privacy_s5_i3": "Vercel — hébergement du site web et statistiques de trafic anonymes sans cookies (Vercel Web Analytics)",
   "privacy_s5_i4": "Google (Google OAuth) — connexion et inscription facultatives en un clic via votre compte Google",
   "privacy_s5_i5": "Telegram (@Valuonbot) — vérification facultative du numéro de téléphone et alertes instantanées de reçus et garanties",
-  "privacy_s5_p2": "Nous ne partageons pas vos données avec des régies publicitaires et ne les vendons pas à des tiers. Si de nouveaux sous-traitants sont ajoutés à l'avenir (par exemple un prestataire d'envoi d'e-mails), cette section sera mise à jour au préalable.",
+  "privacy_s5_p2": "Nous ne partageons pas vos données avec des réseaux publicitaires et ne les vendons pas à des tiers. Si de nouveaux sous-traitants sont ajoutés à l'avenir, cette section sera mise à jour au préalable.",
   "privacy_s5_h1": "Transferts internationaux de données",
-  "privacy_s5_p3": "Les données personnelles principales et les fichiers importés sont stockés sur les serveurs Supabase en Allemagne — physiquement au sein de l'Espace économique européen (EEE). Certains sous-traitants tiers (Cloudflare, Vercel, Google, Telegram) exploitent une infrastructure mondiale et peuvent traiter des données techniques ou d'authentification hors de l'EEE dans le cadre des garanties appropriées du RGPD, notamment les Clauses contractuelles types (CCT) de l'UE et le Cadre de protection des données UE–États-Unis.",
+  "privacy_s5_p3": "Les données personnelles principales et les fichiers téléversés sont stockés sur les serveurs Supabase en Allemagne, physiquement au sein de l'EEE. Certains prestataires tiers (Cloudflare, Vercel, Resend, Google, Telegram) exploitent une infrastructure mondiale et peuvent traiter des données techniques, d'envoi d'e-mails ou d'authentification hors de l'EEE sous garanties RGPD appropriées (CCT de l'UE et cadre UE–États-Unis).",
   "privacy_s6_title": "6. Durée de conservation des données",
   "privacy_s6_p1": "Les données de profil, les articles et les reçus personnels téléversés sont conservés tant que votre compte est actif. Lorsque vous supprimez votre compte, vos données personnelles et fichiers téléversés sont supprimés immédiatement et les sauvegardes chiffrées sont purgées sous 30 jours. Les registres fiscaux des commerçants sont conservés 7 à 10 ans conformément aux obligations comptables et fiscales applicables, avec anonymisation des identifiants du consommateur dès la suppression de son compte.",
   "privacy_s6_p2": "Les jetons temporaires de vérification (par exemple liaison Telegram) expirent et sont supprimés automatiquement après 15 à 30 minutes ; les journaux anti-abus (compteurs d'adresses IP hachées) sont supprimés automatiquement sous 24 heures.",
@@ -93,5 +93,7 @@
   "footer_nav_dpa": "DPA (RGPD)",
   "footer_copyright": "© 2026 Valuon. Tous droits réservés.",
   "privacy_s7_regional": "Résidents du Royaume-Uni et des États-Unis (Californie) : les utilisateurs au Royaume-Uni bénéficient de droits équivalents en vertu du UK GDPR et du Data Protection Act 2018 (avec droit de réclamation auprès de l'ICO). Les résidents de Californie disposent, en vertu du CCPA/CPRA, du droit d'accès, de rectification et de suppression — Valuon ne vend pas de données personnelles et ne les partage pas à des fins de publicité comportementale.",
-  "skip_to_content": "Aller au contenu"
+  "skip_to_content": "Aller au contenu",
+  "privacy_s5_i6": "<strong>Resend</strong> — envoi transactionnel par e-mail des reçus numériques émis par les magasins partenaires",
+  "privacy_s5_i7": "<strong>Brevo (Sendinblue SAS, UE)</strong> — e-mails d'authentification (confirmation, réinitialisation du mot de passe) et envoi de secours des reçus"
 }

@@ -62,8 +62,8 @@
   "dpa_s6_r2_c3": "EL / globaalne servavõrk (EL-i SCC-d ja DPF)",
   "dpa_s6_r3_c2": "Robotikaitse (Turnstile) sisselogimis- ja registreerimisvormidel",
   "dpa_s6_r3_c3": "EL / globaalne servavõrk (EL-i SCC-d ja DPF)",
-  "dpa_s6_r4_c2": "Valikuline ostja algatatud telefoninumbri kinnitamine ja kohesed teavitused (@Valuonbot)",
-  "dpa_s6_r4_c3": "Kasutatakse ainult ostja nõusolekul",
+  "dpa_s6_r4_c2": "Digitaalsete tšekkide esmane tehingupõhine e-posti saatmine ostjatele (kui kliendi e-post on sisestatud)",
+  "dpa_s6_r4_c3": "EL / USA (EL SCC ja DPF)",
   "dpa_s6_p2": "Valuon uuendab seda lehte ja annab mõistliku etteteatamise (võimaluse korral vähemalt 14 päeva) enne uue kliendi isikuandmeid töötleva põhialltöötleja lisamist või asendamist, andes kaupmehele võimaluse esitada põhjendatud andmekaitsealaseid vastuväiteid.",
   "dpa_s7_title": "7. Rahvusvahelised andmeedastused",
   "dpa_s7_p1": "Põhilised isikuandmed, kviitungid ja üleslaaditud manused salvestatakse Euroopa Majanduspiirkonnas (Frankfurt, Saksamaa). Kui abistav taristu-alltöötleja töötleb tehnilisi marsruutimis- või autentimise metaandmeid väljaspool EMP-d, reguleerib sellist edastust GDPR-i V peatükk Euroopa Komisjoni lepingu tüüptingimuste (SCC) ja/või EL–USA andmekaitseraamistiku (DPF) kaudu.",
@@ -86,5 +86,7 @@
   "footer_nav_terms": "Tingimused",
   "footer_copyright": "© 2026 Valuon. Kõik õigused kaitstud.",
   "dpa_s6_telegram_note": "Valikuline tarbijaliides (Telegram Messenger): Telegram Messenger (Telegram FZ-LLC, AÜE) ei ole kaupmehe kohustuslik alamtöötleja ega saa kaupmehe nimel kliendiandmeid. See on valikuline tarbija enda algatatud integratsioon (@Valuonbot), mis aktiveeritakse üksnes ostja selgesõnalisel nõusolekul vastavalt GDPR art 49(1)(a) telefoninumbri kinnitamiseks ja teavitusteks ning mille ostja saab Seadetes ühe klõpsuga lahti ühendada tšekkidele juurdepääsu kaotamata.",
-  "skip_to_content": "Liigu sisu juurde"
+  "skip_to_content": "Liigu sisu juurde",
+  "dpa_s6_r5_c2": "Autentimiskirjad ja digitaalsete tšekkide varusaatmine e-postiga",
+  "dpa_s6_r5_c3": "Euroopa Liit (Prantsusmaa — GDPR)"
 }

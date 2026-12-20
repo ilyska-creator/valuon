@@ -18,7 +18,7 @@
   "privacy_toc_10": "Contacto",
   "privacy_s1_title": "1. Quiénes somos y qué es este documento",
   "privacy_s1_p1": "Valuon es un servicio de recibos digitales y seguimiento de garantías. Esta política explica qué datos personales recopilamos cuando utilizas el sitio web y la aplicación de Valuon, por qué, con qué base legal, cuánto tiempo los conservamos y qué derechos tienes sobre tus datos.",
-  "privacy_s1_p2": "Esta política está redactada de conformidad con el Reglamento General de Protección de Datos de la UE (RGPD, Reglamento (UE) 2016/679). Actualmente nos encontramos en una fase piloto inicial — si tienes preguntas, contáctanos directamente en la dirección indicada en la sección «Contacto» más abajo.",
+  "privacy_s1_p2": "Esta política está redactada de conformidad con el Reglamento General de Protección de Datos de la UE (RGPD, Reglamento (UE) 2016/679). Si tienes preguntas sobre cómo tratamos tus datos, contáctanos directamente mediante la dirección de la sección «Contacto» más abajo.",
   "privacy_s2_title": "2. Qué datos recopilamos",
   "privacy_s2_p1": "Recopilamos distintos datos según utilices Valuon como comprador o como comercio.",
   "privacy_s2_h1": "Si eres comprador",
@@ -56,9 +56,9 @@
   "privacy_s5_i3": "Vercel — alojamiento web y estadísticas de tráfico anónimas sin cookies (Vercel Web Analytics)",
   "privacy_s5_i4": "Google (Google OAuth) — inicio de sesión y registro opcional en un clic usando tu cuenta de Google",
   "privacy_s5_i5": "Telegram (@Valuonbot) — verificación opcional del número de teléfono y alertas instantáneas de recibos y garantías",
-  "privacy_s5_p2": "No compartimos tus datos con redes publicitarias ni los vendemos a terceros. Si en el futuro se incorporan nuevos encargados (por ejemplo, un proveedor de envío de correos), esta sección se actualizará con antelación.",
+  "privacy_s5_p2": "No compartimos tus datos con redes publicitarias ni los vendemos a terceros. Si se añaden nuevos encargados del tratamiento en el futuro, esta sección se actualizará con antelación.",
   "privacy_s5_h1": "Transferencias internacionales de datos",
-  "privacy_s5_p3": "Los datos personales principales y los archivos subidos se almacenan en servidores de Supabase en Alemania — físicamente dentro del Espacio Económico Europeo (EEE). Algunos encargados externos (Cloudflare, Vercel, Google, Telegram) operan infraestructura global y pueden tratar datos técnicos o de autenticación fuera del EEE bajo garantías adecuadas del RGPD, incluidas las Cláusulas Contractuales Tipo (CCT) de la UE y el Marco de Privacidad de Datos UE–EE. UU.",
+  "privacy_s5_p3": "Los datos personales principales y los archivos subidos se almacenan en servidores de Supabase en Alemania, físicamente dentro del EEE. Algunos proveedores terceros (Cloudflare, Vercel, Resend, Google, Telegram) operan infraestructura global y pueden procesar datos técnicos, de entrega de correo o de autenticación fuera del EEE bajo garantías adecuadas del RGPD, incluidas las Cláusulas Contractuales Tipo de la UE (SCC) y el Marco de Privacidad UE–EE. UU.",
   "privacy_s6_title": "6. Cuánto tiempo conservamos los datos",
   "privacy_s6_p1": "Los datos del perfil, artículos y recibos personales subidos se conservan mientras tu cuenta esté activa. Al eliminar tu cuenta, los datos personales y archivos subidos se eliminan de inmediato y las copias de seguridad cifradas se purgan en un plazo de 30 días. Los registros fiscales de los comercios se conservan entre 7 y 10 años según la normativa contable y fiscal aplicable, anonimizando los identificadores personales del consumidor al eliminar su cuenta.",
   "privacy_s6_p2": "Los tokens temporales de verificación (p. ej., vinculación telefónica con Telegram) caducan y se eliminan automáticamente tras 15–30 minutos; los registros de protección contra abusos (contadores de IP con hash) se eliminan automáticamente en un plazo de 24 horas.",
@@ -93,5 +93,7 @@
   "footer_nav_dpa": "DPA (RGPD)",
   "footer_copyright": "© 2026 Valuon. Todos los derechos reservados.",
   "privacy_s7_regional": "Residentes del Reino Unido y EE. UU. (California): los usuarios en el Reino Unido disponen de derechos equivalentes conforme al UK GDPR y la Data Protection Act 2018 (incluido el derecho a reclamar ante la ICO). Los residentes de California tienen derecho según la CCPA/CPRA a conocer, acceder, corregir y eliminar su información personal — Valuon no vende ni comparte datos personales para publicidad conductual.",
-  "skip_to_content": "Ir al contenido"
+  "skip_to_content": "Ir al contenido",
+  "privacy_s5_i6": "<strong>Resend</strong> — envío transaccional por correo electrónico de recibos digitales emitidos por tiendas asociadas",
+  "privacy_s5_i7": "<strong>Brevo (Sendinblue SAS, UE)</strong> — correos de autenticación (confirmación, restablecimiento de contraseña) y envío de respaldo de recibos"
 }

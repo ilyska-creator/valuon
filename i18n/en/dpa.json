@@ -62,8 +62,8 @@
   "dpa_s6_r2_c3": "EU / Global Edge (EU SCCs & DPF)",
   "dpa_s6_r3_c2": "Bot protection (Turnstile) on sign-in and registration forms",
   "dpa_s6_r3_c3": "EU / Global Edge (EU SCCs & DPF)",
-  "dpa_s6_r4_c2": "Optional buyer-initiated phone verification and instant alerts (@Valuonbot)",
-  "dpa_s6_r4_c3": "Used only if buyer opts in",
+  "dpa_s6_r4_c2": "Primary transactional email delivery of digital receipts to buyers (when customer email is provided)",
+  "dpa_s6_r4_c3": "EU / US (EU SCCs & DPF)",
   "dpa_s6_p2": "Valuon will update this page and provide reasonable advance notice (at least 14 days where practicable) before adding or replacing a core sub-processor that processes customer personal data, giving the Merchant the opportunity to object on reasonable data protection grounds.",
   "dpa_s7_title": "7. International Data Transfers",
   "dpa_s7_p1": "Core personal data, receipts, and uploaded attachments are stored within the European Economic Area (Frankfurt, Germany). Where an auxiliary infrastructure sub-processor processes technical routing or authentication metadata outside the EEA, such transfer is governed by Chapter V of the GDPR via the European Commission's Standard Contractual Clauses (SCCs) and/or the EU–US Data Privacy Framework (DPF).",
@@ -86,5 +86,7 @@
   "footer_nav_terms": "Terms",
   "footer_copyright": "© 2026 Valuon. All rights reserved.",
   "dpa_s6_telegram_note": "Optional Consumer Integration (Telegram Messenger): Telegram Messenger (Telegram FZ-LLC, UAE) is not a mandatory Merchant sub-processor and does not receive Merchant Customer Data on the Merchant's behalf. It is an optional consumer-initiated integration (@Valuonbot) enabled solely upon the individual buyer's explicit consent under GDPR Art. 49(1)(a) for phone verification and instant alerts, and can be disconnected by the buyer in one click in Settings without losing access to receipts.",
-  "skip_to_content": "Skip to content"
+  "skip_to_content": "Skip to content",
+  "dpa_s6_r5_c2": "Authentication emails and fallback transactional receipt email delivery",
+  "dpa_s6_r5_c3": "European Union (France — GDPR)"
 }

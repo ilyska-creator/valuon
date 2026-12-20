@@ -62,8 +62,8 @@
   "dpa_s6_r2_c3": "UE / Edge mondial (CCT de l'UE et DPF)",
   "dpa_s6_r3_c2": "Protection anti-bot (Turnstile) sur les formulaires de connexion et d'inscription",
   "dpa_s6_r3_c3": "UE / Edge mondial (CCT de l'UE et DPF)",
-  "dpa_s6_r4_c2": "Vérification facultative du téléphone à l'initiative de l'acheteur et alertes instantanées (@Valuonbot)",
-  "dpa_s6_r4_c3": "Utilisé uniquement si l'acheteur y consent",
+  "dpa_s6_r4_c2": "Envoi transactionnel principal des reçus numériques par e-mail aux acheteurs (lorsqu'un e-mail client est fourni)",
+  "dpa_s6_r4_c3": "UE / États-Unis (CCT UE & DPF)",
   "dpa_s6_p2": "Valuon mettra à jour cette page et fournira un préavis raisonnable (d'au moins 14 jours lorsque cela est possible) avant d'ajouter ou de remplacer un sous-traitant ultérieur principal traitant des données personnelles de clients, permettant ainsi au Commerçant de s'y opposer pour des motifs raisonnables liés à la protection des données.",
   "dpa_s7_title": "7. Transferts internationaux de données",
   "dpa_s7_p1": "Les données personnelles principales, les reçus et les pièces jointes importées sont stockés au sein de l'Espace économique européen (Francfort, Allemagne). Lorsqu'un sous-traitant d'infrastructure auxiliaire traite des métadonnées techniques de routage ou d'authentification en dehors de l'EEE, ce transfert est encadré par le chapitre V du RGPD au moyen des Clauses contractuelles types (CCT) de la Commission européenne et/ou du Cadre de protection des données UE–États-Unis (DPF).",
@@ -86,5 +86,7 @@
   "footer_nav_terms": "Conditions",
   "footer_copyright": "© 2026 Valuon. Tous droits réservés.",
   "dpa_s6_telegram_note": "Intégration consommateur facultative (Telegram Messenger) : Telegram Messenger (Telegram FZ-LLC, EAU) n'est pas un sous-traitant obligatoire du Commerçant et ne reçoit pas de données clients pour le compte du Commerçant. Il s'agit d'une intégration facultative (@Valuonbot) activée uniquement sur consentement explicite de l'acheteur conformément à l'art. 49(1)(a) du RGPD pour la vérification téléphonique et les alertes instantanées, désactivable en un clic dans les Paramètres sans perte d'accès aux reçus.",
-  "skip_to_content": "Aller au contenu"
+  "skip_to_content": "Aller au contenu",
+  "dpa_s6_r5_c2": "E-mails d'authentification et envoi de secours des reçus numériques par e-mail",
+  "dpa_s6_r5_c3": "Union européenne (France — RGPD)"
 }

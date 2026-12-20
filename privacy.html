@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <script>(function(){var L=["en","et","de","fr","es","ru"];function n(v){var c=String(v||"").toLowerCase().split(/[-_]/)[0];return L.indexOf(c)!==-1?c:"";}function d(){try{var a=(navigator.languages&&navigator.languages.length)?navigator.languages:[navigator.language||""];for(var i=0;i<a.length;i++){var m=n(a[i]);if(m)return m;}}catch(_){}return"en";}function g(){try{var s=n(localStorage.getItem("valuon-lang"));if(s)return s;}catch(_){}return d();}window.getValuonLang=g;try{document.documentElement.lang=g();}catch(_){}})();</script>
-    <script defer src="js/i18n.js?v=202612201022" data-i18n-ns="privacy"></script>
+    <script defer src="js/i18n.js?v=202612201056" data-i18n-ns="privacy"></script>
     <title>Valuon — Privacy Policy</title>
     <meta name="description"
         content="Valuon Privacy Policy — what data we collect, why, how long we keep it, and your GDPR rights.">
@@ -81,8 +81,8 @@
     <script>
         (function () { try { var t = localStorage.getItem('valuon-theme'); if (t === 'dark' || (!t && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches)) document.documentElement.setAttribute('data-theme', 'dark'); } catch (_) {} if (window.getValuonLang) document.documentElement.lang = window.getValuonLang(); })();
     </script>
-    <link rel="stylesheet" href="css/style.css?v=202612201022">
-    <link rel="stylesheet" href="css/privacy.css?v=202612201022">
+    <link rel="stylesheet" href="css/style.css?v=202612201056">
+    <link rel="stylesheet" href="css/privacy.css?v=202612201056">
     <meta name="theme-color" content="#2563eb">
     <link rel="manifest" href="manifest.webmanifest">
     <link rel="apple-touch-icon" sizes="180x180" href="assets/icons/apple-touch-icon.png">
@@ -142,9 +142,8 @@
                         explains what personal data we collect when you use the Valuon website and app, why, on what
                         legal basis, how long we keep it, and what rights you have over your data.</p>
                     <p data-i18n="privacy_s1_p2">This policy is written in accordance with the EU General Data
-                        Protection Regulation (GDPR, Regulation (EU) 2016/679). We are currently in an early pilot stage
-                        — if you have questions, please contact us directly using the address in the "Contact" section
-                        below.</p>
+                        Protection Regulation (GDPR, Regulation (EU) 2016/679). If you have any questions about how your
+                        data is handled, please contact us directly using the address in the "Contact" section below.</p>
                 </div>
 
                 <div class="legal-card fade-in-up" id="data-we-collect" data-animate="up">
@@ -241,17 +240,19 @@
                         <li data-i18n="privacy_s5_i3"><strong>Vercel</strong> — website hosting and cookieless anonymous traffic analytics (Vercel Web Analytics)</li>
                         <li data-i18n="privacy_s5_i4"><strong>Google (Google OAuth)</strong> — optional one-click sign-in and sign-up using your Google account</li>
                         <li data-i18n="privacy_s5_i5"><strong>Telegram (@Valuonbot)</strong> — optional phone number verification and instant receipt/warranty alerts</li>
+                        <li data-i18n="privacy_s5_i6"><strong>Resend</strong> — transactional email delivery of digital receipts issued by partner stores</li>
+                        <li data-i18n="privacy_s5_i7"><strong>Brevo (Sendinblue SAS, EU)</strong> — authentication emails (confirmation, password reset) and fallback receipt email delivery</li>
                     </ul>
                     <p data-i18n="privacy_s5_p2">We do not share your data with ad networks or sell it to third parties.
-                        If new processors are added in the future (e.g. an email delivery provider), this section will
-                        be updated in advance.</p>
+                        If new processors are added in the future, this section will be updated in advance.</p>
 
                     <h3 data-i18n="privacy_s5_h1">International data transfers</h3>
                     <p data-i18n="privacy_s5_p3">Core personal data and uploaded files are stored on Supabase servers in
                         Germany — physically within the European Economic Area (EEA). Certain third-party processors
-                        (Cloudflare, Vercel, Google, Telegram) operate global infrastructure and may process technical
-                        or authentication data outside the EEA under appropriate GDPR safeguards, including EU Standard
-                        Contractual Clauses (SCCs) and the EU–US Data Privacy Framework.</p>
+                        (Cloudflare, Vercel, Resend, Google, Telegram) operate global infrastructure and may process
+                        technical, email delivery, or authentication data outside the EEA under appropriate GDPR
+                        safeguards, including EU Standard Contractual Clauses (SCCs) and the EU–US Data Privacy
+                        Framework.</p>
                 </div>
 
                 <div class="legal-card fade-in-up" id="retention" data-animate="up">
@@ -355,14 +356,14 @@
         </div>
     </footer>
 
-    <script defer src="js/theme.js?v=202612201022"></script>
-    <script defer src="js/animations.js?v=202612201022"></script>
+    <script defer src="js/theme.js?v=202612201056"></script>
+    <script defer src="js/animations.js?v=202612201056"></script>
     <script>document.addEventListener('DOMContentLoaded', () => { const n = document.querySelector('.navbar'); if (n) { const t = () => n.classList.toggle('scrolled', window.scrollY > 12); t(); window.addEventListener('scroll', t, { passive: !0 }) } })</script>
-    <script defer src="js/cookie-banner.js?v=202612201022"></script>
+    <script defer src="js/cookie-banner.js?v=202612201056"></script>
     <script>  window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
     </script>
     <script defer src="/_vercel/insights/script.js"></script>
-    <script defer src="js/pwa.js?v=202612201022"></script>
+    <script defer src="js/pwa.js?v=202612201056"></script>
 </body>
 
 </html>

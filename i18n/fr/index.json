@@ -120,7 +120,6 @@
   "footer_dpa": "DPA (RGPD)",
   "footer_social": "Réseaux",
   "footer_contact": "Contact",
-  "footer_location": "Tallinn, Estonie (UE)",
   "footer_copyright": "© 2026 Valuon. Tous droits réservés.",
   "demo_tab_active": "Actif",
   "demo_tab_refunded": "Remboursé",
@@ -158,5 +157,6 @@
   "demo_price1": "€249",
   "demo_price2": "€69",
   "demo_price3": "€20",
-  "demo_total_amount": "€338"
+  "demo_total_amount": "€338",
+  "bento_price": "€1,249.00"
 }

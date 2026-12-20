@@ -5,7 +5,7 @@
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
         <script>(function(){var L=["en","et","de","fr","es","ru"];function n(v){var c=String(v||"").toLowerCase().split(/[-_]/)[0];return L.indexOf(c)!==-1?c:"";}function d(){try{var a=(navigator.languages&&navigator.languages.length)?navigator.languages:[navigator.language||""];for(var i=0;i<a.length;i++){var m=n(a[i]);if(m)return m;}}catch(_){}return"en";}function g(){try{var s=n(localStorage.getItem("valuon-lang"));if(s)return s;}catch(_){}return d();}window.getValuonLang=g;try{document.documentElement.lang=g();}catch(_){}})();</script>
-        <script defer src="js/i18n.js?v=202612201022" data-i18n-ns="roadmap"></script>
+        <script defer src="js/i18n.js?v=202612201056" data-i18n-ns="roadmap"></script>
         <title>Valuon Roadmap — Digital Receipt Platform Milestones</title>
         <meta name="description"
                 content="Explore the Valuon roadmap: shipped MVP features, POS integrations, OCR receipt scanning, warranty alerts, and international rollout stages.">
@@ -93,8 +93,8 @@
         <script>
                 (function () { try { var t = localStorage.getItem('valuon-theme'); if (t === 'dark' || (!t && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches)) document.documentElement.setAttribute('data-theme', 'dark'); } catch (_) {} if (window.getValuonLang) document.documentElement.lang = window.getValuonLang(); })();
         </script>
-        <link rel="stylesheet" href="css/style.css?v=202612201022">
-        <link rel="stylesheet" href="css/roadmap.css?v=202612201022">
+        <link rel="stylesheet" href="css/style.css?v=202612201056">
+        <link rel="stylesheet" href="css/roadmap.css?v=202612201056">
         <meta name="theme-color" content="#2563eb">
         <link rel="manifest" href="manifest.webmanifest">
         <link rel="apple-touch-icon" sizes="180x180" href="assets/icons/apple-touch-icon.png">
@@ -446,8 +446,7 @@
                                         </ul>
                                         <div class="decision-gate">
                                                 <i class="fa-solid fa-signs-post"></i>
-                                                <span data-i18n="step4_gate">Paid tier launches only after written
-                                                        merchant confirmation, not at the same time as the pilot.</span>
+                                                <span data-i18n="step4_gate">Early Access stores keep free access throughout rollout; paid tiers introduce advanced team and API volume limits.</span>
                                         </div>
                                 </div>
 
@@ -455,38 +454,33 @@
                                         <div class="card-status vision" data-i18n="step5_badge"><i
                                                         class="fa-solid fa-earth-europe"></i> Year 2
                                         </div>
-                                        <span class="role-tag role-tag-both" data-i18n="step5_role_tag">A + B → C
-                                                decision</span>
+                                        <span class="role-tag role-tag-both" data-i18n="step5_role_tag">International
+                                                expansion</span>
                                         <h2 data-i18n="step5_title">Stage 5: geographic and legal expansion</h2>
                                         <p class="stage-context" data-i18n="step5_context">From one country and one role
                                                 to multiple jurisdictions. Each new market launches only after
                                                 measurable success in the previous one.</p>
                                         <ul class="feature-list">
                                                 <li><i class="fa-regular fa-circle"></i> <span
-                                                                data-i18n="step5_item_1">Role A pilot in the United Kingdom (5–10
-                                                                merchants) — Valuon as their only receipt system</span>
+                                                                data-i18n="step5_item_1">UK rollout for independent repair shops and electronics retailers</span>
                                                 </li>
                                                 <li><i class="fa-regular fa-circle"></i> <span
-                                                                data-i18n="step5_item_2">Parallel small-scale Role A
-                                                                pilot in the US</span></li>
+                                                                data-i18n="step5_item_2">US market rollout for independent retail and service workshops</span></li>
                                                 <li><i class="fa-regular fa-circle"></i> <span
                                                                 data-i18n="step5_item_3">First Role B integration:
                                                                 TSE/cash register API connector (Germany)</span></li>
                                                 <li><i class="fa-regular fa-circle"></i> <span
-                                                                data-i18n="step5_item_4">Legal consultation: can an
-                                                                imported receipt be called 'official'</span></li>
+                                                                data-i18n="step5_item_4">Cross-border legal compliance and e-receipt standards alignment</span></li>
                                                 <li><i class="fa-regular fa-circle"></i> <span
                                                                 data-i18n="step5_item_7">UK and EU regulatory alignment and
                                                                 multi-country compliance (starting from the UK)</span></li>
                                                 <li><i class="fa-regular fa-circle"></i> <span
-                                                                data-i18n="step5_item_5">Expand Role A to
-                                                                Ireland/Finland on UK success</span></li>
+                                                                data-i18n="step5_item_5">Expansion to Ireland and Nordic markets</span></li>
                                                 <li><i class="fa-regular fa-circle"></i> <span
                                                                 data-i18n="step5_item_6">Expand Role B to France (cash
                                                                 register certification from Sep 2026)</span></li>
                                                 <li><i class="fa-regular fa-circle"></i> <span
-                                                                data-i18n="step5_item_8">Role C decision — only under
-                                                                confirmed demand, not before 2028</span></li>
+                                                                data-i18n="step5_item_8">Native fiscal integrations for regulated EU markets based on merchant demand</span></li>
                                         </ul>
                                 </div>
 
@@ -507,14 +501,14 @@
                 </div>
         </footer>
 
-        <script defer src="js/theme.js?v=202612201022"></script>
-        <script defer src="js/animations.js?v=202612201022"></script>
+        <script defer src="js/theme.js?v=202612201056"></script>
+        <script defer src="js/animations.js?v=202612201056"></script>
         <script>document.addEventListener('DOMContentLoaded', () => { const n = document.querySelector('.navbar'); if (n) { const t = () => n.classList.toggle('scrolled', window.scrollY > 12); t(); window.addEventListener('scroll', t, { passive: !0 }) } })</script>
-        <script defer src="js/cookie-banner.js?v=202612201022"></script>
+        <script defer src="js/cookie-banner.js?v=202612201056"></script>
         <script>  window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
         </script>
         <script defer src="/_vercel/insights/script.js"></script>
-        <script defer src="js/pwa.js?v=202612201022"></script>
+        <script defer src="js/pwa.js?v=202612201056"></script>
 </body>
 
 </html>

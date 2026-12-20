@@ -18,7 +18,7 @@
   "privacy_toc_10": "Kontakt",
   "privacy_s1_title": "1. Wer wir sind und was dieses Dokument regelt",
   "privacy_s1_p1": "Valuon ist ein Dienst für digitale Belege und Garantieverfolgung. Diese Datenschutzerklärung erläutert, welche personenbezogenen Daten wir bei der Nutzung der Valuon-Website und -App erheben, zu welchem Zweck, auf welcher Rechtsgrundlage, wie lange wir sie speichern und welche Rechte Sie in Bezug auf Ihre Daten haben.",
-  "privacy_s1_p2": "Diese Datenschutzerklärung wurde im Einklang mit der EU-Datenschutz-Grundverordnung (DSGVO, Verordnung (EU) 2016/679) verfasst. Wir befinden uns derzeit in einer frühen Pilotphase — bei Fragen wenden Sie sich bitte direkt an die unten im Abschnitt „Kontakt“ angegebene Adresse.",
+  "privacy_s1_p2": "Diese Richtlinie wurde in Übereinstimmung mit der EU-Datenschutz-Grundverordnung (DSGVO, Verordnung (EU) 2016/679) erstellt. Bei Fragen zur Verarbeitung Ihrer Daten kontaktieren Sie uns bitte direkt über die Adresse im Abschnitt „Kontakt“ weiter unten.",
   "privacy_s2_title": "2. Welche Daten wir erheben",
   "privacy_s2_p1": "Wir erheben unterschiedliche Daten, je nachdem, ob Sie Valuon als Käufer oder als Händler nutzen.",
   "privacy_s2_h1": "Wenn Sie Käufer sind",
@@ -56,9 +56,9 @@
   "privacy_s5_i3": "Vercel — Website-Hosting und anonyme, cookielose Zugriffsstatistiken (Vercel Web Analytics)",
   "privacy_s5_i4": "Google (Google OAuth) — optionale Ein-Klick-Anmeldung und -Registrierung über Ihr Google-Konto",
   "privacy_s5_i5": "Telegram (@Valuonbot) — optionale Telefonnummern-Verifizierung sowie Sofortbenachrichtigungen zu Belegen und Garantien",
-  "privacy_s5_p2": "Wir geben Ihre Daten nicht an Werbenetzwerke weiter und verkaufen sie nicht an Dritte. Sollten künftig weitere Auftragsverarbeiter hinzukommen (z. B. ein E-Mail-Versanddienstleister), wird dieser Abschnitt vorab aktualisiert.",
+  "privacy_s5_p2": "Wir geben Ihre Daten nicht an Werbenetzwerke weiter und verkaufen sie nicht an Dritte. Sollten künftig neue Auftragsverarbeiter hinzukommen, wird dieser Abschnitt vorab aktualisiert.",
   "privacy_s5_h1": "Internationale Datenübermittlungen",
-  "privacy_s5_p3": "Zentrale personenbezogene Daten und hochgeladene Dateien werden auf Supabase-Servern in Deutschland gespeichert — physisch innerhalb des Europäischen Wirtschaftsraums (EWR). Bestimmte Drittanbieter-Auftragsverarbeiter (Cloudflare, Vercel, Google, Telegram) betreiben globale Infrastrukturen und können technische oder Authentifizierungsdaten außerhalb des EWR unter geeigneten DSGVO-Garantien verarbeiten, darunter EU-Standardvertragsklauseln (SCCs) und das EU–US Data Privacy Framework.",
+  "privacy_s5_p3": "Zentrale personenbezogene Daten und hochgeladene Dateien werden auf Supabase-Servern in Deutschland — physisch innerhalb des EWR — gespeichert. Bestimmte Drittanbieter (Cloudflare, Vercel, Resend, Google, Telegram) betreiben eine globale Infrastruktur und können technische Daten, E-Mail-Zustell- oder Authentifizierungsdaten außerhalb des EWR unter geeigneten DSGVO-Garantien (EU-Standardvertragsklauseln und EU-US Data Privacy Framework) verarbeiten.",
   "privacy_s6_title": "6. Wie lange wir Daten speichern",
   "privacy_s6_p1": "Kontoprofildaten, Artikel und hochgeladene persönliche Belege werden gespeichert, solange Ihr Konto aktiv ist. Bei Löschung Ihres Kontos werden personenbezogene Daten und hochgeladene Dateien sofort gelöscht und verschlüsselte Datenbank-Backups innerhalb von 30 Tagen bereinigt. Fiskalische Belegaufzeichnungen von Händlern werden gemäß geltendem Steuer- und Handelsrecht 7–10 Jahre aufbewahrt, wobei personenbezogene Kennungen des Käufers bei dessen Kontolöschung anonymisiert werden.",
   "privacy_s6_p2": "Temporäre Verifizierungstoken (z. B. Telegram-Telefonverknüpfung) verfallen und werden nach 15–30 Minuten automatisch gelöscht; Protokolle zum Missbrauchsschutz (gehashte IP-Ratenbegrenzungen) werden innerhalb von 24 Stunden automatisch gelöscht.",
@@ -93,5 +93,7 @@
   "footer_nav_dpa": "AVV (DSGVO)",
   "footer_copyright": "© 2026 Valuon. Alle Rechte vorbehalten.",
   "privacy_s7_regional": "Nutzer im Vereinigten Königreich und in den USA (Kalifornien): Nutzer im Vereinigten Königreich haben gleichwertige Rechte nach der UK GDPR und dem Data Protection Act 2018 (einschließlich Beschwerderecht beim ICO). Einwohner Kaliforniens haben nach dem CCPA/CPRA das Recht auf Auskunft, Berichtigung und Löschung — Valuon verkauft keine personenbezogenen Daten und gibt sie nicht für kontextübergreifende Werbung weiter.",
-  "skip_to_content": "Zum Inhalt springen"
+  "skip_to_content": "Zum Inhalt springen",
+  "privacy_s5_i6": "<strong>Resend</strong> — transaktionaler E-Mail-Versand digitaler Belege von Partnergeschäften",
+  "privacy_s5_i7": "<strong>Brevo (Sendinblue SAS, EU)</strong> — Authentifizierungs-E-Mails (Bestätigung, Passwort-Reset) und Fallback-Versand von Belegen"
 }

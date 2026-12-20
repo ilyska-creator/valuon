@@ -62,8 +62,8 @@
   "dpa_s6_r2_c3": "EU / Global Edge (EU-SCCs & DPF)",
   "dpa_s6_r3_c2": "Bot-Schutz (Turnstile) bei Anmelde- und Registrierungsformularen",
   "dpa_s6_r3_c3": "EU / Global Edge (EU-SCCs & DPF)",
-  "dpa_s6_r4_c2": "Optionale, vom Käufer initiierte Telefonverifizierung und Sofortbenachrichtigungen (@Valuonbot)",
-  "dpa_s6_r4_c3": "Wird nur genutzt, wenn der Käufer zustimmt",
+  "dpa_s6_r4_c2": "Primärer transaktionaler E-Mail-Versand digitaler Belege an Käufer (sofern Kunden-E-Mail angegeben)",
+  "dpa_s6_r4_c3": "EU / USA (EU-SCCs & DPF)",
   "dpa_s6_p2": "Valuon aktualisiert diese Seite und informiert mit angemessenem Vorlauf (nach Möglichkeit mindestens 14 Tage im Voraus), bevor ein zentraler Unterauftragsverarbeiter, der personenbezogene Kundendaten verarbeitet, hinzugefügt oder ersetzt wird, sodass der Händler aus wichtigen datenschutzrechtlichen Gründen widersprechen kann.",
   "dpa_s7_title": "7. Internationale Datenübermittlungen",
   "dpa_s7_p1": "Zentrale personenbezogene Daten, Belege und hochgeladene Anhänge werden innerhalb des Europäischen Wirtschaftsraums (Frankfurt am Main, Deutschland) gespeichert. Soweit ein ergänzender Infrastruktur-Unterauftragsverarbeiter technische Routing- oder Authentifizierungs-Metadaten außerhalb des EWR verarbeitet, erfolgt diese Übermittlung gemäß Kapitel V DSGVO auf Grundlage der Standardvertragsklauseln (SCCs) der Europäischen Kommission und/oder des EU–US Data Privacy Framework (DPF).",
@@ -86,5 +86,7 @@
   "footer_nav_terms": "Nutzungsbedingungen",
   "footer_copyright": "© 2026 Valuon. Alle Rechte vorbehalten.",
   "dpa_s6_telegram_note": "Optionale Verbraucher-Integration (Telegram Messenger): Telegram Messenger (Telegram FZ-LLC, VAE) ist kein verpflichtender Unterauftragsverarbeiter des Händlers und erhält keine Kundendaten im Auftrag des Händlers. Es handelt sich um eine optionale, vom Käufer selbst aktivierte Integration (@Valuonbot) auf Grundlage seiner ausdrücklichen Einwilligung nach Art. 49 Abs. 1 lit. a DSGVO für Telefonverifizierung und Sofortbenachrichtigungen, die jederzeit mit einem Klick in den Einstellungen getrennt werden kann.",
-  "skip_to_content": "Zum Inhalt springen"
+  "skip_to_content": "Zum Inhalt springen",
+  "dpa_s6_r5_c2": "Authentifizierungs-E-Mails und Fallback-Versand digitaler Belege per E-Mail",
+  "dpa_s6_r5_c3": "Europäische Union (Frankreich — DSGVO)"
 }

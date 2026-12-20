@@ -18,7 +18,7 @@
   "privacy_toc_10": "Kontakt",
   "privacy_s1_title": "1. Kes me oleme ja mis dokument see on",
   "privacy_s1_p1": "Valuon on digitaalsete kviitungite ja garantiide jälgimise teenus. Käesolev poliitika selgitab, milliseid isikuandmeid me kogume, kui kasutad Valuoni veebisaiti ja rakendust, miks, millisel õiguslikul alusel, kui kaua me neid säilitame ning millised õigused sul oma andmete suhtes on.",
-  "privacy_s1_p2": "Käesolev poliitika on koostatud vastavalt EL-i isikuandmete kaitse üldmäärusele (GDPR, määrus (EL) 2016/679). Oleme praegu varajases pilootfaasis — küsimuste korral võta meiega otse ühendust allpool jaotises \"Kontakt\" toodud aadressil.",
+  "privacy_s1_p2": "See poliitika on koostatud vastavalt EL-i isikuandmete kaitse üldmäärusele (GDPR, määrus (EL) 2016/679). Kui sul on küsimusi andmete töötlemise kohta, võta meiega otse ühendust allpool jaotises „Kontakt“ toodud aadressil.",
   "privacy_s2_title": "2. Milliseid andmeid me kogume",
   "privacy_s2_p1": "Kogume erinevaid andmeid sõltuvalt sellest, kas kasutad Valuoni ostjana või kaupmehena.",
   "privacy_s2_h1": "Kui oled ostja",
@@ -56,9 +56,9 @@
   "privacy_s5_i3": "Vercel — veebisaidi majutus ja anonüümne küpsistevaba külastusstatistika (Vercel Web Analytics)",
   "privacy_s5_i4": "Google (Google OAuth) — valikuline ühe klõpsuga sisselogimine ja registreerimine sinu Google'i kontoga",
   "privacy_s5_i5": "Telegram (@Valuonbot) — valikuline telefoninumbri kinnitamine ning kohesed kviitungi- ja garantiiteavitused",
-  "privacy_s5_p2": "Me ei jaga sinu andmeid reklaamivõrgustikega ega müü neid kolmandatele isikutele. Kui tulevikus lisatakse uusi töötlejaid (nt e-kirjade edastamise teenus), uuendatakse seda jaotist eelnevalt.",
+  "privacy_s5_p2": "Me ei jaga sinu andmeid reklaamivõrgustikega ega müü neid kolmandatele osapooltele. Kui tulevikus lisandub uusi volitatud töötlejaid, uuendame seda jaotist ette.",
   "privacy_s5_h1": "Rahvusvahelised andmeedastused",
-  "privacy_s5_p3": "Põhilised isikuandmed ja üleslaaditud failid salvestatakse Supabase'i serverites Saksamaal — füüsiliselt Euroopa Majanduspiirkonnas (EMP). Teatud kolmandast osapoolest töötlejad (Cloudflare, Vercel, Google, Telegram) haldavad globaalset taristut ja võivad töödelda tehnilisi või autentimisandmeid väljaspool EMP-d asjakohaste GDPR-i kaitsemeetmete, sealhulgas EL-i lepingu tüüptingimuste (SCC) ja EL–USA andmekaitseraamistiku alusel.",
+  "privacy_s5_p3": "Peamised isikuandmed ja üleslaaditud failid salvestatakse Supabase'i serverites Saksamaal — füüsiliselt EMP piires. Mõned kolmandast osapoolest töötlejad (Cloudflare, Vercel, Resend, Google, Telegram) kasutavad globaalset taristut ning võivad töödelda tehnilisi, e-posti kohaletoimetamise või autentimisandmeid väljaspool EMP-d sobivate GDPR-i kaitsemeetmete (EL-i lepingu tüüptingimused ja EL–USA andmekaitseraamistik) alusel.",
   "privacy_s6_title": "6. Kui kaua me andmeid säilitame",
   "privacy_s6_p1": "Konto profiiliandmeid, esemeid ja üles laaditud isiklikke tšekke säilitatakse seni, kuni konto on aktiivne. Konto kustutamisel kustutatakse isikuandmed ja üles laaditud failid kohe ning krüpteeritud varukoopiad puhastatakse 30 päeva jooksul. Kaupmeeste fiskaalseid tšekikirjeid säilitatakse 7–10 aastat vastavalt kehtivale maksu- ja raamatupidamisseadusele, kusjuures tarbija isikuandmed anonüümistatakse tema konto kustutamisel.",
   "privacy_s6_p2": "Ajutised kinnitustokenid (nt Telegrami telefoninumbri sidumine) aeguvad ja kustutatakse automaatselt 15–30 minuti järel; kuritarvituse vastased logid (räsitud IP piiranguloendurid) kustutatakse automaatselt 24 tunni jooksul.",
@@ -93,5 +93,7 @@
   "footer_nav_dpa": "DPA (GDPR)",
   "footer_copyright": "© 2026 Valuon. Kõik õigused kaitstud.",
   "privacy_s7_regional": "Ühendkuningriigi ja USA (California) elanikud: Ühendkuningriigi kasutajatel on samaväärsed õigused UK GDPR-i ja Data Protection Act 2018 alusel (ning õigus esitada kaebus ICO-le). California elanikel on CCPA/CPRA alusel õigus oma isikuandmetega tutvuda, neid parandada ja kustutada — Valuon ei müü ega jaga isikuandmeid käitumuslikuks reklaamiks.",
-  "skip_to_content": "Liigu sisu juurde"
+  "skip_to_content": "Liigu sisu juurde",
+  "privacy_s5_i6": "<strong>Resend</strong> — partnerpoodide väljastatud digitaalsete tšekkide tehingupõhine saatmine e-postiga",
+  "privacy_s5_i7": "<strong>Brevo (Sendinblue SAS, EL)</strong> — autentimiskirjad (kinnitus, parooli lähtestamine) ja tšekkide varusaatmine e-postiga"
 }
