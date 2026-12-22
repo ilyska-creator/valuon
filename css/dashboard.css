@@ -7864,6 +7864,10 @@ html.tg-miniapp .bottom-nav {
 .stat-card.is-filter-card[data-status-filter="warning"] { --kpi-accent: var(--warning); }
 .stat-card.is-filter-card[data-status-filter="expired"] { --kpi-accent: var(--error); }
 
+.stat-card.is-filter-card.is-visible {
+    transition-delay: 0ms;
+}
+
 .stat-card.is-filter-card:hover {
     border-color: var(--border-strong);
     transform: translateY(-1px);
