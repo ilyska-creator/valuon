@@ -1,18 +1,18 @@
-import { requireAuth } from './dashboard-auth.js?v=202612221900';
+import { requireAuth } from './dashboard-auth.js?v=202612221921';
 let _receiptGenMod = null;
 let _receiptGenPromise = null;
 function loadReceiptGenerator() {
     if (_receiptGenMod) return Promise.resolve(_receiptGenMod);
     if (!_receiptGenPromise) {
-        _receiptGenPromise = import('./receipt-generator.js?v=202612221900').then((mod) => {
+        _receiptGenPromise = import('./receipt-generator.js?v=202612221921').then((mod) => {
             _receiptGenMod = mod;
             return mod;
         });
     }
     return _receiptGenPromise;
 }
-import { escapeHtml, logError, pluralRu, copyTextToClipboard } from './security.js?v=202612221900';
-import { attachModalA11y } from './modal-a11y.js?v=202612221900';
+import { escapeHtml, logError, pluralRu, copyTextToClipboard } from './security.js?v=202612221921';
+import { attachModalA11y } from './modal-a11y.js?v=202612221921';
 import {
     normalizePhone,
     splitPhone,
@@ -26,10 +26,10 @@ import {
     escapeIlikePattern,
     quotePostgrestLiteral,
     fetchCurrentUserPhone
-} from './phone-utils.js?v=202612221900';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612221900';
-import { parseLocalDate } from './warranty-utils.js?v=202612221900';
-import { haptic, morphCopyButton, openQrFullscreen, attachHoldToConfirm, bindDelegatedHoldToConfirm } from './ui-effects.js?v=202612221900';
+} from './phone-utils.js?v=202612221921';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612221921';
+import { parseLocalDate } from './warranty-utils.js?v=202612221921';
+import { haptic, morphCopyButton, openQrFullscreen, attachHoldToConfirm, bindDelegatedHoldToConfirm } from './ui-effects.js?v=202612221921';
 
 const round2 = (v) => Math.round((v + Number.EPSILON) * 100) / 100;
 
@@ -1565,7 +1565,115 @@ async function initBusinessPanel() {
         }
 
         updateSubmitLabel();
+        syncTerminalLivePreview(items, gross);
     }
+
+    function syncTerminalLivePreview(items, gross) {
+        const card = document.getElementById('terminal-live-receipt');
+        if (!card) return;
+        const shopNameEl = document.getElementById('terminal-preview-shop-name');
+        const itemsWrap = document.getElementById('terminal-preview-items');
+        const subEl = document.getElementById('terminal-preview-sub');
+        const vatEl = document.getElementById('terminal-preview-vat');
+        const vatRowEl = document.getElementById('terminal-preview-vat-row');
+        const totEl = document.getElementById('terminal-preview-total');
+        const metaEl = document.getElementById('terminal-preview-meta');
+
+        if (shopNameEl) {
+            const liveName = document.getElementById('display-shop-name')?.textContent?.trim();
+            if (liveName && liveName !== 'Loading...') shopNameEl.textContent = liveName;
+        }
+
+        const gj = (window.getValuonLang ? window.getValuonLang() : 'en');
+        const t = window.businessTranslations?.[gj] || {};
+        const filled = (items || []).filter((it) => (it.itemName && it.itemName.trim()) || it.unitPrice > 0);
+        const vat = (items || []).reduce((s, it) => s + (it.vatAmount || 0), 0);
+        const net = Math.max(0, (gross || 0) - vat);
+
+        if (itemsWrap) {
+            if (!filled.length) {
+                const emp = escapeHtml(t.terminal_empty_items || (gj === 'ru' ? 'Добавьте позицию, чтобы увидеть чек' : 'Add an item to preview the receipt'));
+                itemsWrap.innerHTML = `<div class="terminal-live-empty">${emp}</div>`;
+            } else {
+                const dShort = t.days_short || (gj === 'ru' ? 'д' : 'd');
+                const mShort = t.months_short || (gj === 'ru' ? 'мес' : 'mo');
+                itemsWrap.innerHTML = filled.map((it) => {
+                    const name = escapeHtml((it.itemName || '').trim() || (gj === 'ru' ? 'Позиция' : 'Item'));
+                    const qtyPrefix = it.qty > 1 ? `<span class="terminal-live-qty">${it.qty}×</span> ` : '';
+                    let wChip = '';
+                    if (it.warrantyDays > 0) wChip = `<span class="terminal-live-w">${it.warrantyDays}${escapeHtml(dShort)}</span>`;
+                    else if (it.warrantyMonths > 0) wChip = `<span class="terminal-live-w">${it.warrantyMonths}${escapeHtml(mShort)}</span>`;
+                    return `
+                        <div class="terminal-live-item">
+                            <span class="terminal-live-item-name">${qtyPrefix}${name}${wChip}</span>
+                            <span class="terminal-live-item-price tabular-nums">${escapeHtml(fmtMoney(it.grossTotal || 0))}</span>
+                        </div>`;
+                }).join('');
+            }
+        }
+
+        if (subEl) subEl.textContent = fmtMoney(net);
+        if (vatEl) vatEl.textContent = fmtMoney(vat);
+        const vatLabelEl = document.getElementById('terminal-preview-vat-label');
+        if (vatLabelEl) vatLabelEl.textContent = (t.vat_word || (gj === 'ru' ? 'НДС' : 'VAT')).replace(/:\s*$/, '');
+        if (vatRowEl) vatRowEl.style.display = vat > 0 ? '' : 'none';
+        if (totEl) totEl.textContent = fmtMoney(gross || 0);
+
+        if (metaEl) {
+            const activeModeBtn = document.querySelector('#create-receipt-modal .contact-mode-btn.active');
+            const modeLabel = activeModeBtn ? activeModeBtn.textContent.trim() : 'Email';
+            const paySelect = document.getElementById('receipt-payment-method');
+            const payLabel = paySelect && paySelect.selectedOptions?.[0] ? paySelect.selectedOptions[0].textContent.trim() : '';
+            metaEl.textContent = [modeLabel, payLabel].filter(Boolean).join(' · ');
+        }
+    }
+
+    (function bindTerminalEnhancements() {
+        const isMac = /Mac|iPhone|iPad|iPod/i.test(navigator.platform || navigator.userAgent || '');
+        const searchKbd = document.getElementById('biz-search-kbd');
+        if (searchKbd) searchKbd.textContent = isMac ? '⌘K' : 'Ctrl K';
+
+        // Re-sync live preview when payment method or contact mode switches
+        document.getElementById('receipt-payment-method')?.addEventListener('change', () => updateTotalPreview());
+        document.querySelectorAll('#create-receipt-modal .contact-mode-btn').forEach((btn) => {
+            btn.addEventListener('click', () => setTimeout(() => updateTotalPreview(), 0));
+        });
+
+        // Global shortcuts: Cmd/Ctrl+K -> search receipts; N -> open Create Receipt modal (works on EN & RU layouts)
+        const isAnyModalVisible = () => Array.from(document.querySelectorAll('.modal-overlay')).some((el) => {
+            if (el.classList.contains('is-hidden')) return false;
+            const st = window.getComputedStyle(el);
+            return st.display !== 'none' && st.visibility !== 'hidden' && parseFloat(st.opacity || '1') > 0;
+        });
+
+        document.addEventListener('keydown', (e) => {
+            const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
+            const isTyping = tag === 'input' || tag === 'textarea' || tag === 'select' || e.target?.isContentEditable;
+            const modalOpen = isAnyModalVisible();
+
+            if ((e.metaKey || e.ctrlKey) && (e.code === 'KeyK' || String(e.key).toLowerCase() === 'k')) {
+                if (modalOpen) return;
+                const searchInput = document.getElementById('receipt-search-input');
+                if (!searchInput) return;
+                e.preventDefault();
+                const rect = searchInput.getBoundingClientRect();
+                if (rect.top < 0 || rect.bottom > window.innerHeight) {
+                    searchInput.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                }
+                searchInput.focus({ preventScroll: true });
+                searchInput.select?.();
+                return;
+            }
+
+            if (!isTyping && !modalOpen && !e.metaKey && !e.ctrlKey && !e.altKey && (e.code === 'KeyN' || String(e.key).toLowerCase() === 'n')) {
+                const openBtn = document.getElementById('open-create-receipt-btn');
+                if (openBtn && !openBtn.disabled && openBtn.offsetParent !== null) {
+                    e.preventDefault();
+                    openBtn.click();
+                }
+            }
+        });
+    })();
 
     function syncRowSplitSerialHint(row) {
         if (!row) return;
@@ -2890,11 +2998,8 @@ async function initBusinessPanel() {
         if (vatEl) vatEl.textContent = shop.tax_id || '—';
         if (addrEl) addrEl.textContent = shop.address || '—';
         if (countryEl) {
-            const flag = typeof window.countryFlag === 'function' ? window.countryFlag(shop.country) : '';
             const cName = typeof window.countryName === 'function' ? window.countryName(shop.country, uiLang) : (shop.country || '—');
-            countryEl.textContent = shop.country
-                ? (flag ? flag + ' ' + cName : cName)
-                : '—';
+            countryEl.textContent = shop.country ? cName : '—';
         }
         const currencyEl = document.getElementById('display-currency');
         if (currencyEl) {
@@ -4296,7 +4401,7 @@ async function initBusinessPanel() {
     document.getElementById('open-file-import-catalog-btn')?.addEventListener('click', async () => {
         if (!currentShop || !currentClient) return;
         try {
-            const { openCatalogFileImportModal } = await import('./catalog-import.js?v=202612221900');
+            const { openCatalogFileImportModal } = await import('./catalog-import.js?v=202612221921');
             openCatalogFileImportModal({
                 getShop: () => currentShop,
                 getClient: () => currentClient,
@@ -8562,7 +8667,7 @@ async function initBusinessPanel() {
                 }
             }
 
-            const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612221900');
+            const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612221921');
             const blob = buildXlsxBlob([
                 {
                     name: t.export_sheet_receipts || (currentLang !== 'ru' ? 'Receipts' : 'Чеки'),
@@ -9113,23 +9218,47 @@ async function initBusinessPanel() {
         return `${total}|${(rows || []).map(r => `${r.id}:${r.status || ''}:${r.refunded_amount || 0}:${r.claimed_at || ''}`).join(',')}`;
     }
 
-    function renderReceiptSkeletonCards(count = 3) {
-        return Array.from({ length: count }).map((_, idx) => `
-            <div class="receipt-card-skel" aria-hidden="true">
-                <div class="receipt-card-skel-top">
-                    <span class="api-skel-block" style="width:${92 + (idx % 2) * 18}px;height:15px;"></span>
-                    <span class="api-skel-block" style="width:74px;height:22px;border-radius:999px;"></span>
-                </div>
-                <div class="receipt-card-skel-mid">
-                    <span class="api-skel-block" style="width:${64 + (idx % 3) * 11}%;height:14px;"></span>
-                    <span class="api-skel-block" style="width:${42 + (idx % 2) * 14}%;height:11px;"></span>
-                </div>
-                <div class="receipt-card-skel-foot">
-                    <span class="api-skel-block" style="width:110px;height:12px;"></span>
-                    <span class="api-skel-block" style="width:72px;height:16px;"></span>
+    function renderReceiptSkeletonCards(count = 5) {
+        const t = bizT();
+        const rowsHtml = Array.from({ length: count }).map((_, idx) => `
+            <div class="receipt-ledger-item receipt-ledger-skel-item" aria-hidden="true">
+                <div class="receipt-ledger-summary receipt-ledger-skel-summary">
+                    <div class="ledger-col-receipt">
+                        <span class="api-skel-block" style="width:12px;height:12px;border-radius:3px;flex-shrink:0;"></span>
+                        <div style="display:flex;flex-direction:column;gap:6px;min-width:0;flex:1;">
+                            <span class="api-skel-block" style="width:${96 + (idx % 2) * 18}px;height:14px;"></span>
+                            <span class="api-skel-block" style="width:${132 + (idx % 3) * 24}px;height:11px;"></span>
+                        </div>
+                    </div>
+                    <div class="ledger-col-meta" style="display:flex;flex-direction:column;gap:6px;">
+                        <span class="api-skel-block" style="width:78px;height:13px;"></span>
+                        <span class="api-skel-block" style="width:46px;height:11px;"></span>
+                    </div>
+                    <div class="ledger-col-status">
+                        <span class="api-skel-block" style="width:62px;height:22px;border-radius:7px;"></span>
+                    </div>
+                    <div class="ledger-col-amount" style="display:flex;justify-content:flex-end;">
+                        <span class="api-skel-block" style="width:${68 + (idx % 2) * 14}px;height:15px;"></span>
+                    </div>
+                    <div class="ledger-col-actions" style="display:flex;justify-content:flex-end;gap:6px;">
+                        <span class="api-skel-block" style="width:74px;height:32px;border-radius:8px;"></span>
+                        <span class="api-skel-block" style="width:32px;height:32px;border-radius:8px;"></span>
+                        <span class="api-skel-block" style="width:88px;height:32px;border-radius:8px;"></span>
+                    </div>
                 </div>
             </div>
         `).join('');
+
+        return `
+            <div class="receipt-ledger-head" aria-hidden="true">
+                <span class="ledger-head-cell">${escapeHtml(t.ledger_col_receipt || 'Receipt / Customer')}</span>
+                <span class="ledger-head-cell">${escapeHtml(t.ledger_col_meta || 'Date & POS')}</span>
+                <span class="ledger-head-cell">${escapeHtml(t.ledger_col_status || 'Status')}</span>
+                <span class="ledger-head-cell is-right">${escapeHtml(t.ledger_col_amount || 'Amount')}</span>
+                <span class="ledger-head-cell is-right">${escapeHtml(t.ledger_col_actions || 'Actions')}</span>
+            </div>
+            <div class="receipt-ledger-body">${rowsHtml}</div>
+        `;
     }
 
     function applyReceiptsListToDOM(rows, total, { append = false, animateRows = true } = {}) {
@@ -9181,7 +9310,7 @@ async function initBusinessPanel() {
                     list.grid.style.display = '';
                     const filteredEmptyMsg = document.getElementById('no-filtered-receipts-msg');
                     if (filteredEmptyMsg) filteredEmptyMsg.style.display = 'none';
-                    list.grid.innerHTML = renderReceiptSkeletonCards(3);
+                    list.grid.innerHTML = renderReceiptSkeletonCards(5);
                 }, 110);
             }
         }

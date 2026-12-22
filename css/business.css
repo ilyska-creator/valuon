@@ -10646,3 +10646,527 @@ mark.search-hit {
         justify-content: center;
     }
 }
+
+/* ==========================================================================
+   STAGE 3 — Stripe Terminal × Linear Business Panel Layer
+   ========================================================================== */
+
+/* 1. Unified Shop Header Actions (Settings + API + Export in one place) */
+.content-header h1 {
+    font-size: 1.65rem;
+    font-weight: 700;
+    letter-spacing: -0.025em;
+}
+
+.shop-header-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-left: auto;
+    flex-wrap: wrap;
+}
+
+.shop-header-actions .btn-edit-shop-contacts,
+.shop-header-actions .shop-export-btn {
+    height: 36px;
+    padding: 0 12px;
+    border-radius: 9px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    margin: 0;
+}
+
+@media (max-width: 640px) {
+    .shop-header-actions {
+        width: 100%;
+        margin-left: 0;
+        margin-top: 8px;
+    }
+    .shop-header-actions .btn-edit-shop-contacts,
+    .shop-header-actions .shop-export-wrap {
+        flex: 1 1 auto;
+    }
+    .shop-header-actions .shop-export-btn {
+        width: 100%;
+        justify-content: center;
+    }
+}
+
+/* 2. Hairline Surfaces (Shop Card, Tool Widgets, Analytics) */
+.shop-info-card,
+.terminals-widget,
+.chart-section,
+.onboarding-card {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    box-shadow: var(--surface-specular), var(--shadow-sm);
+}
+
+.terminals-widget:hover {
+    border-color: var(--border-strong);
+    box-shadow: var(--surface-specular), var(--shadow-md);
+}
+
+.insight-card {
+    border-radius: 12px;
+    background: var(--bg-subtle);
+    border: 1px solid var(--border);
+}
+
+[data-theme="dark"] .insight-card {
+    background: rgba(255, 255, 255, 0.025);
+    border-color: var(--border);
+}
+
+/* 3. Compact Business KPI Strip (Matches Dashboard Apple Wallet × Linear) */
+.biz-kpi-strip.stats-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+}
+
+@media (max-width: 768px) {
+    .biz-kpi-strip.stats-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+    }
+}
+
+.biz-kpi-card.stat-card {
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: space-between;
+    gap: 6px;
+    padding: 13px 15px;
+    border-radius: 12px;
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    box-shadow: var(--surface-specular), var(--shadow-sm);
+    min-width: 0;
+}
+
+.biz-kpi-card .stat-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.biz-kpi-card .stat-label {
+    font-size: 0.78rem;
+    font-weight: 500;
+    color: var(--text-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.biz-kpi-card .stat-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 999px;
+    flex-shrink: 0;
+}
+
+.biz-kpi-card .stat-dot.is-blue { background: var(--primary); }
+.biz-kpi-card .stat-dot.is-orange { background: var(--warning); }
+.biz-kpi-card .stat-dot.is-green { background: var(--success); }
+.biz-kpi-card .stat-dot.is-purple { background: #8b5cf6; }
+
+.biz-kpi-card .stat-value {
+    font-family: var(--font-main);
+    font-variant-numeric: tabular-nums;
+    font-size: 1.48rem;
+    font-weight: 800;
+    line-height: 1.15;
+    letter-spacing: -0.025em;
+    color: var(--text-main);
+}
+
+/* 4. Keyboard Shortcut Badges (N & Cmd+K) */
+.biz-btn-kbd {
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    font-weight: 600;
+    line-height: 1;
+    padding: 2px 5px;
+    border-radius: 4px;
+    border: 1px solid currentColor;
+    opacity: 0.58;
+    margin-left: 2px;
+}
+
+.biz-search-box {
+    position: relative;
+}
+
+.biz-search-box .receipt-search-input {
+    padding-right: 54px;
+}
+
+.biz-search-kbd {
+    position: absolute;
+    right: 9px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    font-weight: 600;
+    line-height: 1;
+    padding: 3px 6px;
+    border-radius: 5px;
+    background: var(--bg-subtle);
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+    pointer-events: none;
+    transition: opacity 0.14s ease;
+}
+
+[data-theme="dark"] .biz-search-kbd {
+    background: rgba(255, 255, 255, 0.06);
+    border-color: rgba(255, 255, 255, 0.1);
+}
+
+.biz-search-box:focus-within .biz-search-kbd,
+.biz-search-box:has(.receipt-search-input:not(:placeholder-shown)) .biz-search-kbd {
+    opacity: 0;
+}
+
+@media (max-width: 768px) {
+    .biz-btn-kbd,
+    .biz-search-kbd {
+        display: none;
+    }
+    .biz-search-box .receipt-search-input {
+        padding-right: 36px;
+    }
+}
+
+/* 5. Split-Screen Stripe Terminal Checkout Modal */
+#create-receipt-modal .modal-content.max-w-2xl {
+    max-width: 1060px;
+    border-radius: 18px;
+    border: 1px solid var(--border);
+    box-shadow: var(--surface-specular), var(--shadow-xl);
+}
+
+.terminal-split-form {
+    display: grid;
+    grid-template-columns: minmax(0, 1.38fr) minmax(300px, 0.92fr);
+    gap: 22px;
+    align-items: start;
+}
+
+.terminal-form-col {
+    min-width: 0;
+}
+
+.terminal-preview-col {
+    position: sticky;
+    top: 0;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.terminal-sticky-footer {
+    position: static !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: none !important;
+    background: transparent !important;
+    box-shadow: none !important;
+}
+
+.terminal-sticky-footer .receipt-total-preview {
+    display: none;
+}
+
+.terminal-modal-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 0 !important;
+    padding: 0 !important;
+}
+
+.terminal-modal-actions .btn {
+    width: 100%;
+    height: 44px;
+    justify-content: center;
+}
+
+.terminal-live-card {
+    background: var(--bg-subtle);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    box-shadow: var(--surface-specular);
+}
+
+[data-theme="dark"] .terminal-live-card {
+    background: #0d0f13;
+    border-color: rgba(255, 255, 255, 0.08);
+}
+
+.terminal-live-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.terminal-live-shop {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.terminal-live-shop-name {
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: var(--text-main);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.terminal-live-tag {
+    font-family: var(--font-mono);
+    font-size: 0.66rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    color: var(--text-tertiary, var(--text-muted));
+}
+
+.terminal-live-crypto {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    font-weight: 600;
+    padding: 3px 7px;
+    border-radius: 6px;
+    background: color-mix(in srgb, var(--primary) 12%, transparent);
+    color: var(--primary);
+    flex-shrink: 0;
+}
+
+.terminal-live-divider {
+    border-top: 1px dashed var(--border-strong);
+}
+
+.terminal-live-items {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-height: 54px;
+    max-height: 220px;
+    overflow-y: auto;
+}
+
+.terminal-live-empty {
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    text-align: center;
+    padding: 14px 8px;
+}
+
+.terminal-live-item {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+    font-size: 0.82rem;
+}
+
+.terminal-live-item-name {
+    color: var(--text-main);
+    font-weight: 500;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.terminal-live-qty {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: var(--primary);
+}
+
+.terminal-live-w {
+    display: inline-block;
+    margin-left: 6px;
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    font-weight: 600;
+    padding: 1px 5px;
+    border-radius: 4px;
+    background: color-mix(in srgb, var(--success) 12%, transparent);
+    color: var(--success);
+}
+
+.terminal-live-item-price {
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--text-main);
+    flex-shrink: 0;
+}
+
+.terminal-live-totals {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
+}
+
+.terminal-live-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    font-size: 0.78rem;
+    color: var(--text-muted);
+}
+
+.terminal-live-row.is-total {
+    padding-top: 8px;
+    margin-top: 2px;
+    border-top: 1px solid var(--border);
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: var(--text-main);
+}
+
+.terminal-live-row.is-total strong {
+    font-family: var(--font-mono);
+    font-size: 1.05rem;
+}
+
+.terminal-live-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 10px;
+    border-radius: 9px;
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    font-size: 0.74rem;
+    color: var(--text-muted);
+}
+
+.terminal-live-ready {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-weight: 600;
+    color: var(--success);
+    white-space: nowrap;
+}
+
+.terminal-live-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 999px;
+    background: var(--success);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--success) 22%, transparent);
+}
+
+@media (max-width: 960px) {
+    #create-receipt-modal .modal-content.max-w-2xl {
+        max-width: 720px;
+    }
+    .terminal-split-form {
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 16px;
+    }
+    .terminal-form-col,
+    .terminal-preview-col,
+    .terminal-sticky-footer,
+    .terminal-sticky-footer .receipt-total-preview,
+    .terminal-modal-actions {
+        width: 100%;
+    }
+    .terminal-preview-col {
+        position: static;
+        padding-bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+    }
+    .terminal-live-card {
+        display: none;
+    }
+    .terminal-sticky-footer .receipt-total-preview {
+        display: flex;
+        margin-bottom: 12px;
+    }
+    .terminal-modal-actions {
+        flex-direction: column;
+        gap: 8px;
+    }
+    .terminal-modal-actions .btn {
+        width: 100%;
+        flex: none;
+    }
+}
+
+.receipt-ledger-skel-item {
+    pointer-events: none;
+}
+
+.receipt-ledger-skel-summary .ledger-col-receipt {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+/* 6. Clean 2x3 Warranty Preset Chips & Neutral Unit Toggle in Business POS */
+#create-receipt-modal .warranty-presets {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+}
+
+#create-receipt-modal .warranty-chip {
+    min-height: 29px;
+    padding: 4px 6px;
+    border-radius: 7px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    background: var(--bg-subtle);
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+}
+
+#create-receipt-modal .warranty-chip.is-selected {
+    border-color: color-mix(in srgb, var(--primary) 55%, transparent);
+    background: color-mix(in srgb, var(--primary) 14%, transparent) !important;
+    color: var(--primary) !important;
+    box-shadow: none;
+}
+
+#create-receipt-modal .warranty-unit-btn.is-active {
+    background: var(--card-bg);
+    color: var(--text-main);
+    box-shadow: var(--shadow-sm);
+}
+
+[data-theme="dark"] #create-receipt-modal .warranty-unit-btn.is-active {
+    background: rgba(255, 255, 255, 0.14);
+    color: #ffffff;
+}
+
+/* 7. Receipt number monospace */
+.modal-success-number,
+.receipt-success-number {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+}
