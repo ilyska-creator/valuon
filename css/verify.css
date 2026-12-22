@@ -185,8 +185,8 @@ html.verify-auto-hash .verify-recent-section,
 }
 
 [data-theme="dark"] .verify-recent-item {
-    background: #111111;
-    border-color: rgba(255, 255, 255, 0.09);
+    background: var(--card-bg);
+    border-color: var(--border);
 }
 
 .verify-recent-item:hover {
@@ -2511,9 +2511,9 @@ html.verify-modal-open {
 }
 
 [data-theme="dark"] .verify-claim-modal {
-    background: #111111;
-    border-color: #222222;
-    box-shadow: 0 32px 72px -18px rgba(0, 0, 0, 0.85);
+    background: var(--surface-elevated);
+    border-color: var(--border);
+    box-shadow: var(--surface-specular), 0 32px 72px -18px rgba(0, 0, 0, 0.85);
 }
 
 .verify-claim-modal-overlay.is-open .verify-claim-modal {

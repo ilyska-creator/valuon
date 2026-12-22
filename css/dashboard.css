@@ -6,7 +6,7 @@ html {
     display: flex;
     min-height: 100vh;
     min-height: 100dvh;
-    background-color: var(--light);
+    background-color: var(--bg-body);
 }
 
 [data-theme="dark"] .dashboard-body {
@@ -77,12 +77,12 @@ html:not([data-theme="dark"]) .bottom-nav {
 }
 
 [data-theme="dark"] .bottom-nav {
-    background: rgba(0, 0, 0, 0.3);
+    background: rgba(17, 19, 23, 0.78);
     border-color: rgba(255, 255, 255, 0.08);
     box-shadow:
-        0px 2px 4px rgba(0, 0, 0, 0.1),
-        0px 8px 24px rgba(0, 0, 0, 0.15),
-        0 0 0 1px rgba(255, 255, 255, 0.04) inset;
+        0px 2px 4px rgba(0, 0, 0, 0.2),
+        0px 8px 24px rgba(0, 0, 0, 0.35),
+        inset 0 1px 0 rgba(255, 255, 255, 0.06);
 }
 
 .bottom-nav-item {
@@ -209,8 +209,8 @@ html:not([data-theme="dark"]) .bottom-nav {
 }
 
 [data-theme="dark"] .more-menu-card {
-    background: #111111;
-    border-color: rgba(255, 255, 255, 0.08);
+    background: var(--card-bg);
+    border-color: var(--border);
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -902,7 +902,7 @@ html:not([data-theme="dark"]) .bottom-nav {
 }
 
 [data-theme="dark"] .content-header {
-    background: rgba(0, 0, 0, 0.68);
+    background: rgba(9, 10, 12, 0.78);
     border-bottom-color: rgba(255, 255, 255, 0.06);
 }
 
@@ -915,22 +915,6 @@ html:not([data-theme="dark"]) .bottom-nav {
 
 [data-theme="dark"] .content-header h1 {
     color: var(--text-main);
-}
-
-#add-item-btn {
-    animation: pulseAddBtn 2.5s ease-in-out 3;
-}
-
-@keyframes pulseAddBtn {
-
-    0%,
-    100% {
-        box-shadow: 0 4px 14px rgba(59, 130, 246, 0.4);
-    }
-
-    50% {
-        box-shadow: 0 4px 24px rgba(59, 130, 246, 0.55), 0 0 0 6px rgba(59, 130, 246, 0.1);
-    }
 }
 
 .stats-grid {
@@ -1033,7 +1017,7 @@ html:not([data-theme="dark"]) .bottom-nav {
 }
 
 .items-section {
-    background: var(--light);
+    background: var(--bg-body);
 }
 
 [data-theme="dark"] .items-section {
@@ -7154,8 +7138,8 @@ html.tg-miniapp .cookie-banner {
 }
 
 [data-theme="dark"] .mobile-back-more-btn {
-    background: #111111;
-    border-color: rgba(255, 255, 255, 0.1);
+    background: var(--card-bg);
+    border-color: var(--border);
 }
 
 @media (max-width: 900px) {

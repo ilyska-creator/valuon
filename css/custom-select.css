@@ -92,10 +92,10 @@ select.custom-select {
 .custom-select-dropdown {
     position: fixed;
     z-index: var(--z-picker, 20000);
-    background: var(--card-bg);
-    border: 1px solid var(--border);
+    background: var(--surface-elevated, var(--card-bg));
+    border: 1px solid var(--border-strong, var(--border));
     border-radius: var(--radius-md);
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+    box-shadow: var(--surface-specular), var(--shadow-lg);
     max-height: 240px;
     overflow: hidden;
     display: none;

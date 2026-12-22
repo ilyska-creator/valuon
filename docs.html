@@ -38,40 +38,47 @@
     </script>
     <style>
         :root {
-            --bg: #f8fafc;
+            --bg: #f7f7f8;
             --card: #ffffff;
-            --subtle: #f1f5f9;
-            --border: #e2e8f0;
-            --text: #0f172a;
-            --muted: #64748b;
+            --subtle: #f1f2f5;
+            --border: rgba(15, 23, 42, 0.09);
+            --text: #0f1115;
+            --muted: #525866;
             --primary: #2563eb;
             --primary-hover: #1d4ed8;
             --primary-soft: rgba(37, 99, 235, 0.1);
-            --ok: #10b981;
-            --ok-soft: rgba(16, 185, 129, 0.14);
-            --warn: #f59e0b;
-            --err: #ef4444;
-            --code-bg: #0b0f19;
-            --code-header: #111827;
-            --code-border: #1e293b;
+            --cta-bg: #0f1115;
+            --cta-hover: #232732;
+            --cta-text: #ffffff;
+            --ok: #16a34a;
+            --ok-soft: rgba(22, 163, 74, 0.12);
+            --warn: #d97706;
+            --err: #dc2626;
+            --code-bg: #0d0f14;
+            --code-header: #14171f;
+            --code-border: rgba(255, 255, 255, 0.08);
             --code-text: #e2e8f0;
-            --shadow: 0 1px 3px rgba(15, 23, 42, 0.05), 0 8px 24px rgba(15, 23, 42, 0.04);
+            --shadow: 0 1px 2px rgba(15, 23, 42, 0.05), 0 8px 24px -10px rgba(15, 23, 42, 0.07);
         }
         [data-theme="dark"] {
-            --bg: #000000;
-            --card: #111111;
-            --subtle: #181818;
-            --border: #222222;
-            --text: #ffffff;
-            --muted: #a1a1aa;
-            --primary: #3b82f6;
-            --primary-hover: #60a5fa;
-            --primary-soft: rgba(59, 130, 246, 0.16);
-            --ok-soft: rgba(16, 185, 129, 0.16);
-            --code-bg: #080808;
-            --code-header: #141414;
-            --code-border: #222222;
-            --shadow: 0 4px 20px rgba(0, 0, 0, 0.6);
+            --bg: #090a0c;
+            --card: #111317;
+            --subtle: #1a1d24;
+            --border: rgba(255, 255, 255, 0.08);
+            --text: #f3f4f6;
+            --muted: #9ca3af;
+            --primary: #5e8bff;
+            --primary-hover: #7da2ff;
+            --primary-soft: rgba(94, 139, 255, 0.14);
+            --cta-bg: #f3f4f6;
+            --cta-hover: #ffffff;
+            --cta-text: #090a0c;
+            --ok: #22c55e;
+            --ok-soft: rgba(34, 197, 94, 0.14);
+            --code-bg: #0b0d11;
+            --code-header: #14171d;
+            --code-border: rgba(255, 255, 255, 0.08);
+            --shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 12px 32px -12px rgba(0, 0, 0, 0.72);
         }
         * { box-sizing: border-box; }
         html { scroll-behavior: smooth; }
@@ -148,11 +155,11 @@
         .btn:hover { border-color: var(--primary); text-decoration: none; }
         .btn:active { transform: scale(0.97); }
         .btn-primary {
-            background: var(--primary);
-            border-color: var(--primary);
-            color: #ffffff;
+            background: var(--cta-bg);
+            border-color: var(--cta-bg);
+            color: var(--cta-text);
         }
-        .btn-primary:hover { background: var(--primary-hover); border-color: var(--primary-hover); }
+        .btn-primary:hover { background: var(--cta-hover); border-color: var(--cta-hover); }
 
         /* Layout */
         .layout {
@@ -2129,8 +2136,8 @@ Data: (JSON payload from Issue Receipt section above)</pre>
             })();
         })();
     </script>
-    <script defer src="js/pwa.js?v=202612201406"></script>
-    <script defer src="js/cookie-banner.js?v=202612201406"></script>
+    <script defer src="js/pwa.js?v=202612221804"></script>
+    <script defer src="js/cookie-banner.js?v=202612221804"></script>
     <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
     <script defer src="/_vercel/insights/script.js"></script>
 </body>
