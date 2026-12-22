@@ -5678,3 +5678,19 @@ main#main-content:focus {
     background: var(--bg-subtle);
     transform: translateY(-1px);
 }
+
+/* Crisp Lucide SVG Icon Base (.v-icon) */
+.v-icon {
+    width: 1.05em;
+    height: 1.05em;
+    display: inline-block;
+    vertical-align: -0.15em;
+    flex-shrink: 0;
+    stroke: currentColor;
+    fill: none;
+}
+
+.btn .v-icon {
+    width: 1.08em;
+    height: 1.08em;
+}

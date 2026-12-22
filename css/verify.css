@@ -4061,3 +4061,14 @@ html:not([data-theme="dark"]) .verify-item-li {
 html:not([data-theme="dark"]) .verify-ambient-layer {
     opacity: 0.45;
 }
+
+.verify-tab .v-icon {
+    display: block;
+    margin: 0 auto 4px;
+    width: 18px;
+    height: 18px;
+}
+
+.verify-tab.active .v-icon {
+    color: var(--primary);
+}

@@ -8941,3 +8941,66 @@ html.tg-miniapp .bottom-nav {
         border-radius: 14px;
     }
 }
+
+/* Lucide .v-icon parity with <i> selectors in Dashboard */
+.sidebar-nav .nav-item > .v-icon:first-child {
+    width: 18px;
+    height: 18px;
+    flex-shrink: 0;
+    opacity: 0.82;
+    transition: opacity 0.16s ease, transform 0.16s ease;
+}
+
+.sidebar-nav .nav-item.active > .v-icon:first-child {
+    opacity: 1;
+}
+
+.sidebar-menu-item > .v-icon {
+    width: 28px;
+    height: 28px;
+    padding: 6px;
+    border-radius: 8px;
+    background: rgba(148, 163, 184, 0.12);
+    color: var(--text-muted);
+    flex-shrink: 0;
+    box-sizing: border-box;
+    transition: background-color 0.15s ease, color 0.15s ease, transform 0.16s ease;
+}
+
+.sidebar-menu-item:hover > .v-icon {
+    background: rgba(59, 130, 246, 0.14);
+    color: var(--primary);
+    transform: scale(1.04);
+}
+
+.sidebar-menu-item.is-danger > .v-icon {
+    background: rgba(239, 68, 68, 0.12);
+    color: var(--error);
+}
+
+.bottom-nav-item .v-icon {
+    width: 19px;
+    height: 19px;
+    transition: color 0.2s, transform 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.bottom-nav-item:active .v-icon {
+    transform: scale(0.9);
+}
+
+.settings-section h2 .v-icon {
+    width: 28px;
+    height: 28px;
+    padding: 6px;
+    border-radius: 8px;
+    background: var(--bg-subtle);
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+    box-sizing: border-box;
+}
+
+.settings-section.danger-zone h2 .v-icon {
+    background: rgba(239, 68, 68, 0.1);
+    border-color: rgba(239, 68, 68, 0.22);
+    color: var(--error);
+}
