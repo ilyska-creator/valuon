@@ -8865,3 +8865,79 @@ html.tg-miniapp .bottom-nav {
         font-size: 0.8rem;
     }
 }
+
+/* 9. Settings — Apple Settings × Linear Preferences Style */
+.settings-container {
+    gap: 16px;
+}
+
+.settings-section {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 22px 24px;
+    box-shadow: var(--surface-specular), var(--shadow-sm);
+}
+
+.settings-section h2 {
+    font-size: 0.96rem;
+    font-weight: 700;
+    letter-spacing: -0.015em;
+    margin-bottom: 18px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border);
+}
+
+.settings-section h2 i {
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    background: var(--bg-subtle);
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+    font-size: 0.82rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.settings-section .user-id-input {
+    font-family: var(--font-mono);
+    font-size: 0.82rem;
+    background: var(--bg-subtle);
+}
+
+.settings-section input[type="email"],
+.settings-section input[type="text"],
+.settings-section input[type="tel"],
+.settings-section input[type="password"] {
+    border-radius: 10px;
+}
+
+.settings-section .btn-sm {
+    border-radius: 9px;
+    height: 36px;
+    padding: 0 13px;
+    font-size: 0.82rem;
+}
+
+.settings-section.danger-zone {
+    border-color: rgba(239, 68, 68, 0.24);
+}
+
+[data-theme="dark"] .settings-section.danger-zone {
+    border-color: rgba(239, 68, 68, 0.28);
+}
+
+.settings-section.danger-zone h2 i {
+    background: rgba(239, 68, 68, 0.1);
+    border-color: rgba(239, 68, 68, 0.22);
+    color: var(--error);
+}
+
+@media (max-width: 768px) {
+    .settings-section {
+        padding: 18px 16px;
+        border-radius: 14px;
+    }
+}

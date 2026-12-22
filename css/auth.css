@@ -2525,3 +2525,89 @@ html.tg-miniapp .auth-divider,
 html.tg-miniapp .back-link {
     display: none !important;
 }
+
+/* ==========================================================================
+   Linear × Apple Hairline Auth Layer (login / register / reset-password)
+   ========================================================================== */
+
+/* Replace loud multi-color drifting orbs with architectural 48px hairline grid */
+.auth-body:not(.verify-body)::before {
+    inset: 0;
+    background-image:
+        linear-gradient(to right, rgba(15, 23, 42, 0.045) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(15, 23, 42, 0.045) 1px, transparent 1px);
+    background-size: 48px 48px;
+    background-repeat: repeat;
+    -webkit-mask-image: radial-gradient(ellipse 75% 65% at 50% 42%, #000 20%, transparent 100%);
+    mask-image: radial-gradient(ellipse 75% 65% at 50% 42%, #000 20%, transparent 100%);
+    animation: none;
+}
+
+[data-theme="dark"] .auth-body:not(.verify-body)::before {
+    background-image:
+        linear-gradient(to right, rgba(255, 255, 255, 0.045) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255, 255, 255, 0.045) 1px, transparent 1px);
+}
+
+.auth-body:not(.verify-body)::after {
+    inset: 0;
+    background-image: radial-gradient(640px circle at 50% 28%, rgba(37, 99, 235, 0.09), transparent 64%);
+    animation: none;
+}
+
+[data-theme="dark"] .auth-body:not(.verify-body)::after {
+    background-image: radial-gradient(680px circle at 50% 28%, rgba(94, 139, 255, 0.12), transparent 64%);
+}
+
+/* Crisp hairline Auth Card */
+.auth-card {
+    border-radius: 18px;
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    box-shadow: var(--surface-specular), var(--shadow-lg);
+}
+
+[data-theme="dark"] .auth-card {
+    background: var(--card-bg);
+    border-color: var(--border);
+    box-shadow: var(--surface-specular), 0 24px 60px -16px rgba(0, 0, 0, 0.72);
+}
+
+/* Unified Segmented Login Mode Tabs (Email / Phone) */
+.auth-mode-tabs {
+    background: var(--light);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+}
+
+[data-theme="dark"] .auth-mode-tabs {
+    background: rgba(255, 255, 255, 0.04);
+    border-color: rgba(255, 255, 255, 0.08);
+}
+
+.auth-mode-indicator {
+    background: var(--card-bg);
+    box-shadow: var(--shadow-sm);
+    border-radius: var(--radius-sm);
+}
+
+[data-theme="dark"] .auth-mode-indicator {
+    background: rgba(255, 255, 255, 0.11);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 1px 4px rgba(0, 0, 0, 0.28);
+}
+
+/* Clean hairline OAuth buttons & inputs */
+.auth-card input[type="email"],
+.auth-card input[type="password"],
+.auth-card input[type="text"],
+.auth-card input[type="tel"] {
+    border-radius: 10px;
+}
+
+.oauth-btn,
+.google-btn,
+.telegram-btn {
+    border-radius: 10px;
+    border-color: var(--border-strong);
+    box-shadow: var(--surface-specular), var(--shadow-sm);
+}
