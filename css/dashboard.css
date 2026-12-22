@@ -8979,13 +8979,32 @@ html.tg-miniapp .bottom-nav {
 }
 
 .bottom-nav-item .v-icon {
-    width: 19px;
-    height: 19px;
-    transition: color 0.2s, transform 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+    width: 22px;
+    height: 22px;
+    stroke-width: 1.9;
+    transition: color 0.2s, stroke-width 0.16s ease, transform 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.bottom-nav-item.active .v-icon {
+    stroke-width: 2.15;
 }
 
 .bottom-nav-item:active .v-icon {
     transform: scale(0.9);
+}
+
+.bottom-nav-item .icon-badge-wrap {
+    width: 22px;
+    height: 22px;
+}
+
+.bottom-nav-item .nav-badge {
+    top: -4px;
+    right: -8px;
+    min-width: 16px;
+    height: 16px;
+    font-size: 9.5px;
+    padding: 0 4px;
 }
 
 .settings-section h2 .v-icon {
