@@ -439,5 +439,6 @@
     "link_hint_prefilled": "Aus verknüpften Artikeln vorausgefüllt — jedes Feld bleibt bearbeitbar",
     "receipt_linked_items_label": "Artikel",
     "view_mode_grid": "Kartenansicht",
-    "view_mode_list": "Listenansicht"
+    "view_mode_list": "Listenansicht",
+    "notif_mark_read": "Als gelesen markieren"
 }

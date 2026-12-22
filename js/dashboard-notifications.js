@@ -1,7 +1,8 @@
-import { requireAuth, getCurrentProfile } from './dashboard-auth.js?v=202612221851';
-import { escapeHtml, logError } from './security.js?v=202612221851';
-import { calculateDaysLeft, parseLocalDate } from './warranty-utils.js?v=202612221851';
-import { collapseAndRemove, haptic, pulseHighlight, ringNotificationBell } from './ui-effects.js?v=202612221851';
+import { requireAuth, getCurrentProfile } from './dashboard-auth.js?v=202612221900';
+import { escapeHtml, logError } from './security.js?v=202612221900';
+import { calculateDaysLeft, parseLocalDate } from './warranty-utils.js?v=202612221900';
+import { collapseAndRemove, haptic, pulseHighlight, ringNotificationBell } from './ui-effects.js?v=202612221900';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612221900';
 
 function getNotifLang() {
     return (window.getValuonLang ? window.getValuonLang() : 'en');
@@ -473,6 +474,8 @@ function renderNotificationsList(container) {
                 </div>`;
         }
 
+        const markReadTitle = escapeHtml(t.notif_mark_read || (lang === 'ru' ? 'Отметить прочитанным' : 'Mark as read'));
+
         return `
         <div class="notification-card ${n.cardClass} ${n.isUnread ? 'is-unread' : 'is-read'}" role="button" tabindex="0" data-notif-id="${escapeHtml(n.id)}" data-notif-type="${escapeHtml(nType)}" data-entity-type="${escapeHtml(eType)}" data-entity-id="${escapeHtml(eId)}" data-receipt-id="${escapeHtml(rId)}">
             <div class="notif-icon"><i class="fa-solid ${n.icon}"></i></div>
@@ -482,10 +485,15 @@ function renderNotificationsList(container) {
                 ${n.date ? `<span class="notif-time">${n.date}</span>` : ''}
                 ${actionsHtml}
             </div>
-            ${n.isUnread ? '<span class="notif-unread-dot" aria-hidden="true"></span>' : ''}
-            <button type="button" class="notif-dismiss-btn" data-notif-dismiss="${escapeHtml(n.id)}" title="${dismissTitle}" aria-label="${dismissTitle}">
-                <i class="fa-solid fa-xmark" aria-hidden="true"></i>
-            </button>
+            <div class="notif-side-controls">
+                ${n.isUnread ? `<span class="notif-unread-dot" aria-hidden="true"></span>
+                <button type="button" class="notif-read-btn" data-notif-mark-read="${escapeHtml(n.id)}" title="${markReadTitle}" aria-label="${markReadTitle}">
+                    <i class="fa-solid fa-check" aria-hidden="true"></i>
+                </button>` : ''}
+                <button type="button" class="notif-dismiss-btn" data-notif-dismiss="${escapeHtml(n.id)}" title="${dismissTitle}" aria-label="${dismissTitle}">
+                    <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+                </button>
+            </div>
         </div>
     `;
     }).join('');
@@ -527,7 +535,7 @@ function bindNotificationActions(container) {
         }
     };
 
-    const markOneRead = (id) => {
+    const markOneRead = (id, cardEl = null) => {
         if (!id || !cachedClient) return;
         const target = cachedNotifications.find(n => n.id === id);
         if (!target || target.read_at) return;
@@ -536,7 +544,36 @@ function bindNotificationActions(container) {
         if (cachedTotalDbUnread !== null) {
             cachedTotalDbUnread = Math.max(0, cachedTotalDbUnread - 1);
         }
-        renderNotificationsList(container);
+        const loadedUnread = cachedNotifications.filter(n => !n.read_at).length;
+        const dbUnread = cachedTotalDbUnread !== null ? Math.max(loadedUnread, cachedTotalDbUnread) : loadedUnread;
+        const pwaBonus = getActivePwaPromptMode() ? 1 : 0;
+        updateNotifBadge(dbUnread + pwaBonus, dbUnread);
+
+        const card = cardEl || container.querySelector(`.notification-card[data-notif-id="${CSS.escape(String(id))}"]`);
+        if (card) {
+            if (currentNotifFilter === 'unread') {
+                card.classList.add('is-marking-read');
+                setTimeout(() => {
+                    collapseAndRemove(card, () => {
+                        renderNotificationsList(container);
+                    });
+                }, 130);
+            } else {
+                card.classList.remove('is-unread');
+                card.classList.add('is-read', 'is-just-read');
+                const readBtn = card.querySelector('.notif-read-btn');
+                const dot = card.querySelector('.notif-unread-dot');
+                if (readBtn) readBtn.disabled = true;
+                setTimeout(() => {
+                    readBtn?.remove();
+                    dot?.remove();
+                    card.classList.remove('is-just-read');
+                }, 300);
+            }
+        } else {
+            renderNotificationsList(container);
+        }
+
         cachedClient
             .from('notifications')
             .update({ read_at: nowIso })
@@ -547,6 +584,29 @@ function bindNotificationActions(container) {
     };
 
     const filterBar = document.getElementById('notif-filter-bar');
+    const filterIndicator = document.getElementById('notif-filter-indicator');
+    const notifFilterIndicator = (filterBar && filterIndicator)
+        ? createSegmentedIndicator(filterBar, filterIndicator, {
+            itemSelector: '.notif-filter-chip',
+            activeClass: 'active'
+        })
+        : null;
+
+    if (notifFilterIndicator) {
+        const notifView = document.getElementById('view-notifications');
+        if (notifView) {
+            new MutationObserver(() => {
+                if (notifView.classList.contains('active')) {
+                    requestAnimationFrame(() => notifFilterIndicator.update(true));
+                }
+            }).observe(notifView, { attributes: true, attributeFilter: ['class'] });
+        }
+        window.addEventListener('lang-changed', () => {
+            requestAnimationFrame(() => notifFilterIndicator.update(true));
+        });
+        requestAnimationFrame(() => notifFilterIndicator.update(true));
+    }
+
     filterBar?.addEventListener('click', (e) => {
         const chip = e.target.closest('[data-notif-filter]');
         if (!chip) return;
@@ -559,7 +619,15 @@ function bindNotificationActions(container) {
             el.classList.toggle('active', active);
             el.setAttribute('aria-selected', String(active));
         });
+        notifFilterIndicator?.update(false);
         renderNotificationsList(container);
+        container.classList.remove('is-tab-switching');
+        void container.offsetWidth;
+        container.classList.add('is-tab-switching');
+        clearTimeout(container._tabSwitchTimer);
+        container._tabSwitchTimer = setTimeout(() => {
+            container.classList.remove('is-tab-switching');
+        }, 220);
     });
 
     // Mobile swipe-left to dismiss
@@ -638,6 +706,16 @@ function bindNotificationActions(container) {
     container.addEventListener('click', async (e) => {
         if (!cachedClient) return;
 
+        const markReadBtn = e.target.closest('[data-notif-mark-read]');
+        if (markReadBtn) {
+            e.stopPropagation();
+            const id = markReadBtn.getAttribute('data-notif-mark-read');
+            const cardEl = markReadBtn.closest('.notification-card');
+            haptic(8);
+            markOneRead(id, cardEl);
+            return;
+        }
+
         const calBtn = e.target.closest('[data-notif-calendar]');
         if (calBtn) {
             e.stopPropagation();
@@ -647,7 +725,7 @@ function bindNotificationActions(container) {
             haptic(10);
             markOneRead(id);
             try {
-                const { downloadICS } = await import('./calendar-export.js?v=202612221851');
+                const { downloadICS } = await import('./calendar-export.js?v=202612221900');
                 downloadICS({
                     name: row.payload.item_name || 'Item',
                     warranty_end_date: row.payload.warranty_end_date,
@@ -668,7 +746,7 @@ function bindNotificationActions(container) {
                 receiptsNav.click();
                 const loadMod = typeof window.__valuonLoadReceipts === 'function'
                     ? window.__valuonLoadReceipts()
-                    : import('./receipts.js?v=202612221851');
+                    : import('./receipts.js?v=202612221900');
                 loadMod
                     .then((m) => m.highlightReceiptCard(receiptId))
                     .catch((err) => logError('notif:openReceipt', err));
@@ -729,7 +807,7 @@ function bindNotificationActions(container) {
                 ? Notification.requestPermission()
                 : Promise.resolve('denied');
             if (btnEl) btnEl.disabled = true;
-            import('./push-helper.js?v=202612221851')
+            import('./push-helper.js?v=202612221900')
                 .then(({ subscribeWebPush }) => subscribeWebPush(cachedClient, cachedUserId, lang, { permissionPromise: permPromise }))
                 .then((res) => {
                     if (res?.ok) {

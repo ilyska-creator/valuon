@@ -439,5 +439,6 @@
     "link_hint_prefilled": "Данные подставлены из выбранных товаров — можно отредактировать вручную",
     "receipt_linked_items_label": "Товары",
     "view_mode_grid": "Карточки",
-    "view_mode_list": "Список"
+    "view_mode_list": "Список",
+    "notif_mark_read": "Отметить прочитанным"
 }

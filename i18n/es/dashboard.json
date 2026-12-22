@@ -439,5 +439,6 @@
     "link_hint_prefilled": "Rellenado desde los artículos vinculados — puedes editar cualquier campo",
     "receipt_linked_items_label": "Artículos",
     "view_mode_grid": "Vista tarjetas",
-    "view_mode_list": "Vista lista"
+    "view_mode_list": "Vista lista",
+    "notif_mark_read": "Marcar como leído"
 }

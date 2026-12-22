@@ -439,5 +439,6 @@
     "link_hint_prefilled": "Eeltäidetud seotud toodetest — kõiki välju saab muuta",
     "receipt_linked_items_label": "Tooted",
     "view_mode_grid": "Kaardivaade",
-    "view_mode_list": "Loendivaade"
+    "view_mode_list": "Loendivaade",
+    "notif_mark_read": "Märgi loetuks"
 }

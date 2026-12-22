@@ -439,5 +439,6 @@
     "link_hint_prefilled": "Pré-rempli depuis les articles liés — tous les champs restent modifiables",
     "receipt_linked_items_label": "Articles",
     "view_mode_grid": "Vue cartes",
-    "view_mode_list": "Vue liste"
+    "view_mode_list": "Vue liste",
+    "notif_mark_read": "Marquer comme lu"
 }

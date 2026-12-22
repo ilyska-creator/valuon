@@ -439,5 +439,6 @@
     "link_hint_prefilled": "Pre-filled from linked items — you can edit any field",
     "receipt_linked_items_label": "Items",
     "view_mode_grid": "Cards",
-    "view_mode_list": "List"
+    "view_mode_list": "List",
+    "notif_mark_read": "Mark as read"
 }
