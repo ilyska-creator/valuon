@@ -7,7 +7,7 @@
     <meta name="robots" content="noindex, nofollow">
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
     <script>(function(){var L=["en","et","de","fr","es","ru"];function n(v){var c=String(v||"").toLowerCase().split(/[-_]/)[0];return L.indexOf(c)!==-1?c:"";}function d(){try{var a=(navigator.languages&&navigator.languages.length)?navigator.languages:[navigator.language||""];for(var i=0;i<a.length;i++){var m=n(a[i]);if(m)return m;}}catch(_){}return"en";}function g(){try{var s=n(localStorage.getItem("valuon-lang"));if(s)return s;}catch(_){}return d();}window.getValuonLang=g;try{document.documentElement.lang=g();}catch(_){}})();</script>
-    <script defer src="js/i18n.js?v=202612221804" data-i18n-ns="dashboard"></script>
+    <script defer src="js/i18n.js?v=202612221851" data-i18n-ns="dashboard"></script>
     <title>Valuon — My Items</title>
     <meta name="description"
         content="Valuon — Personal dashboard for tracking purchases, warranties, and verified digital receipts.">
@@ -27,11 +27,11 @@
     <link rel="icon" href="/favicon.ico" sizes="any">
     <link rel="icon" type="image/png" sizes="48x48" href="/assets/icons/favicon-48.png">
     <link rel="icon" type="image/png" sizes="192x192" href="/assets/icons/icon-192.png">
-    <link rel="stylesheet" href="css/style.css?v=202612221804">
-    <link rel="stylesheet" href="css/dashboard.css?v=202612221804">
-    <link rel="stylesheet" href="css/custom-select.css?v=202612221804">
-    <link rel="stylesheet" href="css/custom-datepicker.css?v=202612221804">
-    <link rel="stylesheet" href="css/toast.css?v=202612221804">
+    <link rel="stylesheet" href="css/style.css?v=202612221851">
+    <link rel="stylesheet" href="css/dashboard.css?v=202612221851">
+    <link rel="stylesheet" href="css/custom-select.css?v=202612221851">
+    <link rel="stylesheet" href="css/custom-datepicker.css?v=202612221851">
+    <link rel="stylesheet" href="css/toast.css?v=202612221851">
     <script>(function () { try { var t = localStorage.getItem('valuon-theme'); if (t === 'dark' || (!t && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches)) document.documentElement.setAttribute('data-theme', 'dark'); } catch (_) {} })();</script>
     <script>(function(){var m=location.hash.match(/^#(view-[a-z0-9-]+)/i);if(m){window.__targetView=m[1];try{history.replaceState(null,'',location.pathname+location.search);}catch(_){}}else{try{var sp=new URLSearchParams(location.search);var qv=sp.get('view');if(qv&&/^[a-z0-9-]+$/i.test(qv)){window.__targetView=qv.indexOf('view-')===0?qv:('view-'+qv);sp.delete('view');var qs=sp.toString();history.replaceState(null,'',location.pathname+(qs?'?'+qs:'')+location.hash);}}catch(_){}}})();</script>
     <meta name="theme-color" content="#2563eb">
@@ -142,40 +142,54 @@
         <section id="view-items" class="dashboard-view active">
             <header class="content-header" data-animate>
                 <h1 data-i18n="dashboard_title">My Items</h1>
-                <button type="button" id="add-item-btn" class="btn btn-primary"><span data-i18n="btn_add">+ Add Item</span></button>
+                <div class="content-header-actions">
+                    <div class="receipt-search-box header-search-box" id="header-search-box">
+                        <i class="fa-solid fa-magnifying-glass receipt-search-icon" aria-hidden="true"></i>
+                        <input type="search" id="items-search-input" class="receipt-search-input"
+                            data-i18n-placeholder="items_search_placeholder"
+                            placeholder="Search by name, brand, store..." aria-label="Search items" autocomplete="off" spellcheck="false">
+                        <kbd class="kbd-hint header-search-kbd" id="header-search-kbd" aria-hidden="true">⌘K</kbd>
+                        <button type="button" id="items-search-clear" class="receipt-search-clear"
+                            data-i18n-title="search_clear_title" title="Clear search" aria-label="Clear search"
+                            style="display: none;">
+                            <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+                        </button>
+                    </div>
+                    <button type="button" id="add-item-btn" class="btn btn-primary"><span data-i18n="btn_add">+ Add Item</span></button>
+                </div>
             </header>
-            <div class="stats-grid" data-animate-group data-animate-step="35">
-                <div class="stat-card" data-animate="zoom">
-                    <div class="stat-icon blue"><i class="fa-solid fa-laptop"></i></div>
-                    <div class="stat-info">
+            <div class="stats-grid" id="dashboard-kpi-bar" role="group" aria-label="Warranty status filter" data-animate-group data-animate-step="35">
+                <button type="button" class="stat-card is-filter-card is-active" data-status-filter="all" aria-pressed="true" data-animate="zoom">
+                    <span class="stat-head">
                         <span class="stat-label" data-i18n="stat_total">Total Items</span>
-                        <span class="stat-value" id="stat-total">0</span>
-                    </div>
-                </div>
+                        <span class="stat-dot is-blue" aria-hidden="true"></span>
+                    </span>
+                    <span class="stat-value" id="stat-total">0</span>
+                </button>
 
-                <div class="stat-card" data-animate="zoom">
-                    <div class="stat-icon green"><i class="fa-solid fa-shield-halved"></i></div>
-                    <div class="stat-info">
+                <button type="button" class="stat-card is-filter-card" data-status-filter="active" aria-pressed="false" data-animate="zoom">
+                    <span class="stat-head">
                         <span class="stat-label" data-i18n="stat_active">Active Warranties</span>
-                        <span class="stat-value" id="stat-active">0</span>
-                    </div>
-                </div>
+                        <span class="stat-dot is-green" aria-hidden="true"></span>
+                    </span>
+                    <span class="stat-value" id="stat-active">0</span>
+                </button>
 
-                <div class="stat-card" data-animate="zoom">
-                    <div class="stat-icon orange"><i class="fa-solid fa-triangle-exclamation"></i></div>
-                    <div class="stat-info">
+                <button type="button" class="stat-card is-filter-card" data-status-filter="warning" aria-pressed="false" data-animate="zoom">
+                    <span class="stat-head">
                         <span class="stat-label" data-i18n="stat_expiring">Expiring Soon</span>
-                        <span class="stat-value" id="stat-expiring">0</span>
-                    </div>
-                </div>
+                        <span class="stat-dot is-orange" aria-hidden="true"></span>
+                    </span>
+                    <span class="stat-value" id="stat-expiring">0</span>
+                </button>
 
-                <div class="stat-card" data-animate="zoom">
-                    <div class="stat-icon red"><i class="fa-solid fa-circle-xmark"></i></div>
-                    <div class="stat-info">
+                <button type="button" class="stat-card is-filter-card" data-status-filter="expired" aria-pressed="false" data-animate="zoom">
+                    <span class="stat-head">
                         <span class="stat-label" data-i18n="stat_expired">Expired Warranties</span>
-                        <span class="stat-value" id="stat-expired">0</span>
-                    </div>
-                </div>
+                        <span class="stat-dot is-red" aria-hidden="true"></span>
+                    </span>
+                    <span class="stat-value" id="stat-expired">0</span>
+                </button>
             </div>
 
             <div class="warranty-calendar-promo hidden" id="export-all-calendar-wrap">
@@ -201,17 +215,6 @@
                 <div class="items-section-header">
                     <h2 data-i18n="section_recent">Recent Purchases</h2>
                     <div class="section-toolbar-controls">
-                        <div class="receipt-search-box">
-                            <i class="fa-solid fa-magnifying-glass receipt-search-icon" aria-hidden="true"></i>
-                            <input type="search" id="items-search-input" class="receipt-search-input"
-                                data-i18n-placeholder="items_search_placeholder"
-                                placeholder="Search by name, brand, store..." aria-label="Search items" autocomplete="off" spellcheck="false">
-                            <button type="button" id="items-search-clear" class="receipt-search-clear"
-                                data-i18n-title="search_clear_title" title="Clear search" aria-label="Clear search"
-                                style="display: none;">
-                                <i class="fa-solid fa-xmark" aria-hidden="true"></i>
-                            </button>
-                        </div>
                         <div class="items-tabs" id="items-tabs" role="tablist">
                             <span class="items-tab-indicator" id="items-tab-indicator" aria-hidden="true"></span>
                             <button type="button" class="items-tab active" data-items-tab="verified" role="tab"
@@ -235,6 +238,21 @@
                                 <option value="price_asc" data-i18n="sort_price_asc">Price ↑</option>
                             </select>
                         </div>
+                        <div class="items-view-toggle" id="items-view-toggle" role="group" aria-label="View mode">
+                            <span class="items-view-indicator" id="items-view-indicator" aria-hidden="true"></span>
+                            <button type="button" class="items-view-btn active" data-view-mode="grid" aria-pressed="true"
+                                data-i18n-title="view_mode_grid" data-i18n-aria-label="view_mode_grid"
+                                title="Cards" aria-label="Cards">
+                                <i class="fa-solid fa-table-cells-large" aria-hidden="true"></i>
+                                <span class="items-view-label" data-i18n="view_mode_grid">Cards</span>
+                            </button>
+                            <button type="button" class="items-view-btn" data-view-mode="list" aria-pressed="false"
+                                data-i18n-title="view_mode_list" data-i18n-aria-label="view_mode_list"
+                                title="List" aria-label="List">
+                                <i class="fa-solid fa-bars" aria-hidden="true"></i>
+                                <span class="items-view-label" data-i18n="view_mode_list">List</span>
+                            </button>
+                        </div>
                     </div>
                 </div>
                 <div class="items-grid hidden" id="items-grid-mine"></div>
@@ -245,8 +263,22 @@
         <section id="view-receipts" class="dashboard-view" aria-hidden="true">
             <header class="content-header" data-animate>
                 <h1 data-i18n="nav_receipts">Receipts &amp; Docs</h1>
-                <button type="button" class="btn btn-primary" id="upload-receipt-btn"><i class="fa-solid fa-upload"></i>
-                    <span data-i18n="btn_upload">Upload Receipt</span></button>
+                <div class="content-header-actions">
+                    <div class="receipt-search-box header-search-box" id="receipts-header-search-box">
+                        <i class="fa-solid fa-magnifying-glass receipt-search-icon" aria-hidden="true"></i>
+                        <input type="search" id="receipts-search-input" class="receipt-search-input"
+                            data-i18n-placeholder="receipts_search_placeholder"
+                            placeholder="Search by store, item, #RCP..." aria-label="Search receipts" autocomplete="off" spellcheck="false">
+                        <kbd class="kbd-hint header-search-kbd" id="receipts-search-kbd" aria-hidden="true">⌘K</kbd>
+                        <button type="button" id="receipts-search-clear" class="receipt-search-clear"
+                            data-i18n-title="search_clear_title" title="Clear search" aria-label="Clear search"
+                            style="display: none;">
+                            <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+                        </button>
+                    </div>
+                    <button type="button" class="btn btn-primary" id="upload-receipt-btn"><i class="fa-solid fa-upload"></i>
+                        <span data-i18n="btn_upload">Upload Receipt</span></button>
+                </div>
             </header>
 
             <button type="button" class="camera-upload-zone" id="take-photo-receipt-btn" data-animate>
@@ -272,17 +304,6 @@
                 <div class="items-section-header">
                     <h2 data-i18n="section_documents">Your Documents</h2>
                     <div class="section-toolbar-controls">
-                        <div class="receipt-search-box">
-                            <i class="fa-solid fa-magnifying-glass receipt-search-icon" aria-hidden="true"></i>
-                            <input type="search" id="receipts-search-input" class="receipt-search-input"
-                                data-i18n-placeholder="receipts_search_placeholder"
-                                placeholder="Search by store, item, #RCP..." aria-label="Search receipts" autocomplete="off" spellcheck="false">
-                            <button type="button" id="receipts-search-clear" class="receipt-search-clear"
-                                data-i18n-title="search_clear_title" title="Clear search" aria-label="Clear search"
-                                style="display: none;">
-                                <i class="fa-solid fa-xmark" aria-hidden="true"></i>
-                            </button>
-                        </div>
                         <div class="items-tabs" id="receipts-tabs" role="tablist">
                             <span class="items-tab-indicator" id="receipts-tab-indicator" aria-hidden="true"></span>
                             <button type="button" class="items-tab active" data-receipts-tab="personal" role="tab"
@@ -1351,23 +1372,23 @@
     <div id="toast-container" class="toast-container"></div>
 
 
-    <script defer src="js/theme.js?v=202612221804"></script>
-    <script defer src="js/toast.js?v=202612221804"></script>
-    <script defer src="js/devices.js?v=202612221804"></script>
+    <script defer src="js/theme.js?v=202612221851"></script>
+    <script defer src="js/toast.js?v=202612221851"></script>
+    <script defer src="js/devices.js?v=202612221851"></script>
 
-    <script defer src="js/custom-select.js?v=202612221804"></script>
-    <script defer src="js/custom-datepicker.js?v=202612221804"></script>
-    <script defer src="js/currencies.js?v=202612221804"></script>
-    <script defer src="js/rotating-loader.js?v=202612221804"></script>
-    <script type="module" src="js/dashboard-auth.js?v=202612221804"></script>
-    <script type="module" src="js/dashboard-items.js?v=202612221804"></script>
-    <script type="module" src="js/dashboard-notifications.js?v=202612221804"></script>
-    <script defer src="js/dashboard-nav.js?v=202612221804"></script>
+    <script defer src="js/custom-select.js?v=202612221851"></script>
+    <script defer src="js/custom-datepicker.js?v=202612221851"></script>
+    <script defer src="js/currencies.js?v=202612221851"></script>
+    <script defer src="js/rotating-loader.js?v=202612221851"></script>
+    <script type="module" src="js/dashboard-auth.js?v=202612221851"></script>
+    <script type="module" src="js/dashboard-items.js?v=202612221851"></script>
+    <script type="module" src="js/dashboard-notifications.js?v=202612221851"></script>
+    <script defer src="js/dashboard-nav.js?v=202612221851"></script>
     <script type="module">
         let settingsModPromise = null;
         window.__valuonLoadSettings = () => {
             if (!settingsModPromise) {
-                settingsModPromise = import('./js/dashboard-settings.js?v=202612221804').catch((err) => {
+                settingsModPromise = import('./js/dashboard-settings.js?v=202612221851').catch((err) => {
                     settingsModPromise = null;
                     throw err;
                 });
@@ -1398,7 +1419,7 @@
         let receiptsModPromise = null;
         window.__valuonLoadReceipts = () => {
             if (!receiptsModPromise) {
-                receiptsModPromise = import('./js/receipts.js?v=202612221804').catch((err) => {
+                receiptsModPromise = import('./js/receipts.js?v=202612221851').catch((err) => {
                     receiptsModPromise = null;
                     throw err;
                 });
@@ -1429,12 +1450,12 @@
             window.addEventListener('scroll', updateTopBarScroll, { passive: true });
         })();
     </script>
-    <script defer src="js/animations.js?v=202612221804"></script>
-    <script defer src="js/cookie-banner.js?v=202612221804"></script>
+    <script defer src="js/animations.js?v=202612221851"></script>
+    <script defer src="js/cookie-banner.js?v=202612221851"></script>
     <script>  window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
     </script>
     <script defer src="/_vercel/insights/script.js"></script>
-    <script defer src="js/pwa.js?v=202612221804"></script>
+    <script defer src="js/pwa.js?v=202612221851"></script>
 </body>
 
 </html>

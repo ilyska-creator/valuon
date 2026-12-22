@@ -1,12 +1,12 @@
-import { requireAuth, setupLogout, getCurrentProfile } from './dashboard-auth.js?v=202612221804';
-import { escapeHtml, logError, copyTextToClipboard, setButtonSuccess, clearButtonSuccess } from './security.js?v=202612221804';
-import { refreshNotifBadge } from './dashboard-notifications.js?v=202612221804';
-import { attachModalA11y } from './modal-a11y.js?v=202612221804';
-import { calculateDaysLeft, isNoWarranty, parseLocalDate } from './warranty-utils.js?v=202612221804';
-import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612221804';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612221804';
-import { collapseAndRemove, haptic, pulseHighlight } from './ui-effects.js?v=202612221804';
-import { saveOfflineSnapshot, loadOfflineSnapshot } from './offline-cache.js?v=202612221804';
+import { requireAuth, setupLogout, getCurrentProfile } from './dashboard-auth.js?v=202612221851';
+import { escapeHtml, logError, copyTextToClipboard, setButtonSuccess, clearButtonSuccess } from './security.js?v=202612221851';
+import { refreshNotifBadge } from './dashboard-notifications.js?v=202612221851';
+import { attachModalA11y } from './modal-a11y.js?v=202612221851';
+import { calculateDaysLeft, isNoWarranty, parseLocalDate } from './warranty-utils.js?v=202612221851';
+import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612221851';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612221851';
+import { collapseAndRemove, haptic, pulseHighlight } from './ui-effects.js?v=202612221851';
+import { saveOfflineSnapshot, loadOfflineSnapshot } from './offline-cache.js?v=202612221851';
 
 let currentClient = null;
 let currentUserId = null;
@@ -19,6 +19,12 @@ let lastVerifiedReceipts = [];
 let lastVerifiedItems = [];
 let linkedReceiptsByItemId = new Map();
 let currentItemsSort = sessionStorage.getItem('valuon-items-sort') || 'newest';
+let currentStatusFilter = 'all';
+let currentItemsViewMode = 'grid';
+try {
+    const savedMode = localStorage.getItem('valuon-items-view-mode');
+    if (savedMode === 'list' || savedMode === 'grid') currentItemsViewMode = savedMode;
+} catch (_) { }
 let userDefaultCurrency = 'EUR';
 let calendarPromoDismissed = null;
 const CALENDAR_PROMO_THRESHOLD = 5;
@@ -193,6 +199,9 @@ async function initDashboardItems() {
     setupItemsTabs(auth.user.id, auth.user.email, auth.client);
     setupItemsSort();
     setupItemsSearch();
+    setupKpiStatusFilters();
+    setupItemsViewToggle();
+    setupQuickSearchHotkey();
 
     // Fetch profile, personal items, and verified receipts in parallel (shared profile cache)
     const [profile] = await Promise.all([
@@ -386,6 +395,184 @@ function focusAndHighlightItemCard(itemId) {
     return true;
 }
 
+function matchesStatusFilter(item) {
+    if (!currentStatusFilter || currentStatusFilter === 'all') return true;
+    if (isNoWarranty(item)) return false;
+    const daysLeft = calculateDaysLeft(item.warranty_end_date);
+    const status = getStatusInfo(daysLeft);
+    return status?.class === currentStatusFilter;
+}
+
+function updateKpiFilterUI() {
+    const bar = document.getElementById('dashboard-kpi-bar');
+    if (!bar) return;
+    bar.querySelectorAll('.stat-card[data-status-filter]').forEach((btn) => {
+        const isActive = btn.dataset.statusFilter === currentStatusFilter;
+        btn.classList.toggle('is-active', isActive);
+        btn.setAttribute('aria-pressed', isActive ? 'true' : 'false');
+    });
+}
+
+let _itemsViewIndicator = null;
+
+function setKpiStatusFilter(nextFilter) {
+    const normalized = ['all', 'active', 'warning', 'expired'].includes(nextFilter) ? nextFilter : 'all';
+    currentStatusFilter = (normalized !== 'all' && currentStatusFilter === normalized) ? 'all' : normalized;
+    visibleMineItemsLimit = ITEMS_PAGE_SIZE;
+    visibleVerifiedItemsLimit = ITEMS_PAGE_SIZE;
+    updateKpiFilterUI();
+
+    const lang = (window.getValuonLang ? window.getValuonLang() : 'en');
+    const t = window.dashboardTranslations?.[lang] || window.dashboardTranslations?.en || {};
+    renderItems(lastMineItems, { animateCount: false });
+    renderVerifiedItems(lastVerifiedReceipts, t, { animateCount: false });
+}
+
+function setupKpiStatusFilters() {
+    const bar = document.getElementById('dashboard-kpi-bar');
+    if (!bar) return;
+    updateKpiFilterUI();
+    bar.addEventListener('click', (e) => {
+        const btn = e.target.closest('.stat-card[data-status-filter]');
+        if (!btn) return;
+        haptic?.(10);
+        setKpiStatusFilter(btn.dataset.statusFilter);
+    });
+}
+
+function animateGridViewSwitch() {
+    const grids = [
+        document.getElementById('items-grid-mine'),
+        document.getElementById('items-grid-verified')
+    ].filter(Boolean);
+    grids.forEach((grid) => {
+        if (grid.classList.contains('hidden')) return;
+        // Mark existing cards settled so removing the switch class never replays cardStaggerIn
+        grid.querySelectorAll('.mine-item-card:not(.is-settled)').forEach((card) => {
+            card.classList.add('is-settled');
+        });
+        grid.classList.remove('is-view-switching');
+        void grid.offsetWidth;
+        grid.classList.add('is-view-switching');
+        clearTimeout(grid._viewSwitchTimer);
+        grid._viewSwitchTimer = setTimeout(() => {
+            grid.classList.remove('is-view-switching');
+        }, 240);
+    });
+}
+
+function applyItemsViewMode(mode, { animate = false } = {}) {
+    const nextMode = mode === 'list' ? 'list' : 'grid';
+    const changed = nextMode !== currentItemsViewMode;
+    currentItemsViewMode = nextMode;
+    const isList = currentItemsViewMode === 'list';
+    document.getElementById('items-grid-mine')?.classList.toggle('is-list-view', isList);
+    document.getElementById('items-grid-verified')?.classList.toggle('is-list-view', isList);
+    document.querySelectorAll('#items-view-toggle .items-view-btn').forEach((btn) => {
+        const active = btn.dataset.viewMode === currentItemsViewMode;
+        btn.classList.toggle('active', active);
+        btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+    });
+    _itemsViewIndicator?.update(!animate);
+    if (animate && changed) {
+        animateGridViewSwitch();
+    }
+    try { localStorage.setItem('valuon-items-view-mode', currentItemsViewMode); } catch (_) { }
+}
+
+function setupQuickSearchHotkey() {
+    const isMac = /Mac|iPhone|iPad|iPod/i.test(navigator.platform || navigator.userAgent || '');
+    const kbdLabel = isMac ? '⌘K' : 'Ctrl K';
+    document.querySelectorAll('#header-search-kbd, #receipts-search-kbd').forEach((el) => {
+        el.textContent = kbdLabel;
+    });
+
+    // Keep search next to primary CTA on desktop, and directly under section heading on mobile/tablet
+    const placements = [
+        {
+            searchBox: document.getElementById('header-search-box'),
+            headerActions: document.querySelector('#view-items .content-header-actions'),
+            primaryBtn: document.getElementById('add-item-btn'),
+            toolbar: document.querySelector('#view-items .section-toolbar-controls')
+        },
+        {
+            searchBox: document.getElementById('receipts-header-search-box'),
+            headerActions: document.querySelector('#view-receipts .content-header-actions'),
+            primaryBtn: document.getElementById('upload-receipt-btn'),
+            toolbar: document.querySelector('#view-receipts .section-toolbar-controls')
+        }
+    ].filter((p) => p.searchBox && p.headerActions && p.toolbar);
+
+    if (placements.length) {
+        const mq = window.matchMedia('(max-width: 768px)');
+        const placeAll = () => {
+            placements.forEach(({ searchBox, headerActions, primaryBtn, toolbar }) => {
+                if (mq.matches) {
+                    if (searchBox.parentElement !== toolbar) {
+                        toolbar.prepend(searchBox);
+                    }
+                } else if (searchBox.parentElement !== headerActions) {
+                    headerActions.insertBefore(searchBox, primaryBtn || headerActions.firstChild);
+                }
+            });
+        };
+        placeAll();
+        mq.addEventListener?.('change', placeAll);
+    }
+
+    const focusActiveSearch = () => {
+        const itemsView = document.getElementById('view-items');
+        const receiptsView = document.getElementById('view-receipts');
+        const isItemsActive = itemsView && itemsView.classList.contains('active');
+        const isReceiptsActive = receiptsView && receiptsView.classList.contains('active');
+        if (!isItemsActive && !isReceiptsActive) return false;
+        const targetInput = document.getElementById(isReceiptsActive ? 'receipts-search-input' : 'items-search-input');
+        if (!targetInput) return false;
+        const rect = targetInput.getBoundingClientRect();
+        const isVisible = rect.top >= 0 && rect.bottom <= window.innerHeight;
+        if (!isVisible) {
+            targetInput.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+        targetInput.focus({ preventScroll: true });
+        targetInput.select?.();
+        return true;
+    };
+
+    document.addEventListener('keydown', (e) => {
+        if ((e.metaKey || e.ctrlKey) && String(e.key).toLowerCase() === 'k') {
+            if (document.querySelector('.modal-overlay.open, .modal-overlay.is-open, .modal.open')) return;
+            if (focusActiveSearch()) {
+                e.preventDefault();
+            }
+        }
+    });
+}
+
+function setupItemsViewToggle() {
+    const toggle = document.getElementById('items-view-toggle');
+    const indicator = document.getElementById('items-view-indicator');
+    if (toggle && indicator) {
+        _itemsViewIndicator = createSegmentedIndicator(toggle, indicator, {
+            itemSelector: '.items-view-btn',
+            activeClass: 'active'
+        });
+    }
+    applyItemsViewMode(currentItemsViewMode, { animate: false });
+    if (!toggle) return;
+    toggle.addEventListener('click', (e) => {
+        const btn = e.target.closest('.items-view-btn[data-view-mode]');
+        if (!btn) return;
+        haptic?.(10);
+        applyItemsViewMode(btn.dataset.viewMode, { animate: true });
+    });
+    window.addEventListener('lang-changed', () => {
+        requestAnimationFrame(() => _itemsViewIndicator?.update(true));
+    });
+    window.addEventListener('resize', () => {
+        _itemsViewIndicator?.update(true);
+    });
+}
+
 function matchesItemSearch(item, isVerified) {
     if (!currentItemsSearch) return true;
     const fields = isVerified
@@ -405,10 +592,20 @@ function renderItemsSearchEmpty(grid, t) {
             </button>
         </div>`;
     grid.querySelector('.btn-reset-items-search')?.addEventListener('click', () => {
+        const hadFilter = currentStatusFilter !== 'all';
+        if (hadFilter) {
+            currentStatusFilter = 'all';
+            updateKpiFilterUI();
+        }
         const input = document.getElementById('items-search-input');
-        if (input) {
+        if (input && input.value) {
             input.value = '';
             input.dispatchEvent(new Event('input'));
+        } else if (hadFilter) {
+            const lang = (window.getValuonLang ? window.getValuonLang() : 'en');
+            const tr = window.dashboardTranslations?.[lang] || window.dashboardTranslations?.en || {};
+            renderItems(lastMineItems, { animateCount: false });
+            renderVerifiedItems(lastVerifiedReceipts, tr, { animateCount: false });
         }
     });
 }
@@ -528,7 +725,7 @@ async function openLinkedPersonalReceipt(itemId, btn) {
     btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
 
     try {
-        const { openPersonalReceiptViewer } = await import('./receipts.js?v=202612221804');
+        const { openPersonalReceiptViewer } = await import('./receipts.js?v=202612221851');
         await openPersonalReceiptViewer(receipt, currentClient);
     } catch (e) {
         logError('items:openLinkedReceipt', e);
@@ -605,7 +802,7 @@ async function downloadVerifiedReceiptPDF(receiptId, btn) {
     btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
 
     try {
-        const { ensurePdfLibsLoaded, downloadReceiptPDF } = await import('./receipt-generator.js?v=202612221804');
+        const { ensurePdfLibsLoaded, downloadReceiptPDF } = await import('./receipt-generator.js?v=202612221851');
         await ensurePdfLibsLoaded();
         let receipt = verifiedReceiptPdfCache.get(String(receiptId));
 
@@ -904,9 +1101,9 @@ function renderItems(items, opts = {}) {
         return;
     }
 
-    const filteredItems = currentItemsSearch
-        ? items.filter(it => matchesItemSearch(it, false))
-        : items;
+    const filteredItems = items.filter(it =>
+        (!currentItemsSearch || matchesItemSearch(it, false)) && matchesStatusFilter(it)
+    );
 
     if (filteredItems.length === 0) {
         renderItemsSearchEmpty(grid, t);
@@ -1127,7 +1324,7 @@ function renderItems(items, opts = {}) {
                 return;
             }
             try {
-                const { downloadICS } = await import('./calendar-export.js?v=202612221804');
+                const { downloadICS } = await import('./calendar-export.js?v=202612221851');
                 downloadICS(item);
             } catch (err) {
                 logError('items:calendarImport', err);
@@ -1220,9 +1417,9 @@ function renderVerifiedItems(receipts, t, opts = {}) {
         return;
     }
 
-    const filteredVerified = currentItemsSearch
-        ? allItems.filter(it => matchesItemSearch(it, true))
-        : allItems;
+    const filteredVerified = allItems.filter(it =>
+        (!currentItemsSearch || matchesItemSearch(it, true)) && matchesStatusFilter(it)
+    );
 
     if (filteredVerified.length === 0) {
         renderItemsSearchEmpty(grid, t);
@@ -1389,7 +1586,7 @@ function renderVerifiedItems(receipts, t, opts = {}) {
                 return;
             }
             try {
-                const { downloadICS } = await import('./calendar-export.js?v=202612221804');
+                const { downloadICS } = await import('./calendar-export.js?v=202612221851');
                 downloadICS(item);
             } catch (err) {
                 logError('items:calendarImport', err);
@@ -1763,7 +1960,7 @@ async function persistCalendarPromoDismissed({ showHintToast = false } = {}) {
         if (active.length === 0) return 0;
         let exported = 0;
         try {
-            const { downloadAllICS } = await import('./calendar-export.js?v=202612221804');
+            const { downloadAllICS } = await import('./calendar-export.js?v=202612221851');
             exported = downloadAllICS(active);
         } catch (err) {
             logError('items:calendarAllImport', err);

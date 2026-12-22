@@ -733,11 +733,12 @@ html:not([data-theme="dark"]) .bottom-nav {
     transition-delay: 0s;
 }
 
-.sidebar-menu-item > i {
+.sidebar-menu-item > i,
+.sidebar-menu-item > .valuon-theme-glyph {
     width: 28px;
     height: 28px;
     border-radius: 8px;
-    background: rgba(148, 163, 184, 0.1);
+    background: rgba(148, 163, 184, 0.12);
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -755,7 +756,8 @@ html:not([data-theme="dark"]) .bottom-nav {
     background: rgba(255, 255, 255, 0.065);
 }
 
-.sidebar-menu-item:hover > i {
+.sidebar-menu-item:hover > i,
+.sidebar-menu-item:hover > .valuon-theme-glyph {
     background: rgba(59, 130, 246, 0.14);
     color: var(--primary);
     transform: scale(1.04);
@@ -7692,4 +7694,886 @@ html.tg-miniapp .bottom-nav {
 [data-theme="dark"] .linked-item-chip-remove:hover {
     background: rgba(239, 68, 68, 0.28);
     color: #f87171;
+}
+
+/* ==========================================================================
+   STAGE 2 — Apple Wallet × Linear Consumer Dashboard Layer
+   ========================================================================== */
+
+/* 1. Linear Sidebar & Compact Content Header */
+.sidebar {
+    border-right: 1px solid var(--border);
+}
+
+.nav-item {
+    padding: 0.54rem 0.78rem;
+    border-radius: 8px;
+    font-size: 0.88rem;
+    font-weight: 500;
+}
+
+.nav-item.active {
+    background: var(--bg-subtle);
+    color: var(--text-main);
+    font-weight: 600;
+}
+
+[data-theme="dark"] .nav-item.active {
+    background: rgba(255, 255, 255, 0.08);
+    color: var(--text-main);
+}
+
+.sidebar-nav-indicator {
+    background: var(--bg-subtle);
+    border-radius: 8px;
+}
+
+[data-theme="dark"] .sidebar-nav-indicator {
+    background: rgba(255, 255, 255, 0.08);
+}
+
+.content-header h1 {
+    font-size: 1.65rem;
+    font-weight: 700;
+    letter-spacing: -0.025em;
+}
+
+.content-header-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-shrink: 0;
+}
+
+.header-search-box {
+    width: 240px;
+    transition: width 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.header-search-box:focus-within {
+    width: 300px;
+}
+
+.header-search-box .receipt-search-input {
+    height: 40px;
+    padding-right: 54px;
+    border-radius: var(--radius-md);
+    background: var(--card-bg);
+}
+
+.kbd-hint {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    font-weight: 600;
+    line-height: 1;
+    padding: 3px 6px;
+    border-radius: 5px;
+    background: var(--bg-subtle);
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+    pointer-events: none;
+}
+
+.header-search-kbd {
+    position: absolute;
+    right: 9px;
+    top: 50%;
+    transform: translateY(-50%);
+    transition: opacity 0.14s ease;
+}
+
+.header-search-box:focus-within .header-search-kbd,
+.header-search-box:has(.receipt-search-input:not(:placeholder-shown)) .header-search-kbd {
+    opacity: 0;
+}
+
+[data-theme="dark"] .kbd-hint {
+    background: rgba(255, 255, 255, 0.06);
+    border-color: rgba(255, 255, 255, 0.1);
+}
+
+@media (max-width: 768px) {
+    #view-items .content-header,
+    #view-receipts .content-header {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 12px;
+    }
+    .content-header-actions {
+        width: 100%;
+        flex-direction: column;
+        gap: 8px;
+    }
+    .header-search-box,
+    .header-search-box:focus-within {
+        width: 100%;
+        flex: 0 0 auto;
+    }
+    .header-search-box .receipt-search-input {
+        padding-right: 36px;
+    }
+    .header-search-kbd {
+        display: none;
+    }
+    .content-header-actions #add-item-btn,
+    .content-header-actions #upload-receipt-btn {
+        width: 100%;
+    }
+}
+
+/* 2. Clickable Compact KPI Filter Strip */
+#dashboard-kpi-bar.stats-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+    margin-top: 20px;
+    margin-bottom: 28px;
+}
+
+@media (max-width: 768px) {
+    #dashboard-kpi-bar.stats-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+        margin-top: 14px;
+        margin-bottom: 20px;
+    }
+}
+
+.stat-card.is-filter-card {
+    --kpi-accent: var(--primary);
+    appearance: none;
+    -webkit-appearance: none;
+    font-family: var(--font-main);
+    text-align: left;
+    cursor: pointer;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: space-between;
+    gap: 6px;
+    padding: 12px 14px;
+    border-radius: 12px;
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    box-shadow: var(--surface-specular), var(--shadow-sm);
+    transition: border-color 0.2s ease, background-color 0.2s ease, transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s ease;
+    min-width: 0;
+}
+
+.stat-card.is-filter-card[data-status-filter="all"] { --kpi-accent: var(--primary); }
+.stat-card.is-filter-card[data-status-filter="active"] { --kpi-accent: var(--success); }
+.stat-card.is-filter-card[data-status-filter="warning"] { --kpi-accent: var(--warning); }
+.stat-card.is-filter-card[data-status-filter="expired"] { --kpi-accent: var(--error); }
+
+.stat-card.is-filter-card:hover {
+    border-color: var(--border-strong);
+    transform: translateY(-1px);
+}
+
+.stat-card.is-filter-card:active {
+    transform: scale(0.972);
+}
+
+.stat-card.is-filter-card:focus-visible {
+    outline: 2px solid var(--kpi-accent);
+    outline-offset: 2px;
+}
+
+.stat-card.is-filter-card.is-active {
+    border-color: color-mix(in srgb, var(--kpi-accent) 68%, transparent);
+    background: color-mix(in srgb, var(--kpi-accent) 6%, var(--card-bg));
+    box-shadow: var(--surface-specular), 0 0 0 1px color-mix(in srgb, var(--kpi-accent) 22%, transparent);
+}
+
+[data-theme="dark"] .stat-card.is-filter-card.is-active {
+    background: color-mix(in srgb, var(--kpi-accent) 8%, var(--card-bg));
+}
+
+.stat-card.is-filter-card.is-active .stat-dot {
+    transform: scale(1.18);
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--kpi-accent) 24%, transparent);
+}
+
+.stat-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    width: 100%;
+}
+
+.stat-card.is-filter-card .stat-label {
+    font-size: 0.78rem;
+    font-weight: 500;
+    color: var(--text-muted);
+    margin: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.stat-card.is-filter-card.is-active .stat-label {
+    color: var(--text-main);
+}
+
+.stat-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 999px;
+    flex-shrink: 0;
+    transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.22s ease;
+}
+
+.stat-dot.is-blue { background: var(--primary); }
+.stat-dot.is-green { background: var(--success); }
+.stat-dot.is-orange { background: var(--warning); }
+.stat-dot.is-red { background: var(--error); }
+
+.stat-card.is-filter-card .stat-value {
+    font-family: var(--font-main);
+    font-variant-numeric: tabular-nums;
+    font-size: 1.5rem;
+    font-weight: 800;
+    line-height: 1.15;
+    letter-spacing: -0.025em;
+    color: var(--text-main);
+}
+
+/* 3. Toolbar Alignment & Grid / List View Toggle */
+#view-items .section-toolbar-controls,
+#view-receipts .section-toolbar-controls {
+    width: 100%;
+}
+
+#view-items .section-toolbar-controls .sort-control-wrap,
+#view-receipts .section-toolbar-controls .sort-control-wrap {
+    margin-left: auto;
+}
+
+@media (max-width: 768px) {
+    #view-items .section-toolbar-controls .sort-control-wrap,
+    #view-receipts .section-toolbar-controls .sort-control-wrap {
+        margin-left: 0;
+    }
+}
+
+.items-view-toggle {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    height: 42px;
+    padding: 4px;
+    gap: 2px;
+    border-radius: var(--radius-md);
+    background: var(--light);
+    border: 1px solid var(--border);
+    flex-shrink: 0;
+    isolation: isolate;
+}
+
+[data-theme="dark"] .items-view-toggle {
+    background: rgba(255, 255, 255, 0.04);
+    border-color: rgba(255, 255, 255, 0.08);
+}
+
+.items-view-indicator {
+    position: absolute;
+    top: 4px;
+    bottom: 4px;
+    left: 0;
+    width: 0;
+    border-radius: var(--radius-sm, 8px);
+    background: var(--card-bg);
+    box-shadow: var(--shadow-sm);
+    pointer-events: none;
+    z-index: 0;
+    opacity: 0;
+    transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), width 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.14s ease;
+    will-change: transform, width;
+}
+
+[data-theme="dark"] .items-view-indicator {
+    background: rgba(255, 255, 255, 0.11);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 1px 4px rgba(0, 0, 0, 0.28);
+}
+
+.items-view-indicator.is-ready {
+    opacity: 1;
+}
+
+.items-view-indicator.no-transition {
+    transition: none !important;
+}
+
+.items-view-btn {
+    position: relative;
+    z-index: 1;
+    height: 32px;
+    padding: 0 11px;
+    gap: 6px;
+    border-radius: 8px;
+    border: none;
+    background: transparent;
+    color: var(--text-muted);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--font-main);
+    font-size: 0.8rem;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: color 0.16s ease, transform 0.12s ease;
+}
+
+.items-view-btn:hover {
+    color: var(--text-main);
+}
+
+.items-view-btn:active {
+    transform: scale(0.96);
+}
+
+.items-view-btn.active {
+    background: transparent;
+    color: var(--text-main);
+    box-shadow: none;
+}
+
+[data-theme="dark"] .items-view-btn.active {
+    background: transparent;
+    color: #ffffff;
+}
+
+.items-view-btn.active i {
+    color: var(--primary);
+}
+
+@media (max-width: 1180px) {
+    .items-view-label {
+        display: none;
+    }
+    .items-view-btn {
+        width: 34px;
+        padding: 0;
+    }
+}
+
+/* Smooth single-pass fade when switching between Cards and List view */
+.items-grid.is-view-switching {
+    animation: viewModeSwitchIn 0.2s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes viewModeSwitchIn {
+    from {
+        opacity: 0;
+        transform: translateY(4px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .items-view-indicator,
+    .stat-card.is-filter-card,
+    .stat-dot {
+        transition: none !important;
+    }
+    .items-grid.is-view-switching {
+        animation: none !important;
+    }
+}
+
+@media (max-width: 768px) {
+    .items-view-toggle {
+        display: none;
+    }
+}
+
+/* 4. Apple Wallet Warranty Pass Cards (.mine-item-card) */
+.mine-item-card {
+    border-radius: 16px;
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    box-shadow: var(--surface-specular), var(--shadow-sm);
+}
+
+[data-theme="dark"] .mine-item-card {
+    background: var(--card-bg);
+    border-color: var(--border);
+    box-shadow: var(--surface-specular), var(--shadow-sm);
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .mine-item-card:hover {
+        transform: translateY(-2px);
+        border-color: var(--border-strong);
+        box-shadow: var(--surface-specular), var(--shadow-md);
+    }
+
+    [data-theme="dark"] .mine-item-card:hover {
+        border-color: var(--border-strong);
+        box-shadow: var(--surface-specular), var(--shadow-lg);
+    }
+}
+
+.mine-item-header {
+    padding: 16px 18px 14px;
+    min-height: 76px;
+    background: transparent;
+    border-bottom: 1px solid var(--border);
+}
+
+.mine-item-header::after {
+    display: none;
+}
+
+.mine-item-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    background: var(--bg-subtle);
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+    font-size: 0.94rem;
+    box-shadow: none;
+}
+
+[data-theme="dark"] .mine-item-icon {
+    background: rgba(255, 255, 255, 0.04);
+    border-color: rgba(255, 255, 255, 0.08);
+    color: var(--text-secondary);
+}
+
+.mine-item-title {
+    font-size: 0.98rem;
+    font-weight: 600;
+    letter-spacing: -0.015em;
+    line-height: 1.3;
+    min-height: auto;
+}
+
+.mine-item-brand {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+}
+
+.mine-item-body {
+    padding: 14px 18px 16px;
+    gap: 14px;
+}
+
+.mine-stat {
+    background: var(--bg-subtle);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 8px 10px;
+}
+
+[data-theme="dark"] .mine-stat {
+    background: rgba(255, 255, 255, 0.03);
+    border-color: rgba(255, 255, 255, 0.06);
+}
+
+.mine-stat-label {
+    font-size: 0.68rem;
+    letter-spacing: 0.04em;
+    color: var(--text-tertiary, var(--text-muted));
+}
+
+.mine-stat-value {
+    font-family: var(--font-main);
+    font-variant-numeric: tabular-nums;
+    font-size: 0.83rem;
+    font-weight: 600;
+}
+
+.mine-stat-copyable .mine-stat-value {
+    font-family: var(--font-mono);
+    font-size: 0.79rem;
+}
+
+.mine-progress-top {
+    margin-bottom: 6px;
+}
+
+.mine-progress-top .days-left-text {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.8rem;
+    font-weight: 600;
+}
+
+.mine-progress-top .days-left-text::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border-radius: 999px;
+    background: currentColor;
+    flex-shrink: 0;
+}
+
+.mine-progress-until {
+    font-family: var(--font-mono);
+    font-size: 0.74rem;
+    color: var(--text-tertiary, var(--text-muted));
+}
+
+.mine-progress-track {
+    height: 4px;
+    background: var(--bg-subtle);
+}
+
+[data-theme="dark"] .mine-progress-track {
+    background: rgba(255, 255, 255, 0.08);
+}
+
+.mine-progress-fill.active {
+    background: var(--success);
+}
+
+.mine-progress-fill.warning {
+    background: var(--warning);
+}
+
+.mine-progress-fill.expired {
+    background: var(--error);
+}
+
+.mine-item-actions-wrap {
+    padding-top: 12px;
+    gap: 8px;
+}
+
+.mine-item-actions-wrap .btn-action,
+.mine-item-actions .btn-action {
+    height: 36px;
+    border-radius: 8px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    padding: 0 12px;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--text-main);
+}
+
+.mine-item-actions-wrap .btn-action:hover,
+.mine-item-actions .btn-action:hover {
+    background: var(--bg-subtle);
+    border-color: var(--border-strong);
+}
+
+.mine-item-actions-wrap .btn-calendar-wide {
+    height: 36px;
+    background: var(--bg-subtle);
+    border: 1px solid var(--border);
+    color: var(--text-main);
+    font-size: 0.8rem;
+    font-weight: 600;
+}
+
+.mine-item-actions-wrap .btn-calendar-wide:hover {
+    background: var(--card-bg);
+    border-color: var(--border-strong);
+    transform: none;
+}
+
+[data-theme="dark"] .mine-item-actions-wrap .btn-calendar-wide {
+    background: rgba(255, 255, 255, 0.05);
+    border-color: rgba(255, 255, 255, 0.09);
+    color: var(--text-main);
+}
+
+[data-theme="dark"] .mine-item-actions-wrap .btn-calendar-wide:hover {
+    background: rgba(255, 255, 255, 0.09);
+    border-color: rgba(255, 255, 255, 0.16);
+    color: #ffffff;
+}
+
+.mine-item-actions .btn-delete-item,
+.mine-item-actions .btn-open-linked-receipt {
+    width: 36px;
+    background: transparent !important;
+    border: 1px solid var(--border) !important;
+    color: var(--text-muted) !important;
+}
+
+.mine-item-actions .btn-open-linked-receipt:hover {
+    color: var(--primary) !important;
+    border-color: color-mix(in srgb, var(--primary) 35%, transparent) !important;
+    background: color-mix(in srgb, var(--primary) 10%, transparent) !important;
+}
+
+.mine-item-actions .btn-delete-item:hover {
+    color: var(--error) !important;
+    border-color: rgba(239, 68, 68, 0.35) !important;
+    background: rgba(239, 68, 68, 0.08) !important;
+}
+
+/* 5. Linear List View Mode (.items-grid.is-list-view) */
+@media (min-width: 769px) {
+    #items-grid-mine.is-list-view,
+    #items-grid-verified.is-list-view {
+        grid-template-columns: 1fr;
+        gap: 6px;
+    }
+
+    .items-grid.is-list-view .mine-item-card {
+        flex-direction: row;
+        align-items: center;
+        border-radius: 12px;
+        padding: 10px 16px;
+        gap: 16px;
+    }
+
+    .items-grid.is-list-view .mine-item-card:hover {
+        transform: none;
+    }
+
+    .items-grid.is-list-view .mine-item-header {
+        padding: 0;
+        min-height: 0;
+        border-bottom: none;
+        flex: 1.35 1 240px;
+        min-width: 0;
+        gap: 12px;
+    }
+
+    .items-grid.is-list-view .mine-item-icon {
+        width: 34px;
+        height: 34px;
+        border-radius: 8px;
+        font-size: 0.85rem;
+    }
+
+    .items-grid.is-list-view .mine-item-title {
+        -webkit-line-clamp: 1;
+        font-size: 0.9rem;
+        margin: 0;
+    }
+
+    .items-grid.is-list-view .mine-item-body {
+        padding: 0;
+        flex-direction: row;
+        align-items: center;
+        justify-content: flex-end;
+        flex: 1 1 auto;
+        gap: 20px;
+        min-width: 0;
+    }
+
+    .items-grid.is-list-view .mine-stats-grid {
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 16px;
+        flex: 0 1 auto;
+        min-width: 0;
+        overflow: visible;
+    }
+
+    .items-grid.is-list-view .mine-stat {
+        padding: 0;
+        border: none;
+        background: transparent;
+        border-radius: 0;
+        flex: 0 0 auto;
+        max-width: none;
+        gap: 0;
+    }
+
+    .items-grid.is-list-view .mine-stat-icon,
+    .items-grid.is-list-view .mine-stat-label {
+        display: none;
+    }
+
+    /* Hide redundant warranty duration (shown in progress col) and location in List View; keep Qty, Price, Date */
+    .items-grid.is-list-view .mine-stat:has([data-i18n="stat_warranty"]),
+    .items-grid.is-list-view .mine-stat:has([data-i18n="stat_location"]) {
+        display: none;
+    }
+
+    .items-grid.is-list-view .mine-stat:has([data-i18n="stat_qty"]) .mine-stat-value {
+        font-size: 0.78rem;
+        font-weight: 700;
+        color: var(--primary);
+        background: color-mix(in srgb, var(--primary) 10%, transparent);
+        padding: 2px 7px;
+        border-radius: 6px;
+    }
+
+    .items-grid.is-list-view .mine-stat:has([data-i18n="stat_date"]) .mine-stat-value,
+    .items-grid.is-list-view .mine-stat:has([data-i18n="stat_store"]) .mine-stat-value {
+        font-weight: 500;
+        color: var(--text-muted);
+        font-size: 0.82rem;
+    }
+
+    .items-grid.is-list-view .mine-stat:has([data-i18n="stat_price"]) .mine-stat-value {
+        font-weight: 700;
+        color: var(--text-main);
+        font-size: 0.88rem;
+    }
+
+    .items-grid.is-list-view .mine-progress {
+        flex: 0 0 155px;
+        padding-top: 0;
+    }
+
+    .items-grid.is-list-view .mine-progress-until {
+        display: none;
+    }
+
+    .items-grid.is-list-view .mine-item-actions-wrap {
+        flex-direction: row;
+        align-items: center;
+        justify-content: flex-end;
+        border-top: none;
+        padding-top: 0;
+        margin-top: 0;
+        gap: 6px;
+        flex: 0 0 152px;
+    }
+
+    .items-grid.is-list-view .mine-item-actions {
+        justify-content: flex-end;
+    }
+
+    .items-grid.is-list-view .mine-item-actions-wrap .btn-calendar-wide {
+        width: 34px;
+        height: 34px;
+        padding: 0;
+        flex-shrink: 0;
+    }
+
+    .items-grid.is-list-view .mine-item-actions-wrap .btn-calendar-wide span {
+        display: none;
+    }
+
+    .items-grid.is-list-view .mine-item-actions .btn-action {
+        height: 34px;
+        padding: 0 11px;
+        white-space: nowrap;
+    }
+
+    .items-grid.is-list-view .mine-item-actions .btn-edit-item span {
+        display: none;
+    }
+
+    .items-grid.is-list-view .mine-item-actions .btn-edit-item {
+        width: 34px;
+        padding: 0;
+    }
+
+    .items-grid.is-list-view .mine-item-actions .btn-delete-item,
+    .items-grid.is-list-view .mine-item-actions .btn-open-linked-receipt {
+        width: 34px;
+    }
+}
+
+/* 6. Receipts & Docs Wallet Pass Polish */
+.receipt-doc-card {
+    border-radius: 16px;
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    box-shadow: var(--surface-specular), var(--shadow-sm);
+}
+
+.receipt-doc-card:hover {
+    border-color: var(--border-strong);
+    box-shadow: var(--surface-specular), var(--shadow-md);
+}
+
+.upload-zone,
+.camera-upload-zone {
+    border: 1px dashed var(--border-strong);
+    border-radius: 14px;
+    background: var(--card-bg);
+}
+
+.receipts-summary-strip {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    box-shadow: var(--surface-specular), var(--shadow-sm);
+    border-radius: 12px;
+}
+
+[data-theme="dark"] .receipts-summary-strip {
+    background: var(--card-bg);
+    border-color: var(--border);
+}
+
+.receipts-summary-inner .summary-value {
+    font-family: var(--font-main);
+    font-variant-numeric: tabular-nums;
+}
+
+.buyer-qr-code-box {
+    background: #ffffff;
+    border-radius: 16px;
+    padding: 16px;
+    box-shadow: 0 8px 28px -8px rgba(0, 0, 0, 0.25);
+}
+
+/* 7. Warranty Preset Chips (2x3 clean horizontal grid) & Unit Toggle */
+.warranty-presets {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+    margin-top: 8px;
+}
+
+.warranty-chip {
+    min-height: 30px;
+    padding: 5px 8px;
+    border-radius: 8px;
+    font-size: 0.76rem;
+    font-weight: 600;
+    background: var(--bg-subtle);
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+}
+
+[data-theme="dark"] .warranty-chip {
+    background: rgba(255, 255, 255, 0.04);
+    border-color: rgba(255, 255, 255, 0.08);
+    color: var(--text-secondary);
+}
+
+.warranty-chip:hover {
+    border-color: var(--border-strong);
+    background: var(--card-bg);
+    color: var(--text-main);
+}
+
+[data-theme="dark"] .warranty-chip:hover {
+    background: rgba(255, 255, 255, 0.08);
+    border-color: rgba(255, 255, 255, 0.16);
+    color: #ffffff;
+}
+
+.warranty-chip.is-selected {
+    border-color: color-mix(in srgb, var(--primary) 55%, transparent);
+    background: color-mix(in srgb, var(--primary) 13%, transparent) !important;
+    color: var(--primary) !important;
+    box-shadow: none;
+}
+
+[data-theme="dark"] .warranty-chip.is-selected {
+    border-color: color-mix(in srgb, var(--primary) 55%, transparent);
+    background: color-mix(in srgb, var(--primary) 16%, transparent) !important;
+    color: var(--primary-light, #7da2ff) !important;
+}
+
+.warranty-unit-btn.is-active {
+    background: var(--card-bg);
+    color: var(--text-main);
+    box-shadow: var(--shadow-sm);
+}
+
+[data-theme="dark"] .warranty-unit-btn.is-active {
+    background: rgba(255, 255, 255, 0.14);
+    color: #ffffff;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
 }
