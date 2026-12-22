@@ -180,5 +180,6 @@
     "crypto_back_to_receipt": "Zurück zum Beleg",
     "crypto_passport_badge": "Ed25519 Verifiziert",
     "crypto_passport_title": "Kryptografischer Pass",
-    "crypto_passport_sub": "Jedes Feld dieses Belegs ist durch die Ed25519-Signatur des Händlers versiegelt."
+    "crypto_passport_sub": "Jedes Feld dieses Belegs ist durch die Ed25519-Signatur des Händlers versiegelt.",
+    "demo_warranty_terms": "Deckt Herstellungs- und Hardwarefehler während der Garantiezeit ab. Zeigen Sie diesen verifizierten Valuon-Beleg im Geschäft vor — kein Papierbeleg erforderlich."
 }

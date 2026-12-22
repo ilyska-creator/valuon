@@ -1,9 +1,9 @@
-import { supabase, SUPABASE_URL } from './supabase-client.js?v=202612221921';
-import { logError, copyTextToClipboard, executeTurnstileOnDemand, clearTurnstileOnDemand, preloadTurnstileScript } from './security.js?v=202612221921';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612221921';
-import { morphCopyButton, haptic, attachWindowFileDrop } from './ui-effects.js?v=202612221921';
-import { mountGoogleGsi } from './google-gsi.js?v=202612221921';
-import './telegram-miniapp.js?v=202612221921';
+import { supabase, SUPABASE_URL } from './supabase-client.js?v=202612221934';
+import { logError, copyTextToClipboard, executeTurnstileOnDemand, clearTurnstileOnDemand, preloadTurnstileScript } from './security.js?v=202612221934';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612221934';
+import { morphCopyButton, haptic, attachWindowFileDrop } from './ui-effects.js?v=202612221934';
+import { mountGoogleGsi } from './google-gsi.js?v=202612221934';
+import './telegram-miniapp.js?v=202612221934';
 
 const verifyTabsWrap = document.querySelector('.verify-tabs');
 const verifyTabIndicatorEl = document.getElementById('verify-tab-indicator');
@@ -1825,6 +1825,7 @@ function buildDemoReceiptPayload(mode = 'active') {
                     qty: 1,
                     gross_total: 1249.00,
                     warranty_months: 24,
+                    serial_number: 'C02YM4X9Q05D',
                     refunded_qty: isRefunded ? 1 : 0,
                 },
                 {
@@ -1849,6 +1850,9 @@ function buildDemoReceiptPayload(mode = 'active') {
             taxId: 'GB394812045',
             address: '142 Regent St, London',
             country: 'United Kingdom',
+            warrantyTerms: (typeof window.t === 'function' && window.t('demo_warranty_terms') !== 'demo_warranty_terms')
+                ? window.t('demo_warranty_terms')
+                : 'Covers manufacturing defects and hardware faults during the warranty period. Present this verified Valuon receipt at any store counter — no paper copy required.',
         },
     };
 }
@@ -2636,8 +2640,8 @@ codePasteBtn?.addEventListener('click', async () => {
         const text = (await navigator.clipboard.readText() || '').trim();
         if (text && codeInput) {
             codeInput.value = text;
-            codeInput.focus();
             haptic(8);
+            setTimeout(() => submitManualCode(), 80);
         }
     } catch (_) {
         codeInput?.focus();

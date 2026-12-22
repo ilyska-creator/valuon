@@ -180,5 +180,6 @@
     "crypto_back_to_receipt": "Retour au reçu",
     "crypto_passport_badge": "Ed25519 Vérifié",
     "crypto_passport_title": "Passeport cryptographique",
-    "crypto_passport_sub": "Chaque champ de ce reçu est scellé par la signature numérique Ed25519 du commerçant."
+    "crypto_passport_sub": "Chaque champ de ce reçu est scellé par la signature numérique Ed25519 du commerçant.",
+    "demo_warranty_terms": "Couvre les défauts de fabrication et pannes matérielles pendant la garantie. Présentez ce reçu Valuon vérifié en magasin — aucun reçu papier requis."
 }

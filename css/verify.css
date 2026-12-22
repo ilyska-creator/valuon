@@ -3772,3 +3772,292 @@ body[data-verify-ambient="danger"] .verify-ambient-glow.is-danger {
         visibility: visible;
     }
 }
+
+/* ==========================================================================
+   STAGE 4 — Apple Wallet Pass × Stripe Terminal Verify Layer
+   ========================================================================== */
+
+/* 1. Hairline Outer Card & Segmented Tabs (Matches Dashboard / Business) */
+.verify-card {
+    border-radius: 20px;
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    box-shadow: var(--surface-specular), var(--shadow-lg);
+}
+
+[data-theme="dark"] .verify-card {
+    background: var(--card-bg);
+    border-color: var(--border);
+    box-shadow: var(--surface-specular), 0 24px 60px -16px rgba(0, 0, 0, 0.72);
+}
+
+.verify-tabs {
+    background: var(--light);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+}
+
+[data-theme="dark"] .verify-tabs {
+    background: rgba(255, 255, 255, 0.04);
+    border-color: rgba(255, 255, 255, 0.08);
+}
+
+.verify-tab-indicator {
+    background: var(--card-bg);
+    box-shadow: var(--shadow-sm);
+    transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), width 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+[data-theme="dark"] .verify-tab-indicator {
+    background: rgba(255, 255, 255, 0.11);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 1px 4px rgba(0, 0, 0, 0.28);
+}
+
+.verify-tab.active {
+    color: var(--text-main);
+}
+
+.verify-tab.active i {
+    color: var(--primary);
+}
+
+/* 2. Stripe Terminal QR Scanner Viewfinder */
+.scanner-area {
+    border-radius: 16px;
+    border: 1px solid var(--border-strong);
+    background: var(--bg-subtle);
+}
+
+[data-theme="dark"] .scanner-area {
+    background: rgba(255, 255, 255, 0.03);
+    border-color: rgba(255, 255, 255, 0.1);
+}
+
+.scanner-area .scan-corner {
+    border-color: var(--primary);
+}
+
+.scanner-area.has-qr {
+    border-color: var(--success);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--success) 24%, transparent);
+}
+
+/* 3. Apple Wallet Receipt Pass (.verify-result) */
+.verify-result {
+    border-radius: 16px;
+    border: 1px solid var(--border);
+    box-shadow: var(--surface-specular), var(--shadow-sm);
+}
+
+[data-theme="dark"] .verify-result {
+    background: var(--surface-elevated);
+    border-color: rgba(255, 255, 255, 0.09);
+    box-shadow: var(--surface-specular), var(--shadow-md);
+}
+
+/* 4. Holographic Sheen on Ed25519 Flip Trigger */
+.verify-flip-trigger {
+    position: relative;
+    overflow: hidden;
+    font-family: var(--font-mono);
+    border-radius: 8px;
+    border: 1px solid var(--border-strong);
+    background: var(--bg-subtle);
+    box-shadow: var(--surface-specular);
+}
+
+.verify-flip-trigger::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(110deg, transparent 22%, rgba(255, 255, 255, 0.28) 50%, transparent 78%);
+    transform: translateX(-125%);
+    transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+    pointer-events: none;
+}
+
+.verify-flip-trigger:hover::after {
+    transform: translateX(125%);
+}
+
+[data-theme="dark"] .verify-flip-trigger {
+    background: rgba(255, 255, 255, 0.06);
+    border-color: rgba(255, 255, 255, 0.14);
+}
+
+/* 5. Back Face (Cryptographic Passport) & Secondary Cards */
+.verify-crypto-back {
+    border-radius: 16px;
+    border: 1px solid var(--border);
+    box-shadow: var(--surface-specular), var(--shadow-md);
+}
+
+[data-theme="dark"] .verify-crypto-back {
+    background: var(--surface-elevated);
+    border-color: rgba(255, 255, 255, 0.09);
+}
+
+.verify-claim-card,
+.verify-try-demo-btn,
+.verify-recent-item {
+    border-radius: 14px;
+    box-shadow: var(--surface-specular);
+}
+
+.verify-try-demo-btn {
+    border-color: var(--border);
+    background: var(--bg-subtle);
+}
+
+.verify-try-demo-btn:hover {
+    border-color: var(--border-strong);
+    background: var(--card-bg);
+}
+
+[data-theme="dark"] .verify-try-demo-btn {
+    background: rgba(255, 255, 255, 0.04);
+    border-color: rgba(255, 255, 255, 0.09);
+}
+
+[data-theme="dark"] .verify-try-demo-btn:hover {
+    background: rgba(255, 255, 255, 0.07);
+    border-color: rgba(255, 255, 255, 0.16);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .verify-flip-trigger::after {
+        display: none;
+    }
+}
+
+/* 6. Compact Result Header, Single-Line Footer & Item Warranty Status Dots */
+.verify-result .verify-success-shield {
+    width: 40px;
+    height: 40px;
+    margin-bottom: 8px;
+}
+
+.verify-result h3 {
+    font-size: 1.18rem;
+    margin-bottom: 4px;
+}
+
+.verify-result > p {
+    font-size: 0.84rem;
+    margin-bottom: 10px;
+}
+
+.verify-result .verify-badge {
+    margin-bottom: 4px;
+}
+
+.verify-item-warranty {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.74rem;
+    font-weight: 600;
+    margin-top: 3px;
+}
+
+.verify-item-warranty.is-active::before,
+.verify-item-warranty.is-expired::before,
+.verify-item-warranty.is-void::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border-radius: 999px;
+    background: currentColor;
+    flex-shrink: 0;
+}
+
+.verify-item-warranty.is-active {
+    color: var(--success);
+}
+
+.verify-item-warranty.is-expired,
+.verify-item-warranty.is-void {
+    color: var(--error);
+}
+
+.verify-item-warranty.is-void {
+    text-decoration: line-through;
+    opacity: 0.85;
+}
+
+.verify-footer {
+    margin-top: 18px;
+    padding-top: 14px;
+}
+
+.verify-footer p {
+    margin: 2px 0;
+    font-size: 0.8rem;
+}
+
+.verify-footer-links {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    margin-top: 10px !important;
+    font-size: 0.8rem;
+    color: var(--text-muted);
+}
+
+.verify-footer-links a {
+    color: var(--text-muted);
+    transition: color 0.16s ease;
+}
+
+.verify-footer-links a:hover {
+    color: var(--text-main);
+}
+
+.verify-footer-sep {
+    opacity: 0.45;
+}
+
+/* 7. Light-mode crisp contrast on Verify Pass */
+html:not([data-theme="dark"]) .verify-result.success,
+html:not([data-theme="dark"]) .verify-result.warning,
+html:not([data-theme="dark"]) .verify-result.failure {
+    background: #ffffff;
+    border-color: rgba(15, 23, 42, 0.1);
+}
+
+html:not([data-theme="dark"]) .verify-result.success {
+    border-color: rgba(22, 163, 74, 0.24);
+}
+
+html:not([data-theme="dark"]) .verify-result.warning {
+    border-color: rgba(217, 119, 6, 0.28);
+}
+
+html:not([data-theme="dark"]) .verify-result.failure {
+    border-color: rgba(220, 38, 38, 0.28);
+}
+
+html:not([data-theme="dark"]) .verify-badge.verified {
+    background: rgba(22, 163, 74, 0.12);
+    border-color: rgba(22, 163, 74, 0.32);
+    color: #15803d;
+}
+
+html:not([data-theme="dark"]) .verify-result .verify-success-shield {
+    color: #16a34a;
+}
+
+html:not([data-theme="dark"]) .result-details dd {
+    color: var(--text-main);
+    font-weight: 600;
+}
+
+html:not([data-theme="dark"]) .verify-item-li {
+    background: #f8f9fb;
+    border: 1px solid rgba(15, 23, 42, 0.07);
+}
+
+html:not([data-theme="dark"]) .verify-ambient-layer {
+    opacity: 0.45;
+}

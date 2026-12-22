@@ -180,5 +180,6 @@
     "crypto_back_to_receipt": "Back to receipt",
     "crypto_passport_badge": "Ed25519 Verified",
     "crypto_passport_title": "Cryptographic Passport",
-    "crypto_passport_sub": "Every field on this receipt is sealed by the merchant's Ed25519 digital signature."
+    "crypto_passport_sub": "Every field on this receipt is sealed by the merchant's Ed25519 digital signature.",
+    "demo_warranty_terms": "Covers manufacturing defects and hardware faults during the warranty period. Present this verified Valuon receipt at any store counter — no paper copy required."
 }
