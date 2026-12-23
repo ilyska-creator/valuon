@@ -1001,7 +1001,7 @@
             }
         }
     </style>
-    <script defer src="js/icons.js?v=202612221958"></script>
+    <script defer src="js/icons.js?v=202612231254"></script>
 </head>
 
 <body>
@@ -1343,12 +1343,18 @@ curl -X POST https://valuon.online/api/v1/receipts/void \
                     </table>
                 </div>
                 <div class="card" style="margin-top: 1.25rem;">
-                    <div style="display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;margin-bottom:0.75rem;">
-                        <h3 style="margin:0;" data-ru="Официальный плагин для WooCommerce (.zip)" data-en="Official WooCommerce Plugin (.zip)">Official WooCommerce Plugin (.zip)</h3>
-                        <a href="/integrations/valuon-digital-receipts.zip" download class="btn btn-primary" style="text-decoration:none;">
-                            <i class="fa-solid fa-download" aria-hidden="true"></i>
-                            <span data-ru="Скачать плагин (.zip)" data-en="Download Plugin (.zip)">Download Plugin (.zip)</span>
-                        </a>
+                    <div style="display:flex;align-items:center;justify-content:space-between;gap:0.75rem;flex-wrap:wrap;margin-bottom:0.75rem;">
+                        <h3 style="margin:0;" data-ru="Официальный плагин для WooCommerce (WordPress.org)" data-en="Official WooCommerce Plugin (WordPress.org)">Official WooCommerce Plugin (WordPress.org)</h3>
+                        <div style="display:flex;align-items:center;gap:0.5rem;flex-wrap:wrap;">
+                            <a href="https://wordpress.org/plugins/valuon-digital-receipts-for-woocommerce/" target="_blank" rel="noopener noreferrer" class="btn btn-primary" style="text-decoration:none;">
+                                <i class="fa-brands fa-wordpress" aria-hidden="true"></i>
+                                <span data-ru="Открыть на WordPress.org" data-en="Install from WordPress.org">Install from WordPress.org</span>
+                            </a>
+                            <a href="/integrations/valuon-digital-receipts.zip" download class="btn btn-outline" style="text-decoration:none;">
+                                <i class="fa-solid fa-download" aria-hidden="true"></i>
+                                <span data-ru="Скачать .zip" data-en="Download .zip">Download .zip</span>
+                            </a>
+                        </div>
                     </div>
                     <p style="margin-bottom:0.75rem;"
                        data-ru="Если вам удобнее нативный плагин WordPress (с автоматической привязкой чека и QR прямо в письмах заказа, частичными возвратами и поддержкой HPOS):"
@@ -1356,9 +1362,9 @@ curl -X POST https://valuon.online/api/v1/receipts/void \
                         Prefer a native WordPress plugin (adds verified QR receipts directly to order emails, supports partial per-item refunds and HPOS):
                     </p>
                     <ol style="margin:0;padding-left:1.25rem;color:var(--muted);font-size:0.9rem;line-height:1.65;">
-                        <li data-ru="Скачайте `valuon-digital-receipts.zip` по кнопке выше." data-en="Download `valuon-digital-receipts.zip` using the button above.">Download <code class="inline">valuon-digital-receipts.zip</code> using the button above.</li>
-                        <li data-ru="В админке WordPress откройте `Plugins → Add New → Upload Plugin`, загрузите архив и активируйте плагин." data-en="In WordPress Admin, go to `Plugins → Add New → Upload Plugin`, upload the zip file, and click Activate.">In WordPress Admin, go to <code class="inline">Plugins → Add New → Upload Plugin</code>, upload the zip file, and click Activate.</li>
+                        <li data-ru="В админке WordPress откройте `Plugins → Add New`, найдите **Valuon Digital Receipts for WooCommerce** (или установите через WordPress.org / `.zip`) и нажмите Activate." data-en="In WordPress Admin, go to `Plugins → Add New`, search for **Valuon Digital Receipts for WooCommerce** (or install via WordPress.org / `.zip`), and click Activate.">In WordPress Admin, go to <code class="inline">Plugins → Add New</code>, search for <strong>Valuon Digital Receipts for WooCommerce</strong> (or install via WordPress.org / <code class="inline">.zip</code>), and click Activate.</li>
                         <li data-ru="Откройте `WooCommerce → Valuon Receipts` и вставьте ваш ключ `vl_live_...` из Бизнес-кабинета." data-en="Open `WooCommerce → Valuon Receipts` and paste your `vl_live_...` key from the Business Panel.">Open <code class="inline">WooCommerce → Valuon Receipts</code> and paste your <code class="inline">vl_live_...</code> key from the Business Panel.</li>
+                        <li data-ru="Нажмите **Test API Key**, чтобы проверить подключение магазина и валюту." data-en="Click **Test API Key** to verify shop connectivity and currency.">Click <strong>Test API Key</strong> to verify shop connectivity and currency.</li>
                     </ol>
                 </div>
             </section>
@@ -2137,8 +2143,8 @@ Data: (JSON payload from Issue Receipt section above)</pre>
             })();
         })();
     </script>
-    <script defer src="js/pwa.js?v=202612221958"></script>
-    <script defer src="js/cookie-banner.js?v=202612221958"></script>
+    <script defer src="js/pwa.js?v=202612231254"></script>
+    <script defer src="js/cookie-banner.js?v=202612231254"></script>
     <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
     <script defer src="/_vercel/insights/script.js"></script>
 </body>

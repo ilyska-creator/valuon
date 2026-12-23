@@ -11170,3 +11170,554 @@ mark.search-hit {
     font-family: var(--font-mono);
     font-variant-numeric: tabular-nums;
 }
+
+/* ============================================================
+   8. Stripe Payments-style Receipt Inspector Side Drawer
+   ============================================================ */
+.receipt-ledger-item.is-selected > .receipt-ledger-summary {
+    background: color-mix(in srgb, var(--primary) 8%, var(--card-bg));
+    box-shadow: inset 2px 0 0 var(--primary);
+}
+
+[data-theme="dark"] .receipt-ledger-item.is-selected > .receipt-ledger-summary {
+    background: color-mix(in srgb, var(--primary) 11%, var(--card-bg));
+}
+
+.biz-inspector-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: calc(var(--z-modal-overlay, 10000) - 20);
+    background: rgba(9, 10, 12, 0.56);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.22s ease;
+}
+
+[data-theme="light"] .biz-inspector-backdrop {
+    background: rgba(15, 23, 42, 0.28);
+}
+
+.biz-inspector-backdrop.is-open {
+    opacity: 1;
+    pointer-events: auto;
+}
+
+.biz-inspector-drawer {
+    position: fixed;
+    top: 12px;
+    right: 12px;
+    bottom: 12px;
+    width: min(468px, calc(100vw - 24px));
+    z-index: calc(var(--z-modal-overlay, 10000) - 10);
+    display: flex;
+    flex-direction: column;
+    background: var(--card-bg);
+    border: 1px solid var(--border-strong, var(--border));
+    border-radius: 16px;
+    box-shadow: var(--surface-specular, inset 0 1px 0 rgba(255, 255, 255, 0.06)), 0 28px 72px rgba(0, 0, 0, 0.45);
+    transform: translateX(calc(100% + 28px));
+    transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    overflow: hidden;
+    will-change: transform;
+}
+
+[data-theme="light"] .biz-inspector-drawer {
+    box-shadow: 0 24px 60px rgba(15, 23, 42, 0.16), 0 0 0 1px rgba(15, 23, 42, 0.05);
+}
+
+.biz-inspector-drawer.is-open {
+    transform: translateX(0);
+}
+
+.biz-inspector-head {
+    padding: 16px 18px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    flex-shrink: 0;
+}
+
+.biz-inspector-head-main {
+    min-width: 0;
+    flex: 1;
+}
+
+.biz-inspector-title-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.biz-inspector-num {
+    font-family: var(--font-mono);
+    font-size: 15.5px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    color: var(--text-main);
+    font-variant-numeric: tabular-nums;
+}
+
+.biz-inspector-copy-btn {
+    appearance: none;
+    border: 1px solid var(--border);
+    background: var(--bg-subtle);
+    color: var(--text-muted);
+    width: 26px;
+    height: 26px;
+    border-radius: 7px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    cursor: pointer;
+    transition: border-color 0.14s, color 0.14s, background-color 0.14s;
+}
+
+.biz-inspector-copy-btn:hover {
+    border-color: var(--border-strong, var(--border));
+    color: var(--text-main);
+}
+
+.biz-inspector-copy-btn.is-copied {
+    border-color: color-mix(in srgb, var(--success) 55%, transparent);
+    color: var(--success);
+}
+
+.biz-inspector-buyer {
+    margin-top: 4px;
+    font-size: 12.5px;
+    color: var(--text-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.biz-inspector-head-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+}
+
+.biz-inspector-nav-group {
+    display: inline-flex;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+    background: var(--bg-subtle);
+}
+
+.biz-inspector-icon-btn {
+    appearance: none;
+    border: none;
+    background: transparent;
+    color: var(--text-muted);
+    width: 28px;
+    height: 28px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    cursor: pointer;
+    transition: background-color 0.14s, color 0.14s;
+}
+
+.biz-inspector-icon-btn:first-child {
+    border-right: 1px solid var(--border);
+}
+
+.biz-inspector-icon-btn:hover:not(:disabled) {
+    background: var(--bg-hover, rgba(255, 255, 255, 0.06));
+    color: var(--text-main);
+}
+
+.biz-inspector-icon-btn:disabled {
+    opacity: 0.35;
+    cursor: default;
+}
+
+.biz-inspector-close-btn {
+    appearance: none;
+    border: 1px solid var(--border);
+    background: var(--bg-subtle);
+    color: var(--text-muted);
+    height: 28px;
+    padding: 0 8px;
+    border-radius: 8px;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 12px;
+    cursor: pointer;
+    transition: border-color 0.14s, color 0.14s;
+}
+
+.biz-inspector-close-btn:hover {
+    border-color: var(--border-strong, var(--border));
+    color: var(--text-main);
+}
+
+.biz-inspector-kbd {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--text-muted);
+    opacity: 0.85;
+}
+
+.biz-inspector-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    overscroll-behavior: contain;
+}
+
+.biz-inspector-hero {
+    padding: 14px 16px;
+    border-radius: 12px;
+    background: var(--bg-subtle);
+    border: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.biz-inspector-amount-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.biz-inspector-amount {
+    font-family: var(--font-mono);
+    font-size: 24px;
+    font-weight: 700;
+    letter-spacing: -0.025em;
+    color: var(--text-main);
+    font-variant-numeric: tabular-nums;
+}
+
+.biz-inspector-amount.is-struck {
+    text-decoration: line-through;
+    opacity: 0.6;
+}
+
+.biz-inspector-tax-note {
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+}
+
+.biz-inspector-meta-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px 14px;
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
+}
+
+.biz-inspector-meta-item {
+    min-width: 0;
+}
+
+.biz-inspector-meta-label {
+    font-size: 11px;
+    color: var(--text-muted);
+    margin-bottom: 2px;
+}
+
+.biz-inspector-meta-val {
+    font-size: 12.5px;
+    font-weight: 500;
+    color: var(--text-main);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.biz-inspector-meta-val.is-mono {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+}
+
+.biz-inspector-meta-val.is-verified {
+    color: var(--success);
+}
+
+.biz-inspector-section-title {
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--text-muted);
+    margin-bottom: 8px;
+}
+
+.biz-inspector-items {
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    background: var(--card-bg);
+}
+
+.biz-inspector-item {
+    padding: 11px 13px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.biz-inspector-item:last-child {
+    border-bottom: none;
+}
+
+.biz-inspector-item.is-refunded {
+    opacity: 0.58;
+}
+
+.biz-inspector-item-name {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text-main);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+
+.biz-inspector-item-sub {
+    margin-top: 3px;
+    font-size: 11.5px;
+    color: var(--text-muted);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+
+.biz-inspector-serial-chip {
+    appearance: none;
+    border: 1px solid var(--border);
+    background: var(--bg-subtle);
+    color: var(--text-muted);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    padding: 1px 6px;
+    border-radius: 5px;
+    cursor: pointer;
+    transition: border-color 0.14s, color 0.14s;
+}
+
+.biz-inspector-serial-chip:hover {
+    border-color: var(--border-strong, var(--border));
+    color: var(--text-main);
+}
+
+.biz-inspector-item-price {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-main);
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
+/* Stripe Event Timeline */
+.biz-inspector-timeline {
+    position: relative;
+    padding-left: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.biz-inspector-timeline::before {
+    content: '';
+    position: absolute;
+    left: 5px;
+    top: 6px;
+    bottom: 6px;
+    width: 1px;
+    background: var(--border-strong, var(--border));
+}
+
+.biz-tl-node {
+    position: relative;
+}
+
+.biz-tl-dot {
+    position: absolute;
+    left: -19px;
+    top: 4px;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--card-bg);
+    border: 2px solid var(--primary);
+}
+
+.biz-tl-dot.is-success { border-color: var(--success); }
+.biz-tl-dot.is-warning { border-color: var(--warning); }
+.biz-tl-dot.is-error { border-color: var(--error); }
+
+.biz-tl-title {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text-main);
+    line-height: 1.35;
+}
+
+.biz-tl-meta {
+    margin-top: 2px;
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+}
+
+.biz-inspector-foot {
+    padding: 12px 16px;
+    border-top: 1px solid var(--border);
+    background: var(--card-bg);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+}
+
+.biz-inspector-foot .btn {
+    flex: 1;
+    justify-content: center;
+    height: 38px;
+    font-size: 13px;
+    padding: 0 12px;
+}
+
+.biz-inspector-foot .biz-ins-btn-icon {
+    flex: 0 0 auto;
+    width: 38px;
+    padding: 0;
+}
+
+@media (max-width: 640px) {
+    .biz-inspector-drawer {
+        top: auto;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        width: 100%;
+        max-height: 88vh;
+        border-radius: 18px 18px 0 0;
+        border-left: none;
+        border-right: none;
+        border-bottom: none;
+        transform: translateY(100%);
+    }
+
+    .biz-inspector-drawer.is-open {
+        transform: translateY(0);
+    }
+
+    .biz-inspector-drawer::before {
+        content: '';
+        display: block;
+        width: 36px;
+        height: 4px;
+        border-radius: 999px;
+        background: var(--border-strong, rgba(255, 255, 255, 0.18));
+        margin: 8px auto 2px;
+        flex-shrink: 0;
+    }
+
+    .biz-inspector-head {
+        padding-top: 10px;
+    }
+
+    .biz-inspector-kbd,
+    .biz-inspector-nav-group {
+        display: none;
+    }
+
+    .biz-inspector-foot {
+        padding-bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+    }
+}
+
+.biz-inspector-status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11.5px;
+    font-weight: 600;
+    padding: 3px 9px;
+    border-radius: 999px;
+    line-height: 1.2;
+}
+
+.biz-inspector-status-pill::before {
+    content: '';
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+}
+
+.biz-inspector-status-pill.is-verified {
+    color: var(--success);
+    background: rgba(34, 197, 94, 0.14);
+}
+
+.biz-inspector-status-pill.is-pending,
+.biz-inspector-status-pill.is-partial {
+    color: var(--warning);
+    background: rgba(245, 158, 11, 0.14);
+}
+
+.biz-inspector-status-pill.is-refunded,
+.biz-inspector-status-pill.is-voided {
+    color: var(--error);
+    background: rgba(239, 68, 68, 0.14);
+}
+
+/* Mobile bottom-nav icon & badge parity with dashboard.css */
+.bottom-nav-item .v-icon {
+    width: 22px;
+    height: 22px;
+    stroke-width: 1.9;
+    transition: color 0.2s, stroke-width 0.16s ease, transform 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.bottom-nav-item.active .v-icon {
+    stroke-width: 2.15;
+}
+
+.bottom-nav-item:active .v-icon {
+    transform: scale(0.9);
+}
+
+.bottom-nav-item .icon-badge-wrap {
+    width: 22px;
+    height: 22px;
+}
+
+.bottom-nav-item .nav-badge {
+    top: -4px;
+    right: -8px;
+    min-width: 16px;
+    height: 16px;
+    font-size: 9.5px;
+    padding: 0 4px;
+}
