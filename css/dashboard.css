@@ -10083,6 +10083,20 @@ html:not([data-theme="dark"]) .buyer-wallet-pass .buyer-qr-box {
     transform: none;
 }
 
+@media (prefers-reduced-motion: no-preference) {
+    .apple-feed-list .apple-tx-row.receipt-doc-card.receipt-enter {
+        animation: receiptRowEnter 260ms cubic-bezier(.22, 1, .36, 1) var(--receipt-delay, 0ms) backwards;
+    }
+}
+
+@keyframes receiptRowEnter {
+    from { opacity: 0; transform: translateY(9px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    #buyer-receipt-inspector-drawer, #buyer-receipt-inspector-backdrop { transition: none; }
+}
+
 .apple-feed-list .apple-tx-row.receipt-doc-card + .apple-tx-row.receipt-doc-card {
     border-top: none;
 }

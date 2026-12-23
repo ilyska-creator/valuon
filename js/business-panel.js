@@ -1,18 +1,18 @@
-import { requireAuth } from './dashboard-auth.js?v=202612231551';
+import { requireAuth } from './dashboard-auth.js?v=202612231603';
 let _receiptGenMod = null;
 let _receiptGenPromise = null;
 function loadReceiptGenerator() {
     if (_receiptGenMod) return Promise.resolve(_receiptGenMod);
     if (!_receiptGenPromise) {
-        _receiptGenPromise = import('./receipt-generator.js?v=202612231551').then((mod) => {
+        _receiptGenPromise = import('./receipt-generator.js?v=202612231603').then((mod) => {
             _receiptGenMod = mod;
             return mod;
         });
     }
     return _receiptGenPromise;
 }
-import { escapeHtml, logError, pluralRu, copyTextToClipboard } from './security.js?v=202612231551';
-import { attachModalA11y } from './modal-a11y.js?v=202612231551';
+import { escapeHtml, logError, pluralRu, copyTextToClipboard } from './security.js?v=202612231603';
+import { attachModalA11y } from './modal-a11y.js?v=202612231603';
 import {
     normalizePhone,
     splitPhone,
@@ -26,10 +26,10 @@ import {
     escapeIlikePattern,
     quotePostgrestLiteral,
     fetchCurrentUserPhone
-} from './phone-utils.js?v=202612231551';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612231551';
-import { parseLocalDate } from './warranty-utils.js?v=202612231551';
-import { haptic, morphCopyButton, openQrFullscreen, attachHoldToConfirm, bindDelegatedHoldToConfirm } from './ui-effects.js?v=202612231551';
+} from './phone-utils.js?v=202612231603';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612231603';
+import { parseLocalDate } from './warranty-utils.js?v=202612231603';
+import { haptic, morphCopyButton, openQrFullscreen, attachHoldToConfirm, bindDelegatedHoldToConfirm } from './ui-effects.js?v=202612231603';
 
 const round2 = (v) => Math.round((v + Number.EPSILON) * 100) / 100;
 
@@ -4186,7 +4186,7 @@ async function initBusinessPanel() {
             closeProductFormModal();
         } catch (err) {
             logError('biz:saveProduct', err);
-            window.showToast(lang !== 'ru' ? 'Failed to save product' : 'Не удалось сохранить товар', 'error');
+            window.showToast(window.t('toast_failed_to_save_product'), 'error');
         } finally {
             productSubmitting = false;
             if (saveBtn) saveBtn.disabled = false;
@@ -4261,7 +4261,7 @@ async function initBusinessPanel() {
             } catch (err) {
                 logError('biz:deleteProduct', err);
                 delBtn.disabled = false;
-                window.showToast(lang !== 'ru' ? 'Failed to delete product' : 'Не удалось удалить товар', 'error');
+                window.showToast(window.t('toast_failed_to_delete_product'), 'error');
             }
         }
     });
@@ -4423,7 +4423,7 @@ async function initBusinessPanel() {
             window.showToast(tpl.replace('{n}', String((data || []).length)), 'success');
         } catch (err) {
             logError('biz:importCatalog', err);
-            window.showToast(lang !== 'ru' ? 'Import failed' : 'Ошибка импорта', 'error');
+            window.showToast(window.t('toast_import_failed'), 'error');
             updateCatalogImportUI();
         }
     });
@@ -4433,7 +4433,7 @@ async function initBusinessPanel() {
     document.getElementById('open-file-import-catalog-btn')?.addEventListener('click', async () => {
         if (!currentShop || !currentClient) return;
         try {
-            const { openCatalogFileImportModal } = await import('./catalog-import.js?v=202612231551');
+            const { openCatalogFileImportModal } = await import('./catalog-import.js?v=202612231603');
             openCatalogFileImportModal({
                 getShop: () => currentShop,
                 getClient: () => currentClient,
@@ -4452,7 +4452,7 @@ async function initBusinessPanel() {
             });
         } catch (err) {
             logError('biz:loadCatalogFileImport', err);
-            window.showToast(bizLang() !== 'ru' ? 'Failed to open file importer' : 'Не удалось открыть импорт из файла', 'error');
+            window.showToast(window.t('toast_failed_to_open_file_importer'), 'error');
         }
     });
     document.getElementById('close-catalog-import')?.addEventListener('click', closeCatalogImportModal);
@@ -5431,7 +5431,7 @@ async function initBusinessPanel() {
             window.showToast(t.shop_contacts_saved || (lang !== 'ru' ? 'Shop settings saved' : 'Настройки магазина сохранены'), 'success');
         } catch (err) {
             logError('biz:saveShopContacts', err);
-            window.showToast(lang !== 'ru' ? 'Failed to save settings' : 'Не удалось сохранить настройки', 'error');
+            window.showToast(window.t('toast_failed_to_save_settings'), 'error');
         } finally {
             shopContactsSaving = false;
             if (saveBtn) saveBtn.disabled = false;
@@ -5839,7 +5839,7 @@ async function initBusinessPanel() {
             if (ecomWebhookUrlEl) ecomWebhookUrlEl.textContent = '—';
             logError('biz:loadEcomIntegration', err);
             const isRu = bizLang() === 'ru';
-            window.showToast(isRu ? 'Не удалось загрузить интеграцию' : 'Failed to load integration', 'error');
+            window.showToast(window.t('toast_failed_to_load_integration'), 'error');
         }
     }
 
@@ -6032,10 +6032,10 @@ async function initBusinessPanel() {
             currentEcomIntegration = data;
             if (data?.provider) ecomIntegrationCache[data.provider] = data;
             if (ecomWebhookUrlEl) ecomWebhookUrlEl.textContent = buildEcomWebhookUrl(data.provider, data.webhook_token);
-            window.showToast(isRu ? 'Webhook URL обновлён — обновите его в магазине' : 'Webhook URL regenerated — update it in your store', 'success');
+            window.showToast(window.t('toast_webhook_url_regenerated'), 'success');
         } catch (err) {
             logError('biz:regenEcomUrl', err);
-            window.showToast(isRu ? 'Не удалось обновить URL' : 'Failed to regenerate URL', 'error');
+            window.showToast(window.t('toast_failed_to_regenerate_url'), 'error');
         }
     });
 
@@ -6070,10 +6070,10 @@ async function initBusinessPanel() {
             currentEcomIntegration = data;
             if (data?.provider) ecomIntegrationCache[data.provider] = data;
             haptic('success');
-            window.showToast(isRu ? 'Настройки вебхука сохранены' : 'Webhook settings saved', 'success');
+            window.showToast(window.t('toast_webhook_settings_saved'), 'success');
         } catch (err) {
             logError('biz:saveEcomIntegration', err);
-            window.showToast(isRu ? 'Не удалось сохранить настройки' : 'Failed to save settings', 'error');
+            window.showToast(window.t('toast_failed_to_save_settings'), 'error');
         } finally {
             if (saveEcomBtn) saveEcomBtn.disabled = false;
         }
@@ -6150,7 +6150,7 @@ async function initBusinessPanel() {
             if (msg.includes('API_KEY_LIMIT_REACHED')) {
                 window.showToast(t.shop_api_limit_reached || (lang !== 'ru' ? 'Maximum 10 active API keys reached' : 'Достигнут лимит: максимум 10 активных ключей'), 'warning');
             } else {
-                window.showToast(lang !== 'ru' ? 'Failed to create API key' : 'Не удалось создать API-ключ', 'error');
+                window.showToast(window.t('toast_failed_to_create_api_key'), 'error');
             }
         } finally {
             shopApiCreating = false;
@@ -6180,7 +6180,7 @@ async function initBusinessPanel() {
                     await loadShopApiKeys();
                 } catch (err) {
                     logError('biz:revokeApiKey', err);
-                    window.showToast(lang !== 'ru' ? 'Failed to revoke key' : 'Не удалось отозвать ключ', 'error');
+                    window.showToast(window.t('toast_failed_to_revoke_key'), 'error');
                     btn.disabled = false;
                     btn.textContent = t.shop_api_revoke_btn || (lang !== 'ru' ? 'Revoke' : 'Отозвать');
                 }
@@ -8694,7 +8694,7 @@ async function initBusinessPanel() {
                 }
             }
 
-            const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612231551');
+            const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612231603');
             const blob = buildXlsxBlob([
                 {
                     name: t.export_sheet_receipts || (currentLang !== 'ru' ? 'Receipts' : 'Чеки'),
@@ -8752,7 +8752,7 @@ async function initBusinessPanel() {
         } catch (err) {
             logError('biz:exportXlsx', err);
             const lang = (window.getValuonLang ? window.getValuonLang() : 'en');
-            window.showToast(lang !== 'ru' ? 'Export failed' : 'Ошибка экспорта', 'error');
+            window.showToast(window.t('toast_export_failed'), 'error');
         } finally {
             isExportingReceipts = false;
             updateExportMenuState();
@@ -8852,7 +8852,7 @@ async function initBusinessPanel() {
         } catch (err) {
             logError('biz:exportCsv', err);
             const lang = (window.getValuonLang ? window.getValuonLang() : 'en');
-            window.showToast(lang !== 'ru' ? 'Export failed' : 'Ошибка экспорта', 'error');
+            window.showToast(window.t('toast_export_failed'), 'error');
         } finally {
             isExportingReceipts = false;
             updateExportMenuState();
@@ -9793,7 +9793,7 @@ async function initBusinessPanel() {
             logError('biz:loadReceiptsPage', err);
             if (cachedSig === null) {
                 const lang = (window.getValuonLang ? window.getValuonLang() : 'en');
-                window.showToast(lang !== 'ru' ? 'Failed to load receipts' : 'Не удалось загрузить чеки', 'error');
+                window.showToast(window.t('toast_failed_to_load_receipts'), 'error');
             }
         } finally {
             if (skelTimer) clearTimeout(skelTimer);

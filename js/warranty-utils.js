@@ -69,11 +69,20 @@ export function isNoWarranty(item) {
 }
 
 export function getWarrantyTotalDays(item) {
+    const start = item?.purchase_date && parseLocalDate(item.purchase_date);
+    const end = item?.warranty_end_date && parseLocalDate(item.warranty_end_date);
+    const utc = d => Date.UTC(d.getFullYear(), d.getMonth(), d.getDate());
+    if (start && end) return Math.max(0, (utc(end) - utc(start)) / 86400000);
+
     const days = Number(item?.warranty_days);
     if (Number.isFinite(days) && days > 0) return days;
     const months = Number(item?.warranty_months);
-    if (Number.isFinite(months) && months > 0) return months * 30;
-    return 365;
+    if (!start || !Number.isInteger(months) || months <= 0) return 0;
+    // Match PostgreSQL calendar months, clamping Jan 31 to the last day of February.
+    const target = start.getMonth() + months;
+    const last = new Date(Date.UTC(start.getFullYear(), target + 1, 0)).getUTCDate();
+    const until = Date.UTC(start.getFullYear(), target, Math.min(last, start.getDate()));
+    return Number.isFinite(until) ? (until - utc(start)) / 86400000 : 0;
 }
 
 export function formatWarrantyDuration(item, { monthsShort = 'mo', daysShort = 'd', long = false } = {}) {

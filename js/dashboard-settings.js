@@ -1,17 +1,17 @@
-import { requireAuth, invalidateProfileCache, markExplicitLogout, resolveAppRoute } from './dashboard-auth.js?v=202612231551';
-import { isValidEmail, logError, copyTextToClipboard, setButtonSuccess, clearButtonSuccess } from './security.js?v=202612231551';
-import { refreshNotifBadge } from './dashboard-notifications.js?v=202612231551';
+import { requireAuth, invalidateProfileCache, markExplicitLogout, resolveAppRoute } from './dashboard-auth.js?v=202612231603';
+import { isValidEmail, logError, copyTextToClipboard, setButtonSuccess, clearButtonSuccess } from './security.js?v=202612231603';
+import { refreshNotifBadge } from './dashboard-notifications.js?v=202612231603';
 import {
     checkPasswordStrength,
     initPasswordStrength,
     initPasswordMatch
-} from './password-strength.js?v=202612231551';
-import { formatPhoneDisplay, buildBuyerReceiptOrFilter } from './phone-utils.js?v=202612231551';
-import { attachModalA11y } from './modal-a11y.js?v=202612231551';
-import { subscribeWebPush } from './push-helper.js?v=202612231551';
-import { isNoWarranty, calculateDaysLeft } from './warranty-utils.js?v=202612231551';
-import { isTelegramMiniApp } from './telegram-miniapp.js?v=202612231551';
-import { attachHoldToConfirm, morphCopyButton } from './ui-effects.js?v=202612231551';
+} from './password-strength.js?v=202612231603';
+import { formatPhoneDisplay, buildBuyerReceiptOrFilter } from './phone-utils.js?v=202612231603';
+import { attachModalA11y } from './modal-a11y.js?v=202612231603';
+import { subscribeWebPush } from './push-helper.js?v=202612231603';
+import { isNoWarranty, calculateDaysLeft } from './warranty-utils.js?v=202612231603';
+import { isTelegramMiniApp } from './telegram-miniapp.js?v=202612231603';
+import { attachHoldToConfirm, morphCopyButton } from './ui-effects.js?v=202612231603';
 
 function getSettingsLang() {
     return (window.getValuonLang ? window.getValuonLang() : 'en');
@@ -621,18 +621,18 @@ async function initSettings() {
                 const today = new Date();
                 today.setHours(0, 0, 0, 0);
                 if (!validDate || parsed > today) {
-                    showToast(isRu ? 'Проверьте корректность даты рождения' : 'Please check the birth date', 'warning');
+                    showToast(window.t('toast_please_check_the_birth_date'), 'warning');
                     return;
                 }
                 let age = today.getFullYear() - parsed.getFullYear();
                 const md = today.getMonth() - parsed.getMonth();
                 if (md < 0 || (md === 0 && today.getDate() < parsed.getDate())) age--;
                 if (age < 16) {
-                    showToast(isRu ? 'Вам должно быть не менее 16 лет' : 'You must be at least 16 years old', 'warning');
+                    showToast(window.t('toast_you_must_be_at_least_years_old'), 'warning');
                     return;
                 }
                 if (age > 120) {
-                    showToast(isRu ? 'Проверьте корректность даты рождения' : 'Please check the birth date', 'warning');
+                    showToast(window.t('toast_please_check_the_birth_date'), 'warning');
                     return;
                 }
             }
@@ -1552,7 +1552,7 @@ async function initSettings() {
                     window.showToast(t.export_data_success_json || (isRu ? 'Данные экспортированы в JSON' : 'Data exported to JSON'), 'success');
                 }
             } else {
-                const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612231551');
+                const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612231603');
                 const p = payload.profile || {};
                 const sheets = [
                     {
@@ -1830,7 +1830,9 @@ async function initSettings() {
                 const itemsCnt = itemsCntRes.count || 0;
                 const receiptsCnt = receiptsCntRes.count || 0;
                 if (deleteAccSummary) {
-                    deleteAccSummary.textContent = formatDeleteSummary(itemsCnt, receiptsCnt, isRu);
+                    deleteAccSummary.textContent = !isRu && t.delete_acc_summary_text
+                        ? t.delete_acc_summary_text.replace('{items}', itemsCnt).replace('{receipts}', receiptsCnt)
+                        : formatDeleteSummary(itemsCnt, receiptsCnt, isRu);
                 }
                 if (shopRes?.data?.id && deleteAccShopWarn) {
                     const { count: bizCount } = await client
@@ -1945,6 +1947,8 @@ async function initSettings() {
                         deleteAccPwInput?.focus();
                     } else if (errCode === 'rate_limited') {
                         setDeleteErr(t.delete_acc_err_rate_limited || (isRu ? 'Слишком много попыток. Попробуйте через 15 минут.' : 'Too many attempts. Please try again in 15 minutes.'));
+                    } else if (errCode === 'cleanup_pending') {
+                        setDeleteErr(t.delete_acc_pending || 'Deletion started. Confirm again to resume the remaining steps.');
                     } else if (errCode === 'storage_cleanup_failed') {
                         setDeleteErr(t.delete_acc_err_storage || (isRu ? 'Не удалось удалить часть файлов чеков. Повторите попытку через минуту.' : 'Could not erase some receipt files. Please try again in a moment.'));
                     } else if (errCode === 'confirm_email_mismatch') {

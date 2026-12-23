@@ -1,7 +1,7 @@
 // Lazy-loaded CSV / Excel product catalog importer for Business Panel
 
-import { escapeHtml } from './security.js?v=202612231551';
-import { attachModalA11y } from './modal-a11y.js?v=202612231551';
+import { escapeHtml } from './security.js?v=202612231603';
+import { attachModalA11y } from './modal-a11y.js?v=202612231603';
 
 const MAX_FILE_BYTES = 5 * 1024 * 1024; // 5 MB
 const MAX_ROWS = 2000;
@@ -222,7 +222,7 @@ function parseBoolCell(raw, fallback = false) {
 
 function parseRowsToCatalogEntries(rawRows, existingProducts, lang, defaultPriceInclVat = false, defaultVatRate = 0) {
     if (!rawRows || rawRows.length === 0) {
-        return { error: lang !== 'ru' ? 'File is empty' : 'Файл пустой' };
+        return { error: window.t('catalog_msg_empty') };
     }
 
     const { map, matchedCount } = mapColumns(rawRows[0]);
@@ -231,21 +231,17 @@ function parseRowsToCatalogEntries(rawRows, existingProducts, lang, defaultPrice
 
     if (matchedCount === 0 || colMap.name === undefined) {
         return {
-            error: lang !== 'ru'
-                ? 'Could not detect column headers. Include at least a "Name" (or "Название") column, or download our template.'
-                : 'Не удалось распознать заголовки колонок. Добавьте хотя бы колонку «Название» (или «Name»), либо скачайте шаблон.',
+            error: window.t('catalog_msg_headers'),
         };
     }
 
     const dataRows = rawRows.slice(dataStartIndex);
     if (dataRows.length === 0) {
-        return { error: lang !== 'ru' ? 'No data rows found under headers' : 'После заголовков нет строк с товарами' };
+        return { error: window.t('catalog_msg_no_rows') };
     }
     if (dataRows.length > MAX_ROWS) {
         return {
-            error: lang !== 'ru'
-                ? `Too many rows (${dataRows.length}). Maximum is ${MAX_ROWS} per import.`
-                : `Слишком много строк (${dataRows.length}). Максимум за один импорт — ${MAX_ROWS}.`,
+            error: window.t('catalog_msg_too_many', { n: dataRows.length, max: MAX_ROWS }),
         };
     }
 
@@ -276,7 +272,7 @@ function parseRowsToCatalogEntries(rawRows, existingProducts, lang, defaultPrice
         if (!name) {
             rowErrors.push({
                 row: rowNum,
-                reason: lang !== 'ru' ? 'Missing product name' : 'Не указано название товара',
+                reason: window.t('catalog_msg_name'),
             });
             return;
         }
@@ -288,7 +284,7 @@ function parseRowsToCatalogEntries(rawRows, existingProducts, lang, defaultPrice
         if (!Number.isFinite(priceVal) || priceVal < 0 || priceVal > 999999999) {
             rowErrors.push({
                 row: rowNum,
-                reason: lang !== 'ru' ? `Invalid price ("${getCell('price')}")` : `Некорректная цена («${getCell('price')}»)`,
+                reason: window.t('catalog_msg_price', { n: getCell('price') }),
             });
             return;
         }
@@ -301,7 +297,7 @@ function parseRowsToCatalogEntries(rawRows, existingProducts, lang, defaultPrice
         if (!Number.isFinite(vatVal) || vatVal < 0 || vatVal > 100) {
             rowErrors.push({
                 row: rowNum,
-                reason: lang !== 'ru' ? `VAT must be 0–100% ("${getCell('vat_rate')}")` : `НДС должен быть от 0 до 100% («${getCell('vat_rate')}»)`,
+                reason: window.t('catalog_msg_vat', { n: getCell('vat_rate') }),
             });
             return;
         }
@@ -318,14 +314,14 @@ function parseRowsToCatalogEntries(rawRows, existingProducts, lang, defaultPrice
             if (!Number.isFinite(warDays) || warDays < 0 || warDays > 3650) {
                 rowErrors.push({
                     row: rowNum,
-                    reason: lang !== 'ru' ? `Warranty must be 0–3650 days ("${rawWarStr}")` : `Гарантия должна быть 0–3650 дн. («${rawWarStr}»)`,
+                    reason: window.t('catalog_msg_days', { n: rawWarStr }),
                 });
                 return;
             }
         } else if (!Number.isFinite(warVal) || warVal < 0 || warVal > 600) {
             rowErrors.push({
                 row: rowNum,
-                reason: lang !== 'ru' ? `Warranty must be 0–600 months ("${rawWarStr}")` : `Гарантия должна быть 0–600 мес. («${rawWarStr}»)`,
+                reason: window.t('catalog_msg_months', { n: rawWarStr }),
             });
             return;
         }
@@ -346,7 +342,7 @@ function parseRowsToCatalogEntries(rawRows, existingProducts, lang, defaultPrice
         if ((skuKey && seenInFileSku.has(skuKey)) || (!skuKey && seenInFileName.has(nameKey))) {
             rowErrors.push({
                 row: rowNum,
-                reason: lang !== 'ru' ? `Duplicate row in file ("${name}")` : `Дубликат внутри файла («${name}»)`,
+                reason: window.t('catalog_msg_duplicate', { n: name }),
             });
             return;
         }
@@ -530,12 +526,12 @@ function createController(modal) {
 
         if (summaryEl) {
             const pills = [];
-            pills.push(`<span class="cfi-pill is-ok"><i class="fa-solid fa-plus"></i> ${escapeHtml(lang !== 'ru' ? `New: ${newItems.length}` : `Новых: ${newItems.length}`)}</span>`);
+            pills.push(`<span class="cfi-pill is-ok"><i class="fa-solid fa-plus"></i> ${escapeHtml(window.t('catalog_msg_new', { n: newItems.length }))}</span>`);
             if (duplicateItems.length > 0) {
-                pills.push(`<span class="cfi-pill is-warn"><i class="fa-solid fa-clone"></i> ${escapeHtml(lang !== 'ru' ? `Duplicates: ${duplicateItems.length}` : `Дубликатов: ${duplicateItems.length}`)}</span>`);
+                pills.push(`<span class="cfi-pill is-warn"><i class="fa-solid fa-clone"></i> ${escapeHtml(window.t('catalog_msg_duplicates', { n: duplicateItems.length }))}</span>`);
             }
             if (rowErrors.length > 0) {
-                pills.push(`<span class="cfi-pill is-err"><i class="fa-solid fa-triangle-exclamation"></i> ${escapeHtml(lang !== 'ru' ? `Skipped: ${rowErrors.length}` : `С ошибками: ${rowErrors.length}`)}</span>`);
+                pills.push(`<span class="cfi-pill is-err"><i class="fa-solid fa-triangle-exclamation"></i> ${escapeHtml(window.t('catalog_msg_skipped', { n: rowErrors.length }))}</span>`);
             }
             summaryEl.innerHTML = pills.join('');
             summaryEl.classList.remove('is-hidden');
@@ -556,19 +552,19 @@ function createController(modal) {
                     const isUpd = Boolean(it.existingId);
                     const isSvc = it.item_kind === 'service';
                     const badge = isUpd
-                        ? `<span class="cfi-row-badge is-upd">${escapeHtml(lang !== 'ru' ? 'UPD' : 'ОБН')}</span>`
+                        ? `<span class="cfi-row-badge is-upd">${escapeHtml(window.t('catalog_msg_update'))}</span>`
                         : '';
                     const svcBadge = isSvc
-                        ? ` <span class="service-kind-badge">${escapeHtml(lang !== 'ru' ? 'Service' : 'Услуга')}</span>`
+                        ? ` <span class="service-kind-badge">${escapeHtml(window.t('kind_service'))}</span>`
                         : '';
                     return `<tr>
                         <td class="cfi-td-name">${badge}${escapeHtml(it.name)}${svcBadge}${it.sku ? `<span class="cfi-td-sku">${escapeHtml(it.sku)}</span>` : ''}</td>
                         <td class="cfi-td-num">${escapeHtml(fmtMoney(it.price))}</td>
                         <td class="cfi-td-num">${it.vat_rate > 0 ? `${it.vat_rate}%` : '—'}</td>
-                        <td class="cfi-td-num">${it.warranty_days > 0 ? `${it.warranty_days}${lang !== 'ru' ? 'd' : 'д'}` : (it.warranty_months > 0 ? `${it.warranty_months}${lang !== 'ru' ? 'm' : 'м'}` : '—')}</td>
+                        <td class="cfi-td-num">${it.warranty_days > 0 ? `${it.warranty_days}${window.t('unit_d')}` : (it.warranty_months > 0 ? `${it.warranty_months}${window.t('unit_m')}` : '—')}</td>
                     </tr>`;
                 }).join('') + (previewRows.length > 50
-                    ? `<tr><td colspan="4" class="cfi-td-more">${escapeHtml(lang !== 'ru' ? `...and ${previewRows.length - 50} more` : `...и ещё ${previewRows.length - 50}`)}</td></tr>`
+                    ? `<tr><td colspan="4" class="cfi-td-more">${escapeHtml(window.t('catalog_msg_more', { n: previewRows.length - 50 }))}</td></tr>`
                     : '');
                 previewWrap.classList.remove('is-hidden');
             } else {
@@ -580,9 +576,9 @@ function createController(modal) {
             if (rowErrors.length > 0) {
                 const slice = rowErrors.slice(0, 30);
                 errorsList.innerHTML = slice.map((e) =>
-                    `<li><strong>${escapeHtml(lang !== 'ru' ? `Row ${e.row}` : `Строка ${e.row}`)}:</strong> ${escapeHtml(e.reason)}</li>`
+                    `<li><strong>${escapeHtml(window.t('catalog_msg_row', { n: e.row }))}:</strong> ${escapeHtml(e.reason)}</li>`
                 ).join('') + (rowErrors.length > 30
-                    ? `<li>${escapeHtml(lang !== 'ru' ? `...and ${rowErrors.length - 30} more` : `...и ещё ${rowErrors.length - 30}`)}</li>`
+                    ? `<li>${escapeHtml(window.t('catalog_msg_more', { n: rowErrors.length - 30 }))}</li>`
                     : '');
                 errorsWrap.classList.remove('is-hidden');
             } else {
@@ -599,13 +595,13 @@ function createController(modal) {
         resetState();
 
         if (file.size > MAX_FILE_BYTES) {
-            showError(lang !== 'ru' ? 'File is too large (max 5 MB)' : 'Файл слишком большой (максимум 5 МБ)');
+            showError(window.t('catalog_msg_size'));
             return;
         }
 
         const ext = (file.name.split('.').pop() || '').toLowerCase();
         if (!['csv', 'xlsx', 'xls'].includes(ext)) {
-            showError(lang !== 'ru' ? 'Unsupported format. Please select .csv, .xlsx or .xls' : 'Неподдерживаемый формат. Выберите .csv, .xlsx или .xls');
+            showError(window.t('catalog_msg_format'));
             return;
         }
 
@@ -631,7 +627,7 @@ function createController(modal) {
                 const wb = XLSX.read(buf, { type: 'array' });
                 const firstSheetName = wb.SheetNames[0];
                 if (!firstSheetName) {
-                    showError(lang !== 'ru' ? 'Excel workbook has no sheets' : 'В файле Excel нет листов');
+                    showError(window.t('catalog_msg_sheets'));
                     return;
                 }
                 const sheet = wb.Sheets[firstSheetName];
@@ -651,9 +647,7 @@ function createController(modal) {
             renderParsedPreview();
         } catch (err) {
             console.error('[catalog-import] parse error:', err);
-            showError(lang !== 'ru'
-                ? 'Could not read the file. Make sure it is a valid CSV or Excel spreadsheet.'
-                : 'Не удалось прочитать файл. Проверьте, что это корректный CSV или Excel.');
+            showError(window.t('catalog_msg_read'));
         }
     }
 
@@ -750,10 +744,8 @@ function createController(modal) {
             currentCtx.onImported?.({ insertedRows, updatedMap });
 
             const total = insertedRows.length + updatedMap.size;
-            const msg = lang !== 'ru'
-                ? `Catalog updated: ${insertedRows.length} added${updatedMap.size ? `, ${updatedMap.size} updated` : ''}`
-                : `Ассортимент обновлён: добавлено ${insertedRows.length}${updatedMap.size ? `, обновлено ${updatedMap.size}` : ''}`;
-            window.showToast?.(total > 0 ? msg : (lang !== 'ru' ? 'Nothing imported' : 'Ничего не импортировано'), 'success');
+            const msg = window.t('catalog_msg_done', { n: insertedRows.length, updated: updatedMap.size });
+            window.showToast?.(total > 0 ? msg : (window.t('catalog_msg_nothing')), 'success');
             succeeded = true;
         } catch (err) {
             console.error('[catalog-import] save error:', err);
@@ -772,10 +764,8 @@ function createController(modal) {
             }
             window.showToast?.(
                 partialTotal > 0
-                    ? (lang !== 'ru'
-                        ? `Import interrupted after saving ${partialTotal} items. Remaining rows were not saved.`
-                        : `Импорт прервался после сохранения ${partialTotal} позиций. Остальные строки не сохранены.`)
-                    : (lang !== 'ru' ? 'Failed to import catalog' : 'Не удалось импортировать ассортимент'),
+                    ? (window.t('catalog_msg_partial', { n: partialTotal }))
+                    : (window.t('catalog_msg_failed')),
                 'error'
             );
         } finally {

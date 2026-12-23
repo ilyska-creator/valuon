@@ -1,12 +1,12 @@
-import { requireAuth, setupLogout, getCurrentProfile } from './dashboard-auth.js?v=202612231551';
-import { escapeHtml, logError, pluralRu, copyTextToClipboard } from './security.js?v=202612231551';
-import { attachModalA11y } from './modal-a11y.js?v=202612231551';
-import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612231551';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612231551';
-import { parseLocalDate } from './warranty-utils.js?v=202612231551';
-import { collapseAndRemove, haptic, morphCopyButton, pulseHighlight, openQrFullscreen, attachWindowFileDrop } from './ui-effects.js?v=202612231551';
-import { isTelegramMiniApp, downloadFileInMiniApp } from './telegram-miniapp.js?v=202612231551';
-import { saveOfflineSnapshot, loadOfflineSnapshot, showSnapshotStatus } from './offline-cache.js?v=202612231551';
+import { requireAuth, setupLogout, getCurrentProfile } from './dashboard-auth.js?v=202612231603';
+import { escapeHtml, logError, pluralRu, copyTextToClipboard } from './security.js?v=202612231603';
+import { attachModalA11y } from './modal-a11y.js?v=202612231603';
+import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612231603';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612231603';
+import { parseLocalDate } from './warranty-utils.js?v=202612231603';
+import { collapseAndRemove, haptic, morphCopyButton, pulseHighlight, openQrFullscreen, attachWindowFileDrop } from './ui-effects.js?v=202612231603';
+import { isTelegramMiniApp, downloadFileInMiniApp } from './telegram-miniapp.js?v=202612231603';
+import { saveOfflineSnapshot, loadOfflineSnapshot, showSnapshotStatus } from './offline-cache.js?v=202612231603';
 
 let pendingDeleteId = null;
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
@@ -129,7 +129,7 @@ function initBuyerQrModal() {
         try {
             await copyTextToClipboard(activeBuyerQrData.fiscalHash);
             morphCopyButton(btn, 1600);
-            showToast(t.buyer_qr_sig_copied || (getLang() === 'ru' ? 'Подпись скопирована' : 'Signature copied'), 'success');
+            showToast(window.t('buyer_qr_sig_copied'), 'success');
         } catch (_) { /* ignore */ }
     });
 
@@ -139,7 +139,7 @@ function initBuyerQrModal() {
         try {
             await copyTextToClipboard(numText);
             haptic?.(8);
-            showToast(getLang() === 'ru' ? `Скопировано: ${numText}` : `Copied: ${numText}`, 'success');
+            showToast(window.t('receipt_msg_copied', { n: numText }), 'success');
         } catch (_) { /* ignore */ }
     });
 
@@ -154,7 +154,7 @@ function initBuyerQrModal() {
             showToast(t.buyer_qr_link_copied || (getLang() === 'ru' ? 'Ссылка скопирована' : 'Link copied'), 'success');
             if (labelEl) {
                 const prev = labelEl.textContent;
-                labelEl.textContent = t.buyer_qr_copied || (getLang() === 'ru' ? 'Скопировано' : 'Copied');
+                labelEl.textContent = t.buyer_qr_copied || (window.t('btn_copied_id'));
                 setTimeout(() => { labelEl.textContent = prev; }, 1600);
             }
         } catch (_) { /* ignore */ }
@@ -211,20 +211,19 @@ export async function openBuyerReceiptQrModal(receipt) {
     const shareBtn = document.getElementById('buyer-qr-share-btn');
     const copyLinkLabel = document.getElementById('buyer-qr-copy-link-label');
 
-    const isRu = lang === 'ru';
-    const locale = isRu ? 'ru-RU' : 'en-US';
+    const locale = window.getValuonLocale(lang);
     const dt = receipt.purchase_date || receipt.created_at;
     const datePart = dt ? new Date(dt).toLocaleDateString(locale, { month: 'short', day: 'numeric', year: 'numeric' }) : '';
     const itemsCnt = Array.isArray(receipt.receipt_items) ? receipt.receipt_items.length : 0;
-    const itemsPart = itemsCnt > 0 ? `${itemsCnt} ${isRu ? 'поз.' : (itemsCnt === 1 ? 'item' : 'items')}` : '';
+    const itemsPart = itemsCnt > 0 ? `${window.t('pass_label_line_items')} · ${itemsCnt}` : '';
 
     const lc = String(receipt.lifecycle_status || 'active').toLowerCase();
     const passState = (lc === 'refunded' || lc === 'voided') ? 'is-refunded'
         : (lc === 'partially_refunded' ? 'is-partial' : 'is-verified');
-    const pillText = lc === 'voided' ? (isRu ? 'Аннулирован' : 'Voided')
-        : (lc === 'refunded' ? (isRu ? 'Возврат' : 'Refunded')
-            : (lc === 'partially_refunded' ? (isRu ? 'Част. возврат' : 'Partial')
-                : (isRu ? 'Ed25519' : 'Ed25519 Verified')));
+    const pillText = lc === 'voided' ? (window.t('lifecycle_voided'))
+        : (lc === 'refunded' ? (window.t('lifecycle_refunded'))
+            : (lc === 'partially_refunded' ? (window.t('pass_label_partial'))
+                : (window.t('pass_label_ed25519_verified'))));
 
     if (shopEl) shopEl.textContent = shopName;
     if (amountEl) amountEl.textContent = amountStr;
@@ -240,7 +239,7 @@ export async function openBuyerReceiptQrModal(receipt) {
     }
     if (titleEl) titleEl.textContent = num;
     if (metaEl) metaEl.textContent = [datePart, itemsPart].filter(Boolean).join(' · ') || shopName;
-    if (copyLinkLabel) copyLinkLabel.textContent = t.buyer_qr_copy_link || (lang === 'ru' ? 'Копировать ссылку' : 'Copy link');
+    if (copyLinkLabel) copyLinkLabel.textContent = window.t('buyer_qr_copy_link');
     if (openBtn) {
         openBtn.href = verifyUrl || '#';
         openBtn.style.display = verifyUrl ? '' : 'none';
@@ -273,7 +272,7 @@ export async function openBuyerReceiptQrModal(receipt) {
     document.documentElement.classList.add('modal-open');
 
     try {
-        const rg = await import('./receipt-generator.js?v=202612231551');
+        const rg = await import('./receipt-generator.js?v=202612231603');
         const qrPayload = verifyUrl || rg.buildQrPayload(receipt)?.data;
         if (qrPayload && imgEl) {
             const renderQr = () => {
@@ -426,16 +425,14 @@ function validateReceiptFile(file) {
     const lang = getLang();
     if (file.size === 0) {
         showToast(
-            lang === 'ru' ? 'Файл пустой. Выберите корректный файл чека.' : 'File is empty. Please choose a valid receipt file.',
+            window.t('receipt_msg_empty'),
             'warning'
         );
         return false;
     }
     if (file.size > MAX_FILE_SIZE) {
         showToast(
-            lang === 'ru'
-                ? `Файл слишком большой (${(file.size / 1024 / 1024).toFixed(1)} МБ). Максимум 10 МБ.`
-                : `File too large (${(file.size / 1024 / 1024).toFixed(1)} MB). Max 10 MB.`,
+            window.t('receipt_msg_size', { n: (file.size / 1024 / 1024).toFixed(1) }),
             'warning'
         );
         return false;
@@ -445,9 +442,7 @@ function validateReceiptFile(file) {
     // Allow empty/octet-stream MIME to proceed to magic-byte verification (common on Android Files / Telegram / Google Drive)
     if (!resolvedMime && rawType && rawType !== 'application/octet-stream') {
         showToast(
-            lang === 'ru'
-                ? 'Неподдерживаемый тип файла. Загрузите изображение (JPG, PNG, WebP, HEIC) или PDF.'
-                : 'Unsupported file type. Please upload an image (JPG, PNG, WebP, HEIC) or PDF.',
+            window.t('receipt_msg_format'),
             'error'
         );
         return false;
@@ -570,7 +565,7 @@ function buildReceiptsLoadMoreHtml(shown, total, kind, t, lang) {
     const remaining = Math.max(0, total - shown);
     if (remaining <= 0) return '';
     const nextBatch = Math.min(RECEIPTS_PAGE_SIZE, remaining);
-    const btnLabel = escapeHtml(t.btn_load_more || (lang === 'ru' ? 'Показать ещё' : 'Show more'));
+    const btnLabel = escapeHtml(window.t('btn_load_more'));
     const metaTpl = t.load_more_shown || (lang === 'ru' ? 'Показано {shown} из {total}' : 'Showing {shown} of {total}');
     const metaText = escapeHtml(metaTpl.replace('{shown}', String(shown)).replace('{total}', String(total)));
     return `
@@ -908,7 +903,7 @@ function renderAttachmentsViewerState() {
     }
 
     if (isPdf) {
-        const hint = t.attachments_pdf_hint || (lang === 'ru' ? 'PDF-документ — нажмите «Открыть» или «Скачать»' : 'PDF document — tap Open or Download');
+        const hint = window.t('attachments_pdf_hint');
         stage.innerHTML = `
             <div class="att-viewer-pdf-box">
                 <i class="fa-solid fa-file-pdf" aria-hidden="true"></i>
@@ -984,7 +979,7 @@ function initAttachmentsViewer() {
         } catch (err) {
             logError('receipts:viewerDownload', err);
             const lang = getLang();
-            showToast(lang === 'ru' ? 'Не удалось скачать файл' : 'Failed to download file', 'error');
+            showToast(window.t('receipt_msg_download'), 'error');
         } finally {
             dlBtn.innerHTML = orig;
             dlBtn.disabled = false;
@@ -1298,8 +1293,7 @@ async function loadAllReceipts(userEmail, userId, client, { silent = false, pers
             return;
         }
         logError('receipts:load', e);
-        const errLang = getLang();
-        const errorHtml = `<p class="empty-state error">${errLang !== 'ru' ? 'Data load error.' : 'Ошибка загрузки данных.'}</p>`;
+        const errorHtml = `<p class="empty-state error">${escapeHtml(window.t('load_error'))}</p>`;
         feedRoot.innerHTML = errorHtml;
     } finally {
         if (seq === loadReceiptsSeq) personalQueryPending = false;
@@ -1402,7 +1396,7 @@ function formatMonthTotalSummary(entries, lang) {
 
 function formatMonthHeading(monthKey, lang) {
     if (!monthKey || monthKey === 'nodate') {
-        return lang === 'ru' ? 'Без даты' : 'No date';
+        return window.t('pass_label_no_date');
     }
     const [y, m] = monthKey.split('-').map(Number);
     const dt = new Date(y, (m || 1) - 1, 1);
@@ -1420,7 +1414,7 @@ function renderAppleTransactionRow(entry, t, lang) {
         : '';
 
     if (entry.kind === 'business') {
-        const shopName = r.shop_name || (isRu ? 'Магазин-партнёр' : 'Partner Store');
+        const shopName = r.shop_name || (window.t('pass_label_partner_store'));
         const initials = getStoreInitials(shopName) || 'V';
         const lineItems = Array.isArray(r.receipt_items) ? r.receipt_items : [];
         const firstItemName = lineItems[0]?.item_name || '';
@@ -1441,11 +1435,11 @@ function renderAppleTransactionRow(entry, t, lang) {
 
         let badgeHtml = `<span class="apple-tx-badge is-verified">Ed25519 <span aria-hidden="true">✓</span></span>`;
         if (lc === 'voided') {
-            badgeHtml = `<span class="apple-tx-badge is-danger">${escapeHtml(t.receipt_voided || (isRu ? 'Аннулирован' : 'Voided'))}</span>`;
+            badgeHtml = `<span class="apple-tx-badge is-danger">${escapeHtml(t.receipt_voided || (window.t('lifecycle_voided')))}</span>`;
         } else if (lc === 'refunded') {
-            badgeHtml = `<span class="apple-tx-badge is-danger">${escapeHtml(t.receipt_refunded || (isRu ? 'Возврат' : 'Refunded'))}</span>`;
+            badgeHtml = `<span class="apple-tx-badge is-danger">${escapeHtml(t.receipt_refunded || (window.t('lifecycle_refunded')))}</span>`;
         } else if (isPartial) {
-            badgeHtml = `<span class="apple-tx-badge is-warning">${escapeHtml(t.receipt_partial_refund || (isRu ? 'Част. возврат' : 'Partial refund'))}</span>`;
+            badgeHtml = `<span class="apple-tx-badge is-warning">${escapeHtml(t.receipt_partial_refund || (window.t('pass_label_partial_refund')))}</span>`;
         }
 
         const toneIdx = getStoreAvatarTone(shopName);
@@ -1469,7 +1463,7 @@ function renderAppleTransactionRow(entry, t, lang) {
 
     // Personal uploaded receipt
     const storeName = (r.display_store || '').trim();
-    const docName = (r.receipt_name || r.file_name || (isRu ? 'Загруженный чек' : 'Uploaded Receipt')).trim();
+    const docName = (r.receipt_name || r.file_name || (window.t('pass_label_uploaded_receipt'))).trim();
     const linked = getLinkedItemsArray(r);
     const title = storeName || docName;
     const secondaryLabel = storeName
@@ -1480,7 +1474,7 @@ function renderAppleTransactionRow(entry, t, lang) {
     const atts = getReceiptAttachments(r);
     const firstAtt = atts[0];
     const isPdf = (firstAtt?.type || r.file_type || '').includes('pdf') || (firstAtt?.path || r.file_path || '').toLowerCase().endsWith('.pdf');
-    const fileTag = isPdf ? 'PDF' : (isRu ? 'Фото' : 'Photo');
+    const fileTag = isPdf ? 'PDF' : (window.t('receipt_type_image'));
     const badgeText = atts.length > 1 ? `${fileTag} · ${atts.length}` : fileTag;
 
     const initials = getStoreInitials(storeName);
@@ -1512,23 +1506,22 @@ function buildAppleFeedHTML(t, lang) {
     const entries = getUnifiedFilteredReceipts(currentReceiptsTab);
     if (entries.length === 0) {
         if (currentReceiptsSearch) return buildReceiptsSearchEmptyHTML(t);
-        const isRu = lang === 'ru';
         if (currentReceiptsTab === 'business') {
             return `
                 <div class="empty-state-box">
                     <div class="empty-icon"><i class="fa-solid fa-store"></i></div>
-                    <h3 data-i18n="empty_biz_receipts_title">${escapeHtml(t.empty_biz_receipts_title || (isRu ? 'Нет чеков от партнёров' : 'No partner receipts yet'))}</h3>
-                    <p data-i18n="empty_biz_receipts_desc">${escapeHtml(t.empty_biz_receipts_desc || (isRu ? 'Цифровые чеки из магазинов-партнёров появятся здесь автоматически.' : 'Digital receipts issued by partner stores will appear here automatically.'))}</p>
+                    <h3 data-i18n="no_business_receipts">${escapeHtml(window.t('no_business_receipts'))}</h3>
+                    <p data-i18n="business_empty_desc">${escapeHtml(window.t('business_empty_desc'))}</p>
                 </div>`;
         }
         return `
             <div class="empty-state-box">
                 <div class="empty-icon"><i class="fa-solid fa-receipt"></i></div>
-                <h3 data-i18n="empty_receipts_title">${escapeHtml(t.empty_receipts_title || (isRu ? 'Чеков пока нет' : 'No receipts yet'))}</h3>
-                <p data-i18n="empty_receipts_desc">${escapeHtml(t.empty_receipts_desc || (isRu ? 'Загрузите фото или PDF чека, чтобы хранить гарантии в одном месте.' : 'Upload a photo or PDF receipt to keep all your warranties in one place.'))}</p>
+                <h3 data-i18n="no_personal_receipts">${escapeHtml(window.t('no_personal_receipts'))}</h3>
+                <p data-i18n="personal_empty_desc">${escapeHtml(window.t('personal_empty_desc'))}</p>
                 <button type="button" class="btn btn-primary empty-state-cta" id="empty-upload-receipt-btn">
                     <i class="fa-solid fa-upload" aria-hidden="true"></i>
-                    <span data-i18n="btn_upload">${escapeHtml(t.btn_upload || (isRu ? 'Загрузить чек' : 'Upload Receipt'))}</span>
+                    <span data-i18n="btn_upload">${escapeHtml(t.btn_upload || (window.t('modal_upload_receipt')))}</span>
                 </button>
             </div>`;
     }
@@ -1605,7 +1598,16 @@ function renderSplitReceipts(businessReceipts, personalReceipts, client, userId,
     if (!feedRoot) return;
 
     showSnapshotStatus(feedRoot, receiptSnapshot);
+    // Rendering replaces all rows. Animate only records absent from the last view.
+    const previousRows = new Set(Array.from(feedRoot.querySelectorAll('.apple-tx-row'),
+        row => row.dataset.receiptKind + ':' + row.dataset.receiptId));
     feedRoot.innerHTML = buildAppleFeedHTML(t, lang);
+    let entering = 0;
+    for (const row of feedRoot.querySelectorAll('.apple-tx-row')) {
+        if (previousRows.has(row.dataset.receiptKind + ':' + row.dataset.receiptId)) continue;
+        row.style.setProperty('--receipt-delay', Math.min(entering++, 7) * 28 + 'ms');
+        row.classList.add('receipt-enter');
+    }
 
     const visibleEntries = getUnifiedFilteredReceipts(currentReceiptsTab).slice(0, visibleReceiptsFeedLimit);
     const visiblePersonalSlice = visibleEntries.filter((e) => e.kind === 'personal').map((e) => e.receipt);
@@ -1745,7 +1747,7 @@ function normalizePersonalReceipt(r) {
     const displayName = r.receipt_name
         || (linkedNames.length > 1 ? `${linkedNames[0]} +${linkedNames.length - 1}` : linkedNames[0])
         || r.store_name
-        || (getLang() === 'ru' ? 'Чек без названия' : 'Untitled Receipt');
+        || (window.t('pass_label_untitled_receipt'));
     const displayAmount = (r.amount !== null && r.amount !== undefined && r.amount !== '')
         ? r.amount
         : (firstItem?.price ?? null);
@@ -1771,10 +1773,10 @@ function getVisiblePersonalReceipts(receipts) {
 
 function buildPersonalGridHTML(receipts, t, lang) {
     if (receipts.length === 0) {
-        const previewLabel = escapeHtml(t.ghost_preview_badge || (lang === 'ru' ? 'Пример' : 'Example'));
+        const previewLabel = escapeHtml(window.t('ghost_preview_badge'));
         return `
             <div class="empty-state empty-state-ghost" data-animate="zoom">
-                <button type="button" class="ghost-preview-card is-clickable" id="ghost-upload-receipt-card" aria-label="${escapeHtml(t.personal_empty_cta || (lang === 'ru' ? 'Загрузить чек' : 'Upload receipt'))}">
+                <button type="button" class="ghost-preview-card is-clickable" id="ghost-upload-receipt-card" aria-label="${escapeHtml(window.t('personal_empty_cta'))}">
                     <div class="ghost-preview-top">
                         <span class="ghost-preview-brand"><i class="fa-solid fa-receipt"></i> Regent Tech · London</span>
                         <span class="ghost-preview-pill" data-i18n="ghost_preview_badge">${previewLabel}</span>
@@ -1789,9 +1791,9 @@ function buildPersonalGridHTML(receipts, t, lang) {
                     </div>
                 </button>
                 <h3 data-i18n="no_personal_receipts">${t.no_personal_receipts || (lang === 'ru' ? 'Пока нет загруженных чеков' : 'No personal receipts yet')}</h3>
-                <p data-i18n="personal_empty_desc">${t.personal_empty_desc || (lang === 'ru' ? 'Сфотографируйте или загрузите первый чек — он останется здесь навсегда.' : 'Photograph or upload your first receipt — it will stay here for good.')}</p>
+                <p data-i18n="personal_empty_desc">${window.t('personal_empty_desc')}</p>
                 <button type="button" class="btn btn-outline empty-state-cta" id="empty-upload-receipt-btn">
-                    <i class="fa-solid fa-upload"></i> <span data-i18n="personal_empty_cta">${t.personal_empty_cta || (lang === 'ru' ? 'Загрузить чек' : 'Upload receipt')}</span>
+                    <i class="fa-solid fa-upload"></i> <span data-i18n="personal_empty_cta">${window.t('personal_empty_cta')}</span>
                 </button>
             </div>`;
     }
@@ -1810,8 +1812,8 @@ function buildPersonalGridHTML(receipts, t, lang) {
 
 function buildBusinessGridHTML(receipts, t, lang) {
     if (receipts.length === 0) {
-        const previewLabel = escapeHtml(t.ghost_preview_badge || (lang === 'ru' ? 'Пример' : 'Example'));
-        const demoCta = escapeHtml(t.business_empty_demo_cta || (lang === 'ru' ? 'Открыть демо-чек' : 'Try live demo receipt'));
+        const previewLabel = escapeHtml(window.t('ghost_preview_badge'));
+        const demoCta = escapeHtml(window.t('business_empty_demo_cta'));
         return `
             <div class="empty-state empty-state-ghost" data-animate="zoom">
                 <a href="/verify?demo=active" class="ghost-preview-card is-clickable" aria-label="${demoCta}">
@@ -1829,7 +1831,7 @@ function buildBusinessGridHTML(receipts, t, lang) {
                     </div>
                 </a>
                 <h3 data-i18n="no_business_receipts">${t.no_business_receipts || (lang === 'ru' ? 'Пока нет чеков от партнёров' : 'No business receipts yet')}</h3>
-                <p data-i18n="business_empty_desc">${t.business_empty_desc || (lang === 'ru' ? 'Как только магазин-партнёр Valuon выпишет чек на ваш email или телефон, он появится здесь автоматически.' : 'Once a Valuon partner store issues a receipt to your email or phone, it will appear here automatically.')}</p>
+                <p data-i18n="business_empty_desc">${window.t('business_empty_desc')}</p>
                 <a href="/verify?demo=active" class="btn btn-outline empty-state-cta">
                     <i class="fa-solid fa-qrcode"></i> <span data-i18n="business_empty_demo_cta">${demoCta}</span>
                 </a>
@@ -1953,7 +1955,7 @@ function renderBusinessCard(r, t) {
             ? `<span class="receipt-doc-item-warranty">${escapeHtml(warrantyText)}</span>`
             : '';
         const svcBadgeHtml = it.item_kind === 'service'
-            ? `<span class="service-kind-badge">${escapeHtml(lang !== 'ru' ? 'Service' : 'Услуга')}</span>`
+            ? `<span class="service-kind-badge">${escapeHtml(window.t('pass_label_service'))}</span>`
             : '';
         return `
             <li class="receipt-doc-item-row${fullRef ? ' item-row-refunded' : ''}">
@@ -2061,7 +2063,7 @@ function renderPersonalCard(r, t) {
     const isImage = r.file_type && r.file_type.startsWith('image/');
     const iconClass = isPdf ? 'fa-file-pdf' : isImage ? 'fa-file-image' : 'fa-file-invoice';
     const typeKey = isPdf ? 'receipt_type_pdf' : isImage ? 'receipt_type_image' : 'receipt_type_file';
-    const typeFallback = isPdf ? 'PDF' : isImage ? (lang === 'ru' ? 'Фото' : 'Photo') : (lang === 'ru' ? 'Файл' : 'File');
+    const typeFallback = isPdf ? 'PDF' : isImage ? (window.t('receipt_type_image')) : (window.t('receipt_type_file'));
     const typeLabel = escapeHtml(t[typeKey] || typeFallback);
 
     const amountVal = parseFloat(r.display_amount);
@@ -2093,8 +2095,8 @@ function renderPersonalCard(r, t) {
         : (r.item_name || '');
     const linkedLabelKey = linkedList.length > 1 ? 'receipt_linked_items_label' : 'receipt_linked_label';
     const linkedLabelText = linkedList.length > 1
-        ? (t.receipt_linked_items_label || (lang === 'ru' ? 'Товары' : 'Items'))
-        : (t.receipt_linked_label || (lang === 'ru' ? 'Товар' : 'Item'));
+        ? (t.receipt_linked_items_label || (window.t('nav_tab_items')))
+        : (t.receipt_linked_label || (window.t('item_name_unknown')));
     const linkedHtml = r.is_linked ? `
         <div class="receipt-doc-linked" title="${escapeHtml(r.item_name || '')}">
             <i class="fa-solid fa-link" aria-hidden="true"></i>
@@ -2104,7 +2106,7 @@ function renderPersonalCard(r, t) {
 
     const btnViewText = escapeHtml(t.btn_view || 'Просмотр');
     const btnDownloadText = escapeHtml(t.btn_download || 'Скачать');
-    const btnEditText = escapeHtml(t.btn_edit || (lang === 'ru' ? 'Редактировать' : 'Edit'));
+    const btnEditText = escapeHtml(window.t('btn_edit'));
     const btnDeleteText = escapeHtml(t.btn_delete || 'Удалить');
 
     const attachments = getReceiptAttachments(r);
@@ -2228,8 +2230,8 @@ function setupUploadListeners(modal) {
                 const lang = getLang();
                 const dict = window.i18n?.[lang] || {};
                 return {
-                    title: dict.window_drop_receipt_title || (lang === 'ru' ? 'Отпустите чек, чтобы распознать и сохранить' : 'Drop receipt to scan & save'),
-                    subtitle: dict.window_drop_receipt_subtitle || (lang === 'ru' ? 'JPG, PNG, WebP или PDF — до 10 МБ' : 'JPG, PNG, WebP, or PDF — up to 10 MB'),
+                    title: dicwindow.t('window_drop_receipt_title'),
+                    subtitle: dicwindow.t('window_drop_receipt_subtitle'),
                 };
             },
             shouldHandle: () => {
@@ -2340,7 +2342,7 @@ function restoreListeners(client, userId) {
                 }, 200);
             } catch (err) {
                 logError('receipts:download', err);
-                showToast(lang === 'ru' ? 'Не удалось скачать файл' : 'Failed to download file', 'error');
+                showToast(window.t('receipt_msg_download'), 'error');
             } finally {
                 btn.innerHTML = originalHTML;
                 btn.disabled = false;
@@ -2437,7 +2439,7 @@ function restoreListeners(client, userId) {
             }, 200);
         } catch (err) {
             logError('receipts:download', err);
-            showToast(getLang() === 'ru' ? 'Не удалось скачать файл' : 'Failed to download file', 'error');
+            showToast(window.t('receipt_msg_download'), 'error');
         } finally {
             btn.innerHTML = originalHTML;
             btn.disabled = false;
@@ -2459,11 +2461,10 @@ function restoreListeners(client, userId) {
     function renderPersonalReceiptInspectorContent(r) {
         if (!r || !brEls.drawer) return;
         const langNow = getLang();
-        const isRu = langNow === 'ru';
-        const locale = isRu ? 'ru-RU' : 'en-US';
+        const locale = window.getValuonLocale(langNow);
         const t = getT();
 
-        const title = r.receipt_name || r.file_name || (isRu ? 'Загруженный чек' : 'Uploaded Receipt');
+        const title = r.receipt_name || r.file_name || (window.t('pass_label_uploaded_receipt'));
         const dt = r.created_at;
         const dateStr = dt
             ? new Date(dt).toLocaleString(locale, { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
@@ -2475,14 +2476,14 @@ function restoreListeners(client, userId) {
         const atts = Array.isArray(r.attachments) && r.attachments.length > 0 ? r.attachments : [];
         const fileCount = Math.max(1, atts.length);
         const ft = String(r.file_type || '').toLowerCase();
-        const typeLabel = ft.includes('pdf') ? 'PDF' : (ft.includes('image') ? (isRu ? 'Фото' : 'Image') : (isRu ? 'Файл' : 'File'));
+        const typeLabel = ft.includes('pdf') ? 'PDF' : (ft.includes('image') ? (window.t('pass_label_image')) : (window.t('receipt_type_file')));
 
         const linkedItems = getLinkedItemsArray(r);
         const fmtCur = (v, cur) => (typeof window.formatCurrency === 'function' ? window.formatCurrency(v, cur || 'EUR', langNow) : `${(Number(v) || 0).toFixed(2)} ${cur || 'EUR'}`);
 
         const linkedHtml = linkedItems.length ? `
             <div>
-                <div class="pass-section-label">${escapeHtml(isRu ? 'Привязанные вещи' : 'Linked Items')} (${linkedItems.length})</div>
+                <div class="pass-section-label">${escapeHtml(window.t('pass_label_linked_items'))} (${linkedItems.length})</div>
                 <div class="pass-line-items">
                     ${linkedItems.map((it) => {
                         const subParts = [];
@@ -2490,7 +2491,7 @@ function restoreListeners(client, userId) {
                         if (it.store_name && it.store_name !== it.brand) subParts.push(it.store_name);
                         if (it.warranty_end_date) {
                             const wEnd = new Date(it.warranty_end_date).toLocaleDateString(locale, { year: 'numeric', month: 'short', day: 'numeric' });
-                            subParts.push(`${isRu ? 'Гарантия до' : 'Warranty until'} ${wEnd}`);
+                            subParts.push(`${window.t('pass_label_warranty_until')} ${wEnd}`);
                         }
                         const pVal = parseFloat(it.price);
                         const priceHtml = Number.isFinite(pVal) && pVal > 0
@@ -2511,10 +2512,10 @@ function restoreListeners(client, userId) {
                 </div>
             </div>` : `
             <div class="pass-terms-box" style="flex-direction:row;align-items:center;justify-content:space-between;gap:10px;">
-                <span style="font-size:12.5px;color:var(--text-muted);">${escapeHtml(isRu ? 'К этому чеку ещё не привязаны вещи' : 'No items linked to this receipt yet')}</span>
+                <span style="font-size:12.5px;color:var(--text-muted);">${escapeHtml(window.t('pass_label_no_items_linked_to_this_receipt_yet'))}</span>
                 <button type="button" class="btn btn-outline" id="br-personal-link-btn" style="height:30px;padding:0 10px;font-size:12px;flex-shrink:0;">
                     <i class="fa-solid fa-link" aria-hidden="true"></i>
-                    <span>${escapeHtml(isRu ? 'Привязать' : 'Link item')}</span>
+                    <span>${escapeHtml(window.t('pass_label_link_item'))}</span>
                 </button>
             </div>`;
 
@@ -2524,18 +2525,18 @@ function restoreListeners(client, userId) {
                     <div class="pass-hero-top">
                         <span class="pass-origin-pill is-personal">
                             <i class="fa-solid fa-file-invoice" aria-hidden="true"></i>
-                            ${escapeHtml(isRu ? 'Мой чек' : 'Personal Receipt')}
+                            ${escapeHtml(window.t('pass_label_personal_receipt'))}
                         </span>
                         <span class="pass-receipt-num">${escapeHtml(typeLabel)}${fileCount > 1 ? ` · ${fileCount}` : ''}</span>
                     </div>
                 </div>
                 <div class="pass-meta-grid">
                     <div>
-                        <div class="pass-meta-label">${escapeHtml(isRu ? 'Формат' : 'Format')}</div>
+                        <div class="pass-meta-label">${escapeHtml(window.t('pass_label_format'))}</div>
                         <div class="pass-meta-val">${escapeHtml(typeLabel)} (${fileCount})</div>
                     </div>
                     <div>
-                        <div class="pass-meta-label">${escapeHtml(isRu ? 'Загружен' : 'Uploaded')}</div>
+                        <div class="pass-meta-label">${escapeHtml(window.t('pass_label_uploaded'))}</div>
                         <div class="pass-meta-val">${escapeHtml(dateStr)}</div>
                     </div>
                 </div>
@@ -2547,18 +2548,18 @@ function restoreListeners(client, userId) {
             const viewBtn = `
                 <button type="button" class="btn btn-primary" id="br-personal-view-btn">
                     <i class="fa-solid fa-eye" aria-hidden="true"></i>
-                    <span>${escapeHtml(t.btn_view || (isRu ? 'Открыть' : 'View'))}</span>
+                    <span>${escapeHtml(window.t('btn_view'))}</span>
                 </button>`;
             const dlBtn = `
-                <button type="button" class="btn btn-outline pass-foot-icon-btn" id="br-personal-dl-btn" title="${escapeHtml(t.btn_download || (isRu ? 'Скачать' : 'Download'))}" aria-label="Download">
+                <button type="button" class="btn btn-outline pass-foot-icon-btn" id="br-personal-dl-btn" title="${escapeHtml(window.t('btn_download'))}" aria-label="Download">
                     <i class="fa-solid fa-download" aria-hidden="true"></i>
                 </button>`;
             const editBtn = `
-                <button type="button" class="btn btn-outline pass-foot-icon-btn" id="br-personal-edit-btn" title="${escapeHtml(t.btn_edit || (isRu ? 'Редактировать' : 'Edit'))}" aria-label="Edit">
+                <button type="button" class="btn btn-outline pass-foot-icon-btn" id="br-personal-edit-btn" title="${escapeHtml(window.t('btn_edit'))}" aria-label="Edit">
                     <i class="fa-solid fa-pen" aria-hidden="true"></i>
                 </button>`;
             const delBtn = `
-                <button type="button" class="btn btn-outline pass-foot-icon-btn pass-foot-danger" id="br-personal-del-btn" title="${escapeHtml(t.btn_delete || (isRu ? 'Удалить' : 'Delete'))}" aria-label="Delete">
+                <button type="button" class="btn btn-outline pass-foot-icon-btn pass-foot-danger" id="br-personal-del-btn" title="${escapeHtml(window.t('btn_delete'))}" aria-label="Delete">
                     <i class="fa-solid fa-trash" aria-hidden="true"></i>
                 </button>`;
             brEls.foot.innerHTML = `${viewBtn}${dlBtn}${editBtn}${delBtn}`;
@@ -2591,8 +2592,7 @@ function restoreListeners(client, userId) {
     function renderBuyerReceiptInspectorContent(r) {
         if (!r || !brEls.drawer) return;
         const langNow = getLang();
-        const isRu = langNow === 'ru';
-        const locale = isRu ? 'ru-RU' : 'en-US';
+        const locale = window.getValuonLocale(langNow);
         const t = getT();
 
         const num = r.receipt_number ? `#${String(r.receipt_number).replace(/^#/, '')}` : `#${String(r.id || '').slice(0, 8)}`;
@@ -2610,35 +2610,35 @@ function restoreListeners(client, userId) {
             ? new Date(dt).toLocaleString(locale, { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
             : '—';
 
-        if (brEls.title) brEls.title.textContent = r.shop_name || (isRu ? 'Магазин-партнёр' : 'Partner Store');
+        if (brEls.title) brEls.title.textContent = r.shop_name || (window.t('pass_label_partner_store'));
         if (brEls.sub) brEls.sub.textContent = dateStr;
 
         const fmtCur = (v) => (typeof window.formatCurrency === 'function' ? window.formatCurrency(v, currency, langNow) : `${(Number(v) || 0).toFixed(2)} ${currency}`);
         const netRevenueVal = Math.max(0, grossVal - refundedVal);
 
         let originClass = 'is-verified';
-        let originLabel = isRu ? 'Подтверждено Ed25519' : 'Ed25519 Verified';
+        let originLabel = window.t('pass_label_ed25519_verified');
         if (lc === 'voided') {
             originClass = 'is-personal';
-            originLabel = isRu ? 'Аннулирован' : 'Voided';
+            originLabel = window.t('lifecycle_voided');
         } else if (lc === 'refunded') {
             originClass = 'is-personal';
-            originLabel = isRu ? 'Возврат' : 'Refunded';
+            originLabel = window.t('lifecycle_refunded');
         } else if (isPartial) {
-            originLabel = isRu ? 'Частичный возврат' : 'Partial Refund';
+            originLabel = window.t('lifecycle_partially_refunded');
         }
 
         const taxParts = [];
-        if (Number.isFinite(netVal) && netVal > 0) taxParts.push(`${isRu ? 'Нетто' : 'Net'} ${fmtCur(netVal)}`);
-        if (Number.isFinite(vatVal) && vatVal > 0) taxParts.push(`${isRu ? 'НДС' : 'VAT'} ${fmtCur(vatVal)}`);
+        if (Number.isFinite(netVal) && netVal > 0) taxParts.push(`${window.t('pass_label_net')} ${fmtCur(netVal)}`);
+        if (Number.isFinite(vatVal) && vatVal > 0) taxParts.push(`${window.t('pass_label_vat')} ${fmtCur(vatVal)}`);
 
         const payMap = {
-            card: isRu ? 'Карта' : 'Card',
-            cash: isRu ? 'Наличные' : 'Cash',
-            online: isRu ? 'Онлайн' : 'Online',
-            bank_transfer: isRu ? 'Перевод' : 'Bank transfer',
-            transfer: isRu ? 'Перевод' : 'Bank transfer',
-            other: isRu ? 'Другое' : 'Other',
+            card: window.t('pass_label_card'),
+            cash: window.t('pass_label_cash'),
+            online: window.t('pass_label_online'),
+            bank_transfer: window.t('pass_label_bank_transfer'),
+            transfer: window.t('pass_label_bank_transfer'),
+            other: window.t('pass_label_other'),
         };
         const payLabel = payMap[r.payment_method] || r.payment_method || '—';
 
@@ -2648,7 +2648,7 @@ function restoreListeners(client, userId) {
 
         const itemsHtml = items.length ? `
             <div>
-                <div class="pass-section-label">${escapeHtml(isRu ? 'Позиции чека' : 'Line Items')} (${items.length})</div>
+                <div class="pass-section-label">${escapeHtml(window.t('pass_label_line_items'))} (${items.length})</div>
                 <div class="pass-line-items">
                     ${items.map((it) => {
                         const qty = Math.max(1, parseInt(it.qty, 10) || 1);
@@ -2658,16 +2658,16 @@ function restoreListeners(client, userId) {
                         const wDays = Math.trunc(Number(it.warranty_days) || 0);
                         const wMonths = Math.trunc(Number(it.warranty_months) || 0);
                         const wText = wDays > 0
-                            ? `${wDays} ${isRu ? 'дн. гарантии' : 'd warranty'}`
+                            ? `${wDays} ${window.t('pass_label_d_warranty')}`
                             : wMonths > 0
-                                ? `${wMonths} ${isRu ? 'мес. гарантии' : 'mo warranty'}`
-                                : (isRu ? 'Без гарантии' : 'No warranty');
+                                ? `${wMonths} ${window.t('pass_label_mo_warranty')}`
+                                : (window.t('no_warranty'));
                         const sn = it.serial_number && String(it.serial_number).trim();
                         const snChip = sn
                             ? `<button type="button" class="pass-line-sn" data-copy-sn="${escapeHtml(sn)}">S/N: ${escapeHtml(sn)}</button>`
                             : '';
                         const svcBadge = it.item_kind === 'service'
-                            ? `<span class="service-kind-badge">${escapeHtml(isRu ? 'Услуга' : 'Service')}</span>`
+                            ? `<span class="service-kind-badge">${escapeHtml(window.t('pass_label_service'))}</span>`
                             : '';
                         return `
                             <div class="pass-line-item${fullRef ? ' is-refunded' : ''}">
@@ -2697,7 +2697,7 @@ function restoreListeners(client, userId) {
                 <div class="pass-terms-box">
                     <div class="pass-terms-title">
                         <i class="fa-solid fa-file-shield" aria-hidden="true"></i>
-                        <span>${escapeHtml(isRu ? 'Условия гарантии магазина' : 'Store Warranty Terms')}</span>
+                        <span>${escapeHtml(window.t('pass_label_store_warranty_terms'))}</span>
                     </div>
                     <div class="pass-terms-text">${escapeHtml(terms)}</div>
                     ${contacts ? `<div class="pass-terms-contact">${escapeHtml(contacts)}</div>` : ''}
@@ -2725,11 +2725,11 @@ function restoreListeners(client, userId) {
                 </div>
                 <div class="pass-meta-grid">
                     <div>
-                        <div class="pass-meta-label">${escapeHtml(isRu ? 'Оплата' : 'Payment')}</div>
+                        <div class="pass-meta-label">${escapeHtml(window.t('pass_label_payment'))}</div>
                         <div class="pass-meta-val">${escapeHtml(payLabel)}</div>
                     </div>
                     <div>
-                        <div class="pass-meta-label">${escapeHtml(isRu ? 'Дата' : 'Date')}</div>
+                        <div class="pass-meta-label">${escapeHtml(window.t('stat_date'))}</div>
                         <div class="pass-meta-val">${escapeHtml(dateStr)}</div>
                     </div>
                 </div>
@@ -2743,7 +2743,7 @@ function restoreListeners(client, userId) {
             try {
                 await copyTextToClipboard(num);
                 morphCopyButton(btn, 1500);
-                showToast(isRu ? `Номер чека скопирован: ${num}` : `Receipt number copied: ${num}`, 'success');
+                showToast(window.t('receipt_msg_copied', { n: num }), 'success');
             } catch (_) { /* ignore */ }
         });
 
@@ -2780,12 +2780,12 @@ function restoreListeners(client, userId) {
             const qrBtnHtml = r.fiscal_hash ? `
                 <button type="button" class="btn btn-outline" id="br-qr-btn">
                     <i class="fa-solid fa-qrcode" aria-hidden="true"></i>
-                    <span>${escapeHtml(isRu ? 'QR-код' : 'QR Pass')}</span>
+                    <span>${escapeHtml(window.t('pass_label_qr_pass'))}</span>
                 </button>` : '';
             const pdfBtnHtml = `
                 <button type="button" class="btn btn-primary" id="br-pdf-btn">
                     <i class="fa-solid fa-file-pdf" aria-hidden="true"></i>
-                    <span>${escapeHtml(t.btn_download_receipt || (isRu ? 'Скачать PDF' : 'Download PDF'))}</span>
+                    <span>${escapeHtml(window.t('receipt_pdf_download'))}</span>
                 </button>`;
             brEls.foot.innerHTML = `${qrBtnHtml}${pdfBtnHtml}`;
 
@@ -2811,7 +2811,15 @@ function restoreListeners(client, userId) {
         activeBuyerReceiptInspector = { kind, id: String(receipt.id) };
         if (kind === 'personal') renderPersonalReceiptInspectorContent(receipt);
         else renderBuyerReceiptInspectorContent(receipt);
-        if (isSwitching && brEls.body) brEls.body.scrollTop = 0;
+        if (isSwitching && brEls.body) {
+            brEls.body.scrollTop = 0;
+            if (!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+                for (const el of [brEls.body, brEls.foot]) {
+                    el?.animate?.([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }],
+                        { duration: 230, easing: 'cubic-bezier(.22,1,.36,1)' });
+                }
+            }
+        }
         brEls.drawer.classList.add('is-open');
         brEls.drawer.setAttribute('aria-hidden', 'false');
         brEls.backdrop?.classList.add('is-open');
@@ -2943,7 +2951,7 @@ function restoreListeners(client, userId) {
         btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
         try {
             const [{ ensurePdfLibsLoaded, downloadReceiptPDF }, userPhoneForPdf] = await Promise.all([
-                import('./receipt-generator.js?v=202612231551'),
+                import('./receipt-generator.js?v=202612231603'),
                 fetchCurrentUserPhone(client, userId),
             ]);
             const libsReadyPromise = ensurePdfLibsLoaded();
@@ -3015,9 +3023,7 @@ function restoreListeners(client, userId) {
         } catch (e) {
             logError('receipts:pdfGen', e);
             showToast(
-                getLang() === 'ru'
-                    ? 'Генератор PDF пока недоступен'
-                    : 'PDF generator is not available yet',
+                window.t('receipt_msg_pdf'),
                 'error'
             );
         } finally {
@@ -3061,7 +3067,7 @@ function renderLinkItemSelectOptions(selectedIds = []) {
     const placeholderOpt = select.querySelector('option[value=""]');
     if (placeholderOpt) {
         if (selectedSet.size > 0) {
-            placeholderOpt.textContent = t.option_link_another || (lang === 'ru' ? '+ Привязать ещё товар…' : '+ Link another item…');
+            placeholderOpt.textContent = window.t('option_link_another');
             placeholderOpt.setAttribute('data-i18n', 'option_link_another');
         } else {
             placeholderOpt.textContent = t.option_no_link || (lang === 'ru' ? 'Не привязывать' : "Don't link");
@@ -3206,7 +3212,7 @@ function setupDeleteModal(client, userId) {
             }
 
             haptic(10);
-            showToast(lang === 'ru' ? 'Чек удалён' : 'Receipt deleted', 'success');
+            showToast(window.t('receipt_msg_deleted'), 'success');
             closeDeleteModal();
 
             const deletedCard = findReceiptCard(deletedId, '#receipts-feed-root');
@@ -3221,9 +3227,7 @@ function setupDeleteModal(client, userId) {
         } catch (err) {
             logError('receipts:delete', err);
             showToast(
-                lang === 'ru'
-                    ? 'Не удалось удалить чек. Попробуйте ещё раз.'
-                    : 'Failed to delete receipt. Please try again.',
+                window.t('receipt_msg_delete_error'),
                 'error'
             );
         } finally {
@@ -3297,13 +3301,10 @@ function createUploadModal(client, userId) {
         container.classList.add(`ocr-field-${norm}`);
         const label = container.querySelector('label');
         if (!label) return;
-        const lang = getLang();
-        const t = window.dashboardTranslations?.[lang] || window.dashboardTranslations?.en || {};
-        const isRu = lang === 'ru';
         const labels = {
-            high: t.ocr_conf_high || (isRu ? 'Точно' : 'High'),
-            medium: t.ocr_conf_medium || (isRu ? 'Проверьте' : 'Check'),
-            low: t.ocr_conf_low || (isRu ? 'Низкая точность' : 'Low'),
+            high: window.t('ocr_conf_high'),
+            medium: window.t('ocr_conf_medium'),
+            low: window.t('ocr_conf_low'),
         };
         const badge = document.createElement('span');
         badge.className = `ocr-conf-badge is-${norm}`;
@@ -3343,11 +3344,9 @@ function createUploadModal(client, userId) {
         linkHint.classList.remove('locked');
         if (linkedCount > 0) {
             linkHint.textContent = t.link_hint_prefilled
-                || (lang === 'ru'
-                    ? 'Данные подставлены из выбранных товаров — можно отредактировать вручную'
-                    : 'Pre-filled from linked items — you can edit any field');
+                || (window.t('link_hint_prefilled'));
         } else {
-            linkHint.textContent = t.link_hint_manual || (lang === 'ru' ? 'Ручной ввод данных' : 'Manual data entry');
+            linkHint.textContent = window.t('link_hint_manual');
         }
     }
 
@@ -3380,7 +3379,7 @@ function createUploadModal(client, userId) {
                 linkedItemsChipsEl.classList.add('hidden');
             } else {
                 const lang = getLang();
-                const removeLabel = lang === 'ru' ? 'Отвязать товар' : 'Unlink item';
+                const removeLabel = window.t('pass_label_unlink_item');
                 linkedItemsChipsEl.innerHTML = selectedLinkedItemIds.map((idStr) => {
                     const it = availableLinkItemsById.get(idStr);
                     const name = it?.name || `#${idStr}`;
@@ -3461,15 +3460,15 @@ function createUploadModal(client, userId) {
             const titleKey = isEdit ? 'modal_edit_receipt' : 'modal_upload_receipt';
             modalTitleEl.setAttribute('data-i18n', titleKey);
             modalTitleEl.textContent = isEdit
-                ? (t.modal_edit_receipt || (lang === 'ru' ? 'Редактировать чек' : 'Edit Receipt'))
-                : (t.modal_upload_receipt || (lang === 'ru' ? 'Загрузить чек' : 'Upload Receipt'));
+                ? (window.t('modal_edit_receipt'))
+                : (window.t('modal_upload_receipt'));
         }
         if (modalSubmitBtn) {
             const btnKey = isEdit ? 'btn_save' : 'btn_submit_upload';
             modalSubmitBtn.setAttribute('data-i18n', btnKey);
             modalSubmitBtn.textContent = isEdit
-                ? (t.btn_save || (lang === 'ru' ? 'Сохранить' : 'Save'))
-                : (t.btn_submit_upload || (lang === 'ru' ? 'Загрузить' : 'Upload'));
+                ? (window.t('btn_save'))
+                : (window.t('btn_submit_upload'));
         }
     }
 
@@ -3638,11 +3637,9 @@ function createUploadModal(client, userId) {
             if (count === 0) {
                 fileNameDisplay.textContent = t.upload_select_hint || (lang === 'ru' ? 'Нажмите для выбора файлов (до 3)' : 'Click to select files (up to 3)');
             } else if (count >= MAX_RECEIPT_ATTACHMENTS) {
-                fileNameDisplay.textContent = lang === 'ru' ? 'Прикреплено максимум (3 из 3)' : 'Maximum attached (3 of 3)';
+                fileNameDisplay.textContent = window.t('pass_label_maximum_attached_3_of_3');
             } else {
-                fileNameDisplay.textContent = lang === 'ru'
-                    ? `Прикреплено: ${count} · добавить ещё`
-                    : `Attached: ${count} · add more`;
+                fileNameDisplay.textContent = window.t('receipt_add_more', { n: count });
             }
         }
 
@@ -3656,8 +3653,8 @@ function createUploadModal(client, userId) {
             syncOcrBarVisibility();
             return;
         }
-        const primaryLabel = t.receipt_file_primary || (lang === 'ru' ? 'Основной' : 'Main');
-        const makePrimaryLabel = t.receipt_file_make_primary || (lang === 'ru' ? 'Сделать основным чеком' : 'Set as main receipt');
+        const primaryLabel = window.t('receipt_file_primary');
+        const makePrimaryLabel = window.t('receipt_file_make_primary');
         const showRoleControls = count >= 2;
 
         filesListEl.classList.remove('hidden');
@@ -3674,7 +3671,7 @@ function createUploadModal(client, userId) {
                     ? `<img src="${escapeHtml(safePreviewUrl)}" alt="">`
                     : '<span class="receipt-photo-pdf-thumb"><i class="fa-solid fa-file-invoice"></i></span>';
             const metaText = isExisting
-                ? (isPdf ? 'PDF' : isImage ? (lang === 'ru' ? 'Сохранённое фото' : 'Saved photo') : (lang === 'ru' ? 'Сохранённый файл' : 'Saved file'))
+                ? (isPdf ? 'PDF' : isImage ? (window.t('pass_label_saved_photo')) : (window.t('pass_label_saved_file')))
                 : formatFileSize(entry.file?.size);
             const isPrimary = showRoleControls && idx === 0;
             const extraCls = `${isPrimary ? ' is-primary-file' : ''}${isPrimary && promotePrimary ? ' is-promoted' : ''}`;
@@ -3771,7 +3768,7 @@ function createUploadModal(client, userId) {
         const t = getOcrT();
         const lang = getLang();
         ocrBtnEl.disabled = false;
-        ocrBtnEl.innerHTML = `<i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i> <span data-i18n="ocr_scan_btn">${escapeHtml(t.ocr_scan_btn || (lang === 'ru' ? 'Распознать данные с чека' : 'Scan receipt details'))}</span>`;
+        ocrBtnEl.innerHTML = `<i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i> <span data-i18n="ocr_scan_btn">${escapeHtml(window.t('ocr_scan_btn'))}</span>`;
     }
 
     function setOcrStatus(text, tone = '') {
@@ -3831,7 +3828,7 @@ function createUploadModal(client, userId) {
         const t = getOcrT();
         const lang = getLang();
         const isRu = lang === 'ru';
-        const scanningLabel = t.ocr_scanning || (isRu ? 'Читаем чек…' : 'Reading receipt…');
+        const scanningLabel = window.t('ocr_scanning');
 
         ocrAbortController = new AbortController();
         const { signal } = ocrAbortController;
@@ -3839,7 +3836,7 @@ function createUploadModal(client, userId) {
         clearOcrFlashTimers();
         setPreviewScanningState(true, 6);
         window.ValuonIsland?.start('ocr', {
-            text: isRu ? 'OCR чека' : 'Scanning receipt',
+            text: window.t('receipt_msg_scan'),
             icon: 'fa-solid fa-wand-magic-sparkles',
             progress: 6,
             priority: 25,
@@ -3851,12 +3848,12 @@ function createUploadModal(client, userId) {
         ocrCancelEl?.classList.remove('hidden');
         setOcrStatus(
             auto
-                ? (t.ocr_auto_scanning || (isRu ? 'Фото получено — автоматически распознаём чек…' : 'Photo captured — automatically scanning receipt…'))
+                ? (window.t('ocr_auto_scanning'))
                 : (t.ocr_preparing || (isRu ? 'Загрузка распознавания (в браузере, фото никуда не отправляется)…' : 'Running local OCR in your browser…'))
         );
 
         try {
-            const ocrMod = await import('./receipt-ocr.js?v=202612231551');
+            const ocrMod = await import('./receipt-ocr.js?v=202612231603');
             ocrModRef = ocrMod;
             const { scanReceiptFile } = ocrMod;
             if (signal.aborted) return;
@@ -3886,14 +3883,14 @@ function createUploadModal(client, userId) {
                     receiptNameInput.value = result.receipt_name;
                     setFieldOcrConfidence(receiptNameInput, conf.receipt_name);
                     filledContainers.push(getOcrFieldContainer(receiptNameInput));
-                    filledLabels.push(t.ocr_field_name || (isRu ? 'название' : 'name'));
+                    filledLabels.push(window.t('ocr_field_name'));
                 }
                 if (canFill(storeInput, 'store') && result.store_name) {
                     storeInput.value = result.store_name;
                     setFieldOcrConfidence(storeInput, conf.store_name);
                     filledContainers.push(getOcrFieldContainer(storeInput));
-                    const nameLbl = t.ocr_field_name || (isRu ? 'название' : 'name');
-                    const storeLbl = t.ocr_field_store || (isRu ? 'магазин' : 'store');
+                    const nameLbl = window.t('ocr_field_name');
+                    const storeLbl = window.t('ocr_field_store');
                     if (filledLabels[filledLabels.length - 1] === nameLbl) {
                         filledLabels[filledLabels.length - 1] = storeLbl;
                     } else {
@@ -3904,14 +3901,14 @@ function createUploadModal(client, userId) {
                     amountInput.value = Number(result.amount).toFixed(2);
                     setFieldOcrConfidence(amountInput, conf.amount);
                     filledContainers.push(getOcrFieldContainer(amountInput));
-                    filledLabels.push(t.ocr_field_amount || (isRu ? 'сумма' : 'amount'));
+                    filledLabels.push(window.t('ocr_field_amount'));
                 }
                 if (canFill(dateInput, 'date') && result.purchase_date) {
                     dateInput.value = result.purchase_date;
                     if (dateInput._cdp) dateInput._cdp.syncDisplay();
                     setFieldOcrConfidence(dateInput, conf.purchase_date);
                     filledContainers.push(getOcrFieldContainer(dateInput));
-                    filledLabels.push(t.ocr_field_date || (isRu ? 'дата' : 'date'));
+                    filledLabels.push(window.t('ocr_field_date'));
                 }
                 if (currencySelect && !currencySelect.disabled && !userEditedFields.has('currency') && result.currency) {
                     const hasOpt = Array.from(currencySelect.options).some((o) => o.value === result.currency);
@@ -3921,7 +3918,7 @@ function createUploadModal(client, userId) {
                         updateAmountSuffix();
                         setFieldOcrConfidence(currencySelect, conf.currency);
                         filledContainers.push(getOcrFieldContainer(currencySelect));
-                        filledLabels.push(t.ocr_field_currency || (isRu ? 'валюта' : 'currency'));
+                        filledLabels.push(window.t('ocr_field_currency'));
                     }
                 }
             } finally {
@@ -3934,7 +3931,7 @@ function createUploadModal(client, userId) {
                 flashPreviewComplete();
                 flashOcrFilledFields(filledContainers);
                 haptic([10, 25, 14]);
-                window.ValuonIsland?.done('ocr', isRu ? 'Чек распознан' : 'Receipt scanned');
+                window.ValuonIsland?.done('ocr', window.t('receipt_msg_scanned'));
                 const tpl = t.ocr_done_filled || (isRu
                     ? 'Заполнено: {fields} — проверьте перед сохранением'
                     : 'Filled: {fields} — please double-check before saving');
@@ -3942,20 +3939,16 @@ function createUploadModal(client, userId) {
             } else {
                 window.ValuonIsland?.dismiss('ocr');
                 setOcrStatus(
-                    t.ocr_nothing_found || (isRu
-                        ? 'Новые данные не распознаны — проверьте или заполните поля вручную'
-                        : 'Could not detect new fields — please fill in manually'),
+                    window.t('ocr_nothing_found'),
                     'is-warn'
                 );
             }
         } catch (err) {
             if (err?.name === 'AbortError' || signal.aborted) return;
             logError('receipts:ocr', err);
-            window.ValuonIsland?.error('ocr', isRu ? 'Ошибка OCR' : 'OCR failed');
+            window.ValuonIsland?.error('ocr', window.t('receipt_msg_ocr'));
             setOcrStatus(
-                t.ocr_failed || (isRu
-                    ? 'Не удалось распознать файл — заполните поля вручную'
-                    : 'Could not read receipt — please fill in manually'),
+                window.t('ocr_failed'),
                 'is-warn'
             );
         } finally {
@@ -4032,9 +4025,7 @@ function createUploadModal(client, userId) {
         for (const rawFile of incoming) {
             if (selectedFiles.length >= MAX_RECEIPT_ATTACHMENTS) {
                 showToast(
-                    t.receipt_files_limit_toast || (lang === 'ru'
-                        ? 'Можно прикрепить максимум 3 файла к одному чеку'
-                        : 'You can attach up to 3 files per receipt'),
+                    window.t('receipt_files_limit_toast'),
                     'warning'
                 );
                 break;
@@ -4267,7 +4258,7 @@ function createUploadModal(client, userId) {
         const nowDate = new Date();
         const todayIso = `${nowDate.getFullYear()}-${String(nowDate.getMonth() + 1).padStart(2, '0')}-${String(nowDate.getDate()).padStart(2, '0')}`;
         if (purchaseDateVal && purchaseDateVal > todayIso) {
-            showToast(lang === 'ru' ? 'Дата покупки не может быть в будущем' : 'Purchase date cannot be in the future', 'warning');
+            showToast(window.t('receipt_msg_future'), 'warning');
             return;
         }
 
@@ -4293,11 +4284,11 @@ function createUploadModal(client, userId) {
         async function handleSaveFailure(err) {
             logError('receipts:save:' + saveState, err);
             if (saveState === 'saved') {
-                showToast(lang === 'ru' ? 'Чек сохранён. Обновите список.' : 'Receipt saved. Refresh the list.', 'warning');
+                showToast(window.t('receipt_msg_refresh'), 'warning');
                 return;
             }
             if (saveState === 'unknown') {
-                showToast(lang === 'ru' ? 'Нет подтверждения. Проверьте список чеков перед повтором.' : 'Save unconfirmed. Check your receipts before retrying.', 'warning');
+                showToast(window.t('receipt_msg_unknown'), 'warning');
                 return;
             }
             if (uploadedPaths.length) {
@@ -4306,7 +4297,7 @@ function createUploadModal(client, userId) {
                     if (error) logError('receipts:cleanup', error);
                 } catch (cleanupError) { logError('receipts:cleanup', cleanupError); }
             }
-            showToast(lang === 'ru' ? 'Не удалось сохранить чек' : 'Failed to save receipt', 'error');
+            showToast(window.t('receipt_msg_save'), 'error');
         }
 
         if (receiptId) {
@@ -4319,12 +4310,12 @@ function createUploadModal(client, userId) {
             const linkedIdsSnapshot = selectedLinkedItemIds.slice();
 
             if (!receiptName || (!storeName && linkedIdsSnapshot.length === 0)) {
-                showToast(lang === 'ru' ? 'Заполните название и магазин' : 'Fill in name and store', 'warning');
+                showToast(window.t('receipt_msg_required'), 'warning');
                 return;
             }
             if (selectedFiles.length === 0) {
                 showToast(
-                    lang === 'ru' ? 'У чека должен остаться хотя бы один файл' : 'Receipt must have at least one file',
+                    window.t('receipt_msg_attach'),
                     'warning'
                 );
                 return;
@@ -4345,9 +4336,7 @@ function createUploadModal(client, userId) {
                     const magicOk = await verifyReceiptMagicBytes(entry.file);
                     if (!magicOk) {
                         showToast(
-                            lang === 'ru'
-                                ? 'Содержимое файла не соответствует формату JPG, PNG, WebP или PDF.'
-                                : 'File contents do not match a valid JPG, PNG, WebP, or PDF file.',
+                            window.t('receipt_msg_invalid'),
                             'error'
                         );
                         return;
@@ -4365,9 +4354,7 @@ function createUploadModal(client, userId) {
                         .limit(1);
                     if (existingLinks && existingLinks.length > 0) {
                         showToast(
-                            lang === 'ru'
-                                ? 'К одному из выбранных товаров уже привязан другой чек.'
-                                : 'Another receipt is already linked to one of the selected items.',
+                            window.t('receipt_msg_linked'),
                             'warning'
                         );
                         await populateItemSelect(userId, client, { excludeReceiptId: receiptId, selectedItemIds: linkedIdsSnapshot });
@@ -4415,7 +4402,7 @@ function createUploadModal(client, userId) {
                     if (rmErr) logError('receipts:editStorageDelete', rmErr);
                 }
 
-                showToast(lang === 'ru' ? 'Чек обновлён' : 'Receipt updated', 'success');
+                showToast(window.t('receipt_msg_updated'), 'success');
                 close(true);
                 await loadAllReceipts(currentUserEmail, userId, client, { silent: true });
                 await populateItemSelect(userId, client);
@@ -4432,7 +4419,7 @@ function createUploadModal(client, userId) {
 
         const newFilesOnly = selectedFiles.filter(entry => entry.kind === 'new');
         if (newFilesOnly.length === 0) {
-            showToast(lang === 'ru' ? 'Прикрепите файл чека' : 'Please attach a receipt file', 'warning');
+            showToast(window.t('receipt_msg_attach'), 'warning');
             return;
         }
 
@@ -4450,9 +4437,7 @@ function createUploadModal(client, userId) {
                 const magicOk = await verifyReceiptMagicBytes(f);
                 if (!magicOk) {
                     showToast(
-                        lang === 'ru'
-                            ? 'Содержимое файла не соответствует формату JPG, PNG, WebP или PDF.'
-                            : 'File contents do not match a valid JPG, PNG, WebP, or PDF file.',
+                        window.t('receipt_msg_invalid'),
                         'error'
                     );
                     return;
@@ -4470,9 +4455,7 @@ function createUploadModal(client, userId) {
                     .limit(1);
                 if (existingLinks && existingLinks.length > 0) {
                     showToast(
-                        lang === 'ru'
-                            ? 'К одному из выбранных товаров уже привязан чек.'
-                            : 'A receipt is already linked to one of the selected items.',
+                        window.t('receipt_msg_linked'),
                         'warning'
                     );
                     await populateItemSelect(userId, client, { selectedItemIds: linkedIdsSnapshot });
@@ -4486,7 +4469,7 @@ function createUploadModal(client, userId) {
             const storeName = form.querySelector('[name="store_name"]').value.trim();
             if (!receiptName || !storeName) {
                 showToast(
-                    lang === 'ru' ? 'Заполните название чека и магазин' : 'Please fill in receipt name and store',
+                    window.t('receipt_msg_required'),
                     'warning'
                 );
                 return;
@@ -4510,7 +4493,7 @@ function createUploadModal(client, userId) {
                 currency: currencySelect?.value || userDefaultCurrency
             }, linkedIdsSnapshot);
 
-            showToast(lang === 'ru' ? 'Чек успешно загружен!' : 'Receipt uploaded successfully!', 'success');
+            showToast(window.t('receipt_msg_uploaded'), 'success');
             close(true);
             activateReceiptsTab('personal');
             await loadAllReceipts(currentUserEmail, userId, client);
@@ -4551,7 +4534,7 @@ export async function ensureReceiptsLoaded() {
             logError('init:receipts', e);
             const lang = getLang();
             const t = window.dashboardTranslations?.[lang] || window.dashboardTranslations?.en || {};
-            const msg = t.load_error || (lang === 'ru' ? 'Ошибка загрузки. Обновите страницу.' : 'Load error. Please refresh.');
+            const msg = window.t('load_error');
             const errHtml = `<p class="empty-state error">${escapeHtml(msg)}</p>`;
             const feedEl = document.getElementById('receipts-feed-root');
             if (feedEl) feedEl.innerHTML = errHtml;
@@ -4567,7 +4550,7 @@ export async function highlightReceiptCard(receiptId) {
 
 // Warm up PDF generator libraries in idle time once receipts module loads (speeds up mobile PDF download)
 const warmPdfLibs = () => {
-    import('./receipt-generator.js?v=202612231551')
+    import('./receipt-generator.js?v=202612231603')
         .then((m) => m.ensurePdfLibsLoaded())
         .catch(() => {});
 };
