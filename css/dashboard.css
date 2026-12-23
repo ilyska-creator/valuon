@@ -11126,6 +11126,389 @@ html:not([data-theme="dark"]) .buyer-wallet-pass .buyer-qr-box {
     }
 }
 
+/* ============================================================
+   Signature Open Receipt Screen (#buyer-receipt-inspector-drawer)
+   ============================================================ */
+.sig-receipt-hero {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 5px;
+    padding: 12px 10px 8px;
+    border-radius: 18px;
+    overflow: hidden;
+}
+
+.sig-receipt-hero::before {
+    content: '';
+    position: absolute;
+    top: -40px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 260px;
+    height: 170px;
+    border-radius: 50%;
+    background: radial-gradient(circle, var(--sig-glow, rgba(16, 185, 129, 0.16)), transparent 70%);
+    pointer-events: none;
+    z-index: 0;
+}
+
+.sig-receipt-hero > * {
+    position: relative;
+    z-index: 1;
+}
+
+.sig-receipt-hero.is-warning { --sig-glow: rgba(245, 158, 11, 0.16); }
+.sig-receipt-hero.is-danger { --sig-glow: rgba(239, 68, 68, 0.15); }
+.sig-receipt-hero.is-neutral { --sig-glow: rgba(148, 163, 184, 0.10); }
+
+.sig-hero-logo {
+    position: relative;
+    width: 52px;
+    height: 52px;
+    border-radius: 15px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    background: var(--bg-soft, rgba(148, 163, 184, 0.12));
+    color: var(--text-main);
+    border: 1px solid var(--border-strong, var(--border));
+    margin-bottom: 4px;
+    overflow: hidden;
+}
+
+.sig-hero-logo-img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    background: #ffffff;
+}
+
+.sig-hero-logo.tone-0 { background: rgba(59, 130, 246, 0.14); color: #3b82f6; }
+.sig-hero-logo.tone-1 { background: rgba(16, 185, 129, 0.14); color: #10b981; }
+.sig-hero-logo.tone-2 { background: rgba(139, 92, 246, 0.14); color: #8b5cf6; }
+.sig-hero-logo.tone-3 { background: rgba(245, 158, 11, 0.14); color: #f59e0b; }
+.sig-hero-logo.tone-4 { background: rgba(244, 63, 94, 0.14); color: #f43f5e; }
+.sig-hero-logo.tone-5 { background: rgba(6, 182, 212, 0.14); color: #06b6d4; }
+
+.sig-hero-shop {
+    font-size: 14.5px;
+    font-weight: 600;
+    color: var(--text-main);
+}
+
+.sig-hero-amount {
+    font-family: var(--font-main);
+    font-size: 36px;
+    font-weight: 600;
+    letter-spacing: -0.038em;
+    line-height: 1.06;
+    color: var(--text-main);
+    font-variant-numeric: tabular-nums;
+    margin: 2px 0;
+}
+
+.sig-hero-amount.is-striked {
+    text-decoration: line-through;
+    opacity: 0.58;
+}
+
+.sig-hero-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 4px 10px;
+    border-radius: 999px;
+}
+
+.sig-hero-pill.is-ok { background: rgba(16, 185, 129, 0.14); color: var(--success); }
+.sig-hero-pill.is-warn { background: rgba(245, 158, 11, 0.14); color: var(--warning); }
+.sig-hero-pill.is-danger { background: rgba(239, 68, 68, 0.14); color: var(--error); }
+.sig-hero-pill.is-neutral { background: color-mix(in srgb, var(--text-muted) 14%, transparent); color: var(--text-muted); }
+
+.sig-pill-check {
+    display: inline-block;
+    animation: sigCheckPop 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes sigCheckPop {
+    0% { transform: scale(0.5); opacity: 0; }
+    70% { transform: scale(1.12); }
+    100% { transform: scale(1); opacity: 1; }
+}
+
+.sig-hero-date {
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-top: 2px;
+}
+
+.sig-quick-actions {
+    display: flex;
+    justify-content: center;
+    gap: 18px;
+    padding: 4px 0 4px;
+}
+
+.sig-act-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    background: transparent;
+    border: none;
+    color: var(--text-main);
+    font-family: inherit;
+    cursor: pointer;
+    padding: 0;
+    min-width: 58px;
+}
+
+.sig-act-circle {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: var(--bg-soft, rgba(148, 163, 184, 0.12));
+    border: 1px solid var(--border-strong, var(--border));
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 15px;
+    color: var(--text-main);
+    transition: transform 0.14s ease, background-color 0.14s ease;
+}
+
+.sig-act-btn.is-primary .sig-act-circle {
+    background: var(--cta-bg, #0f172a);
+    color: var(--cta-text, #ffffff);
+    border-color: var(--cta-bg, #0f172a);
+}
+
+.sig-act-btn.is-danger .sig-act-circle {
+    color: var(--error, #ef4444);
+    border-color: color-mix(in srgb, var(--error, #ef4444) 28%, var(--border));
+}
+
+.sig-act-btn:hover .sig-act-circle {
+    transform: translateY(-1px);
+}
+
+.sig-act-btn:active .sig-act-circle {
+    transform: scale(0.92);
+}
+
+.sig-act-label {
+    font-size: 11.5px;
+    font-weight: 500;
+    color: var(--text-muted);
+}
+
+.sig-ios-card {
+    background: var(--bg-soft, rgba(148, 163, 184, 0.06));
+    border: 1px solid var(--border);
+    border-radius: 15px;
+    overflow: hidden;
+}
+
+.sig-ios-head {
+    padding: 10px 14px 5px;
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--text-muted);
+}
+
+.sig-ios-row {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 11px 14px;
+    font-size: 13.5px;
+}
+
+.sig-ios-row + .sig-ios-row::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 14px;
+    right: 14px;
+    height: 1px;
+    background: var(--border);
+}
+
+.sig-ios-row.is-refunded {
+    opacity: 0.58;
+}
+
+.sig-ios-row.is-total {
+    font-weight: 600;
+    background: color-mix(in srgb, var(--text-main) 3%, transparent);
+}
+
+.sig-ios-l {
+    min-width: 0;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.sig-ios-title {
+    font-weight: 500;
+    color: var(--text-main);
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.sig-ios-sub {
+    font-size: 12px;
+    color: var(--text-muted);
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.sig-ios-r {
+    font-weight: 600;
+    color: var(--text-main);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.sig-ios-r.is-muted {
+    font-weight: 500;
+    color: var(--text-muted);
+}
+
+.sig-ios-r.is-warn {
+    color: var(--warning);
+}
+
+.sig-copy-num-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    border: none;
+    background: transparent;
+    padding: 2px 6px;
+    margin-right: -6px;
+    border-radius: 6px;
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--text-muted);
+    cursor: pointer;
+    transition: background-color 0.14s ease, color 0.14s ease;
+}
+
+.sig-copy-num-btn:hover {
+    background: color-mix(in srgb, var(--text-main) 7%, transparent);
+    color: var(--text-main);
+}
+
+.sig-auth-toggle {
+    width: 100%;
+    border: none;
+    background: transparent;
+    padding: 12px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    cursor: pointer;
+    font-family: inherit;
+    text-align: left;
+}
+
+.sig-auth-left {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--success);
+}
+
+.sig-auth-caret {
+    font-size: 11px;
+    color: var(--text-muted);
+    opacity: 0.65;
+    transition: transform 0.18s ease;
+}
+
+.sig-auth-toggle.is-open .sig-auth-caret {
+    transform: rotate(90deg);
+}
+
+.sig-auth-details {
+    display: none;
+    padding: 0 14px 13px;
+    border-top: 1px solid var(--border);
+}
+
+.sig-auth-details.is-open {
+    display: block;
+    padding-top: 10px;
+}
+
+.sig-auth-details p {
+    margin: 0 0 8px;
+    font-size: 12px;
+    line-height: 1.45;
+    color: var(--text-muted);
+}
+
+.sig-auth-hash-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 7px 10px;
+    border-radius: 9px;
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+}
+
+.sig-auth-hash-row code {
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    color: var(--text-muted);
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.sig-auth-copy-btn {
+    border: none;
+    background: transparent;
+    color: var(--text-muted);
+    cursor: pointer;
+    padding: 4px 6px;
+    border-radius: 6px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.sig-auth-copy-btn:hover {
+    color: var(--text-main);
+    background: color-mix(in srgb, var(--text-main) 6%, transparent);
+}
+
 .snapshot-notice {
     margin: 0 0 12px;
     padding: 10px 14px;

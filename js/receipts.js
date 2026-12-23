@@ -1,12 +1,12 @@
-import { requireAuth, setupLogout, getCurrentProfile } from './dashboard-auth.js?v=202612231814';
-import { escapeHtml, logError, pluralRu, copyTextToClipboard } from './security.js?v=202612231814';
-import { attachModalA11y } from './modal-a11y.js?v=202612231814';
-import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612231814';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612231814';
-import { parseLocalDate } from './warranty-utils.js?v=202612231814';
-import { collapseAndRemove, haptic, morphCopyButton, pulseHighlight, openQrFullscreen, attachWindowFileDrop, attachSheetSwipeToDismiss } from './ui-effects.js?v=202612231814';
-import { isTelegramMiniApp, downloadFileInMiniApp } from './telegram-miniapp.js?v=202612231814';
-import { saveOfflineSnapshot, loadOfflineSnapshot, showSnapshotStatus } from './offline-cache.js?v=202612231814';
+import { requireAuth, setupLogout, getCurrentProfile } from './dashboard-auth.js?v=202612231820';
+import { escapeHtml, logError, pluralRu, copyTextToClipboard } from './security.js?v=202612231820';
+import { attachModalA11y } from './modal-a11y.js?v=202612231820';
+import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612231820';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612231820';
+import { parseLocalDate } from './warranty-utils.js?v=202612231820';
+import { collapseAndRemove, haptic, morphCopyButton, pulseHighlight, openQrFullscreen, attachWindowFileDrop, attachSheetSwipeToDismiss } from './ui-effects.js?v=202612231820';
+import { isTelegramMiniApp, downloadFileInMiniApp } from './telegram-miniapp.js?v=202612231820';
+import { saveOfflineSnapshot, loadOfflineSnapshot, showSnapshotStatus } from './offline-cache.js?v=202612231820';
 
 let pendingDeleteId = null;
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
@@ -314,7 +314,7 @@ export async function openBuyerReceiptQrModal(receipt) {
     document.documentElement.classList.add('modal-open');
 
     try {
-        const rg = await import('./receipt-generator.js?v=202612231814');
+        const rg = await import('./receipt-generator.js?v=202612231820');
         const qrPayload = verifyUrl || rg.buildQrPayload(receipt)?.data;
         if (qrPayload && imgEl) {
             const renderQr = () => {
@@ -2555,124 +2555,116 @@ function restoreListeners(client, userId) {
     function renderPersonalReceiptInspectorContent(r) {
         if (!r || !brEls.drawer) return;
         const langNow = getLang();
+        const isRu = langNow === 'ru';
         const locale = window.getValuonLocale(langNow);
-        const t = getT();
 
-        const title = r.receipt_name || r.file_name || (window.t('pass_label_uploaded_receipt'));
-        const dt = r.created_at;
+        const storeName = (r.display_store || '').trim();
+        const docName = (r.receipt_name || r.file_name || (window.t('pass_label_uploaded_receipt'))).trim();
+        const title = storeName || docName;
+        const dt = r.display_date || r.created_at;
         const dateStr = dt
-            ? new Date(dt).toLocaleString(locale, { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
+            ? new Date(dt).toLocaleDateString(locale, { year: 'numeric', month: 'long', day: 'numeric' })
             : '—';
 
         if (brEls.title) brEls.title.textContent = title;
-        if (brEls.sub) brEls.sub.textContent = dateStr;
+        if (brEls.sub) brEls.sub.textContent = window.t('pass_label_personal_receipt');
 
-        const atts = Array.isArray(r.attachments) && r.attachments.length > 0 ? r.attachments : [];
+        const atts = getReceiptAttachments(r);
         const fileCount = Math.max(1, atts.length);
-        const ft = String(r.file_type || '').toLowerCase();
-        const typeLabel = ft.includes('pdf') ? 'PDF' : (ft.includes('image') ? (window.t('pass_label_image')) : (window.t('receipt_type_file')));
+        const firstAtt = atts[0] || {};
+        const ft = String(firstAtt.type || r.file_type || '').toLowerCase();
+        const isPdf = ft.includes('pdf') || String(firstAtt.path || r.file_path || '').toLowerCase().endsWith('.pdf');
+        const typeLabel = isPdf ? 'PDF' : (ft.includes('image') ? (window.t('pass_label_image')) : (window.t('receipt_type_file')));
+
+        const fmtCur = (v, cur) => (typeof window.formatCurrency === 'function' ? window.formatCurrency(v, cur || 'EUR', langNow) : `${(Number(v) || 0).toFixed(2)} ${cur || 'EUR'}`);
+        const rawAmt = parseFloat(r.display_amount);
+        const amountStr = Number.isFinite(rawAmt) && rawAmt > 0 ? fmtCur(rawAmt, r.display_currency || r.currency || userDefaultCurrency || 'EUR') : '';
+        const initials = getStoreInitials(storeName);
+        const toneIdx = getStoreAvatarTone(storeName);
 
         const linkedItems = getLinkedItemsArray(r);
-        const fmtCur = (v, cur) => (typeof window.formatCurrency === 'function' ? window.formatCurrency(v, cur || 'EUR', langNow) : `${(Number(v) || 0).toFixed(2)} ${cur || 'EUR'}`);
-
         const linkedHtml = linkedItems.length ? `
-            <div>
-                <div class="pass-section-label">${escapeHtml(window.t('pass_label_linked_items'))} (${linkedItems.length})</div>
-                <div class="pass-line-items">
-                    ${linkedItems.map((it) => {
-                        const subParts = [];
-                        if (it.brand) subParts.push(it.brand);
-                        if (it.store_name && it.store_name !== it.brand) subParts.push(it.store_name);
-                        if (it.warranty_end_date) {
-                            const wEnd = new Date(it.warranty_end_date).toLocaleDateString(locale, { year: 'numeric', month: 'short', day: 'numeric' });
-                            subParts.push(`${window.t('pass_label_warranty_until')} ${wEnd}`);
-                        }
-                        const pVal = parseFloat(it.price);
-                        const priceHtml = Number.isFinite(pVal) && pVal > 0
-                            ? `<div class="pass-line-price">${escapeHtml(fmtCur(pVal, it.currency))}</div>`
-                            : '';
-                        return `
-                            <div class="pass-line-item">
-                                <div style="min-width:0;flex:1;">
-                                    <div class="pass-line-name">
-                                        <i class="fa-solid fa-box-open" aria-hidden="true" style="color:var(--primary);font-size:12px;"></i>
-                                        <span>${escapeHtml(it.name || '')}</span>
-                                    </div>
-                                    ${subParts.length ? `<div class="pass-line-sub">${escapeHtml(subParts.join(' · '))}</div>` : ''}
-                                </div>
-                                ${priceHtml}
-                            </div>`;
-                    }).join('')}
-                </div>
+            <div class="sig-ios-card">
+                <div class="sig-ios-head">${escapeHtml(window.t('pass_label_linked_items'))} · ${linkedItems.length}</div>
+                ${linkedItems.map((it) => {
+                    const subParts = [];
+                    if (it.brand) subParts.push(it.brand);
+                    if (it.store_name && it.store_name !== it.brand) subParts.push(it.store_name);
+                    if (it.warranty_end_date) {
+                        const wEnd = new Date(it.warranty_end_date).toLocaleDateString(locale, { year: 'numeric', month: 'short', day: 'numeric' });
+                        subParts.push(`${window.t('pass_label_warranty_until')} ${wEnd}`);
+                    }
+                    const pVal = parseFloat(it.price);
+                    const priceHtml = Number.isFinite(pVal) && pVal > 0
+                        ? `<span class="sig-ios-r">${escapeHtml(fmtCur(pVal, it.currency))}</span>`
+                        : '';
+                    return `
+                        <div class="sig-ios-row">
+                            <div class="sig-ios-l">
+                                <span class="sig-ios-title">${escapeHtml(it.name || '')}</span>
+                                ${subParts.length ? `<span class="sig-ios-sub">${escapeHtml(subParts.join(' · '))}</span>` : ''}
+                            </div>
+                            ${priceHtml}
+                        </div>`;
+                }).join('')}
             </div>` : `
-            <div class="pass-terms-box" style="flex-direction:row;align-items:center;justify-content:space-between;gap:10px;">
-                <span style="font-size:12.5px;color:var(--text-muted);">${escapeHtml(window.t('pass_label_no_items_linked_to_this_receipt_yet'))}</span>
-                <button type="button" class="btn btn-outline" id="br-personal-link-btn" style="height:30px;padding:0 10px;font-size:12px;flex-shrink:0;">
-                    <i class="fa-solid fa-link" aria-hidden="true"></i>
-                    <span>${escapeHtml(window.t('pass_label_link_item'))}</span>
-                </button>
+            <div class="sig-ios-card">
+                <div class="sig-ios-row">
+                    <span class="sig-ios-sub">${escapeHtml(window.t('pass_label_no_items_linked_to_this_receipt_yet'))}</span>
+                    <button type="button" class="btn btn-outline" id="br-personal-link-btn" style="height:30px;padding:0 10px;font-size:12px;flex-shrink:0;">
+                        <i class="fa-solid fa-link" aria-hidden="true"></i>
+                        <span>${escapeHtml(window.t('pass_label_link_item'))}</span>
+                    </button>
+                </div>
             </div>`;
 
         if (brEls.body) {
             brEls.body.innerHTML = `
-                <div class="pass-hero">
-                    <div class="pass-hero-top">
-                        <span class="pass-origin-pill is-personal">
-                            <i class="fa-solid fa-file-invoice" aria-hidden="true"></i>
-                            ${escapeHtml(window.t('pass_label_personal_receipt'))}
-                        </span>
-                        <span class="pass-receipt-num">${escapeHtml(typeLabel)}${fileCount > 1 ? ` · ${fileCount}` : ''}</span>
+                <div class="sig-receipt-hero is-neutral">
+                    <div class="sig-hero-logo${initials ? ` tone-${toneIdx}` : ' is-file-icon'}">
+                        ${initials ? `<span>${escapeHtml(initials)}</span>` : `<i class="fa-solid ${isPdf ? 'fa-file-pdf' : 'fa-image'}" aria-hidden="true"></i>`}
                     </div>
+                    <div class="sig-hero-shop">${escapeHtml(title)}</div>
+                    ${amountStr ? `<div class="sig-hero-amount">${escapeHtml(amountStr)}</div>` : ''}
+                    <div class="sig-hero-pill is-neutral">${escapeHtml(window.t('pass_label_personal_receipt'))} · ${escapeHtml(typeLabel)}${fileCount > 1 ? ` (${fileCount})` : ''}</div>
+                    <div class="sig-hero-date">${escapeHtml(dateStr)}</div>
                 </div>
-                <div class="pass-meta-grid">
-                    <div>
-                        <div class="pass-meta-label">${escapeHtml(window.t('pass_label_format'))}</div>
-                        <div class="pass-meta-val">${escapeHtml(typeLabel)} (${fileCount})</div>
-                    </div>
-                    <div>
-                        <div class="pass-meta-label">${escapeHtml(window.t('pass_label_uploaded'))}</div>
-                        <div class="pass-meta-val">${escapeHtml(dateStr)}</div>
-                    </div>
+                <div class="sig-quick-actions">
+                    <button type="button" class="sig-act-btn is-primary" id="br-personal-view-btn">
+                        <span class="sig-act-circle"><i class="fa-solid fa-eye" aria-hidden="true"></i></span>
+                        <span class="sig-act-label">${escapeHtml(window.t('btn_view'))}</span>
+                    </button>
+                    <button type="button" class="sig-act-btn" id="br-personal-dl-btn">
+                        <span class="sig-act-circle"><i class="fa-solid fa-download" aria-hidden="true"></i></span>
+                        <span class="sig-act-label">${escapeHtml(window.t('btn_download'))}</span>
+                    </button>
+                    <button type="button" class="sig-act-btn" id="br-personal-edit-btn">
+                        <span class="sig-act-circle"><i class="fa-solid fa-pen" aria-hidden="true"></i></span>
+                        <span class="sig-act-label">${escapeHtml(window.t('btn_edit'))}</span>
+                    </button>
+                    <button type="button" class="sig-act-btn is-danger" id="br-personal-del-btn">
+                        <span class="sig-act-circle"><i class="fa-solid fa-trash" aria-hidden="true"></i></span>
+                        <span class="sig-act-label">${escapeHtml(window.t('btn_delete'))}</span>
+                    </button>
                 </div>
                 ${linkedHtml}
+                <div class="sig-ios-card">
+                    ${docName && docName !== title ? `<div class="sig-ios-row"><span class="sig-ios-sub">${isRu ? 'Файл' : 'File'}</span><span class="sig-ios-r is-muted">${escapeHtml(docName)}</span></div>` : ''}
+                    <div class="sig-ios-row"><span class="sig-ios-sub">${escapeHtml(window.t('pass_label_format'))}</span><span class="sig-ios-r is-muted">${escapeHtml(typeLabel)}${fileCount > 1 ? ` · ${fileCount}` : ''}</span></div>
+                    <div class="sig-ios-row"><span class="sig-ios-sub">${escapeHtml(window.t('pass_label_uploaded'))}</span><span class="sig-ios-r is-muted">${escapeHtml(dateStr)}</span></div>
+                </div>
             `;
+
+            brEls.body.querySelector('#br-personal-link-btn')?.addEventListener('click', () => uploadModal?.openEdit?.(r));
+            brEls.body.querySelector('#br-personal-view-btn')?.addEventListener('click', () => viewPersonalReceiptDirect(r));
+            brEls.body.querySelector('#br-personal-dl-btn')?.addEventListener('click', (ev) => downloadPersonalReceiptDirect(r, ev.currentTarget));
+            brEls.body.querySelector('#br-personal-edit-btn')?.addEventListener('click', () => uploadModal?.openEdit?.(r));
+            brEls.body.querySelector('#br-personal-del-btn')?.addEventListener('click', () => openDeletePersonalReceiptModal(r.id));
         }
 
         if (brEls.foot) {
-            const viewBtn = `
-                <button type="button" class="btn btn-primary" id="br-personal-view-btn">
-                    <i class="fa-solid fa-eye" aria-hidden="true"></i>
-                    <span>${escapeHtml(window.t('btn_view'))}</span>
-                </button>`;
-            const dlBtn = `
-                <button type="button" class="btn btn-outline pass-foot-icon-btn" id="br-personal-dl-btn" title="${escapeHtml(window.t('btn_download'))}" aria-label="Download">
-                    <i class="fa-solid fa-download" aria-hidden="true"></i>
-                </button>`;
-            const editBtn = `
-                <button type="button" class="btn btn-outline pass-foot-icon-btn" id="br-personal-edit-btn" title="${escapeHtml(window.t('btn_edit'))}" aria-label="Edit">
-                    <i class="fa-solid fa-pen" aria-hidden="true"></i>
-                </button>`;
-            const delBtn = `
-                <button type="button" class="btn btn-outline pass-foot-icon-btn pass-foot-danger" id="br-personal-del-btn" title="${escapeHtml(window.t('btn_delete'))}" aria-label="Delete">
-                    <i class="fa-solid fa-trash" aria-hidden="true"></i>
-                </button>`;
-            brEls.foot.innerHTML = `${viewBtn}${dlBtn}${editBtn}${delBtn}`;
-
-            brEls.body?.querySelector('#br-personal-link-btn')?.addEventListener('click', () => {
-                uploadModal?.openEdit?.(r);
-            });
-            brEls.foot.querySelector('#br-personal-view-btn')?.addEventListener('click', () => {
-                viewPersonalReceiptDirect(r);
-            });
-            brEls.foot.querySelector('#br-personal-dl-btn')?.addEventListener('click', (ev) => {
-                downloadPersonalReceiptDirect(r, ev.currentTarget);
-            });
-            brEls.foot.querySelector('#br-personal-edit-btn')?.addEventListener('click', () => {
-                uploadModal?.openEdit?.(r);
-            });
-            brEls.foot.querySelector('#br-personal-del-btn')?.addEventListener('click', () => {
-                openDeletePersonalReceiptModal(r.id);
-            });
+            brEls.foot.innerHTML = '';
+            brEls.foot.style.display = 'none';
         }
 
         const feedList = getUnifiedFilteredReceipts(currentReceiptsTab);
@@ -2686,10 +2678,11 @@ function restoreListeners(client, userId) {
     function renderBuyerReceiptInspectorContent(r) {
         if (!r || !brEls.drawer) return;
         const langNow = getLang();
+        const isRu = langNow === 'ru';
         const locale = window.getValuonLocale(langNow);
-        const t = getT();
 
-        const num = r.receipt_number ? `#${String(r.receipt_number).replace(/^#/, '')}` : `#${String(r.id || '').slice(0, 8)}`;
+        const num = r.receipt_number ? `#RCP-${String(r.receipt_number).replace(/^#/, '').replace(/^RCP-/i, '')}` : `#${String(r.id || '').slice(0, 8).toUpperCase()}`;
+        const shopName = r.shop_name || (window.t('pass_label_partner_store'));
         const currency = r.currency || 'EUR';
         const grossVal = parseFloat(r.gross_total) || 0;
         const netVal = parseFloat(r.net_total);
@@ -2701,30 +2694,35 @@ function restoreListeners(client, userId) {
 
         const dt = r.purchase_date || r.created_at;
         const dateStr = dt
-            ? new Date(dt).toLocaleString(locale, { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
+            ? new Date(dt).toLocaleString(locale, { year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' })
             : '—';
 
-        if (brEls.title) brEls.title.textContent = r.shop_name || (window.t('pass_label_partner_store'));
-        if (brEls.sub) brEls.sub.textContent = dateStr;
+        if (brEls.title) brEls.title.textContent = shopName;
+        if (brEls.sub) brEls.sub.textContent = num;
 
         const fmtCur = (v) => (typeof window.formatCurrency === 'function' ? window.formatCurrency(v, currency, langNow) : `${(Number(v) || 0).toFixed(2)} ${currency}`);
         const netRevenueVal = Math.max(0, grossVal - refundedVal);
 
-        let originClass = 'is-verified';
-        let originLabel = window.t('pass_label_ed25519_verified');
+        let heroTone = 'is-verified';
+        let pillClass = 'is-ok';
+        let pillIcon = '✓';
+        let pillLabel = isRu ? 'Подтверждён' : 'Verified';
         if (lc === 'voided') {
-            originClass = 'is-personal';
-            originLabel = window.t('lifecycle_voided');
+            heroTone = 'is-danger';
+            pillClass = 'is-danger';
+            pillIcon = '✕';
+            pillLabel = window.t('lifecycle_voided');
         } else if (lc === 'refunded') {
-            originClass = 'is-personal';
-            originLabel = window.t('lifecycle_refunded');
+            heroTone = 'is-danger';
+            pillClass = 'is-danger';
+            pillIcon = '↩';
+            pillLabel = window.t('lifecycle_refunded');
         } else if (isPartial) {
-            originLabel = window.t('lifecycle_partially_refunded');
+            heroTone = 'is-warning';
+            pillClass = 'is-warn';
+            pillIcon = '↩';
+            pillLabel = `${window.t('lifecycle_partially_refunded')} (−${fmtCur(refundedVal)})`;
         }
-
-        const taxParts = [];
-        if (Number.isFinite(netVal) && netVal > 0) taxParts.push(`${window.t('pass_label_net')} ${fmtCur(netVal)}`);
-        if (Number.isFinite(vatVal) && vatVal > 0) taxParts.push(`${window.t('pass_label_vat')} ${fmtCur(vatVal)}`);
 
         const payMap = {
             card: window.t('pass_label_card'),
@@ -2741,47 +2739,60 @@ function restoreListeners(client, userId) {
             : [];
 
         const itemsHtml = items.length ? `
-            <div>
-                <div class="pass-section-label">${escapeHtml(window.t('pass_label_line_items'))} (${items.length})</div>
-                <div class="pass-line-items">
-                    ${items.map((it) => {
-                        const qty = Math.max(1, parseInt(it.qty, 10) || 1);
-                        const refQty = Math.max(0, parseInt(it.refunded_qty, 10) || 0);
-                        const fullRef = refQty >= qty;
-                        const lineGross = parseFloat(it.gross_total);
-                        const wDays = Math.trunc(Number(it.warranty_days) || 0);
-                        const wMonths = Math.trunc(Number(it.warranty_months) || 0);
-                        const wText = wDays > 0
-                            ? `${wDays} ${window.t('pass_label_d_warranty')}`
-                            : wMonths > 0
-                                ? `${wMonths} ${window.t('pass_label_mo_warranty')}`
-                                : (window.t('no_warranty'));
-                        const sn = it.serial_number && String(it.serial_number).trim();
-                        const snChip = sn
-                            ? `<button type="button" class="pass-line-sn" data-copy-sn="${escapeHtml(sn)}">S/N: ${escapeHtml(sn)}</button>`
-                            : '';
-                        const svcBadge = it.item_kind === 'service'
-                            ? `<span class="service-kind-badge">${escapeHtml(window.t('pass_label_service'))}</span>`
-                            : '';
-                        return `
-                            <div class="pass-line-item${fullRef ? ' is-refunded' : ''}">
-                                <div style="min-width:0;flex:1;">
-                                    <div class="pass-line-name">
-                                        <span>${escapeHtml(it.item_name || '')} × ${qty}</span>
-                                        ${svcBadge}
-                                    </div>
-                                    <div class="pass-line-sub">
-                                        <span>${escapeHtml(wText)}</span>
-                                        ${snChip}
-                                    </div>
-                                </div>
-                                <div class="pass-line-price">${Number.isFinite(lineGross) ? escapeHtml(fmtCur(lineGross)) : '—'}</div>
-                            </div>`;
-                    }).join('')}
+            <div class="sig-ios-card">
+                <div class="sig-ios-head">${escapeHtml(window.t('pass_label_line_items'))} · ${items.length}</div>
+                ${items.map((it) => {
+                    const qty = Math.max(1, parseInt(it.qty, 10) || 1);
+                    const refQty = Math.max(0, parseInt(it.refunded_qty, 10) || 0);
+                    const fullRef = refQty >= qty;
+                    const lineGross = parseFloat(it.gross_total);
+                    const wDays = Math.trunc(Number(it.warranty_days) || 0);
+                    const wMonths = Math.trunc(Number(it.warranty_months) || 0);
+                    const wText = wDays > 0
+                        ? `${wDays} ${window.t('pass_label_d_warranty')}`
+                        : wMonths > 0
+                            ? `${wMonths} ${window.t('pass_label_mo_warranty')}`
+                            : (window.t('no_warranty'));
+                    const sn = it.serial_number && String(it.serial_number).trim();
+                    const snChip = sn
+                        ? `<button type="button" class="pass-line-sn" data-copy-sn="${escapeHtml(sn)}">S/N: ${escapeHtml(sn)}</button>`
+                        : '';
+                    const svcBadge = it.item_kind === 'service'
+                        ? `<span class="service-kind-badge">${escapeHtml(window.t('pass_label_service'))}</span>`
+                        : '';
+                    return `
+                        <div class="sig-ios-row${fullRef ? ' is-refunded' : ''}">
+                            <div class="sig-ios-l">
+                                <span class="sig-ios-title">${escapeHtml(it.item_name || '')}${qty > 1 ? ` × ${qty}` : ''} ${svcBadge}</span>
+                                <span class="sig-ios-sub">${escapeHtml(wText)} ${snChip}</span>
+                            </div>
+                            <span class="sig-ios-r">${Number.isFinite(lineGross) ? escapeHtml(fmtCur(lineGross)) : '—'}</span>
+                        </div>`;
+                }).join('')}
+                <div class="sig-ios-row is-total">
+                    <span>${isRu ? 'Итого' : 'Total'}</span>
+                    <span class="sig-ios-r">${escapeHtml(fmtCur(isPartial ? netRevenueVal : grossVal))}</span>
+                </div>
+            </div>` : '';
+
+        const refundHistoryHtml = (refundedVal > 0 || closed) ? `
+            <div class="sig-ios-card">
+                <div class="sig-ios-head">${isRu ? 'История возвратов' : 'Refund history'}</div>
+                <div class="sig-ios-row">
+                    <div class="sig-ios-l">
+                        <span class="sig-ios-title">${escapeHtml(lc === 'voided' ? window.t('lifecycle_voided') : (isPartial ? window.t('lifecycle_partially_refunded') : window.t('lifecycle_refunded')))}</span>
+                        ${r.status_reason ? `<span class="sig-ios-sub">${escapeHtml(r.status_reason)}</span>` : ''}
+                    </div>
+                    ${refundedVal > 0 ? `<span class="sig-ios-r is-warn">−${escapeHtml(fmtCur(refundedVal))}</span>` : ''}
                 </div>
             </div>` : '';
 
         const cachedShopInfo = r.shop_id ? buyerShopInfoCache.get(String(r.shop_id)) : null;
+        const logoPath = r.logo_path || cachedShopInfo?.logo_path || '';
+        const logoUrl = logoPath ? buildShopLogoUrl(logoPath, currentClient) : '';
+        const initials = getStoreInitials(shopName) || 'V';
+        const toneIdx = getStoreAvatarTone(shopName);
+
         const buildBrTermsHtml = (info) => {
             if (!info) return '';
             const terms = typeof info.warranty_terms === 'string' ? info.warranty_terms.trim() : '';
@@ -2799,38 +2810,110 @@ function restoreListeners(client, userId) {
         };
         const termsSlotHtml = r.shop_id ? `<div id="br-warranty-terms-slot">${buildBrTermsHtml(cachedShopInfo)}</div>` : '';
 
+        const verifyUrl = buildBuyerVerifyUrl(r);
+        const authBlockHtml = r.fiscal_hash ? `
+            <div class="sig-ios-card">
+                <button type="button" class="sig-auth-toggle" id="br-auth-toggle" aria-expanded="false">
+                    <span class="sig-auth-left">
+                        <i class="fa-solid fa-shield-halved" aria-hidden="true"></i>
+                        <span>${isRu ? 'Подлинность чека подтверждена' : 'Receipt authenticity verified'}</span>
+                    </span>
+                    <i class="fa-solid fa-chevron-right sig-auth-caret" aria-hidden="true"></i>
+                </button>
+                <div class="sig-auth-details" id="br-auth-details">
+                    <p>${isRu ? 'Цифровая подпись Ed25519 проверена сервером Valuon (EU Frankfurt). Данные чека не изменялись.' : 'Ed25519 digital signature verified by Valuon (EU Frankfurt). Receipt data has not been altered.'}</p>
+                    <div class="sig-auth-hash-row">
+                        <code>${escapeHtml(formatShortSig(r.fiscal_hash))}</code>
+                        <button type="button" class="sig-auth-copy-btn" id="br-copy-sig-btn" title="${isRu ? 'Копировать подпись' : 'Copy signature'}">
+                            <i class="fa-regular fa-copy" aria-hidden="true"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>` : '';
+
         if (brEls.body) {
             brEls.body.innerHTML = `
-                <div class="pass-hero">
-                    <div class="pass-hero-top">
-                        <span class="pass-origin-pill ${originClass}">
-                            <i class="fa-solid fa-shield-halved" aria-hidden="true"></i>
-                            ${escapeHtml(originLabel)}
-                        </span>
-                        <button type="button" class="pass-rcp-copy-btn" id="br-copy-num-btn" data-copy-num="${escapeHtml(num)}">
+                <div class="sig-receipt-hero ${heroTone}">
+                    <div class="sig-hero-logo tone-${toneIdx}${logoUrl ? ' has-logo' : ''}">
+                        ${logoUrl ? `<img class="sig-hero-logo-img" src="${escapeHtml(logoUrl)}" alt="" onerror="this.remove()">` : ''}
+                        <span>${escapeHtml(initials)}</span>
+                    </div>
+                    <div class="sig-hero-shop">${escapeHtml(shopName)}</div>
+                    <div class="sig-hero-amount${closed ? ' is-striked' : ''}">${escapeHtml(fmtCur(isPartial ? netRevenueVal : grossVal))}</div>
+                    <div class="sig-hero-pill ${pillClass}"><span class="sig-pill-check">${pillIcon}</span> ${escapeHtml(pillLabel)}</div>
+                    <div class="sig-hero-date">${escapeHtml(dateStr)}</div>
+                </div>
+                <div class="sig-quick-actions">
+                    ${r.fiscal_hash ? `
+                        <button type="button" class="sig-act-btn is-primary" id="br-qr-btn">
+                            <span class="sig-act-circle"><i class="fa-solid fa-qrcode" aria-hidden="true"></i></span>
+                            <span class="sig-act-label">${escapeHtml(window.t('pass_label_qr_pass'))}</span>
+                        </button>` : ''}
+                    <button type="button" class="sig-act-btn${!r.fiscal_hash ? ' is-primary' : ''}" id="br-pdf-btn">
+                        <span class="sig-act-circle"><i class="fa-solid fa-file-arrow-down" aria-hidden="true"></i></span>
+                        <span class="sig-act-label">PDF</span>
+                    </button>
+                    ${verifyUrl ? `
+                        <button type="button" class="sig-act-btn" id="br-share-btn">
+                            <span class="sig-act-circle"><i class="fa-solid fa-arrow-up-from-bracket" aria-hidden="true"></i></span>
+                            <span class="sig-act-label">${isRu ? 'Поделиться' : 'Share'}</span>
+                        </button>` : ''}
+                </div>
+                ${refundHistoryHtml}
+                ${itemsHtml}
+                <div class="sig-ios-card">
+                    <div class="sig-ios-row"><span class="sig-ios-sub">${escapeHtml(window.t('pass_label_payment'))}</span><span class="sig-ios-r is-muted">${escapeHtml(payLabel)}</span></div>
+                    ${Number.isFinite(netVal) && netVal > 0 ? `<div class="sig-ios-row"><span class="sig-ios-sub">${escapeHtml(window.t('pass_label_net'))}</span><span class="sig-ios-r is-muted">${escapeHtml(fmtCur(netVal))}</span></div>` : ''}
+                    ${Number.isFinite(vatVal) && vatVal > 0 ? `<div class="sig-ios-row"><span class="sig-ios-sub">${escapeHtml(window.t('pass_label_vat'))}</span><span class="sig-ios-r is-muted">${escapeHtml(fmtCur(vatVal))}</span></div>` : ''}
+                    <div class="sig-ios-row">
+                        <span class="sig-ios-sub">${isRu ? 'Номер чека' : 'Receipt #'}</span>
+                        <button type="button" class="sig-copy-num-btn" id="br-copy-num-btn" data-copy-num="${escapeHtml(num)}">
                             <span>${escapeHtml(num)}</span>
                             <i class="fa-regular fa-copy" aria-hidden="true"></i>
                         </button>
                     </div>
-                    <div style="display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap;">
-                        <div class="pass-price"${closed ? ' style="text-decoration:line-through;opacity:0.6;"' : ''}>${escapeHtml(fmtCur(isPartial ? netRevenueVal : grossVal))}</div>
-                        ${taxParts.length ? `<span class="pass-receipt-num">${escapeHtml(taxParts.join(' · '))}</span>` : ''}
-                    </div>
                 </div>
-                <div class="pass-meta-grid">
-                    <div>
-                        <div class="pass-meta-label">${escapeHtml(window.t('pass_label_payment'))}</div>
-                        <div class="pass-meta-val">${escapeHtml(payLabel)}</div>
-                    </div>
-                    <div>
-                        <div class="pass-meta-label">${escapeHtml(window.t('stat_date'))}</div>
-                        <div class="pass-meta-val">${escapeHtml(dateStr)}</div>
-                    </div>
-                </div>
-                ${itemsHtml}
                 ${termsSlotHtml}
+                ${authBlockHtml}
             `;
         }
+
+        brEls.body?.querySelector('#br-qr-btn')?.addEventListener('click', () => openBuyerReceiptQrModal(r));
+        brEls.body?.querySelector('#br-pdf-btn')?.addEventListener('click', (ev) => downloadBuyerBizReceiptPdf(ev.currentTarget, r.id));
+        brEls.body?.querySelector('#br-share-btn')?.addEventListener('click', async () => {
+            if (!verifyUrl) return;
+            if (typeof navigator.share === 'function') {
+                try {
+                    await navigator.share({ title: `${num} — ${shopName}`, url: verifyUrl });
+                    return;
+                } catch (err) {
+                    if (err?.name === 'AbortError') return;
+                }
+            }
+            try {
+                await copyTextToClipboard(verifyUrl);
+                showToast(isRu ? 'Ссылка на чек скопирована' : 'Verification link copied', 'success');
+            } catch (_) { /* ignore */ }
+        });
+
+        brEls.body?.querySelector('#br-auth-toggle')?.addEventListener('click', (ev) => {
+            const btn = ev.currentTarget;
+            const details = document.getElementById('br-auth-details');
+            if (!details) return;
+            const isOpen = details.classList.toggle('is-open');
+            btn.classList.toggle('is-open', isOpen);
+            btn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+        });
+
+        brEls.body?.querySelector('#br-copy-sig-btn')?.addEventListener('click', async (ev) => {
+            const btn = ev.currentTarget;
+            if (!r.fiscal_hash) return;
+            try {
+                await copyTextToClipboard(r.fiscal_hash);
+                morphCopyButton(btn, 1500);
+                showToast(isRu ? 'Подпись скопирована' : 'Signature copied', 'success');
+            } catch (_) { /* ignore */ }
+        });
 
         brEls.body?.querySelector('#br-copy-num-btn')?.addEventListener('click', async (ev) => {
             const btn = ev.currentTarget;
@@ -2871,24 +2954,8 @@ function restoreListeners(client, userId) {
         }
 
         if (brEls.foot) {
-            const qrBtnHtml = r.fiscal_hash ? `
-                <button type="button" class="btn btn-outline" id="br-qr-btn">
-                    <i class="fa-solid fa-qrcode" aria-hidden="true"></i>
-                    <span>${escapeHtml(window.t('pass_label_qr_pass'))}</span>
-                </button>` : '';
-            const pdfBtnHtml = `
-                <button type="button" class="btn btn-primary" id="br-pdf-btn">
-                    <i class="fa-solid fa-file-pdf" aria-hidden="true"></i>
-                    <span>${escapeHtml(window.t('receipt_pdf_download'))}</span>
-                </button>`;
-            brEls.foot.innerHTML = `${qrBtnHtml}${pdfBtnHtml}`;
-
-            brEls.foot.querySelector('#br-qr-btn')?.addEventListener('click', () => {
-                openBuyerReceiptQrModal(r);
-            });
-            brEls.foot.querySelector('#br-pdf-btn')?.addEventListener('click', (ev) => {
-                downloadBuyerBizReceiptPdf(ev.currentTarget, r.id);
-            });
+            brEls.foot.innerHTML = '';
+            brEls.foot.style.display = 'none';
         }
 
         const feedList = getUnifiedFilteredReceipts(currentReceiptsTab);
@@ -3046,7 +3113,7 @@ function restoreListeners(client, userId) {
         btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
         try {
             const [{ ensurePdfLibsLoaded, downloadReceiptPDF }, userPhoneForPdf] = await Promise.all([
-                import('./receipt-generator.js?v=202612231814'),
+                import('./receipt-generator.js?v=202612231820'),
                 fetchCurrentUserPhone(client, userId),
             ]);
             const libsReadyPromise = ensurePdfLibsLoaded();
@@ -3948,7 +4015,7 @@ function createUploadModal(client, userId) {
         );
 
         try {
-            const ocrMod = await import('./receipt-ocr.js?v=202612231814');
+            const ocrMod = await import('./receipt-ocr.js?v=202612231820');
             ocrModRef = ocrMod;
             const { scanReceiptFile } = ocrMod;
             if (signal.aborted) return;
@@ -4645,7 +4712,7 @@ export async function highlightReceiptCard(receiptId) {
 
 // Warm up PDF generator libraries in idle time once receipts module loads (speeds up mobile PDF download)
 const warmPdfLibs = () => {
-    import('./receipt-generator.js?v=202612231814')
+    import('./receipt-generator.js?v=202612231820')
         .then((m) => m.ensurePdfLibsLoaded())
         .catch(() => {});
 };

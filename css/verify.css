@@ -4072,3 +4072,81 @@ html:not([data-theme="dark"]) .verify-ambient-layer {
 .verify-tab.active .v-icon {
     color: var(--primary);
 }
+
+/* ============================================================
+   Valuon Signature Receipt Hero on verify.html (/r/...)
+   ============================================================ */
+.verify-sig-hero {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 4px;
+    margin: 14px 0 18px;
+    padding: 18px 16px 16px;
+    border-radius: 18px;
+    background: var(--bg-subtle, rgba(148, 163, 184, 0.06));
+    border: 1px solid var(--border);
+}
+
+.verify-sig-logo {
+    position: relative;
+    width: 52px;
+    height: 52px;
+    border-radius: 14px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    background: rgba(59, 130, 246, 0.14);
+    color: var(--primary);
+    border: 1px solid var(--border-strong, var(--border));
+    margin-bottom: 4px;
+    overflow: hidden;
+}
+
+.verify-sig-logo-img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    background: #ffffff;
+}
+
+.verify-sig-shop {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--text-main);
+}
+
+.verify-sig-amount {
+    font-family: var(--font-main);
+    font-size: 38px;
+    font-weight: 600;
+    letter-spacing: -0.038em;
+    line-height: 1.08;
+    color: var(--text-main);
+    font-variant-numeric: tabular-nums;
+    margin: 2px 0;
+}
+
+.verify-sig-amount.is-striked {
+    text-decoration: line-through;
+    opacity: 0.58;
+}
+
+.verify-sig-date {
+    font-size: 12.5px;
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+}
+
+.verify-result .result-details {
+    border-radius: 16px;
+    border: 1px solid var(--border);
+    background: var(--card-bg);
+    overflow: hidden;
+}

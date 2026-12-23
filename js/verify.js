@@ -1,9 +1,9 @@
-import { supabase, SUPABASE_URL } from './supabase-client.js?v=202612231814';
-import { logError, copyTextToClipboard, executeTurnstileOnDemand, clearTurnstileOnDemand, preloadTurnstileScript } from './security.js?v=202612231814';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612231814';
-import { morphCopyButton, haptic, attachWindowFileDrop } from './ui-effects.js?v=202612231814';
-import { mountGoogleGsi } from './google-gsi.js?v=202612231814';
-import './telegram-miniapp.js?v=202612231814';
+import { supabase, SUPABASE_URL } from './supabase-client.js?v=202612231820';
+import { logError, copyTextToClipboard, executeTurnstileOnDemand, clearTurnstileOnDemand, preloadTurnstileScript } from './security.js?v=202612231820';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612231820';
+import { morphCopyButton, haptic, attachWindowFileDrop } from './ui-effects.js?v=202612231820';
+import { mountGoogleGsi } from './google-gsi.js?v=202612231820';
+import './telegram-miniapp.js?v=202612231820';
 
 const verifyTabsWrap = document.querySelector('.verify-tabs');
 const verifyTabIndicatorEl = document.getElementById('verify-tab-indicator');
@@ -1360,6 +1360,8 @@ function showResult(status, data, { isRerender = false } = {}) {
     }
 
     lastResultState = { status, raw: data };
+    const sigHeroEl = document.getElementById('verify-sig-hero');
+    if (sigHeroEl) sigHeroEl.style.display = 'none';
 
     if (status === 'success' && data && data.receipt) {
         const view = buildViewDataFromVerified(data.receipt, data.shop);
@@ -1480,6 +1482,33 @@ function showResult(status, data, { isRerender = false } = {}) {
             logoImg.style.display = 'inline-block';
         } else if (logoImg) {
             logoImg.style.display = 'none';
+        }
+
+        // Signature centered Valuon receipt hero
+        if (sigHeroEl) {
+            const sigShopEl = document.getElementById('verify-sig-shop');
+            const sigAmtEl = document.getElementById('verify-sig-amount');
+            const sigDateEl = document.getElementById('verify-sig-date');
+            const sigLogoImg = document.getElementById('verify-sig-logo');
+            const sigInitEl = document.getElementById('verify-sig-initials');
+            const storeText = String(view.store || 'Valuon').trim();
+            const words = storeText.split(/[\s\-_/]+/).filter(Boolean);
+            const initStr = words.length >= 2 ? (words[0][0] + words[1][0]).toUpperCase() : storeText.slice(0, 2).toUpperCase();
+            if (sigInitEl) sigInitEl.textContent = initStr || 'V';
+            if (sigLogoImg && view.shopLogo) {
+                sigLogoImg.onerror = () => { sigLogoImg.style.display = 'none'; };
+                sigLogoImg.src = view.shopLogo;
+                sigLogoImg.style.display = 'block';
+            } else if (sigLogoImg) {
+                sigLogoImg.style.display = 'none';
+            }
+            if (sigShopEl) sigShopEl.textContent = storeText;
+            if (sigAmtEl) {
+                sigAmtEl.textContent = view.amount || '—';
+                sigAmtEl.classList.toggle('is-striked', lc === 'voided' || lc === 'refunded');
+            }
+            if (sigDateEl) sigDateEl.textContent = [view.receiptNumber, view.date].filter(Boolean).join(' · ');
+            sigHeroEl.style.display = '';
         }
 
         const lineItems = Array.isArray(view.items) ? view.items : [];
