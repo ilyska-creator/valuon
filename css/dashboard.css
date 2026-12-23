@@ -10917,6 +10917,162 @@ html:not([data-theme="dark"]) .buyer-wallet-pass .buyer-qr-box {
     }
 }
 
+/* ============================================================
+   Subtle Liquid Glass on Floating Surfaces & Sheet Chrome
+   ============================================================ */
+[data-theme="dark"] {
+    --glass-bg: rgba(17, 19, 24, 0.74);
+    --glass-specular: inset 0 1px 0 rgba(255, 255, 255, 0.09);
+}
+
+.pass-sheet-head,
+.pass-sheet-foot {
+    background: var(--glass-bg, rgba(255, 255, 255, 0.78));
+    backdrop-filter: blur(18px) saturate(180%);
+    -webkit-backdrop-filter: blur(18px) saturate(180%);
+    box-shadow: var(--glass-specular);
+}
+
+.sidebar-profile-menu {
+    background: var(--glass-bg, rgba(255, 255, 255, 0.8));
+    backdrop-filter: blur(18px) saturate(180%);
+    -webkit-backdrop-filter: blur(18px) saturate(180%);
+}
+
+[data-theme="dark"] .sidebar-profile-menu {
+    background: rgba(17, 19, 24, 0.78);
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.09);
+}
+
+@media (max-width: 768px) {
+    .mobile-header {
+        background: var(--glass-bg, rgba(255, 255, 255, 0.78));
+        backdrop-filter: blur(18px) saturate(180%);
+        -webkit-backdrop-filter: blur(18px) saturate(180%);
+    }
+}
+
+/* ============================================================
+   Apple Wallet Pass Cards for #view-items (Cards Mode Only)
+   ============================================================ */
+.items-grid.is-list-view .wallet-card-date {
+    display: none;
+}
+
+.items-grid:not(.is-list-view) .mine-item-card {
+    position: relative;
+    border-radius: 20px;
+    padding: 18px 18px 16px;
+    overflow: hidden;
+    gap: 14px;
+    transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.items-grid:not(.is-list-view) .mine-item-card::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: radial-gradient(110% 85% at 0% 0%, var(--wallet-tint, rgba(59, 130, 246, 0.09)), transparent 60%);
+    z-index: 0;
+}
+
+.items-grid:not(.is-list-view) .mine-item-card > * {
+    position: relative;
+    z-index: 1;
+}
+
+.items-grid:not(.is-list-view) .mine-item-card.is-active {
+    --wallet-tint: rgba(59, 130, 246, 0.11);
+}
+
+.items-grid:not(.is-list-view) .mine-item-card.is-warning {
+    --wallet-tint: rgba(245, 158, 11, 0.13);
+}
+
+.items-grid:not(.is-list-view) .mine-item-card.is-expired {
+    --wallet-tint: rgba(239, 68, 68, 0.10);
+}
+
+.items-grid:not(.is-list-view) .mine-item-card.is-service-card {
+    --wallet-tint: rgba(139, 92, 246, 0.13);
+}
+
+.items-grid:not(.is-list-view) .mine-item-card:hover {
+    transform: translateY(-3px);
+}
+
+.items-grid:not(.is-list-view) .mine-item-header {
+    border-bottom: none;
+    padding: 0;
+    margin: 0;
+}
+
+.items-grid:not(.is-list-view) .mine-item-body {
+    padding: 0;
+    gap: 14px;
+}
+
+.items-grid:not(.is-list-view) .mine-item-title {
+    font-size: 16px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+}
+
+.items-grid:not(.is-list-view) .mine-item-brand {
+    font-size: 12.5px;
+    color: var(--text-muted);
+}
+
+.items-grid:not(.is-list-view) .mine-stats-grid {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+    margin: 0;
+}
+
+.items-grid:not(.is-list-view) .mine-stat[data-stat-key="stat_warranty"],
+.items-grid:not(.is-list-view) .mine-stat[data-stat-key="stat_date"],
+.items-grid:not(.is-list-view) .mine-stat[data-stat-key="stat_qty"],
+.items-grid:not(.is-list-view) .mine-stat[data-stat-key="stat_store"],
+.items-grid:not(.is-list-view) .mine-stat[data-stat-key="stat_location"],
+.items-grid:not(.is-list-view) .mine-stat[data-stat-key="stat_serial"] {
+    display: none;
+}
+
+.items-grid:not(.is-list-view) .mine-stat[data-stat-key="stat_price"] {
+    order: -1;
+    background: transparent;
+    border: none;
+    padding: 2px 0;
+    box-shadow: none;
+    min-height: auto;
+    flex: 0 0 auto;
+}
+
+.items-grid:not(.is-list-view) .mine-stat[data-stat-key="stat_price"] .mine-stat-icon,
+.items-grid:not(.is-list-view) .mine-stat[data-stat-key="stat_price"] .mine-stat-label {
+    display: none;
+}
+
+.items-grid:not(.is-list-view) .mine-stat[data-stat-key="stat_price"] .mine-stat-value {
+    font-family: var(--font-main);
+    font-size: 24px;
+    font-weight: 600;
+    letter-spacing: -0.03em;
+    line-height: 1.15;
+    color: var(--text-main);
+    font-variant-numeric: tabular-nums;
+}
+
+.items-grid:not(.is-list-view) .mine-item-actions-wrap {
+    border-top: none;
+    padding-top: 2px;
+    margin-top: auto;
+}
+
 .snapshot-notice {
     margin: 0 0 12px;
     padding: 10px 14px;

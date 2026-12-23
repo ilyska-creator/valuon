@@ -68,6 +68,8 @@ html {
     --cta-text: #ffffff;
     --surface-elevated: #ffffff;
     --surface-specular: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+    --glass-bg: rgba(255, 255, 255, 0.76);
+    --glass-specular: inset 0 1px 0 rgba(255, 255, 255, 0.8);
 
 
     --space-1: 4px;
@@ -5276,9 +5278,11 @@ main#main-content:focus {
     min-width: 172px;
     padding: 6px;
     border-radius: 14px;
-    background: var(--card-bg, #ffffff);
+    background: var(--glass-bg, rgba(255, 255, 255, 0.82));
+    backdrop-filter: blur(18px) saturate(180%);
+    -webkit-backdrop-filter: blur(18px) saturate(180%);
     border: 1px solid var(--border, rgba(15, 23, 42, 0.12));
-    box-shadow: 0 12px 32px rgba(15, 23, 42, 0.14), 0 2px 8px rgba(15, 23, 42, 0.06);
+    box-shadow: 0 12px 32px rgba(15, 23, 42, 0.14), 0 2px 8px rgba(15, 23, 42, 0.06), var(--glass-specular);
     display: flex;
     flex-direction: column;
     gap: 2px;
@@ -5295,9 +5299,9 @@ main#main-content:focus {
 }
 
 [data-theme="dark"] .lang-dropdown-menu {
-    background: var(--card-bg, #171717);
+    background: rgba(17, 19, 24, 0.78);
     border-color: rgba(255, 255, 255, 0.14);
-    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.55);
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.09);
 }
 
 .lang-dropdown-item {

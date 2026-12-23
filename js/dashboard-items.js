@@ -1,12 +1,12 @@
-import { requireAuth, setupLogout, getCurrentProfile } from './dashboard-auth.js?v=202612231746';
-import { escapeHtml, logError, copyTextToClipboard, setButtonSuccess, clearButtonSuccess } from './security.js?v=202612231746';
-import { refreshNotifBadge } from './dashboard-notifications.js?v=202612231746';
-import { attachModalA11y } from './modal-a11y.js?v=202612231746';
-import { calculateDaysLeft, isNoWarranty, parseLocalDate, getWarrantyTotalDays } from './warranty-utils.js?v=202612231746';
-import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612231746';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612231746';
-import { collapseAndRemove, haptic, morphCopyButton, pulseHighlight } from './ui-effects.js?v=202612231746';
-import { saveOfflineSnapshot, loadOfflineSnapshot, showSnapshotStatus } from './offline-cache.js?v=202612231746';
+import { requireAuth, setupLogout, getCurrentProfile } from './dashboard-auth.js?v=202612231803';
+import { escapeHtml, logError, copyTextToClipboard, setButtonSuccess, clearButtonSuccess } from './security.js?v=202612231803';
+import { refreshNotifBadge } from './dashboard-notifications.js?v=202612231803';
+import { attachModalA11y } from './modal-a11y.js?v=202612231803';
+import { calculateDaysLeft, isNoWarranty, parseLocalDate, getWarrantyTotalDays } from './warranty-utils.js?v=202612231803';
+import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612231803';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612231803';
+import { collapseAndRemove, haptic, morphCopyButton, pulseHighlight } from './ui-effects.js?v=202612231803';
+import { saveOfflineSnapshot, loadOfflineSnapshot, showSnapshotStatus } from './offline-cache.js?v=202612231803';
 
 let currentClient = null;
 let currentUserId = null;
@@ -749,7 +749,7 @@ async function openLinkedPersonalReceipt(itemId, btn) {
     btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
 
     try {
-        const { openPersonalReceiptViewer } = await import('./receipts.js?v=202612231746');
+        const { openPersonalReceiptViewer } = await import('./receipts.js?v=202612231803');
         await openPersonalReceiptViewer(receipt, currentClient);
     } catch (e) {
         logError('items:openLinkedReceipt', e);
@@ -814,7 +814,7 @@ async function downloadVerifiedReceiptPDF(receiptId, btn) {
     btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
 
     try {
-        const { ensurePdfLibsLoaded, downloadReceiptPDF } = await import('./receipt-generator.js?v=202612231746');
+        const { ensurePdfLibsLoaded, downloadReceiptPDF } = await import('./receipt-generator.js?v=202612231803');
         await ensurePdfLibsLoaded();
         let receipt = verifiedReceiptPdfCache.get(String(receiptId));
 
@@ -1170,14 +1170,14 @@ function renderItems(items, opts = {}) {
             stats.push({ icon: 'fa-regular fa-calendar', labelKey: 'stat_date', fallback: 'Date', value: escapeHtml(dateStr) });
         }
         const statsHtml = stats.map(s => s.copyValue ? `
-                        <button type="button" class="mine-stat mine-stat-copyable${s.accent ? ' accent' : ''}" data-copy-serial="${escapeHtml(s.copyValue)}" title="${escapeHtml(s.titleText)}">
+                        <button type="button" class="mine-stat mine-stat-copyable${s.accent ? ' accent' : ''}" data-stat-key="${escapeHtml(s.labelKey)}" data-copy-serial="${escapeHtml(s.copyValue)}" title="${escapeHtml(s.titleText)}">
                             <span class="mine-stat-icon"><i class="fa-solid ${s.icon}"></i></span>
                             <div class="mine-stat-text">
                                 <div class="mine-stat-label" data-i18n="${s.labelKey}">${escapeHtml(t[s.labelKey] || s.fallback)}</div>
                                 <div class="mine-stat-value">${s.value} <i class="fa-regular fa-copy mine-stat-copy-icon" aria-hidden="true"></i></div>
                             </div>
                         </button>` : `
-                        <div class="mine-stat${s.accent ? ' accent' : ''}">
+                        <div class="mine-stat${s.accent ? ' accent' : ''}" data-stat-key="${escapeHtml(s.labelKey)}">
                             <span class="mine-stat-icon"><i class="fa-solid ${s.icon}"></i></span>
                             <div class="mine-stat-text">
                                 <div class="mine-stat-label" data-i18n="${s.labelKey}">${escapeHtml(t[s.labelKey] || s.fallback)}</div>
@@ -1236,7 +1236,7 @@ function renderItems(items, opts = {}) {
                     <div class="mine-item-icon"><i class="fa-solid ${iconClass}"></i></div>
                     <div class="mine-item-heading">
                         <h3 class="mine-item-title" title="${escapeHtml(item.name)}">${escapeHtml(item.name)}</h3>
-                        <div class="mine-item-brand">${escapeHtml(item.brand) || escapeHtml(t.brand_not_specified || 'Brand not specified')}</div>
+                        <div class="mine-item-brand">${escapeHtml(item.brand) || escapeHtml(t.brand_not_specified || 'Brand not specified')}${dateStr ? `<span class="wallet-card-date"> · ${escapeHtml(dateStr)}</span>` : ''}</div>
                     </div>
                     <i class="fa-solid fa-chevron-right mine-card-chevron" aria-hidden="true"></i>
                 </div>
@@ -1327,7 +1327,7 @@ function renderItems(items, opts = {}) {
                 return;
             }
             try {
-                const { downloadICS } = await import('./calendar-export.js?v=202612231746');
+                const { downloadICS } = await import('./calendar-export.js?v=202612231803');
                 downloadICS(item);
             } catch (err) {
                 logError('items:calendarImport', err);
@@ -1471,7 +1471,7 @@ function renderVerifiedItems(receipts, t, opts = {}) {
             stats.push({ icon: 'fa-regular fa-calendar', labelKey: 'stat_date', fallback: 'Date', value: escapeHtml(dateStr) });
         }
         const statsHtml = stats.map(s => `
-                        <div class="mine-stat">
+                        <div class="mine-stat" data-stat-key="${escapeHtml(s.labelKey)}">
                             <span class="mine-stat-icon"><i class="fa-solid ${s.icon}"></i></span>
                             <div class="mine-stat-text">
                                 <div class="mine-stat-label" data-i18n="${s.labelKey}">${escapeHtml(t[s.labelKey] || s.fallback)}</div>
@@ -1542,7 +1542,7 @@ function renderVerifiedItems(receipts, t, opts = {}) {
                     </div>` : '';
 
         return `
-            <div class="mine-item-card verified is-${statusClass}" data-item-id="${escapeHtml(item.id)}">
+            <div class="mine-item-card verified is-${statusClass}${item.item_kind === 'service' ? ' is-service-card' : ''}" data-item-id="${escapeHtml(item.id)}">
                 <div class="mine-item-header">
                     <div class="mine-item-icon">
                         <i class="fa-solid ${iconClass}"></i>
@@ -1551,7 +1551,7 @@ function renderVerifiedItems(receipts, t, opts = {}) {
                     <div class="mine-item-heading">
                         <h3 class="mine-item-title" title="${itemName}">${itemName}</h3>
                         <div class="mine-item-subrow">
-                            <span class="mine-item-brand">${escapeHtml(item.shop_name || '—')}</span>
+                            <span class="mine-item-brand">${escapeHtml(item.shop_name || '—')}${dateStr ? `<span class="wallet-card-date"> · ${escapeHtml(dateStr)}</span>` : ''}</span>
                             ${qtyBadgeHtml}
                             ${svcBadgeHtml}
                         </div>
@@ -1603,7 +1603,7 @@ function renderVerifiedItems(receipts, t, opts = {}) {
                 return;
             }
             try {
-                const { downloadICS } = await import('./calendar-export.js?v=202612231746');
+                const { downloadICS } = await import('./calendar-export.js?v=202612231803');
                 downloadICS(item);
             } catch (err) {
                 logError('items:calendarImport', err);
@@ -1684,7 +1684,7 @@ function prewarmQrPassLibs() {
         if (typeof window.__valuonLoadReceipts === 'function') {
             window.__valuonLoadReceipts().catch(() => {});
         }
-        import('./receipt-generator.js?v=202612231746')
+        import('./receipt-generator.js?v=202612231803')
             .then((m) => m.ensureQrLibLoaded?.())
             .catch(() => {});
     };
@@ -1927,7 +1927,7 @@ function renderItemPassInspectorContent(kind, item) {
 
             els.foot.querySelector('#pass-cal-btn')?.addEventListener('click', async () => {
                 try {
-                    const { downloadICS } = await import('./calendar-export.js?v=202612231746');
+                    const { downloadICS } = await import('./calendar-export.js?v=202612231803');
                     downloadICS(item);
                 } catch (err) {
                     logError('pass:calendarImport', err);
@@ -1967,7 +1967,7 @@ function renderItemPassInspectorContent(kind, item) {
 
             els.foot.querySelector('#pass-cal-btn')?.addEventListener('click', async () => {
                 try {
-                    const { downloadICS } = await import('./calendar-export.js?v=202612231746');
+                    const { downloadICS } = await import('./calendar-export.js?v=202612231803');
                     downloadICS(item);
                 } catch (err) {
                     logError('pass:calendarImport', err);
@@ -2455,7 +2455,7 @@ async function persistCalendarPromoDismissed({ showHintToast = false } = {}) {
         if (active.length === 0) return 0;
         let exported = 0;
         try {
-            const { downloadAllICS } = await import('./calendar-export.js?v=202612231746');
+            const { downloadAllICS } = await import('./calendar-export.js?v=202612231803');
             exported = downloadAllICS(active);
         } catch (err) {
             logError('items:calendarAllImport', err);

@@ -11481,11 +11481,21 @@ mark.search-hit {
 .biz-inspector-head {
     padding: 16px 18px;
     border-bottom: 1px solid var(--border);
+    background: var(--glass-bg, rgba(255, 255, 255, 0.78));
+    backdrop-filter: blur(18px) saturate(180%);
+    -webkit-backdrop-filter: blur(18px) saturate(180%);
+    box-shadow: var(--glass-specular);
     display: flex;
     align-items: flex-start;
     justify-content: space-between;
     gap: 12px;
     flex-shrink: 0;
+}
+
+[data-theme="dark"] .biz-inspector-head,
+[data-theme="dark"] .biz-inspector-foot {
+    background: rgba(17, 19, 24, 0.74);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.09);
 }
 
 .biz-inspector-head-main {
@@ -11838,7 +11848,10 @@ mark.search-hit {
 .biz-inspector-foot {
     padding: 12px 16px;
     border-top: 1px solid var(--border);
-    background: var(--card-bg);
+    background: var(--glass-bg, rgba(255, 255, 255, 0.78));
+    backdrop-filter: blur(18px) saturate(180%);
+    -webkit-backdrop-filter: blur(18px) saturate(180%);
+    box-shadow: var(--glass-specular);
     display: flex;
     align-items: center;
     gap: 8px;
