@@ -1,12 +1,12 @@
-import { requireAuth, setupLogout, getCurrentProfile } from './dashboard-auth.js?v=202612231508';
-import { escapeHtml, logError, pluralRu, copyTextToClipboard } from './security.js?v=202612231508';
-import { attachModalA11y } from './modal-a11y.js?v=202612231508';
-import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612231508';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612231508';
-import { parseLocalDate } from './warranty-utils.js?v=202612231508';
-import { collapseAndRemove, haptic, morphCopyButton, pulseHighlight, openQrFullscreen, attachWindowFileDrop } from './ui-effects.js?v=202612231508';
-import { isTelegramMiniApp, downloadFileInMiniApp } from './telegram-miniapp.js?v=202612231508';
-import { saveOfflineSnapshot, loadOfflineSnapshot } from './offline-cache.js?v=202612231508';
+import { requireAuth, setupLogout, getCurrentProfile } from './dashboard-auth.js?v=202612231526';
+import { escapeHtml, logError, pluralRu, copyTextToClipboard } from './security.js?v=202612231526';
+import { attachModalA11y } from './modal-a11y.js?v=202612231526';
+import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612231526';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612231526';
+import { parseLocalDate } from './warranty-utils.js?v=202612231526';
+import { collapseAndRemove, haptic, morphCopyButton, pulseHighlight, openQrFullscreen, attachWindowFileDrop } from './ui-effects.js?v=202612231526';
+import { isTelegramMiniApp, downloadFileInMiniApp } from './telegram-miniapp.js?v=202612231526';
+import { saveOfflineSnapshot, loadOfflineSnapshot } from './offline-cache.js?v=202612231526';
 
 let pendingDeleteId = null;
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
@@ -273,7 +273,7 @@ export async function openBuyerReceiptQrModal(receipt) {
     document.documentElement.classList.add('modal-open');
 
     try {
-        const rg = await import('./receipt-generator.js?v=202612231508');
+        const rg = await import('./receipt-generator.js?v=202612231526');
         const qrPayload = verifyUrl || rg.buildQrPayload(receipt)?.data;
         if (qrPayload && imgEl) {
             const renderQr = () => {
@@ -331,6 +331,7 @@ if (typeof window !== 'undefined') {
 // без пересборки разметки и, соответственно, без мигания текста.
 let currentReceiptsTab = 'all';
 const VALID_RECEIPTS_TABS = new Set(['all', 'business', 'personal']);
+const collapsedReceiptMonths = new Set();
 
 function applySavedReceiptsTab() {
     let saved = 'all';
@@ -1239,6 +1240,17 @@ async function loadAllReceipts(userEmail, userId, client, { silent = false } = {
     }
 }
 
+function getStoreAvatarTone(name) {
+    const clean = String(name || '').trim().toLowerCase();
+    if (!clean) return 0;
+    let hash = 0;
+    for (let i = 0; i < clean.length; i++) {
+        hash = ((hash << 5) - hash) + clean.charCodeAt(i);
+        hash |= 0;
+    }
+    return Math.abs(hash) % 6;
+}
+
 function getStoreInitials(name) {
     const clean = String(name || '').trim();
     if (!clean) return '';
@@ -1348,9 +1360,9 @@ function renderAppleTransactionRow(entry, t, lang) {
         const firstItemName = lineItems[0]?.item_name || '';
         const extraCnt = Math.max(0, lineItems.length - 1);
         const itemsSummary = firstItemName
-            ? (extraCnt > 0 ? `${firstItemName} + ${extraCnt} ${isRu ? 'поз.' : (extraCnt === 1 ? 'item' : 'items')}` : firstItemName)
+            ? (extraCnt > 0 ? `${firstItemName} +${extraCnt}` : firstItemName)
             : (r.receipt_number ? `#RCP-${r.receipt_number}` : '');
-        const subText = [itemsSummary, shortDate].filter(Boolean).join(' · ');
+        const subText = [shortDate, itemsSummary].filter(Boolean).join(' · ');
 
         const lc = String(r.lifecycle_status || 'active').toLowerCase();
         const isClosed = lc === 'voided' || lc === 'refunded';
@@ -1370,9 +1382,13 @@ function renderAppleTransactionRow(entry, t, lang) {
             badgeHtml = `<span class="apple-tx-badge is-warning">${escapeHtml(t.receipt_partial_refund || (isRu ? 'Част. возврат' : 'Partial refund'))}</span>`;
         }
 
+        const toneIdx = getStoreAvatarTone(shopName);
         return `
             <div class="apple-tx-row receipt-doc-card${isClosed ? ' is-closed-receipt' : ''}" data-id="${escapeHtml(entry.id)}" data-receipt-id="${escapeHtml(entry.id)}" data-receipt-kind="business" role="button" tabindex="0">
-                <div class="apple-tx-avatar is-business" aria-hidden="true">${escapeHtml(initials)}</div>
+                <div class="apple-tx-avatar is-business tone-${toneIdx}" aria-hidden="true">
+                    <span>${escapeHtml(initials)}</span>
+                    ${!isClosed ? `<span class="apple-tx-verified-pin"><svg width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>` : ''}
+                </div>
                 <div class="apple-tx-main">
                     <div class="apple-tx-title">${escapeHtml(shopName)}</div>
                     ${subText ? `<div class="apple-tx-sub">${escapeHtml(subText)}</div>` : ''}
@@ -1391,9 +1407,9 @@ function renderAppleTransactionRow(entry, t, lang) {
     const linked = getLinkedItemsArray(r);
     const title = storeName || docName;
     const secondaryLabel = storeName
-        ? (linked.length > 0 ? linked[0].name + (linked.length > 1 ? ` + ${linked.length - 1}` : '') : (docName !== storeName ? docName : ''))
-        : (linked.length > 0 ? linked[0].name + (linked.length > 1 ? ` + ${linked.length - 1}` : '') : '');
-    const subText = [secondaryLabel, shortDate].filter(Boolean).join(' · ');
+        ? (linked.length > 0 ? linked[0].name + (linked.length > 1 ? ` +${linked.length - 1}` : '') : (docName !== storeName ? docName : ''))
+        : (linked.length > 0 ? linked[0].name + (linked.length > 1 ? ` +${linked.length - 1}` : '') : '');
+    const subText = [shortDate, secondaryLabel].filter(Boolean).join(' · ');
 
     const atts = getReceiptAttachments(r);
     const firstAtt = atts[0];
@@ -1402,8 +1418,9 @@ function renderAppleTransactionRow(entry, t, lang) {
     const badgeText = atts.length > 1 ? `${fileTag} · ${atts.length}` : fileTag;
 
     const initials = getStoreInitials(storeName);
+    const toneIdx = getStoreAvatarTone(storeName);
     const avatarHtml = initials
-        ? `<div class="apple-tx-avatar is-personal" aria-hidden="true">${escapeHtml(initials)}</div>`
+        ? `<div class="apple-tx-avatar is-personal tone-${toneIdx}" aria-hidden="true"><span>${escapeHtml(initials)}</span></div>`
         : `<div class="apple-tx-avatar is-personal is-icon" aria-hidden="true"><i class="fa-solid ${isPdf ? 'fa-file-pdf' : 'fa-image'}"></i></div>`;
 
     const amountStr = entry.amount !== null
@@ -1474,13 +1491,19 @@ function buildAppleFeedHTML(t, lang) {
 
         html = groups.map((g) => {
             const heading = formatMonthHeading(g.monthKey, lang);
-            const monthTotal = formatMonthTotalSummary(monthAllEntries.get(g.monthKey) || g.items, lang);
+            const allInMonth = monthAllEntries.get(g.monthKey) || g.items;
+            const monthTotal = formatMonthTotalSummary(allInMonth, lang);
+            const isCollapsed = collapsedReceiptMonths.has(g.monthKey);
             return `
-                <div class="apple-feed-group">
-                    <div class="apple-feed-group-head">
-                        <span class="apple-feed-month">${escapeHtml(heading)}</span>
+                <div class="apple-feed-group${isCollapsed ? ' is-collapsed' : ''}" data-month-key="${escapeHtml(g.monthKey)}">
+                    <button type="button" class="apple-feed-group-head" data-toggle-month="${escapeHtml(g.monthKey)}" aria-expanded="${isCollapsed ? 'false' : 'true'}">
+                        <span class="apple-feed-month-left">
+                            <i class="fa-solid fa-chevron-down apple-feed-month-caret" aria-hidden="true"></i>
+                            <span class="apple-feed-month">${escapeHtml(heading)}</span>
+                            <span class="apple-feed-month-count">${allInMonth.length}</span>
+                        </span>
                         ${monthTotal ? `<span class="apple-feed-month-total">${escapeHtml(monthTotal)}</span>` : ''}
-                    </div>
+                    </button>
                     <div class="apple-feed-list">
                         ${g.items.map((e) => renderAppleTransactionRow(e, t, lang)).join('')}
                     </div>
@@ -1515,6 +1538,19 @@ function renderSplitReceipts(businessReceipts, personalReceipts, client, userId,
     if (client && visiblePersonalSlice.some(r => (r.file_path || (Array.isArray(r.attachments) && r.attachments.some(a => a?.path))) && !r._signedAt)) {
         ensureSignedUrlsForPersonalList(visiblePersonalSlice, client).catch(() => { /* ignore */ });
     }
+
+    feedRoot.querySelectorAll('[data-toggle-month]').forEach((headBtn) => {
+        headBtn.addEventListener('click', () => {
+            const mKey = headBtn.dataset.toggleMonth;
+            const groupEl = headBtn.closest('.apple-feed-group');
+            if (!mKey || !groupEl) return;
+            const willCollapse = !groupEl.classList.contains('is-collapsed');
+            groupEl.classList.toggle('is-collapsed', willCollapse);
+            headBtn.setAttribute('aria-expanded', willCollapse ? 'false' : 'true');
+            if (willCollapse) collapsedReceiptMonths.add(mKey);
+            else collapsedReceiptMonths.delete(mKey);
+        });
+    });
 
     feedRoot.querySelector('[data-load-more-receipts="feed"]')?.addEventListener('click', async (e) => {
         const btn = e.currentTarget;
@@ -2809,7 +2845,7 @@ function restoreListeners(client, userId) {
         btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
         try {
             const [{ ensurePdfLibsLoaded, downloadReceiptPDF }, userPhoneForPdf] = await Promise.all([
-                import('./receipt-generator.js?v=202612231508'),
+                import('./receipt-generator.js?v=202612231526'),
                 fetchCurrentUserPhone(client, userId),
             ]);
             const libsReadyPromise = ensurePdfLibsLoaded();
@@ -3722,7 +3758,7 @@ function createUploadModal(client, userId) {
         );
 
         try {
-            const ocrMod = await import('./receipt-ocr.js?v=202612231508');
+            const ocrMod = await import('./receipt-ocr.js?v=202612231526');
             ocrModRef = ocrMod;
             const { scanReceiptFile } = ocrMod;
             if (signal.aborted) return;
@@ -4458,7 +4494,7 @@ export async function highlightReceiptCard(receiptId) {
 
 // Warm up PDF generator libraries in idle time once receipts module loads (speeds up mobile PDF download)
 const warmPdfLibs = () => {
-    import('./receipt-generator.js?v=202612231508')
+    import('./receipt-generator.js?v=202612231526')
         .then((m) => m.ensurePdfLibsLoaded())
         .catch(() => {});
 };
