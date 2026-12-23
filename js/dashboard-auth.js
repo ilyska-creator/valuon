@@ -1,7 +1,7 @@
-import { supabase, SUPABASE_URL, SUPABASE_ANON_KEY } from './supabase-client.js?v=202612232015';
-import { logError } from './security.js?v=202612232015';
-import { getTelegramWebApp, isTelegramMiniApp, tryTelegramMiniAppAuth, initTelegramMiniAppUI } from './telegram-miniapp.js?v=202612232015';
-import { clearOfflineSnapshots } from './offline-cache.js?v=202612232015';
+import { supabase, SUPABASE_URL, SUPABASE_ANON_KEY } from './supabase-client.js?v=202612232047';
+import { logError } from './security.js?v=202612232047';
+import { getTelegramWebApp, isTelegramMiniApp, tryTelegramMiniAppAuth, initTelegramMiniAppUI } from './telegram-miniapp.js?v=202612232047';
+import { clearOfflineSnapshots } from './offline-cache.js?v=202612232047';
 
 if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
     console.error('Missing VITE_SUPABASE_URL or VITE_SUPABASE_ANON_KEY');
@@ -115,19 +115,30 @@ export function setupLogout(currentClient) {
     logoutBound = true;
     document.querySelectorAll('#logout-btn, #logout-btn-mobile').forEach(btn => {
         btn.addEventListener('click', async () => {
+            if (isExplicitLogout) return;
             isExplicitLogout = true;
             const clientToSignOut = currentClient || supabase;
             try {
-                await clientToSignOut.auth.signOut({ scope: 'local' });
+                const { error } = await clientToSignOut.auth.signOut({ scope: 'local' });
+                if (error) throw error;
+                const state = await clientToSignOut.auth.getSession();
+                if (state.error || state.data?.session) throw state.error || new Error('Session still active');
             } catch (err) {
+                isExplicitLogout = false;
                 logError('auth:logout', err);
-            } finally {
+                const message = window.t('logout_failed');
+                if (window.showToast) window.showToast(message, 'error');
+                else window.alert(message);
+                return;
+            }
+            try {
                 invalidateProfileCache();
                 clearOfflineSnapshots();
                 localStorage.removeItem('valuon-remember-email');
                 localStorage.removeItem('valuon-remember-login');
                 localStorage.removeItem('valuon-sidebar-profile');
                 sessionStorage.clear();
+            } finally {
                 window.location.href = resolveAppRoute(isTelegramMiniApp() ? 'login' : 'index');
             }
         });

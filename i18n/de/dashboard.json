@@ -1,4 +1,9 @@
 {
+    "pdf_generating": "PDF wird erstellt…",
+    "pdf_ready": "PDF fertig",
+    "pdf_failed": "PDF konnte nicht erstellt werden",
+    "pdf_unavailable": "PDF-Funktionen nicht verfügbar. Seite neu laden.",
+    "logout_failed": "Abmeldung nicht bestätigt. Verbindung prüfen und erneut versuchen.",
     "ui_receipt_one": "Beleg",
     "ui_receipt_many": "Belege",
     "ui_refund_history": "Erstattungsverlauf",

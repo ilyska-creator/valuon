@@ -20,6 +20,7 @@ import html
 import json
 import pathlib
 import re
+import subprocess
 import sys
 from html.parser import HTMLParser
 
@@ -397,6 +398,36 @@ def localize_head_and_paths(content: str, lang: str, slug: str, translations: di
     return content
 
 
+def page_content(source: str) -> str:
+    # Asset versions and inline styles/scripts change on unrelated releases.
+    source = re.sub(r"<(script|style)\b[^>]*>.*?</\1>|<!--.*?-->", "", source, flags=re.I | re.S)
+    source = re.sub(r"\?v=\d+", "", source)
+    return " ".join(source.split())
+
+
+def page_lastmod(path: pathlib.Path, previous: str, today: str) -> str:
+    if not path.exists():
+        return previous
+    relative = path.relative_to(ROOT).as_posix()
+    def git(*args: str) -> str:
+        return subprocess.check_output(["git", *args], cwd=ROOT, text=True, stderr=subprocess.DEVNULL)
+    try:
+        # Compare with the last published sitemap, including pending local edits.
+        revision = git("log", "-1", "--format=%H", "--", "sitemap.xml").strip()
+        if not revision:
+            return previous
+        before = git("show", f"{revision}:{relative}")
+        current = page_content(path.read_text(encoding="utf-8"))
+        if current == page_content(before):
+            return previous
+        if current != page_content(git("show", f"HEAD:{relative}")):
+            return today
+        date = git("log", "-1", "--format=%cs", "--", relative).strip()
+        return max(previous, min(date, today))
+    except (OSError, subprocess.CalledProcessError):
+        return previous
+
+
 def write_sitemap() -> None:
     today = datetime.date.today().isoformat()
     existing_lastmod: dict[str, str] = {}
@@ -410,19 +441,22 @@ def write_sitemap() -> None:
         '<?xml version="1.0" encoding="UTF-8"?>',
         '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
     ]
-    for _, slug, _ in PUBLIC_PAGES:
+    for filename, slug, _ in PUBLIC_PAGES:
         en_url = page_url(DEFAULT_LANG, slug)
         lm = existing_lastmod.get(en_url, today)
         for lang in LANGS:
             u = page_url(lang, slug)
+            path = ROOT / filename if lang == DEFAULT_LANG else ROOT / lang / filename
+            changed = page_lastmod(path, existing_lastmod.get(u, lm), today)
             lines.append("  <url>")
             lines.append(f"    <loc>{u}</loc>")
-            lines.append(f"    <lastmod>{existing_lastmod.get(u, lm)}</lastmod>")
+            lines.append(f"    <lastmod>{changed}</lastmod>")
             lines.append("  </url>")
     docs_url = f"{ORIGIN}/docs"
     lines.append("  <url>")
     lines.append(f"    <loc>{docs_url}</loc>")
-    lines.append(f"    <lastmod>{existing_lastmod.get(docs_url, today)}</lastmod>")
+    docs_date = page_lastmod(ROOT / "docs.html", existing_lastmod.get(docs_url, today), today)
+    lines.append(f"    <lastmod>{docs_date}</lastmod>")
     lines.append("  </url>")
     lines.append("</urlset>")
     sm_path.write_text("\n".join(lines) + "\n", encoding="utf-8")

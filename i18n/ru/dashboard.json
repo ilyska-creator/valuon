@@ -1,4 +1,9 @@
 {
+    "pdf_generating": "Создание PDF…",
+    "pdf_ready": "PDF готов",
+    "pdf_failed": "Не удалось создать PDF",
+    "pdf_unavailable": "Компоненты PDF не загрузились. Обновите страницу.",
+    "logout_failed": "Не удалось подтвердить выход. Проверьте подключение и повторите попытку.",
     "ui_receipt_one": "чек",
     "ui_receipt_many": "чеков",
     "ui_refund_history": "История возвратов",

@@ -1,4 +1,9 @@
 {
+    "pdf_generating": "PDF-i loomine…",
+    "pdf_ready": "PDF valmis",
+    "pdf_failed": "PDF-i loomine ebaõnnestus",
+    "pdf_unavailable": "PDF-i tööriistad pole saadaval. Laadi leht uuesti.",
+    "logout_failed": "Väljalogimist ei õnnestunud kinnitada. Kontrolli ühendust ja proovi uuesti.",
     "ui_receipt_one": "kviitung",
     "ui_receipt_many": "kviitungit",
     "ui_refund_history": "Tagastuste ajalugu",

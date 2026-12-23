@@ -1,6 +1,6 @@
-import { SUPABASE_URL } from './supabase-client.js?v=202612232015';
-import { logError } from './security.js?v=202612232015';
-import { buildReceiptCard, ensureReceiptFontsLoaded } from './receipt-template.js?v=202612232015';
+import { SUPABASE_URL } from './supabase-client.js?v=202612232047';
+import { logError } from './security.js?v=202612232047';
+import { buildReceiptCard, ensureReceiptFontsLoaded } from './receipt-template.js?v=202612232047';
 
 let pdfLibsPromise = null;
 let qrLibPromise = null;
@@ -237,15 +237,13 @@ function sliceCanvasWithHeader(sourceCanvas, headerSy, headerSh, bodySy, bodySh)
 }
 
 export async function downloadReceiptPDF(receipt, shop) {
-    const genLang = (typeof window !== 'undefined' && window.getValuonLang ? window.getValuonLang() : ((typeof localStorage !== 'undefined' && localStorage.getItem('valuon-lang')) || 'en'));
     const toastError = (msg) => {
         if (typeof window.showToast === 'function') window.showToast(msg, 'error');
     };
 
     const island = typeof window !== 'undefined' ? window.ValuonIsland : null;
-    const isRu = genLang === 'ru';
     island?.start('pdf', {
-        text: isRu ? 'Создание PDF…' : 'Generating PDF…',
+        text: window.t('pdf_generating'),
         icon: 'fa-solid fa-file-pdf',
         progress: 18,
         priority: 25,
@@ -259,10 +257,10 @@ export async function downloadReceiptPDF(receipt, shop) {
         }
     }
 
-    if (typeof window.jspdf === 'undefined' || typeof window.html2canvas === 'undefined') {
-        console.error('jsPDF or html2canvas is not loaded');
-        island?.error('pdf', isRu ? 'Ошибка PDF' : 'PDF error');
-        toastError(genLang === 'ru' ? 'Библиотека генерации PDF не загружена. Попробуйте обновить страницу.' : 'PDF generation library not loaded. Please refresh the page.');
+    if (typeof window.jspdf === 'undefined' || typeof window.html2canvas === 'undefined' || typeof qrcode === 'undefined') {
+        console.error('PDF or QR library unavailable');
+        island?.error('pdf', window.t('pdf_failed'));
+        toastError(window.t('pdf_unavailable'));
         return;
     }
 
@@ -372,11 +370,11 @@ export async function downloadReceiptPDF(receipt, shop) {
 
         island?.update('pdf', { progress: 86 });
         doc.save(`${receiptSerial}_receipt.pdf`);
-        island?.done('pdf', isRu ? 'PDF готов' : 'PDF ready');
+        island?.done('pdf', window.t('pdf_ready'));
     } catch (e) {
         logError('receiptGen:pdf', e);
-        island?.error('pdf', isRu ? 'Ошибка PDF' : 'PDF error');
-        toastError(genLang === 'ru' ? 'Ошибка при создании PDF' : 'Error creating PDF');
+        island?.error('pdf', window.t('pdf_failed'));
+        toastError(window.t('pdf_failed'));
     } finally {
         if (card) card.remove();
     }

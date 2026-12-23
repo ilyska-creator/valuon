@@ -1,4 +1,10 @@
 {
+    "pdf_generating": "Création du PDF…",
+    "pdf_ready": "PDF prêt",
+    "pdf_failed": "Impossible de créer le PDF",
+    "pdf_unavailable": "Outils PDF indisponibles. Rechargez la page.",
+    "update_wait": "Attendez la fin de l’opération avant la mise à jour.",
+    "refund_stale": "Quantités remboursées modifiées. Actualisez le reçu et vérifiez le solde.",
     "issue_unauthorized": "Session expirée. Reconnectez-vous.",
     "issue_forbidden": "Vous ne pouvez pas émettre de reçus pour cette boutique.",
     "issue_shop_not_found": "Boutique introuvable",

@@ -1,4 +1,9 @@
 {
+    "pdf_generating": "Generating PDF…",
+    "pdf_ready": "PDF ready",
+    "pdf_failed": "Could not create the PDF",
+    "pdf_unavailable": "PDF tools unavailable. Reload the page.",
+    "logout_failed": "Could not confirm sign-out. Check your connection and try again.",
     "ui_receipt_one": "receipt",
     "ui_receipt_many": "receipts",
     "ui_refund_history": "Refund history",

@@ -1,4 +1,9 @@
 {
+    "pdf_generating": "Création du PDF…",
+    "pdf_ready": "PDF prêt",
+    "pdf_failed": "Impossible de créer le PDF",
+    "pdf_unavailable": "Outils PDF indisponibles. Rechargez la page.",
+    "logout_failed": "Déconnexion non confirmée. Vérifiez la connexion et réessayez.",
     "ui_receipt_one": "reçu",
     "ui_receipt_many": "reçus",
     "ui_refund_history": "Historique des remboursements",

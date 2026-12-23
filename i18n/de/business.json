@@ -1,4 +1,10 @@
 {
+    "pdf_generating": "PDF wird erstellt…",
+    "pdf_ready": "PDF fertig",
+    "pdf_failed": "PDF konnte nicht erstellt werden",
+    "pdf_unavailable": "PDF-Funktionen nicht verfügbar. Seite neu laden.",
+    "update_wait": "Vor dem Update den laufenden Vorgang abwarten.",
+    "refund_stale": "Erstattete Menge geändert. Beleg aktualisieren und Restmenge prüfen.",
     "issue_unauthorized": "Sitzung abgelaufen. Bitte erneut anmelden.",
     "issue_forbidden": "Keine Berechtigung für die Belegausgabe dieses Shops.",
     "issue_shop_not_found": "Geschäft nicht gefunden",

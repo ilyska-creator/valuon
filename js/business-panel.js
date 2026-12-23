@@ -1,18 +1,18 @@
-import { requireAuth } from './dashboard-auth.js?v=202612232015';
+import { requireAuth } from './dashboard-auth.js?v=202612232047';
 let _receiptGenMod = null;
 let _receiptGenPromise = null;
 function loadReceiptGenerator() {
     if (_receiptGenMod) return Promise.resolve(_receiptGenMod);
     if (!_receiptGenPromise) {
-        _receiptGenPromise = import('./receipt-generator.js?v=202612232015').then((mod) => {
+        _receiptGenPromise = import('./receipt-generator.js?v=202612232047').then((mod) => {
             _receiptGenMod = mod;
             return mod;
         });
     }
     return _receiptGenPromise;
 }
-import { escapeHtml, logError, pluralRu, copyTextToClipboard } from './security.js?v=202612232015';
-import { attachModalA11y } from './modal-a11y.js?v=202612232015';
+import { escapeHtml, logError, pluralRu, copyTextToClipboard } from './security.js?v=202612232047';
+import { attachModalA11y } from './modal-a11y.js?v=202612232047';
 import {
     normalizePhone,
     splitPhone,
@@ -26,10 +26,10 @@ import {
     escapeIlikePattern,
     quotePostgrestLiteral,
     fetchCurrentUserPhone
-} from './phone-utils.js?v=202612232015';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612232015';
-import { parseLocalDate } from './warranty-utils.js?v=202612232015';
-import { haptic, morphCopyButton, openQrFullscreen, attachHoldToConfirm, bindDelegatedHoldToConfirm, attachSheetSwipeToDismiss, animateInspectorDrum } from './ui-effects.js?v=202612232015';
+} from './phone-utils.js?v=202612232047';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612232047';
+import { parseLocalDate } from './warranty-utils.js?v=202612232047';
+import { haptic, morphCopyButton, openQrFullscreen, attachHoldToConfirm, bindDelegatedHoldToConfirm, attachSheetSwipeToDismiss, animateInspectorDrum } from './ui-effects.js?v=202612232047';
 
 const round2 = (v) => Math.round((v + Number.EPSILON) * 100) / 100;
 
@@ -1021,20 +1021,19 @@ async function initBusinessPanel() {
     function collectFormData() {
         const fd = forms.receipt;
         if (!fd) return null;
-        const items = readItemRows()
-            .filter((it) => it.itemName || it.enteredPrice > 0 || it.unitPrice > 0)
-            .map((it) => ({
-                item_name: it.itemName,
-                item_kind: it.itemKind || 'product',
-                serial_number: it.serialNumber || '',
-                qty: it.qty || 1,
-                price: it.enteredPrice,
-                vat_rate: it.vatRate,
-                warranty_months: it.warrantyMonths,
-                warranty_days: it.warrantyDays,
-                discount: it.discount,
-                category: it.category
-            }));
+        // A draft can contain incomplete or zero-valued fields. Do not normalize it as a sale.
+        const items = Array.from(itemsList.querySelectorAll('[data-item-row]'), row => {
+            const field = name => row.querySelector('[data-field="' + name + '"]')?.value ?? '';
+            const days = field('warranty_unit') === 'days';
+            return {
+                item_name: field('item_name'), item_kind: field('item_kind') || 'product',
+                serial_number: field('serial_number'), qty: field('qty'), price: field('price'),
+                vat_rate: field('vat_rate'), discount: field('discount'), category: field('category'),
+                warranty_unit: days ? 'days' : 'months',
+                warranty_months: days ? '' : field('warranty_months'),
+                warranty_days: days ? field('warranty_months') : '',
+            };
+        });
         return {
             contact_mode: contactMode,
             email: contactMode === 'email' ? (fd.querySelector('[name="customer_email"]')?.value.trim() || '') : '',
@@ -1048,42 +1047,11 @@ async function initBusinessPanel() {
         };
     }
 
-    function draftEquals(a, b) {
-        if ((a.contact_mode || 'email') !== (b.contact_mode || 'email')) return false;
-        if ((a.email || '') !== (b.email || '')) return false;
-        if ((a.phone_local || '') !== (b.phone_local || '')) return false;
-        if ((a.phone_local || b.phone_local) && (a.phone_country || '') !== (b.phone_country || '')) return false;
-        if ((a.payment || 'card') !== (b.payment || 'card')) return false;
-        if ((a.pos_terminal_id || '') !== (b.pos_terminal_id || '')) return false;
-        if (Boolean(a.prices_incl_vat) !== Boolean(b.prices_incl_vat)) return false;
-        if ((a.purchase_date || '') && (a.purchase_date || '') !== (b.purchase_date || '')) return false;
-        const ai = a.items || [];
-        const bi = b.items || [];
-        if (ai.length !== bi.length) return false;
-        for (let i = 0; i < ai.length; i++) {
-            const x = ai[i];
-            const y = bi[i];
-            if ((x.item_name || '') !== (y.item_name || '')) return false;
-            if ((x.item_kind || 'product') !== (y.item_kind || 'product')) return false;
-            if ((x.serial_number || '') !== (y.serial_number || '')) return false;
-            if ((Number(x.qty) || 0) !== (Number(y.qty) || 0)) return false;
-            if ((Number(x.price) || 0) !== (Number(y.price) || 0)) return false;
-            if ((Number(x.vat_rate) || 0) !== (Number(y.vat_rate) || 0)) return false;
-            if ((Number(x.discount) || 0) !== (Number(y.discount) || 0)) return false;
-            if ((Number(x.warranty_months) || 0) !== (Number(y.warranty_months) || 0)) return false;
-            if ((Number(x.warranty_days) || 0) !== (Number(y.warranty_days) || 0)) return false;
-            if ((x.category || '') !== (y.category || '')) return false;
-        }
-        return true;
-    }
-
     let loadedDraftBaseline = null;
+    let resumedDraft = false;
 
-    function isFormDirty() {
-        const d = collectFormData();
-        if (!d) return false;
-        if (loadedDraftBaseline && draftEquals(d, loadedDraftBaseline)) return false;
-        return draftHasContent(d);
+    function isFormDirty(d = collectFormData()) {
+        return loadedDraftBaseline ? JSON.stringify(d) !== JSON.stringify(loadedDraftBaseline) : draftHasContent(d);
     }
 
     function readDraft() {
@@ -1103,6 +1071,7 @@ async function initBusinessPanel() {
 
     function clearDraft() {
         loadedDraftBaseline = null;
+        resumedDraft = false;
         try { sessionStorage.removeItem(DRAFT_KEY); } catch (e) { }
         syncDraftButton();
         expandClientSection();
@@ -1111,10 +1080,10 @@ async function initBusinessPanel() {
     function saveDraft() {
         try {
             const d = collectFormData();
-            if (!draftHasContent(d)) {
-                sessionStorage.removeItem(DRAFT_KEY);
-                syncDraftButton();
-                return 'empty';
+            if (!d || (!resumedDraft && !pendingIssueIdempotencyKey && !isFormDirty(d))) return 'empty';
+            d.saved = true;
+            if (pendingIssueIdempotencyKey) {
+                d.pendingIssue = { key: pendingIssueIdempotencyKey, fingerprint: pendingIssueFingerprint };
             }
             sessionStorage.setItem(DRAFT_KEY, JSON.stringify(d));
             syncDraftButton();
@@ -1126,6 +1095,8 @@ async function initBusinessPanel() {
 
     function draftHasContent(d) {
         if (!d) return false;
+        if (d.saved) return true;
+        // Legacy drafts predate the saved flag.
         if (d.email) return true;
         if (d.phone_local) return true;
         if (d.payment && d.payment !== 'card') return true;
@@ -1173,14 +1144,14 @@ async function initBusinessPanel() {
                 if (!row) return;
                 setRowItemKind(row, it.item_kind === 'service' ? 'service' : 'product');
                 row.querySelector('[data-field="item_name"]').value = it.item_name || '';
-                row.querySelector('[data-field="qty"]').value = it.qty || 1;
+                row.querySelector('[data-field="qty"]').value = it.qty ?? 1;
                 row.querySelector('[data-field="price"]').value = it.price ?? '';
                 row.querySelector('[data-field="vat_rate"]').value = it.vat_rate ?? '';
                 const wDays = Math.trunc(Number(it.warranty_days) || 0);
                 const wMonths = it.warranty_months ?? '';
-                if (wDays > 0) {
+                if (it.warranty_unit === 'days' || wDays > 0) {
                     setRowWarrantyUnit(row, 'days');
-                    row.querySelector('[data-field="warranty_months"]').value = String(wDays);
+                    row.querySelector('[data-field="warranty_months"]').value = it.warranty_days ?? '';
                 } else {
                     setRowWarrantyUnit(row, 'months');
                     row.querySelector('[data-field="warranty_months"]').value = wMonths;
@@ -2984,6 +2955,7 @@ async function initBusinessPanel() {
                         if (dateInput._cdp) dateInput._cdp.syncDisplay();
                         baselineDate = dateInput.value;
                     }
+                    loadedDraftBaseline = collectFormData();
                     updateTotalPreview();
                 } catch (err) {
                     console.error('Не удалось полностью сбросить форму для нового чека:', err);
@@ -4434,7 +4406,7 @@ async function initBusinessPanel() {
     document.getElementById('open-file-import-catalog-btn')?.addEventListener('click', async () => {
         if (!currentShop || !currentClient) return;
         try {
-            const { openCatalogFileImportModal } = await import('./catalog-import.js?v=202612232015');
+            const { openCatalogFileImportModal } = await import('./catalog-import.js?v=202612232047');
             openCatalogFileImportModal({
                 getShop: () => currentShop,
                 getClient: () => currentClient,
@@ -7149,6 +7121,9 @@ async function initBusinessPanel() {
             if (cachedEmailQuota) renderEmailQuotaPill(cachedEmailQuota);
             refreshShopEmailQuota();
             const draft = resumeDraft ? readDraft() : null;
+            resumedDraft = Boolean(draft);
+            pendingIssueIdempotencyKey = draft?.pendingIssue?.key || null;
+            pendingIssueFingerprint = draft?.pendingIssue?.fingerprint || null;
             if (draft) {
                 applyDraft(draft);
             } else {
@@ -7172,9 +7147,7 @@ async function initBusinessPanel() {
             if (dateInput) baselineDate = dateInput.value;
 
             renderPosSelect(draft ? (draft.pos_terminal_id ?? '') : undefined);
-            if (draft) {
-                loadedDraftBaseline = collectFormData();
-            }
+            loadedDraftBaseline = collectFormData();
 
             if (typeof CustomSelect !== 'undefined') {
                 const pay = modal.el.querySelector('[name="payment_method"]');
@@ -7215,7 +7188,7 @@ async function initBusinessPanel() {
         const d = collectFormData();
         const dl = (window.getValuonLang ? window.getValuonLang() : 'en');
         const t = window.businessTranslations?.[dl] || {};
-        if (!draftHasContent(d)) {
+        if (!resumedDraft && !isFormDirty(d)) {
             window.showToast(t.draft_empty_hint || (dl !== 'ru' ? 'Fill in at least one field to save a draft' : 'Заполните хотя бы одно поле для сохранения черновика'), 'warning');
             return;
         }
@@ -7261,6 +7234,20 @@ async function initBusinessPanel() {
         pendingIssueFingerprint = null;
     }
 
+    window.addEventListener('valuon:before-update', event => {
+        if (issuingClose || lcSubmitting) {
+            event.preventDefault();
+            window.showToast(window.t('update_wait'), 'warning');
+            return;
+        }
+        if (!modal.el || modal.el.classList.contains('is-hidden') || modal.el.classList.contains('closing')
+            || (successScreen && !successScreen.classList.contains('is-hidden')) || !isFormDirty()) return;
+        if (saveDraft() !== 'saved') {
+            event.preventDefault();
+            window.showToast(window.t('ui_could_not_save_the_draft'), 'error');
+        }
+    });
+
     modal.openBtn?.addEventListener('click', () => {
         resetPendingIssueKey();
         toggleModal(true, { resumeDraft: false });
@@ -7302,7 +7289,7 @@ async function initBusinessPanel() {
             e.preventDefault();
             const btn = e.target.querySelector('button[type="submit"]');
 
-            if (btn.disabled) return;
+            if (issuingClose || btn.disabled) return;
 
             const contactValid = validateCustomerContactField(true);
             const itemsValid = validateAllItemRows(true);
@@ -7405,12 +7392,20 @@ async function initBusinessPanel() {
                 if (normalizedPhone) invokeBody.customer_phone = normalizedPhone;
                 if (isWalkIn) invokeBody.walk_in = true;
 
-                const payloadFingerprint = JSON.stringify(invokeBody);
+                // Language affects delivery text only. Retrying in another locale is the same sale.
+                const payloadFingerprint = JSON.stringify({ ...invokeBody, lang: undefined });
                 if (!pendingIssueIdempotencyKey || pendingIssueFingerprint !== payloadFingerprint) {
-                    pendingIssueIdempotencyKey = generateIssueIdempotencyKey();
+                    const prior = readDraft()?.pendingIssue;
+                    pendingIssueIdempotencyKey = prior?.key && prior.fingerprint === payloadFingerprint
+                        ? prior.key : generateIssueIdempotencyKey();
                     pendingIssueFingerprint = payloadFingerprint;
                 }
                 invokeBody.idempotency_key = pendingIssueIdempotencyKey;
+                // Write before dispatch so a lost response or page reload cannot lose the key.
+                if (saveDraft() !== 'saved') {
+                    window.showToast(window.t('ui_could_not_save_the_draft'), 'error');
+                    return;
+                }
 
                 // Signing, totals, customer lookup and the receipt/items write all
                 // happen server-side (Edge Function issue-receipt): the shop's
@@ -7953,7 +7948,7 @@ async function initBusinessPanel() {
             (lcReceipt.receipt_items || []).forEach(it => {
                 const selQty = lcSelections.get(String(it.id)) || 0;
                 if (selQty > 0 && it.id) {
-                    pItems.push({ item_id: it.id, qty: selQty });
+                    pItems.push({ item_id: it.id, qty: selQty, expected_qty: Number(it.refunded_qty) || 0 });
                 }
             });
             if (pItems.length === 0) {
@@ -7970,15 +7965,25 @@ async function initBusinessPanel() {
         }
 
         try {
-            const { data, error } = await client.rpc('change_receipt_lifecycle', {
-                p_receipt_id: lcReceipt.id,
-                p_action: lcAction,
-                p_reason: reason,
-                p_items: pItems,
-            });
-
+            const args = { p_receipt_id: lcReceipt.id, p_reason: reason, p_items: pItems };
+            const retryKey = 'valuon-refund:' + user.id + ':' + lcReceipt.id;
+            if (lcAction === 'refund') {
+                const fingerprint = JSON.stringify(pItems);
+                const previous = JSON.parse(sessionStorage.getItem(retryKey) || 'null');
+                args.p_operation_id = previous?.fingerprint === fingerprint
+                    ? previous.operation : generateIssueIdempotencyKey();
+                sessionStorage.setItem(retryKey, JSON.stringify({ fingerprint, operation: args.p_operation_id }));
+            } else {
+                args.p_action = lcAction;
+            }
+            const { data, error } = await client.rpc(
+                lcAction === 'refund' ? 'manual_refund_once' : 'change_receipt_lifecycle', args
+            );
             if (error) throw error;
 
+            if (lcAction === 'refund') {
+                try { sessionStorage.removeItem(retryKey); } catch (_) { /* Already committed. */ }
+            }
             const newStatus = data?.lifecycle_status || (lcAction === 'void' ? 'voided' : 'refunded');
             const toastMsg = newStatus === 'voided'
                 ? (t.lifecycle_success_void || 'Чек аннулирован')
@@ -7996,6 +8001,8 @@ async function initBusinessPanel() {
             let userMsg = t.lifecycle_err_generic || 'Не удалось обновить статус чека';
             if (err?.code === 'PGRST202' || err?.code === '42883' || rawMsg.includes('change_receipt_lifecycle')) {
                 userMsg = t.lifecycle_err_migration || 'Примените SQL-миграцию в Supabase для включения возвратов и аннулирования.';
+            } else if (rawMsg.includes('REFUND_STATE_CHANGED')) {
+                userMsg = window.t('refund_stale');
             } else if (rawMsg.includes('VOID_WINDOW_EXPIRED')) {
                 userMsg = t.lifecycle_err_void_window || 'Срок аннулирования (24 часа) истёк. Оформите возврат.';
             } else if (rawMsg.includes('RECEIPT_ALREADY_CLOSED')) {
@@ -8538,7 +8545,7 @@ async function initBusinessPanel() {
                 }
             }
 
-            const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612232015');
+            const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612232047');
             const blob = buildXlsxBlob([
                 {
                     name: t.export_sheet_receipts || (currentLang !== 'ru' ? 'Receipts' : 'Чеки'),

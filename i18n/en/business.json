@@ -1,4 +1,10 @@
 {
+    "pdf_generating": "Generating PDF…",
+    "pdf_ready": "PDF ready",
+    "pdf_failed": "Could not create the PDF",
+    "pdf_unavailable": "PDF tools unavailable. Reload the page.",
+    "update_wait": "Wait for the current operation to finish before updating.",
+    "refund_stale": "Refund quantities changed. Refresh the receipt and check the remaining quantities.",
     "issue_unauthorized": "Session expired — please sign in again",
     "issue_forbidden": "You do not have permission to issue receipts for this shop",
     "issue_shop_not_found": "Shop not found",

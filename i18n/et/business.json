@@ -1,4 +1,10 @@
 {
+    "pdf_generating": "PDF-i loomine…",
+    "pdf_ready": "PDF valmis",
+    "pdf_failed": "PDF-i loomine ebaõnnestus",
+    "pdf_unavailable": "PDF-i tööriistad pole saadaval. Laadi leht uuesti.",
+    "update_wait": "Oota enne uuendamist toimingu lõppu.",
+    "refund_stale": "Tagastatud kogus muutus. Värskenda kviitungit ja kontrolli jääki.",
     "issue_unauthorized": "Seanss aegus. Logi uuesti sisse.",
     "issue_forbidden": "Sul pole õigust selle poe kviitungeid väljastada.",
     "issue_shop_not_found": "Poodi ei leitud",

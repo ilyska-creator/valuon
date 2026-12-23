@@ -1,4 +1,10 @@
 {
+    "pdf_generating": "Generando PDF…",
+    "pdf_ready": "PDF listo",
+    "pdf_failed": "No se pudo crear el PDF",
+    "pdf_unavailable": "Herramientas PDF no disponibles. Recarga la página.",
+    "update_wait": "Espera a que termine la operación antes de actualizar.",
+    "refund_stale": "Las cantidades devueltas han cambiado. Actualiza el recibo y comprueba el saldo.",
     "issue_unauthorized": "Sesión caducada. Vuelve a iniciar sesión.",
     "issue_forbidden": "No tienes permiso para emitir recibos de esta tienda.",
     "issue_shop_not_found": "Tienda no encontrada",

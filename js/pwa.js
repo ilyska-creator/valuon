@@ -843,7 +843,9 @@
         btn.className = 'valuon-update-pill-btn';
         btn.textContent = pwaT('sw_update_btn');
         btn.addEventListener('click', () => {
-            window.location.reload();
+            if (window.dispatchEvent(new Event('valuon:before-update', { cancelable: true }))) {
+                window.location.reload();
+            }
         });
 
         const closeBtn = document.createElement('button');

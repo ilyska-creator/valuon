@@ -1,4 +1,9 @@
 {
+    "pdf_generating": "Generando PDF…",
+    "pdf_ready": "PDF listo",
+    "pdf_failed": "No se pudo crear el PDF",
+    "pdf_unavailable": "Herramientas PDF no disponibles. Recarga la página.",
+    "logout_failed": "No se pudo confirmar el cierre de sesión. Comprueba la conexión e inténtalo de nuevo.",
     "ui_receipt_one": "recibo",
     "ui_receipt_many": "recibos",
     "ui_refund_history": "Historial de reembolsos",
