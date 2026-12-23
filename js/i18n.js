@@ -678,6 +678,7 @@
         bindLangTrigger(document.getElementById('lang-toggle'));
         bindLangTrigger(document.getElementById('lang-toggle-business'));
         bindLangTrigger(document.getElementById('settings-lang-toggle'));
+        bindLangTrigger(document.getElementById('more-lang-toggle'));
 
         window.addEventListener('storage', (e) => {
             if (e.key === STORAGE_KEY) {

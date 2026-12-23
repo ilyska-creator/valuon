@@ -194,18 +194,72 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const syncSidebarThemePill = () => {
         const pill = document.getElementById('sidebar-theme-pill');
-        if (!pill) return;
         const lang = window.getValuonLang ? window.getValuonLang() : 'en';
         const dict = window.dashboardTranslations?.[lang] || window.dashboardTranslations?.en || {};
         const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
-        pill.textContent = isDark
-            ? (dict.ui_theme_dark || (lang === 'ru' ? 'Тёмная' : 'Dark'))
-            : (dict.ui_theme_light || (lang === 'ru' ? 'Светлая' : 'Light'));
+        if (pill) {
+            pill.textContent = isDark
+                ? (dict.ui_theme_dark || (lang === 'ru' ? 'Тёмная' : 'Dark'))
+                : (dict.ui_theme_light || (lang === 'ru' ? 'Светлая' : 'Light'));
+        }
+        const moreThemeToggle = document.getElementById('more-theme-toggle');
+        if (moreThemeToggle) moreThemeToggle.checked = isDark;
     };
+
+    // iOS Settings More view: profile sync, theme switch, native language picker
+    const MORE_LANG_LABELS = {
+        en: 'English',
+        ru: 'Русский',
+        et: 'Eesti',
+        de: 'Deutsch',
+        fr: 'Français',
+        es: 'Español',
+    };
+
+    const syncMoreProfileCard = () => {
+        const sbAvatar = document.getElementById('sidebar-profile-avatar');
+        const sbName = document.getElementById('sidebar-profile-name');
+        const sbEmail = document.getElementById('sidebar-profile-email');
+        const mAvatar = document.getElementById('more-profile-avatar');
+        const mName = document.getElementById('more-profile-name');
+        const mEmail = document.getElementById('more-profile-email');
+        if (!mAvatar || !mName || !mEmail) return;
+
+        const nameVal = (sbName?.textContent || '').trim();
+        const emailVal = (sbEmail?.textContent || '').trim();
+        const avatarVal = (sbAvatar?.textContent || '').trim();
+
+        if (avatarVal) mAvatar.textContent = avatarVal;
+        if (nameVal) mName.textContent = nameVal;
+        if (emailVal) mEmail.textContent = emailVal;
+    };
+
+    const syncMoreLangControl = () => {
+        const valEl = document.getElementById('more-lang-value');
+        const curLang = window.getValuonLang ? window.getValuonLang() : 'en';
+        if (valEl) valEl.textContent = MORE_LANG_LABELS[curLang] || curLang.toUpperCase();
+    };
+
+    const moreThemeToggleEl = document.getElementById('more-theme-toggle');
+    moreThemeToggleEl?.addEventListener('change', () => {
+        const isDarkNow = document.documentElement.getAttribute('data-theme') === 'dark';
+        if (moreThemeToggleEl.checked !== isDarkNow && typeof window.toggleValuonTheme === 'function') {
+            window.toggleValuonTheme(moreThemeToggleEl.closest('.ios-switch-wrap') || moreThemeToggleEl);
+        }
+    });
+
+    syncMoreProfileCard();
+    syncMoreLangControl();
+    if (profileTrigger && typeof MutationObserver !== 'undefined') {
+        const profileMo = new MutationObserver(syncMoreProfileCard);
+        profileMo.observe(profileTrigger, { childList: true, subtree: true, characterData: true });
+    }
+
     syncSidebarThemePill();
     window.addEventListener('themeChange', syncSidebarThemePill);
     window.addEventListener('lang-changed', () => {
         syncSidebarThemePill();
+        syncMoreLangControl();
         requestAnimationFrame(() => syncIndicators(true));
     });
     window.addEventListener('load', () => syncIndicators(true));
