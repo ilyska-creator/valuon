@@ -11134,8 +11134,30 @@ html:not([data-theme="dark"]) .buyer-wallet-pass .buyer-qr-box {
     flex-shrink: 0;
 }
 
-#buyer-receipt-inspector-drawer .pass-sheet-body {
+#buyer-receipt-inspector-drawer .pass-sheet-body,
+#item-inspector-drawer .pass-sheet-body {
     padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+}
+
+.sig-hero-logo.is-item-icon {
+    overflow: visible;
+    font-size: 20px;
+}
+
+.sig-hero-verified-pin {
+    position: absolute;
+    right: -4px;
+    bottom: -4px;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: #10b981;
+    color: #ffffff;
+    border: 2px solid var(--card-bg);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.25);
 }
 
 .sig-receipt-hero {
