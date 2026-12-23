@@ -1,12 +1,12 @@
-import { requireAuth, setupLogout, getCurrentProfile } from './dashboard-auth.js?v=202612231855';
-import { escapeHtml, logError, pluralRu, copyTextToClipboard } from './security.js?v=202612231855';
-import { attachModalA11y } from './modal-a11y.js?v=202612231855';
-import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612231855';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612231855';
-import { parseLocalDate } from './warranty-utils.js?v=202612231855';
-import { collapseAndRemove, haptic, morphCopyButton, pulseHighlight, openQrFullscreen, attachWindowFileDrop, attachSheetSwipeToDismiss } from './ui-effects.js?v=202612231855';
-import { isTelegramMiniApp, downloadFileInMiniApp } from './telegram-miniapp.js?v=202612231855';
-import { saveOfflineSnapshot, loadOfflineSnapshot, showSnapshotStatus } from './offline-cache.js?v=202612231855';
+import { requireAuth, setupLogout, getCurrentProfile } from './dashboard-auth.js?v=202612231902';
+import { escapeHtml, logError, pluralRu, copyTextToClipboard } from './security.js?v=202612231902';
+import { attachModalA11y } from './modal-a11y.js?v=202612231902';
+import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612231902';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612231902';
+import { parseLocalDate } from './warranty-utils.js?v=202612231902';
+import { collapseAndRemove, haptic, morphCopyButton, pulseHighlight, openQrFullscreen, attachWindowFileDrop, attachSheetSwipeToDismiss, animateInspectorDrum } from './ui-effects.js?v=202612231902';
+import { isTelegramMiniApp, downloadFileInMiniApp } from './telegram-miniapp.js?v=202612231902';
+import { saveOfflineSnapshot, loadOfflineSnapshot, showSnapshotStatus } from './offline-cache.js?v=202612231902';
 
 let pendingDeleteId = null;
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
@@ -314,7 +314,7 @@ export async function openBuyerReceiptQrModal(receipt) {
     document.documentElement.classList.add('modal-open');
 
     try {
-        const rg = await import('./receipt-generator.js?v=202612231855');
+        const rg = await import('./receipt-generator.js?v=202612231902');
         const qrPayload = verifyUrl || rg.buildQrPayload(receipt)?.data;
         if (qrPayload && imgEl) {
             const renderQr = () => {
@@ -3023,7 +3023,11 @@ function restoreListeners(client, userId) {
             idx = feedList.findIndex(locate);
         }
         const next = feedList[idx + delta];
-        if (next) openBuyerReceiptInspector(next.receipt, next.kind);
+        if (next) {
+            animateInspectorDrum(brEls.body, delta, () => {
+                openBuyerReceiptInspector(next.receipt, next.kind);
+            });
+        }
     }
 
     if (!buyerReceiptInspectorBound && brEls.drawer) {
@@ -3115,7 +3119,7 @@ function restoreListeners(client, userId) {
         iconSlot.innerHTML = '<i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i>';
         try {
             const [{ ensurePdfLibsLoaded, downloadReceiptPDF }, userPhoneForPdf] = await Promise.all([
-                import('./receipt-generator.js?v=202612231855'),
+                import('./receipt-generator.js?v=202612231902'),
                 fetchCurrentUserPhone(client, userId),
             ]);
             const libsReadyPromise = ensurePdfLibsLoaded();
@@ -4017,7 +4021,7 @@ function createUploadModal(client, userId) {
         );
 
         try {
-            const ocrMod = await import('./receipt-ocr.js?v=202612231855');
+            const ocrMod = await import('./receipt-ocr.js?v=202612231902');
             ocrModRef = ocrMod;
             const { scanReceiptFile } = ocrMod;
             if (signal.aborted) return;
@@ -4714,7 +4718,7 @@ export async function highlightReceiptCard(receiptId) {
 
 // Warm up PDF generator libraries in idle time once receipts module loads (speeds up mobile PDF download)
 const warmPdfLibs = () => {
-    import('./receipt-generator.js?v=202612231855')
+    import('./receipt-generator.js?v=202612231902')
         .then((m) => m.ensurePdfLibsLoaded())
         .catch(() => {});
 };

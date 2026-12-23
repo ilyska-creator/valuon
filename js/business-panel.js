@@ -1,18 +1,18 @@
-import { requireAuth } from './dashboard-auth.js?v=202612231855';
+import { requireAuth } from './dashboard-auth.js?v=202612231902';
 let _receiptGenMod = null;
 let _receiptGenPromise = null;
 function loadReceiptGenerator() {
     if (_receiptGenMod) return Promise.resolve(_receiptGenMod);
     if (!_receiptGenPromise) {
-        _receiptGenPromise = import('./receipt-generator.js?v=202612231855').then((mod) => {
+        _receiptGenPromise = import('./receipt-generator.js?v=202612231902').then((mod) => {
             _receiptGenMod = mod;
             return mod;
         });
     }
     return _receiptGenPromise;
 }
-import { escapeHtml, logError, pluralRu, copyTextToClipboard } from './security.js?v=202612231855';
-import { attachModalA11y } from './modal-a11y.js?v=202612231855';
+import { escapeHtml, logError, pluralRu, copyTextToClipboard } from './security.js?v=202612231902';
+import { attachModalA11y } from './modal-a11y.js?v=202612231902';
 import {
     normalizePhone,
     splitPhone,
@@ -26,10 +26,10 @@ import {
     escapeIlikePattern,
     quotePostgrestLiteral,
     fetchCurrentUserPhone
-} from './phone-utils.js?v=202612231855';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612231855';
-import { parseLocalDate } from './warranty-utils.js?v=202612231855';
-import { haptic, morphCopyButton, openQrFullscreen, attachHoldToConfirm, bindDelegatedHoldToConfirm, attachSheetSwipeToDismiss } from './ui-effects.js?v=202612231855';
+} from './phone-utils.js?v=202612231902';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612231902';
+import { parseLocalDate } from './warranty-utils.js?v=202612231902';
+import { haptic, morphCopyButton, openQrFullscreen, attachHoldToConfirm, bindDelegatedHoldToConfirm, attachSheetSwipeToDismiss, animateInspectorDrum } from './ui-effects.js?v=202612231902';
 
 const round2 = (v) => Math.round((v + Number.EPSILON) * 100) / 100;
 
@@ -4435,7 +4435,7 @@ async function initBusinessPanel() {
     document.getElementById('open-file-import-catalog-btn')?.addEventListener('click', async () => {
         if (!currentShop || !currentClient) return;
         try {
-            const { openCatalogFileImportModal } = await import('./catalog-import.js?v=202612231855');
+            const { openCatalogFileImportModal } = await import('./catalog-import.js?v=202612231902');
             openCatalogFileImportModal({
                 getShop: () => currentShop,
                 getClient: () => currentClient,
@@ -8608,7 +8608,7 @@ async function initBusinessPanel() {
                 }
             }
 
-            const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612231855');
+            const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612231902');
             const blob = buildXlsxBlob([
                 {
                     name: t.export_sheet_receipts || (currentLang !== 'ru' ? 'Receipts' : 'Чеки'),
@@ -9103,7 +9103,9 @@ async function initBusinessPanel() {
         if (idx === -1) return;
         const next = currentReceiptsList[idx + delta];
         if (!next) return;
-        openReceiptInspector(next);
+        animateInspectorDrum(inspectorEls.body, delta, () => {
+            openReceiptInspector(next);
+        });
         const row = document.querySelector(`#business-receipts-grid .receipt-ledger-item[data-receipt-id="${CSS.escape(String(next.id))}"]`);
         row?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     }

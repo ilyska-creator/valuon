@@ -1390,3 +1390,53 @@ export function attachSheetSwipeToDismiss(drawerEl, backdropEl, onClose, { bodyE
     drawerEl.addEventListener('touchend', onTouchEnd, { passive: true });
     drawerEl.addEventListener('touchcancel', onTouchEnd, { passive: true });
 }
+
+/**
+ * Vertical "drum roll" transition when stepping prev/next (↑ / ↓) inside a desktop
+ * inspector drawer. Current content exits in the scroll direction and the new
+ * content glides in from the opposite side with an Apple spring curve.
+ */
+export function animateInspectorDrum(bodyEl, delta, renderFn) {
+    if (typeof renderFn !== 'function') return;
+    if (!bodyEl || prefersReducedMotion()) {
+        renderFn();
+        return;
+    }
+
+    const dir = delta >= 0 ? 1 : -1; // 1 = next (↓), -1 = prev (↑)
+    if (bodyEl._drumTimer) {
+        clearTimeout(bodyEl._drumTimer);
+        bodyEl._drumTimer = null;
+    }
+    if (bodyEl._drumInTimer) {
+        clearTimeout(bodyEl._drumInTimer);
+        bodyEl._drumInTimer = null;
+    }
+
+    const runEnter = () => {
+        renderFn();
+        bodyEl.scrollTop = 0;
+        bodyEl.style.transition = 'none';
+        bodyEl.style.opacity = '0';
+        bodyEl.style.transform = `translate3d(0, ${dir * 22}px, 0) scale(0.988)`;
+        void bodyEl.offsetHeight;
+        bodyEl.style.transition = 'transform 220ms cubic-bezier(0.22, 1, 0.36, 1), opacity 190ms ease-out';
+        bodyEl.style.opacity = '1';
+        bodyEl.style.transform = 'translate3d(0, 0, 0) scale(1)';
+        bodyEl._drumInTimer = setTimeout(() => {
+            bodyEl._drumInTimer = null;
+            bodyEl.style.transition = '';
+            bodyEl.style.transform = '';
+            bodyEl.style.opacity = '';
+        }, 235);
+    };
+
+    bodyEl.style.transition = 'transform 105ms cubic-bezier(0.4, 0, 1, 1), opacity 95ms ease-in';
+    bodyEl.style.opacity = '0';
+    bodyEl.style.transform = `translate3d(0, ${-dir * 16}px, 0) scale(0.988)`;
+
+    bodyEl._drumTimer = setTimeout(() => {
+        bodyEl._drumTimer = null;
+        runEnter();
+    }, 105);
+}
