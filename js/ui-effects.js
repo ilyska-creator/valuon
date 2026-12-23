@@ -1288,3 +1288,105 @@ export function attachWindowFileDrop({
         overlay.remove();
     };
 }
+
+/**
+ * Interactive iOS-style swipe-down-to-dismiss for mobile bottom-sheet drawers.
+ * Follows the finger 1:1 with backdrop fade, respects inner scrollTop, and snaps or dismisses by distance/velocity.
+ */
+export function attachSheetSwipeToDismiss(drawerEl, backdropEl, onClose, { bodyEl = null, mobileMaxWidth = 768 } = {}) {
+    if (!drawerEl || typeof onClose !== 'function' || drawerEl.dataset.swipeDismissBound) return;
+    drawerEl.dataset.swipeDismissBound = '1';
+
+    let tracking = false;
+    let dragging = false;
+    let startX = 0;
+    let startY = 0;
+    let lastDy = 0;
+    let startTime = 0;
+    let startedInBody = false;
+
+    const resetStyles = () => {
+        drawerEl.classList.remove('is-dragging');
+        backdropEl?.classList.remove('is-dragging');
+        drawerEl.style.transform = '';
+        if (backdropEl) backdropEl.style.opacity = '';
+    };
+
+    const onTouchStart = (e) => {
+        if (window.innerWidth > mobileMaxWidth) return;
+        if (!drawerEl.classList.contains('is-open')) return;
+        if (!e.touches || e.touches.length !== 1) return;
+        if (e.target.closest('input, textarea, select')) return;
+
+        const touch = e.touches[0];
+        startX = touch.clientX;
+        startY = touch.clientY;
+        lastDy = 0;
+        startTime = Date.now();
+        startedInBody = Boolean(bodyEl && bodyEl.contains(e.target));
+        dragging = false;
+        tracking = !startedInBody || (bodyEl.scrollTop <= 1);
+    };
+
+    const onTouchMove = (e) => {
+        if (!tracking || !e.touches || e.touches.length !== 1) return;
+        const touch = e.touches[0];
+        const dx = touch.clientX - startX;
+        const dy = touch.clientY - startY;
+
+        if (!dragging) {
+            if (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy)) {
+                tracking = false;
+                return;
+            }
+            if (startedInBody && dy < 0) {
+                tracking = false;
+                return;
+            }
+            if (dy > 8 && Math.abs(dy) > Math.abs(dx)) {
+                if (startedInBody && bodyEl && bodyEl.scrollTop > 1) {
+                    tracking = false;
+                    return;
+                }
+                dragging = true;
+                drawerEl.classList.add('is-dragging');
+                backdropEl?.classList.add('is-dragging');
+            } else {
+                return;
+            }
+        }
+
+        if (e.cancelable) e.preventDefault();
+        lastDy = dy;
+        const offset = dy < 0 ? dy * 0.16 : dy;
+        drawerEl.style.transform = `translate3d(0, ${offset.toFixed(1)}px, 0)`;
+        if (backdropEl) {
+            const h = Math.max(260, drawerEl.offsetHeight * 0.75);
+            const alpha = Math.max(0, Math.min(1, 1 - Math.max(0, dy) / h));
+            backdropEl.style.opacity = alpha.toFixed(3);
+        }
+    };
+
+    const onTouchEnd = () => {
+        if (!tracking) return;
+        tracking = false;
+        if (!dragging) return;
+        dragging = false;
+
+        const elapsed = Math.max(1, Date.now() - startTime);
+        const velocity = lastDy / elapsed;
+        const threshold = Math.min(125, (drawerEl.offsetHeight || 420) * 0.28);
+        const shouldClose = lastDy > threshold || (lastDy > 44 && velocity > 0.45);
+
+        resetStyles();
+        if (shouldClose) {
+            haptic('light');
+            onClose();
+        }
+    };
+
+    drawerEl.addEventListener('touchstart', onTouchStart, { passive: true });
+    drawerEl.addEventListener('touchmove', onTouchMove, { passive: false });
+    drawerEl.addEventListener('touchend', onTouchEnd, { passive: true });
+    drawerEl.addEventListener('touchcancel', onTouchEnd, { passive: true });
+}

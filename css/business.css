@@ -11868,6 +11868,37 @@ mark.search-hit {
     padding: 0 12px;
 }
 
+.biz-inspector-drawer.is-dragging,
+.biz-inspector-backdrop.is-dragging {
+    transition: none !important;
+}
+
+@keyframes bizSheetItemIn {
+    from {
+        opacity: 0;
+        transform: translateY(8px);
+    }
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+.biz-inspector-drawer.is-open .biz-inspector-body > * {
+    animation: bizSheetItemIn 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.biz-inspector-drawer.is-open .biz-inspector-body > *:nth-child(2) { animation-delay: 25ms; }
+.biz-inspector-drawer.is-open .biz-inspector-body > *:nth-child(3) { animation-delay: 50ms; }
+.biz-inspector-drawer.is-open .biz-inspector-body > *:nth-child(4) { animation-delay: 75ms; }
+.biz-inspector-drawer.is-open .biz-inspector-body > *:nth-child(5) { animation-delay: 100ms; }
+
+@media (prefers-reduced-motion: reduce) {
+    .biz-inspector-drawer.is-open .biz-inspector-body > * {
+        animation: none !important;
+    }
+}
+
 .biz-inspector-foot .biz-ins-btn-icon {
     flex: 0 0 auto;
     width: 38px;
