@@ -1,12 +1,12 @@
-import { requireAuth, setupLogout, getCurrentProfile } from './dashboard-auth.js?v=202612231347';
-import { escapeHtml, logError, copyTextToClipboard, setButtonSuccess, clearButtonSuccess } from './security.js?v=202612231347';
-import { refreshNotifBadge } from './dashboard-notifications.js?v=202612231347';
-import { attachModalA11y } from './modal-a11y.js?v=202612231347';
-import { calculateDaysLeft, isNoWarranty, parseLocalDate } from './warranty-utils.js?v=202612231347';
-import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612231347';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612231347';
-import { collapseAndRemove, haptic, morphCopyButton, pulseHighlight } from './ui-effects.js?v=202612231347';
-import { saveOfflineSnapshot, loadOfflineSnapshot } from './offline-cache.js?v=202612231347';
+import { requireAuth, setupLogout, getCurrentProfile } from './dashboard-auth.js?v=202612231420';
+import { escapeHtml, logError, copyTextToClipboard, setButtonSuccess, clearButtonSuccess } from './security.js?v=202612231420';
+import { refreshNotifBadge } from './dashboard-notifications.js?v=202612231420';
+import { attachModalA11y } from './modal-a11y.js?v=202612231420';
+import { calculateDaysLeft, isNoWarranty, parseLocalDate } from './warranty-utils.js?v=202612231420';
+import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612231420';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612231420';
+import { collapseAndRemove, haptic, morphCopyButton, pulseHighlight } from './ui-effects.js?v=202612231420';
+import { saveOfflineSnapshot, loadOfflineSnapshot } from './offline-cache.js?v=202612231420';
 
 let currentClient = null;
 let currentUserId = null;
@@ -20,6 +20,26 @@ let lastVerifiedItems = [];
 let linkedReceiptsByItemId = new Map();
 let currentItemsSort = sessionStorage.getItem('valuon-items-sort') || 'newest';
 let currentStatusFilter = 'all';
+let activePassInspector = null;
+const shopPublicInfoCache = window.__valuonShopPublicInfoCache || (window.__valuonShopPublicInfoCache = new Map());
+
+function prefetchShopPublicInfo(client, receipts) {
+    if (!client || !Array.isArray(receipts) || !receipts.length) return;
+    const uniqueIds = Array.from(new Set(receipts.map((r) => r?.shop_id).filter(Boolean).map(String)));
+    uniqueIds.forEach((shopId) => {
+        if (shopPublicInfoCache.has(shopId)) return;
+        shopPublicInfoCache.set(shopId, undefined); // mark in-flight
+        client.rpc('get_shop_public_info', { p_shop_id: shopId }).then(({ data: sData }) => {
+            const row = Array.isArray(sData) ? sData[0] : sData;
+            shopPublicInfoCache.set(shopId, row || null);
+            if (activePassInspector && activePassInspector.kind === 'verified') {
+                syncItemPassInspectorAfterRender();
+            }
+        }).catch(() => {
+            shopPublicInfoCache.delete(shopId);
+        });
+    });
+}
 let currentItemsViewMode = 'grid';
 try {
     const savedMode = localStorage.getItem('valuon-items-view-mode');
@@ -202,6 +222,7 @@ async function initDashboardItems() {
     setupKpiStatusFilters();
     setupItemsViewToggle();
     setupQuickSearchHotkey();
+    setupItemPassInspector();
 
     // Fetch profile, personal items, and verified receipts in parallel (shared profile cache)
     const [profile] = await Promise.all([
@@ -579,7 +600,7 @@ function setupItemsViewToggle() {
 function matchesItemSearch(item, isVerified) {
     if (!currentItemsSearch) return true;
     const fields = isVerified
-        ? [item.item_name, item.name, item.shop_name, item.category]
+        ? [item.item_name, item.name, item.shop_name, item.category, item.serial_number, item.receipt_number]
         : [item.name, item.brand, item.store_name, item.serial_number, item.location, item.type];
     return fields.some(v => v && String(v).toLowerCase().includes(currentItemsSearch));
 }
@@ -728,7 +749,7 @@ async function openLinkedPersonalReceipt(itemId, btn) {
     btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
 
     try {
-        const { openPersonalReceiptViewer } = await import('./receipts.js?v=202612231347');
+        const { openPersonalReceiptViewer } = await import('./receipts.js?v=202612231420');
         await openPersonalReceiptViewer(receipt, currentClient);
     } catch (e) {
         logError('items:openLinkedReceipt', e);
@@ -805,7 +826,7 @@ async function downloadVerifiedReceiptPDF(receiptId, btn) {
     btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
 
     try {
-        const { ensurePdfLibsLoaded, downloadReceiptPDF } = await import('./receipt-generator.js?v=202612231347');
+        const { ensurePdfLibsLoaded, downloadReceiptPDF } = await import('./receipt-generator.js?v=202612231420');
         await ensurePdfLibsLoaded();
         let receipt = verifiedReceiptPdfCache.get(String(receiptId));
 
@@ -866,7 +887,8 @@ async function downloadVerifiedReceiptPDF(receiptId, btn) {
             tax_id: receipt.tax_id || shopMeta.tax_id || '',
             logo_path: receipt.logo_path || shopMeta.logo_path || null,
             contact_email: shopMeta.contact_email || '',
-            contact_phone: shopMeta.contact_phone || ''
+            contact_phone: shopMeta.contact_phone || '',
+            warranty_terms: shopMeta.warranty_terms || ''
         };
         await downloadReceiptPDF(receipt, mockShop);
     } catch (e) {
@@ -1327,7 +1349,7 @@ function renderItems(items, opts = {}) {
                 return;
             }
             try {
-                const { downloadICS } = await import('./calendar-export.js?v=202612231347');
+                const { downloadICS } = await import('./calendar-export.js?v=202612231420');
                 downloadICS(item);
             } catch (err) {
                 logError('items:calendarImport', err);
@@ -1345,6 +1367,7 @@ function renderItems(items, opts = {}) {
     if (!opts.skipLangApply && typeof window.applyDashboardLang === 'function') {
         window.applyDashboardLang(lang);
     }
+    syncItemPassInspectorAfterRender();
 }
 
 const VERIFIED_EXPAND_UNIT_LIMIT = 20;
@@ -1370,6 +1393,9 @@ function extractActiveVerifiedItems(receipts) {
                         ...it,
                         id: activeQty === 1 ? String(it.id) : `${it.id}__unit_${u + 1}`,
                         receipt_id: r.id,
+                        receipt_number: r.receipt_number,
+                        shop_id: r.shop_id || null,
+                        currency: r.currency || it.currency || 'EUR',
                         qty: 1,
                         gross_total: unitGross,
                         shop_name: r.shop_name,
@@ -1384,6 +1410,9 @@ function extractActiveVerifiedItems(receipts) {
                 activeItems.push({
                     ...it,
                     receipt_id: r.id,
+                    receipt_number: r.receipt_number,
+                    shop_id: r.shop_id || null,
+                    currency: r.currency || it.currency || 'EUR',
                     qty: activeQty,
                     gross_total: activeGross,
                     shop_name: r.shop_name,
@@ -1589,7 +1618,7 @@ function renderVerifiedItems(receipts, t, opts = {}) {
                 return;
             }
             try {
-                const { downloadICS } = await import('./calendar-export.js?v=202612231347');
+                const { downloadICS } = await import('./calendar-export.js?v=202612231420');
                 downloadICS(item);
             } catch (err) {
                 logError('items:calendarImport', err);
@@ -1616,6 +1645,401 @@ function renderVerifiedItems(receipts, t, opts = {}) {
     if (!opts.skipLangApply && typeof window.applyDashboardLang === 'function') {
         window.applyDashboardLang(lang);
     }
+    syncItemPassInspectorAfterRender();
+}
+
+function getFilteredActiveItemsList(kind) {
+    const src = kind === 'verified' ? lastVerifiedItems : lastMineItems;
+    return Array.isArray(src) ? src : [];
+}
+
+function getPassSheetEls() {
+    return {
+        backdrop: document.getElementById('item-inspector-backdrop'),
+        drawer: document.getElementById('item-inspector-drawer'),
+        icon: document.getElementById('pass-sheet-icon'),
+        title: document.getElementById('pass-sheet-title'),
+        sub: document.getElementById('pass-sheet-sub'),
+        prevBtn: document.getElementById('pass-sheet-prev-btn'),
+        nextBtn: document.getElementById('pass-sheet-next-btn'),
+        closeBtn: document.getElementById('pass-sheet-close-btn'),
+        body: document.getElementById('pass-sheet-body'),
+        foot: document.getElementById('pass-sheet-foot'),
+    };
+}
+
+function syncPassInspectorCardHighlight() {
+    document.querySelectorAll('.mine-item-card.is-inspector-selected').forEach((c) => c.classList.remove('is-inspector-selected'));
+    if (!activePassInspector) return;
+    const gridId = activePassInspector.kind === 'verified' ? 'items-grid-verified' : 'items-grid-mine';
+    const card = document.querySelector(`#${gridId} .mine-item-card[data-item-id="${CSS.escape(String(activePassInspector.id))}"]`);
+    if (card) card.classList.add('is-inspector-selected');
+}
+
+function renderItemPassInspectorContent(kind, item) {
+    const els = getPassSheetEls();
+    if (!els.drawer || !item) return;
+
+    const lang = (window.getValuonLang ? window.getValuonLang() : 'en');
+    const isRu = lang === 'ru';
+    const t = window.dashboardTranslations?.[lang] || window.dashboardTranslations?.en || {};
+    const isVerified = kind === 'verified';
+
+    const name = isVerified ? (item.item_name || item.name || (isRu ? 'Товар' : 'Item')) : (item.name || '');
+    const subtitle = isVerified
+        ? (item.shop_name || '—')
+        : ([item.brand, item.store_name].filter(Boolean).join(' · ') || (t.brand_not_specified || ''));
+    const iconClass = isVerified
+        ? ((item.category && Object.prototype.hasOwnProperty.call(window.DEVICE_ICONS, item.category))
+            ? window.DEVICE_ICONS[item.category]
+            : (item.item_kind === 'service' ? 'fa-screwdriver-wrench' : window.DEVICE_ICONS.other))
+        : ((item.type && Object.prototype.hasOwnProperty.call(window.DEVICE_ICONS, item.type))
+            ? window.DEVICE_ICONS[item.type]
+            : window.DEVICE_ICONS.other);
+
+    if (els.icon) els.icon.innerHTML = `<i class="fa-solid ${iconClass}" aria-hidden="true"></i>`;
+    if (els.title) els.title.textContent = name;
+    if (els.sub) els.sub.textContent = subtitle;
+
+    const priceVal = parseFloat(isVerified ? item.gross_total : item.price);
+    const currency = item.currency || userDefaultCurrency || 'EUR';
+    const priceHtml = Number.isFinite(priceVal) && priceVal > 0
+        ? `<div class="pass-price">${escapeHtml(window.formatCurrency(priceVal, currency, lang))}</div>`
+        : '';
+
+    const rcpNum = isVerified && item.receipt_number
+        ? `<span class="pass-receipt-num">#${escapeHtml(String(item.receipt_number).replace(/^#/, ''))}</span>`
+        : '';
+
+    const originPillHtml = isVerified
+        ? `<span class="pass-origin-pill is-verified"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> ${escapeHtml(isRu ? 'Подтверждено Ed25519' : 'Ed25519 Verified')}</span>`
+        : `<span class="pass-origin-pill is-personal"><i class="fa-solid fa-box-open" aria-hidden="true"></i> ${escapeHtml(isRu ? 'Моя вещь' : 'Personal Vault')}</span>`;
+
+    // Warranty track
+    const noWarranty = isNoWarranty(item);
+    const daysLeft = noWarranty ? null : calculateDaysLeft(item.warranty_end_date);
+    const status = noWarranty ? null : getStatusInfo(daysLeft);
+    const totalDays = getTotalWarrantyDays(item);
+    const progress = noWarranty ? 0 : (totalDays > 0 ? Math.max(0, Math.min(100, (daysLeft / totalDays) * 100)) : 0);
+    const statusClass = noWarranty ? 'none' : status.class;
+    const startDateStr = item.purchase_date ? formatCardDate(item.purchase_date, lang) : '—';
+    const endDateStr = item.warranty_end_date ? formatCardDate(item.warranty_end_date, lang) : '—';
+
+    let warrantyHtml = '';
+    if (noWarranty) {
+        warrantyHtml = `
+            <div class="pass-warranty-box">
+                <div class="pass-warranty-head">
+                    <span>${escapeHtml(t.stat_warranty || (isRu ? 'Гарантия' : 'Warranty'))}</span>
+                    <span class="pass-warranty-status is-none">${escapeHtml(t.no_warranty_badge || (isRu ? 'Без гарантии' : 'No warranty'))}</span>
+                </div>
+            </div>`;
+    } else {
+        const progressTextKey = daysLeft > 0 ? 'days_left' : (daysLeft === 0 ? 'warranty_expires_today' : 'warranty_expired_text');
+        const progressLabel = formatProgressLabel(t, lang, progressTextKey, daysLeft);
+        warrantyHtml = `
+            <div class="pass-warranty-box">
+                <div class="pass-warranty-head">
+                    <span>${escapeHtml(t.stat_warranty || (isRu ? 'Гарантия' : 'Warranty'))}</span>
+                    <span class="pass-warranty-status is-${statusClass}">${escapeHtml(progressLabel)}</span>
+                </div>
+                <div class="pass-warranty-rail">
+                    <div class="pass-warranty-fill is-${statusClass}" style="width:${progress.toFixed(1)}%;"></div>
+                    <div class="pass-warranty-pin is-${statusClass}" style="left:${progress.toFixed(1)}%;"></div>
+                </div>
+                <div class="pass-warranty-dates">
+                    <span>${escapeHtml(startDateStr)}</span>
+                    <span>${escapeHtml(endDateStr)}</span>
+                </div>
+            </div>`;
+    }
+
+    // Serial number card
+    const serial = item.serial_number && String(item.serial_number).trim();
+    const serialHtml = serial ? `
+        <div class="pass-serial-card">
+            <div style="min-width:0;flex:1;">
+                <div class="pass-serial-label">${escapeHtml(t.stat_serial || 'IMEI / Serial No.')}</div>
+                <div class="pass-serial-val">${escapeHtml(serial)}</div>
+            </div>
+            <button type="button" class="btn btn-outline" id="pass-copy-serial-btn" style="height:32px;padding:0 10px;font-size:12px;">
+                <i class="fa-regular fa-copy" aria-hidden="true"></i>
+                <span>${escapeHtml(isRu ? 'Копировать' : 'Copy')}</span>
+            </button>
+        </div>` : '';
+
+    // Meta grid
+    const metaFields = [];
+    if (isVerified) {
+        if (item.shop_name) metaFields.push({ label: t.stat_store || (isRu ? 'Магазин' : 'Store'), value: item.shop_name });
+        const qty = Math.max(1, parseInt(item.qty, 10) || 1);
+        if (qty > 1) metaFields.push({ label: t.stat_qty || (isRu ? 'Кол-во' : 'Qty'), value: `×${qty}` });
+        metaFields.push({
+            label: isRu ? 'Тип' : 'Type',
+            value: item.item_kind === 'service' ? (isRu ? 'Услуга' : 'Service') : (isRu ? 'Товар' : 'Product'),
+        });
+        if (item.purchase_date) metaFields.push({ label: t.stat_date || (isRu ? 'Дата покупки' : 'Purchase Date'), value: startDateStr });
+    } else {
+        if (item.brand) metaFields.push({ label: isRu ? 'Бренд' : 'Brand', value: item.brand });
+        if (item.store_name) metaFields.push({ label: t.stat_store || (isRu ? 'Магазин' : 'Store'), value: item.store_name });
+        if (item.location) metaFields.push({ label: t.stat_location || (isRu ? 'Место' : 'Location'), value: item.location });
+        if (item.purchase_date) metaFields.push({ label: t.stat_date || (isRu ? 'Дата покупки' : 'Purchase Date'), value: startDateStr });
+    }
+
+    const metaHtml = metaFields.length ? `
+        <div class="pass-meta-grid">
+            ${metaFields.map((f) => `
+                <div>
+                    <div class="pass-meta-label">${escapeHtml(f.label)}</div>
+                    <div class="pass-meta-val">${escapeHtml(f.value)}</div>
+                </div>`).join('')}
+        </div>` : '';
+
+    const notesText = !isVerified && item.notes && String(item.notes).trim();
+    const notesHtml = notesText ? `<div class="pass-notes-box">${escapeHtml(notesText)}</div>` : '';
+    const cachedShopInfo = isVerified && item.shop_id ? shopPublicInfoCache.get(String(item.shop_id)) : null;
+    const buildTermsHtml = (info) => {
+        if (!info) return '';
+        const terms = typeof info.warranty_terms === 'string' ? info.warranty_terms.trim() : '';
+        if (!terms) return '';
+        const contacts = [info.contact_phone, info.contact_email].filter(Boolean).join(' · ');
+        return `
+            <div class="pass-terms-box">
+                <div class="pass-terms-title">
+                    <i class="fa-solid fa-file-shield" aria-hidden="true"></i>
+                    <span>${escapeHtml(isRu ? 'Условия гарантии магазина' : 'Store Warranty Terms')}</span>
+                </div>
+                <div class="pass-terms-text">${escapeHtml(terms)}</div>
+                ${contacts ? `<div class="pass-terms-contact">${escapeHtml(contacts)}</div>` : ''}
+            </div>`;
+    };
+    const warrantyTermsSlotHtml = isVerified && item.shop_id
+        ? `<div id="pass-warranty-terms-slot">${buildTermsHtml(cachedShopInfo)}</div>`
+        : '';
+
+    if (els.body) {
+        els.body.innerHTML = `
+            <div class="pass-hero">
+                <div class="pass-hero-top">
+                    ${originPillHtml}
+                    ${rcpNum}
+                </div>
+                ${priceHtml}
+            </div>
+            ${warrantyHtml}
+            ${serialHtml}
+            ${metaHtml}
+            ${notesHtml}
+            ${warrantyTermsSlotHtml}
+        `;
+    }
+
+    if (isVerified && item.shop_id && currentClient && !shopPublicInfoCache.has(String(item.shop_id))) {
+        const targetItemId = String(item.id);
+        const shopKey = String(item.shop_id);
+        shopPublicInfoCache.set(shopKey, undefined);
+        currentClient.rpc('get_shop_public_info', { p_shop_id: item.shop_id }).then(({ data: sData }) => {
+            const row = Array.isArray(sData) ? sData[0] : sData;
+            shopPublicInfoCache.set(shopKey, row || null);
+            if (!activePassInspector || activePassInspector.kind !== 'verified' || String(activePassInspector.id) !== targetItemId) return;
+            const slot = document.getElementById('pass-warranty-terms-slot');
+            if (slot) slot.innerHTML = buildTermsHtml(row || null);
+        }).catch(() => {
+            shopPublicInfoCache.delete(shopKey);
+        });
+    }
+
+    els.body?.querySelector('#pass-copy-serial-btn')?.addEventListener('click', async (ev) => {
+        const btn = ev.currentTarget;
+        try {
+            await copyTextToClipboard(serial);
+            morphCopyButton(btn, 1500);
+            showToast(isRu ? `Серийный номер скопирован: ${serial}` : `Serial number copied: ${serial}`, 'success');
+        } catch (_) { /* ignore */ }
+    });
+
+    // Footer actions
+    if (els.foot) {
+        const canCal = !noWarranty && item.warranty_end_date;
+        if (isVerified) {
+            const calBtn = canCal ? `
+                <button type="button" class="btn btn-outline" id="pass-cal-btn">
+                    <i class="fa-regular fa-calendar-plus" aria-hidden="true"></i>
+                    <span>${escapeHtml(isRu ? 'В календарь' : 'Calendar')}</span>
+                </button>` : '';
+            const pdfBtn = item.receipt_id ? `
+                <button type="button" class="btn btn-primary" id="pass-pdf-btn">
+                    <i class="fa-solid fa-file-pdf" aria-hidden="true"></i>
+                    <span>${escapeHtml(t.btn_download_receipt || (isRu ? 'PDF чек' : 'PDF Receipt'))}</span>
+                </button>` : '';
+            els.foot.innerHTML = `${calBtn}${pdfBtn}`;
+
+            els.foot.querySelector('#pass-cal-btn')?.addEventListener('click', async () => {
+                try {
+                    const { downloadICS } = await import('./calendar-export.js?v=202612231420');
+                    downloadICS(item);
+                } catch (err) {
+                    logError('pass:calendarImport', err);
+                    showToast(t.msg_calendar_error || 'Calendar error', 'error');
+                }
+            });
+            els.foot.querySelector('#pass-pdf-btn')?.addEventListener('click', (ev) => {
+                downloadVerifiedReceiptPDF(item.receipt_id, ev.currentTarget);
+            });
+        } else {
+            const calBtn = canCal ? `
+                <button type="button" class="btn btn-outline pass-foot-icon-btn" id="pass-cal-btn" title="${escapeHtml(isRu ? 'Добавить в календарь' : 'Add to calendar')}" aria-label="Calendar">
+                    <i class="fa-regular fa-calendar-plus" aria-hidden="true"></i>
+                </button>` : '';
+            const editBtn = `
+                <button type="button" class="btn btn-primary" id="pass-edit-btn">
+                    <i class="fa-solid fa-pen" aria-hidden="true"></i>
+                    <span>${escapeHtml(t.btn_edit || (isRu ? 'Редактировать' : 'Edit'))}</span>
+                </button>`;
+            const delBtn = `
+                <button type="button" class="btn btn-outline pass-foot-icon-btn pass-foot-danger" id="pass-delete-btn" title="${escapeHtml(t.btn_delete || (isRu ? 'Удалить' : 'Delete'))}" aria-label="Delete">
+                    <i class="fa-solid fa-trash" aria-hidden="true"></i>
+                </button>`;
+            els.foot.innerHTML = `${calBtn}${editBtn}${delBtn}`;
+
+            els.foot.querySelector('#pass-cal-btn')?.addEventListener('click', async () => {
+                try {
+                    const { downloadICS } = await import('./calendar-export.js?v=202612231420');
+                    downloadICS(item);
+                } catch (err) {
+                    logError('pass:calendarImport', err);
+                    showToast(t.msg_calendar_error || 'Calendar error', 'error');
+                }
+            });
+            els.foot.querySelector('#pass-edit-btn')?.addEventListener('click', () => {
+                openEditModal(item.id, currentClient, currentUserId).catch((e) => logError('pass:openEditModal', e));
+            });
+            els.foot.querySelector('#pass-delete-btn')?.addEventListener('click', () => {
+                pendingDeleteItemId = item.id;
+                const delModal = document.getElementById('delete-item-modal');
+                if (delModal?._closeTimer) {
+                    clearTimeout(delModal._closeTimer);
+                    delModal._closeTimer = null;
+                    delModal.classList.remove('closing');
+                }
+                delModal?.classList.add('active');
+                document.documentElement.classList.add('modal-open');
+            });
+        }
+    }
+
+    // Update prev/next buttons
+    const list = getFilteredActiveItemsList(kind);
+    const idx = list.findIndex((x) => String(x.id) === String(item.id));
+    if (els.prevBtn) els.prevBtn.disabled = idx <= 0;
+    if (els.nextBtn) els.nextBtn.disabled = idx === -1 || idx >= list.length - 1;
+    syncPassInspectorCardHighlight();
+}
+
+function openItemPassInspector(kind, item) {
+    const els = getPassSheetEls();
+    if (!els.drawer || !item) return;
+    const isSwitching = !activePassInspector || activePassInspector.kind !== kind || String(activePassInspector.id) !== String(item.id);
+    activePassInspector = { kind, id: String(item.id) };
+    renderItemPassInspectorContent(kind, item);
+    if (isSwitching && els.body) els.body.scrollTop = 0;
+    els.drawer.classList.add('is-open');
+    els.drawer.setAttribute('aria-hidden', 'false');
+    els.backdrop?.classList.add('is-open');
+    els.backdrop?.setAttribute('aria-hidden', 'false');
+    document.documentElement.classList.add('modal-open');
+}
+
+function closeItemPassInspector() {
+    if (!activePassInspector) return;
+    const els = getPassSheetEls();
+    activePassInspector = null;
+    els.drawer?.classList.remove('is-open');
+    els.drawer?.setAttribute('aria-hidden', 'true');
+    els.backdrop?.classList.remove('is-open');
+    els.backdrop?.setAttribute('aria-hidden', 'true');
+    const hasOtherModal = Array.from(document.querySelectorAll('.modal-overlay.active, .modal-overlay.open')).length > 0;
+    if (!hasOtherModal) document.documentElement.classList.remove('modal-open');
+    syncPassInspectorCardHighlight();
+}
+
+function stepItemPassInspector(delta) {
+    if (!activePassInspector) return;
+    const list = getFilteredActiveItemsList(activePassInspector.kind);
+    const idx = list.findIndex((x) => String(x.id) === String(activePassInspector.id));
+    if (idx === -1) return;
+    const next = list[idx + delta];
+    if (!next) return;
+    openItemPassInspector(activePassInspector.kind, next);
+}
+
+function syncItemPassInspectorAfterRender() {
+    if (!activePassInspector) return;
+    const list = getFilteredActiveItemsList(activePassInspector.kind);
+    const fresh = list.find((x) => String(x.id) === String(activePassInspector.id));
+    if (fresh) {
+        renderItemPassInspectorContent(activePassInspector.kind, fresh);
+    } else {
+        closeItemPassInspector();
+    }
+}
+
+function setupItemPassInspector() {
+    const els = getPassSheetEls();
+    if (!els.drawer) return;
+
+    const bindGridClick = (gridId, kind) => {
+        const grid = document.getElementById(gridId);
+        if (!grid) return;
+        grid.addEventListener('click', (e) => {
+            if (e.target.closest('button, a, input, .mine-stat-copyable')) return;
+            const card = e.target.closest('.mine-item-card[data-item-id]');
+            if (!card) return;
+            const itemId = card.dataset.itemId;
+            if (activePassInspector && activePassInspector.kind === kind && String(activePassInspector.id) === String(itemId)) {
+                closeItemPassInspector();
+                return;
+            }
+            const list = getFilteredActiveItemsList(kind);
+            const item = list.find((x) => String(x.id) === String(itemId));
+            if (item) {
+                haptic?.(8);
+                openItemPassInspector(kind, item);
+            }
+        });
+    };
+
+    bindGridClick('items-grid-mine', 'mine');
+    bindGridClick('items-grid-verified', 'verified');
+
+    els.closeBtn?.addEventListener('click', closeItemPassInspector);
+    els.backdrop?.addEventListener('click', closeItemPassInspector);
+    els.prevBtn?.addEventListener('click', () => stepItemPassInspector(-1));
+    els.nextBtn?.addEventListener('click', () => stepItemPassInspector(1));
+
+    document.addEventListener('keydown', (e) => {
+        if (!activePassInspector) return;
+        if (document.querySelector('.modal-overlay.active, .modal-overlay.open')) return;
+        if (e.key === 'Escape') {
+            e.preventDefault();
+            closeItemPassInspector();
+            return;
+        }
+        const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
+        if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+        if (e.key === 'ArrowUp') { e.preventDefault(); stepItemPassInspector(-1); }
+        else if (e.key === 'ArrowDown') { e.preventDefault(); stepItemPassInspector(1); }
+    });
+
+    window.addEventListener('lang-changed', () => {
+        if (activePassInspector) syncItemPassInspectorAfterRender();
+    });
+
+    document.querySelectorAll('.sidebar-nav .nav-item[data-view], .bottom-nav-item[data-view]').forEach((nav) => {
+        nav.addEventListener('click', () => {
+            if (activePassInspector) closeItemPassInspector();
+        });
+    });
 }
 
 let loadVerifiedItemsSeq = 0;
@@ -1649,7 +2073,7 @@ async function loadVerifiedItems(userEmail, client, { silent = false } = {}) {
         res = buyerOrFilter
             ? await client
                 .from('business_receipts')
-                .select('id, lifecycle_status, purchase_date, shop_name, receipt_items(id, item_name, item_kind, qty, refunded_qty, gross_total, currency, warranty_months, warranty_days, warranty_end_date, category)')
+                .select('id, shop_id, receipt_number, lifecycle_status, purchase_date, shop_name, receipt_items(id, item_name, item_kind, serial_number, qty, refunded_qty, gross_total, currency, warranty_months, warranty_days, warranty_end_date, category)')
                 .or(buyerOrFilter)
                 .order('purchase_date', { ascending: false })
             : { data: [], error: null };
@@ -1657,7 +2081,7 @@ async function loadVerifiedItems(userEmail, client, { silent = false } = {}) {
         if (res.error && res.error.code === '42703' && userEmail) {
             res = await client
                 .from('business_receipts')
-                .select('id, lifecycle_status, purchase_date, shop_name, receipt_items(id, item_name, item_kind, qty, refunded_qty, gross_total, currency, warranty_months, warranty_days, warranty_end_date, category)')
+                .select('id, shop_id, receipt_number, lifecycle_status, purchase_date, shop_name, receipt_items(id, item_name, item_kind, serial_number, qty, refunded_qty, gross_total, currency, warranty_months, warranty_days, warranty_end_date, category)')
                 .eq('customer_email', userEmail)
                 .order('purchase_date', { ascending: false });
         }
@@ -1701,6 +2125,7 @@ async function loadVerifiedItems(userEmail, client, { silent = false } = {}) {
         saveOfflineSnapshot(currentUserId, 'items_verified', { receipts: lastVerifiedReceipts });
     }
     renderVerifiedItems(lastVerifiedReceipts, t);
+    prefetchShopPublicInfo(client, lastVerifiedReceipts);
 
     const activeItems = extractActiveVerifiedItems(data || []);
     let verifiedTotal = 0, verifiedActive = 0, verifiedExpiring = 0, verifiedExpired = 0;
@@ -1963,7 +2388,7 @@ async function persistCalendarPromoDismissed({ showHintToast = false } = {}) {
         if (active.length === 0) return 0;
         let exported = 0;
         try {
-            const { downloadAllICS } = await import('./calendar-export.js?v=202612231347');
+            const { downloadAllICS } = await import('./calendar-export.js?v=202612231420');
             exported = downloadAllICS(active);
         } catch (err) {
             logError('items:calendarAllImport', err);

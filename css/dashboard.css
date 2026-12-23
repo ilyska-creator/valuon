@@ -9027,3 +9027,605 @@ html.tg-miniapp .bottom-nav {
     border-color: rgba(239, 68, 68, 0.22);
     color: var(--error);
 }
+
+/* ============================================================
+   Apple Wallet Pass Inspector Sheet (Dashboard Items)
+   ============================================================ */
+.mine-item-card {
+    cursor: pointer;
+}
+
+.mine-item-card.is-inspector-selected {
+    border-color: color-mix(in srgb, var(--primary) 62%, transparent);
+    box-shadow: var(--surface-specular, inset 0 1px 0 rgba(255, 255, 255, 0.06)), 0 0 0 1px color-mix(in srgb, var(--primary) 26%, transparent);
+}
+
+.pass-sheet-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: calc(var(--z-modal-overlay, 10000) - 20);
+    background: rgba(9, 10, 12, 0.52);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.22s ease;
+}
+
+[data-theme="light"] .pass-sheet-backdrop {
+    background: rgba(15, 23, 42, 0.26);
+}
+
+.pass-sheet-backdrop.is-open {
+    opacity: 1;
+    pointer-events: auto;
+}
+
+.pass-sheet-drawer {
+    position: fixed;
+    top: 12px;
+    right: 12px;
+    bottom: 12px;
+    width: min(448px, calc(100vw - 24px));
+    z-index: calc(var(--z-modal-overlay, 10000) - 10);
+    display: flex;
+    flex-direction: column;
+    background: var(--card-bg);
+    border: 1px solid var(--border-strong, var(--border));
+    border-radius: 20px;
+    box-shadow: var(--surface-specular, inset 0 1px 0 rgba(255, 255, 255, 0.06)), 0 28px 72px rgba(0, 0, 0, 0.48);
+    transform: translateX(calc(100% + 28px));
+    transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    overflow: hidden;
+    will-change: transform;
+}
+
+[data-theme="light"] .pass-sheet-drawer {
+    box-shadow: 0 24px 60px rgba(15, 23, 42, 0.16), 0 0 0 1px rgba(15, 23, 42, 0.05);
+}
+
+.pass-sheet-drawer.is-open {
+    transform: translateX(0);
+}
+
+.pass-sheet-head {
+    padding: 16px 18px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-shrink: 0;
+}
+
+.pass-sheet-head-main {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    min-width: 0;
+    flex: 1;
+}
+
+.pass-sheet-icon {
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    background: var(--bg-subtle);
+    border: 1px solid var(--border);
+    color: var(--text-main);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    flex-shrink: 0;
+}
+
+.pass-sheet-head-text {
+    min-width: 0;
+    flex: 1;
+}
+
+.pass-sheet-title {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--text-main);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.pass-sheet-sub {
+    margin-top: 2px;
+    font-size: 12px;
+    color: var(--text-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.pass-sheet-head-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+}
+
+.pass-sheet-nav-group {
+    display: inline-flex;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+    background: var(--bg-subtle);
+}
+
+.pass-sheet-icon-btn {
+    appearance: none;
+    border: none;
+    background: transparent;
+    color: var(--text-muted);
+    width: 28px;
+    height: 28px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    cursor: pointer;
+    transition: background-color 0.14s, color 0.14s;
+}
+
+.pass-sheet-icon-btn:first-child {
+    border-right: 1px solid var(--border);
+}
+
+.pass-sheet-icon-btn:hover:not(:disabled) {
+    background: rgba(148, 163, 184, 0.12);
+    color: var(--text-main);
+}
+
+.pass-sheet-icon-btn:disabled {
+    opacity: 0.35;
+    cursor: default;
+}
+
+.pass-sheet-close-btn {
+    appearance: none;
+    border: 1px solid var(--border);
+    background: var(--bg-subtle);
+    color: var(--text-muted);
+    height: 28px;
+    padding: 0 8px;
+    border-radius: 8px;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 12px;
+    cursor: pointer;
+    transition: border-color 0.14s, color 0.14s;
+}
+
+.pass-sheet-close-btn:hover {
+    border-color: var(--border-strong, var(--border));
+    color: var(--text-main);
+}
+
+.pass-sheet-kbd {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    opacity: 0.85;
+}
+
+.pass-sheet-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    overscroll-behavior: contain;
+}
+
+.pass-hero {
+    padding: 16px;
+    border-radius: 14px;
+    background: var(--bg-subtle);
+    border: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.pass-hero-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.pass-origin-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11.5px;
+    font-weight: 600;
+    padding: 3px 9px;
+    border-radius: 999px;
+}
+
+.pass-origin-pill.is-verified {
+    color: var(--success);
+    background: rgba(34, 197, 94, 0.14);
+}
+
+.pass-origin-pill.is-personal {
+    color: var(--primary);
+    background: rgba(59, 130, 246, 0.14);
+}
+
+.pass-receipt-num {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-muted);
+}
+
+.pass-price {
+    font-family: var(--font-mono);
+    font-size: 26px;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    color: var(--text-main);
+    font-variant-numeric: tabular-nums;
+}
+
+.pass-warranty-box {
+    padding: 14px;
+    border-radius: 14px;
+    background: var(--bg-subtle);
+    border: 1px solid var(--border);
+}
+
+.pass-warranty-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 12.5px;
+    font-weight: 600;
+}
+
+.pass-warranty-status.is-active { color: var(--success); }
+.pass-warranty-status.is-warning { color: var(--warning); }
+.pass-warranty-status.is-expired { color: var(--error); }
+.pass-warranty-status.is-none { color: var(--text-muted); }
+
+.pass-warranty-rail {
+    position: relative;
+    height: 6px;
+    border-radius: 999px;
+    background: rgba(148, 163, 184, 0.18);
+    margin: 12px 0 8px;
+}
+
+.pass-warranty-fill {
+    height: 100%;
+    border-radius: 999px;
+    transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.pass-warranty-fill.is-active { background: var(--success); }
+.pass-warranty-fill.is-warning { background: var(--warning); }
+.pass-warranty-fill.is-expired { background: var(--error); }
+
+.pass-warranty-pin {
+    position: absolute;
+    top: 50%;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: var(--card-bg);
+    border: 2.5px solid var(--success);
+    transform: translate(-50%, -50%);
+}
+
+.pass-warranty-pin.is-warning { border-color: var(--warning); }
+.pass-warranty-pin.is-expired { border-color: var(--error); }
+
+.pass-warranty-dates {
+    display: flex;
+    justify-content: space-between;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+}
+
+.pass-serial-card {
+    padding: 11px 13px;
+    border-radius: 12px;
+    background: var(--bg-subtle);
+    border: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.pass-serial-label {
+    font-size: 11px;
+    color: var(--text-muted);
+}
+
+.pass-serial-val {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-main);
+    word-break: break-all;
+}
+
+.pass-meta-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px 14px;
+    padding: 14px;
+    border-radius: 14px;
+    border: 1px solid var(--border);
+    background: var(--card-bg);
+}
+
+.pass-meta-label {
+    font-size: 11px;
+    color: var(--text-muted);
+    margin-bottom: 2px;
+}
+
+.pass-meta-val {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text-main);
+    word-break: break-word;
+}
+
+.pass-notes-box {
+    padding: 12px 14px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    background: var(--bg-subtle);
+    font-size: 13px;
+    color: var(--text-muted);
+    line-height: 1.5;
+    white-space: pre-wrap;
+}
+
+.pass-terms-box {
+    padding: 13px 14px;
+    border-radius: 14px;
+    border: 1px solid var(--border);
+    background: var(--bg-subtle);
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+}
+
+.pass-terms-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 11.5px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--text-main);
+}
+
+.pass-terms-title .v-icon,
+.pass-terms-title i {
+    color: var(--success);
+}
+
+.pass-terms-text {
+    font-size: 12.5px;
+    color: var(--text-muted);
+    line-height: 1.55;
+    white-space: pre-wrap;
+}
+
+.pass-terms-contact {
+    padding-top: 7px;
+    border-top: 1px solid var(--border);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    color: var(--text-muted);
+}
+
+#receipts-grid-business .receipt-doc-card,
+#receipts-grid-personal .receipt-doc-card {
+    cursor: pointer;
+}
+
+#receipts-grid-business .receipt-doc-card.is-inspector-selected,
+#receipts-grid-personal .receipt-doc-card.is-inspector-selected {
+    border-color: color-mix(in srgb, var(--primary) 62%, transparent);
+    box-shadow: var(--surface-specular, inset 0 1px 0 rgba(255, 255, 255, 0.06)), 0 0 0 1px color-mix(in srgb, var(--primary) 26%, transparent);
+}
+
+.pass-section-label {
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--text-muted);
+    margin-bottom: 8px;
+}
+
+.pass-line-items {
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    overflow: hidden;
+    background: var(--card-bg);
+}
+
+.pass-line-item {
+    padding: 11px 13px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.pass-line-item:last-child {
+    border-bottom: none;
+}
+
+.pass-line-item.is-refunded {
+    opacity: 0.56;
+}
+
+.pass-line-name {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text-main);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+
+.pass-line-sub {
+    margin-top: 3px;
+    font-size: 11.5px;
+    color: var(--text-muted);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+
+.pass-line-sn {
+    appearance: none;
+    border: 1px solid var(--border);
+    background: var(--bg-subtle);
+    color: var(--text-muted);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    padding: 1px 6px;
+    border-radius: 5px;
+    cursor: pointer;
+    transition: border-color 0.14s, color 0.14s;
+}
+
+.pass-line-sn:hover {
+    border-color: var(--border-strong, var(--border));
+    color: var(--text-main);
+}
+
+.pass-line-price {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-main);
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
+.pass-rcp-copy-btn {
+    appearance: none;
+    border: 1px solid var(--border);
+    background: var(--card-bg);
+    color: var(--text-muted);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 7px;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    cursor: pointer;
+    transition: border-color 0.14s, color 0.14s;
+}
+
+.pass-rcp-copy-btn:hover {
+    border-color: var(--border-strong, var(--border));
+    color: var(--text-main);
+}
+
+.pass-sheet-foot {
+    padding: 12px 16px;
+    border-top: 1px solid var(--border);
+    background: var(--card-bg);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+}
+
+.pass-sheet-foot .btn {
+    flex: 1;
+    justify-content: center;
+    height: 38px;
+    font-size: 13px;
+    padding: 0 12px;
+}
+
+.pass-sheet-foot .pass-foot-icon-btn {
+    flex: 0 0 auto;
+    width: 38px;
+    padding: 0;
+}
+
+.pass-sheet-foot .pass-foot-danger {
+    color: var(--error);
+    border-color: rgba(239, 68, 68, 0.28);
+}
+
+.pass-sheet-foot .pass-foot-danger:hover {
+    background: rgba(239, 68, 68, 0.1);
+}
+
+@media (max-width: 640px) {
+    .pass-sheet-drawer {
+        top: auto;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        width: 100%;
+        max-height: 88vh;
+        border-radius: 20px 20px 0 0;
+        border-left: none;
+        border-right: none;
+        border-bottom: none;
+        transform: translateY(100%);
+    }
+
+    .pass-sheet-drawer.is-open {
+        transform: translateY(0);
+    }
+
+    .pass-sheet-drawer::before {
+        content: '';
+        display: block;
+        width: 36px;
+        height: 4px;
+        border-radius: 999px;
+        background: var(--border-strong, rgba(255, 255, 255, 0.18));
+        margin: 8px auto 2px;
+        flex-shrink: 0;
+    }
+
+    .pass-sheet-head {
+        padding-top: 10px;
+    }
+
+    .pass-sheet-kbd,
+    .pass-sheet-nav-group {
+        display: none;
+    }
+
+    .pass-sheet-foot {
+        padding-bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+    }
+}
