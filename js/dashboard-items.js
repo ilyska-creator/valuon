@@ -1,12 +1,12 @@
-import { requireAuth, setupLogout, getCurrentProfile } from './dashboard-auth.js?v=202612231828';
-import { escapeHtml, logError, copyTextToClipboard, setButtonSuccess, clearButtonSuccess } from './security.js?v=202612231828';
-import { refreshNotifBadge } from './dashboard-notifications.js?v=202612231828';
-import { attachModalA11y } from './modal-a11y.js?v=202612231828';
-import { calculateDaysLeft, isNoWarranty, parseLocalDate, getWarrantyTotalDays } from './warranty-utils.js?v=202612231828';
-import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612231828';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612231828';
-import { collapseAndRemove, haptic, morphCopyButton, pulseHighlight, attachSheetSwipeToDismiss } from './ui-effects.js?v=202612231828';
-import { saveOfflineSnapshot, loadOfflineSnapshot, showSnapshotStatus } from './offline-cache.js?v=202612231828';
+import { requireAuth, setupLogout, getCurrentProfile } from './dashboard-auth.js?v=202612231840';
+import { escapeHtml, logError, copyTextToClipboard, setButtonSuccess, clearButtonSuccess } from './security.js?v=202612231840';
+import { refreshNotifBadge } from './dashboard-notifications.js?v=202612231840';
+import { attachModalA11y } from './modal-a11y.js?v=202612231840';
+import { calculateDaysLeft, isNoWarranty, parseLocalDate, getWarrantyTotalDays } from './warranty-utils.js?v=202612231840';
+import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612231840';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612231840';
+import { collapseAndRemove, haptic, morphCopyButton, pulseHighlight, attachSheetSwipeToDismiss } from './ui-effects.js?v=202612231840';
+import { saveOfflineSnapshot, loadOfflineSnapshot, showSnapshotStatus } from './offline-cache.js?v=202612231840';
 
 let currentClient = null;
 let currentUserId = null;
@@ -421,6 +421,9 @@ function matchesStatusFilter(item) {
     if (isNoWarranty(item)) return false;
     const daysLeft = calculateDaysLeft(item.warranty_end_date);
     const status = getStatusInfo(daysLeft);
+    if (currentStatusFilter === 'warning') {
+        return status?.class === 'warning' || status?.class === 'urgent';
+    }
     return status?.class === currentStatusFilter;
 }
 
@@ -750,7 +753,7 @@ async function openLinkedPersonalReceipt(itemId, btn) {
     iconSlot.innerHTML = '<i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i>';
 
     try {
-        const { openPersonalReceiptViewer } = await import('./receipts.js?v=202612231828');
+        const { openPersonalReceiptViewer } = await import('./receipts.js?v=202612231840');
         await openPersonalReceiptViewer(receipt, currentClient);
     } catch (e) {
         logError('items:openLinkedReceipt', e);
@@ -816,7 +819,7 @@ async function downloadVerifiedReceiptPDF(receiptId, btn) {
     iconSlot.innerHTML = '<i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i>';
 
     try {
-        const { ensurePdfLibsLoaded, downloadReceiptPDF } = await import('./receipt-generator.js?v=202612231828');
+        const { ensurePdfLibsLoaded, downloadReceiptPDF } = await import('./receipt-generator.js?v=202612231840');
         await ensurePdfLibsLoaded();
         let receipt = verifiedReceiptPdfCache.get(String(receiptId));
 
@@ -1009,7 +1012,8 @@ export { calculateDaysLeft };
 
 function getStatusInfo(daysLeft) {
     if (daysLeft > 30) return { class: 'active' };
-    if (daysLeft >= 0) return { class: 'warning' };
+    if (daysLeft > 3) return { class: 'warning' };
+    if (daysLeft >= 0) return { class: 'urgent' };
     return { class: 'expired' };
 }
 
@@ -1329,7 +1333,7 @@ function renderItems(items, opts = {}) {
                 return;
             }
             try {
-                const { downloadICS } = await import('./calendar-export.js?v=202612231828');
+                const { downloadICS } = await import('./calendar-export.js?v=202612231840');
                 downloadICS(item);
             } catch (err) {
                 logError('items:calendarImport', err);
@@ -1605,7 +1609,7 @@ function renderVerifiedItems(receipts, t, opts = {}) {
                 return;
             }
             try {
-                const { downloadICS } = await import('./calendar-export.js?v=202612231828');
+                const { downloadICS } = await import('./calendar-export.js?v=202612231840');
                 downloadICS(item);
             } catch (err) {
                 logError('items:calendarImport', err);
@@ -1687,7 +1691,7 @@ function prewarmQrPassLibs() {
         if (typeof window.__valuonLoadReceipts === 'function') {
             window.__valuonLoadReceipts().catch(() => {});
         }
-        import('./receipt-generator.js?v=202612231828')
+        import('./receipt-generator.js?v=202612231840')
             .then((m) => m.ensureQrLibLoaded?.())
             .catch(() => {});
     };
@@ -1768,11 +1772,11 @@ function renderItemPassInspectorContent(kind, item) {
     const startDateStr = item.purchase_date ? formatCardDate(item.purchase_date, lang) : '—';
     const endDateStr = item.warranty_end_date ? formatCardDate(item.warranty_end_date, lang) : '—';
 
-    const heroTone = noWarranty ? 'is-neutral'
-        : (statusClass === 'expired' ? 'is-danger'
+    const heroTone = noWarranty || statusClass === 'expired' ? 'is-neutral'
+        : (statusClass === 'urgent' ? 'is-danger'
             : (statusClass === 'warning' ? 'is-warning' : 'is-verified'));
-    const pillClass = noWarranty ? 'is-neutral'
-        : (statusClass === 'expired' ? 'is-danger'
+    const pillClass = noWarranty || statusClass === 'expired' ? 'is-neutral'
+        : (statusClass === 'urgent' ? 'is-danger'
             : (statusClass === 'warning' ? 'is-warn' : 'is-ok'));
     const progressTextKey = !noWarranty
         ? (daysLeft > 0 ? 'days_left' : (daysLeft === 0 ? 'warranty_expires_today' : 'warranty_expired_text'))
@@ -1972,7 +1976,7 @@ function renderItemPassInspectorContent(kind, item) {
 
     els.body?.querySelector('#pass-cal-btn')?.addEventListener('click', async () => {
         try {
-            const { downloadICS } = await import('./calendar-export.js?v=202612231828');
+            const { downloadICS } = await import('./calendar-export.js?v=202612231840');
             downloadICS(item);
         } catch (err) {
             logError('pass:calendarImport', err);
@@ -2473,7 +2477,7 @@ async function persistCalendarPromoDismissed({ showHintToast = false } = {}) {
         if (active.length === 0) return 0;
         let exported = 0;
         try {
-            const { downloadAllICS } = await import('./calendar-export.js?v=202612231828');
+            const { downloadAllICS } = await import('./calendar-export.js?v=202612231840');
             exported = downloadAllICS(active);
         } catch (err) {
             logError('items:calendarAllImport', err);

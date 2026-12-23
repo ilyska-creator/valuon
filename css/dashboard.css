@@ -1163,8 +1163,12 @@ html:not([data-theme="dark"]) .bottom-nav {
     color: var(--warning);
 }
 
-.days-left-text.expired {
+.days-left-text.urgent {
     color: var(--error);
+}
+
+.days-left-text.expired {
+    color: var(--text-muted);
 }
 
 .days-left-text.none {
@@ -1264,11 +1268,27 @@ html:not([data-theme="dark"]) .bottom-nav {
     --accent-text: #fff;
 }
 
-.mine-item-card.is-expired {
+.mine-item-card.is-urgent {
     --accent: var(--error);
     --accent-soft: rgba(239, 68, 68, 0.16);
     --accent-strong: color-mix(in srgb, var(--error) 80%, black);
     --accent-text: #fff;
+}
+
+.mine-item-card.is-expired {
+    --accent: var(--secondary);
+    --accent-soft: rgba(148, 163, 184, 0.12);
+    --accent-strong: var(--text-muted);
+    --accent-text: #fff;
+    opacity: 0.74;
+}
+
+.mine-item-card.is-expired:hover {
+    opacity: 0.96;
+}
+
+.mine-item-card.is-expired .mine-item-icon {
+    filter: grayscale(0.5);
 }
 
 [data-theme="dark"] .mine-item-card.is-active {
@@ -1281,9 +1301,14 @@ html:not([data-theme="dark"]) .bottom-nav {
     --accent-text: color-mix(in srgb, var(--warning) 25%, black);
 }
 
-[data-theme="dark"] .mine-item-card.is-expired {
+[data-theme="dark"] .mine-item-card.is-urgent {
     --accent-strong: color-mix(in srgb, var(--error) 55%, white);
     --accent-text: color-mix(in srgb, var(--error) 25%, black);
+}
+
+[data-theme="dark"] .mine-item-card.is-expired {
+    --accent-strong: var(--text-muted);
+    --accent-text: var(--text-main);
 }
 
 .mine-item-header {
@@ -1529,8 +1554,12 @@ html:not([data-theme="dark"]) .bottom-nav {
     background: linear-gradient(90deg, color-mix(in srgb, var(--warning) 55%, white), var(--warning));
 }
 
-.mine-progress-fill.expired {
+.mine-progress-fill.urgent {
     background: var(--error);
+}
+
+.mine-progress-fill.expired {
+    background: var(--text-muted);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -7865,7 +7894,8 @@ html.tg-miniapp .bottom-nav {
 .stat-card.is-filter-card[data-status-filter="all"] { --kpi-accent: var(--primary); }
 .stat-card.is-filter-card[data-status-filter="active"] { --kpi-accent: var(--success); }
 .stat-card.is-filter-card[data-status-filter="warning"] { --kpi-accent: var(--warning); }
-.stat-card.is-filter-card[data-status-filter="expired"] { --kpi-accent: var(--error); }
+.stat-card.is-filter-card[data-status-filter="expired"] { --kpi-accent: var(--text-muted); }
+.stat-card.is-filter-card[data-status-filter="expired"] .stat-dot { background: var(--text-muted); }
 
 .stat-card.is-filter-card.is-visible {
     transition-delay: 0ms;
@@ -8245,8 +8275,12 @@ html.tg-miniapp .bottom-nav {
     background: var(--warning);
 }
 
-.mine-progress-fill.expired {
+.mine-progress-fill.urgent {
     background: var(--error);
+}
+
+.mine-progress-fill.expired {
+    background: var(--text-muted);
 }
 
 .mine-item-actions-wrap {
@@ -9373,7 +9407,8 @@ html.tg-miniapp .bottom-nav {
 
 .pass-warranty-status.is-active { color: var(--success); }
 .pass-warranty-status.is-warning { color: var(--warning); }
-.pass-warranty-status.is-expired { color: var(--error); }
+.pass-warranty-status.is-urgent { color: var(--error); }
+.pass-warranty-status.is-expired { color: var(--text-muted); }
 .pass-warranty-status.is-none { color: var(--text-muted); }
 
 .pass-warranty-rail {
@@ -9392,7 +9427,8 @@ html.tg-miniapp .bottom-nav {
 
 .pass-warranty-fill.is-active { background: var(--success); }
 .pass-warranty-fill.is-warning { background: var(--warning); }
-.pass-warranty-fill.is-expired { background: var(--error); }
+.pass-warranty-fill.is-urgent { background: var(--error); }
+.pass-warranty-fill.is-expired { background: var(--text-muted); }
 
 .pass-warranty-pin {
     position: absolute;
@@ -9406,7 +9442,8 @@ html.tg-miniapp .bottom-nav {
 }
 
 .pass-warranty-pin.is-warning { border-color: var(--warning); }
-.pass-warranty-pin.is-expired { border-color: var(--error); }
+.pass-warranty-pin.is-urgent { border-color: var(--error); }
+.pass-warranty-pin.is-expired { border-color: var(--text-muted); }
 
 .pass-warranty-dates {
     display: flex;
@@ -11009,8 +11046,12 @@ html:not([data-theme="dark"]) .buyer-wallet-pass .buyer-qr-box {
     --wallet-tint: rgba(245, 158, 11, 0.13);
 }
 
+.items-grid:not(.is-list-view) .mine-item-card.is-urgent {
+    --wallet-tint: rgba(239, 68, 68, 0.15);
+}
+
 .items-grid:not(.is-list-view) .mine-item-card.is-expired {
-    --wallet-tint: rgba(239, 68, 68, 0.10);
+    --wallet-tint: transparent;
 }
 
 .items-grid:not(.is-list-view) .mine-item-card.is-service-card {
