@@ -1078,7 +1078,7 @@ function ensureWindowDropStyles() {
             transition: opacity 0.18s cubic-bezier(0.22, 1, 0.36, 1);
         }
         [data-theme="dark"] .valuon-window-drop-overlay {
-            background: rgba(2, 6, 23, 0.56);
+            background: rgba(6, 8, 12, 0.62);
         }
         .valuon-window-drop-overlay.is-visible {
             opacity: 1;
@@ -1087,79 +1087,92 @@ function ensureWindowDropStyles() {
         .valuon-window-drop-frame {
             width: 100%;
             height: 100%;
-            border-radius: 24px;
-            border: 2px dashed rgba(59, 130, 246, 0.78);
-            background: rgba(59, 130, 246, 0.06);
+            border-radius: 26px;
+            border: 1.5px dashed rgba(15, 23, 42, 0.18);
+            background: rgba(255, 255, 255, 0.18);
             display: flex;
             align-items: center;
             justify-content: center;
             pointer-events: none;
         }
         [data-theme="dark"] .valuon-window-drop-frame {
-            border-color: rgba(96, 165, 250, 0.72);
-            background: rgba(59, 130, 246, 0.08);
+            border-color: rgba(255, 255, 255, 0.18);
+            background: rgba(255, 255, 255, 0.02);
         }
         .valuon-window-drop-card {
+            position: relative;
             display: flex;
             flex-direction: column;
             align-items: center;
-            gap: 12px;
-            padding: 28px 36px;
-            border-radius: 22px;
-            background: rgba(255, 255, 255, 0.94);
-            border: 1px solid rgba(148, 163, 184, 0.28);
-            box-shadow: 0 24px 60px rgba(15, 23, 42, 0.22);
+            gap: 10px;
+            padding: 32px 40px;
+            border-radius: 24px;
+            background: rgba(255, 255, 255, 0.88);
+            backdrop-filter: blur(28px) saturate(180%);
+            -webkit-backdrop-filter: blur(28px) saturate(180%);
+            border: 1px solid rgba(15, 23, 42, 0.1);
+            box-shadow:
+                inset 0 1px 0 rgba(255, 255, 255, 0.85),
+                0 28px 64px -16px rgba(15, 23, 42, 0.2);
             text-align: center;
-            max-width: 420px;
-            transform: scale(0.94) translateY(8px);
-            transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+            max-width: 400px;
+            transform: scale(0.95) translateY(8px);
+            transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
         }
         [data-theme="dark"] .valuon-window-drop-card {
-            background: rgba(15, 23, 42, 0.92);
-            border-color: rgba(255, 255, 255, 0.14);
-            box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55);
+            background: rgba(20, 23, 29, 0.86);
+            border-color: rgba(255, 255, 255, 0.12);
+            box-shadow:
+                inset 0 1px 0 rgba(255, 255, 255, 0.12),
+                0 32px 72px -16px rgba(0, 0, 0, 0.72);
         }
         .valuon-window-drop-overlay.is-visible .valuon-window-drop-card {
             transform: scale(1) translateY(0);
         }
         .valuon-window-drop-icon {
-            width: 60px;
-            height: 60px;
-            border-radius: 18px;
+            width: 56px;
+            height: 56px;
+            border-radius: 16px;
+            margin-bottom: 4px;
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            font-size: 26px;
-            background: rgba(37, 99, 235, 0.12);
-            color: #2563eb;
-            animation: valuonDropFloat 1.5s ease-in-out infinite;
+            font-size: 22px;
+            background: #111317;
+            color: #ffffff;
+            box-shadow: 0 10px 24px -6px rgba(15, 23, 42, 0.35);
+            animation: valuonDropFloat 2s ease-in-out infinite;
         }
         [data-theme="dark"] .valuon-window-drop-icon {
-            background: rgba(59, 130, 246, 0.2);
-            color: #60a5fa;
+            background: #ffffff;
+            color: #0b0d10;
+            box-shadow: 0 10px 28px -6px rgba(255, 255, 255, 0.22);
         }
         .valuon-window-drop-title {
-            font-size: 1.12rem;
-            font-weight: 700;
+            font-family: var(--font-main, -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", sans-serif);
+            font-size: 1.08rem;
+            font-weight: 600;
+            letter-spacing: -0.02em;
             color: #0f172a;
             margin: 0;
             line-height: 1.3;
         }
         [data-theme="dark"] .valuon-window-drop-title {
-            color: #f8fafc;
+            color: #f3f5f8;
         }
         .valuon-window-drop-subtitle {
-            font-size: 0.86rem;
+            font-family: var(--font-main, -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", sans-serif);
+            font-size: 0.84rem;
             color: #64748b;
             margin: 0;
-            line-height: 1.4;
+            line-height: 1.45;
         }
         [data-theme="dark"] .valuon-window-drop-subtitle {
-            color: #94a3b8;
+            color: #8b95a5;
         }
         @keyframes valuonDropFloat {
             0%, 100% { transform: translateY(0); }
-            50% { transform: translateY(-5px); }
+            50% { transform: translateY(-3px); }
         }
         @media (prefers-reduced-motion: reduce) {
             .valuon-window-drop-overlay,

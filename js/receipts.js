@@ -1,12 +1,12 @@
-import { requireAuth, setupLogout, getCurrentProfile } from './dashboard-auth.js?v=202612231902';
-import { escapeHtml, logError, pluralRu, copyTextToClipboard } from './security.js?v=202612231902';
-import { attachModalA11y } from './modal-a11y.js?v=202612231902';
-import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612231902';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612231902';
-import { parseLocalDate } from './warranty-utils.js?v=202612231902';
-import { collapseAndRemove, haptic, morphCopyButton, pulseHighlight, openQrFullscreen, attachWindowFileDrop, attachSheetSwipeToDismiss, animateInspectorDrum } from './ui-effects.js?v=202612231902';
-import { isTelegramMiniApp, downloadFileInMiniApp } from './telegram-miniapp.js?v=202612231902';
-import { saveOfflineSnapshot, loadOfflineSnapshot, showSnapshotStatus } from './offline-cache.js?v=202612231902';
+import { requireAuth, setupLogout, getCurrentProfile } from './dashboard-auth.js?v=202612231910';
+import { escapeHtml, logError, pluralRu, copyTextToClipboard } from './security.js?v=202612231910';
+import { attachModalA11y } from './modal-a11y.js?v=202612231910';
+import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612231910';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612231910';
+import { parseLocalDate } from './warranty-utils.js?v=202612231910';
+import { collapseAndRemove, haptic, morphCopyButton, pulseHighlight, openQrFullscreen, attachWindowFileDrop, attachSheetSwipeToDismiss, animateInspectorDrum } from './ui-effects.js?v=202612231910';
+import { isTelegramMiniApp, downloadFileInMiniApp } from './telegram-miniapp.js?v=202612231910';
+import { saveOfflineSnapshot, loadOfflineSnapshot, showSnapshotStatus } from './offline-cache.js?v=202612231910';
 
 let pendingDeleteId = null;
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
@@ -314,7 +314,7 @@ export async function openBuyerReceiptQrModal(receipt) {
     document.documentElement.classList.add('modal-open');
 
     try {
-        const rg = await import('./receipt-generator.js?v=202612231902');
+        const rg = await import('./receipt-generator.js?v=202612231910');
         const qrPayload = verifyUrl || rg.buildQrPayload(receipt)?.data;
         if (qrPayload && imgEl) {
             const renderQr = () => {
@@ -2273,48 +2273,48 @@ function setupUploadListeners(modal) {
     document.getElementById('empty-upload-receipt-btn')?.addEventListener('click', modal.open);
 
     const dropZone = document.getElementById('drop-zone');
-    if (!dropZone) return;
-
-    dropZone.addEventListener('click', modal.open);
-    dropZone.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter' || e.key === ' ') {
-            e.preventDefault();
-            modal.open();
-        }
-    });
-
-    let dragCounter = 0;
-
-    dropZone.addEventListener('dragenter', (e) => {
-        e.preventDefault();
-        dragCounter++;
-        dropZone.classList.add('drag-over');
-    });
-    dropZone.addEventListener('dragover', (e) => {
-        e.preventDefault();
-        dropZone.classList.add('drag-over');
-    });
-    dropZone.addEventListener('dragleave', (e) => {
-        e.preventDefault();
-        dragCounter = Math.max(0, dragCounter - 1);
-        if (dragCounter === 0) {
-            dropZone.classList.remove('drag-over');
-        }
-    });
-    dropZone.addEventListener('drop', (e) => {
-        e.preventDefault();
-        dragCounter = 0;
-        dropZone.classList.remove('drag-over');
-        const files = e.dataTransfer?.files;
-        if (files && files.length > 0) {
-            modal.open();
-            if (typeof modal.addFiles === 'function') {
-                modal.addFiles(files);
-            } else {
-                modal.setFile(files[0]);
+    if (dropZone) {
+        dropZone.addEventListener('click', modal.open);
+        dropZone.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                modal.open();
             }
-        }
-    });
+        });
+
+        let dragCounter = 0;
+
+        dropZone.addEventListener('dragenter', (e) => {
+            e.preventDefault();
+            dragCounter++;
+            dropZone.classList.add('drag-over');
+        });
+        dropZone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            dropZone.classList.add('drag-over');
+        });
+        dropZone.addEventListener('dragleave', (e) => {
+            e.preventDefault();
+            dragCounter = Math.max(0, dragCounter - 1);
+            if (dragCounter === 0) {
+                dropZone.classList.remove('drag-over');
+            }
+        });
+        dropZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            dragCounter = 0;
+            dropZone.classList.remove('drag-over');
+            const files = e.dataTransfer?.files;
+            if (files && files.length > 0) {
+                modal.open();
+                if (typeof modal.addFiles === 'function') {
+                    modal.addFiles(files);
+                } else {
+                    modal.setFile(files[0]);
+                }
+            }
+        });
+    }
 
     if (!window.__valuonReceiptsWindowDropBound) {
         window.__valuonReceiptsWindowDropBound = true;
@@ -2322,10 +2322,11 @@ function setupUploadListeners(modal) {
             icon: 'fa-solid fa-receipt',
             getText: () => {
                 const lang = getLang();
-                const dict = window.i18n?.[lang] || {};
+                const dict = window.dashboardTranslations?.[lang] || window.dashboardTranslations?.en || {};
+                const tr = typeof window.t === 'function' ? window.t : (k) => dict[k] || k;
                 return {
-                    title: dicwindow.t('window_drop_receipt_title'),
-                    subtitle: dicwindow.t('window_drop_receipt_subtitle'),
+                    title: dict.window_drop_receipt_title || tr('window_drop_receipt_title'),
+                    subtitle: dict.window_drop_receipt_subtitle || tr('window_drop_receipt_subtitle'),
                 };
             },
             shouldHandle: () => {
@@ -3119,7 +3120,7 @@ function restoreListeners(client, userId) {
         iconSlot.innerHTML = '<i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i>';
         try {
             const [{ ensurePdfLibsLoaded, downloadReceiptPDF }, userPhoneForPdf] = await Promise.all([
-                import('./receipt-generator.js?v=202612231902'),
+                import('./receipt-generator.js?v=202612231910'),
                 fetchCurrentUserPhone(client, userId),
             ]);
             const libsReadyPromise = ensurePdfLibsLoaded();
@@ -4021,7 +4022,7 @@ function createUploadModal(client, userId) {
         );
 
         try {
-            const ocrMod = await import('./receipt-ocr.js?v=202612231902');
+            const ocrMod = await import('./receipt-ocr.js?v=202612231910');
             ocrModRef = ocrMod;
             const { scanReceiptFile } = ocrMod;
             if (signal.aborted) return;
@@ -4718,7 +4719,7 @@ export async function highlightReceiptCard(receiptId) {
 
 // Warm up PDF generator libraries in idle time once receipts module loads (speeds up mobile PDF download)
 const warmPdfLibs = () => {
-    import('./receipt-generator.js?v=202612231902')
+    import('./receipt-generator.js?v=202612231910')
         .then((m) => m.ensurePdfLibsLoaded())
         .catch(() => {});
 };
