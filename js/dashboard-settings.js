@@ -1,17 +1,18 @@
-import { requireAuth, invalidateProfileCache, markExplicitLogout, resolveAppRoute } from './dashboard-auth.js?v=202612231910';
-import { isValidEmail, logError, copyTextToClipboard, setButtonSuccess, clearButtonSuccess } from './security.js?v=202612231910';
-import { refreshNotifBadge } from './dashboard-notifications.js?v=202612231910';
+import { readPages } from './read-pages.js?v=202612232015';
+import { requireAuth, invalidateProfileCache, markExplicitLogout, resolveAppRoute } from './dashboard-auth.js?v=202612232015';
+import { isValidEmail, logError, copyTextToClipboard, setButtonSuccess, clearButtonSuccess } from './security.js?v=202612232015';
+import { refreshNotifBadge } from './dashboard-notifications.js?v=202612232015';
 import {
     checkPasswordStrength,
     initPasswordStrength,
     initPasswordMatch
-} from './password-strength.js?v=202612231910';
-import { formatPhoneDisplay, buildBuyerReceiptOrFilter } from './phone-utils.js?v=202612231910';
-import { attachModalA11y } from './modal-a11y.js?v=202612231910';
-import { subscribeWebPush } from './push-helper.js?v=202612231910';
-import { isNoWarranty, calculateDaysLeft } from './warranty-utils.js?v=202612231910';
-import { isTelegramMiniApp } from './telegram-miniapp.js?v=202612231910';
-import { attachHoldToConfirm, morphCopyButton } from './ui-effects.js?v=202612231910';
+} from './password-strength.js?v=202612232015';
+import { formatPhoneDisplay, buildBuyerReceiptOrFilter } from './phone-utils.js?v=202612232015';
+import { attachModalA11y } from './modal-a11y.js?v=202612232015';
+import { subscribeWebPush } from './push-helper.js?v=202612232015';
+import { isNoWarranty, calculateDaysLeft } from './warranty-utils.js?v=202612232015';
+import { isTelegramMiniApp } from './telegram-miniapp.js?v=202612232015';
+import { attachHoldToConfirm, morphCopyButton } from './ui-effects.js?v=202612232015';
 
 function getSettingsLang() {
     return (window.getValuonLang ? window.getValuonLang() : 'en');
@@ -367,9 +368,7 @@ async function initSettings() {
                         stopTgPolling();
                         const isRu = getSettingsLang() === 'ru';
                         showToast(
-                            isRu
-                                ? 'Время ожидания истекло. Если вы уже подтвердили номер в Telegram, обновите страницу или попробуйте снова.'
-                                : 'Verification timed out. If you already confirmed in Telegram, refresh the page or try again.',
+                            window.t('ui_verification_timed_out_if_you_already'),
                             'warning'
                         );
                     }
@@ -676,7 +675,7 @@ async function initSettings() {
                 window.dispatchEvent(new CustomEvent('currency-changed', { detail: { currency } }));
                 window.dispatchEvent(new CustomEvent('valuon:profile-updated', { detail: { firstName, lastName, displayName } }));
 
-                setButtonSuccess(saveBtn, isRu ? 'Готово' : 'Done');
+                setButtonSuccess(saveBtn, window.t('ui_done'));
                 const tSuccess = getSettingsT();
                 showToast(tSuccess.msg_save_success || 'Данные успешно сохранены', 'success');
                 setTimeout(() => {
@@ -1367,9 +1366,7 @@ async function initSettings() {
             const isRu = getSettingsLang() === 'ru';
             if (typeof window.showToast === 'function') {
                 window.showToast(
-                    isRu
-                        ? 'Откройте Valuon в браузере, чтобы скачать этот файл'
-                        : 'Open Valuon in your browser to download this file',
+                    window.t('ui_open_valuon_in_your_browser_to'),
                     'info'
                 );
             }
@@ -1394,7 +1391,7 @@ async function initSettings() {
             .maybeSingle();
 
         if (profileRes.error) {
-            logError('settings:gdprExport:profile', profileRes.error);
+            throw profileRes.error;
         }
 
         const prof = profileRes.data || {};
@@ -1406,29 +1403,28 @@ async function initSettings() {
         });
 
         const [itemsRes, receiptsRes, verifiedRes, notifsRes, shopRes] = await Promise.all([
-            client
+            readPages(options => client
                 .from('items')
-                .select('id, name, brand, type, item_kind, price, currency, purchase_date, warranty_months, warranty_days, warranty_end_date, store_name, serial_number, location, created_at, updated_at')
+                .select('id, name, brand, type, item_kind, price, currency, purchase_date, warranty_months, warranty_days, warranty_end_date, store_name, serial_number, location, created_at, updated_at', options)
                 .eq('user_id', user.id)
-                .order('created_at', { ascending: false }),
-            client
+                .order('created_at', { ascending: false })),
+            readPages(options => client
                 .from('receipts')
-                .select('id, item_id, receipt_name, store_name, purchase_date, amount, currency, file_type, attachments, created_at')
+                .select('id, item_id, receipt_name, store_name, purchase_date, amount, currency, file_type, attachments, created_at', options)
                 .eq('user_id', user.id)
-                .order('created_at', { ascending: false }),
+                .order('created_at', { ascending: false })),
             buyerOrFilter
-                ? client
+                ? readPages(options => client
                     .from('business_receipts')
-                    .select('id, receipt_number, shop_name, tax_id, address, country, currency, purchase_date, payment_method, status, lifecycle_status, refunded_amount, net_total, vat_amount, gross_total, created_at, receipt_items(item_name, item_kind, qty, unit_price, discount_rate, vat_rate, warranty_months, warranty_days, warranty_end_date, net_total, vat_amount, gross_total, refunded_qty, category)')
+                    .select('id, receipt_number, shop_name, tax_id, address, country, currency, purchase_date, payment_method, status, lifecycle_status, refunded_amount, net_total, vat_amount, gross_total, created_at, receipt_items(item_name, item_kind, serial_number, qty, unit_price, discount_rate, vat_rate, warranty_months, warranty_days, warranty_end_date, net_total, vat_amount, gross_total, refunded_qty, category)', options)
                     .or(buyerOrFilter)
-                    .order('purchase_date', { ascending: false })
+                    .order('purchase_date', { ascending: false }))
                 : Promise.resolve({ data: [], error: null }),
-            client
+            readPages(options => client
                 .from('notifications')
-                .select('id, type, severity, payload, read_at, dismissed_at, created_at')
+                .select('id, type, severity, payload, read_at, dismissed_at, created_at', options)
                 .eq('user_id', user.id)
-                .order('created_at', { ascending: false })
-                .limit(500),
+                .order('created_at', { ascending: false })),
             client
                 .from('shops')
                 .select('id, shop_name, tax_id, address, country, currency, contact_email, contact_phone, created_at')
@@ -1436,29 +1432,28 @@ async function initSettings() {
                 .maybeSingle(),
         ]);
 
-        if (itemsRes.error) logError('settings:gdprExport:items', itemsRes.error);
-        if (receiptsRes.error) logError('settings:gdprExport:receipts', receiptsRes.error);
-        if (verifiedRes.error) logError('settings:gdprExport:verifiedReceipts', verifiedRes.error);
-        if (notifsRes.error) logError('settings:gdprExport:notifications', notifsRes.error);
-        if (shopRes.error) logError('settings:gdprExport:shop', shopRes.error);
+        if (itemsRes.error) throw itemsRes.error;
+        if (receiptsRes.error) throw receiptsRes.error;
+        if (verifiedRes.error) throw verifiedRes.error;
+        if (notifsRes.error) throw notifsRes.error;
+        if (shopRes.error) throw shopRes.error;
 
         let businessBlock = null;
         if (shopRes?.data?.id) {
             const [termRes, prodRes] = await Promise.all([
-                client
+                readPages(options => client
                     .from('pos_terminals')
-                    .select('id, name, serial_number, model, location, is_active, created_at')
+                    .select('id, name, serial_number, model, location, is_active, created_at', options)
                     .eq('shop_id', shopRes.data.id)
-                    .order('created_at', { ascending: true }),
-                client
+                    .order('created_at', { ascending: true })),
+                readPages(options => client
                     .from('shop_products')
-                    .select('id, name, item_kind, sku, price, vat_rate, warranty_months, category, is_active')
+                    .select('id, name, item_kind, sku, price, price_incl_vat, vat_rate, warranty_months, warranty_days, category, is_active', options)
                     .eq('shop_id', shopRes.data.id)
-                    .order('name', { ascending: true })
-                    .limit(1000),
+                    .order('name', { ascending: true })),
             ]);
-            if (termRes.error) logError('settings:gdprExport:terminals', termRes.error);
-            if (prodRes.error) logError('settings:gdprExport:products', prodRes.error);
+            if (termRes.error) throw termRes.error;
+            if (prodRes.error) throw prodRes.error;
             businessBlock = {
                 shop: shopRes.data,
                 pos_terminals: termRes?.data || [],
@@ -1513,15 +1508,15 @@ async function initSettings() {
         return /^\d{4}-\d{2}-\d{2}/.test(s) ? s.slice(0, 10) : s;
     }
 
-    function computeWarrantyStatusLabel(item, isRu) {
-        if (isNoWarranty(item)) return isRu ? 'Без гарантии' : 'No warranty';
+    function computeWarrantyStatusLabel(item) {
+        if (isNoWarranty(item)) return window.t('no_warranty');
         const endStr = fmtIsoDateOnly(item?.warranty_end_date);
-        if (!endStr) return isRu ? 'Активна' : 'Active';
+        if (!endStr) return window.t('status_active');
         const daysLeft = calculateDaysLeft(endStr);
-        if (daysLeft < 0) return isRu ? 'Истекла' : 'Expired';
-        if (daysLeft === 0) return isRu ? 'Истекает сегодня' : 'Expires today';
-        if (daysLeft <= 30) return isRu ? 'Истекает' : 'Expiring soon';
-        return isRu ? 'Активна' : 'Active';
+        if (daysLeft < 0) return window.t('status_expired');
+        if (daysLeft === 0) return window.t('warranty_expires_today');
+        if (daysLeft <= 30) return window.t('ui_expiring_soon');
+        return window.t('status_active');
     }
 
     let isExportingData = false;
@@ -1552,47 +1547,47 @@ async function initSettings() {
                     window.showToast(t.export_data_success_json || (isRu ? 'Данные экспортированы в JSON' : 'Data exported to JSON'), 'success');
                 }
             } else {
-                const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612231910');
+                const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612232015');
                 const p = payload.profile || {};
                 const sheets = [
                     {
-                        name: isRu ? 'Профиль' : 'Profile',
+                        name: window.t('settings_profile'),
                         columns: [
-                            { header: isRu ? 'Поле' : 'Field', minWidth: 24 },
-                            { header: isRu ? 'Значение' : 'Value', minWidth: 34 },
+                            { header: window.t('ui_field'), minWidth: 24 },
+                            { header: window.t('ui_value'), minWidth: 34 },
                         ],
                         rows: [
-                            ['User ID', payload.account.id || ''],
+                            [window.t('ui_user_id'), payload.account.id || ''],
                             ['Email', p.email || payload.account.email || ''],
-                            [isRu ? 'Имя' : 'First name', p.first_name || ''],
-                            [isRu ? 'Фамилия' : 'Last name', p.last_name || ''],
-                            [isRu ? 'Дата рождения' : 'Birthdate', fmtIsoDateOnly(p.birthdate)],
-                            [isRu ? 'Телефон' : 'Phone', p.phone || ''],
-                            [isRu ? 'Телефон подтверждён' : 'Phone verified', p.phone_verified ? (isRu ? 'Да' : 'Yes') : (isRu ? 'Нет' : 'No')],
-                            [isRu ? 'Валюта' : 'Currency', p.currency || 'EUR'],
-                            [isRu ? 'Напоминания о гарантии' : 'Warranty alerts', p.expiry_alerts !== false ? (isRu ? 'Вкл' : 'On') : (isRu ? 'Выкл' : 'Off')],
-                            [isRu ? 'Еженедельная сводка' : 'Weekly digest', p.weekly_digest ? (isRu ? 'Вкл' : 'On') : (isRu ? 'Выкл' : 'Off')],
-                            [isRu ? 'Telegram-уведомления' : 'Telegram alerts', p.telegram_alerts ? (isRu ? 'Вкл' : 'On') : (isRu ? 'Выкл' : 'Off')],
-                            [isRu ? 'Дата создания аккаунта' : 'Account created', fmtIsoDateOnly(payload.account.created_at)],
-                            [isRu ? 'Дата экспорта' : 'Exported at', payload.exported_at],
+                            [window.t('ui_first_name'), p.first_name || ''],
+                            [window.t('ui_last_name'), p.last_name || ''],
+                            [window.t('ui_birthdate'), fmtIsoDateOnly(p.birthdate)],
+                            [window.t('ui_phone'), p.phone || ''],
+                            [window.t('ui_phone_verified'), p.phone_verified ? (window.t('ui_yes')) : (window.t('ui_no'))],
+                            [window.t('label_receipt_currency'), p.currency || 'EUR'],
+                            [window.t('ui_warranty_alerts'), p.expiry_alerts !== false ? (window.t('ui_on')) : (window.t('ui_off'))],
+                            [window.t('setting_email_digest'), p.weekly_digest ? (window.t('ui_on')) : (window.t('ui_off'))],
+                            [window.t('ui_telegram_alerts'), p.telegram_alerts ? (window.t('ui_on')) : (window.t('ui_off'))],
+                            [window.t('ui_account_created'), fmtIsoDateOnly(payload.account.created_at)],
+                            [window.t('ui_exported_at'), payload.exported_at],
                         ],
                     },
                     {
-                        name: isRu ? 'Мои вещи' : 'My Items',
+                        name: window.t('items_tab_mine'),
                         columns: [
-                            { header: isRu ? 'Название' : 'Name', minWidth: 24 },
-                            { header: isRu ? 'Бренд' : 'Brand', minWidth: 14 },
-                            { header: isRu ? 'Категория' : 'Category', minWidth: 14 },
-                            { header: isRu ? 'Магазин' : 'Store', minWidth: 18 },
-                            { header: isRu ? 'Дата покупки' : 'Purchase date', minWidth: 14 },
-                            { header: isRu ? 'Цена' : 'Price', type: 'money', minWidth: 12 },
-                            { header: isRu ? 'Валюта' : 'Currency', minWidth: 10 },
-                            { header: isRu ? 'Гарантия (мес.)' : 'Warranty (mo)', type: 'int', minWidth: 14 },
-                            { header: isRu ? 'Гарантия (дн.)' : 'Warranty (days)', type: 'int', minWidth: 14 },
-                            { header: isRu ? 'Гарантия до' : 'Warranty until', minWidth: 14 },
-                            { header: isRu ? 'Статус гарантии' : 'Warranty status', minWidth: 16 },
-                            { header: isRu ? 'Серийный №' : 'Serial No', minWidth: 16 },
-                            { header: isRu ? 'Местоположение' : 'Location', minWidth: 18 },
+                            { header: window.t('ui_name'), minWidth: 24 },
+                            { header: window.t('label_brand'), minWidth: 14 },
+                            { header: window.t('label_category'), minWidth: 14 },
+                            { header: window.t('label_store_name'), minWidth: 18 },
+                            { header: window.t('ui_purchase_date'), minWidth: 14 },
+                            { header: window.t('stat_price'), type: 'money', minWidth: 12 },
+                            { header: window.t('label_receipt_currency'), minWidth: 10 },
+                            { header: window.t('ui_warranty_mo'), type: 'int', minWidth: 14 },
+                            { header: window.t('ui_warranty_days'), type: 'int', minWidth: 14 },
+                            { header: window.t('pass_label_warranty_until'), minWidth: 14 },
+                            { header: window.t('ui_warranty_status'), minWidth: 16 },
+                            { header: window.t('ui_serial_no'), minWidth: 16 },
+                            { header: window.t('stat_location'), minWidth: 18 },
                         ],
                         rows: (payload.items || []).map((it) => [
                             it.name || '',
@@ -1605,30 +1600,30 @@ async function initSettings() {
                             Number(it.warranty_months) || 0,
                             Number(it.warranty_days) || 0,
                             fmtIsoDateOnly(it.warranty_end_date),
-                            computeWarrantyStatusLabel(it, isRu),
+                            computeWarrantyStatusLabel(it),
                             it.serial_number || '',
                             it.location || '',
                         ]),
                     },
                     {
-                        name: isRu ? 'Чеки партнёров' : 'Verified Receipts',
+                        name: window.t('ui_verified_receipts'),
                         columns: [
-                            { header: isRu ? '№ чека' : 'Receipt #', minWidth: 14 },
-                            { header: isRu ? 'Магазин' : 'Shop', minWidth: 20 },
-                            { header: isRu ? 'Дата покупки' : 'Purchase date', minWidth: 14 },
-                            { header: isRu ? 'Статус' : 'Status', minWidth: 14 },
-                            { header: isRu ? 'Позиции' : 'Items', minWidth: 32 },
-                            { header: isRu ? 'Итого' : 'Total', type: 'money', minWidth: 12 },
-                            { header: isRu ? 'Возврат' : 'Refunded', type: 'money', minWidth: 12 },
-                            { header: isRu ? 'Валюта' : 'Currency', minWidth: 10 },
-                            { header: isRu ? 'Оплата' : 'Payment', minWidth: 12 },
+                            { header: window.t('ui_receipt'), minWidth: 14 },
+                            { header: window.t('ui_shop'), minWidth: 20 },
+                            { header: window.t('ui_purchase_date'), minWidth: 14 },
+                            { header: window.t('ui_status'), minWidth: 14 },
+                            { header: window.t('receipt_linked_items_label'), minWidth: 32 },
+                            { header: window.t('ui_total'), type: 'money', minWidth: 12 },
+                            { header: window.t('lifecycle_item_returned_badge'), type: 'money', minWidth: 12 },
+                            { header: window.t('label_receipt_currency'), minWidth: 10 },
+                            { header: window.t('pass_label_payment'), minWidth: 12 },
                         ],
                         rows: (payload.verified_receipts || []).map((r) => [
                             r.receipt_number ? `RCP-${r.receipt_number}` : String(r.id || '').slice(0, 8),
                             r.shop_name || '',
                             fmtIsoDateOnly(r.purchase_date),
                             r.lifecycle_status || r.status || 'active',
-                            (r.receipt_items || []).map((ri) => `${ri.item_name} ×${ri.qty}`).join('; '),
+                            (r.receipt_items || []).map((ri) => `${ri.item_name} ×${ri.qty}${ri.serial_number ? ' (' + ri.serial_number + ')' : ''}`).join('; '),
                             Number(r.gross_total) || 0,
                             Number(r.refunded_amount) || 0,
                             r.currency || 'EUR',
@@ -1636,15 +1631,15 @@ async function initSettings() {
                         ]),
                     },
                     {
-                        name: isRu ? 'Личные чеки' : 'Personal Receipts',
+                        name: window.t('ui_personal_receipts'),
                         columns: [
-                            { header: isRu ? 'Название' : 'Title', minWidth: 24 },
-                            { header: isRu ? 'Магазин' : 'Store', minWidth: 20 },
-                            { header: isRu ? 'Дата' : 'Date', minWidth: 14 },
-                            { header: isRu ? 'Сумма' : 'Amount', type: 'money', minWidth: 12 },
-                            { header: isRu ? 'Валюта' : 'Currency', minWidth: 10 },
-                            { header: isRu ? 'Файлов' : 'Files', type: 'int', minWidth: 10 },
-                            { header: isRu ? 'Добавлен' : 'Created', minWidth: 14 },
+                            { header: window.t('ui_title'), minWidth: 24 },
+                            { header: window.t('label_store_name'), minWidth: 20 },
+                            { header: window.t('stat_date'), minWidth: 14 },
+                            { header: window.t('label_amount'), type: 'money', minWidth: 12 },
+                            { header: window.t('label_receipt_currency'), minWidth: 10 },
+                            { header: window.t('ui_files'), type: 'int', minWidth: 10 },
+                            { header: window.t('ui_created'), minWidth: 14 },
                         ],
                         rows: (payload.personal_receipts || []).map((r) => [
                             r.receipt_name || '',
@@ -1657,17 +1652,17 @@ async function initSettings() {
                         ]),
                     },
                     {
-                        name: isRu ? 'Уведомления' : 'Notifications',
+                        name: window.t('settings_notifications'),
                         columns: [
-                            { header: isRu ? 'Дата' : 'Date', minWidth: 14 },
-                            { header: isRu ? 'Тип' : 'Type', minWidth: 24 },
-                            { header: isRu ? 'Прочитано' : 'Read', minWidth: 12 },
-                            { header: isRu ? 'Детали' : 'Details', minWidth: 36 },
+                            { header: window.t('stat_date'), minWidth: 14 },
+                            { header: window.t('ui_type'), minWidth: 24 },
+                            { header: window.t('ui_read'), minWidth: 12 },
+                            { header: window.t('ui_details'), minWidth: 36 },
                         ],
                         rows: (payload.notifications || []).map((n) => [
                             fmtIsoDateOnly(n.created_at),
                             n.type || '',
-                            n.read_at ? (isRu ? 'Да' : 'Yes') : (isRu ? 'Нет' : 'No'),
+                            n.read_at ? (window.t('ui_yes')) : (window.t('ui_no')),
                             n.payload ? JSON.stringify(n.payload) : '',
                         ]),
                     },
@@ -1676,22 +1671,41 @@ async function initSettings() {
                 if (payload.business?.shop) {
                     const s = payload.business.shop;
                     sheets.push({
-                        name: isRu ? 'Магазин' : 'Business Shop',
+                        name: window.t('ui_business_shop'),
                         columns: [
-                            { header: isRu ? 'Поле' : 'Field', minWidth: 22 },
-                            { header: isRu ? 'Значение' : 'Value', minWidth: 34 },
+                            { header: window.t('ui_field'), minWidth: 22 },
+                            { header: window.t('ui_value'), minWidth: 34 },
                         ],
                         rows: [
-                            [isRu ? 'Название магазина' : 'Shop name', s.shop_name || ''],
-                            ['Tax ID', s.tax_id || ''],
-                            [isRu ? 'Адрес' : 'Address', s.address || ''],
-                            [isRu ? 'Страна' : 'Country', s.country || ''],
-                            [isRu ? 'Валюта' : 'Currency', s.currency || ''],
-                            ['Contact email', s.contact_email || ''],
-                            ['Contact phone', s.contact_phone || ''],
-                            [isRu ? 'Терминалов' : 'POS terminals', String(payload.business.pos_terminals.length)],
-                            [isRu ? 'Товаров в каталоге' : 'Catalog products', String(payload.business.catalog_products.length)],
+                            [window.t('ui_shop_name'), s.shop_name || ''],
+                            [window.t('ui_tax_id'), s.tax_id || ''],
+                            [window.t('ui_address'), s.address || ''],
+                            [window.t('ui_country'), s.country || ''],
+                            [window.t('label_receipt_currency'), s.currency || ''],
+                            [window.t('ui_contact_email'), s.contact_email || ''],
+                            [window.t('ui_contact_phone'), s.contact_phone || ''],
+                            [window.t('ui_pos_terminals'), String(payload.business.pos_terminals.length)],
+                            [window.t('ui_catalog_products'), String(payload.business.catalog_products.length)],
                         ],
+                    });
+                    const flag = value => window.t(value ? 'ui_yes' : 'ui_no');
+                    sheets.push({
+                        name: window.t('ui_pos_terminals'),
+                        columns: ['ui_name', 'ui_serial_no', 'ui_model', 'stat_location', 'status_active', 'ui_created']
+                            .map(key => ({ header: window.t(key), minWidth: 18 })),
+                        rows: payload.business.pos_terminals.map(row => [
+                            row.name, row.serial_number, row.model, row.location, flag(row.is_active), fmtIsoDateOnly(row.created_at),
+                        ]),
+                    }, {
+                        name: window.t('ui_catalog_products'),
+                        columns: ['ui_name', 'ui_type', 'SKU', 'stat_price', 'ui_vat_included', 'ui_vat_rate',
+                            'ui_warranty_mo', 'ui_warranty_days', 'label_category', 'status_active']
+                            .map(key => ({ header: key === 'SKU' ? key : window.t(key), minWidth: 18 })),
+                        rows: payload.business.catalog_products.map(row => [
+                            row.name, row.item_kind === 'service' ? window.t('pass_label_service') : window.t('ui_product'),
+                            row.sku, row.price, flag(row.price_incl_vat), row.vat_rate, row.warranty_months,
+                            row.warranty_days, row.category, flag(row.is_active),
+                        ]),
                     });
                 }
 

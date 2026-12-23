@@ -1,8 +1,9 @@
-import { requireAuth, getCurrentProfile } from './dashboard-auth.js?v=202612231910';
-import { escapeHtml, logError } from './security.js?v=202612231910';
-import { calculateDaysLeft, parseLocalDate } from './warranty-utils.js?v=202612231910';
-import { collapseAndRemove, haptic, pulseHighlight, ringNotificationBell } from './ui-effects.js?v=202612231910';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612231910';
+import { readPages } from './read-pages.js?v=202612232015';
+import { requireAuth, getCurrentProfile } from './dashboard-auth.js?v=202612232015';
+import { escapeHtml, logError } from './security.js?v=202612232015';
+import { calculateDaysLeft, parseLocalDate } from './warranty-utils.js?v=202612232015';
+import { collapseAndRemove, haptic, pulseHighlight, ringNotificationBell } from './ui-effects.js?v=202612232015';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612232015';
 
 function getNotifLang() {
     return (window.getValuonLang ? window.getValuonLang() : 'en');
@@ -360,6 +361,7 @@ async function computeActiveAlertsCount(userId, client) {
 let cachedNotifications = [];
 let cachedExpiryAlertsEnabled = true;
 let cachedTotalDbUnread = null;
+let visibleNotifLimit = 50;
 let currentNotifFilter = 'all';
 
 function matchesNotifFilter(row) {
@@ -397,7 +399,7 @@ function formatNotifShortTime(row, lang) {
     const diffMs = Date.now() - dt.getTime();
     const diffMin = Math.floor(diffMs / 60000);
     const isRu = lang === 'ru';
-    if (diffMin < 1) return isRu ? 'сейчас' : 'now';
+    if (diffMin < 1) return window.t('ui_now');
     if (diffMin < 60) return isRu ? `${diffMin}м` : `${diffMin}m`;
     const diffH = Math.floor(diffMin / 60);
     if (diffH < 24) return isRu ? `${diffH}ч` : `${diffH}h`;
@@ -457,7 +459,7 @@ function renderNotificationsList(container) {
         return;
     }
 
-    const cards = visibleRows.map(row => formatDbNotification(row, t));
+    const cards = visibleRows.slice(0, visibleNotifLimit).map(row => formatDbNotification(row, t));
     const disabledBanner = !cachedExpiryAlertsEnabled && (currentNotifFilter === 'all' || currentNotifFilter === 'warranties')
         ? `
             <div class="notification-card info ios-notif-empty">
@@ -554,6 +556,17 @@ function renderNotificationsList(container) {
         }).join('');
 
     container.innerHTML = pwaBannerHtml + disabledBanner + groupsHtml;
+    if (visibleRows.length > visibleNotifLimit) {
+        const more = document.createElement('button');
+        more.type = 'button';
+        more.className = 'btn btn-outline';
+        more.textContent = t.btn_load_more || window.t('btn_load_more');
+        more.addEventListener('click', () => {
+            visibleNotifLimit += 50;
+            renderNotificationsList(container);
+        });
+        container.appendChild(more);
+    }
 }
 
 let notifActionsBound = false;
@@ -619,7 +632,7 @@ function bindNotificationActions(container) {
                 card.classList.remove('is-unread');
                 card.classList.add('is-read', 'is-just-read');
                 const readBtn = card.querySelector('.notif-read-btn');
-                const dot = card.querySelector('.notif-unread-dot');
+                const dot = card.querySelector('.ios-notif-unread-dot');
                 if (readBtn) readBtn.disabled = true;
                 setTimeout(() => {
                     readBtn?.remove();
@@ -636,7 +649,12 @@ function bindNotificationActions(container) {
             .update({ read_at: nowIso })
             .eq('id', id)
             .then(({ error }) => {
-                if (error) logError('notif:markRead', error);
+                if (error && target.read_at === nowIso) {
+                    logError('notif:markRead', error);
+                    target.read_at = null;
+                    cachedTotalDbUnread = cachedNotifications.filter(n => !n.read_at).length;
+                    renderNotificationsList(container);
+                }
             });
     };
 
@@ -669,6 +687,7 @@ function bindNotificationActions(container) {
         if (!chip) return;
         const nextFilter = chip.getAttribute('data-notif-filter') || 'all';
         if (nextFilter === currentNotifFilter) return;
+        visibleNotifLimit = 50;
         currentNotifFilter = nextFilter;
         haptic(8);
         filterBar.querySelectorAll('[data-notif-filter]').forEach((el) => {
@@ -782,7 +801,7 @@ function bindNotificationActions(container) {
             haptic(10);
             markOneRead(id);
             try {
-                const { downloadICS } = await import('./calendar-export.js?v=202612231910');
+                const { downloadICS } = await import('./calendar-export.js?v=202612232015');
                 downloadICS({
                     name: row.payload.item_name || 'Item',
                     warranty_end_date: row.payload.warranty_end_date,
@@ -803,7 +822,7 @@ function bindNotificationActions(container) {
                 receiptsNav.click();
                 const loadMod = typeof window.__valuonLoadReceipts === 'function'
                     ? window.__valuonLoadReceipts()
-                    : import('./receipts.js?v=202612231910');
+                    : import('./receipts.js?v=202612232015');
                 loadMod
                     .then((m) => m.highlightReceiptCard(receiptId))
                     .catch((err) => logError('notif:openReceipt', err));
@@ -864,7 +883,7 @@ function bindNotificationActions(container) {
                 ? Notification.requestPermission()
                 : Promise.resolve('denied');
             if (btnEl) btnEl.disabled = true;
-            import('./push-helper.js?v=202612231910')
+            import('./push-helper.js?v=202612232015')
                 .then(({ subscribeWebPush }) => subscribeWebPush(cachedClient, cachedUserId, lang, { permissionPromise: permPromise }))
                 .then((res) => {
                     if (res?.ok) {
@@ -878,7 +897,7 @@ function bindNotificationActions(container) {
                 .catch((err) => {
                     logError('notif:directPush', err);
                     if (typeof window.showToast === 'function') {
-                        window.showToast(isRu ? 'Не удалось включить пуш-уведомления' : 'Failed to enable push notifications', 'error');
+                        window.showToast(window.t('ui_failed_to_enable_push_notifications'), 'error');
                     }
                 })
                 .finally(() => {
@@ -968,12 +987,11 @@ function bindNotificationActions(container) {
     markAllBtn?.addEventListener('click', async () => {
         if (!cachedClient || markAllBtn.disabled) return;
         const unreadIds = cachedNotifications.filter(n => !n.read_at).map(n => n.id);
-        if (unreadIds.length === 0) return;
+        if (!unreadIds.length && !(cachedTotalDbUnread && cachedUserId)) return;
 
         markAllBtn.disabled = true;
         const nowIso = new Date().toISOString();
         const prevReadMap = new Map(cachedNotifications.map(n => [n.id, n.read_at]));
-        const prevTotalDbUnread = cachedTotalDbUnread;
         cachedNotifications.forEach(n => { if (!n.read_at) n.read_at = nowIso; });
         cachedTotalDbUnread = 0;
         renderNotificationsList(container);
@@ -982,7 +1000,9 @@ function bindNotificationActions(container) {
             let updateQuery = cachedClient
                 .from('notifications')
                 .update({ read_at: nowIso })
-                .is('read_at', null);
+                .is('read_at', null)
+                .is('dismissed_at', null);
+            if (!cachedExpiryAlertsEnabled) updateQuery = updateQuery.not('type', 'like', 'warranty_%');
             if (cachedUserId) {
                 updateQuery = updateQuery.eq('user_id', cachedUserId);
             } else {
@@ -996,8 +1016,9 @@ function bindNotificationActions(container) {
             }
         } catch (err) {
             logError('notif:markAllRead', err);
-            cachedNotifications.forEach(n => { n.read_at = prevReadMap.get(n.id) ?? null; });
-            cachedTotalDbUnread = prevTotalDbUnread;
+            window.showToast?.(window.t('msg_save_error'), 'error');
+            cachedNotifications.forEach(n => { if (prevReadMap.has(n.id)) n.read_at = prevReadMap.get(n.id); });
+            cachedTotalDbUnread = cachedNotifications.filter(n => !n.read_at).length;
             renderNotificationsList(container);
         } finally {
             markAllBtn.disabled = false;
@@ -1039,39 +1060,27 @@ async function loadNotifications(userId, client) {
     const expiryAlertsEnabled = await getExpiryAlertsEnabled(userId, client);
     if (seq !== loadNotificationsSeq) return;
 
-    let query = client
-        .from('notifications')
-        .select('id, type, severity, entity_type, entity_id, payload, read_at, created_at')
-        .eq('user_id', userId)
-        .is('dismissed_at', null)
-        .order('created_at', { ascending: false })
-        .limit(50);
-
-    let unreadQuery = client
-        .from('notifications')
-        .select('id', { count: 'exact', head: true })
-        .eq('user_id', userId)
-        .is('read_at', null)
-        .is('dismissed_at', null);
-
-    if (!expiryAlertsEnabled) {
-        query = query.not('type', 'like', 'warranty_%');
-        unreadQuery = unreadQuery.not('type', 'like', 'warranty_%');
-    }
-
-    const [{ data, error }, { count: exactUnreadCount }] = await Promise.all([query, unreadQuery]);
+    const { data, error } = await readPages(options => {
+        let query = client.from('notifications')
+            .select('id, type, severity, entity_type, entity_id, payload, read_at, created_at', options)
+            .eq('user_id', userId)
+            .is('dismissed_at', null)
+            .order('created_at', { ascending: false });
+        if (!expiryAlertsEnabled) query = query.not('type', 'like', 'warranty_%');
+        return query;
+    });
     if (seq !== loadNotificationsSeq) return;
 
     if (error) {
         logError('notif:load', error);
         const t = getNotifT();
-        container.innerHTML = `<div class="empty-state error">${escapeHtml(t.msg_save_error || 'Error loading notifications')}</div>`;
+        container.innerHTML = `<div class="empty-state error">${escapeHtml(t.ui_data_load_error)}</div>`;
         return false;
     }
 
     cachedExpiryAlertsEnabled = expiryAlertsEnabled;
     cachedNotifications = data || [];
-    cachedTotalDbUnread = typeof exactUnreadCount === 'number' ? exactUnreadCount : null;
+    cachedTotalDbUnread = cachedNotifications.filter(n => !n.read_at).length;
     renderNotificationsList(container);
     return true;
 }
@@ -1149,7 +1158,7 @@ function subscribeRealtimeNotifications(userId, client) {
 
                 if (notifInitialized) {
                     if (!cachedNotifications.some(n => n.id === row.id)) {
-                        cachedNotifications = [row, ...cachedNotifications].slice(0, 50);
+                        cachedNotifications = [row, ...cachedNotifications];
                         if (!row.read_at && cachedTotalDbUnread !== null) {
                             cachedTotalDbUnread += 1;
                         }

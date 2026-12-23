@@ -42,9 +42,9 @@
     <link rel="icon" href="/favicon.ico" sizes="any">
     <link rel="icon" type="image/png" sizes="48x48" href="/assets/icons/favicon-48.png">
     <link rel="icon" type="image/png" sizes="192x192" href="/assets/icons/icon-192.png">
-    <link rel="stylesheet" href="css/style.css?v=202612231910">
+    <link rel="stylesheet" href="css/style.css?v=202612232015">
 
-    <script src="js/i18n.js?v=202612231910" data-i18n-ns="repair-shops"></script>
+    <script src="js/i18n.js?v=202612232015" data-i18n-ns="repair-shops"></script>
     <script>
         (function () {
             try {
@@ -1235,7 +1235,7 @@
             .fix-fields { font-size: 12px; }
         }
     </style>
-    <script defer src="js/icons.js?v=202612231910"></script>
+    <script defer src="js/icons.js?v=202612232015"></script>
 </head>
 
 <body>
@@ -1459,23 +1459,23 @@
                 <p data-i18n="rs_fix_intro">Choose a service to preview the customer’s digital warranty receipt.</p>
                 <div class="fix-layout">
                     <div class="fix-options">
-                        <button type="button" aria-pressed="true" data-number="#FIX-10482" data-serial="358429104829104" data-tax="€240.83 + €48.17">
+                        <button type="button" aria-pressed="true" data-number="#FIX-10482" data-serial="358429104829104" data-tax="£240.83 + £48.17">
                             <span><span class="fix-title">iPhone 15 Pro — <span data-i18n="rs_fix_phone">Screen replacement</span></span>
                                 <small><span data-i18n="rs_fix_oled">Original OLED</span> · <span class="fix-warranty" data-i18n="rs_fix_days90">90 days service warranty</span></small>
                             </span>
-                            <samp class="fix-price">€289.00</samp>
+                            <samp class="fix-price">£289.00</samp>
                         </button>
-                        <button type="button" aria-pressed="false" data-number="#FIX-10483" data-serial="C02YM4X9Q05D" data-tax="€165.00 + €33.00">
+                        <button type="button" aria-pressed="false" data-number="#FIX-10483" data-serial="C02YM4X9Q05D" data-tax="£165.00 + £33.00">
                             <span><span class="fix-title">MacBook Air M2 — <span data-i18n="rs_fix_laptop">Battery replacement</span></span>
                                 <small><span data-i18n="rs_fix_cell">OEM cell</span> · <span class="fix-warranty" data-i18n="rs_fix_days180">180 days service warranty</span></small>
                             </span>
-                            <samp class="fix-price">€198.00</samp>
+                            <samp class="fix-price">£198.00</samp>
                         </button>
-                        <button type="button" aria-pressed="false" data-number="#FIX-10484" data-serial="S01-8842109-EU" data-tax="€95.83 + €19.17">
+                        <button type="button" aria-pressed="false" data-number="#FIX-10484" data-serial="S01-8842109-EU" data-tax="£95.83 + £19.17">
                             <span><span class="fix-title">PS5 — <span data-i18n="rs_fix_console">HDMI port repair & cleaning</span></span>
                                 <small><span data-i18n="rs_fix_solder">Micro-soldering</span> · <span class="fix-warranty" data-i18n="rs_fix_days30">30 days service warranty</span></small>
                             </span>
-                            <samp class="fix-price">€115.00</samp>
+                            <samp class="fix-price">£115.00</samp>
                         </button>
                     </div>
                     <div class="fix-ticket" aria-live="polite" aria-atomic="true">
@@ -1485,7 +1485,7 @@
                         </div>
                         <div class="fix-row" style="margin-top:16px">
                             <strong class="fix-title">iPhone 15 Pro — <span data-i18n="rs_fix_phone">Screen replacement</span></strong>
-                            <samp class="fix-price">€289.00</samp>
+                            <samp class="fix-price">£289.00</samp>
                         </div>
                         <div class="fix-tags">
                             <span class="fix-chip service" data-i18n="rs_fix_service">Service</span>
@@ -1493,11 +1493,11 @@
                         </div>
                         <div class="fix-fields">
                             <span><small data-i18n="rs_fix_serial">Device IMEI / S/N</small><samp class="fix-serial">358429104829104</samp></span>
-                            <span><small data-i18n="rs_fix_vat">Net / VAT (20%)</small><samp class="fix-tax">€240.83 + €48.17</samp></span>
+                            <span><small data-i18n="rs_fix_vat">Net / VAT (20%)</small><samp class="fix-tax">£240.83 + £48.17</samp></span>
                         </div>
                         <div class="fix-row fix-total">
                             <span data-i18n="rs_fix_delivery">Delivery to Wallet & Telegram</span>
-                            <samp class="fix-price">€289.00</samp>
+                            <samp class="fix-price">£289.00</samp>
                         </div>
                     </div>
                 </div>
@@ -1891,9 +1891,9 @@
         </div>
     </footer>
 
-    <script src="js/theme.js?v=202612231910" defer></script>
-    <script src="js/animations.js?v=202612231910" defer></script>
-    <script src="js/index-ui.js?v=202612231910" defer></script>
+    <script src="js/theme.js?v=202612232015" defer></script>
+    <script src="js/animations.js?v=202612232015" defer></script>
+    <script src="js/index-ui.js?v=202612232015" defer></script>
     <script>
         (function () {
 
@@ -1918,7 +1918,17 @@
                         { duration: 220, easing: 'ease-out' });
                 }
             }));
-            window.addEventListener('lang-changed', () => showRepair(demo.querySelector('[aria-pressed=true]')));
+            function syncRepairCurrency() {
+                const symbol = getCurrSym();
+                choices.forEach(choice => {
+                    const price = choice.querySelector('.fix-price');
+                    price.textContent = price.textContent.replace(/[£€]/g, symbol);
+                    choice.dataset.tax = choice.dataset.tax.replace(/[£€]/g, symbol);
+                });
+                showRepair(demo.querySelector('[aria-pressed=true]'));
+            }
+            window.addEventListener('lang-changed', syncRepairCurrency);
+            syncRepairCurrency();
             function tr(key, fallback) {
                 return (typeof window.t === 'function' && window.t(key)) || fallback;
             }
@@ -2240,8 +2250,8 @@
             }
         })();
     </script>
-    <script defer src="js/pwa.js?v=202612231910"></script>
-    <script defer src="js/cookie-banner.js?v=202612231910"></script>
+    <script defer src="js/pwa.js?v=202612232015"></script>
+    <script defer src="js/cookie-banner.js?v=202612232015"></script>
     <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
     <script defer src="/_vercel/insights/script.js"></script>
 </body>

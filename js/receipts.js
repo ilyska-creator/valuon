@@ -1,12 +1,13 @@
-import { requireAuth, setupLogout, getCurrentProfile } from './dashboard-auth.js?v=202612231910';
-import { escapeHtml, logError, pluralRu, copyTextToClipboard } from './security.js?v=202612231910';
-import { attachModalA11y } from './modal-a11y.js?v=202612231910';
-import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612231910';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612231910';
-import { parseLocalDate } from './warranty-utils.js?v=202612231910';
-import { collapseAndRemove, haptic, morphCopyButton, pulseHighlight, openQrFullscreen, attachWindowFileDrop, attachSheetSwipeToDismiss, animateInspectorDrum } from './ui-effects.js?v=202612231910';
-import { isTelegramMiniApp, downloadFileInMiniApp } from './telegram-miniapp.js?v=202612231910';
-import { saveOfflineSnapshot, loadOfflineSnapshot, showSnapshotStatus } from './offline-cache.js?v=202612231910';
+import { readPages } from './read-pages.js?v=202612232015';
+import { requireAuth, setupLogout, getCurrentProfile } from './dashboard-auth.js?v=202612232015';
+import { escapeHtml, logError, pluralRu, copyTextToClipboard } from './security.js?v=202612232015';
+import { attachModalA11y } from './modal-a11y.js?v=202612232015';
+import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612232015';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612232015';
+import { parseLocalDate } from './warranty-utils.js?v=202612232015';
+import { collapseAndRemove, haptic, morphCopyButton, pulseHighlight, openQrFullscreen, attachWindowFileDrop, attachSheetSwipeToDismiss, animateInspectorDrum } from './ui-effects.js?v=202612232015';
+import { isTelegramMiniApp, downloadFileInMiniApp } from './telegram-miniapp.js?v=202612232015';
+import { saveOfflineSnapshot, loadOfflineSnapshot, showSnapshotStatus } from './offline-cache.js?v=202612232015';
 
 let pendingDeleteId = null;
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
@@ -314,7 +315,7 @@ export async function openBuyerReceiptQrModal(receipt) {
     document.documentElement.classList.add('modal-open');
 
     try {
-        const rg = await import('./receipt-generator.js?v=202612231910');
+        const rg = await import('./receipt-generator.js?v=202612232015');
         const qrPayload = verifyUrl || rg.buildQrPayload(receipt)?.data;
         if (qrPayload && imgEl) {
             const renderQr = () => {
@@ -1283,21 +1284,21 @@ async function loadAllReceipts(userEmail, userId, client, { silent = false, pers
             const buyerOrFilter = buildBuyerReceiptOrFilter({ userId, email: userEmail, phone: userPhone });
 
             bizRes = buyerOrFilter
-                ? await client
+                ? await readPages(options => client
                     .from('business_receipts')
-                    .select('*, receipt_items(*)')
+                    .select('*, receipt_items(*)', options)
                     .or(buyerOrFilter)
                     .order('purchase_date', { ascending: false })
-                    .order('sort_order', { referencedTable: 'receipt_items', ascending: true })
+                    .order('sort_order', { referencedTable: 'receipt_items', ascending: true }))
                 : { data: [], error: null };
 
             if (bizRes.error && bizRes.error.code === '42703' && userEmail) {
-                bizRes = await client
+                bizRes = await readPages(options => client
                     .from('business_receipts')
-                    .select('*, receipt_items(*)')
+                    .select('*, receipt_items(*)', options)
                     .eq('customer_email', userEmail)
                     .order('purchase_date', { ascending: false })
-                    .order('sort_order', { referencedTable: 'receipt_items', ascending: true });
+                    .order('sort_order', { referencedTable: 'receipt_items', ascending: true }));
             }
 
         }
@@ -1829,7 +1830,7 @@ function updateReceiptsSummary() {
     totalEl.textContent = formattedTotals;
     const purchasesWord = lang === 'ru'
         ? `${validCount} ${pluralRu(validCount, 'чек', 'чека', 'чеков')}`
-        : `${validCount} ${validCount === 1 ? 'receipt' : 'receipts'}`;
+        : `${validCount} ${window.t(validCount === 1 ? 'ui_receipt_one' : 'ui_receipt_many')}`;
     countEl.textContent = purchasesWord;
     summaryStrip.classList.remove('hidden');
 }
@@ -2557,7 +2558,6 @@ function restoreListeners(client, userId) {
     function renderPersonalReceiptInspectorContent(r) {
         if (!r || !brEls.drawer) return;
         const langNow = getLang();
-        const isRu = langNow === 'ru';
         const locale = window.getValuonLocale(langNow);
 
         const storeName = (r.display_store || '').trim();
@@ -2651,7 +2651,7 @@ function restoreListeners(client, userId) {
                 </div>
                 ${linkedHtml}
                 <div class="sig-ios-card">
-                    ${docName && docName !== title ? `<div class="sig-ios-row"><span class="sig-ios-sub">${isRu ? 'Файл' : 'File'}</span><span class="sig-ios-r is-muted">${escapeHtml(docName)}</span></div>` : ''}
+                    ${docName && docName !== title ? `<div class="sig-ios-row"><span class="sig-ios-sub">${window.t('receipt_type_file')}</span><span class="sig-ios-r is-muted">${escapeHtml(docName)}</span></div>` : ''}
                     <div class="sig-ios-row"><span class="sig-ios-sub">${escapeHtml(window.t('pass_label_format'))}</span><span class="sig-ios-r is-muted">${escapeHtml(typeLabel)}${fileCount > 1 ? ` · ${fileCount}` : ''}</span></div>
                     <div class="sig-ios-row"><span class="sig-ios-sub">${escapeHtml(window.t('pass_label_uploaded'))}</span><span class="sig-ios-r is-muted">${escapeHtml(dateStr)}</span></div>
                 </div>
@@ -2680,7 +2680,6 @@ function restoreListeners(client, userId) {
     function renderBuyerReceiptInspectorContent(r) {
         if (!r || !brEls.drawer) return;
         const langNow = getLang();
-        const isRu = langNow === 'ru';
         const locale = window.getValuonLocale(langNow);
 
         const num = r.receipt_number ? `#RCP-${String(r.receipt_number).replace(/^#/, '').replace(/^RCP-/i, '')}` : `#${String(r.id || '').slice(0, 8).toUpperCase()}`;
@@ -2708,7 +2707,7 @@ function restoreListeners(client, userId) {
         let heroTone = 'is-verified';
         let pillClass = 'is-ok';
         let pillIcon = '✓';
-        let pillLabel = isRu ? 'Подтверждён' : 'Verified';
+        let pillLabel = window.t('email_verified_badge');
         if (lc === 'voided') {
             heroTone = 'is-danger';
             pillClass = 'is-danger';
@@ -2772,14 +2771,14 @@ function restoreListeners(client, userId) {
                         </div>`;
                 }).join('')}
                 <div class="sig-ios-row is-total">
-                    <span>${isRu ? 'Итого' : 'Total'}</span>
+                    <span>${window.t('ui_total')}</span>
                     <span class="sig-ios-r">${escapeHtml(fmtCur(isPartial ? netRevenueVal : grossVal))}</span>
                 </div>
             </div>` : '';
 
         const refundHistoryHtml = (refundedVal > 0 || closed) ? `
             <div class="sig-ios-card">
-                <div class="sig-ios-head">${isRu ? 'История возвратов' : 'Refund history'}</div>
+                <div class="sig-ios-head">${window.t('ui_refund_history')}</div>
                 <div class="sig-ios-row">
                     <div class="sig-ios-l">
                         <span class="sig-ios-title">${escapeHtml(lc === 'voided' ? window.t('lifecycle_voided') : (isPartial ? window.t('lifecycle_partially_refunded') : window.t('lifecycle_refunded')))}</span>
@@ -2818,15 +2817,15 @@ function restoreListeners(client, userId) {
                 <button type="button" class="sig-auth-toggle" id="br-auth-toggle" aria-expanded="false">
                     <span class="sig-auth-left">
                         <i class="fa-solid fa-shield-halved" aria-hidden="true"></i>
-                        <span>${isRu ? 'Подлинность чека подтверждена' : 'Receipt authenticity verified'}</span>
+                        <span>${window.t('ui_receipt_authenticity_verified')}</span>
                     </span>
                     <i class="fa-solid fa-chevron-right sig-auth-caret" aria-hidden="true"></i>
                 </button>
                 <div class="sig-auth-details" id="br-auth-details">
-                    <p>${isRu ? 'Цифровая подпись Ed25519 проверена сервером Valuon (EU Frankfurt). Данные чека не изменялись.' : 'Ed25519 digital signature verified by Valuon (EU Frankfurt). Receipt data has not been altered.'}</p>
+                    <p>${window.t('ui_ed25519_digital_signature_verified_by_valuon')}</p>
                     <div class="sig-auth-hash-row">
                         <code>${escapeHtml(formatShortSig(r.fiscal_hash))}</code>
-                        <button type="button" class="sig-auth-copy-btn" id="br-copy-sig-btn" title="${isRu ? 'Копировать подпись' : 'Copy signature'}">
+                        <button type="button" class="sig-auth-copy-btn" id="br-copy-sig-btn" title="${window.t('ui_copy_signature')}">
                             <i class="fa-regular fa-copy" aria-hidden="true"></i>
                         </button>
                     </div>
@@ -2858,7 +2857,7 @@ function restoreListeners(client, userId) {
                     ${verifyUrl ? `
                         <button type="button" class="sig-act-btn" id="br-share-btn">
                             <span class="sig-act-circle"><i class="fa-solid fa-arrow-up-from-bracket" aria-hidden="true"></i></span>
-                            <span class="sig-act-label">${isRu ? 'Поделиться' : 'Share'}</span>
+                            <span class="sig-act-label">${window.t('buyer_qr_share')}</span>
                         </button>` : ''}
                 </div>
                 ${refundHistoryHtml}
@@ -2868,7 +2867,7 @@ function restoreListeners(client, userId) {
                     ${Number.isFinite(netVal) && netVal > 0 ? `<div class="sig-ios-row"><span class="sig-ios-sub">${escapeHtml(window.t('pass_label_net'))}</span><span class="sig-ios-r is-muted">${escapeHtml(fmtCur(netVal))}</span></div>` : ''}
                     ${Number.isFinite(vatVal) && vatVal > 0 ? `<div class="sig-ios-row"><span class="sig-ios-sub">${escapeHtml(window.t('pass_label_vat'))}</span><span class="sig-ios-r is-muted">${escapeHtml(fmtCur(vatVal))}</span></div>` : ''}
                     <div class="sig-ios-row">
-                        <span class="sig-ios-sub">${isRu ? 'Номер чека' : 'Receipt #'}</span>
+                        <span class="sig-ios-sub">${window.t('ui_receipt')}</span>
                         <button type="button" class="sig-copy-num-btn" id="br-copy-num-btn" data-copy-num="${escapeHtml(num)}">
                             <span>${escapeHtml(num)}</span>
                             <i class="fa-regular fa-copy" aria-hidden="true"></i>
@@ -2894,7 +2893,7 @@ function restoreListeners(client, userId) {
             }
             try {
                 await copyTextToClipboard(verifyUrl);
-                showToast(isRu ? 'Ссылка на чек скопирована' : 'Verification link copied', 'success');
+                showToast(window.t('buyer_qr_link_copied'), 'success');
             } catch (_) { /* ignore */ }
         });
 
@@ -2913,7 +2912,7 @@ function restoreListeners(client, userId) {
             try {
                 await copyTextToClipboard(r.fiscal_hash);
                 morphCopyButton(btn, 1500);
-                showToast(isRu ? 'Подпись скопирована' : 'Signature copied', 'success');
+                showToast(window.t('buyer_qr_sig_copied'), 'success');
             } catch (_) { /* ignore */ }
         });
 
@@ -3120,7 +3119,7 @@ function restoreListeners(client, userId) {
         iconSlot.innerHTML = '<i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i>';
         try {
             const [{ ensurePdfLibsLoaded, downloadReceiptPDF }, userPhoneForPdf] = await Promise.all([
-                import('./receipt-generator.js?v=202612231910'),
+                import('./receipt-generator.js?v=202612232015'),
                 fetchCurrentUserPhone(client, userId),
             ]);
             const libsReadyPromise = ensurePdfLibsLoaded();
@@ -3279,20 +3278,20 @@ async function populateItemSelect(userId, client, { excludeReceiptId = null, sel
     if (!select) return;
 
     const [{ data: itemsData }, { data: linkRows }, { data: legacyReceipts }] = await Promise.all([
-        client
+        readPages(options => client
             .from('items')
-            .select('id, name, price, purchase_date, store_name, type, currency')
+            .select('id, name, price, purchase_date, store_name, type, currency', options)
             .eq('user_id', userId)
-            .order('name'),
-        client
+            .order('name')),
+        readPages(options => client
             .from('receipt_item_links')
-            .select('receipt_id, item_id')
-            .eq('user_id', userId),
-        client
+            .select('receipt_id, item_id', options)
+            .eq('user_id', userId), 'item_id'),
+        readPages(options => client
             .from('receipts')
-            .select('id, item_id')
+            .select('id, item_id', options)
             .eq('user_id', userId)
-            .not('item_id', 'is', null),
+            .not('item_id', 'is', null)),
     ]);
 
     const excludeIdStr = excludeReceiptId ? String(excludeReceiptId) : null;
@@ -4022,7 +4021,7 @@ function createUploadModal(client, userId) {
         );
 
         try {
-            const ocrMod = await import('./receipt-ocr.js?v=202612231910');
+            const ocrMod = await import('./receipt-ocr.js?v=202612232015');
             ocrModRef = ocrMod;
             const { scanReceiptFile } = ocrMod;
             if (signal.aborted) return;
@@ -4719,7 +4718,7 @@ export async function highlightReceiptCard(receiptId) {
 
 // Warm up PDF generator libraries in idle time once receipts module loads (speeds up mobile PDF download)
 const warmPdfLibs = () => {
-    import('./receipt-generator.js?v=202612231910')
+    import('./receipt-generator.js?v=202612232015')
         .then((m) => m.ensurePdfLibsLoaded())
         .catch(() => {});
 };

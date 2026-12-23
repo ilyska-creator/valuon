@@ -447,6 +447,9 @@ def main() -> int:
             out_dir.mkdir(exist_ok=True)
             localized = localize_head_and_paths(en_with_hreflang, lang, slug, translations)
             localized = translate_html_body(localized, ns, translations)
+            if ns == "repair-shops":
+                localized = re.sub(r'<section class="fix-demo".*?</section>',
+                                   lambda m: m.group().replace("£", "€"), localized, flags=re.S)
             localized = inject_hreflang(localized, slug)
             (out_dir / filename).write_text(localized, encoding="utf-8")
             generated += 1

@@ -1,18 +1,18 @@
-import { requireAuth } from './dashboard-auth.js?v=202612231910';
+import { requireAuth } from './dashboard-auth.js?v=202612232015';
 let _receiptGenMod = null;
 let _receiptGenPromise = null;
 function loadReceiptGenerator() {
     if (_receiptGenMod) return Promise.resolve(_receiptGenMod);
     if (!_receiptGenPromise) {
-        _receiptGenPromise = import('./receipt-generator.js?v=202612231910').then((mod) => {
+        _receiptGenPromise = import('./receipt-generator.js?v=202612232015').then((mod) => {
             _receiptGenMod = mod;
             return mod;
         });
     }
     return _receiptGenPromise;
 }
-import { escapeHtml, logError, pluralRu, copyTextToClipboard } from './security.js?v=202612231910';
-import { attachModalA11y } from './modal-a11y.js?v=202612231910';
+import { escapeHtml, logError, pluralRu, copyTextToClipboard } from './security.js?v=202612232015';
+import { attachModalA11y } from './modal-a11y.js?v=202612232015';
 import {
     normalizePhone,
     splitPhone,
@@ -26,10 +26,10 @@ import {
     escapeIlikePattern,
     quotePostgrestLiteral,
     fetchCurrentUserPhone
-} from './phone-utils.js?v=202612231910';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612231910';
-import { parseLocalDate } from './warranty-utils.js?v=202612231910';
-import { haptic, morphCopyButton, openQrFullscreen, attachHoldToConfirm, bindDelegatedHoldToConfirm, attachSheetSwipeToDismiss, animateInspectorDrum } from './ui-effects.js?v=202612231910';
+} from './phone-utils.js?v=202612232015';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612232015';
+import { parseLocalDate } from './warranty-utils.js?v=202612232015';
+import { haptic, morphCopyButton, openQrFullscreen, attachHoldToConfirm, bindDelegatedHoldToConfirm, attachSheetSwipeToDismiss, animateInspectorDrum } from './ui-effects.js?v=202612232015';
 
 const round2 = (v) => Math.round((v + Number.EPSILON) * 100) / 100;
 
@@ -607,7 +607,7 @@ async function initBusinessPanel() {
                 }
                 const vatVal = it.vat_rate != null ? parseFloat(it.vat_rate) : NaN;
                 if (Number.isFinite(vatVal) && vatVal > 0) {
-                    const vatPrefix = currentLang !== 'ru' ? 'VAT' : 'НДС';
+                    const vatPrefix = window.t('csv_col_vat');
                     unitSubParts.push(`${vatPrefix} ${escapeHtml(String(vatVal))}%`);
                 }
                 if (it.serial_number && String(it.serial_number).trim()) {
@@ -1369,8 +1369,8 @@ async function initBusinessPanel() {
         const t = bizT();
         const key = incl ? 'price_label_incl' : 'price_label';
         const fallback = incl
-            ? (lang !== 'ru' ? 'Price (incl. VAT)' : 'Цена (с НДС)')
-            : (lang !== 'ru' ? 'Price (excl. VAT)' : 'Цена (без НДС)');
+            ? (window.t('price_label_incl'))
+            : (window.t('price_label'));
         const text = t[key] || fallback;
         itemsList.querySelectorAll('[data-item-row] .item-price > label').forEach((lbl) => {
             lbl.setAttribute('data-i18n', key);
@@ -1897,7 +1897,7 @@ async function initBusinessPanel() {
             receiptRowDeleteConfirmBtn = btn;
             const lang = bizLang();
             btn.classList.add('is-confirming');
-            btn.innerHTML = `<i class="fa-solid fa-trash"></i><span>${escapeHtml(lang !== 'ru' ? 'Delete?' : 'Удалить?')}</span>`;
+            btn.innerHTML = `<i class="fa-solid fa-trash"></i><span>${escapeHtml(window.t('ui_delete'))}</span>`;
             receiptRowDeleteConfirmTimer = setTimeout(resetReceiptRowDeleteConfirm, 3000);
             return;
         }
@@ -2032,14 +2032,14 @@ async function initBusinessPanel() {
         if (!name) {
             message = t.error_item_name || (isEn ? 'Enter a product name' : 'Укажите название товара');
         } else if (name.length > 200) {
-            message = isEn ? 'Product name must be 200 characters or fewer' : 'Название товара не должно превышать 200 символов';
+            message = window.t('ui_product_name_must_be_200_characters');
         } else if (qtyRaw === '' || !Number.isInteger(qty) || qty < 1 || qty > 10000) {
             message = qty > 10000
-                ? (isEn ? 'Quantity cannot exceed 10,000' : 'Количество не может превышать 10 000')
+                ? (window.t('ui_quantity_cannot_exceed_10_000'))
                 : (t.error_item_qty || (isEn ? 'Quantity must be a whole number of at least 1' : 'Количество должно быть целым числом не меньше 1'));
         } else if (priceRaw === '' || !Number.isFinite(price) || price < 0 || price > 10000000) {
             message = price > 10000000
-                ? (isEn ? 'Price cannot exceed 10,000,000' : 'Цена не может превышать 10 000 000')
+                ? (window.t('ui_price_cannot_exceed_10_000_000'))
                 : (t.error_item_price || (isEn ? 'Enter a valid price (0 or more)' : 'Укажите корректную цену (не меньше 0)'));
         } else if (!Number.isFinite(vat) || vat < 0 || vat > 100) {
             message = t.error_item_vat || (isEn ? 'Tax rate must be between 0 and 100%' : 'Ставка налога должна быть от 0 до 100%');
@@ -2365,7 +2365,7 @@ async function initBusinessPanel() {
             ? `#RCP-${receiptData.receipt_number}`
             : `#${String(receiptData.id).slice(0, 8).toUpperCase()}`;
         window.ValuonIsland?.start('walkin', {
-            text: bizLang() !== 'ru' ? `Walk-in ${walkinNum} · Waiting…` : `Walk-in ${walkinNum} · Ждём скан…`,
+            text: window.t('issue_wait', { n: walkinNum }),
             icon: 'dot',
             priority: 12,
         });
@@ -2386,7 +2386,7 @@ async function initBusinessPanel() {
             const num = receiptData.receipt_number
                 ? `#RCP-${receiptData.receipt_number}`
                 : `#${String(receiptData.id).slice(0, 8).toUpperCase()}`;
-            window.ValuonIsland?.done('walkin', curLang !== 'ru' ? `${num} claimed!` : `Чек ${num} получен!`);
+            window.ValuonIsland?.done('walkin', window.t('issue_received', { n: num }));
             const toastTpl = curT.walkin_claimed_toast || (curLang !== 'ru' ? 'Receipt {num} linked to customer!' : 'Чек {num} привязан к аккаунту покупателя!');
             window.showToast?.(toastTpl.replace('{num}', num), 'success');
 
@@ -2485,7 +2485,7 @@ async function initBusinessPanel() {
             ? window.formatCurrency(parseFloat(receiptData.gross_total) || 0, currency, lang)
             : `${(parseFloat(receiptData.gross_total) || 0).toFixed(2)} ${currency}`;
 
-        const title = lang !== 'ru' ? `Receipt ${num} — ${shopName}` : `Чек ${num} — ${shopName}`;
+        const title = `${window.t('issue_title', { n: num })} — ${shopName}`;
         const text = lang !== 'ru'
             ? `Your digital receipt ${num} from ${shopName} (${amountStr}):`
             : `Ваш цифровой чек ${num} от ${shopName} (${amountStr}):`;
@@ -2541,7 +2541,7 @@ async function initBusinessPanel() {
             if (contactLines.length === 0) {
                 emailEl.textContent = receiptData.claim_token
                     ? (t.customer_qr_label || (bizLang() !== 'ru' ? 'Walk-in QR' : 'Выдача по QR'))
-                    : (bizLang() !== 'ru' ? 'Not specified' : 'Не указан');
+                    : (window.t('ui_not_specified'));
             } else {
                 contactLines.forEach((line, idx) => {
                     const part = document.createElement('span');
@@ -2900,7 +2900,7 @@ async function initBusinessPanel() {
             btn.classList.add('copied');
 
             if (typeof window.showToast === 'function') {
-                window.showToast(bizLang() !== 'ru' ? 'Receipt link copied!' : 'Ссылка на чек скопирована!', 'success');
+                window.showToast(window.t('ui_receipt_link_copied'), 'success');
             }
             markOnboardingStep('shared');
 
@@ -2939,9 +2939,8 @@ async function initBusinessPanel() {
             await downloadReceiptPDF(receipt, shop);
         } catch (err) {
             logError('biz:downloadPdf', err);
-            const errLang = (window.getValuonLang ? window.getValuonLang() : 'en');
             window.showToast(
-                errLang !== 'ru' ? 'Failed to generate receipt PDF' : 'Не удалось сформировать PDF чека',
+                window.t('ui_failed_to_generate_receipt_pdf'),
                 'error'
             );
         } finally {
@@ -3923,7 +3922,7 @@ async function initBusinessPanel() {
         catalogListEl.style.display = '';
         if (filtered.length === 0) {
             const lang = bizLang();
-            catalogListEl.innerHTML = `<div class="empty-state" style="padding:1.5rem 0;"><p>${escapeHtml(lang !== 'ru' ? 'No matching products' : 'Товары не найдены')}</p></div>`;
+            catalogListEl.innerHTML = `<div class="empty-state" style="padding:1.5rem 0;"><p>${escapeHtml(window.t('ui_no_matching_products'))}</p></div>`;
             return;
         }
 
@@ -4232,7 +4231,7 @@ async function initBusinessPanel() {
                 resetCatalogDeleteConfirm();
                 catalogDeleteConfirmId = id;
                 delBtn.classList.add('is-confirming');
-                delBtn.innerHTML = `<i class="fa-solid fa-trash"></i><span>${escapeHtml(lang !== 'ru' ? 'Delete?' : 'Удалить?')}</span>`;
+                delBtn.innerHTML = `<i class="fa-solid fa-trash"></i><span>${escapeHtml(window.t('ui_delete'))}</span>`;
                 catalogDeleteConfirmTimer = setTimeout(resetCatalogDeleteConfirm, 3000);
                 return;
             }
@@ -4435,7 +4434,7 @@ async function initBusinessPanel() {
     document.getElementById('open-file-import-catalog-btn')?.addEventListener('click', async () => {
         if (!currentShop || !currentClient) return;
         try {
-            const { openCatalogFileImportModal } = await import('./catalog-import.js?v=202612231910');
+            const { openCatalogFileImportModal } = await import('./catalog-import.js?v=202612232015');
             openCatalogFileImportModal({
                 getShop: () => currentShop,
                 getClient: () => currentClient,
@@ -4765,7 +4764,7 @@ async function initBusinessPanel() {
 
         const filtered = filterProducts(kindScoped, pickerSearchQuery, pickerCategoryFilter);
         if (filtered.length === 0) {
-            pickerListEl.innerHTML = `<div class="empty-state" style="padding:1.5rem 0;"><p>${escapeHtml(lang !== 'ru' ? 'No matching items' : 'Ничего не найдено')}</p></div>`;
+            pickerListEl.innerHTML = `<div class="empty-state" style="padding:1.5rem 0;"><p>${escapeHtml(window.t('ui_no_matching_items'))}</p></div>`;
             updatePickerApplyButton();
             return;
         }
@@ -5580,7 +5579,7 @@ async function initBusinessPanel() {
             renderApiKeysList();
         } catch (err) {
             logError('biz:loadApiKeys', err);
-            shopApiKeysList.innerHTML = `<div class="shop-api-empty">${escapeHtml(lang !== 'ru' ? 'Failed to load API keys' : 'Не удалось загрузить API-ключи')}</div>`;
+            shopApiKeysList.innerHTML = `<div class="shop-api-empty">${escapeHtml(window.t('ui_failed_to_load_api_keys'))}</div>`;
         }
     };
 
@@ -5686,14 +5685,14 @@ async function initBusinessPanel() {
     function renderEcomSteps(provider) {
         if (!ecomStepsList) return;
         const isRu = bizLang() === 'ru';
-        if (ecomActiveLabel) ecomActiveLabel.textContent = isRu ? 'Вебхук активен' : 'Webhook enabled';
-        if (ecomWarrantyLabel) ecomWarrantyLabel.textContent = isRu ? 'Гарантия (мес.)' : 'Warranty (mo)';
-        if (saveEcomBtnLabel) saveEcomBtnLabel.textContent = isRu ? 'Сохранить' : 'Save';
-        if (ecomEventsHeading) ecomEventsHeading.textContent = isRu ? 'Последние события' : 'Recent events';
+        if (ecomActiveLabel) ecomActiveLabel.textContent = window.t('ui_webhook_enabled');
+        if (ecomWarrantyLabel) ecomWarrantyLabel.textContent = window.t('ui_warranty_mo');
+        if (saveEcomBtnLabel) saveEcomBtnLabel.textContent = window.t('save_terminal_btn');
+        if (ecomEventsHeading) ecomEventsHeading.textContent = window.t('ui_recent_events');
 
         if (provider === 'shopify') {
-            if (ecomSecretLabel) ecomSecretLabel.textContent = isRu ? 'Signing Secret из Shopify' : 'Shopify Signing Secret';
-            if (ecomSecretInput) ecomSecretInput.placeholder = isRu ? 'Вставьте секрет из Notifications → Webhooks' : 'Paste secret from Notifications → Webhooks';
+            if (ecomSecretLabel) ecomSecretLabel.textContent = window.t('ui_shopify_signing_secret');
+            if (ecomSecretInput) ecomSecretInput.placeholder = window.t('ui_paste_secret_from_notifications_webhooks');
             ecomStepsList.innerHTML = isRu
                 ? `<li>Откройте <b>Shopify Admin → Settings → Notifications → Webhooks</b>.</li>
                    <li>Создайте вебхуки формата <b>JSON</b> на URL выше для событий: <code>Order payment</code>, <code>Refund create</code>, <code>Order cancellation</code>.</li>
@@ -5702,8 +5701,8 @@ async function initBusinessPanel() {
                    <li>Create <b>JSON</b> webhooks pointing to the URL above for: <code>Order payment</code>, <code>Refund create</code>, <code>Order cancellation</code>.</li>
                    <li>Copy the <b>Signing secret</b> shown at the bottom of Shopify's page, paste it above, and click Save.</li>`;
         } else {
-            if (ecomSecretLabel) ecomSecretLabel.textContent = isRu ? 'Secret вебхука WooCommerce' : 'WooCommerce Webhook Secret';
-            if (ecomSecretInput) ecomSecretInput.placeholder = isRu ? 'Придумайте любой секрет и вставьте в WC' : 'Enter any secret and paste the same in WC';
+            if (ecomSecretLabel) ecomSecretLabel.textContent = window.t('ui_woocommerce_webhook_secret');
+            if (ecomSecretInput) ecomSecretInput.placeholder = window.t('ui_enter_any_secret_and_paste_the');
             ecomStepsList.innerHTML = isRu
                 ? `<li>Откройте <b>WooCommerce → Settings → Advanced → Webhooks → Add webhook</b>.</li>
                    <li>Выберите Status: <b>Active</b>, Topic: <b>Order updated</b>, Delivery URL — URL выше.</li>
@@ -5717,7 +5716,7 @@ async function initBusinessPanel() {
     function renderEcomEventsHtml(data) {
         const isRu = bizLang() === 'ru';
         if (!data || data.length === 0) {
-            return `<div class="ecom-events-empty">${isRu ? 'Событий пока нет — сделайте тестовый заказ.' : 'No events yet — place a test order.'}</div>`;
+            return `<div class="ecom-events-empty">${window.t('ui_no_events_yet_place_a_test')}</div>`;
         }
         return data.map((ev) => {
             const badgeClass = ev.status === 'processed'
@@ -5725,8 +5724,8 @@ async function initBusinessPanel() {
                 : (ev.status === 'error' ? 'is-err' : 'is-muted');
             const statusText = ev.status === 'processed'
                 ? (ev.receipt_number ? `#RCP-${ev.receipt_number}` : 'OK')
-                : (ev.status === 'duplicate' ? (isRu ? 'Дубль' : 'Duplicate')
-                    : (ev.status === 'ignored' ? (isRu ? 'Пропущено' : 'Ignored') : (isRu ? 'Ошибка' : 'Error')));
+                : (ev.status === 'duplicate' ? (window.t('ui_duplicate'))
+                    : (ev.status === 'ignored' ? (window.t('ui_ignored')) : (window.t('ui_error'))));
             const dt = ev.created_at ? new Date(ev.created_at).toLocaleString(isRu ? 'ru-RU' : 'en-GB', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
             const errHtml = ev.error_message ? `<div class="ecom-event-err">${escapeHtml(ev.error_message)}</div>` : '';
             return `<div class="ecom-event-row">
@@ -5770,7 +5769,7 @@ async function initBusinessPanel() {
             if (seq !== ecomEventsSeq) return;
             logError('biz:loadEcomEvents', err);
             if (!cached) {
-                ecomEventsList.innerHTML = `<div class="ecom-events-empty">${isRu ? 'Не удалось загрузить события' : 'Failed to load events'}</div>`;
+                ecomEventsList.innerHTML = `<div class="ecom-events-empty">${window.t('ui_failed_to_load_events')}</div>`;
             }
         }
     }
@@ -6622,8 +6621,7 @@ async function initBusinessPanel() {
         const shop = Array.isArray(shopsList) ? (shopsList[0] || null) : null;
 
         if (error && error.code !== 'PGRST116') {
-            const loadLang = (window.getValuonLang ? window.getValuonLang() : 'en');
-            window.showToast(loadLang !== 'ru' ? 'Failed to load shop data. Check your connection.' : 'Не удалось загрузить данные магазина. Проверьте подключение.', 'error');
+            window.showToast(window.t('ui_failed_to_load_shop_data_check'), 'error');
 
             if (currentShop) {
                 updateShopInfo(currentShop);
@@ -6720,7 +6718,6 @@ async function initBusinessPanel() {
         }
 
         function validateShopStep1() {
-            const createLang = (window.getValuonLang ? window.getValuonLang() : 'en');
             const fd = new FormData(forms.shop);
             const rawShopName = String(fd.get('shop_name') || '').trim();
             const rawAddress = String(fd.get('address') || '').trim();
@@ -6730,41 +6727,37 @@ async function initBusinessPanel() {
             const taxDigitsCount = (rawTaxId.match(/\d/g) || []).length;
 
             if (!rawShopName) {
-                window.showToast(createLang !== 'ru' ? 'Please enter your store name' : 'Введите название магазина', 'warning');
+                window.showToast(window.t('ui_please_enter_your_store_name'), 'warning');
                 forms.shop.querySelector('[name="shop_name"]')?.focus();
                 return false;
             }
             if (!/^[A-Z0-9][A-Z0-9-]{3,18}[A-Z0-9]$/.test(rawTaxId) || taxDigitsCount < 4) {
                 window.showToast(
-                    createLang !== 'ru'
-                        ? 'Invalid tax ID. Use 5–20 characters (Latin letters, digits, hyphen; at least 4 digits).'
-                        : 'Некорректный налоговый номер. Используйте 5–20 символов (латинские буквы, цифры, дефис; минимум 4 цифры).',
+                    window.t('ui_invalid_tax_id_use_5_20'),
                     'warning'
                 );
                 document.getElementById('tax_id')?.focus();
                 return false;
             }
             if (!rawCountry) {
-                window.showToast(createLang !== 'ru' ? 'Please select your country' : 'Выберите страну', 'warning');
+                window.showToast(window.t('ui_please_select_your_country'), 'warning');
                 document.getElementById('shop-country')?.closest('.custom-select-wrapper')?.querySelector('.custom-select-trigger')?.focus();
                 return false;
             }
             if (!rawCurrency) {
-                window.showToast(createLang !== 'ru' ? 'Please select your store currency' : 'Выберите валюту магазина', 'warning');
+                window.showToast(window.t('ui_please_select_your_store_currency'), 'warning');
                 document.getElementById('shop-currency')?.closest('.custom-select-wrapper')?.querySelector('.custom-select-trigger')?.focus();
                 return false;
             }
             if (!rawAddress) {
-                window.showToast(createLang !== 'ru' ? 'Please enter your legal address' : 'Введите юридический адрес', 'warning');
+                window.showToast(window.t('ui_please_enter_your_legal_address'), 'warning');
                 forms.shop.querySelector('[name="address"]')?.focus();
                 return false;
             }
             const dpaCheckbox = document.getElementById('shop-dpa-agree');
             if (dpaCheckbox && !dpaCheckbox.checked) {
                 window.showToast(
-                    createLang !== 'ru'
-                        ? 'Please accept the Terms of Service and Data Processing Agreement (DPA)'
-                        : 'Подтвердите согласие с Условиями и Соглашением об обработке данных (DPA)',
+                    window.t('ui_please_accept_the_terms_of_service'),
                     'error'
                 );
                 dpaCheckbox.focus();
@@ -6800,7 +6793,6 @@ async function initBusinessPanel() {
             btn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i> ' + (window.businessTranslations?.[createLang]?.registering_shop || (createLang !== 'ru' ? 'Creating...' : 'Создание...'));
 
             try {
-                const createLang = (window.getValuonLang ? window.getValuonLang() : 'en');
                 const fd = new FormData(e.target);
 
                 const rawShopName = String(fd.get('shop_name') || '').trim();
@@ -6808,28 +6800,28 @@ async function initBusinessPanel() {
                 const rawCountry = String(fd.get('country') || '').trim();
                 const rawCurrency = String(fd.get('currency') || '').trim();
                 if (!rawShopName) {
-                    window.showToast(createLang !== 'ru' ? 'Please enter your store name' : 'Введите название магазина', 'warning');
+                    window.showToast(window.t('ui_please_enter_your_store_name'), 'warning');
                     e.target.querySelector('[name="shop_name"]')?.focus();
                     btn.disabled = false;
                     btn.innerHTML = originalHTML;
                     return;
                 }
                 if (!rawCountry) {
-                    window.showToast(createLang !== 'ru' ? 'Please select your country' : 'Выберите страну', 'warning');
+                    window.showToast(window.t('ui_please_select_your_country'), 'warning');
                     document.getElementById('shop-country')?.closest('.custom-select-wrapper')?.querySelector('.custom-select-trigger')?.focus();
                     btn.disabled = false;
                     btn.innerHTML = originalHTML;
                     return;
                 }
                 if (!rawCurrency) {
-                    window.showToast(createLang !== 'ru' ? 'Please select your store currency' : 'Выберите валюту магазина', 'warning');
+                    window.showToast(window.t('ui_please_select_your_store_currency'), 'warning');
                     document.getElementById('shop-currency')?.closest('.custom-select-wrapper')?.querySelector('.custom-select-trigger')?.focus();
                     btn.disabled = false;
                     btn.innerHTML = originalHTML;
                     return;
                 }
                 if (!rawAddress) {
-                    window.showToast(createLang !== 'ru' ? 'Please enter your legal address' : 'Введите юридический адрес', 'warning');
+                    window.showToast(window.t('ui_please_enter_your_legal_address'), 'warning');
                     e.target.querySelector('[name="address"]')?.focus();
                     btn.disabled = false;
                     btn.innerHTML = originalHTML;
@@ -6840,9 +6832,7 @@ async function initBusinessPanel() {
                 const taxDigitsCount = (rawTaxId.match(/\d/g) || []).length;
                 if (!/^[A-Z0-9][A-Z0-9-]{3,18}[A-Z0-9]$/.test(rawTaxId) || taxDigitsCount < 4) {
                     window.showToast(
-                        createLang !== 'ru'
-                            ? 'Invalid tax ID. Use 5–20 characters (Latin letters, digits, hyphen; at least 4 digits).'
-                            : 'Некорректный налоговый номер. Используйте 5–20 символов (латинские буквы, цифры, дефис; минимум 4 цифры).',
+                        window.t('ui_invalid_tax_id_use_5_20'),
                         'warning'
                     );
                     document.getElementById('tax_id')?.focus();
@@ -6860,13 +6850,13 @@ async function initBusinessPanel() {
                 const logoFile = fd.get('logo');
                 if (logoFile && logoFile.size && logoFile.size > 0) {
                     if (logoFile.size > 2 * 1024 * 1024) {
-                        window.showToast(createLang !== 'ru' ? 'File too large. Maximum 2 MB.' : 'Файл слишком большой. Максимум 2 МБ.', 'error');
+                        window.showToast(window.t('logo_too_large'), 'error');
                         btn.disabled = false;
                         btn.innerHTML = originalHTML;
                         return;
                     }
                     if (!Object.prototype.hasOwnProperty.call(LOGO_MIME_TO_EXT, logoFile.type)) {
-                        window.showToast(createLang !== 'ru' ? 'Only PNG and JPG are allowed.' : 'Только PNG и JPG.', 'error');
+                        window.showToast(window.t('ui_only_png_and_jpg_are_allowed'), 'error');
                         btn.disabled = false;
                         btn.innerHTML = originalHTML;
                         return;
@@ -6877,7 +6867,7 @@ async function initBusinessPanel() {
                 const rawContactPhoneLocal = String(fd.get('contact_phone') || '').trim();
                 let normalizedShopPhone = '';
                 if (rawContactEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(rawContactEmail)) {
-                    window.showToast(createLang !== 'ru' ? 'Enter a valid shop contact email' : 'Введите корректный email магазина', 'error');
+                    window.showToast(window.t('ui_enter_a_valid_shop_contact_email'), 'error');
                     btn.disabled = false;
                     btn.innerHTML = originalHTML;
                     return;
@@ -6885,7 +6875,7 @@ async function initBusinessPanel() {
                 if (rawContactPhoneLocal) {
                     normalizedShopPhone = normalizePhone(regPhoneCountrySelect?.value, rawContactPhoneLocal) || '';
                     if (!normalizedShopPhone) {
-                        window.showToast(createLang !== 'ru' ? 'Enter a valid shop contact phone' : 'Введите корректный телефон магазина', 'error');
+                        window.showToast(window.t('ui_enter_a_valid_shop_contact_phone'), 'error');
                         btn.disabled = false;
                         btn.innerHTML = originalHTML;
                         return;
@@ -6895,9 +6885,7 @@ async function initBusinessPanel() {
                 const dpaCheckbox = document.getElementById('shop-dpa-agree');
                 if (dpaCheckbox && !dpaCheckbox.checked) {
                     window.showToast(
-                        createLang !== 'ru'
-                            ? 'Please accept the Terms of Service and Data Processing Agreement (DPA)'
-                            : 'Подтвердите согласие с Условиями и Соглашением об обработке данных (DPA)',
+                        window.t('ui_please_accept_the_terms_of_service'),
                         'error'
                     );
                     btn.disabled = false;
@@ -6909,7 +6897,7 @@ async function initBusinessPanel() {
                 const createDefaultVat = rawCreateVat === '' ? 0 : Number(rawCreateVat);
                 if (!Number.isFinite(createDefaultVat) || createDefaultVat < 0 || createDefaultVat > 100) {
                     window.showToast(
-                        createLang !== 'ru' ? 'Default VAT must be between 0 and 100%' : 'Ставка НДС по умолчанию должна быть от 0 до 100%',
+                        window.t('ui_default_vat_must_be_between_0'),
                         'warning'
                     );
                     createShopDefaultVatInput?.focus();
@@ -6938,10 +6926,10 @@ async function initBusinessPanel() {
                     let code = null;
                     try { code = (await createError.context.json())?.error; } catch (_) { /* no body */ }
                     const createMsg = code === 'dpa_not_accepted'
-                        ? (createLang !== 'ru' ? 'Please accept the Data Processing Agreement (DPA)' : 'Подтвердите согласие с Соглашением об обработке данных (DPA)')
+                        ? (window.t('ui_please_accept_the_data_processing_agreement'))
                         : code === 'validation_failed'
-                            ? (createLang !== 'ru' ? 'Fill in all required fields' : 'Заполните все обязательные поля')
-                            : (createLang !== 'ru' ? 'Creation error' : 'Ошибка создания');
+                            ? (window.t('ui_fill_in_all_required_fields'))
+                            : (window.t('ui_creation_error'));
                     window.showToast(createMsg, 'error');
                     logError('biz:createShop', createError || code);
                     btn.disabled = false;
@@ -7003,16 +6991,13 @@ async function initBusinessPanel() {
                     }
                 }
 
-                const createdLang = (window.getValuonLang ? window.getValuonLang() : 'en');
                 if (logoUploadFailed) {
                     window.showToast(
-                        createdLang !== 'ru'
-                            ? 'Store created, but logo upload failed. You can contact support or retry later.'
-                            : 'Магазин создан, но не удалось загрузить логотип.',
+                        window.t('ui_store_created_but_logo_upload_failed'),
                         'warning'
                     );
                 } else {
-                    window.showToast(createdLang !== 'ru' ? 'Store created with cryptographic signature!' : 'Магазин создан с криптографической подписью!', 'success');
+                    window.showToast(window.t('ui_store_created_with_cryptographic_signature'), 'success');
                 }
 
                 currentShop = newShop;
@@ -7024,9 +7009,8 @@ async function initBusinessPanel() {
                 await refreshDashboard(client, newShop.id, stats, list);
             } catch (err) {
                 logError('biz:createShop', err);
-                const catchLang = (window.getValuonLang ? window.getValuonLang() : 'en');
                 window.showToast(
-                    catchLang !== 'ru' ? 'Failed to create store. Please try again.' : 'Не удалось создать магазин. Попробуйте ещё раз.',
+                    window.t('ui_failed_to_create_store_please_try'),
                     'error'
                 );
             } finally {
@@ -7153,8 +7137,7 @@ async function initBusinessPanel() {
 
         if (show) {
             if (!currentShop) {
-                const toastLang = (window.getValuonLang ? window.getValuonLang() : 'en');
-                window.showToast(toastLang !== 'ru' ? 'Create a shop first' : 'Сначала создайте магазин', 'warning');
+                window.showToast(window.t('ui_create_a_shop_first'), 'warning');
                 return;
             }
 
@@ -7238,7 +7221,7 @@ async function initBusinessPanel() {
         }
         const res = saveDraft();
         if (res === 'error') {
-            window.showToast(dl !== 'ru' ? 'Could not save the draft' : 'Не удалось сохранить черновик', 'error');
+            window.showToast(window.t('ui_could_not_save_the_draft'), 'error');
             return;
         }
         window.showToast(t.draft_saved || 'Черновик сохранён', 'success');
@@ -7294,13 +7277,11 @@ async function initBusinessPanel() {
     document.getElementById('draft-save-btn')?.addEventListener('click', () => {
         const res = saveDraft();
         if (res === 'error') {
-            const dl = (window.getValuonLang ? window.getValuonLang() : 'en');
-            window.showToast(dl !== 'ru' ? 'Could not save the draft' : 'Не удалось сохранить черновик', 'error');
+            window.showToast(window.t('ui_could_not_save_the_draft'), 'error');
             return;
         }
         if (res === 'saved') {
-            const dl = (window.getValuonLang ? window.getValuonLang() : 'en');
-            const t = window.businessTranslations?.[dl] || {};
+            const t = bizT();
             window.showToast(t.draft_saved || 'Черновик сохранён', 'success');
         }
         hideGuard();
@@ -7347,7 +7328,6 @@ async function initBusinessPanel() {
                 if (!currentShop) return;
 
                 const fd = new FormData(e.target);
-                const valLang = (window.getValuonLang ? window.getValuonLang() : 'en');
                 let email = null;
                 let normalizedPhone = null;
                 const isWalkIn = contactMode === 'qr';
@@ -7355,14 +7335,14 @@ async function initBusinessPanel() {
                 if (contactMode === 'phone') {
                     normalizedPhone = normalizePhone(phoneCountrySelect?.value, phoneInput?.value || '');
                     if (!normalizedPhone) {
-                        window.showToast(valLang !== 'ru' ? 'Enter a valid customer phone number' : 'Введите корректный номер телефона покупателя', 'warning');
+                        window.showToast(window.t('ui_enter_a_valid_customer_phone_number'), 'warning');
                         return;
                     }
                 } else if (contactMode === 'email') {
                     email = String(fd.get('customer_email') || '').toLowerCase().trim();
                     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
                     if (!emailRegex.test(email)) {
-                        window.showToast(valLang !== 'ru' ? 'Enter a valid customer email' : 'Введите корректный email покупателя', 'warning');
+                        window.showToast(window.t('ui_enter_a_valid_customer_email'), 'warning');
                         return;
                     }
                 }
@@ -7370,9 +7350,7 @@ async function initBusinessPanel() {
                 const rawPurchaseDate = String(fd.get('purchase_date') || '').trim();
                 if (!rawPurchaseDate || Number.isNaN(new Date(rawPurchaseDate).getTime())) {
                     window.showToast(
-                        valLang !== 'ru'
-                            ? 'Please select a valid purchase date and time'
-                            : 'Укажите корректную дату и время покупки',
+                        window.t('ui_please_select_a_valid_purchase_date'),
                         'warning'
                     );
                     forms.receipt?.querySelector('[name="purchase_date"]')?.focus();
@@ -7382,18 +7360,14 @@ async function initBusinessPanel() {
                 const items = readItemRows();
                 if (items.length > 200) {
                     window.showToast(
-                        valLang !== 'ru'
-                            ? 'A receipt cannot contain more than 200 line items'
-                            : 'В одном чеке не может быть более 200 позиций',
+                        window.t('ui_a_receipt_cannot_contain_more_than'),
                         'warning'
                     );
                     return;
                 }
                 if (items.length === 0 || items.some(it => !it.itemName || it.qty <= 0 || it.warrantyMonths < 0 || Number.isNaN(it.warrantyMonths))) {
                     window.showToast(
-                        valLang !== 'ru'
-                            ? 'Fill in every line item (product, quantity)'
-                            : 'Заполните все позиции чека (товар, количество)',
+                        window.t('ui_fill_in_every_line_item_product'),
                         'warning'
                     );
                     return;
@@ -7462,74 +7436,31 @@ async function initBusinessPanel() {
                     const isUnauth = issueError?.context?.status === 401;
                     let code = null;
                     try { code = (await issueError.context.json())?.error; } catch (_) { /* no body */ }
-                    const errLang = (window.getValuonLang ? window.getValuonLang() : 'en');
-                    const isEn = errLang !== 'ru';
                     const resolvedCode = (isUnauth || code === 'unauthorized') ? 'unauthorized' : code;
                     const issueErrorMap = {
-                        unauthorized: {
-                            en: 'Session expired — please sign in again',
-                            ru: 'Сессия истекла — войдите заново',
-                            type: 'error',
-                        },
-                        forbidden: {
-                            en: 'You do not have permission to issue receipts for this shop',
-                            ru: 'Нет прав на выписку чеков для этого магазина',
-                            type: 'error',
-                        },
-                        shop_not_found: {
-                            en: 'Shop not found',
-                            ru: 'Магазин не найден',
-                            type: 'error',
-                        },
-                        invalid_purchase_date: {
-                            en: 'Purchase date cannot be in the future',
-                            ru: 'Дата покупки не может быть в будущем',
-                            type: 'warning',
-                        },
-                        invalid_payment_method: {
-                            en: 'Unsupported payment method',
-                            ru: 'Неподдерживаемый способ оплаты',
-                            type: 'warning',
-                        },
-                        no_items: {
-                            en: 'Add at least one item to the receipt',
-                            ru: 'Добавьте хотя бы одну позицию в чек',
-                            type: 'warning',
-                        },
-                        too_many_items: {
-                            en: 'Too many items in one receipt (max 200)',
-                            ru: 'Слишком много позиций в одном чеке (максимум 200)',
-                            type: 'warning',
-                        },
-                        validation_failed: {
-                            en: 'Check receipt fields (prices, quantities, warranty, customer contact)',
-                            ru: 'Проверьте поля чека (цены, количество, гарантию, контакт покупателя)',
-                            type: 'warning',
-                        },
-                        shop_key_missing: {
-                            en: 'Digital signature error — please contact support',
-                            ru: 'Ошибка криптоподписи — обратитесь в поддержку',
-                            type: 'error',
-                        },
-                        signing_failed: {
-                            en: 'Digital signature error — please contact support',
-                            ru: 'Ошибка криптоподписи — обратитесь в поддержку',
-                            type: 'error',
-                        },
+                        unauthorized: { key: 'issue_unauthorized', type: 'error' },
+                        forbidden: { key: 'issue_forbidden', type: 'error' },
+                        shop_not_found: { key: 'issue_shop_not_found', type: 'error' },
+                        invalid_purchase_date: { key: 'issue_invalid_purchase_date', type: 'warning' },
+                        invalid_payment_method: { key: 'issue_invalid_payment_method', type: 'warning' },
+                        no_items: { key: 'issue_no_items', type: 'warning' },
+                        too_many_items: { key: 'issue_too_many_items', type: 'warning' },
+                        validation_failed: { key: 'issue_validation_failed', type: 'warning' },
+                        shop_key_missing: { key: 'issue_shop_key_missing', type: 'error' },
+                        signing_failed: { key: 'issue_shop_key_missing', type: 'error' },
                     };
                     const mapped = resolvedCode ? issueErrorMap[resolvedCode] : null;
                     if (mapped) {
-                        window.showToast(isEn ? mapped.en : mapped.ru, mapped.type);
+                        window.showToast(window.t(mapped.key), mapped.type);
                     } else {
-                        window.showToast(isEn ? 'Receipt issue error' : 'Ошибка выписки чека', 'error');
+                        window.showToast(window.t('ui_receipt_issue_error'), 'error');
                     }
                     logError('biz:issueReceipt', issueError || code);
                     return;
                 }
 
-                const succLang = (window.getValuonLang ? window.getValuonLang() : 'en');
                 const receiptLabel = issued.receipt_number ? ` #RCP-${issued.receipt_number}` : '';
-                window.showToast(succLang !== 'ru' ? `Receipt${receiptLabel} issued!` : `Чек${receiptLabel} выписан!`, 'success');
+                window.showToast(window.t('issue_success', { label: receiptLabel }), 'success');
                 saveShopContactMode(contactMode);
                 resetPendingIssueKey();
                 clearDraft();
@@ -7591,8 +7522,7 @@ async function initBusinessPanel() {
                 await refreshDashboard(client, currentShop.id, stats, list);
             } catch (err) {
                 logError('biz:issueReceiptCatch', err);
-                const errLang = (window.getValuonLang ? window.getValuonLang() : 'en');
-                window.showToast(errLang !== 'ru' ? 'Error issuing receipt' : 'Ошибка выписки чека', 'error');
+                window.showToast(window.t('ui_error_issuing_receipt'), 'error');
             } finally {
                 issuingClose = false;
                 btn.disabled = false;
@@ -8608,7 +8538,7 @@ async function initBusinessPanel() {
                 }
             }
 
-            const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612231910');
+            const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612232015');
             const blob = buildXlsxBlob([
                 {
                     name: t.export_sheet_receipts || (currentLang !== 'ru' ? 'Receipts' : 'Чеки'),
@@ -8849,7 +8779,7 @@ async function initBusinessPanel() {
         }
 
         const buyerLine = [r.customer_email, r.customer_phone].filter(Boolean).join(' · ')
-            || (isRu ? 'Покупатель без контакта (QR)' : 'Walk-in customer (QR)');
+            || (window.t('ui_walk_in_customer'));
         if (inspectorEls.buyer) inspectorEls.buyer.textContent = buyerLine;
 
         // Hero + Meta grid
@@ -8862,8 +8792,8 @@ async function initBusinessPanel() {
                 : `<span class="biz-inspector-amount">${escapeHtml(fmtCur(grossVal))}</span>`;
 
         const taxParts = [];
-        if (Number.isFinite(netVal) && netVal > 0) taxParts.push(`${isRu ? 'Нетто' : 'Net'} ${fmtCur(netVal)}`);
-        if (Number.isFinite(vatVal) && vatVal > 0) taxParts.push(`${isRu ? 'НДС' : 'VAT'} ${fmtCur(vatVal)}`);
+        if (Number.isFinite(netVal) && netVal > 0) taxParts.push(`${window.t('csv_col_net')} ${fmtCur(netVal)}`);
+        if (Number.isFinite(vatVal) && vatVal > 0) taxParts.push(`${window.t('csv_col_vat')} ${fmtCur(vatVal)}`);
 
         const payMap = {
             card: t.pay_card || (isRu ? 'Карта' : 'Card'),
@@ -8873,10 +8803,10 @@ async function initBusinessPanel() {
             other: t.pay_other || (isRu ? 'Другое' : 'Other'),
         };
         const payLabel = payMap[r.payment_method] || r.payment_method || '—';
-        const registerLabel = r.pos_serial || (isRu ? 'Не указана' : 'Unassigned');
+        const registerLabel = r.pos_serial || (window.t('ui_not_specified'));
         const sigLabel = r.fiscal_hash
             ? `Ed25519 · ${String(r.fiscal_hash).slice(0, 8)}…`
-            : (isRu ? 'Без подписи' : 'Unsigned');
+            : (window.t('ui_unsigned'));
 
         const purchaseDt = r.purchase_date || r.created_at;
         const purchaseStr = purchaseDt
@@ -8909,13 +8839,13 @@ async function initBusinessPanel() {
                         const wDays = Math.trunc(Number(it.warranty_days) || 0);
                         const wMonths = Math.trunc(Number(it.warranty_months) || 0);
                         const wText = wDays > 0
-                            ? `${wDays} ${isRu ? 'дн.' : 'd'} ${isRu ? 'гарантия' : 'warranty'}`
+                            ? `${wDays} ${window.t('unit_d')} ${window.t('ui_warranty')}`
                             : wMonths > 0
-                                ? `${wMonths} ${isRu ? 'мес.' : 'mo'} ${isRu ? 'гарантия' : 'warranty'}`
-                                : (isRu ? 'Без гарантии' : 'No warranty');
+                                ? `${wMonths} ${window.t('unit_m')} ${window.t('ui_warranty')}`
+                                : (window.t('ledger_no_warranty'));
                         const sn = it.serial_number && String(it.serial_number).trim();
                         const snChip = sn
-                            ? `<button type="button" class="biz-inspector-serial-chip" data-copy-serial="${escapeHtml(sn)}" title="${escapeHtml(isRu ? 'Копировать S/N' : 'Copy S/N')}">S/N: ${escapeHtml(sn)}</button>`
+                            ? `<button type="button" class="biz-inspector-serial-chip" data-copy-serial="${escapeHtml(sn)}" title="${escapeHtml(window.t('ui_copy_s_n'))}">S/N: ${escapeHtml(sn)}</button>`
                             : '';
                         const svcTag = it.item_kind === 'service'
                             ? `<span class="service-kind-badge">${escapeHtml(t.kind_service || (isRu ? 'Услуга' : 'Service'))}</span>`
@@ -8957,32 +8887,32 @@ async function initBusinessPanel() {
                 : purchaseStr;
             events.push({
                 dot: 'is-success',
-                title: isRu ? 'Привязан к Valuon Wallet покупателя' : 'Linked to buyer Valuon Wallet',
+                title: window.t('ui_linked_to_buyer_valuon_wallet'),
                 meta: [claimedStr, r.customer_email || r.customer_phone].filter(Boolean).join(' · '),
             });
         } else if (!closed) {
             events.push({
                 dot: 'is-warning',
-                title: isRu ? 'Ожидает привязки покупателем' : 'Awaiting buyer QR / email claim',
-                meta: r.customer_email || r.customer_phone || (isRu ? 'По QR-коду' : 'Via QR code'),
+                title: window.t('ui_awaiting_buyer_qr_email_claim'),
+                meta: r.customer_email || r.customer_phone || (window.t('ui_via_qr')),
             });
         }
         if (r.fiscal_hash) {
             events.push({
                 dot: 'is-success',
-                title: isRu ? 'Подписан криптографически (Ed25519)' : 'Signed with Ed25519 registry key',
+                title: window.t('ui_signed_with_ed25519_registry_key'),
                 meta: `${purchaseStr} · ${String(r.fiscal_hash).slice(0, 14)}…`,
             });
         }
         events.push({
             dot: '',
-            title: isRu ? 'Чек выписан' : 'Receipt issued',
+            title: window.t('ui_receipt_issued'),
             meta: [purchaseStr, r.pos_serial ? `POS ${r.pos_serial}` : ''].filter(Boolean).join(' · '),
         });
 
         const timelineHtml = `
             <div>
-                <div class="biz-inspector-section-title">${escapeHtml(isRu ? 'История событий' : 'Event Timeline')}</div>
+                <div class="biz-inspector-section-title">${escapeHtml(window.t('ui_event_timeline'))}</div>
                 <div class="biz-inspector-timeline">
                     ${events.map((ev) => `
                         <div class="biz-tl-node">
@@ -9015,7 +8945,7 @@ async function initBusinessPanel() {
                             <div class="biz-inspector-meta-val is-mono">${escapeHtml(purchaseStr)}</div>
                         </div>
                         <div class="biz-inspector-meta-item">
-                            <div class="biz-inspector-meta-label">${escapeHtml(isRu ? 'Подпись' : 'Signature')}</div>
+                            <div class="biz-inspector-meta-label">${escapeHtml(window.t('ui_signature'))}</div>
                             <div class="biz-inspector-meta-val is-mono${r.fiscal_hash ? ' is-verified' : ''}">${escapeHtml(sigLabel)}</div>
                         </div>
                     </div>
@@ -9272,8 +9202,7 @@ async function initBusinessPanel() {
                 if (receipt && currentShop) {
                     await handleDownloadBizPdf(dlBtn, receipt, currentShop);
                 } else {
-                    const errLang = (window.getValuonLang ? window.getValuonLang() : 'en');
-                    window.showToast(errLang !== 'ru' ? 'Receipt data not found' : 'Не удалось найти данные чека', 'error');
+                    window.showToast(window.t('ui_receipt_data_not_found'), 'error');
                 }
                 return;
             }
@@ -9542,7 +9471,7 @@ async function initBusinessPanel() {
             const span = btn.querySelector('span');
             if (span) {
                 span.textContent = isLoadingMoreReceipts
-                    ? (lang !== 'ru' ? 'Loading…' : 'Загрузка…')
+                    ? (window.t('ui_loading'))
                     : (t.load_more_receipts || (lang !== 'ru' ? 'Load more' : 'Загрузить ещё'));
             }
         }
@@ -9851,13 +9780,12 @@ async function initBusinessPanel() {
             renderShopOnboarding();
         } catch (e) {
             logError('biz:refreshDashboard', e);
-            const refreshLang = (window.getValuonLang ? window.getValuonLang() : 'en');
-            window.showToast(refreshLang !== 'ru' ? 'Failed to update data. Try again later.' : 'Не удалось обновить данные. Попробуйте позже.', 'error');
+            window.showToast(window.t('ui_failed_to_update_data_try_again'), 'error');
             if (statsEl.total) statsEl.total.textContent = '—';
             if (statsEl.pending) statsEl.pending.textContent = '—';
             if (statsEl.revenue) statsEl.revenue.textContent = '—';
             if (statsEl.avgReceipt) statsEl.avgReceipt.textContent = '—';
-            listEl.grid.innerHTML = `<p style="text-align:center;color:var(--text-muted);padding:2rem;">${refreshLang !== 'ru' ? 'Data load error' : 'Ошибка загрузки данных'}</p>`;
+            listEl.grid.innerHTML = `<p style="text-align:center;color:var(--text-muted);padding:2rem;">${window.t('ui_data_load_error')}</p>`;
         }
     }
 
@@ -10084,7 +10012,7 @@ async function initBusinessPanel() {
         if (nextBtn) nextBtn.disabled = chartPeriodOffset >= 0;
         if (todayBtn) {
             todayBtn.classList.toggle('is-hidden', chartPeriodOffset >= 0);
-            todayBtn.textContent = lang === 'ru' ? 'Сегодня' : 'Today';
+            todayBtn.textContent = window.t('filter_period_today');
         }
     }
 
@@ -10101,9 +10029,9 @@ async function initBusinessPanel() {
 
     function getPeriodCompareLabel(period, lang) {
         const isRu = lang === 'ru';
-        if (period === 'week') return isRu ? 'к прошл. неделе' : 'vs prev. week';
-        if (period === 'year') return isRu ? 'к прошл. году' : 'vs prev. year';
-        return isRu ? 'к прошл. месяцу' : 'vs prev. month';
+        if (period === 'week') return window.t('ui_vs_prev_week');
+        if (period === 'year') return window.t('ui_vs_prev_year');
+        return window.t('ui_vs_prev_month');
     }
 
     function createHeaderScrubPlugin(totalElId, subElId, defaultTotalText, defaultSubText, formatVal) {
@@ -10173,9 +10101,9 @@ async function initBusinessPanel() {
         const isRu = lang === 'ru';
         const nextPeriod = period === 'week' ? 'month' : (period === 'month' ? 'year' : null);
         const switchLabel = nextPeriod === 'month'
-            ? (isRu ? 'Показать за месяц →' : 'View this month →')
+            ? (window.t('ui_view_this_month'))
             : nextPeriod === 'year'
-                ? (isRu ? 'Показать за год →' : 'View this year →')
+                ? (window.t('ui_view_this_year'))
                 : '';
         const switchBtnHtml = nextPeriod
             ? `<button type="button" class="chart-empty-switch-btn" data-switch-period="${nextPeriod}">${escapeHtml(switchLabel)}</button>`
@@ -10370,7 +10298,7 @@ async function initBusinessPanel() {
 
         if (Array.isArray(aggregated.prevData) && aggregated.prevData.length === aggregated.data.length && aggregated.prevData.some(v => v > 0)) {
             datasets.push({
-                label: lang === 'ru' ? 'Прошлый период' : 'Previous period',
+                label: window.t('ui_previous_period'),
                 data: aggregated.prevData,
                 borderColor: isDark ? 'rgba(148, 163, 184, 0.34)' : 'rgba(100, 116, 139, 0.32)',
                 borderDash: [4, 4],
@@ -10705,7 +10633,7 @@ async function initBusinessPanel() {
         const periodLabelText = document.getElementById('analytics-period')?.textContent || (lang === 'ru' ? 'Текущий период' : 'Current period');
         if (swatchEl) swatchEl.style.background = metricMeta.color;
         if (currLblEl) currLblEl.textContent = `${metricMeta.label} · ${periodLabelText}`;
-        if (prevLblEl) prevLblEl.textContent = lang === 'ru' ? 'Прошлый период' : 'Previous period';
+        if (prevLblEl) prevLblEl.textContent = window.t('ui_previous_period');
         const hasPrev = Array.isArray(activeData.prevData) && activeData.prevData.length === activeData.data.length && activeData.prevData.some((v) => v > 0);
         if (prevWrapEl) prevWrapEl.style.display = hasPrev ? '' : 'none';
 
@@ -10770,7 +10698,7 @@ async function initBusinessPanel() {
 
         if (hasPrev) {
             datasets.push({
-                label: lang === 'ru' ? 'Прошлый период' : 'Previous period',
+                label: window.t('ui_previous_period'),
                 data: activeData.prevData,
                 borderColor: isDark ? 'rgba(148, 163, 184, 0.36)' : 'rgba(100, 116, 139, 0.34)',
                 borderDash: [4, 4],
@@ -11114,11 +11042,9 @@ async function initBusinessPanel() {
             const titleEl = document.getElementById('analytics-zero-title');
             const descEl = document.getElementById('analytics-zero-desc');
             const ctaLbl = document.getElementById('analytics-zero-cta-label');
-            if (titleEl) titleEl.textContent = isRu ? 'Здесь появится аналитика продаж' : 'Sales analytics will appear here';
-            if (descEl) descEl.textContent = isRu
-                ? 'Выпишите первый цифровой чек — графики выручки, топ товаров и способы оплаты обновятся автоматически.'
-                : 'Issue your first digital receipt — revenue charts, top products, and payment breakdowns will update automatically.';
-            if (ctaLbl) ctaLbl.textContent = isRu ? 'Выписать первый чек' : 'Issue First Receipt';
+            if (titleEl) titleEl.textContent = window.t('ui_sales_analytics_will_appear_here');
+            if (descEl) descEl.textContent = window.t('ui_issue_your_first_digital_receipt_revenue');
+            if (ctaLbl) ctaLbl.textContent = window.t('ui_issue_first_receipt');
         }
         return !hasAnyReceipts;
     }

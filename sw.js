@@ -1,5 +1,5 @@
 // Valuon Service Worker — Stage 1 (App Shell + Static Cache + Offline Fallback + Web Push)
-const CACHE_VERSION = 'valuon-static-202612231910';
+const CACHE_VERSION = 'valuon-static-202612232015';
 const ASSET_VERSION = CACHE_VERSION.replace(/^valuon-static-/, '');
 const OFFLINE_URL = '/offline.html';
 
@@ -14,6 +14,8 @@ const CACHEABLE_NAV_PATHS = new Set([
     '/verify.html',
     '/docs',
     '/docs.html',
+    '/repair-shops',
+    '/repair-shops.html',
     '/about',
     '/about.html',
     '/privacy',
@@ -36,6 +38,19 @@ function isCacheableNavPath(pathname) {
 
 const PRECACHE_URLS = [
     OFFLINE_URL,
+    '/dashboard',
+    ...['en', 'ru', 'et', 'de', 'fr', 'es'].map(lang => '/i18n/' + lang + '/dashboard.json?v=' + ASSET_VERSION),
+    '/repair-shops',
+    ...['ru', 'et', 'de', 'fr', 'es'].map(lang => '/' + lang + '/repair-shops'),
+    ...['dashboard', 'custom-select', 'custom-datepicker'].map(name => '/css/' + name + '.css?v=' + ASSET_VERSION),
+    ...[
+        'icons', 'devices', 'custom-select', 'custom-datepicker', 'currencies', 'rotating-loader',
+        'dashboard-auth', 'dashboard-items', 'dashboard-notifications', 'dashboard-nav',
+        'animations', 'cookie-banner', 'supabase-client', 'security', 'telegram-miniapp',
+        'offline-cache', 'read-pages', 'modal-a11y', 'phone-utils', 'push-helper',
+        'segmented-indicator', 'ui-effects', 'warranty-utils', 'receipts', 'dashboard-settings',
+    ].map(name => '/js/' + name + '.js?v=' + ASSET_VERSION),
+    'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.111.0/+esm',
     '/index.html',
     '/manifest.webmanifest',
     '/assets/icons/icon-192.png',
@@ -183,7 +198,7 @@ self.addEventListener('fetch', (event) => {
     // Cache pinned @supabase/supabase-js and qrcode-generator CDN bundles so offline dashboard & QR modal work cleanly
     if (
         url.origin === 'https://cdn.jsdelivr.net'
-        && (url.pathname.startsWith('/npm/@supabase/supabase-js@') || url.pathname.startsWith('/npm/qrcode-generator@'))
+        && (url.pathname.startsWith('/npm/@supabase/') || url.pathname.startsWith('/npm/qrcode-generator@'))
     ) {
         event.respondWith(
             caches.open(CACHE_VERSION).then(async (cache) => {
@@ -210,7 +225,8 @@ self.addEventListener('fetch', (event) => {
     // HTML navigations: Network-First; cache only allowlisted public pages by pathname (no query strings)
     if (req.mode === 'navigate') {
         const canCacheNav = isCacheableNavPath(url.pathname);
-        const navCacheKey = url.pathname === '/' ? '/index.html' : url.pathname;
+        const navCacheKey = url.pathname === '/' ? '/index.html'
+            : url.pathname.replace(/(\/(?:dashboard|repair-shops))(?:\.html|\/)$/, '$1');
         event.respondWith(
             fetch(req)
                 .then((res) => {

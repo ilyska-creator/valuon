@@ -1,12 +1,13 @@
-import { requireAuth, setupLogout, getCurrentProfile } from './dashboard-auth.js?v=202612231910';
-import { escapeHtml, logError, copyTextToClipboard, setButtonSuccess, clearButtonSuccess } from './security.js?v=202612231910';
-import { refreshNotifBadge } from './dashboard-notifications.js?v=202612231910';
-import { attachModalA11y } from './modal-a11y.js?v=202612231910';
-import { calculateDaysLeft, isNoWarranty, parseLocalDate, getWarrantyTotalDays } from './warranty-utils.js?v=202612231910';
-import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612231910';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612231910';
-import { collapseAndRemove, haptic, morphCopyButton, pulseHighlight, attachSheetSwipeToDismiss, animateInspectorDrum } from './ui-effects.js?v=202612231910';
-import { saveOfflineSnapshot, loadOfflineSnapshot, showSnapshotStatus } from './offline-cache.js?v=202612231910';
+import { readPages } from './read-pages.js?v=202612232015';
+import { requireAuth, setupLogout, getCurrentProfile } from './dashboard-auth.js?v=202612232015';
+import { escapeHtml, logError, copyTextToClipboard, setButtonSuccess, clearButtonSuccess } from './security.js?v=202612232015';
+import { refreshNotifBadge } from './dashboard-notifications.js?v=202612232015';
+import { attachModalA11y } from './modal-a11y.js?v=202612232015';
+import { calculateDaysLeft, isNoWarranty, parseLocalDate, getWarrantyTotalDays } from './warranty-utils.js?v=202612232015';
+import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612232015';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612232015';
+import { collapseAndRemove, haptic, morphCopyButton, pulseHighlight, attachSheetSwipeToDismiss, animateInspectorDrum } from './ui-effects.js?v=202612232015';
+import { saveOfflineSnapshot, loadOfflineSnapshot, showSnapshotStatus } from './offline-cache.js?v=202612232015';
 
 let currentClient = null;
 let currentUserId = null;
@@ -73,9 +74,9 @@ let isHandlingItemsLangChange = false;
 function formatProgressLabel(t, lang, progressTextKey, daysLeft) {
     let text = t?.[progressTextKey] || '';
     if (!text) {
-        if (progressTextKey === 'days_left') text = lang === 'ru' ? 'Осталось {count} дней' : '{count} days left';
-        else if (progressTextKey === 'warranty_expires_today') text = lang === 'ru' ? 'Истекает сегодня' : 'Expires today';
-        else text = lang === 'ru' ? 'Гарантия истекла' : 'Warranty expired';
+        if (progressTextKey === 'days_left') text = window.t('days_left');
+        else if (progressTextKey === 'warranty_expires_today') text = window.t('warranty_expires_today');
+        else text = window.t('warranty_expired_text');
     }
     if (daysLeft > 0) {
         const count = Math.trunc(daysLeft);
@@ -753,7 +754,7 @@ async function openLinkedPersonalReceipt(itemId, btn) {
     iconSlot.innerHTML = '<i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i>';
 
     try {
-        const { openPersonalReceiptViewer } = await import('./receipts.js?v=202612231910');
+        const { openPersonalReceiptViewer } = await import('./receipts.js?v=202612232015');
         await openPersonalReceiptViewer(receipt, currentClient);
     } catch (e) {
         logError('items:openLinkedReceipt', e);
@@ -819,7 +820,7 @@ async function downloadVerifiedReceiptPDF(receiptId, btn) {
     iconSlot.innerHTML = '<i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i>';
 
     try {
-        const { ensurePdfLibsLoaded, downloadReceiptPDF } = await import('./receipt-generator.js?v=202612231910');
+        const { ensurePdfLibsLoaded, downloadReceiptPDF } = await import('./receipt-generator.js?v=202612232015');
         await ensurePdfLibsLoaded();
         let receipt = verifiedReceiptPdfCache.get(String(receiptId));
 
@@ -887,9 +888,7 @@ async function downloadVerifiedReceiptPDF(receiptId, btn) {
     } catch (e) {
         logError('items:downloadVerifiedReceipt', e);
         showToast(
-            lang === 'ru'
-                ? 'Генератор PDF пока недоступен'
-                : 'PDF generator is not available yet',
+            window.t('ui_pdf_generator_is_not_available_yet'),
             'error'
         );
     } finally {
@@ -926,21 +925,21 @@ async function loadItems(userId, client, { silent = false } = {}) {
     let receiptLinksRes;
     try {
         [itemsRes, receiptsRes, receiptLinksRes] = await Promise.all([
-            client
+            readPages(options => client
                 .from('items')
-                .select('*')
+                .select('*', options)
                 .eq('user_id', userId)
-                .order('created_at', { ascending: false }),
-            client
+                .order('created_at', { ascending: false })),
+            readPages(options => client
                 .from('receipts')
-                .select('id, item_id, file_url, file_path, file_type, receipt_name, attachments, created_at')
+                .select('id, item_id, file_url, file_path, file_type, receipt_name, attachments, created_at', options)
                 .eq('user_id', userId)
                 .not('item_id', 'is', null)
-                .order('created_at', { ascending: false }),
-            client
+                .order('created_at', { ascending: false })),
+            readPages(options => client
                 .from('receipt_item_links')
-                .select('item_id, receipt_id, receipts(id, item_id, file_url, file_path, file_type, receipt_name, attachments, created_at)')
-                .eq('user_id', userId)
+                .select('item_id, receipt_id, receipts(id, item_id, file_url, file_path, file_type, receipt_name, attachments, created_at)', options)
+                .eq('user_id', userId), 'item_id')
         ]);
     } catch (netErr) {
         itemsRes = { data: null, error: netErr };
@@ -968,8 +967,7 @@ async function loadItems(userId, client, { silent = false } = {}) {
             return;
         }
         logError('items:load', error);
-        const loadLang = (window.getValuonLang ? window.getValuonLang() : 'en');
-        grid.innerHTML = '<p class="empty-state error">' + (loadLang !== 'ru' ? 'Data load error.' : 'Ошибка загрузки данных.') + '</p>';
+        grid.innerHTML = '<p class="empty-state error">' + (window.t('ui_data_load_error')) + '</p>';
         return;
     }
 
@@ -1303,7 +1301,7 @@ function renderItems(items, opts = {}) {
                 await copyTextToClipboard(serial);
                 morphCopyButton(btn, 1500);
                 showToast(
-                    lang === 'ru' ? `Серийный номер скопирован: ${serial}` : `Serial number copied: ${serial}`,
+                    window.t('receipt_msg_copied', { n: serial }),
                     'success'
                 );
             } catch (_) { /* ignore clipboard errors */ }
@@ -1333,7 +1331,7 @@ function renderItems(items, opts = {}) {
                 return;
             }
             try {
-                const { downloadICS } = await import('./calendar-export.js?v=202612231910');
+                const { downloadICS } = await import('./calendar-export.js?v=202612232015');
                 downloadICS(item);
             } catch (err) {
                 logError('items:calendarImport', err);
@@ -1530,13 +1528,12 @@ function renderVerifiedItems(receipts, t, opts = {}) {
 
         const itemName = escapeHtml(item.item_name || (t.item_name_unknown || 'Товар'));
         const isSvc = item.item_kind === 'service';
-        const svcLang = (window.getValuonLang ? window.getValuonLang() : 'en');
-        const svcBadgeHtml = isSvc ? `<span class="service-kind-badge">${escapeHtml(svcLang !== 'ru' ? 'Service' : 'Услуга')}</span>` : '';
+        const svcBadgeHtml = isSvc ? `<span class="service-kind-badge">${escapeHtml(window.t('pass_label_service'))}</span>` : '';
         const itemQty = Math.max(1, parseInt(item.qty, 10) || 1);
         const qtyBadgeHtml = itemQty > 1 ? `<span class="item-qty-badge">×${itemQty}</span>` : '';
 
         const verifiedLabel = escapeHtml(t.verified_badge || 'Confirmed');
-        const qrPassLabel = escapeHtml(lang === 'ru' ? 'QR-билет' : 'QR Pass');
+        const qrPassLabel = escapeHtml(window.t('pass_label_qr_pass'));
         const qrQuickButtonHtml = item.receipt_id ? `
                     <div class="mine-item-actions-wrap verified-actions-wrap">
                         <div class="mine-item-actions verified-actions">
@@ -1609,7 +1606,7 @@ function renderVerifiedItems(receipts, t, opts = {}) {
                 return;
             }
             try {
-                const { downloadICS } = await import('./calendar-export.js?v=202612231910');
+                const { downloadICS } = await import('./calendar-export.js?v=202612232015');
                 downloadICS(item);
             } catch (err) {
                 logError('items:calendarImport', err);
@@ -1691,7 +1688,7 @@ function prewarmQrPassLibs() {
         if (typeof window.__valuonLoadReceipts === 'function') {
             window.__valuonLoadReceipts().catch(() => {});
         }
-        import('./receipt-generator.js?v=202612231910')
+        import('./receipt-generator.js?v=202612232015')
             .then((m) => m.ensureQrLibLoaded?.())
             .catch(() => {});
     };
@@ -1739,7 +1736,7 @@ function renderItemPassInspectorContent(kind, item) {
     const t = window.dashboardTranslations?.[lang] || window.dashboardTranslations?.en || {};
     const isVerified = kind === 'verified';
 
-    const name = isVerified ? (item.item_name || item.name || (isRu ? 'Товар' : 'Item')) : (item.name || '');
+    const name = isVerified ? (item.item_name || item.name || (window.t('ui_product'))) : (item.name || '');
     const subtitle = isVerified
         ? (item.shop_name || '—')
         : ([item.brand, item.store_name].filter(Boolean).join(' · ') || (t.brand_not_specified || ''));
@@ -1753,8 +1750,8 @@ function renderItemPassInspectorContent(kind, item) {
 
     if (els.icon) els.icon.innerHTML = `<i class="fa-solid ${iconClass}" aria-hidden="true"></i>`;
     const rcpRaw = isVerified && item.receipt_number ? `#RCP-${String(item.receipt_number).replace(/^#/, '').replace(/^RCP-/i, '')}` : '';
-    if (els.title) els.title.textContent = rcpRaw || (isVerified ? (isRu ? 'Подтверждённая вещь' : 'Verified Item') : (isRu ? 'Моя вещь' : 'My Item'));
-    if (els.sub) els.sub.textContent = isVerified ? (isRu ? 'Подтверждено Ed25519' : 'Ed25519 Verified') : (subtitle || (isRu ? 'Личный архив' : 'Personal Vault'));
+    if (els.title) els.title.textContent = rcpRaw || (isVerified ? (window.t('ui_verified_item')) : (window.t('ui_my_item')));
+    if (els.sub) els.sub.textContent = isVerified ? (window.t('pass_label_ed25519_verified')) : (subtitle || (window.t('ui_personal_vault')));
 
     const priceVal = parseFloat(isVerified ? item.gross_total : item.price);
     const currency = item.currency || userDefaultCurrency || 'EUR';
@@ -1809,9 +1806,9 @@ function renderItemPassInspectorContent(kind, item) {
                     <span class="sig-ios-sub">${escapeHtml(t.stat_serial || 'IMEI / Serial No.')}</span>
                     <span class="sig-ios-title" style="font-family:var(--font-mono);font-size:13px;">${escapeHtml(serial)}</span>
                 </div>
-                <button type="button" class="sig-copy-num-btn" id="pass-copy-serial-btn" title="${escapeHtml(isRu ? 'Копировать' : 'Copy')}">
+                <button type="button" class="sig-copy-num-btn" id="pass-copy-serial-btn" title="${escapeHtml(window.t('btn_copy_id'))}">
                     <i class="fa-regular fa-copy" aria-hidden="true"></i>
-                    <span>${escapeHtml(isRu ? 'Копировать' : 'Copy')}</span>
+                    <span>${escapeHtml(window.t('btn_copy_id'))}</span>
                 </button>
             </div>
         </div>` : '';
@@ -1823,12 +1820,12 @@ function renderItemPassInspectorContent(kind, item) {
         const qty = Math.max(1, parseInt(item.qty, 10) || 1);
         if (qty > 1) metaFields.push({ label: t.stat_qty || (isRu ? 'Кол-во' : 'Qty'), value: `×${qty}` });
         metaFields.push({
-            label: isRu ? 'Тип' : 'Type',
-            value: item.item_kind === 'service' ? (isRu ? 'Услуга' : 'Service') : (isRu ? 'Товар' : 'Product'),
+            label: window.t('ui_type'),
+            value: item.item_kind === 'service' ? (window.t('pass_label_service')) : (window.t('ui_product')),
         });
         if (item.purchase_date) metaFields.push({ label: t.stat_date || (isRu ? 'Дата покупки' : 'Purchase Date'), value: startDateStr });
     } else {
-        if (item.brand) metaFields.push({ label: isRu ? 'Бренд' : 'Brand', value: item.brand });
+        if (item.brand) metaFields.push({ label: window.t('label_brand'), value: item.brand });
         if (item.store_name) metaFields.push({ label: t.stat_store || (isRu ? 'Магазин' : 'Store'), value: item.store_name });
         if (item.location) metaFields.push({ label: t.stat_location || (isRu ? 'Место' : 'Location'), value: item.location });
         if (item.purchase_date) metaFields.push({ label: t.stat_date || (isRu ? 'Дата покупки' : 'Purchase Date'), value: startDateStr });
@@ -1836,7 +1833,7 @@ function renderItemPassInspectorContent(kind, item) {
 
     const rcpRowHtml = rcpRaw ? `
         <div class="sig-ios-row">
-            <span class="sig-ios-sub">${isRu ? 'Номер чека' : 'Receipt #'}</span>
+            <span class="sig-ios-sub">${window.t('ui_receipt')}</span>
             <button type="button" class="sig-copy-num-btn" id="pass-copy-rcp-btn">
                 <span>${escapeHtml(rcpRaw)}</span>
                 <i class="fa-regular fa-copy" aria-hidden="true"></i>
@@ -1865,7 +1862,7 @@ function renderItemPassInspectorContent(kind, item) {
             <div class="pass-terms-box">
                 <div class="pass-terms-title">
                     <i class="fa-solid fa-file-shield" aria-hidden="true"></i>
-                    <span>${escapeHtml(isRu ? 'Условия гарантии магазина' : 'Store Warranty Terms')}</span>
+                    <span>${escapeHtml(window.t('pass_label_store_warranty_terms'))}</span>
                 </div>
                 <div class="pass-terms-text">${escapeHtml(terms)}</div>
                 ${contacts ? `<div class="pass-terms-contact">${escapeHtml(contacts)}</div>` : ''}
@@ -1881,7 +1878,7 @@ function renderItemPassInspectorContent(kind, item) {
         const qrBtn = item.receipt_id ? `
             <button type="button" class="sig-act-btn is-primary" id="pass-qr-btn">
                 <span class="sig-act-circle"><i class="fa-solid fa-qrcode" aria-hidden="true"></i></span>
-                <span class="sig-act-label">${escapeHtml(isRu ? 'QR-билет' : 'QR Pass')}</span>
+                <span class="sig-act-label">${escapeHtml(window.t('pass_label_qr_pass'))}</span>
             </button>` : '';
         const pdfBtn = item.receipt_id ? `
             <button type="button" class="sig-act-btn" id="pass-pdf-btn">
@@ -1891,7 +1888,7 @@ function renderItemPassInspectorContent(kind, item) {
         const calBtn = canCal ? `
             <button type="button" class="sig-act-btn" id="pass-cal-btn">
                 <span class="sig-act-circle"><i class="fa-regular fa-calendar-plus" aria-hidden="true"></i></span>
-                <span class="sig-act-label">${escapeHtml(isRu ? 'Календарь' : 'Calendar')}</span>
+                <span class="sig-act-label">${escapeHtml(window.t('ui_calendar'))}</span>
             </button>` : '';
         quickActionsHtml = (qrBtn || pdfBtn || calBtn) ? `<div class="sig-quick-actions">${qrBtn}${pdfBtn}${calBtn}</div>` : '';
     } else {
@@ -1904,12 +1901,12 @@ function renderItemPassInspectorContent(kind, item) {
         const linkedBtn = hasLinkedReceipt ? `
             <button type="button" class="sig-act-btn" id="pass-linked-receipt-btn">
                 <span class="sig-act-circle"><i class="fa-solid fa-receipt" aria-hidden="true"></i></span>
-                <span class="sig-act-label">${escapeHtml(isRu ? 'Чек' : 'Receipt')}</span>
+                <span class="sig-act-label">${escapeHtml(window.t('ui_receipt_label'))}</span>
             </button>` : '';
         const calBtn = canCal ? `
             <button type="button" class="sig-act-btn" id="pass-cal-btn">
                 <span class="sig-act-circle"><i class="fa-regular fa-calendar-plus" aria-hidden="true"></i></span>
-                <span class="sig-act-label">${escapeHtml(isRu ? 'Календарь' : 'Calendar')}</span>
+                <span class="sig-act-label">${escapeHtml(window.t('ui_calendar'))}</span>
             </button>` : '';
         const delBtn = `
             <button type="button" class="sig-act-btn is-danger" id="pass-delete-btn">
@@ -1976,7 +1973,7 @@ function renderItemPassInspectorContent(kind, item) {
 
     els.body?.querySelector('#pass-cal-btn')?.addEventListener('click', async () => {
         try {
-            const { downloadICS } = await import('./calendar-export.js?v=202612231910');
+            const { downloadICS } = await import('./calendar-export.js?v=202612232015');
             downloadICS(item);
         } catch (err) {
             logError('pass:calendarImport', err);
@@ -2159,27 +2156,27 @@ async function loadVerifiedItems(userEmail, client, { silent = false } = {}) {
         const buyerOrFilter = buildBuyerReceiptOrFilter({ userId: currentUserId, email: userEmail, phone: userPhone });
 
         res = buyerOrFilter
-            ? await client
+            ? await readPages(options => client
                 .from('business_receipts')
-                .select('id, shop_id, receipt_number, short_code, fiscal_hash, gross_total, currency, lifecycle_status, purchase_date, shop_name, receipt_items(id, item_name, item_kind, serial_number, qty, refunded_qty, gross_total, currency, warranty_months, warranty_days, warranty_end_date, category)')
+                .select('id, shop_id, receipt_number, short_code, fiscal_hash, gross_total, currency, lifecycle_status, purchase_date, shop_name, receipt_items(id, item_name, item_kind, serial_number, qty, refunded_qty, gross_total, currency, warranty_months, warranty_days, warranty_end_date, category)', options)
                 .or(buyerOrFilter)
-                .order('purchase_date', { ascending: false })
+                .order('purchase_date', { ascending: false }))
             : { data: [], error: null };
 
         if (res.error && res.error.code === '42703' && userEmail) {
-            res = await client
+            res = await readPages(options => client
                 .from('business_receipts')
-                .select('id, shop_id, receipt_number, short_code, fiscal_hash, gross_total, currency, lifecycle_status, purchase_date, shop_name, receipt_items(id, item_name, item_kind, serial_number, qty, refunded_qty, gross_total, currency, warranty_months, warranty_days, warranty_end_date, category)')
+                .select('id, shop_id, receipt_number, short_code, fiscal_hash, gross_total, currency, lifecycle_status, purchase_date, shop_name, receipt_items(id, item_name, item_kind, serial_number, qty, refunded_qty, gross_total, currency, warranty_months, warranty_days, warranty_end_date, category)', options)
                 .eq('customer_email', userEmail)
-                .order('purchase_date', { ascending: false });
+                .order('purchase_date', { ascending: false }));
         }
 
         if (res.error && res.error.code === '42703' && userEmail) {
-            res = await client
+            res = await readPages(options => client
                 .from('business_receipts')
-                .select('id, purchase_date, shop_name, receipt_items(id, item_name, qty, gross_total, currency, warranty_months, warranty_end_date, category)')
+                .select('id, purchase_date, shop_name, receipt_items(id, item_name, qty, gross_total, currency, warranty_months, warranty_end_date, category)', options)
                 .eq('customer_email', userEmail)
-                .order('purchase_date', { ascending: false });
+                .order('purchase_date', { ascending: false }));
         }
     } catch (netErr) {
         res = { data: null, error: netErr };
@@ -2204,8 +2201,7 @@ async function loadVerifiedItems(userEmail, client, { silent = false } = {}) {
 
     if (error) {
         logError('items:loadVerified', error);
-        const loadLang = (window.getValuonLang ? window.getValuonLang() : 'en');
-        grid.innerHTML = `<p class="empty-state error">${loadLang !== 'ru' ? 'Data load error.' : 'Ошибка загрузки данных.'}</p>`;
+        grid.innerHTML = `<p class="empty-state error">${window.t('ui_data_load_error')}</p>`;
         return;
     }
 
@@ -2480,7 +2476,7 @@ async function persistCalendarPromoDismissed({ showHintToast = false } = {}) {
         if (active.length === 0) return 0;
         let exported = 0;
         try {
-            const { downloadAllICS } = await import('./calendar-export.js?v=202612231910');
+            const { downloadAllICS } = await import('./calendar-export.js?v=202612232015');
             exported = downloadAllICS(active);
         } catch (err) {
             logError('items:calendarAllImport', err);
@@ -2540,9 +2536,7 @@ function showPwaAhaBanner(itemName) {
     const title = isRu
         ? `Напомнить о гарантии на «${safeName}»?`
         : `Get warranty alerts for “${safeName}”?`;
-    const sub = isRu
-        ? 'Установите Valuon на экран «Домой» для пуш-уведомлений или добавьте напоминание в календарь. Установить можно и позже в Настройках → Приложение.'
-        : 'Install Valuon to your Home Screen for push reminders, or add to Apple/Google Calendar. You can also install later in Settings → App.';
+    const sub = window.t('ui_install_valuon_to_your_home_screen');
 
     const banner = document.createElement('div');
     banner.id = 'pwa-aha-banner';
@@ -2558,13 +2552,13 @@ function showPwaAhaBanner(itemName) {
         <div class="pwa-aha-actions">
             <button type="button" class="btn btn-primary btn-sm" data-aha-install>
                 <i class="fa-solid fa-mobile-screen-button" aria-hidden="true"></i>
-                <span>${isRu ? 'Установить' : 'Install app'}</span>
+                <span>${window.t('ui_install_app')}</span>
             </button>
             <button type="button" class="btn btn-outline btn-sm" data-aha-cal>
                 <i class="fa-regular fa-calendar-plus" aria-hidden="true"></i>
-                <span>${isRu ? 'В календарь' : 'Calendar'}</span>
+                <span>${window.t('ui_calendar')}</span>
             </button>
-            <button type="button" class="notif-pwa-link-btn" data-aha-later>${isRu ? 'Позже' : 'Later'}</button>
+            <button type="button" class="notif-pwa-link-btn" data-aha-later>${window.t('ui_later')}</button>
         </div>`;
 
     banner.querySelector('[data-aha-install]')?.addEventListener('click', () => {
@@ -2838,7 +2832,7 @@ function setupEditModal(client, userId) {
 
             if (error) throw error;
 
-            setButtonSuccess(btn, lang === 'ru' ? 'Готово' : 'Done');
+            setButtonSuccess(btn, window.t('ui_done'));
             showToast(t.msg_item_updated || 'Item updated', 'success');
             pendingReload = true;
             window.dispatchEvent(new CustomEvent('valuon:items-updated', { detail: { action: 'update', itemId } }));
@@ -3081,7 +3075,7 @@ function setupModal(client, userId) {
 
             if (error) throw error;
 
-            setButtonSuccess(btn, lang === 'ru' ? 'Готово' : 'Done');
+            setButtonSuccess(btn, window.t('ui_done'));
 
             showToast(t.msg_item_added || 'Товар добавлен', 'success');
             pendingReloadUserId = userId;
