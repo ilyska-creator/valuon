@@ -1,18 +1,18 @@
-import { requireAuth } from './dashboard-auth.js?v=202612231840';
+import { requireAuth } from './dashboard-auth.js?v=202612231847';
 let _receiptGenMod = null;
 let _receiptGenPromise = null;
 function loadReceiptGenerator() {
     if (_receiptGenMod) return Promise.resolve(_receiptGenMod);
     if (!_receiptGenPromise) {
-        _receiptGenPromise = import('./receipt-generator.js?v=202612231840').then((mod) => {
+        _receiptGenPromise = import('./receipt-generator.js?v=202612231847').then((mod) => {
             _receiptGenMod = mod;
             return mod;
         });
     }
     return _receiptGenPromise;
 }
-import { escapeHtml, logError, pluralRu, copyTextToClipboard } from './security.js?v=202612231840';
-import { attachModalA11y } from './modal-a11y.js?v=202612231840';
+import { escapeHtml, logError, pluralRu, copyTextToClipboard } from './security.js?v=202612231847';
+import { attachModalA11y } from './modal-a11y.js?v=202612231847';
 import {
     normalizePhone,
     splitPhone,
@@ -26,10 +26,10 @@ import {
     escapeIlikePattern,
     quotePostgrestLiteral,
     fetchCurrentUserPhone
-} from './phone-utils.js?v=202612231840';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612231840';
-import { parseLocalDate } from './warranty-utils.js?v=202612231840';
-import { haptic, morphCopyButton, openQrFullscreen, attachHoldToConfirm, bindDelegatedHoldToConfirm, attachSheetSwipeToDismiss } from './ui-effects.js?v=202612231840';
+} from './phone-utils.js?v=202612231847';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612231847';
+import { parseLocalDate } from './warranty-utils.js?v=202612231847';
+import { haptic, morphCopyButton, openQrFullscreen, attachHoldToConfirm, bindDelegatedHoldToConfirm, attachSheetSwipeToDismiss } from './ui-effects.js?v=202612231847';
 
 const round2 = (v) => Math.round((v + Number.EPSILON) * 100) / 100;
 
@@ -94,6 +94,8 @@ async function initBusinessPanel() {
     const receiptsPageCache = new Map();
     let receiptsChartInstance = null;
     let revenueChartInstance = null;
+    let unifiedChartInstance = null;
+    let activeAnalyticsMetric = 'revenue';
     let chartLibPromise = null;
     let chartPeriod = 'week';
     let chartPeriodOffset = 0;
@@ -4433,7 +4435,7 @@ async function initBusinessPanel() {
     document.getElementById('open-file-import-catalog-btn')?.addEventListener('click', async () => {
         if (!currentShop || !currentClient) return;
         try {
-            const { openCatalogFileImportModal } = await import('./catalog-import.js?v=202612231840');
+            const { openCatalogFileImportModal } = await import('./catalog-import.js?v=202612231847');
             openCatalogFileImportModal({
                 getShop: () => currentShop,
                 getClient: () => currentClient,
@@ -8606,7 +8608,7 @@ async function initBusinessPanel() {
                 }
             }
 
-            const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612231840');
+            const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612231847');
             const blob = buildXlsxBlob([
                 {
                     name: t.export_sheet_receipts || (currentLang !== 'ru' ? 'Receipts' : 'Чеки'),
@@ -10538,6 +10540,289 @@ async function initBusinessPanel() {
         updateChangeBadge('change-revenue', aggregated.change);
     }
 
+    function aggregateRefundsDualPeriod(receipts, period) {
+        const lang = (window.getValuonLang ? window.getValuonLang() : 'en');
+        const now = getAnalyticsRefDate(period, chartPeriodOffset);
+        const cal = getCalendarPeriod(period, now);
+        const isYear = period === 'year';
+
+        const cur = isYear
+            ? buildMonthMap(now.getFullYear(), lang)
+            : buildDayMap(cal.currentStart, cal.currentEnd, lang);
+        const prev = isYear
+            ? buildMonthMap(now.getFullYear() - 1, lang)
+            : buildDayMap(cal.previousStart, cal.previousEnd, lang);
+
+        const bucketMode = isYear ? 'month' : 'day';
+        const fillRefunds = (list, groups, daysMap) => {
+            (list || []).forEach((r) => {
+                if (!r) return;
+                const status = String(r.status || '').toLowerCase();
+                let refAmt = parseFloat(r.refunded_amount);
+                if (!Number.isFinite(refAmt) || refAmt <= 0) {
+                    if (status === 'refunded') refAmt = parseFloat(r.gross_total) || 0;
+                    else return;
+                }
+                const rawDate = r.status_changed_at || r.purchase_date || r.created_at;
+                if (!rawDate) return;
+                const d = new Date(rawDate);
+                if (Number.isNaN(d.getTime())) return;
+                const key = bucketMode === 'month'
+                    ? `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
+                    : `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+                const target = groups[key] || (daysMap && daysMap[key]);
+                if (target) {
+                    target.total = (Number(target.total) || 0) + refAmt;
+                    target.count = (Number(target.count) || 0) + 1;
+                }
+            });
+        };
+
+        fillRefunds(receipts, cur.groups, cur.daysMap);
+        fillRefunds(receipts, prev.groups, prev.daysMap);
+
+        const curSeries = extractSeries(cur.groups, 'revenue');
+        const prevSeries = extractSeries(prev.groups, 'revenue');
+        const curSum = curSeries.data.reduce((s, v) => s + (Number(v) || 0), 0);
+        const prevSum = prevSeries.data.reduce((s, v) => s + (Number(v) || 0), 0);
+        const abs = curSum - prevSum;
+        const pct = prevSum > 0 ? ((curSum - prevSum) / prevSum) * 100 : (curSum > 0 ? 100 : 0);
+
+        return {
+            labels: curSeries.labels,
+            data: curSeries.data,
+            prevData: prevSeries.data.some((v) => v > 0) ? prevSeries.data : null,
+            total: curSum,
+            change: { absolute: parseFloat(abs.toFixed(2)), percent: parseFloat(pct.toFixed(1)) },
+        };
+    }
+
+    function computeUnifiedAnalyticsMetrics(period) {
+        const list = getActiveAnalyticsReceipts(period);
+        const rev = aggregateDualPeriod('revenue', list, period);
+        const cnt = aggregateDualPeriod('count', list, period);
+        const ref = aggregateRefundsDualPeriod(list, period);
+
+        const revSum = rev.data.reduce((s, v) => s + (Number(v) || 0), 0);
+        const cntSum = cnt.data.reduce((s, v) => s + (Number(v) || 0), 0);
+        const avgTotal = cntSum > 0 ? revSum / cntSum : 0;
+
+        const serverAnalytics = activeAnalytics(period);
+        const prevRevData = Array.isArray(rev.prevData) ? rev.prevData : [];
+        const prevCntData = Array.isArray(cnt.prevData) ? cnt.prevData : [];
+        const prevRevSum = (serverAnalytics && typeof serverAnalytics.prev_total === 'number')
+            ? serverAnalytics.prev_total
+            : prevRevData.reduce((s, v) => s + (Number(v) || 0), 0);
+        const prevCntSum = (serverAnalytics && typeof serverAnalytics.prev_count === 'number')
+            ? serverAnalytics.prev_count
+            : prevCntData.reduce((s, v) => s + (Number(v) || 0), 0);
+        const prevAvgTotal = prevCntSum > 0 ? prevRevSum / prevCntSum : 0;
+
+        const avgData = rev.data.map((rVal, i) => {
+            const cVal = Number(cnt.data[i]) || 0;
+            return cVal > 0 ? parseFloat(((Number(rVal) || 0) / cVal).toFixed(2)) : 0;
+        });
+        const prevAvgRaw = prevRevData.length === rev.data.length && prevCntData.length === rev.data.length
+            ? prevRevData.map((rVal, i) => {
+                const cVal = Number(prevCntData[i]) || 0;
+                return cVal > 0 ? parseFloat(((Number(rVal) || 0) / cVal).toFixed(2)) : 0;
+            })
+            : null;
+        const prevAvgData = prevAvgRaw && prevAvgRaw.some((v) => v > 0) ? prevAvgRaw : null;
+        const avgPct = prevAvgTotal > 0 ? ((avgTotal - prevAvgTotal) / prevAvgTotal) * 100 : (avgTotal > 0 ? 100 : 0);
+
+        return {
+            revenue: { ...rev, total: revSum },
+            count: { ...cnt, total: cntSum },
+            avg: {
+                labels: rev.labels,
+                data: avgData,
+                prevData: prevAvgData,
+                total: avgTotal,
+                change: {
+                    absolute: parseFloat((avgTotal - prevAvgTotal).toFixed(2)),
+                    percent: parseFloat(avgPct.toFixed(1)),
+                },
+            },
+            refunds: ref,
+        };
+    }
+
+    function updateUnifiedKpiStrip(metrics, period, lang) {
+        const currency = currentShop?.currency || 'EUR';
+        const subText = getPeriodCompareLabel(period, lang);
+        const fmt = (v) => window.formatCurrency(Number(v) || 0, currency, lang);
+
+        const setKpi = (key, formattedVal, change, invertGood = false) => {
+            const valEl = document.getElementById(`kpi-val-${key}`);
+            const subEl = document.getElementById(`kpi-sub-${key}`);
+            if (valEl) valEl.textContent = formattedVal;
+            if (subEl) subEl.textContent = subText;
+            const badgeEl = document.getElementById(`kpi-delta-${key}`);
+            if (badgeEl) {
+                const abs = Number(change?.absolute) || 0;
+                const pct = Number(change?.percent) || 0;
+                badgeEl.classList.remove('up', 'down');
+                if (abs === 0 && pct === 0) {
+                    badgeEl.textContent = '—';
+                } else {
+                    const isUpTrend = pct > 0 || (pct === 0 && abs > 0);
+                    const isGood = invertGood ? !isUpTrend : isUpTrend;
+                    const arrow = isUpTrend ? '▲' : '▼';
+                    badgeEl.textContent = `${arrow} ${pct >= 0 ? '+' : ''}${pct}%`;
+                    badgeEl.classList.add(isGood ? 'up' : 'down');
+                }
+            }
+        };
+
+        setKpi('revenue', fmt(metrics.revenue.total), metrics.revenue.change, false);
+        setKpi('count', String(Math.round(metrics.count.total)), metrics.count.change, false);
+        setKpi('avg', fmt(metrics.avg.total), metrics.avg.change, false);
+        setKpi('refunds', fmt(metrics.refunds.total), metrics.refunds.change, true);
+    }
+
+    function renderUnifiedAnalyticsChart(period) {
+        const lang = (window.getValuonLang ? window.getValuonLang() : (window.businessCurrentLang || 'en'));
+        const bt = window.businessTranslations || {};
+        const t = bt[lang] || bt.en || {};
+        const metrics = computeUnifiedAnalyticsMetrics(period);
+        updateUnifiedKpiStrip(metrics, period, lang);
+
+        const activeData = metrics[activeAnalyticsMetric] || metrics.revenue;
+        const metricMeta = {
+            revenue: { color: '#10b981', rgba: '16, 185, 129', isCurrency: true, label: t.chart_sub_revenue || (lang === 'ru' ? 'Выручка' : 'Revenue') },
+            count: { color: '#3b82f6', rgba: '59, 130, 246', isCurrency: false, label: t.chart_sub_receipts || (lang === 'ru' ? 'Продажи' : 'Sales') },
+            avg: { color: '#8b5cf6', rgba: '139, 92, 246', isCurrency: true, label: t.avg_receipt_label || (lang === 'ru' ? 'Средний чек' : 'Avg Receipt') },
+            refunds: { color: '#f59e0b', rgba: '245, 158, 11', isCurrency: true, label: t.ledger_summary_refunded || (lang === 'ru' ? 'Возвраты' : 'Refunded') },
+        }[activeAnalyticsMetric] || { color: '#10b981', rgba: '16, 185, 129', isCurrency: true, label: 'Revenue' };
+
+        const swatchEl = document.getElementById('unified-legend-swatch');
+        const currLblEl = document.getElementById('unified-legend-curr');
+        const prevLblEl = document.getElementById('unified-legend-prev');
+        const prevWrapEl = document.getElementById('unified-legend-prev-wrap');
+        const periodLabelText = document.getElementById('analytics-period')?.textContent || (lang === 'ru' ? 'Текущий период' : 'Current period');
+        if (swatchEl) swatchEl.style.background = metricMeta.color;
+        if (currLblEl) currLblEl.textContent = `${metricMeta.label} · ${periodLabelText}`;
+        if (prevLblEl) prevLblEl.textContent = lang === 'ru' ? 'Прошлый период' : 'Previous period';
+        const hasPrev = Array.isArray(activeData.prevData) && activeData.prevData.length === activeData.data.length && activeData.prevData.some((v) => v > 0);
+        if (prevWrapEl) prevWrapEl.style.display = hasPrev ? '' : 'none';
+
+        if (!window.Chart) return;
+        const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+        const colors = getChartColors(isDark);
+        const context = getChartContext('unified-analytics-chart', '#unified-chart-wrapper');
+        if (!context) return;
+
+        const hasData = activeData.data.some((v) => v > 0) || hasPrev;
+        if (!hasData) {
+            showChartEmpty(
+                'unified-analytics-chart',
+                '#unified-chart-wrapper',
+                () => unifiedChartInstance,
+                t['chart_empty_' + period] || t.chart_empty || (lang === 'ru' ? 'За этот период данных нет' : 'No data in this period'),
+                period
+            );
+            unifiedChartInstance = null;
+            return;
+        }
+
+        if (unifiedChartInstance) {
+            unifiedChartInstance.destroy();
+            unifiedChartInstance = null;
+        }
+
+        const currency = currentShop?.currency || 'EUR';
+        const opts = buildCommonChartOptions(period, colors, t, lang);
+        if (metricMeta.isCurrency) {
+            opts.scales.y.ticks.callback = (v) => formatCompactCurrency(v);
+        } else {
+            opts.scales.y.ticks.stepSize = 1;
+            opts.scales.y.ticks.precision = 0;
+        }
+        opts.plugins.tooltip.callbacks = {
+            label: (ctx) => {
+                const val = Number(ctx.parsed.y) || 0;
+                const formatted = metricMeta.isCurrency
+                    ? window.formatCurrency(val, currency, lang)
+                    : String(Math.round(val));
+                return `${ctx.dataset.label}: ${formatted}`;
+            },
+        };
+
+        const datasets = [{
+            label: metricMeta.label,
+            data: activeData.data,
+            borderColor: metricMeta.color,
+            backgroundColor: `rgba(${metricMeta.rgba}, 0.16)`,
+            borderWidth: 2.3,
+            pointRadius: 0,
+            pointHoverRadius: 5.5,
+            pointHitRadius: 18,
+            pointBackgroundColor: metricMeta.color,
+            pointBorderColor: isDark ? '#111317' : '#ffffff',
+            pointBorderWidth: 2.5,
+            cubicInterpolationMode: 'monotone',
+            tension: 0.32,
+            fill: true,
+        }];
+
+        if (hasPrev) {
+            datasets.push({
+                label: lang === 'ru' ? 'Прошлый период' : 'Previous period',
+                data: activeData.prevData,
+                borderColor: isDark ? 'rgba(148, 163, 184, 0.36)' : 'rgba(100, 116, 139, 0.34)',
+                borderDash: [4, 4],
+                borderWidth: 1.6,
+                pointRadius: 0,
+                pointHoverRadius: 3.5,
+                pointHitRadius: 14,
+                pointBackgroundColor: isDark ? '#94a3b8' : '#64748b',
+                pointBorderWidth: 0,
+                cubicInterpolationMode: 'monotone',
+                tension: 0.32,
+                fill: false,
+            });
+        }
+
+        const unifiedFillPlugin = {
+            id: 'unifiedMetricFill',
+            beforeDraw: (chart) => {
+                const { ctx, chartArea } = chart;
+                if (!chartArea) return;
+                const grad = ctx.createLinearGradient(0, chartArea.top, 0, chartArea.bottom);
+                grad.addColorStop(0, `rgba(${metricMeta.rgba}, ${isDark ? 0.24 : 0.18})`);
+                grad.addColorStop(1, `rgba(${metricMeta.rgba}, 0.0)`);
+                chart.data.datasets[0].backgroundColor = grad;
+            },
+        };
+
+        try {
+            unifiedChartInstance = new Chart(context.ctx, {
+                type: 'line',
+                data: { labels: activeData.labels, datasets },
+                options: opts,
+                plugins: [unifiedFillPlugin, crosshairPlugin],
+            });
+        } catch (e) {
+            logError('biz:unifiedChart', e);
+        }
+    }
+
+    document.getElementById('biz-analytics-kpis')?.addEventListener('click', (e) => {
+        const tab = e.target.closest('.biz-kpi-tab[data-metric]');
+        if (!tab) return;
+        const nextMetric = tab.dataset.metric;
+        if (!nextMetric || nextMetric === activeAnalyticsMetric) return;
+        haptic('light');
+        activeAnalyticsMetric = nextMetric;
+        document.querySelectorAll('#biz-analytics-kpis .biz-kpi-tab').forEach((btn) => {
+            const active = btn.dataset.metric === nextMetric;
+            btn.classList.toggle('is-active', active);
+            btn.setAttribute('aria-selected', active ? 'true' : 'false');
+        });
+        renderUnifiedAnalyticsChart(chartPeriod);
+    });
+
     function ensureChartLibLoaded() {
         if (window.Chart) return Promise.resolve();
         if (!chartLibPromise) {
@@ -10862,15 +11147,14 @@ async function initBusinessPanel() {
         if (syncAnalyticsZeroState()) return;
         renderAnalyticsInsights(chartPeriod);
         if (!window.Chart) {
+            renderUnifiedAnalyticsChart(chartPeriod);
             ensureChartLibLoaded().then(() => {
                 if (!activeAnalytics(chartPeriod)) return;
-                renderReceiptChart(chartPeriod);
-                renderRevenueChart(chartPeriod);
+                renderUnifiedAnalyticsChart(chartPeriod);
             }).catch(() => {});
             return;
         }
-        renderReceiptChart(chartPeriod);
-        renderRevenueChart(chartPeriod);
+        renderUnifiedAnalyticsChart(chartPeriod);
     }
 
 

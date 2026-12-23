@@ -9414,6 +9414,7 @@ mark.search-hit {
 
 .chart-section.is-analytics-loading .chart-wrapper,
 .chart-section.is-analytics-loading .chart-change-badge,
+.chart-section.is-analytics-loading .biz-kpi-tab-val,
 .chart-section.is-analytics-loading .insight-card-body,
 .chart-section.is-analytics-loading .insight-refund-pill {
     opacity: 0.35;
@@ -12437,5 +12438,197 @@ mark.search-hit {
 
     .ecom-wp-plugin-btn {
         justify-content: center;
+    }
+}
+
+/* ================================================================
+   Unified Stripe-style Business Analytics (KPI tabs + 1 wide chart)
+   ================================================================ */
+.biz-unified-body {
+    display: flex;
+    flex-direction: column;
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    background: var(--card-bg);
+    overflow: hidden;
+    margin-bottom: 18px;
+}
+
+.biz-analytics-kpis {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    border-bottom: 1px solid var(--border);
+}
+
+.biz-kpi-tab {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 5px;
+    padding: 16px 18px;
+    background: transparent;
+    border: none;
+    border-right: 1px solid var(--border);
+    text-align: left;
+    cursor: pointer;
+    color: var(--text-main);
+    font-family: inherit;
+    transition: background-color 0.16s ease;
+    min-width: 0;
+}
+
+.biz-kpi-tab:last-child {
+    border-right: none;
+}
+
+.biz-kpi-tab:hover {
+    background: color-mix(in srgb, var(--text-main) 3%, transparent);
+}
+
+.biz-kpi-tab::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: var(--metric-color, var(--primary));
+    transform: scaleX(0);
+    transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.biz-kpi-tab.is-active {
+    background: color-mix(in srgb, var(--metric-color, var(--primary)) 5%, transparent);
+}
+
+.biz-kpi-tab.is-active::after {
+    transform: scaleX(1);
+}
+
+.biz-kpi-tab-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12.5px;
+    font-weight: 500;
+    color: var(--text-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 100%;
+}
+
+.biz-kpi-tab.is-active .biz-kpi-tab-label {
+    color: var(--text-main);
+    font-weight: 600;
+}
+
+.biz-kpi-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--metric-color, var(--primary));
+    opacity: 0.45;
+    flex-shrink: 0;
+    transition: opacity 0.16s ease, transform 0.16s ease;
+}
+
+.biz-kpi-tab.is-active .biz-kpi-dot {
+    opacity: 1;
+    transform: scale(1.18);
+}
+
+.biz-kpi-tab-val {
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: -0.025em;
+    line-height: 1.15;
+    font-variant-numeric: tabular-nums;
+    color: var(--text-main);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 100%;
+}
+
+.biz-kpi-tab-meta {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+    min-height: 20px;
+}
+
+.biz-kpi-tab-sub {
+    font-size: 11px;
+    color: var(--text-muted);
+    white-space: nowrap;
+}
+
+.biz-unified-chart-box {
+    padding: 16px 18px 18px;
+}
+
+.biz-unified-legend {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin-bottom: 12px;
+    font-size: 12px;
+    color: var(--text-muted);
+}
+
+.biz-legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+}
+
+.biz-legend-swatch {
+    width: 16px;
+    height: 2.5px;
+    border-radius: 2px;
+    background: #10b981;
+}
+
+.biz-legend-swatch.is-dashed {
+    height: 0;
+    background: none;
+    border-top: 2px dashed var(--text-muted);
+    opacity: 0.65;
+}
+
+.biz-unified-chart-wrap {
+    min-height: 0;
+    height: 250px;
+    position: relative;
+}
+
+@media (max-width: 780px) {
+    .biz-analytics-kpis {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .biz-kpi-tab:nth-child(2) {
+        border-right: none;
+    }
+
+    .biz-kpi-tab:nth-child(1),
+    .biz-kpi-tab:nth-child(2) {
+        border-bottom: 1px solid var(--border);
+    }
+
+    .biz-kpi-tab {
+        padding: 14px;
+    }
+
+    .biz-kpi-tab-val {
+        font-size: 19px;
+    }
+
+    .biz-unified-chart-wrap {
+        height: 210px;
     }
 }
