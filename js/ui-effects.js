@@ -142,23 +142,39 @@ export function collapseAndRemove(el, onDone) {
     }, 230);
 }
 
+function replaceBtnIcon(btn, className) {
+    const cur = btn.querySelector('i, svg.v-icon');
+    if (!cur) return;
+    const next = document.createElement('i');
+    next.className = className;
+    next.setAttribute('aria-hidden', 'true');
+    cur.replaceWith(next);
+}
+
 export function morphCopyButton(btn, duration = 1500) {
     if (!btn) return;
     haptic(10);
-    const icon = btn.querySelector('i');
-    if (icon) {
+    const cur = btn.querySelector('i, svg.v-icon');
+    if (cur) {
         if (!btn.dataset.origIconClass) {
-            btn.dataset.origIconClass = icon.className;
+            const raw = (cur.getAttribute('class') || '').split(/\s+/).filter((c) => c && c !== 'v-icon');
+            const hasFa = raw.some((c) => c.startsWith('fa-'));
+            btn.dataset.origIconClass = hasFa ? raw.join(' ') : ['fa-regular', 'fa-copy', ...raw].join(' ');
+            const extra = raw.filter((c) => !c.startsWith('fa-')).join(' ');
+            btn.dataset.extraIconClass = extra;
         }
-        icon.className = 'fa-solid fa-check';
+        const checkClass = btn.dataset.extraIconClass
+            ? `fa-solid fa-check ${btn.dataset.extraIconClass}`
+            : 'fa-solid fa-check';
+        replaceBtnIcon(btn, checkClass);
     }
     btn.classList.add('is-copied');
     if (btn._copyResetTimer) clearTimeout(btn._copyResetTimer);
     btn._copyResetTimer = setTimeout(() => {
         btn._copyResetTimer = null;
         btn.classList.remove('is-copied');
-        if (icon && btn.dataset.origIconClass) {
-            icon.className = btn.dataset.origIconClass;
+        if (btn.dataset.origIconClass) {
+            replaceBtnIcon(btn, btn.dataset.origIconClass);
         }
     }, duration);
 }

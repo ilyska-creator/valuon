@@ -1,9 +1,9 @@
-import { supabase, SUPABASE_URL } from './supabase-client.js?v=202612231331';
-import { logError, copyTextToClipboard, executeTurnstileOnDemand, clearTurnstileOnDemand, preloadTurnstileScript } from './security.js?v=202612231331';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612231331';
-import { morphCopyButton, haptic, attachWindowFileDrop } from './ui-effects.js?v=202612231331';
-import { mountGoogleGsi } from './google-gsi.js?v=202612231331';
-import './telegram-miniapp.js?v=202612231331';
+import { supabase, SUPABASE_URL } from './supabase-client.js?v=202612231336';
+import { logError, copyTextToClipboard, executeTurnstileOnDemand, clearTurnstileOnDemand, preloadTurnstileScript } from './security.js?v=202612231336';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612231336';
+import { morphCopyButton, haptic, attachWindowFileDrop } from './ui-effects.js?v=202612231336';
+import { mountGoogleGsi } from './google-gsi.js?v=202612231336';
+import './telegram-miniapp.js?v=202612231336';
 
 const verifyTabsWrap = document.querySelector('.verify-tabs');
 const verifyTabIndicatorEl = document.getElementById('verify-tab-indicator');
@@ -187,15 +187,8 @@ cryptoCopySigBtn?.addEventListener('click', async () => {
     if (!lastVerifiedSig) return;
     try {
         await copyTextToClipboard(lastVerifiedSig);
-        haptic(10);
-        const icon = cryptoCopySigBtn.querySelector('i');
-        cryptoCopySigBtn.classList.add('is-copied');
-        if (icon) icon.className = 'fa-solid fa-check';
+        morphCopyButton(cryptoCopySigBtn, 1600);
         window.showToast?.(window.t('crypto_sig_copied') || 'Signature copied', 'success');
-        setTimeout(() => {
-            cryptoCopySigBtn.classList.remove('is-copied');
-            if (icon) icon.className = 'fa-regular fa-copy';
-        }, 1600);
     } catch (_) { /* ignore clipboard failure */ }
 });
 

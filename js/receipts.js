@@ -1,12 +1,12 @@
-import { requireAuth, setupLogout, getCurrentProfile } from './dashboard-auth.js?v=202612231331';
-import { escapeHtml, logError, pluralRu, copyTextToClipboard } from './security.js?v=202612231331';
-import { attachModalA11y } from './modal-a11y.js?v=202612231331';
-import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612231331';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612231331';
-import { parseLocalDate } from './warranty-utils.js?v=202612231331';
-import { collapseAndRemove, haptic, pulseHighlight, openQrFullscreen, attachWindowFileDrop } from './ui-effects.js?v=202612231331';
-import { isTelegramMiniApp, downloadFileInMiniApp } from './telegram-miniapp.js?v=202612231331';
-import { saveOfflineSnapshot, loadOfflineSnapshot } from './offline-cache.js?v=202612231331';
+import { requireAuth, setupLogout, getCurrentProfile } from './dashboard-auth.js?v=202612231336';
+import { escapeHtml, logError, pluralRu, copyTextToClipboard } from './security.js?v=202612231336';
+import { attachModalA11y } from './modal-a11y.js?v=202612231336';
+import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612231336';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612231336';
+import { parseLocalDate } from './warranty-utils.js?v=202612231336';
+import { collapseAndRemove, haptic, morphCopyButton, pulseHighlight, openQrFullscreen, attachWindowFileDrop } from './ui-effects.js?v=202612231336';
+import { isTelegramMiniApp, downloadFileInMiniApp } from './telegram-miniapp.js?v=202612231336';
+import { saveOfflineSnapshot, loadOfflineSnapshot } from './offline-cache.js?v=202612231336';
 
 let pendingDeleteId = null;
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
@@ -1793,14 +1793,8 @@ function restoreListeners(client, userId) {
             const t = getT();
             try {
                 await copyTextToClipboard(activeBuyerQrData.fiscalHash);
-                const icon = btn.querySelector('i');
-                btn.classList.add('is-copied');
-                if (icon) icon.className = 'fa-solid fa-check';
+                morphCopyButton(btn, 1600);
                 showToast(t.buyer_qr_sig_copied || (getLang() === 'ru' ? 'Подпись скопирована' : 'Signature copied'), 'success');
-                setTimeout(() => {
-                    btn.classList.remove('is-copied');
-                    if (icon) icon.className = 'fa-regular fa-copy';
-                }, 1600);
             } catch (_) { /* ignore */ }
         });
 
@@ -1896,7 +1890,7 @@ function restoreListeners(client, userId) {
         document.documentElement.classList.add('modal-open');
 
         try {
-            const rg = await import('./receipt-generator.js?v=202612231331');
+            const rg = await import('./receipt-generator.js?v=202612231336');
             const qrPayload = verifyUrl || rg.buildQrPayload(receipt)?.data;
             if (qrPayload && imgEl) {
                 const renderQr = () => {
@@ -1925,7 +1919,7 @@ function restoreListeners(client, userId) {
             btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
             try {
                 const [{ ensurePdfLibsLoaded, downloadReceiptPDF }, userPhoneForPdf] = await Promise.all([
-                    import('./receipt-generator.js?v=202612231331'),
+                    import('./receipt-generator.js?v=202612231336'),
                     fetchCurrentUserPhone(client, userId),
                 ]);
                 const libsReadyPromise = ensurePdfLibsLoaded();
@@ -2824,7 +2818,7 @@ function createUploadModal(client, userId) {
         );
 
         try {
-            const ocrMod = await import('./receipt-ocr.js?v=202612231331');
+            const ocrMod = await import('./receipt-ocr.js?v=202612231336');
             ocrModRef = ocrMod;
             const { scanReceiptFile } = ocrMod;
             if (signal.aborted) return;
@@ -3562,7 +3556,7 @@ export async function highlightReceiptCard(receiptId) {
 
 // Warm up PDF generator libraries in idle time once receipts module loads (speeds up mobile PDF download)
 const warmPdfLibs = () => {
-    import('./receipt-generator.js?v=202612231331')
+    import('./receipt-generator.js?v=202612231336')
         .then((m) => m.ensurePdfLibsLoaded())
         .catch(() => {});
 };
