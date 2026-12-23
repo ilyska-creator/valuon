@@ -1,4 +1,6 @@
 {
+    "snapshot_status": "Los datos guardados pueden estar incompletos. Última sincronización {time}",
+    "receipt_page_error": "No se pudieron cargar los recibos. Inténtalo de nuevo.",
     "page_title": "Valuon — Panel",
     "meta_description": "Valuon — Panel. Gestiona tus garantías, controla tus recibos y recibe recordatorios de vencimiento.",
     "nav_items": "Mis artículos",

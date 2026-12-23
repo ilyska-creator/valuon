@@ -433,14 +433,21 @@ Deno.serve(async (req: Request) => {
       ? body.reason.trim().slice(0, 300)
       : (lifecycleAction === "void" ? "Voided via API" : "Refunded via API");
 
-    const { data: lcRes, error: lcErr } = await serviceClient.rpc("api_change_receipt_lifecycle", {
+    // Existing clients without an event ID retain the original lifecycle RPC.
+    const eventId = lifecycleAction === "refund" ? body.refund_event_id : undefined;
+    if (eventId !== undefined && (typeof eventId !== "string" || !IDEMPOTENCY_KEY_REGEX.test(eventId))) {
+      return json({ error: "invalid_refund_event_id" }, 400);
+    }
+    const args = {
       p_shop_id: auth.shopId,
       p_actor_id: auth.shop.owner_id,
       p_receipt_id: targetReceiptId,
-      p_action: lifecycleAction,
       p_reason: reason,
       p_items: Array.isArray(body.items) ? body.items : null,
-    });
+    };
+    const { data: lcRes, error: lcErr } = eventId
+      ? await serviceClient.rpc("api_refund_once", { ...args, p_event_id: eventId })
+      : await serviceClient.rpc("api_change_receipt_lifecycle", { ...args, p_action: lifecycleAction });
 
     if (lcErr) {
       const rawMsg = String(lcErr.message || "");

@@ -1,18 +1,18 @@
-import { requireAuth } from './dashboard-auth.js?v=202612231526';
+import { requireAuth } from './dashboard-auth.js?v=202612231551';
 let _receiptGenMod = null;
 let _receiptGenPromise = null;
 function loadReceiptGenerator() {
     if (_receiptGenMod) return Promise.resolve(_receiptGenMod);
     if (!_receiptGenPromise) {
-        _receiptGenPromise = import('./receipt-generator.js?v=202612231526').then((mod) => {
+        _receiptGenPromise = import('./receipt-generator.js?v=202612231551').then((mod) => {
             _receiptGenMod = mod;
             return mod;
         });
     }
     return _receiptGenPromise;
 }
-import { escapeHtml, logError, pluralRu, copyTextToClipboard } from './security.js?v=202612231526';
-import { attachModalA11y } from './modal-a11y.js?v=202612231526';
+import { escapeHtml, logError, pluralRu, copyTextToClipboard } from './security.js?v=202612231551';
+import { attachModalA11y } from './modal-a11y.js?v=202612231551';
 import {
     normalizePhone,
     splitPhone,
@@ -26,10 +26,10 @@ import {
     escapeIlikePattern,
     quotePostgrestLiteral,
     fetchCurrentUserPhone
-} from './phone-utils.js?v=202612231526';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612231526';
-import { parseLocalDate } from './warranty-utils.js?v=202612231526';
-import { haptic, morphCopyButton, openQrFullscreen, attachHoldToConfirm, bindDelegatedHoldToConfirm } from './ui-effects.js?v=202612231526';
+} from './phone-utils.js?v=202612231551';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612231551';
+import { parseLocalDate } from './warranty-utils.js?v=202612231551';
+import { haptic, morphCopyButton, openQrFullscreen, attachHoldToConfirm, bindDelegatedHoldToConfirm } from './ui-effects.js?v=202612231551';
 
 const round2 = (v) => Math.round((v + Number.EPSILON) * 100) / 100;
 
@@ -97,7 +97,7 @@ async function initBusinessPanel() {
     let chartLibPromise = null;
     let chartPeriod = 'week';
     let chartPeriodOffset = 0;
-    const offsetAnalyticsReceiptsCache = new Map();
+    const historicalAnalytics = new Map();
 
     function getAnalyticsRefDate(period, offset = chartPeriodOffset) {
         const now = new Date();
@@ -113,45 +113,18 @@ async function initBusinessPanel() {
         return new Date(now.getFullYear() + offset, 0, 1);
     }
 
-    function getOffsetReceiptsKey(shopId, period, offset) {
-        return `${shopId || ''}:${period}:${offset}`;
+    function analyticsCacheKey(shopId, period, offset) {
+        const ref = getAnalyticsRefDate(period, offset);
+        return `${shopId || ''}:${period}:${ref.toDateString()}`;
     }
 
-    async function fetchOffsetAnalyticsReceipts(sbClient, shopId, period, offset) {
-        if (!sbClient || !shopId || offset >= 0) return null;
-        const key = getOffsetReceiptsKey(shopId, period, offset);
-        if (offsetAnalyticsReceiptsCache.has(key)) return offsetAnalyticsReceiptsCache.get(key);
-        const refDate = getAnalyticsRefDate(period, offset);
-        const cal = getCalendarPeriod(period, refDate);
-        const fromIso = new Date(cal.previousStart.getFullYear(), cal.previousStart.getMonth(), cal.previousStart.getDate(), 0, 0, 0, 0).toISOString();
-        const toIso = new Date(cal.currentEnd.getFullYear(), cal.currentEnd.getMonth(), cal.currentEnd.getDate(), 23, 59, 59, 999).toISOString();
-        try {
-            const { data, error } = await sbClient
-                .from('business_receipts')
-                .select(RECEIPTS_SELECT_FULL)
-                .eq('shop_id', shopId)
-                .gte('purchase_date', fromIso)
-                .lte('purchase_date', toIso)
-                .order('purchase_date', { ascending: false })
-                .limit(1000);
-            if (!error && Array.isArray(data)) {
-                offsetAnalyticsReceiptsCache.set(key, data);
-                return data;
-            }
-        } catch (err) {
-            logError('biz:fetchOffsetAnalyticsReceipts', err);
-        }
-        return null;
+    function activeAnalytics(period) {
+        return chartPeriodOffset === 0 ? serverAnalyticsByPeriod[period]
+            : historicalAnalytics.get(analyticsCacheKey(currentShop?.id, period, chartPeriodOffset));
     }
 
-    function getActiveAnalyticsReceipts(period) {
-        if (chartPeriodOffset < 0 && currentShop?.id) {
-            const key = getOffsetReceiptsKey(currentShop.id, period, chartPeriodOffset);
-            if (offsetAnalyticsReceiptsCache.has(key)) {
-                return offsetAnalyticsReceiptsCache.get(key);
-            }
-        }
-        return currentReceiptsList || [];
+    function getActiveAnalyticsReceipts() {
+        return chartPeriodOffset === 0 ? currentReceiptsList || [] : [];
     }
 
     const crosshairPlugin = {
@@ -4460,7 +4433,7 @@ async function initBusinessPanel() {
     document.getElementById('open-file-import-catalog-btn')?.addEventListener('click', async () => {
         if (!currentShop || !currentClient) return;
         try {
-            const { openCatalogFileImportModal } = await import('./catalog-import.js?v=202612231526');
+            const { openCatalogFileImportModal } = await import('./catalog-import.js?v=202612231551');
             openCatalogFileImportModal({
                 getShop: () => currentShop,
                 getClient: () => currentClient,
@@ -8721,7 +8694,7 @@ async function initBusinessPanel() {
                 }
             }
 
-            const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612231526');
+            const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612231551');
             const blob = buildXlsxBlob([
                 {
                     name: t.export_sheet_receipts || (currentLang !== 'ru' ? 'Receipts' : 'Чеки'),
@@ -9413,16 +9386,20 @@ async function initBusinessPanel() {
         }
     }
 
-    async function fetchShopAnalytics(sbClient, shopId, period) {
+    async function fetchShopAnalytics(sbClient, shopId, period, offset = 0) {
+        const generation = serverAnalyticsByPeriod;
         if (!sbClient || !shopId) return null;
         try {
-            const { data, error } = await sbClient.rpc('get_shop_analytics', {
+            const { data, error } = await sbClient.rpc('get_shop_analytics_at', {
+                p_offset: offset,
                 p_shop_id: shopId,
                 p_period: period || 'week',
                 p_tz: getBrowserTimeZone(),
             });
-            if (error || !data) return null;
-            serverAnalyticsByPeriod[period || 'week'] = data;
+            if (error || !data?.buckets || !data?.prev_buckets || !data?.insights) return null;
+            if (generation !== serverAnalyticsByPeriod) return null;
+            if (offset === 0) serverAnalyticsByPeriod[period || 'week'] = data;
+            else historicalAnalytics.set(analyticsCacheKey(shopId, period, offset), data);
             return data;
         } catch (err) {
             logError('biz:getShopAnalytics', err);
@@ -9757,8 +9734,9 @@ async function initBusinessPanel() {
         }
         if (emptyMsg) emptyMsg.style.display = 'none';
 
+        // Rows already use the active locale. A page-wide translation emits
+        // business-lang-changed and rebuilds the charts on every search.
         renderReceiptCards(list, currentReceiptsList, { animateRows: !append && animateRows });
-        window.applyBusinessTranslations?.();
         updateLoadMoreUI();
         updateExportMenuState();
     }
@@ -9867,13 +9845,13 @@ async function initBusinessPanel() {
         document.getElementById('receipts-load-more-wrap')?.classList.add('is-hidden');
 
         serverAnalyticsByPeriod = {};
-        offsetAnalyticsReceiptsCache.clear();
+        historicalAnalytics.clear();
         receiptsPageCache.clear();
         const seq = ++receiptsQuerySeq;
 
         try {
             const [analytics, pageResult] = await Promise.all([
-                fetchShopAnalytics(client, shopId, chartPeriod),
+                fetchShopAnalytics(client, shopId, chartPeriod, chartPeriodOffset),
                 fetchReceiptsPage(client, shopId, {
                     offset: 0,
                     limit: RECEIPTS_PAGE_SIZE,
@@ -10305,7 +10283,7 @@ async function initBusinessPanel() {
         const cal = getCalendarPeriod(period, now);
         const isYear = period === 'year';
 
-        const serverAnalytics = chartPeriodOffset === 0 ? serverAnalyticsByPeriod?.[period] : null;
+        const serverAnalytics = activeAnalytics(period);
         if (serverAnalytics && typeof serverAnalytics === 'object') {
             const cur = isYear
                 ? buildMonthMap(now.getFullYear(), lang)
@@ -10332,15 +10310,14 @@ async function initBusinessPanel() {
                 percent: parseFloat(pct.toFixed(1)),
             };
             let prevSeriesData = null;
-            if (Array.isArray(receipts) && receipts.length > 0) {
-                const prevMap = isYear
-                    ? buildMonthMap(now.getFullYear() - 1, lang)
-                    : buildDayMap(cal.previousStart, cal.previousEnd, lang);
-                const fillFn = field === 'revenue' ? fillRevenueTotals : fillReceiptCounts;
-                fillFn(receipts, prevMap.groups, prevMap.daysMap, isYear ? 'month' : 'day');
-                const extractedPrev = extractSeries(prevMap.groups, field).data;
-                if (extractedPrev.some(v => v > 0)) prevSeriesData = extractedPrev;
+            const prevMap = isYear
+                ? buildMonthMap(now.getFullYear() - 1, lang)
+                : buildDayMap(cal.previousStart, cal.previousEnd, lang);
+            for (const [key, bucket] of Object.entries(serverAnalytics.prev_buckets)) {
+                if (prevMap.groups[key]) Object.assign(prevMap.groups[key], bucket);
             }
+            const previous = extractSeries(prevMap.groups, field).data;
+            if (previous.some(value => value > 0)) prevSeriesData = previous;
             return { labels: curSeries.labels, data: curSeries.data, prevData: prevSeriesData, change };
         }
 
@@ -10695,7 +10672,7 @@ async function initBusinessPanel() {
         };
         const unknownReg = t.insight_register_unknown || (lang === 'ru' ? 'Без кассы' : 'Unassigned');
 
-        const serverInsights = chartPeriodOffset === 0 ? (serverAnalyticsByPeriod[period]?.insights || null) : null;
+        const serverInsights = activeAnalytics(period)?.insights;
 
         let periodCount = 0;
         let grossIssued = 0;
@@ -10923,7 +10900,7 @@ async function initBusinessPanel() {
 
         const hasAnyReceipts = (Number(receiptsAllCount) || 0) > 0
             || (Array.isArray(currentReceiptsList) && currentReceiptsList.length > 0)
-            || Boolean(serverAnalyticsByPeriod?.[chartPeriod]?.total_count > 0);
+            || Boolean(activeAnalytics(chartPeriod)?.total_count > 0);
 
         zeroEl.classList.toggle('is-hidden', hasAnyReceipts);
         if (gridEl) gridEl.style.display = hasAnyReceipts ? '' : 'none';
@@ -10952,10 +10929,28 @@ async function initBusinessPanel() {
 
     function updateChart() {
         updatePeriodLabel('analytics-period', chartPeriod);
+        document.getElementById('analytics-retry')?.remove();
+        if (!activeAnalytics(chartPeriod)) {
+            const grid = document.getElementById('analytics-chart-grid');
+            for (const id of ['analytics-zero-state', 'analytics-chart-grid', 'analytics-insights-grid']) {
+                const el = document.getElementById(id);
+                if (el) el.style.display = 'none';
+            }
+            const retry = document.createElement('button');
+            retry.id = 'analytics-retry';
+            retry.type = 'button';
+            retry.className = 'btn-load-more';
+            retry.textContent = bizT().analytics_retry || 'Analytics unavailable. Retry';
+            retry.onclick = () => navigateAnalyticsOffset(chartPeriodOffset, true);
+            grid?.before(retry);
+            return;
+        }
+        document.getElementById('analytics-zero-state')?.style.removeProperty('display');
         if (syncAnalyticsZeroState()) return;
         renderAnalyticsInsights(chartPeriod);
         if (!window.Chart) {
             ensureChartLibLoaded().then(() => {
+                if (!activeAnalytics(chartPeriod)) return;
                 renderReceiptChart(chartPeriod);
                 renderRevenueChart(chartPeriod);
             }).catch(() => {});
@@ -10973,25 +10968,21 @@ async function initBusinessPanel() {
         activeClass: 'active'
     });
 
-    async function navigateAnalyticsOffset(nextOffset) {
+    async function navigateAnalyticsOffset(nextOffset, retry = false) {
         const clamped = Math.min(0, nextOffset);
-        if (clamped === chartPeriodOffset) return;
+        if (!retry && clamped === chartPeriodOffset) return;
         haptic('light');
         chartPeriodOffset = clamped;
         const seq = ++chartPeriodSeq;
-        if (chartPeriodOffset < 0 && currentClient && currentShop?.id) {
-            const key = getOffsetReceiptsKey(currentShop.id, chartPeriod, chartPeriodOffset);
-            if (!offsetAnalyticsReceiptsCache.has(key)) {
-                chartSectionEl?.classList.remove('is-analytics-entering');
-                chartSectionEl?.classList.add('is-analytics-loading');
-                try {
-                    await fetchOffsetAnalyticsReceipts(currentClient, currentShop.id, chartPeriod, chartPeriodOffset);
-                } finally {
-                    if (seq === chartPeriodSeq) chartSectionEl?.classList.remove('is-analytics-loading');
-                }
-            }
+        const retryBtn = document.getElementById('analytics-retry');
+        if (retryBtn) retryBtn.disabled = true;
+        if (!activeAnalytics(chartPeriod)) {
+            chartSectionEl?.classList.remove('is-analytics-entering');
+            chartSectionEl?.classList.add('is-analytics-loading');
+            await fetchShopAnalytics(currentClient, currentShop?.id, chartPeriod, clamped);
         }
         if (seq !== chartPeriodSeq) return;
+        chartSectionEl?.classList.remove('is-analytics-loading');
         updateChart();
     }
 
@@ -11022,6 +11013,7 @@ async function initBusinessPanel() {
             const nextPeriod = btn.dataset.period;
             chartPeriod = nextPeriod;
             chartPeriodOffset = 0;
+            chartSectionEl?.classList.remove('is-analytics-loading');
             const needsFetch = Boolean(currentClient && currentShop?.id && !serverAnalyticsByPeriod[nextPeriod]);
             if (needsFetch) {
                 chartSectionEl?.classList.remove('is-analytics-entering');

@@ -1,4 +1,6 @@
 {
+    "snapshot_status": "Salvestatud andmed võivad olla puudulikud. Viimane sünkroonimine {time}",
+    "receipt_page_error": "Tšekkide laadimine ebaõnnestus. Proovi uuesti.",
     "page_title": "Valuon — Töölaud",
     "meta_description": "Valuon — Töölaud. Halda oma garantiisid, jälgi kviitungeid ja saa aegumise meeldetuletusi.",
     "nav_items": "Minu esemed",

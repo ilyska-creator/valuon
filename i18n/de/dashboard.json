@@ -1,4 +1,6 @@
 {
+    "snapshot_status": "Gespeicherte Daten können unvollständig sein. Zuletzt synchronisiert am {time}",
+    "receipt_page_error": "Belege konnten nicht geladen werden. Bitte erneut versuchen.",
     "page_title": "Valuon — Dashboard",
     "meta_description": "Valuon — Dashboard. Verwalten Sie Ihre Garantien, verfolgen Sie Belege und erhalten Sie Ablauferinnerungen.",
     "nav_items": "Meine Artikel",

@@ -1,4 +1,5 @@
 {
+    "analytics_retry": "Analüütika laadimine ebaõnnestus. Proovi uuesti",
     "page_title": "Valuon — Äripaneel",
     "nav_items": "Minu esemed",
     "nav_receipts": "Kviitungid",

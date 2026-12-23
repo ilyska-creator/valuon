@@ -1,0 +1,46 @@
+-- Disposable database with the same auth.uid fixture as receipt-atomic.sql.
+BEGIN;
+DO $$
+DECLARE
+    shop uuid;
+    receipt uuid;
+    line uuid;
+    page jsonb;
+    second_page jsonb;
+    first_result jsonb;
+    request jsonb;
+BEGIN
+    INSERT INTO public.shops(owner_id,shop_name,tax_id,address) VALUES(auth.uid(),'Demo','TEST123','Demo') RETURNING id INTO shop;
+    INSERT INTO public.business_receipts(shop_id,net_total,vat_amount,gross_total,purchase_date)
+    SELECT shop,30,0,30,date_trunc('month',now() AT TIME ZONE 'UTC')-interval '2 days' FROM generate_series(1,1051);
+    INSERT INTO public.business_receipts(shop_id,net_total,vat_amount,gross_total,purchase_date)
+    VALUES(shop,30,0,30,date_trunc('month',now() AT TIME ZONE 'UTC')-interval '1 month 2 days') RETURNING id INTO receipt;
+    page := public.get_shop_analytics_at(shop,'month','UTC',-1);
+    ASSERT (page#>>'{insights,period_count}')::int = 1051;
+    ASSERT (page->>'prev_count')::int=1 AND (page->>'prev_total')::numeric=30;
+    ASSERT (SELECT sum((value->>'count')::int) FROM jsonb_each(page->'buckets'))=1051;
+    ASSERT (SELECT sum((value->>'count')::int) FROM jsonb_each(page->'prev_buckets'))=1;
+    INSERT INTO public.receipt_items(receipt_id,item_name,qty,unit_price,net_total,vat_amount,gross_total)
+    VALUES(receipt,'Widget',3,10,30,0,30) RETURNING id INTO line;
+    request := jsonb_build_array(jsonb_build_object('item_id',line,'qty',1));
+    first_result := public.api_refund_once(shop,auth.uid(),receipt,'return',request,'wc:1');
+    ASSERT public.api_refund_once(shop,auth.uid(),receipt,'return',request,'wc:1')=first_result||'{"idempotent_replay":true}'::jsonb;
+    ASSERT (SELECT refunded_qty FROM public.receipt_items WHERE id=line)=1;
+    PERFORM public.api_refund_once(shop,auth.uid(),receipt,'return',request,'wc:2');
+    ASSERT (SELECT refunded_qty FROM public.receipt_items WHERE id=line)=2;
+    INSERT INTO public.receipts(user_id,file_path,file_url,receipt_name,amount,created_at)
+    SELECT auth.uid(),'demo','demo','Example '||n,5,now() FROM generate_series(1,43) n;
+    SET LOCAL ROLE authenticated;
+    FOREACH request IN ARRAY ARRAY['"newest"'::jsonb,'"oldest"','"price_asc"','"price_desc"'] LOOP
+        page := public.personal_receipt_page('',request#>>'{}','UTC',NULL);
+        ASSERT jsonb_array_length(page->'rows')=20 AND (page->>'more')::boolean;
+        ASSERT (page#>>'{months,0,amount}')::numeric=215;
+        second_page := public.personal_receipt_page('',request#>>'{}','UTC',page#>'{rows,19}');
+        ASSERT jsonb_array_length(second_page->'rows')=20;
+        ASSERT NOT EXISTS(SELECT value->>'id' FROM jsonb_array_elements(page->'rows') INTERSECT SELECT value->>'id' FROM jsonb_array_elements(second_page->'rows'));
+        page := public.personal_receipt_page('',request#>>'{}','UTC',second_page#>'{rows,19}');
+        ASSERT jsonb_array_length(page->'rows')=3 AND NOT (page->>'more')::boolean;
+    END LOOP;
+    ASSERT (public.personal_receipt_page('Example 42','newest','UTC',NULL)->>'matched')::int=1;
+END $$;
+ROLLBACK;

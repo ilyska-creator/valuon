@@ -4,7 +4,7 @@ Tags: woocommerce, digital receipts, warranty, e-receipt, pos
 Requires at least: 6.2
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.1.0
+Stable tag: 1.1.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -55,6 +55,12 @@ No. Customers who already use Valuon receive free in-app and Telegram notificati
 Yes, the plugin explicitly declares and supports WooCommerce High-Performance Order Storage (Custom Order Tables).
 
 == Changelog ==
+
+= 1.1.2 =
+* Send stable refund event IDs and skip previously synchronized refunds.
+
+= 1.1.1 =
+* Match partial refunds by original order line and skip ambiguous refunds.
 
 = 1.1.0 =
 * Added Order Admin meta-box (HPOS & legacy compatible) showing receipt status, direct link, last error, and manual Issue / Retry button.

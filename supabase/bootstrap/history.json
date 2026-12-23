@@ -1,0 +1,306 @@
+[
+  {
+    "version": "20260716191240",
+    "name": "make_fiscal_hash_index_unique"
+  },
+  {
+    "version": "20260718161211",
+    "name": "add_source_receipt_item_link_to_items"
+  },
+  {
+    "version": "20260808174835",
+    "name": "add_currency_to_shops_and_receipts"
+  },
+  {
+    "version": "20260808174848",
+    "name": "verify_get_receipt_include_currency"
+  },
+  {
+    "version": "20260808183435",
+    "name": "drop_status_from_personal_receipts"
+  },
+  {
+    "version": "20260808185637",
+    "name": "add_currency_to_personal_profiles_items_receipts"
+  },
+  {
+    "version": "20260809115458",
+    "name": "lock_down_shops_private_key_and_atomic_receipt_issue"
+  },
+  {
+    "version": "20260809131804",
+    "name": "pin_search_path_on_trigger_functions"
+  },
+  {
+    "version": "20260809133348",
+    "name": "document_verify_attempts_intentional_lockdown"
+  },
+  {
+    "version": "20260809133431",
+    "name": "revoke_verify_attempts_default_grants"
+  },
+  {
+    "version": "20260812185958",
+    "name": "revoke_check_profile_exists_public_access"
+  },
+  {
+    "version": "20260812190214",
+    "name": "narrow_business_receipts_customer_update"
+  },
+  {
+    "version": "20260812190253",
+    "name": "bind_pending_receipts_revoke_anon"
+  },
+  {
+    "version": "20260812190313",
+    "name": "items_warranty_months_nonnegative"
+  },
+  {
+    "version": "20260812190402",
+    "name": "shops_cleanup_and_lock_key_columns"
+  },
+  {
+    "version": "20260812190531",
+    "name": "shops_insert_column_restriction_fix"
+  },
+  {
+    "version": "20260812205336",
+    "name": "verify_get_receipt_include_shop_logo"
+  },
+  {
+    "version": "20260817180225",
+    "name": "restrict_business_receipts_update"
+  },
+  {
+    "version": "20260817180405",
+    "name": "fix_business_receipts_trigger_search_path"
+  },
+  {
+    "version": "20261127141419",
+    "name": "harden_functions_and_add_fk_indexes"
+  },
+  {
+    "version": "20261127141520",
+    "name": "optimize_rls_initplan_and_roles"
+  },
+  {
+    "version": "20261128125742",
+    "name": "fix_partial_refund_telescoping_rounding"
+  },
+  {
+    "version": "20261128135652",
+    "name": "add_notifications_system"
+  },
+  {
+    "version": "20261128140727",
+    "name": "add_web_push_notifications"
+  },
+  {
+    "version": "20261128141922",
+    "name": "enable_notifications_realtime"
+  },
+  {
+    "version": "20261128144414",
+    "name": "add_weekly_digest_generator_and_cron"
+  },
+  {
+    "version": "20261128182546",
+    "name": "update_handle_new_user_for_oauth"
+  },
+  {
+    "version": "20261128191833",
+    "name": "add_item_kind_for_services"
+  },
+  {
+    "version": "20261129083105",
+    "name": "security_hardening_receipts_and_phone_core"
+  },
+  {
+    "version": "20261129083808",
+    "name": "revoke_guard_profile_phone_verified_exec"
+  },
+  {
+    "version": "20261129084757",
+    "name": "telegram_verify_error_status"
+  },
+  {
+    "version": "20261129090334",
+    "name": "verify_get_receipt_snapshot_tax_id"
+  },
+  {
+    "version": "20261129093921",
+    "name": "reliability_idempotency_and_verify"
+  },
+  {
+    "version": "20261129105040",
+    "name": "email_sync_and_tg_bound_count"
+  },
+  {
+    "version": "20261202172631",
+    "name": "atomic_issue_receipt_contact"
+  },
+  {
+    "version": "20261203170852",
+    "name": "add_shop_dpa_acceptance"
+  },
+  {
+    "version": "20261203190036",
+    "name": "allow_phone_receipt_email_backfill"
+  },
+  {
+    "version": "20261203192814",
+    "name": "delete_account_rate_limit"
+  },
+  {
+    "version": "20261203193950",
+    "name": "telegram_verify_status_verified"
+  },
+  {
+    "version": "20261203201617",
+    "name": "add_price_incl_vat_to_shop_products"
+  },
+  {
+    "version": "20261211153647",
+    "name": "fix_telegram_push_dispatch_and_notifications"
+  },
+  {
+    "version": "20261211154838",
+    "name": "add_shop_onboarding_state"
+  },
+  {
+    "version": "20261211161901",
+    "name": "add_warranty_days_columns"
+  },
+  {
+    "version": "20261211162055",
+    "name": "update_warranty_days_functions"
+  },
+  {
+    "version": "20261211162118",
+    "name": "update_warranty_days_notifications"
+  },
+  {
+    "version": "20261211162138",
+    "name": "update_weekly_digest_warranty_days"
+  },
+  {
+    "version": "20261212035841",
+    "name": "expand_telegram_lang_6_locales"
+  },
+  {
+    "version": "20261212080031",
+    "name": "walkin_qr_receipts"
+  },
+  {
+    "version": "20261212081555",
+    "name": "receipt_search_and_filters"
+  },
+  {
+    "version": "20261212081959",
+    "name": "walkin_realtime_and_claim_notif"
+  },
+  {
+    "version": "20261212082826",
+    "name": "receipt_short_codes"
+  },
+  {
+    "version": "20261212091915",
+    "name": "shop_default_vat_rate"
+  },
+  {
+    "version": "20261212131533",
+    "name": "grant_shops_default_vat_rate_privileges"
+  },
+  {
+    "version": "20261212140505",
+    "name": "shop_api_keys_and_external_order"
+  },
+  {
+    "version": "20261212142641",
+    "name": "telegram_web_login_tokens"
+  },
+  {
+    "version": "20261212144001",
+    "name": "add_setup_email_password_notification_types"
+  },
+  {
+    "version": "20261212150502",
+    "name": "confirm_synthetic_email_change_step"
+  },
+  {
+    "version": "20261212151320",
+    "name": "auto_preconfirm_synthetic_email_change_trigger"
+  },
+  {
+    "version": "20261212153227",
+    "name": "create_shop_integrations_and_webhook_events"
+  },
+  {
+    "version": "20261213050454",
+    "name": "security_hardening_audit_2_1_rate_limit_and_grants"
+  },
+  {
+    "version": "20261213051410",
+    "name": "analytics_insights_rpc"
+  },
+  {
+    "version": "20261213053555",
+    "name": "backend_hardening_audit_3_1"
+  },
+  {
+    "version": "20261213053632",
+    "name": "atomic_claim_expires_in_issue_receipt"
+  },
+  {
+    "version": "20261213060715",
+    "name": "audit_4_1_and_4_3_verify_and_push_trigger"
+  },
+  {
+    "version": "20261213110037",
+    "name": "add_calendar_promo_dismissed_to_profiles"
+  },
+  {
+    "version": "20261213124909",
+    "name": "fix_receipt_events_trigger_and_ecom_rls_drift"
+  },
+  {
+    "version": "20261213125239",
+    "name": "security_rate_limit_hardening"
+  },
+  {
+    "version": "20261219165229",
+    "name": "add_receipt_item_serial_number"
+  },
+  {
+    "version": "20261219182004",
+    "name": "receipt_email_daily_quota"
+  },
+  {
+    "version": "20261220084719",
+    "name": "drop_legacy_insert_policies_and_service_cleanup_cron"
+  },
+  {
+    "version": "20261220094310",
+    "name": "receipt_item_links"
+  },
+  {
+    "version": "20261220114901",
+    "name": "shop_leads"
+  },
+  {
+    "version": "20261220121603",
+    "name": "shop_plan_and_email_limit"
+  },
+  {
+    "version": "20261220123356",
+    "name": "grant_select_shop_plan_columns"
+  },
+  {
+    "version": "20261220130243",
+    "name": "shop_warranty_terms"
+  },
+  {
+    "version": "20261223140516",
+    "name": "add_warranty_terms_to_get_shop_public_info"
+  }
+]

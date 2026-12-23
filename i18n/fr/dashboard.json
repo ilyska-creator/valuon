@@ -1,4 +1,6 @@
 {
+    "snapshot_status": "Les données enregistrées peuvent être incomplètes. Dernière synchronisation le {time}",
+    "receipt_page_error": "Impossible de charger les reçus. Réessayez.",
     "page_title": "Valuon — Tableau de bord",
     "meta_description": "Valuon — Tableau de bord. Gérez vos garanties, suivez vos reçus et recevez des rappels d'expiration.",
     "nav_items": "Mes articles",

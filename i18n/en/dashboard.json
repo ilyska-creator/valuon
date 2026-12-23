@@ -1,4 +1,6 @@
 {
+    "snapshot_status": "Saved data may be incomplete. Last synced {time}",
+    "receipt_page_error": "Could not load receipts. Please retry.",
     "page_title": "Valuon — Dashboard",
     "meta_description": "Valuon — Dashboard. Manage your warranties, track receipts and get expiry reminders.",
     "nav_items": "My Items",

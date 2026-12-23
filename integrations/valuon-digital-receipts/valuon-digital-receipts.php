@@ -3,7 +3,7 @@
  * Plugin Name:       Valuon Digital Receipts for WooCommerce
  * Plugin URI:        https://valuon.online/docs
  * Description:       Automatically issue cryptographically signed (Ed25519) digital receipts and warranties for WooCommerce orders via Valuon, with automatic refund/void sync and buyer receipt links.
- * Version:           1.1.0
+ * Version:           1.1.2
  * Requires at least: 6.2
  * Requires PHP:      7.4
  * Requires Plugins:  woocommerce
@@ -18,7 +18,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'VALUON_DR_VERSION', '1.1.0' );
+define( 'VALUON_DR_VERSION', '1.1.2' );
 define( 'VALUON_DR_API_BASE', 'https://valuon.online/api/v1/receipts' );
 define( 'VALUON_DR_OPTION_KEY', 'valuon_dr_settings' );
 define( 'VALUON_DR_SHOP_CACHE_KEY', 'valuon_dr_shop_info' );
@@ -610,6 +610,7 @@ function valuon_dr_issue_receipt_for_order( $order_id ) {
 	$default_warranty = absint( $settings['default_warranty_months'] );
 	$items            = array();
 
+	$positions = array();
 	foreach ( $order->get_items() as $item ) {
 		if ( ! is_a( $item, 'WC_Order_Item_Product' ) ) {
 			continue;
@@ -621,6 +622,8 @@ function valuon_dr_issue_receipt_for_order( $order_id ) {
 		$vat_rate        = ( $line_net > 0 && $line_tax > 0 ) ? min( 100, round( ( $line_tax / $line_net ) * 100, 2 ) ) : 0;
 		$warranty_months = valuon_dr_resolve_item_warranty_months( $item, $default_warranty );
 
+		// v1 persists this zero-based position as receipt_items.sort_order.
+		$positions[ $item->get_id() ] = count( $items );
 		$items[] = array(
 			'item_name'       => mb_substr( wp_strip_all_tags( (string) $item->get_name() ), 0, 200 ),
 			'item_kind'       => 'product',
@@ -740,6 +743,10 @@ function valuon_dr_issue_receipt_for_order( $order_id ) {
 	$data = json_decode( (string) wp_remote_retrieve_body( $response ), true );
 
 	if ( $code >= 200 && $code < 300 && ! empty( $data['id'] ) ) {
+		// A replay may refer to a different ordering. Never infer its positions.
+		if ( 201 === $code && empty( $data['idempotent_replay'] ) ) {
+			$order->update_meta_data( '_valuon_line_positions', $positions );
+		}
 		$order->update_meta_data( '_valuon_receipt_id', sanitize_text_field( (string) $data['id'] ) );
 		if ( ! empty( $data['receipt_number'] ) ) {
 			$order->update_meta_data( '_valuon_receipt_number', absint( $data['receipt_number'] ) );
@@ -787,8 +794,9 @@ function valuon_dr_issue_receipt_for_order( $order_id ) {
  * @param string     $action   Either 'refund' or 'void'.
  * @param string     $reason   Lifecycle reason.
  * @param array|null $items    Optional partial refund items array (each with item_id & qty).
+ * @param int        $refund_id Original WooCommerce refund ID, if partial.
  */
-function valuon_dr_sync_lifecycle( $order_id, $action, $reason, $items = null ) {
+function valuon_dr_sync_lifecycle( $order_id, $action, $reason, $items = null, $refund_id = 0 ) {
 	if ( ! function_exists( 'wc_get_order' ) ) {
 		return;
 	}
@@ -806,8 +814,12 @@ function valuon_dr_sync_lifecycle( $order_id, $action, $reason, $items = null ) 
 		'external_order_id' => 'wc:' . $order->get_id(),
 		'reason'            => $reason,
 	);
+	if ( 'refund' === $action ) {
+		$body['receipt_id']      = (string) $order->get_meta( '_valuon_receipt_id', true );
+		$body['refund_event_id'] = $refund_id ? 'wc:refund:' . $refund_id : 'wc:full:' . $order->get_id();
+	}
 	if ( 'refund' === $action && is_array( $items ) && ! empty( $items ) ) {
-		$body['items'] = $items;
+		$body['items']      = $items;
 	}
 
 	$endpoint = VALUON_DR_API_BASE . '/' . ( 'void' === $action ? 'void' : 'refund' );
@@ -840,6 +852,10 @@ function valuon_dr_sync_lifecycle( $order_id, $action, $reason, $items = null ) 
 	$err  = ! empty( $data['error'] ) ? (string) $data['error'] : ( 'HTTP ' . $code );
 
 	if ( $code >= 200 && $code < 300 ) {
+		if ( ! empty( $data['idempotent_replay'] ) ) {
+			// A later refund may already have changed the order status.
+			return true;
+		}
 		$new_status = isset( $data['lifecycle_status'] ) ? sanitize_text_field( (string) $data['lifecycle_status'] ) : ( 'void' === $action ? 'voided' : 'refunded' );
 		$order->update_meta_data( '_valuon_lifecycle_status', $new_status );
 		$order->delete_meta_data( '_valuon_last_error' );
@@ -851,7 +867,7 @@ function valuon_dr_sync_lifecycle( $order_id, $action, $reason, $items = null ) 
 				$new_status
 			)
 		);
-		return;
+		return true;
 	}
 
 	// Only fall back to refund when void is rejected due to >24h void window or prior partial refund.
@@ -876,6 +892,48 @@ function valuon_dr_sync_lifecycle( $order_id, $action, $reason, $items = null ) 
 }
 
 /**
+ * Resolve the entire refund or decline it. Only legacy receipts without a
+ * position map may use a unique exact name, including the variation suffix.
+ */
+function valuon_dr_match_refund_lines( $lines, $items, $positions ) {
+	$legacy = '' === $positions;
+	$result = array();
+	foreach ( $lines as $line ) {
+		$id = $line['line_id'];
+		if ( ! $legacy && ( ! is_array( $positions ) || ! $id || ! isset( $positions[ $id ] ) ) ) {
+			return array();
+		}
+		$match = null;
+		foreach ( $items as $item ) {
+			if ( 'product' !== ( $item['item_kind'] ?? 'product' ) ) {
+				continue;
+			}
+			if ( $legacy ) {
+				if ( '' === $line['name'] || strtolower( trim( (string) ( $item['item_name'] ?? '' ) ) ) !== $line['name'] ) {
+					continue;
+				}
+			} elseif ( ! isset( $item['sort_order'] ) || (int) $item['sort_order'] !== (int) $positions[ $id ] ) {
+				continue;
+			}
+			if ( null !== $match || empty( $item['id'] ) ) {
+				return array();
+			}
+			$match = $item;
+		}
+		if ( null === $match ) {
+			return array();
+		}
+		$key = (string) $match['id'];
+		$qty = ( $result[ $key ]['qty'] ?? 0 ) + $line['qty'];
+		if ( $qty > (int) $match['qty'] - (int) ( $match['refunded_qty'] ?? 0 ) ) {
+			return array();
+		}
+		$result[ $key ] = array( 'item_id' => $key, 'qty' => $qty );
+	}
+	return array_values( $result );
+}
+
+/**
  * Sync a WooCommerce partial refund (line-item level) to Valuon.
  *
  * @param int $order_id  WooCommerce order ID.
@@ -896,6 +954,9 @@ function valuon_dr_sync_partial_refund( $order_id, $refund_id ) {
 		return;
 	}
 
+	if ( (int) $refund->get_parent_id() !== (int) $order_id || $refund->get_meta( '_valuon_refund_synced', true ) ) {
+		return;
+	}
 	$refund_lines = array();
 	foreach ( $refund->get_items() as $item ) {
 		if ( ! is_a( $item, 'WC_Order_Item_Product' ) ) {
@@ -906,12 +967,11 @@ function valuon_dr_sync_partial_refund( $order_id, $refund_id ) {
 			continue;
 		}
 		$name = strtolower( trim( mb_substr( wp_strip_all_tags( (string) $item->get_name() ), 0, 200 ) ) );
-		if ( '' !== $name ) {
-			$refund_lines[] = array(
-				'name' => $name,
-				'qty'  => $qty,
-			);
-		}
+		$refund_lines[] = array(
+			'line_id' => (int) $item->get_meta( '_refunded_item_id', true ),
+			'name'    => $name,
+			'qty'     => $qty,
+		);
 	}
 
 	// Shipping-only or goodwill partial refund with no refunded products: keep warranties intact.
@@ -920,7 +980,7 @@ function valuon_dr_sync_partial_refund( $order_id, $refund_id ) {
 	}
 
 	$lookup_url = add_query_arg(
-		array( 'external_order_id' => 'wc:' . $order->get_id() ),
+		array( 'id' => $order->get_meta( '_valuon_receipt_id', true ) ),
 		VALUON_DR_API_BASE
 	);
 	$lookup_res = wp_remote_get(
@@ -953,80 +1013,10 @@ function valuon_dr_sync_partial_refund( $order_id, $refund_id ) {
 		return;
 	}
 
-	$remaining = array();
-	foreach ( $db_items as $di ) {
-		if ( empty( $di['id'] ) ) {
-			continue;
-		}
-		$remaining[ (string) $di['id'] ] = max( 0, (int) ( $di['qty'] ?? 0 ) - (int) ( $di['refunded_qty'] ?? 0 ) );
-	}
-
-	$matched_items   = array();
-	$unmatched_names = array();
-	foreach ( $refund_lines as $rl ) {
-		$to_alloc = $rl['qty'];
-		// Pass 1: exact normalized name match.
-		foreach ( $db_items as $di ) {
-			if ( $to_alloc <= 0 || empty( $di['id'] ) ) {
-				continue;
-			}
-			$di_name = strtolower( trim( (string) ( $di['item_name'] ?? '' ) ) );
-			if ( $di_name !== $rl['name'] ) {
-				continue;
-			}
-			$rem = (int) ( $remaining[ (string) $di['id'] ] ?? 0 );
-			if ( $rem <= 0 ) {
-				continue;
-			}
-			$take                              = min( $rem, $to_alloc );
-			$matched_items[]                   = array(
-				'item_id' => (string) $di['id'],
-				'qty'     => $take,
-			);
-			$remaining[ (string) $di['id'] ]  -= $take;
-			$to_alloc                         -= $take;
-		}
-		// Pass 2: base product name fallback (handles variation suffix changes, e.g. "Shirt - Blue").
-		if ( $to_alloc > 0 ) {
-			$rl_base = trim( explode( ' - ', $rl['name'] )[0] );
-			foreach ( $db_items as $di ) {
-				if ( $to_alloc <= 0 || empty( $di['id'] ) ) {
-					continue;
-				}
-				$di_name = strtolower( trim( (string) ( $di['item_name'] ?? '' ) ) );
-				$di_base = trim( explode( ' - ', $di_name )[0] );
-				if ( '' === $rl_base || $di_base !== $rl_base ) {
-					continue;
-				}
-				$rem = (int) ( $remaining[ (string) $di['id'] ] ?? 0 );
-				if ( $rem <= 0 ) {
-					continue;
-				}
-				$take                              = min( $rem, $to_alloc );
-				$matched_items[]                   = array(
-					'item_id' => (string) $di['id'],
-					'qty'     => $take,
-				);
-				$remaining[ (string) $di['id'] ]  -= $take;
-				$to_alloc                         -= $take;
-			}
-		}
-		if ( $to_alloc > 0 ) {
-			$unmatched_names[] = $rl['name'];
-		}
-	}
-
-	if ( ! empty( $unmatched_names ) ) {
-		$order->add_order_note(
-			sprintf(
-				/* translators: %s: comma-separated item names */
-				__( 'Valuon partial refund sync warning: could not match item(s): %s.', 'valuon-digital-receipts-for-woocommerce' ),
-				sanitize_text_field( implode( ', ', array_unique( $unmatched_names ) ) )
-			)
-		);
-	}
-
-	if ( empty( $matched_items ) ) {
+	$positions = $order->get_meta( '_valuon_line_positions', true );
+	$matched_items = valuon_dr_match_refund_lines( $refund_lines, $db_items, $positions );
+	if ( empty( $matched_items ) || ( $receipt_data['id'] ?? '' ) !== $order->get_meta( '_valuon_receipt_id', true ) ) {
+		$order->add_order_note( __( 'Valuon partial refund not sent. Check the original receipt, item mapping and remaining quantities manually.', 'valuon-digital-receipts-for-woocommerce' ) );
 		return;
 	}
 
@@ -1034,7 +1024,10 @@ function valuon_dr_sync_partial_refund( $order_id, $refund_id ) {
 	if ( '' === $reason ) {
 		$reason = 'Partially refunded in WooCommerce';
 	}
-	valuon_dr_sync_lifecycle( $order_id, 'refund', $reason, $matched_items );
+	if ( valuon_dr_sync_lifecycle( $order_id, 'refund', $reason, $matched_items, $refund->get_id() ) ) {
+		$refund->update_meta_data( '_valuon_refund_synced', 'yes' );
+		$refund->save_meta_data();
+	}
 }
 
 add_action(

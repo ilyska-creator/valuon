@@ -1,4 +1,5 @@
 {
+    "analytics_retry": "No se pudo cargar el análisis. Reintentar",
     "page_title": "Valuon — Panel empresarial",
     "nav_items": "Mis artículos",
     "nav_receipts": "Recibos",

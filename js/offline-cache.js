@@ -94,3 +94,19 @@ export async function clearOfflineSnapshots() {
         return false;
     }
 }
+
+// Keep the timestamp outside replaceable list markup so sorting cannot erase it.
+export function showSnapshotStatus(root, snapshot) {
+    const id = root.id + '-snapshot';
+    document.getElementById(id)?.remove();
+    if (!snapshot) return;
+    const notice = document.createElement('p');
+    notice.id = id;
+    notice.className = 'snapshot-notice';
+    notice.setAttribute('role', 'status');
+    const lang = window.getValuonLang?.() || 'en';
+    const t = window.dashboardTranslations?.[lang] || {};
+    const when = snapshot.savedAt ? new Date(snapshot.savedAt).toLocaleString(lang) : '—';
+    notice.textContent = (t.snapshot_status || 'Saved data may be incomplete. Last synced {time}').replace('{time}', when);
+    root.before(notice);
+}

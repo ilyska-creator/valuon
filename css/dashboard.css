@@ -10369,3 +10369,13 @@ html:not([data-theme="dark"]) .buyer-wallet-pass .buyer-qr-box {
         margin-right: -3px;
     }
 }
+
+.snapshot-notice {
+    margin: 0 0 12px;
+    padding: 10px 14px;
+    border-inline-start: 3px solid #d69721;
+    background: rgba(214, 151, 33, .12);
+    border-radius: 6px;
+    font-size: .9rem;
+}
+.snapshot-notice:has(+ .items-grid.hidden) { display: none; }

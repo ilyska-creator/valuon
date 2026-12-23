@@ -1,4 +1,5 @@
 {
+    "analytics_retry": "Не удалось загрузить аналитику. Повторить",
     "page_title": "Valuon — Панель для бизнеса",
     "nav_items": "Мои вещи",
     "nav_receipts": "Чеки",
