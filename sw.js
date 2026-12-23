@@ -1,5 +1,5 @@
 // Valuon Service Worker — Stage 1 (App Shell + Static Cache + Offline Fallback + Web Push)
-const CACHE_VERSION = 'valuon-static-202612232106';
+const CACHE_VERSION = 'valuon-static-202612232110';
 const ASSET_VERSION = CACHE_VERSION.replace(/^valuon-static-/, '');
 const OFFLINE_URL = '/offline.html';
 
@@ -36,27 +36,30 @@ function isCacheableNavPath(pathname) {
     return CACHEABLE_NAV_PATHS.has(normalized);
 }
 
-const PRECACHE_URLS = [
+// Static dependencies of the pinned browser SDK. Keep in sync with supabase-client.js.
+const CDN_MODULES = new Set([
+    ...['supabase', 'auth', 'functions', 'postgrest', 'realtime', 'storage']
+        .map(name => '@supabase/' + name + '-js@2.111.0/+esm'),
+    '@supabase/phoenix@0.4.5/+esm',
+    'iceberg-js@0.8.1/+esm',
+    'tslib@2.8.1/+esm',
+    'qrcode-generator@1.4.4/qrcode.min.js',
+].map(path => 'https://cdn.jsdelivr.net/npm/' + path));
+
+const SHELL_URLS = [
     OFFLINE_URL,
     '/dashboard',
     ...['en', 'ru', 'et', 'de', 'fr', 'es'].map(lang => '/i18n/' + lang + '/dashboard.json?v=' + ASSET_VERSION),
-    '/repair-shops',
-    ...['ru', 'et', 'de', 'fr', 'es'].map(lang => '/' + lang + '/repair-shops'),
     ...['dashboard', 'custom-select', 'custom-datepicker'].map(name => '/css/' + name + '.css?v=' + ASSET_VERSION),
     ...[
         'icons', 'devices', 'custom-select', 'custom-datepicker', 'currencies', 'rotating-loader',
         'dashboard-auth', 'dashboard-items', 'dashboard-notifications', 'dashboard-nav',
         'animations', 'cookie-banner', 'supabase-client', 'security', 'telegram-miniapp',
+        'receipt-generator', 'receipt-template', 'password-strength', 'calendar-export',
         'offline-cache', 'read-pages', 'modal-a11y', 'phone-utils', 'push-helper',
         'segmented-indicator', 'ui-effects', 'warranty-utils', 'receipts', 'dashboard-settings',
     ].map(name => '/js/' + name + '.js?v=' + ASSET_VERSION),
-    'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.111.0/+esm',
-    '/index.html',
-    '/manifest.webmanifest',
-    '/assets/icons/icon-192.png',
-    '/assets/icons/icon-512.png',
-    '/assets/icons/icon-512-maskable.png',
-    '/assets/icons/apple-touch-icon.png',
+    ...CDN_MODULES,
     `/css/style.css?v=${ASSET_VERSION}`,
     `/css/toast.css?v=${ASSET_VERSION}`,
     `/js/i18n.js?v=${ASSET_VERSION}`,
@@ -65,20 +68,33 @@ const PRECACHE_URLS = [
     `/js/pwa.js?v=${ASSET_VERSION}`,
 ];
 
-self.addEventListener('install', (event) => {
-    event.waitUntil(
-        caches.open(CACHE_VERSION)
-            .then((cache) => Promise.allSettled(PRECACHE_URLS.map((u) => cache.add(u))))
-            .then(() => self.skipWaiting())
-    );
-});
+const OPTIONAL_URLS = [
+    '/index.html',
+    '/manifest.webmanifest',
+    '/assets/icons/icon-192.png',
+    '/assets/icons/icon-512.png',
+    '/assets/icons/icon-512-maskable.png',
+    '/assets/icons/apple-touch-icon.png',
+    '/repair-shops',
+    ...['ru', 'et', 'de', 'fr', 'es'].map(lang => '/' + lang + '/repair-shops'),
+];
+
+async function installShell() {
+    const cache = await caches.open(CACHE_VERSION);
+    // addAll is atomic. A failed upgrade leaves the active worker and its cache intact.
+    await cache.addAll(SHELL_URLS);
+    await Promise.allSettled(OPTIONAL_URLS.map(url => cache.add(url)));
+    await self.skipWaiting();
+}
+
+self.addEventListener('install', event => event.waitUntil(installShell()));
 
 self.addEventListener('activate', (event) => {
     event.waitUntil(
         caches.keys()
             .then((keys) => Promise.all(
                 keys
-                    .filter((key) => key.startsWith('valuon-') && key !== CACHE_VERSION)
+                    .filter((key) => key.startsWith('valuon-static-') && key !== CACHE_VERSION)
                     .map((key) => caches.delete(key))
             ))
             .then(() => self.clients.claim())
@@ -102,7 +118,7 @@ self.addEventListener('message', (event) => {
         } catch (_) { /* ignore */ }
     } else if (event.data?.type === 'CLEAR_CACHES') {
         event.waitUntil(
-            caches.keys().then((keys) => Promise.all(keys.map((k) => caches.delete(k))))
+            caches.keys().then((keys) => Promise.all(keys.filter(k => k.startsWith('valuon-static-')).map(k => caches.delete(k))))
         );
     }
 });
@@ -186,6 +202,28 @@ function isCacheableStaticAsset(url) {
         || p === '/manifest.webmanifest';
 }
 
+async function navigate(request, key) {
+    // Only give up on a slow server when the requested page is already saved.
+    const controller = new AbortController();
+    let timer;
+    let cached;
+    try {
+        if (key) cached = await caches.match(key).catch(() => undefined);
+        if (cached) timer = setTimeout(() => controller.abort(), 4500);
+        const response = await fetch(request, { signal: controller.signal });
+        if (cached && response.status >= 500) return cached;
+        if (key && response.ok && response.type === 'basic') {
+            const copy = response.clone();
+            caches.open(CACHE_VERSION).then(cache => cache.put(key, copy)).catch(() => {});
+        }
+        return response;
+    } catch {
+        return cached || (await caches.match(OFFLINE_URL)) || Response.error();
+    } finally {
+        clearTimeout(timer);
+    }
+}
+
 self.addEventListener('fetch', (event) => {
     const req = event.request;
     if (req.method !== 'GET') return;
@@ -195,11 +233,7 @@ self.addEventListener('fetch', (event) => {
     // Never intercept localhost/127.0.0.1 dev servers, Supabase API, Vercel analytics, or sw.js
     if (url.hostname === 'localhost' || url.hostname === '127.0.0.1') return;
 
-    // Cache pinned @supabase/supabase-js and qrcode-generator CDN bundles so offline dashboard & QR modal work cleanly
-    if (
-        url.origin === 'https://cdn.jsdelivr.net'
-        && (url.pathname.startsWith('/npm/@supabase/') || url.pathname.startsWith('/npm/qrcode-generator@'))
-    ) {
+    if (CDN_MODULES.has(url.href)) {
         event.respondWith(
             caches.open(CACHE_VERSION).then(async (cache) => {
                 const cached = await cache.match(req);
@@ -227,23 +261,7 @@ self.addEventListener('fetch', (event) => {
         const canCacheNav = isCacheableNavPath(url.pathname);
         const navCacheKey = url.pathname === '/' ? '/index.html'
             : url.pathname.replace(/(\/(?:dashboard|repair-shops))(?:\.html|\/)$/, '$1');
-        event.respondWith(
-            fetch(req)
-                .then((res) => {
-                    if (canCacheNav && res && res.ok && res.type === 'basic') {
-                        const copy = res.clone();
-                        caches.open(CACHE_VERSION).then((cache) => cache.put(navCacheKey, copy)).catch(() => {});
-                    }
-                    return res;
-                })
-                .catch(async () => {
-                    if (canCacheNav) {
-                        const cached = (await caches.match(navCacheKey)) || (await caches.match(url.pathname));
-                        if (cached) return cached;
-                    }
-                    return (await caches.match(OFFLINE_URL)) || Response.error();
-                })
-        );
+        event.respondWith(navigate(req, canCacheNav ? navCacheKey : null));
         return;
     }
 

@@ -1,7 +1,7 @@
-import { supabase, SUPABASE_URL, SUPABASE_ANON_KEY } from './supabase-client.js?v=202612232106';
-import { logError } from './security.js?v=202612232106';
-import { getTelegramWebApp, isTelegramMiniApp, tryTelegramMiniAppAuth, initTelegramMiniAppUI } from './telegram-miniapp.js?v=202612232106';
-import { clearOfflineSnapshots } from './offline-cache.js?v=202612232106';
+import { supabase, SUPABASE_URL, SUPABASE_ANON_KEY } from './supabase-client.js?v=202612232110';
+import { logError } from './security.js?v=202612232110';
+import { getTelegramWebApp, isTelegramMiniApp, tryTelegramMiniAppAuth, initTelegramMiniAppUI } from './telegram-miniapp.js?v=202612232110';
+import { clearOfflineSnapshots } from './offline-cache.js?v=202612232110';
 
 if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
     console.error('Missing VITE_SUPABASE_URL or VITE_SUPABASE_ANON_KEY');
@@ -42,6 +42,8 @@ export async function getCurrentProfile(client, userId, { force = false } = {}) 
         if (profileCache.data !== null) return profileCache.data;
         if (profileCache.promise) return profileCache.promise;
     }
+
+    if (navigator.onLine === false) return null;
 
     const fetchPromise = (async () => {
         try {
