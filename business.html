@@ -7,7 +7,7 @@
     <meta name="robots" content="noindex, nofollow">
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
     <script>(function(){var L=["en","et","de","fr","es","ru"];function n(v){var c=String(v||"").toLowerCase().split(/[-_]/)[0];return L.indexOf(c)!==-1?c:"";}function d(){try{var a=(navigator.languages&&navigator.languages.length)?navigator.languages:[navigator.language||""];for(var i=0;i<a.length;i++){var m=n(a[i]);if(m)return m;}}catch(_){}return"en";}function g(){try{var s=n(localStorage.getItem("valuon-lang"));if(s)return s;}catch(_){}return d();}window.getValuonLang=g;try{document.documentElement.lang=g();}catch(_){}})();</script>
-    <script defer src="js/i18n.js?v=202612231631" data-i18n-ns="business"></script>
+    <script defer src="js/i18n.js?v=202612231654" data-i18n-ns="business"></script>
     <title>Valuon — Business Panel</title>
     <meta name="description" content="Valuon — Seller dashboard for issuing cryptographically signed digital receipts.">
     <meta name="robots" content="noindex, nofollow">
@@ -26,11 +26,11 @@
     <link rel="icon" href="/favicon.ico" sizes="any">
     <link rel="icon" type="image/png" sizes="48x48" href="/assets/icons/favicon-48.png">
     <link rel="icon" type="image/png" sizes="192x192" href="/assets/icons/icon-192.png">
-    <link rel="stylesheet" href="css/style.css?v=202612231631">
-    <link rel="stylesheet" href="css/business.css?v=202612231631">
-    <link rel="stylesheet" href="css/toast.css?v=202612231631">
-    <link rel="stylesheet" href="css/custom-select.css?v=202612231631">
-    <link rel="stylesheet" href="css/custom-datepicker.css?v=202612231631">
+    <link rel="stylesheet" href="css/style.css?v=202612231654">
+    <link rel="stylesheet" href="css/business.css?v=202612231654">
+    <link rel="stylesheet" href="css/toast.css?v=202612231654">
+    <link rel="stylesheet" href="css/custom-select.css?v=202612231654">
+    <link rel="stylesheet" href="css/custom-datepicker.css?v=202612231654">
     <script>
         (function () {
             let savedTheme = null; try { savedTheme = localStorage.getItem('valuon-theme'); } catch (_) {}
@@ -46,7 +46,7 @@
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="apple-mobile-web-app-title" content="Valuon">
-    <script defer src="js/icons.js?v=202612231631"></script>
+    <script defer src="js/icons.js?v=202612231654"></script>
 </head>
 
 <body class="business-body">
@@ -1900,24 +1900,23 @@
             aria-labelledby="shop-api-modal-title" aria-hidden="true">
             <div class="modal-backdrop"></div>
             <div class="modal-content shop-api-modal-content">
-                <div class="modal-header">
-                    <div class="modal-heading">
-                        <span class="modal-heading-icon"><i class="fa-solid fa-code"></i></span>
-                        <div class="modal-heading-text">
-                            <h2 id="shop-api-modal-title" data-i18n="shop_api_modal_title">API &amp; Integrations</h2>
-                            <p data-i18n="shop_api_modal_subtitle">Issue signed digital receipts automatically from your store, CRM, Make, or Zapier</p>
+                <div class="modal-header shop-api-modal-header">
+                    <div class="shop-api-header-top">
+                        <div class="modal-heading">
+                            <span class="modal-heading-icon"><i class="fa-solid fa-code"></i></span>
+                            <div class="modal-heading-text">
+                                <h2 id="shop-api-modal-title" data-i18n="shop_api_modal_title">API &amp; Integrations</h2>
+                                <p data-i18n="shop_api_modal_subtitle">Connect POS, Shopify, WooCommerce or custom backend</p>
+                            </div>
                         </div>
+                        <button type="button" id="close-shop-api-modal" class="btn-close" aria-label="Close"><i
+                                class="fa-solid fa-xmark"></i></button>
                     </div>
-                    <button type="button" id="close-shop-api-modal" class="btn-close" aria-label="Close"><i
-                            class="fa-solid fa-xmark"></i></button>
-                </div>
-
-                <div class="shop-api-body">
                     <div class="shop-api-tabs" role="tablist" aria-label="Integration type">
                         <span class="shop-api-tab-indicator" id="shop-api-tab-indicator" aria-hidden="true"></span>
                         <button type="button" class="shop-api-tab active" role="tab" aria-selected="true" data-api-tab="rest">
                             <i class="fa-solid fa-key" aria-hidden="true"></i>
-                            <span>REST API</span>
+                            <span data-i18n="shop_api_tab_keys">API Keys</span>
                         </button>
                         <button type="button" class="shop-api-tab" role="tab" aria-selected="false" data-api-tab="shopify">
                             <i class="fa-brands fa-shopify" aria-hidden="true"></i>
@@ -1927,25 +1926,11 @@
                             <i class="fa-brands fa-wordpress" aria-hidden="true"></i>
                             <span>WooCommerce</span>
                         </button>
-                        <button type="button" class="shop-api-tab" role="tab" aria-selected="false" data-api-tab="badge">
-                            <i class="fa-solid fa-shield-halved" aria-hidden="true"></i>
-                            <span data-i18n="shop_api_tab_badge">Badge</span>
-                        </button>
                     </div>
+                </div>
 
+                <div class="shop-api-body">
                     <div id="shop-api-tab-rest" class="shop-api-tab-panel">
-                        <div class="shop-api-endpoint-bar">
-                            <span class="shop-api-method-badge">POST</span>
-                            <code id="shop-api-endpoint-url" class="shop-api-endpoint-url">https://valuon.online/api/v1/receipts</code>
-                            <button type="button" id="copy-shop-api-endpoint-btn" class="btn-icon-sm" data-i18n-title="copy_btn" title="Copy">
-                                <i class="fa-regular fa-copy"></i>
-                            </button>
-                            <a href="/docs" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-sm shop-api-docs-link">
-                                <i class="fa-solid fa-book-open" aria-hidden="true"></i>
-                                <span data-i18n="shop_api_docs_btn">Docs</span>
-                            </a>
-                        </div>
-
                         <form id="create-api-key-form" class="shop-api-create-row" action="#" novalidate>
                             <input type="text" id="new-api-key-name" maxlength="80" autocomplete="off"
                                 aria-label="API key name"
@@ -1978,21 +1963,6 @@
                             </div>
                             <div id="shop-api-keys-list" class="shop-api-keys-list"></div>
                         </div>
-
-                        <details class="shop-api-docs-details">
-                            <summary>
-                                <i class="fa-solid fa-terminal" aria-hidden="true"></i>
-                                <span data-i18n="shop_api_quickstart_title">Quickstart (cURL / Make / Zapier / n8n)</span>
-                            </summary>
-                            <div class="shop-api-code-wrap">
-                                <button type="button" id="copy-shop-api-curl-btn" class="btn btn-outline btn-sm shop-api-copy-code-btn">
-                                    <i class="fa-regular fa-copy"></i>
-                                    <span data-i18n="copy_btn">Copy</span>
-                                </button>
-                                <pre id="shop-api-curl-snippet" class="shop-api-code-block"></pre>
-                            </div>
-                            <p class="shop-api-docs-note" data-i18n="shop_api_docs_note">Supports Idempotency-Key header, external_order_id, GET /api/v1/receipts, and POST /api/v1/receipts/:id/void or /refund.</p>
-                        </details>
                     </div>
 
                     <div id="shop-api-tab-ecom" class="shop-api-tab-panel is-hidden">
@@ -2063,58 +2033,15 @@
                         </div>
                     </div>
 
-                    <div id="shop-api-tab-badge" class="shop-api-tab-panel is-hidden">
-                        <p class="shop-badge-desc" data-i18n="shop_badge_desc">Add a verified trust badge to your website footer, checkout, or email signature. Pure inline HTML + SVG — zero external JS.</p>
-
-                        <div class="shop-badge-controls">
-                            <div class="shop-badge-ctrl">
-                                <span class="shop-badge-ctrl-label" data-i18n="shop_badge_style">Style</span>
-                                <div class="shop-badge-pills" role="tablist">
-                                    <button type="button" class="shop-badge-pill active" data-biz-badge-theme="light" data-i18n="shop_badge_light">Light</button>
-                                    <button type="button" class="shop-badge-pill" data-biz-badge-theme="dark" data-i18n="shop_badge_dark">Dark</button>
-                                    <button type="button" class="shop-badge-pill" data-biz-badge-theme="glass" data-i18n="shop_badge_glass">Glass</button>
-                                </div>
-                            </div>
-                            <div class="shop-badge-ctrl">
-                                <span class="shop-badge-ctrl-label" data-i18n="shop_badge_size">Size</span>
-                                <div class="shop-badge-pills" role="tablist">
-                                    <button type="button" class="shop-badge-pill" data-biz-badge-size="sm">S</button>
-                                    <button type="button" class="shop-badge-pill active" data-biz-badge-size="md">M</button>
-                                    <button type="button" class="shop-badge-pill" data-biz-badge-size="lg">L</button>
-                                </div>
-                            </div>
-                            <div class="shop-badge-ctrl">
-                                <span class="shop-badge-ctrl-label" data-i18n="shop_badge_accent">Shield color</span>
-                                <div class="shop-badge-swatches">
-                                    <button type="button" class="shop-badge-swatch active" data-biz-badge-accent="#10b981" style="background:#10b981;" aria-label="Emerald"></button>
-                                    <button type="button" class="shop-badge-swatch" data-biz-badge-accent="#3b82f6" style="background:#3b82f6;" aria-label="Blue"></button>
-                                    <button type="button" class="shop-badge-swatch" data-biz-badge-accent="#6366f1" style="background:#6366f1;" aria-label="Indigo"></button>
-                                    <button type="button" class="shop-badge-swatch" data-biz-badge-accent="#f59e0b" style="background:#f59e0b;" aria-label="Amber"></button>
-                                    <button type="button" class="shop-badge-swatch" data-biz-badge-accent="#64748b" style="background:#64748b;" aria-label="Slate"></button>
-                                </div>
-                            </div>
-                            <div class="shop-badge-ctrl">
-                                <label class="shop-badge-ctrl-label" for="biz-badge-lang-select" data-i18n="shop_badge_lang">Language</label>
-                                <select id="biz-badge-lang-select" class="shop-badge-select">
-                                    <option value="en">EN</option>
-                                    <option value="ru">RU</option>
-                                    <option value="de">DE</option>
-                                    <option value="fr">FR</option>
-                                    <option value="es">ES</option>
-                                    <option value="et">ET</option>
-                                </select>
-                            </div>
-                        </div>
-
-                        <div id="biz-badge-preview-stage" class="shop-badge-stage"></div>
-
-                        <div class="shop-badge-code-box">
-                            <pre id="biz-badge-code" class="shop-badge-code"></pre>
-                            <button type="button" id="copy-biz-badge-btn" class="btn btn-primary btn-sm shop-badge-copy-btn">
-                                <i class="fa-regular fa-copy" aria-hidden="true"></i>
-                                <span data-i18n="shop_badge_copy_btn">Copy HTML</span>
-                            </button>
-                        </div>
+                    <div class="shop-api-modal-footer">
+                        <span class="shop-api-footer-note">
+                            <i class="fa-solid fa-gauge-high" aria-hidden="true"></i>
+                            <span data-i18n="shop_api_rate_limit_note">Rate limit: 120 req/min · Ed25519 v2 signing enabled</span>
+                        </span>
+                        <a href="/docs" target="_blank" rel="noopener noreferrer" class="shop-api-footer-docs-link">
+                            <span data-i18n="shop_api_docs_link">Open API Docs</span>
+                            <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+                        </a>
                     </div>
                 </div>
             </div>
@@ -2223,17 +2150,17 @@
 
     <div id="toast-container" class="toast-container"></div>
 
-    <script defer src="js/rotating-loader.js?v=202612231631"></script>
-    <script defer src="js/toast.js?v=202612231631"></script>
-    <script defer src="js/custom-select.js?v=202612231631"></script>
-    <script defer src="js/devices.js?v=202612231631"></script>
-    <script defer src="js/countries.js?v=202612231631"></script>
-    <script defer src="js/currencies.js?v=202612231631"></script>
-    <script defer src="js/custom-datepicker.js?v=202612231631"></script>
-    <script type="module" src="js/business-panel.js?v=202612231631"></script>
-    <script type="module" src="js/dashboard-notifications.js?v=202612231631"></script>
-    <script defer src="js/theme.js?v=202612231631"></script>
-    <script defer src="js/animations.js?v=202612231631"></script>
+    <script defer src="js/rotating-loader.js?v=202612231654"></script>
+    <script defer src="js/toast.js?v=202612231654"></script>
+    <script defer src="js/custom-select.js?v=202612231654"></script>
+    <script defer src="js/devices.js?v=202612231654"></script>
+    <script defer src="js/countries.js?v=202612231654"></script>
+    <script defer src="js/currencies.js?v=202612231654"></script>
+    <script defer src="js/custom-datepicker.js?v=202612231654"></script>
+    <script type="module" src="js/business-panel.js?v=202612231654"></script>
+    <script type="module" src="js/dashboard-notifications.js?v=202612231654"></script>
+    <script defer src="js/theme.js?v=202612231654"></script>
+    <script defer src="js/animations.js?v=202612231654"></script>
     <script>
         document.addEventListener('DOMContentLoaded', () => {
             const el = document.getElementById('business-loader');
@@ -2337,11 +2264,11 @@
         <div id="inspector-foot" class="biz-inspector-foot"></div>
     </aside>
 
-    <script defer src="js/cookie-banner.js?v=202612231631"></script>
+    <script defer src="js/cookie-banner.js?v=202612231654"></script>
     <script>  window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
     </script>
     <script defer src="/_vercel/insights/script.js"></script>
-    <script defer src="js/pwa.js?v=202612231631"></script>
+    <script defer src="js/pwa.js?v=202612231654"></script>
 </body>
 
 </html>

@@ -1,18 +1,18 @@
-import { requireAuth } from './dashboard-auth.js?v=202612231631';
+import { requireAuth } from './dashboard-auth.js?v=202612231654';
 let _receiptGenMod = null;
 let _receiptGenPromise = null;
 function loadReceiptGenerator() {
     if (_receiptGenMod) return Promise.resolve(_receiptGenMod);
     if (!_receiptGenPromise) {
-        _receiptGenPromise = import('./receipt-generator.js?v=202612231631').then((mod) => {
+        _receiptGenPromise = import('./receipt-generator.js?v=202612231654').then((mod) => {
             _receiptGenMod = mod;
             return mod;
         });
     }
     return _receiptGenPromise;
 }
-import { escapeHtml, logError, pluralRu, copyTextToClipboard } from './security.js?v=202612231631';
-import { attachModalA11y } from './modal-a11y.js?v=202612231631';
+import { escapeHtml, logError, pluralRu, copyTextToClipboard } from './security.js?v=202612231654';
+import { attachModalA11y } from './modal-a11y.js?v=202612231654';
 import {
     normalizePhone,
     splitPhone,
@@ -26,10 +26,10 @@ import {
     escapeIlikePattern,
     quotePostgrestLiteral,
     fetchCurrentUserPhone
-} from './phone-utils.js?v=202612231631';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612231631';
-import { parseLocalDate } from './warranty-utils.js?v=202612231631';
-import { haptic, morphCopyButton, openQrFullscreen, attachHoldToConfirm, bindDelegatedHoldToConfirm } from './ui-effects.js?v=202612231631';
+} from './phone-utils.js?v=202612231654';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612231654';
+import { parseLocalDate } from './warranty-utils.js?v=202612231654';
+import { haptic, morphCopyButton, openQrFullscreen, attachHoldToConfirm, bindDelegatedHoldToConfirm } from './ui-effects.js?v=202612231654';
 
 const round2 = (v) => Math.round((v + Number.EPSILON) * 100) / 100;
 
@@ -4433,7 +4433,7 @@ async function initBusinessPanel() {
     document.getElementById('open-file-import-catalog-btn')?.addEventListener('click', async () => {
         if (!currentShop || !currentClient) return;
         try {
-            const { openCatalogFileImportModal } = await import('./catalog-import.js?v=202612231631');
+            const { openCatalogFileImportModal } = await import('./catalog-import.js?v=202612231654');
             openCatalogFileImportModal({
                 getShop: () => currentShop,
                 getClient: () => currentClient,
@@ -5447,41 +5447,14 @@ async function initBusinessPanel() {
     const createApiKeyBtn = document.getElementById('create-api-key-btn');
     const newApiKeyBanner = document.getElementById('shop-api-new-key-banner');
     const newApiKeyValueEl = document.getElementById('shop-api-new-key-value');
-    const shopApiCurlSnippetEl = document.getElementById('shop-api-curl-snippet');
-    const shopApiEndpointUrlEl = document.getElementById('shop-api-endpoint-url');
-    const API_ENDPOINT_URL = 'https://valuon.online/api/v1/receipts';
     let lastCreatedRawApiKey = '';
+    let lastCreatedKeyId = null;
     let shopApiKeysCache = [];
     let shopApiCreating = false;
 
     const getApiT = () => {
         const lang = window.getValuonLang ? window.getValuonLang() : 'en';
         return { lang, t: window.businessTranslations?.[lang] || window.businessTranslations?.en || {} };
-    };
-
-    const buildApiCurlSnippet = (rawKey) => {
-        const token = rawKey || 'vl_live_YOUR_API_KEY';
-        const vat = Number(currentShop?.default_vat_rate ?? 20);
-        const safeVat = Number.isFinite(vat) && vat >= 0 ? vat : 20;
-        return [
-            `curl -X POST ${API_ENDPOINT_URL} \\`,
-            `  -H "Authorization: Bearer ${token}" \\`,
-            `  -H "Content-Type: application/json" \\`,
-            `  -H "Idempotency-Key: order-10042" \\`,
-            `  -d '{`,
-            `    "external_order_id": "ORDER-10042",`,
-            `    "customer_email": "buyer@example.com",`,
-            `    "payment_method": "online",`,
-            `    "items": [{`,
-            `      "item_name": "Wireless Headphones",`,
-            `      "qty": 1,`,
-            `      "unit_price": 120,`,
-            `      "price_incl_vat": true,`,
-            `      "vat_rate": ${safeVat},`,
-            `      "warranty_months": 24`,
-            `    }]`,
-            `  }'`,
-        ].join('\n');
     };
 
     const renderApiKeysList = () => {
@@ -5491,71 +5464,102 @@ async function initBusinessPanel() {
         if (shopApiKeysCount) shopApiKeysCount.textContent = `${activeCount} / 10`;
 
         if (!shopApiKeysCache.length) {
-            shopApiKeysList.innerHTML = `<div class="shop-api-empty">${escapeHtml(
-                t.shop_api_empty || (lang !== 'ru' ? 'No API keys yet. Create your first key above to connect your store or automation.' : 'API-ключей пока нет. Создайте первый ключ выше, чтобы подключить магазин или автоматизацию.')
-            )}</div>`;
+            shopApiKeysList.innerHTML = `
+                <div class="shop-api-empty">
+                    <span class="shop-api-empty-icon"><i class="fa-solid fa-key" aria-hidden="true"></i></span>
+                    <span class="shop-api-empty-text">${escapeHtml(
+                        t.shop_api_empty || (lang !== 'ru' ? 'No API keys yet. Create your first key above to connect your store or automation.' : 'API-ключей пока нет. Создайте первый ключ выше, чтобы подключить магазин или автоматизацию.')
+                    )}</span>
+                    <button type="button" class="btn btn-primary btn-sm shop-api-empty-create-btn" data-action="create-key">
+                        <i class="fa-solid fa-plus" aria-hidden="true"></i>
+                        <span>${escapeHtml(t.shop_api_create_btn || (lang !== 'ru' ? 'Create key' : 'Создать ключ'))}</span>
+                    </button>
+                </div>`;
             return;
         }
 
         const loc = typeof window.getValuonLocale === 'function' ? window.getValuonLocale() : (lang === 'ru' ? 'ru-RU' : 'en-GB');
-        const fmtDate = (iso) => {
-            if (!iso) return '—';
+        const rel = (() => {
+            try {
+                return new Intl.RelativeTimeFormat(loc, { numeric: 'auto', style: 'short' });
+            } catch (_) {
+                return null;
+            }
+        })();
+        const lastUsedText = (iso) => {
+            if (!iso) return t.shop_api_never_used || (lang !== 'ru' ? 'Never used' : 'Ещё не использовался');
             const d = new Date(iso);
-            return Number.isNaN(d.getTime()) ? '—' : d.toLocaleDateString(loc, { year: 'numeric', month: 'short', day: 'numeric' });
+            if (Number.isNaN(d.getTime())) return t.shop_api_never_used || (lang !== 'ru' ? 'Never used' : 'Ещё не использовался');
+            const fmtAgo = t.shop_api_last_used_ago || (lang !== 'ru' ? 'Last used {t}' : 'Последний вызов {t}');
+            if (rel) {
+                const diffSec = Math.round((d.getTime() - Date.now()) / 1000);
+                const abs = Math.abs(diffSec);
+                let unit = 'minute';
+                let val = Math.round(diffSec / 60);
+                if (abs < 60) { unit = 'second'; val = diffSec; }
+                else if (abs < 3600) { unit = 'minute'; val = Math.round(diffSec / 60); }
+                else if (abs < 86400) { unit = 'hour'; val = Math.round(diffSec / 3600); }
+                else if (abs < 30 * 86400) { unit = 'day'; val = Math.round(diffSec / 86400); }
+                else if (abs < 365 * 86400) { unit = 'month'; val = Math.round(diffSec / (30 * 86400)); }
+                else { unit = 'year'; val = Math.round(diffSec / (365 * 86400)); }
+                const rendered = rel.format(val, unit);
+                return fmtAgo.replace('{t}', rendered);
+            }
+            return fmtAgo.replace('{t}', d.toLocaleDateString(loc, { year: 'numeric', month: 'short', day: 'numeric' }));
         };
 
         shopApiKeysList.innerHTML = shopApiKeysCache.map((k) => {
             const isRevoked = Boolean(k.revoked_at);
+            const isNew = !isRevoked && k.id === lastCreatedKeyId && Boolean(lastCreatedRawApiKey);
             const statusText = isRevoked
                 ? (t.shop_api_status_revoked || (lang !== 'ru' ? 'Revoked' : 'Отозван'))
                 : (t.shop_api_status_active || (lang !== 'ru' ? 'Active' : 'Активен'));
-            const lastUsedLabel = k.last_used_at
-                ? `${t.shop_api_last_used || (lang !== 'ru' ? 'Last used' : 'Последний вызов')}: ${fmtDate(k.last_used_at)}`
-                : (t.shop_api_never_used || (lang !== 'ru' ? 'Never used' : 'Ещё не использовался'));
+            const masked = `vl_live_${'•'.repeat(16)}${String(k.key_prefix || '').slice(-4)}`;
             const revokeLabel = t.shop_api_revoke_btn || (lang !== 'ru' ? 'Revoke' : 'Отозвать');
+            const copyLabel = t.copy_btn || (lang !== 'ru' ? 'Copy' : 'Копировать');
             return `
-                <div class="shop-api-key-row${isRevoked ? ' is-revoked' : ''}" data-key-id="${escapeHtml(k.id)}">
-                    <div class="shop-api-key-main">
-                        <div class="shop-api-key-title">
-                            <span class="shop-api-key-name">${escapeHtml(k.name)}</span>
-                            <span class="shop-api-status-badge${isRevoked ? ' is-revoked' : ''}">${escapeHtml(statusText)}</span>
-                        </div>
-                        <div class="shop-api-key-meta">
-                            <code class="shop-api-key-prefix">${escapeHtml(k.key_prefix)}</code>
-                            <span class="shop-api-key-sep">·</span>
-                            <span>${escapeHtml(lastUsedLabel)}</span>
-                        </div>
+                <div class="shop-api-key-card${isRevoked ? ' is-revoked' : ''}${isNew ? ' is-new' : ''}" data-key-id="${escapeHtml(k.id)}">
+                    <div class="shop-api-key-title">
+                        <span class="shop-api-key-name">${escapeHtml(k.name)}</span>
+                        <span class="shop-api-status-pill${isRevoked ? ' is-revoked' : ''}"><span class="shop-api-status-dot" aria-hidden="true"></span>${escapeHtml(statusText)}</span>
                     </div>
-                    ${isRevoked ? '' : `<button type="button" class="btn btn-outline btn-sm btn-revoke-api-key btn-hold-confirm" data-key-id="${escapeHtml(k.id)}" title="${escapeHtml(t.hold_to_confirm_hint || (lang !== 'ru' ? 'Hold 1.2s' : 'Удерживайте 1.2с'))}">${escapeHtml(revokeLabel)}</button>`}
+                    <div class="shop-api-key-field">
+                        <code class="shop-api-key-prefix">${escapeHtml(masked)}</code>
+                        ${isNew ? `<button type="button" class="shop-api-copy-key-btn" data-action="copy-key" title="${escapeHtml(copyLabel)}" aria-label="${escapeHtml(copyLabel)}"><i class="fa-regular fa-copy"></i></button>` : ''}
+                    </div>
+                    <div class="shop-api-key-meta">
+                        <span>${escapeHtml(lastUsedText(k.last_used_at))}</span>
+                        ${isRevoked ? '' : `<button type="button" class="btn btn-outline btn-sm btn-revoke-api-key btn-hold-confirm" data-key-id="${escapeHtml(k.id)}" title="${escapeHtml(t.hold_to_confirm_hint || (lang !== 'ru' ? 'Hold 1.2s' : 'Удерживайте 1.2с'))}">${escapeHtml(revokeLabel)}</button>`}
+                    </div>
                 </div>
             `;
         }).join('');
     };
 
     const renderApiKeysSkeleton = () => `
-        <div class="shop-api-key-row shop-api-key-skel" aria-hidden="true">
-            <div class="shop-api-key-main">
-                <div class="shop-api-key-title">
-                    <span class="api-skel-block" style="width:124px;height:14px;"></span>
-                    <span class="api-skel-block" style="width:54px;height:18px;border-radius:999px;"></span>
-                </div>
-                <div class="shop-api-key-meta">
-                    <span class="api-skel-block" style="width:176px;height:11px;"></span>
-                </div>
+        <div class="shop-api-key-card shop-api-key-skel" aria-hidden="true">
+            <div class="shop-api-key-title">
+                <span class="api-skel-block" style="width:124px;height:14px;"></span>
+                <span class="api-skel-block" style="width:54px;height:18px;border-radius:999px;"></span>
             </div>
-            <span class="api-skel-block" style="width:68px;height:30px;border-radius:8px;flex-shrink:0;"></span>
+            <div class="shop-api-key-field">
+                <span class="api-skel-block" style="width:100%;height:34px;border-radius:9px;"></span>
+            </div>
+            <div class="shop-api-key-meta">
+                <span class="api-skel-block" style="width:176px;height:11px;"></span>
+            </div>
         </div>
-        <div class="shop-api-key-row shop-api-key-skel" aria-hidden="true">
-            <div class="shop-api-key-main">
-                <div class="shop-api-key-title">
-                    <span class="api-skel-block" style="width:96px;height:14px;"></span>
-                    <span class="api-skel-block" style="width:54px;height:18px;border-radius:999px;"></span>
-                </div>
-                <div class="shop-api-key-meta">
-                    <span class="api-skel-block" style="width:148px;height:11px;"></span>
-                </div>
+        <div class="shop-api-key-card shop-api-key-skel" aria-hidden="true">
+            <div class="shop-api-key-title">
+                <span class="api-skel-block" style="width:96px;height:14px;"></span>
+                <span class="api-skel-block" style="width:54px;height:18px;border-radius:999px;"></span>
             </div>
-            <span class="api-skel-block" style="width:68px;height:30px;border-radius:8px;flex-shrink:0;"></span>
+            <div class="shop-api-key-field">
+                <span class="api-skel-block" style="width:100%;height:34px;border-radius:9px;"></span>
+            </div>
+            <div class="shop-api-key-meta">
+                <span class="api-skel-block" style="width:148px;height:11px;"></span>
+            </div>
         </div>
     `;
 
@@ -5587,6 +5591,7 @@ async function initBusinessPanel() {
             shopApiModal.setAttribute('aria-hidden', 'true');
             syncBodyModalLock();
             lastCreatedRawApiKey = '';
+            lastCreatedKeyId = null;
             ecomIntegrationCache = {};
             ecomEventsCache = {};
             if (newApiKeyBanner) newApiKeyBanner.classList.add('is-hidden');
@@ -5597,11 +5602,10 @@ async function initBusinessPanel() {
     const openShopApiModal = () => {
         if (!shopApiModal || !currentShop?.id) return;
         lastCreatedRawApiKey = '';
+        lastCreatedKeyId = null;
         if (newApiKeyBanner) newApiKeyBanner.classList.add('is-hidden');
         if (newApiKeyValueEl) newApiKeyValueEl.textContent = '';
         if (newApiKeyNameInput) newApiKeyNameInput.value = '';
-        if (shopApiEndpointUrlEl) shopApiEndpointUrlEl.textContent = API_ENDPOINT_URL;
-        if (shopApiCurlSnippetEl) shopApiCurlSnippetEl.textContent = buildApiCurlSnippet('');
         shopApiModal.classList.remove('is-hidden');
         shopApiModal.setAttribute('aria-hidden', 'false');
         document.documentElement.classList.add('modal-open');
@@ -5613,7 +5617,6 @@ async function initBusinessPanel() {
     const shopApiTabs = shopApiModal ? Array.from(shopApiModal.querySelectorAll('[data-api-tab]')) : [];
     const shopApiRestPanel = document.getElementById('shop-api-tab-rest');
     const shopApiEcomPanel = document.getElementById('shop-api-tab-ecom');
-    const shopApiBadgePanel = document.getElementById('shop-api-tab-badge');
     const ecomActiveToggle = document.getElementById('ecom-active-toggle');
     const ecomActiveLabel = document.getElementById('ecom-active-label');
     const ecomWebhookUrlEl = document.getElementById('ecom-webhook-url');
@@ -5865,7 +5868,7 @@ async function initBusinessPanel() {
     }
 
     function switchShopApiTab(tab, opts = {}) {
-        const tabOrder = ['rest', 'shopify', 'woocommerce', 'badge'];
+        const tabOrder = ['rest', 'shopify', 'woocommerce'];
         const prevIdx = tabOrder.indexOf(activeApiTab);
         const tabIdx = Math.max(0, tabOrder.indexOf(tab));
         activeApiTab = tab;
@@ -5881,13 +5884,11 @@ async function initBusinessPanel() {
         requestAnimationFrame(() => updateShopApiTabIndicator(activeBtn, Boolean(opts.instant)));
 
         const isRest = tab === 'rest';
-        const isBadge = tab === 'badge';
-        const isEcom = !isRest && !isBadge;
+        const isEcom = !isRest;
         shopApiRestPanel?.classList.toggle('is-hidden', !isRest);
         shopApiEcomPanel?.classList.toggle('is-hidden', !isEcom);
-        shopApiBadgePanel?.classList.toggle('is-hidden', !isBadge);
         document.getElementById('ecom-wp-plugin-banner')?.classList.toggle('is-hidden', tab !== 'woocommerce');
-        const activePanel = isRest ? shopApiRestPanel : (isBadge ? shopApiBadgePanel : shopApiEcomPanel);
+        const activePanel = isRest ? shopApiRestPanel : shopApiEcomPanel;
         if (activePanel) {
             activePanel.classList.remove('is-entering', 'is-entering-right', 'is-entering-left');
             void activePanel.offsetWidth;
@@ -5898,8 +5899,6 @@ async function initBusinessPanel() {
         }
         if (isEcom) {
             loadEcomIntegration(tab);
-        } else if (isBadge) {
-            renderBizBadgeBuilder();
         }
     }
 
@@ -5908,93 +5907,6 @@ async function initBusinessPanel() {
         const activeBtn = shopApiTabs.find((btn) => btn.dataset.apiTab === activeApiTab);
         updateShopApiTabIndicator(activeBtn, true);
     });
-
-    // Trust Badge generator inside API & Integrations modal (auto-filled with currentShop.shop_name UTM)
-    let bizBadgeTheme = 'light';
-    let bizBadgeSize = 'md';
-    let bizBadgeAccent = '#10b981';
-    const bizBadgeStageEl = document.getElementById('biz-badge-preview-stage');
-    const bizBadgeCodeEl = document.getElementById('biz-badge-code');
-    const bizBadgeLangSel = document.getElementById('biz-badge-lang-select');
-    const BIZ_BADGE_LABELS = {
-        en: 'Digital receipts verified by',
-        ru: 'Цифровые чеки защищены',
-        de: 'Digitale Belege geprüft von',
-        fr: 'Reçus numériques vérifiés par',
-        es: 'Recibos digitales verificados por',
-        et: 'Digitaalsed tšekid kinnitatud',
-    };
-
-    function renderBizBadgeBuilder() {
-        if (!bizBadgeStageEl || !bizBadgeCodeEl) return;
-        const bLang = bizBadgeLangSel?.value || bizLang() || 'en';
-        const labelText = BIZ_BADGE_LABELS[bLang] || BIZ_BADGE_LABELS.en;
-        const slug = String(currentShop?.shop_name || '')
-            .trim()
-            .toLowerCase()
-            .replace(/[^a-z0-9]+/g, '-')
-            .replace(/^-+|-+$/g, '')
-            .slice(0, 40);
-        const href = `https://valuon.online/verify?utm_source=partner_badge&utm_medium=widget${slug ? `&utm_campaign=${encodeURIComponent(slug)}` : ''}`;
-        const isDark = bizBadgeTheme === 'dark';
-        const isGlass = bizBadgeTheme === 'glass';
-        const bg = isGlass ? 'rgba(255,255,255,0.12)' : (isDark ? '#0f172a' : '#ffffff');
-        const border = isGlass ? 'rgba(255,255,255,0.28)' : (isDark ? 'rgba(255,255,255,0.16)' : '#e2e8f0');
-        const muted = (isDark || isGlass) ? '#cbd5e1' : '#64748b';
-        const strong = (isDark || isGlass) ? '#ffffff' : '#0f172a';
-        const backdrop = isGlass ? 'backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);' : '';
-        const pad = bizBadgeSize === 'sm' ? '6px 11px' : (bizBadgeSize === 'lg' ? '10px 18px' : '8px 14px');
-        const fs = bizBadgeSize === 'sm' ? '12px' : (bizBadgeSize === 'lg' ? '14px' : '13px');
-        const iconSize = bizBadgeSize === 'sm' ? '14' : (bizBadgeSize === 'lg' ? '18' : '16');
-
-        const html = `<a href="${href}" target="_blank" rel="noopener noreferrer" style="display:inline-flex;align-items:center;gap:8px;padding:${pad};border-radius:999px;background:${bg};border:1px solid ${border};${backdrop}color:${strong};font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;font-size:${fs};line-height:1.2;text-decoration:none;box-shadow:0 2px 10px rgba(15,23,42,0.08);"><svg width="${iconSize}" height="${iconSize}" viewBox="0 0 24 24" fill="none" aria-hidden="true" style="flex-shrink:0;"><path d="M12 2L4 5v6c0 5.25 3.4 10.15 8 11 4.6-.85 8-5.75 8-11V5l-8-3z" fill="${bizBadgeAccent}" fill-opacity="0.2" stroke="${bizBadgeAccent}" stroke-width="2" stroke-linejoin="round"/><path d="M9 12.2l2 2 4-4.2" stroke="${bizBadgeAccent}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span style="color:${muted};font-weight:500;">${escapeHtml(labelText)}</span><strong style="color:${strong};font-weight:700;letter-spacing:0.02em;">VALUON</strong><span aria-hidden="true" style="color:${muted};font-size:12px;">&#8599;</span></a>`;
-
-        bizBadgeStageEl.classList.toggle('is-dark-stage', isDark);
-        bizBadgeStageEl.classList.toggle('is-brand-stage', isGlass);
-        bizBadgeStageEl.innerHTML = html;
-        bizBadgeCodeEl.textContent = html;
-    }
-
-    if (shopApiBadgePanel) {
-        if (bizBadgeLangSel) {
-            const initLang = bizLang();
-            if (BIZ_BADGE_LABELS[initLang]) bizBadgeLangSel.value = initLang;
-            bizBadgeLangSel.addEventListener('change', renderBizBadgeBuilder);
-        }
-        shopApiBadgePanel.querySelectorAll('[data-biz-badge-theme]').forEach((btn) => {
-            btn.addEventListener('click', () => {
-                bizBadgeTheme = btn.dataset.bizBadgeTheme || 'light';
-                shopApiBadgePanel.querySelectorAll('[data-biz-badge-theme]').forEach((b) => b.classList.toggle('active', b === btn));
-                renderBizBadgeBuilder();
-            });
-        });
-        shopApiBadgePanel.querySelectorAll('[data-biz-badge-size]').forEach((btn) => {
-            btn.addEventListener('click', () => {
-                bizBadgeSize = btn.dataset.bizBadgeSize || 'md';
-                shopApiBadgePanel.querySelectorAll('[data-biz-badge-size]').forEach((b) => b.classList.toggle('active', b === btn));
-                renderBizBadgeBuilder();
-            });
-        });
-        shopApiBadgePanel.querySelectorAll('[data-biz-badge-accent]').forEach((btn) => {
-            btn.addEventListener('click', () => {
-                bizBadgeAccent = btn.dataset.bizBadgeAccent || '#10b981';
-                shopApiBadgePanel.querySelectorAll('[data-biz-badge-accent]').forEach((b) => b.classList.toggle('active', b === btn));
-                renderBizBadgeBuilder();
-            });
-        });
-        document.getElementById('copy-biz-badge-btn')?.addEventListener('click', async (e) => {
-            const code = bizBadgeCodeEl?.textContent || '';
-            if (!code) return;
-            const btn = e.currentTarget;
-            try {
-                await copyTextToClipboard(code);
-                morphCopyButton(btn);
-                haptic('light');
-                const { lang, t } = getApiT();
-                window.showToast(t.shop_badge_copied || (lang !== 'ru' ? 'Badge HTML copied!' : 'HTML-код бейджа скопирован!'), 'success');
-            } catch (_) {}
-        });
-    }
 
     shopApiTabs.forEach((btn) => {
         btn.addEventListener('click', () => {
@@ -6086,31 +5998,11 @@ async function initBusinessPanel() {
     document.getElementById('open-shop-api-btn')?.addEventListener('click', openShopApiModal);
     document.getElementById('close-shop-api-modal')?.addEventListener('click', closeShopApiModal);
 
-    document.getElementById('copy-shop-api-endpoint-btn')?.addEventListener('click', async (e) => {
-        const btn = e.currentTarget;
-        try {
-            await copyTextToClipboard(API_ENDPOINT_URL);
-            morphCopyButton(btn);
-            haptic('light');
-        } catch (_) {}
-    });
-
     document.getElementById('copy-new-api-key-btn')?.addEventListener('click', async (e) => {
         if (!lastCreatedRawApiKey) return;
         const btn = e.currentTarget;
         try {
             await copyTextToClipboard(lastCreatedRawApiKey);
-            morphCopyButton(btn);
-            haptic('light');
-        } catch (_) {}
-    });
-
-    document.getElementById('copy-shop-api-curl-btn')?.addEventListener('click', async (e) => {
-        const text = shopApiCurlSnippetEl?.textContent || '';
-        if (!text) return;
-        const btn = e.currentTarget;
-        try {
-            await copyTextToClipboard(text);
             morphCopyButton(btn);
             haptic('light');
         } catch (_) {}
@@ -6136,9 +6028,9 @@ async function initBusinessPanel() {
             if (error) throw error;
             if (data?.api_key) {
                 lastCreatedRawApiKey = String(data.api_key);
+                lastCreatedKeyId = data?.id || null;
                 if (newApiKeyValueEl) newApiKeyValueEl.textContent = lastCreatedRawApiKey;
                 if (newApiKeyBanner) newApiKeyBanner.classList.remove('is-hidden');
-                if (shopApiCurlSnippetEl) shopApiCurlSnippetEl.textContent = buildApiCurlSnippet(lastCreatedRawApiKey);
             }
             if (newApiKeyNameInput) newApiKeyNameInput.value = '';
             haptic('success');
@@ -6185,6 +6077,26 @@ async function initBusinessPanel() {
                     btn.textContent = t.shop_api_revoke_btn || (lang !== 'ru' ? 'Revoke' : 'Отозвать');
                 }
             },
+        });
+
+        shopApiKeysList.addEventListener('click', async (e) => {
+            const createBtn = e.target.closest('[data-action="create-key"]');
+            if (createBtn) {
+                haptic('light');
+                if (newApiKeyNameInput) {
+                    newApiKeyNameInput.focus();
+                    try { newApiKeyNameInput.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (_) {}
+                }
+                return;
+            }
+            const copyBtn = e.target.closest('[data-action="copy-key"]');
+            if (copyBtn && lastCreatedRawApiKey) {
+                try {
+                    await copyTextToClipboard(lastCreatedRawApiKey);
+                    morphCopyButton(copyBtn);
+                    haptic('light');
+                } catch (_) {}
+            }
         });
     }
 
@@ -8694,7 +8606,7 @@ async function initBusinessPanel() {
                 }
             }
 
-            const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612231631');
+            const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612231654');
             const blob = buildXlsxBlob([
                 {
                     name: t.export_sheet_receipts || (currentLang !== 'ru' ? 'Receipts' : 'Чеки'),
