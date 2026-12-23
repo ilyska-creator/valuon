@@ -552,5 +552,8 @@
     "terminal_live_preview": "ПРЕВЬЮ ЧЕКА",
     "terminal_empty_items": "Добавьте позицию, чтобы увидеть чек",
     "terminal_subtotal": "Подытог",
-    "terminal_ready_sign": "Готов к подписи"
+    "terminal_ready_sign": "Готов к подписи",
+    "ecom_wp_plugin_title": "Официальный плагин на WordPress.org",
+    "ecom_wp_plugin_desc": "Устанавливается прямо из админки WordPress: QR-чеки в письмах заказа, автовозвраты и поддержка HPOS.",
+    "ecom_wp_plugin_cta": "WordPress.org"
 }

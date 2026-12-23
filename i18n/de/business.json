@@ -552,5 +552,8 @@
     "terminal_live_preview": "LIVE-VORSCHAU",
     "terminal_empty_items": "Artikel hinzufügen für Belegvorschau",
     "terminal_subtotal": "Zwischensumme",
-    "terminal_ready_sign": "Signierbereit"
+    "terminal_ready_sign": "Signierbereit",
+    "ecom_wp_plugin_title": "Offizielles WordPress.org-Plugin",
+    "ecom_wp_plugin_desc": "Direkt im WordPress-Admin installieren: QR-Belege in Bestell-E-Mails, Rückerstattungs-Sync und HPOS.",
+    "ecom_wp_plugin_cta": "WordPress.org"
 }

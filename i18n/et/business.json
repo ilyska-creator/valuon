@@ -552,5 +552,8 @@
     "terminal_live_preview": "EELVAADE",
     "terminal_empty_items": "Lisa toode kviitungi eelvaateks",
     "terminal_subtotal": "Vahesumma",
-    "terminal_ready_sign": "Valmis allkirjastamiseks"
+    "terminal_ready_sign": "Valmis allkirjastamiseks",
+    "ecom_wp_plugin_title": "Ametlik WordPress.org plugin",
+    "ecom_wp_plugin_desc": "Paigalda otse WordPressi administ: QR-tšekid tellimuse e-kirjades, automaatsed tagastused ja HPOS-tugi.",
+    "ecom_wp_plugin_cta": "WordPress.org"
 }

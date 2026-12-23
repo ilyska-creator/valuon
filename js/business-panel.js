@@ -1,18 +1,18 @@
-import { requireAuth } from './dashboard-auth.js?v=202612231254';
+import { requireAuth } from './dashboard-auth.js?v=202612231311';
 let _receiptGenMod = null;
 let _receiptGenPromise = null;
 function loadReceiptGenerator() {
     if (_receiptGenMod) return Promise.resolve(_receiptGenMod);
     if (!_receiptGenPromise) {
-        _receiptGenPromise = import('./receipt-generator.js?v=202612231254').then((mod) => {
+        _receiptGenPromise = import('./receipt-generator.js?v=202612231311').then((mod) => {
             _receiptGenMod = mod;
             return mod;
         });
     }
     return _receiptGenPromise;
 }
-import { escapeHtml, logError, pluralRu, copyTextToClipboard } from './security.js?v=202612231254';
-import { attachModalA11y } from './modal-a11y.js?v=202612231254';
+import { escapeHtml, logError, pluralRu, copyTextToClipboard } from './security.js?v=202612231311';
+import { attachModalA11y } from './modal-a11y.js?v=202612231311';
 import {
     normalizePhone,
     splitPhone,
@@ -26,10 +26,10 @@ import {
     escapeIlikePattern,
     quotePostgrestLiteral,
     fetchCurrentUserPhone
-} from './phone-utils.js?v=202612231254';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612231254';
-import { parseLocalDate } from './warranty-utils.js?v=202612231254';
-import { haptic, morphCopyButton, openQrFullscreen, attachHoldToConfirm, bindDelegatedHoldToConfirm } from './ui-effects.js?v=202612231254';
+} from './phone-utils.js?v=202612231311';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612231311';
+import { parseLocalDate } from './warranty-utils.js?v=202612231311';
+import { haptic, morphCopyButton, openQrFullscreen, attachHoldToConfirm, bindDelegatedHoldToConfirm } from './ui-effects.js?v=202612231311';
 
 const round2 = (v) => Math.round((v + Number.EPSILON) * 100) / 100;
 
@@ -86,6 +86,63 @@ async function initBusinessPanel() {
     let revenueChartInstance = null;
     let chartLibPromise = null;
     let chartPeriod = 'week';
+    let chartPeriodOffset = 0;
+    const offsetAnalyticsReceiptsCache = new Map();
+
+    function getAnalyticsRefDate(period, offset = chartPeriodOffset) {
+        const now = new Date();
+        if (!offset) return now;
+        if (period === 'week') {
+            const d = new Date(now);
+            d.setDate(d.getDate() + offset * 7);
+            return d;
+        }
+        if (period === 'month') {
+            return new Date(now.getFullYear(), now.getMonth() + offset, 1);
+        }
+        return new Date(now.getFullYear() + offset, 0, 1);
+    }
+
+    function getOffsetReceiptsKey(shopId, period, offset) {
+        return `${shopId || ''}:${period}:${offset}`;
+    }
+
+    async function fetchOffsetAnalyticsReceipts(sbClient, shopId, period, offset) {
+        if (!sbClient || !shopId || offset >= 0) return null;
+        const key = getOffsetReceiptsKey(shopId, period, offset);
+        if (offsetAnalyticsReceiptsCache.has(key)) return offsetAnalyticsReceiptsCache.get(key);
+        const refDate = getAnalyticsRefDate(period, offset);
+        const cal = getCalendarPeriod(period, refDate);
+        const fromIso = new Date(cal.previousStart.getFullYear(), cal.previousStart.getMonth(), cal.previousStart.getDate(), 0, 0, 0, 0).toISOString();
+        const toIso = new Date(cal.currentEnd.getFullYear(), cal.currentEnd.getMonth(), cal.currentEnd.getDate(), 23, 59, 59, 999).toISOString();
+        try {
+            const { data, error } = await sbClient
+                .from('business_receipts')
+                .select(RECEIPTS_SELECT_FULL)
+                .eq('shop_id', shopId)
+                .gte('purchase_date', fromIso)
+                .lte('purchase_date', toIso)
+                .order('purchase_date', { ascending: false })
+                .limit(1000);
+            if (!error && Array.isArray(data)) {
+                offsetAnalyticsReceiptsCache.set(key, data);
+                return data;
+            }
+        } catch (err) {
+            logError('biz:fetchOffsetAnalyticsReceipts', err);
+        }
+        return null;
+    }
+
+    function getActiveAnalyticsReceipts(period) {
+        if (chartPeriodOffset < 0 && currentShop?.id) {
+            const key = getOffsetReceiptsKey(currentShop.id, period, chartPeriodOffset);
+            if (offsetAnalyticsReceiptsCache.has(key)) {
+                return offsetAnalyticsReceiptsCache.get(key);
+            }
+        }
+        return currentReceiptsList || [];
+    }
 
     const crosshairPlugin = {
         id: 'crosshair',
@@ -4405,7 +4462,7 @@ async function initBusinessPanel() {
     document.getElementById('open-file-import-catalog-btn')?.addEventListener('click', async () => {
         if (!currentShop || !currentClient) return;
         try {
-            const { openCatalogFileImportModal } = await import('./catalog-import.js?v=202612231254');
+            const { openCatalogFileImportModal } = await import('./catalog-import.js?v=202612231311');
             openCatalogFileImportModal({
                 getShop: () => currentShop,
                 getClient: () => currentClient,
@@ -5862,6 +5919,7 @@ async function initBusinessPanel() {
         shopApiRestPanel?.classList.toggle('is-hidden', !isRest);
         shopApiEcomPanel?.classList.toggle('is-hidden', !isEcom);
         shopApiBadgePanel?.classList.toggle('is-hidden', !isBadge);
+        document.getElementById('ecom-wp-plugin-banner')?.classList.toggle('is-hidden', tab !== 'woocommerce');
         const activePanel = isRest ? shopApiRestPanel : (isBadge ? shopApiBadgePanel : shopApiEcomPanel);
         if (activePanel) {
             activePanel.classList.remove('is-entering', 'is-entering-right', 'is-entering-left');
@@ -8671,7 +8729,7 @@ async function initBusinessPanel() {
                 }
             }
 
-            const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612231254');
+            const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612231311');
             const blob = buildXlsxBlob([
                 {
                     name: t.export_sheet_receipts || (currentLang !== 'ru' ? 'Receipts' : 'Чеки'),
@@ -9824,6 +9882,7 @@ async function initBusinessPanel() {
         document.getElementById('receipts-load-more-wrap')?.classList.add('is-hidden');
 
         serverAnalyticsByPeriod = {};
+        offsetAnalyticsReceiptsCache.clear();
         receiptsPageCache.clear();
         const seq = ++receiptsQuerySeq;
 
@@ -10131,24 +10190,86 @@ async function initBusinessPanel() {
         const el = document.getElementById(elementId);
         if (!el) return;
         const lang = (window.getValuonLang ? window.getValuonLang() : 'en');
-        const cal = getCalendarPeriod(period, new Date());
+        const refDate = getAnalyticsRefDate(period, chartPeriodOffset);
+        const cal = getCalendarPeriod(period, refDate);
         const fmt = { day: 'numeric', month: 'short' };
         const loc = (window.getValuonLocale ? window.getValuonLocale(lang) : (lang === 'ru' ? 'ru-RU' : 'en-US'));
         const start = cal.currentStart.toLocaleDateString(loc, fmt);
         const end = cal.currentEnd.toLocaleDateString(loc, fmt);
         const year = cal.currentEnd.getFullYear();
         el.textContent = `${start} — ${end} ${year}`;
+
+        const nextBtn = document.getElementById('analytics-next-btn');
+        const todayBtn = document.getElementById('analytics-today-btn');
+        if (nextBtn) nextBtn.disabled = chartPeriodOffset >= 0;
+        if (todayBtn) {
+            todayBtn.classList.toggle('is-hidden', chartPeriodOffset >= 0);
+            todayBtn.textContent = lang === 'ru' ? 'Сегодня' : 'Today';
+        }
     }
 
     function getChartColors(isDark) {
         return {
-            gridColor: isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.06)',
-            textColor: isDark ? '#888' : '#64748b',
-            tooltipBg: isDark ? '#1a1a1a' : '#fff',
-            tooltipTitle: isDark ? '#fff' : '#0f172a',
-            tooltipBody: isDark ? '#ccc' : '#64748b',
-            tooltipBorder: isDark ? '#333' : '#e2e8f0',
+            gridColor: isDark ? 'rgba(255,255,255,0.055)' : 'rgba(15,23,42,0.055)',
+            textColor: isDark ? '#7b8494' : '#64748b',
+            tooltipBg: isDark ? '#0f1117' : '#ffffff',
+            tooltipTitle: isDark ? '#f3f4f6' : '#0f172a',
+            tooltipBody: isDark ? '#cbd5e1' : '#475569',
+            tooltipBorder: isDark ? 'rgba(255,255,255,0.14)' : 'rgba(15,23,42,0.12)',
         };
+    }
+
+    function getPeriodCompareLabel(period, lang) {
+        const isRu = lang === 'ru';
+        if (period === 'week') return isRu ? 'к прошл. неделе' : 'vs prev. week';
+        if (period === 'year') return isRu ? 'к прошл. году' : 'vs prev. year';
+        return isRu ? 'к прошл. месяцу' : 'vs prev. month';
+    }
+
+    function createHeaderScrubPlugin(totalElId, subElId, defaultTotalText, defaultSubText, formatVal) {
+        let lastIdx = -1;
+        return {
+            id: 'headerScrub_' + totalElId,
+            afterDraw(chart) {
+                const active = chart.tooltip?._active?.[0];
+                const totalEl = document.getElementById(totalElId);
+                const subEl = document.getElementById(subElId);
+                if (!totalEl) return;
+                if (active && typeof active.index === 'number') {
+                    if (active.index === lastIdx) return;
+                    lastIdx = active.index;
+                    const rawVal = chart.data?.datasets?.[0]?.data?.[active.index];
+                    const lbl = chart.data?.labels?.[active.index] || '';
+                    totalEl.textContent = formatVal(Number(rawVal) || 0);
+                    totalEl.classList.add('is-scrubbing');
+                    if (subEl) {
+                        subEl.textContent = String(lbl);
+                        subEl.classList.add('is-scrubbing');
+                    }
+                } else if (lastIdx !== -1) {
+                    lastIdx = -1;
+                    totalEl.textContent = defaultTotalText;
+                    totalEl.classList.remove('is-scrubbing');
+                    if (subEl) {
+                        subEl.textContent = defaultSubText;
+                        subEl.classList.remove('is-scrubbing');
+                    }
+                }
+            },
+        };
+    }
+
+    function updateChartHeaderSummary(period, kind, totalVal, lang) {
+        const totalEl = document.getElementById(kind === 'revenue' ? 'chart-total-revenue' : 'chart-total-receipts');
+        const subEl = document.getElementById(kind === 'revenue' ? 'change-revenue-sub' : 'change-receipts-sub');
+        if (totalEl) {
+            totalEl.textContent = kind === 'revenue'
+                ? window.formatCurrency(Number(totalVal) || 0, currentShop?.currency || 'EUR', lang)
+                : String(Math.round(Number(totalVal) || 0));
+        }
+        if (subEl) {
+            subEl.textContent = getPeriodCompareLabel(period, lang);
+        }
     }
 
     function getChartContext(canvasId, wrapperSelector) {
@@ -10163,29 +10284,43 @@ async function initBusinessPanel() {
         return { canvas, wrapper, ctx: canvas.getContext('2d') };
     }
 
-    function showChartEmpty(canvasId, wrapperSelector, chartInstanceRef, emptyText) {
+    function showChartEmpty(canvasId, wrapperSelector, chartInstanceRef, emptyText, period) {
         const ref = chartInstanceRef();
         if (ref) { ref.destroy(); }
         const wrapper = document.querySelector(wrapperSelector);
         if (!wrapper) return;
+        const lang = (window.getValuonLang ? window.getValuonLang() : (window.businessCurrentLang || 'en'));
+        const isRu = lang === 'ru';
+        const nextPeriod = period === 'week' ? 'month' : (period === 'month' ? 'year' : null);
+        const switchLabel = nextPeriod === 'month'
+            ? (isRu ? 'Показать за месяц →' : 'View this month →')
+            : nextPeriod === 'year'
+                ? (isRu ? 'Показать за год →' : 'View this year →')
+                : '';
+        const switchBtnHtml = nextPeriod
+            ? `<button type="button" class="chart-empty-switch-btn" data-switch-period="${nextPeriod}">${escapeHtml(switchLabel)}</button>`
+            : '';
+        const emptyHtml = `<div class="chart-empty"><span class="chart-empty-text">${escapeHtml(emptyText)}</span>${switchBtnHtml}</div>`;
+
         const canvas = document.getElementById(canvasId);
-        if (!canvas || !wrapper.contains(canvas)) {
-            wrapper.innerHTML = `<div class="chart-empty">${emptyText}</div>`;
-        } else {
-            const parent = canvas.parentElement;
-            if (parent && parent.classList.contains('chart-wrapper')) {
-                parent.innerHTML = `<div class="chart-empty">${emptyText}</div>`;
-            }
+        let targetEl = wrapper;
+        if (canvas && wrapper.contains(canvas) && canvas.parentElement?.classList.contains('chart-wrapper')) {
+            targetEl = canvas.parentElement;
         }
+        targetEl.innerHTML = emptyHtml;
+        targetEl.querySelector('[data-switch-period]')?.addEventListener('click', (e) => {
+            const targetPeriod = e.currentTarget.dataset.switchPeriod;
+            document.querySelector(`.chart-period-btn[data-period="${targetPeriod}"]`)?.click();
+        });
     }
 
     function aggregateDualPeriod(field, receipts, period) {
         const lang = (window.getValuonLang ? window.getValuonLang() : 'en');
-        const now = new Date();
+        const now = getAnalyticsRefDate(period, chartPeriodOffset);
         const cal = getCalendarPeriod(period, now);
         const isYear = period === 'year';
 
-        const serverAnalytics = serverAnalyticsByPeriod?.[period];
+        const serverAnalytics = chartPeriodOffset === 0 ? serverAnalyticsByPeriod?.[period] : null;
         if (serverAnalytics && typeof serverAnalytics === 'object') {
             const cur = isYear
                 ? buildMonthMap(now.getFullYear(), lang)
@@ -10211,7 +10346,17 @@ async function initBusinessPanel() {
                 absolute: parseFloat(abs.toFixed(2)),
                 percent: parseFloat(pct.toFixed(1)),
             };
-            return { labels: curSeries.labels, data: curSeries.data, change };
+            let prevSeriesData = null;
+            if (Array.isArray(receipts) && receipts.length > 0) {
+                const prevMap = isYear
+                    ? buildMonthMap(now.getFullYear() - 1, lang)
+                    : buildDayMap(cal.previousStart, cal.previousEnd, lang);
+                const fillFn = field === 'revenue' ? fillRevenueTotals : fillReceiptCounts;
+                fillFn(receipts, prevMap.groups, prevMap.daysMap, isYear ? 'month' : 'day');
+                const extractedPrev = extractSeries(prevMap.groups, field).data;
+                if (extractedPrev.some(v => v > 0)) prevSeriesData = extractedPrev;
+            }
+            return { labels: curSeries.labels, data: curSeries.data, prevData: prevSeriesData, change };
         }
 
         if (!receipts || receipts.length === 0) {
@@ -10234,7 +10379,9 @@ async function initBusinessPanel() {
         const prevSeries = extractSeries(prev.groups, field);
 
         let limit;
-        if (isYear) {
+        if (chartPeriodOffset < 0) {
+            limit = curSeries.data.length;
+        } else if (isYear) {
             limit = Math.min(now.getMonth() + 1, curSeries.data.length);
         } else {
             const todayUtc = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
@@ -10246,7 +10393,7 @@ async function initBusinessPanel() {
         const prevData = limit > 0 ? prevSeries.data.slice(0, limit) : [];
         const change = computeChange(curData, prevData);
 
-        return { labels: curSeries.labels, data: curSeries.data, change };
+        return { labels: curSeries.labels, data: curSeries.data, prevData: prevSeries.data, change };
     }
 
     function buildReceiptChartDef(aggregated, t, lang, colors, period) {
@@ -10266,6 +10413,16 @@ async function initBusinessPanel() {
                 return label + ': ' + (Number.isFinite(val) ? val : '0');
             }
         };
+        const periodSum = aggregated.data.reduce((s, v) => s + (Number(v) || 0), 0);
+        const defaultTotalText = String(Math.round(periodSum));
+        const defaultSubText = getPeriodCompareLabel(period, lang);
+        const scrubPlugin = createHeaderScrubPlugin(
+            'chart-total-receipts',
+            'change-receipts-sub',
+            defaultTotalText,
+            defaultSubText,
+            (v) => String(Math.round(v))
+        );
         return {
             type: 'bar',
             data: {
@@ -10283,17 +10440,16 @@ async function initBusinessPanel() {
                         return grad;
                     },
                     hoverBackgroundColor: 'rgba(59, 130, 246, 0.96)',
-                    borderColor: '#3b82f6',
-                    hoverBorderColor: '#93c5fd',
-                    borderWidth: 1,
-                    hoverBorderWidth: 1.5,
+                    borderWidth: 0,
+                    borderSkipped: false,
                     borderRadius: 6,
-                    barPercentage: 0.5,
-                    categoryPercentage: 0.7,
+                    maxBarThickness: 18,
+                    barPercentage: 0.55,
+                    categoryPercentage: 0.72,
                 }]
             },
             options: opts,
-            plugins: [crosshairPlugin]
+            plugins: [crosshairPlugin, scrubPlugin]
         };
     }
 
@@ -10303,7 +10459,8 @@ async function initBusinessPanel() {
         opts.plugins.tooltip.callbacks = {
             label: function (context) {
                 const val = context.parsed.y;
-                return window.formatCurrency(Number.isFinite(val) ? val : 0, currentShop?.currency || 'EUR', lang);
+                const formatted = window.formatCurrency(Number.isFinite(val) ? val : 0, currentShop?.currency || 'EUR', lang);
+                return `${context.dataset.label}: ${formatted}`;
             }
         };
 
@@ -10320,15 +10477,47 @@ async function initBusinessPanel() {
                 gradient.addColorStop(1, 'rgba(16, 185, 129, 0.0)');
                 return gradient;
             },
-            borderWidth: 2.5,
-            pointRadius: 2.5,
-            pointHoverRadius: 5,
+            borderWidth: 2.2,
+            pointRadius: 0,
+            pointHoverRadius: 5.5,
+            pointHitRadius: 18,
             pointBackgroundColor: '#10b981',
-            pointBorderColor: isDark ? '#1a1a1a' : '#fff',
-            pointBorderWidth: 2,
-            tension: 0.3,
+            pointBorderColor: isDark ? '#111317' : '#ffffff',
+            pointBorderWidth: 2.5,
+            cubicInterpolationMode: 'monotone',
+            tension: 0.32,
             fill: true,
         }];
+
+        if (Array.isArray(aggregated.prevData) && aggregated.prevData.length === aggregated.data.length && aggregated.prevData.some(v => v > 0)) {
+            datasets.push({
+                label: lang === 'ru' ? 'Прошлый период' : 'Previous period',
+                data: aggregated.prevData,
+                borderColor: isDark ? 'rgba(148, 163, 184, 0.34)' : 'rgba(100, 116, 139, 0.32)',
+                borderDash: [4, 4],
+                borderWidth: 1.5,
+                pointRadius: 0,
+                pointHoverRadius: 3.5,
+                pointHitRadius: 14,
+                pointBackgroundColor: isDark ? '#94a3b8' : '#64748b',
+                pointBorderWidth: 0,
+                cubicInterpolationMode: 'monotone',
+                tension: 0.32,
+                fill: false,
+            });
+        }
+
+        const currency = currentShop?.currency || 'EUR';
+        const periodRevSum = aggregated.data.reduce((s, v) => s + (Number(v) || 0), 0);
+        const defaultTotalText = window.formatCurrency(periodRevSum, currency, lang);
+        const defaultSubText = getPeriodCompareLabel(period, lang);
+        const scrubPlugin = createHeaderScrubPlugin(
+            'chart-total-revenue',
+            'change-revenue-sub',
+            defaultTotalText,
+            defaultSubText,
+            (v) => window.formatCurrency(v, currency, lang)
+        );
 
         return {
             type: 'line',
@@ -10341,11 +10530,11 @@ async function initBusinessPanel() {
                     const chartArea = chart.chartArea;
                     if (!chartArea) return;
                     const gradient = ctx.createLinearGradient(0, chartArea.top, 0, chartArea.bottom);
-                    gradient.addColorStop(0, 'rgba(16, 185, 129, 0.35)');
-                    gradient.addColorStop(1, 'rgba(16, 185, 129, 0.02)');
+                    gradient.addColorStop(0, 'rgba(16, 185, 129, 0.32)');
+                    gradient.addColorStop(1, 'rgba(16, 185, 129, 0.0)');
                     chart.data.datasets[0].backgroundColor = gradient;
                 }
-            }, crosshairPlugin]
+            }, crosshairPlugin, scrubPlugin]
         };
     }
 
@@ -10354,7 +10543,7 @@ async function initBusinessPanel() {
             responsive: true,
             maintainAspectRatio: false,
             animation: { duration: 600, easing: 'easeOutQuart' },
-            interaction: { mode: 'nearest', axis: 'x', intersect: false },
+            interaction: { mode: 'index', axis: 'x', intersect: false },
             plugins: {
                 legend: { display: false },
                 tooltip: {
@@ -10364,28 +10553,36 @@ async function initBusinessPanel() {
                     bodyColor: colors.tooltipBody,
                     borderColor: colors.tooltipBorder,
                     borderWidth: 1,
-                    cornerRadius: 8,
-                    padding: 12,
-                    titleFont: { weight: '600', size: 13 },
-                    bodyFont: { size: 12 },
+                    cornerRadius: 10,
+                    padding: 11,
+                    titleFont: { weight: '600', size: 12 },
+                    bodyFont: { size: 12.5, weight: '600' },
                     displayColors: true,
-                    boxPadding: 4,
+                    boxPadding: 5,
                 },
             },
             scales: {
                 x: {
-                    grid: { color: colors.gridColor, drawBorder: false },
+                    border: { display: false },
+                    grid: { display: false },
                     ticks: {
                         color: colors.textColor,
                         font: { size: 11 },
-                        maxRotation: period === 'year' ? 45 : 0,
-                        maxTicksLimit: period === 'year' ? 18 : undefined,
+                        maxRotation: 0,
+                        autoSkip: true,
+                        maxTicksLimit: period === 'year' ? 12 : (period === 'week' ? 7 : 8),
                     },
                 },
                 y: {
                     beginAtZero: true,
-                    grid: { color: colors.gridColor, drawBorder: false },
-                    ticks: { color: colors.textColor, font: { size: 11 } },
+                    border: { display: false },
+                    grid: { color: colors.gridColor },
+                    ticks: {
+                        color: colors.textColor,
+                        font: { size: 11 },
+                        maxTicksLimit: 5,
+                        padding: 8,
+                    },
                 },
             },
         };
@@ -10403,12 +10600,14 @@ async function initBusinessPanel() {
         const t = bt[lang] || bt.en || {};
         const colors = getChartColors(isDark);
 
-        const aggregated = aggregateDualPeriod('count', currentReceiptsList || [], period);
+        const aggregated = aggregateDualPeriod('count', getActiveAnalyticsReceipts(period), period);
+        const periodSum = aggregated.data.reduce((s, v) => s + (Number(v) || 0), 0);
+        updateChartHeaderSummary(period, 'count', periodSum, lang);
         const hasData = aggregated.data.some(v => v > 0);
 
         if (!hasData) {
             showChartEmpty('receipts-chart', '.chart-box:first-child .chart-wrapper',
-                () => receiptsChartInstance, t['chart_empty_' + period] || t.chart_empty || 'Нет данных для графика');
+                () => receiptsChartInstance, t['chart_empty_' + period] || t.chart_empty || (lang === 'ru' ? 'За этот период продаж не было' : 'No sales in this period'), period);
             receiptsChartInstance = null;
             updateChangeBadge('change-receipts', aggregated.change);
             return;
@@ -10440,12 +10639,14 @@ async function initBusinessPanel() {
         const t = bt[lang] || bt.en || {};
         const colors = getChartColors(isDark);
 
-        const aggregated = aggregateDualPeriod('revenue', currentReceiptsList || [], period);
+        const aggregated = aggregateDualPeriod('revenue', getActiveAnalyticsReceipts(period), period);
+        const periodRevSum = aggregated.data.reduce((s, v) => s + (Number(v) || 0), 0);
+        updateChartHeaderSummary(period, 'revenue', periodRevSum, lang);
         const hasData = aggregated.data.some(v => v > 0);
 
         if (!hasData) {
             showChartEmpty('revenue-chart', '.chart-box:last-child .chart-wrapper',
-                () => revenueChartInstance, t['chart_empty_' + period] || t.chart_empty || 'Нет данных для графика');
+                () => revenueChartInstance, t['chart_empty_' + period] || t.chart_empty || (lang === 'ru' ? 'За этот период выручки не было' : 'No revenue in this period'), period);
             revenueChartInstance = null;
             updateChangeBadge('change-revenue', aggregated.change);
             return;
@@ -10509,7 +10710,7 @@ async function initBusinessPanel() {
         };
         const unknownReg = t.insight_register_unknown || (lang === 'ru' ? 'Без кассы' : 'Unassigned');
 
-        const serverInsights = serverAnalyticsByPeriod[period]?.insights || null;
+        const serverInsights = chartPeriodOffset === 0 ? (serverAnalyticsByPeriod[period]?.insights || null) : null;
 
         let periodCount = 0;
         let grossIssued = 0;
@@ -10556,11 +10757,11 @@ async function initBusinessPanel() {
                 }))
                 .filter((r) => r.revenue > 0);
         } else {
-            const { currentStart, currentEnd } = getCalendarPeriod(period, new Date());
+            const { currentStart, currentEnd } = getCalendarPeriod(period, getAnalyticsRefDate(period, chartPeriodOffset));
             const startTs = currentStart.getTime();
             const endTs = currentEnd.getTime();
 
-            const periodReceipts = (currentReceiptsList || []).filter((r) => {
+            const periodReceipts = getActiveAnalyticsReceipts(period).filter((r) => {
                 const p = toLocalDateParts(r.purchase_date);
                 if (!p) return false;
                 const ts = new Date(p.y, p.m - 1, p.d).getTime();
@@ -10728,8 +10929,45 @@ async function initBusinessPanel() {
         }
     }
 
+    function syncAnalyticsZeroState() {
+        const zeroEl = document.getElementById('analytics-zero-state');
+        const gridEl = document.getElementById('analytics-chart-grid');
+        const insightsEl = document.getElementById('analytics-insights-grid');
+        const controlsEl = document.querySelector('.chart-controls');
+        if (!zeroEl) return false;
+
+        const hasAnyReceipts = (Number(receiptsAllCount) || 0) > 0
+            || (Array.isArray(currentReceiptsList) && currentReceiptsList.length > 0)
+            || Boolean(serverAnalyticsByPeriod?.[chartPeriod]?.total_count > 0);
+
+        zeroEl.classList.toggle('is-hidden', hasAnyReceipts);
+        if (gridEl) gridEl.style.display = hasAnyReceipts ? '' : 'none';
+        if (insightsEl) insightsEl.style.display = hasAnyReceipts ? '' : 'none';
+        const navEl = document.getElementById('analytics-period-nav');
+        if (navEl) navEl.style.display = hasAnyReceipts ? '' : 'none';
+        if (controlsEl) controlsEl.style.display = hasAnyReceipts ? '' : 'none';
+
+        if (!hasAnyReceipts) {
+            const isRu = bizLang() === 'ru';
+            const titleEl = document.getElementById('analytics-zero-title');
+            const descEl = document.getElementById('analytics-zero-desc');
+            const ctaLbl = document.getElementById('analytics-zero-cta-label');
+            if (titleEl) titleEl.textContent = isRu ? 'Здесь появится аналитика продаж' : 'Sales analytics will appear here';
+            if (descEl) descEl.textContent = isRu
+                ? 'Выпишите первый цифровой чек — графики выручки, топ товаров и способы оплаты обновятся автоматически.'
+                : 'Issue your first digital receipt — revenue charts, top products, and payment breakdowns will update automatically.';
+            if (ctaLbl) ctaLbl.textContent = isRu ? 'Выписать первый чек' : 'Issue First Receipt';
+        }
+        return !hasAnyReceipts;
+    }
+
+    document.getElementById('analytics-zero-cta-btn')?.addEventListener('click', () => {
+        document.getElementById('open-create-receipt-btn')?.click();
+    });
+
     function updateChart() {
         updatePeriodLabel('analytics-period', chartPeriod);
+        if (syncAnalyticsZeroState()) return;
         renderAnalyticsInsights(chartPeriod);
         if (!window.Chart) {
             ensureChartLibLoaded().then(() => {
@@ -10750,6 +10988,38 @@ async function initBusinessPanel() {
         activeClass: 'active'
     });
 
+    async function navigateAnalyticsOffset(nextOffset) {
+        const clamped = Math.min(0, nextOffset);
+        if (clamped === chartPeriodOffset) return;
+        haptic('light');
+        chartPeriodOffset = clamped;
+        const seq = ++chartPeriodSeq;
+        if (chartPeriodOffset < 0 && currentClient && currentShop?.id) {
+            const key = getOffsetReceiptsKey(currentShop.id, chartPeriod, chartPeriodOffset);
+            if (!offsetAnalyticsReceiptsCache.has(key)) {
+                chartSectionEl?.classList.remove('is-analytics-entering');
+                chartSectionEl?.classList.add('is-analytics-loading');
+                try {
+                    await fetchOffsetAnalyticsReceipts(currentClient, currentShop.id, chartPeriod, chartPeriodOffset);
+                } finally {
+                    if (seq === chartPeriodSeq) chartSectionEl?.classList.remove('is-analytics-loading');
+                }
+            }
+        }
+        if (seq !== chartPeriodSeq) return;
+        updateChart();
+    }
+
+    document.getElementById('analytics-prev-btn')?.addEventListener('click', () => {
+        navigateAnalyticsOffset(chartPeriodOffset - 1);
+    });
+    document.getElementById('analytics-next-btn')?.addEventListener('click', () => {
+        navigateAnalyticsOffset(chartPeriodOffset + 1);
+    });
+    document.getElementById('analytics-today-btn')?.addEventListener('click', () => {
+        navigateAnalyticsOffset(0);
+    });
+
     const chartSectionEl = document.querySelector('.chart-section');
     const periodBtns = document.querySelectorAll('.chart-period-btn');
     let chartPeriodSeq = 0;
@@ -10766,6 +11036,7 @@ async function initBusinessPanel() {
             chartPeriodIndicator.update(false);
             const nextPeriod = btn.dataset.period;
             chartPeriod = nextPeriod;
+            chartPeriodOffset = 0;
             const needsFetch = Boolean(currentClient && currentShop?.id && !serverAnalyticsByPeriod[nextPeriod]);
             if (needsFetch) {
                 chartSectionEl?.classList.remove('is-analytics-entering');

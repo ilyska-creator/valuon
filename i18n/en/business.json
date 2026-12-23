@@ -552,5 +552,8 @@
     "terminal_live_preview": "LIVE PREVIEW",
     "terminal_empty_items": "Add an item to preview the receipt",
     "terminal_subtotal": "Subtotal",
-    "terminal_ready_sign": "Ready to sign"
+    "terminal_ready_sign": "Ready to sign",
+    "ecom_wp_plugin_title": "Official WordPress.org Plugin",
+    "ecom_wp_plugin_desc": "Install directly from WordPress Admin for 1-click setup, order email QR links, and HPOS support.",
+    "ecom_wp_plugin_cta": "WordPress.org"
 }

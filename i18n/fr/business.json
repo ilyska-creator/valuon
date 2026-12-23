@@ -552,5 +552,8 @@
     "terminal_live_preview": "APERÇU EN DIRECT",
     "terminal_empty_items": "Ajoutez un article pour voir le reçu",
     "terminal_subtotal": "Sous-total",
-    "terminal_ready_sign": "Prêt à signer"
+    "terminal_ready_sign": "Prêt à signer",
+    "ecom_wp_plugin_title": "Plugin officiel WordPress.org",
+    "ecom_wp_plugin_desc": "Installez directement depuis WordPress : reçus QR dans les e-mails de commande, remboursements auto et HPOS.",
+    "ecom_wp_plugin_cta": "WordPress.org"
 }

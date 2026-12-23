@@ -552,5 +552,8 @@
     "terminal_live_preview": "VISTA PREVIA",
     "terminal_empty_items": "Añade un artículo para ver el recibo",
     "terminal_subtotal": "Subtotal",
-    "terminal_ready_sign": "Listo para firmar"
+    "terminal_ready_sign": "Listo para firmar",
+    "ecom_wp_plugin_title": "Plugin oficial de WordPress.org",
+    "ecom_wp_plugin_desc": "Instala desde WordPress Admin: recibos QR en correos de pedido, reembolsos automáticos y soporte HPOS.",
+    "ecom_wp_plugin_cta": "WordPress.org"
 }
