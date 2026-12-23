@@ -113,7 +113,7 @@
             border-bottom: 1px solid var(--border);
         }
         .header-inner {
-            max-width: 1140px;
+            max-width: 1280px;
             margin: 0 auto;
             padding: 0.8rem 1.25rem;
             display: flex;
@@ -172,20 +172,238 @@
 
         /* Layout */
         .layout {
-            max-width: 1140px;
+            max-width: 1280px;
             margin: 0 auto;
             padding: 2rem 1.25rem 5rem;
             display: grid;
-            grid-template-columns: 230px minmax(0, 1fr);
+            grid-template-columns: 236px minmax(0, 1fr);
             gap: 2.25rem;
             align-items: start;
         }
-        @media (max-width: 860px) {
-            .layout { grid-template-columns: 1fr; padding-top: 1.25rem; gap: 1.25rem; }
-            .toc { position: static !important; flex-direction: row !important; flex-wrap: wrap; gap: 0.4rem !important; }
-            .toc-title { width: 100%; }
-            .toc a { border: 1px solid var(--border); background: var(--card); }
+
+        /* Stripe Docs Split-Layout & Interactive Code Panels */
+        .toc a {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.5rem;
         }
+        .toc-method {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 0.65rem;
+            font-weight: 700;
+            padding: 0.12rem 0.4rem;
+            border-radius: 5px;
+            letter-spacing: 0.03em;
+            flex-shrink: 0;
+        }
+        .toc-method.is-post {
+            color: var(--primary);
+            background: var(--primary-soft);
+        }
+        .toc-method.is-get {
+            color: var(--ok);
+            background: var(--ok-soft);
+        }
+        .endpoint-copy-bar {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.6rem;
+            max-width: 100%;
+            padding: 0.45rem 0.55rem 0.45rem 0.65rem;
+            margin: 0.35rem 0 1.1rem;
+            border-radius: 10px;
+            background: var(--subtle);
+            border: 1px solid var(--border);
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 0.8rem;
+        }
+        .endpoint-copy-url {
+            color: var(--text);
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .endpoint-copy-btn {
+            appearance: none;
+            border: 1px solid var(--border);
+            background: var(--card);
+            color: var(--muted);
+            font-family: inherit;
+            font-size: 0.72rem;
+            font-weight: 600;
+            padding: 0.22rem 0.55rem;
+            border-radius: 6px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+            flex-shrink: 0;
+            transition: border-color 0.14s, color 0.14s;
+        }
+        .endpoint-copy-btn:hover {
+            border-color: var(--primary);
+            color: var(--text);
+        }
+        .endpoint-copy-btn.is-copied {
+            border-color: var(--ok);
+            color: var(--ok);
+        }
+        .stripe-endpoint-split {
+            display: grid;
+            grid-template-columns: minmax(0, 1.02fr) minmax(0, 1fr);
+            gap: 1.5rem;
+            align-items: start;
+            margin-top: 0.75rem;
+        }
+        .stripe-sticky-col {
+            position: sticky;
+            top: 80px;
+            display: flex;
+            flex-direction: column;
+            gap: 0.85rem;
+            min-width: 0;
+        }
+        .stripe-param-list {
+            border-top: 1px solid var(--border);
+            margin-top: 0.5rem;
+        }
+        .stripe-param-row {
+            padding: 0.85rem 0;
+            border-bottom: 1px solid var(--border);
+        }
+        .stripe-param-head {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+            margin-bottom: 0.25rem;
+        }
+        .stripe-param-name {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 0.84rem;
+            font-weight: 600;
+            color: var(--text);
+        }
+        .stripe-param-type {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 0.74rem;
+            color: var(--muted);
+        }
+        .stripe-param-req {
+            font-size: 0.66rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            color: var(--warn);
+            background: rgba(217, 119, 6, 0.14);
+            padding: 0.1rem 0.42rem;
+            border-radius: 5px;
+        }
+        .stripe-param-desc {
+            font-size: 0.84rem;
+            color: var(--muted);
+            line-height: 1.5;
+            margin: 0;
+        }
+        .code-card-tabs {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.2rem;
+            flex-wrap: wrap;
+        }
+        .code-mini-tab {
+            appearance: none;
+            border: none;
+            background: transparent;
+            color: #9ca3af;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 0.73rem;
+            font-weight: 600;
+            padding: 0.24rem 0.55rem;
+            border-radius: 6px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+            transition: background-color 0.14s, color 0.14s;
+        }
+        .code-mini-tab:hover {
+            color: #f3f4f6;
+            background: rgba(255, 255, 255, 0.06);
+        }
+        .code-mini-tab.active {
+            color: #ffffff;
+            background: rgba(255, 255, 255, 0.12);
+        }
+        .status-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            display: inline-block;
+        }
+        .status-dot.is-ok { background: #22c55e; }
+        .status-dot.is-warn { background: #f59e0b; }
+        .status-dot.is-err { background: #ef4444; }
+        @media (max-width: 1080px) {
+            .stripe-endpoint-split {
+                grid-template-columns: 1fr;
+            }
+            .stripe-sticky-col {
+                position: static;
+            }
+        }
+        .docs-read-progress {
+            position: absolute;
+            left: 0;
+            bottom: 0;
+            height: 2px;
+            width: 0%;
+            background: var(--primary);
+            transition: width 0.08s linear;
+            pointer-events: none;
+        }
+        .docs-apikey-bar {
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+            padding: 0.5rem 0.75rem;
+            margin: 0.75rem 0 0.9rem;
+            border-radius: 10px;
+            background: var(--subtle);
+            border: 1px solid var(--border);
+            flex-wrap: wrap;
+        }
+        .docs-apikey-bar label {
+            font-size: 0.76rem;
+            font-weight: 600;
+            color: var(--muted);
+            white-space: nowrap;
+        }
+        .docs-apikey-bar input {
+            flex: 1;
+            min-width: 180px;
+            border: 1px solid var(--border);
+            background: var(--card);
+            color: var(--text);
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 0.8rem;
+            padding: 0.35rem 0.6rem;
+            border-radius: 7px;
+            outline: none;
+        }
+        .docs-apikey-bar input:focus {
+            border-color: var(--primary);
+        }
+        .docs-apikey-hint {
+            font-size: 0.72rem;
+            color: var(--muted);
+            opacity: 0.8;
+        }
+        .jk { color: #93c5fd; }
+        .js { color: #86efac; }
+        .jn { color: #fcd34d; }
+        .jb { color: #c4b5fd; }
 
         /* Sidebar TOC */
         .toc {
@@ -223,6 +441,54 @@
             color: var(--primary);
             font-weight: 600;
             border-left-color: var(--primary);
+        }
+
+        @media (max-width: 860px) {
+            .layout { grid-template-columns: 1fr; padding-top: 0; gap: 1rem; }
+            .toc {
+                position: sticky;
+                top: var(--docs-header-h, 54px);
+                z-index: 25;
+                flex-direction: row;
+                flex-wrap: nowrap;
+                overflow-x: auto;
+                -webkit-overflow-scrolling: touch;
+                scrollbar-width: none;
+                gap: 0.4rem;
+                margin: 0 -1.25rem 0.25rem;
+                padding: 0.55rem 1.25rem;
+                background: color-mix(in srgb, var(--bg) 96%, transparent);
+                backdrop-filter: blur(12px);
+                -webkit-backdrop-filter: blur(12px);
+                border-bottom: 1px solid var(--border);
+            }
+            .toc::-webkit-scrollbar { display: none; }
+            .toc-title { display: none; }
+            .toc a {
+                border: 1px solid var(--border);
+                background: var(--card);
+                white-space: nowrap;
+                flex-shrink: 0;
+                padding: 0.36rem 0.7rem;
+                font-size: 0.8rem;
+            }
+            .toc a.active {
+                border-color: var(--primary);
+            }
+            section {
+                scroll-margin-top: 118px;
+            }
+        }
+        @media (max-width: 640px) {
+            .header-inner { padding: 0.6rem 0.9rem; gap: 0.5rem; }
+            .brand { gap: 0.45rem; font-size: 0.95rem; white-space: nowrap; }
+            .brand-pill { font-size: 0.64rem; padding: 0.16rem 0.46rem; white-space: nowrap; }
+            .header-actions { gap: 0.35rem; flex-shrink: 0; }
+            .header-actions .btn { padding: 0.38rem 0.62rem; font-size: 0.78rem; white-space: nowrap; gap: 0.35rem; }
+            .endpoint-copy-bar { display: flex; width: 100%; }
+            .endpoint-copy-url { flex: 1; min-width: 0; font-size: 0.74rem; }
+            .code-card-head { flex-wrap: wrap; gap: 0.45rem; }
+            .code-mini-tab { font-size: 0.7rem; padding: 0.22rem 0.45rem; }
         }
 
         /* Main content */
@@ -1010,7 +1276,7 @@
             }
         }
     </style>
-    <script defer src="js/icons.js?v=202612231311"></script>
+    <script defer src="js/icons.js?v=202612231321"></script>
 </head>
 
 <body>
@@ -1032,15 +1298,16 @@
                 </a>
             </div>
         </div>
+        <div class="docs-read-progress" id="docs-read-progress" aria-hidden="true"></div>
     </header>
 
     <div class="layout">
         <nav class="toc" aria-label="Documentation sections">
             <div class="toc-title" data-ru="Навигация" data-en="On this page">On this page</div>
             <a href="#overview" class="active" data-ru="Обзор и старт" data-en="Overview &amp; Auth">Overview &amp; Auth</a>
-            <a href="#issue" data-ru="Выдача чека (POST)" data-en="Issue Receipt (POST)">Issue Receipt (POST)</a>
-            <a href="#get" data-ru="Поиск чеков (GET)" data-en="Get Receipts (GET)">Get Receipts (GET)</a>
-            <a href="#lifecycle" data-ru="Возврат и отмена" data-en="Refund &amp; Void">Refund &amp; Void</a>
+            <a href="#issue"><span data-ru="Выдача чека" data-en="Issue Receipt">Issue Receipt</span><span class="toc-method is-post">POST</span></a>
+            <a href="#get"><span data-ru="Поиск чеков" data-en="Get Receipts">Get Receipts</span><span class="toc-method is-get">GET</span></a>
+            <a href="#lifecycle"><span data-ru="Возврат и отмена" data-en="Refund &amp; Void">Refund &amp; Void</span><span class="toc-method is-post">POST</span></a>
             <a href="#webhooks" data-ru="Shopify и WooCommerce" data-en="Shopify &amp; WooCommerce">Shopify &amp; WooCommerce</a>
             <a href="#recipes" data-ru="Make / Zapier / n8n" data-en="Make / Zapier / n8n">Make / Zapier / n8n</a>
             <a href="#badge" data-ru="Виджет на сайт" data-en="Trust Badge">Trust Badge</a>
@@ -1125,12 +1392,17 @@
                    data-en="Create a `vl_live_...` key in Business Panel → API &amp; Integrations and pass it in the `Authorization` header.">
                     Create a <code class="inline">vl_live_...</code> key in Business Panel → API &amp; Integrations and pass it in the <code class="inline">Authorization</code> header.
                 </p>
+                <div class="docs-apikey-bar">
+                    <label for="docs-live-apikey" data-ru="Подставить свой API-ключ:" data-en="Substitute your API key:">Substitute your API key:</label>
+                    <input id="docs-live-apikey" type="text" placeholder="vl_live_YOUR_API_KEY" autocomplete="off" spellcheck="false">
+                    <span class="docs-apikey-hint" data-ru="Только локально в браузере" data-en="Local browser only">Local browser only</span>
+                </div>
                 <div class="code-card">
                     <div class="code-card-head">
                         <span>HTTP Headers</span>
                         <button type="button" class="copy-btn"><i class="fa-regular fa-copy"></i> <span>Copy</span></button>
                     </div>
-                    <pre>Base URL:        https://valuon.online/api/v1
+                    <pre id="docs-auth-headers-pre">Base URL:        https://valuon.online/api/v1
 Authorization:   Bearer vl_live_YOUR_API_KEY
 Content-Type:    application/json
 Idempotency-Key: order-10042</pre>
@@ -1146,6 +1418,11 @@ Idempotency-Key: order-10042</pre>
 
             <section id="issue">
                 <h2><span class="badge badge-post">POST</span> <span class="endpoint-path">/api/v1/receipts</span></h2>
+                <div class="endpoint-copy-bar">
+                    <span class="toc-method is-post">POST</span>
+                    <span class="endpoint-copy-url">https://valuon.online/api/v1/receipts</span>
+                    <button type="button" class="endpoint-copy-btn" data-copy-text="https://valuon.online/api/v1/receipts"><i class="fa-regular fa-copy"></i> <span>Copy</span></button>
+                </div>
                 <p data-ru="Выписывает новый подписанный чек. Настройте поля ниже, чтобы сразу собрать готовый запрос."
                    data-en="Issues a new cryptographically signed receipt. Customize the fields below to generate a ready-to-run snippet.">
                     Issues a new cryptographically signed receipt. Customize the fields below to generate a ready-to-run snippet.
@@ -1247,13 +1524,18 @@ Idempotency-Key: order-10042</pre>
                     </table>
                 </div>
 
-                <h3 data-ru="Пример ответа (201 Created)" data-en="Example Response (201 Created)">Example Response (201 Created)</h3>
-                <div class="code-card">
+                <h3 data-ru="Ответы API" data-en="API Responses">API Responses</h3>
+                <div class="code-card" data-response-group="issue">
                     <div class="code-card-head">
-                        <span>JSON · 201 Created</span>
+                        <div class="code-card-tabs">
+                            <button type="button" class="code-mini-tab active" data-res-status="201"><span class="status-dot is-ok"></span>201 Created</button>
+                            <button type="button" class="code-mini-tab" data-res-status="400"><span class="status-dot is-warn"></span>400 Error</button>
+                            <button type="button" class="code-mini-tab" data-res-status="401"><span class="status-dot is-err"></span>401 Auth</button>
+                            <button type="button" class="code-mini-tab" data-res-status="429"><span class="status-dot is-err"></span>429 Limit</button>
+                        </div>
                         <button type="button" class="copy-btn"><i class="fa-regular fa-copy"></i> <span>Copy</span></button>
                     </div>
-                    <pre>{
+                    <pre id="issue-res-pre">{
   "id": "ea740878-f851-4a1c-bb1b-b1e1b2f59db7",
   "receipt_number": 100149,
   "external_order_id": "ORDER-10042",
@@ -1272,53 +1554,130 @@ Idempotency-Key: order-10042</pre>
 
             <section id="get">
                 <h2><span class="badge badge-get">GET</span> <span class="endpoint-path">/api/v1/receipts</span> &amp; <span class="endpoint-path">/shop</span></h2>
-                <p data-ru="Список последних чеков (`?limit=20`), поиск по `?external_order_id=...`, `?receipt_number=...` или `/api/v1/receipts/:id`, а также проверка ключа и валюты магазина через `/api/v1/receipts/shop`."
-                   data-en="List recent receipts (`?limit=20`), look up a specific receipt by `?external_order_id=...`, `?receipt_number=...`, or `/api/v1/receipts/:id`, or verify your API key &amp; shop currency via `/api/v1/receipts/shop`.">
-                    List recent receipts (<code class="inline">?limit=20</code>), look up a specific receipt by <code class="inline">?external_order_id=...</code>, <code class="inline">?receipt_number=...</code>, or <code class="inline">/api/v1/receipts/:id</code>, or verify your API key &amp; shop currency via <code class="inline">/api/v1/receipts/shop</code>.
-                </p>
-                <div class="code-card">
-                    <div class="code-card-head">
-                        <span>cURL</span>
-                        <button type="button" class="copy-btn"><i class="fa-regular fa-copy"></i> <span>Copy</span></button>
+                <div class="endpoint-copy-bar">
+                    <span class="toc-method is-get">GET</span>
+                    <span class="endpoint-copy-url">https://valuon.online/api/v1/receipts</span>
+                    <button type="button" class="endpoint-copy-btn" data-copy-text="https://valuon.online/api/v1/receipts"><i class="fa-regular fa-copy"></i> <span>Copy</span></button>
+                </div>
+                <div class="stripe-endpoint-split">
+                    <div>
+                        <p data-ru="Список последних чеков, поиск по ID заказа, номеру чека или UUID, а также проверка ключа и валюты магазина через /api/v1/receipts/shop."
+                           data-en="List recent receipts, look up a specific receipt by order ID, receipt number, or UUID, or verify your API key &amp; shop currency via /api/v1/receipts/shop.">
+                            List recent receipts, look up a specific receipt by order ID, receipt number, or UUID, or verify your API key &amp; shop currency via <code class="inline">/api/v1/receipts/shop</code>.
+                        </p>
+                        <div class="stripe-param-list">
+                            <div class="stripe-param-row">
+                                <div class="stripe-param-head">
+                                    <span class="stripe-param-name">external_order_id</span>
+                                    <span class="stripe-param-type">string</span>
+                                </div>
+                                <p class="stripe-param-desc" data-ru="Поиск чека по ID заказа вашей CMS / POS." data-en="Find a receipt by your store / POS order ID.">Find a receipt by your store / POS order ID.</p>
+                            </div>
+                            <div class="stripe-param-row">
+                                <div class="stripe-param-head">
+                                    <span class="stripe-param-name">receipt_number</span>
+                                    <span class="stripe-param-type">integer</span>
+                                </div>
+                                <p class="stripe-param-desc" data-ru="Поиск по порядковому номеру чека (например, 100149)." data-en="Look up by sequential receipt number (e.g. 100149).">Look up by sequential receipt number (e.g. 100149).</p>
+                            </div>
+                            <div class="stripe-param-row">
+                                <div class="stripe-param-head">
+                                    <span class="stripe-param-name">limit</span>
+                                    <span class="stripe-param-type">integer (1–100)</span>
+                                </div>
+                                <p class="stripe-param-desc" data-ru="Количество последних чеков на странице (по умолчанию 20)." data-en="Number of recent receipts to return (default: 20).">Number of recent receipts to return (default: 20).</p>
+                            </div>
+                        </div>
                     </div>
-                    <pre># Look up receipt by external order ID
-curl "https://valuon.online/api/v1/receipts?external_order_id=ORDER-10042" \
-  -H "Authorization: Bearer vl_live_YOUR_API_KEY"
-
-# Verify API key &amp; inspect shop metadata (name, currency, default VAT)
-curl "https://valuon.online/api/v1/receipts/shop" \
-  -H "Authorization: Bearer vl_live_YOUR_API_KEY"</pre>
+                    <div class="stripe-sticky-col">
+                        <div class="code-card">
+                            <div class="code-card-head">
+                                <div class="code-card-tabs" data-sync-sdk-bar>
+                                    <button type="button" class="code-mini-tab active" data-sdk="curl">cURL</button>
+                                    <button type="button" class="code-mini-tab" data-sdk="js">JS</button>
+                                    <button type="button" class="code-mini-tab" data-sdk="python">Python</button>
+                                    <button type="button" class="code-mini-tab" data-sdk="php">PHP</button>
+                                </div>
+                                <button type="button" class="copy-btn"><i class="fa-regular fa-copy"></i> <span>Copy</span></button>
+                            </div>
+                            <pre id="get-sdk-pre"></pre>
+                        </div>
+                        <div class="code-card" data-response-group="get">
+                            <div class="code-card-head">
+                                <div class="code-card-tabs">
+                                    <button type="button" class="code-mini-tab active" data-res-status="200"><span class="status-dot is-ok"></span>200 OK</button>
+                                    <button type="button" class="code-mini-tab" data-res-status="404"><span class="status-dot is-warn"></span>404 Not Found</button>
+                                </div>
+                                <button type="button" class="copy-btn"><i class="fa-regular fa-copy"></i> <span>Copy</span></button>
+                            </div>
+                            <pre id="get-res-pre"></pre>
+                        </div>
+                    </div>
                 </div>
             </section>
 
             <section id="lifecycle">
                 <h2><span class="badge badge-post">POST</span> <span class="endpoint-path">/api/v1/receipts/refund</span> &amp; <span class="endpoint-path">/void</span></h2>
-                <p data-ru="Оформление полного/частичного возврата (`refund`, опционально с массивом `items`) или аннулирования в течение 24 часов (`void`) по `external_order_id` или `receipt_id`. Покупатель автоматически получит уведомление."
-                   data-en="Issue a full or partial refund (`refund`, optionally with `items`) or void a receipt within 24h (`void`) by `external_order_id` or `receipt_id`. The buyer is notified automatically.">
-                    Issue a full or partial refund (<code class="inline">refund</code>, optionally with <code class="inline">items</code>) or void a receipt within 24h (<code class="inline">void</code>) by <code class="inline">external_order_id</code> or <code class="inline">receipt_id</code>. The buyer is notified automatically.
-                </p>
-                <div class="code-card">
-                    <div class="code-card-head">
-                        <span>cURL · Refund &amp; Void</span>
-                        <button type="button" class="copy-btn"><i class="fa-regular fa-copy"></i> <span>Copy</span></button>
+                <div class="endpoint-copy-bar">
+                    <span class="toc-method is-post">POST</span>
+                    <span class="endpoint-copy-url">https://valuon.online/api/v1/receipts/refund</span>
+                    <button type="button" class="endpoint-copy-btn" data-copy-text="https://valuon.online/api/v1/receipts/refund"><i class="fa-regular fa-copy"></i> <span>Copy</span></button>
+                </div>
+                <div class="stripe-endpoint-split">
+                    <div>
+                        <p data-ru="Оформление полного или частичного возврата (refund) или аннулирования в течение 24 часов (void) по external_order_id или receipt_id. Покупатель автоматически получит уведомление."
+                           data-en="Issue a full or partial refund (/refund) or void a receipt within 24h (/void) by external_order_id or receipt_id. The buyer is notified automatically.">
+                            Issue a full or partial refund (<code class="inline">/refund</code>) or void a receipt within 24h (<code class="inline">/void</code>) by <code class="inline">external_order_id</code> or <code class="inline">receipt_id</code>. The buyer is notified automatically.
+                        </p>
+                        <div class="stripe-param-list">
+                            <div class="stripe-param-row">
+                                <div class="stripe-param-head">
+                                    <span class="stripe-param-name">external_order_id</span>
+                                    <span class="stripe-param-type">string</span>
+                                    <span class="stripe-param-req">required*</span>
+                                </div>
+                                <p class="stripe-param-desc" data-ru="ID заказа (или передайте receipt_id)." data-en="Order ID (or pass receipt_id instead).">Order ID (or pass <code class="inline">receipt_id</code> instead).</p>
+                            </div>
+                            <div class="stripe-param-row">
+                                <div class="stripe-param-head">
+                                    <span class="stripe-param-name">reason</span>
+                                    <span class="stripe-param-type">string</span>
+                                </div>
+                                <p class="stripe-param-desc" data-ru="Причина возврата/отмены — отобразится в истории чека и у покупателя." data-en="Refund/void reason — shown in receipt timeline and buyer notification.">Refund/void reason — shown in receipt timeline and buyer notification.</p>
+                            </div>
+                            <div class="stripe-param-row">
+                                <div class="stripe-param-head">
+                                    <span class="stripe-param-name">items[]</span>
+                                    <span class="stripe-param-type">array&lt;{item_id, qty}&gt;</span>
+                                </div>
+                                <p class="stripe-param-desc" data-ru="Опционально: для частичного возврата конкретных позиций. Без него возвращается весь чек." data-en="Optional: pass specific line items for partial refund. Omit for full refund.">Optional: pass specific line items for partial refund. Omit for full refund.</p>
+                            </div>
+                        </div>
                     </div>
-                    <pre># Full refund by external_order_id
-curl -X POST https://valuon.online/api/v1/receipts/refund \
-  -H "Authorization: Bearer vl_live_YOUR_API_KEY" \
-  -H "Content-Type: application/json" \
-  -d '{"external_order_id": "ORDER-10042", "reason": "Customer returned item"}'
-
-# Partial refund (specific line items from GET /api/v1/receipts)
-curl -X POST https://valuon.online/api/v1/receipts/refund \
-  -H "Authorization: Bearer vl_live_YOUR_API_KEY" \
-  -H "Content-Type: application/json" \
-  -d '{"external_order_id": "ORDER-10042", "reason": "Partial return", "items": [{"item_id": "ITEM_UUID", "qty": 1}]}'
-
-# Void within 24 hours
-curl -X POST https://valuon.online/api/v1/receipts/void \
-  -H "Authorization: Bearer vl_live_YOUR_API_KEY" \
-  -H "Content-Type: application/json" \
-  -d '{"external_order_id": "ORDER-10042", "reason": "Order cancelled"}'</pre>
+                    <div class="stripe-sticky-col">
+                        <div class="code-card">
+                            <div class="code-card-head">
+                                <div class="code-card-tabs" data-sync-sdk-bar>
+                                    <button type="button" class="code-mini-tab active" data-sdk="curl">cURL</button>
+                                    <button type="button" class="code-mini-tab" data-sdk="js">JS</button>
+                                    <button type="button" class="code-mini-tab" data-sdk="python">Python</button>
+                                    <button type="button" class="code-mini-tab" data-sdk="php">PHP</button>
+                                </div>
+                                <button type="button" class="copy-btn"><i class="fa-regular fa-copy"></i> <span>Copy</span></button>
+                            </div>
+                            <pre id="lifecycle-sdk-pre"></pre>
+                        </div>
+                        <div class="code-card" data-response-group="lifecycle">
+                            <div class="code-card-head">
+                                <div class="code-card-tabs">
+                                    <button type="button" class="code-mini-tab active" data-res-status="200"><span class="status-dot is-ok"></span>200 OK</button>
+                                    <button type="button" class="code-mini-tab" data-res-status="400"><span class="status-dot is-warn"></span>400 Window</button>
+                                </div>
+                                <button type="button" class="copy-btn"><i class="fa-regular fa-copy"></i> <span>Copy</span></button>
+                            </div>
+                            <pre id="lifecycle-res-pre"></pre>
+                        </div>
+                    </div>
                 </div>
             </section>
 
@@ -1763,19 +2122,216 @@ Data: (JSON payload from Issue Receipt section above)</pre>
                 setDrpField('drp-warranty-text', wText);
             }
 
+            var GET_SNIPPETS = {
+                curl: '# Look up receipt by external order ID\n' +
+                      'curl "https://valuon.online/api/v1/receipts?external_order_id=ORDER-10042" \\\n' +
+                      '  -H "Authorization: Bearer vl_live_YOUR_API_KEY"\n\n' +
+                      '# Verify API key & inspect shop metadata\n' +
+                      'curl "https://valuon.online/api/v1/receipts/shop" \\\n' +
+                      '  -H "Authorization: Bearer vl_live_YOUR_API_KEY"',
+                js: 'const res = await fetch(\n' +
+                    '  "https://valuon.online/api/v1/receipts?external_order_id=ORDER-10042",\n' +
+                    '  { headers: { Authorization: "Bearer vl_live_YOUR_API_KEY" } }\n' +
+                    ');\n' +
+                    'const data = await res.json();\n' +
+                    'console.log(data.receipts);',
+                python: 'import requests\n\n' +
+                        'res = requests.get(\n' +
+                        '    "https://valuon.online/api/v1/receipts",\n' +
+                        '    params={"external_order_id": "ORDER-10042"},\n' +
+                        '    headers={"Authorization": "Bearer vl_live_YOUR_API_KEY"},\n' +
+                        ')\n' +
+                        'print(res.json())',
+                php: '$ch = curl_init("https://valuon.online/api/v1/receipts?external_order_id=ORDER-10042");\n' +
+                     'curl_setopt_array($ch, [\n' +
+                     '    CURLOPT_RETURNTRANSFER => true,\n' +
+                     '    CURLOPT_HTTPHEADER => ["Authorization: Bearer vl_live_YOUR_API_KEY"],\n' +
+                     ']);\n' +
+                     '$data = json_decode(curl_exec($ch), true);'
+            };
+
+            var LIFECYCLE_SNIPPETS = {
+                curl: '# Full or partial refund\n' +
+                      'curl -X POST https://valuon.online/api/v1/receipts/refund \\\n' +
+                      '  -H "Authorization: Bearer vl_live_YOUR_API_KEY" \\\n' +
+                      '  -H "Content-Type: application/json" \\\n' +
+                      '  -d \'{"external_order_id": "ORDER-10042", "reason": "Customer returned item"}\'\n\n' +
+                      '# Void within 24 hours\n' +
+                      'curl -X POST https://valuon.online/api/v1/receipts/void \\\n' +
+                      '  -H "Authorization: Bearer vl_live_YOUR_API_KEY" \\\n' +
+                      '  -H "Content-Type: application/json" \\\n' +
+                      '  -d \'{"external_order_id": "ORDER-10042", "reason": "Order cancelled"}\'',
+                js: 'const res = await fetch("https://valuon.online/api/v1/receipts/refund", {\n' +
+                    '  method: "POST",\n' +
+                    '  headers: {\n' +
+                    '    Authorization: "Bearer vl_live_YOUR_API_KEY",\n' +
+                    '    "Content-Type": "application/json",\n' +
+                    '  },\n' +
+                    '  body: JSON.stringify({\n' +
+                    '    external_order_id: "ORDER-10042",\n' +
+                    '    reason: "Customer returned item",\n' +
+                    '  }),\n' +
+                    '});\n' +
+                    'console.log(await res.json());',
+                python: 'import requests\n\n' +
+                        'res = requests.post(\n' +
+                        '    "https://valuon.online/api/v1/receipts/refund",\n' +
+                        '    headers={"Authorization": "Bearer vl_live_YOUR_API_KEY"},\n' +
+                        '    json={\n' +
+                        '        "external_order_id": "ORDER-10042",\n' +
+                        '        "reason": "Customer returned item",\n' +
+                        '    },\n' +
+                        ')\n' +
+                        'print(res.json())',
+                php: '$ch = curl_init("https://valuon.online/api/v1/receipts/refund");\n' +
+                     'curl_setopt_array($ch, [\n' +
+                     '    CURLOPT_POST => true,\n' +
+                     '    CURLOPT_RETURNTRANSFER => true,\n' +
+                     '    CURLOPT_HTTPHEADER => [\n' +
+                     '        "Authorization: Bearer vl_live_YOUR_API_KEY",\n' +
+                     '        "Content-Type: application/json",\n' +
+                     '    ],\n' +
+                     '    CURLOPT_POSTFIELDS => json_encode([\n' +
+                     '        "external_order_id" => "ORDER-10042",\n' +
+                     '        "reason" => "Customer returned item",\n' +
+                     '    ]),\n' +
+                     ']);\n' +
+                     '$response = curl_exec($ch);'
+            };
+
+            var DOCS_RESPONSES = {
+                issue: {
+                    '201': '{\n  "id": "ea740878-f851-4a1c-bb1b-b1e1b2f59db7",\n  "receipt_number": 100149,\n  "external_order_id": "ORDER-10042",\n  "status": "verified",\n  "lifecycle_status": "active",\n  "net_total": 100,\n  "vat_amount": 20,\n  "gross_total": 120,\n  "currency": "EUR",\n  "verify_url": "https://valuon.online/r/tcZw8q0c8P",\n  "claim_url": null,\n  "idempotent_replay": false\n}',
+                    '400': '{\n  "error": "validation_error",\n  "field": "items[0].unit_price",\n  "message": "Must be a positive number"\n}',
+                    '401': '{\n  "error": "unauthorized",\n  "message": "Invalid or revoked API key"\n}',
+                    '429': '{\n  "error": "rate_limit_exceeded",\n  "retry_after_seconds": 30\n}'
+                },
+                get: {
+                    '200': '{\n  "ok": true,\n  "receipts": [\n    {\n      "id": "ea740878-f851-4a1c-bb1b-b1e1b2f59db7",\n      "receipt_number": 100149,\n      "external_order_id": "ORDER-10042",\n      "lifecycle_status": "active",\n      "gross_total": 120,\n      "currency": "EUR",\n      "verify_url": "https://valuon.online/r/tcZw8q0c8P"\n    }\n  ]\n}',
+                    '404': '{\n  "error": "not_found",\n  "message": "No receipt matches external_order_id ORDER-10042"\n}'
+                },
+                lifecycle: {
+                    '200': '{\n  "ok": true,\n  "id": "ea740878-f851-4a1c-bb1b-b1e1b2f59db7",\n  "lifecycle_status": "refunded",\n  "refunded_amount": 120,\n  "buyer_notified": true\n}',
+                    '400': '{\n  "error": "void_window_expired",\n  "message": "Receipts can only be voided within 24 hours. Use /refund instead."\n}'
+                }
+            };
+
+            function highlightJson(str) {
+                var esc = String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+                return esc.replace(/("(\\u[a-zA-Z0-9]{4}|\\[^u]|[^\\"])*"(\s*:)?|\b(true|false|null)\b|-?\d+(?:\.\d*)?(?:[eE][+\-]?\d+)?)/g, function (m) {
+                    if (/^"/.test(m)) {
+                        return /:$/.test(m) ? '<span class="jk">' + m + '</span>' : '<span class="js">' + m + '</span>';
+                    }
+                    if (/true|false|null/.test(m)) return '<span class="jb">' + m + '</span>';
+                    return '<span class="jn">' + m + '</span>';
+                });
+            }
+
+            var liveApiKeyInput = document.getElementById('docs-live-apikey');
+            function getDisplayApiKey() {
+                var raw = liveApiKeyInput && liveApiKeyInput.value ? liveApiKeyInput.value.trim() : '';
+                return raw || 'vl_live_YOUR_API_KEY';
+            }
+
+            function applyKeyToText(txt) {
+                return String(txt || '').replace(/vl_live_YOUR_API_KEY/g, getDisplayApiKey());
+            }
+
+            function renderAllSdkBlocks() {
+                document.querySelectorAll('[data-sdk]').forEach(function (b) {
+                    b.classList.toggle('active', (b.getAttribute('data-sdk') || 'curl') === activeSdk);
+                });
+                renderSdkSnippet();
+                if (sdkPre && getDisplayApiKey() !== 'vl_live_YOUR_API_KEY') {
+                    sdkPre.textContent = applyKeyToText(sdkPre.textContent);
+                }
+                var getPre = document.getElementById('get-sdk-pre');
+                if (getPre) getPre.textContent = applyKeyToText(GET_SNIPPETS[activeSdk] || GET_SNIPPETS.curl);
+                var lcPre = document.getElementById('lifecycle-sdk-pre');
+                if (lcPre) lcPre.textContent = applyKeyToText(LIFECYCLE_SNIPPETS[activeSdk] || LIFECYCLE_SNIPPETS.curl);
+                var authPre = document.getElementById('docs-auth-headers-pre');
+                if (authPre) {
+                    authPre.textContent =
+                        'Base URL:        https://valuon.online/api/v1\n' +
+                        'Authorization:   Bearer ' + getDisplayApiKey() + '\n' +
+                        'Content-Type:    application/json\n' +
+                        'Idempotency-Key: order-10042';
+                }
+            }
+
+            if (liveApiKeyInput) {
+                liveApiKeyInput.addEventListener('input', renderAllSdkBlocks);
+            }
+
+            try {
+                var savedSdk = localStorage.getItem('valuon-docs-sdk');
+                if (savedSdk && GET_SNIPPETS[savedSdk]) activeSdk = savedSdk;
+            } catch (_) {}
+
             [pgOrder, pgEmail, pgItem, pgPrice, pgVat, pgWarranty].forEach(function (inp) {
-                inp && inp.addEventListener('input', renderSdkSnippet);
+                inp && inp.addEventListener('input', renderAllSdkBlocks);
             });
             document.querySelectorAll('[data-sdk]').forEach(function (btn) {
                 btn.addEventListener('click', function () {
                     activeSdk = btn.getAttribute('data-sdk') || 'curl';
-                    document.querySelectorAll('[data-sdk]').forEach(function (b) {
-                        b.classList.toggle('active', b === btn);
-                    });
-                    renderSdkSnippet();
+                    try { localStorage.setItem('valuon-docs-sdk', activeSdk); } catch (_) {}
+                    renderAllSdkBlocks();
                 });
             });
-            renderSdkSnippet();
+            renderAllSdkBlocks();
+
+            // Response status tabs with JSON syntax highlighting
+            document.querySelectorAll('[data-response-group]').forEach(function (card) {
+                var group = card.getAttribute('data-response-group');
+                var pre = card.querySelector('pre');
+                var map = DOCS_RESPONSES[group];
+                if (!pre || !map) return;
+                var firstBtn = card.querySelector('[data-res-status].active') || card.querySelector('[data-res-status]');
+                if (firstBtn) {
+                    var initCode = firstBtn.getAttribute('data-res-status');
+                    if (map[initCode]) pre.innerHTML = highlightJson(map[initCode]);
+                }
+                card.querySelectorAll('[data-res-status]').forEach(function (btn) {
+                    btn.addEventListener('click', function () {
+                        var code = btn.getAttribute('data-res-status');
+                        card.querySelectorAll('[data-res-status]').forEach(function (b) {
+                            b.classList.toggle('active', b === btn);
+                        });
+                        if (map[code]) pre.innerHTML = highlightJson(map[code]);
+                    });
+                });
+            });
+
+            function setCopyBtnIcon(btn, isCheck) {
+                var oldIcon = btn.querySelector('i, svg.v-icon');
+                if (!oldIcon) return;
+                var nextIcon = document.createElement('i');
+                nextIcon.className = isCheck ? 'fa-solid fa-check' : 'fa-regular fa-copy';
+                nextIcon.setAttribute('aria-hidden', 'true');
+                oldIcon.replaceWith(nextIcon);
+            }
+
+            // Endpoint bar copy buttons
+            document.querySelectorAll('.endpoint-copy-btn').forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    var txt = btn.getAttribute('data-copy-text') || '';
+                    if (!txt || !navigator.clipboard) return;
+                    navigator.clipboard.writeText(txt).then(function () {
+                        var span = btn.querySelector('span');
+                        if (!btn.dataset.origText) btn.dataset.origText = span ? span.textContent : 'Copy';
+                        btn.classList.add('is-copied');
+                        setCopyBtnIcon(btn, true);
+                        if (span) span.textContent = lang === 'ru' ? 'Скопировано' : 'Copied';
+                        clearTimeout(btn._t);
+                        btn._t = setTimeout(function () {
+                            btn.classList.remove('is-copied');
+                            setCopyBtnIcon(btn, false);
+                            if (span) span.textContent = btn.dataset.origText || 'Copy';
+                            delete btn.dataset.origText;
+                        }, 1500);
+                    }).catch(function () {});
+                });
+            });
 
             // Copy buttons
             document.querySelectorAll('.copy-btn').forEach(function (btn) {
@@ -1785,20 +2341,19 @@ Data: (JSON payload from Issue Receipt section above)</pre>
                     if (!pre || !navigator.clipboard) return;
                     navigator.clipboard.writeText(pre.textContent || '').then(function () {
                         var span = btn.querySelector('span');
-                        var icon = btn.querySelector('i');
                         if (!btn.dataset.origText) btn.dataset.origText = span ? span.textContent : 'Copy';
                         if (btn._copyTimer) clearTimeout(btn._copyTimer);
                         btn.classList.add('copied');
+                        setCopyBtnIcon(btn, true);
                         if (span) span.textContent = lang === 'ru' ? 'Скопировано' : 'Copied';
-                        if (icon) icon.className = 'fa-solid fa-check';
                         btn._copyTimer = setTimeout(function () {
                             btn.classList.remove('copied');
+                            setCopyBtnIcon(btn, false);
                             if (span) span.textContent = btn.dataset.origText;
-                            if (icon) icon.className = 'fa-regular fa-copy';
                             delete btn.dataset.origText;
                             btn._copyTimer = null;
                         }, 1400);
-                    });
+                    }).catch(function () {});
                 });
             });
 
@@ -1948,12 +2503,29 @@ Data: (JSON payload from Issue Receipt section above)</pre>
             var tocLinks = Array.from(document.querySelectorAll('.toc a[href^="#"]'));
             var sections = tocLinks.map(function (a) { return document.querySelector(a.getAttribute('href')); }).filter(Boolean);
             if (sections.length) {
+                var readProgressEl = document.getElementById('docs-read-progress');
+                var headerEl = document.querySelector('header');
+                var syncHeaderHeight = function () {
+                    if (!headerEl) return;
+                    document.documentElement.style.setProperty('--docs-header-h', headerEl.getBoundingClientRect().height + 'px');
+                };
+                syncHeaderHeight();
+                window.addEventListener('resize', syncHeaderHeight, { passive: true });
                 var setActiveToc = function (id) {
                     tocLinks.forEach(function (a) {
-                        a.classList.toggle('active', a.getAttribute('href') === id);
+                        var on = a.getAttribute('href') === id;
+                        a.classList.toggle('active', on);
+                        if (on && window.innerWidth <= 860 && a.scrollIntoView) {
+                            a.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+                        }
                     });
                 };
                 var updateActiveToc = function () {
+                    if (readProgressEl) {
+                        var maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+                        var pct = Math.min(100, Math.max(0, (window.scrollY / maxScroll) * 100));
+                        readProgressEl.style.width = pct.toFixed(1) + '%';
+                    }
                     var atBottom = (window.scrollY + window.innerHeight) >= (document.documentElement.scrollHeight - 24);
                     if (atBottom) {
                         setActiveToc('#' + sections[sections.length - 1].id);
@@ -2152,8 +2724,8 @@ Data: (JSON payload from Issue Receipt section above)</pre>
             })();
         })();
     </script>
-    <script defer src="js/pwa.js?v=202612231311"></script>
-    <script defer src="js/cookie-banner.js?v=202612231311"></script>
+    <script defer src="js/pwa.js?v=202612231321"></script>
+    <script defer src="js/cookie-banner.js?v=202612231321"></script>
     <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
     <script defer src="/_vercel/insights/script.js"></script>
 </body>
