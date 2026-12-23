@@ -42,9 +42,9 @@
     <link rel="icon" href="/favicon.ico" sizes="any">
     <link rel="icon" type="image/png" sizes="48x48" href="/assets/icons/favicon-48.png">
     <link rel="icon" type="image/png" sizes="192x192" href="/assets/icons/icon-192.png">
-    <link rel="stylesheet" href="/css/style.css?v=202612231654">
+    <link rel="stylesheet" href="/css/style.css?v=202612231746">
 
-    <script src="/js/i18n.js?v=202612231654" data-i18n-ns="repair-shops"></script>
+    <script src="/js/i18n.js?v=202612231746" data-i18n-ns="repair-shops"></script>
     <script>
         (function () {
             try {
@@ -1170,8 +1170,73 @@
             color: var(--text-muted);
             line-height: 1.55;
         }
+
+        .fix-demo {
+            --panel: #fff;
+            --line: #dedfe4;
+            --muted: #606976;
+            --green: #09733a;
+            --purple: #6a35c8;
+            --blue: #1673ec;
+            color: #181b22;
+            background: #f6f7fa;
+            padding: clamp(44px,6vw,88px) 0;
+        }
+        [data-theme="dark"] .fix-demo {
+            --panel: #101316;
+            --line: #26282c;
+            --muted: #9da5b3;
+            --green: #22d369;
+            --purple: #ae87ff;
+            --blue: #328aff;
+            background: #090a0c;
+            color: #f3f4f6;
+        }
+        .fix-demo h2 { font-size: clamp(22px,2.2vw,30px); line-height: 1.2; letter-spacing: -.035em; color: inherit; margin: 0; }
+        .fix-demo p { color: var(--muted); font-size: 15px; margin: 8px 0 24px; }
+        .fix-layout { display: grid; grid-template-columns: 1fr 1.05fr; gap: 20px; align-items: start; }
+        .fix-options { display: grid; gap: 10px; }
+        .fix-row, .fix-options button { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+        .fix-options button, .fix-ticket { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; }
+        .fix-options button {
+            cursor: pointer; color: inherit; text-align: left; padding: 14px 16px;
+            font-family: inherit; font-size: 15px; font-weight: 600; line-height: 1.35;
+            transition: background-color .18s, border-color .18s;
+        }
+        .fix-options button:hover { border-color: var(--muted); }
+        .fix-options button:focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; }
+        .fix-options button[aria-pressed=true] {
+            border-color: var(--blue);
+            background: color-mix(in srgb, var(--blue) 9%, var(--panel));
+        }
+        .fix-demo small { display: block; color: var(--muted); font-size: 12px; font-weight: 400; }
+        .fix-demo samp { font-family: ui-monospace, Menlo, monospace; white-space: nowrap; }
+        .fix-ticket { padding: 22px; border-radius: 18px; font-size: 13px; line-height: 1.45; }
+        .fix-top, .fix-total { color: var(--muted); font-size: 12px; }
+        .fix-ticket strong { font-size: 16px; }
+        .fix-ticket .fix-price { font-weight: 700; font-size: 18px; color: #181b22; }
+        [data-theme="dark"] .fix-ticket .fix-price { color: #f3f4f6; }
+        .fix-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+        .fix-chip {
+            font-size: 12px; font-weight: 600; border-radius: 24px; padding: 3px 9px;
+            color: var(--green); background: color-mix(in srgb, currentColor 12%, transparent);
+        }
+        .fix-chip.service { color: var(--purple); }
+        .fix-fields { display: flex; flex-wrap: wrap; gap: 10px; border-block: 1px solid var(--line); padding: 15px 0; margin: 15px 0; }
+        .fix-fields > span { flex: 1; }
+        @media (max-width: 900px) {
+            .fix-layout { grid-template-columns: minmax(0,1fr); gap: 14px; }
+            .fix-ticket { padding: 16px; }
+            .fix-options button { padding: 11px 12px; font-size: 14px; }
+        }
+        @media (max-width: 480px) {
+            .fix-ticket .fix-row { flex-wrap: wrap; gap: 6px; }
+            .fix-ticket strong { flex: 1 1 155px; font-size: 14px; }
+            .fix-ticket .fix-price { font-size: 16px; margin-left: auto; }
+            .fix-fields { font-size: 12px; }
+        }
     </style>
-    <script defer src="/js/icons.js?v=202612231654"></script>
+    <script defer src="/js/icons.js?v=202612231746"></script>
 </head>
 
 <body>
@@ -1380,6 +1445,57 @@
                                 <h3 data-i18n="rs_step_3_title">Fälschungssicheren Beleg übergeben</h3>
                                 <p data-i18n="rs_step_3_desc">Der Kunde erhält einen gebrandeten E-Mail-Beleg mit Ihrem Logo (oder scannt den QR / WhatsApp-Link) inkl. Kalender-Erinnerung.</p>
                             </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="fix-demo" id="repair-demo">
+            <div class="container">
+                <h2 data-i18n="rs_fix_heading">Interaktiver Reparaturbeleg</h2>
+                <p data-i18n="rs_fix_intro">Wählen Sie eine Leistung für die Vorschau des digitalen Garantiebelegs.</p>
+                <div class="fix-layout">
+                    <div class="fix-options">
+                        <button type="button" aria-pressed="true" data-number="#FIX-10482" data-serial="358429104829104" data-tax="€240.83 + €48.17">
+                            <span><span class="fix-title">iPhone 15 Pro — <span data-i18n="rs_fix_phone">Displaytausch</span></span>
+                                <small><span data-i18n="rs_fix_oled">Original-OLED</span> · <span class="fix-warranty" data-i18n="rs_fix_days90">90 Tage Garantie</span></small>
+                            </span>
+                            <samp class="fix-price">€289.00</samp>
+                        </button>
+                        <button type="button" aria-pressed="false" data-number="#FIX-10483" data-serial="C02YM4X9Q05D" data-tax="€165.00 + €33.00">
+                            <span><span class="fix-title">MacBook Air M2 — <span data-i18n="rs_fix_laptop">Akkutausch</span></span>
+                                <small><span data-i18n="rs_fix_cell">OEM-Akku</span> · <span class="fix-warranty" data-i18n="rs_fix_days180">180 Tage Garantie</span></small>
+                            </span>
+                            <samp class="fix-price">€198.00</samp>
+                        </button>
+                        <button type="button" aria-pressed="false" data-number="#FIX-10484" data-serial="S01-8842109-EU" data-tax="€95.83 + €19.17">
+                            <span><span class="fix-title">PS5 — <span data-i18n="rs_fix_console">HDMI-Reparatur und Reinigung</span></span>
+                                <small><span data-i18n="rs_fix_solder">Mikrolöten</span> · <span class="fix-warranty" data-i18n="rs_fix_days30">30 Tage Garantie</span></small>
+                            </span>
+                            <samp class="fix-price">€115.00</samp>
+                        </button>
+                    </div>
+                    <div class="fix-ticket" aria-live="polite" aria-atomic="true">
+                        <div class="fix-row fix-top">
+                            <span class="fix-chip">● <span data-i18n="rs_fix_badge">Servicebeleg Ed25519</span></span>
+                            <span><span data-i18n="rs_fix_demo">Demo</span> · <samp class="fix-id">#FIX-10482</samp></span>
+                        </div>
+                        <div class="fix-row" style="margin-top:16px">
+                            <strong class="fix-title">iPhone 15 Pro — <span data-i18n="rs_fix_phone">Displaytausch</span></strong>
+                            <samp class="fix-price">€289.00</samp>
+                        </div>
+                        <div class="fix-tags">
+                            <span class="fix-chip service" data-i18n="rs_fix_service">Service</span>
+                            <span class="fix-chip"><span class="fix-warranty" data-i18n="rs_fix_days90">90 Tage Garantie</span></span>
+                        </div>
+                        <div class="fix-fields">
+                            <span><small data-i18n="rs_fix_serial">IMEI / Seriennummer</small><samp class="fix-serial">358429104829104</samp></span>
+                            <span><small data-i18n="rs_fix_vat">Netto / MwSt. (20 %)</small><samp class="fix-tax">€240.83 + €48.17</samp></span>
+                        </div>
+                        <div class="fix-row fix-total">
+                            <span data-i18n="rs_fix_delivery">Zustellung an Wallet und Telegram</span>
+                            <samp class="fix-price">€289.00</samp>
                         </div>
                     </div>
                 </div>
@@ -1770,11 +1886,34 @@
         </div>
     </footer>
 
-    <script src="/js/theme.js?v=202612231654" defer></script>
-    <script src="/js/animations.js?v=202612231654" defer></script>
-    <script src="/js/index-ui.js?v=202612231654" defer></script>
+    <script src="/js/theme.js?v=202612231746" defer></script>
+    <script src="/js/animations.js?v=202612231746" defer></script>
+    <script src="/js/index-ui.js?v=202612231746" defer></script>
     <script>
         (function () {
+
+            const demo = document.querySelector('.fix-demo');
+            const choices = demo.querySelectorAll('button');
+            const ticket = demo.querySelector('.fix-ticket');
+            function showRepair(choice) {
+                choices.forEach(button => button.setAttribute('aria-pressed', String(button === choice)));
+                for (const field of ['title', 'warranty', 'price']) {
+                    const value = choice.querySelector('.fix-' + field).textContent;
+                    ticket.querySelectorAll('.fix-' + field).forEach(el => el.textContent = value);
+                }
+                ticket.querySelector('.fix-id').textContent = choice.dataset.number;
+                ticket.querySelector('.fix-serial').textContent = choice.dataset.serial;
+                ticket.querySelector('.fix-tax').textContent = choice.dataset.tax;
+            }
+            choices.forEach(choice => choice.addEventListener('click', () => {
+                if (choice.getAttribute('aria-pressed') === 'true') return;
+                showRepair(choice);
+                if (!matchMedia('(prefers-reduced-motion: reduce)').matches && ticket.animate) {
+                    ticket.animate([{ opacity: .65, transform: 'translateY(4px)' }, { opacity: 1, transform: 'none' }],
+                        { duration: 220, easing: 'ease-out' });
+                }
+            }));
+            window.addEventListener('lang-changed', () => showRepair(demo.querySelector('[aria-pressed=true]')));
             function tr(key, fallback) {
                 return (typeof window.t === 'function' && window.t(key)) || fallback;
             }
@@ -2096,8 +2235,8 @@
             }
         })();
     </script>
-    <script defer src="/js/pwa.js?v=202612231654"></script>
-    <script defer src="/js/cookie-banner.js?v=202612231654"></script>
+    <script defer src="/js/pwa.js?v=202612231746"></script>
+    <script defer src="/js/cookie-banner.js?v=202612231746"></script>
     <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
     <script defer src="/_vercel/insights/script.js"></script>
 </body>

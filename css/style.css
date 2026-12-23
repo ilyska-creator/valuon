@@ -46,7 +46,7 @@ html {
 
 :root {
     --font-brand: 'Big Shoulders Display', 'Arial Narrow', sans-serif;
-    --font-main: 'Manrope', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    --font-main: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', 'Manrope', 'Segoe UI', sans-serif;
     --font-mono: ui-monospace, 'SF Mono', 'JetBrains Mono', Menlo, Monaco, Consolas, monospace;
 
     --primary: #2563eb;

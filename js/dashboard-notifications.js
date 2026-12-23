@@ -1,8 +1,8 @@
-import { requireAuth, getCurrentProfile } from './dashboard-auth.js?v=202612231654';
-import { escapeHtml, logError } from './security.js?v=202612231654';
-import { calculateDaysLeft, parseLocalDate } from './warranty-utils.js?v=202612231654';
-import { collapseAndRemove, haptic, pulseHighlight, ringNotificationBell } from './ui-effects.js?v=202612231654';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612231654';
+import { requireAuth, getCurrentProfile } from './dashboard-auth.js?v=202612231746';
+import { escapeHtml, logError } from './security.js?v=202612231746';
+import { calculateDaysLeft, parseLocalDate } from './warranty-utils.js?v=202612231746';
+import { collapseAndRemove, haptic, pulseHighlight, ringNotificationBell } from './ui-effects.js?v=202612231746';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612231746';
 
 function getNotifLang() {
     return (window.getValuonLang ? window.getValuonLang() : 'en');
@@ -369,7 +369,46 @@ function matchesNotifFilter(row) {
     return true;
 }
 
+const NOTIF_BUCKET_LABELS = {
+    today: { en: 'Today', ru: 'Сегодня', et: 'Täna', de: 'Heute', fr: 'Aujourd’hui', es: 'Hoy' },
+    week: { en: 'This week', ru: 'На этой неделе', et: 'Sel nädalal', de: 'Diese Woche', fr: 'Cette semaine', es: 'Esta semana' },
+    earlier: { en: 'Earlier', ru: 'Ранее', et: 'Varem', de: 'Früher', fr: 'Plus tôt', es: 'Antes' },
+};
+
+function getNotifTimeBucket(row) {
+    const raw = row?.created_at || row?.payload?.status_changed_at || row?.payload?.purchase_date;
+    if (!raw) return 'earlier';
+    const dt = new Date(raw);
+    if (Number.isNaN(dt.getTime())) return 'earlier';
+    const now = new Date();
+    const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+    const ts = dt.getTime();
+    if (ts >= startOfToday) return 'today';
+    const weekAgo = startOfToday - 6 * 24 * 60 * 60 * 1000;
+    if (ts >= weekAgo) return 'week';
+    return 'earlier';
+}
+
+function formatNotifShortTime(row, lang) {
+    const raw = row?.created_at;
+    if (!raw) return '';
+    const dt = new Date(raw);
+    if (Number.isNaN(dt.getTime())) return '';
+    const diffMs = Date.now() - dt.getTime();
+    const diffMin = Math.floor(diffMs / 60000);
+    const isRu = lang === 'ru';
+    if (diffMin < 1) return isRu ? 'сейчас' : 'now';
+    if (diffMin < 60) return isRu ? `${diffMin}м` : `${diffMin}m`;
+    const diffH = Math.floor(diffMin / 60);
+    if (diffH < 24) return isRu ? `${diffH}ч` : `${diffH}h`;
+    const diffD = Math.floor(diffH / 24);
+    if (diffD < 7) return isRu ? `${diffD}д` : `${diffD}d`;
+    const locale = window.getValuonLocale ? window.getValuonLocale(lang) : (isRu ? 'ru-RU' : 'en-US');
+    return dt.toLocaleDateString(locale, { month: 'short', day: 'numeric' });
+}
+
 function renderNotificationsList(container) {
+    const lang = getNotifLang();
     const t = getNotifT();
     const dismissTitle = escapeHtml(t.notif_dismiss_title || 'Dismiss');
     const pwaMode = getActivePwaPromptMode();
@@ -380,6 +419,7 @@ function renderNotificationsList(container) {
     const unreadCount = dbUnreadCount + (pwaMode ? 1 : 0);
     updateNotifBadge(unreadCount, dbUnreadCount);
 
+    container.classList.add('ios-notif-center');
     const visibleRows = cachedNotifications.filter(matchesNotifFilter);
 
     if (visibleRows.length === 0) {
@@ -389,7 +429,7 @@ function renderNotificationsList(container) {
         }
         if (cachedNotifications.length > 0 && currentNotifFilter !== 'all') {
             container.innerHTML = `
-                <div class="notification-card info">
+                <div class="notification-card info ios-notif-empty">
                     <div class="notif-icon"><i class="fa-solid fa-filter"></i></div>
                     <div class="notif-content">
                         <h4>${escapeHtml(t.notif_filter_empty || 'No notifications in this category.')}</h4>
@@ -397,7 +437,7 @@ function renderNotificationsList(container) {
                 </div>`;
         } else if (!cachedExpiryAlertsEnabled) {
             container.innerHTML = `
-                <div class="notification-card info">
+                <div class="notification-card info ios-notif-empty">
                     <div class="notif-icon"><i class="fa-solid fa-bell-slash"></i></div>
                     <div class="notif-content">
                         <h4>${escapeHtml(t.notif_disabled_title || 'Notifications disabled')}</h4>
@@ -406,7 +446,7 @@ function renderNotificationsList(container) {
                 </div>`;
         } else {
             container.innerHTML = `
-                <div class="notification-card info">
+                <div class="notification-card info ios-notif-empty">
                     <div class="notif-icon"><i class="fa-solid fa-check-circle"></i></div>
                     <div class="notif-content">
                         <h4>${escapeHtml(t.notif_none_title || t.notif_all_good_title || 'All good!')}</h4>
@@ -420,7 +460,7 @@ function renderNotificationsList(container) {
     const cards = visibleRows.map(row => formatDbNotification(row, t));
     const disabledBanner = !cachedExpiryAlertsEnabled && (currentNotifFilter === 'all' || currentNotifFilter === 'warranties')
         ? `
-            <div class="notification-card info">
+            <div class="notification-card info ios-notif-empty">
                 <div class="notif-icon"><i class="fa-solid fa-bell-slash"></i></div>
                 <div class="notif-content">
                     <h4>${escapeHtml(t.notif_disabled_title || 'Notifications disabled')}</h4>
@@ -431,10 +471,13 @@ function renderNotificationsList(container) {
 
     const calLabel = escapeHtml(t.notif_action_calendar || 'Add to calendar');
     const openRecLabel = escapeHtml(t.notif_action_open_receipt || 'Open receipt');
-    const warrantyPushLabel = escapeHtml(t.notif_warranty_push_btn || (getNotifLang() === 'ru' ? 'Получать пуш-уведомления' : 'Enable push alerts'));
+    const warrantyPushLabel = escapeHtml(t.notif_warranty_push_btn || (lang === 'ru' ? 'Получать пуш-уведомления' : 'Enable push alerts'));
+    const markReadTitle = escapeHtml(t.notif_mark_read || (lang === 'ru' ? 'Отметить прочитанным' : 'Mark as read'));
     let warrantyPushChipShown = false;
 
-    container.innerHTML = pwaBannerHtml + disabledBanner + cards.map((n, idx) => {
+    const buckets = new Map([['today', []], ['week', []], ['earlier', []]]);
+
+    cards.forEach((n, idx) => {
         const row = visibleRows[idx];
         const eType = row?.entity_type || '';
         const eId = row?.entity_id || '';
@@ -464,39 +507,53 @@ function renderNotificationsList(container) {
                     </button>
                     ${pushChip}
                 </div>`;
-        } else if (isReceiptNotif) {
-            actionsHtml = `
-                <div class="notif-card-actions">
-                    <button type="button" class="notif-quick-btn" data-notif-open-receipt="${escapeHtml(rId)}" data-notif-id-ref="${escapeHtml(n.id)}">
-                        <i class="fa-solid fa-receipt" aria-hidden="true"></i>
-                        <span>${openRecLabel}</span>
-                    </button>
-                </div>`;
         }
 
-        const markReadTitle = escapeHtml(t.notif_mark_read || (lang === 'ru' ? 'Отметить прочитанным' : 'Mark as read'));
-
-        return `
-        <div class="notification-card ${n.cardClass} ${n.isUnread ? 'is-unread' : 'is-read'}" role="button" tabindex="0" data-notif-id="${escapeHtml(n.id)}" data-notif-type="${escapeHtml(nType)}" data-entity-type="${escapeHtml(eType)}" data-entity-id="${escapeHtml(eId)}" data-receipt-id="${escapeHtml(rId)}">
+        const shortTime = formatNotifShortTime(row, lang) || n.date || '';
+        const rowHtml = `
+        <div class="notification-card ios-notif-row ${n.cardClass} ${n.isUnread ? 'is-unread' : 'is-read'}" role="button" tabindex="0" data-notif-id="${escapeHtml(n.id)}" data-notif-type="${escapeHtml(nType)}" data-entity-type="${escapeHtml(eType)}" data-entity-id="${escapeHtml(eId)}" data-receipt-id="${escapeHtml(rId)}">
+            <span class="ios-notif-unread-dot" aria-hidden="true"></span>
             <div class="notif-icon"><i class="fa-solid ${n.icon}"></i></div>
             <div class="notif-content">
                 <h4>${n.title}</h4>
                 <p>${n.text}</p>
-                ${n.date ? `<span class="notif-time">${n.date}</span>` : ''}
                 ${actionsHtml}
             </div>
-            <div class="notif-side-controls">
-                ${n.isUnread ? `<span class="notif-unread-dot" aria-hidden="true"></span>
-                <button type="button" class="notif-read-btn" data-notif-mark-read="${escapeHtml(n.id)}" title="${markReadTitle}" aria-label="${markReadTitle}">
-                    <i class="fa-solid fa-check" aria-hidden="true"></i>
-                </button>` : ''}
-                <button type="button" class="notif-dismiss-btn" data-notif-dismiss="${escapeHtml(n.id)}" title="${dismissTitle}" aria-label="${dismissTitle}">
-                    <i class="fa-solid fa-xmark" aria-hidden="true"></i>
-                </button>
+            <div class="ios-notif-right">
+                ${shortTime ? `<span class="ios-notif-time" title="${escapeHtml(n.date || '')}">${escapeHtml(shortTime)}</span>` : ''}
+                <div class="notif-side-controls">
+                    ${n.isUnread ? `<button type="button" class="notif-read-btn" data-notif-mark-read="${escapeHtml(n.id)}" title="${markReadTitle}" aria-label="${markReadTitle}">
+                        <i class="fa-solid fa-check" aria-hidden="true"></i>
+                    </button>` : ''}
+                    <button type="button" class="notif-dismiss-btn" data-notif-dismiss="${escapeHtml(n.id)}" title="${dismissTitle}" aria-label="${dismissTitle}">
+                        <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+                    </button>
+                </div>
             </div>
-        </div>
-    `;
-    }).join('');
+        </div>`;
+
+        const bucketKey = getNotifTimeBucket(row);
+        buckets.get(bucketKey).push(rowHtml);
+    });
+
+    const groupsHtml = Array.from(buckets.entries())
+        .filter(([, list]) => list.length > 0)
+        .map(([key, list]) => {
+            const labelMap = NOTIF_BUCKET_LABELS[key] || NOTIF_BUCKET_LABELS.earlier;
+            const heading = labelMap[lang] || labelMap.en;
+            return `
+                <div class="ios-notif-group" data-notif-bucket="${key}">
+                    <div class="ios-notif-group-head">
+                        <span class="ios-notif-group-title">${escapeHtml(heading)}</span>
+                        <span class="ios-notif-group-count">${list.length}</span>
+                    </div>
+                    <div class="ios-notif-list">
+                        ${list.join('')}
+                    </div>
+                </div>`;
+        }).join('');
+
+    container.innerHTML = pwaBannerHtml + disabledBanner + groupsHtml;
 }
 
 let notifActionsBound = false;
@@ -725,7 +782,7 @@ function bindNotificationActions(container) {
             haptic(10);
             markOneRead(id);
             try {
-                const { downloadICS } = await import('./calendar-export.js?v=202612231654');
+                const { downloadICS } = await import('./calendar-export.js?v=202612231746');
                 downloadICS({
                     name: row.payload.item_name || 'Item',
                     warranty_end_date: row.payload.warranty_end_date,
@@ -746,7 +803,7 @@ function bindNotificationActions(container) {
                 receiptsNav.click();
                 const loadMod = typeof window.__valuonLoadReceipts === 'function'
                     ? window.__valuonLoadReceipts()
-                    : import('./receipts.js?v=202612231654');
+                    : import('./receipts.js?v=202612231746');
                 loadMod
                     .then((m) => m.highlightReceiptCard(receiptId))
                     .catch((err) => logError('notif:openReceipt', err));
@@ -807,7 +864,7 @@ function bindNotificationActions(container) {
                 ? Notification.requestPermission()
                 : Promise.resolve('denied');
             if (btnEl) btnEl.disabled = true;
-            import('./push-helper.js?v=202612231654')
+            import('./push-helper.js?v=202612231746')
                 .then(({ subscribeWebPush }) => subscribeWebPush(cachedClient, cachedUserId, lang, { permissionPromise: permPromise }))
                 .then((res) => {
                     if (res?.ok) {

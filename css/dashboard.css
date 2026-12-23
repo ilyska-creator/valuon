@@ -9746,11 +9746,11 @@ html.tg-miniapp .bottom-nav {
 }
 
 .buyer-pass-amount {
-    font-family: var(--font-mono);
-    font-size: 28px;
-    font-weight: 700;
-    letter-spacing: -0.03em;
-    line-height: 1.15;
+    font-family: var(--font-main);
+    font-size: 34px;
+    font-weight: 600;
+    letter-spacing: -0.035em;
+    line-height: 1.08;
     color: var(--text-main);
     font-variant-numeric: tabular-nums;
 }
@@ -10049,9 +10049,10 @@ html:not([data-theme="dark"]) .buyer-wallet-pass .buyer-qr-box {
 }
 
 .apple-feed-month-total {
-    font-family: var(--font-mono);
-    font-size: 13px;
+    font-family: var(--font-main);
+    font-size: 13.5px;
     font-weight: 600;
+    letter-spacing: -0.015em;
     color: var(--text-main);
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
@@ -10125,8 +10126,33 @@ html:not([data-theme="dark"]) .buyer-wallet-pass .buyer-qr-box {
 }
 
 .apple-feed-list .apple-tx-row.receipt-doc-card.is-inspector-selected {
-    background: color-mix(in srgb, var(--primary) 8%, transparent);
-    box-shadow: inset 3px 0 0 var(--primary);
+    background: color-mix(in srgb, var(--primary) 11%, transparent);
+    box-shadow: inset 3px 0 0 var(--primary), inset 0 0 0 1px color-mix(in srgb, var(--primary) 26%, transparent);
+}
+
+.apple-feed-list .apple-tx-row.receipt-doc-card.is-inspector-selected .apple-tx-chevron {
+    color: var(--primary);
+    opacity: 1;
+    transform: translateX(2px);
+}
+
+.apple-feed-list .apple-tx-row.receipt-doc-card.is-highlighted {
+    animation: appleTxHighlightPulse 2.2s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes appleTxHighlightPulse {
+    0% {
+        background: color-mix(in srgb, var(--primary) 24%, transparent);
+        box-shadow: inset 4px 0 0 var(--primary), inset 0 0 0 1px color-mix(in srgb, var(--primary) 55%, transparent);
+    }
+    45% {
+        background: color-mix(in srgb, var(--primary) 15%, transparent);
+        box-shadow: inset 3px 0 0 var(--primary), inset 0 0 0 1px color-mix(in srgb, var(--primary) 35%, transparent);
+    }
+    100% {
+        background: color-mix(in srgb, var(--primary) 11%, transparent);
+        box-shadow: inset 3px 0 0 var(--primary), inset 0 0 0 1px color-mix(in srgb, var(--primary) 26%, transparent);
+    }
 }
 
 .apple-feed-list .apple-tx-row.receipt-doc-card.is-closed-receipt {
@@ -10222,9 +10248,10 @@ html:not([data-theme="dark"]) .buyer-wallet-pass .buyer-qr-box {
 }
 
 .apple-tx-amount {
-    font-family: var(--font-mono);
-    font-size: 14px;
+    font-family: var(--font-main);
+    font-size: 14.5px;
     font-weight: 600;
+    letter-spacing: -0.015em;
     color: var(--text-main);
     font-variant-numeric: tabular-nums;
     line-height: 1.3;
@@ -10653,6 +10680,241 @@ html:not([data-theme="dark"]) .buyer-wallet-pass .buyer-qr-box {
 
 .ios-logout-btn:active {
     transform: scale(0.99);
+}
+
+/* ============================================================
+   iOS Notification Center (#view-notifications)
+   ============================================================ */
+.notifications-list.ios-notif-center {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+.ios-notif-group {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.ios-notif-group-head {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 0 6px;
+}
+
+.ios-notif-group-title {
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+}
+
+.ios-notif-group-count {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-muted);
+    opacity: 0.6;
+    font-variant-numeric: tabular-nums;
+}
+
+.ios-notif-list {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    overflow: hidden;
+    box-shadow: var(--surface-specular, inset 0 1px 0 rgba(255, 255, 255, 0.04)), var(--shadow-sm);
+}
+
+.ios-notif-list .notification-card.ios-notif-row {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 15px 16px;
+    margin: 0;
+    background: transparent;
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+    cursor: pointer;
+    transition: background-color 0.14s ease;
+    transform: none;
+}
+
+.ios-notif-list .notification-card.ios-notif-row::before {
+    display: none !important;
+}
+
+.ios-notif-list .notification-card.ios-notif-row + .notification-card.ios-notif-row::after {
+    content: '';
+    display: block;
+    position: absolute;
+    top: 0;
+    left: 68px;
+    right: 16px;
+    height: 1px;
+    background: var(--border);
+    pointer-events: none;
+}
+
+.ios-notif-list .notification-card.ios-notif-row:hover {
+    background: color-mix(in srgb, var(--text-main) 3.5%, transparent);
+    transform: none;
+    box-shadow: none;
+}
+
+.ios-notif-list .notification-card.ios-notif-row:active {
+    background: color-mix(in srgb, var(--text-main) 6%, transparent);
+}
+
+.ios-notif-list .notification-card.ios-notif-row.is-unread {
+    background: color-mix(in srgb, var(--primary) 4.5%, transparent);
+}
+
+.ios-notif-list .notification-card.ios-notif-row.is-unread:hover {
+    background: color-mix(in srgb, var(--primary) 7.5%, transparent);
+}
+
+.ios-notif-unread-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--primary);
+    flex-shrink: 0;
+    transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+.ios-notif-row.is-read .ios-notif-unread-dot {
+    opacity: 0;
+    transform: scale(0);
+}
+
+.ios-notif-list .ios-notif-row .notif-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    font-size: 14px;
+    flex-shrink: 0;
+    margin-top: 0;
+}
+
+.ios-notif-list .ios-notif-row .notif-content {
+    flex: 1;
+    min-width: 0;
+}
+
+.ios-notif-list .ios-notif-row .notif-content h4 {
+    margin: 0 0 3px;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.3;
+    color: var(--text-main);
+}
+
+.ios-notif-list .ios-notif-row.is-read .notif-content h4 {
+    font-weight: 500;
+    color: color-mix(in srgb, var(--text-main) 80%, var(--text-muted));
+}
+
+.ios-notif-right {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    flex-shrink: 0;
+    margin-left: 8px;
+}
+
+.ios-notif-time {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--text-muted);
+    white-space: nowrap;
+    flex-shrink: 0;
+    font-variant-numeric: tabular-nums;
+    min-width: 44px;
+    text-align: right;
+}
+
+.ios-notif-list .ios-notif-row .notif-content p {
+    margin: 0;
+    font-size: 12.5px;
+    line-height: 1.42;
+    color: var(--text-muted);
+}
+
+.ios-notif-list .ios-notif-row .notif-card-actions {
+    margin-top: 9px;
+}
+
+.ios-notif-list .ios-notif-row .notif-side-controls {
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 4px;
+    flex-shrink: 0;
+    min-width: 56px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .ios-notif-list .ios-notif-row .notif-side-controls {
+        opacity: 0.45;
+        transition: opacity 0.16s ease;
+    }
+
+    .ios-notif-list .ios-notif-row:hover .notif-side-controls,
+    .ios-notif-list .ios-notif-row:focus-within .notif-side-controls {
+        opacity: 1;
+    }
+}
+
+@media (max-width: 640px) {
+    .ios-notif-list .notification-card.ios-notif-row {
+        align-items: flex-start;
+        padding: 15px 13px;
+        gap: 10px;
+    }
+
+    .ios-notif-list .notification-card.ios-notif-row + .notification-card.ios-notif-row::after {
+        left: 60px;
+        right: 13px;
+    }
+
+    .ios-notif-unread-dot {
+        margin-top: 14px;
+    }
+
+    .ios-notif-list .ios-notif-row .notif-icon {
+        width: 34px;
+        height: 34px;
+        border-radius: 9px;
+        font-size: 13.5px;
+    }
+
+    .ios-notif-list .ios-notif-row .notif-content h4 {
+        font-size: 13.5px;
+    }
+
+    .ios-notif-list .ios-notif-row .notif-content p {
+        font-size: 12px;
+    }
+
+    .ios-notif-right {
+        flex-direction: column;
+        align-items: flex-end;
+        gap: 6px;
+        margin-left: 4px;
+    }
+
+    .ios-notif-list .ios-notif-row .notif-side-controls {
+        min-width: auto;
+    }
+
+    .ios-notif-list .ios-notif-row .notif-read-btn {
+        display: none;
+    }
 }
 
 .snapshot-notice {
