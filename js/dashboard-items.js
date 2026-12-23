@@ -1,12 +1,12 @@
-import { requireAuth, setupLogout, getCurrentProfile } from './dashboard-auth.js?v=202612231807';
-import { escapeHtml, logError, copyTextToClipboard, setButtonSuccess, clearButtonSuccess } from './security.js?v=202612231807';
-import { refreshNotifBadge } from './dashboard-notifications.js?v=202612231807';
-import { attachModalA11y } from './modal-a11y.js?v=202612231807';
-import { calculateDaysLeft, isNoWarranty, parseLocalDate, getWarrantyTotalDays } from './warranty-utils.js?v=202612231807';
-import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612231807';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612231807';
-import { collapseAndRemove, haptic, morphCopyButton, pulseHighlight, attachSheetSwipeToDismiss } from './ui-effects.js?v=202612231807';
-import { saveOfflineSnapshot, loadOfflineSnapshot, showSnapshotStatus } from './offline-cache.js?v=202612231807';
+import { requireAuth, setupLogout, getCurrentProfile } from './dashboard-auth.js?v=202612231814';
+import { escapeHtml, logError, copyTextToClipboard, setButtonSuccess, clearButtonSuccess } from './security.js?v=202612231814';
+import { refreshNotifBadge } from './dashboard-notifications.js?v=202612231814';
+import { attachModalA11y } from './modal-a11y.js?v=202612231814';
+import { calculateDaysLeft, isNoWarranty, parseLocalDate, getWarrantyTotalDays } from './warranty-utils.js?v=202612231814';
+import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612231814';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612231814';
+import { collapseAndRemove, haptic, morphCopyButton, pulseHighlight, attachSheetSwipeToDismiss } from './ui-effects.js?v=202612231814';
+import { saveOfflineSnapshot, loadOfflineSnapshot, showSnapshotStatus } from './offline-cache.js?v=202612231814';
 
 let currentClient = null;
 let currentUserId = null;
@@ -749,7 +749,7 @@ async function openLinkedPersonalReceipt(itemId, btn) {
     btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
 
     try {
-        const { openPersonalReceiptViewer } = await import('./receipts.js?v=202612231807');
+        const { openPersonalReceiptViewer } = await import('./receipts.js?v=202612231814');
         await openPersonalReceiptViewer(receipt, currentClient);
     } catch (e) {
         logError('items:openLinkedReceipt', e);
@@ -814,7 +814,7 @@ async function downloadVerifiedReceiptPDF(receiptId, btn) {
     btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
 
     try {
-        const { ensurePdfLibsLoaded, downloadReceiptPDF } = await import('./receipt-generator.js?v=202612231807');
+        const { ensurePdfLibsLoaded, downloadReceiptPDF } = await import('./receipt-generator.js?v=202612231814');
         await ensurePdfLibsLoaded();
         let receipt = verifiedReceiptPdfCache.get(String(receiptId));
 
@@ -1327,7 +1327,7 @@ function renderItems(items, opts = {}) {
                 return;
             }
             try {
-                const { downloadICS } = await import('./calendar-export.js?v=202612231807');
+                const { downloadICS } = await import('./calendar-export.js?v=202612231814');
                 downloadICS(item);
             } catch (err) {
                 logError('items:calendarImport', err);
@@ -1603,7 +1603,7 @@ function renderVerifiedItems(receipts, t, opts = {}) {
                 return;
             }
             try {
-                const { downloadICS } = await import('./calendar-export.js?v=202612231807');
+                const { downloadICS } = await import('./calendar-export.js?v=202612231814');
                 downloadICS(item);
             } catch (err) {
                 logError('items:calendarImport', err);
@@ -1684,7 +1684,7 @@ function prewarmQrPassLibs() {
         if (typeof window.__valuonLoadReceipts === 'function') {
             window.__valuonLoadReceipts().catch(() => {});
         }
-        import('./receipt-generator.js?v=202612231807')
+        import('./receipt-generator.js?v=202612231814')
             .then((m) => m.ensureQrLibLoaded?.())
             .catch(() => {});
     };
@@ -1927,7 +1927,7 @@ function renderItemPassInspectorContent(kind, item) {
 
             els.foot.querySelector('#pass-cal-btn')?.addEventListener('click', async () => {
                 try {
-                    const { downloadICS } = await import('./calendar-export.js?v=202612231807');
+                    const { downloadICS } = await import('./calendar-export.js?v=202612231814');
                     downloadICS(item);
                 } catch (err) {
                     logError('pass:calendarImport', err);
@@ -1967,7 +1967,7 @@ function renderItemPassInspectorContent(kind, item) {
 
             els.foot.querySelector('#pass-cal-btn')?.addEventListener('click', async () => {
                 try {
-                    const { downloadICS } = await import('./calendar-export.js?v=202612231807');
+                    const { downloadICS } = await import('./calendar-export.js?v=202612231814');
                     downloadICS(item);
                 } catch (err) {
                     logError('pass:calendarImport', err);
@@ -2456,7 +2456,7 @@ async function persistCalendarPromoDismissed({ showHintToast = false } = {}) {
         if (active.length === 0) return 0;
         let exported = 0;
         try {
-            const { downloadAllICS } = await import('./calendar-export.js?v=202612231807');
+            const { downloadAllICS } = await import('./calendar-export.js?v=202612231814');
             exported = downloadAllICS(active);
         } catch (err) {
             logError('items:calendarAllImport', err);

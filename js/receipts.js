@@ -1,12 +1,12 @@
-import { requireAuth, setupLogout, getCurrentProfile } from './dashboard-auth.js?v=202612231807';
-import { escapeHtml, logError, pluralRu, copyTextToClipboard } from './security.js?v=202612231807';
-import { attachModalA11y } from './modal-a11y.js?v=202612231807';
-import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612231807';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612231807';
-import { parseLocalDate } from './warranty-utils.js?v=202612231807';
-import { collapseAndRemove, haptic, morphCopyButton, pulseHighlight, openQrFullscreen, attachWindowFileDrop, attachSheetSwipeToDismiss } from './ui-effects.js?v=202612231807';
-import { isTelegramMiniApp, downloadFileInMiniApp } from './telegram-miniapp.js?v=202612231807';
-import { saveOfflineSnapshot, loadOfflineSnapshot, showSnapshotStatus } from './offline-cache.js?v=202612231807';
+import { requireAuth, setupLogout, getCurrentProfile } from './dashboard-auth.js?v=202612231814';
+import { escapeHtml, logError, pluralRu, copyTextToClipboard } from './security.js?v=202612231814';
+import { attachModalA11y } from './modal-a11y.js?v=202612231814';
+import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612231814';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612231814';
+import { parseLocalDate } from './warranty-utils.js?v=202612231814';
+import { collapseAndRemove, haptic, morphCopyButton, pulseHighlight, openQrFullscreen, attachWindowFileDrop, attachSheetSwipeToDismiss } from './ui-effects.js?v=202612231814';
+import { isTelegramMiniApp, downloadFileInMiniApp } from './telegram-miniapp.js?v=202612231814';
+import { saveOfflineSnapshot, loadOfflineSnapshot, showSnapshotStatus } from './offline-cache.js?v=202612231814';
 
 let pendingDeleteId = null;
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
@@ -22,15 +22,57 @@ let activeBuyerReceiptInspector = null;
 const buyerShopInfoCache = window.__valuonShopPublicInfoCache || (window.__valuonShopPublicInfoCache = new Map());
 let buyerReceiptInspectorBound = false;
 
+function buildShopLogoUrl(logoPath, client) {
+    if (!logoPath || typeof logoPath !== 'string') return '';
+    const safePath = logoPath
+        .split('/')
+        .filter((s) => s && s !== '.' && s !== '..')
+        .join('/');
+    if (!safePath) return '';
+    try {
+        const pub = client?.storage?.from('shop-logos')?.getPublicUrl(safePath)?.data?.publicUrl;
+        if (pub) return pub;
+    } catch (_) { /* ignore */ }
+    return '';
+}
+
+function hydrateShopLogoAvatars(shopId, logoUrl) {
+    if (!shopId || !logoUrl) return;
+    const escaped = CSS.escape(String(shopId));
+    document.querySelectorAll(`#receipts-feed-root .apple-tx-avatar[data-shop-id="${escaped}"]`).forEach((av) => {
+        if (av.querySelector('.apple-tx-logo-img')) return;
+        const img = document.createElement('img');
+        img.className = 'apple-tx-logo-img';
+        img.src = logoUrl;
+        img.alt = '';
+        img.loading = 'lazy';
+        img.decoding = 'async';
+        img.addEventListener('error', () => img.remove());
+        av.classList.add('has-logo');
+        av.prepend(img);
+    });
+}
+
 function prefetchBuyerShopInfo(client, receipts) {
     if (!client || !Array.isArray(receipts) || !receipts.length) return;
     const uniqueIds = Array.from(new Set(receipts.map((r) => r?.shop_id).filter(Boolean).map(String)));
     uniqueIds.forEach((shopId) => {
-        if (buyerShopInfoCache.has(shopId)) return;
+        if (buyerShopInfoCache.has(shopId)) {
+            const cached = buyerShopInfoCache.get(shopId);
+            if (cached?.logo_path) {
+                const url = buildShopLogoUrl(cached.logo_path, client);
+                if (url) hydrateShopLogoAvatars(shopId, url);
+            }
+            return;
+        }
         buyerShopInfoCache.set(shopId, undefined);
         client.rpc('get_shop_public_info', { p_shop_id: shopId }).then(({ data: sData }) => {
             const row = Array.isArray(sData) ? sData[0] : sData;
             buyerShopInfoCache.set(shopId, row || null);
+            if (row?.logo_path) {
+                const url = buildShopLogoUrl(row.logo_path, client);
+                if (url) hydrateShopLogoAvatars(shopId, url);
+            }
         }).catch(() => {
             buyerShopInfoCache.delete(shopId);
         });
@@ -272,7 +314,7 @@ export async function openBuyerReceiptQrModal(receipt) {
     document.documentElement.classList.add('modal-open');
 
     try {
-        const rg = await import('./receipt-generator.js?v=202612231807');
+        const rg = await import('./receipt-generator.js?v=202612231814');
         const qrPayload = verifyUrl || rg.buildQrPayload(receipt)?.data;
         if (qrPayload && imgEl) {
             const renderQr = () => {
@@ -1335,6 +1377,24 @@ function getStoreInitials(name) {
     return clean.slice(0, 2).toUpperCase();
 }
 
+const FEED_DAY_GROUP_LABELS = {
+    today: { en: 'Today', ru: 'Сегодня', et: 'Täna', de: 'Heute', fr: 'Aujourd’hui', es: 'Hoy' },
+    yesterday: { en: 'Yesterday', ru: 'Вчера', et: 'Eile', de: 'Gestern', fr: 'Hier', es: 'Ayer' },
+};
+
+function getFeedGroupKey(dateMs) {
+    if (!dateMs) return 'nodate';
+    const dt = new Date(dateMs);
+    if (Number.isNaN(dt.getTime())) return 'nodate';
+    const now = new Date();
+    const startToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+    const startYesterday = startToday - 24 * 60 * 60 * 1000;
+    const dayStart = new Date(dt.getFullYear(), dt.getMonth(), dt.getDate()).getTime();
+    if (dayStart === startToday) return 'today';
+    if (dayStart === startYesterday) return 'yesterday';
+    return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}`;
+}
+
 function getUnifiedFilteredReceipts(tab = currentReceiptsTab) {
     const entries = [];
     const includeBiz = tab === 'all' || tab === 'business';
@@ -1344,8 +1404,7 @@ function getUnifiedFilteredReceipts(tab = currentReceiptsTab) {
         (lastBusinessReceipts || []).forEach((r) => {
             if (currentReceiptsSearch && !matchesBusinessReceiptSearch(r)) return;
             const dateMs = getDateTimestamp(r.purchase_date, r.created_at);
-            const dt = dateMs ? new Date(dateMs) : null;
-            const monthKey = dt ? `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}` : 'nodate';
+            const monthKey = getFeedGroupKey(dateMs);
             entries.push({
                 kind: 'business',
                 id: String(r.id),
@@ -1362,8 +1421,7 @@ function getUnifiedFilteredReceipts(tab = currentReceiptsTab) {
         (lastPersonalReceipts || []).forEach((r) => {
             if (!personalPage && currentReceiptsSearch && !matchesPersonalReceiptSearch(r)) return;
             const dateMs = getDateTimestamp(r.display_date, r.created_at);
-            const dt = dateMs ? new Date(dateMs) : null;
-            const monthKey = dt ? `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}` : 'nodate';
+            const monthKey = getFeedGroupKey(dateMs);
             const rawVal = parseFloat(r.display_amount);
             const amount = Number.isFinite(rawVal) && rawVal > 0 ? rawVal : null;
             entries.push({
@@ -1412,6 +1470,9 @@ function formatMonthHeading(monthKey, lang) {
     if (!monthKey || monthKey === 'nodate') {
         return window.t('pass_label_no_date');
     }
+    if (FEED_DAY_GROUP_LABELS[monthKey]) {
+        return FEED_DAY_GROUP_LABELS[monthKey][lang] || FEED_DAY_GROUP_LABELS[monthKey].en;
+    }
     const [y, m] = monthKey.split('-').map(Number);
     const dt = new Date(y, (m || 1) - 1, 1);
     const locale = (window.getValuonLocale ? window.getValuonLocale(lang) : (lang === 'ru' ? 'ru-RU' : 'en-US'));
@@ -1419,13 +1480,27 @@ function formatMonthHeading(monthKey, lang) {
     return raw.charAt(0).toUpperCase() + raw.slice(1);
 }
 
+function formatEntryDateOrTime(entry, locale) {
+    if (entry.monthKey === 'today' || entry.monthKey === 'yesterday') {
+        const createdRaw = entry.receipt?.created_at;
+        if (createdRaw) {
+            const cdt = new Date(createdRaw);
+            if (!Number.isNaN(cdt.getTime())) {
+                return cdt.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit', hour12: false });
+            }
+        }
+        return '';
+    }
+    return entry.dateMs
+        ? new Date(entry.dateMs).toLocaleDateString(locale, { month: 'short', day: 'numeric' })
+        : '';
+}
+
 function renderAppleTransactionRow(entry, t, lang) {
     const r = entry.receipt;
     const isRu = lang === 'ru';
     const locale = (window.getValuonLocale ? window.getValuonLocale(lang) : (isRu ? 'ru-RU' : 'en-US'));
-    const shortDate = entry.dateMs
-        ? new Date(entry.dateMs).toLocaleDateString(locale, { month: 'short', day: 'numeric' })
-        : '';
+    const shortDate = formatEntryDateOrTime(entry, locale);
 
     if (entry.kind === 'business') {
         const shopName = r.shop_name || (window.t('pass_label_partner_store'));
@@ -1457,9 +1532,14 @@ function renderAppleTransactionRow(entry, t, lang) {
         }
 
         const toneIdx = getStoreAvatarTone(shopName);
+        const shopIdStr = r.shop_id ? String(r.shop_id) : '';
+        const cachedShop = shopIdStr ? buyerShopInfoCache.get(shopIdStr) : null;
+        const logoPath = r.logo_path || cachedShop?.logo_path || '';
+        const logoUrl = logoPath ? buildShopLogoUrl(logoPath, currentClient) : '';
         return `
             <div class="apple-tx-row receipt-doc-card${isClosed ? ' is-closed-receipt' : ''}" data-id="${escapeHtml(entry.id)}" data-receipt-id="${escapeHtml(entry.id)}" data-receipt-kind="business" role="button" tabindex="0">
-                <div class="apple-tx-avatar is-business tone-${toneIdx}" aria-hidden="true">
+                <div class="apple-tx-avatar is-business tone-${toneIdx}${logoUrl ? ' has-logo' : ''}"${shopIdStr ? ` data-shop-id="${escapeHtml(shopIdStr)}"` : ''} aria-hidden="true">
+                    ${logoUrl ? `<img class="apple-tx-logo-img" src="${escapeHtml(logoUrl)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : ''}
                     <span>${escapeHtml(initials)}</span>
                     ${!isClosed ? `<span class="apple-tx-verified-pin"><svg width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>` : ''}
                 </div>
@@ -2966,7 +3046,7 @@ function restoreListeners(client, userId) {
         btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
         try {
             const [{ ensurePdfLibsLoaded, downloadReceiptPDF }, userPhoneForPdf] = await Promise.all([
-                import('./receipt-generator.js?v=202612231807'),
+                import('./receipt-generator.js?v=202612231814'),
                 fetchCurrentUserPhone(client, userId),
             ]);
             const libsReadyPromise = ensurePdfLibsLoaded();
@@ -3868,7 +3948,7 @@ function createUploadModal(client, userId) {
         );
 
         try {
-            const ocrMod = await import('./receipt-ocr.js?v=202612231807');
+            const ocrMod = await import('./receipt-ocr.js?v=202612231814');
             ocrModRef = ocrMod;
             const { scanReceiptFile } = ocrMod;
             if (signal.aborted) return;
@@ -4565,7 +4645,7 @@ export async function highlightReceiptCard(receiptId) {
 
 // Warm up PDF generator libraries in idle time once receipts module loads (speeds up mobile PDF download)
 const warmPdfLibs = () => {
-    import('./receipt-generator.js?v=202612231807')
+    import('./receipt-generator.js?v=202612231814')
         .then((m) => m.ensurePdfLibsLoaded())
         .catch(() => {});
 };
