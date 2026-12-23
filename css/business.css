@@ -11992,6 +11992,110 @@ mark.search-hit {
     }
 }
 
+/* Compact desktop no-scroll layout for #receipt-success-screen */
+.receipt-success-banner {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.receipt-success-banner-text {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+@media (min-width: 769px) {
+    #receipt-success-screen {
+        padding-top: 0.25rem;
+        padding-bottom: 0.25rem;
+    }
+
+    #receipt-success-screen .receipt-success-banner {
+        flex-direction: row;
+        justify-content: center;
+        align-items: center;
+        gap: 12px;
+        margin-bottom: 1rem;
+    }
+
+    #receipt-success-screen .receipt-success-icon {
+        width: 40px;
+        height: 40px;
+        margin: 0;
+        flex-shrink: 0;
+    }
+
+    #receipt-success-screen .receipt-success-svg {
+        width: 24px;
+        height: 24px;
+    }
+
+    #receipt-success-screen .receipt-success-banner-text {
+        flex-direction: row;
+        align-items: center;
+        gap: 10px;
+    }
+
+    #receipt-success-screen .receipt-success-banner-text h3 {
+        margin: 0;
+        font-size: 1.15rem;
+    }
+
+    #receipt-success-screen .receipt-success-number {
+        margin: 0;
+        padding: 3px 9px;
+        border-radius: 7px;
+        background: var(--bg-subtle);
+        border: 1px solid var(--border);
+        font-size: 0.84rem;
+    }
+
+    #receipt-success-screen .receipt-success-grid {
+        align-items: start;
+        gap: 1rem;
+        margin-bottom: 1rem;
+    }
+
+    #receipt-success-screen .receipt-success-qr-card {
+        padding: 0.9rem 1rem;
+        gap: 0.45rem;
+    }
+
+    #receipt-success-screen .receipt-success-qr-box {
+        padding: 0.6rem;
+    }
+
+    #receipt-success-screen .receipt-success-qr-img {
+        width: 132px;
+        height: 132px;
+    }
+
+    #receipt-success-screen .receipt-success-qr-card.is-walkin-qr .receipt-success-qr-img {
+        width: 148px;
+        height: 148px;
+    }
+
+    #receipt-success-screen .receipt-slot-stage,
+    #receipt-success-screen .receipt-slot-mask,
+    #receipt-success-screen .receipt-success-card {
+        height: auto;
+    }
+
+    #receipt-success-screen .receipt-success-card {
+        justify-content: flex-start;
+        padding: 0.9rem 1.25rem;
+    }
+
+    #receipt-success-screen .receipt-success-row {
+        padding: 0.68rem 0;
+    }
+
+    #receipt-success-screen .receipt-success-actions {
+        margin-top: 0;
+    }
+}
+
 .ecom-wp-plugin-banner {
     display: flex;
     align-items: center;
