@@ -312,6 +312,7 @@
     "msg_item_save_failed": "Error al guardar. Inténtalo de nuevo.",
     "items_tab_mine": "Mis artículos",
     "items_tab_verified": "Artículos confirmados",
+    "receipts_tab_all": "Todos",
     "receipts_tab_personal": "Tus recibos",
     "receipts_tab_business": "Recibos de socios",
     "verified_empty_title": "Aún no hay artículos confirmados",

@@ -312,6 +312,7 @@
     "msg_item_save_failed": "Save failed. Try again.",
     "items_tab_mine": "My Items",
     "items_tab_verified": "Confirmed Items",
+    "receipts_tab_all": "All",
     "receipts_tab_personal": "Your Receipts",
     "receipts_tab_business": "Partner Receipts",
     "verified_empty_title": "No confirmed items yet",

@@ -312,6 +312,7 @@
     "msg_item_save_failed": "Ошибка сохранения. Попробуйте снова.",
     "items_tab_mine": "Мои вещи",
     "items_tab_verified": "Подтвержденные товары",
+    "receipts_tab_all": "Все",
     "receipts_tab_personal": "Ваши чеки",
     "receipts_tab_business": "Чеки от партнеров",
     "verified_empty_title": "Пока нет подтвержденных товаров",

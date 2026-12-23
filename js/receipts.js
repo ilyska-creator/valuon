@@ -1,12 +1,12 @@
-import { requireAuth, setupLogout, getCurrentProfile } from './dashboard-auth.js?v=202612231451';
-import { escapeHtml, logError, pluralRu, copyTextToClipboard } from './security.js?v=202612231451';
-import { attachModalA11y } from './modal-a11y.js?v=202612231451';
-import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612231451';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612231451';
-import { parseLocalDate } from './warranty-utils.js?v=202612231451';
-import { collapseAndRemove, haptic, morphCopyButton, pulseHighlight, openQrFullscreen, attachWindowFileDrop } from './ui-effects.js?v=202612231451';
-import { isTelegramMiniApp, downloadFileInMiniApp } from './telegram-miniapp.js?v=202612231451';
-import { saveOfflineSnapshot, loadOfflineSnapshot } from './offline-cache.js?v=202612231451';
+import { requireAuth, setupLogout, getCurrentProfile } from './dashboard-auth.js?v=202612231508';
+import { escapeHtml, logError, pluralRu, copyTextToClipboard } from './security.js?v=202612231508';
+import { attachModalA11y } from './modal-a11y.js?v=202612231508';
+import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612231508';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612231508';
+import { parseLocalDate } from './warranty-utils.js?v=202612231508';
+import { collapseAndRemove, haptic, morphCopyButton, pulseHighlight, openQrFullscreen, attachWindowFileDrop } from './ui-effects.js?v=202612231508';
+import { isTelegramMiniApp, downloadFileInMiniApp } from './telegram-miniapp.js?v=202612231508';
+import { saveOfflineSnapshot, loadOfflineSnapshot } from './offline-cache.js?v=202612231508';
 
 let pendingDeleteId = null;
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
@@ -273,7 +273,7 @@ export async function openBuyerReceiptQrModal(receipt) {
     document.documentElement.classList.add('modal-open');
 
     try {
-        const rg = await import('./receipt-generator.js?v=202612231451');
+        const rg = await import('./receipt-generator.js?v=202612231508');
         const qrPayload = verifyUrl || rg.buildQrPayload(receipt)?.data;
         if (qrPayload && imgEl) {
             const renderQr = () => {
@@ -329,18 +329,22 @@ if (typeof window !== 'undefined') {
 // Вкладки и заголовок секции теперь статичны в HTML (как на странице
 // "Мои вещи"), поэтому просто восстанавливаем сохранённую вкладку —
 // без пересборки разметки и, соответственно, без мигания текста.
+let currentReceiptsTab = 'all';
+const VALID_RECEIPTS_TABS = new Set(['all', 'business', 'personal']);
+
 function applySavedReceiptsTab() {
-    let saved = 'personal';
-    try { saved = localStorage.getItem('valuon-receipts-tab') || 'personal'; } catch (_) { }
-    if (saved === 'personal') return;
+    let saved = 'all';
+    try {
+        const raw = localStorage.getItem('valuon-receipts-tab');
+        if (raw && VALID_RECEIPTS_TABS.has(raw)) saved = raw;
+    } catch (_) { }
+    currentReceiptsTab = saved;
 
-    document.querySelector('#receipts-tabs .items-tab[data-receipts-tab="personal"]')?.classList.remove('active');
-    document.querySelector('#receipts-tabs .items-tab[data-receipts-tab="personal"]')?.setAttribute('aria-selected', 'false');
-    document.querySelector('#receipts-tabs .items-tab[data-receipts-tab="business"]')?.classList.add('active');
-    document.querySelector('#receipts-tabs .items-tab[data-receipts-tab="business"]')?.setAttribute('aria-selected', 'true');
-
-    document.getElementById('receipts-grid-personal')?.classList.add('hidden');
-    document.getElementById('receipts-grid-business')?.classList.remove('hidden');
+    document.querySelectorAll('#receipts-tabs .items-tab').forEach((btn) => {
+        const isActive = btn.dataset.receiptsTab === saved;
+        btn.classList.toggle('active', isActive);
+        btn.setAttribute('aria-selected', isActive ? 'true' : 'false');
+    });
 }
 
 const ALLOWED_RECEIPT_MIME_EXT = {
@@ -527,11 +531,6 @@ async function initReceipts() {
     setupReceiptsSearch();
 
     await loadAllReceipts(currentUserEmail, currentUserId, client);
-    let hasSavedReceiptsTab = false;
-    try { hasSavedReceiptsTab = Boolean(localStorage.getItem('valuon-receipts-tab')); } catch (_) { }
-    if (!hasSavedReceiptsTab && lastPersonalReceipts.length === 0 && lastBusinessReceipts.length > 0) {
-        activateReceiptsTab('business', { instant: false });
-    }
     await populateItemSelect(currentUserId, client);
 
     if (typeof window.applyDashboardLang === 'function') {
@@ -561,7 +560,8 @@ async function initReceipts() {
 
 const VALID_RECEIPTS_SORTS = new Set(['newest', 'oldest', 'price_desc', 'price_asc']);
 let currentReceiptsSearch = '';
-const RECEIPTS_PAGE_SIZE = 12;
+const RECEIPTS_PAGE_SIZE = 20;
+let visibleReceiptsFeedLimit = RECEIPTS_PAGE_SIZE;
 let visiblePersonalReceiptsLimit = RECEIPTS_PAGE_SIZE;
 let visibleBusinessReceiptsLimit = RECEIPTS_PAGE_SIZE;
 
@@ -664,36 +664,27 @@ function findReceiptCard(receiptId, gridSelector) {
 
 function focusAndHighlightReceiptCard(receiptId) {
     if (!receiptId) return false;
-    const locate = () => {
-        const bizCard = findReceiptCard(receiptId, '#receipts-grid-business');
-        if (bizCard) return { card: bizCard, tab: 'business' };
-        const persCard = findReceiptCard(receiptId, '#receipts-grid-personal');
-        if (persCard) return { card: persCard, tab: 'personal' };
-        return null;
-    };
-    let found = locate();
-    if (!found && clearReceiptsSearch()) {
-        found = locate();
+    const locate = () => findReceiptCard(receiptId, '#receipts-feed-root');
+    let card = locate();
+    if (!card && currentReceiptsTab !== 'all') {
+        activateReceiptsTab('all', { instant: true });
+        card = locate();
     }
-    if (!found) {
-        const targetStr = String(receiptId);
-        const inBiz = Array.isArray(lastBusinessReceipts) && lastBusinessReceipts.some(r => String(r.id) === targetStr);
-        const inPers = Array.isArray(lastPersonalReceipts) && lastPersonalReceipts.some(r => String(r.id) === targetStr);
-        if (inBiz && visibleBusinessReceiptsLimit < lastBusinessReceipts.length) {
-            visibleBusinessReceiptsLimit = lastBusinessReceipts.length;
+    if (!card && clearReceiptsSearch()) {
+        card = locate();
+    }
+    if (!card) {
+        const total = (lastBusinessReceipts?.length || 0) + (lastPersonalReceipts?.length || 0);
+        if (visibleReceiptsFeedLimit < total) {
+            visibleReceiptsFeedLimit = total;
             renderSplitReceipts(lastBusinessReceipts, lastPersonalReceipts, currentClient, currentUserId, { animateCounts: false, skipLangApply: true });
-            found = locate();
-        } else if (inPers && visiblePersonalReceiptsLimit < lastPersonalReceipts.length) {
-            visiblePersonalReceiptsLimit = lastPersonalReceipts.length;
-            renderSplitReceipts(lastBusinessReceipts, lastPersonalReceipts, currentClient, currentUserId, { animateCounts: false, skipLangApply: true });
-            found = locate();
+            card = locate();
         }
     }
-    if (!found) return false;
-    if (typeof activateReceiptsTab === 'function') activateReceiptsTab(found.tab, { instant: true });
+    if (!card) return false;
     requestAnimationFrame(() => {
         _receiptsTabsIndicator?.update(true);
-        setTimeout(() => pulseHighlight(found.card, 2300), 280);
+        setTimeout(() => pulseHighlight(card, 2300), 280);
     });
     return true;
 }
@@ -788,6 +779,7 @@ function setupReceiptsSort() {
     select.addEventListener('change', () => {
         const nextSort = VALID_RECEIPTS_SORTS.has(select.value) ? select.value : 'newest';
         currentReceiptsSort = nextSort;
+        visibleReceiptsFeedLimit = RECEIPTS_PAGE_SIZE;
         visiblePersonalReceiptsLimit = RECEIPTS_PAGE_SIZE;
         visibleBusinessReceiptsLimit = RECEIPTS_PAGE_SIZE;
         sessionStorage.setItem('valuon-receipts-sort', nextSort);
@@ -1153,13 +1145,8 @@ let loadReceiptsSeq = 0;
 
 async function loadAllReceipts(userEmail, userId, client, { silent = false } = {}) {
     const seq = ++loadReceiptsSeq;
-    // Шапка и вкладки статичны (как на "Мои вещи") и никогда не пересобираются,
-    // а значит вкладки кликабельны и во время загрузки. Поэтому лоадер ставим
-    // в обе сетки сразу — иначе клик по неактивной вкладке во время загрузки
-    // на миг показал бы пустую сетку вместо индикатора загрузки.
-    const personalGrid = document.getElementById('receipts-grid-personal');
-    const businessGrid = document.getElementById('receipts-grid-business');
-    if (!personalGrid || !businessGrid) return;
+    const feedRoot = document.getElementById('receipts-feed-root');
+    if (!feedRoot) return;
 
     if (!silent) {
         const lang = getLang();
@@ -1169,14 +1156,11 @@ async function loadAllReceipts(userEmail, userId, client, { silent = false } = {
             t.loading_signatures || 'Проверяем подписи…',
             t.loading_items_update || 'Обновляем статусы…'
         ];
-
-        [personalGrid, businessGrid].forEach(grid => {
-            grid.innerHTML = '<div class="rotating-loader"></div>';
-            const loaderEl = grid.querySelector('.rotating-loader');
-            if (loaderEl && typeof RotatingTextLoader !== 'undefined') {
-                new RotatingTextLoader(loaderEl, phrases, { interval: 800 });
-            }
-        });
+        feedRoot.innerHTML = '<div class="rotating-loader"></div>';
+        const loaderEl = feedRoot.querySelector('.rotating-loader');
+        if (loaderEl && typeof RotatingTextLoader !== 'undefined') {
+            new RotatingTextLoader(loaderEl, phrases, { interval: 800 });
+        }
     }
 
     try {
@@ -1251,54 +1235,294 @@ async function loadAllReceipts(userEmail, userId, client, { silent = false } = {
         logError('receipts:load', e);
         const errLang = getLang();
         const errorHtml = `<p class="empty-state error">${errLang !== 'ru' ? 'Data load error.' : 'Ошибка загрузки данных.'}</p>`;
-        personalGrid.innerHTML = errorHtml;
-        businessGrid.innerHTML = errorHtml;
+        feedRoot.innerHTML = errorHtml;
     }
+}
+
+function getStoreInitials(name) {
+    const clean = String(name || '').trim();
+    if (!clean) return '';
+    const words = clean.split(/[\s\-_/]+/).filter(Boolean);
+    if (words.length >= 2) {
+        return (words[0][0] + words[1][0]).toUpperCase();
+    }
+    return clean.slice(0, 2).toUpperCase();
+}
+
+function getUnifiedFilteredReceipts(tab = currentReceiptsTab) {
+    const entries = [];
+    const includeBiz = tab === 'all' || tab === 'business';
+    const includePers = tab === 'all' || tab === 'personal';
+
+    if (includeBiz) {
+        (lastBusinessReceipts || []).forEach((r) => {
+            if (currentReceiptsSearch && !matchesBusinessReceiptSearch(r)) return;
+            const dateMs = getDateTimestamp(r.purchase_date, r.created_at);
+            const dt = dateMs ? new Date(dateMs) : null;
+            const monthKey = dt ? `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}` : 'nodate';
+            entries.push({
+                kind: 'business',
+                id: String(r.id),
+                receipt: r,
+                dateMs,
+                amount: getEffectiveBusinessAmount(r),
+                currency: r.currency || 'EUR',
+                monthKey,
+            });
+        });
+    }
+
+    if (includePers) {
+        (lastPersonalReceipts || []).forEach((r) => {
+            if (currentReceiptsSearch && !matchesPersonalReceiptSearch(r)) return;
+            const dateMs = getDateTimestamp(r.display_date, r.created_at);
+            const dt = dateMs ? new Date(dateMs) : null;
+            const monthKey = dt ? `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}` : 'nodate';
+            const rawVal = parseFloat(r.display_amount);
+            const amount = Number.isFinite(rawVal) && rawVal > 0 ? rawVal : null;
+            entries.push({
+                kind: 'personal',
+                id: String(r.id),
+                receipt: r,
+                dateMs,
+                amount,
+                currency: r.display_currency || r.currency || userDefaultCurrency || 'EUR',
+                monthKey,
+            });
+        });
+    }
+
+    const mode = currentReceiptsSort;
+    entries.sort((a, b) => {
+        if (mode === 'oldest') return a.dateMs - b.dateMs;
+        if (mode === 'price_desc' || mode === 'price_asc') {
+            if (a.amount === null && b.amount === null) return b.dateMs - a.dateMs;
+            if (a.amount === null) return 1;
+            if (b.amount === null) return -1;
+            if (a.amount !== b.amount) return mode === 'price_desc' ? b.amount - a.amount : a.amount - b.amount;
+            return b.dateMs - a.dateMs;
+        }
+        return b.dateMs - a.dateMs;
+    });
+
+    return entries;
+}
+
+function formatMonthTotalSummary(entries, lang) {
+    const sums = new Map();
+    entries.forEach((e) => {
+        if (e.amount === null || !Number.isFinite(e.amount) || e.amount <= 0) return;
+        const cur = e.currency || 'EUR';
+        sums.set(cur, (sums.get(cur) || 0) + e.amount);
+    });
+    if (sums.size === 0) return '';
+    return Array.from(sums.entries())
+        .sort((a, b) => b[1] - a[1])
+        .map(([cur, total]) => (window.formatCurrency ? window.formatCurrency(total, cur, lang) : `${total.toFixed(2)} ${cur}`))
+        .join(' · ');
+}
+
+function formatMonthHeading(monthKey, lang) {
+    if (!monthKey || monthKey === 'nodate') {
+        return lang === 'ru' ? 'Без даты' : 'No date';
+    }
+    const [y, m] = monthKey.split('-').map(Number);
+    const dt = new Date(y, (m || 1) - 1, 1);
+    const locale = (window.getValuonLocale ? window.getValuonLocale(lang) : (lang === 'ru' ? 'ru-RU' : 'en-US'));
+    const raw = dt.toLocaleDateString(locale, { month: 'long', year: 'numeric' });
+    return raw.charAt(0).toUpperCase() + raw.slice(1);
+}
+
+function renderAppleTransactionRow(entry, t, lang) {
+    const r = entry.receipt;
+    const isRu = lang === 'ru';
+    const locale = (window.getValuonLocale ? window.getValuonLocale(lang) : (isRu ? 'ru-RU' : 'en-US'));
+    const shortDate = entry.dateMs
+        ? new Date(entry.dateMs).toLocaleDateString(locale, { month: 'short', day: 'numeric' })
+        : '';
+
+    if (entry.kind === 'business') {
+        const shopName = r.shop_name || (isRu ? 'Магазин-партнёр' : 'Partner Store');
+        const initials = getStoreInitials(shopName) || 'V';
+        const lineItems = Array.isArray(r.receipt_items) ? r.receipt_items : [];
+        const firstItemName = lineItems[0]?.item_name || '';
+        const extraCnt = Math.max(0, lineItems.length - 1);
+        const itemsSummary = firstItemName
+            ? (extraCnt > 0 ? `${firstItemName} + ${extraCnt} ${isRu ? 'поз.' : (extraCnt === 1 ? 'item' : 'items')}` : firstItemName)
+            : (r.receipt_number ? `#RCP-${r.receipt_number}` : '');
+        const subText = [itemsSummary, shortDate].filter(Boolean).join(' · ');
+
+        const lc = String(r.lifecycle_status || 'active').toLowerCase();
+        const isClosed = lc === 'voided' || lc === 'refunded';
+        const isPartial = lc === 'partially_refunded';
+        const gross = parseFloat(r.gross_total) || 0;
+        const displayAmt = isPartial && entry.amount !== null ? entry.amount : gross;
+        const amountStr = window.formatCurrency
+            ? window.formatCurrency(displayAmt, r.currency || 'EUR', lang)
+            : `${displayAmt.toFixed(2)} ${r.currency || 'EUR'}`;
+
+        let badgeHtml = `<span class="apple-tx-badge is-verified">Ed25519 <span aria-hidden="true">✓</span></span>`;
+        if (lc === 'voided') {
+            badgeHtml = `<span class="apple-tx-badge is-danger">${escapeHtml(t.receipt_voided || (isRu ? 'Аннулирован' : 'Voided'))}</span>`;
+        } else if (lc === 'refunded') {
+            badgeHtml = `<span class="apple-tx-badge is-danger">${escapeHtml(t.receipt_refunded || (isRu ? 'Возврат' : 'Refunded'))}</span>`;
+        } else if (isPartial) {
+            badgeHtml = `<span class="apple-tx-badge is-warning">${escapeHtml(t.receipt_partial_refund || (isRu ? 'Част. возврат' : 'Partial refund'))}</span>`;
+        }
+
+        return `
+            <div class="apple-tx-row receipt-doc-card${isClosed ? ' is-closed-receipt' : ''}" data-id="${escapeHtml(entry.id)}" data-receipt-id="${escapeHtml(entry.id)}" data-receipt-kind="business" role="button" tabindex="0">
+                <div class="apple-tx-avatar is-business" aria-hidden="true">${escapeHtml(initials)}</div>
+                <div class="apple-tx-main">
+                    <div class="apple-tx-title">${escapeHtml(shopName)}</div>
+                    ${subText ? `<div class="apple-tx-sub">${escapeHtml(subText)}</div>` : ''}
+                </div>
+                <div class="apple-tx-right">
+                    <div class="apple-tx-amount${isClosed ? ' is-striked' : ''}">${escapeHtml(amountStr)}</div>
+                    ${badgeHtml}
+                </div>
+                <i class="fa-solid fa-chevron-right apple-tx-chevron" aria-hidden="true"></i>
+            </div>`;
+    }
+
+    // Personal uploaded receipt
+    const storeName = (r.display_store || '').trim();
+    const docName = (r.receipt_name || r.file_name || (isRu ? 'Загруженный чек' : 'Uploaded Receipt')).trim();
+    const linked = getLinkedItemsArray(r);
+    const title = storeName || docName;
+    const secondaryLabel = storeName
+        ? (linked.length > 0 ? linked[0].name + (linked.length > 1 ? ` + ${linked.length - 1}` : '') : (docName !== storeName ? docName : ''))
+        : (linked.length > 0 ? linked[0].name + (linked.length > 1 ? ` + ${linked.length - 1}` : '') : '');
+    const subText = [secondaryLabel, shortDate].filter(Boolean).join(' · ');
+
+    const atts = getReceiptAttachments(r);
+    const firstAtt = atts[0];
+    const isPdf = (firstAtt?.type || r.file_type || '').includes('pdf') || (firstAtt?.path || r.file_path || '').toLowerCase().endsWith('.pdf');
+    const fileTag = isPdf ? 'PDF' : (isRu ? 'Фото' : 'Photo');
+    const badgeText = atts.length > 1 ? `${fileTag} · ${atts.length}` : fileTag;
+
+    const initials = getStoreInitials(storeName);
+    const avatarHtml = initials
+        ? `<div class="apple-tx-avatar is-personal" aria-hidden="true">${escapeHtml(initials)}</div>`
+        : `<div class="apple-tx-avatar is-personal is-icon" aria-hidden="true"><i class="fa-solid ${isPdf ? 'fa-file-pdf' : 'fa-image'}"></i></div>`;
+
+    const amountStr = entry.amount !== null
+        ? (window.formatCurrency ? window.formatCurrency(entry.amount, entry.currency, lang) : `${entry.amount.toFixed(2)} ${entry.currency}`)
+        : '—';
+
+    return `
+        <div class="apple-tx-row receipt-doc-card" data-id="${escapeHtml(entry.id)}" data-receipt-id="${escapeHtml(entry.id)}" data-receipt-kind="personal" role="button" tabindex="0">
+            ${avatarHtml}
+            <div class="apple-tx-main">
+                <div class="apple-tx-title">${escapeHtml(title)}</div>
+                ${subText ? `<div class="apple-tx-sub">${escapeHtml(subText)}</div>` : ''}
+            </div>
+            <div class="apple-tx-right">
+                <div class="apple-tx-amount${entry.amount === null ? ' is-muted' : ''}">${escapeHtml(amountStr)}</div>
+                <span class="apple-tx-badge is-personal">${escapeHtml(badgeText)}</span>
+            </div>
+            <i class="fa-solid fa-chevron-right apple-tx-chevron" aria-hidden="true"></i>
+        </div>`;
+}
+
+function buildAppleFeedHTML(t, lang) {
+    const entries = getUnifiedFilteredReceipts(currentReceiptsTab);
+    if (entries.length === 0) {
+        if (currentReceiptsSearch) return buildReceiptsSearchEmptyHTML(t);
+        const isRu = lang === 'ru';
+        if (currentReceiptsTab === 'business') {
+            return `
+                <div class="empty-state-box">
+                    <div class="empty-icon"><i class="fa-solid fa-store"></i></div>
+                    <h3 data-i18n="empty_biz_receipts_title">${escapeHtml(t.empty_biz_receipts_title || (isRu ? 'Нет чеков от партнёров' : 'No partner receipts yet'))}</h3>
+                    <p data-i18n="empty_biz_receipts_desc">${escapeHtml(t.empty_biz_receipts_desc || (isRu ? 'Цифровые чеки из магазинов-партнёров появятся здесь автоматически.' : 'Digital receipts issued by partner stores will appear here automatically.'))}</p>
+                </div>`;
+        }
+        return `
+            <div class="empty-state-box">
+                <div class="empty-icon"><i class="fa-solid fa-receipt"></i></div>
+                <h3 data-i18n="empty_receipts_title">${escapeHtml(t.empty_receipts_title || (isRu ? 'Чеков пока нет' : 'No receipts yet'))}</h3>
+                <p data-i18n="empty_receipts_desc">${escapeHtml(t.empty_receipts_desc || (isRu ? 'Загрузите фото или PDF чека, чтобы хранить гарантии в одном месте.' : 'Upload a photo or PDF receipt to keep all your warranties in one place.'))}</p>
+                <button type="button" class="btn btn-primary empty-state-cta" id="empty-upload-receipt-btn">
+                    <i class="fa-solid fa-upload" aria-hidden="true"></i>
+                    <span data-i18n="btn_upload">${escapeHtml(t.btn_upload || (isRu ? 'Загрузить чек' : 'Upload Receipt'))}</span>
+                </button>
+            </div>`;
+    }
+
+    const visible = entries.slice(0, visibleReceiptsFeedLimit);
+    const groupByMonth = currentReceiptsSort === 'newest' || currentReceiptsSort === 'oldest';
+
+    let html = '';
+    if (groupByMonth) {
+        // Compute month totals across ALL matching entries in that month (not just sliced) so the month header is accurate
+        const monthAllEntries = new Map();
+        entries.forEach((e) => {
+            if (!monthAllEntries.has(e.monthKey)) monthAllEntries.set(e.monthKey, []);
+            monthAllEntries.get(e.monthKey).push(e);
+        });
+
+        const groups = [];
+        let curGroup = null;
+        visible.forEach((e) => {
+            if (!curGroup || curGroup.monthKey !== e.monthKey) {
+                curGroup = { monthKey: e.monthKey, items: [] };
+                groups.push(curGroup);
+            }
+            curGroup.items.push(e);
+        });
+
+        html = groups.map((g) => {
+            const heading = formatMonthHeading(g.monthKey, lang);
+            const monthTotal = formatMonthTotalSummary(monthAllEntries.get(g.monthKey) || g.items, lang);
+            return `
+                <div class="apple-feed-group">
+                    <div class="apple-feed-group-head">
+                        <span class="apple-feed-month">${escapeHtml(heading)}</span>
+                        ${monthTotal ? `<span class="apple-feed-month-total">${escapeHtml(monthTotal)}</span>` : ''}
+                    </div>
+                    <div class="apple-feed-list">
+                        ${g.items.map((e) => renderAppleTransactionRow(e, t, lang)).join('')}
+                    </div>
+                </div>`;
+        }).join('');
+    } else {
+        html = `
+            <div class="apple-feed-group">
+                <div class="apple-feed-list">
+                    ${visible.map((e) => renderAppleTransactionRow(e, t, lang)).join('')}
+                </div>
+            </div>`;
+    }
+
+    if (entries.length > visible.length) {
+        html += buildReceiptsLoadMoreHtml(visible.length, entries.length, 'feed', t, lang);
+    }
+    return html;
 }
 
 function renderSplitReceipts(businessReceipts, personalReceipts, client, userId, opts = {}) {
     const lang = getLang();
     const t = window.dashboardTranslations?.[lang] || window.dashboardTranslations?.en || {};
 
-    const personalGrid = document.getElementById('receipts-grid-personal');
-    const businessGrid = document.getElementById('receipts-grid-business');
-    if (!personalGrid || !businessGrid) return;
+    const feedRoot = document.getElementById('receipts-feed-root');
+    if (!feedRoot) return;
 
-    personalGrid.innerHTML = buildPersonalGridHTML(personalReceipts, t, lang);
-    businessGrid.innerHTML = buildBusinessGridHTML(businessReceipts, t, lang);
+    feedRoot.innerHTML = buildAppleFeedHTML(t, lang);
 
-    const settleGridCards = (gridEl, prevCount) => {
-        if (!gridEl || !prevCount || prevCount <= 0) return;
-        gridEl.querySelectorAll('.receipt-doc-card').forEach((card, idx) => {
-            if (idx < prevCount) {
-                card.classList.add('is-settled');
-            } else {
-                card.style.animationDelay = `${Math.min(idx - prevCount, 8) * 35}ms`;
-            }
-        });
-    };
-    settleGridCards(personalGrid, opts.prevPersonalCount || 0);
-    settleGridCards(businessGrid, opts.prevBusinessCount || 0);
-
-    const visiblePersonalSlice = getVisiblePersonalReceipts(personalReceipts);
+    const visibleEntries = getUnifiedFilteredReceipts(currentReceiptsTab).slice(0, visibleReceiptsFeedLimit);
+    const visiblePersonalSlice = visibleEntries.filter((e) => e.kind === 'personal').map((e) => e.receipt);
     if (client && visiblePersonalSlice.some(r => (r.file_path || (Array.isArray(r.attachments) && r.attachments.some(a => a?.path))) && !r._signedAt)) {
-        ensureSignedUrlsForPersonalList(visiblePersonalSlice, client).then((updated) => {
-            if (updated) {
-                renderSplitReceipts(lastBusinessReceipts, lastPersonalReceipts, client, userId, {
-                    animateCounts: false,
-                    skipLangApply: true,
-                    prevPersonalCount: Infinity,
-                    prevBusinessCount: Infinity,
-                });
-            }
-        }).catch(() => { /* ignore */ });
+        ensureSignedUrlsForPersonalList(visiblePersonalSlice, client).catch(() => { /* ignore */ });
     }
 
-    personalGrid.querySelector('[data-load-more-receipts="personal"]')?.addEventListener('click', async (e) => {
+    feedRoot.querySelector('[data-load-more-receipts="feed"]')?.addEventListener('click', async (e) => {
         const btn = e.currentTarget;
-        const prevCount = personalGrid.querySelectorAll('.receipt-doc-card').length;
-        visiblePersonalReceiptsLimit += RECEIPTS_PAGE_SIZE;
-        const nextSlice = getVisiblePersonalReceipts(lastPersonalReceipts);
+        visibleReceiptsFeedLimit += RECEIPTS_PAGE_SIZE;
+        const nextSlice = getUnifiedFilteredReceipts(currentReceiptsTab)
+            .slice(0, visibleReceiptsFeedLimit)
+            .filter((x) => x.kind === 'personal')
+            .map((x) => x.receipt);
         if (btn) {
             btn.disabled = true;
             const icon = btn.querySelector('i');
@@ -1309,28 +1533,25 @@ function renderSplitReceipts(businessReceipts, personalReceipts, client, userId,
         } catch (_) { /* ignore */ }
         renderSplitReceipts(lastBusinessReceipts, lastPersonalReceipts, client, userId, {
             animateCounts: false,
-            prevPersonalCount: prevCount,
-            prevBusinessCount: Infinity,
-        });
-    });
-
-    businessGrid.querySelector('[data-load-more-receipts="business"]')?.addEventListener('click', () => {
-        const prevCount = businessGrid.querySelectorAll('.receipt-doc-card').length;
-        visibleBusinessReceiptsLimit += RECEIPTS_PAGE_SIZE;
-        renderSplitReceipts(lastBusinessReceipts, lastPersonalReceipts, client, userId, {
-            animateCounts: false,
-            prevBusinessCount: prevCount,
-            prevPersonalCount: Infinity,
+            skipLangApply: true,
         });
     });
 
     if (opts.animateCounts !== false) {
         requestAnimationFrame(() => {
-            window.animateCount(document.getElementById('receipts-count-personal'), personalReceipts.length);
+            window.animateCount(document.getElementById('receipts-count-all'), personalReceipts.length + businessReceipts.length);
             window.animateCount(document.getElementById('receipts-count-business'), businessReceipts.length);
+            window.animateCount(document.getElementById('receipts-count-personal'), personalReceipts.length);
         });
+    } else {
+        const allEl = document.getElementById('receipts-count-all');
+        const bizEl = document.getElementById('receipts-count-business');
+        const persEl = document.getElementById('receipts-count-personal');
+        if (allEl) allEl.textContent = String(personalReceipts.length + businessReceipts.length);
+        if (bizEl) bizEl.textContent = String(businessReceipts.length);
+        if (persEl) persEl.textContent = String(personalReceipts.length);
     }
-    updateReceiptsSummary();
+
     restoreListeners(client, userId);
     document.querySelectorAll('.btn-reset-receipts-search').forEach(btn => {
         btn.addEventListener('click', () => {
@@ -1539,6 +1760,7 @@ function switchReceiptsGridTab(oldGrid, newGrid) {
 let _receiptsTabsIndicator = null;
 
 function activateReceiptsTab(target, { instant = false } = {}) {
+    if (!VALID_RECEIPTS_TABS.has(target)) target = 'all';
     const tab = document.querySelector(`#receipts-tabs .items-tab[data-receipts-tab="${target}"]`);
     if (!tab || tab.classList.contains('active')) return;
 
@@ -1551,23 +1773,16 @@ function activateReceiptsTab(target, { instant = false } = {}) {
     tab.setAttribute('aria-selected', 'true');
     if (_receiptsTabsIndicator) _receiptsTabsIndicator.update(instant);
 
+    currentReceiptsTab = target;
+    visibleReceiptsFeedLimit = RECEIPTS_PAGE_SIZE;
     try { localStorage.setItem('valuon-receipts-tab', target); } catch (_) { }
-    const personalGrid = document.getElementById('receipts-grid-personal');
-    const businessGrid = document.getElementById('receipts-grid-business');
-    if (instant) {
-        if (target === 'personal') {
-            businessGrid?.classList.add('hidden');
-            personalGrid?.classList.remove('hidden');
-        } else {
-            personalGrid?.classList.add('hidden');
-            businessGrid?.classList.remove('hidden');
-        }
-    } else {
-        const oldGrid = target === 'personal' ? businessGrid : personalGrid;
-        const newGrid = target === 'personal' ? personalGrid : businessGrid;
-        switchReceiptsGridTab(oldGrid, newGrid);
+
+    if (receiptsLoaded) {
+        renderSplitReceipts(lastBusinessReceipts, lastPersonalReceipts, currentClient, currentUserId, {
+            animateCounts: false,
+            skipLangApply: true,
+        });
     }
-    updateReceiptsSummary();
 }
 
 function setupReceiptsTabs() {
@@ -2029,12 +2244,98 @@ function restoreListeners(client, userId) {
     };
 
     function syncBuyerReceiptRowHighlight() {
-        document.querySelectorAll('#receipts-grid-business .receipt-doc-card.is-inspector-selected, #receipts-grid-personal .receipt-doc-card.is-inspector-selected')
+        document.querySelectorAll('#receipts-feed-root .receipt-doc-card.is-inspector-selected')
             .forEach((el) => el.classList.remove('is-inspector-selected'));
         if (!activeBuyerReceiptInspector) return;
-        const gridSel = activeBuyerReceiptInspector.kind === 'personal' ? '#receipts-grid-personal' : '#receipts-grid-business';
-        const card = findReceiptCard(activeBuyerReceiptInspector.id, gridSel);
+        const escaped = CSS.escape(String(activeBuyerReceiptInspector.id));
+        const kind = activeBuyerReceiptInspector.kind;
+        const card = document.querySelector(`#receipts-feed-root .receipt-doc-card[data-receipt-id="${escaped}"][data-receipt-kind="${kind}"]`);
         if (card) card.classList.add('is-inspector-selected');
+    }
+
+    async function resolvePersonalReceiptSignedUrl(rec) {
+        const atts = getReceiptAttachments(rec);
+        const firstAtt = atts[0] || {};
+        const filePath = firstAtt.path || rec.file_path || '';
+        const currentUrl = firstAtt.url || rec.file_url || '';
+        const signedAt = Number(rec._signedAt) || 0;
+        const isExpiring = !signedAt || (Date.now() - signedAt > (SIGNED_URL_TTL - 300) * 1000);
+        if (filePath && (!currentUrl || isExpiring) && client) {
+            const { data, error } = await client.storage
+                .from('receipts')
+                .createSignedUrl(filePath, SIGNED_URL_TTL);
+            if (!error && data?.signedUrl) {
+                rec.file_url = data.signedUrl;
+                if (firstAtt) firstAtt.url = data.signedUrl;
+                rec._signedAt = Date.now();
+                return data.signedUrl;
+            }
+        }
+        return currentUrl || '';
+    }
+
+    async function viewPersonalReceiptDirect(rec) {
+        if (!rec) return;
+        const atts = getReceiptAttachments(rec);
+        if (atts.length >= 1) {
+            openAttachmentsViewer(rec, atts, client);
+            return;
+        }
+        const rawUrl = await resolvePersonalReceiptSignedUrl(rec);
+        const safeUrl = getSafeReceiptUrl(rawUrl);
+        if (safeUrl) window.open(safeUrl, '_blank', 'noopener,noreferrer');
+    }
+
+    async function downloadPersonalReceiptDirect(rec, btn) {
+        if (!rec || !btn || btn.disabled) return;
+        const name = rec.receipt_name || rec.file_name || 'receipt';
+        const atts = getReceiptAttachments(rec);
+        const firstAtt = atts[0] || {};
+        const fileType = firstAtt.type || rec.file_type || '';
+        const filePath = firstAtt.path || rec.file_path || '';
+        const originalHTML = btn.innerHTML;
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i>';
+        try {
+            const url = await resolvePersonalReceiptSignedUrl(rec);
+            const safeUrl = getSafeReceiptUrl(url);
+            if (!safeUrl) throw new Error('Invalid or missing receipt URL');
+            if (isTelegramMiniApp()) {
+                const fileName = buildDownloadFilename(name, fileType, filePath, '');
+                if (downloadFileInMiniApp(safeUrl, fileName)) return;
+            }
+            const response = await fetch(safeUrl);
+            if (!response.ok) throw new Error('Network response was not ok');
+            const blob = await response.blob();
+            const blobUrl = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = blobUrl;
+            a.download = buildDownloadFilename(name, fileType, filePath, blob.type);
+            document.body.appendChild(a);
+            a.click();
+            setTimeout(() => {
+                document.body.removeChild(a);
+                URL.revokeObjectURL(blobUrl);
+            }, 200);
+        } catch (err) {
+            logError('receipts:download', err);
+            showToast(getLang() === 'ru' ? 'Не удалось скачать файл' : 'Failed to download file', 'error');
+        } finally {
+            btn.innerHTML = originalHTML;
+            btn.disabled = false;
+        }
+    }
+
+    function openDeletePersonalReceiptModal(recId) {
+        pendingDeleteId = recId;
+        const delModal = document.getElementById('delete-receipt-modal');
+        if (delModal?._closeTimer) {
+            clearTimeout(delModal._closeTimer);
+            delModal._closeTimer = null;
+            delModal.classList.remove('closing');
+        }
+        delModal?.classList.add('active');
+        document.documentElement.classList.add('modal-open');
     }
 
     function renderPersonalReceiptInspectorContent(r) {
@@ -2144,27 +2445,27 @@ function restoreListeners(client, userId) {
                 </button>`;
             brEls.foot.innerHTML = `${viewBtn}${dlBtn}${editBtn}${delBtn}`;
 
-            const getCard = () => findReceiptCard(r.id, '#receipts-grid-personal');
             brEls.body?.querySelector('#br-personal-link-btn')?.addEventListener('click', () => {
-                getCard()?.querySelector('.btn-edit-receipt')?.click();
+                uploadModal?.openEdit?.(r);
             });
             brEls.foot.querySelector('#br-personal-view-btn')?.addEventListener('click', () => {
-                getCard()?.querySelector('.btn-view-receipt')?.click();
+                viewPersonalReceiptDirect(r);
             });
-            brEls.foot.querySelector('#br-personal-dl-btn')?.addEventListener('click', () => {
-                getCard()?.querySelector('.btn-download-receipt')?.click();
+            brEls.foot.querySelector('#br-personal-dl-btn')?.addEventListener('click', (ev) => {
+                downloadPersonalReceiptDirect(r, ev.currentTarget);
             });
             brEls.foot.querySelector('#br-personal-edit-btn')?.addEventListener('click', () => {
-                getCard()?.querySelector('.btn-edit-receipt')?.click();
+                uploadModal?.openEdit?.(r);
             });
             brEls.foot.querySelector('#br-personal-del-btn')?.addEventListener('click', () => {
-                getCard()?.querySelector('.btn-delete-receipt')?.click();
+                openDeletePersonalReceiptModal(r.id);
             });
         }
 
-        const idx = lastPersonalReceipts.findIndex((x) => String(x.id) === String(r.id));
+        const feedList = getUnifiedFilteredReceipts(currentReceiptsTab);
+        const idx = feedList.findIndex((x) => x.kind === 'personal' && String(x.id) === String(r.id));
         if (brEls.prevBtn) brEls.prevBtn.disabled = idx <= 0;
-        if (brEls.nextBtn) brEls.nextBtn.disabled = idx === -1 || idx >= lastPersonalReceipts.length - 1;
+        if (brEls.nextBtn) brEls.nextBtn.disabled = idx === -1 || idx >= feedList.length - 1;
         syncBuyerReceiptRowHighlight();
     }
 
@@ -2377,9 +2678,10 @@ function restoreListeners(client, userId) {
             });
         }
 
-        const idx = lastBusinessReceipts.findIndex((x) => String(x.id) === String(r.id));
+        const feedList = getUnifiedFilteredReceipts(currentReceiptsTab);
+        const idx = feedList.findIndex((x) => x.kind === 'business' && String(x.id) === String(r.id));
         if (brEls.prevBtn) brEls.prevBtn.disabled = idx <= 0;
-        if (brEls.nextBtn) brEls.nextBtn.disabled = idx === -1 || idx >= lastBusinessReceipts.length - 1;
+        if (brEls.nextBtn) brEls.nextBtn.disabled = idx === -1 || idx >= feedList.length - 1;
         syncBuyerReceiptRowHighlight();
     }
 
@@ -2411,40 +2713,47 @@ function restoreListeners(client, userId) {
 
     function stepBuyerReceiptInspector(delta) {
         if (!activeBuyerReceiptInspector) return;
-        const list = activeBuyerReceiptInspector.kind === 'personal' ? lastPersonalReceipts : lastBusinessReceipts;
-        const idx = list.findIndex((x) => String(x.id) === String(activeBuyerReceiptInspector.id));
+        const feedList = getUnifiedFilteredReceipts(currentReceiptsTab);
+        const idx = feedList.findIndex(
+            (x) => x.kind === activeBuyerReceiptInspector.kind && String(x.id) === String(activeBuyerReceiptInspector.id)
+        );
         if (idx === -1) return;
-        const next = list[idx + delta];
-        if (next) openBuyerReceiptInspector(next, activeBuyerReceiptInspector.kind);
+        const next = feedList[idx + delta];
+        if (next) openBuyerReceiptInspector(next.receipt, next.kind);
     }
 
     if (!buyerReceiptInspectorBound && brEls.drawer) {
         buyerReceiptInspectorBound = true;
 
-        const bindReceiptGrid = (gridId, kind) => {
-            const gridEl = document.getElementById(gridId);
-            gridEl?.addEventListener('click', (e) => {
-                if (e.target.closest('button, a, input')) return;
-                const card = e.target.closest('.receipt-doc-card');
-                if (!card) return;
-                const idCarrier = card.querySelector('[data-receipt-id]');
-                const rId = card.dataset.receiptId || card.dataset.id || idCarrier?.dataset.receiptId;
-                if (!rId) return;
-                if (activeBuyerReceiptInspector && activeBuyerReceiptInspector.kind === kind && String(activeBuyerReceiptInspector.id) === String(rId)) {
-                    closeBuyerReceiptInspector();
-                    return;
-                }
-                const list = kind === 'personal' ? lastPersonalReceipts : lastBusinessReceipts;
-                const receipt = list.find((x) => String(x.id) === String(rId));
-                if (receipt) {
-                    haptic?.(8);
-                    openBuyerReceiptInspector(receipt, kind);
-                }
-            });
+        const openRowFromFeed = (card) => {
+            if (!card) return;
+            const rId = card.dataset.receiptId || card.dataset.id;
+            const kind = card.dataset.receiptKind === 'personal' ? 'personal' : 'business';
+            if (!rId) return;
+            if (activeBuyerReceiptInspector && activeBuyerReceiptInspector.kind === kind && String(activeBuyerReceiptInspector.id) === String(rId)) {
+                closeBuyerReceiptInspector();
+                return;
+            }
+            const list = kind === 'personal' ? lastPersonalReceipts : lastBusinessReceipts;
+            const receipt = list.find((x) => String(x.id) === String(rId));
+            if (receipt) {
+                haptic?.(8);
+                openBuyerReceiptInspector(receipt, kind);
+            }
         };
 
-        bindReceiptGrid('receipts-grid-business', 'business');
-        bindReceiptGrid('receipts-grid-personal', 'personal');
+        const feedEl = document.getElementById('receipts-feed-root');
+        feedEl?.addEventListener('click', (e) => {
+            if (e.target.closest('button, a, input')) return;
+            openRowFromFeed(e.target.closest('.receipt-doc-card'));
+        });
+        feedEl?.addEventListener('keydown', (e) => {
+            if (e.key !== 'Enter' && e.key !== ' ') return;
+            const card = e.target.closest('.receipt-doc-card');
+            if (!card) return;
+            e.preventDefault();
+            openRowFromFeed(card);
+        });
 
         brEls.closeBtn?.addEventListener('click', closeBuyerReceiptInspector);
         brEls.backdrop?.addEventListener('click', closeBuyerReceiptInspector);
@@ -2500,7 +2809,7 @@ function restoreListeners(client, userId) {
         btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
         try {
             const [{ ensurePdfLibsLoaded, downloadReceiptPDF }, userPhoneForPdf] = await Promise.all([
-                import('./receipt-generator.js?v=202612231451'),
+                import('./receipt-generator.js?v=202612231508'),
                 fetchCurrentUserPhone(client, userId),
             ]);
             const libsReadyPromise = ensurePdfLibsLoaded();
@@ -2766,7 +3075,7 @@ function setupDeleteModal(client, userId) {
             showToast(lang === 'ru' ? 'Чек удалён' : 'Receipt deleted', 'success');
             closeDeleteModal();
 
-            const deletedCard = findReceiptCard(deletedId, '#receipts-grid-personal');
+            const deletedCard = findReceiptCard(deletedId, '#receipts-feed-root');
             if (deletedCard) {
                 await new Promise((resolve) => collapseAndRemove(deletedCard, resolve));
             }
@@ -3413,7 +3722,7 @@ function createUploadModal(client, userId) {
         );
 
         try {
-            const ocrMod = await import('./receipt-ocr.js?v=202612231451');
+            const ocrMod = await import('./receipt-ocr.js?v=202612231508');
             ocrModRef = ocrMod;
             const { scanReceiptFile } = ocrMod;
             if (signal.aborted) return;
@@ -4135,10 +4444,8 @@ export async function ensureReceiptsLoaded() {
             const t = window.dashboardTranslations?.[lang] || window.dashboardTranslations?.en || {};
             const msg = t.load_error || (lang === 'ru' ? 'Ошибка загрузки. Обновите страницу.' : 'Load error. Please refresh.');
             const errHtml = `<p class="empty-state error">${escapeHtml(msg)}</p>`;
-            const pGrid = document.getElementById('receipts-grid-personal');
-            const bGrid = document.getElementById('receipts-grid-business');
-            if (pGrid) pGrid.innerHTML = errHtml;
-            if (bGrid) bGrid.innerHTML = errHtml;
+            const feedEl = document.getElementById('receipts-feed-root');
+            if (feedEl) feedEl.innerHTML = errHtml;
         });
     return receiptsInitPromise;
 }
@@ -4151,7 +4458,7 @@ export async function highlightReceiptCard(receiptId) {
 
 // Warm up PDF generator libraries in idle time once receipts module loads (speeds up mobile PDF download)
 const warmPdfLibs = () => {
-    import('./receipt-generator.js?v=202612231451')
+    import('./receipt-generator.js?v=202612231508')
         .then((m) => m.ensurePdfLibsLoaded())
         .catch(() => {});
 };

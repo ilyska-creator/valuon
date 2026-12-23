@@ -312,6 +312,7 @@
     "msg_item_save_failed": "Speichern fehlgeschlagen. Bitte erneut versuchen.",
     "items_tab_mine": "Meine Artikel",
     "items_tab_verified": "Bestätigte Artikel",
+    "receipts_tab_all": "Alle",
     "receipts_tab_personal": "Ihre Belege",
     "receipts_tab_business": "Partnerbelege",
     "verified_empty_title": "Noch keine bestätigten Artikel",

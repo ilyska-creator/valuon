@@ -858,6 +858,9 @@ html:not([data-theme="dark"]) .bottom-nav {
     position: relative;
     margin-left: 280px;
     flex-grow: 1;
+    min-width: 0;
+    width: 100%;
+    box-sizing: border-box;
     padding: var(--space-10);
     max-width: 1200px;
     transition: margin-left var(--transition-base);
@@ -9969,5 +9972,287 @@ html:not([data-theme="dark"]) .buyer-wallet-pass .buyer-qr-box {
 
     .pass-sheet-foot {
         padding-bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+    }
+}
+
+/* ============================================================
+   Apple Card Transaction Feed (#view-receipts)
+   ============================================================ */
+.apple-feed-root {
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+    margin-top: 6px;
+}
+
+.apple-feed-group {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.apple-feed-group-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 0 4px;
+}
+
+.apple-feed-month {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-muted);
+    letter-spacing: -0.01em;
+}
+
+.apple-feed-month-total {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-main);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.apple-feed-list {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    overflow: hidden;
+    box-shadow: var(--surface-specular, inset 0 1px 0 rgba(255, 255, 255, 0.04)), var(--shadow-sm);
+}
+
+.apple-feed-list .apple-tx-row.receipt-doc-card {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 13px;
+    padding: 13px 16px;
+    margin: 0;
+    background: transparent;
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+    cursor: pointer;
+    position: relative;
+    transition: background-color 0.14s ease;
+    animation: none;
+    transform: none;
+}
+
+.apple-feed-list .apple-tx-row.receipt-doc-card + .apple-tx-row.receipt-doc-card {
+    border-top: 1px solid var(--border);
+}
+
+.apple-feed-list .apple-tx-row.receipt-doc-card:hover {
+    background: color-mix(in srgb, var(--text-main) 3.5%, transparent);
+    transform: none;
+    box-shadow: none;
+}
+
+.apple-feed-list .apple-tx-row.receipt-doc-card:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: -2px;
+}
+
+.apple-feed-list .apple-tx-row.receipt-doc-card.is-inspector-selected {
+    background: color-mix(in srgb, var(--primary) 8%, transparent);
+    box-shadow: inset 3px 0 0 var(--primary);
+}
+
+.apple-feed-list .apple-tx-row.receipt-doc-card.is-closed-receipt {
+    opacity: 0.68;
+}
+
+.apple-tx-avatar {
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    background: var(--bg-soft, rgba(148, 163, 184, 0.12));
+    color: var(--text-main);
+    border: 1px solid var(--border);
+}
+
+.apple-tx-avatar.is-icon {
+    color: var(--text-muted);
+    font-size: 15px;
+}
+
+.apple-tx-main {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.apple-tx-title {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text-main);
+    line-height: 1.3;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.apple-tx-sub {
+    font-size: 12.5px;
+    color: var(--text-muted);
+    line-height: 1.3;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.apple-tx-right {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 2px;
+    flex-shrink: 0;
+    text-align: right;
+}
+
+.apple-tx-amount {
+    font-family: var(--font-mono);
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text-main);
+    font-variant-numeric: tabular-nums;
+    line-height: 1.3;
+    white-space: nowrap;
+}
+
+.apple-tx-amount.is-striked {
+    text-decoration: line-through;
+    color: var(--text-muted);
+}
+
+.apple-tx-amount.is-muted {
+    color: var(--text-muted);
+    font-weight: 500;
+}
+
+.apple-tx-badge {
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1.25;
+    white-space: nowrap;
+}
+
+.apple-tx-badge.is-verified {
+    color: var(--success, #10b981);
+}
+
+.apple-tx-badge.is-personal {
+    color: var(--text-muted);
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+}
+
+.apple-tx-badge.is-warning {
+    color: var(--warning, #f59e0b);
+}
+
+.apple-tx-badge.is-danger {
+    color: var(--error, #ef4444);
+}
+
+.apple-tx-chevron {
+    font-size: 11px;
+    color: var(--text-muted);
+    opacity: 0.36;
+    flex-shrink: 0;
+    margin-left: 2px;
+    transition: opacity 0.15s ease, transform 0.15s ease, color 0.15s ease;
+}
+
+.apple-tx-row:hover .apple-tx-chevron {
+    opacity: 0.85;
+    color: var(--text-main);
+    transform: translateX(2px);
+}
+
+@media (max-width: 640px) {
+    .main-content {
+        padding-left: 16px;
+        padding-right: 16px;
+    }
+
+    #view-receipts .items-section,
+    #view-receipts .section-toolbar-controls,
+    .apple-feed-root,
+    .apple-feed-group,
+    .apple-feed-list {
+        min-width: 0;
+        max-width: 100%;
+    }
+
+    #receipts-tabs {
+        width: 100%;
+        max-width: 100%;
+        min-width: 0;
+        overflow-x: auto;
+        scrollbar-width: none;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    #receipts-tabs::-webkit-scrollbar {
+        display: none;
+    }
+
+    #receipts-tabs .items-tab {
+        flex: 1 0 auto;
+        padding: 7px 8px;
+        font-size: 0.74rem;
+        gap: 4px;
+    }
+
+    #receipts-tabs .items-tab-count {
+        font-size: 0.66rem;
+        padding: 1px 5px;
+    }
+
+    .apple-feed-root {
+        gap: 18px;
+    }
+
+    .apple-feed-group-head {
+        flex-wrap: wrap;
+        row-gap: 2px;
+    }
+
+    .apple-feed-list .apple-tx-row.receipt-doc-card {
+        padding: 12px 13px;
+        gap: 11px;
+    }
+
+    .apple-tx-avatar {
+        width: 34px;
+        height: 34px;
+        border-radius: 9px;
+        font-size: 12px;
+    }
+
+    .apple-tx-title,
+    .apple-tx-amount {
+        font-size: 13.5px;
+    }
+
+    .apple-tx-sub {
+        font-size: 12px;
+    }
+
+    .apple-tx-chevron {
+        display: none;
     }
 }
