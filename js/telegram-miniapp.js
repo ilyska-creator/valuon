@@ -1,6 +1,6 @@
 // Telegram Mini App (WebApp) seamless auth & native UI adapter.
 // Dormant on regular web browsers / PWA — activates only when launched inside Telegram with valid initData.
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from './supabase-client.js?v=202612231847';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from './supabase-client.js?v=202612231855';
 
 const SUPPORTED_LANGS = ['en', 'ru', 'et', 'de', 'fr', 'es'];
 
