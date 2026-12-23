@@ -4148,5 +4148,5 @@ html:not([data-theme="dark"]) .verify-ambient-layer {
     border-radius: 16px;
     border: 1px solid var(--border);
     background: var(--card-bg);
-    overflow: hidden;
+    padding: 16px;
 }

@@ -1,12 +1,12 @@
-import { requireAuth, setupLogout, getCurrentProfile } from './dashboard-auth.js?v=202612231820';
-import { escapeHtml, logError, pluralRu, copyTextToClipboard } from './security.js?v=202612231820';
-import { attachModalA11y } from './modal-a11y.js?v=202612231820';
-import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612231820';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612231820';
-import { parseLocalDate } from './warranty-utils.js?v=202612231820';
-import { collapseAndRemove, haptic, morphCopyButton, pulseHighlight, openQrFullscreen, attachWindowFileDrop, attachSheetSwipeToDismiss } from './ui-effects.js?v=202612231820';
-import { isTelegramMiniApp, downloadFileInMiniApp } from './telegram-miniapp.js?v=202612231820';
-import { saveOfflineSnapshot, loadOfflineSnapshot, showSnapshotStatus } from './offline-cache.js?v=202612231820';
+import { requireAuth, setupLogout, getCurrentProfile } from './dashboard-auth.js?v=202612231822';
+import { escapeHtml, logError, pluralRu, copyTextToClipboard } from './security.js?v=202612231822';
+import { attachModalA11y } from './modal-a11y.js?v=202612231822';
+import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612231822';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612231822';
+import { parseLocalDate } from './warranty-utils.js?v=202612231822';
+import { collapseAndRemove, haptic, morphCopyButton, pulseHighlight, openQrFullscreen, attachWindowFileDrop, attachSheetSwipeToDismiss } from './ui-effects.js?v=202612231822';
+import { isTelegramMiniApp, downloadFileInMiniApp } from './telegram-miniapp.js?v=202612231822';
+import { saveOfflineSnapshot, loadOfflineSnapshot, showSnapshotStatus } from './offline-cache.js?v=202612231822';
 
 let pendingDeleteId = null;
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
@@ -314,7 +314,7 @@ export async function openBuyerReceiptQrModal(receipt) {
     document.documentElement.classList.add('modal-open');
 
     try {
-        const rg = await import('./receipt-generator.js?v=202612231820');
+        const rg = await import('./receipt-generator.js?v=202612231822');
         const qrPayload = verifyUrl || rg.buildQrPayload(receipt)?.data;
         if (qrPayload && imgEl) {
             const renderQr = () => {
@@ -2507,9 +2507,10 @@ function restoreListeners(client, userId) {
         const firstAtt = atts[0] || {};
         const fileType = firstAtt.type || rec.file_type || '';
         const filePath = firstAtt.path || rec.file_path || '';
-        const originalHTML = btn.innerHTML;
+        const iconSlot = btn.querySelector('.sig-act-circle') || btn;
+        const originalHTML = iconSlot.innerHTML;
         btn.disabled = true;
-        btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i>';
+        iconSlot.innerHTML = '<i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i>';
         try {
             const url = await resolvePersonalReceiptSignedUrl(rec);
             const safeUrl = getSafeReceiptUrl(url);
@@ -2535,7 +2536,7 @@ function restoreListeners(client, userId) {
             logError('receipts:download', err);
             showToast(window.t('receipt_msg_download'), 'error');
         } finally {
-            btn.innerHTML = originalHTML;
+            iconSlot.innerHTML = originalHTML;
             btn.disabled = false;
         }
     }
@@ -2697,8 +2698,8 @@ function restoreListeners(client, userId) {
             ? new Date(dt).toLocaleString(locale, { year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' })
             : '—';
 
-        if (brEls.title) brEls.title.textContent = shopName;
-        if (brEls.sub) brEls.sub.textContent = num;
+        if (brEls.title) brEls.title.textContent = num;
+        if (brEls.sub) brEls.sub.textContent = window.t('pass_label_ed25519_verified');
 
         const fmtCur = (v) => (typeof window.formatCurrency === 'function' ? window.formatCurrency(v, currency, langNow) : `${(Number(v) || 0).toFixed(2)} ${currency}`);
         const netRevenueVal = Math.max(0, grossVal - refundedVal);
@@ -3108,12 +3109,13 @@ function restoreListeners(client, userId) {
 
     async function downloadBuyerBizReceiptPdf(btn, receiptId) {
         if (!btn || !receiptId || btn.disabled) return;
-        const originalHTML = btn.innerHTML;
+        const iconSlot = btn.querySelector('.sig-act-circle') || btn;
+        const originalHTML = iconSlot.innerHTML;
         btn.disabled = true;
-        btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
+        iconSlot.innerHTML = '<i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i>';
         try {
             const [{ ensurePdfLibsLoaded, downloadReceiptPDF }, userPhoneForPdf] = await Promise.all([
-                import('./receipt-generator.js?v=202612231820'),
+                import('./receipt-generator.js?v=202612231822'),
                 fetchCurrentUserPhone(client, userId),
             ]);
             const libsReadyPromise = ensurePdfLibsLoaded();
@@ -3189,7 +3191,7 @@ function restoreListeners(client, userId) {
                 'error'
             );
         } finally {
-            btn.innerHTML = originalHTML;
+            iconSlot.innerHTML = originalHTML;
             btn.disabled = false;
         }
     }
@@ -4015,7 +4017,7 @@ function createUploadModal(client, userId) {
         );
 
         try {
-            const ocrMod = await import('./receipt-ocr.js?v=202612231820');
+            const ocrMod = await import('./receipt-ocr.js?v=202612231822');
             ocrModRef = ocrMod;
             const { scanReceiptFile } = ocrMod;
             if (signal.aborted) return;
@@ -4712,7 +4714,7 @@ export async function highlightReceiptCard(receiptId) {
 
 // Warm up PDF generator libraries in idle time once receipts module loads (speeds up mobile PDF download)
 const warmPdfLibs = () => {
-    import('./receipt-generator.js?v=202612231820')
+    import('./receipt-generator.js?v=202612231822')
         .then((m) => m.ensurePdfLibsLoaded())
         .catch(() => {});
 };

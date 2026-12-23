@@ -11129,6 +11129,14 @@ html:not([data-theme="dark"]) .buyer-wallet-pass .buyer-qr-box {
 /* ============================================================
    Signature Open Receipt Screen (#buyer-receipt-inspector-drawer)
    ============================================================ */
+.pass-sheet-body > * {
+    flex-shrink: 0;
+}
+
+#buyer-receipt-inspector-drawer .pass-sheet-body {
+    padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+}
+
 .sig-receipt-hero {
     position: relative;
     display: flex;
@@ -11139,6 +11147,7 @@ html:not([data-theme="dark"]) .buyer-wallet-pass .buyer-qr-box {
     padding: 12px 10px 8px;
     border-radius: 18px;
     overflow: hidden;
+    flex-shrink: 0;
 }
 
 .sig-receipt-hero::before {
@@ -11158,6 +11167,7 @@ html:not([data-theme="dark"]) .buyer-wallet-pass .buyer-qr-box {
 .sig-receipt-hero > * {
     position: relative;
     z-index: 1;
+    flex-shrink: 0;
 }
 
 .sig-receipt-hero.is-warning { --sig-glow: rgba(245, 158, 11, 0.16); }

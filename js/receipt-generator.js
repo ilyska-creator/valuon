@@ -1,6 +1,6 @@
-import { SUPABASE_URL } from './supabase-client.js?v=202612231820';
-import { logError } from './security.js?v=202612231820';
-import { buildReceiptCard, ensureReceiptFontsLoaded } from './receipt-template.js?v=202612231820';
+import { SUPABASE_URL } from './supabase-client.js?v=202612231822';
+import { logError } from './security.js?v=202612231822';
+import { buildReceiptCard, ensureReceiptFontsLoaded } from './receipt-template.js?v=202612231822';
 
 let pdfLibsPromise = null;
 let qrLibPromise = null;
