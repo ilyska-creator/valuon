@@ -28,3 +28,26 @@ export async function readPages(build, key = 'id') {
         if (!page.length || rows.length === expected) return { data: rows, error: null };
     }
 }
+
+// Keep the committed prefix intact when a later request fails or becomes stale.
+export async function readCursorPrefix(fetchPage, target, page = null, records = []) {
+    if (page && (!page.next || records.length >= target)) return { page, records };
+    const seen = new Set(records.map(row => row.id));
+    const cursors = new Set();
+    const result = records.slice();
+    while (!page || (page.next && result.length < target)) {
+        const cursor = page?.next;
+        if (cursor) {
+            if (cursors.has(cursor.id)) throw new Error('Repeated receipt cursor');
+            cursors.add(cursor.id);
+        }
+        page = await fetchPage(cursor);
+        if (page.next && cursors.has(page.next.id)) throw new Error('Repeated receipt cursor');
+        for (const row of page.records) {
+            if (row.id == null) throw new Error('Missing receipt id');
+            if (!seen.has(row.id)) result.push(row);
+            seen.add(row.id);
+        }
+    }
+    return { page, records: result };
+}

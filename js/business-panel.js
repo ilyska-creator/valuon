@@ -1,18 +1,18 @@
-import { requireAuth } from './dashboard-auth.js?v=202612232059';
+import { requireAuth } from './dashboard-auth.js?v=202612232106';
 let _receiptGenMod = null;
 let _receiptGenPromise = null;
 function loadReceiptGenerator() {
     if (_receiptGenMod) return Promise.resolve(_receiptGenMod);
     if (!_receiptGenPromise) {
-        _receiptGenPromise = import('./receipt-generator.js?v=202612232059').then((mod) => {
+        _receiptGenPromise = import('./receipt-generator.js?v=202612232106').then((mod) => {
             _receiptGenMod = mod;
             return mod;
         });
     }
     return _receiptGenPromise;
 }
-import { escapeHtml, logError, pluralRu, copyTextToClipboard } from './security.js?v=202612232059';
-import { attachModalA11y } from './modal-a11y.js?v=202612232059';
+import { escapeHtml, logError, pluralRu, copyTextToClipboard } from './security.js?v=202612232106';
+import { attachModalA11y } from './modal-a11y.js?v=202612232106';
 import {
     normalizePhone,
     splitPhone,
@@ -26,10 +26,10 @@ import {
     escapeIlikePattern,
     quotePostgrestLiteral,
     fetchCurrentUserPhone
-} from './phone-utils.js?v=202612232059';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612232059';
-import { parseLocalDate } from './warranty-utils.js?v=202612232059';
-import { haptic, morphCopyButton, openQrFullscreen, attachHoldToConfirm, bindDelegatedHoldToConfirm, attachSheetSwipeToDismiss, animateInspectorDrum } from './ui-effects.js?v=202612232059';
+} from './phone-utils.js?v=202612232106';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612232106';
+import { parseLocalDate } from './warranty-utils.js?v=202612232106';
+import { haptic, morphCopyButton, openQrFullscreen, attachHoldToConfirm, bindDelegatedHoldToConfirm, attachSheetSwipeToDismiss, animateInspectorDrum } from './ui-effects.js?v=202612232106';
 
 const round2 = (v) => Math.round((v + Number.EPSILON) * 100) / 100;
 
@@ -89,6 +89,12 @@ async function initBusinessPanel() {
     let isLoadingMoreReceipts = false;
     let isExportingReceipts = false;
     let receiptsQuerySeq = 0;
+    let listRequest;
+    function startListRequest() {
+        listRequest?.abort();
+        listRequest = new AbortController();
+        return listRequest.signal;
+    }
     let serverAnalyticsByPeriod = {};
     const RECEIPTS_CACHE_TTL_MS = 30_000;
     const receiptsPageCache = new Map();
@@ -4406,7 +4412,7 @@ async function initBusinessPanel() {
     document.getElementById('open-file-import-catalog-btn')?.addEventListener('click', async () => {
         if (!currentShop || !currentClient) return;
         try {
-            const { openCatalogFileImportModal } = await import('./catalog-import.js?v=202612232059');
+            const { openCatalogFileImportModal } = await import('./catalog-import.js?v=202612232106');
             openCatalogFileImportModal({
                 getShop: () => currentShop,
                 getClient: () => currentClient,
@@ -8545,7 +8551,7 @@ async function initBusinessPanel() {
                 }
             }
 
-            const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612232059');
+            const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612232106');
             const blob = buildXlsxBlob([
                 {
                     name: t.export_sheet_receipts || (currentLang !== 'ru' ? 'Receipts' : 'Чеки'),
@@ -9342,6 +9348,7 @@ async function initBusinessPanel() {
     }
 
     async function fetchReceiptsPage(sbClient, shopId, {
+        signal,
         offset = 0,
         limit = RECEIPTS_PAGE_SIZE,
         filter = receiptFilter,
@@ -9366,7 +9373,8 @@ async function initBusinessPanel() {
                 p_pos_terminal_id: posTerminalId || null,
                 p_limit: limit,
                 p_offset: offset,
-            });
+            }).abortSignal(signal);
+            if (signal?.aborted) throw signal.reason;
             if (!rpcRes.error && Array.isArray(rpcRes.data)) {
                 if (rpcRes.data.length === 0) {
                     return { rows: [], total: 0 };
@@ -9377,7 +9385,7 @@ async function initBusinessPanel() {
                     .from('business_receipts')
                     .select(selectCols)
                     .in('id', pageIds)
-                    .order('sort_order', { referencedTable: 'receipt_items', ascending: true });
+                    .order('sort_order', { referencedTable: 'receipt_items', ascending: true }).abortSignal(signal);
                 let detRes = await runDetails(RECEIPTS_SELECT_FULL);
                 if (detRes.error && detRes.error.code === '42703') {
                     detRes = await runDetails(RECEIPTS_SELECT_NOPHONE);
@@ -9394,6 +9402,7 @@ async function initBusinessPanel() {
                 logError('biz:searchShopReceiptIdsRpc', rpcRes.error);
             }
         } catch (rpcErr) {
+            if (signal?.aborted) throw rpcErr;
             logError('biz:searchShopReceiptIdsCatch', rpcErr);
         }
 
@@ -9408,7 +9417,7 @@ async function initBusinessPanel() {
                     .eq('business_receipts.shop_id', shopId)
                     .ilike('item_name', `%${escaped}%`)
                     .order('created_at', { ascending: false })
-                    .limit(1000);
+                    .limit(1000).abortSignal(signal);
                 if (Array.isArray(matchedItems) && matchedItems.length > 0) {
                     matchedItemReceiptIds = [...new Set(matchedItems.map((it) => it.receipt_id).filter(Boolean))];
                 }
@@ -9435,7 +9444,7 @@ async function initBusinessPanel() {
                 hasLifecycleCol,
                 matchedItemReceiptIds
             });
-            return q;
+            return q.abortSignal(signal);
         };
 
         let res = await runQuery(RECEIPTS_SELECT_FULL, true, true);
@@ -9597,6 +9606,7 @@ async function initBusinessPanel() {
     async function loadReceiptsPage({ append = false, animateRows = true, showSkeleton = false } = {}) {
         if (!currentClient || !currentShop?.id) return;
         const seq = ++receiptsQuerySeq;
+        const signal = startListRequest();
         const offset = append ? currentReceiptsList.length : 0;
         let cachedSig = null;
         let skelTimer = null;
@@ -9623,7 +9633,7 @@ async function initBusinessPanel() {
 
         try {
             const { rows, total } = await fetchReceiptsPage(currentClient, currentShop.id, {
-                offset,
+                signal, offset,
                 limit: RECEIPTS_PAGE_SIZE,
                 filter: receiptFilter,
                 search: receiptSearchQuery,
@@ -9701,28 +9711,12 @@ async function initBusinessPanel() {
         historicalAnalytics.clear();
         receiptsPageCache.clear();
         const seq = ++receiptsQuerySeq;
+        const signal = startListRequest();
 
-        try {
-            const [analytics, pageResult] = await Promise.all([
-                fetchShopAnalytics(client, shopId, chartPeriod, chartPeriodOffset),
-                fetchReceiptsPage(client, shopId, {
-                    offset: 0,
-                    limit: RECEIPTS_PAGE_SIZE,
-                    filter: receiptFilter,
-                    search: receiptSearchQuery,
-                }),
-            ]);
-            if (seq !== receiptsQuerySeq) return;
-
-            const receipts = pageResult.rows || [];
-            receiptsTotalMatched = pageResult.total;
-            currentReceiptsList = receipts;
-            setCachedReceiptsPage(shopId, receipts, pageResult.total);
-            if (!hasAnyReceiptFilter()) {
-                recentUnfilteredReceipts = receipts.slice();
-            }
-
-            const statsLang = (window.getValuonLang ? window.getValuonLang() : 'en');
+        // Searching replaces only the list request. Statistics belong to the shop refresh.
+        const generation = serverAnalyticsByPeriod;
+        const statsTask = fetchShopAnalytics(client, shopId, chartPeriod, chartPeriodOffset).then(analytics => {
+            if (generation !== serverAnalyticsByPeriod || currentShop?.id !== shopId) return;
             const statsCurrency = currentShop?.currency || 'EUR';
 
             if (analytics) {
@@ -9747,31 +9741,38 @@ async function initBusinessPanel() {
                 setCnt('filter-count-closed', Number(analytics.closed_filter_count) || 0);
                 receiptFilterIndicator.update(true);
             } else {
-                const activeReceipts = receipts.filter(r => !isReceiptClosed(r));
-                const pendingCount = activeReceipts.filter(r => r.status === 'pending').length;
-                receiptsAllCount = pageResult.total;
-                const netRevenues = activeReceipts.map(r => getNetReceiptRevenue(r)).filter(v => Number.isFinite(v));
-                const totalRevenue = Math.round(netRevenues.reduce((s, v) => s + v, 0) * 100) / 100;
-                const avgReceipt = netRevenues.length > 0 ? totalRevenue / netRevenues.length : 0;
+                // A single filtered page cannot stand in for all-time totals.
+                if (statsEl.total) statsEl.total.textContent = '—';
+                if (statsEl.pending) statsEl.pending.textContent = '—';
+                if (statsEl.revenue) statsEl.revenue.textContent = '—';
+                if (statsEl.avgReceipt) statsEl.avgReceipt.textContent = '—';
+            }
+            updateChart();
+            renderShopOnboarding();
+        }).catch(error => logError('biz:dashboardStats', error));
 
-                if (statsEl.total) window.animateCount(statsEl.total, receiptsAllCount);
-                if (statsEl.pending) window.animateCount(statsEl.pending, pendingCount);
-                if (statsEl.revenue) {
-                    window.animateAmount(statsEl.revenue, totalRevenue, null, statsCurrency);
-                }
-                if (statsEl.avgReceipt) {
-                    window.animateAmount(statsEl.avgReceipt, avgReceipt, null, statsCurrency);
-                }
-                updateReceiptFilterCounts(receipts);
+        try {
+            const pageResult = await fetchReceiptsPage(client, shopId, {
+                signal, offset: 0, limit: RECEIPTS_PAGE_SIZE,
+                filter: receiptFilter, search: receiptSearchQuery,
+            });
+            if (seq !== receiptsQuerySeq) return;
+
+            const receipts = pageResult.rows || [];
+            receiptsTotalMatched = pageResult.total;
+            currentReceiptsList = receipts;
+            setCachedReceiptsPage(shopId, receipts, pageResult.total);
+            if (!hasAnyReceiptFilter()) {
+                recentUnfilteredReceipts = receipts.slice();
+                receiptsAllCount = pageResult.total;
             }
 
-            if (receiptsAllCount === 0 && receipts.length === 0) {
+            if (receiptsAllCount === 0 && receipts.length === 0 && !hasAnyReceiptFilter()) {
                 listEl.grid.innerHTML = '';
                 listEl.grid.style.display = 'none';
                 if (emptyMsg) emptyMsg.style.display = 'block';
                 updateLoadMoreUI();
                 updateExportMenuState();
-                updateChart();
                 renderShopOnboarding();
                 return;
             }
@@ -9779,20 +9780,17 @@ async function initBusinessPanel() {
             if (emptyMsg) emptyMsg.style.display = 'none';
 
             renderReceiptCards(listEl, receipts);
-            window.applyBusinessTranslations?.();
             receiptFilterIndicator.update(true);
             updateLoadMoreUI();
             updateExportMenuState();
-            updateChart();
             renderShopOnboarding();
         } catch (e) {
+            if (seq !== receiptsQuerySeq) return;
             logError('biz:refreshDashboard', e);
             window.showToast(window.t('ui_failed_to_update_data_try_again'), 'error');
-            if (statsEl.total) statsEl.total.textContent = '—';
-            if (statsEl.pending) statsEl.pending.textContent = '—';
-            if (statsEl.revenue) statsEl.revenue.textContent = '—';
-            if (statsEl.avgReceipt) statsEl.avgReceipt.textContent = '—';
             listEl.grid.innerHTML = `<p style="text-align:center;color:var(--text-muted);padding:2rem;">${window.t('ui_data_load_error')}</p>`;
+        } finally {
+            await statsTask;
         }
     }
 
