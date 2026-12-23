@@ -1,12 +1,12 @@
-import { requireAuth, setupLogout, getCurrentProfile } from './dashboard-auth.js?v=202612231420';
-import { escapeHtml, logError, pluralRu, copyTextToClipboard } from './security.js?v=202612231420';
-import { attachModalA11y } from './modal-a11y.js?v=202612231420';
-import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612231420';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612231420';
-import { parseLocalDate } from './warranty-utils.js?v=202612231420';
-import { collapseAndRemove, haptic, morphCopyButton, pulseHighlight, openQrFullscreen, attachWindowFileDrop } from './ui-effects.js?v=202612231420';
-import { isTelegramMiniApp, downloadFileInMiniApp } from './telegram-miniapp.js?v=202612231420';
-import { saveOfflineSnapshot, loadOfflineSnapshot } from './offline-cache.js?v=202612231420';
+import { requireAuth, setupLogout, getCurrentProfile } from './dashboard-auth.js?v=202612231451';
+import { escapeHtml, logError, pluralRu, copyTextToClipboard } from './security.js?v=202612231451';
+import { attachModalA11y } from './modal-a11y.js?v=202612231451';
+import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612231451';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612231451';
+import { parseLocalDate } from './warranty-utils.js?v=202612231451';
+import { collapseAndRemove, haptic, morphCopyButton, pulseHighlight, openQrFullscreen, attachWindowFileDrop } from './ui-effects.js?v=202612231451';
+import { isTelegramMiniApp, downloadFileInMiniApp } from './telegram-miniapp.js?v=202612231451';
+import { saveOfflineSnapshot, loadOfflineSnapshot } from './offline-cache.js?v=202612231451';
 
 let pendingDeleteId = null;
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
@@ -67,6 +67,263 @@ function getLang() {
 function getT() {
     const lang = getLang();
     return window.dashboardTranslations?.[lang] || window.dashboardTranslations?.en || {};
+}
+
+function formatShortSig(sig) {
+    const s = String(sig || '').trim();
+    if (s.length <= 24) return s || '—';
+    return `${s.slice(0, 14)}…${s.slice(-8)}`;
+}
+
+function buildBuyerVerifyUrl(receipt) {
+    const origin = (typeof window !== 'undefined' && window.location?.origin) ? window.location.origin : 'https://valuon.online';
+    const isLocal = typeof window !== 'undefined' && (window.location?.hostname === 'localhost' || window.location?.hostname === '127.0.0.1');
+    if (receipt?.short_code) {
+        return isLocal
+            ? `${origin}/verify.html?r=${encodeURIComponent(receipt.short_code)}`
+            : `${origin}/r/${encodeURIComponent(receipt.short_code)}`;
+    }
+    if (receipt?.fiscal_hash) {
+        const path = isLocal ? '/verify.html' : '/verify';
+        return `${origin}${path}#sig=${encodeURIComponent(receipt.fiscal_hash)}`;
+    }
+    return null;
+}
+
+function initBuyerQrModal() {
+    if (buyerQrModalInitialized) return;
+    buyerQrModalInitialized = true;
+    const modal = document.getElementById('buyer-receipt-qr-modal');
+    if (!modal) return;
+
+    const close = () => {
+        modal.classList.remove('active');
+        modal.setAttribute('aria-hidden', 'true');
+        const hasOpenLayer = Boolean(
+            document.querySelector('.modal-overlay.active, .modal-overlay.open, .item-pass-drawer.is-open, .buyer-receipt-drawer.is-open')
+        );
+        if (!hasOpenLayer) {
+            document.documentElement.classList.remove('modal-open');
+        }
+        activeBuyerQrData = null;
+    };
+
+    document.getElementById('close-buyer-qr-modal')?.addEventListener('click', close);
+    modal.addEventListener('click', (e) => {
+        if (e.target === modal) close();
+    });
+    attachModalA11y(modal, { mode: 'active', onClose: close });
+
+    document.getElementById('buyer-qr-box')?.addEventListener('click', () => {
+        const img = document.getElementById('buyer-qr-img');
+        const numText = document.getElementById('buyer-qr-title')?.textContent?.trim() || '';
+        if (img?.src) {
+            openQrFullscreen(img.src, numText);
+        }
+    });
+
+    document.getElementById('buyer-qr-copy-sig-btn')?.addEventListener('click', async (e) => {
+        const btn = e.currentTarget;
+        if (!activeBuyerQrData?.fiscalHash) return;
+        const t = getT();
+        try {
+            await copyTextToClipboard(activeBuyerQrData.fiscalHash);
+            morphCopyButton(btn, 1600);
+            showToast(t.buyer_qr_sig_copied || (getLang() === 'ru' ? 'Подпись скопирована' : 'Signature copied'), 'success');
+        } catch (_) { /* ignore */ }
+    });
+
+    document.getElementById('buyer-qr-title')?.addEventListener('click', async () => {
+        const numText = document.getElementById('buyer-qr-title')?.textContent?.trim();
+        if (!numText) return;
+        try {
+            await copyTextToClipboard(numText);
+            haptic?.(8);
+            showToast(getLang() === 'ru' ? `Скопировано: ${numText}` : `Copied: ${numText}`, 'success');
+        } catch (_) { /* ignore */ }
+    });
+
+    document.getElementById('buyer-qr-copy-link-btn')?.addEventListener('click', async (e) => {
+        const btn = e.currentTarget;
+        if (!activeBuyerQrData?.verifyUrl) return;
+        const t = getT();
+        const labelEl = document.getElementById('buyer-qr-copy-link-label');
+        try {
+            await copyTextToClipboard(activeBuyerQrData.verifyUrl);
+            morphCopyButton(btn, 1600);
+            showToast(t.buyer_qr_link_copied || (getLang() === 'ru' ? 'Ссылка скопирована' : 'Link copied'), 'success');
+            if (labelEl) {
+                const prev = labelEl.textContent;
+                labelEl.textContent = t.buyer_qr_copied || (getLang() === 'ru' ? 'Скопировано' : 'Copied');
+                setTimeout(() => { labelEl.textContent = prev; }, 1600);
+            }
+        } catch (_) { /* ignore */ }
+    });
+
+    document.getElementById('buyer-qr-share-btn')?.addEventListener('click', async () => {
+        if (!activeBuyerQrData?.verifyUrl || typeof navigator.share !== 'function') return;
+        try {
+            await navigator.share({
+                title: activeBuyerQrData.title,
+                text: activeBuyerQrData.shareText,
+                url: activeBuyerQrData.verifyUrl,
+            });
+        } catch (err) {
+            if (err?.name !== 'AbortError') logError('receipts:qrShare', err);
+        }
+    });
+}
+
+export async function openBuyerReceiptQrModal(receipt) {
+    if (!receipt) return;
+    initBuyerQrModal();
+    const modal = document.getElementById('buyer-receipt-qr-modal');
+    if (!modal) return;
+
+    const lang = getLang();
+    const t = getT();
+    const num = receipt.receipt_number
+        ? `#RCP-${receipt.receipt_number}`
+        : `#${String(receipt.id || '').slice(0, 8).toUpperCase()}`;
+    const shopName = receipt.shop_name || 'Valuon';
+    const amountStr = window.formatCurrency
+        ? window.formatCurrency(parseFloat(receipt.gross_total) || 0, receipt.currency || 'EUR', lang)
+        : `${(parseFloat(receipt.gross_total) || 0).toFixed(2)} ${receipt.currency || 'EUR'}`;
+    const verifyUrl = buildBuyerVerifyUrl(receipt);
+
+    activeBuyerQrData = {
+        verifyUrl,
+        fiscalHash: receipt.fiscal_hash || '',
+        title: `${num} — ${shopName}`,
+        shareText: `${num} · ${shopName} (${amountStr})`,
+    };
+
+    const titleEl = document.getElementById('buyer-qr-title');
+    const metaEl = document.getElementById('buyer-qr-meta');
+    const shopEl = document.getElementById('buyer-qr-shop');
+    const amountEl = document.getElementById('buyer-qr-amount');
+    const passTopEl = document.getElementById('buyer-pass-top');
+    const statusPillEl = document.getElementById('buyer-qr-status-pill');
+    const imgEl = document.getElementById('buyer-qr-img');
+    const sigRow = document.getElementById('buyer-qr-sig-row');
+    const sigCode = document.getElementById('buyer-qr-sig-code');
+    const openBtn = document.getElementById('buyer-qr-open-btn');
+    const shareBtn = document.getElementById('buyer-qr-share-btn');
+    const copyLinkLabel = document.getElementById('buyer-qr-copy-link-label');
+
+    const isRu = lang === 'ru';
+    const locale = isRu ? 'ru-RU' : 'en-US';
+    const dt = receipt.purchase_date || receipt.created_at;
+    const datePart = dt ? new Date(dt).toLocaleDateString(locale, { month: 'short', day: 'numeric', year: 'numeric' }) : '';
+    const itemsCnt = Array.isArray(receipt.receipt_items) ? receipt.receipt_items.length : 0;
+    const itemsPart = itemsCnt > 0 ? `${itemsCnt} ${isRu ? 'поз.' : (itemsCnt === 1 ? 'item' : 'items')}` : '';
+
+    const lc = String(receipt.lifecycle_status || 'active').toLowerCase();
+    const passState = (lc === 'refunded' || lc === 'voided') ? 'is-refunded'
+        : (lc === 'partially_refunded' ? 'is-partial' : 'is-verified');
+    const pillText = lc === 'voided' ? (isRu ? 'Аннулирован' : 'Voided')
+        : (lc === 'refunded' ? (isRu ? 'Возврат' : 'Refunded')
+            : (lc === 'partially_refunded' ? (isRu ? 'Част. возврат' : 'Partial')
+                : (isRu ? 'Ed25519' : 'Ed25519 Verified')));
+
+    if (shopEl) shopEl.textContent = shopName;
+    if (amountEl) amountEl.textContent = amountStr;
+    if (passTopEl) {
+        passTopEl.classList.remove('is-verified', 'is-partial', 'is-refunded');
+        passTopEl.classList.add(passState);
+    }
+    if (statusPillEl) {
+        statusPillEl.classList.remove('is-verified', 'is-partial', 'is-refunded');
+        statusPillEl.classList.add(passState);
+        const txtSpan = statusPillEl.querySelector('span:last-child');
+        if (txtSpan) txtSpan.textContent = pillText;
+    }
+    if (titleEl) titleEl.textContent = num;
+    if (metaEl) metaEl.textContent = [datePart, itemsPart].filter(Boolean).join(' · ') || shopName;
+    if (copyLinkLabel) copyLinkLabel.textContent = t.buyer_qr_copy_link || (lang === 'ru' ? 'Копировать ссылку' : 'Copy link');
+    if (openBtn) {
+        openBtn.href = verifyUrl || '#';
+        openBtn.style.display = verifyUrl ? '' : 'none';
+    }
+    const canShare = Boolean(verifyUrl && typeof navigator !== 'undefined' && typeof navigator.share === 'function');
+    if (shareBtn) {
+        shareBtn.style.display = canShare ? '' : 'none';
+    }
+    const toolsEl = modal.querySelector('.buyer-qr-tools');
+    if (toolsEl) {
+        toolsEl.classList.toggle('is-single-secondary', !canShare);
+    }
+    if (sigRow && sigCode) {
+        if (receipt.fiscal_hash) {
+            sigCode.textContent = formatShortSig(receipt.fiscal_hash);
+            sigRow.style.display = '';
+        } else {
+            sigRow.style.display = 'none';
+        }
+    }
+    const qrBoxEl = document.getElementById('buyer-qr-box');
+    if (imgEl) {
+        imgEl.classList.remove('is-ready');
+        imgEl.removeAttribute('src');
+    }
+    qrBoxEl?.classList.add('is-loading');
+
+    modal.classList.add('active');
+    modal.setAttribute('aria-hidden', 'false');
+    document.documentElement.classList.add('modal-open');
+
+    try {
+        const rg = await import('./receipt-generator.js?v=202612231451');
+        const qrPayload = verifyUrl || rg.buildQrPayload(receipt)?.data;
+        if (qrPayload && imgEl) {
+            const renderQr = () => {
+                if (!activeBuyerQrData || activeBuyerQrData.verifyUrl !== verifyUrl) return;
+                const url = rg.generateQRDataURL(qrPayload, 240);
+                if (url) {
+                    imgEl.src = url;
+                    imgEl.classList.add('is-ready');
+                }
+                qrBoxEl?.classList.remove('is-loading');
+            };
+            if (typeof qrcode !== 'undefined') renderQr();
+            else await rg.ensureQrLibLoaded().then(renderQr);
+        } else {
+            qrBoxEl?.classList.remove('is-loading');
+        }
+    } catch (err) {
+        qrBoxEl?.classList.remove('is-loading');
+        logError('receipts:renderBuyerQr', err);
+    }
+}
+
+export async function openBuyerReceiptQrById(receiptId) {
+    if (!receiptId) return;
+    let r = lastBusinessReceipts.find((x) => String(x.id) === String(receiptId));
+    if (!r) {
+        let client = currentClient;
+        if (!client) {
+            try {
+                const auth = await requireAuth();
+                client = auth?.supabase || null;
+            } catch (_) { /* ignore */ }
+        }
+        if (client) {
+            try {
+                const { data } = await client
+                    .from('business_receipts')
+                    .select('*, receipt_items(*)')
+                    .eq('id', receiptId)
+                    .single();
+                if (data) r = data;
+            } catch (_) { /* ignore */ }
+        }
+    }
+    if (r) await openBuyerReceiptQrModal(r);
+}
+
+if (typeof window !== 'undefined') {
+    window.openBuyerReceiptQrModal = openBuyerReceiptQrModal;
+    window.openBuyerReceiptQrById = openBuyerReceiptQrById;
 }
 
 // Вкладки и заголовок секции теперь статичны в HTML (как на странице
@@ -685,7 +942,7 @@ function initAttachmentsViewer() {
     const close = () => {
         modal.classList.remove('active');
         modal.setAttribute('aria-hidden', 'true');
-        document.documentElement.classList.remove('modal-open');
+        syncModalOpenClass();
     };
     attachModalA11y(modal, { mode: 'active', onClose: close });
     closeBtn?.addEventListener('click', close);
@@ -1758,172 +2015,6 @@ function restoreListeners(client, userId) {
         });
     });
 
-    function formatShortSig(sig) {
-        const s = String(sig || '').trim();
-        if (s.length <= 24) return s || '—';
-        return `${s.slice(0, 14)}…${s.slice(-8)}`;
-    }
-
-    function buildBuyerVerifyUrl(receipt) {
-        const origin = (typeof window !== 'undefined' && window.location?.origin) ? window.location.origin : 'https://valuon.online';
-        const isLocal = typeof window !== 'undefined' && (window.location?.hostname === 'localhost' || window.location?.hostname === '127.0.0.1');
-        if (receipt?.short_code) {
-            return isLocal
-                ? `${origin}/verify.html?r=${encodeURIComponent(receipt.short_code)}`
-                : `${origin}/r/${encodeURIComponent(receipt.short_code)}`;
-        }
-        if (receipt?.fiscal_hash) {
-            const path = isLocal ? '/verify.html' : '/verify';
-            return `${origin}${path}#sig=${encodeURIComponent(receipt.fiscal_hash)}`;
-        }
-        return null;
-    }
-
-    function initBuyerQrModal() {
-        if (buyerQrModalInitialized) return;
-        buyerQrModalInitialized = true;
-        const modal = document.getElementById('buyer-receipt-qr-modal');
-        if (!modal) return;
-
-        const close = () => {
-            modal.classList.remove('active');
-            modal.setAttribute('aria-hidden', 'true');
-            document.documentElement.classList.remove('modal-open');
-            activeBuyerQrData = null;
-        };
-
-        document.getElementById('close-buyer-qr-modal')?.addEventListener('click', close);
-        modal.addEventListener('click', (e) => {
-            if (e.target === modal) close();
-        });
-        attachModalA11y(modal, { mode: 'active', onClose: close });
-
-        document.getElementById('buyer-qr-box')?.addEventListener('click', () => {
-            const img = document.getElementById('buyer-qr-img');
-            const numText = document.getElementById('buyer-qr-receipt-num')?.textContent?.trim() || '';
-            if (img?.src) {
-                openQrFullscreen(img.src, numText);
-            }
-        });
-
-        document.getElementById('buyer-qr-copy-sig-btn')?.addEventListener('click', async (e) => {
-            const btn = e.currentTarget;
-            if (!activeBuyerQrData?.fiscalHash) return;
-            const t = getT();
-            try {
-                await copyTextToClipboard(activeBuyerQrData.fiscalHash);
-                morphCopyButton(btn, 1600);
-                showToast(t.buyer_qr_sig_copied || (getLang() === 'ru' ? 'Подпись скопирована' : 'Signature copied'), 'success');
-            } catch (_) { /* ignore */ }
-        });
-
-        document.getElementById('buyer-qr-copy-link-btn')?.addEventListener('click', async () => {
-            if (!activeBuyerQrData?.verifyUrl) return;
-            const t = getT();
-            const labelEl = document.getElementById('buyer-qr-copy-link-label');
-            try {
-                await copyTextToClipboard(activeBuyerQrData.verifyUrl);
-                showToast(t.buyer_qr_link_copied || (getLang() === 'ru' ? 'Ссылка скопирована' : 'Link copied'), 'success');
-                if (labelEl) {
-                    const prev = labelEl.textContent;
-                    labelEl.textContent = t.buyer_qr_copied || (getLang() === 'ru' ? 'Скопировано' : 'Copied');
-                    setTimeout(() => { labelEl.textContent = prev; }, 1600);
-                }
-            } catch (_) { /* ignore */ }
-        });
-
-        document.getElementById('buyer-qr-share-btn')?.addEventListener('click', async () => {
-            if (!activeBuyerQrData?.verifyUrl || typeof navigator.share !== 'function') return;
-            try {
-                await navigator.share({
-                    title: activeBuyerQrData.title,
-                    text: activeBuyerQrData.shareText,
-                    url: activeBuyerQrData.verifyUrl,
-                });
-            } catch (err) {
-                if (err?.name !== 'AbortError') logError('receipts:qrShare', err);
-            }
-        });
-    }
-
-    async function openBuyerReceiptQrModal(receipt) {
-        if (!receipt) return;
-        initBuyerQrModal();
-        const modal = document.getElementById('buyer-receipt-qr-modal');
-        if (!modal) return;
-
-        const lang = getLang();
-        const t = getT();
-        const num = receipt.receipt_number
-            ? `#RCP-${receipt.receipt_number}`
-            : `#${String(receipt.id || '').slice(0, 8).toUpperCase()}`;
-        const shopName = receipt.shop_name || 'Valuon';
-        const amountStr = window.formatCurrency
-            ? window.formatCurrency(parseFloat(receipt.gross_total) || 0, receipt.currency || 'EUR', lang)
-            : `${(parseFloat(receipt.gross_total) || 0).toFixed(2)} ${receipt.currency || 'EUR'}`;
-        const verifyUrl = buildBuyerVerifyUrl(receipt);
-
-        activeBuyerQrData = {
-            verifyUrl,
-            fiscalHash: receipt.fiscal_hash || '',
-            title: `${num} — ${shopName}`,
-            shareText: `${num} · ${shopName} (${amountStr})`,
-        };
-
-        const titleEl = document.getElementById('buyer-qr-title');
-        const metaEl = document.getElementById('buyer-qr-meta');
-        const imgEl = document.getElementById('buyer-qr-img');
-        const sigRow = document.getElementById('buyer-qr-sig-row');
-        const sigCode = document.getElementById('buyer-qr-sig-code');
-        const openBtn = document.getElementById('buyer-qr-open-btn');
-        const shareBtn = document.getElementById('buyer-qr-share-btn');
-        const copyLinkLabel = document.getElementById('buyer-qr-copy-link-label');
-
-        if (titleEl) titleEl.textContent = num;
-        if (metaEl) metaEl.textContent = `${shopName} · ${amountStr}`;
-        if (copyLinkLabel) copyLinkLabel.textContent = t.buyer_qr_copy_link || (lang === 'ru' ? 'Копировать ссылку' : 'Copy link');
-        if (openBtn) {
-            openBtn.href = verifyUrl || '#';
-            openBtn.style.display = verifyUrl ? '' : 'none';
-        }
-        const canShare = Boolean(verifyUrl && typeof navigator !== 'undefined' && typeof navigator.share === 'function');
-        if (shareBtn) {
-            shareBtn.style.display = canShare ? '' : 'none';
-        }
-        const toolsEl = modal.querySelector('.buyer-qr-tools');
-        if (toolsEl) {
-            toolsEl.classList.toggle('is-single-secondary', !canShare);
-        }
-        if (sigRow && sigCode) {
-            if (receipt.fiscal_hash) {
-                sigCode.textContent = formatShortSig(receipt.fiscal_hash);
-                sigRow.style.display = '';
-            } else {
-                sigRow.style.display = 'none';
-            }
-        }
-        if (imgEl) imgEl.removeAttribute('src');
-
-        modal.classList.add('active');
-        modal.setAttribute('aria-hidden', 'false');
-        document.documentElement.classList.add('modal-open');
-
-        try {
-            const rg = await import('./receipt-generator.js?v=202612231420');
-            const qrPayload = verifyUrl || rg.buildQrPayload(receipt)?.data;
-            if (qrPayload && imgEl) {
-                const renderQr = () => {
-                    const url = rg.generateQRDataURL(qrPayload, 240);
-                    if (url) imgEl.src = url;
-                };
-                if (typeof qrcode !== 'undefined') renderQr();
-                else await rg.ensureQrLibLoaded().then(renderQr);
-            }
-        } catch (err) {
-            logError('receipts:renderBuyerQr', err);
-        }
-    }
-
     // ===== Apple Wallet Buyer Receipt Inspector Sheet =====
     const brEls = {
         backdrop: document.getElementById('buyer-receipt-inspector-backdrop'),
@@ -2409,7 +2500,7 @@ function restoreListeners(client, userId) {
         btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
         try {
             const [{ ensurePdfLibsLoaded, downloadReceiptPDF }, userPhoneForPdf] = await Promise.all([
-                import('./receipt-generator.js?v=202612231420'),
+                import('./receipt-generator.js?v=202612231451'),
                 fetchCurrentUserPhone(client, userId),
             ]);
             const libsReadyPromise = ensurePdfLibsLoaded();
@@ -2607,7 +2698,7 @@ async function populateItemSelect(userId, client, { excludeReceiptId = null, sel
 }
 
 function syncModalOpenClass() {
-    if (!document.querySelector('.modal-overlay.active:not(.closing), .modal.active:not(.closing)')) {
+    if (!document.querySelector('.modal-overlay.active:not(.closing), .modal.active:not(.closing), .item-pass-drawer.is-open, .buyer-receipt-drawer.is-open')) {
         document.documentElement.classList.remove('modal-open');
     }
 }
@@ -3322,7 +3413,7 @@ function createUploadModal(client, userId) {
         );
 
         try {
-            const ocrMod = await import('./receipt-ocr.js?v=202612231420');
+            const ocrMod = await import('./receipt-ocr.js?v=202612231451');
             ocrModRef = ocrMod;
             const { scanReceiptFile } = ocrMod;
             if (signal.aborted) return;
@@ -4060,7 +4151,7 @@ export async function highlightReceiptCard(receiptId) {
 
 // Warm up PDF generator libraries in idle time once receipts module loads (speeds up mobile PDF download)
 const warmPdfLibs = () => {
-    import('./receipt-generator.js?v=202612231420')
+    import('./receipt-generator.js?v=202612231451')
         .then((m) => m.ensurePdfLibsLoaded())
         .catch(() => {});
 };

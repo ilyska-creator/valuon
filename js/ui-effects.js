@@ -656,124 +656,242 @@ function injectLiveIslandStyles() {
     style.textContent = `
         #valuon-live-island {
             position: fixed;
-            top: calc(10px + env(safe-area-inset-top, 0px));
+            bottom: calc(22px + env(safe-area-inset-bottom, 0px));
+            top: auto;
             left: 50%;
             z-index: 12000;
             display: inline-flex;
             align-items: center;
-            gap: 0.52rem;
+            gap: 0.5rem;
             min-height: 36px;
-            max-width: min(92vw, 340px);
-            padding: 0.44rem 0.92rem;
+            max-width: min(92vw, 360px);
+            padding: 0.36rem 0.82rem 0.36rem 0.48rem;
             border-radius: 999px;
-            background: rgba(15, 23, 42, 0.92);
-            color: #f8fafc;
-            border: 1px solid rgba(255, 255, 255, 0.13);
-            box-shadow: 0 14px 34px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.08);
-            backdrop-filter: blur(14px);
-            -webkit-backdrop-filter: blur(14px);
+            background: rgba(255, 255, 255, 0.92);
+            color: #0f172a;
+            border: 1px solid rgba(15, 23, 42, 0.1);
+            box-shadow: 0 12px 32px -6px rgba(15, 23, 42, 0.14), 0 2px 6px rgba(15, 23, 42, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.8);
+            backdrop-filter: blur(16px) saturate(180%);
+            -webkit-backdrop-filter: blur(16px) saturate(180%);
             font-family: -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', sans-serif;
             font-size: 0.8rem;
-            font-weight: 600;
+            font-weight: 500;
             line-height: 1.2;
             letter-spacing: -0.01em;
             overflow: hidden;
             pointer-events: none;
             opacity: 0;
-            transform: translate(-50%, -140%) scale(0.86);
-            transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.24s ease, border-color 0.24s ease, background-color 0.24s ease;
+            transform: translate(-50%, 16px) scale(0.96);
+            transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
+        }
+        [data-theme="dark"] #valuon-live-island {
+            background: rgba(17, 19, 24, 0.92);
+            color: #f4f5f7;
+            border-color: rgba(255, 255, 255, 0.11);
+            box-shadow: 0 16px 38px -6px rgba(0, 0, 0, 0.6), 0 2px 8px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.06);
         }
         #valuon-live-island.is-visible {
             opacity: 1;
             transform: translate(-50%, 0) scale(1);
         }
         #valuon-live-island.is-done {
-            background: rgba(6, 78, 59, 0.94);
-            border-color: rgba(52, 211, 153, 0.45);
+            border-color: rgba(16, 185, 129, 0.32);
+        }
+        [data-theme="dark"] #valuon-live-island.is-done {
+            border-color: rgba(52, 211, 153, 0.28);
         }
         #valuon-live-island.is-error {
-            background: rgba(127, 29, 29, 0.94);
-            border-color: rgba(248, 113, 113, 0.45);
+            border-color: rgba(239, 68, 68, 0.32);
+        }
+        [data-theme="dark"] #valuon-live-island.is-error {
+            border-color: rgba(248, 113, 113, 0.3);
         }
         #valuon-live-island.is-offline {
-            background: rgba(30, 41, 59, 0.95);
-            border-color: rgba(251, 191, 36, 0.45);
+            border-color: rgba(245, 158, 11, 0.36);
+        }
+        [data-theme="dark"] #valuon-live-island.is-offline {
+            border-color: rgba(251, 191, 36, 0.3);
         }
         .vli-icon {
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            width: 16px;
-            height: 16px;
+            width: 22px;
+            height: 22px;
+            border-radius: 999px;
             flex-shrink: 0;
-            font-size: 0.82rem;
+            background: rgba(37, 99, 235, 0.1);
+            color: #2563eb;
+            transition: background-color 0.2s ease, color 0.2s ease;
+        }
+        [data-theme="dark"] .vli-icon {
+            background: rgba(59, 130, 246, 0.16);
             color: #60a5fa;
         }
+        #valuon-live-island.has-progress .vli-icon {
+            background: transparent;
+        }
         #valuon-live-island.is-done .vli-icon {
+            background: rgba(16, 185, 129, 0.14);
+            color: #059669;
+            animation: vliPop 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        [data-theme="dark"] #valuon-live-island.is-done .vli-icon {
+            background: rgba(52, 211, 153, 0.16);
             color: #34d399;
         }
         #valuon-live-island.is-error .vli-icon {
-            color: #fca5a5;
+            background: rgba(239, 68, 68, 0.14);
+            color: #dc2626;
+        }
+        [data-theme="dark"] #valuon-live-island.is-error .vli-icon {
+            background: rgba(248, 113, 113, 0.16);
+            color: #f87171;
         }
         #valuon-live-island.is-offline .vli-icon {
+            background: rgba(245, 158, 11, 0.15);
+            color: #d97706;
+        }
+        [data-theme="dark"] #valuon-live-island.is-offline .vli-icon {
+            background: rgba(251, 191, 36, 0.16);
             color: #fbbf24;
         }
+        .vli-svg {
+            width: 13px;
+            height: 13px;
+            display: block;
+            flex-shrink: 0;
+        }
+        .vli-spinner {
+            width: 14px;
+            height: 14px;
+            animation: vliSpin 0.85s linear infinite;
+        }
+        .vli-ring {
+            width: 20px;
+            height: 20px;
+            transform: rotate(-90deg);
+            display: block;
+        }
+        .vli-ring-track {
+            fill: none;
+            stroke: rgba(15, 23, 42, 0.12);
+            stroke-width: 2.2;
+        }
+        [data-theme="dark"] .vli-ring-track {
+            stroke: rgba(255, 255, 255, 0.14);
+        }
+        .vli-ring-fill {
+            fill: none;
+            stroke: #2563eb;
+            stroke-width: 2.2;
+            stroke-linecap: round;
+            transition: stroke-dashoffset 0.24s cubic-bezier(0.22, 1, 0.36, 1), stroke 0.2s ease;
+        }
+        [data-theme="dark"] .vli-ring-fill {
+            stroke: #60a5fa;
+        }
+        .vli-ring-fill.is-complete {
+            stroke: #10b981;
+        }
         .vli-dot {
-            width: 8px;
-            height: 8px;
+            width: 7px;
+            height: 7px;
             border-radius: 50%;
-            background: #38bdf8;
-            box-shadow: 0 0 0 0 rgba(56, 189, 248, 0.7);
-            animation: vliPulse 1.6s ease-out infinite;
+            background: #2563eb;
+            box-shadow: 0 0 0 0 rgba(37, 99, 235, 0.55);
+            animation: vliPulse 1.7s ease-out infinite;
+        }
+        [data-theme="dark"] .vli-dot {
+            background: #60a5fa;
+            box-shadow: 0 0 0 0 rgba(96, 165, 250, 0.55);
+        }
+        @keyframes vliSpin {
+            to { transform: rotate(360deg); }
+        }
+        @keyframes vliPop {
+            0% { transform: scale(0.75); }
+            65% { transform: scale(1.08); }
+            100% { transform: scale(1); }
         }
         @keyframes vliPulse {
-            0% { box-shadow: 0 0 0 0 rgba(56, 189, 248, 0.7); }
-            70% { box-shadow: 0 0 0 6px rgba(56, 189, 248, 0); }
-            100% { box-shadow: 0 0 0 0 rgba(56, 189, 248, 0); }
+            0% { box-shadow: 0 0 0 0 rgba(59, 130, 246, 0.55); }
+            70% { box-shadow: 0 0 0 6px rgba(59, 130, 246, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(59, 130, 246, 0); }
         }
         .vli-text {
             white-space: nowrap;
             overflow: hidden;
             text-overflow: ellipsis;
             min-width: 0;
+            font-variant-numeric: tabular-nums;
         }
         .vli-pct {
+            font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
             font-variant-numeric: tabular-nums;
-            font-size: 0.75rem;
-            color: #93c5fd;
+            font-size: 0.72rem;
+            font-weight: 600;
+            color: #64748b;
+            padding-left: 0.35rem;
+            margin-left: 0.1rem;
+            border-left: 1px solid rgba(15, 23, 42, 0.1);
             flex-shrink: 0;
         }
-        .vli-bar {
-            position: absolute;
-            left: 0;
-            right: 0;
-            bottom: 0;
-            height: 2px;
-            background: rgba(255, 255, 255, 0.08);
-            overflow: hidden;
-            opacity: 0;
-            transition: opacity 0.2s ease;
+        [data-theme="dark"] .vli-pct {
+            color: #94a3b8;
+            border-left-color: rgba(255, 255, 255, 0.12);
         }
-        #valuon-live-island.has-progress .vli-bar {
-            opacity: 1;
-        }
-        .vli-bar-fill {
-            height: 100%;
-            width: 0%;
-            background: linear-gradient(90deg, #3b82f6 0%, #10b981 100%);
-            transition: width 0.22s ease;
+        @media (max-width: 768px) {
+            #valuon-live-island {
+                top: calc(10px + env(safe-area-inset-top, 0px));
+                bottom: auto;
+                min-height: 34px;
+                padding: 0.32rem 0.78rem 0.32rem 0.42rem;
+                font-size: 0.78rem;
+                transform: translate(-50%, -130%) scale(0.92);
+            }
+            #valuon-live-island.is-visible {
+                transform: translate(-50%, 0) scale(1);
+            }
         }
         @media (prefers-reduced-motion: reduce) {
             #valuon-live-island {
                 transition: opacity 0.15s ease;
                 transform: translate(-50%, 0);
             }
-            .vli-dot {
+            .vli-dot, .vli-spinner {
                 animation: none;
             }
         }
     `;
     document.head.appendChild(style);
+}
+
+const VLI_RING_CIRCUMFERENCE = 2 * Math.PI * 7.5; // 47.1239
+
+function buildLiveIslandIconSvg(type, progress) {
+    if (typeof progress === 'number' && Number.isFinite(progress)) {
+        const clamped = Math.max(0, Math.min(100, progress));
+        const offset = VLI_RING_CIRCUMFERENCE * (1 - clamped / 100);
+        const doneCls = clamped >= 100 ? ' is-complete' : '';
+        return `<svg class="vli-ring" viewBox="0 0 20 20" aria-hidden="true">` +
+            `<circle class="vli-ring-track" cx="10" cy="10" r="7.5"></circle>` +
+            `<circle class="vli-ring-fill${doneCls}" cx="10" cy="10" r="7.5" stroke-dasharray="${VLI_RING_CIRCUMFERENCE.toFixed(2)}" stroke-dashoffset="${offset.toFixed(2)}"></circle>` +
+            `</svg>`;
+    }
+    if (type === 'done') {
+        return `<svg class="vli-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>`;
+    }
+    if (type === 'error') {
+        return `<svg class="vli-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>`;
+    }
+    if (type === 'offline') {
+        return `<svg class="vli-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="2" y1="2" x2="22" y2="22"></line><path d="M8.5 16.5a5 5 0 0 1 7 0"></path><path d="M2 8.82a15 15 0 0 1 4.17-2.65"></path><path d="M10.66 5c4.01-.36 8.14.9 11.34 3.76"></path><path d="M16.85 11.25a10 10 0 0 1 2.22 1.68"></path><path d="M5 13a10 10 0 0 1 5.24-2.76"></path><line x1="12" y1="20" x2="12.01" y2="20"></line></svg>`;
+    }
+    if (type === 'dot') {
+        return `<span class="vli-dot" aria-hidden="true"></span>`;
+    }
+    return `<svg class="vli-spinner" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9" opacity="0.22"></circle><path d="M21 12a9 9 0 0 0-9-9"></path></svg>`;
 }
 
 function createLiveIslandController() {
@@ -782,9 +900,9 @@ function createLiveIslandController() {
     let iconEl = null;
     let textEl = null;
     let pctEl = null;
-    let barFillEl = null;
     let transientTimer = null;
     let transientState = null;
+    let lastIconMode = '';
 
     function ensureEl() {
         if (el && el.isConnected) return el;
@@ -802,16 +920,9 @@ function createLiveIslandController() {
         pctEl = document.createElement('span');
         pctEl.className = 'vli-pct';
 
-        const bar = document.createElement('span');
-        bar.className = 'vli-bar';
-        barFillEl = document.createElement('span');
-        barFillEl.className = 'vli-bar-fill';
-        bar.appendChild(barFillEl);
-
         el.appendChild(iconEl);
         el.appendChild(textEl);
         el.appendChild(pctEl);
-        el.appendChild(bar);
         document.body.appendChild(el);
         return el;
     }
@@ -833,6 +944,7 @@ function createLiveIslandController() {
         const current = transientState || pickTopTask();
         if (!current) {
             node.classList.remove('is-visible', 'is-done', 'is-error', 'is-offline', 'has-progress');
+            lastIconMode = '';
             return;
         }
 
@@ -841,31 +953,37 @@ function createLiveIslandController() {
         else if (current.tone === 'error') node.classList.add('is-error');
         else if (current.tone === 'offline') node.classList.add('is-offline');
 
-        iconEl.textContent = '';
-        if (current.icon === 'dot') {
-            const dot = document.createElement('span');
-            dot.className = 'vli-dot';
-            iconEl.appendChild(dot);
-        } else {
-            const i = document.createElement('i');
-            i.className = current.icon || 'fa-solid fa-circle-notch fa-spin';
-            i.setAttribute('aria-hidden', 'true');
-            iconEl.appendChild(i);
-        }
-
-        textEl.textContent = current.text || '';
-
-        if (typeof current.progress === 'number' && Number.isFinite(current.progress)) {
+        const hasProgress = typeof current.progress === 'number' && Number.isFinite(current.progress);
+        if (hasProgress) {
             const clamped = Math.max(0, Math.min(100, Math.round(current.progress)));
+            node.classList.add('has-progress');
             pctEl.textContent = `${clamped}%`;
             pctEl.style.display = '';
-            barFillEl.style.width = `${clamped}%`;
-            node.classList.add('has-progress');
+            if (lastIconMode === 'progress') {
+                const fillCircle = iconEl.querySelector('.vli-ring-fill');
+                if (fillCircle) {
+                    const offset = VLI_RING_CIRCUMFERENCE * (1 - clamped / 100);
+                    fillCircle.setAttribute('stroke-dashoffset', offset.toFixed(2));
+                    fillCircle.classList.toggle('is-complete', clamped >= 100);
+                }
+            } else {
+                iconEl.innerHTML = buildLiveIslandIconSvg('progress', clamped);
+                lastIconMode = 'progress';
+            }
         } else {
             pctEl.textContent = '';
             pctEl.style.display = 'none';
-            barFillEl.style.width = '0%';
+            const mode = current.tone === 'done' ? 'done'
+                : (current.tone === 'error' ? 'error'
+                    : (current.tone === 'offline' ? 'offline'
+                        : (current.icon === 'dot' ? 'dot' : 'spinner')));
+            if (lastIconMode !== mode) {
+                iconEl.innerHTML = buildLiveIslandIconSvg(mode, null);
+                lastIconMode = mode;
+            }
         }
+
+        textEl.textContent = current.text || '';
 
         requestAnimationFrame(() => node.classList.add('is-visible'));
     }

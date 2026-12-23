@@ -1,18 +1,18 @@
-import { requireAuth } from './dashboard-auth.js?v=202612231420';
+import { requireAuth } from './dashboard-auth.js?v=202612231451';
 let _receiptGenMod = null;
 let _receiptGenPromise = null;
 function loadReceiptGenerator() {
     if (_receiptGenMod) return Promise.resolve(_receiptGenMod);
     if (!_receiptGenPromise) {
-        _receiptGenPromise = import('./receipt-generator.js?v=202612231420').then((mod) => {
+        _receiptGenPromise = import('./receipt-generator.js?v=202612231451').then((mod) => {
             _receiptGenMod = mod;
             return mod;
         });
     }
     return _receiptGenPromise;
 }
-import { escapeHtml, logError, pluralRu, copyTextToClipboard } from './security.js?v=202612231420';
-import { attachModalA11y } from './modal-a11y.js?v=202612231420';
+import { escapeHtml, logError, pluralRu, copyTextToClipboard } from './security.js?v=202612231451';
+import { attachModalA11y } from './modal-a11y.js?v=202612231451';
 import {
     normalizePhone,
     splitPhone,
@@ -26,10 +26,10 @@ import {
     escapeIlikePattern,
     quotePostgrestLiteral,
     fetchCurrentUserPhone
-} from './phone-utils.js?v=202612231420';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612231420';
-import { parseLocalDate } from './warranty-utils.js?v=202612231420';
-import { haptic, morphCopyButton, openQrFullscreen, attachHoldToConfirm, bindDelegatedHoldToConfirm } from './ui-effects.js?v=202612231420';
+} from './phone-utils.js?v=202612231451';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612231451';
+import { parseLocalDate } from './warranty-utils.js?v=202612231451';
+import { haptic, morphCopyButton, openQrFullscreen, attachHoldToConfirm, bindDelegatedHoldToConfirm } from './ui-effects.js?v=202612231451';
 
 const round2 = (v) => Math.round((v + Number.EPSILON) * 100) / 100;
 
@@ -70,6 +70,16 @@ async function initBusinessPanel() {
 
     let currentReceiptsList = [];
     let activeInspectorReceiptId = null;
+
+    function syncBodyModalLock() {
+        const hasModal = Array.from(document.querySelectorAll('.modal-overlay')).some((el) => {
+            if (el.classList.contains('is-hidden') || el.hasAttribute('hidden')) return false;
+            const st = window.getComputedStyle(el);
+            return st.display !== 'none' && st.visibility !== 'hidden' && parseFloat(st.opacity || '1') > 0;
+        });
+        const hasDrawer = Boolean(document.querySelector('.biz-inspector-drawer.is-open'));
+        document.documentElement.classList.toggle('modal-open', hasModal || hasDrawer);
+    }
     const RECEIPTS_PAGE_SIZE = 25;
     const RECEIPTS_SELECT_FULL = 'id, receipt_number, short_code, status, lifecycle_status, status_changed_at, status_reason, refunded_amount, purchase_date, customer_email, customer_phone, customer_user_id, claim_token, claim_expires_at, claimed_at, gross_total, net_total, vat_amount, currency, fiscal_hash, shop_id, created_at, shop_name, payment_method, pos_terminal_id, pos_serial, receipt_items(id, item_name, item_kind, serial_number, qty, unit_price, vat_rate, warranty_months, warranty_days, discount_rate, category, net_total, vat_amount, gross_total, sort_order, refunded_qty)';
     const RECEIPTS_SELECT_NOPHONE = 'id, receipt_number, status, lifecycle_status, status_changed_at, status_reason, refunded_amount, purchase_date, customer_email, gross_total, net_total, vat_amount, currency, fiscal_hash, shop_id, created_at, shop_name, payment_method, pos_terminal_id, pos_serial, receipt_items(id, item_name, item_kind, serial_number, qty, unit_price, vat_rate, warranty_months, net_total, vat_amount, gross_total, sort_order, refunded_qty)';
@@ -3323,9 +3333,7 @@ async function initBusinessPanel() {
             terminalsModal.classList.remove('closing');
             terminalsModal.classList.add('is-hidden');
             terminalsModal.setAttribute('aria-hidden', 'true');
-            if (document.querySelectorAll('.modal-overlay:not(.is-hidden)').length === 0) {
-                document.documentElement.classList.remove('modal-open');
-            }
+            syncBodyModalLock();
         }, 250);
     }
 
@@ -3352,9 +3360,7 @@ async function initBusinessPanel() {
             terminalFormModal.classList.remove('closing');
             terminalFormModal.classList.add('is-hidden');
             terminalFormModal.setAttribute('aria-hidden', 'true');
-            if (document.querySelectorAll('.modal-overlay:not(.is-hidden)').length === 0) {
-                document.documentElement.classList.remove('modal-open');
-            }
+            syncBodyModalLock();
         }, 180);
     }
 
@@ -3519,9 +3525,7 @@ async function initBusinessPanel() {
             setTimeout(() => {
                 deleteTerminalModal.classList.add('is-hidden');
                 deleteTerminalModal.classList.remove('closing');
-                if (document.querySelectorAll('.modal-overlay:not(.is-hidden)').length === 0) {
-                    document.documentElement.classList.remove('modal-open');
-                }
+                syncBodyModalLock();
                 cleanup();
             }, 200);
         };
@@ -4005,9 +4009,7 @@ async function initBusinessPanel() {
             catalogModal.classList.add('is-hidden');
             catalogModal.classList.remove('closing');
             catalogModal.setAttribute('aria-hidden', 'true');
-            if (document.querySelectorAll('.modal-overlay:not(.is-hidden)').length === 0) {
-                document.documentElement.classList.remove('modal-open');
-            }
+            syncBodyModalLock();
         }, 220);
     }
 
@@ -4108,9 +4110,7 @@ async function initBusinessPanel() {
             productFormModal.classList.remove('closing');
             productFormModal.setAttribute('aria-hidden', 'true');
             editingProductId = null;
-            if (document.querySelectorAll('.modal-overlay:not(.is-hidden)').length === 0) {
-                document.documentElement.classList.remove('modal-open');
-            }
+            syncBodyModalLock();
         }, 200);
     }
 
@@ -4386,9 +4386,7 @@ async function initBusinessPanel() {
             catalogImportModal.classList.add('is-hidden');
             catalogImportModal.classList.remove('closing');
             catalogImportModal.setAttribute('aria-hidden', 'true');
-            if (document.querySelectorAll('.modal-overlay:not(.is-hidden)').length === 0) {
-                document.documentElement.classList.remove('modal-open');
-            }
+            syncBodyModalLock();
         }, 200);
     }
 
@@ -4462,7 +4460,7 @@ async function initBusinessPanel() {
     document.getElementById('open-file-import-catalog-btn')?.addEventListener('click', async () => {
         if (!currentShop || !currentClient) return;
         try {
-            const { openCatalogFileImportModal } = await import('./catalog-import.js?v=202612231420');
+            const { openCatalogFileImportModal } = await import('./catalog-import.js?v=202612231451');
             openCatalogFileImportModal({
                 getShop: () => currentShop,
                 getClient: () => currentClient,
@@ -4896,9 +4894,7 @@ async function initBusinessPanel() {
             catalogPickerModal.classList.remove('closing');
             catalogPickerModal.setAttribute('aria-hidden', 'true');
             pickerQuantities.clear();
-            if (document.querySelectorAll('.modal-overlay:not(.is-hidden)').length === 0) {
-                document.documentElement.classList.remove('modal-open');
-            }
+            syncBodyModalLock();
         }, 200);
     }
 
@@ -5373,9 +5369,7 @@ async function initBusinessPanel() {
             shopContactsModal.classList.add('is-hidden');
             shopContactsModal.classList.remove('closing');
             shopContactsModal.setAttribute('aria-hidden', 'true');
-            if (document.querySelectorAll('.modal-overlay:not(.is-hidden)').length === 0) {
-                document.documentElement.classList.remove('modal-open');
-            }
+            syncBodyModalLock();
         }, 200);
     }
 
@@ -5618,7 +5612,7 @@ async function initBusinessPanel() {
             shopApiModal.classList.remove('closing');
             shopApiModal.classList.add('is-hidden');
             shopApiModal.setAttribute('aria-hidden', 'true');
-            document.documentElement.classList.remove('modal-open');
+            syncBodyModalLock();
             lastCreatedRawApiKey = '';
             ecomIntegrationCache = {};
             ecomEventsCache = {};
@@ -6638,9 +6632,7 @@ async function initBusinessPanel() {
             shareQrModal.classList.add('is-hidden');
             shareQrModal.classList.remove('closing');
             shareQrModal.setAttribute('aria-hidden', 'true');
-            if (document.querySelectorAll('.modal-overlay:not(.is-hidden)').length === 0) {
-                document.documentElement.classList.remove('modal-open');
-            }
+            syncBodyModalLock();
             triggerOnboardingCelebrationIfPending();
         }, 200);
     }
@@ -7186,7 +7178,7 @@ async function initBusinessPanel() {
             el.classList.remove('closing');
             el.classList.add('is-hidden');
             el.setAttribute('aria-hidden', 'true');
-            document.documentElement.classList.remove('modal-open');
+            syncBodyModalLock();
             baselineDate = '';
             forms.receipt?.reset();
             resetItemRows();
@@ -7765,7 +7757,7 @@ async function initBusinessPanel() {
             lcModal.classList.add('is-hidden');
             lcModal.classList.remove('closing');
             lcModal.setAttribute('aria-hidden', 'true');
-            document.documentElement.classList.remove('modal-open');
+            syncBodyModalLock();
             lcReceipt = null;
             lcSelections.clear();
         }, 250);
@@ -8729,7 +8721,7 @@ async function initBusinessPanel() {
                 }
             }
 
-            const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612231420');
+            const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612231451');
             const blob = buildXlsxBlob([
                 {
                     name: t.export_sheet_receipts || (currentLang !== 'ru' ? 'Receipts' : 'Чеки'),
@@ -9203,14 +9195,7 @@ async function initBusinessPanel() {
         inspectorEls.drawer?.setAttribute('aria-hidden', 'true');
         inspectorEls.backdrop?.classList.remove('is-open');
         inspectorEls.backdrop?.setAttribute('aria-hidden', 'true');
-        const hasOtherModal = Array.from(document.querySelectorAll('.modal-overlay')).some((el) => {
-            if (el.classList.contains('is-hidden') || el.hasAttribute('hidden')) return false;
-            const st = window.getComputedStyle(el);
-            return st.display !== 'none' && st.visibility !== 'hidden' && parseFloat(st.opacity || '1') > 0;
-        });
-        if (!hasOtherModal) {
-            document.documentElement.classList.remove('modal-open');
-        }
+        syncBodyModalLock();
         syncInspectorRowHighlight();
     }
 
