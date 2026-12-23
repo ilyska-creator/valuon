@@ -10216,7 +10216,8 @@ html:not([data-theme="dark"]) .buyer-wallet-pass .buyer-qr-box {
     inset: 0;
     width: 100%;
     height: 100%;
-    object-fit: cover;
+    object-fit: contain;
+    padding: 3px;
     border-radius: 9px;
     background: #ffffff;
     z-index: 1;
@@ -11144,22 +11145,21 @@ html:not([data-theme="dark"]) .buyer-wallet-pass .buyer-qr-box {
     align-items: center;
     text-align: center;
     gap: 5px;
-    padding: 12px 10px 8px;
+    padding: 14px 10px 8px;
     border-radius: 18px;
-    overflow: hidden;
+    overflow: visible;
     flex-shrink: 0;
 }
 
 .sig-receipt-hero::before {
     content: '';
     position: absolute;
-    top: -40px;
+    top: -18px;
     left: 50%;
     transform: translateX(-50%);
-    width: 260px;
-    height: 170px;
-    border-radius: 50%;
-    background: radial-gradient(circle, var(--sig-glow, rgba(16, 185, 129, 0.16)), transparent 70%);
+    width: 300px;
+    height: 220px;
+    background: radial-gradient(closest-side, var(--sig-glow, rgba(16, 185, 129, 0.14)), transparent 100%);
     pointer-events: none;
     z-index: 0;
 }
@@ -11197,7 +11197,8 @@ html:not([data-theme="dark"]) .buyer-wallet-pass .buyer-qr-box {
     inset: 0;
     width: 100%;
     height: 100%;
-    object-fit: cover;
+    object-fit: contain;
+    padding: 4px;
     background: #ffffff;
 }
 
