@@ -5748,3 +5748,32 @@ main#main-content:focus {
     border-color: rgba(96, 165, 250, 0.5);
 }
 
+
+/* Keep touch targets separate, including the two units next to a numeric input. */
+@media (max-width: 768px), (any-pointer: coarse) {
+    .warranty-input-wrap:has(.warranty-unit-toggle) {
+        flex-wrap: wrap;
+        gap: 4px;
+    }
+
+    .warranty-input-wrap .warranty-unit-toggle {
+        position: static;
+        transform: none;
+        flex-shrink: 0;
+    }
+
+    .warranty-input-wrap input[type="number"]:first-child {
+        min-width: 0;
+        flex: 1 1 76px;
+        padding-right: 6px;
+    }
+
+    .warranty-unit-toggle .warranty-unit-btn,
+    .contact-mode-switch .contact-mode-btn,
+    button.pass-sheet-close-btn,
+    button.biz-inspector-close-btn {
+        min-width: 44px;
+        min-height: 44px;
+        justify-content: center;
+    }
+}

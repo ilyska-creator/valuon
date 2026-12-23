@@ -1,6 +1,6 @@
 // Telegram Mini App (WebApp) seamless auth & native UI adapter.
 // Dormant on regular web browsers / PWA — activates only when launched inside Telegram with valid initData.
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from './supabase-client.js?v=202612232047';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from './supabase-client.js?v=202612232059';
 
 const SUPPORTED_LANGS = ['en', 'ru', 'et', 'de', 'fr', 'es'];
 
@@ -52,6 +52,10 @@ export function initTelegramMiniAppUI() {
             if (tgLang) {
                 localStorage.setItem('valuon-lang', tgLang);
                 document.documentElement.lang = tgLang;
+                // Update the loaded dictionary in place without navigating out of Telegram.
+                if (window.setValuonLang && window.getValuonLang?.() !== tgLang) {
+                    window.setValuonLang(tgLang, { persist: false }).catch(console.warn);
+                }
             }
         }
     } catch (_) {}

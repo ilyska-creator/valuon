@@ -42,9 +42,9 @@
     <link rel="icon" href="/favicon.ico" sizes="any">
     <link rel="icon" type="image/png" sizes="48x48" href="/assets/icons/favicon-48.png">
     <link rel="icon" type="image/png" sizes="192x192" href="/assets/icons/icon-192.png">
-    <link rel="stylesheet" href="/css/style.css?v=202612232047">
+    <link rel="stylesheet" href="/css/style.css?v=202612232059">
 
-    <script src="/js/i18n.js?v=202612232047" data-i18n-ns="repair-shops"></script>
+    <script src="/js/i18n.js?v=202612232059" data-i18n-ns="repair-shops"></script>
     <script>
         (function () {
             try {
@@ -1235,8 +1235,17 @@
             .fix-ticket .fix-price { font-size: 16px; margin-left: auto; }
             .fix-fields { font-size: 12px; }
         }
+        h2 { overflow-wrap: anywhere; hyphens: auto; }
+
+        /* Keep content readable until the reveal observer binds each section. */
+        [data-animate]:not([data-animate-bound]),
+        .rs-price-card:not([data-animate-bound]) .rs-price-list li {
+            opacity: 1;
+            transform: none;
+            transition: none;
+        }
     </style>
-    <script defer src="/js/icons.js?v=202612232047"></script>
+    <script defer src="/js/icons.js?v=202612232059"></script>
 </head>
 
 <body>
@@ -1886,9 +1895,9 @@
         </div>
     </footer>
 
-    <script src="/js/theme.js?v=202612232047" defer></script>
-    <script src="/js/animations.js?v=202612232047" defer></script>
-    <script src="/js/index-ui.js?v=202612232047" defer></script>
+    <script src="/js/theme.js?v=202612232059" defer></script>
+    <script src="/js/animations.js?v=202612232059" defer></script>
+    <script src="/js/index-ui.js?v=202612232059" defer></script>
     <script>
         (function () {
 
@@ -2245,8 +2254,8 @@
             }
         })();
     </script>
-    <script defer src="/js/pwa.js?v=202612232047"></script>
-    <script defer src="/js/cookie-banner.js?v=202612232047"></script>
+    <script defer src="/js/pwa.js?v=202612232059"></script>
+    <script defer src="/js/cookie-banner.js?v=202612232059"></script>
     <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
     <script defer src="/_vercel/insights/script.js"></script>
 </body>

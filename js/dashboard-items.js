@@ -1,13 +1,13 @@
-import { readPages } from './read-pages.js?v=202612232047';
-import { requireAuth, setupLogout, getCurrentProfile } from './dashboard-auth.js?v=202612232047';
-import { escapeHtml, logError, copyTextToClipboard, setButtonSuccess, clearButtonSuccess } from './security.js?v=202612232047';
-import { refreshNotifBadge } from './dashboard-notifications.js?v=202612232047';
-import { attachModalA11y } from './modal-a11y.js?v=202612232047';
-import { calculateDaysLeft, isNoWarranty, parseLocalDate, getWarrantyTotalDays } from './warranty-utils.js?v=202612232047';
-import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612232047';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612232047';
-import { collapseAndRemove, haptic, morphCopyButton, pulseHighlight, attachSheetSwipeToDismiss, animateInspectorDrum } from './ui-effects.js?v=202612232047';
-import { saveOfflineSnapshot, loadOfflineSnapshot, showSnapshotStatus } from './offline-cache.js?v=202612232047';
+import { readPages } from './read-pages.js?v=202612232059';
+import { requireAuth, setupLogout, getCurrentProfile } from './dashboard-auth.js?v=202612232059';
+import { escapeHtml, logError, copyTextToClipboard, setButtonSuccess, clearButtonSuccess } from './security.js?v=202612232059';
+import { refreshNotifBadge } from './dashboard-notifications.js?v=202612232059';
+import { attachModalA11y } from './modal-a11y.js?v=202612232059';
+import { calculateDaysLeft, isNoWarranty, parseLocalDate, getWarrantyTotalDays } from './warranty-utils.js?v=202612232059';
+import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612232059';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612232059';
+import { collapseAndRemove, haptic, morphCopyButton, pulseHighlight, attachSheetSwipeToDismiss, animateInspectorDrum } from './ui-effects.js?v=202612232059';
+import { saveOfflineSnapshot, loadOfflineSnapshot, showSnapshotStatus } from './offline-cache.js?v=202612232059';
 
 let currentClient = null;
 let currentUserId = null;
@@ -22,6 +22,7 @@ let linkedReceiptsByItemId = new Map();
 let currentItemsSort = sessionStorage.getItem('valuon-items-sort') || 'newest';
 let currentStatusFilter = 'all';
 let activePassInspector = null;
+let passKeyboardTrigger = null;
 const shopPublicInfoCache = window.__valuonShopPublicInfoCache || (window.__valuonShopPublicInfoCache = new Map());
 
 function prefetchShopPublicInfo(client, receipts) {
@@ -754,7 +755,7 @@ async function openLinkedPersonalReceipt(itemId, btn) {
     iconSlot.innerHTML = '<i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i>';
 
     try {
-        const { openPersonalReceiptViewer } = await import('./receipts.js?v=202612232047');
+        const { openPersonalReceiptViewer } = await import('./receipts.js?v=202612232059');
         await openPersonalReceiptViewer(receipt, currentClient);
     } catch (e) {
         logError('items:openLinkedReceipt', e);
@@ -820,7 +821,7 @@ async function downloadVerifiedReceiptPDF(receiptId, btn) {
     iconSlot.innerHTML = '<i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i>';
 
     try {
-        const { ensurePdfLibsLoaded, downloadReceiptPDF } = await import('./receipt-generator.js?v=202612232047');
+        const { ensurePdfLibsLoaded, downloadReceiptPDF } = await import('./receipt-generator.js?v=202612232059');
         await ensurePdfLibsLoaded();
         let receipt = verifiedReceiptPdfCache.get(String(receiptId));
 
@@ -1239,7 +1240,7 @@ function renderItems(items, opts = {}) {
                 <div class="mine-item-header">
                     <div class="mine-item-icon"><i class="fa-solid ${iconClass}"></i></div>
                     <div class="mine-item-heading">
-                        <h3 class="mine-item-title" title="${escapeHtml(item.name)}">${escapeHtml(item.name)}</h3>
+                        <h3 class="mine-item-title" title="${escapeHtml(item.name)}"><button type="button" class="mine-item-open" aria-controls="item-inspector-drawer" aria-haspopup="dialog">${escapeHtml(item.name)}</button></h3>
                         <div class="mine-item-brand">${escapeHtml(item.brand) || escapeHtml(t.brand_not_specified || 'Brand not specified')}${dateStr ? `<span class="wallet-card-date"> · ${escapeHtml(dateStr)}</span>` : ''}</div>
                     </div>
                     <i class="fa-solid fa-chevron-right mine-card-chevron" aria-hidden="true"></i>
@@ -1331,7 +1332,7 @@ function renderItems(items, opts = {}) {
                 return;
             }
             try {
-                const { downloadICS } = await import('./calendar-export.js?v=202612232047');
+                const { downloadICS } = await import('./calendar-export.js?v=202612232059');
                 downloadICS(item);
             } catch (err) {
                 logError('items:calendarImport', err);
@@ -1552,7 +1553,7 @@ function renderVerifiedItems(receipts, t, opts = {}) {
                         <span class="verified-check" title="${verifiedLabel}" aria-label="${verifiedLabel}"><i class="fa-solid fa-check"></i></span>
                     </div>
                     <div class="mine-item-heading">
-                        <h3 class="mine-item-title" title="${itemName}">${itemName}</h3>
+                        <h3 class="mine-item-title" title="${itemName}"><button type="button" class="mine-item-open" aria-controls="item-inspector-drawer" aria-haspopup="dialog">${itemName}</button></h3>
                         <div class="mine-item-subrow">
                             <span class="mine-item-brand">${escapeHtml(item.shop_name || '—')}${dateStr ? `<span class="wallet-card-date"> · ${escapeHtml(dateStr)}</span>` : ''}</span>
                             ${qtyBadgeHtml}
@@ -1606,7 +1607,7 @@ function renderVerifiedItems(receipts, t, opts = {}) {
                 return;
             }
             try {
-                const { downloadICS } = await import('./calendar-export.js?v=202612232047');
+                const { downloadICS } = await import('./calendar-export.js?v=202612232059');
                 downloadICS(item);
             } catch (err) {
                 logError('items:calendarImport', err);
@@ -1688,7 +1689,7 @@ function prewarmQrPassLibs() {
         if (typeof window.__valuonLoadReceipts === 'function') {
             window.__valuonLoadReceipts().catch(() => {});
         }
-        import('./receipt-generator.js?v=202612232047')
+        import('./receipt-generator.js?v=202612232059')
             .then((m) => m.ensureQrLibLoaded?.())
             .catch(() => {});
     };
@@ -1973,7 +1974,7 @@ function renderItemPassInspectorContent(kind, item) {
 
     els.body?.querySelector('#pass-cal-btn')?.addEventListener('click', async () => {
         try {
-            const { downloadICS } = await import('./calendar-export.js?v=202612232047');
+            const { downloadICS } = await import('./calendar-export.js?v=202612232059');
             downloadICS(item);
         } catch (err) {
             logError('pass:calendarImport', err);
@@ -2035,6 +2036,10 @@ function closeItemPassInspector() {
     if (!activePassInspector) return;
     const els = getPassSheetEls();
     activePassInspector = null;
+    if (els.drawer?.contains(document.activeElement)) {
+        passKeyboardTrigger?.focus({ preventScroll: true });
+    }
+    passKeyboardTrigger = null;
     els.drawer?.classList.remove('is-open');
     els.drawer?.setAttribute('aria-hidden', 'true');
     els.backdrop?.classList.remove('is-open');
@@ -2076,7 +2081,7 @@ function setupItemPassInspector() {
         const grid = document.getElementById(gridId);
         if (!grid) return;
         grid.addEventListener('click', (e) => {
-            if (e.target.closest('button, a, input, .mine-stat-copyable')) return;
+            if (e.target.closest('button:not(.mine-item-open), a, input, .mine-stat-copyable')) return;
             const card = e.target.closest('.mine-item-card[data-item-id]');
             if (!card) return;
             const itemId = card.dataset.itemId;
@@ -2088,7 +2093,9 @@ function setupItemPassInspector() {
             const item = list.find((x) => String(x.id) === String(itemId));
             if (item) {
                 haptic?.(8);
+                passKeyboardTrigger = e.detail === 0 ? e.target.closest('.mine-item-open') : null;
                 openItemPassInspector(kind, item);
+                if (passKeyboardTrigger) els.closeBtn?.focus({ preventScroll: true });
             }
         });
     };
@@ -2476,7 +2483,7 @@ async function persistCalendarPromoDismissed({ showHintToast = false } = {}) {
         if (active.length === 0) return 0;
         let exported = 0;
         try {
-            const { downloadAllICS } = await import('./calendar-export.js?v=202612232047');
+            const { downloadAllICS } = await import('./calendar-export.js?v=202612232059');
             exported = downloadAllICS(active);
         } catch (err) {
             logError('items:calendarAllImport', err);

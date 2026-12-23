@@ -11653,3 +11653,19 @@ html:not([data-theme="dark"]) .buyer-wallet-pass .buyer-qr-box {
     font-size: .9rem;
 }
 .snapshot-notice:has(+ .items-grid.hidden) { display: none; }
+
+.mine-item-title .mine-item-open {
+    all: unset;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: inherit;
+    overflow: hidden;
+    max-width: 100%;
+    cursor: pointer;
+}
+
+.mine-item-open:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: -2px;
+    border-radius: 4px;
+}

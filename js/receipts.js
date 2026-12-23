@@ -1,13 +1,13 @@
-import { readPages } from './read-pages.js?v=202612232047';
-import { requireAuth, setupLogout, getCurrentProfile } from './dashboard-auth.js?v=202612232047';
-import { escapeHtml, logError, pluralRu, copyTextToClipboard } from './security.js?v=202612232047';
-import { attachModalA11y } from './modal-a11y.js?v=202612232047';
-import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612232047';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612232047';
-import { parseLocalDate } from './warranty-utils.js?v=202612232047';
-import { collapseAndRemove, haptic, morphCopyButton, pulseHighlight, openQrFullscreen, attachWindowFileDrop, attachSheetSwipeToDismiss, animateInspectorDrum } from './ui-effects.js?v=202612232047';
-import { isTelegramMiniApp, downloadFileInMiniApp } from './telegram-miniapp.js?v=202612232047';
-import { saveOfflineSnapshot, loadOfflineSnapshot, showSnapshotStatus } from './offline-cache.js?v=202612232047';
+import { readPages } from './read-pages.js?v=202612232059';
+import { requireAuth, setupLogout, getCurrentProfile } from './dashboard-auth.js?v=202612232059';
+import { escapeHtml, logError, pluralRu, copyTextToClipboard } from './security.js?v=202612232059';
+import { attachModalA11y } from './modal-a11y.js?v=202612232059';
+import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612232059';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612232059';
+import { parseLocalDate } from './warranty-utils.js?v=202612232059';
+import { collapseAndRemove, haptic, morphCopyButton, pulseHighlight, openQrFullscreen, attachWindowFileDrop, attachSheetSwipeToDismiss, animateInspectorDrum } from './ui-effects.js?v=202612232059';
+import { isTelegramMiniApp, downloadFileInMiniApp } from './telegram-miniapp.js?v=202612232059';
+import { saveOfflineSnapshot, loadOfflineSnapshot, showSnapshotStatus } from './offline-cache.js?v=202612232059';
 
 let pendingDeleteId = null;
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
@@ -315,7 +315,7 @@ export async function openBuyerReceiptQrModal(receipt) {
     document.documentElement.classList.add('modal-open');
 
     try {
-        const rg = await import('./receipt-generator.js?v=202612232047');
+        const rg = await import('./receipt-generator.js?v=202612232059');
         const qrPayload = verifyUrl || rg.buildQrPayload(receipt)?.data;
         if (qrPayload && imgEl) {
             const renderQr = () => {
@@ -1393,7 +1393,7 @@ function getFeedGroupKey(dateMs) {
     if (Number.isNaN(dt.getTime())) return 'nodate';
     const now = new Date();
     const startToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
-    const startYesterday = startToday - 24 * 60 * 60 * 1000;
+    const startYesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1).getTime();
     const dayStart = new Date(dt.getFullYear(), dt.getMonth(), dt.getDate()).getTime();
     if (dayStart === startToday) return 'today';
     if (dayStart === startYesterday) return 'yesterday';
@@ -1601,8 +1601,7 @@ function renderAppleTransactionRow(entry, t, lang) {
         </div>`;
 }
 
-function buildAppleFeedHTML(t, lang) {
-    const entries = getUnifiedFilteredReceipts(currentReceiptsTab);
+function buildAppleFeedHTML(t, lang, entries) {
     if (entries.length === 0) {
         if (currentReceiptsSearch) return buildReceiptsSearchEmptyHTML(t);
         if (currentReceiptsTab === 'business') {
@@ -1700,7 +1699,8 @@ function renderSplitReceipts(businessReceipts, personalReceipts, client, userId,
     // Rendering replaces all rows. Animate only records absent from the last view.
     const previousRows = new Set(Array.from(feedRoot.querySelectorAll('.apple-tx-row'),
         row => row.dataset.receiptKind + ':' + row.dataset.receiptId));
-    feedRoot.innerHTML = buildAppleFeedHTML(t, lang);
+    const entries = getUnifiedFilteredReceipts(currentReceiptsTab);
+    feedRoot.innerHTML = buildAppleFeedHTML(t, lang, entries);
     let entering = 0;
     for (const row of feedRoot.querySelectorAll('.apple-tx-row')) {
         if (previousRows.has(row.dataset.receiptKind + ':' + row.dataset.receiptId)) continue;
@@ -1708,7 +1708,7 @@ function renderSplitReceipts(businessReceipts, personalReceipts, client, userId,
         row.classList.add('receipt-enter');
     }
 
-    const visibleEntries = getUnifiedFilteredReceipts(currentReceiptsTab).slice(0, visibleReceiptsFeedLimit);
+    const visibleEntries = entries.slice(0, visibleReceiptsFeedLimit);
     const visiblePersonalSlice = visibleEntries.filter((e) => e.kind === 'personal').map((e) => e.receipt);
     if (client && visiblePersonalSlice.some(r => (r.file_path || (Array.isArray(r.attachments) && r.attachments.some(a => a?.path))) && !r._signedAt)) {
         ensureSignedUrlsForPersonalList(visiblePersonalSlice, client).catch(() => { /* ignore */ });
@@ -3132,7 +3132,7 @@ function restoreListeners(client, userId) {
         iconSlot.innerHTML = '<i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i>';
         try {
             const [{ ensurePdfLibsLoaded, downloadReceiptPDF }, userPhoneForPdf] = await Promise.all([
-                import('./receipt-generator.js?v=202612232047'),
+                import('./receipt-generator.js?v=202612232059'),
                 fetchCurrentUserPhone(client, userId),
             ]);
             const libsReadyPromise = ensurePdfLibsLoaded();
@@ -4037,7 +4037,7 @@ function createUploadModal(client, userId) {
         );
 
         try {
-            const ocrMod = await import('./receipt-ocr.js?v=202612232047');
+            const ocrMod = await import('./receipt-ocr.js?v=202612232059');
             ocrModRef = ocrMod;
             const { scanReceiptFile } = ocrMod;
             if (signal.aborted) return;
@@ -4748,7 +4748,7 @@ export async function highlightReceiptCard(receiptId) {
 
 // Warm up PDF generator libraries in idle time once receipts module loads (speeds up mobile PDF download)
 const warmPdfLibs = () => {
-    import('./receipt-generator.js?v=202612232047')
+    import('./receipt-generator.js?v=202612232059')
         .then((m) => m.ensurePdfLibsLoaded())
         .catch(() => {});
 };
