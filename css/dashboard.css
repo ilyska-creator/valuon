@@ -10930,6 +10930,9 @@ html:not([data-theme="dark"]) .buyer-wallet-pass .buyer-qr-box {
     background: var(--glass-bg, rgba(255, 255, 255, 0.78));
     backdrop-filter: blur(18px) saturate(180%);
     -webkit-backdrop-filter: blur(18px) saturate(180%);
+}
+
+.pass-sheet-foot {
     box-shadow: var(--glass-specular);
 }
 

@@ -1,17 +1,17 @@
-import { requireAuth, invalidateProfileCache, markExplicitLogout, resolveAppRoute } from './dashboard-auth.js?v=202612231803';
-import { isValidEmail, logError, copyTextToClipboard, setButtonSuccess, clearButtonSuccess } from './security.js?v=202612231803';
-import { refreshNotifBadge } from './dashboard-notifications.js?v=202612231803';
+import { requireAuth, invalidateProfileCache, markExplicitLogout, resolveAppRoute } from './dashboard-auth.js?v=202612231804';
+import { isValidEmail, logError, copyTextToClipboard, setButtonSuccess, clearButtonSuccess } from './security.js?v=202612231804';
+import { refreshNotifBadge } from './dashboard-notifications.js?v=202612231804';
 import {
     checkPasswordStrength,
     initPasswordStrength,
     initPasswordMatch
-} from './password-strength.js?v=202612231803';
-import { formatPhoneDisplay, buildBuyerReceiptOrFilter } from './phone-utils.js?v=202612231803';
-import { attachModalA11y } from './modal-a11y.js?v=202612231803';
-import { subscribeWebPush } from './push-helper.js?v=202612231803';
-import { isNoWarranty, calculateDaysLeft } from './warranty-utils.js?v=202612231803';
-import { isTelegramMiniApp } from './telegram-miniapp.js?v=202612231803';
-import { attachHoldToConfirm, morphCopyButton } from './ui-effects.js?v=202612231803';
+} from './password-strength.js?v=202612231804';
+import { formatPhoneDisplay, buildBuyerReceiptOrFilter } from './phone-utils.js?v=202612231804';
+import { attachModalA11y } from './modal-a11y.js?v=202612231804';
+import { subscribeWebPush } from './push-helper.js?v=202612231804';
+import { isNoWarranty, calculateDaysLeft } from './warranty-utils.js?v=202612231804';
+import { isTelegramMiniApp } from './telegram-miniapp.js?v=202612231804';
+import { attachHoldToConfirm, morphCopyButton } from './ui-effects.js?v=202612231804';
 
 function getSettingsLang() {
     return (window.getValuonLang ? window.getValuonLang() : 'en');
@@ -1552,7 +1552,7 @@ async function initSettings() {
                     window.showToast(t.export_data_success_json || (isRu ? 'Данные экспортированы в JSON' : 'Data exported to JSON'), 'success');
                 }
             } else {
-                const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612231803');
+                const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612231804');
                 const p = payload.profile || {};
                 const sheets = [
                     {
