@@ -1,5 +1,5 @@
-import { logError } from './security.js?v=202612240740';
-import { formatPhoneDisplay } from './phone-utils.js?v=202612240740';
+import { logError } from './security.js?v=202612240744';
+import { formatPhoneDisplay } from './phone-utils.js?v=202612240744';
 
 export function createPanel({
     panelState, formatPaymentMethodLabel, getLifecycleStatus, getNetReceiptRevenue,
@@ -171,7 +171,7 @@ export function createPanel({
                 }
             }
 
-            const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612240740');
+            const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612240744');
             const blob = buildXlsxBlob([
                 {
                     name: t.export_sheet_receipts || (currentLang !== 'ru' ? 'Receipts' : 'Чеки'),

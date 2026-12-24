@@ -1,4 +1,4 @@
-import { logError } from './security.js?v=202612240740';
+import { logError } from './security.js?v=202612240744';
 
 // One instance per dashboard. While loading, only the most recent click or redraw matters.
 export function lazyPanel(load, dependencies, errorKey = 'ui_failed_to_update_data_try_again') {
@@ -32,6 +32,7 @@ export function lazyPanel(load, dependencies, errorKey = 'ui_failed_to_update_da
         // A speculative request must not initialize the panel or show a toast.
         preload: () => loadModule().catch(() => {}),
         prepare,
+        cancelPending() { sequence++; },
         async run(action) {
             if (!current) {
                 const request = ++sequence;

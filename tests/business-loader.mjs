@@ -31,6 +31,18 @@ assert.equal(loads, 1);
 assert.equal(instances, 1);
 assert.deepEqual(actions, [['initial', 2], ['updated', 3]]);
 
+let finishLoad;
+const delayed = lazyPanel(() => new Promise(resolve => {
+    finishLoad = resolve;
+}), () => ({}));
+const abandoned = delayed.run(() => actions.push('abandoned'));
+await Promise.resolve();
+delayed.cancelPending();
+finishLoad({ createPanel: () => ({}) });
+await abandoned;
+await delayed.run(() => actions.push('reopened'));
+assert.deepEqual(actions, [['initial', 2], ['updated', 3], 'reopened']);
+
 let attempts = 0;
 let errors = 0;
 let opened = 0;
