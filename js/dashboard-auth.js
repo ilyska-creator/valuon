@@ -1,7 +1,7 @@
-import { supabase, SUPABASE_URL, SUPABASE_ANON_KEY } from './supabase-client.js?v=202612241524';
-import { logError } from './security.js?v=202612241524';
-import { getTelegramWebApp, isTelegramMiniApp, tryTelegramMiniAppAuth, initTelegramMiniAppUI } from './telegram-miniapp.js?v=202612241524';
-import { clearOfflineSnapshots } from './offline-cache.js?v=202612241524';
+import { supabase, SUPABASE_URL, SUPABASE_ANON_KEY } from './supabase-client.js?v=202612241948';
+import { logError } from './security.js?v=202612241948';
+import { getTelegramWebApp, isTelegramMiniApp, tryTelegramMiniAppAuth, initTelegramMiniAppUI } from './telegram-miniapp.js?v=202612241948';
+import { clearOfflineSnapshots } from './offline-cache.js?v=202612241948';
 
 if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
     console.error('Missing VITE_SUPABASE_URL or VITE_SUPABASE_ANON_KEY');

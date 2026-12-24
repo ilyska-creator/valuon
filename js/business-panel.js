@@ -1,21 +1,21 @@
-import { lazyPanel } from './lazy-panel.js?v=202612241524';
-import { requireAuth } from './dashboard-auth.js?v=202612241524';
-import { loadOfflineSnapshot, removeOfflineSnapshot, saveOfflineSnapshot, showSnapshotStatus } from './offline-cache.js?v=202612241524';
-import { buildBusinessReceiptSnapshot } from './business-receipt-snapshot.js?v=202612241524';
+import { lazyPanel } from './lazy-panel.js?v=202612241948';
+import { requireAuth } from './dashboard-auth.js?v=202612241948';
+import { loadOfflineSnapshot, removeOfflineSnapshot, saveOfflineSnapshot, showSnapshotStatus } from './offline-cache.js?v=202612241948';
+import { buildBusinessReceiptSnapshot } from './business-receipt-snapshot.js?v=202612241948';
 let _receiptGenMod = null;
 let _receiptGenPromise = null;
 function loadReceiptGenerator() {
     if (_receiptGenMod) return Promise.resolve(_receiptGenMod);
     if (!_receiptGenPromise) {
-        _receiptGenPromise = import('./receipt-generator.js?v=202612241524').then((mod) => {
+        _receiptGenPromise = import('./receipt-generator.js?v=202612241948').then((mod) => {
             _receiptGenMod = mod;
             return mod;
         });
     }
     return _receiptGenPromise;
 }
-import { escapeHtml, logError, pluralRu, copyTextToClipboard } from './security.js?v=202612241524';
-import { attachModalA11y } from './modal-a11y.js?v=202612241524';
+import { escapeHtml, logError, pluralRu, copyTextToClipboard } from './security.js?v=202612241948';
+import { attachModalA11y } from './modal-a11y.js?v=202612241948';
 import {
     normalizePhone,
     splitPhone,
@@ -27,12 +27,15 @@ import {
     escapeIlikePattern,
     quotePostgrestLiteral,
     fetchCurrentUserPhone
-} from './phone-utils.js?v=202612241524';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612241524';
-import { parseLocalDate } from './warranty-utils.js?v=202612241524';
-import { haptic, morphCopyButton, openQrFullscreen, attachSheetSwipeToDismiss, animateInspectorDrum } from './ui-effects.js?v=202612241524';
+} from './phone-utils.js?v=202612241948';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612241948';
+import { parseLocalDate } from './warranty-utils.js?v=202612241948';
+import { haptic, morphCopyButton, openQrFullscreen, attachSheetSwipeToDismiss, animateInspectorDrum } from './ui-effects.js?v=202612241948';
 
-const round2 = (v) => Math.round((v + Number.EPSILON) * 100) / 100;
+const round2 = (value) => {
+    const cents = value * 100;
+    return Math.round(cents + Math.abs(cents) * Number.EPSILON) / 100;
+};
 
 function toSafeIsoDate(raw) {
     if (!raw) return '';
@@ -214,11 +217,12 @@ async function initBusinessPanel() {
         const gross = parseFloat(item.gross_total) || 0;
         const safeDelta = Math.max(0, Math.min(qty - already, parseInt(deltaQty, 10) || 0));
         if (safeDelta <= 0) return 0;
-        const prevCum = Math.round((gross * already / qty) * 100) / 100;
-        const nextCum = (already + safeDelta >= qty)
-            ? Math.round(gross * 100) / 100
-            : Math.round((gross * (already + safeDelta) / qty) * 100) / 100;
-        return Math.max(0, Math.round((nextCum - prevCum) * 100) / 100);
+        // Postgres rounds the cumulative refund in cents before subtracting
+        // earlier refunds. Do the same without fractional floating-point ties.
+        const grossCents = BigInt(Math.max(0, Math.round(gross * 100)));
+        const units = BigInt(qty);
+        const cumulative = count => (2n * grossCents * BigInt(count) + units) / (2n * units);
+        return Number(cumulative(already + safeDelta) - cumulative(already)) / 100;
     }
 
     let lockedReceiptsMinHeight = 0;
@@ -783,8 +787,6 @@ async function initBusinessPanel() {
         get receiptsTotalMatched() { return receiptsTotalMatched; },
         get isExportingReceipts() { return isExportingReceipts; },
         set isExportingReceipts(value) { isExportingReceipts = value; },
-        get receiptFilter() { return receiptFilter; },
-        get receiptSearchQuery() { return receiptSearchQuery; },
         get issuingClose() { return issuingClose; },
         set issuingClose(value) { issuingClose = value; },
         get guardVisible() { return guardVisible; },
@@ -807,15 +809,15 @@ async function initBusinessPanel() {
     };
 
     const analyticsPanel = lazyPanel(
-        () => import('./business-analytics.js?v=202612241524'),
+        () => import('./business-analytics.js?v=202612241948'),
         () => ({
             panelState, getAnalyticsRefDate, activeAnalytics, getActiveAnalyticsReceipts,
-            isReceiptClosed, getNetReceiptRevenue, bizLang, bizT, navigateAnalyticsOffset,
+            isReceiptClosed, getNetReceiptRevenue, calcLineRefundAmount, bizLang, bizT, navigateAnalyticsOffset,
         })
     );
 
     const settingsPanel = lazyPanel(
-        () => import('./business-settings.js?v=202612241524'),
+        () => import('./business-settings.js?v=202612241948'),
         () => ({
             panelState, syncBodyModalLock, client, bizLang, bizT, updateShopInfo, wireClearButton,
             renderVatPresetChips,
@@ -823,14 +825,14 @@ async function initBusinessPanel() {
     );
 
     const integrationsPanel = lazyPanel(
-        () => import('./business-integrations.js?v=202612241524'),
+        () => import('./business-integrations.js?v=202612241948'),
         () => ({
             panelState, syncBodyModalLock, client, bizLang,
         })
     );
 
     const catalogPanel = lazyPanel(
-        () => import('./business-catalog.js?v=202612241524'),
+        () => import('./business-catalog.js?v=202612241948'),
         () => ({
             panelState, syncBodyModalLock, fmtMoney, renderItemCategoryOptions, isPricesInclVat,
             bizLang, bizT, catalogPickerModal, getCategoryIconClass, renderCatalogWidget,
@@ -840,7 +842,7 @@ async function initBusinessPanel() {
     );
 
     const refundsPanel = lazyPanel(
-        () => import('./business-refunds.js?v=202612241524'),
+        () => import('./business-refunds.js?v=202612241948'),
         () => ({
             panelState, syncBodyModalLock, getLifecycleStatus, isReceiptClosed, getVoidRemainingHours,
             calcLineRefundAmount, user, client, stats, list, generateIssueIdempotencyKey,
@@ -848,17 +850,19 @@ async function initBusinessPanel() {
         })
     );
 
-    const loadXlsxExport = () => import('./xlsx-export.js?v=202612241524');
+    const loadXlsxExport = () => import('./xlsx-export.js?v=202612241948');
     const exportsPanel = lazyPanel(
-        () => import('./business-exports.js?v=202612241524'),
+        () => import('./business-exports.js?v=202612241948'),
         () => ({
             panelState, formatPaymentMethodLabel, getLifecycleStatus, getNetReceiptRevenue,
-            updateExportMenuState, setExportMenuOpen, fetchReceiptsPage, toSafeIsoDate, loadXlsxExport,
+            updateExportMenuState, setExportMenuOpen, fetchReceiptsPage, currentReceiptPageFilters,
+            hasCurrentReceiptPage: () => !receiptPageRefreshing && renderedReceiptsQueryKey === getReceiptsCacheKey(currentShop?.id),
+            toSafeIsoDate, loadXlsxExport,
         })
     );
 
     const cashierPanel = lazyPanel(
-        () => import('./business-cashier.js?v=202612241524'),
+        () => import('./business-cashier.js?v=202612241948'),
         () => ({
             panelState, syncBodyModalLock, formatPaymentMethodLabel, client, forms, modal, itemsList,
             guardEl, emailInput, emailGroup, phoneCountrySelect, phoneInput, modalBody, successScreen,
@@ -922,6 +926,7 @@ async function initBusinessPanel() {
         cancelBtn: document.getElementById('cancel-receipt-modal')
     };
     const itemsList = document.getElementById('receipt-items-list');
+    const catalogLinePrices = new WeakMap();
     const itemTemplate = document.getElementById('receipt-item-template');
     const addItemBtn = document.getElementById('add-item-row-btn');
     const totalPreviewEl = document.getElementById('receipt-total-preview-value');
@@ -1160,6 +1165,7 @@ async function initBusinessPanel() {
         const items = Array.from(itemsList.querySelectorAll('[data-item-row]'), row => {
             const field = name => row.querySelector('[data-field="' + name + '"]')?.value ?? '';
             const days = field('warranty_unit') === 'days';
+            const catalogPrice = getCatalogLinePrice(row);
             return {
                 item_name: field('item_name'), item_kind: field('item_kind') || 'product',
                 serial_number: field('serial_number'), qty: field('qty'), price: field('price'),
@@ -1167,6 +1173,7 @@ async function initBusinessPanel() {
                 warranty_unit: days ? 'days' : 'months',
                 warranty_months: days ? '' : field('warranty_months'),
                 warranty_days: days ? field('warranty_months') : '',
+                ...(catalogPrice ? { catalog_price: catalogPrice } : {}),
             };
         });
         return {
@@ -1284,6 +1291,7 @@ async function initBusinessPanel() {
                 row.querySelector('[data-field="qty"]').value = it.qty ?? 1;
                 row.querySelector('[data-field="price"]').value = it.price ?? '';
                 row.querySelector('[data-field="vat_rate"]').value = it.vat_rate ?? '';
+                if (it.catalog_price) catalogLinePrices.set(row, it.catalog_price);
                 const wDays = Math.trunc(Number(it.warranty_days) || 0);
                 const wMonths = it.warranty_months ?? '';
                 if (it.warranty_unit === 'days' || wDays > 0) {
@@ -1470,6 +1478,27 @@ async function initBusinessPanel() {
         return Boolean(pricesInclVatCheckbox?.checked);
     }
 
+    function getCatalogLinePrice(row) {
+        const source = catalogLinePrices.get(row);
+        if (!source || !Number.isFinite(source.price) || source.price < 0 ||
+            typeof source.inclusive !== 'boolean') return null;
+        const price = row.querySelector('[data-field="price"]')?.value;
+        const vat = Number(row.querySelector('[data-field="vat_rate"]')?.value);
+        return price === source.display && vat === source.vat ? source : null;
+    }
+
+    function displayCatalogLinePrice(row, price, vat, inclusive) {
+        let displayed = price;
+        if (vat > 0 && inclusive !== isPricesInclVat()) {
+            const factor = 1 + vat / 100;
+            const converted = inclusive ? price / factor : price * factor;
+            displayed = Math.round(converted * 10000) / 10000;
+        }
+        const display = String(displayed);
+        row.querySelector('[data-field="price"]').value = display;
+        catalogLinePrices.set(row, { price, vat, inclusive, display });
+    }
+
     function syncVatModeLabels() {
         if (!itemsList) return;
         const incl = isPricesInclVat();
@@ -1507,6 +1536,10 @@ async function initBusinessPanel() {
             localStorage.setItem(getVatModeStorageKey(), val);
             localStorage.setItem('valuon_biz_vat_incl:default', val);
         } catch (_) { /* ignore */ }
+        for (const row of itemsList?.querySelectorAll('[data-item-row]') || []) {
+            const source = getCatalogLinePrice(row);
+            if (source) displayCatalogLinePrice(row, source.price, source.vat, source.inclusive);
+        }
         syncVatModeLabels();
         updateTotalPreview();
     });
@@ -1557,11 +1590,12 @@ async function initBusinessPanel() {
             const rawQty = Number(row.querySelector('[data-field="qty"]').value);
             const qty = Number.isFinite(rawQty) && rawQty > 0 ? Math.floor(rawQty) : 0;
             const rawPrice = parseFloat(row.querySelector('[data-field="price"]').value);
-            const enteredPrice = Number.isFinite(rawPrice) && rawPrice > 0 ? rawPrice : 0;
+            const catalogPrice = getCatalogLinePrice(row);
+            const enteredPrice = catalogPrice?.price ?? (Number.isFinite(rawPrice) && rawPrice > 0 ? rawPrice : 0);
             let vatRate = parseFloat(row.querySelector('[data-field="vat_rate"]').value);
             if (isNaN(vatRate) || vatRate < 0) vatRate = 0;
             if (vatRate > 100) vatRate = 100;
-            const inclVat = isPricesInclVat();
+            const inclVat = catalogPrice?.inclusive ?? isPricesInclVat();
             const unitPrice = (inclVat && vatRate > 0 && enteredPrice > 0)
                 ? Math.round((enteredPrice / (1 + vatRate / 100)) * 10000) / 10000
                 : enteredPrice;
@@ -1855,6 +1889,7 @@ async function initBusinessPanel() {
         const itemName = row.querySelector('[data-field="item_name"]')?.value || '';
         const priceVal = row.querySelector('[data-field="price"]')?.value || '';
         const vatVal = row.querySelector('[data-field="vat_rate"]')?.value || '';
+        const catalogPrice = getCatalogLinePrice(row);
         const wUnit = row.querySelector('[data-field="warranty_unit"]')?.value === 'days' ? 'days' : 'months';
         const wVal = row.querySelector('[data-field="warranty_months"]')?.value || '';
         const discVal = row.querySelector('[data-field="discount"]')?.value || '';
@@ -1887,6 +1922,7 @@ async function initBusinessPanel() {
             if (pEl) pEl.value = priceVal;
             const vEl = newRow.querySelector('[data-field="vat_rate"]');
             if (vEl) vEl.value = vatVal;
+            if (catalogPrice) catalogLinePrices.set(newRow, catalogPrice);
             setRowWarrantyUnit(newRow, wUnit);
             const wEl = newRow.querySelector('[data-field="warranty_months"]');
             if (wEl) wEl.value = wVal;
@@ -2126,7 +2162,7 @@ async function initBusinessPanel() {
         const qtyRaw = qtyInput?.value.trim() || '';
         const qty = Number(qtyRaw);
         const priceRaw = priceInput?.value.trim() || '';
-        const price = Number(priceRaw);
+        const price = getCatalogLinePrice(row)?.price ?? Number(priceRaw);
         const vatRaw = vatInput?.value.trim() || '';
         const vat = vatRaw === '' ? 0 : Number(vatRaw);
         const discountRaw = discountInput?.value.trim() || '';
@@ -3263,7 +3299,7 @@ async function initBusinessPanel() {
         if (!shopId || !currentClient) {
             currentShopProducts = [];
             renderCatalogWidget();
-            return;
+            return false;
         }
         try {
             const allProducts = [];
@@ -3282,12 +3318,14 @@ async function initBusinessPanel() {
                 allProducts.push(...data);
                 if (data.length < PAGE_SIZE) break;
             }
+            if (currentShop?.id !== shopId) return false;
             currentShopProducts = allProducts;
+            renderCatalogWidget();
+            return true;
         } catch (err) {
             logError('biz:loadShopProducts', err);
-            currentShopProducts = [];
+            return false;
         }
-        renderCatalogWidget();
     }
 
     let recentUnfilteredReceipts = [];
@@ -3437,6 +3475,10 @@ async function initBusinessPanel() {
     openCatalogBtn?.addEventListener('click', openCatalogModal);
     bindPanelPreload(openCatalogBtn, catalogPanel);
 
+    function getProductVatRate(product) {
+        return Number(product.vat_rate ?? currentShop?.default_vat_rate) || 0;
+    }
+
     // --- Helper: apply a catalog/history product to a receipt row ---
     function fillReceiptItemRow(row, prod, qty = null) {
         if (!row || !prod) return;
@@ -3450,28 +3492,14 @@ async function initBusinessPanel() {
 
         if (nameEl) nameEl.value = prod.name || '';
         if (qty !== null && qtyEl) qtyEl.value = String(Math.max(1, qty));
-        if (priceEl) {
-            let displayPrice = prod.price;
-            const numPrice = parseFloat(displayPrice);
-            const vatNum = parseFloat(prod.vat_rate) || 0;
-            if (vatNum > 0 && Number.isFinite(numPrice)) {
-                const prodInclVat = prod._source === 'history' ? false : Boolean(prod.price_incl_vat);
-                const formInclVat = isPricesInclVat();
-                if (!prodInclVat && formInclVat) {
-                    displayPrice = round2(numPrice * (1 + vatNum / 100));
-                } else if (prodInclVat && !formInclVat) {
-                    displayPrice = round2(numPrice / (1 + vatNum / 100));
-                }
-            }
-            priceEl.value = displayPrice != null ? String(displayPrice) : '';
-        }
-        if (vatEl) {
-            if (prod.vat_rate != null) {
-                vatEl.value = String(prod.vat_rate);
-            } else {
-                const shopDefVat = Number(currentShop?.default_vat_rate);
-                vatEl.value = (Number.isFinite(shopDefVat) && shopDefVat > 0) ? String(shopDefVat) : '';
-            }
+        const vat = getProductVatRate(prod);
+        if (vatEl) vatEl.value = prod.vat_rate != null || vat > 0 ? String(vat) : '';
+        const price = Number(prod.price);
+        if (priceEl && prod.price != null && Number.isFinite(price)) {
+            displayCatalogLinePrice(row, price, vat, Boolean(prod.price_incl_vat));
+        } else if (priceEl) {
+            priceEl.value = '';
+            catalogLinePrices.delete(row);
         }
         if (warEl) {
             const pDays = Math.trunc(Number(prod.warranty_days) || 0);
@@ -3652,11 +3680,23 @@ async function initBusinessPanel() {
     });
 
     // --- Multi-Select Catalog Picker Modal inside Create Receipt ---
+    let pickerCatalogReady = false;
+    let pickerCatalogRequest = 0;
+    const pickerCatalogStatus = document.getElementById('catalog-picker-refresh-status');
+
+    function updatePickerCatalogStatus(key) {
+        if (!pickerCatalogStatus) return;
+        pickerCatalogStatus.classList.toggle('is-hidden', !key);
+        if (key) pickerCatalogStatus.dataset.i18n = key;
+        else delete pickerCatalogStatus.dataset.i18n;
+        pickerCatalogStatus.textContent = key ? window.t(key) : '';
+    }
+
     function updatePickerApplyButton() {
         if (!pickerApplyBtn || !pickerApplyLabel) return;
         let totalQty = 0;
         pickerQuantities.forEach(q => { totalQty += q; });
-        pickerApplyBtn.disabled = totalQty === 0;
+        pickerApplyBtn.disabled = !pickerCatalogReady || totalQty === 0;
         const t = bizT();
         const lang = bizLang();
         if (totalQty > 0) {
@@ -3773,6 +3813,25 @@ async function initBusinessPanel() {
         updatePickerApplyButton();
     }
 
+    async function refreshCatalogPicker() {
+        const request = ++pickerCatalogRequest;
+        const shopId = currentShop?.id;
+        const before = JSON.stringify(currentShopProducts);
+        pickerCatalogReady = false;
+        if (pickerListEl) pickerListEl.inert = true;
+        updatePickerCatalogStatus('ui_loading');
+        updatePickerApplyButton();
+
+        const loaded = shopId && await loadShopProducts(shopId);
+        if (request !== pickerCatalogRequest || currentShop?.id !== shopId) return false;
+        pickerCatalogReady = Boolean(loaded);
+        if (pickerListEl) pickerListEl.inert = !pickerCatalogReady;
+        updatePickerCatalogStatus(loaded ? '' : 'catalog_picker_refresh_failed');
+        if (loaded && JSON.stringify(currentShopProducts) !== before) renderCatalogPickerList({ animate: false });
+        else updatePickerApplyButton();
+        return pickerCatalogReady;
+    }
+
     function openCatalogPickerModal() {
         if (!catalogPickerModal) return;
         pickerSearchQuery = '';
@@ -3786,19 +3845,13 @@ async function initBusinessPanel() {
         catalogPickerModal.classList.remove('is-hidden');
         catalogPickerModal.setAttribute('aria-hidden', 'false');
         document.documentElement.classList.add('modal-open');
-        if (currentShop?.id) {
-            const prevIds = currentShopProducts.map(p => p.id).join(',');
-            loadShopProducts(currentShop.id).then(() => {
-                const nextIds = currentShopProducts.map(p => p.id).join(',');
-                if (nextIds !== prevIds && !catalogPickerModal.classList.contains('is-hidden')) {
-                    renderCatalogPickerList({ animate: false });
-                }
-            });
-        }
+        refreshCatalogPicker();
     }
 
     function closeCatalogPickerModal() {
         if (!catalogPickerModal || catalogPickerModal.classList.contains('is-hidden') || catalogPickerModal.classList.contains('closing')) return;
+        ++pickerCatalogRequest;
+        pickerCatalogReady = false;
         modal.el?.querySelector('.modal-content')?.classList.remove('is-stacked-behind');
         catalogPickerModal.classList.add('closing');
         setTimeout(() => {
@@ -3811,6 +3864,7 @@ async function initBusinessPanel() {
     }
 
     pickerListEl?.addEventListener('click', (e) => {
+        if (!pickerCatalogReady) return;
         const deltaBtn = e.target.closest('[data-picker-delta]');
         if (deltaBtn) {
             e.stopPropagation();
@@ -3833,33 +3887,42 @@ async function initBusinessPanel() {
         }
     });
 
-    pickerApplyBtn?.addEventListener('click', () => {
-        if (!itemsList || pickerQuantities.size === 0) return;
+    pickerApplyBtn?.addEventListener('click', async () => {
+        if (!pickerCatalogReady || !itemsList || pickerQuantities.size === 0) return;
+        const shown = new Map(currentShopProducts.filter(p => pickerQuantities.has(p.id)).map(p => [p.id, JSON.stringify(p)]));
+        if (!await refreshCatalogPicker()) return;
         const byId = new Map(currentShopProducts.map(p => [p.id, p]));
+        if ([...shown].some(([id, snapshot]) => JSON.stringify(byId.get(id)) !== snapshot)) {
+            for (const id of pickerQuantities.keys()) {
+                if (!byId.has(id)) pickerQuantities.delete(id);
+            }
+            renderCatalogPickerList({ animate: false });
+            updatePickerCatalogStatus('catalog_picker_products_updated');
+            return;
+        }
 
         pickerQuantities.forEach((addQty, id) => {
             const prod = byId.get(id);
             if (!prod || addQty <= 0) return;
 
-            const expectedPrice = (() => {
-                const numPrice = parseFloat(prod.price);
-                if (!Number.isFinite(numPrice)) return NaN;
-                const vatNum = parseFloat(prod.vat_rate) || 0;
-                if (vatNum > 0) {
-                    const prodInclVat = prod._source === 'history' ? false : Boolean(prod.price_incl_vat);
-                    const formInclVat = isPricesInclVat();
-                    if (!prodInclVat && formInclVat) return round2(numPrice * (1 + vatNum / 100));
-                    if (prodInclVat && !formInclVat) return round2(numPrice / (1 + vatNum / 100));
-                }
-                return numPrice;
-            })();
             const existingRows = [...itemsList.querySelectorAll('[data-item-row]')];
-            const matchRow = existingRows.find(r => {
-                const n = String(r.querySelector('[data-field="item_name"]')?.value || '').trim().toLowerCase();
-                const pr = parseFloat(r.querySelector('[data-field="price"]')?.value);
-                return n === String(prod.name || '').trim().toLowerCase()
-                    && Number.isFinite(pr) && Number.isFinite(expectedPrice) && Math.abs(pr - expectedPrice) < 0.005;
-            });
+            const warrantyDays = Math.max(0, Math.trunc(Number(prod.warranty_days) || 0));
+            const warrantyMonths = warrantyDays > 0 ? 0 : Math.max(0, Math.trunc(Number(prod.warranty_months) || 0));
+            const name = String(prod.name || '').trim().toLowerCase();
+            const itemKind = prod.item_kind === 'service' ? 'service' : 'product';
+            const matchIndex = readItemRows().findIndex(item =>
+                item.itemName.toLowerCase() === name &&
+                item.itemKind === itemKind &&
+                item.enteredPrice === Number(prod.price) &&
+                item.priceInclVat === Boolean(prod.price_incl_vat) &&
+                item.vatRate === getProductVatRate(prod) &&
+                item.warrantyDays === warrantyDays &&
+                item.warrantyMonths === warrantyMonths &&
+                item.category === (prod.category || '') &&
+                item.discount === 0 &&
+                !item.serialNumber
+            );
+            const matchRow = existingRows[matchIndex];
 
             if (matchRow) {
                 const qEl = matchRow.querySelector('[data-field="qty"]');

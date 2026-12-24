@@ -5,6 +5,7 @@ DECLARE
     shop uuid;
     receipt uuid;
     line uuid;
+    rounding_receipt uuid;
     page jsonb;
     second_page jsonb;
     first_result jsonb;
@@ -28,6 +29,25 @@ BEGIN
     ASSERT (SELECT refunded_qty FROM public.receipt_items WHERE id=line)=1;
     PERFORM public.api_refund_once(shop,auth.uid(),receipt,'return',request,'wc:2');
     ASSERT (SELECT refunded_qty FROM public.receipt_items WHERE id=line)=2;
+    -- Refunds of prior-month sales count on the actual event date.
+    page := public.get_shop_analytics_at(shop,'month','UTC',0);
+    ASSERT (page#>>'{insights,refunded_total}')::numeric=20;
+    ASSERT (page#>>'{insights,refunded_count}')::int=1;
+    ASSERT (page#>>ARRAY['refund_buckets',to_char(now() AT TIME ZONE 'UTC','YYYY-MM-DD')])::numeric=20;
+    ASSERT page->'prev_refund_buckets'='{}'::jsonb;
+    page := public.get_shop_analytics_at(shop,'month','UTC',-2);
+    ASSERT (page#>>'{insights,refunded_total}')::numeric=0;
+    ASSERT page->'refund_buckets'='{}'::jsonb;
+
+    INSERT INTO public.business_receipts(shop_id,net_total,vat_amount,gross_total,purchase_date)
+    VALUES(shop,.29,0,.29,now()) RETURNING id INTO rounding_receipt;
+    INSERT INTO public.receipt_items(receipt_id,item_name,qty,unit_price,net_total,vat_amount,gross_total)
+    VALUES(rounding_receipt,'Fractional line',2,.145,.29,0,.29) RETURNING id INTO line;
+    request := jsonb_build_array(jsonb_build_object('item_id',line,'qty',1));
+    PERFORM public.api_refund_once(shop,auth.uid(),rounding_receipt,'return',request,'wc:rounding');
+    page := public.get_shop_analytics_at(shop,'month','UTC',0);
+    ASSERT (page#>>'{insights,top_items,0,revenue}')::numeric=.14;
+    ASSERT (page#>>'{insights,refunded_total}')::numeric=20.15;
     INSERT INTO public.receipts(user_id,file_path,file_url,receipt_name,amount,created_at)
     SELECT auth.uid(),'demo','demo','Example '||n,5,now() FROM generate_series(1,43) n;
     SET LOCAL ROLE authenticated;

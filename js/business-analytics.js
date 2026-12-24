@@ -1,9 +1,9 @@
-import { escapeHtml, logError } from './security.js?v=202612241524';
-import { haptic } from './ui-effects.js?v=202612241524';
+import { escapeHtml, logError } from './security.js?v=202612241948';
+import { haptic } from './ui-effects.js?v=202612241948';
 
 export function createPanel({
     panelState, getAnalyticsRefDate, activeAnalytics, getActiveAnalyticsReceipts, isReceiptClosed,
-    getNetReceiptRevenue, bizLang, bizT, navigateAnalyticsOffset,
+    getNetReceiptRevenue, calcLineRefundAmount, bizLang, bizT, navigateAnalyticsOffset,
 }) {
     let receiptsChartInstance = null;
     let revenueChartInstance = null;
@@ -675,7 +675,7 @@ export function createPanel({
         updateChangeBadge('change-revenue', aggregated.change);
     }
 
-    function aggregateRefundsDualPeriod(receipts, period) {
+    function aggregateRefundsDualPeriod(period, serverAnalytics) {
         const lang = (window.getValuonLang ? window.getValuonLang() : 'en');
         const now = getAnalyticsRefDate(period, panelState.chartPeriodOffset);
         const cal = getCalendarPeriod(period, now);
@@ -687,48 +687,33 @@ export function createPanel({
         const prev = isYear
             ? buildMonthMap(now.getFullYear() - 1, lang)
             : buildDayMap(cal.previousStart, cal.previousEnd, lang);
+        const currentBuckets = serverAnalytics?.refund_buckets;
+        const previousBuckets = serverAnalytics?.prev_refund_buckets;
+        const available = Boolean(currentBuckets && previousBuckets);
 
-        const bucketMode = isYear ? 'month' : 'day';
-        const fillRefunds = (list, groups, daysMap) => {
-            (list || []).forEach((r) => {
-                if (!r) return;
-                const status = String(r.status || '').toLowerCase();
-                let refAmt = parseFloat(r.refunded_amount);
-                if (!Number.isFinite(refAmt) || refAmt <= 0) {
-                    if (status === 'refunded') refAmt = parseFloat(r.gross_total) || 0;
-                    else return;
-                }
-                const rawDate = r.status_changed_at || r.purchase_date || r.created_at;
-                if (!rawDate) return;
-                const d = new Date(rawDate);
-                if (Number.isNaN(d.getTime())) return;
-                const key = bucketMode === 'month'
-                    ? `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
-                    : `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-                const target = groups[key] || (daysMap && daysMap[key]);
-                if (target) {
-                    target.total = (Number(target.total) || 0) + refAmt;
-                    target.count = (Number(target.count) || 0) + 1;
-                }
-            });
+        const fill = (buckets, { groups }) => {
+            for (const [key, total] of Object.entries(buckets || {})) {
+                const target = groups[key];
+                if (target) target.total = Number(total) || 0;
+            }
         };
-
-        fillRefunds(receipts, cur.groups, cur.daysMap);
-        fillRefunds(receipts, prev.groups, prev.daysMap);
+        fill(currentBuckets, cur);
+        fill(previousBuckets, prev);
 
         const curSeries = extractSeries(cur.groups, 'revenue');
         const prevSeries = extractSeries(prev.groups, 'revenue');
-        const curSum = curSeries.data.reduce((s, v) => s + (Number(v) || 0), 0);
-        const prevSum = prevSeries.data.reduce((s, v) => s + (Number(v) || 0), 0);
+        const curSum = curSeries.data.reduce((sum, total) => sum + total, 0);
+        const prevSum = prevSeries.data.reduce((sum, total) => sum + total, 0);
         const abs = curSum - prevSum;
-        const pct = prevSum > 0 ? ((curSum - prevSum) / prevSum) * 100 : (curSum > 0 ? 100 : 0);
+        const pct = prevSum > 0 ? (abs / prevSum) * 100 : (curSum > 0 ? 100 : 0);
 
         return {
+            available,
             labels: curSeries.labels,
             data: curSeries.data,
-            prevData: prevSeries.data.some((v) => v > 0) ? prevSeries.data : null,
+            prevData: prevSeries.data.some(value => value > 0) ? prevSeries.data : null,
             total: curSum,
-            change: { absolute: parseFloat(abs.toFixed(2)), percent: parseFloat(pct.toFixed(1)) },
+            change: { absolute: Number(abs.toFixed(2)), percent: Number(pct.toFixed(1)) },
         };
     }
 
@@ -736,13 +721,13 @@ export function createPanel({
         const list = getActiveAnalyticsReceipts(period);
         const rev = aggregateDualPeriod('revenue', list, period);
         const cnt = aggregateDualPeriod('count', list, period);
-        const ref = aggregateRefundsDualPeriod(list, period);
+        const serverAnalytics = activeAnalytics(period);
+        const ref = aggregateRefundsDualPeriod(period, serverAnalytics);
 
         const revSum = rev.data.reduce((s, v) => s + (Number(v) || 0), 0);
         const cntSum = cnt.data.reduce((s, v) => s + (Number(v) || 0), 0);
         const avgTotal = cntSum > 0 ? revSum / cntSum : 0;
 
-        const serverAnalytics = activeAnalytics(period);
         const prevRevData = Array.isArray(rev.prevData) ? rev.prevData : [];
         const prevCntData = Array.isArray(cnt.prevData) ? cnt.prevData : [];
         const prevRevSum = (serverAnalytics && typeof serverAnalytics.prev_total === 'number')
@@ -813,7 +798,7 @@ export function createPanel({
         setKpi('revenue', fmt(metrics.revenue.total), metrics.revenue.change, false);
         setKpi('count', String(Math.round(metrics.count.total)), metrics.count.change, false);
         setKpi('avg', fmt(metrics.avg.total), metrics.avg.change, false);
-        setKpi('refunds', fmt(metrics.refunds.total), metrics.refunds.change, true);
+        setKpi('refunds', metrics.refunds.available ? fmt(metrics.refunds.total) : '—', metrics.refunds.change, true);
     }
 
     function renderUnifiedAnalyticsChart(period) {
@@ -1005,7 +990,9 @@ export function createPanel({
         };
         const unknownReg = t.insight_register_unknown || (lang === 'ru' ? 'Без кассы' : 'Unassigned');
 
-        const serverInsights = activeAnalytics(period)?.insights;
+        const serverAnalytics = activeAnalytics(period);
+        const serverInsights = serverAnalytics?.insights;
+        const refundBuckets = serverAnalytics?.refund_buckets;
 
         let periodCount = 0;
         let grossIssued = 0;
@@ -1019,8 +1006,10 @@ export function createPanel({
         if (serverInsights && typeof serverInsights === 'object') {
             periodCount = Number(serverInsights.period_count) || 0;
             grossIssued = Number(serverInsights.gross_issued) || 0;
-            refundedTotal = Number(serverInsights.refunded_total) || 0;
-            refundedCount = Number(serverInsights.refunded_count) || 0;
+            if (refundBuckets) {
+                refundedTotal = Number(serverInsights.refunded_total) || 0;
+                refundedCount = Number(serverInsights.refunded_count) || 0;
+            }
 
             topItems = (Array.isArray(serverInsights.top_items) ? serverInsights.top_items : [])
                 .map((it) => ({
@@ -1064,21 +1053,7 @@ export function createPanel({
             });
             periodCount = periodReceipts.length;
 
-            periodReceipts.forEach((r) => {
-                const gross = parseFloat(r.gross_total) || 0;
-                grossIssued += gross;
-                const lc = String(r.lifecycle_status || 'active');
-                if (lc === 'voided' || lc === 'refunded') {
-                    refundedTotal += gross;
-                    refundedCount++;
-                } else if (lc === 'partially_refunded') {
-                    const refAmt = Math.min(gross, Math.max(0, parseFloat(r.refunded_amount) || 0));
-                    if (refAmt > 0) {
-                        refundedTotal += refAmt;
-                        refundedCount++;
-                    }
-                }
-            });
+            grossIssued = periodReceipts.reduce((sum, receipt) => sum + (Number(receipt.gross_total) || 0), 0);
 
             const activeReceipts = periodReceipts.filter((r) => !isReceiptClosed(r));
 
@@ -1092,8 +1067,7 @@ export function createPanel({
                     const refQty = Math.max(0, parseInt(it.refunded_qty, 10) || 0);
                     const netQty = Math.max(0, origQty - refQty);
                     if (netQty <= 0) return;
-                    const origGross = parseFloat(it.gross_total) || 0;
-                    const netGross = refQty > 0 ? origGross * (netQty / origQty) : origGross;
+                    const netGross = calcLineRefundAmount(it, netQty);
                     const key = name.toLowerCase();
                     const prev = itemsMap.get(key) || { name, qty: 0, revenue: 0, isService: it.item_kind === 'service' };
                     prev.qty += netQty;
@@ -1135,9 +1109,10 @@ export function createPanel({
         }
 
         // 1. Refund rate & total refunded/voided
-        const refundPct = grossIssued > 0 ? Math.min(100, (refundedTotal / grossIssued) * 100) : 0;
+        const periodRefunds = Object.values(refundBuckets || {}).reduce((sum, total) => sum + Number(total), 0);
+        const refundPct = grossIssued > 0 ? (periodRefunds / grossIssued) * 100 : 0;
         if (refundPill) {
-            if (periodCount === 0) {
+            if (!refundBuckets || periodCount === 0 || grossIssued <= 0) {
                 refundPill.textContent = '—';
                 refundPill.className = 'insight-refund-pill';
             } else {

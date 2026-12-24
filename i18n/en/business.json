@@ -292,6 +292,8 @@
     "catalog_picker_apply": "Add to receipt",
     "catalog_picker_apply_count": "Add to receipt ({n})",
     "catalog_picker_empty": "Add products to your catalog to pick them in one tap.",
+    "catalog_picker_refresh_failed": "Could not refresh the catalog. Close it and open it again to retry.",
+    "catalog_picker_products_updated": "The catalog changed. Review the current selection before adding it.",
     "catalog_picker_manage_btn": "Open Catalog",
     "ac_source_catalog": "Catalog",
     "ac_source_history": "Past receipts",

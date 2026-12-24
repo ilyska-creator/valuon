@@ -292,6 +292,8 @@
     "catalog_picker_apply": "Zum Beleg hinzufügen",
     "catalog_picker_apply_count": "Zum Beleg hinzufügen ({n})",
     "catalog_picker_empty": "Fügen Sie Produkte zu Ihrem Katalog hinzu, um sie mit einem Klick auszuwählen.",
+    "catalog_picker_refresh_failed": "Der Katalog konnte nicht aktualisiert werden. Schließe ihn und öffne ihn erneut.",
+    "catalog_picker_products_updated": "Der Katalog wurde aktualisiert. Prüfe die Auswahl vor dem Hinzufügen.",
     "catalog_picker_manage_btn": "Katalog öffnen",
     "ac_source_catalog": "Katalog",
     "ac_source_history": "Frühere Belege",

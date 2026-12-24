@@ -292,6 +292,8 @@
     "catalog_picker_apply": "Lisa kviitungile",
     "catalog_picker_apply_count": "Lisa kviitungile ({n})",
     "catalog_picker_empty": "Lisa tooted kataloogi, et valida need ühe puudutusega.",
+    "catalog_picker_refresh_failed": "Kataloogi ei saanud värskendada. Sulge see ja ava uuesti.",
+    "catalog_picker_products_updated": "Kataloog muutus. Kontrolli valikut enne lisamist.",
     "catalog_picker_manage_btn": "Ava kataloog",
     "ac_source_catalog": "Kataloog",
     "ac_source_history": "Varasemad kviitungid",

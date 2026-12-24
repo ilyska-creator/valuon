@@ -1,9 +1,10 @@
-import { logError } from './security.js?v=202612241524';
-import { formatPhoneDisplay } from './phone-utils.js?v=202612241524';
+import { logError } from './security.js?v=202612241948';
+import { formatPhoneDisplay } from './phone-utils.js?v=202612241948';
 
 export function createPanel({
     panelState, formatPaymentMethodLabel, getLifecycleStatus, getNetReceiptRevenue,
-    updateExportMenuState, setExportMenuOpen, fetchReceiptsPage, toSafeIsoDate, loadXlsxExport,
+    updateExportMenuState, setExportMenuOpen, fetchReceiptsPage, currentReceiptPageFilters,
+    hasCurrentReceiptPage, toSafeIsoDate, loadXlsxExport,
 }) {
     function sanitizeCsvCell(value) {
         let str = value == null ? '' : String(value);
@@ -132,8 +133,8 @@ export function createPanel({
                         ? Math.round(parseFloat(it.net_total) * 100) / 100
                         : Math.max(0, Math.round((lineGross - lineVat) * 100) / 100);
                     const unitPrice = it.unit_price != null && Number.isFinite(parseFloat(it.unit_price))
-                        ? Math.round(parseFloat(it.unit_price) * 100) / 100
-                        : Math.round((lineGross / qty) * 100) / 100;
+                        ? parseFloat(it.unit_price)
+                        : lineGross / qty;
                     const vatRate = it.vat_rate != null && Number.isFinite(parseFloat(it.vat_rate))
                         ? parseFloat(it.vat_rate)
                         : 0;
@@ -207,7 +208,7 @@ export function createPanel({
                         { header: t.xlsx_item_col_category || (currentLang !== 'ru' ? 'Category' : 'Категория'), minWidth: 16 },
                         { header: t.xlsx_item_col_qty || 'Qty', type: 'int', minWidth: 10 },
                         { header: t.xlsx_item_col_refunded_qty || 'Refunded Qty', type: 'int', minWidth: 14 },
-                        { header: t.xlsx_item_col_unit_price || 'Unit Price', type: 'money', minWidth: 13 },
+                        { header: t.xlsx_item_col_unit_price || 'Unit Price', type: 'number', minWidth: 13 },
                         { header: t.xlsx_item_col_discount_rate || (currentLang !== 'ru' ? 'Discount %' : 'Скидка %'), type: 'number', minWidth: 12 },
                         { header: t.xlsx_item_col_vat_rate || 'VAT %', type: 'number', minWidth: 10 },
                         { header: t.csv_col_net || 'Net', type: 'money', minWidth: 13 },
@@ -337,25 +338,20 @@ export function createPanel({
     }
 
     async function fetchAllReceiptsForExport() {
-        if (!panelState.currentClient || !panelState.currentShop?.id) return [];
-        if (panelState.currentReceiptsList.length >= panelState.receiptsTotalMatched) {
-            return panelState.currentReceiptsList.slice();
+        const { currentClient, currentShop, currentReceiptsList, receiptsTotalMatched } = panelState;
+        if (!currentClient || !currentShop?.id) return [];
+        const shopId = currentShop.id;
+        const filters = currentReceiptPageFilters();
+        if (hasCurrentReceiptPage() && currentReceiptsList.length >= receiptsTotalMatched) {
+            return currentReceiptsList.slice();
         }
-        const BATCH = 1000;
+        const BATCH = 100;
         const MAX_ROWS = 50000;
         const all = [];
-        let offset = 0;
-        while (offset < MAX_ROWS) {
-            const { rows } = await fetchReceiptsPage(panelState.currentClient, panelState.currentShop.id, {
-                offset,
-                limit: BATCH,
-                filter: panelState.receiptFilter,
-                search: panelState.receiptSearchQuery,
-            });
-            if (!rows.length) break;
+        for (let offset = 0; offset < MAX_ROWS; offset += BATCH) {
+            const { rows, total } = await fetchReceiptsPage(currentClient, shopId, { ...filters, offset, limit: BATCH });
             all.push(...rows);
-            if (rows.length < BATCH) break;
-            offset += BATCH;
+            if (rows.length < BATCH || offset + rows.length >= total) break;
         }
         return all;
     }

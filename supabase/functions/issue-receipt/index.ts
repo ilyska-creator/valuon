@@ -7,6 +7,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 import { buildCorsHeaders } from "../_shared/cors.ts";
 import { buildSignaturePayloadV2 } from "../_shared/receipt-signature.ts";
 import { sendReceiptEmailWithQuota } from "../_shared/receipt-email.ts";
+import { round2 } from "../_shared/receipt-money.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY")!;
@@ -344,7 +345,6 @@ Deno.serve(async (req: Request) => {
     posSerial = term.serial_number;
   }
 
-  const round2 = (v: number): number => Math.round((v + Number.EPSILON) * 100) / 100;
 
   const computedItems = items.map((it, index) => {
     const qty = Number(it.qty);

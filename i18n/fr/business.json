@@ -292,6 +292,8 @@
     "catalog_picker_apply": "Ajouter au reçu",
     "catalog_picker_apply_count": "Ajouter au reçu ({n})",
     "catalog_picker_empty": "Ajoutez des produits à votre catalogue pour les sélectionner en un clic.",
+    "catalog_picker_refresh_failed": "Le catalogue n’a pas pu être actualisé. Fermez-le et rouvrez-le.",
+    "catalog_picker_products_updated": "Le catalogue a changé. Vérifiez la sélection avant de l’ajouter.",
     "catalog_picker_manage_btn": "Ouvrir le catalogue",
     "ac_source_catalog": "Catalogue",
     "ac_source_history": "Reçus passés",

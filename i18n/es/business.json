@@ -292,6 +292,8 @@
     "catalog_picker_apply": "Añadir al recibo",
     "catalog_picker_apply_count": "Añadir al recibo ({n})",
     "catalog_picker_empty": "Añade productos a tu catálogo para seleccionarlos con un toque.",
+    "catalog_picker_refresh_failed": "No se pudo actualizar el catálogo. Ciérralo y vuelve a abrirlo.",
+    "catalog_picker_products_updated": "El catálogo cambió. Revisa la selección antes de añadirla.",
     "catalog_picker_manage_btn": "Abrir catálogo",
     "ac_source_catalog": "Catálogo",
     "ac_source_history": "Recibos anteriores",

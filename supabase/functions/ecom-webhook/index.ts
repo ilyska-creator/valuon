@@ -13,6 +13,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 import { buildSignaturePayloadV2 } from "../_shared/receipt-signature.ts";
 import { extractClientIp } from "../_shared/ip.ts";
 import { sendReceiptEmailWithQuota } from "../_shared/receipt-email.ts";
+import { round2 } from "../_shared/receipt-money.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -29,10 +30,6 @@ function json(body: unknown, status = 200): Response {
       "Cache-Control": "no-store",
     },
   });
-}
-
-function round2(v: number): number {
-  return Math.round((v + Number.EPSILON) * 100) / 100;
 }
 
 function arrayBufferToBase64(buffer: ArrayBuffer): string {

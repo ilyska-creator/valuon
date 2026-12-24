@@ -292,6 +292,8 @@
     "catalog_picker_apply": "Добавить в чек",
     "catalog_picker_apply_count": "Добавить в чек ({n})",
     "catalog_picker_empty": "Добавьте товары в каталог, чтобы выбирать их в одно касание.",
+    "catalog_picker_refresh_failed": "Не удалось обновить каталог. Закройте и откройте его снова.",
+    "catalog_picker_products_updated": "Каталог изменился. Проверьте позиции перед добавлением.",
     "catalog_picker_manage_btn": "Открыть каталог",
     "ac_source_catalog": "Каталог",
     "ac_source_history": "Из чеков",

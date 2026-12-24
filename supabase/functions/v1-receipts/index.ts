@@ -14,6 +14,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 import { buildSignaturePayloadV2 } from "../_shared/receipt-signature.ts";
 import { extractClientIp } from "../_shared/ip.ts";
 import { sendReceiptEmailWithQuota } from "../_shared/receipt-email.ts";
+import { round2 } from "../_shared/receipt-money.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -584,7 +585,6 @@ Deno.serve(async (req: Request) => {
     posSerial = String(term.serial_number);
   }
 
-  const round2 = (v: number): number => Math.round((v + Number.EPSILON) * 100) / 100;
 
   const computedItems = items.map((rawIt, index) => {
     const it = rawIt as Record<string, unknown>;

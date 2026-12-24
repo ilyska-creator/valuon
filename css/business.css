@@ -12648,3 +12648,9 @@ mark.search-hit {
     color: var(--text-muted);
     font-size: 0.875rem;
 }
+
+.catalog-picker-refresh-status {
+    margin: 0.4rem 1rem;
+    color: var(--text-muted);
+    font-size: 0.84rem;
+}
