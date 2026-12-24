@@ -126,7 +126,9 @@ export function formatPushNotification(
         fr: { title: `Nouveau reçu ${receiptNum}`.trim(), body: `${shop} a émis un reçu de ${amt}.` },
         es: { title: `Nuevo recibo ${receiptNum}`.trim(), body: `${shop} emitió un recibo por ${amt}.` },
       };
-      return { ...map[lang], url: '/dashboard#view-receipts' };
+      const id = typeof p.receipt_id === 'string' ? p.receipt_id : '';
+      const query = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id) ? `?highlight=${id}` : '';
+      return { ...map[lang], url: `/dashboard${query}#view-receipts` };
     }
     case 'receipt_claimed': {
       const amt = fmtAmt(p.gross_total);

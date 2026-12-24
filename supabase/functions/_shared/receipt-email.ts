@@ -431,20 +431,31 @@ async function fetchWithTimeout(url: string, init: RequestInit): Promise<Respons
   }
 }
 
+type DeliveryStatus = "accepted" | "rejected" | "unknown";
+
+function failedBeforeConnecting(error: unknown): boolean {
+  if (!(error instanceof Error)) return false;
+  const cause = error.cause as { code?: string; message?: string } | undefined;
+  return /^(ENOTFOUND|EAI_AGAIN|ECONNREFUSED|UND_ERR_CONNECT_TIMEOUT)$/.test(cause?.code || "")
+    || /\b(dns error|tcp connect error)\b/i.test(cause?.message || error.message);
+}
+
 async function sendViaResend(
   apiKey: string,
+  idempotencyKey: string,
   fromRaw: string,
   replyTo: string,
   toEmail: string,
   subject: string,
   html: string,
   text: string,
-): Promise<boolean> {
-  const res = await fetchWithTimeout("https://api.resend.com/emails", {
+): Promise<DeliveryStatus> {
+  const request = {
     method: "POST",
     headers: {
       "Authorization": `Bearer ${apiKey}`,
       "Content-Type": "application/json",
+      "Idempotency-Key": idempotencyKey,
     },
     body: JSON.stringify({
       from: fromRaw,
@@ -454,13 +465,24 @@ async function sendViaResend(
       html,
       text,
     }),
-  });
-  if (!res.ok) {
-    const errText = await res.text().catch(() => "");
-    console.warn("[receipt-email] Resend failed:", res.status, errText.slice(0, 200));
-    return false;
+  };
+
+  let uncertain = false;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const res = await fetchWithTimeout("https://api.resend.com/emails", request);
+      if (res.ok) return "accepted";
+      await res.body?.cancel().catch(() => {});
+      console.warn("[receipt-email] Resend failed:", res.status);
+      // A 409 may mean the idempotent request is still in progress.
+      if (!uncertain && ![408, 409, 502, 504].includes(res.status)) return "rejected";
+    } catch (error) {
+      console.warn("[receipt-email] Resend transport error:", error instanceof Error ? error.name : "unknown");
+      if (!uncertain && failedBeforeConnecting(error)) return "rejected";
+    }
+    uncertain = true;
   }
-  return true;
+  return "unknown";
 }
 
 async function sendViaBrevo(
@@ -565,44 +587,50 @@ export async function sendReceiptEmailWithQuota(
   }
 
   const { subject, html, text } = buildEmailContent(params, Boolean(shopReplyTo));
-  let sent = false;
+  let status: DeliveryStatus = "rejected";
   let provider: "resend" | "brevo" | null = null;
+  let brevoAttempted = false;
 
-  try {
-    if (resendKey) {
-      const ok = await sendViaResend(resendKey, from.raw, replyTo, toEmail, subject, html, text);
-      if (ok) {
-        sent = true;
-        provider = "resend";
-      }
-    }
-
-    if (!sent && brevoKey && brevoGlobalUsed < brevoGlobalCap) {
-      const ok = await sendViaBrevo(brevoKey, from, replyTo, toEmail, subject, html, text);
-      if (ok) {
-        sent = true;
-        provider = "brevo";
-      }
-    }
-  } catch (err) {
-    console.error("[receipt-email] delivery error:", err);
+  if (resendKey) {
+    status = await sendViaResend(
+      resendKey, `receipt-email/${params.shopId}/${params.receiptNumber}`,
+      from.raw, replyTo, toEmail, subject, html, text,
+    );
+    if (status === "accepted") provider = "resend";
   }
 
+  if (status === "rejected" && brevoKey && brevoGlobalUsed < brevoGlobalCap) {
+    brevoAttempted = true;
+    try {
+      const accepted = await sendViaBrevo(brevoKey, from, replyTo, toEmail, subject, html, text);
+      if (accepted) {
+        status = "accepted";
+        provider = "brevo";
+      }
+    } catch (error) {
+      console.warn("[receipt-email] Brevo transport error:", error instanceof Error ? error.name : "unknown");
+      if (!failedBeforeConnecting(error)) status = "unknown";
+    }
+  }
+
+  const sent = status === "accepted";
+  // Keep the reservation when a provider might already have accepted the email.
+  const countTowardsQuota = status !== "rejected";
   try {
     await serviceClient.rpc("finalize_receipt_email_usage", {
       p_shop_id: params.shopId,
-      p_succeeded: sent,
-      p_used_brevo: provider === "brevo",
+      p_succeeded: countTowardsQuota,
+      p_used_brevo: brevoAttempted && countTowardsQuota,
     });
   } catch (err) {
     console.error("[receipt-email] finalize quota error:", err);
   }
 
-  const finalUsed = sent ? quotaUsed : Math.max(0, quotaUsed - 1);
+  const finalUsed = countTowardsQuota ? quotaUsed : Math.max(0, quotaUsed - 1);
   return {
     sent,
     provider,
-    reason: sent ? undefined : "delivery_failed",
+    reason: sent ? undefined : status === "unknown" ? "delivery_unknown" : "delivery_failed",
     quota: { used: finalUsed, limit: quotaLimit },
   };
 }

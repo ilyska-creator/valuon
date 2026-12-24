@@ -2658,6 +2658,10 @@ html:not([data-theme="dark"]) .warranty-chip {
     margin-top: 0.35rem;
 }
 
+#issue-receipt-unknown {
+    max-height: none;
+}
+
 .input-group.is-invalid input,
 .input-group.is-invalid select {
     border-color: var(--error);
@@ -6171,6 +6175,12 @@ mark.search-hit {
 [data-theme="dark"] .email-quota-pill.is-limit {
     background: rgba(239, 68, 68, 0.18);
     color: #fca5a5;
+}
+
+.receipt-success-email-warning {
+    margin: 0.4rem 0;
+    font-size: 0.84rem;
+    color: var(--error);
 }
 
 .success-email-sent-badge {

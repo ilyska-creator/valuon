@@ -1,7 +1,7 @@
-import { escapeHtml, logError, pluralRu } from './security.js?v=202612241447';
-import { attachModalA11y } from './modal-a11y.js?v=202612241447';
-import { normalizePhone, getCustomerContactLines } from './phone-utils.js?v=202612241447';
-import { haptic, morphCopyButton, openQrFullscreen } from './ui-effects.js?v=202612241447';
+import { escapeHtml, logError, pluralRu } from './security.js?v=202612241524';
+import { attachModalA11y } from './modal-a11y.js?v=202612241524';
+import { normalizePhone, getCustomerContactLines } from './phone-utils.js?v=202612241524';
+import { haptic, morphCopyButton, openQrFullscreen } from './ui-effects.js?v=202612241524';
 
 export function createPanel({
     panelState, syncBodyModalLock, formatPaymentMethodLabel, client, forms, modal, itemsList, guardEl,
@@ -18,10 +18,61 @@ export function createPanel({
     refreshDashboard, loadReceiptGenerator,
 }) {
     let successQrRenderSeq = 0;
+    let retryIssue = null;
+    const issueStatusEl = document.getElementById('issue-receipt-unknown');
+    const editableReceipt = forms.receipt?.querySelector('.terminal-form-col');
+    const saveDraftBtn = document.getElementById('header-save-draft-btn');
+
+    function setIssueRetry(pending) {
+        retryIssue = pending;
+        const key = pending ? 'issue_retry_submit' : 'issue_receipt_submit';
+        if (submitLabelEl) {
+            submitLabelEl.dataset.i18n = key;
+            submitLabelEl.textContent = window.t(key);
+        }
+        issueStatusEl?.classList.toggle('is-hidden', !pending);
+        if (issueStatusEl) issueStatusEl.textContent = pending ? window.t('issue_result_unknown') : '';
+        if (editableReceipt) editableReceipt.inert = Boolean(pending);
+        if (saveDraftBtn) saveDraftBtn.disabled = Boolean(pending);
+    }
+
+    window.addEventListener('business-lang-changed', () => {
+        if (retryIssue && issueStatusEl) issueStatusEl.textContent = window.t('issue_result_unknown');
+    });
+
+    function getPendingIssue(draft) {
+        if (!draft?.pendingIssue?.key) return null;
+        try {
+            const payload = JSON.parse(draft.pendingIssue.fingerprint);
+            if (payload?.shop_id === panelState.currentShop?.id) {
+                return { ...payload, idempotency_key: draft.pendingIssue.key };
+            }
+        } catch (_) { /* Ignore legacy drafts without a valid submitted payload. */ }
+        return null;
+    }
+
+
+    function renderEmailDeliveryWarning({ customer_email, email_sent, email_reason }) {
+        const warning = document.getElementById('receipt-success-email-warning');
+        if (!warning) return;
+        const reasonKeys = {
+            delivery_failed: 'success_email_delivery_failed',
+            delivery_unknown: 'success_email_delivery_unknown',
+            daily_limit_reached: 'success_email_limit',
+            not_configured: 'success_email_not_configured',
+            quota_unavailable: 'success_email_quota_unavailable',
+        };
+        const key = customer_email && !email_sent ? reasonKeys[email_reason] : null;
+        warning.classList.toggle('is-hidden', !key);
+        if (key) warning.dataset.i18n = key;
+        else delete warning.dataset.i18n;
+        warning.textContent = key ? window.t(key) : '';
+    }
 
     function showSuccessScreen(receiptData) {
         haptic([12, 40, 18]);
         panelState.lastIssuedReceipt = receiptData;
+        renderEmailDeliveryWarning(receiptData);
         renderShopOnboarding();
         const t = bizT();
         const numEl = document.getElementById('receipt-success-number');
@@ -528,10 +579,7 @@ export function createPanel({
             hideAutocomplete();
             hideSuccessScreen();
             panelState.lastIssuedReceipt = null;
-            if (submitLabelEl) {
-                const t = bizT();
-                submitLabelEl.textContent = t.issue_receipt_submit || (bizLang() !== 'ru' ? 'Issue Receipt' : 'Выписать чек');
-            }
+            setIssueRetry(null);
             if (typeof CustomSelect !== 'undefined') {
                 const pay = modal.el?.querySelector('[name="payment_method"]');
                 if (pay && pay._cs) pay._cs.refresh();
@@ -553,6 +601,10 @@ export function createPanel({
         }
         if (panelState.guardVisible) {
             hideGuard();
+            return;
+        }
+        if (retryIssue) {
+            forceClose();
             return;
         }
         if (isFormDirty()) {
@@ -616,7 +668,9 @@ export function createPanel({
             loadCustomerHistory();
             if (cachedEmailQuota) renderEmailQuotaPill(cachedEmailQuota);
             refreshShopEmailQuota();
-            const draft = resumeDraft ? readDraft() : null;
+            const storedDraft = readDraft();
+            const pending = getPendingIssue(storedDraft);
+            const draft = resumeDraft || pending ? storedDraft : null;
             panelState.resumedDraft = Boolean(draft);
             panelState.pendingIssueIdempotencyKey = draft?.pendingIssue?.key || null;
             panelState.pendingIssueFingerprint = draft?.pendingIssue?.fingerprint || null;
@@ -658,6 +712,7 @@ export function createPanel({
             modal.el.setAttribute('aria-hidden', 'false');
             document.documentElement.classList.add('modal-open');
             updateTotalPreview();
+            setIssueRetry(pending);
             requestAnimationFrame(() => contactModeIndicator.update(true));
 
             // Ensure modal scroll starts strictly at the top so customer contact is immediately visible
@@ -681,6 +736,7 @@ export function createPanel({
     }
 
     function handleExplicitSaveDraft() {
+        if (retryIssue || panelState.issuingClose) return;
         const d = collectFormData();
         const dl = (window.getValuonLang ? window.getValuonLang() : 'en');
         const t = window.businessTranslations?.[dl] || {};
@@ -744,145 +800,156 @@ export function createPanel({
         hideGuard();
     });
 
+    function prepareIssue(form) {
+        const contactValid = validateCustomerContactField(true);
+        const itemsValid = validateAllItemRows(true);
+        if (!contactValid || !itemsValid) {
+            if (!contactValid) {
+                expandClientSection();
+                emailGroup?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+                if (panelState.contactMode === 'phone') phoneInput?.focus();
+                else emailInput?.focus();
+            } else {
+                const firstInvalidRow = itemsList?.querySelector('[data-item-row].is-invalid');
+                firstInvalidRow?.querySelector('[data-field="item_name"]')?.focus();
+                firstInvalidRow?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+            }
+            return;
+        }
+
+        const fd = new FormData(form);
+        let email = null;
+        let normalizedPhone = null;
+        const isWalkIn = panelState.contactMode === 'qr';
+
+        if (panelState.contactMode === 'phone') {
+            normalizedPhone = normalizePhone(phoneCountrySelect?.value, phoneInput?.value || '');
+            if (!normalizedPhone) {
+                window.showToast(window.t('ui_enter_a_valid_customer_phone_number'), 'warning');
+                return;
+            }
+        } else if (panelState.contactMode === 'email') {
+            email = String(fd.get('customer_email') || '').toLowerCase().trim();
+            const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+            if (!emailRegex.test(email)) {
+                window.showToast(window.t('ui_enter_a_valid_customer_email'), 'warning');
+                return;
+            }
+        }
+
+        const rawPurchaseDate = String(fd.get('purchase_date') || '').trim();
+        if (!rawPurchaseDate || Number.isNaN(new Date(rawPurchaseDate).getTime())) {
+            window.showToast(
+                window.t('ui_please_select_a_valid_purchase_date'),
+                'warning'
+            );
+            forms.receipt?.querySelector('[name="purchase_date"]')?.focus();
+            return;
+        }
+
+        const items = readItemRows();
+        if (items.length > 200) {
+            window.showToast(
+                window.t('ui_a_receipt_cannot_contain_more_than'),
+                'warning'
+            );
+            return;
+        }
+        if (items.length === 0 || items.some(it => !it.itemName || it.qty <= 0 || it.warrantyMonths < 0 || Number.isNaN(it.warrantyMonths))) {
+            window.showToast(
+                window.t('ui_fill_in_every_line_item_product'),
+                'warning'
+            );
+            return;
+        }
+
+        const fdPosId = fd.get('pos_terminal_id');
+        const posTerm = panelState.currentTerminals.find((x) => x.id === fdPosId && x.is_active) || null;
+
+        const hasTzSuffix = /(?:Z|[+-]\d{2}:\d{2})$/i.test(rawPurchaseDate);
+        const isoPurchaseDate = hasTzSuffix
+            ? rawPurchaseDate
+            : new Date(rawPurchaseDate).toISOString();
+
+        const invokeBody = {
+            shop_id: panelState.currentShop.id,
+            lang: bizLang(),
+            purchase_date: isoPurchaseDate,
+            payment_method: fd.get('payment_method'),
+            pos_terminal_id: posTerm ? posTerm.id : null,
+            items: items.map((it) => ({
+                item_name: it.itemName,
+                item_kind: it.itemKind || 'product',
+                ...(it.serialNumber ? { serial_number: it.serialNumber } : {}),
+                qty: it.qty,
+                unit_price: it.unitPrice,
+                ...(it.priceInclVat ? { price_incl_vat: true, entered_price: it.enteredPrice } : {}),
+                vat_rate: it.vatRate,
+                warranty_months: it.warrantyMonths,
+                warranty_days: it.warrantyDays,
+                discount: it.discount,
+                category: it.category,
+            })),
+        };
+        if (email) invokeBody.customer_email = email;
+        if (normalizedPhone) invokeBody.customer_phone = normalizedPhone;
+        if (isWalkIn) invokeBody.walk_in = true;
+
+        return { invokeBody, items };
+    }
+
+    async function sendIssue(invokeBody) {
+        try {
+            return await client.functions.invoke('issue-receipt', { body: invokeBody });
+        } catch (error) {
+            return { data: null, error };
+        }
+    }
+
     if (forms.receipt) {
         forms.receipt.addEventListener('submit', async (e) => {
             e.preventDefault();
             const btn = e.target.querySelector('button[type="submit"]');
-
-            if (panelState.issuingClose || btn.disabled) return;
-
-            const contactValid = validateCustomerContactField(true);
-            const itemsValid = validateAllItemRows(true);
-            if (!contactValid || !itemsValid) {
-                if (!contactValid) {
-                    expandClientSection();
-                    emailGroup?.scrollIntoView({ block: 'center', behavior: 'smooth' });
-                    if (panelState.contactMode === 'phone') phoneInput?.focus();
-                    else emailInput?.focus();
-                } else {
-                    const firstInvalidRow = itemsList?.querySelector('[data-item-row].is-invalid');
-                    firstInvalidRow?.querySelector('[data-field="item_name"]')?.focus();
-                    firstInvalidRow?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-                }
-                return;
-            }
+            if (panelState.issuingClose || btn.disabled || !panelState.currentShop) return;
+            if (retryIssue && retryIssue.shop_id !== panelState.currentShop.id) return;
 
             btn.disabled = true;
             panelState.issuingClose = true;
             btn.classList.add('is-loading');
 
             try {
-                if (!panelState.currentShop) return;
-
-                const fd = new FormData(e.target);
-                let email = null;
-                let normalizedPhone = null;
-                const isWalkIn = panelState.contactMode === 'qr';
-
-                if (panelState.contactMode === 'phone') {
-                    normalizedPhone = normalizePhone(phoneCountrySelect?.value, phoneInput?.value || '');
-                    if (!normalizedPhone) {
-                        window.showToast(window.t('ui_enter_a_valid_customer_phone_number'), 'warning');
-                        return;
+                const prepared = retryIssue
+                    ? { invokeBody: { ...retryIssue, lang: bizLang() }, items: readItemRows() }
+                    : prepareIssue(e.target);
+                if (!prepared) return;
+                const { invokeBody, items } = prepared;
+                if (!retryIssue) {
+                    const payloadFingerprint = JSON.stringify({ ...invokeBody, lang: undefined });
+                    if (!panelState.pendingIssueIdempotencyKey || panelState.pendingIssueFingerprint !== payloadFingerprint) {
+                        panelState.pendingIssueIdempotencyKey = generateIssueIdempotencyKey();
+                        panelState.pendingIssueFingerprint = payloadFingerprint;
                     }
-                } else if (panelState.contactMode === 'email') {
-                    email = String(fd.get('customer_email') || '').toLowerCase().trim();
-                    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-                    if (!emailRegex.test(email)) {
-                        window.showToast(window.t('ui_enter_a_valid_customer_email'), 'warning');
+                    invokeBody.idempotency_key = panelState.pendingIssueIdempotencyKey;
+                    // Persist the exact request and key before sending it.
+                    if (saveDraft() !== 'saved') {
+                        window.showToast(window.t('ui_could_not_save_the_draft'), 'error');
                         return;
                     }
                 }
-
-                const rawPurchaseDate = String(fd.get('purchase_date') || '').trim();
-                if (!rawPurchaseDate || Number.isNaN(new Date(rawPurchaseDate).getTime())) {
-                    window.showToast(
-                        window.t('ui_please_select_a_valid_purchase_date'),
-                        'warning'
-                    );
-                    forms.receipt?.querySelector('[name="purchase_date"]')?.focus();
-                    return;
-                }
-
-                const items = readItemRows();
-                if (items.length > 200) {
-                    window.showToast(
-                        window.t('ui_a_receipt_cannot_contain_more_than'),
-                        'warning'
-                    );
-                    return;
-                }
-                if (items.length === 0 || items.some(it => !it.itemName || it.qty <= 0 || it.warrantyMonths < 0 || Number.isNaN(it.warrantyMonths))) {
-                    window.showToast(
-                        window.t('ui_fill_in_every_line_item_product'),
-                        'warning'
-                    );
-                    return;
-                }
-
-                const fdPosId = fd.get('pos_terminal_id');
-                const posTerm = panelState.currentTerminals.find((x) => x.id === fdPosId && x.is_active) || null;
-
-                const hasTzSuffix = /(?:Z|[+-]\d{2}:\d{2})$/i.test(rawPurchaseDate);
-                const isoPurchaseDate = hasTzSuffix
-                    ? rawPurchaseDate
-                    : new Date(rawPurchaseDate).toISOString();
-
-                const invokeBody = {
-                    shop_id: panelState.currentShop.id,
-                    lang: bizLang(),
-                    purchase_date: isoPurchaseDate,
-                    payment_method: fd.get('payment_method'),
-                    pos_terminal_id: posTerm ? posTerm.id : null,
-                    items: items.map((it) => ({
-                        item_name: it.itemName,
-                        item_kind: it.itemKind || 'product',
-                        ...(it.serialNumber ? { serial_number: it.serialNumber } : {}),
-                        qty: it.qty,
-                        unit_price: it.unitPrice,
-                        ...(it.priceInclVat ? { price_incl_vat: true, entered_price: it.enteredPrice } : {}),
-                        vat_rate: it.vatRate,
-                        warranty_months: it.warrantyMonths,
-                        warranty_days: it.warrantyDays,
-                        discount: it.discount,
-                        category: it.category,
-                    })),
-                };
-                if (email) invokeBody.customer_email = email;
-                if (normalizedPhone) invokeBody.customer_phone = normalizedPhone;
-                if (isWalkIn) invokeBody.walk_in = true;
-
-                // Language affects delivery text only. Retrying in another locale is the same sale.
-                const payloadFingerprint = JSON.stringify({ ...invokeBody, lang: undefined });
-                if (!panelState.pendingIssueIdempotencyKey || panelState.pendingIssueFingerprint !== payloadFingerprint) {
-                    const prior = readDraft()?.pendingIssue;
-                    panelState.pendingIssueIdempotencyKey = prior?.key && prior.fingerprint === payloadFingerprint
-                        ? prior.key : generateIssueIdempotencyKey();
-                    panelState.pendingIssueFingerprint = payloadFingerprint;
-                }
-                invokeBody.idempotency_key = panelState.pendingIssueIdempotencyKey;
-                // Write before dispatch so a lost response or page reload cannot lose the key.
-                if (saveDraft() !== 'saved') {
-                    window.showToast(window.t('ui_could_not_save_the_draft'), 'error');
-                    return;
-                }
+                if (editableReceipt) editableReceipt.inert = true;
 
                 // Signing, totals, customer lookup and the receipt/items write all
                 // happen server-side (Edge Function issue-receipt): the shop's
                 // private key is read only inside that function, by a service_role
                 // client, and never touches the browser.
-                let { data: issued, error: issueError } = await client.functions.invoke('issue-receipt', {
-                    body: invokeBody,
-                });
+                let { data: issued, error: issueError } = await sendIssue(invokeBody);
 
                 // On 401 (stale/expired access token), refresh session once and retry
                 if (issueError && issueError.context?.status === 401) {
                     try {
                         const { data: refreshed } = await client.auth.refreshSession();
                         if (refreshed?.session) {
-                            ({ data: issued, error: issueError } = await client.functions.invoke('issue-receipt', {
-                                body: invokeBody,
-                            }));
+                            ({ data: issued, error: issueError } = await sendIssue(invokeBody));
                         }
                     } catch (_) { /* refresh failed — fall through to error handler */ }
                 }
@@ -905,10 +972,15 @@ export function createPanel({
                         signing_failed: { key: 'issue_shop_key_missing', type: 'error' },
                     };
                     const mapped = resolvedCode ? issueErrorMap[resolvedCode] : null;
-                    if (mapped) {
-                        window.showToast(window.t(mapped.key), mapped.type);
+                    if (!mapped && resolvedCode !== 'invalid_idempotency_key') {
+                        setIssueRetry(invokeBody);
                     } else {
-                        window.showToast(window.t('ui_receipt_issue_error'), 'error');
+                        if (!retryIssue || !['unauthorized', 'forbidden', 'shop_not_found'].includes(resolvedCode)) {
+                            resetPendingIssueKey();
+                            saveDraft();
+                            setIssueRetry(null);
+                        }
+                        window.showToast(window.t(mapped?.key || 'ui_receipt_issue_error'), mapped?.type || 'error');
                     }
                     logError('biz:issueReceipt', issueError || code);
                     return;
@@ -919,9 +991,10 @@ export function createPanel({
                 saveShopContactMode(panelState.contactMode);
                 resetPendingIssueKey();
                 clearDraft();
+                setIssueRetry(null);
 
-                const resolvedEmail = issued.customer_email || email || null;
-                const resolvedPhone = issued.customer_phone || normalizedPhone || null;
+                const resolvedEmail = issued.customer_email || invokeBody.customer_email || null;
+                const resolvedPhone = issued.customer_phone || invokeBody.customer_phone || null;
 
                 if (panelState.customerHistory) {
                     if (resolvedEmail) {
@@ -945,10 +1018,11 @@ export function createPanel({
                     customer_phone: resolvedPhone,
                     customer_user_id: issued.customer_user_id || null,
                     email_sent: Boolean(issued.email_sent),
+                    email_reason: issued.email_reason || (issued.idempotent_replay ? 'delivery_unknown' : null),
                     claim_token: issued.claim_token || null,
                     claim_expires_at: issued.claim_expires_at || null,
-                    payment_method: fd.get('payment_method'),
-                    purchase_date: issued.purchase_date || isoPurchaseDate,
+                    payment_method: invokeBody.payment_method,
+                    purchase_date: issued.purchase_date || invokeBody.purchase_date,
                     status: issued.status,
                     net_total: issued.net_total,
                     vat_amount: issued.vat_amount,
@@ -982,6 +1056,8 @@ export function createPanel({
                 panelState.issuingClose = false;
                 btn.disabled = false;
                 btn.classList.remove('is-loading');
+                if (editableReceipt) editableReceipt.inert = Boolean(retryIssue);
+                if (retryIssue) btn.focus();
             }
         });
     }

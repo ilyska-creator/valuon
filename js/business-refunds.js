@@ -1,8 +1,8 @@
-import { escapeHtml, logError } from './security.js?v=202612241447';
-import { attachModalA11y } from './modal-a11y.js?v=202612241447';
-import { getCustomerContactSummary } from './phone-utils.js?v=202612241447';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612241447';
-import { attachHoldToConfirm } from './ui-effects.js?v=202612241447';
+import { escapeHtml, logError } from './security.js?v=202612241524';
+import { attachModalA11y } from './modal-a11y.js?v=202612241524';
+import { getCustomerContactSummary } from './phone-utils.js?v=202612241524';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612241524';
+import { attachHoldToConfirm } from './ui-effects.js?v=202612241524';
 
 export function createPanel({
     panelState, syncBodyModalLock, getLifecycleStatus, isReceiptClosed, getVoidRemainingHours,
@@ -104,7 +104,7 @@ export function createPanel({
         lineItems.forEach(it => {
             const qty = Math.max(1, parseInt(it.qty, 10) || 1);
             const already = Math.max(0, parseInt(it.refunded_qty, 10) || 0);
-            const remaining = Math.max(0, qty - already);
+            const remaining = isReceiptClosed(lcReceipt) ? 0 : Math.max(0, qty - already);
             if (remaining > 0) {
                 selectableCount++;
                 const selQty = lcSelections.get(String(it.id)) || 0;
@@ -139,6 +139,7 @@ export function createPanel({
         }
 
         if (lcSelectAllBtn) {
+            lcSelectAllBtn.disabled = selectableCount === 0;
             const key = (allRemainingSelected && selectableCount > 0) ? 'lifecycle_deselect_all' : 'lifecycle_select_all';
             lcSelectAllBtn.textContent = t[key] || (key === 'lifecycle_deselect_all' ? 'Снять выбор' : 'Выбрать все');
         }
@@ -155,11 +156,11 @@ export function createPanel({
             const qty = Math.max(1, parseInt(it.qty, 10) || 1);
             const already = Math.max(0, parseInt(it.refunded_qty, 10) || 0);
             const remaining = Math.max(0, qty - already);
-            const exhausted = remaining <= 0;
+            const exhausted = remaining <= 0 || isReceiptClosed(lcReceipt);
             const selQty = exhausted ? 0 : (lcSelections.get(id) || 0);
             const checked = selQty > 0;
             const previewAmt = checked ? calcLineRefundAmount(it, selQty) : calcLineRefundAmount(it, remaining);
-            const subText = exhausted
+            const subText = remaining <= 0
                 ? (t.lifecycle_item_returned_badge || 'Возвращено')
                 : already > 0
                     ? (t.lifecycle_item_remaining || 'Доступно: {rem} из {qty}').replace('{rem}', String(remaining)).replace('{qty}', String(qty))
@@ -258,6 +259,7 @@ export function createPanel({
         lcAction = 'refund';
         lcSelections.clear();
         setLifecycleError('');
+        if (lcConfirmBtn) lcConfirmBtn.disabled = false;
 
         const lineItems = Array.isArray(receipt.receipt_items) ? receipt.receipt_items : [];
         lineItems.forEach(it => {
@@ -369,6 +371,33 @@ export function createPanel({
         renderLifecyclePresets();
     });
 
+    async function refreshConflictingRefund() {
+        const receipt = lcReceipt;
+        try {
+            const { data: fresh, error } = await client
+                .from('business_receipts')
+                .select('lifecycle_status, refunded_amount, receipt_items(*)')
+                .eq('shop_id', receipt.shop_id)
+                .eq('id', receipt.id)
+                .order('sort_order', { referencedTable: 'receipt_items', ascending: true })
+                .single();
+            if (error || !fresh) throw error || new Error('Receipt is unavailable');
+            if (lcReceipt !== receipt || panelState.currentShop?.id !== receipt.shop_id) return null;
+
+            lcReceipt = { ...receipt, ...fresh };
+            // Require a new selection against the updated balance.
+            lcSelections.clear();
+            renderLifecycleItems();
+            updateLifecycleTabUI({ instant: true });
+            refreshDashboard(client, receipt.shop_id, stats, list)
+                .catch(error => logError('biz:refreshRefundLedger', error));
+            return window.t(isReceiptClosed(lcReceipt) ? 'lifecycle_err_already_closed' : 'refund_items_updated');
+        } catch (error) {
+            logError('biz:refreshConflictingRefund', error);
+            return window.t('refund_stale');
+        }
+    }
+
     let lcHoldApproved = false;
     if (lcConfirmBtn && lcForm) {
         attachHoldToConfirm(lcConfirmBtn, {
@@ -379,7 +408,7 @@ export function createPanel({
                 return t.hold_to_confirm_hint || (lang !== 'ru' ? 'Hold 1.2s' : 'Удерживайте 1.2с');
             },
             canStart: () => {
-                if (!lcReceipt || lcSubmitting || !panelState.currentShop) return false;
+                if (!lcReceipt || isReceiptClosed(lcReceipt) || lcSubmitting || !panelState.currentShop) return false;
                 const { t } = getBizT();
                 const reason = (lcReasonInput?.value || '').trim();
                 if (!reason) {
@@ -414,7 +443,7 @@ export function createPanel({
             return;
         }
         lcHoldApproved = false;
-        if (!lcReceipt || lcSubmitting || !panelState.currentShop) return;
+        if (!lcReceipt || isReceiptClosed(lcReceipt) || lcSubmitting || !panelState.currentShop) return;
 
         const { t } = getBizT();
         const reason = (lcReasonInput?.value || '').trim();
@@ -483,8 +512,9 @@ export function createPanel({
             let userMsg = t.lifecycle_err_generic || 'Не удалось обновить статус чека';
             if (err?.code === 'PGRST202' || err?.code === '42883' || rawMsg.includes('change_receipt_lifecycle')) {
                 userMsg = t.lifecycle_err_migration || 'Примените SQL-миграцию в Supabase для включения возвратов и аннулирования.';
-            } else if (rawMsg.includes('REFUND_STATE_CHANGED')) {
-                userMsg = window.t('refund_stale');
+            } else if (rawMsg.includes('REFUND_STATE_CHANGED') || (lcAction === 'refund' && rawMsg.includes('RECEIPT_ALREADY_CLOSED'))) {
+                userMsg = await refreshConflictingRefund();
+                if (!userMsg) return;
             } else if (rawMsg.includes('VOID_WINDOW_EXPIRED')) {
                 userMsg = t.lifecycle_err_void_window || 'Срок аннулирования (24 часа) истёк. Оформите возврат.';
             } else if (rawMsg.includes('RECEIPT_ALREADY_CLOSED')) {
@@ -495,7 +525,7 @@ export function createPanel({
         } finally {
             lcSubmitting = false;
             if (lcConfirmBtn) {
-                lcConfirmBtn.disabled = false;
+                lcConfirmBtn.disabled = isReceiptClosed(lcReceipt);
                 const { t: t2 } = getBizT();
                 const icon = lcConfirmBtn.querySelector('i');
                 if (icon) {
