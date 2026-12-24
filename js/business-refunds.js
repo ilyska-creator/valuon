@@ -1,8 +1,8 @@
-import { escapeHtml, logError } from './security.js?v=202612241442';
-import { attachModalA11y } from './modal-a11y.js?v=202612241442';
-import { getCustomerContactSummary } from './phone-utils.js?v=202612241442';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612241442';
-import { attachHoldToConfirm } from './ui-effects.js?v=202612241442';
+import { escapeHtml, logError } from './security.js?v=202612241447';
+import { attachModalA11y } from './modal-a11y.js?v=202612241447';
+import { getCustomerContactSummary } from './phone-utils.js?v=202612241447';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612241447';
+import { attachHoldToConfirm } from './ui-effects.js?v=202612241447';
 
 export function createPanel({
     panelState, syncBodyModalLock, getLifecycleStatus, isReceiptClosed, getVoidRemainingHours,

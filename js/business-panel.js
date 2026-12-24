@@ -1,21 +1,21 @@
-import { lazyPanel } from './lazy-panel.js?v=202612241442';
-import { requireAuth } from './dashboard-auth.js?v=202612241442';
-import { loadOfflineSnapshot, removeOfflineSnapshot, saveOfflineSnapshot, showSnapshotStatus } from './offline-cache.js?v=202612241442';
-import { buildBusinessReceiptSnapshot } from './business-receipt-snapshot.js?v=202612241442';
+import { lazyPanel } from './lazy-panel.js?v=202612241447';
+import { requireAuth } from './dashboard-auth.js?v=202612241447';
+import { loadOfflineSnapshot, removeOfflineSnapshot, saveOfflineSnapshot, showSnapshotStatus } from './offline-cache.js?v=202612241447';
+import { buildBusinessReceiptSnapshot } from './business-receipt-snapshot.js?v=202612241447';
 let _receiptGenMod = null;
 let _receiptGenPromise = null;
 function loadReceiptGenerator() {
     if (_receiptGenMod) return Promise.resolve(_receiptGenMod);
     if (!_receiptGenPromise) {
-        _receiptGenPromise = import('./receipt-generator.js?v=202612241442').then((mod) => {
+        _receiptGenPromise = import('./receipt-generator.js?v=202612241447').then((mod) => {
             _receiptGenMod = mod;
             return mod;
         });
     }
     return _receiptGenPromise;
 }
-import { escapeHtml, logError, pluralRu, copyTextToClipboard } from './security.js?v=202612241442';
-import { attachModalA11y } from './modal-a11y.js?v=202612241442';
+import { escapeHtml, logError, pluralRu, copyTextToClipboard } from './security.js?v=202612241447';
+import { attachModalA11y } from './modal-a11y.js?v=202612241447';
 import {
     normalizePhone,
     splitPhone,
@@ -27,10 +27,10 @@ import {
     escapeIlikePattern,
     quotePostgrestLiteral,
     fetchCurrentUserPhone
-} from './phone-utils.js?v=202612241442';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612241442';
-import { parseLocalDate } from './warranty-utils.js?v=202612241442';
-import { haptic, morphCopyButton, openQrFullscreen, attachSheetSwipeToDismiss, animateInspectorDrum } from './ui-effects.js?v=202612241442';
+} from './phone-utils.js?v=202612241447';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612241447';
+import { parseLocalDate } from './warranty-utils.js?v=202612241447';
+import { haptic, morphCopyButton, openQrFullscreen, attachSheetSwipeToDismiss, animateInspectorDrum } from './ui-effects.js?v=202612241447';
 
 const round2 = (v) => Math.round((v + Number.EPSILON) * 100) / 100;
 
@@ -70,6 +70,7 @@ async function initBusinessPanel() {
     }
 
     let currentReceiptsList = [];
+    let renderedReceiptsQueryKey = null;
     let activeInspectorReceiptId = null;
     let inspectorDisplayedReceipt = null;
     let inspectorRenderKey = null;
@@ -411,8 +412,9 @@ async function initBusinessPanel() {
             </div>`;
 
         const animateRows = Boolean(options.animateRows);
+        const appendBody = options.appendRows && gridEl.grid.querySelector('.receipt-ledger-body');
 
-        const rowsHtml = filtered.map((r, rowIdx) => {
+        const rowsHtml = (appendBody ? options.appendRows : filtered).map((r, rowIdx) => {
             const lc = getLifecycleStatus(r);
             const closed = lc === 'voided' || lc === 'refunded';
             const isPartial = lc === 'partially_refunded';
@@ -732,7 +734,9 @@ async function initBusinessPanel() {
             </div>`;
         }).join('');
 
-        if (options.reconcile && gridEl.grid.querySelector('.receipt-ledger-item[data-receipt-id]')) {
+        if (appendBody) {
+            appendBody.insertAdjacentHTML('beforeend', rowsHtml);
+        } else if (options.reconcile && gridEl.grid.querySelector('.receipt-ledger-item[data-receipt-id]')) {
             reconcileBusinessReceiptRows(gridEl.grid, rowsHtml);
         } else {
             gridEl.grid.innerHTML = `${headHtml}<div class="receipt-ledger-body">${rowsHtml}</div>`;
@@ -803,7 +807,7 @@ async function initBusinessPanel() {
     };
 
     const analyticsPanel = lazyPanel(
-        () => import('./business-analytics.js?v=202612241442'),
+        () => import('./business-analytics.js?v=202612241447'),
         () => ({
             panelState, getAnalyticsRefDate, activeAnalytics, getActiveAnalyticsReceipts,
             isReceiptClosed, getNetReceiptRevenue, bizLang, bizT, navigateAnalyticsOffset,
@@ -811,7 +815,7 @@ async function initBusinessPanel() {
     );
 
     const settingsPanel = lazyPanel(
-        () => import('./business-settings.js?v=202612241442'),
+        () => import('./business-settings.js?v=202612241447'),
         () => ({
             panelState, syncBodyModalLock, client, bizLang, bizT, updateShopInfo, wireClearButton,
             renderVatPresetChips,
@@ -819,14 +823,14 @@ async function initBusinessPanel() {
     );
 
     const integrationsPanel = lazyPanel(
-        () => import('./business-integrations.js?v=202612241442'),
+        () => import('./business-integrations.js?v=202612241447'),
         () => ({
             panelState, syncBodyModalLock, client, bizLang,
         })
     );
 
     const catalogPanel = lazyPanel(
-        () => import('./business-catalog.js?v=202612241442'),
+        () => import('./business-catalog.js?v=202612241447'),
         () => ({
             panelState, syncBodyModalLock, fmtMoney, renderItemCategoryOptions, isPricesInclVat,
             bizLang, bizT, catalogPickerModal, getCategoryIconClass, renderCatalogWidget,
@@ -836,7 +840,7 @@ async function initBusinessPanel() {
     );
 
     const refundsPanel = lazyPanel(
-        () => import('./business-refunds.js?v=202612241442'),
+        () => import('./business-refunds.js?v=202612241447'),
         () => ({
             panelState, syncBodyModalLock, getLifecycleStatus, isReceiptClosed, getVoidRemainingHours,
             calcLineRefundAmount, user, client, stats, list, generateIssueIdempotencyKey,
@@ -844,9 +848,9 @@ async function initBusinessPanel() {
         })
     );
 
-    const loadXlsxExport = () => import('./xlsx-export.js?v=202612241442');
+    const loadXlsxExport = () => import('./xlsx-export.js?v=202612241447');
     const exportsPanel = lazyPanel(
-        () => import('./business-exports.js?v=202612241442'),
+        () => import('./business-exports.js?v=202612241447'),
         () => ({
             panelState, formatPaymentMethodLabel, getLifecycleStatus, getNetReceiptRevenue,
             updateExportMenuState, setExportMenuOpen, fetchReceiptsPage, toSafeIsoDate, loadXlsxExport,
@@ -854,7 +858,7 @@ async function initBusinessPanel() {
     );
 
     const cashierPanel = lazyPanel(
-        () => import('./business-cashier.js?v=202612241442'),
+        () => import('./business-cashier.js?v=202612241447'),
         () => ({
             panelState, syncBodyModalLock, formatPaymentMethodLabel, client, forms, modal, itemsList,
             guardEl, emailInput, emailGroup, phoneCountrySelect, phoneInput, modalBody, successScreen,
@@ -5922,6 +5926,26 @@ async function initBusinessPanel() {
         }
     }
 
+    async function refreshReceiptOutsideCurrentList(client, shopId, signal) {
+        const receiptId = activeInspectorReceiptId;
+        if (!receiptId || currentReceiptsList.some(r => String(r.id) === receiptId)) return;
+        try {
+            const { data, error } = await client
+                .from('business_receipts')
+                .select(RECEIPTS_SELECT_FULL)
+                .eq('shop_id', shopId)
+                .eq('id', receiptId)
+                .maybeSingle()
+                .abortSignal(signal);
+            if (signal.aborted || currentShop?.id !== shopId || activeInspectorReceiptId !== receiptId) return;
+            if (error) throw error;
+            if (data) renderReceiptInspectorContent(data, true);
+            else closeReceiptInspector();
+        } catch (error) {
+            if (!signal.aborted) logError('biz:refreshOpenReceipt', error);
+        }
+    }
+
     function stepInspectorReceipt(delta) {
         if (activeInspectorReceiptId === null) return;
         const idx = currentReceiptsList.findIndex((r) => String(r.id) === String(activeInspectorReceiptId));
@@ -6314,6 +6338,7 @@ async function initBusinessPanel() {
                 .select(selectCols, { count: 'exact' })
                 .eq('shop_id', shopId)
                 .order('created_at', { ascending: false })
+                .order('id', { ascending: false })
                 .order('sort_order', { referencedTable: 'receipt_items', ascending: true })
                 .range(offset, offset + limit - 1);
             q = applyServerReceiptFilters(q, {
@@ -6366,7 +6391,8 @@ async function initBusinessPanel() {
             meta.textContent = tpl.replace('{shown}', String(shown)).replace('{total}', String(total));
         }
         if (btn) {
-            btn.disabled = isLoadingMoreReceipts;
+            btn.disabled = isLoadingMoreReceipts || receiptPageRefreshing
+                || renderedReceiptsQueryKey !== getReceiptsCacheKey(currentShop?.id);
             const span = btn.querySelector('span');
             if (span) {
                 span.textContent = isLoadingMoreReceipts
@@ -6526,11 +6552,13 @@ async function initBusinessPanel() {
     }
 
     function applyReceiptsListToDOM(rows, total, { append = false, animateRows = true, reconcile = false } = {}) {
+        renderedReceiptsQueryKey = getReceiptsCacheKey(currentShop?.id);
         receiptsTotalMatched = total;
+        let appendRows = null;
         if (append) {
             const existingIds = new Set(currentReceiptsList.map(r => String(r.id)));
-            const fresh = rows.filter(r => !existingIds.has(String(r.id)));
-            currentReceiptsList = currentReceiptsList.concat(fresh);
+            appendRows = rows.filter(r => !existingIds.has(String(r.id)));
+            currentReceiptsList = currentReceiptsList.concat(appendRows);
         } else {
             currentReceiptsList = rows;
         }
@@ -6548,19 +6576,46 @@ async function initBusinessPanel() {
 
         // Rows already use the active locale. A page-wide translation emits
         // business-lang-changed and rebuilds the charts on every search.
-        renderReceiptCards(list, currentReceiptsList, { animateRows: !append && animateRows, reconcile });
+        renderReceiptCards(list, currentReceiptsList, { animateRows: !append && animateRows, reconcile, appendRows });
         updateLoadMoreUI();
         updateExportMenuState();
     }
 
+    function currentReceiptPageFilters() {
+        return {
+            filter: receiptFilter, search: receiptSearchQuery,
+            dateFrom: receiptDateFrom, dateTo: receiptDateTo,
+            paymentMethod: receiptPaymentFilter, posTerminalId: receiptPosFilter,
+        };
+    }
+
+    async function fetchReceiptsPrefix(client, shopId, request, size) {
+        const rows = new Map();
+        let total = 0;
+        for (let offset = 0; offset < size;) {
+            // Keep the detail request's ID list short, including for large loaded prefixes.
+            const limit = Math.min(100, size - offset);
+            if (request.signal?.aborted) throw request.signal.reason;
+            const page = await fetchReceiptsPage(client, shopId, { ...request, offset, limit });
+            total = page.total;
+            for (const row of page.rows) rows.set(String(row.id), row);
+            offset += page.rows.length;
+            if (page.rows.length < limit || offset >= total) break;
+        }
+        return { rows: [...rows.values()], total };
+    }
+
     async function loadReceiptsPage({ append = false, animateRows = true, showSkeleton = false } = {}) {
-        if (!businessSessionActive || !currentClient || !currentShop?.id || (append && savedBusinessReceiptPage)) return;
+        if (!businessSessionActive || !currentClient || !currentShop?.id) return;
         if (hasAnyReceiptFilter()) discardSavedBusinessReceipts();
         const shopId = currentShop.id;
         const queryKey = getReceiptsCacheKey(shopId);
+        if (append && (savedBusinessReceiptPage || receiptPageRefreshing || renderedReceiptsQueryKey !== queryKey)) return;
         const seq = ++receiptsQuerySeq;
         const signal = startListRequest();
         const offset = append ? currentReceiptsList.length : 0;
+        const boundary = append ? currentReceiptsList.at(-1)?.id : null;
+        const request = { ...currentReceiptPageFilters(), signal };
         let cachedSig = null;
         let skelTimer = null;
 
@@ -6585,15 +6640,24 @@ async function initBusinessPanel() {
         }
 
         try {
-            const { rows, total } = await fetchReceiptsPage(currentClient, shopId, {
-                signal, offset,
-                limit: RECEIPTS_PAGE_SIZE,
-                filter: receiptFilter,
-                search: receiptSearchQuery,
+            let { rows, total } = await fetchReceiptsPage(currentClient, shopId, {
+                ...request, offset: boundary ? offset - 1 : offset,
+                limit: RECEIPTS_PAGE_SIZE + Number(Boolean(boundary)),
             });
             if (skelTimer) clearTimeout(skelTimer);
             if (seq !== receiptsQuerySeq || currentShop?.id !== shopId || queryKey !== getReceiptsCacheKey(shopId)) return;
             receiptPageRefreshing = false;
+
+            if (boundary && String(rows[0]?.id) !== String(boundary)) {
+                // A receipt entered or left the current query above the previous page boundary.
+                ({ rows, total } = await fetchReceiptsPrefix(currentClient, shopId, request, offset + RECEIPTS_PAGE_SIZE));
+                if (seq !== receiptsQuerySeq || currentShop?.id !== shopId || queryKey !== getReceiptsCacheKey(shopId)) return;
+                setCachedReceiptsPage(shopId, rows, total);
+                persistBusinessReceipts(shopId, rows, total);
+                refreshLedgerInPlace(() => applyReceiptsListToDOM(rows, total, { reconcile: true }));
+                return;
+            }
+            if (boundary) rows = rows.slice(1);
 
             if (!append) {
                 setCachedReceiptsPage(shopId, rows, total);
@@ -6638,6 +6702,9 @@ async function initBusinessPanel() {
         if (!shopId || !businessSessionActive) return;
 
         const queryKey = getReceiptsCacheKey(shopId);
+        const pageSize = !warm && !savedBusinessReceiptPage && renderedReceiptsQueryKey === queryKey
+            ? Math.max(RECEIPTS_PAGE_SIZE, currentReceiptsList.length)
+            : RECEIPTS_PAGE_SIZE;
         const snapshotKey = businessReceiptSnapshotKey(shopId);
         const openingReceiptLink = new URLSearchParams(window.location.search).has('receipt');
         const saved = warm && !hasAnyReceiptFilter() && !openingReceiptLink
@@ -6657,7 +6724,7 @@ async function initBusinessPanel() {
         if (emptyMsg) emptyMsg.style.display = 'none';
         const filteredEmptyMsg = document.getElementById('no-filtered-receipts-msg');
         if (filteredEmptyMsg) filteredEmptyMsg.style.display = 'none';
-        document.getElementById('receipts-load-more-wrap')?.classList.add('is-hidden');
+        updateLoadMoreUI();
 
         serverAnalyticsByPeriod = {};
         historicalAnalytics.clear();
@@ -6713,10 +6780,7 @@ async function initBusinessPanel() {
 
         try {
             if (warm && navigator.onLine === false) throw new Error('Offline');
-            const pageResult = await fetchReceiptsPage(client, shopId, {
-                signal, offset: 0, limit: RECEIPTS_PAGE_SIZE,
-                filter: receiptFilter, search: receiptSearchQuery,
-            });
+            const pageResult = await fetchReceiptsPrefix(client, shopId, { ...currentReceiptPageFilters(), signal }, pageSize);
             liveFinished = true;
             if (!queryIsCurrent()) return;
 
@@ -6724,7 +6788,7 @@ async function initBusinessPanel() {
             receiptPageRefreshing = false;
             setCachedReceiptsPage(shopId, receipts, pageResult.total);
             if (!hasAnyReceiptFilter()) {
-                recentUnfilteredReceipts = receipts.slice();
+                recentUnfilteredReceipts = receipts.slice(0, RECEIPTS_PAGE_SIZE);
                 receiptsAllCount = pageResult.total;
                 persistBusinessReceipts(shopId, receipts, pageResult.total);
             }
@@ -6737,6 +6801,7 @@ async function initBusinessPanel() {
                 receiptFilterIndicator.update(true);
                 renderShopOnboarding();
             });
+            if (!warm) void refreshReceiptOutsideCurrentList(client, shopId, signal);
         } catch (e) {
             liveFinished = true;
             if (!queryIsCurrent()) return;
