@@ -1,18 +1,18 @@
-import { requireAuth } from './dashboard-auth.js?v=202612232110';
+import { requireAuth } from './dashboard-auth.js?v=202612240241';
 let _receiptGenMod = null;
 let _receiptGenPromise = null;
 function loadReceiptGenerator() {
     if (_receiptGenMod) return Promise.resolve(_receiptGenMod);
     if (!_receiptGenPromise) {
-        _receiptGenPromise = import('./receipt-generator.js?v=202612232110').then((mod) => {
+        _receiptGenPromise = import('./receipt-generator.js?v=202612240241').then((mod) => {
             _receiptGenMod = mod;
             return mod;
         });
     }
     return _receiptGenPromise;
 }
-import { escapeHtml, logError, pluralRu, copyTextToClipboard } from './security.js?v=202612232110';
-import { attachModalA11y } from './modal-a11y.js?v=202612232110';
+import { escapeHtml, logError, pluralRu, copyTextToClipboard } from './security.js?v=202612240241';
+import { attachModalA11y } from './modal-a11y.js?v=202612240241';
 import {
     normalizePhone,
     splitPhone,
@@ -26,10 +26,10 @@ import {
     escapeIlikePattern,
     quotePostgrestLiteral,
     fetchCurrentUserPhone
-} from './phone-utils.js?v=202612232110';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612232110';
-import { parseLocalDate } from './warranty-utils.js?v=202612232110';
-import { haptic, morphCopyButton, openQrFullscreen, attachHoldToConfirm, bindDelegatedHoldToConfirm, attachSheetSwipeToDismiss, animateInspectorDrum } from './ui-effects.js?v=202612232110';
+} from './phone-utils.js?v=202612240241';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612240241';
+import { parseLocalDate } from './warranty-utils.js?v=202612240241';
+import { haptic, morphCopyButton, openQrFullscreen, attachHoldToConfirm, bindDelegatedHoldToConfirm, attachSheetSwipeToDismiss, animateInspectorDrum } from './ui-effects.js?v=202612240241';
 
 const round2 = (v) => Math.round((v + Number.EPSILON) * 100) / 100;
 
@@ -2603,7 +2603,6 @@ async function initBusinessPanel() {
             const qrSeq = ++successQrRenderSeq;
             loadReceiptGenerator().then((rg) => {
                 if (qrSeq !== successQrRenderSeq) return;
-                rg.ensurePdfLibsLoaded().catch(() => {});
                 const { data: qrData } = rg.buildQrPayload({
                     ...receiptData,
                     tax_id: currentShop?.tax_id,
@@ -4412,7 +4411,7 @@ async function initBusinessPanel() {
     document.getElementById('open-file-import-catalog-btn')?.addEventListener('click', async () => {
         if (!currentShop || !currentClient) return;
         try {
-            const { openCatalogFileImportModal } = await import('./catalog-import.js?v=202612232110');
+            const { openCatalogFileImportModal } = await import('./catalog-import.js?v=202612240241');
             openCatalogFileImportModal({
                 getShop: () => currentShop,
                 getClient: () => currentClient,
@@ -6391,7 +6390,6 @@ async function initBusinessPanel() {
             const shareQrSeq = ++shareQrRenderSeq;
             loadReceiptGenerator().then((rg) => {
                 if (shareQrSeq !== shareQrRenderSeq) return;
-                rg.ensurePdfLibsLoaded().catch(() => {});
                 const { data: qrData } = rg.buildQrPayload({
                     ...receipt,
                     tax_id: currentShop?.tax_id,
@@ -8551,7 +8549,7 @@ async function initBusinessPanel() {
                 }
             }
 
-            const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612232110');
+            const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612240241');
             const blob = buildXlsxBlob([
                 {
                     name: t.export_sheet_receipts || (currentLang !== 'ru' ? 'Receipts' : 'Чеки'),

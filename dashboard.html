@@ -5,33 +5,30 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="robots" content="noindex, nofollow">
-    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <script defer src="https://telegram.org/js/telegram-web-app.js"></script>
     <script>(function(){var L=["en","et","de","fr","es","ru"];function n(v){var c=String(v||"").toLowerCase().split(/[-_]/)[0];return L.indexOf(c)!==-1?c:"";}function d(){try{var a=(navigator.languages&&navigator.languages.length)?navigator.languages:[navigator.language||""];for(var i=0;i<a.length;i++){var m=n(a[i]);if(m)return m;}}catch(_){}return"en";}function g(){try{var s=n(localStorage.getItem("valuon-lang"));if(s)return s;}catch(_){}return d();}window.getValuonLang=g;try{document.documentElement.lang=g();}catch(_){}})();</script>
-    <script defer src="js/i18n.js?v=202612232110" data-i18n-ns="dashboard"></script>
+    <script defer src="js/i18n.js?v=202612240241" data-i18n-ns="dashboard"></script>
     <title>Valuon — My Items</title>
     <meta name="description"
         content="Valuon — Personal dashboard for tracking purchases, warranties, and verified digital receipts.">
     <meta name="robots" content="noindex, nofollow">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
     <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
     <link rel="preconnect" href="https://qjnzawjivqvgupbgxdao.supabase.co" crossorigin>
     <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.111.0/+esm">
     <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800&family=Manrope:wght@400;500;600;700;800&display=swap">
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800&family=Manrope:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800&family=Manrope:wght@400;500;600;700;800&display=swap"></noscript>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
-        media="print" onload="this.media='all'"><noscript>
-        <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    </noscript>
+    <link rel="stylesheet" href="css/icons-subset.css?v=202612240241" media="print" onload="this.media='all'">
+    <noscript><link rel="stylesheet" href="css/icons-subset.css?v=202612240241"></noscript>
     <link rel="icon" href="/favicon.ico" sizes="any">
     <link rel="icon" type="image/png" sizes="48x48" href="/assets/icons/favicon-48.png">
     <link rel="icon" type="image/png" sizes="192x192" href="/assets/icons/icon-192.png">
-    <link rel="stylesheet" href="css/style.css?v=202612232110">
-    <link rel="stylesheet" href="css/dashboard.css?v=202612232110">
-    <link rel="stylesheet" href="css/custom-select.css?v=202612232110">
-    <link rel="stylesheet" href="css/custom-datepicker.css?v=202612232110">
-    <link rel="stylesheet" href="css/toast.css?v=202612232110">
+    <link rel="stylesheet" href="css/style.css?v=202612240241">
+    <link rel="stylesheet" href="css/dashboard.css?v=202612240241">
+    <link rel="stylesheet" href="css/custom-select.css?v=202612240241">
+    <link rel="stylesheet" href="css/custom-datepicker.css?v=202612240241">
+    <link rel="stylesheet" href="css/toast.css?v=202612240241">
     <script>(function () { try { var t = localStorage.getItem('valuon-theme'); if (t === 'dark' || (!t && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches)) document.documentElement.setAttribute('data-theme', 'dark'); } catch (_) {} })();</script>
     <script>(function(){var m=location.hash.match(/^#(view-[a-z0-9-]+)/i);if(m){window.__targetView=m[1];try{history.replaceState(null,'',location.pathname+location.search);}catch(_){}}else{try{var sp=new URLSearchParams(location.search);var qv=sp.get('view');if(qv&&/^[a-z0-9-]+$/i.test(qv)){window.__targetView=qv.indexOf('view-')===0?qv:('view-'+qv);sp.delete('view');var qs=sp.toString();history.replaceState(null,'',location.pathname+(qs?'?'+qs:'')+location.hash);}}catch(_){}}})();</script>
     <meta name="theme-color" content="#2563eb">
@@ -41,7 +38,7 @@
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="apple-mobile-web-app-title" content="Valuon">
-    <script defer src="js/icons.js?v=202612232110"></script>
+    <script defer src="js/icons.js?v=202612240241"></script>
 </head>
 
 <body class="dashboard-body">
@@ -1393,23 +1390,23 @@
     <div id="toast-container" class="toast-container"></div>
 
 
-    <script defer src="js/theme.js?v=202612232110"></script>
-    <script defer src="js/toast.js?v=202612232110"></script>
-    <script defer src="js/devices.js?v=202612232110"></script>
+    <script defer src="js/theme.js?v=202612240241"></script>
+    <script defer src="js/toast.js?v=202612240241"></script>
+    <script defer src="js/devices.js?v=202612240241"></script>
 
-    <script defer src="js/custom-select.js?v=202612232110"></script>
-    <script defer src="js/custom-datepicker.js?v=202612232110"></script>
-    <script defer src="js/currencies.js?v=202612232110"></script>
-    <script defer src="js/rotating-loader.js?v=202612232110"></script>
-    <script type="module" src="js/dashboard-auth.js?v=202612232110"></script>
-    <script type="module" src="js/dashboard-items.js?v=202612232110"></script>
-    <script type="module" src="js/dashboard-notifications.js?v=202612232110"></script>
-    <script defer src="js/dashboard-nav.js?v=202612232110"></script>
+    <script defer src="js/custom-select.js?v=202612240241"></script>
+    <script defer src="js/custom-datepicker.js?v=202612240241"></script>
+    <script defer src="js/currencies.js?v=202612240241"></script>
+    <script defer src="js/rotating-loader.js?v=202612240241"></script>
+    <script type="module" src="js/dashboard-auth.js?v=202612240241"></script>
+    <script type="module" src="js/dashboard-items.js?v=202612240241"></script>
+    <script type="module" src="js/dashboard-notifications.js?v=202612240241"></script>
+    <script defer src="js/dashboard-nav.js?v=202612240241"></script>
     <script type="module">
         let settingsModPromise = null;
         window.__valuonLoadSettings = () => {
             if (!settingsModPromise) {
-                settingsModPromise = import('./js/dashboard-settings.js?v=202612232110').catch((err) => {
+                settingsModPromise = import('./js/dashboard-settings.js?v=202612240241').catch((err) => {
                     settingsModPromise = null;
                     throw err;
                 });
@@ -1440,7 +1437,7 @@
         let receiptsModPromise = null;
         window.__valuonLoadReceipts = () => {
             if (!receiptsModPromise) {
-                receiptsModPromise = import('./js/receipts.js?v=202612232110').catch((err) => {
+                receiptsModPromise = import('./js/receipts.js?v=202612240241').catch((err) => {
                     receiptsModPromise = null;
                     throw err;
                 });
@@ -1531,12 +1528,12 @@
         <div id="br-sheet-foot" class="pass-sheet-foot"></div>
     </aside>
 
-    <script defer src="js/animations.js?v=202612232110"></script>
-    <script defer src="js/cookie-banner.js?v=202612232110"></script>
+    <script defer src="js/animations.js?v=202612240241"></script>
+    <script defer src="js/cookie-banner.js?v=202612240241"></script>
     <script>  window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
     </script>
     <script defer src="/_vercel/insights/script.js"></script>
-    <script defer src="js/pwa.js?v=202612232110"></script>
+    <script defer src="js/pwa.js?v=202612240241"></script>
 </body>
 
 </html>

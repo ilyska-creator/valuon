@@ -1,9 +1,9 @@
-import { supabase, SUPABASE_URL } from './supabase-client.js?v=202612232110';
-import { logError, copyTextToClipboard, executeTurnstileOnDemand, clearTurnstileOnDemand, preloadTurnstileScript } from './security.js?v=202612232110';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612232110';
-import { morphCopyButton, haptic, attachWindowFileDrop } from './ui-effects.js?v=202612232110';
-import { mountGoogleGsi } from './google-gsi.js?v=202612232110';
-import './telegram-miniapp.js?v=202612232110';
+import { supabase, SUPABASE_URL } from './supabase-client.js?v=202612240241';
+import { logError, copyTextToClipboard, executeTurnstileOnDemand, clearTurnstileOnDemand, preloadTurnstileScript } from './security.js?v=202612240241';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612240241';
+import { morphCopyButton, haptic, attachWindowFileDrop } from './ui-effects.js?v=202612240241';
+import { mountGoogleGsi } from './google-gsi.js?v=202612240241';
+import './telegram-miniapp.js?v=202612240241';
 
 const verifyTabsWrap = document.querySelector('.verify-tabs');
 const verifyTabIndicatorEl = document.getElementById('verify-tab-indicator');
@@ -989,6 +989,29 @@ function parseQRData(text) {
     };
 }
 
+// Share one decoder request across image uploads and the live camera.
+let qrDecoderPromise;
+function loadQrDecoder() {
+    if (window.jsQR) return Promise.resolve(true);
+    if (!qrDecoderPromise) {
+        qrDecoderPromise = new Promise(resolve => {
+            const script = document.createElement('script');
+            script.src = 'https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js';
+            script.integrity = 'sha384-hStSInNIZ8ljtOVrmrgf7zdHMapaLBWoSnPTtF0nzsybp4+LuhDz6sHuEVpWIX8o';
+            script.crossOrigin = 'anonymous';
+            const finish = () => {
+                clearTimeout(timer);
+                script.remove();
+                resolve(typeof window.jsQR === 'function');
+            };
+            const timer = setTimeout(finish, 10000);
+            script.onload = script.onerror = finish;
+            document.head.appendChild(script);
+        }).finally(() => { qrDecoderPromise = null; });
+    }
+    return qrDecoderPromise;
+}
+
 let barcodeDetectorPromise = null;
 
 function getBarcodeDetector() {
@@ -1129,6 +1152,7 @@ function isAllowedUploadFile(file) {
 }
 
 async function decodeQR(file) {
+    await loadQrDecoder();
     if (isPdfFile(file)) {
         let pdf = null;
         try {
@@ -2039,6 +2063,7 @@ async function startCamera() {
         if (opened) return;
     }
     const seq = ++cameraStartSeq;
+    const decoderReady = loadQrDecoder();
     try {
         const stream = await navigator.mediaDevices.getUserMedia({
             video: { facingMode: 'environment', width: { ideal: 640 }, height: { ideal: 640 } }
@@ -2050,6 +2075,7 @@ async function startCamera() {
         mediaStream = stream;
         video.srcObject = mediaStream;
         await video.play();
+        await decoderReady;
         if (seq !== cameraStartSeq) {
             stopCamera();
             return;
@@ -2671,7 +2697,7 @@ codePasteBtn?.addEventListener('click', async () => {
 });
 
 window.addEventListener('verify-lang-changed', () => {
-    window.applyVerifyTranslations();
+    // i18n.js emits this event after translating the page. Only refresh dynamic content.
     updatePreviewRemoveLabel();
     verifyTabsIndicator.update(true);
     if (hashLoadingBlock?.classList.contains('active') && hashLoadingLoader && typeof RotatingTextLoader !== 'undefined') {
