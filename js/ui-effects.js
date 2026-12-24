@@ -1404,6 +1404,16 @@ export function attachSheetSwipeToDismiss(drawerEl, backdropEl, onClose, { bodyE
     drawerEl.addEventListener('touchcancel', onTouchEnd, { passive: true });
 }
 
+export function cancelInspectorDrum(bodyEl) {
+    if (!bodyEl || (!bodyEl._drumTimer && !bodyEl._drumInTimer)) return;
+    clearTimeout(bodyEl._drumTimer);
+    clearTimeout(bodyEl._drumInTimer);
+    bodyEl._drumTimer = bodyEl._drumInTimer = null;
+    bodyEl.style.transition = '';
+    bodyEl.style.transform = '';
+    bodyEl.style.opacity = '';
+}
+
 /**
  * Vertical "drum roll" transition when stepping prev/next (↑ / ↓) inside a desktop
  * inspector drawer. Current content exits in the scroll direction and the new

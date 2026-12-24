@@ -1,13 +1,13 @@
-import { readPages, readCursorPrefix } from './read-pages.js?v=202612240749';
-import { requireAuth, setupLogout, getCurrentProfile } from './dashboard-auth.js?v=202612240749';
-import { escapeHtml, logError, pluralRu, copyTextToClipboard } from './security.js?v=202612240749';
-import { attachModalA11y } from './modal-a11y.js?v=202612240749';
-import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612240749';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612240749';
-import { parseLocalDate } from './warranty-utils.js?v=202612240749';
-import { collapseAndRemove, haptic, morphCopyButton, pulseHighlight, openQrFullscreen, attachWindowFileDrop, attachSheetSwipeToDismiss, animateInspectorDrum } from './ui-effects.js?v=202612240749';
-import { isTelegramMiniApp, downloadFileInMiniApp } from './telegram-miniapp.js?v=202612240749';
-import { saveOfflineSnapshot, loadOfflineSnapshot, showSnapshotStatus } from './offline-cache.js?v=202612240749';
+import { readPages, readCursorPrefix } from './read-pages.js?v=202612240753';
+import { requireAuth, setupLogout, getCurrentProfile } from './dashboard-auth.js?v=202612240753';
+import { escapeHtml, logError, pluralRu, copyTextToClipboard } from './security.js?v=202612240753';
+import { attachModalA11y } from './modal-a11y.js?v=202612240753';
+import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612240753';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612240753';
+import { parseLocalDate } from './warranty-utils.js?v=202612240753';
+import { collapseAndRemove, haptic, morphCopyButton, pulseHighlight, openQrFullscreen, attachWindowFileDrop, attachSheetSwipeToDismiss, animateInspectorDrum, cancelInspectorDrum } from './ui-effects.js?v=202612240753';
+import { isTelegramMiniApp, downloadFileInMiniApp } from './telegram-miniapp.js?v=202612240753';
+import { saveOfflineSnapshot, loadOfflineSnapshot, showSnapshotStatus } from './offline-cache.js?v=202612240753';
 
 let pendingDeleteId = null;
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
@@ -234,7 +234,7 @@ export async function openBuyerReceiptQrModal(receipt) {
         : `${(parseFloat(receipt.gross_total) || 0).toFixed(2)} ${receipt.currency || 'EUR'}`;
     const verifyUrl = buildBuyerVerifyUrl(receipt);
 
-    activeBuyerQrData = {
+    const qrData = activeBuyerQrData = {
         verifyUrl,
         fiscalHash: receipt.fiscal_hash || '',
         title: `${num} — ${shopName}`,
@@ -315,11 +315,11 @@ export async function openBuyerReceiptQrModal(receipt) {
     document.documentElement.classList.add('modal-open');
 
     try {
-        const rg = await import('./receipt-generator.js?v=202612240749');
+        const rg = await loadReceiptGenerator();
         const qrPayload = verifyUrl || rg.buildQrPayload(receipt)?.data;
         if (qrPayload && imgEl) {
             const renderQr = () => {
-                if (!activeBuyerQrData || activeBuyerQrData.verifyUrl !== verifyUrl) return;
+                if (activeBuyerQrData !== qrData) return;
                 const url = rg.generateQRDataURL(qrPayload, 240);
                 if (url) {
                     imgEl.src = url;
@@ -329,11 +329,11 @@ export async function openBuyerReceiptQrModal(receipt) {
             };
             if (typeof qrcode !== 'undefined') renderQr();
             else await rg.ensureQrLibLoaded().then(renderQr);
-        } else {
+        } else if (activeBuyerQrData === qrData) {
             qrBoxEl?.classList.remove('is-loading');
         }
     } catch (err) {
-        qrBoxEl?.classList.remove('is-loading');
+        if (activeBuyerQrData === qrData) qrBoxEl?.classList.remove('is-loading');
         logError('receipts:renderBuyerQr', err);
     }
 }
@@ -541,6 +541,15 @@ async function verifyReceiptMagicBytes(file) {
     }
 }
 
+const loadReceiptGenerator = () => import('./receipt-generator.js?v=202612240753');
+
+function bindReceiptLibraryPreload(button, prepare) {
+    const preload = () => loadReceiptGenerator().then(prepare).catch(() => {});
+    button?.addEventListener('pointerenter', preload);
+    button?.addEventListener('pointerdown', preload);
+    button?.addEventListener('focus', preload);
+}
+
 async function initReceipts() {
     const auth = await requireAuth();
     if (!auth) return;
@@ -636,23 +645,6 @@ function buildReceiptsLoadMoreHtml(shown, total, kind, t, lang) {
             </button>
             <span class="list-load-more-meta">${metaText}</span>
         </div>`;
-}
-
-async function ensureSignedUrlsForPersonalList(subset, client) {
-    if (!client || !Array.isArray(subset) || subset.length === 0) return false;
-    const now = Date.now();
-    const needSign = subset.filter((r) => {
-        const hasPath = Boolean(r?.file_path || (Array.isArray(r?.attachments) && r.attachments.some((a) => a?.path)));
-        if (!hasPath) return false;
-        return !r._signedAt || (now - r._signedAt) > 50 * 60 * 1000;
-    });
-    if (needSign.length === 0) return false;
-    const seq = loadReceiptsSeq;
-    const signed = await attachFreshSignedUrls(needSign, client);
-    if (seq !== loadReceiptsSeq) return false;
-    const byId = new Map(signed.map((r) => [String(r.id), r]));
-    lastPersonalReceipts = lastPersonalReceipts.map((r) => byId.get(String(r.id)) || r);
-    return true;
 }
 
 function setupReceiptsSearch() {
@@ -948,6 +940,8 @@ function getSafeReceiptUrl(rawUrl) {
     return '';
 }
 
+let attViewerRequest = 0;
+
 function renderAttachmentsViewerState() {
     const stage = document.getElementById('att-viewer-stage');
     const thumbs = document.getElementById('att-viewer-thumbs');
@@ -980,8 +974,10 @@ function renderAttachmentsViewerState() {
                 <strong>${escapeHtml(current.name || 'document.pdf')}</strong>
                 <span>${escapeHtml(hint)}</span>
             </div>`;
-    } else {
+    } else if (safeCurrentUrl) {
         stage.innerHTML = `<img src="${escapeHtml(safeCurrentUrl)}" alt="${escapeHtml(current.name || 'Receipt')}">`;
+    } else {
+        stage.replaceChildren();
     }
 
     if (thumbs) {
@@ -989,7 +985,7 @@ function renderAttachmentsViewerState() {
             const pdf = att.type === 'application/pdf' || /\.pdf$/i.test(att.path || '');
             const safeThumbUrl = getSafeReceiptUrl(att.url);
             return `<button type="button" class="att-viewer-thumb${idx === attViewerIdx ? ' active' : ''}" data-att-idx="${idx}" aria-label="${idx + 1}">
-                ${pdf ? '<i class="fa-solid fa-file-pdf"></i>' : `<img src="${escapeHtml(safeThumbUrl)}" alt="">`}
+                ${pdf ? '<i class="fa-solid fa-file-pdf"></i>' : safeThumbUrl ? `<img src="${escapeHtml(safeThumbUrl)}" alt="">` : '<i class="fa-solid fa-image"></i>'}
             </button>`;
         }).join('');
     }
@@ -1005,8 +1001,10 @@ function initAttachmentsViewer() {
     if (!modal) return;
 
     const close = () => {
+        ++attViewerRequest;
         modal.classList.remove('active');
         modal.setAttribute('aria-hidden', 'true');
+        modal.removeAttribute('aria-busy');
         syncModalOpenClass();
     };
     attachModalA11y(modal, { mode: 'active', onClose: close });
@@ -1073,145 +1071,63 @@ async function openAttachmentsViewer(receipt, attachments, client) {
     // Ensure fresh signed URLs for all attachments (re-sign if missing or near/past TTL)
     const now = Date.now();
     const maxAgeMs = (SIGNED_URL_TTL - 300) * 1000;
-    const pathsNeedingSign = attachments
+    const pathsNeedingSign = [...new Set(attachments
         .filter(a => {
             if (!a.path) return false;
             if (!a.url) return true;
             const signedAt = Number(a.signed_at || receipt?._signedAt || 0);
             return !signedAt || (now - signedAt > maxAgeMs);
         })
-        .map(a => a.path);
+        .map(a => a.path))];
     const hydrated = attachments.map(a => ({ ...a }));
-    if (pathsNeedingSign.length > 0 && client) {
-        try {
-            const { data } = await client.storage.from('receipts').createSignedUrls(pathsNeedingSign, SIGNED_URL_TTL);
-            if (Array.isArray(data)) {
-                const freshAt = Date.now();
-                const map = new Map();
-                data.forEach((d, i) => { if (d?.signedUrl) map.set(d.path || pathsNeedingSign[i], d.signedUrl); });
-                hydrated.forEach(a => {
-                    if (a.path && map.has(a.path)) {
-                        a.url = map.get(a.path);
-                        a.signed_at = freshAt;
-                    }
-                });
-                if (receipt) {
-                    receipt._signedAt = freshAt;
-                    if (Array.isArray(receipt.attachments)) {
-                        receipt.attachments = receipt.attachments.map(a => (
-                            a?.path && map.has(a.path)
-                                ? { ...a, url: map.get(a.path), signed_at: freshAt }
-                                : a
-                        ));
-                    }
-                    if (receipt.file_path && map.has(receipt.file_path)) {
-                        receipt.file_url = map.get(receipt.file_path);
-                    }
-                }
-            }
-        } catch (_) { }
-    }
-
-    attViewerItems = hydrated;
+    const request = ++attViewerRequest;
+    const needsSigning = pathsNeedingSign.length > 0 && client;
+    const pendingPaths = new Set(pathsNeedingSign);
+    attViewerItems = needsSigning
+        ? hydrated.map(a => pendingPaths.has(a.path) ? { ...a, url: '' } : a)
+        : hydrated;
     attViewerIdx = 0;
     attViewerReceiptName = receipt?.display_name || receipt?.receipt_name || 'receipt';
     if (titleEl) titleEl.textContent = attViewerReceiptName;
-
     renderAttachmentsViewerState();
     modal.classList.add('active');
     modal.setAttribute('aria-hidden', 'false');
     document.documentElement.classList.add('modal-open');
-}
 
-async function attachFreshSignedUrls(receipts, client) {
-    if (!Array.isArray(receipts) || receipts.length === 0) return [];
-
-    const now = Date.now();
-    const msPerSecond = 1000;
-    const SAFETY_MARGIN_MS = 5 * 60 * 1000;
-    const needsRefresh = new Set();
-    const uniquePaths = new Set();
-
-    receipts.forEach((r, idx) => {
-        const atts = getReceiptAttachments(r);
-        if (atts.length === 0) return;
-        const expiresAt = r.created_at
-            ? new Date(r.created_at).getTime() + SIGNED_URL_TTL * msPerSecond
-            : 0;
-        const isExpired = !Number.isFinite(expiresAt) || now + SAFETY_MARGIN_MS >= expiresAt;
-        let rowNeeds = false;
-        atts.forEach(a => {
-            if (!a.path) return;
-            if (!a.url || isExpired) {
-                uniquePaths.add(a.path);
-                rowNeeds = true;
+    if (needsSigning) {
+        modal.setAttribute('aria-busy', 'true');
+        const bucket = client.storage.from('receipts');
+        const map = new Map();
+        try {
+            const { data } = await bucket.createSignedUrls(pathsNeedingSign, SIGNED_URL_TTL);
+            if (Array.isArray(data)) {
+                data.forEach((d, i) => { if (d?.signedUrl && !d.error) map.set(d.path || pathsNeedingSign[i], d.signedUrl); });
             }
-        });
-        if (rowNeeds) needsRefresh.add(idx);
-    });
+        } catch (_) { }
+        if (request !== attViewerRequest) return;
 
-    const pathsToSign = [...uniquePaths];
-    if (pathsToSign.length === 0) {
-        return receipts;
-    }
-
-    const signedUrlByPath = new Map();
-
-    try {
-        const { data, error } = await client.storage
-            .from('receipts')
-            .createSignedUrls(pathsToSign, SIGNED_URL_TTL);
-
-        if (!error && Array.isArray(data)) {
-            data.forEach((entry, i) => {
-                const pathKey = entry?.path || pathsToSign[i];
-                if (pathKey && entry?.signedUrl && !entry?.error) {
-                    signedUrlByPath.set(pathKey, entry.signedUrl);
-                }
-            });
-        } else if (error) {
-            logError('receipts:batchSignUrls', error);
-        }
-    } catch (err) {
-        logError('receipts:batchSignUrlsCatch', err);
-    }
-
-    const missingPaths = pathsToSign.filter(p => !signedUrlByPath.has(p));
-    if (missingPaths.length > 0) {
-        await Promise.all(missingPaths.map(async (p) => {
+        const missingPaths = pathsNeedingSign.filter(path => !map.has(path));
+        await Promise.all(missingPaths.map(async path => {
             try {
-                const { data, error } = await client.storage
-                    .from('receipts')
-                    .createSignedUrl(p, SIGNED_URL_TTL);
-                if (!error && data?.signedUrl) {
-                    signedUrlByPath.set(p, data.signedUrl);
-                } else {
-                    logError('receipts:signUrl', error);
-                }
-            } catch (err) {
-                logError('receipts:signUrlCatch', err);
-            }
+                const { data, error } = await bucket.createSignedUrl(path, SIGNED_URL_TTL);
+                if (!error && data?.signedUrl) map.set(path, data.signedUrl);
+            } catch (_) { }
         }));
-    }
+        if (request !== attViewerRequest) return;
 
-    const signedAtNow = Date.now();
-    return receipts.map((r, idx) => {
-        if (!needsRefresh.has(idx)) {
-            return r._signedAt ? r : { ...r, _signedAt: r.created_at ? new Date(r.created_at).getTime() : signedAtNow };
+        const signedAt = Date.now();
+        const signedAttachment = a => a?.path && map.has(a.path)
+            ? { ...a, url: map.get(a.path), signed_at: signedAt }
+            : a;
+        if (Array.isArray(receipt?.attachments)) receipt.attachments = receipt.attachments.map(signedAttachment);
+        if (receipt?.file_path && map.has(receipt.file_path)) {
+            receipt.file_url = map.get(receipt.file_path);
+            receipt._signedAt = signedAt;
         }
-        const next = { ...r, _signedAt: signedAtNow };
-        if (r.file_path && signedUrlByPath.has(r.file_path)) {
-            next.file_url = signedUrlByPath.get(r.file_path);
-        }
-        if (Array.isArray(r.attachments) && r.attachments.length > 0) {
-            next.attachments = r.attachments.map(a => (
-                a?.path && signedUrlByPath.has(a.path)
-                    ? { ...a, url: signedUrlByPath.get(a.path), signed_at: signedAtNow }
-                    : a
-            ));
-        }
-        return next;
-    });
+        attViewerItems = hydrated.map(signedAttachment);
+        renderAttachmentsViewerState();
+    }
+    modal.removeAttribute('aria-busy');
 }
 
 let personalPage = null;
@@ -1332,8 +1248,6 @@ async function loadAllReceipts(userEmail, userId, client, { silent = false } = {
             readReceiptPrefix(client, 'personal', visibleReceiptsFeedLimit, signal),
         ]);
         if (seq !== loadReceiptsSeq) return;
-        const signed = await attachFreshSignedUrls(personal.records, client);
-        if (seq !== loadReceiptsSeq) return;
         personalPage = personal.page;
         businessPage = business.page;
         lastReceiptSync = Date.now();
@@ -1341,7 +1255,7 @@ async function loadAllReceipts(userEmail, userId, client, { silent = false } = {
         receiptSnapshot = null;
         lastBusinessReceipts = business.records;
         prefetchBuyerShopInfo(client, lastBusinessReceipts);
-        lastPersonalReceipts = signed;
+        lastPersonalReceipts = personal.records;
         receiptsLoaded = true;
         cacheReceiptPages(userId);
 
@@ -1721,12 +1635,6 @@ function renderSplitReceipts(businessReceipts, personalReceipts, client, userId,
         row.classList.add('receipt-enter');
     }
 
-    const visibleEntries = entries.slice(0, visibleReceiptsFeedLimit);
-    const visiblePersonalSlice = visibleEntries.filter((e) => e.kind === 'personal').map((e) => e.receipt);
-    if (client && visiblePersonalSlice.some(r => (r.file_path || (Array.isArray(r.attachments) && r.attachments.some(a => a?.path))) && !r._signedAt)) {
-        ensureSignedUrlsForPersonalList(visiblePersonalSlice, client).catch(() => { /* ignore */ });
-    }
-
     feedRoot.querySelectorAll('[data-toggle-month]').forEach((headBtn) => {
         headBtn.addEventListener('click', () => {
             const mKey = headBtn.dataset.toggleMonth;
@@ -1748,10 +1656,6 @@ function renderSplitReceipts(businessReceipts, personalReceipts, client, userId,
         btn.disabled = true;
         try {
             if (!await extendReceiptFeed(client, userId, tab, target)) return;
-            if (seq !== loadReceiptsSeq || tab !== currentReceiptsTab) return;
-            const nextSlice = getUnifiedFilteredReceipts(tab).slice(0, target)
-                .filter(x => x.kind === 'personal').map(x => x.receipt);
-            await ensureSignedUrlsForPersonalList(nextSlice, client);
             if (seq !== loadReceiptsSeq || tab !== currentReceiptsTab) return;
             visibleReceiptsFeedLimit = target;
         } catch (error) {
@@ -2895,8 +2799,12 @@ function restoreListeners(client, userId) {
             `;
         }
 
-        brEls.body?.querySelector('#br-qr-btn')?.addEventListener('click', () => openBuyerReceiptQrModal(r));
-        brEls.body?.querySelector('#br-pdf-btn')?.addEventListener('click', (ev) => downloadBuyerBizReceiptPdf(ev.currentTarget, r.id));
+        const qrBtn = brEls.body?.querySelector('#br-qr-btn');
+        const pdfBtn = brEls.body?.querySelector('#br-pdf-btn');
+        bindReceiptLibraryPreload(qrBtn, generator => generator.ensureQrLibLoaded());
+        bindReceiptLibraryPreload(pdfBtn, generator => generator.ensurePdfLibsLoaded());
+        qrBtn?.addEventListener('click', () => openBuyerReceiptQrModal(r));
+        pdfBtn?.addEventListener('click', (ev) => downloadBuyerBizReceiptPdf(ev.currentTarget, r.id));
         brEls.body?.querySelector('#br-share-btn')?.addEventListener('click', async () => {
             if (!verifyUrl) return;
             if (typeof navigator.share === 'function') {
@@ -2983,15 +2891,16 @@ function restoreListeners(client, userId) {
         syncBuyerReceiptRowHighlight();
     }
 
-    function openBuyerReceiptInspector(receipt, kind = 'business') {
+    function openBuyerReceiptInspector(receipt, kind = 'business', { animateEntry = true } = {}) {
         if (!receipt || !brEls.drawer) return;
         const isSwitching = !activeBuyerReceiptInspector || activeBuyerReceiptInspector.kind !== kind || String(activeBuyerReceiptInspector.id) !== String(receipt.id);
+        if (animateEntry && isSwitching) cancelInspectorDrum(brEls.body);
         activeBuyerReceiptInspector = { kind, id: String(receipt.id), receipt };
         if (kind === 'personal') renderPersonalReceiptInspectorContent(receipt);
         else renderBuyerReceiptInspectorContent(receipt);
         if (isSwitching && brEls.body) {
             brEls.body.scrollTop = 0;
-            if (!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+            if (animateEntry && !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
                 for (const el of [brEls.body, brEls.foot]) {
                     el?.animate?.([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }],
                         { duration: 230, easing: 'cubic-bezier(.22,1,.36,1)' });
@@ -3008,6 +2917,7 @@ function restoreListeners(client, userId) {
     function closeBuyerReceiptInspector() {
         if (!activeBuyerReceiptInspector) return;
         activeBuyerReceiptInspector = null;
+        cancelInspectorDrum(brEls.body);
         brEls.drawer?.classList.remove('is-open');
         brEls.drawer?.setAttribute('aria-hidden', 'true');
         brEls.backdrop?.classList.remove('is-open');
@@ -3041,7 +2951,8 @@ function restoreListeners(client, userId) {
         const next = feedList[idx + delta];
         if (next) {
             animateInspectorDrum(brEls.body, delta, () => {
-                openBuyerReceiptInspector(next.receipt, next.kind);
+                if (active !== activeBuyerReceiptInspector || currentReceiptsTab !== tab) return;
+                openBuyerReceiptInspector(next.receipt, next.kind, { animateEntry: false });
             });
         }
     }
@@ -3144,21 +3055,21 @@ function restoreListeners(client, userId) {
         iconSlot.innerHTML = '<i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i>';
         try {
             const [{ ensurePdfLibsLoaded, downloadReceiptPDF }, userPhoneForPdf] = await Promise.all([
-                import('./receipt-generator.js?v=202612240749'),
+                loadReceiptGenerator(),
                 fetchCurrentUserPhone(client, userId),
             ]);
-            const libsReadyPromise = ensurePdfLibsLoaded();
             const pdfOrFilter = buildBuyerReceiptOrFilter({ userId, email: currentUserEmail, phone: userPhoneForPdf });
-            let pdfRes = pdfOrFilter
-                ? await client
+            let [pdfRes] = await Promise.all([
+                pdfOrFilter ? client
                     .from('business_receipts')
                     .select('*, receipt_items(*)')
                     .eq('id', receiptId)
                     .or(pdfOrFilter)
                     .order('sort_order', { referencedTable: 'receipt_items', ascending: true })
                     .single()
-                : { data: null, error: new Error('Receipt not found') };
-            await libsReadyPromise;
+                    : { data: null, error: new Error('Receipt not found') },
+                ensurePdfLibsLoaded(),
+            ]);
 
             if (pdfRes.error && pdfRes.error.code === '42703' && currentUserEmail) {
                 pdfRes = await client
@@ -4049,7 +3960,7 @@ function createUploadModal(client, userId) {
         );
 
         try {
-            const ocrMod = await import('./receipt-ocr.js?v=202612240749');
+            const ocrMod = await import('./receipt-ocr.js?v=202612240753');
             ocrModRef = ocrMod;
             const { scanReceiptFile } = ocrMod;
             if (signal.aborted) return;
