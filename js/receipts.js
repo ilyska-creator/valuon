@@ -1,13 +1,13 @@
-import { readPages, readCursorPrefix } from './read-pages.js?v=202612240753';
-import { requireAuth, setupLogout, getCurrentProfile } from './dashboard-auth.js?v=202612240753';
-import { escapeHtml, logError, pluralRu, copyTextToClipboard } from './security.js?v=202612240753';
-import { attachModalA11y } from './modal-a11y.js?v=202612240753';
-import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612240753';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612240753';
-import { parseLocalDate } from './warranty-utils.js?v=202612240753';
-import { collapseAndRemove, haptic, morphCopyButton, pulseHighlight, openQrFullscreen, attachWindowFileDrop, attachSheetSwipeToDismiss, animateInspectorDrum, cancelInspectorDrum } from './ui-effects.js?v=202612240753';
-import { isTelegramMiniApp, downloadFileInMiniApp } from './telegram-miniapp.js?v=202612240753';
-import { saveOfflineSnapshot, loadOfflineSnapshot, showSnapshotStatus } from './offline-cache.js?v=202612240753';
+import { readPages, readCursorPrefix } from './read-pages.js?v=202612240801';
+import { requireAuth, setupLogout, getCurrentProfile } from './dashboard-auth.js?v=202612240801';
+import { escapeHtml, logError, pluralRu, copyTextToClipboard } from './security.js?v=202612240801';
+import { attachModalA11y } from './modal-a11y.js?v=202612240801';
+import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612240801';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612240801';
+import { parseLocalDate } from './warranty-utils.js?v=202612240801';
+import { collapseAndRemove, haptic, morphCopyButton, pulseHighlight, openQrFullscreen, attachWindowFileDrop, attachSheetSwipeToDismiss, animateInspectorDrum, cancelInspectorDrum } from './ui-effects.js?v=202612240801';
+import { isTelegramMiniApp, downloadFileInMiniApp } from './telegram-miniapp.js?v=202612240801';
+import { saveOfflineSnapshot, loadOfflineSnapshot, showSnapshotStatus } from './offline-cache.js?v=202612240801';
 
 let pendingDeleteId = null;
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
@@ -20,6 +20,8 @@ let currentUserEmail = null;
 let userDefaultCurrency = 'EUR';
 let lastBusinessReceipts = [];
 let activeBuyerReceiptInspector = null;
+let refreshOpenReceipt = null;
+let renderedInspectorLang = null;
 const buyerShopInfoCache = window.__valuonShopPublicInfoCache || (window.__valuonShopPublicInfoCache = new Map());
 let buyerReceiptInspectorBound = false;
 
@@ -541,7 +543,7 @@ async function verifyReceiptMagicBytes(file) {
     }
 }
 
-const loadReceiptGenerator = () => import('./receipt-generator.js?v=202612240753');
+const loadReceiptGenerator = () => import('./receipt-generator.js?v=202612240801');
 
 function bindReceiptLibraryPreload(button, prepare) {
     const preload = () => loadReceiptGenerator().then(prepare).catch(() => {});
@@ -561,7 +563,9 @@ async function initReceipts() {
     currentUserId = user.id;
     currentUserEmail = user.email;
 
+    const savedFeed = loadOfflineSnapshot(user.id, 'receipts_split');
     const profile = await getCurrentProfile(client, user.id);
+    if (currentUserId !== user.id) return;
     userDefaultCurrency = profile?.currency || 'EUR';
 
     const uploadCurrencySelect = document.getElementById('upload-receipt-currency');
@@ -594,7 +598,8 @@ async function initReceipts() {
         focusAndHighlightReceiptCard(highlightId);
     }
 
-    await loadAllReceipts(currentUserEmail, currentUserId, client);
+    await loadAllReceipts(currentUserEmail, currentUserId, client, { savedFeed });
+    if (currentUserId !== user.id) return;
     // The add/edit dialogs fetch their own link candidates when opened.
 
     if (typeof window.applyDashboardLang === 'function') {
@@ -1136,6 +1141,37 @@ let receiptRequest = null;
 let receiptSnapshot = null;
 let lastReceiptSync = 0;
 let receiptQueryPending = false;
+let renderedFeedHtml = null;
+let renderedReceiptCounts = null;
+
+function stripReceiptFileLinks(receipt) {
+    const { _signedAt, ...record } = receipt;
+    const isSigned = url => typeof url === 'string' && url.includes('/storage/v1/object/sign/');
+    if (record.file_path || isSigned(record.file_url)) delete record.file_url;
+    if (Array.isArray(record.attachments)) {
+        record.attachments = record.attachments.filter(a => a && typeof a === 'object').map(({ signed_at, ...attachment }) => {
+            if (attachment.path || isSigned(attachment.url)) delete attachment.url;
+            return attachment;
+        });
+    }
+    return record;
+}
+
+function displaySavedReceipts(snapshot, client, userId, showNotice) {
+    const data = snapshot?.payload;
+    if (!data || (!Array.isArray(data.businessReceipts) && !Array.isArray(data.personalReceipts))) return false;
+    const business = Array.isArray(data.businessReceipts) ? data.businessReceipts : [];
+    const personal = Array.isArray(data.personalReceipts) ? data.personalReceipts : [];
+    if (!showNotice && !business.length && !personal.length) return false;
+    receiptSnapshot = { savedAt: data.syncedAt || snapshot.savedAt, showNotice };
+    businessPage = data.businessSummary || null;
+    personalPage = data.personalSummary || null;
+    lastBusinessReceipts = business;
+    lastPersonalReceipts = personal.map(r => normalizePersonalReceipt(stripReceiptFileLinks(r)));
+    receiptsLoaded = true;
+    renderSplitReceipts(lastBusinessReceipts, lastPersonalReceipts, client, userId);
+    return true;
+}
 
 async function requestReceiptPage(client, kind, signal, cursor = null) {
     const rpc = kind === 'business' ? 'buyer_receipt_page' : 'personal_receipt_page_v2';
@@ -1156,10 +1192,13 @@ async function requestReceiptPage(client, kind, signal, cursor = null) {
 }
 
 function cacheReceiptPages(userId) {
-    if (currentReceiptsSearch || receiptSnapshot) return;
+    if (currentReceiptsSearch || receiptSnapshot || currentUserId !== userId) return;
+    const summary = page => page && { total: page.total, months: page.months };
     saveOfflineSnapshot(userId, 'receipts_split', {
         businessReceipts: lastBusinessReceipts,
-        personalReceipts: lastPersonalReceipts,
+        personalReceipts: lastPersonalReceipts.map(stripReceiptFileLinks),
+        businessSummary: summary(businessPage),
+        personalSummary: summary(personalPage),
         syncedAt: lastReceiptSync,
     });
 }
@@ -1217,12 +1256,14 @@ async function refreshReceiptQuery() {
 
 let loadReceiptsSeq = 0;
 
-async function loadAllReceipts(userEmail, userId, client, { silent = false } = {}) {
+async function loadAllReceipts(userEmail, userId, client, { silent = false, savedFeed = null } = {}) {
+    if (!userId || currentUserId !== userId) return;
     const seq = ++loadReceiptsSeq;
     const feedRoot = document.getElementById('receipts-feed-root');
     if (!feedRoot) return;
 
     if (!silent) {
+        renderedFeedHtml = null;
         const lang = getLang();
         const t = window.dashboardTranslations?.[lang] || window.dashboardTranslations?.en || {};
         const phrases = [
@@ -1243,6 +1284,12 @@ async function loadAllReceipts(userEmail, userId, client, { silent = false } = {
         receiptRequest = new AbortController();
         if (navigator.onLine === false) throw new Error('Offline');
         const { signal } = receiptRequest;
+        if (savedFeed) {
+            savedFeed.then(snapshot => {
+                if (seq !== loadReceiptsSeq || signal.aborted || !receiptQueryPending || currentReceiptsSearch) return;
+                displaySavedReceipts(snapshot, client, userId, false);
+            }).catch(error => logError('receipts:savedFeed', error));
+        }
         const [business, personal] = await Promise.all([
             readReceiptPrefix(client, 'business', visibleReceiptsFeedLimit, signal),
             readReceiptPrefix(client, 'personal', visibleReceiptsFeedLimit, signal),
@@ -1259,25 +1306,17 @@ async function loadAllReceipts(userEmail, userId, client, { silent = false } = {
         receiptsLoaded = true;
         cacheReceiptPages(userId);
 
-        renderSplitReceipts(lastBusinessReceipts, lastPersonalReceipts, client, userId);
+        renderSplitReceipts(lastBusinessReceipts, lastPersonalReceipts, client, userId, { preservePosition: true });
 
     } catch (e) {
         if (seq !== loadReceiptsSeq) return;
-        const snap = await loadOfflineSnapshot(userId, 'receipts_split');
+        const snap = await (savedFeed || loadOfflineSnapshot(userId, 'receipts_split'));
         if (seq !== loadReceiptsSeq) return;
-        if (snap?.payload && (Array.isArray(snap.payload.businessReceipts) || Array.isArray(snap.payload.personalReceipts))) {
-            receiptSnapshot = { savedAt: snap.payload.syncedAt || snap.savedAt };
-            personalPage = null;
-            businessPage = null;
-            lastBusinessReceipts = Array.isArray(snap.payload.businessReceipts) ? snap.payload.businessReceipts : [];
-            lastPersonalReceipts = Array.isArray(snap.payload.personalReceipts) ? snap.payload.personalReceipts.map(normalizePersonalReceipt) : [];
-            receiptsLoaded = true;
-            renderSplitReceipts(lastBusinessReceipts, lastPersonalReceipts, client, userId);
-            return;
-        }
+        if (displaySavedReceipts(snap, client, userId, true)) return;
         logError('receipts:load', e);
         const errorHtml = `<p class="empty-state error">${escapeHtml(window.t('load_error'))}</p>`;
         feedRoot.innerHTML = errorHtml;
+        renderedFeedHtml = null;
     } finally {
         if (seq === loadReceiptsSeq) receiptQueryPending = false;
     }
@@ -1329,7 +1368,7 @@ function getUnifiedFilteredReceipts(tab = currentReceiptsTab) {
 
     if (includeBiz) {
         (lastBusinessReceipts || []).forEach((r) => {
-            if (!businessPage && currentReceiptsSearch && !matchesBusinessReceiptSearch(r)) return;
+            if ((!businessPage || receiptSnapshot) && currentReceiptsSearch && !matchesBusinessReceiptSearch(r)) return;
             const dateMs = getDateTimestamp(r.purchase_date, r.created_at);
             const monthKey = getFeedGroupKey(dateMs);
             entries.push({
@@ -1346,7 +1385,7 @@ function getUnifiedFilteredReceipts(tab = currentReceiptsTab) {
 
     if (includePers) {
         (lastPersonalReceipts || []).forEach((r) => {
-            if (!personalPage && currentReceiptsSearch && !matchesPersonalReceiptSearch(r)) return;
+            if ((!personalPage || receiptSnapshot) && currentReceiptsSearch && !matchesPersonalReceiptSearch(r)) return;
             const dateMs = getDateTimestamp(r.display_date, r.created_at);
             const monthKey = getFeedGroupKey(dateMs);
             const rawVal = parseFloat(r.display_amount);
@@ -1622,17 +1661,56 @@ function renderSplitReceipts(businessReceipts, personalReceipts, client, userId,
     const feedRoot = document.getElementById('receipts-feed-root');
     if (!feedRoot) return;
 
-    showSnapshotStatus(feedRoot, receiptSnapshot);
-    // Rendering replaces all rows. Animate only records absent from the last view.
-    const previousRows = new Set(Array.from(feedRoot.querySelectorAll('.apple-tx-row'),
-        row => row.dataset.receiptKind + ':' + row.dataset.receiptId));
+    const receiptRowKey = row => row.dataset.receiptKind + ':' + row.dataset.receiptId;
+    const previous = Array.from(feedRoot.querySelectorAll('.apple-tx-row'));
+    const anchor = opts.preservePosition && window.scrollY > 0
+        ? previous.find(row => row.getClientRects().length && row.getBoundingClientRect().bottom > 0)
+        : null;
+    const anchorTop = anchor?.getBoundingClientRect().top;
+    showSnapshotStatus(feedRoot, receiptSnapshot?.showNotice ? receiptSnapshot : null);
     const entries = getUnifiedFilteredReceipts(currentReceiptsTab);
-    feedRoot.innerHTML = buildAppleFeedHTML(t, lang, entries);
-    let entering = 0;
-    for (const row of feedRoot.querySelectorAll('.apple-tx-row')) {
-        if (previousRows.has(row.dataset.receiptKind + ':' + row.dataset.receiptId)) continue;
-        row.style.setProperty('--receipt-delay', Math.min(entering++, 7) * 28 + 'ms');
-        row.classList.add('receipt-enter');
+    const html = buildAppleFeedHTML(t, lang, entries);
+    const countsKey = `${personalCount}:${businessCount}`;
+    const countsChanged = renderedReceiptCounts !== countsKey;
+    renderedReceiptCounts = countsKey;
+    const feedChanged = html !== renderedFeedHtml;
+    if (feedChanged) {
+        renderedFeedHtml = html;
+        const previousRows = new Set(previous.map(receiptRowKey));
+        feedRoot.innerHTML = html;
+        let entering = 0;
+        for (const row of feedRoot.querySelectorAll('.apple-tx-row')) {
+            if (previousRows.has(receiptRowKey(row))) continue;
+            row.style.setProperty('--receipt-delay', Math.min(entering++, 7) * 28 + 'ms');
+            row.classList.add('receipt-enter');
+        }
+    }
+
+    if (anchor) {
+        const nextAnchor = Array.from(feedRoot.querySelectorAll('.apple-tx-row')).find(row => receiptRowKey(row) === receiptRowKey(anchor));
+        if (nextAnchor?.getClientRects().length) {
+            const offset = nextAnchor.getBoundingClientRect().top - anchorTop;
+            if (Math.abs(offset) > 1) window.scrollBy({ top: offset, behavior: 'instant' });
+        }
+    }
+
+    if (countsChanged) {
+        const updateCount = (id, value) => {
+            const el = document.getElementById(id);
+            if (!el) return;
+            if (opts.animateCounts === false) el.textContent = String(value);
+            else requestAnimationFrame(() => {
+                if (renderedReceiptCounts === countsKey) window.animateCount(el, value);
+            });
+        };
+        updateCount('receipts-count-all', personalCount + businessCount);
+        updateCount('receipts-count-business', businessCount);
+        updateCount('receipts-count-personal', personalCount);
+    }
+
+    if (!feedChanged) {
+        refreshOpenReceipt?.();
+        return;
     }
 
     feedRoot.querySelectorAll('[data-toggle-month]').forEach((headBtn) => {
@@ -1671,21 +1749,6 @@ function renderSplitReceipts(businessReceipts, personalReceipts, client, userId,
             skipLangApply: true,
         });
     });
-
-    if (opts.animateCounts !== false) {
-        requestAnimationFrame(() => {
-            window.animateCount(document.getElementById('receipts-count-all'), personalCount + businessCount);
-            window.animateCount(document.getElementById('receipts-count-business'), businessCount);
-            window.animateCount(document.getElementById('receipts-count-personal'), personalCount);
-        });
-    } else {
-        const allEl = document.getElementById('receipts-count-all');
-        const bizEl = document.getElementById('receipts-count-business');
-        const persEl = document.getElementById('receipts-count-personal');
-        if (allEl) allEl.textContent = String(personalCount + businessCount);
-        if (bizEl) bizEl.textContent = String(businessCount);
-        if (persEl) persEl.textContent = String(personalCount);
-    }
 
     restoreListeners(client, userId);
     document.querySelectorAll('.btn-reset-receipts-search').forEach(btn => {
@@ -2478,6 +2541,7 @@ function restoreListeners(client, userId) {
     function renderPersonalReceiptInspectorContent(r) {
         if (!r || !brEls.drawer) return;
         const langNow = getLang();
+        renderedInspectorLang = langNow;
         const locale = window.getValuonLocale(langNow);
 
         const storeName = (r.display_store || '').trim();
@@ -2589,17 +2653,13 @@ function restoreListeners(client, userId) {
             brEls.foot.style.display = 'none';
         }
 
-        const feedList = getUnifiedFilteredReceipts(currentReceiptsTab);
-        const idx = feedList.findIndex((x) => x.kind === 'personal' && String(x.id) === String(r.id));
-        if (brEls.prevBtn) brEls.prevBtn.disabled = idx <= 0;
-        if (brEls.nextBtn) brEls.nextBtn.disabled = idx < 0 || (idx >= feedList.length - 1
-            && !needsReceiptPage(currentReceiptsTab));
-        syncBuyerReceiptRowHighlight();
+        updateInspectorPosition('personal', String(r.id));
     }
 
     function renderBuyerReceiptInspectorContent(r) {
         if (!r || !brEls.drawer) return;
         const langNow = getLang();
+        renderedInspectorLang = langNow;
         const locale = window.getValuonLocale(langNow);
 
         const num = r.receipt_number ? `#RCP-${String(r.receipt_number).replace(/^#/, '').replace(/^RCP-/i, '')}` : `#${String(r.id || '').slice(0, 8).toUpperCase()}`;
@@ -2883,8 +2943,12 @@ function restoreListeners(client, userId) {
             brEls.foot.style.display = 'none';
         }
 
+        updateInspectorPosition('business', String(r.id));
+    }
+
+    function updateInspectorPosition(kind, id) {
         const feedList = getUnifiedFilteredReceipts(currentReceiptsTab);
-        const idx = feedList.findIndex((x) => x.kind === 'business' && String(x.id) === String(r.id));
+        const idx = feedList.findIndex((x) => x.kind === kind && String(x.id) === id);
         if (brEls.prevBtn) brEls.prevBtn.disabled = idx <= 0;
         if (brEls.nextBtn) brEls.nextBtn.disabled = idx < 0 || (idx >= feedList.length - 1
             && !needsReceiptPage(currentReceiptsTab));
@@ -3012,7 +3076,7 @@ function restoreListeners(client, userId) {
         });
 
         window.addEventListener('lang-changed', () => {
-            if (!activeBuyerReceiptInspector) return;
+            if (!activeBuyerReceiptInspector || renderedInspectorLang === getLang()) return;
             const list = activeBuyerReceiptInspector.kind === 'personal' ? lastPersonalReceipts : lastBusinessReceipts;
             const fresh = list.find((x) => String(x.id) === String(activeBuyerReceiptInspector.id));
             const open = activeBuyerReceiptInspector.direct ? openDirectReceipt : openBuyerReceiptInspector;
@@ -3027,18 +3091,30 @@ function restoreListeners(client, userId) {
         });
     }
 
-    if (activeBuyerReceiptInspector) {
-        const list = activeBuyerReceiptInspector.kind === 'personal' ? lastPersonalReceipts : lastBusinessReceipts;
-        const fresh = list.find((x) => String(x.id) === String(activeBuyerReceiptInspector.id));
-        if (fresh) {
-            activeBuyerReceiptInspector.receipt = fresh;
-            activeBuyerReceiptInspector.direct = false;
-            if (activeBuyerReceiptInspector.kind === 'personal') renderPersonalReceiptInspectorContent(fresh);
-            else renderBuyerReceiptInspectorContent(fresh);
-        } else if (!activeBuyerReceiptInspector.direct) {
-            closeBuyerReceiptInspector();
+    refreshOpenReceipt = () => {
+        const active = activeBuyerReceiptInspector;
+        if (!active) return;
+        const list = active.kind === 'personal' ? lastPersonalReceipts : lastBusinessReceipts;
+        const fresh = list.find(x => String(x.id) === active.id);
+        if (!fresh) {
+            if (!active.direct && !receiptSnapshot) closeBuyerReceiptInspector();
+            return;
         }
-    }
+        const sameContent = active.kind === 'personal'
+            ? JSON.stringify(stripReceiptFileLinks(fresh)) === JSON.stringify(stripReceiptFileLinks(active.receipt))
+            : JSON.stringify(fresh) === JSON.stringify(active.receipt);
+        if (sameContent && renderedInspectorLang === getLang()) {
+            updateInspectorPosition(active.kind, active.id);
+        } else {
+            const scrollTop = brEls.body?.scrollTop || 0;
+            active.receipt = fresh;
+            if (active.kind === 'personal') renderPersonalReceiptInspectorContent(fresh);
+            else renderBuyerReceiptInspectorContent(fresh);
+            if (brEls.body) brEls.body.scrollTop = scrollTop;
+        }
+        active.direct = false;
+    };
+    refreshOpenReceipt();
 
     document.querySelectorAll('.btn-show-biz-qr').forEach(btn => {
         btn.addEventListener('click', () => {
@@ -3960,7 +4036,7 @@ function createUploadModal(client, userId) {
         );
 
         try {
-            const ocrMod = await import('./receipt-ocr.js?v=202612240753');
+            const ocrMod = await import('./receipt-ocr.js?v=202612240801');
             ocrModRef = ocrMod;
             const { scanReceiptFile } = ocrMod;
             if (signal.aborted) return;
@@ -4670,6 +4746,38 @@ export async function highlightReceiptCard(receiptId) {
 }
 
 if (typeof window !== 'undefined') {
+    window.addEventListener('valuon:dashboard-session-reset', () => {
+        ++loadReceiptsSeq;
+        ++highlightSequence;
+        ++attViewerRequest;
+        receiptRequest?.abort();
+        receiptQueryPending = false;
+        currentClient = currentUserId = currentUserEmail = null;
+        lastBusinessReceipts = [];
+        lastPersonalReceipts = [];
+        businessPage = personalPage = receiptSnapshot = null;
+        renderedFeedHtml = renderedReceiptCounts = null;
+        receiptsLoaded = false;
+        activeBuyerReceiptInspector = activeBuyerQrData = null;
+        attViewerItems = [];
+        cancelInspectorDrum(document.getElementById('br-sheet-body'));
+        const feed = document.getElementById('receipts-feed-root');
+        if (feed) {
+            showSnapshotStatus(feed, null);
+            feed.replaceChildren();
+        }
+        for (const id of ['br-sheet-title', 'br-sheet-sub', 'br-sheet-body', 'br-sheet-foot',
+            'receipts-count-all', 'receipts-count-business', 'receipts-count-personal']) {
+            document.getElementById(id)?.replaceChildren();
+        }
+        for (const id of ['buyer-receipt-inspector-drawer', 'buyer-receipt-inspector-backdrop',
+            'buyer-receipt-qr-modal', 'attachments-viewer-modal', 'upload-modal', 'delete-receipt-modal']) {
+            const el = document.getElementById(id);
+            el?.classList.remove('active', 'open', 'is-open');
+            el?.setAttribute('aria-hidden', 'true');
+        }
+        syncModalOpenClass();
+    });
     window.addEventListener('online', () => {
         if (currentClient && currentUserId) {
             loadAllReceipts(currentUserEmail, currentUserId, currentClient, { silent: true }).catch(() => {});

@@ -1,7 +1,7 @@
-import { supabase, SUPABASE_URL, SUPABASE_ANON_KEY } from './supabase-client.js?v=202612240753';
-import { logError } from './security.js?v=202612240753';
-import { getTelegramWebApp, isTelegramMiniApp, tryTelegramMiniAppAuth, initTelegramMiniAppUI } from './telegram-miniapp.js?v=202612240753';
-import { clearOfflineSnapshots } from './offline-cache.js?v=202612240753';
+import { supabase, SUPABASE_URL, SUPABASE_ANON_KEY } from './supabase-client.js?v=202612240801';
+import { logError } from './security.js?v=202612240801';
+import { getTelegramWebApp, isTelegramMiniApp, tryTelegramMiniAppAuth, initTelegramMiniAppUI } from './telegram-miniapp.js?v=202612240801';
+import { clearOfflineSnapshots } from './offline-cache.js?v=202612240801';
 
 if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
     console.error('Missing VITE_SUPABASE_URL or VITE_SUPABASE_ANON_KEY');
@@ -134,8 +134,7 @@ export function setupLogout(currentClient) {
                 return;
             }
             try {
-                invalidateProfileCache();
-                clearOfflineSnapshots();
+                await resetDashboardSession();
                 localStorage.removeItem('valuon-remember-email');
                 localStorage.removeItem('valuon-remember-login');
                 localStorage.removeItem('valuon-sidebar-profile');
@@ -148,7 +147,14 @@ export function setupLogout(currentClient) {
 }
 
 let authListenerBound = false;
+let dashboardUserId = null;
 const bindInFlight = new Map();
+
+function resetDashboardSession() {
+    invalidateProfileCache();
+    window.dispatchEvent(new Event('valuon:dashboard-session-reset'));
+    return clearOfflineSnapshots();
+}
 
 async function bindPendingReceiptsOnce(client, user) {
     if (!client || !user?.id) return;
@@ -180,6 +186,47 @@ async function bindPendingReceiptsOnce(client, user) {
 
     bindInFlight.set(bindKey, promise);
     return promise;
+}
+
+function watchDashboardSession(client, userId) {
+    if (authListenerBound) return;
+    dashboardUserId = userId;
+    authListenerBound = true;
+    client.auth.onAuthStateChange((event, nextSession) => {
+        if (nextSession?.user?.id && nextSession.user.id !== dashboardUserId) {
+            dashboardUserId = nextSession.user.id;
+            resetDashboardSession().finally(() => window.location.reload());
+            return;
+        }
+        if (event === 'USER_UPDATED' && nextSession?.user) {
+            invalidateProfileCache();
+            bindPendingReceiptsOnce(client, nextSession.user);
+            return;
+        }
+        if (event === 'SIGNED_OUT') {
+            dashboardUserId = null;
+            resetDashboardSession();
+            if (isExplicitLogout) return;
+            // Re-check after a short grace window in case another tab just rotated the refresh token
+            setTimeout(async () => {
+                if (isExplicitLogout) return;
+                try {
+                    const { data } = await client.auth.getSession();
+                    if (data?.session) {
+                        if (!dashboardUserId) window.location.reload();
+                        return;
+                    }
+                } catch (_) {}
+                const rawHash = (window.location.hash && !/^#tgWebApp/i.test(window.location.hash)) ? window.location.hash : '';
+                const hash = rawHash || (window.__targetView ? `#${window.__targetView}` : '');
+                const target = `${window.location.pathname}${window.location.search}${hash}`;
+                const loginBase = resolveAppRoute('login');
+                window.location.href = (target && target !== '/' && !target.startsWith('/login'))
+                    ? `${loginBase}?redirect=${encodeURIComponent(target)}`
+                    : loginBase;
+            }, 350);
+        }
+    });
 }
 
 async function resolveAuthInternal() {
@@ -231,6 +278,7 @@ async function resolveAuthInternal() {
     if (!session && typeof navigator !== 'undefined' && navigator.onLine === false) {
         const cachedUser = getCachedOfflineUser();
         if (cachedUser) {
+            watchDashboardSession(client, cachedUser.id);
             return { user: cachedUser, client, offline: true };
         }
     }
@@ -253,36 +301,7 @@ async function resolveAuthInternal() {
         window.location.href = loginUrl;
         return null;
     }
-    if (!authListenerBound) {
-        authListenerBound = true;
-        client.auth.onAuthStateChange((event, nextSession) => {
-            if (event === 'USER_UPDATED' && nextSession?.user) {
-                invalidateProfileCache();
-                bindPendingReceiptsOnce(client, nextSession.user);
-                return;
-            }
-            if (event === 'SIGNED_OUT') {
-                invalidateProfileCache();
-                clearOfflineSnapshots();
-                if (isExplicitLogout) return;
-                // Re-check after a short grace window in case another tab just rotated the refresh token
-                setTimeout(async () => {
-                    if (isExplicitLogout) return;
-                    try {
-                        const { data } = await client.auth.getSession();
-                        if (data?.session) return;
-                    } catch (_) {}
-                    const rawHash = (window.location.hash && !/^#tgWebApp/i.test(window.location.hash)) ? window.location.hash : '';
-        const hash = rawHash || (window.__targetView ? `#${window.__targetView}` : '');
-                    const target = `${window.location.pathname}${window.location.search}${hash}`;
-                    const loginBase = resolveAppRoute('login');
-                    window.location.href = (target && target !== '/' && !target.startsWith('/login'))
-                        ? `${loginBase}?redirect=${encodeURIComponent(target)}`
-                        : loginBase;
-                }, 350);
-            }
-        });
-    }
+    watchDashboardSession(client, session.user.id);
     // Run pending receipt binding in background so initial dashboard/business render isn't blocked
     if (typeof navigator === 'undefined' || navigator.onLine !== false) {
         bindPendingReceiptsOnce(client, session.user).catch(() => {});
