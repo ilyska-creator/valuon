@@ -79,6 +79,7 @@
     "ui_signature": "Подпись",
     "ui_receipt_data_not_found": "Не удалось найти данные чека",
     "ui_loading": "Загрузка…",
+    "ledger_saved_snapshot": "Сохранённые чеки · {time}. До обновления списка доступен просмотр.",
     "ui_failed_to_update_data_try_again": "Не удалось обновить данные. Попробуйте позже.",
     "ui_data_load_error": "Ошибка загрузки данных",
     "ui_vs_prev_week": "к прошл. неделе",

@@ -79,6 +79,7 @@
     "ui_signature": "Firma",
     "ui_receipt_data_not_found": "Datos del recibo no encontrados",
     "ui_loading": "Cargando…",
+    "ledger_saved_snapshot": "Recibos guardados · {time}. Solo lectura hasta que se actualice la lista.",
     "ui_failed_to_update_data_try_again": "Error al actualizar. Inténtalo más tarde.",
     "ui_data_load_error": "Error de carga",
     "ui_vs_prev_week": "vs semana anterior",

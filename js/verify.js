@@ -1,9 +1,9 @@
-import { supabase, SUPABASE_URL } from './supabase-client.js?v=202612240823';
-import { logError, copyTextToClipboard, executeTurnstileOnDemand, clearTurnstileOnDemand, preloadTurnstileScript } from './security.js?v=202612240823';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612240823';
-import { morphCopyButton, haptic, attachWindowFileDrop } from './ui-effects.js?v=202612240823';
-import { mountGoogleGsi } from './google-gsi.js?v=202612240823';
-import './telegram-miniapp.js?v=202612240823';
+import { supabase, SUPABASE_URL } from './supabase-client.js?v=202612240830';
+import { logError, copyTextToClipboard, executeTurnstileOnDemand, clearTurnstileOnDemand, preloadTurnstileScript } from './security.js?v=202612240830';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612240830';
+import { morphCopyButton, haptic, attachWindowFileDrop } from './ui-effects.js?v=202612240830';
+import { mountGoogleGsi } from './google-gsi.js?v=202612240830';
+import './telegram-miniapp.js?v=202612240830';
 
 const verifyTabsWrap = document.querySelector('.verify-tabs');
 const verifyTabIndicatorEl = document.getElementById('verify-tab-indicator');

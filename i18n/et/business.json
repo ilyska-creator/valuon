@@ -79,6 +79,7 @@
     "ui_signature": "Allkiri",
     "ui_receipt_data_not_found": "Kviitungi andmeid ei leitud",
     "ui_loading": "Laadimine…",
+    "ledger_saved_snapshot": "Salvestatud kviitungid · {time}. Kuni loendi värskendamiseni ainult vaatamiseks.",
     "ui_failed_to_update_data_try_again": "Uuendamine ebaõnnestus. Proovi hiljem uuesti.",
     "ui_data_load_error": "Andmete laadimise viga",
     "ui_vs_prev_week": "vs eelmine nädal",

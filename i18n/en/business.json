@@ -79,6 +79,7 @@
     "ui_signature": "Signature",
     "ui_receipt_data_not_found": "Receipt data not found",
     "ui_loading": "Loading…",
+    "ledger_saved_snapshot": "Saved receipts · {time}. View only until the list is updated.",
     "ui_failed_to_update_data_try_again": "Failed to update data. Try again later.",
     "ui_data_load_error": "Data load error",
     "ui_vs_prev_week": "vs prev. week",

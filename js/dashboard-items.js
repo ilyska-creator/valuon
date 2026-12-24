@@ -1,12 +1,12 @@
-import { readPages } from './read-pages.js?v=202612240823';
-import { requireAuth, setupLogout, getCurrentProfile } from './dashboard-auth.js?v=202612240823';
-import { escapeHtml, logError, copyTextToClipboard } from './security.js?v=202612240823';
-import { lazyPanel } from './lazy-panel.js?v=202612240823';
-import { calculateDaysLeft, isNoWarranty, parseLocalDate, getWarrantyTotalDays } from './warranty-utils.js?v=202612240823';
-import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612240823';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612240823';
-import { haptic, morphCopyButton, pulseHighlight, attachSheetSwipeToDismiss, animateInspectorDrum, cancelInspectorDrum } from './ui-effects.js?v=202612240823';
-import { saveOfflineSnapshot, loadOfflineSnapshot, removeOfflineSnapshot, showSnapshotStatus } from './offline-cache.js?v=202612240823';
+import { readPages } from './read-pages.js?v=202612240830';
+import { requireAuth, setupLogout, getCurrentProfile } from './dashboard-auth.js?v=202612240830';
+import { escapeHtml, logError, copyTextToClipboard } from './security.js?v=202612240830';
+import { lazyPanel } from './lazy-panel.js?v=202612240830';
+import { calculateDaysLeft, isNoWarranty, parseLocalDate, getWarrantyTotalDays } from './warranty-utils.js?v=202612240830';
+import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612240830';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612240830';
+import { haptic, morphCopyButton, pulseHighlight, attachSheetSwipeToDismiss, animateInspectorDrum, cancelInspectorDrum } from './ui-effects.js?v=202612240830';
+import { saveOfflineSnapshot, loadOfflineSnapshot, removeOfflineSnapshot, showSnapshotStatus } from './offline-cache.js?v=202612240830';
 
 let currentClient = null;
 let currentUserId = null;
@@ -753,12 +753,12 @@ const state = {
 };
 
 const itemForms = lazyPanel(
-    () => import('./dashboard-item-forms.js?v=202612240823'),
+    () => import('./dashboard-item-forms.js?v=202612240830'),
     () => ({ currentClient, currentUserId, currentUserObj, state, findItemCard, loadItems, invalidateMineSnapshot, activateItemsTab }),
     'load_error'
 );
 const itemInspector = lazyPanel(
-    () => import('./dashboard-item-inspector.js?v=202612240823'),
+    () => import('./dashboard-item-inspector.js?v=202612240830'),
     () => ({
         currentClient, state, shopPublicInfoCache, formatProgressLabel, formatCardDate, getStatusInfo,
         getPassSheetEls, updateItemPassInspectorPosition, openEditModal,
@@ -767,7 +767,7 @@ const itemInspector = lazyPanel(
     'load_error'
 );
 const itemDocuments = lazyPanel(
-    () => import('./dashboard-item-documents.js?v=202612240823'),
+    () => import('./dashboard-item-documents.js?v=202612240830'),
     () => ({ currentClient, currentUserId, currentUserEmail, state, verifiedReceiptPdfCache }),
     'load_error'
 );
@@ -1281,7 +1281,7 @@ function renderItems(items, opts = {}) {
                 return;
             }
             try {
-                const { downloadICS } = await import('./calendar-export.js?v=202612240823');
+                const { downloadICS } = await import('./calendar-export.js?v=202612240830');
                 downloadICS(item);
             } catch (err) {
                 logError('items:calendarImport', err);
@@ -1556,7 +1556,7 @@ function renderVerifiedItems(receipts, t, opts = {}) {
                 return;
             }
             try {
-                const { downloadICS } = await import('./calendar-export.js?v=202612240823');
+                const { downloadICS } = await import('./calendar-export.js?v=202612240830');
                 downloadICS(item);
             } catch (err) {
                 logError('items:calendarImport', err);
@@ -2173,7 +2173,7 @@ async function persistCalendarPromoDismissed({ showHintToast = false } = {}) {
         if (active.length === 0) return 0;
         let exported = 0;
         try {
-            const { downloadAllICS } = await import('./calendar-export.js?v=202612240823');
+            const { downloadAllICS } = await import('./calendar-export.js?v=202612240830');
             exported = downloadAllICS(active);
         } catch (err) {
             logError('items:calendarAllImport', err);
