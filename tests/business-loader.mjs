@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { lazyPanel } from '../js/business-loader.js';
+import { lazyPanel } from '../js/lazy-panel.js';
 
 let loads = 0;
 let instances = 0;

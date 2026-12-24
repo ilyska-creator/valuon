@@ -1,19 +1,18 @@
-import { readPages } from './read-pages.js?v=202612240316';
-import { requireAuth, setupLogout, getCurrentProfile } from './dashboard-auth.js?v=202612240316';
-import { escapeHtml, logError, copyTextToClipboard, setButtonSuccess, clearButtonSuccess } from './security.js?v=202612240316';
-import { refreshNotifBadge } from './dashboard-notifications.js?v=202612240316';
-import { attachModalA11y } from './modal-a11y.js?v=202612240316';
-import { calculateDaysLeft, isNoWarranty, parseLocalDate, getWarrantyTotalDays } from './warranty-utils.js?v=202612240316';
-import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612240316';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612240316';
-import { collapseAndRemove, haptic, morphCopyButton, pulseHighlight, attachSheetSwipeToDismiss, animateInspectorDrum } from './ui-effects.js?v=202612240316';
-import { saveOfflineSnapshot, loadOfflineSnapshot, showSnapshotStatus } from './offline-cache.js?v=202612240316';
+import { readPages } from './read-pages.js?v=202612240321';
+import { requireAuth, setupLogout, getCurrentProfile } from './dashboard-auth.js?v=202612240321';
+import { escapeHtml, logError, copyTextToClipboard } from './security.js?v=202612240321';
+import { lazyPanel } from './lazy-panel.js?v=202612240321';
+import { calculateDaysLeft, isNoWarranty, parseLocalDate, getWarrantyTotalDays } from './warranty-utils.js?v=202612240321';
+import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612240321';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612240321';
+import { haptic, morphCopyButton, pulseHighlight, attachSheetSwipeToDismiss, animateInspectorDrum } from './ui-effects.js?v=202612240321';
+import { saveOfflineSnapshot, loadOfflineSnapshot, showSnapshotStatus } from './offline-cache.js?v=202612240321';
 
 let currentClient = null;
 let currentUserId = null;
 let currentUserObj = null;
 let currentUserEmail = null;
-let pendingDeleteItemId = null;
+
 let verifiedStats = { total: 0, active: 0, expiring: 0, expired: 0 };
 let lastMineItems = [];
 let lastVerifiedReceipts = [];
@@ -272,9 +271,9 @@ async function initDashboardItems() {
     window.addEventListener('valuon:items-receipt-link-changed', () => {
         loadItems(auth.user.id, auth.client, { silent: true });
     });
-    setupModal(auth.client, auth.user.id);
-    setupEditModal(auth.client, auth.user.id);
-    setupDeleteItemModal(auth.client, auth.user.id);
+    document.getElementById('add-item-btn')?.addEventListener('click', () => {
+        itemForms.run(forms => forms.openAdd());
+    });
 }
 
 const VALID_ITEMS_SORTS = new Set(['newest', 'warranty_asc', 'price_desc', 'price_asc']);
@@ -743,172 +742,49 @@ function sortDashboardItems(items, mode, isVerified) {
     return copy;
 }
 
-async function openLinkedPersonalReceipt(itemId, btn) {
-    let receipt = linkedReceiptsByItemId.get(String(itemId));
-    if (!receipt || !currentClient) return;
-    const lang = (window.getValuonLang ? window.getValuonLang() : 'en');
-    const t = window.dashboardTranslations?.[lang] || window.dashboardTranslations?.en || {};
+// Lists and preferences can change while a panel is loading or already open.
+const state = {
+    get mine() { return lastMineItems; },
+    get links() { return linkedReceiptsByItemId; },
+    get currency() { return userDefaultCurrency; },
+    get inspector() { return activePassInspector; },
+};
 
-    const iconSlot = btn?.querySelector('.sig-act-circle') || btn;
-    const originalHTML = iconSlot.innerHTML;
-    btn.disabled = true;
-    iconSlot.innerHTML = '<i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i>';
+const itemForms = lazyPanel(
+    () => import('./dashboard-item-forms.js?v=202612240321'),
+    () => ({ currentClient, currentUserId, currentUserObj, state, findItemCard, loadItems, activateItemsTab }),
+    'load_error'
+);
+const itemInspector = lazyPanel(
+    () => import('./dashboard-item-inspector.js?v=202612240321'),
+    () => ({
+        currentClient, state, shopPublicInfoCache, formatProgressLabel, formatCardDate, getStatusInfo,
+        getFilteredActiveItemsList, getPassSheetEls, syncPassInspectorCardHighlight, openEditModal,
+        openDeleteModal, openVerifiedQrPassFromBtn, downloadVerifiedReceiptPDF, openLinkedPersonalReceipt,
+    }),
+    'load_error'
+);
+const itemDocuments = lazyPanel(
+    () => import('./dashboard-item-documents.js?v=202612240321'),
+    () => ({ currentClient, currentUserId, currentUserEmail, state, verifiedReceiptPdfCache }),
+    'load_error'
+);
 
-    try {
-        // List queries only need the link. Resolve attachments once on demand.
-        if (receipt.detailsPending) {
-            const link = receipt;
-            const { data, error } = await currentClient.from('receipts')
-                .select('id, item_id, file_url, file_path, file_type, receipt_name, attachments, created_at')
-                .eq('id', link.id).single();
-            if (error || !data) throw error || new Error('Missing receipt');
-            if (linkedReceiptsByItemId.get(String(itemId)) !== link) return;
-            receipt = data;
-            linkedReceiptsByItemId.set(String(itemId), data);
-        }
-        const { openPersonalReceiptViewer } = await import('./receipts.js?v=202612240316');
-        await openPersonalReceiptViewer(receipt, currentClient);
-    } catch (e) {
-        logError('items:openLinkedReceipt', e);
-        showToast(t.receipt_open_error || (lang === 'ru' ? 'Не удалось открыть файл чека' : 'Failed to open receipt file'), 'error');
-    } finally {
-        iconSlot.innerHTML = originalHTML;
-        btn.disabled = false;
-    }
+function openEditModal(id) {
+    return itemForms.run(forms => forms.openEdit(id));
 }
 
-function getTodayLocalIso() {
-    const now = new Date();
-    const y = now.getFullYear();
-    const m = String(now.getMonth() + 1).padStart(2, '0');
-    const d = String(now.getDate()).padStart(2, '0');
-    return `${y}-${m}-${d}`;
+function openDeleteModal(id) {
+    return itemForms.run(forms => forms.openDelete(id));
 }
 
-function parseWarrantyMonthsInput(rawVal) {
-    const trimmed = String(rawVal ?? '').trim();
-    if (!trimmed) return 0;
-    const m = parseInt(trimmed, 10);
-    return Number.isFinite(m) && m > 0 ? Math.min(600, m) : 0;
+function openLinkedPersonalReceipt(id, btn) {
+    return itemDocuments.run(docs => docs.openLinkedPersonalReceipt(id, btn));
 }
 
-function parseWarrantyDaysInput(rawVal) {
-    const trimmed = String(rawVal ?? '').trim();
-    if (!trimmed) return 0;
-    const d = parseInt(trimmed, 10);
-    return Number.isFinite(d) && d > 0 ? Math.min(3650, d) : 0;
+function downloadVerifiedReceiptPDF(id, btn) {
+    return itemDocuments.run(docs => docs.downloadVerifiedReceiptPDF(id, btn));
 }
-
-function setFormWarrantyUnit(form, unit) {
-    if (!form) return;
-    const norm = unit === 'days' ? 'days' : 'months';
-    const hidden = form.querySelector('[name="warranty_unit"]');
-    const numInput = form.querySelector('[name="warranty_months"]');
-    if (hidden) hidden.value = norm;
-    if (numInput) numInput.max = norm === 'days' ? '3650' : '600';
-    form.querySelectorAll('.warranty-unit-btn').forEach((btn) => {
-        const active = btn.dataset.unit === norm;
-        btn.classList.toggle('is-active', active);
-        btn.setAttribute('aria-pressed', String(active));
-    });
-}
-
-function readFormWarranty(form) {
-    const unit = form?.querySelector('[name="warranty_unit"]')?.value === 'days' ? 'days' : 'months';
-    const rawVal = form?.querySelector('[name="warranty_months"]')?.value;
-    if (unit === 'days') {
-        const d = parseWarrantyDaysInput(rawVal);
-        return { warranty_months: 0, warranty_days: d };
-    }
-    return { warranty_months: parseWarrantyMonthsInput(rawVal), warranty_days: 0 };
-}
-
-async function downloadVerifiedReceiptPDF(receiptId, btn) {
-    if (!receiptId || !currentClient || (!currentUserId && !currentUserEmail)) return;
-    const lang = (window.getValuonLang ? window.getValuonLang() : 'en');
-    const iconSlot = btn?.querySelector('.sig-act-circle') || btn;
-    const originalHTML = iconSlot.innerHTML;
-    btn.disabled = true;
-    iconSlot.innerHTML = '<i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i>';
-
-    try {
-        const { ensurePdfLibsLoaded, downloadReceiptPDF } = await import('./receipt-generator.js?v=202612240316');
-        await ensurePdfLibsLoaded();
-        let receipt = verifiedReceiptPdfCache.get(String(receiptId));
-
-        if (!receipt) {
-            const userPhone = await fetchCurrentUserPhone(currentClient, currentUserId);
-            const buyerOrFilter = buildBuyerReceiptOrFilter({ userId: currentUserId, email: currentUserEmail, phone: userPhone });
-
-            let pdfRes = buyerOrFilter
-                ? await currentClient
-                    .from('business_receipts')
-                    .select('*, receipt_items(*)')
-                    .eq('id', receiptId)
-                    .or(buyerOrFilter)
-                    .order('sort_order', { referencedTable: 'receipt_items', ascending: true })
-                    .single()
-                : { data: null, error: new Error('Receipt not found') };
-
-            if (pdfRes.error && pdfRes.error.code === '42703' && currentUserEmail) {
-                pdfRes = await currentClient
-                    .from('business_receipts')
-                    .select('*, receipt_items(*)')
-                    .eq('id', receiptId)
-                    .eq('customer_email', currentUserEmail)
-                    .order('sort_order', { referencedTable: 'receipt_items', ascending: true })
-                    .single();
-            }
-
-            const { data, error } = pdfRes;
-            if (error || !data) throw error || new Error('Receipt not found');
-            receipt = data;
-
-            if (!Array.isArray(receipt.receipt_items) || receipt.receipt_items.length === 0) {
-                const { data: items } = await currentClient
-                    .from('receipt_items')
-                    .select('*')
-                    .eq('receipt_id', receipt.id)
-                    .order('sort_order');
-                if (items?.length) receipt.receipt_items = items;
-            }
-            verifiedReceiptPdfCache.set(String(receiptId), receipt);
-        }
-
-        let shopMeta = {};
-        if (receipt.shop_id) {
-            try {
-                const { data: sData } = await currentClient
-                    .rpc('get_shop_public_info', { p_shop_id: receipt.shop_id });
-                const row = Array.isArray(sData) ? sData[0] : sData;
-                if (row) shopMeta = row;
-            } catch (_) { }
-        }
-
-        const mockShop = {
-            shop_name: receipt.shop_name || shopMeta.shop_name || 'Partner Store',
-            address: receipt.address || shopMeta.address || '',
-            country: receipt.country || shopMeta.country || null,
-            currency: receipt.currency || 'EUR',
-            tax_id: receipt.tax_id || shopMeta.tax_id || '',
-            logo_path: receipt.logo_path || shopMeta.logo_path || null,
-            contact_email: shopMeta.contact_email || '',
-            contact_phone: shopMeta.contact_phone || '',
-            warranty_terms: shopMeta.warranty_terms || ''
-        };
-        await downloadReceiptPDF(receipt, mockShop);
-    } catch (e) {
-        logError('items:downloadVerifiedReceipt', e);
-        showToast(
-            window.t('ui_pdf_generator_is_not_available_yet'),
-            'error'
-        );
-    } finally {
-        iconSlot.innerHTML = originalHTML;
-        btn.disabled = false;
-    }
-}
-
 
 let loadItemsSeq = 0;
 let loadItemsRequest;
@@ -1307,9 +1183,7 @@ function renderItems(items, opts = {}) {
 
     grid.querySelectorAll('.btn-edit-item').forEach(btn => {
         btn.addEventListener('click', () => {
-            openEditModal(btn.dataset.id, currentClient, currentUserId).catch(e => {
-                logError('items:openEditModal', e);
-            });
+            openEditModal(btn.dataset.id);
         });
     });
 
@@ -1330,15 +1204,7 @@ function renderItems(items, opts = {}) {
 
     grid.querySelectorAll('.btn-delete-item').forEach(btn => {
         btn.addEventListener('click', () => {
-            pendingDeleteItemId = btn.dataset.id;
-            const delModal = document.getElementById('delete-item-modal');
-            if (delModal?._closeTimer) {
-                clearTimeout(delModal._closeTimer);
-                delModal._closeTimer = null;
-                delModal.classList.remove('closing');
-            }
-            delModal?.classList.add('active');
-            document.documentElement.classList.add('modal-open');
+            openDeleteModal(btn.dataset.id);
         });
     });
 
@@ -1351,7 +1217,7 @@ function renderItems(items, opts = {}) {
                 return;
             }
             try {
-                const { downloadICS } = await import('./calendar-export.js?v=202612240316');
+                const { downloadICS } = await import('./calendar-export.js?v=202612240321');
                 downloadICS(item);
             } catch (err) {
                 logError('items:calendarImport', err);
@@ -1626,7 +1492,7 @@ function renderVerifiedItems(receipts, t, opts = {}) {
                 return;
             }
             try {
-                const { downloadICS } = await import('./calendar-export.js?v=202612240316');
+                const { downloadICS } = await import('./calendar-export.js?v=202612240321');
                 downloadICS(item);
             } catch (err) {
                 logError('items:calendarImport', err);
@@ -1700,24 +1566,6 @@ async function openVerifiedQrPassFromBtn(btn, receiptId) {
     }
 }
 
-let qrPassPrewarmScheduled = false;
-function prewarmQrPassLibs() {
-    if (qrPassPrewarmScheduled) return;
-    qrPassPrewarmScheduled = true;
-    const run = () => {
-        if (typeof window.__valuonLoadReceipts === 'function') {
-            window.__valuonLoadReceipts().catch(() => {});
-        }
-        import('./receipt-generator.js?v=202612240316')
-            .then((m) => m.ensureQrLibLoaded?.())
-            .catch(() => {});
-    };
-    if (typeof window.requestIdleCallback === 'function') {
-        window.requestIdleCallback(run, { timeout: 2500 });
-    } else {
-        setTimeout(run, 1200);
-    }
-}
 
 function getFilteredActiveItemsList(kind) {
     const src = kind === 'verified' ? lastVerifiedItems : lastMineItems;
@@ -1747,302 +1595,13 @@ function syncPassInspectorCardHighlight() {
     if (card) card.classList.add('is-inspector-selected');
 }
 
-function renderItemPassInspectorContent(kind, item) {
-    const els = getPassSheetEls();
-    if (!els.drawer || !item) return;
-
-    const lang = (window.getValuonLang ? window.getValuonLang() : 'en');
-    const isRu = lang === 'ru';
-    const t = window.dashboardTranslations?.[lang] || window.dashboardTranslations?.en || {};
-    const isVerified = kind === 'verified';
-
-    const name = isVerified ? (item.item_name || item.name || (window.t('ui_product'))) : (item.name || '');
-    const subtitle = isVerified
-        ? (item.shop_name || '—')
-        : ([item.brand, item.store_name].filter(Boolean).join(' · ') || (t.brand_not_specified || ''));
-    const iconClass = isVerified
-        ? ((item.category && Object.prototype.hasOwnProperty.call(window.DEVICE_ICONS, item.category))
-            ? window.DEVICE_ICONS[item.category]
-            : (item.item_kind === 'service' ? 'fa-screwdriver-wrench' : window.DEVICE_ICONS.other))
-        : ((item.type && Object.prototype.hasOwnProperty.call(window.DEVICE_ICONS, item.type))
-            ? window.DEVICE_ICONS[item.type]
-            : window.DEVICE_ICONS.other);
-
-    if (els.icon) els.icon.innerHTML = `<i class="fa-solid ${iconClass}" aria-hidden="true"></i>`;
-    const rcpRaw = isVerified && item.receipt_number ? `#RCP-${String(item.receipt_number).replace(/^#/, '').replace(/^RCP-/i, '')}` : '';
-    if (els.title) els.title.textContent = rcpRaw || (isVerified ? (window.t('ui_verified_item')) : (window.t('ui_my_item')));
-    if (els.sub) els.sub.textContent = isVerified ? (window.t('pass_label_ed25519_verified')) : (subtitle || (window.t('ui_personal_vault')));
-
-    const priceVal = parseFloat(isVerified ? item.gross_total : item.price);
-    const currency = item.currency || userDefaultCurrency || 'EUR';
-    const priceStr = Number.isFinite(priceVal) && priceVal > 0
-        ? window.formatCurrency(priceVal, currency, lang)
-        : '';
-
-    // Warranty track
-    const noWarranty = isNoWarranty(item);
-    const daysLeft = noWarranty ? null : calculateDaysLeft(item.warranty_end_date);
-    const status = noWarranty ? null : getStatusInfo(daysLeft);
-    const totalDays = getWarrantyTotalDays(item);
-    const progress = noWarranty ? 0 : (totalDays > 0 ? Math.max(0, Math.min(100, (daysLeft / totalDays) * 100)) : 0);
-    const statusClass = noWarranty ? 'none' : status.class;
-    const startDateStr = item.purchase_date ? formatCardDate(item.purchase_date, lang) : '—';
-    const endDateStr = item.warranty_end_date ? formatCardDate(item.warranty_end_date, lang) : '—';
-
-    const heroTone = noWarranty || statusClass === 'expired' ? 'is-neutral'
-        : (statusClass === 'urgent' ? 'is-danger'
-            : (statusClass === 'warning' ? 'is-warning' : 'is-verified'));
-    const pillClass = noWarranty || statusClass === 'expired' ? 'is-neutral'
-        : (statusClass === 'urgent' ? 'is-danger'
-            : (statusClass === 'warning' ? 'is-warn' : 'is-ok'));
-    const progressTextKey = !noWarranty
-        ? (daysLeft > 0 ? 'days_left' : (daysLeft === 0 ? 'warranty_expires_today' : 'warranty_expired_text'))
-        : null;
-    const progressLabel = noWarranty
-        ? (t.no_warranty_badge || (isRu ? 'Без гарантии' : 'No warranty'))
-        : formatProgressLabel(t, lang, progressTextKey, daysLeft);
-
-    const warrantyHtml = noWarranty ? '' : `
-        <div class="pass-warranty-box">
-            <div class="pass-warranty-head">
-                <span>${escapeHtml(t.stat_warranty || (isRu ? 'Гарантия' : 'Warranty'))}</span>
-                <span class="pass-warranty-status is-${statusClass}">${escapeHtml(progressLabel)}</span>
-            </div>
-            <div class="pass-warranty-rail">
-                <div class="pass-warranty-fill is-${statusClass}" style="width:${progress.toFixed(1)}%;"></div>
-                <div class="pass-warranty-pin is-${statusClass}" style="left:${progress.toFixed(1)}%;"></div>
-            </div>
-            <div class="pass-warranty-dates">
-                <span>${escapeHtml(startDateStr)}</span>
-                <span>${escapeHtml(endDateStr)}</span>
-            </div>
-        </div>`;
-
-    const serial = item.serial_number && String(item.serial_number).trim();
-    const serialHtml = serial ? `
-        <div class="sig-ios-card">
-            <div class="sig-ios-row">
-                <div class="sig-ios-l">
-                    <span class="sig-ios-sub">${escapeHtml(t.stat_serial || 'IMEI / Serial No.')}</span>
-                    <span class="sig-ios-title" style="font-family:var(--font-mono);font-size:13px;">${escapeHtml(serial)}</span>
-                </div>
-                <button type="button" class="sig-copy-num-btn" id="pass-copy-serial-btn" title="${escapeHtml(window.t('btn_copy_id'))}">
-                    <i class="fa-regular fa-copy" aria-hidden="true"></i>
-                    <span>${escapeHtml(window.t('btn_copy_id'))}</span>
-                </button>
-            </div>
-        </div>` : '';
-
-    // Meta iOS hairline rows
-    const metaFields = [];
-    if (isVerified) {
-        if (item.shop_name) metaFields.push({ label: t.stat_store || (isRu ? 'Магазин' : 'Store'), value: item.shop_name });
-        const qty = Math.max(1, parseInt(item.qty, 10) || 1);
-        if (qty > 1) metaFields.push({ label: t.stat_qty || (isRu ? 'Кол-во' : 'Qty'), value: `×${qty}` });
-        metaFields.push({
-            label: window.t('ui_type'),
-            value: item.item_kind === 'service' ? (window.t('pass_label_service')) : (window.t('ui_product')),
-        });
-        if (item.purchase_date) metaFields.push({ label: t.stat_date || (isRu ? 'Дата покупки' : 'Purchase Date'), value: startDateStr });
-    } else {
-        if (item.brand) metaFields.push({ label: window.t('label_brand'), value: item.brand });
-        if (item.store_name) metaFields.push({ label: t.stat_store || (isRu ? 'Магазин' : 'Store'), value: item.store_name });
-        if (item.location) metaFields.push({ label: t.stat_location || (isRu ? 'Место' : 'Location'), value: item.location });
-        if (item.purchase_date) metaFields.push({ label: t.stat_date || (isRu ? 'Дата покупки' : 'Purchase Date'), value: startDateStr });
-    }
-
-    const rcpRowHtml = rcpRaw ? `
-        <div class="sig-ios-row">
-            <span class="sig-ios-sub">${window.t('ui_receipt')}</span>
-            <button type="button" class="sig-copy-num-btn" id="pass-copy-rcp-btn">
-                <span>${escapeHtml(rcpRaw)}</span>
-                <i class="fa-regular fa-copy" aria-hidden="true"></i>
-            </button>
-        </div>` : '';
-
-    const metaHtml = (metaFields.length || rcpRaw) ? `
-        <div class="sig-ios-card">
-            ${metaFields.map((f) => `
-                <div class="sig-ios-row">
-                    <span class="sig-ios-sub">${escapeHtml(f.label)}</span>
-                    <span class="sig-ios-r is-muted">${escapeHtml(f.value)}</span>
-                </div>`).join('')}
-            ${rcpRowHtml}
-        </div>` : '';
-
-    const notesText = !isVerified && item.notes && String(item.notes).trim();
-    const notesHtml = notesText ? `<div class="pass-notes-box">${escapeHtml(notesText)}</div>` : '';
-    const cachedShopInfo = isVerified && item.shop_id ? shopPublicInfoCache.get(String(item.shop_id)) : null;
-    const buildTermsHtml = (info) => {
-        if (!info) return '';
-        const terms = typeof info.warranty_terms === 'string' ? info.warranty_terms.trim() : '';
-        if (!terms) return '';
-        const contacts = [info.contact_phone, info.contact_email].filter(Boolean).join(' · ');
-        return `
-            <div class="pass-terms-box">
-                <div class="pass-terms-title">
-                    <i class="fa-solid fa-file-shield" aria-hidden="true"></i>
-                    <span>${escapeHtml(window.t('pass_label_store_warranty_terms'))}</span>
-                </div>
-                <div class="pass-terms-text">${escapeHtml(terms)}</div>
-                ${contacts ? `<div class="pass-terms-contact">${escapeHtml(contacts)}</div>` : ''}
-            </div>`;
-    };
-    const warrantyTermsSlotHtml = isVerified && item.shop_id
-        ? `<div id="pass-warranty-terms-slot">${buildTermsHtml(cachedShopInfo)}</div>`
-        : '';
-
-    const canCal = !noWarranty && item.warranty_end_date;
-    let quickActionsHtml = '';
-    if (isVerified) {
-        const qrBtn = item.receipt_id ? `
-            <button type="button" class="sig-act-btn is-primary" id="pass-qr-btn">
-                <span class="sig-act-circle"><i class="fa-solid fa-qrcode" aria-hidden="true"></i></span>
-                <span class="sig-act-label">${escapeHtml(window.t('pass_label_qr_pass'))}</span>
-            </button>` : '';
-        const pdfBtn = item.receipt_id ? `
-            <button type="button" class="sig-act-btn" id="pass-pdf-btn">
-                <span class="sig-act-circle"><i class="fa-solid fa-file-arrow-down" aria-hidden="true"></i></span>
-                <span class="sig-act-label">PDF</span>
-            </button>` : '';
-        const calBtn = canCal ? `
-            <button type="button" class="sig-act-btn" id="pass-cal-btn">
-                <span class="sig-act-circle"><i class="fa-regular fa-calendar-plus" aria-hidden="true"></i></span>
-                <span class="sig-act-label">${escapeHtml(window.t('ui_calendar'))}</span>
-            </button>` : '';
-        quickActionsHtml = (qrBtn || pdfBtn || calBtn) ? `<div class="sig-quick-actions">${qrBtn}${pdfBtn}${calBtn}</div>` : '';
-    } else {
-        const hasLinkedReceipt = linkedReceiptsByItemId.has(String(item.id));
-        const editBtn = `
-            <button type="button" class="sig-act-btn is-primary" id="pass-edit-btn">
-                <span class="sig-act-circle"><i class="fa-solid fa-pen" aria-hidden="true"></i></span>
-                <span class="sig-act-label">${escapeHtml(t.btn_edit || (isRu ? 'Изменить' : 'Edit'))}</span>
-            </button>`;
-        const linkedBtn = hasLinkedReceipt ? `
-            <button type="button" class="sig-act-btn" id="pass-linked-receipt-btn">
-                <span class="sig-act-circle"><i class="fa-solid fa-receipt" aria-hidden="true"></i></span>
-                <span class="sig-act-label">${escapeHtml(window.t('ui_receipt_label'))}</span>
-            </button>` : '';
-        const calBtn = canCal ? `
-            <button type="button" class="sig-act-btn" id="pass-cal-btn">
-                <span class="sig-act-circle"><i class="fa-regular fa-calendar-plus" aria-hidden="true"></i></span>
-                <span class="sig-act-label">${escapeHtml(window.t('ui_calendar'))}</span>
-            </button>` : '';
-        const delBtn = `
-            <button type="button" class="sig-act-btn is-danger" id="pass-delete-btn">
-                <span class="sig-act-circle"><i class="fa-solid fa-trash" aria-hidden="true"></i></span>
-                <span class="sig-act-label">${escapeHtml(t.btn_delete || (isRu ? 'Удалить' : 'Delete'))}</span>
-            </button>`;
-        quickActionsHtml = `<div class="sig-quick-actions">${editBtn}${linkedBtn}${calBtn}${delBtn}</div>`;
-    }
-
-    if (els.body) {
-        els.body.innerHTML = `
-            <div class="sig-receipt-hero ${heroTone}">
-                <div class="sig-hero-logo is-item-icon">
-                    <i class="fa-solid ${iconClass}" aria-hidden="true"></i>
-                    ${isVerified ? `<span class="sig-hero-verified-pin"><svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>` : ''}
-                </div>
-                <div class="sig-hero-shop">${escapeHtml(name)}</div>
-                ${priceStr ? `<div class="sig-hero-amount">${escapeHtml(priceStr)}</div>` : ''}
-                <div class="sig-hero-pill ${pillClass}">${escapeHtml(progressLabel)}</div>
-                ${subtitle ? `<div class="sig-hero-date">${escapeHtml(subtitle)}${item.purchase_date ? ` · ${escapeHtml(startDateStr)}` : ''}</div>` : ''}
-            </div>
-            ${quickActionsHtml}
-            ${warrantyHtml}
-            ${serialHtml}
-            ${metaHtml}
-            ${notesHtml}
-            ${warrantyTermsSlotHtml}
-        `;
-    }
-
-    if (isVerified && item.shop_id && currentClient && !shopPublicInfoCache.has(String(item.shop_id))) {
-        const targetItemId = String(item.id);
-        const shopKey = String(item.shop_id);
-        shopPublicInfoCache.set(shopKey, undefined);
-        currentClient.rpc('get_shop_public_info', { p_shop_id: item.shop_id }).then(({ data: sData }) => {
-            const row = Array.isArray(sData) ? sData[0] : sData;
-            shopPublicInfoCache.set(shopKey, row || null);
-            if (!activePassInspector || activePassInspector.kind !== 'verified' || String(activePassInspector.id) !== targetItemId) return;
-            const slot = document.getElementById('pass-warranty-terms-slot');
-            if (slot) slot.innerHTML = buildTermsHtml(row || null);
-        }).catch(() => {
-            shopPublicInfoCache.delete(shopKey);
-        });
-    }
-
-    els.body?.querySelector('#pass-copy-serial-btn')?.addEventListener('click', async (ev) => {
-        const btn = ev.currentTarget;
-        try {
-            await copyTextToClipboard(serial);
-            morphCopyButton(btn, 1500);
-            showToast(window.t('receipt_msg_copied', { n: serial }), 'success');
-        } catch (_) { /* ignore */ }
-    });
-
-    els.body?.querySelector('#pass-copy-rcp-btn')?.addEventListener('click', async (ev) => {
-        const btn = ev.currentTarget;
-        if (!rcpRaw) return;
-        try {
-            await copyTextToClipboard(rcpRaw);
-            morphCopyButton(btn, 1500);
-            showToast(window.t('receipt_msg_copied', { n: rcpRaw }), 'success');
-        } catch (_) { /* ignore */ }
-    });
-
-    els.body?.querySelector('#pass-cal-btn')?.addEventListener('click', async () => {
-        try {
-            const { downloadICS } = await import('./calendar-export.js?v=202612240316');
-            downloadICS(item);
-        } catch (err) {
-            logError('pass:calendarImport', err);
-            showToast(t.msg_calendar_error || 'Calendar error', 'error');
-        }
-    });
-    els.body?.querySelector('#pass-qr-btn')?.addEventListener('click', (ev) => {
-        openVerifiedQrPassFromBtn(ev.currentTarget, item.receipt_id);
-    });
-    els.body?.querySelector('#pass-pdf-btn')?.addEventListener('click', (ev) => {
-        downloadVerifiedReceiptPDF(item.receipt_id, ev.currentTarget);
-    });
-    els.body?.querySelector('#pass-linked-receipt-btn')?.addEventListener('click', (ev) => {
-        openLinkedPersonalReceipt(item.id, ev.currentTarget);
-    });
-    els.body?.querySelector('#pass-edit-btn')?.addEventListener('click', () => {
-        openEditModal(item.id, currentClient, currentUserId).catch((e) => logError('pass:openEditModal', e));
-    });
-    els.body?.querySelector('#pass-delete-btn')?.addEventListener('click', () => {
-        pendingDeleteItemId = item.id;
-        const delModal = document.getElementById('delete-item-modal');
-        if (delModal?._closeTimer) {
-            clearTimeout(delModal._closeTimer);
-            delModal._closeTimer = null;
-            delModal.classList.remove('closing');
-        }
-        delModal?.classList.add('active');
-        document.documentElement.classList.add('modal-open');
-    });
-
-    if (els.foot) {
-        els.foot.innerHTML = '';
-        els.foot.style.display = 'none';
-    }
-
-    // Update prev/next buttons
-    const list = getFilteredActiveItemsList(kind);
-    const idx = list.findIndex((x) => String(x.id) === String(item.id));
-    if (els.prevBtn) els.prevBtn.disabled = idx <= 0;
-    if (els.nextBtn) els.nextBtn.disabled = idx === -1 || idx >= list.length - 1;
-    syncPassInspectorCardHighlight();
-}
 
 function openItemPassInspector(kind, item) {
     const els = getPassSheetEls();
     if (!els.drawer || !item) return;
     const isSwitching = !activePassInspector || activePassInspector.kind !== kind || String(activePassInspector.id) !== String(item.id);
     activePassInspector = { kind, id: String(item.id) };
-    renderItemPassInspectorContent(kind, item);
+    itemInspector.current.render(kind, item);
     if (isSwitching && els.body) els.body.scrollTop = 0;
     els.drawer.classList.add('is-open');
     els.drawer.setAttribute('aria-hidden', 'false');
@@ -2086,7 +1645,7 @@ function syncItemPassInspectorAfterRender() {
     const list = getFilteredActiveItemsList(activePassInspector.kind);
     const fresh = list.find((x) => String(x.id) === String(activePassInspector.id));
     if (fresh) {
-        renderItemPassInspectorContent(activePassInspector.kind, fresh);
+        itemInspector.current.render(activePassInspector.kind, fresh);
     } else {
         closeItemPassInspector();
     }
@@ -2108,14 +1667,16 @@ function setupItemPassInspector() {
                 closeItemPassInspector();
                 return;
             }
-            const list = getFilteredActiveItemsList(kind);
-            const item = list.find((x) => String(x.id) === String(itemId));
-            if (item) {
+            const trigger = e.detail === 0 ? e.target.closest('.mine-item-open') : null;
+            itemInspector.run(() => {
+                if (!document.getElementById('view-items')?.classList.contains('active') || grid.classList.contains('hidden')) return;
+                const item = getFilteredActiveItemsList(kind).find(x => String(x.id) === String(itemId));
+                if (!item) return;
                 haptic?.(8);
-                passKeyboardTrigger = e.detail === 0 ? e.target.closest('.mine-item-open') : null;
+                passKeyboardTrigger = trigger;
                 openItemPassInspector(kind, item);
                 if (passKeyboardTrigger) els.closeBtn?.focus({ preventScroll: true });
-            }
+            });
         });
     };
 
@@ -2244,7 +1805,7 @@ async function loadVerifiedItems(userEmail, client, { silent = false } = {}) {
     }
     renderVerifiedItems(lastVerifiedReceipts, t);
     prefetchShopPublicInfo(client, lastVerifiedReceipts);
-    if (lastVerifiedReceipts.length > 0) prewarmQrPassLibs();
+
 
     const activeItems = extractActiveVerifiedItems(data || []);
     let verifiedTotal = 0, verifiedActive = 0, verifiedExpiring = 0, verifiedExpired = 0;
@@ -2507,7 +2068,7 @@ async function persistCalendarPromoDismissed({ showHintToast = false } = {}) {
         if (active.length === 0) return 0;
         let exported = 0;
         try {
-            const { downloadAllICS } = await import('./calendar-export.js?v=202612240316');
+            const { downloadAllICS } = await import('./calendar-export.js?v=202612240321');
             exported = downloadAllICS(active);
         } catch (err) {
             logError('items:calendarAllImport', err);
@@ -2553,587 +2114,6 @@ async function persistCalendarPromoDismissed({ showHintToast = false } = {}) {
     window.addEventListener('lang-changed', updateExportAllCalendarBar);
 })();
 
-let lastAhaItemName = null;
-
-function showPwaAhaBanner(itemName) {
-    if (!window.ValuonPWA?.shouldShowInstallPrompt?.(currentUserObj)) return;
-    const mineGrid = document.getElementById('items-grid-mine');
-    if (!mineGrid || !mineGrid.parentNode) return;
-
-    lastAhaItemName = itemName || lastAhaItemName || '';
-    document.getElementById('pwa-aha-banner')?.remove();
-    const isRu = (window.getValuonLang ? window.getValuonLang() : 'en') === 'ru';
-    const safeName = escapeHtml(lastAhaItemName);
-    const title = isRu
-        ? `Напомнить о гарантии на «${safeName}»?`
-        : `Get warranty alerts for “${safeName}”?`;
-    const sub = window.t('ui_install_valuon_to_your_home_screen');
-
-    const banner = document.createElement('div');
-    banner.id = 'pwa-aha-banner';
-    banner.className = 'pwa-aha-banner';
-    banner.innerHTML = `
-        <div class="pwa-aha-left">
-            <span class="pwa-aha-icon"><i class="fa-solid fa-bell" aria-hidden="true"></i></span>
-            <div class="pwa-aha-text">
-                <strong>${title}</strong>
-                <span>${sub}</span>
-            </div>
-        </div>
-        <div class="pwa-aha-actions">
-            <button type="button" class="btn btn-primary btn-sm" data-aha-install>
-                <i class="fa-solid fa-mobile-screen-button" aria-hidden="true"></i>
-                <span>${window.t('ui_install_app')}</span>
-            </button>
-            <button type="button" class="btn btn-outline btn-sm" data-aha-cal>
-                <i class="fa-regular fa-calendar-plus" aria-hidden="true"></i>
-                <span>${window.t('ui_calendar')}</span>
-            </button>
-            <button type="button" class="notif-pwa-link-btn" data-aha-later>${window.t('ui_later')}</button>
-        </div>`;
-
-    banner.querySelector('[data-aha-install]')?.addEventListener('click', () => {
-        window.ValuonPWA?.openInstallModal?.();
-    });
-    banner.querySelector('[data-aha-cal]')?.addEventListener('click', () => {
-        window.__valuonExportAllCalendar?.();
-    });
-    banner.querySelector('[data-aha-later]')?.addEventListener('click', () => {
-        lastAhaItemName = null;
-        banner.remove();
-        window.ValuonPWA?.snoozeInstallPrompt?.(currentUserObj, currentClient);
-    });
-
-    mineGrid.parentNode.insertBefore(banner, mineGrid);
-}
-
-window.addEventListener('lang-changed', () => {
-    if (lastAhaItemName && document.getElementById('pwa-aha-banner')) {
-        showPwaAhaBanner(lastAhaItemName);
-    }
-});
-
-window.addEventListener('valuon:pwa-prompt-changed', () => {
-    if (!window.ValuonPWA?.shouldShowInstallPrompt?.(currentUserObj)) {
-        lastAhaItemName = null;
-        document.getElementById('pwa-aha-banner')?.remove();
-    }
-});
-
-async function openEditModal(itemId, client, userId) {
-    const modal = document.getElementById('edit-modal');
-    const form = document.getElementById('edit-item-form');
-    if (!modal || !form) return;
-
-    const lang = (window.getValuonLang ? window.getValuonLang() : 'en');
-    const t = window.dashboardTranslations?.[lang] || window.dashboardTranslations?.en || {};
-
-    // Данные вещи уже есть в памяти после последней загрузки списка (loadItems),
-    // так что открываем модалку сразу без похода в сеть. Сетевой запрос —
-    // только запасной вариант, если по какой-то причине кэш пуст/устарел.
-    let item = lastMineItems.find(it => String(it.id) === String(itemId));
-
-    if (!item) {
-        const { data, error } = await client
-            .from('items')
-            .select('*')
-            .eq('id', itemId)
-            .eq('user_id', userId)
-            .single();
-
-        if (error || !data) {
-            showToast(t.msg_item_update_failed || 'Failed to load item', 'error');
-            return;
-        }
-        item = data;
-    }
-
-    form.querySelector('[name="item_id"]').value = item.id;
-    form.querySelector('[name="name"]').value = item.name || '';
-    form.querySelector('[name="type"]').value = item.type || 'other';
-    form.querySelector('[name="brand"]').value = item.brand || '';
-    form.querySelector('[name="price"]').value = item.price ?? '';
-    form.querySelector('[name="store_name"]').value = item.store_name || '';
-    form.querySelector('[name="serial_number"]').value = item.serial_number || '';
-    const dateInput = form.querySelector('[name="purchase_date"]');
-    dateInput.value = item.purchase_date || '';
-    if (dateInput._cdp) dateInput._cdp.syncDisplay();
-    const warrantyDaysVal = Math.trunc(Number(item.warranty_days) || 0);
-    const warrantyMonthsVal = Math.trunc(Number(item.warranty_months) || 0);
-    const initialUnit = warrantyDaysVal > 0 ? 'days' : 'months';
-    const initialVal = warrantyDaysVal > 0 ? warrantyDaysVal : warrantyMonthsVal;
-    setFormWarrantyUnit(form, initialUnit);
-    form.querySelector('[name="warranty_months"]').value = initialVal;
-    syncWarrantyChips(modal.querySelector('.warranty-presets'), initialVal, initialUnit);
-    form.querySelector('[name="location"]').value = item.location || '';
-
-    const currencySelect = form.querySelector('[name="currency"]');
-    if (currencySelect) {
-        currencySelect.value = item.currency || 'EUR';
-        if (typeof CustomSelect !== 'undefined') CustomSelect.refreshAll();
-    }
-    const priceSuffix = form.querySelector('.input-suffix .suffix-hint');
-    if (priceSuffix && typeof window.currencySymbol === 'function') {
-        priceSuffix.textContent = window.currencySymbol(item.currency || 'EUR');
-    }
-
-    if (typeof window.applyDashboardLang === 'function') {
-        window.applyDashboardLang(lang);
-    }
-
-    if (modal._closeTimer) {
-        clearTimeout(modal._closeTimer);
-        modal._closeTimer = null;
-        modal.classList.remove('closing');
-        modal._flushPendingReload?.();
-    }
-    modal.classList.add('active');
-    document.documentElement.classList.add('modal-open');
-}
-
-function syncModalOpenClass() {
-    if (!document.querySelector('.modal-overlay.active:not(.closing), .modal.active:not(.closing), .item-pass-drawer.is-open, .buyer-receipt-drawer.is-open')) {
-        document.documentElement.classList.remove('modal-open');
-    }
-}
-
-function syncWarrantyChips(presetsEl, val, unit = 'months') {
-    if (!presetsEl) return;
-    const cleanVal = String(val ?? '').trim();
-    const normUnit = unit === 'days' ? 'days' : 'months';
-    presetsEl.querySelectorAll('.warranty-chip').forEach(chip => {
-        const chipUnit = chip.dataset.unit === 'days' ? 'days' : 'months';
-        const chipVal = chipUnit === 'days' ? chip.dataset.days : chip.dataset.months;
-        const isZero = cleanVal === '0' && chip.dataset.months === '0';
-        chip.classList.toggle('is-selected', isZero || (chipUnit === normUnit && chipVal === cleanVal));
-    });
-}
-
-function wireWarrantyUnitAndPresets(modal, form) {
-    const presets = modal?.querySelector('.warranty-presets');
-    const input = form?.querySelector('[name="warranty_months"]');
-    const unitToggle = form?.querySelector('.warranty-unit-toggle');
-    const getUnit = () => (form?.querySelector('[name="warranty_unit"]')?.value === 'days' ? 'days' : 'months');
-
-    if (unitToggle && input) {
-        unitToggle.addEventListener('click', (e) => {
-            const btn = e.target.closest('.warranty-unit-btn');
-            if (!btn) return;
-            e.preventDefault();
-            const nextUnit = btn.dataset.unit === 'days' ? 'days' : 'months';
-            setFormWarrantyUnit(form, nextUnit);
-            syncWarrantyChips(presets, input.value, nextUnit);
-        });
-    }
-    if (presets && input) {
-        presets.addEventListener('click', (e) => {
-            const chip = e.target.closest('.warranty-chip');
-            if (!chip) return;
-            e.preventDefault();
-            const chipUnit = chip.dataset.unit === 'days' ? 'days' : 'months';
-            const chipVal = chipUnit === 'days' ? (chip.dataset.days || '0') : (chip.dataset.months || '0');
-            setFormWarrantyUnit(form, chipUnit);
-            input.value = chipVal;
-            syncWarrantyChips(presets, chipVal, chipUnit);
-            input.dispatchEvent(new Event('input', { bubbles: true }));
-            input.dispatchEvent(new Event('change', { bubbles: true }));
-        });
-        input.addEventListener('input', () => {
-            syncWarrantyChips(presets, input.value, getUnit());
-        });
-    }
-}
-
-function setupEditModal(client, userId) {
-    const modal = document.getElementById('edit-modal');
-    const form = document.getElementById('edit-item-form');
-    const closeBtn = document.getElementById('close-edit-modal');
-    const cancelBtn = document.getElementById('cancel-edit-modal');
-
-    if (!modal || !form) return;
-
-    let isSubmitting = false;
-    let successCloseTimer = null;
-    let pendingReload = false;
-    const submitBtn = form.querySelector('button[type="submit"]');
-    let submitBtnOriginalHTML = submitBtn?.innerHTML || '';
-
-    function resetSubmitState() {
-        if (successCloseTimer) {
-            clearTimeout(successCloseTimer);
-            successCloseTimer = null;
-        }
-        if (submitBtn && submitBtnOriginalHTML) {
-            clearButtonSuccess(submitBtn);
-            submitBtn.innerHTML = submitBtnOriginalHTML;
-            submitBtn.disabled = false;
-        }
-        isSubmitting = false;
-    }
-
-    function flushPendingReload() {
-        if (!pendingReload) return;
-        pendingReload = false;
-        loadItems(userId, client);
-        refreshNotifBadge();
-    }
-    modal._flushPendingReload = flushPendingReload;
-
-    function closeModal() {
-        if (successCloseTimer) {
-            clearTimeout(successCloseTimer);
-            successCloseTimer = null;
-        }
-        if (modal.classList.contains('closing')) return;
-        modal.classList.add('closing');
-        modal._closeTimer = setTimeout(() => {
-            modal._closeTimer = null;
-            modal.classList.remove('active', 'closing');
-            form.reset();
-            syncModalOpenClass();
-            resetSubmitState();
-            flushPendingReload();
-        }, 250);
-    }
-
-    attachModalA11y(modal, { mode: 'active', onClose: closeModal });
-
-    closeBtn?.addEventListener('click', closeModal);
-    cancelBtn?.addEventListener('click', closeModal);
-    modal.addEventListener('click', (e) => { if (e.target === modal) closeModal(); });
-
-    const currencySelect = form.querySelector('[name="currency"]');
-    currencySelect?.addEventListener('change', () => {
-        const priceSuffix = form.querySelector('.input-suffix .suffix-hint');
-        if (priceSuffix && typeof window.currencySymbol === 'function') {
-            priceSuffix.textContent = window.currencySymbol(currencySelect.value);
-        }
-    });
-
-    wireWarrantyUnitAndPresets(modal, form);
-
-    const editDateInput = form.querySelector('[name="purchase_date"]');
-    if (editDateInput) editDateInput.max = getTodayLocalIso();
-
-    form.addEventListener('submit', async (e) => {
-        e.preventDefault();
-        if (isSubmitting) return;
-
-        const lang = (window.getValuonLang ? window.getValuonLang() : 'en');
-        const t = window.dashboardTranslations?.[lang] || window.dashboardTranslations?.en || {};
-        const editDateVal = form.querySelector('[name="purchase_date"]')?.value || '';
-        if (editDateVal && editDateVal > getTodayLocalIso()) {
-            showToast(window.t('receipt_msg_future'), 'warning');
-            return;
-        }
-
-        isSubmitting = true;
-
-        const btn = submitBtn || form.querySelector('button[type="submit"]');
-        submitBtnOriginalHTML = btn.innerHTML;
-
-        btn.disabled = true;
-        btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
-
-        try {
-            const itemId = form.querySelector('[name="item_id"]').value;
-            const trimmedName = form.querySelector('[name="name"]').value.trim();
-            if (!trimmedName) {
-                showToast(t.msg_name_required || (lang === 'ru' ? 'Введите название товара' : 'Item name is required'), 'warning');
-                resetSubmitState();
-                return;
-            }
-
-            const editWarranty = readFormWarranty(form);
-            const { error } = await client.from('items').update({
-                name: trimmedName,
-                type: form.querySelector('[name="type"]').value,
-                brand: form.querySelector('[name="brand"]').value.trim(),
-                price: Math.max(0, parseFloat(form.querySelector('[name="price"]').value) || 0),
-                store_name: form.querySelector('[name="store_name"]').value.trim(),
-                serial_number: form.querySelector('[name="serial_number"]').value.trim(),
-                purchase_date: form.querySelector('[name="purchase_date"]').value,
-                warranty_months: editWarranty.warranty_months,
-                warranty_days: editWarranty.warranty_days,
-                location: form.querySelector('[name="location"]').value.trim(),
-                currency: form.querySelector('[name="currency"]')?.value || 'EUR',
-                updated_at: new Date().toISOString()
-            }).eq('id', itemId)
-                .eq('user_id', userId);
-
-            if (error) throw error;
-
-            setButtonSuccess(btn, window.t('ui_done'));
-            showToast(t.msg_item_updated || 'Item updated', 'success');
-            pendingReload = true;
-            window.dispatchEvent(new CustomEvent('valuon:items-updated', { detail: { action: 'update', itemId } }));
-
-            successCloseTimer = setTimeout(() => {
-                successCloseTimer = null;
-                closeModal();
-            }, 350);
-
-        } catch (err) {
-            logError('items:update', err);
-            showToast(t.msg_item_update_failed || 'Update failed', 'error');
-            resetSubmitState();
-        }
-    });
-}
-
-function setupDeleteItemModal(client, userId) {
-    const modal = document.getElementById('delete-item-modal');
-    const confirmBtn = document.getElementById('confirm-delete-item');
-    const cancelBtn = document.getElementById('cancel-delete-item');
-
-    function closeDeleteModal() {
-        if (modal?.classList.contains('closing')) return;
-        modal?.classList.add('closing');
-        modal._closeTimer = setTimeout(() => {
-            modal._closeTimer = null;
-            modal?.classList.remove('active', 'closing');
-            syncModalOpenClass();
-            pendingDeleteItemId = null;
-        }, 250);
-    }
-
-    attachModalA11y(modal, { mode: 'active', onClose: closeDeleteModal });
-
-    cancelBtn?.addEventListener('click', closeDeleteModal);
-    modal?.addEventListener('click', (e) => { if (e.target === modal) closeDeleteModal(); });
-
-    confirmBtn?.addEventListener('click', async () => {
-        const deletedId = pendingDeleteItemId;
-        if (!deletedId) return;
-
-        const lang = (window.getValuonLang ? window.getValuonLang() : 'en');
-        const t = window.dashboardTranslations?.[lang] || window.dashboardTranslations?.en || {};
-        const originalHTML = confirmBtn.innerHTML;
-        confirmBtn.disabled = true;
-        confirmBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
-
-        try {
-            const { error } = await client.from('items').delete()
-                .eq('id', deletedId)
-                .eq('user_id', userId);
-            if (error) throw error;
-
-            haptic(10);
-            showToast(t.msg_item_deleted || 'Item deleted', 'success');
-            closeDeleteModal();
-            const deletedCard = findItemCard(deletedId, '#items-grid-mine');
-            if (deletedCard) {
-                await new Promise((resolve) => collapseAndRemove(deletedCard, resolve));
-            }
-            await loadItems(userId, client);
-            refreshNotifBadge();
-            window.dispatchEvent(new CustomEvent('valuon:items-updated', { detail: { action: 'delete', itemId: deletedId } }));
-
-        } catch (err) {
-            logError('items:delete', err);
-            showToast(t.msg_item_delete_failed || 'Delete failed', 'error');
-        } finally {
-            confirmBtn.innerHTML = originalHTML;
-            confirmBtn.disabled = false;
-        }
-    });
-}
-
-function setupModal(client, userId) {
-    const addBtn = document.getElementById('add-item-btn');
-    const modal = document.getElementById('add-modal');
-    const closeBtn = document.getElementById('close-modal');
-    const cancelBtn = document.getElementById('cancel-modal');
-    const form = document.querySelector('.modal-form');
-
-    if (!addBtn || !modal) return;
-
-    let isSubmitting = false;
-    let successCloseTimer = null;
-    let pendingReloadUserId = null;
-    const submitBtn = form?.querySelector('button[type="submit"]');
-    let submitBtnOriginalHTML = submitBtn?.innerHTML || '';
-
-    function resetSubmitState() {
-        if (successCloseTimer) {
-            clearTimeout(successCloseTimer);
-            successCloseTimer = null;
-        }
-        if (submitBtn && submitBtnOriginalHTML) {
-            clearButtonSuccess(submitBtn);
-            submitBtn.innerHTML = submitBtnOriginalHTML;
-            submitBtn.disabled = false;
-        }
-        isSubmitting = false;
-    }
-
-    function flushPendingReload() {
-        if (!pendingReloadUserId) return;
-        const uid = pendingReloadUserId;
-        pendingReloadUserId = null;
-        loadItems(uid, client);
-        refreshNotifBadge();
-    }
-
-    function closeAddModal() {
-        if (successCloseTimer) {
-            clearTimeout(successCloseTimer);
-            successCloseTimer = null;
-        }
-        if (modal.classList.contains('closing')) return;
-        modal.classList.add('closing');
-        modal._closeTimer = setTimeout(() => {
-            modal._closeTimer = null;
-            modal.classList.remove('active', 'closing');
-            form?.reset();
-            syncModalOpenClass();
-            resetSubmitState();
-            flushPendingReload();
-        }, 250);
-    }
-
-    attachModalA11y(modal, { mode: 'active', onClose: closeAddModal });
-
-    const currencySelect = form?.querySelector('[name="currency"]');
-    const priceSuffix = form?.querySelector('.input-suffix .suffix-hint');
-
-    function updatePriceSuffix() {
-        if (priceSuffix && typeof window.currencySymbol === 'function') {
-            priceSuffix.textContent = window.currencySymbol(currencySelect?.value || userDefaultCurrency);
-        }
-    }
-
-    currencySelect?.addEventListener('change', updatePriceSuffix);
-
-    const addWarrantyPresets = modal.querySelector('.warranty-presets');
-    const addWarrantyInput = form?.querySelector('[name="warranty_months"]');
-    wireWarrantyUnitAndPresets(modal, form);
-
-    addBtn.addEventListener('click', () => {
-        if (modal._closeTimer) {
-            clearTimeout(modal._closeTimer);
-            modal._closeTimer = null;
-            modal.classList.remove('closing');
-            flushPendingReload();
-        }
-        resetSubmitState();
-        modal.classList.add('active');
-        document.documentElement.classList.add('modal-open');
-        setFormWarrantyUnit(form, 'months');
-        syncWarrantyChips(addWarrantyPresets, addWarrantyInput?.value || '0', 'months');
-        const dateInput = form?.querySelector('[name="purchase_date"]');
-        if (dateInput) {
-            const todayIso = getTodayLocalIso();
-            dateInput.max = todayIso;
-            dateInput.value = todayIso;
-            if (dateInput._cdp) dateInput._cdp.syncDisplay();
-        }
-        if (currencySelect) {
-            currencySelect.value = userDefaultCurrency;
-        }
-        const typeSelect = form?.querySelector('[name="type"]');
-        if (typeSelect) {
-            typeSelect.value = 'other';
-        }
-        if (typeof CustomSelect !== 'undefined') CustomSelect.refreshAll();
-        updatePriceSuffix();
-    });
-    closeBtn?.addEventListener('click', closeAddModal);
-    cancelBtn?.addEventListener('click', closeAddModal);
-
-    modal.addEventListener('click', (e) => {
-        if (e.target === modal) closeAddModal();
-    });
-
-    form?.addEventListener('submit', async (e) => {
-        e.preventDefault();
-
-        if (isSubmitting) return;
-        isSubmitting = true;
-
-        const btn = submitBtn || form.querySelector('button[type="submit"]');
-        submitBtnOriginalHTML = btn.innerHTML;
-        const lang = (window.getValuonLang ? window.getValuonLang() : 'en');
-        const t = window.dashboardTranslations?.[lang] || window.dashboardTranslations?.en || {};
-
-        try {
-            if (!userId) {
-                showToast(t.msg_session_expired || 'Session expired. Please log in again.', 'error');
-                resetSubmitState();
-                return;
-            }
-
-            btn.disabled = true;
-            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
-
-            const nameInput = form.querySelector('input[name="name"]');
-            const typeSelect = form.querySelector('select[name="type"]');
-            const brandInput = form.querySelector('input[name="brand"]');
-            const serialInput = form.querySelector('input[name="serial_number"]');
-            const dateInput = form.querySelector('input[name="purchase_date"]');
-            if (dateInput?.value && dateInput.value > getTodayLocalIso()) {
-                showToast(window.t('receipt_msg_future'), 'warning');
-                resetSubmitState();
-                return;
-            }
-            const monthsInput = form.querySelector('input[name="warranty_months"]');
-            const locationInput = form.querySelector('input[name="location"]');
-            const priceInput = form.querySelector('input[name="price"]');
-            const storeInput = form.querySelector('input[name="store_name"]');
-
-            const addedName = nameInput.value.trim();
-            if (!addedName) {
-                showToast(t.msg_name_required || (lang === 'ru' ? 'Введите название товара' : 'Item name is required'), 'warning');
-                resetSubmitState();
-                return;
-            }
-            const addedWarranty = readFormWarranty(form);
-
-            const { error } = await client.from('items').insert([{
-                user_id: userId,
-                name: addedName,
-                type: typeSelect ? typeSelect.value : 'other',
-                brand: brandInput ? brandInput.value.trim() : '',
-                serial_number: serialInput ? serialInput.value.trim() : '',
-                purchase_date: dateInput.value,
-                warranty_months: addedWarranty.warranty_months,
-                warranty_days: addedWarranty.warranty_days,
-                location: locationInput ? locationInput.value.trim() : '',
-                price: Math.max(0, parseFloat(priceInput?.value) || 0),
-                store_name: storeInput ? storeInput.value.trim() : '',
-                currency: currencySelect?.value || userDefaultCurrency
-            }]);
-
-            if (error) throw error;
-
-            setButtonSuccess(btn, window.t('ui_done'));
-
-            showToast(t.msg_item_added || 'Товар добавлен', 'success');
-            pendingReloadUserId = userId;
-            window.dispatchEvent(new CustomEvent('valuon:items-updated', { detail: { action: 'create' } }));
-            activateItemsTab('mine');
-            if (addedWarranty.warranty_months > 0 || addedWarranty.warranty_days > 0) {
-                showPwaAhaBanner(addedName);
-            }
-
-            successCloseTimer = setTimeout(() => {
-                successCloseTimer = null;
-                closeAddModal();
-            }, 350);
-
-        } catch (err) {
-            logError('items:warrantyUpdate', err);
-
-            if (err.code === '23505') {
-                showToast(t.msg_item_exists || (lang === 'ru' ? 'Эта вещь уже добавлена!' : 'This item already exists!'), 'warning');
-            } else {
-                showToast(t.msg_item_save_failed || (lang === 'ru' ? 'Ошибка сохранения. Попробуйте снова.' : 'Save failed. Try again.'), 'error');
-            }
-
-            resetSubmitState();
-        }
-    });
-}
 
 const itemsInitPromise = initDashboardItems().catch(e => {
     logError('init:dashboardItems', e);
