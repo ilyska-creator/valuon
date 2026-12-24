@@ -1,10 +1,10 @@
-import { escapeHtml, logError, setButtonSuccess, clearButtonSuccess } from './security.js?v=202612240801';
-import { refreshNotifBadge } from './dashboard-notifications.js?v=202612240801';
-import { attachModalA11y } from './modal-a11y.js?v=202612240801';
-import { collapseAndRemove, haptic } from './ui-effects.js?v=202612240801';
+import { escapeHtml, logError, setButtonSuccess, clearButtonSuccess } from './security.js?v=202612240808';
+import { refreshNotifBadge } from './dashboard-notifications.js?v=202612240808';
+import { attachModalA11y } from './modal-a11y.js?v=202612240808';
+import { collapseAndRemove, haptic } from './ui-effects.js?v=202612240808';
 
 export function createPanel({
-    currentClient, currentUserId, currentUserObj, state, findItemCard, loadItems, activateItemsTab,
+    currentClient, currentUserId, currentUserObj, state, findItemCard, loadItems, invalidateMineSnapshot, activateItemsTab,
 }) {
     let pendingDeleteItemId = null;
 
@@ -124,7 +124,7 @@ export function createPanel({
     async function openEditModal(itemId, client, userId) {
         const modal = document.getElementById('edit-modal');
         const form = document.getElementById('edit-item-form');
-        if (!modal || !form) return;
+        if (!modal || !form || state.userId !== userId) return;
 
         const lang = (window.getValuonLang ? window.getValuonLang() : 'en');
         const t = window.dashboardTranslations?.[lang] || window.dashboardTranslations?.en || {};
@@ -149,6 +149,7 @@ export function createPanel({
             item = data;
         }
 
+        if (state.userId !== userId) return;
         form.querySelector('[name="item_id"]').value = item.id;
         form.querySelector('[name="name"]').value = item.name || '';
         form.querySelector('[name="type"]').value = item.type || 'other';
@@ -363,6 +364,7 @@ export function createPanel({
                     .eq('user_id', userId);
 
                 if (error) throw error;
+                await invalidateMineSnapshot(userId);
 
                 setButtonSuccess(btn, window.t('ui_done'));
                 showToast(t.msg_item_updated || 'Item updated', 'success');
@@ -418,6 +420,7 @@ export function createPanel({
                     .eq('id', deletedId)
                     .eq('user_id', userId);
                 if (error) throw error;
+                await invalidateMineSnapshot(userId);
 
                 haptic(10);
                 showToast(t.msg_item_deleted || 'Item deleted', 'success');
@@ -608,6 +611,7 @@ export function createPanel({
 
                 if (error) throw error;
 
+                await invalidateMineSnapshot(userId);
                 setButtonSuccess(btn, window.t('ui_done'));
 
                 showToast(t.msg_item_added || 'Товар добавлен', 'success');

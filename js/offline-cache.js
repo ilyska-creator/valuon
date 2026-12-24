@@ -79,13 +79,22 @@ export async function loadOfflineSnapshot(userId, key) {
     }
 }
 
+export async function removeOfflineSnapshot(userId, key) {
+    if (!userId || !key) return false;
+    return writeSnapshotRemoval(store => store.delete(`${userId}:${key}`));
+}
+
 export async function clearOfflineSnapshots() {
+    return writeSnapshotRemoval(store => store.clear());
+}
+
+async function writeSnapshotRemoval(remove) {
     try {
         const db = await openOfflineDb();
         if (!db) return false;
         return await new Promise((resolve) => {
             const tx = db.transaction(STORE_NAME, 'readwrite');
-            tx.objectStore(STORE_NAME).clear();
+            remove(tx.objectStore(STORE_NAME));
             tx.oncomplete = () => resolve(true);
             tx.onerror = () => resolve(false);
             tx.onabort = () => resolve(false);

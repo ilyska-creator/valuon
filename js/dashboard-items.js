@@ -1,12 +1,12 @@
-import { readPages } from './read-pages.js?v=202612240801';
-import { requireAuth, setupLogout, getCurrentProfile } from './dashboard-auth.js?v=202612240801';
-import { escapeHtml, logError, copyTextToClipboard } from './security.js?v=202612240801';
-import { lazyPanel } from './lazy-panel.js?v=202612240801';
-import { calculateDaysLeft, isNoWarranty, parseLocalDate, getWarrantyTotalDays } from './warranty-utils.js?v=202612240801';
-import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612240801';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612240801';
-import { haptic, morphCopyButton, pulseHighlight, attachSheetSwipeToDismiss, animateInspectorDrum } from './ui-effects.js?v=202612240801';
-import { saveOfflineSnapshot, loadOfflineSnapshot, showSnapshotStatus } from './offline-cache.js?v=202612240801';
+import { readPages } from './read-pages.js?v=202612240808';
+import { requireAuth, setupLogout, getCurrentProfile } from './dashboard-auth.js?v=202612240808';
+import { escapeHtml, logError, copyTextToClipboard } from './security.js?v=202612240808';
+import { lazyPanel } from './lazy-panel.js?v=202612240808';
+import { calculateDaysLeft, isNoWarranty, parseLocalDate, getWarrantyTotalDays } from './warranty-utils.js?v=202612240808';
+import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612240808';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612240808';
+import { haptic, morphCopyButton, pulseHighlight, attachSheetSwipeToDismiss, animateInspectorDrum, cancelInspectorDrum } from './ui-effects.js?v=202612240808';
+import { saveOfflineSnapshot, loadOfflineSnapshot, removeOfflineSnapshot, showSnapshotStatus } from './offline-cache.js?v=202612240808';
 
 let currentClient = null;
 let currentUserId = null;
@@ -226,27 +226,30 @@ async function initDashboardItems() {
     setupItemPassInspector();
 
     // Fetch profile, personal items, and verified receipts in parallel (shared profile cache)
-    const [profile] = await Promise.all([
-        getCurrentProfile(auth.client, auth.user.id),
-        loadItems(auth.user.id, auth.client),
-        loadVerifiedItems(auth.user.email, auth.client)
-    ]);
-    userDefaultCurrency = profile?.currency || 'EUR';
-    calendarPromoDismissed = Boolean(profile?.calendar_promo_dismissed);
-    updateExportAllCalendarBar();
-    if (profile && (profile.first_name || profile.last_name)) {
-        renderSidebarProfile({
-            firstName: profile.first_name || '',
-            lastName: profile.last_name || '',
+    const profileTask = getCurrentProfile(auth.client, auth.user.id).then(profile => {
+        if (currentUserId !== auth.user.id) return;
+        userDefaultCurrency = profile?.currency || 'EUR';
+        calendarPromoDismissed = Boolean(profile?.calendar_promo_dismissed);
+        updateExportAllCalendarBar();
+        if (profile && (profile.first_name || profile.last_name)) {
+            renderSidebarProfile({
+                firstName: profile.first_name || '',
+                lastName: profile.last_name || '',
+            });
+        }
+        renderItemCurrencySelects();
+        renderItemTypeSelects();
+        document.getElementById('add-item-btn')?.addEventListener('click', () => {
+            if (currentUserId === auth.user.id) itemForms.run(forms => forms.openAdd());
         });
-    }
-    renderItemCurrencySelects();
-    renderItemTypeSelects();
-    let hasSavedItemsTab = false;
-    try { hasSavedItemsTab = Boolean(localStorage.getItem('valuon-items-tab')); } catch (_) { }
-    if (!hasSavedItemsTab && lastVerifiedReceipts.length === 0 && lastMineItems.length > 0) {
-        activateItemsTab('mine', { instant: false });
-    }
+    });
+    await Promise.all([
+        profileTask,
+        loadItems(auth.user.id, auth.client, { warm: true }),
+        loadVerifiedItems(auth.user.email, auth.client, { warm: true })
+    ]);
+    if (currentUserId !== auth.user.id) return;
+    maybeSelectMineDefault();
     const urlParams = new URLSearchParams(window.location.search);
     const highlightItemId = urlParams.get('highlight_item');
     if (highlightItemId) {
@@ -268,11 +271,9 @@ async function initDashboardItems() {
             loadVerifiedItems(auth.user.email, auth.client, { silent: true });
         }, 250);
     });
-    window.addEventListener('valuon:items-receipt-link-changed', () => {
+    window.addEventListener('valuon:items-receipt-link-changed', async () => {
+        await invalidateMineSnapshot(auth.user.id);
         loadItems(auth.user.id, auth.client, { silent: true });
-    });
-    document.getElementById('add-item-btn')?.addEventListener('click', () => {
-        itemForms.run(forms => forms.openAdd());
     });
 }
 
@@ -744,6 +745,7 @@ function sortDashboardItems(items, mode, isVerified) {
 
 // Lists and preferences can change while a panel is loading or already open.
 const state = {
+    get userId() { return currentUserId; },
     get mine() { return lastMineItems; },
     get links() { return linkedReceiptsByItemId; },
     get currency() { return userDefaultCurrency; },
@@ -751,21 +753,21 @@ const state = {
 };
 
 const itemForms = lazyPanel(
-    () => import('./dashboard-item-forms.js?v=202612240801'),
-    () => ({ currentClient, currentUserId, currentUserObj, state, findItemCard, loadItems, activateItemsTab }),
+    () => import('./dashboard-item-forms.js?v=202612240808'),
+    () => ({ currentClient, currentUserId, currentUserObj, state, findItemCard, loadItems, invalidateMineSnapshot, activateItemsTab }),
     'load_error'
 );
 const itemInspector = lazyPanel(
-    () => import('./dashboard-item-inspector.js?v=202612240801'),
+    () => import('./dashboard-item-inspector.js?v=202612240808'),
     () => ({
         currentClient, state, shopPublicInfoCache, formatProgressLabel, formatCardDate, getStatusInfo,
-        getFilteredActiveItemsList, getPassSheetEls, syncPassInspectorCardHighlight, openEditModal,
+        getPassSheetEls, updateItemPassInspectorPosition, openEditModal,
         openDeleteModal, openVerifiedQrPassFromBtn, downloadVerifiedReceiptPDF, openLinkedPersonalReceipt,
     }),
     'load_error'
 );
 const itemDocuments = lazyPanel(
-    () => import('./dashboard-item-documents.js?v=202612240801'),
+    () => import('./dashboard-item-documents.js?v=202612240808'),
     () => ({ currentClient, currentUserId, currentUserEmail, state, verifiedReceiptPdfCache }),
     'load_error'
 );
@@ -788,17 +790,82 @@ function downloadVerifiedReceiptPDF(id, btn) {
 
 let loadItemsSeq = 0;
 let loadItemsRequest;
+let mineSnapshotInvalidated = false;
+let mineRenderKey = null;
+let verifiedRenderKey = null;
 
-async function loadItems(userId, client, { silent = false } = {}) {
+function invalidateMineSnapshot(userId) {
+    if (userId !== currentUserId) return;
+    mineSnapshotInvalidated = true;
+    ++loadItemsSeq;
+    loadItemsRequest?.abort();
+    return removeOfflineSnapshot(userId, 'items_mine');
+}
+
+function setItemsSnapshotStatus(grid, snapshot) {
+    const visible = window.scrollY > 0 && grid.getClientRects().length > 0;
+    const top = visible ? grid.getBoundingClientRect().top : 0;
+    showSnapshotStatus(grid, snapshot);
+    if (visible) {
+        const offset = grid.getBoundingClientRect().top - top;
+        if (Math.abs(offset) > 1) window.scrollBy({ top: offset, behavior: 'instant' });
+    }
+}
+
+function refreshItemGrid(grid, render) {
+    const cards = [...grid.querySelectorAll('.mine-item-card')];
+    const anchor = window.scrollY > 0 && !grid.classList.contains('hidden')
+        ? cards.find(card => card.getClientRects().length && card.getBoundingClientRect().bottom > 0)
+        : null;
+    const y = anchor?.getBoundingClientRect().top;
+    render({ settledIds: new Set(cards.map(card => card.dataset.itemId)) });
+    const next = anchor && findItemCard(anchor.dataset.itemId, '#' + grid.id);
+    if (next?.getClientRects().length) {
+        const offset = next.getBoundingClientRect().top - y;
+        if (Math.abs(offset) > 1) window.scrollBy({ top: offset, behavior: 'instant' });
+    }
+}
+
+function maybeSelectMineDefault() {
+    if (mineRenderKey === null || verifiedRenderKey === null || lastVerifiedReceipts.length || !lastMineItems.length) return;
+    let saved = false;
+    try { saved = Boolean(localStorage.getItem('valuon-items-tab')); } catch (_) { }
+    if (!saved) activateItemsTab('mine', { instant: true });
+}
+
+function applyMineItems(grid, items, links) {
+    const key = JSON.stringify([items, Array.from(links, ([id, link]) => [id, link.id]), items.length === 0 && lastVerifiedItems.length > 0]);
+    lastMineItems = items;
+    for (const [id, link] of links) {
+        const old = linkedReceiptsByItemId.get(id);
+        if (old?.id === link.id) links.set(id, old);
+    }
+    linkedReceiptsByItemId = links;
+    if (key !== mineRenderKey) {
+        mineRenderKey = key;
+        refreshItemGrid(grid, opts => renderItems(items, opts));
+        updateStats(items);
+        maybeSelectMineDefault();
+    }
+}
+
+function applyMineSnapshot(grid, snapshot, offline) {
+    if (!Array.isArray(snapshot?.payload?.items)) return false;
+    setItemsSnapshotStatus(grid, offline ? snapshot : null);
+    applyMineItems(grid, snapshot.payload.items, new Map(snapshot.payload.linkedReceipts || []));
+    return true;
+}
+
+async function loadItems(userId, client, { silent = false, warm = false } = {}) {
     const grid = document.querySelector('#items-grid-mine');
-    if (!grid) return;
+    if (!grid || userId !== currentUserId) return;
 
     const seq = ++loadItemsSeq;
     loadItemsRequest?.abort();
     loadItemsRequest = new AbortController();
     const { signal } = loadItemsRequest;
 
-    if (!silent) {
+    if (!silent && mineRenderKey === null) {
         grid.innerHTML = '<div class="rotating-loader"></div>';
         const loaderEl = grid.querySelector('.rotating-loader');
         if (loaderEl && typeof RotatingTextLoader !== 'undefined') {
@@ -815,6 +882,13 @@ async function loadItems(userId, client, { silent = false } = {}) {
     let itemsRes;
     let receiptsRes;
     let receiptLinksRes;
+    const cached = warm && !mineSnapshotInvalidated ? loadOfflineSnapshot(userId, 'items_mine') : null;
+    let responseReady = false;
+    if (cached && navigator.onLine !== false) {
+        cached.then(snapshot => {
+            if (!responseReady && seq === loadItemsSeq && !mineSnapshotInvalidated) applyMineSnapshot(grid, snapshot, false);
+        }).catch(error => logError('items:snapshot', error));
+    }
     try {
         if (navigator.onLine === false) throw new Error('Offline');
         [itemsRes, receiptsRes, receiptLinksRes] = await Promise.all([
@@ -840,66 +914,56 @@ async function loadItems(userId, client, { silent = false } = {}) {
         receiptLinksRes = { data: null, error: netErr };
     }
 
+    responseReady = true;
     if (seq !== loadItemsSeq) return;
 
     const { data: items, error } = itemsRes;
 
-    if (!error) showSnapshotStatus(grid, null);
+    if (!error) setItemsSnapshotStatus(grid, null);
     if (error) {
-        const snap = await loadOfflineSnapshot(userId, 'items_mine');
+        const snap = mineSnapshotInvalidated ? null : await (cached || loadOfflineSnapshot(userId, 'items_mine'));
         if (seq !== loadItemsSeq) return;
-        showSnapshotStatus(grid, snap);
-        if (snap?.payload && Array.isArray(snap.payload.items)) {
-            linkedReceiptsByItemId = new Map(Array.isArray(snap.payload.linkedReceipts) ? snap.payload.linkedReceipts : []);
-            lastMineItems = snap.payload.items;
-            renderItems(lastMineItems);
-            updateStats(lastMineItems);
-            if (typeof window.applyDashboardLang === 'function') {
-                window.applyDashboardLang((window.getValuonLang ? window.getValuonLang() : 'en'));
-            }
-            return;
-        }
+        if (applyMineSnapshot(grid, snap, true)) return;
         logError('items:load', error);
+        mineRenderKey = null;
+        if (mineSnapshotInvalidated && activePassInspector?.kind === 'mine') closeItemPassInspector();
+        showSnapshotStatus(grid, null);
         grid.innerHTML = '<p class="empty-state error">' + (window.t('ui_data_load_error')) + '</p>';
         return;
     }
 
-    linkedReceiptsByItemId = new Map();
+    const links = new Map();
     if (!receiptLinksRes?.error && Array.isArray(receiptLinksRes?.data)) {
         receiptLinksRes.data.forEach(link => {
             const rec = link?.receipt_id;
             if (!rec || !link?.item_id) return;
             const key = String(link.item_id);
-            if (!linkedReceiptsByItemId.has(key)) {
-                linkedReceiptsByItemId.set(key, { id: rec, detailsPending: true });
+            if (!links.has(key)) {
+                links.set(key, { id: rec, detailsPending: true });
             }
         });
     }
     if (!receiptsRes.error && Array.isArray(receiptsRes.data)) {
         receiptsRes.data.forEach(r => {
             const key = String(r.item_id);
-            if (!linkedReceiptsByItemId.has(key)) {
-                linkedReceiptsByItemId.set(key, { id: r.id, detailsPending: true });
+            if (!links.has(key)) {
+                links.set(key, { id: r.id, detailsPending: true });
             }
         });
     }
 
     const safeItems = items || [];
 
-    lastMineItems = safeItems;
     // Never replace a complete offline snapshot with a partial link query.
     if (!receiptsRes.error && !receiptLinksRes.error) {
         saveOfflineSnapshot(userId, 'items_mine', {
             items: safeItems,
-            linkedReceipts: Array.from(linkedReceiptsByItemId.entries()),
+            linkedReceipts: Array.from(links.entries()),
+        }).then(saved => {
+            if (saved && seq === loadItemsSeq) mineSnapshotInvalidated = false;
         });
     }
-    renderItems(safeItems);
-    updateStats(safeItems);
-
-    if (typeof window.applyDashboardLang === 'function') {
-        window.applyDashboardLang((window.getValuonLang ? window.getValuonLang() : 'en'));
-    }
+    applyMineItems(grid, safeItems, links);
 }
 
 export { calculateDaysLeft };
@@ -1151,9 +1215,9 @@ function renderItems(items, opts = {}) {
     }).join('') + buildItemsLoadMoreHtml(visibleItems.length, sortedItems.length, 'mine', t, lang);
 
     const prevMineCount = Number(opts.prevVisibleCount) || 0;
-    if (prevMineCount > 0) {
+    if (prevMineCount > 0 || opts.settledIds?.size) {
         grid.querySelectorAll('.mine-item-card').forEach((card, idx) => {
-            if (idx < prevMineCount) {
+            if (idx < prevMineCount || opts.settledIds?.has(card.dataset.itemId)) {
                 card.classList.add('is-settled');
                 card.querySelectorAll('.mine-progress-fill[data-progress]').forEach((el) => {
                     el.style.width = `${parseFloat(el.dataset.progress)}%`;
@@ -1217,7 +1281,7 @@ function renderItems(items, opts = {}) {
                 return;
             }
             try {
-                const { downloadICS } = await import('./calendar-export.js?v=202612240801');
+                const { downloadICS } = await import('./calendar-export.js?v=202612240808');
                 downloadICS(item);
             } catch (err) {
                 logError('items:calendarImport', err);
@@ -1297,7 +1361,7 @@ function renderVerifiedItems(receipts, t, opts = {}) {
     if (!grid) return;
 
     const lang = (window.getValuonLang ? window.getValuonLang() : 'en');
-    const allItems = extractActiveVerifiedItems(receipts);
+    const allItems = opts.activeItems || extractActiveVerifiedItems(receipts);
 
     const countEl = document.getElementById('items-count-verified');
     if (countEl && opts.animateCount !== false) window.animateCount(countEl, allItems.length);
@@ -1459,9 +1523,9 @@ function renderVerifiedItems(receipts, t, opts = {}) {
     }).join('');
 
     const prevVerCount = Number(opts.prevVisibleCount) || 0;
-    if (prevVerCount > 0) {
+    if (prevVerCount > 0 || opts.settledIds?.size) {
         grid.querySelectorAll('.mine-item-card').forEach((card, idx) => {
-            if (idx < prevVerCount) {
+            if (idx < prevVerCount || opts.settledIds?.has(card.dataset.itemId)) {
                 card.classList.add('is-settled');
                 card.querySelectorAll('.mine-progress-fill[data-progress]').forEach((el) => {
                     el.style.width = `${parseFloat(el.dataset.progress)}%`;
@@ -1492,7 +1556,7 @@ function renderVerifiedItems(receipts, t, opts = {}) {
                 return;
             }
             try {
-                const { downloadICS } = await import('./calendar-export.js?v=202612240801');
+                const { downloadICS } = await import('./calendar-export.js?v=202612240808');
                 downloadICS(item);
             } catch (err) {
                 logError('items:calendarImport', err);
@@ -1596,11 +1660,27 @@ function syncPassInspectorCardHighlight() {
 }
 
 
+function itemInspectorKey(kind, item) {
+    const related = kind === 'mine' ? linkedReceiptsByItemId.get(String(item.id))?.id
+        : shopPublicInfoCache.get(String(item.shop_id));
+    return JSON.stringify([item, related, window.getValuonLang?.(), userDefaultCurrency]);
+}
+
+function updateItemPassInspectorPosition(kind, item) {
+    const els = getPassSheetEls();
+    const list = getFilteredActiveItemsList(kind);
+    const idx = list.findIndex(x => String(x.id) === String(item.id));
+    if (els.prevBtn) els.prevBtn.disabled = idx <= 0;
+    if (els.nextBtn) els.nextBtn.disabled = idx === -1 || idx >= list.length - 1;
+    syncPassInspectorCardHighlight();
+}
+
 function openItemPassInspector(kind, item) {
     const els = getPassSheetEls();
     if (!els.drawer || !item) return;
     const isSwitching = !activePassInspector || activePassInspector.kind !== kind || String(activePassInspector.id) !== String(item.id);
-    activePassInspector = { kind, id: String(item.id) };
+    cancelInspectorDrum(els.body);
+    activePassInspector = { kind, id: String(item.id), key: itemInspectorKey(kind, item) };
     itemInspector.current.render(kind, item);
     if (isSwitching && els.body) els.body.scrollTop = 0;
     els.drawer.classList.add('is-open');
@@ -1613,6 +1693,7 @@ function openItemPassInspector(kind, item) {
 function closeItemPassInspector() {
     if (!activePassInspector) return;
     const els = getPassSheetEls();
+    cancelInspectorDrum(els.body);
     activePassInspector = null;
     if (els.drawer?.contains(document.activeElement)) {
         passKeyboardTrigger?.focus({ preventScroll: true });
@@ -1629,14 +1710,15 @@ function closeItemPassInspector() {
 
 function stepItemPassInspector(delta) {
     if (!activePassInspector) return;
-    const list = getFilteredActiveItemsList(activePassInspector.kind);
-    const idx = list.findIndex((x) => String(x.id) === String(activePassInspector.id));
+    const active = activePassInspector;
+    const list = getFilteredActiveItemsList(active.kind);
+    const idx = list.findIndex((x) => String(x.id) === active.id);
     if (idx === -1) return;
     const next = list[idx + delta];
     if (!next) return;
     const els = getPassSheetEls();
     animateInspectorDrum(els.body, delta, () => {
-        openItemPassInspector(activePassInspector.kind, next);
+        if (activePassInspector === active) openItemPassInspector(active.kind, next);
     });
 }
 
@@ -1645,7 +1727,16 @@ function syncItemPassInspectorAfterRender() {
     const list = getFilteredActiveItemsList(activePassInspector.kind);
     const fresh = list.find((x) => String(x.id) === String(activePassInspector.id));
     if (fresh) {
+        const key = itemInspectorKey(activePassInspector.kind, fresh);
+        if (key === activePassInspector.key) {
+            updateItemPassInspectorPosition(activePassInspector.kind, fresh);
+            return;
+        }
+        activePassInspector.key = key;
+        const { body } = getPassSheetEls();
+        const scroll = body?.scrollTop || 0;
         itemInspector.current.render(activePassInspector.kind, fresh);
+        if (body) body.scrollTop = scroll;
     } else {
         closeItemPassInspector();
     }
@@ -1717,16 +1808,17 @@ function setupItemPassInspector() {
 let loadVerifiedItemsSeq = 0;
 let loadVerifiedItemsRequest;
 
-async function loadVerifiedItems(userEmail, client, { silent = false } = {}) {
+async function loadVerifiedItems(userEmail, client, { silent = false, warm = false } = {}) {
     const grid = document.querySelector('#items-grid-verified');
-    if (!grid) return;
+    const userId = currentUserId;
+    if (!grid || !userId) return;
 
     const seq = ++loadVerifiedItemsSeq;
     loadVerifiedItemsRequest?.abort();
     loadVerifiedItemsRequest = new AbortController();
     const { signal } = loadVerifiedItemsRequest;
 
-    if (!silent) {
+    if (!silent && verifiedRenderKey === null) {
         grid.innerHTML = '<div class="rotating-loader"></div>';
         const loaderEl = grid.querySelector('.rotating-loader');
         if (loaderEl && typeof RotatingTextLoader !== 'undefined') {
@@ -1740,12 +1832,19 @@ async function loadVerifiedItems(userEmail, client, { silent = false } = {}) {
         }
     }
 
+    const cached = warm ? loadOfflineSnapshot(userId, 'items_verified') : null;
+    let responseReady = false;
+    if (cached && navigator.onLine !== false) {
+        cached.then(snapshot => {
+            if (!responseReady && seq === loadVerifiedItemsSeq) applyVerifiedSnapshot(grid, snapshot, false);
+        }).catch(error => logError('items:verifiedSnapshot', error));
+    }
     let res;
     try {
         if (navigator.onLine === false) throw new Error('Offline');
-        const userPhone = await fetchCurrentUserPhone(client, currentUserId);
+        const userPhone = await fetchCurrentUserPhone(client, userId);
         if (seq !== loadVerifiedItemsSeq) return;
-        const buyerOrFilter = buildBuyerReceiptOrFilter({ userId: currentUserId, email: userEmail, phone: userPhone });
+        const buyerOrFilter = buildBuyerReceiptOrFilter({ userId, email: userEmail, phone: userPhone });
 
         res = buyerOrFilter
             ? await readPages(options => client
@@ -1776,38 +1875,40 @@ async function loadVerifiedItems(userEmail, client, { silent = false } = {}) {
 
     if (seq !== loadVerifiedItemsSeq) return;
 
-    let { data, error } = res;
-    let fromOfflineCache = false;
-
-    if (!error) showSnapshotStatus(grid, null);
+    responseReady = true;
+    const { data, error } = res;
     if (error) {
-        const snap = await loadOfflineSnapshot(currentUserId, 'items_verified');
+        const snap = await (cached || loadOfflineSnapshot(userId, 'items_verified'));
         if (seq !== loadVerifiedItemsSeq) return;
-        showSnapshotStatus(grid, snap);
-        if (snap?.payload && Array.isArray(snap.payload.receipts)) {
-            data = snap.payload.receipts;
-            error = null;
-            fromOfflineCache = true;
-        }
-    }
-
-    if (error) {
+        if (applyVerifiedSnapshot(grid, snap, true)) return;
         logError('items:loadVerified', error);
+        showSnapshotStatus(grid, null);
+        verifiedRenderKey = null;
         grid.innerHTML = `<p class="empty-state error">${window.t('ui_data_load_error')}</p>`;
         return;
     }
-
-    const lang = (window.getValuonLang ? window.getValuonLang() : 'en');
-    const t = window.dashboardTranslations?.[lang] || window.dashboardTranslations?.en || {};
-    lastVerifiedReceipts = data || [];
-    if (!fromOfflineCache && currentUserId) {
-        saveOfflineSnapshot(currentUserId, 'items_verified', { receipts: lastVerifiedReceipts });
-    }
-    renderVerifiedItems(lastVerifiedReceipts, t);
+    setItemsSnapshotStatus(grid, null);
+    saveOfflineSnapshot(userId, 'items_verified', { receipts: data || [] });
+    applyVerifiedItems(grid, data || []);
     prefetchShopPublicInfo(client, lastVerifiedReceipts);
+}
 
+function applyVerifiedSnapshot(grid, snapshot, offline) {
+    if (!Array.isArray(snapshot?.payload?.receipts)) return false;
+    setItemsSnapshotStatus(grid, offline ? snapshot : null);
+    applyVerifiedItems(grid, snapshot.payload.receipts);
+    return true;
+}
 
-    const activeItems = extractActiveVerifiedItems(data || []);
+function applyVerifiedItems(grid, receipts) {
+    const key = JSON.stringify([receipts, receipts.length === 0 && lastMineItems.length > 0]);
+    if (key === verifiedRenderKey) return;
+    verifiedRenderKey = key;
+    lastVerifiedReceipts = receipts;
+    const lang = window.getValuonLang?.() || 'en';
+    const t = window.dashboardTranslations?.[lang] || window.dashboardTranslations?.en || {};
+    const activeItems = extractActiveVerifiedItems(receipts);
+    refreshItemGrid(grid, opts => renderVerifiedItems(receipts, t, { ...opts, activeItems }));
     let verifiedTotal = 0, verifiedActive = 0, verifiedExpiring = 0, verifiedExpired = 0;
     activeItems.forEach(it => {
         const qtyWeight = Math.max(1, parseInt(it.qty, 10) || 1);
@@ -1821,6 +1922,7 @@ async function loadVerifiedItems(userEmail, client, { silent = false } = {}) {
 
     verifiedStats = { total: verifiedTotal, active: verifiedActive, expiring: verifiedExpiring, expired: verifiedExpired };
     updateStats(lastMineItems);
+    maybeSelectMineDefault();
 }
 
 let _tabTransitionTimer = null;
@@ -2071,7 +2173,7 @@ async function persistCalendarPromoDismissed({ showHintToast = false } = {}) {
         if (active.length === 0) return 0;
         let exported = 0;
         try {
-            const { downloadAllICS } = await import('./calendar-export.js?v=202612240801');
+            const { downloadAllICS } = await import('./calendar-export.js?v=202612240808');
             exported = downloadAllICS(active);
         } catch (err) {
             logError('items:calendarAllImport', err);
@@ -2144,6 +2246,41 @@ export async function highlightItemCard(itemId) {
 
 if (typeof window !== 'undefined') {
     window.__valuonHighlightItem = highlightItemCard;
+    window.addEventListener('valuon:dashboard-session-reset', () => {
+        ++loadItemsSeq;
+        ++loadVerifiedItemsSeq;
+        loadItemsRequest?.abort();
+        loadVerifiedItemsRequest?.abort();
+        itemForms.cancelPending();
+        itemInspector.cancelPending();
+        itemDocuments.cancelPending();
+        currentClient = currentUserId = currentUserEmail = currentUserObj = null;
+        mineSnapshotInvalidated = true;
+        mineRenderKey = verifiedRenderKey = null;
+        lastMineItems = lastVerifiedReceipts = lastVerifiedItems = [];
+        linkedReceiptsByItemId.clear();
+        verifiedReceiptPdfCache.clear();
+        closeItemPassInspector();
+        for (const id of ['items-grid-mine', 'items-grid-verified']) {
+            const grid = document.getElementById(id);
+            if (grid) {
+                showSnapshotStatus(grid, null);
+                grid.replaceChildren();
+            }
+        }
+        for (const id of ['pass-sheet-title', 'pass-sheet-sub', 'pass-sheet-body', 'pass-sheet-foot',
+            'items-count-mine', 'items-count-verified', 'stat-total', 'stat-active', 'stat-expiring', 'stat-expired']) {
+            document.getElementById(id)?.replaceChildren();
+        }
+        for (const id of ['add-modal', 'edit-modal', 'delete-item-modal']) {
+            const el = document.getElementById(id);
+            el?.classList.remove('active', 'closing');
+            el?.setAttribute('aria-hidden', 'true');
+        }
+        if (!document.querySelector('.modal-overlay.active, .modal-overlay.open, .pass-sheet-drawer.is-open')) {
+            document.documentElement.classList.remove('modal-open');
+        }
+    });
     window.addEventListener('online', () => {
         if (currentClient && currentUserId) {
             loadItems(currentUserId, currentClient, { silent: true }).catch(() => {});
