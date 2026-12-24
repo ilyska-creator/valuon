@@ -1,0 +1,521 @@
+import { escapeHtml, logError } from './security.js?v=202612240316';
+import { attachModalA11y } from './modal-a11y.js?v=202612240316';
+import { getCustomerContactSummary } from './phone-utils.js?v=202612240316';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612240316';
+import { attachHoldToConfirm } from './ui-effects.js?v=202612240316';
+
+export function createPanel({
+    panelState, syncBodyModalLock, getLifecycleStatus, isReceiptClosed, getVoidRemainingHours,
+    calcLineRefundAmount, user, client, stats, list, generateIssueIdempotencyKey, refreshDashboard,
+}) {
+    // === Receipt Lifecycle Modal (Refund / Void) ===
+    const lcModal = document.getElementById('receipt-lifecycle-modal');
+    const lcForm = document.getElementById('receipt-lifecycle-form');
+    const lcSubtitle = document.getElementById('lifecycle-modal-subtitle');
+    const lcCloseBtn = document.getElementById('close-lifecycle-modal');
+    const lcCancelBtn = document.getElementById('cancel-lifecycle-btn');
+    const lcConfirmBtn = document.getElementById('confirm-lifecycle-btn');
+    const lcConfirmLabel = document.getElementById('confirm-lifecycle-label');
+    const lcTabsEl = document.getElementById('lifecycle-action-tabs');
+    const lcTabIndicatorEl = document.getElementById('lifecycle-tab-indicator');
+    const lcTabBtns = Array.from(document.querySelectorAll('#receipt-lifecycle-modal .lifecycle-tab-btn'));
+    const lcVoidNoticeWrap = document.getElementById('lifecycle-void-notice-wrap');
+    const lcVoidNotice = document.getElementById('lifecycle-void-notice');
+    const lcRefundSection = document.getElementById('lifecycle-refund-section');
+    const lifecycleTabIndicator = createSegmentedIndicator(lcTabsEl, lcTabIndicatorEl, {
+        itemSelector: '.lifecycle-tab-btn',
+        activeClass: 'active',
+    });
+    const lcItemsList = document.getElementById('lifecycle-items-list');
+    const lcSelectAllBtn = document.getElementById('lifecycle-select-all-btn');
+    const lcRefundTotal = document.getElementById('lifecycle-refund-total');
+    const lcRefundKindBadge = document.getElementById('lifecycle-refund-kind-badge');
+    const lcReasonPresets = document.getElementById('lifecycle-reason-presets');
+    const lcReasonInput = document.getElementById('lifecycle-reason-input');
+    const lcErrorEl = document.getElementById('lifecycle-error');
+
+    let lcReceipt = null;
+    let lcAction = 'refund';
+    let lcSelections = new Map(); // itemId -> qty to refund (0 = unchecked)
+    let lcSubmitting = false;
+
+    function getBizT() {
+        const lang = (window.getValuonLang ? window.getValuonLang() : (window.businessCurrentLang || 'en'));
+        return { lang, t: window.businessTranslations?.[lang] || window.businessTranslations?.en || {} };
+    }
+
+    function closeLifecycleModal() {
+        if (!lcModal || lcModal.classList.contains('is-hidden') || lcModal.classList.contains('closing') || lcSubmitting) return;
+        lcModal.classList.add('closing');
+        setTimeout(() => {
+            lcModal.classList.add('is-hidden');
+            lcModal.classList.remove('closing');
+            lcModal.setAttribute('aria-hidden', 'true');
+            syncBodyModalLock();
+            lcReceipt = null;
+            lcSelections.clear();
+        }, 250);
+    }
+
+    if (lcModal) {
+        attachModalA11y(lcModal, { mode: 'hidden', onClose: closeLifecycleModal });
+        lcCloseBtn?.addEventListener('click', closeLifecycleModal);
+        lcCancelBtn?.addEventListener('click', closeLifecycleModal);
+        lcModal.addEventListener('click', (e) => {
+            if (e.target === lcModal || e.target.classList.contains('modal-backdrop')) {
+                closeLifecycleModal();
+            }
+        });
+    }
+
+    function setLifecycleError(msg) {
+        if (!lcErrorEl) return;
+        lcErrorEl.textContent = msg || '';
+    }
+
+    function renderLifecyclePresets(animate = false) {
+        if (!lcReasonPresets) return;
+        const { t } = getBizT();
+        const presets = lcAction === 'void'
+            ? (t.lifecycle_presets_void || [])
+            : (t.lifecycle_presets_refund || []);
+        const currentVal = (lcReasonInput?.value || '').trim();
+        lcReasonPresets.classList.remove('is-switching');
+        lcReasonPresets.innerHTML = presets.map(p =>
+            `<button type="button" class="lifecycle-preset-chip${currentVal === p ? ' active' : ''}" data-preset="${escapeHtml(p)}">${escapeHtml(p)}</button>`
+        ).join('');
+        if (animate) {
+            void lcReasonPresets.offsetWidth;
+            lcReasonPresets.classList.add('is-switching');
+        }
+    }
+
+    function updateLifecycleRefundSummary() {
+        if (!lcReceipt || !lcRefundTotal) return;
+        const { lang, t } = getBizT();
+        const currency = lcReceipt.currency || panelState.currentShop?.currency || 'EUR';
+        const lineItems = Array.isArray(lcReceipt.receipt_items) ? lcReceipt.receipt_items : [];
+
+        let totalDelta = 0;
+        let allRemainingSelected = true;
+        let anySelected = false;
+        let selectableCount = 0;
+
+        lineItems.forEach(it => {
+            const qty = Math.max(1, parseInt(it.qty, 10) || 1);
+            const already = Math.max(0, parseInt(it.refunded_qty, 10) || 0);
+            const remaining = Math.max(0, qty - already);
+            if (remaining > 0) {
+                selectableCount++;
+                const selQty = lcSelections.get(String(it.id)) || 0;
+                if (selQty > 0) {
+                    anySelected = true;
+                    totalDelta += calcLineRefundAmount(it, selQty);
+                }
+                if (selQty < remaining) allRemainingSelected = false;
+            }
+        });
+
+        totalDelta = Math.round(totalDelta * 100) / 100;
+        const gross = parseFloat(lcReceipt.gross_total) || 0;
+        const prevRef = parseFloat(lcReceipt.refunded_amount) || 0;
+        if (allRemainingSelected && anySelected) {
+            totalDelta = Math.max(0, Math.round((gross - prevRef) * 100) / 100);
+        }
+
+        lcRefundTotal.textContent = window.formatCurrency(totalDelta, currency, lang);
+
+        if (lcRefundKindBadge) {
+            if (!anySelected) {
+                lcRefundKindBadge.textContent = '';
+                lcRefundKindBadge.classList.remove('is-full');
+            } else if (allRemainingSelected) {
+                lcRefundKindBadge.textContent = t.lifecycle_kind_full || 'Полный возврат';
+                lcRefundKindBadge.classList.add('is-full');
+            } else {
+                lcRefundKindBadge.textContent = t.lifecycle_kind_partial || 'Частичный возврат';
+                lcRefundKindBadge.classList.remove('is-full');
+            }
+        }
+
+        if (lcSelectAllBtn) {
+            const key = (allRemainingSelected && selectableCount > 0) ? 'lifecycle_deselect_all' : 'lifecycle_select_all';
+            lcSelectAllBtn.textContent = t[key] || (key === 'lifecycle_deselect_all' ? 'Снять выбор' : 'Выбрать все');
+        }
+    }
+
+    function renderLifecycleItems() {
+        if (!lcReceipt || !lcItemsList) return;
+        const { lang, t } = getBizT();
+        const currency = lcReceipt.currency || panelState.currentShop?.currency || 'EUR';
+        const lineItems = Array.isArray(lcReceipt.receipt_items) ? lcReceipt.receipt_items : [];
+
+        lcItemsList.innerHTML = lineItems.map(it => {
+            const id = String(it.id || '');
+            const qty = Math.max(1, parseInt(it.qty, 10) || 1);
+            const already = Math.max(0, parseInt(it.refunded_qty, 10) || 0);
+            const remaining = Math.max(0, qty - already);
+            const exhausted = remaining <= 0;
+            const selQty = exhausted ? 0 : (lcSelections.get(id) || 0);
+            const checked = selQty > 0;
+            const previewAmt = checked ? calcLineRefundAmount(it, selQty) : calcLineRefundAmount(it, remaining);
+            const subText = exhausted
+                ? (t.lifecycle_item_returned_badge || 'Возвращено')
+                : already > 0
+                    ? (t.lifecycle_item_remaining || 'Доступно: {rem} из {qty}').replace('{rem}', String(remaining)).replace('{qty}', String(qty))
+                    : `×${qty}`;
+
+            const stepperHtml = (!exhausted && remaining > 1 && checked) ? `
+                <div class="lifecycle-qty-stepper" data-item-id="${escapeHtml(id)}">
+                    <button type="button" class="lifecycle-qty-btn" data-qty-delta="-1" ${selQty <= 1 ? 'disabled' : ''} aria-label="−">−</button>
+                    <span class="lifecycle-qty-val">${selQty}</span>
+                    <button type="button" class="lifecycle-qty-btn" data-qty-delta="1" ${selQty >= remaining ? 'disabled' : ''} aria-label="+">+</button>
+                </div>` : '';
+
+            const svcBadgeHtml = it.item_kind === 'service'
+                ? ` <span class="service-kind-badge">${escapeHtml(t.kind_service || (lang !== 'ru' ? 'Service' : 'Услуга'))}</span>`
+                : '';
+
+            return `
+                <div class="lifecycle-item-row${checked ? ' is-selected' : ''}${exhausted ? ' is-exhausted' : ''}" data-item-id="${escapeHtml(id)}">
+                    <input type="checkbox" class="lifecycle-item-check" data-item-id="${escapeHtml(id)}" ${checked ? 'checked' : ''} ${exhausted ? 'disabled' : ''}>
+                    <div class="lifecycle-item-info">
+                        <span class="lifecycle-item-name" title="${escapeHtml(it.item_name)}">${escapeHtml(it.item_name)}${svcBadgeHtml}</span>
+                        <span class="lifecycle-item-sub">${escapeHtml(subText)}</span>
+                    </div>
+                    ${stepperHtml}
+                    <span class="lifecycle-item-amount">${exhausted ? '—' : escapeHtml(window.formatCurrency(previewAmt, currency, lang))}</span>
+                </div>`;
+        }).join('');
+
+        updateLifecycleRefundSummary();
+    }
+
+    function updateLifecycleTabUI({ instant = false, animatePresets = false } = {}) {
+        if (!lcReceipt) return;
+        const { t } = getBizT();
+        const lc = getLifecycleStatus(lcReceipt);
+        const voidHours = getVoidRemainingHours(lcReceipt);
+        const voidAllowed = lc === 'active' && voidHours > 0;
+
+        lcTabBtns.forEach(btn => {
+            const act = btn.dataset.lifecycleAction;
+            const isActive = act === lcAction;
+            btn.classList.toggle('active', isActive);
+            btn.setAttribute('aria-selected', String(isActive));
+            if (act === 'void') {
+                btn.disabled = !voidAllowed;
+            }
+        });
+        lifecycleTabIndicator.update(instant);
+
+        const hideRefund = lcAction !== 'refund';
+        if (lcRefundSection) {
+            lcRefundSection.classList.toggle('is-hidden', hideRefund);
+            lcRefundSection.setAttribute('aria-hidden', String(hideRefund));
+            lcRefundSection.inert = hideRefund;
+        }
+
+        if (lcVoidNotice) {
+            const noticeTarget = lcVoidNoticeWrap || lcVoidNotice;
+            if (lcAction === 'void') {
+                noticeTarget.classList.remove('is-hidden');
+                noticeTarget.setAttribute('aria-hidden', 'false');
+                lcVoidNotice.classList.remove('is-warning');
+                lcVoidNotice.innerHTML = `<i class="fa-solid fa-clock" aria-hidden="true"></i><span>${escapeHtml((t.lifecycle_void_available || '').replace('{hours}', String(voidHours)))}</span>`;
+            } else if (!voidAllowed) {
+                noticeTarget.classList.remove('is-hidden');
+                noticeTarget.setAttribute('aria-hidden', 'false');
+                lcVoidNotice.classList.add('is-warning');
+                const msg = lc === 'partially_refunded'
+                    ? (t.lifecycle_void_has_refunds || 'По этому чеку уже был частичный возврат — аннулирование недоступно.')
+                    : (t.lifecycle_void_expired || 'Прошло более 24 часов — аннулирование недоступно. Оформите возврат.');
+                lcVoidNotice.innerHTML = `<i class="fa-solid fa-circle-info" aria-hidden="true"></i><span>${escapeHtml(msg)}</span>`;
+            } else {
+                noticeTarget.classList.add('is-hidden');
+                noticeTarget.setAttribute('aria-hidden', 'true');
+            }
+        }
+
+        if (lcConfirmLabel && lcConfirmBtn) {
+            const icon = lcConfirmBtn.querySelector('i');
+            if (lcAction === 'void') {
+                lcConfirmLabel.textContent = t.lifecycle_confirm_void || 'Аннулировать чек';
+                if (icon) icon.className = 'fa-solid fa-ban';
+            } else {
+                lcConfirmLabel.textContent = t.lifecycle_confirm_refund || 'Оформить возврат';
+                if (icon) icon.className = 'fa-solid fa-rotate-left';
+            }
+        }
+
+        setLifecycleError('');
+        renderLifecyclePresets(animatePresets);
+    }
+
+    function openLifecycleModal(receipt) {
+        if (!lcModal || !receipt || isReceiptClosed(receipt)) return;
+        lcReceipt = receipt;
+        lcAction = 'refund';
+        lcSelections.clear();
+        setLifecycleError('');
+
+        const lineItems = Array.isArray(receipt.receipt_items) ? receipt.receipt_items : [];
+        lineItems.forEach(it => {
+            const qty = Math.max(1, parseInt(it.qty, 10) || 1);
+            const already = Math.max(0, parseInt(it.refunded_qty, 10) || 0);
+            const remaining = Math.max(0, qty - already);
+            if (remaining > 0 && it.id) {
+                lcSelections.set(String(it.id), remaining);
+            }
+        });
+
+        const receiptNum = receipt.receipt_number ? `#RCP-${receipt.receipt_number}` : `#${String(receipt.id).slice(0, 8).toUpperCase()}`;
+        if (lcSubtitle) {
+            const contactStr = getCustomerContactSummary(receipt);
+            lcSubtitle.textContent = contactStr ? `${receiptNum} · ${contactStr}` : receiptNum;
+        }
+        if (lcReasonInput) {
+            lcReasonInput.value = '';
+        }
+
+        renderLifecycleItems();
+        updateLifecycleTabUI({ instant: true, animatePresets: false });
+
+        lcModal.classList.remove('is-hidden');
+        lcModal.setAttribute('aria-hidden', 'false');
+        document.documentElement.classList.add('modal-open');
+        requestAnimationFrame(() => lifecycleTabIndicator.update(true));
+    }
+
+    lcTabBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+            if (btn.disabled) return;
+            const nextAction = btn.dataset.lifecycleAction;
+            if (nextAction === lcAction) return;
+            lcAction = nextAction;
+            updateLifecycleTabUI({ instant: false, animatePresets: true });
+        });
+    });
+
+    lcSelectAllBtn?.addEventListener('click', () => {
+        if (!lcReceipt) return;
+        const lineItems = Array.isArray(lcReceipt.receipt_items) ? lcReceipt.receipt_items : [];
+        let allSelected = true;
+        lineItems.forEach(it => {
+            const rem = Math.max(0, (parseInt(it.qty, 10) || 1) - (parseInt(it.refunded_qty, 10) || 0));
+            if (rem > 0 && (lcSelections.get(String(it.id)) || 0) < rem) allSelected = false;
+        });
+
+        lineItems.forEach(it => {
+            const rem = Math.max(0, (parseInt(it.qty, 10) || 1) - (parseInt(it.refunded_qty, 10) || 0));
+            if (rem <= 0 || !it.id) return;
+            if (allSelected) lcSelections.delete(String(it.id));
+            else lcSelections.set(String(it.id), rem);
+        });
+        setLifecycleError('');
+        renderLifecycleItems();
+    });
+
+    lcItemsList?.addEventListener('change', (e) => {
+        const cb = e.target.closest('.lifecycle-item-check');
+        if (!cb || !lcReceipt) return;
+        const id = cb.dataset.itemId;
+        const item = (lcReceipt.receipt_items || []).find(x => String(x.id) === id);
+        if (!item) return;
+        const rem = Math.max(0, (parseInt(item.qty, 10) || 1) - (parseInt(item.refunded_qty, 10) || 0));
+        if (cb.checked && rem > 0) {
+            lcSelections.set(id, rem);
+        } else {
+            lcSelections.delete(id);
+        }
+        setLifecycleError('');
+        renderLifecycleItems();
+    });
+
+    lcItemsList?.addEventListener('click', (e) => {
+        if (!lcReceipt) return;
+        const btn = e.target.closest('.lifecycle-qty-btn');
+        if (btn) {
+            const stepper = btn.closest('.lifecycle-qty-stepper');
+            const id = stepper?.dataset.itemId;
+            const delta = parseInt(btn.dataset.qtyDelta, 10) || 0;
+            const item = (lcReceipt.receipt_items || []).find(x => String(x.id) === id);
+            if (!item) return;
+            const rem = Math.max(0, (parseInt(item.qty, 10) || 1) - (parseInt(item.refunded_qty, 10) || 0));
+            const cur = lcSelections.get(id) || 1;
+            const next = Math.max(1, Math.min(rem, cur + delta));
+            lcSelections.set(id, next);
+            renderLifecycleItems();
+            return;
+        }
+        if (e.target.closest('.lifecycle-qty-stepper') || e.target.closest('.lifecycle-item-check')) return;
+        const row = e.target.closest('.lifecycle-item-row:not(.is-exhausted)');
+        const cb = row?.querySelector('.lifecycle-item-check:not(:disabled)');
+        if (!cb) return;
+        cb.checked = !cb.checked;
+        cb.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+
+    lcReasonPresets?.addEventListener('click', (e) => {
+        const chip = e.target.closest('.lifecycle-preset-chip');
+        if (!chip || !lcReasonInput) return;
+        lcReasonInput.value = chip.dataset.preset || '';
+        setLifecycleError('');
+        renderLifecyclePresets();
+    });
+
+    lcReasonInput?.addEventListener('input', () => {
+        setLifecycleError('');
+        renderLifecyclePresets();
+    });
+
+    let lcHoldApproved = false;
+    if (lcConfirmBtn && lcForm) {
+        attachHoldToConfirm(lcConfirmBtn, {
+            duration: 1200,
+            labelEl: lcConfirmLabel,
+            getHintText: () => {
+                const { lang, t } = getBizT();
+                return t.hold_to_confirm_hint || (lang !== 'ru' ? 'Hold 1.2s' : 'Удерживайте 1.2с');
+            },
+            canStart: () => {
+                if (!lcReceipt || lcSubmitting || !panelState.currentShop) return false;
+                const { t } = getBizT();
+                const reason = (lcReasonInput?.value || '').trim();
+                if (!reason) {
+                    setLifecycleError(t.lifecycle_err_reason_required || 'Укажите причину операции');
+                    lcReasonInput?.focus();
+                    return false;
+                }
+                if (lcAction === 'refund') {
+                    let hasSelected = false;
+                    (lcReceipt.receipt_items || []).forEach(it => {
+                        if ((lcSelections.get(String(it.id)) || 0) > 0 && it.id) hasSelected = true;
+                    });
+                    if (!hasSelected) {
+                        setLifecycleError(t.lifecycle_err_items_required || 'Выберите хотя бы одну позицию для возврата');
+                        return false;
+                    }
+                }
+                setLifecycleError('');
+                return true;
+            },
+            onConfirm: () => {
+                lcHoldApproved = true;
+                lcForm.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }));
+            },
+        });
+    }
+
+    lcForm?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (!lcHoldApproved) {
+            lcConfirmBtn?.focus();
+            return;
+        }
+        lcHoldApproved = false;
+        if (!lcReceipt || lcSubmitting || !panelState.currentShop) return;
+
+        const { t } = getBizT();
+        const reason = (lcReasonInput?.value || '').trim();
+        if (!reason) {
+            setLifecycleError(t.lifecycle_err_reason_required || 'Укажите причину операции');
+            lcReasonInput?.focus();
+            return;
+        }
+
+        let pItems = null;
+        if (lcAction === 'refund') {
+            pItems = [];
+            (lcReceipt.receipt_items || []).forEach(it => {
+                const selQty = lcSelections.get(String(it.id)) || 0;
+                if (selQty > 0 && it.id) {
+                    pItems.push({ item_id: it.id, qty: selQty, expected_qty: Number(it.refunded_qty) || 0 });
+                }
+            });
+            if (pItems.length === 0) {
+                setLifecycleError(t.lifecycle_err_items_required || 'Выберите хотя бы одну позицию для возврата');
+                return;
+            }
+        }
+
+        lcSubmitting = true;
+        if (lcConfirmBtn) {
+            lcConfirmBtn.disabled = true;
+            const icon = lcConfirmBtn.querySelector('i');
+            if (icon) icon.className = 'fa-solid fa-circle-notch fa-spin';
+        }
+
+        try {
+            const args = { p_receipt_id: lcReceipt.id, p_reason: reason, p_items: pItems };
+            const retryKey = 'valuon-refund:' + user.id + ':' + lcReceipt.id;
+            if (lcAction === 'refund') {
+                const fingerprint = JSON.stringify(pItems);
+                const previous = JSON.parse(sessionStorage.getItem(retryKey) || 'null');
+                args.p_operation_id = previous?.fingerprint === fingerprint
+                    ? previous.operation : generateIssueIdempotencyKey();
+                sessionStorage.setItem(retryKey, JSON.stringify({ fingerprint, operation: args.p_operation_id }));
+            } else {
+                args.p_action = lcAction;
+            }
+            const { data, error } = await client.rpc(
+                lcAction === 'refund' ? 'manual_refund_once' : 'change_receipt_lifecycle', args
+            );
+            if (error) throw error;
+
+            if (lcAction === 'refund') {
+                try { sessionStorage.removeItem(retryKey); } catch (_) { /* Already committed. */ }
+            }
+            const newStatus = data?.lifecycle_status || (lcAction === 'void' ? 'voided' : 'refunded');
+            const toastMsg = newStatus === 'voided'
+                ? (t.lifecycle_success_void || 'Чек аннулирован')
+                : newStatus === 'partially_refunded'
+                    ? (t.lifecycle_success_partial || 'Частичный возврат оформлен')
+                    : (t.lifecycle_success_refund || 'Полный возврат оформлен');
+
+            window.showToast(toastMsg, 'success');
+            lcSubmitting = false;
+            closeLifecycleModal();
+            await refreshDashboard(client, panelState.currentShop.id, stats, list);
+        } catch (err) {
+            logError('biz:changeLifecycle', err);
+            const rawMsg = String(err?.message || '');
+            let userMsg = t.lifecycle_err_generic || 'Не удалось обновить статус чека';
+            if (err?.code === 'PGRST202' || err?.code === '42883' || rawMsg.includes('change_receipt_lifecycle')) {
+                userMsg = t.lifecycle_err_migration || 'Примените SQL-миграцию в Supabase для включения возвратов и аннулирования.';
+            } else if (rawMsg.includes('REFUND_STATE_CHANGED')) {
+                userMsg = window.t('refund_stale');
+            } else if (rawMsg.includes('VOID_WINDOW_EXPIRED')) {
+                userMsg = t.lifecycle_err_void_window || 'Срок аннулирования (24 часа) истёк. Оформите возврат.';
+            } else if (rawMsg.includes('RECEIPT_ALREADY_CLOSED')) {
+                userMsg = t.lifecycle_err_already_closed || 'Чек уже закрыт.';
+            }
+            setLifecycleError(userMsg);
+            window.showToast(userMsg, 'error');
+        } finally {
+            lcSubmitting = false;
+            if (lcConfirmBtn) {
+                lcConfirmBtn.disabled = false;
+                const { t: t2 } = getBizT();
+                const icon = lcConfirmBtn.querySelector('i');
+                if (icon) {
+                    icon.className = lcAction === 'void' ? 'fa-solid fa-ban' : 'fa-solid fa-rotate-left';
+                }
+                if (lcConfirmLabel) {
+                    lcConfirmLabel.textContent = lcAction === 'void'
+                        ? (t2.lifecycle_confirm_void || 'Аннулировать чек')
+                        : (t2.lifecycle_confirm_refund || 'Оформить возврат');
+                }
+            }
+        }
+    });
+
+    function translate() {
+        if (lcReceipt && lcModal && !lcModal.classList.contains('is-hidden')) {
+            renderLifecycleItems();
+            updateLifecycleTabUI({ instant: true, animatePresets: false });
+        }
+    }
+
+    return { open: openLifecycleModal, translate, get submitting() { return lcSubmitting; } };
+}
