@@ -1,19 +1,19 @@
-import { lazyPanel } from './lazy-panel.js?v=202612240321';
-import { requireAuth } from './dashboard-auth.js?v=202612240321';
+import { lazyPanel } from './lazy-panel.js?v=202612240740';
+import { requireAuth } from './dashboard-auth.js?v=202612240740';
 let _receiptGenMod = null;
 let _receiptGenPromise = null;
 function loadReceiptGenerator() {
     if (_receiptGenMod) return Promise.resolve(_receiptGenMod);
     if (!_receiptGenPromise) {
-        _receiptGenPromise = import('./receipt-generator.js?v=202612240321').then((mod) => {
+        _receiptGenPromise = import('./receipt-generator.js?v=202612240740').then((mod) => {
             _receiptGenMod = mod;
             return mod;
         });
     }
     return _receiptGenPromise;
 }
-import { escapeHtml, logError, pluralRu, copyTextToClipboard } from './security.js?v=202612240321';
-import { attachModalA11y } from './modal-a11y.js?v=202612240321';
+import { escapeHtml, logError, pluralRu, copyTextToClipboard } from './security.js?v=202612240740';
+import { attachModalA11y } from './modal-a11y.js?v=202612240740';
 import {
     normalizePhone,
     splitPhone,
@@ -25,10 +25,10 @@ import {
     escapeIlikePattern,
     quotePostgrestLiteral,
     fetchCurrentUserPhone
-} from './phone-utils.js?v=202612240321';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612240321';
-import { parseLocalDate } from './warranty-utils.js?v=202612240321';
-import { haptic, morphCopyButton, openQrFullscreen, attachSheetSwipeToDismiss, animateInspectorDrum } from './ui-effects.js?v=202612240321';
+} from './phone-utils.js?v=202612240740';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612240740';
+import { parseLocalDate } from './warranty-utils.js?v=202612240740';
+import { haptic, morphCopyButton, openQrFullscreen, attachSheetSwipeToDismiss, animateInspectorDrum } from './ui-effects.js?v=202612240740';
 
 const round2 = (v) => Math.round((v + Number.EPSILON) * 100) / 100;
 
@@ -790,7 +790,7 @@ async function initBusinessPanel() {
     };
 
     const analyticsPanel = lazyPanel(
-        () => import('./business-analytics.js?v=202612240321'),
+        () => import('./business-analytics.js?v=202612240740'),
         () => ({
             panelState, getAnalyticsRefDate, activeAnalytics, getActiveAnalyticsReceipts,
             isReceiptClosed, getNetReceiptRevenue, bizLang, bizT, navigateAnalyticsOffset,
@@ -798,7 +798,7 @@ async function initBusinessPanel() {
     );
 
     const settingsPanel = lazyPanel(
-        () => import('./business-settings.js?v=202612240321'),
+        () => import('./business-settings.js?v=202612240740'),
         () => ({
             panelState, syncBodyModalLock, client, bizLang, bizT, updateShopInfo, wireClearButton,
             renderVatPresetChips,
@@ -806,14 +806,14 @@ async function initBusinessPanel() {
     );
 
     const integrationsPanel = lazyPanel(
-        () => import('./business-integrations.js?v=202612240321'),
+        () => import('./business-integrations.js?v=202612240740'),
         () => ({
             panelState, syncBodyModalLock, client, bizLang,
         })
     );
 
     const catalogPanel = lazyPanel(
-        () => import('./business-catalog.js?v=202612240321'),
+        () => import('./business-catalog.js?v=202612240740'),
         () => ({
             panelState, syncBodyModalLock, fmtMoney, renderItemCategoryOptions, isPricesInclVat,
             bizLang, bizT, catalogPickerModal, getCategoryIconClass, renderCatalogWidget,
@@ -823,7 +823,7 @@ async function initBusinessPanel() {
     );
 
     const refundsPanel = lazyPanel(
-        () => import('./business-refunds.js?v=202612240321'),
+        () => import('./business-refunds.js?v=202612240740'),
         () => ({
             panelState, syncBodyModalLock, getLifecycleStatus, isReceiptClosed, getVoidRemainingHours,
             calcLineRefundAmount, user, client, stats, list, generateIssueIdempotencyKey,
@@ -832,7 +832,7 @@ async function initBusinessPanel() {
     );
 
     const exportsPanel = lazyPanel(
-        () => import('./business-exports.js?v=202612240321'),
+        () => import('./business-exports.js?v=202612240740'),
         () => ({
             panelState, formatPaymentMethodLabel, getLifecycleStatus, getNetReceiptRevenue,
             updateExportMenuState, setExportMenuOpen, fetchReceiptsPage, toSafeIsoDate,
@@ -840,7 +840,7 @@ async function initBusinessPanel() {
     );
 
     const cashierPanel = lazyPanel(
-        () => import('./business-cashier.js?v=202612240321'),
+        () => import('./business-cashier.js?v=202612240740'),
         () => ({
             panelState, syncBodyModalLock, formatPaymentMethodLabel, client, forms, modal, itemsList,
             guardEl, emailInput, emailGroup, phoneCountrySelect, phoneInput, modalBody, successScreen,
@@ -857,6 +857,8 @@ async function initBusinessPanel() {
             loadReceiptGenerator,
         })
     );
+
+    let commonPanelsScheduled = false;
 
     const views = {
         shop: document.getElementById('create-shop-view'),
@@ -3359,7 +3361,9 @@ async function initBusinessPanel() {
     function openCatalogModal() {
         catalogPanel.run(panel => panel.open());
     }
-    document.getElementById('open-catalog-btn')?.addEventListener('click', openCatalogModal);
+    const openCatalogBtn = document.getElementById('open-catalog-btn');
+    openCatalogBtn?.addEventListener('click', openCatalogModal);
+    bindPanelPreload(openCatalogBtn, catalogPanel);
 
     // --- Helper: apply a catalog/history product to a receipt row ---
     function fillReceiptItemRow(row, prod, qty = null) {
@@ -4680,12 +4684,38 @@ async function initBusinessPanel() {
         }
     }
 
+    function bindPanelPreload(button, panel) {
+        const preload = () => panel.preload();
+        button?.addEventListener('pointerenter', preload);
+        button?.addEventListener('focus', preload);
+        button?.addEventListener('pointerdown', preload);
+    }
+
+    function preloadCommonPanels() {
+        if (commonPanelsScheduled) return;
+        commonPanelsScheduled = true;
+        const connection = navigator.connection;
+        if (connection?.saveData || ['slow-2g', '2g'].includes(connection?.effectiveType)) return;
+        const preload = () => {
+            cashierPanel.preload();
+            catalogPanel.preload();
+        };
+        if (typeof window.requestIdleCallback === 'function') {
+            window.requestIdleCallback(preload);
+        } else {
+            setTimeout(preload, 0);
+        }
+    }
+
     function renderView(targetView) {
         loader?.classList.add('is-hidden');
         Object.values(views).forEach(v => v?.classList.remove('is-active'));
         targetView?.classList.add('is-active');
         // Fetch chart code alongside dashboard data. Registration needs neither.
-        if (targetView === views.dashboard && currentShop?.id) analyticsPanel.prepare();
+        if (targetView === views.dashboard && currentShop?.id) {
+            analyticsPanel.prepare();
+            preloadCommonPanels();
+        }
     }
 
     if (forms.shop) {
@@ -5073,6 +5103,8 @@ async function initBusinessPanel() {
     continueDraftBtn?.addEventListener('click', () => cashierPanel.run(panel => {
         panel.toggleModal(true, { resumeDraft: true });
     }));
+    bindPanelPreload(modal.openBtn, cashierPanel);
+    bindPanelPreload(continueDraftBtn, cashierPanel);
 
     syncDraftButton();
 

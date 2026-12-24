@@ -17,6 +17,9 @@ const panel = lazyPanel(async () => {
 
 assert.equal(panel.current, undefined);
 assert.equal(loads, 0);
+await Promise.all([panel.preload(), panel.preload()]);
+assert.equal(loads, 1);
+assert.equal(instances, 0);
 await Promise.all([
     panel.prepare(),
     panel.run(api => api.open(1)),
@@ -34,12 +37,15 @@ let opened = 0;
 globalThis.location = { hostname: 'localhost' };
 globalThis.window = { t: key => key, showToast: () => errors++ };
 const retry = lazyPanel(async () => {
-    if (++attempts === 1) throw new Error('test load failure');
+    if (++attempts <= 2) throw new Error('test load failure');
     return { createPanel: () => ({ open: () => opened++ }) };
 }, () => ({}));
 const originalError = console.error;
 try {
     console.error = () => {};
+    await retry.preload();
+    assert.equal(opened, 0);
+    assert.equal(errors, 0);
     await retry.run(api => api.open());
     assert.equal(opened, 0);
     assert.equal(errors, 1);
