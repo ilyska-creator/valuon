@@ -1,0 +1,38 @@
+// Run from any directory. No database URL, persistent files or production credentials.
+import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { PGlite } from '@electric-sql/pglite';
+import { pg_trgm } from '@electric-sql/pglite/contrib/pg_trgm';
+
+process.chdir(fileURLToPath(new URL('../', import.meta.url)));
+function run(file, tz = 'UTC') {
+    execFileSync(process.execPath, ['tests/' + file], {
+        stdio: 'inherit', env: { ...process.env, TZ: tz },
+    });
+    console.log('PASS', file, tz);
+}
+
+for (const tz of ['UTC', 'Europe/Tallinn', 'America/Los_Angeles']) run('warranty-days.mjs', tz);
+for (const file of ['receipt-prefix.mjs', 'pwa-offline.mjs', 'account-cleanup.mjs']) run(file);
+
+// PostgreSQL supplies gen_random_uuid. Cron and outbound http are not used in this fixture.
+const schema = execFileSync('python3', ['supabase/bootstrap/build.py'], {encoding: 'utf8'})
+    .replace(/^CREATE EXTENSION IF NOT EXISTS (pg_net|pg_cron|pgcrypto).*$/gm, '');
+const db = new PGlite({ extensions: { pg_trgm } });
+let stage = 'fixture';
+try {
+    await db.exec(readFileSync('tests/fixture.sql', 'utf8'));
+    stage = 'bootstrap';
+    await db.exec(schema);
+    await db.exec('SET plpgsql.check_asserts = on; SET TIME ZONE \'UTC\';');
+    for (stage of ['receipt-atomic', 'receipt-lifecycle', 'manual-refund', 'receipt-pages', 'buyer-pages', 'account-cleanup']) {
+        await db.exec(readFileSync('tests/' + stage + '.sql', 'utf8'));
+        console.log('PASS', stage + '.sql');
+    }
+} catch (error) {
+    console.error('FAIL', stage, error.message, error.detail || '', error.where || '');
+    process.exitCode = 1;
+} finally {
+    await db.close();
+}
