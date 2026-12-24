@@ -142,7 +142,7 @@ document.addEventListener('DOMContentLoaded', () => {
         activateView(hash, { instant: true });
         sessionStorage.setItem('dashboard-view', hash);
         if (window.location.hash !== '#' + hash) {
-            history.replaceState(null, '', '#' + hash);
+            history.replaceState(history.state, '', '#' + hash);
         }
         window.scrollTo({ top: 0, behavior: 'instant' });
         requestAnimationFrame(() => window.scrollTo({ top: 0, behavior: 'instant' }));

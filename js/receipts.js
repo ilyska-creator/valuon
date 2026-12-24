@@ -1,13 +1,13 @@
-import { readPages, readCursorPrefix } from './read-pages.js?v=202612241948';
-import { requireAuth, setupLogout, getCurrentProfile } from './dashboard-auth.js?v=202612241948';
-import { escapeHtml, logError, pluralRu, copyTextToClipboard } from './security.js?v=202612241948';
-import { attachModalA11y } from './modal-a11y.js?v=202612241948';
-import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612241948';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612241948';
-import { parseLocalDate } from './warranty-utils.js?v=202612241948';
-import { collapseAndRemove, haptic, morphCopyButton, pulseHighlight, openQrFullscreen, attachWindowFileDrop, attachSheetSwipeToDismiss, animateInspectorDrum, cancelInspectorDrum } from './ui-effects.js?v=202612241948';
-import { isTelegramMiniApp, downloadFileInMiniApp } from './telegram-miniapp.js?v=202612241948';
-import { saveOfflineSnapshot, loadOfflineSnapshot, showSnapshotStatus } from './offline-cache.js?v=202612241948';
+import { readPages, readCursorPrefix } from './read-pages.js?v=202612242009';
+import { requireAuth, setupLogout, getCurrentProfile } from './dashboard-auth.js?v=202612242009';
+import { escapeHtml, logError, pluralRu, copyTextToClipboard } from './security.js?v=202612242009';
+import { attachModalA11y } from './modal-a11y.js?v=202612242009';
+import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612242009';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612242009';
+import { parseLocalDate } from './warranty-utils.js?v=202612242009';
+import { collapseAndRemove, haptic, morphCopyButton, pulseHighlight, openQrFullscreen, attachWindowFileDrop, attachSheetSwipeToDismiss, animateInspectorDrum, cancelInspectorDrum } from './ui-effects.js?v=202612242009';
+import { isTelegramMiniApp, downloadFileInMiniApp } from './telegram-miniapp.js?v=202612242009';
+import { saveOfflineSnapshot, loadOfflineSnapshot, showSnapshotStatus } from './offline-cache.js?v=202612242009';
 
 let pendingDeleteId = null;
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
@@ -543,7 +543,7 @@ async function verifyReceiptMagicBytes(file) {
     }
 }
 
-const loadReceiptGenerator = () => import('./receipt-generator.js?v=202612241948');
+const loadReceiptGenerator = () => import('./receipt-generator.js?v=202612242009');
 
 function bindReceiptLibraryPreload(button, prepare) {
     const preload = () => loadReceiptGenerator().then(prepare).catch(() => {});
@@ -588,13 +588,8 @@ async function initReceipts() {
         pendingHighlight = null;
         focusAndHighlightReceiptCard(pending.id).then(pending.resolve, () => pending.resolve(false));
     }
-    const params = new URLSearchParams(window.location.search);
-    const highlightId = params.get('highlight');
-    if (highlightId) {
-        params.delete('highlight');
-        const nextQs = params.toString();
-        const nextUrl = `${window.location.pathname}${nextQs ? `?${nextQs}` : ''}${window.location.hash}`;
-        try { history.replaceState(null, '', nextUrl); } catch (_) { }
+    const highlightId = new URLSearchParams(window.location.search).get('highlight');
+    if (highlightId && activeBuyerReceiptInspector?.id !== highlightId) {
         focusAndHighlightReceiptCard(highlightId);
     }
 
@@ -700,6 +695,37 @@ function findReceiptCard(receiptId, gridSelector) {
     const direct = document.querySelector(`${gridSelector} .receipt-doc-card[data-id="${escaped}"]`);
     if (direct) return direct;
     return document.querySelector(`${gridSelector} [data-receipt-id="${escaped}"], ${gridSelector} [data-id="${escaped}"]`)?.closest('.receipt-doc-card') || null;
+}
+
+const BUYER_RECEIPT_HISTORY_KEY = 'valuonBuyerReceipt';
+let buyerReceiptListScroll = null;
+let returningToBuyerReceipts = false;
+
+function setBuyerReceiptLocation(id) {
+    const url = new URL(window.location.href);
+    const state = { ...window.history.state };
+    const alreadyInDrawer = Boolean(state[BUYER_RECEIPT_HISTORY_KEY]);
+    if (!alreadyInDrawer && url.searchParams.has('highlight')) {
+        url.searchParams.delete('highlight');
+        window.history.replaceState(state, '', url);
+    }
+    url.searchParams.set('highlight', id);
+    if (document.getElementById('view-receipts')) url.searchParams.set('view', 'view-receipts');
+    state[BUYER_RECEIPT_HISTORY_KEY] = true;
+    if (alreadyInDrawer) window.history.replaceState(state, '', url);
+    else window.history.pushState(state, '', url);
+}
+
+function clearBuyerReceiptLocation() {
+    const url = new URL(window.location.href);
+    const state = { ...window.history.state };
+    if (!url.searchParams.has('highlight') && !state[BUYER_RECEIPT_HISTORY_KEY]) return;
+    if (state[BUYER_RECEIPT_HISTORY_KEY] && url.searchParams.get('view') === 'view-receipts') {
+        url.searchParams.delete('view');
+    }
+    url.searchParams.delete('highlight');
+    delete state[BUYER_RECEIPT_HISTORY_KEY];
+    window.history.replaceState(state, '', url);
 }
 
 let openDirectReceipt = null;
@@ -2959,7 +2985,9 @@ function restoreListeners(client, userId) {
         if (!receipt || !brEls.drawer) return;
         const isSwitching = !activeBuyerReceiptInspector || activeBuyerReceiptInspector.kind !== kind || String(activeBuyerReceiptInspector.id) !== String(receipt.id);
         if (animateEntry && isSwitching) cancelInspectorDrum(brEls.body);
+        if (!activeBuyerReceiptInspector) buyerReceiptListScroll = { left: window.scrollX, top: window.scrollY };
         activeBuyerReceiptInspector = { kind, id: String(receipt.id), receipt };
+        setBuyerReceiptLocation(activeBuyerReceiptInspector.id);
         if (kind === 'personal') renderPersonalReceiptInspectorContent(receipt);
         else renderBuyerReceiptInspectorContent(receipt);
         if (isSwitching && brEls.body) {
@@ -2978,9 +3006,19 @@ function restoreListeners(client, userId) {
         document.documentElement.classList.add('modal-open');
     }
 
-    function closeBuyerReceiptInspector() {
+    function closeBuyerReceiptInspector({ historyAction = 'back' } = {}) {
         if (!activeBuyerReceiptInspector) return;
+        if (historyAction === 'back' && window.history.state?.[BUYER_RECEIPT_HISTORY_KEY]) {
+            if (!returningToBuyerReceipts) {
+                returningToBuyerReceipts = true;
+                window.history.back();
+            }
+            return;
+        }
+        returningToBuyerReceipts = false;
         activeBuyerReceiptInspector = null;
+        ++highlightSequence;
+        if (historyAction !== 'pop') clearBuyerReceiptLocation();
         cancelInspectorDrum(brEls.body);
         brEls.drawer?.classList.remove('is-open');
         brEls.drawer?.setAttribute('aria-hidden', 'true');
@@ -2989,6 +3027,14 @@ function restoreListeners(client, userId) {
         const hasOtherModal = Array.from(document.querySelectorAll('.modal-overlay.active, .modal-overlay.open')).length > 0;
         if (!hasOtherModal) document.documentElement.classList.remove('modal-open');
         syncBuyerReceiptRowHighlight();
+        const scroll = buyerReceiptListScroll;
+        buyerReceiptListScroll = null;
+        if (scroll && historyAction !== 'replace') {
+            // Wait for the browser to finish restoring the underlying history entry.
+            setTimeout(() => {
+                if (!activeBuyerReceiptInspector) window.scrollTo({ ...scroll, behavior: 'instant' });
+            }, 0);
+        }
     }
 
     async function stepBuyerReceiptInspector(delta) {
@@ -3023,6 +3069,21 @@ function restoreListeners(client, userId) {
 
     if (!buyerReceiptInspectorBound && brEls.drawer) {
         buyerReceiptInspectorBound = true;
+        attachModalA11y(brEls.drawer, {
+            mode: 'is-open',
+            backdrop: brEls.backdrop,
+            initialFocus: '#br-sheet-close-btn',
+            swipeToDismiss: false,
+            onClose: closeBuyerReceiptInspector,
+        });
+        window.addEventListener('popstate', () => {
+            const id = new URLSearchParams(window.location.search).get('highlight');
+            if (id) {
+                if (activeBuyerReceiptInspector?.id !== id) focusAndHighlightReceiptCard(id);
+            } else if (activeBuyerReceiptInspector) {
+                closeBuyerReceiptInspector({ historyAction: 'pop' });
+            }
+        });
         openDirectReceipt = (receipt, kind) => {
             openBuyerReceiptInspector(receipt, kind);
             activeBuyerReceiptInspector.direct = true;
@@ -3068,7 +3129,6 @@ function restoreListeners(client, userId) {
         document.addEventListener('keydown', (e) => {
             if (!activeBuyerReceiptInspector) return;
             if (document.querySelector('.modal-overlay.active, .modal-overlay.open')) return;
-            if (e.key === 'Escape') { e.preventDefault(); closeBuyerReceiptInspector(); return; }
             const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
             if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
             if (e.key === 'ArrowUp') { e.preventDefault(); stepBuyerReceiptInspector(-1); }
@@ -3086,7 +3146,7 @@ function restoreListeners(client, userId) {
         document.querySelectorAll('.sidebar-nav .nav-item[data-view], .bottom-nav-item[data-view]').forEach((nav) => {
             nav.addEventListener('click', () => {
                 highlightSequence++;
-                if (activeBuyerReceiptInspector) closeBuyerReceiptInspector();
+                if (activeBuyerReceiptInspector) closeBuyerReceiptInspector({ historyAction: 'replace' });
             });
         });
     }
@@ -3097,7 +3157,7 @@ function restoreListeners(client, userId) {
         const list = active.kind === 'personal' ? lastPersonalReceipts : lastBusinessReceipts;
         const fresh = list.find(x => String(x.id) === active.id);
         if (!fresh) {
-            if (!active.direct && !receiptSnapshot) closeBuyerReceiptInspector();
+            if (!active.direct && !receiptSnapshot) closeBuyerReceiptInspector({ historyAction: 'replace' });
             return;
         }
         const sameContent = active.kind === 'personal'
@@ -4036,7 +4096,7 @@ function createUploadModal(client, userId) {
         );
 
         try {
-            const ocrMod = await import('./receipt-ocr.js?v=202612241948');
+            const ocrMod = await import('./receipt-ocr.js?v=202612242009');
             ocrModRef = ocrMod;
             const { scanReceiptFile } = ocrMod;
             if (signal.aborted) return;
@@ -4759,6 +4819,9 @@ if (typeof window !== 'undefined') {
         renderedFeedHtml = renderedReceiptCounts = null;
         receiptsLoaded = false;
         activeBuyerReceiptInspector = activeBuyerQrData = null;
+        buyerReceiptListScroll = null;
+        returningToBuyerReceipts = false;
+        clearBuyerReceiptLocation();
         attViewerItems = [];
         cancelInspectorDrum(document.getElementById('br-sheet-body'));
         const feed = document.getElementById('receipts-feed-root');

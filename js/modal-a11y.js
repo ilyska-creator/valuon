@@ -1,5 +1,6 @@
 const openModalStack = [];
 const managedInertSet = new Set();
+const modalBackdrops = new WeakMap();
 
 function syncModalStackInert() {
     for (let i = openModalStack.length - 1; i >= 0; i--) {
@@ -25,10 +26,13 @@ function syncModalStackInert() {
         topModal.removeAttribute('inert');
     }
 
+    const backdrop = modalBackdrops.get(topModal);
+    if (backdrop && managedInertSet.delete(backdrop)) backdrop.removeAttribute('inert');
     const root = topModal.parentElement;
     if (!root) return;
     for (const child of Array.from(root.children)) {
-        if (child === topModal || child.tagName === 'SCRIPT' || child.tagName === 'STYLE') continue;
+        if (child === topModal || child === backdrop ||
+            child.tagName === 'SCRIPT' || child.tagName === 'STYLE') continue;
         if (
             child.id === 'toast-container' ||
             child.classList.contains('custom-select-dropdown') ||
@@ -50,14 +54,18 @@ function syncModalStackInert() {
     }
 }
 
-export function attachModalA11y(modal, { mode = 'active', onClose, beforeClose } = {}) {
+export function attachModalA11y(modal, {
+    mode = 'active', onClose, beforeClose, backdrop, initialFocus,
+    contentSelector = '.modal-content, .forgot-modal-content', swipeToDismiss = true,
+} = {}) {
     if (!modal || modal.dataset.a11yBound) return;
     modal.dataset.a11yBound = '1';
+    if (backdrop) modalBackdrops.set(modal, backdrop);
 
     modal.setAttribute('role', 'dialog');
     modal.setAttribute('aria-modal', 'true');
 
-    const contentEl = modal.querySelector('.modal-content, .forgot-modal-content');
+    const contentEl = modal.querySelector(contentSelector) || modal;
     if (contentEl && !contentEl.hasAttribute('tabindex')) {
         contentEl.setAttribute('tabindex', '-1');
     }
@@ -76,7 +84,7 @@ export function attachModalA11y(modal, { mode = 'active', onClose, beforeClose }
         if (modal.classList.contains('closing')) return false;
         return mode === 'hidden'
             ? !modal.classList.contains('is-hidden')
-            : modal.classList.contains('active');
+            : modal.classList.contains(mode);
     }
 
     let wasOpen = isOpen();
@@ -136,7 +144,7 @@ export function attachModalA11y(modal, { mode = 'active', onClose, beforeClose }
     }
 
     // --- Touch swipe-down-to-dismiss gesture on mobile ---
-    if (contentEl && typeof onClose === 'function') {
+    if (swipeToDismiss && contentEl !== modal && typeof onClose === 'function') {
         let touchStartY = 0;
         let touchStartX = 0;
         let touchStartTime = 0;
@@ -297,18 +305,31 @@ export function attachModalA11y(modal, { mode = 'active', onClose, beforeClose }
         if (nowOpen) {
             const idx = openModalStack.indexOf(modal);
             if (idx !== -1) openModalStack.splice(idx, 1);
+            lastFocused = document.activeElement instanceof HTMLElement ? document.activeElement : null;
             openModalStack.push(modal);
             syncModalStackInert();
             modal.setAttribute('aria-hidden', 'false');
-            lastFocused = document.activeElement instanceof HTMLElement ? document.activeElement : null;
             document.addEventListener('keydown', handleKeydown);
             requestAnimationFrame(() => {
-                if (!isOpen()) return;
+                if (!isOpen() || !isTopModal()) return;
+                const preferred = initialFocus && modal.querySelector(initialFocus);
+                if (preferred) {
+                    preferred.focus({ preventScroll: true });
+                    if (!modal.contains(document.activeElement)) {
+                        // An overlay can still be hidden while its opening transition starts.
+                        setTimeout(() => {
+                            if (isOpen() && isTopModal() && !modal.contains(document.activeElement)) {
+                                preferred.focus({ preventScroll: true });
+                            }
+                        }, 280);
+                    }
+                    return;
+                }
                 // Only autofocus first field on desktop keyboards (> 768px).
                 // On mobile devices, auto-focusing inputs forces the virtual
                 // keyboard to jump open unexpectedly and cover the screen.
                 if (window.innerWidth > 768) {
-                    getFocusable()[0]?.focus();
+                    (getFocusable()[0] || contentEl).focus();
                 } else {
                     contentEl?.focus({ preventScroll: true });
                 }

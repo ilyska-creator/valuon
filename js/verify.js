@@ -1,9 +1,10 @@
-import { supabase, SUPABASE_URL } from './supabase-client.js?v=202612241948';
-import { logError, copyTextToClipboard, executeTurnstileOnDemand, clearTurnstileOnDemand, preloadTurnstileScript } from './security.js?v=202612241948';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612241948';
-import { morphCopyButton, haptic, attachWindowFileDrop } from './ui-effects.js?v=202612241948';
-import { mountGoogleGsi } from './google-gsi.js?v=202612241948';
-import './telegram-miniapp.js?v=202612241948';
+import { supabase, SUPABASE_URL } from './supabase-client.js?v=202612242009';
+import { logError, copyTextToClipboard, executeTurnstileOnDemand, clearTurnstileOnDemand, preloadTurnstileScript } from './security.js?v=202612242009';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612242009';
+import { morphCopyButton, haptic, attachWindowFileDrop } from './ui-effects.js?v=202612242009';
+import { mountGoogleGsi } from './google-gsi.js?v=202612242009';
+import { attachModalA11y } from './modal-a11y.js?v=202612242009';
+import './telegram-miniapp.js?v=202612242009';
 
 const verifyTabsWrap = document.querySelector('.verify-tabs');
 const verifyTabIndicatorEl = document.getElementById('verify-tab-indicator');
@@ -363,8 +364,13 @@ function openVerifyClaimModal() {
     document.documentElement.classList.add('verify-modal-open');
     requestAnimationFrame(() => {
         ensureVerifyGoogleGsiMounted();
-        if (pendingMagicEmail) verifyOtpInput?.focus();
-        else preloadTurnstileScript();
+        if (pendingMagicEmail && window.innerWidth > 640) {
+            requestAnimationFrame(() => {
+                if (claimModalEl.classList.contains('is-open')) verifyOtpInput?.focus();
+            });
+        } else if (!pendingMagicEmail) {
+            preloadTurnstileScript();
+        }
     });
 }
 
@@ -390,10 +396,12 @@ claimModalCloseBtn?.addEventListener('click', closeVerifyClaimModal);
 claimModalEl?.addEventListener('click', (e) => {
     if (e.target === claimModalEl) closeVerifyClaimModal();
 });
-window.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && claimModalEl?.classList.contains('is-open')) {
-        closeVerifyClaimModal();
-    }
+attachModalA11y(claimModalEl, {
+    mode: 'is-open',
+    contentSelector: '.verify-claim-modal',
+    initialFocus: '#verify-claim-modal-close',
+    swipeToDismiss: false,
+    onClose: closeVerifyClaimModal,
 });
 
 async function ensureVerifyGoogleGsiMounted() {

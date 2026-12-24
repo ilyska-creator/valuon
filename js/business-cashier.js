@@ -1,7 +1,7 @@
-import { escapeHtml, logError, pluralRu } from './security.js?v=202612241948';
-import { attachModalA11y } from './modal-a11y.js?v=202612241948';
-import { normalizePhone, getCustomerContactLines } from './phone-utils.js?v=202612241948';
-import { haptic, morphCopyButton, openQrFullscreen } from './ui-effects.js?v=202612241948';
+import { escapeHtml, logError, pluralRu } from './security.js?v=202612242009';
+import { attachModalA11y } from './modal-a11y.js?v=202612242009';
+import { normalizePhone, getCustomerContactLines } from './phone-utils.js?v=202612242009';
+import { haptic, morphCopyButton, openQrFullscreen } from './ui-effects.js?v=202612242009';
 
 export function createPanel({
     panelState, syncBodyModalLock, formatPaymentMethodLabel, client, forms, modal, itemsList, guardEl,
@@ -559,11 +559,52 @@ export function createPanel({
         }, 180);
     }
 
+    const cashierHistoryKey = 'valuonCashier';
+
+    function pushCashierHistory() {
+        if (!window.history.state?.[cashierHistoryKey]) {
+            window.history.pushState({ ...window.history.state, [cashierHistoryKey]: true }, '');
+        }
+    }
+
+    window.addEventListener('popstate', (event) => {
+        if (!modal.el || modal.el.classList.contains('is-hidden') || modal.el.classList.contains('closing') ||
+            event.state?.[cashierHistoryKey]) return;
+        const pickerOpen = catalogPickerModal && !catalogPickerModal.classList.contains('is-hidden');
+        const issued = successScreen && !successScreen.classList.contains('is-hidden');
+        if (panelState.issuingClose || pickerOpen || panelState.guardVisible || (!issued && !retryIssue && isFormDirty())) {
+            pushCashierHistory();
+        }
+        requestClose();
+    });
+
+    let focusScrollFrame = 0;
+    function keepCashierInputVisible() {
+        if (focusScrollFrame) return;
+        focusScrollFrame = requestAnimationFrame(() => {
+            focusScrollFrame = 0;
+            const input = document.activeElement;
+            if (window.innerWidth > 768 || !modalBody?.contains(input) || !input.matches('input, textarea, select')) return;
+
+            const viewport = window.visualViewport;
+            const body = modalBody.getBoundingClientRect();
+            const top = Math.max(body.top, viewport?.offsetTop || 0) + 12;
+            const bottom = Math.min(body.bottom, (viewport?.offsetTop || 0) + (viewport?.height || window.innerHeight)) - 12;
+            if (bottom <= top) return;
+            const field = input.getBoundingClientRect();
+            if (field.bottom > bottom) modalBody.scrollTop += field.bottom - bottom;
+            else if (field.top < top) modalBody.scrollTop += field.top - top;
+        });
+    }
+    window.visualViewport?.addEventListener('resize', keepCashierInputVisible);
+    window.addEventListener('resize', keepCashierInputVisible);
+
     function forceClose() {
         const el = modal.el;
         if (!el || el.classList.contains('closing')) return;
         hideGuard();
         el.classList.add('closing');
+        if (window.history.state?.[cashierHistoryKey]) window.history.back();
         setTimeout(() => {
             el.classList.remove('closing');
             el.classList.add('is-hidden');
@@ -660,6 +701,8 @@ export function createPanel({
                 window.showToast(window.t('ui_create_a_shop_first'), 'warning');
                 return;
             }
+            if (!modal.el.classList.contains('is-hidden')) return;
+            pushCashierHistory();
 
             hideGuard();
             hideSuccessScreen();

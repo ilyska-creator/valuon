@@ -10068,6 +10068,15 @@ html:not([data-theme="dark"]) .buyer-wallet-pass .buyer-qr-box {
         display: none;
     }
 
+    #buyer-receipt-inspector-drawer .pass-sheet-nav-group {
+        display: flex;
+    }
+
+    #buyer-receipt-inspector-drawer .pass-sheet-icon-btn {
+        min-width: 44px;
+        min-height: 44px;
+    }
+
     .pass-sheet-foot {
         padding-bottom: calc(14px + env(safe-area-inset-bottom, 0px));
     }
