@@ -1,19 +1,19 @@
-import { lazyPanel } from './lazy-panel.js?v=202612240744';
-import { requireAuth } from './dashboard-auth.js?v=202612240744';
+import { lazyPanel } from './lazy-panel.js?v=202612240748';
+import { requireAuth } from './dashboard-auth.js?v=202612240748';
 let _receiptGenMod = null;
 let _receiptGenPromise = null;
 function loadReceiptGenerator() {
     if (_receiptGenMod) return Promise.resolve(_receiptGenMod);
     if (!_receiptGenPromise) {
-        _receiptGenPromise = import('./receipt-generator.js?v=202612240744').then((mod) => {
+        _receiptGenPromise = import('./receipt-generator.js?v=202612240748').then((mod) => {
             _receiptGenMod = mod;
             return mod;
         });
     }
     return _receiptGenPromise;
 }
-import { escapeHtml, logError, pluralRu, copyTextToClipboard } from './security.js?v=202612240744';
-import { attachModalA11y } from './modal-a11y.js?v=202612240744';
+import { escapeHtml, logError, pluralRu, copyTextToClipboard } from './security.js?v=202612240748';
+import { attachModalA11y } from './modal-a11y.js?v=202612240748';
 import {
     normalizePhone,
     splitPhone,
@@ -25,10 +25,10 @@ import {
     escapeIlikePattern,
     quotePostgrestLiteral,
     fetchCurrentUserPhone
-} from './phone-utils.js?v=202612240744';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612240744';
-import { parseLocalDate } from './warranty-utils.js?v=202612240744';
-import { haptic, morphCopyButton, openQrFullscreen, attachSheetSwipeToDismiss, animateInspectorDrum } from './ui-effects.js?v=202612240744';
+} from './phone-utils.js?v=202612240748';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612240748';
+import { parseLocalDate } from './warranty-utils.js?v=202612240748';
+import { haptic, morphCopyButton, openQrFullscreen, attachSheetSwipeToDismiss, animateInspectorDrum } from './ui-effects.js?v=202612240748';
 
 const round2 = (v) => Math.round((v + Number.EPSILON) * 100) / 100;
 
@@ -790,7 +790,7 @@ async function initBusinessPanel() {
     };
 
     const analyticsPanel = lazyPanel(
-        () => import('./business-analytics.js?v=202612240744'),
+        () => import('./business-analytics.js?v=202612240748'),
         () => ({
             panelState, getAnalyticsRefDate, activeAnalytics, getActiveAnalyticsReceipts,
             isReceiptClosed, getNetReceiptRevenue, bizLang, bizT, navigateAnalyticsOffset,
@@ -798,7 +798,7 @@ async function initBusinessPanel() {
     );
 
     const settingsPanel = lazyPanel(
-        () => import('./business-settings.js?v=202612240744'),
+        () => import('./business-settings.js?v=202612240748'),
         () => ({
             panelState, syncBodyModalLock, client, bizLang, bizT, updateShopInfo, wireClearButton,
             renderVatPresetChips,
@@ -806,14 +806,14 @@ async function initBusinessPanel() {
     );
 
     const integrationsPanel = lazyPanel(
-        () => import('./business-integrations.js?v=202612240744'),
+        () => import('./business-integrations.js?v=202612240748'),
         () => ({
             panelState, syncBodyModalLock, client, bizLang,
         })
     );
 
     const catalogPanel = lazyPanel(
-        () => import('./business-catalog.js?v=202612240744'),
+        () => import('./business-catalog.js?v=202612240748'),
         () => ({
             panelState, syncBodyModalLock, fmtMoney, renderItemCategoryOptions, isPricesInclVat,
             bizLang, bizT, catalogPickerModal, getCategoryIconClass, renderCatalogWidget,
@@ -823,7 +823,7 @@ async function initBusinessPanel() {
     );
 
     const refundsPanel = lazyPanel(
-        () => import('./business-refunds.js?v=202612240744'),
+        () => import('./business-refunds.js?v=202612240748'),
         () => ({
             panelState, syncBodyModalLock, getLifecycleStatus, isReceiptClosed, getVoidRemainingHours,
             calcLineRefundAmount, user, client, stats, list, generateIssueIdempotencyKey,
@@ -831,16 +831,17 @@ async function initBusinessPanel() {
         })
     );
 
+    const loadXlsxExport = () => import('./xlsx-export.js?v=202612240748');
     const exportsPanel = lazyPanel(
-        () => import('./business-exports.js?v=202612240744'),
+        () => import('./business-exports.js?v=202612240748'),
         () => ({
             panelState, formatPaymentMethodLabel, getLifecycleStatus, getNetReceiptRevenue,
-            updateExportMenuState, setExportMenuOpen, fetchReceiptsPage, toSafeIsoDate,
+            updateExportMenuState, setExportMenuOpen, fetchReceiptsPage, toSafeIsoDate, loadXlsxExport,
         })
     );
 
     const cashierPanel = lazyPanel(
-        () => import('./business-cashier.js?v=202612240744'),
+        () => import('./business-cashier.js?v=202612240748'),
         () => ({
             panelState, syncBodyModalLock, formatPaymentMethodLabel, client, forms, modal, itemsList,
             guardEl, emailInput, emailGroup, phoneCountrySelect, phoneInput, modalBody, successScreen,
@@ -4123,9 +4124,13 @@ async function initBusinessPanel() {
         });
     }
 
-    document.getElementById('edit-shop-contacts-btn')?.addEventListener('click', () => openBusinessPanel(settingsPanel, panel => panel.open()));
+    const shopContactsBtn = document.getElementById('edit-shop-contacts-btn');
+    bindPanelPreload(shopContactsBtn, settingsPanel);
+    shopContactsBtn?.addEventListener('click', () => openBusinessPanel(settingsPanel, panel => panel.open()));
 
-    document.getElementById('open-shop-api-btn')?.addEventListener('click', () => openBusinessPanel(integrationsPanel, panel => panel.open()));
+    const shopApiBtn = document.getElementById('open-shop-api-btn');
+    bindPanelPreload(shopApiBtn, integrationsPanel);
+    shopApiBtn?.addEventListener('click', () => openBusinessPanel(integrationsPanel, panel => panel.open()));
 
     // === Seller Quick-Start Onboarding Checklist & Share QR Modal ===
     const onboardingCard = document.getElementById('shop-onboarding-card');
@@ -4692,11 +4697,13 @@ async function initBusinessPanel() {
         }
     }
 
-    function bindPanelPreload(button, panel) {
-        const preload = () => panel.preload();
-        button?.addEventListener('pointerenter', preload);
-        button?.addEventListener('focus', preload);
-        button?.addEventListener('pointerdown', preload);
+    function bindPanelPreload(target, panel, selector) {
+        const preload = event => {
+            if (!selector || event.target.closest?.(selector)) panel.preload();
+        };
+        target?.addEventListener(selector ? 'pointerover' : 'pointerenter', preload);
+        target?.addEventListener(selector ? 'focusin' : 'focus', preload);
+        target?.addEventListener('pointerdown', preload);
     }
 
     function preloadCommonPanels() {
@@ -5446,9 +5453,14 @@ async function initBusinessPanel() {
         exportMenu.classList.toggle('is-open', open);
         exportTriggerBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
         exportMenu.setAttribute('aria-hidden', open ? 'false' : 'true');
+        if (open) {
+            exportsPanel.preload();
+            loadXlsxExport().catch(() => {});
+        }
     }
 
     if (exportTriggerBtn && exportMenu) {
+        bindPanelPreload(exportTriggerBtn, exportsPanel);
         exportTriggerBtn.addEventListener('click', (e) => {
             e.stopPropagation();
             if (exportTriggerBtn.disabled) return;
@@ -5743,7 +5755,9 @@ async function initBusinessPanel() {
 
             inspectorEls.foot.innerHTML = `${refundBtn}${shareBtn}${dlBtn}`;
 
-            inspectorEls.foot.querySelector('#inspector-refund-btn')?.addEventListener('click', () => {
+            const inspectorRefundBtn = inspectorEls.foot.querySelector('#inspector-refund-btn');
+            bindPanelPreload(inspectorRefundBtn, refundsPanel);
+            inspectorRefundBtn?.addEventListener('click', () => {
                 openLifecycleModal(r);
             });
             inspectorEls.foot.querySelector('#inspector-share-btn')?.addEventListener('click', () => {
@@ -5918,6 +5932,7 @@ async function initBusinessPanel() {
     }
 
     if (list.grid) {
+        bindPanelPreload(list.grid, refundsPanel, '.btn-manage-lifecycle');
         list.grid.addEventListener('click', async (e) => {
             const copyBtn = e.target.closest('.btn-copy-receipt-num');
             if (copyBtn) {

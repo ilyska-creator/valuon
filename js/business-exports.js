@@ -1,9 +1,9 @@
-import { logError } from './security.js?v=202612240744';
-import { formatPhoneDisplay } from './phone-utils.js?v=202612240744';
+import { logError } from './security.js?v=202612240748';
+import { formatPhoneDisplay } from './phone-utils.js?v=202612240748';
 
 export function createPanel({
     panelState, formatPaymentMethodLabel, getLifecycleStatus, getNetReceiptRevenue,
-    updateExportMenuState, setExportMenuOpen, fetchReceiptsPage, toSafeIsoDate,
+    updateExportMenuState, setExportMenuOpen, fetchReceiptsPage, toSafeIsoDate, loadXlsxExport,
 }) {
     function sanitizeCsvCell(value) {
         let str = value == null ? '' : String(value);
@@ -171,7 +171,7 @@ export function createPanel({
                 }
             }
 
-            const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612240744');
+            const { buildXlsxBlob } = await loadXlsxExport();
             const blob = buildXlsxBlob([
                 {
                     name: t.export_sheet_receipts || (currentLang !== 'ru' ? 'Receipts' : 'Чеки'),
