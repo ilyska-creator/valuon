@@ -1,21 +1,21 @@
-import { lazyPanel } from './lazy-panel.js?v=202612242009';
-import { requireAuth } from './dashboard-auth.js?v=202612242009';
-import { loadOfflineSnapshot, removeOfflineSnapshot, saveOfflineSnapshot, showSnapshotStatus } from './offline-cache.js?v=202612242009';
-import { buildBusinessReceiptSnapshot } from './business-receipt-snapshot.js?v=202612242009';
+import { lazyPanel } from './lazy-panel.js?v=202612242049';
+import { requireAuth } from './dashboard-auth.js?v=202612242049';
+import { loadOfflineSnapshot, removeOfflineSnapshot, saveOfflineSnapshot, showSnapshotStatus } from './offline-cache.js?v=202612242049';
+import { buildBusinessReceiptSnapshot } from './business-receipt-snapshot.js?v=202612242049';
 let _receiptGenMod = null;
 let _receiptGenPromise = null;
 function loadReceiptGenerator() {
     if (_receiptGenMod) return Promise.resolve(_receiptGenMod);
     if (!_receiptGenPromise) {
-        _receiptGenPromise = import('./receipt-generator.js?v=202612242009').then((mod) => {
+        _receiptGenPromise = import('./receipt-generator.js?v=202612242049').then((mod) => {
             _receiptGenMod = mod;
             return mod;
         });
     }
     return _receiptGenPromise;
 }
-import { escapeHtml, logError, pluralRu, copyTextToClipboard } from './security.js?v=202612242009';
-import { attachModalA11y } from './modal-a11y.js?v=202612242009';
+import { escapeHtml, logError, pluralRu, copyTextToClipboard } from './security.js?v=202612242049';
+import { attachModalA11y } from './modal-a11y.js?v=202612242049';
 import {
     normalizePhone,
     splitPhone,
@@ -27,10 +27,10 @@ import {
     escapeIlikePattern,
     quotePostgrestLiteral,
     fetchCurrentUserPhone
-} from './phone-utils.js?v=202612242009';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612242009';
-import { parseLocalDate } from './warranty-utils.js?v=202612242009';
-import { haptic, morphCopyButton, openQrFullscreen, attachSheetSwipeToDismiss, animateInspectorDrum } from './ui-effects.js?v=202612242009';
+} from './phone-utils.js?v=202612242049';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612242049';
+import { parseLocalDate } from './warranty-utils.js?v=202612242049';
+import { haptic, morphCopyButton, openQrFullscreen, attachSheetSwipeToDismiss, animateInspectorDrum } from './ui-effects.js?v=202612242049';
 
 const round2 = (value) => {
     const cents = value * 100;
@@ -809,7 +809,7 @@ async function initBusinessPanel() {
     };
 
     const analyticsPanel = lazyPanel(
-        () => import('./business-analytics.js?v=202612242009'),
+        () => import('./business-analytics.js?v=202612242049'),
         () => ({
             panelState, getAnalyticsRefDate, activeAnalytics, getActiveAnalyticsReceipts,
             isReceiptClosed, getNetReceiptRevenue, calcLineRefundAmount, bizLang, bizT, navigateAnalyticsOffset,
@@ -817,7 +817,7 @@ async function initBusinessPanel() {
     );
 
     const settingsPanel = lazyPanel(
-        () => import('./business-settings.js?v=202612242009'),
+        () => import('./business-settings.js?v=202612242049'),
         () => ({
             panelState, syncBodyModalLock, client, bizLang, bizT, updateShopInfo, wireClearButton,
             renderVatPresetChips,
@@ -825,14 +825,14 @@ async function initBusinessPanel() {
     );
 
     const integrationsPanel = lazyPanel(
-        () => import('./business-integrations.js?v=202612242009'),
+        () => import('./business-integrations.js?v=202612242049'),
         () => ({
             panelState, syncBodyModalLock, client, bizLang,
         })
     );
 
     const catalogPanel = lazyPanel(
-        () => import('./business-catalog.js?v=202612242009'),
+        () => import('./business-catalog.js?v=202612242049'),
         () => ({
             panelState, syncBodyModalLock, fmtMoney, renderItemCategoryOptions, isPricesInclVat,
             bizLang, bizT, catalogPickerModal, getCategoryIconClass, renderCatalogWidget,
@@ -842,7 +842,7 @@ async function initBusinessPanel() {
     );
 
     const refundsPanel = lazyPanel(
-        () => import('./business-refunds.js?v=202612242009'),
+        () => import('./business-refunds.js?v=202612242049'),
         () => ({
             panelState, syncBodyModalLock, getLifecycleStatus, isReceiptClosed, getVoidRemainingHours,
             calcLineRefundAmount, user, client, stats, list, generateIssueIdempotencyKey,
@@ -850,9 +850,9 @@ async function initBusinessPanel() {
         })
     );
 
-    const loadXlsxExport = () => import('./xlsx-export.js?v=202612242009');
+    const loadXlsxExport = () => import('./xlsx-export.js?v=202612242049');
     const exportsPanel = lazyPanel(
-        () => import('./business-exports.js?v=202612242009'),
+        () => import('./business-exports.js?v=202612242049'),
         () => ({
             panelState, formatPaymentMethodLabel, getLifecycleStatus, getNetReceiptRevenue,
             updateExportMenuState, setExportMenuOpen, fetchReceiptsPage, currentReceiptPageFilters,
@@ -862,7 +862,7 @@ async function initBusinessPanel() {
     );
 
     const cashierPanel = lazyPanel(
-        () => import('./business-cashier.js?v=202612242009'),
+        () => import('./business-cashier.js?v=202612242049'),
         () => ({
             panelState, syncBodyModalLock, formatPaymentMethodLabel, client, forms, modal, itemsList,
             guardEl, emailInput, emailGroup, phoneCountrySelect, phoneInput, modalBody, successScreen,
@@ -873,7 +873,7 @@ async function initBusinessPanel() {
             validateCustomerContactField, validateAllItemRows, clearAllValidationState,
             loadCustomerHistory, hideAutocomplete, cleanupWalkinClaimChannel, watchWalkinClaim,
             buildReceiptVerifyUrl, buildReceiptSharePayload, shareReceiptViaSystemOrCopy,
-            handleDownloadBizPdf, stats, list, posSelect, renderPosSelect, catalogPickerModal,
+            handleDownloadBizPdf, stats, list, posSelect, renderPosSelect: renderCashierPosSelect, loadTerminals, catalogPickerModal,
             closeCatalogPickerModal, triggerOnboardingCelebrationIfPending, markOnboardingStep,
             renderShopOnboarding, generateIssueIdempotencyKey, resetPendingIssueKey, refreshDashboard,
             loadReceiptGenerator,
@@ -885,12 +885,13 @@ async function initBusinessPanel() {
     let panelOpenRequest = 0;
     let clearPanelBusy = null;
     let cashierTerminalsReady = null;
+    let cashierPosPreference;
 
-    function openBusinessPanel(panel, open, { button, ready } = {}) {
+    function openBusinessPanel(panel, open, { button } = {}) {
         const request = ++panelOpenRequest;
         clearPanelBusy?.();
         let clearBusy;
-        if (button && (!panel.current || ready)) {
+        if (button && !panel.current) {
             const icon = button.querySelector('i');
             const originalIcon = icon?.className;
             button.setAttribute('aria-busy', 'true');
@@ -902,9 +903,7 @@ async function initBusinessPanel() {
                 clearPanelBusy = null;
             };
         }
-        const opening = panel.run(async instance => {
-            if (request !== panelOpenRequest) return;
-            if (ready) await ready;
+        const opening = panel.run(instance => {
             if (request === panelOpenRequest) return open(instance);
         });
         return clearBusy ? opening.finally(clearBusy) : opening;
@@ -1184,7 +1183,7 @@ async function initBusinessPanel() {
             payment: fd.querySelector('[name="payment_method"]').value || 'card',
             purchase_date: fd.querySelector('[name="purchase_date"]').value || '',
             pos_terminal_id: cashierTerminalsReady
-                ? getSavedPosTerminalId()
+                ? (cashierPosPreference ?? getSavedPosTerminalId())
                 : fd.querySelector('[name="pos_terminal_id"]')?.value || '',
             prices_incl_vat: isPricesInclVat(),
             items
@@ -2801,7 +2800,7 @@ async function initBusinessPanel() {
         return (t['terminals_count_' + form] || '{n} кассовых аппаратов').replace('{n}', String(n));
     }
 
-    async function loadTerminals(shopId) {
+    async function loadTerminals(shopId, preferredId) {
         if (!shopId) return;
         try {
             const { data, error } = await client
@@ -2810,23 +2809,27 @@ async function initBusinessPanel() {
                 .eq('shop_id', shopId)
                 .order('created_at', { ascending: true });
             if (error) throw error;
+            if (currentShop?.id !== shopId) return;
             currentTerminals = data || [];
         } catch (e) {
             logError('biz:loadTerminals', e);
+            if (currentShop?.id !== shopId) return;
             currentTerminals = [];
         }
         renderTerminalsWidget();
-        renderPosSelect();
+        renderPosSelect(preferredId);
         renderPosFilterSelect();
     }
 
     function loadInitialCashierTerminals(shopId) {
         cashierTerminalsReady = loadTerminals(shopId).finally(() => {
             cashierTerminalsReady = null;
+            const preferredId = cashierPosPreference;
+            cashierPosPreference = undefined;
             if (!businessSessionActive || currentShop?.id !== shopId) return;
-            renderPosSelect();
-            if (loadedDraftBaseline && !resumedDraft) {
-                // Register hydration is part of opening the form, even if other fields have been edited.
+            renderPosSelect(preferredId);
+            if (loadedDraftBaseline) {
+                // Hydration isn't a user edit, including when restoring a draft.
                 loadedDraftBaseline.pos_terminal_id = posSelect?.value || '';
             }
             if (submitBtn) submitBtn.disabled = false;
@@ -2834,6 +2837,11 @@ async function initBusinessPanel() {
         if (submitBtn) submitBtn.disabled = true;
         renderPosSelect();
         return cashierTerminalsReady;
+    }
+
+    function renderCashierPosSelect(preferredId) {
+        cashierPosPreference = cashierTerminalsReady ? preferredId : undefined;
+        renderPosSelect(preferredId);
     }
 
     function renderPosFilterSelect() {
@@ -4800,10 +4808,7 @@ async function initBusinessPanel() {
 
     function openCashier(resumeDraft) {
         const button = resumeDraft ? continueDraftBtn : modal.openBtn;
-        return openBusinessPanel(cashierPanel, panel => {
-            if (!resumeDraft) resetPendingIssueKey();
-            panel.toggleModal(true, { resumeDraft });
-        }, { button, ready: resumeDraft ? cashierTerminalsReady : null });
+        return openBusinessPanel(cashierPanel, panel => panel.toggleModal(true, { resumeDraft }), { button });
     }
 
     modal.openBtn?.addEventListener('click', () => openCashier(false));

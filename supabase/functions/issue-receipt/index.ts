@@ -182,10 +182,14 @@ async function findExistingIdempotentReceipt(
 }
 
 Deno.serve(async (req: Request) => {
-  const corsHeaders = buildCorsHeaders(req, { extraHeaders: ["idempotency-key"] });
+  const corsHeaders = {
+    ...buildCorsHeaders(req, { extraHeaders: ["idempotency-key"] }),
+    "Access-Control-Allow-Methods": "POST, PUT, OPTIONS",
+  };
 
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
-  if (req.method !== "POST") return json({ error: "method_not_allowed" }, 405, corsHeaders);
+  const cancelPendingIssue = req.method === "PUT";
+  if (req.method !== "POST" && !cancelPendingIssue) return json({ error: "method_not_allowed" }, 405, corsHeaders);
 
   const authHeader = req.headers.get("Authorization") || "";
   if (!authHeader.startsWith("Bearer ")) {
@@ -235,16 +239,16 @@ Deno.serve(async (req: Request) => {
   const hasPhone = customerPhone.length > 0;
   const isWalkIn = body.walk_in === true && !hasEmail && !hasPhone;
 
-  if (!shopId || !purchaseDate || !paymentMethod || (!hasEmail && !hasPhone && !isWalkIn)) {
+  if (!shopId || (!cancelPendingIssue && (!purchaseDate || !paymentMethod || (!hasEmail && !hasPhone && !isWalkIn)))) {
     return json({ error: "validation_failed" }, 400, corsHeaders);
   }
-  if (idempotencyKey && !IDEMPOTENCY_KEY_REGEX.test(idempotencyKey)) {
+  if ((cancelPendingIssue && !idempotencyKey) || (idempotencyKey && !IDEMPOTENCY_KEY_REGEX.test(idempotencyKey))) {
     return json({ error: "invalid_idempotency_key" }, 400, corsHeaders);
   }
-  if (!isValidPurchaseDate(purchaseDate)) {
+  if (!cancelPendingIssue && !isValidPurchaseDate(purchaseDate)) {
     return json({ error: "invalid_purchase_date" }, 400, corsHeaders);
   }
-  if (!ALLOWED_PAYMENT_METHODS.has(paymentMethod)) {
+  if (!cancelPendingIssue && !ALLOWED_PAYMENT_METHODS.has(paymentMethod)) {
     return json({ error: "invalid_payment_method" }, 400, corsHeaders);
   }
   if (hasEmail && (customerEmail.length > 254 || !EMAIL_REGEX.test(customerEmail))) {
@@ -253,7 +257,7 @@ Deno.serve(async (req: Request) => {
   if (hasPhone && !E164_REGEX.test(customerPhone)) {
     return json({ error: "validation_failed" }, 400, corsHeaders);
   }
-  if (items.length === 0) {
+  if (!cancelPendingIssue && items.length === 0) {
     return json({ error: "no_items" }, 400, corsHeaders);
   }
   if (items.length > MAX_ITEMS) {
@@ -303,6 +307,18 @@ Deno.serve(async (req: Request) => {
     auth: { persistSession: false, autoRefreshToken: false },
   });
 
+  if (cancelPendingIssue) {
+    const { data: cancelled, error } = await serviceClient.rpc("cancel_pending_receipt_issue", {
+      p_shop_id: shopId,
+      p_key: idempotencyKey,
+    });
+    if (error || typeof cancelled !== "boolean") {
+      console.error("[issue-receipt] cancellation failed:", error);
+      return json({ error: "receipt_issue_cancel_unconfirmed" }, 503, corsHeaders);
+    }
+    if (cancelled) return json({ issue_cancelled: true }, 200, corsHeaders);
+  }
+
   // Fast-path idempotency replay before allocating a receipt number or signing
   if (idempotencyKey) {
     const existing = await findExistingIdempotentReceipt(serviceClient, shopId, idempotencyKey);
@@ -328,16 +344,24 @@ Deno.serve(async (req: Request) => {
     }
   }
 
+  if (cancelPendingIssue) {
+    return json({ error: "receipt_issue_cancel_unconfirmed" }, 503, corsHeaders);
+  }
+
   let posSerial: string | null = null;
   let validatedPosTerminalId: string | null = null;
   const rawPosTerminalId = body.pos_terminal_id ? String(body.pos_terminal_id).trim() : null;
   if (rawPosTerminalId) {
-    const { data: term } = await userClient
+    const { data: term, error: terminalError } = await userClient
       .from("pos_terminals")
       .select("id, serial_number, is_active")
       .eq("id", rawPosTerminalId)
       .eq("shop_id", shopId)
       .maybeSingle();
+    if (terminalError) {
+      console.error("[issue-receipt] terminal lookup failed:", terminalError);
+      return json({ error: "terminal_lookup_failed" }, 503, corsHeaders);
+    }
     if (!term?.is_active) {
       return json({ error: "invalid_pos_terminal" }, 400, corsHeaders);
     }
@@ -589,6 +613,9 @@ Deno.serve(async (req: Request) => {
   }
 
   if (rpcError || !result?.id) {
+    if (rpcError?.message === "receipt_issue_cancelled") {
+      return json({ error: "receipt_issue_cancelled" }, 409, corsHeaders);
+    }
     console.error("[issue-receipt] db write failed:", rpcError);
     return json({ error: "db_error" }, 500, corsHeaders);
   }

@@ -11156,6 +11156,16 @@ mark.search-hit {
     justify-content: center;
 }
 
+#cancel-pending-issue-btn {
+    width: 100%;
+    min-height: 44px;
+    margin-top: 8px;
+}
+
+#cancel-pending-issue-btn.is-hidden {
+    display: none;
+}
+
 .terminal-live-card {
     background: var(--bg-subtle);
     border: 1px solid var(--border);

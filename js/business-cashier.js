@@ -1,7 +1,7 @@
-import { escapeHtml, logError, pluralRu } from './security.js?v=202612242009';
-import { attachModalA11y } from './modal-a11y.js?v=202612242009';
-import { normalizePhone, getCustomerContactLines } from './phone-utils.js?v=202612242009';
-import { haptic, morphCopyButton, openQrFullscreen } from './ui-effects.js?v=202612242009';
+import { escapeHtml, logError, pluralRu } from './security.js?v=202612242049';
+import { attachModalA11y } from './modal-a11y.js?v=202612242049';
+import { normalizePhone, getCustomerContactLines } from './phone-utils.js?v=202612242049';
+import { haptic, morphCopyButton, openQrFullscreen } from './ui-effects.js?v=202612242049';
 
 export function createPanel({
     panelState, syncBodyModalLock, formatPaymentMethodLabel, client, forms, modal, itemsList, guardEl,
@@ -12,7 +12,7 @@ export function createPanel({
     resetItemRows, readItemRows, updateTotalPreview, bizLang, bizT, validateCustomerContactField,
     validateAllItemRows, clearAllValidationState, loadCustomerHistory, hideAutocomplete,
     cleanupWalkinClaimChannel, watchWalkinClaim, buildReceiptVerifyUrl, buildReceiptSharePayload,
-    shareReceiptViaSystemOrCopy, handleDownloadBizPdf, stats, list, posSelect, renderPosSelect,
+    shareReceiptViaSystemOrCopy, handleDownloadBizPdf, stats, list, posSelect, renderPosSelect, loadTerminals,
     catalogPickerModal, closeCatalogPickerModal, triggerOnboardingCelebrationIfPending,
     markOnboardingStep, renderShopOnboarding, generateIssueIdempotencyKey, resetPendingIssueKey,
     refreshDashboard, loadReceiptGenerator,
@@ -20,6 +20,7 @@ export function createPanel({
     let successQrRenderSeq = 0;
     let retryIssue = null;
     const issueStatusEl = document.getElementById('issue-receipt-unknown');
+    const cancelIssueBtn = document.getElementById('cancel-pending-issue-btn');
     const editableReceipt = forms.receipt?.querySelector('.terminal-form-col');
     const saveDraftBtn = document.getElementById('header-save-draft-btn');
 
@@ -31,6 +32,7 @@ export function createPanel({
             submitLabelEl.textContent = window.t(key);
         }
         issueStatusEl?.classList.toggle('is-hidden', !pending);
+        cancelIssueBtn?.classList.toggle('is-hidden', !pending);
         if (issueStatusEl) issueStatusEl.textContent = pending ? window.t('issue_result_unknown') : '';
         if (editableReceipt) editableReceipt.inert = Boolean(pending);
         if (saveDraftBtn) saveDraftBtn.disabled = Boolean(pending);
@@ -799,16 +801,8 @@ export function createPanel({
 
     attachModalA11y(modal.el, {
         mode: 'hidden',
-        beforeClose: () => {
-            if (catalogPickerModal && !catalogPickerModal.classList.contains('is-hidden')) {
-                return false;
-            }
-            if (isFormDirty() && !panelState.guardVisible && (!successScreen || successScreen.classList.contains('is-hidden'))) {
-                showGuard();
-                return false;
-            }
-            return true;
-        },
+        swipeToDismiss: false,
+        beforeClose: () => !catalogPickerModal || catalogPickerModal.classList.contains('is-hidden'),
         onClose: () => requestClose()
     });
 
@@ -834,6 +828,7 @@ export function createPanel({
         forceClose();
     });
     document.getElementById('draft-discard-btn')?.addEventListener('click', () => {
+        if (retryIssue || panelState.issuingClose) return;
         resetPendingIssueKey();
         clearDraft();
         hideGuard();
@@ -941,9 +936,11 @@ export function createPanel({
         return { invokeBody, items };
     }
 
-    async function sendIssue(invokeBody) {
+    async function sendIssue(invokeBody, cancelPendingIssue) {
         try {
-            return await client.functions.invoke('issue-receipt', { body: invokeBody });
+            return await client.functions.invoke('issue-receipt', cancelPendingIssue
+                ? { method: 'PUT', body: { shop_id: invokeBody.shop_id, idempotency_key: invokeBody.idempotency_key } }
+                : { body: invokeBody });
         } catch (error) {
             return { data: null, error };
         }
@@ -952,11 +949,14 @@ export function createPanel({
     if (forms.receipt) {
         forms.receipt.addEventListener('submit', async (e) => {
             e.preventDefault();
-            const btn = e.target.querySelector('button[type="submit"]');
+            const btn = document.getElementById('issue-receipt-submit-btn');
+            const cancelPendingIssue = Boolean(cancelIssueBtn && e.submitter === cancelIssueBtn);
             if (panelState.issuingClose || btn.disabled || !panelState.currentShop) return;
+            if (cancelPendingIssue && !retryIssue) return;
             if (retryIssue && retryIssue.shop_id !== panelState.currentShop.id) return;
 
             btn.disabled = true;
+            if (cancelIssueBtn) cancelIssueBtn.disabled = true;
             panelState.issuingClose = true;
             btn.classList.add('is-loading');
 
@@ -985,22 +985,38 @@ export function createPanel({
                 // happen server-side (Edge Function issue-receipt): the shop's
                 // private key is read only inside that function, by a service_role
                 // client, and never touches the browser.
-                let { data: issued, error: issueError } = await sendIssue(invokeBody);
+                let { data: issued, error: issueError } = await sendIssue(invokeBody, cancelPendingIssue);
 
                 // On 401 (stale/expired access token), refresh session once and retry
                 if (issueError && issueError.context?.status === 401) {
                     try {
                         const { data: refreshed } = await client.auth.refreshSession();
                         if (refreshed?.session) {
-                            ({ data: issued, error: issueError } = await sendIssue(invokeBody));
+                            ({ data: issued, error: issueError } = await sendIssue(invokeBody, cancelPendingIssue));
                         }
                     } catch (_) { /* refresh failed — fall through to error handler */ }
                 }
 
+                let code = null;
+                try { code = (await issueError?.context?.json())?.error; } catch (_) { /* no body */ }
+                if ((!issueError && cancelPendingIssue && issued?.issue_cancelled === true) ||
+                    (issueError?.context?.status === 409 && code === 'receipt_issue_cancelled')) {
+                    resetPendingIssueKey();
+                    saveDraft();
+                    setIssueRetry(null);
+                    if (invokeBody.pos_terminal_id) await loadTerminals(invokeBody.shop_id);
+                    window.showToast(window.t('issue_pending_cancelled'), 'success');
+                    return;
+                }
+
                 if (issueError || !issued?.id) {
-                    const isUnauth = issueError?.context?.status === 401;
-                    let code = null;
-                    try { code = (await issueError.context.json())?.error; } catch (_) { /* no body */ }
+                    const status = issueError?.context?.status;
+                    const isUnauth = status === 401;
+                    if (cancelPendingIssue) {
+                        window.showToast(window.t('issue_pending_cancel_failed'), 'error');
+                        logError('biz:cancelPendingIssue', issueError || code);
+                        return;
+                    }
                     const resolvedCode = (isUnauth || code === 'unauthorized') ? 'unauthorized' : code;
                     const issueErrorMap = {
                         unauthorized: { key: 'issue_unauthorized', type: 'error' },
@@ -1008,21 +1024,27 @@ export function createPanel({
                         shop_not_found: { key: 'issue_shop_not_found', type: 'error' },
                         invalid_purchase_date: { key: 'issue_invalid_purchase_date', type: 'warning' },
                         invalid_payment_method: { key: 'issue_invalid_payment_method', type: 'warning' },
+                        invalid_pos_terminal: { key: 'issue_invalid_pos_terminal', type: 'warning' },
                         no_items: { key: 'issue_no_items', type: 'warning' },
                         too_many_items: { key: 'issue_too_many_items', type: 'warning' },
                         validation_failed: { key: 'issue_validation_failed', type: 'warning' },
                         shop_key_missing: { key: 'issue_shop_key_missing', type: 'error' },
                         signing_failed: { key: 'issue_shop_key_missing', type: 'error' },
                     };
-                    const mapped = resolvedCode ? issueErrorMap[resolvedCode] : null;
-                    if (!mapped && resolvedCode !== 'invalid_idempotency_key') {
+                    const terminalRejected = status === 400 && resolvedCode === 'invalid_pos_terminal';
+                    const mapped = resolvedCode === 'invalid_pos_terminal' && !terminalRejected
+                        ? null : issueErrorMap[resolvedCode];
+                    // A rejection on a retry cannot rule out a commit from an earlier request.
+                    if (retryIssue || (!mapped && resolvedCode !== 'invalid_idempotency_key')) {
                         setIssueRetry(invokeBody);
                     } else {
-                        if (!retryIssue || !['unauthorized', 'forbidden', 'shop_not_found'].includes(resolvedCode)) {
-                            resetPendingIssueKey();
-                            saveDraft();
-                            setIssueRetry(null);
-                        }
+                        resetPendingIssueKey();
+                        if (terminalRejected) renderPosSelect('');
+                        saveDraft();
+                        setIssueRetry(null);
+                        if (terminalRejected) await loadTerminals(invokeBody.shop_id, '');
+                    }
+                    if ((mapped && (!terminalRejected || !retryIssue)) || resolvedCode === 'invalid_idempotency_key') {
                         window.showToast(window.t(mapped?.key || 'ui_receipt_issue_error'), mapped?.type || 'error');
                     }
                     logError('biz:issueReceipt', issueError || code);
@@ -1098,6 +1120,7 @@ export function createPanel({
             } finally {
                 panelState.issuingClose = false;
                 btn.disabled = false;
+                if (cancelIssueBtn) cancelIssueBtn.disabled = false;
                 btn.classList.remove('is-loading');
                 if (editableReceipt) editableReceipt.inert = Boolean(retryIssue);
                 if (retryIssue) btn.focus();

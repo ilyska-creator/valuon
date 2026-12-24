@@ -116,4 +116,44 @@ BEGIN
     END;
     ASSERT (SELECT count(*) FROM public.receipt_events WHERE receipt_id=cancelled)=1;
 END $$;
+RESET ROLE;
+DO $$
+DECLARE
+    shop uuid;
+    other_shop uuid;
+    sale uuid;
+    lines jsonb := '[{"item_name":"Repair","item_kind":"service","qty":1,"unit_price":15,"discount_rate":0,"vat_rate":20,"net_total":15,"vat_amount":3,"gross_total":18,"sort_order":0}]';
+BEGIN
+    SELECT id INTO STRICT shop FROM public.shops WHERE owner_id=auth.uid();
+    ALTER TABLE auth.users DISABLE TRIGGER on_auth_user_created;
+    INSERT INTO auth.users(id) VALUES('bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb');
+    ALTER TABLE auth.users ENABLE TRIGGER on_auth_user_created;
+    INSERT INTO public.shops(owner_id,shop_name,tax_id,address)
+    VALUES('bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb','Other workshop','OTHER','Demo') RETURNING id INTO other_shop;
+
+    SET LOCAL ROLE authenticated;
+    BEGIN
+        PERFORM public.cancel_pending_receipt_issue(shop,'cancel-before-write');
+        RAISE EXCEPTION 'Client could cancel a request directly';
+    EXCEPTION WHEN insufficient_privilege THEN NULL;
+    END;
+
+    SET LOCAL ROLE service_role;
+    ASSERT public.cancel_pending_receipt_issue(shop,'cancel-before-write');
+    ASSERT public.cancel_pending_receipt_issue(shop,'cancel-before-write');
+    BEGIN
+        PERFORM pg_temp.issue_test_receipt(shop,'cancel-before-write',lines);
+        RAISE EXCEPTION 'Cancelled request was accepted';
+    EXCEPTION WHEN raise_exception THEN
+        IF SQLERRM <> 'receipt_issue_cancelled' THEN RAISE; END IF;
+    END;
+    ASSERT pg_temp.issue_test_receipt(other_shop,'cancel-before-write',lines) IS NOT NULL;
+    sale := pg_temp.issue_test_receipt(shop,'write-before-cancel',lines);
+    ASSERT NOT public.cancel_pending_receipt_issue(shop,'write-before-cancel');
+
+    RESET ROLE;
+    ASSERT NOT EXISTS (SELECT FROM public.business_receipts WHERE shop_id=shop AND idempotency_key='cancel-before-write');
+    ASSERT (SELECT id FROM public.business_receipts WHERE shop_id=shop AND idempotency_key='write-before-cancel') = sale;
+END $$;
+
 ROLLBACK;

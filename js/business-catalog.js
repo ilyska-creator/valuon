@@ -1,5 +1,5 @@
-import { escapeHtml, logError } from './security.js?v=202612242009';
-import { attachModalA11y } from './modal-a11y.js?v=202612242009';
+import { escapeHtml, logError } from './security.js?v=202612242049';
+import { attachModalA11y } from './modal-a11y.js?v=202612242049';
 
 export function createPanel({
     panelState, syncBodyModalLock, fmtMoney, renderItemCategoryOptions, isPricesInclVat, bizLang, bizT,
@@ -677,7 +677,7 @@ export function createPanel({
     document.getElementById('open-file-import-catalog-btn')?.addEventListener('click', async () => {
         if (!panelState.currentShop || !panelState.currentClient) return;
         try {
-            const { openCatalogFileImportModal } = await import('./catalog-import.js?v=202612242009');
+            const { openCatalogFileImportModal } = await import('./catalog-import.js?v=202612242049');
             openCatalogFileImportModal({
                 getShop: () => panelState.currentShop,
                 getClient: () => panelState.currentClient,
