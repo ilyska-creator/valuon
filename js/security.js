@@ -415,6 +415,7 @@ export function mountTurnstile({ containerId, skeletonId, sitekey, theme = 'auto
     if (!container) return;
 
     let widgetId = null;
+    let lastRenderedWidth = 0;
 
     const renderWidget = () => {
         if (typeof shouldRender === 'function' && !shouldRender()) {
@@ -426,6 +427,7 @@ export function mountTurnstile({ containerId, skeletonId, sitekey, theme = 'auto
             widgetId = null;
         }
         container.innerHTML = '';
+        lastRenderedWidth = container.clientWidth || 0;
         const resolvedTheme = theme === 'auto'
             ? (document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light')
             : theme;
@@ -467,19 +469,33 @@ export function mountTurnstile({ containerId, skeletonId, sitekey, theme = 'auto
 
     const handleContextChange = () => {
         if (!container.isConnected || widgetId === null || typeof turnstile === 'undefined') return;
-        try {
-            if (turnstile.getResponse(widgetId)) return; // keep already-solved captcha
-        } catch (_) { /* ignore */ }
         renderWidget();
     };
+
+    let resizeTimer = null;
+    const handleResize = () => {
+        if (!container.isConnected || widgetId === null || typeof turnstile === 'undefined') return;
+        if (resizeTimer) clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(() => {
+            resizeTimer = null;
+            const w = container.clientWidth || 0;
+            if (w > 0 && Math.abs(w - lastRenderedWidth) > 24) {
+                renderWidget();
+            }
+        }, 260);
+    };
+
     if (typeof container._valuonTurnstileCleanup === 'function') {
         container._valuonTurnstileCleanup();
     }
     window.addEventListener('themeChange', handleContextChange);
     window.addEventListener('lang-changed', handleContextChange);
+    window.addEventListener('resize', handleResize);
     const cleanup = () => {
         window.removeEventListener('themeChange', handleContextChange);
         window.removeEventListener('lang-changed', handleContextChange);
+        window.removeEventListener('resize', handleResize);
+        if (resizeTimer) { clearTimeout(resizeTimer); resizeTimer = null; }
         if (container._valuonTurnstileCleanup === cleanup) {
             delete container._valuonTurnstileCleanup;
         }

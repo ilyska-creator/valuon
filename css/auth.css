@@ -1549,16 +1549,16 @@ html:not([data-theme="dark"]) .auth-body::before {
 
     .back-link {
         position: absolute;
-        top: 16px;
+        top: 14px;
         left: 16px;
-        font-size: 0.85rem;
+        font-size: 0.82rem;
         z-index: 10;
     }
 
     .auth-top-actions {
         position: absolute;
-        top: 10px;
-        right: 14px;
+        top: 14px;
+        right: 16px;
         gap: 6px;
     }
 
@@ -2610,4 +2610,388 @@ html.tg-miniapp .back-link {
     border-radius: 10px;
     border-color: var(--border-strong);
     box-shadow: var(--surface-specular), var(--shadow-sm);
+}
+
+/* ================================================================
+   Apple ID / Stripe Auth Refresh (Matte Crystal + Obsidian/Clean)
+   ================================================================ */
+.auth-body:not(.verify-body) {
+    background: #f4f6f9;
+}
+
+[data-theme="dark"] .auth-body:not(.verify-body) {
+    background: #07090d;
+}
+
+/* Calm hairline dot atmosphere instead of heavy grid lines */
+.auth-body:not(.verify-body)::before {
+    background-image: radial-gradient(rgba(15, 23, 42, 0.08) 1px, transparent 1px);
+    background-size: 28px 28px;
+    -webkit-mask-image: radial-gradient(ellipse 72% 65% at 50% 42%, #000 18%, transparent 100%);
+    mask-image: radial-gradient(ellipse 72% 65% at 50% 42%, #000 18%, transparent 100%);
+}
+
+[data-theme="dark"] .auth-body:not(.verify-body)::before {
+    background-image: radial-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px);
+}
+
+.auth-body:not(.verify-body)::after {
+    background-image: radial-gradient(560px circle at 50% 14%, rgba(16, 185, 129, 0.09), transparent 68%);
+}
+
+[data-theme="dark"] .auth-body:not(.verify-body)::after {
+    background-image: radial-gradient(620px circle at 50% 12%, rgba(16, 185, 129, 0.13), transparent 68%);
+}
+
+/* Frosted top actions — exact vertical alignment on desktop & mobile */
+.auth-body:not(.verify-body) .back-link {
+    top: 20px;
+    height: 36px;
+    padding: 0 13px;
+    border-radius: 10px;
+    font-size: 0.84rem;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(255, 255, 255, 0.78);
+    backdrop-filter: blur(16px) saturate(160%);
+    -webkit-backdrop-filter: blur(16px) saturate(160%);
+    border: 1px solid var(--border);
+}
+
+.auth-body:not(.verify-body) .auth-top-actions {
+    top: 20px;
+}
+
+.auth-body:not(.verify-body) .auth-top-actions .icon-btn {
+    height: 36px;
+    min-width: 36px;
+    background: rgba(255, 255, 255, 0.78);
+    backdrop-filter: blur(16px) saturate(160%);
+    -webkit-backdrop-filter: blur(16px) saturate(160%);
+    border: 1px solid var(--border);
+}
+
+[data-theme="dark"] .auth-body:not(.verify-body) .back-link,
+[data-theme="dark"] .auth-body:not(.verify-body) .auth-top-actions .icon-btn {
+    background: rgba(20, 23, 30, 0.76);
+    border-color: rgba(255, 255, 255, 0.1);
+}
+
+.auth-body:not(.verify-body) .back-link:hover {
+    color: var(--text-main);
+    border-color: var(--border-strong);
+    transform: translateX(-2px);
+}
+
+/* Lift card higher on desktop so entire form + OAuth fits without scrolling */
+.auth-body:not(.verify-body) .auth-container {
+    margin-top: 0;
+}
+
+.auth-body:not(.verify-body) .auth-container--register {
+    margin-top: 0;
+}
+
+/* Centered Apple ID Card */
+.auth-body:not(.verify-body) .auth-card {
+    border-radius: 24px;
+    padding: 26px 28px 22px;
+    background: rgba(255, 255, 255, 0.94);
+    backdrop-filter: blur(24px) saturate(160%);
+    -webkit-backdrop-filter: blur(24px) saturate(160%);
+    border: 1px solid rgba(15, 23, 42, 0.085);
+    box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.9),
+        0 28px 64px -20px rgba(15, 23, 42, 0.16);
+}
+
+[data-theme="dark"] .auth-body:not(.verify-body) .auth-card {
+    background: rgba(17, 20, 26, 0.9);
+    border-color: rgba(255, 255, 255, 0.1);
+    box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.11),
+        0 32px 72px -18px rgba(0, 0, 0, 0.8);
+}
+
+.auth-brand-icon {
+    width: 50px;
+    height: 50px;
+    display: block;
+    margin: 0 auto 8px;
+    filter: drop-shadow(0 10px 20px rgba(0, 0, 0, 0.28));
+    transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+[data-theme="dark"] .auth-brand-icon {
+    filter: drop-shadow(0 12px 24px rgba(0, 0, 0, 0.65));
+}
+
+.auth-brand-icon:hover {
+    transform: scale(1.04);
+}
+
+.auth-body:not(.verify-body) .auth-logo h1 {
+    font-family: var(--font-main);
+    font-size: 1.48rem;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    line-height: 1.18;
+    margin: 0;
+}
+
+.auth-body:not(.verify-body) .auth-subtitle {
+    font-size: 0.86rem;
+    color: var(--text-muted);
+    margin-top: 5px;
+    margin-bottom: 16px;
+}
+
+/* Segmented Email / Phone switch */
+.auth-body:not(.verify-body) .auth-mode-switch {
+    background: rgba(15, 23, 42, 0.05);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 3px;
+}
+
+[data-theme="dark"] .auth-body:not(.verify-body) .auth-mode-switch {
+    background: rgba(255, 255, 255, 0.05);
+    border-color: rgba(255, 255, 255, 0.08);
+}
+
+/* Smooth Apple depth crossfade + gentle scale when switching Email <-> Phone */
+.auth-body:not(.verify-body) .auth-field-panel,
+.auth-body:not(.verify-body) .auth-field-panel:first-child {
+    transform: translateY(6px) scale(0.985);
+    filter: blur(3px);
+    opacity: 0;
+    transition:
+        opacity 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+        transform 0.26s cubic-bezier(0.22, 1, 0.36, 1),
+        filter 0.22s ease,
+        visibility 0.22s;
+}
+
+.auth-body:not(.verify-body) .auth-field-panel.is-active {
+    transform: translateY(0) scale(1);
+    filter: blur(0);
+    opacity: 1;
+}
+
+/* Full-width / centered unclipped Turnstile container */
+.auth-body:not(.verify-body) .turnstile-wrap {
+    display: block;
+    width: 100%;
+    min-height: 68px;
+    overflow: visible;
+    text-align: center;
+}
+
+.auth-body:not(.verify-body) .turnstile-wrap > div:not(.turnstile-skel) {
+    display: block;
+    width: 100%;
+    min-height: 68px;
+    overflow: visible;
+    margin: 0 auto;
+}
+
+.auth-body:not(.verify-body) .turnstile-wrap > div:not(.turnstile-skel) > div {
+    margin: 0 auto;
+}
+
+/* Tactile Stripe/Apple inputs */
+.auth-body:not(.verify-body) .auth-card input[type="email"],
+.auth-body:not(.verify-body) .auth-card input[type="password"],
+.auth-body:not(.verify-body) .auth-card input[type="text"],
+.auth-body:not(.verify-body) .auth-card input[type="tel"] {
+    height: 44px;
+    border-radius: 12px;
+    font-size: 0.92rem;
+    transition: border-color 0.16s ease, box-shadow 0.16s ease, background-color 0.16s ease;
+}
+
+.auth-body:not(.verify-body) .auth-card input:focus {
+    border-color: var(--text-main);
+    box-shadow: 0 0 0 3px rgba(148, 163, 184, 0.18);
+}
+
+[data-theme="dark"] .auth-body:not(.verify-body) .auth-card input:focus {
+    border-color: rgba(255, 255, 255, 0.45);
+    box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.09);
+}
+
+/* Monochrome high-contrast Primary CTA (Apple / Stripe) */
+.auth-body:not(.verify-body) .auth-btn.btn-primary {
+    height: 44px;
+    border-radius: 12px;
+    background: #111317;
+    color: #ffffff;
+    border: 1px solid transparent;
+    font-size: 0.94rem;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    box-shadow: 0 10px 24px -10px rgba(15, 23, 42, 0.45);
+    transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.16s ease, box-shadow 0.16s ease;
+}
+
+.auth-body:not(.verify-body) .auth-btn.btn-primary:hover:not(:disabled) {
+    background: #1d2128;
+    transform: translateY(-1px);
+    box-shadow: 0 14px 28px -10px rgba(15, 23, 42, 0.55);
+}
+
+[data-theme="dark"] .auth-body:not(.verify-body) .auth-btn.btn-primary {
+    background: #ffffff;
+    color: #0b0d10;
+    box-shadow: 0 10px 26px -10px rgba(255, 255, 255, 0.28);
+}
+
+[data-theme="dark"] .auth-body:not(.verify-body) .auth-btn.btn-primary:hover:not(:disabled) {
+    background: #e9edf3;
+    color: #0b0d10;
+}
+
+.auth-body:not(.verify-body) .auth-btn.btn-primary:active:not(:disabled) {
+    transform: scale(0.985);
+}
+
+/* Clean Google & Telegram OAuth buttons + tighter spacing */
+.auth-body:not(.verify-body) .auth-divider {
+    margin: 0.25rem 0;
+}
+
+.auth-body:not(.verify-body) .btn-google-oauth,
+.auth-body:not(.verify-body) .btn-telegram-oauth {
+    height: 44px;
+    border-radius: 12px;
+    font-weight: 600;
+    font-size: 0.9rem;
+    border-color: var(--border);
+    box-shadow: none;
+}
+
+.auth-body:not(.verify-body) .btn-telegram-oauth {
+    margin-top: -6px;
+}
+
+.auth-body:not(.verify-body) .btn-google-oauth:hover,
+.auth-body:not(.verify-body) .btn-telegram-oauth:hover {
+    border-color: var(--border-strong);
+}
+
+.auth-body:not(.verify-body) .auth-footer {
+    margin-top: 14px;
+}
+
+/* Calm monochrome links & footer legal links (Apple ID / Linear) */
+.auth-body:not(.verify-body) .forgot-link {
+    color: var(--text-muted);
+    font-weight: 500;
+    transition: color 0.16s ease;
+}
+
+.auth-body:not(.verify-body) .forgot-link:hover {
+    color: var(--text-main);
+    text-decoration: none;
+}
+
+.auth-body:not(.verify-body) .auth-footer a {
+    color: var(--text-main);
+    font-weight: 600;
+    text-decoration: none;
+    border-bottom: 1px solid var(--border-strong);
+    padding-bottom: 1px;
+    transition: border-color 0.16s ease, opacity 0.16s ease;
+}
+
+.auth-body:not(.verify-body) .auth-footer a:hover {
+    border-bottom-color: var(--text-main);
+    opacity: 0.85;
+}
+
+.auth-body:not(.verify-body) .auth-legal-links a,
+.auth-body:not(.verify-body) .auth-footer .auth-legal-links a,
+.auth-body:not(.verify-body) .oauth-terms-note a,
+.auth-body:not(.verify-body) .checkbox-label a {
+    color: var(--text-muted);
+    font-weight: 500;
+    border-bottom: none;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    text-decoration-color: var(--border-strong);
+    transition: color 0.16s ease, text-decoration-color 0.16s ease;
+}
+
+.auth-body:not(.verify-body) .auth-legal-links a:hover,
+.auth-body:not(.verify-body) .auth-footer .auth-legal-links a:hover,
+.auth-body:not(.verify-body) .oauth-terms-note a:hover,
+.auth-body:not(.verify-body) .checkbox-label a:hover {
+    color: var(--text-main);
+    text-decoration-color: var(--text-main);
+    opacity: 1;
+}
+
+/* Calm monochrome checkbox checked state */
+.auth-body:not(.verify-body) .checkbox-label input:checked + .checkbox-custom {
+    background: #111317;
+    border-color: #111317;
+    color: #ffffff;
+}
+
+[data-theme="dark"] .auth-body:not(.verify-body) .checkbox-label input:checked + .checkbox-custom {
+    background: #ffffff;
+    border-color: #ffffff;
+    color: #0b0d10;
+}
+
+/* Active step pill on register stepper */
+.auth-body:not(.verify-body) .reg-stepper-item.is-active .reg-stepper-num {
+    background: #111317;
+    border-color: #111317;
+    color: #ffffff;
+    box-shadow: 0 4px 12px -2px rgba(15, 23, 42, 0.25);
+}
+
+[data-theme="dark"] .auth-body:not(.verify-body) .reg-stepper-item.is-active .reg-stepper-num {
+    background: #ffffff;
+    border-color: #ffffff;
+    color: #0b0d10;
+    box-shadow: 0 4px 12px -2px rgba(255, 255, 255, 0.22);
+}
+
+@media (max-width: 600px) {
+    .auth-body:not(.verify-body) .back-link {
+        top: 14px;
+        left: 16px;
+        height: 34px;
+        padding: 0 11px;
+        font-size: 0.8rem;
+        border-radius: 9px;
+    }
+
+    .auth-body:not(.verify-body) .auth-top-actions {
+        top: 14px;
+        right: 16px;
+    }
+
+    .auth-body:not(.verify-body) .auth-top-actions .icon-btn {
+        height: 34px;
+        min-width: 34px;
+    }
+
+    .auth-body:not(.verify-body) .auth-card {
+        padding: 62px 20px 26px;
+        border-radius: 0;
+        border: none;
+        box-shadow: none;
+        min-height: 100dvh;
+    }
+}
+
+@media (max-width: 360px) {
+    .auth-body:not(.verify-body) .auth-card {
+        padding: 58px 10px 24px;
+    }
 }
