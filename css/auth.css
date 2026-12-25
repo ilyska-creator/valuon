@@ -2974,6 +2974,74 @@ html.tg-miniapp .back-link {
     box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.09);
 }
 
+/* Override browser yellow/blue :-webkit-autofill highlight in light & dark themes */
+.auth-body:not(.verify-body) .auth-card input:-webkit-autofill,
+.auth-body:not(.verify-body) .auth-card input:-webkit-autofill:hover,
+.auth-body:not(.verify-body) .auth-card input:-webkit-autofill:focus {
+    -webkit-text-fill-color: #0f172a !important;
+    -webkit-box-shadow: 0 0 0 1000px #ffffff inset !important;
+    box-shadow: 0 0 0 1000px #ffffff inset !important;
+    caret-color: #0f172a;
+    transition: background-color 99999s ease-in-out 0s;
+}
+
+[data-theme="dark"] .auth-body:not(.verify-body) .auth-card input:-webkit-autofill,
+[data-theme="dark"] .auth-body:not(.verify-body) .auth-card input:-webkit-autofill:hover,
+[data-theme="dark"] .auth-body:not(.verify-body) .auth-card input:-webkit-autofill:focus {
+    -webkit-text-fill-color: #f3f5f8 !important;
+    -webkit-box-shadow: 0 0 0 1000px #161a22 inset !important;
+    box-shadow: 0 0 0 1000px #161a22 inset !important;
+    caret-color: #f3f5f8;
+    transition: background-color 99999s ease-in-out 0s;
+}
+
+/* Exact vertical alignment of left input icons & right password eye toggle */
+.auth-body:not(.verify-body) .input-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+.auth-body:not(.verify-body) .input-icon,
+.auth-body:not(.verify-body) .toggle-password,
+.auth-body:not(.verify-body) .toggle-password-confirm {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    line-height: 1;
+}
+
+.auth-body:not(.verify-body) .toggle-password,
+.auth-body:not(.verify-body) .toggle-password-confirm {
+    right: 2px;
+    width: 40px;
+    height: 40px;
+    border-radius: 9px;
+    opacity: 1;
+    transition: color 0.16s ease, opacity 0.18s ease, transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.auth-body:not(.verify-body) .input-wrap:has(input:placeholder-shown) .toggle-password,
+.auth-body:not(.verify-body) .input-wrap:has(input:placeholder-shown) .toggle-password-confirm {
+    opacity: 0;
+    transform: translateY(-50%) scale(0.84);
+    pointer-events: none;
+}
+
+.auth-body:not(.verify-body) .toggle-password:hover,
+.auth-body:not(.verify-body) .toggle-password-confirm:hover {
+    color: var(--text-main);
+}
+
+.auth-body:not(.verify-body) .input-icon svg,
+.auth-body:not(.verify-body) .toggle-password svg,
+.auth-body:not(.verify-body) .toggle-password-confirm svg {
+    display: block;
+}
+
 /* Monochrome high-contrast Primary CTA (Apple / Stripe) */
 .auth-body:not(.verify-body) .auth-btn.btn-primary {
     height: 44px;
@@ -3067,7 +3135,7 @@ html.tg-miniapp .back-link {
 .auth-body:not(.verify-body) .auth-footer .auth-legal-links a,
 .auth-body:not(.verify-body) .oauth-terms-note a,
 .auth-body:not(.verify-body) .checkbox-label a {
-    color: var(--text-muted);
+    color: var(--text-muted) !important;
     font-weight: 500;
     border-bottom: none;
     text-decoration: underline;
@@ -3080,7 +3148,7 @@ html.tg-miniapp .back-link {
 .auth-body:not(.verify-body) .auth-footer .auth-legal-links a:hover,
 .auth-body:not(.verify-body) .oauth-terms-note a:hover,
 .auth-body:not(.verify-body) .checkbox-label a:hover {
-    color: var(--text-main);
+    color: var(--text-main) !important;
     text-decoration-color: var(--text-main);
     opacity: 1;
 }
@@ -3121,6 +3189,14 @@ html.tg-miniapp .back-link {
 }
 
 /* Active step pill on register stepper */
+.auth-body:not(.verify-body) .reg-stepper--3 {
+    gap: 0.45rem;
+}
+
+.auth-body:not(.verify-body) .reg-stepper--3 .reg-stepper-line {
+    width: 24px;
+}
+
 .auth-body:not(.verify-body) .reg-stepper-item.is-active .reg-stepper-num {
     background: #111317;
     border-color: #111317;
@@ -3133,6 +3209,32 @@ html.tg-miniapp .back-link {
     border-color: #ffffff;
     color: #0b0d10;
     box-shadow: 0 4px 12px -2px rgba(255, 255, 255, 0.22);
+}
+
+.auth-body:not(.verify-body) .reg-step2-top--centered {
+    justify-content: center;
+}
+
+.auth-body:not(.verify-body) .reg-step2-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.auth-body:not(.verify-body) .reg-skip-btn {
+    height: 42px;
+    border-radius: 12px;
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    border: 1px solid var(--border);
+    background: transparent;
+}
+
+.auth-body:not(.verify-body) .reg-skip-btn:hover:not(:disabled) {
+    color: var(--text-main);
+    border-color: var(--border-strong);
+    background: rgba(148, 163, 184, 0.08);
 }
 
 @media (max-width: 600px) {

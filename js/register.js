@@ -1,13 +1,13 @@
-import { supabase, setSessionOnly } from './supabase-client.js?v=202612252021';
-import { mountGoogleGsi } from './google-gsi.js?v=202612252021';
-import { checkSignupRateLimit, isValidEmail, logError, mountTurnstile, executeTurnstileOnDemand, clearTurnstileOnDemand, getResendCooldownLeft, setResendCooldown } from './security.js?v=202612252021';
-import { initPasswordStrength, checkPasswordStrength, initPasswordMatch } from './password-strength.js?v=202612252021';
-import { getAuthSession } from './dashboard-auth.js?v=202612252021';
-import { prefersReducedMotion } from './segmented-indicator.js?v=202612252021';
-import { haptic } from './ui-effects.js?v=202612252021';
+import { supabase, setSessionOnly } from './supabase-client.js?v=202612252041';
+import { mountGoogleGsi } from './google-gsi.js?v=202612252041';
+import { checkSignupRateLimit, isValidEmail, logError, mountTurnstile, executeTurnstileOnDemand, clearTurnstileOnDemand, getResendCooldownLeft, setResendCooldown } from './security.js?v=202612252041';
+import { initPasswordStrength, checkPasswordStrength, initPasswordMatch } from './password-strength.js?v=202612252041';
+import { getAuthSession } from './dashboard-auth.js?v=202612252041';
+import { prefersReducedMotion } from './segmented-indicator.js?v=202612252041';
+import { haptic } from './ui-effects.js?v=202612252041';
 import {
     linkTelegramInMiniApp,
-} from './telegram-miniapp.js?v=202612252021';
+} from './telegram-miniapp.js?v=202612252041';
 
 const getLang = () => (window.getValuonLang ? window.getValuonLang() : 'en');
 
@@ -178,66 +178,168 @@ document.addEventListener('DOMContentLoaded', async () => {
     const registerForm = document.getElementById('register-form');
     if (registerForm) {
         let isRegisterSubmitting = false;
+        let isProfileSaving = false;
+        let verifiedUserId = null;
         let currentRegStep = 1;
         const step1Panel = document.getElementById('reg-step-1');
         const step2Panel = document.getElementById('reg-step-2');
+        const confirmScreen = document.getElementById('register-confirm-screen');
         const oauthBlock = document.getElementById('reg-oauth-block');
         const stepperEl = document.getElementById('register-stepper');
         const step1Ind = stepperEl?.querySelector('[data-step-indicator="1"]');
         const step2Ind = stepperEl?.querySelector('[data-step-indicator="2"]');
-        const nextBtn = document.getElementById('reg-next-btn');
-        const backBtn = document.getElementById('reg-back-btn');
+        const step3Ind = stepperEl?.querySelector('[data-step-indicator="3"]');
+        const profileSaveBtn = document.getElementById('reg-profile-save-btn');
         const skipBtn = document.getElementById('reg-skip-btn');
 
-        function goToRegStep(step) {
-            const targetStep = step === 2 ? 2 : 1;
-            const prevStep = currentRegStep;
-            const changed = targetStep !== prevStep;
-            currentRegStep = targetStep;
-            const isStep2 = currentRegStep === 2;
+        // Mount Turnstile immediately on Step 1 (Account creation)
+        ensureRegisterTurnstileMounted();
+
+        function updateStepperUI(step) {
+            currentRegStep = step;
+            const inds = [step1Ind, step2Ind, step3Ind];
+            inds.forEach((ind, idx) => {
+                if (!ind) return;
+                const n = idx + 1;
+                const isActive = n === step;
+                const isDone = n < step;
+                ind.classList.toggle('is-active', isActive);
+                ind.classList.toggle('is-done', isDone);
+                if (isActive) ind.setAttribute('aria-current', 'step');
+                else ind.removeAttribute('aria-current');
+            });
+            stepperEl?.classList.toggle('is-step-2', step >= 2);
+            stepperEl?.classList.toggle('is-step-3', step >= 3);
+        }
+
+        async function finishAndRedirect() {
             const reduced = prefersReducedMotion();
-
-            step1Panel?.classList.remove('reg-step-enter-next', 'reg-step-enter-prev');
-            step2Panel?.classList.remove('reg-step-enter-next', 'reg-step-enter-prev');
-
-            step1Panel?.classList.toggle('hidden', isStep2);
-            step2Panel?.classList.toggle('hidden', !isStep2);
-
-            if (oauthBlock) {
-                oauthBlock.classList.toggle('is-collapsed', isStep2);
-                oauthBlock.setAttribute('aria-hidden', String(isStep2));
-                oauthBlock.inert = isStep2;
+            const cardEl = registerForm.closest('.auth-card');
+            if (!reduced) {
+                cardEl?.classList.add('auth-card--leaving');
+                await new Promise((r) => setTimeout(r, 200));
             }
+            window.location.href = getSafeRedirect();
+        }
 
-            if (changed && !reduced) {
-                const incoming = isStep2 ? step2Panel : step1Panel;
-                if (incoming) {
-                    void incoming.offsetWidth;
-                    incoming.classList.add(isStep2 ? 'reg-step-enter-next' : 'reg-step-enter-prev');
+        function showOptionalProfileStep(userId) {
+            verifiedUserId = userId || verifiedUserId;
+            const reduced = prefersReducedMotion();
+            const authCard = registerForm.closest('.auth-card');
+
+            confirmScreen?.classList.add('hidden');
+            confirmScreen?.classList.remove('is-entering');
+            oauthBlock?.classList.add('hidden');
+            authCard?.querySelector('.auth-logo h1')?.classList.remove('hidden');
+            authCard?.querySelector('.auth-subtitle')?.classList.remove('hidden');
+            const headingEl = authCard?.querySelector('.auth-logo h1');
+            const subEl = authCard?.querySelector('.auth-subtitle');
+            if (headingEl) headingEl.textContent = tr('reg_step2_label', 'Profile');
+            if (subEl) subEl.textContent = tr('reg_step2_hint', 'Optional — you can edit later in Settings');
+
+            // Hide "Already have an account? Sign In" footer since account is already created
+            authCard?.querySelector('.auth-footer')?.classList.add('hidden');
+
+            registerForm.classList.remove('hidden');
+            step1Panel?.classList.add('hidden');
+            step2Panel?.classList.remove('hidden', 'reg-step-enter-next', 'reg-step-enter-prev');
+            stepperEl?.classList.remove('hidden');
+            updateStepperUI(3);
+
+            if (!reduced && step2Panel) {
+                void step2Panel.offsetWidth;
+                step2Panel.classList.add('reg-step-enter-next');
+            }
+            haptic('light');
+            if (typeof CustomSelect !== 'undefined') CustomSelect.refreshAll();
+            if (typeof CustomDatePicker !== 'undefined') CustomDatePicker.refreshAll();
+            setTimeout(() => document.getElementById('first-name')?.focus(), reduced ? 40 : 180);
+        }
+
+        async function saveOptionalProfile() {
+            if (isProfileSaving) return;
+            let firstErr = null;
+            const check = (cond, msg, el) => {
+                if (cond) {
+                    if (!firstErr) { firstErr = msg; scrollToField(el); }
+                    return true;
                 }
-            }
-            if (changed) haptic('light');
+                return false;
+            };
 
-            stepperEl?.classList.toggle('is-step-2', isStep2);
-            if (step1Ind) {
-                step1Ind.classList.toggle('is-active', !isStep2);
-                step1Ind.classList.toggle('is-done', isStep2);
-                if (!isStep2) step1Ind.setAttribute('aria-current', 'step');
-                else step1Ind.removeAttribute('aria-current');
-            }
-            if (step2Ind) {
-                step2Ind.classList.toggle('is-active', isStep2);
-                if (isStep2) step2Ind.setAttribute('aria-current', 'step');
-                else step2Ind.removeAttribute('aria-current');
+            const firstNameEl = document.getElementById('first-name');
+            const lastNameEl = document.getElementById('last-name');
+            const birthdateEl = document.getElementById('birthdate');
+            const currencyEl = document.getElementById('currency');
+
+            const firstName = firstNameEl?.value.trim() || '';
+            const lastName = lastNameEl?.value.trim() || '';
+            const birthdate = birthdateEl?.value || '';
+            const currency = currencyEl?.value || 'EUR';
+
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+            const birthDateObj = birthdate ? parseLocalIsoDate(birthdate) : null;
+            let actualAge = null;
+            if (birthDateObj) {
+                const age = today.getFullYear() - birthDateObj.getFullYear();
+                const monthDiff = today.getMonth() - birthDateObj.getMonth();
+                const dayDiff = today.getDate() - birthDateObj.getDate();
+                actualAge = age - (monthDiff < 0 || (monthDiff === 0 && dayDiff < 0) ? 1 : 0);
             }
 
-            if (isStep2) {
-                ensureRegisterTurnstileMounted();
-                if (typeof CustomSelect !== 'undefined') CustomSelect.refreshAll();
-                if (typeof CustomDatePicker !== 'undefined') CustomDatePicker.refreshAll();
-                setTimeout(() => document.getElementById('first-name')?.focus(), reduced ? 0 : 120);
-            } else {
-                setTimeout(() => document.getElementById('email')?.focus(), reduced ? 0 : 120);
+            if (check(firstName.length > 100, tr('toast_first_name_too_long', 'First name must be 100 characters or fewer'), firstNameEl)) { }
+            else if (check(lastName.length > 100, tr('toast_last_name_too_long', 'Last name must be 100 characters or fewer'), lastNameEl)) { }
+            else if (check(Boolean(birthdate) && !birthDateObj, tr('toast_invalid_birthdate', 'Please check the birth date'), birthdateEl)) { }
+            else if (check(Boolean(birthdate) && birthDateObj > today, tr('toast_birthdate_future', 'Birth date cannot be in the future'), birthdateEl)) { }
+            else if (check(Boolean(birthdate) && actualAge < 16, tr('toast_age_minimum', 'You must be at least 16 years old'), birthdateEl)) { }
+            else if (check(Boolean(birthdate) && actualAge > 120, tr('toast_invalid_birthdate', 'Please check the birth date'), birthdateEl)) { }
+
+            if (firstErr) {
+                showToast(firstErr, 'warning');
+                return;
+            }
+
+            isProfileSaving = true;
+            const origHtml = profileSaveBtn ? profileSaveBtn.innerHTML : '';
+            try {
+                if (profileSaveBtn) {
+                    profileSaveBtn.disabled = true;
+                    profileSaveBtn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i>';
+                }
+                if (skipBtn) skipBtn.disabled = true;
+
+                let uid = verifiedUserId;
+                if (!uid) {
+                    const { data: userData } = await supabase.auth.getUser();
+                    uid = userData?.user?.id || null;
+                }
+                if (uid) {
+                    const updatePayload = {
+                        first_name: firstName || null,
+                        last_name: lastName || null,
+                        birthdate: birthdate || null,
+                        currency: currency || 'EUR',
+                    };
+                    const { error: profErr } = await supabase
+                        .from('profiles')
+                        .update(updatePayload)
+                        .eq('id', uid);
+                    if (profErr) logError('reg:saveProfile', profErr);
+                }
+                haptic('success');
+                await finishAndRedirect();
+            } catch (err) {
+                logError('reg:saveProfile', err);
+                showToast(tr('toast_register_error', 'Could not save profile. You can update it later in Settings.'), 'warning');
+                await finishAndRedirect();
+            } finally {
+                isProfileSaving = false;
+                if (profileSaveBtn) {
+                    profileSaveBtn.disabled = false;
+                    profileSaveBtn.innerHTML = origHtml;
+                }
+                if (skipBtn) skipBtn.disabled = false;
             }
         }
 
@@ -279,82 +381,32 @@ document.addEventListener('DOMContentLoaded', async () => {
             return true;
         }
 
-        nextBtn?.addEventListener('click', () => {
-            if (validateStep1()) goToRegStep(2);
+        profileSaveBtn?.addEventListener('click', saveOptionalProfile);
+        skipBtn?.addEventListener('click', () => {
+            if (!isProfileSaving) finishAndRedirect();
         });
-        backBtn?.addEventListener('click', () => {
-            if (!isRegisterSubmitting) goToRegStep(1);
-        });
-        step1Panel?.addEventListener('keydown', (e) => {
-            if (e.key === 'Enter' && e.target.tagName !== 'A') {
+        step2Panel?.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' && e.target.tagName !== 'A' && e.target.tagName !== 'BUTTON') {
                 e.preventDefault();
-                if (validateStep1()) goToRegStep(2);
+                saveOptionalProfile();
             }
         });
 
-        async function submitRegistration({ skipProfile = false } = {}) {
+        async function submitRegistration() {
             if (isRegisterSubmitting) return;
-            if (currentRegStep === 1) {
-                if (validateStep1()) goToRegStep(2);
+            if (currentRegStep === 3) {
+                await saveOptionalProfile();
                 return;
             }
-            if (!validateStep1()) {
-                goToRegStep(1);
-                return;
-            }
+            if (!validateStep1()) return;
 
-            var lang = getLang();
-            var firstErr = null;
-            function check(cond, msg, el) {
-                if (cond) {
-                    if (!firstErr) { firstErr = msg; scrollToField(el); }
-                    return true;
-                }
-                return false;
-            }
+            const emailEl = document.getElementById('email');
+            const passwordEl = document.getElementById('password');
+            const email = emailEl.value.trim().toLowerCase();
+            const password = passwordEl.value;
 
-            var emailEl = document.getElementById('email');
-            var passwordEl = document.getElementById('password');
-            var firstNameEl = document.getElementById('first-name');
-            var lastNameEl = document.getElementById('last-name');
-            var birthdateEl = document.getElementById('birthdate');
-            var currencyEl = document.getElementById('currency');
-
-            var email = emailEl.value.trim().toLowerCase();
-            var password = passwordEl.value;
-            var firstName = skipProfile ? '' : (firstNameEl?.value.trim() || '');
-            var lastName = skipProfile ? '' : (lastNameEl?.value.trim() || '');
-            var birthdate = skipProfile ? '' : (birthdateEl?.value || '');
-            var currency = currencyEl?.value || 'EUR';
-
-            if (!skipProfile) {
-                const today = new Date();
-                today.setHours(0, 0, 0, 0);
-                const birthDateObj = birthdate ? parseLocalIsoDate(birthdate) : null;
-                let actualAge = null;
-                if (birthDateObj) {
-                    const age = today.getFullYear() - birthDateObj.getFullYear();
-                    const monthDiff = today.getMonth() - birthDateObj.getMonth();
-                    const dayDiff = today.getDate() - birthDateObj.getDate();
-                    actualAge = age - (monthDiff < 0 || (monthDiff === 0 && dayDiff < 0) ? 1 : 0);
-                }
-
-                if (check(firstName.length > 100, tr('toast_first_name_too_long', 'First name must be 100 characters or fewer'), firstNameEl)) { }
-                else if (check(lastName.length > 100, tr('toast_last_name_too_long', 'Last name must be 100 characters or fewer'), lastNameEl)) { }
-                else if (check(Boolean(birthdate) && !birthDateObj, tr('toast_invalid_birthdate', 'Please check the birth date'), birthdateEl)) { }
-                else if (check(Boolean(birthdate) && birthDateObj > today, tr('toast_birthdate_future', 'Birth date cannot be in the future'), birthdateEl)) { }
-                else if (check(Boolean(birthdate) && actualAge < 16, tr('toast_age_minimum', 'You must be at least 16 years old'), birthdateEl)) { }
-                else if (check(Boolean(birthdate) && actualAge > 120, tr('toast_invalid_birthdate', 'Please check the birth date'), birthdateEl)) { }
-            }
-
-            if (firstErr) {
-                showToast(firstErr, 'warning');
-                return;
-            }
-
-            var btn = skipProfile ? skipBtn : document.getElementById('reg-submit-btn');
-            var otherBtn = skipProfile ? document.getElementById('reg-submit-btn') : skipBtn;
-            var originalText = btn ? btn.innerHTML : '';
+            const btn = document.getElementById('reg-submit-btn');
+            const originalText = btn ? btn.innerHTML : '';
 
             isRegisterSubmitting = true;
             try {
@@ -362,8 +414,6 @@ document.addEventListener('DOMContentLoaded', async () => {
                     btn.disabled = true;
                     btn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i>';
                 }
-                if (otherBtn) otherBtn.disabled = true;
-                if (backBtn) backBtn.disabled = true;
 
                 const captchaToken = (typeof turnstile !== 'undefined' && registerWidgetId !== null)
                     ? turnstile.getResponse(registerWidgetId)
@@ -382,10 +432,10 @@ document.addEventListener('DOMContentLoaded', async () => {
                     body: {
                         email,
                         password,
-                        firstName,
-                        lastName,
-                        birthdate: birthdate || null,
-                        currency,
+                        firstName: '',
+                        lastName: '',
+                        birthdate: null,
+                        currency: 'EUR',
                         captchaToken
                     }
                 });
@@ -401,44 +451,28 @@ document.addEventListener('DOMContentLoaded', async () => {
                 if (fnErrorCode) {
                     const errorMap = {
                         email_taken: {
-                            step: 1,
                             el: emailEl,
                             msg: tr('toast_email_already_registered', 'This email is already registered'),
                         },
                         captcha_failed: {
-                            step: 2,
                             el: null,
                             msg: tr('toast_captcha_failed', 'Security check failed. Please try again.'),
                         },
                         rate_limited: {
-                            step: 2,
                             el: null,
                             msg: tr('toast_rate_limit_wait', 'Too many login attempts. Please wait a moment and try again.'),
                         },
                         weak_password: {
-                            step: 1,
                             el: passwordEl,
                             msg: tr('toast_password_weak_rules', 'Password is too weak. Use at least 8 characters, letters and numbers.'),
                         },
                         invalid_email: {
-                            step: 1,
                             el: emailEl,
                             msg: tr('toast_invalid_email', 'Enter a valid email'),
-                        },
-                        invalid_name: {
-                            step: 2,
-                            el: firstNameEl,
-                            msg: tr('toast_name_too_long', 'First and last name must be 100 characters or fewer'),
-                        },
-                        invalid_birthdate: {
-                            step: 2,
-                            el: birthdateEl,
-                            msg: tr('toast_invalid_birthdate', 'Please check the birth date'),
                         },
                     };
                     const mapped = errorMap[fnErrorCode];
                     if (mapped) {
-                        if (mapped.step === 1) goToRegStep(1);
                         if (mapped.el) scrollToField(mapped.el);
                         throw localizedError(mapped.msg);
                     }
@@ -461,19 +495,9 @@ document.addEventListener('DOMContentLoaded', async () => {
                     }
 
                     await linkTelegramInMiniApp(supabase).catch(() => {});
-
                     haptic('success');
-                    const authCardSuccess = registerForm.closest('.auth-card');
-                    const reduced = prefersReducedMotion();
-                    if (btn) {
-                        btn.innerHTML = `<i class="fa-solid fa-circle-check" style="font-size:1.25rem;${reduced ? '' : 'animation:checkPop 0.25s cubic-bezier(0.34,1.56,0.64,1) both;'}color:var(--success);"></i>`;
-                    }
-                    if (!reduced) {
-                        await new Promise((r) => setTimeout(r, 180));
-                        authCardSuccess?.classList.add('auth-card--leaving');
-                        await new Promise((r) => setTimeout(r, 180));
-                    }
-                    window.location.href = getSafeRedirect();
+                    isRegisterSubmitting = false;
+                    showOptionalProfileStep(data.session.user?.id || null);
                 } else {
                     const confirmScreen = document.getElementById('register-confirm-screen');
                     if (confirmScreen) {
@@ -568,14 +592,13 @@ document.addEventListener('DOMContentLoaded', async () => {
                                 }
                                 await linkTelegramInMiniApp(supabase).catch(() => {});
                                 showToast(tr('toast_email_verified', 'Email verified! Welcome to Valuon'), 'success');
+                                const verifiedUid = verifyData.session.user?.id || null;
                                 const reducedMotion = prefersReducedMotion();
-                                const cardEl = registerForm.closest('.auth-card');
-                                if (reducedMotion) {
-                                    setTimeout(() => { window.location.href = getSafeRedirect(); }, 250);
-                                } else {
-                                    setTimeout(() => { cardEl?.classList.add('auth-card--leaving'); }, 580);
-                                    setTimeout(() => { window.location.href = getSafeRedirect(); }, 820);
-                                }
+                                setTimeout(() => {
+                                    otpAbort.abort();
+                                    isRegisterSubmitting = false;
+                                    showOptionalProfileStep(verifiedUid);
+                                }, reducedMotion ? 220 : 580);
                             } catch (otpErr) {
                                 logError('reg:verifyOtp', otpErr);
                                 otpWrap?.classList.remove('is-verifying');
@@ -805,12 +828,10 @@ document.addEventListener('DOMContentLoaded', async () => {
                                     btn.innerHTML = originalText;
                                     btn.disabled = false;
                                 }
-                                if (otherBtn) otherBtn.disabled = false;
-                                if (backBtn) backBtn.disabled = false;
                                 if (typeof turnstile !== 'undefined' && registerWidgetId !== null) {
                                     try { turnstile.reset(registerWidgetId); } catch (_) {}
                                 }
-                                if (typeof goToRegStep === 'function') goToRegStep(1);
+                                updateStepperUI(1);
                                 const emailEl = document.getElementById('email');
                                 if (emailEl) {
                                     emailEl.focus();
@@ -819,7 +840,8 @@ document.addEventListener('DOMContentLoaded', async () => {
                             };
                         }
                         registerForm.classList.add('hidden');
-                        stepperEl?.classList.add('hidden');
+                        stepperEl?.classList.remove('hidden');
+                        updateStepperUI(2);
                         oauthBlock?.classList.add('hidden');
                         const authCard = registerForm.closest('.auth-card');
                         authCard?.querySelector('.auth-logo h1')?.classList.add('hidden');
@@ -851,18 +873,13 @@ document.addEventListener('DOMContentLoaded', async () => {
                     btn.innerHTML = originalText;
                     btn.disabled = false;
                 }
-                if (otherBtn) otherBtn.disabled = false;
-                if (backBtn) backBtn.disabled = false;
                 if (typeof turnstile !== 'undefined' && registerWidgetId !== null) turnstile.reset(registerWidgetId);
             }
         }
 
         registerForm.addEventListener('submit', (e) => {
             e.preventDefault();
-            submitRegistration({ skipProfile: false });
-        });
-        skipBtn?.addEventListener('click', () => {
-            submitRegistration({ skipProfile: true });
+            submitRegistration();
         });
     }
 
