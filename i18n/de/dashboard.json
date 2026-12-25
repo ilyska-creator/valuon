@@ -63,6 +63,7 @@
     "ui_catalog_products": "Katalogprodukte",
     "ui_pdf_generator_is_not_available_yet": "PDF-Erstellung noch nicht verfügbar",
     "ui_data_load_error": "Daten konnten nicht geladen werden.",
+    "ui_retry": "Erneut versuchen",
     "ui_verified_item": "Bestätigter Artikel",
     "ui_my_item": "Mein Artikel",
     "ui_product": "Produkt",

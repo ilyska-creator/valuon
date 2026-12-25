@@ -89,6 +89,7 @@
     "ledger_saved_snapshot": "Reçus enregistrés · {time}. Consultation seule jusqu’à la mise à jour.",
     "ui_failed_to_update_data_try_again": "Échec de la mise à jour. Réessayez plus tard.",
     "ui_data_load_error": "Erreur de chargement",
+    "ui_retry": "Réessayer",
     "ui_vs_prev_week": "vs semaine précédente",
     "ui_vs_prev_year": "vs année précédente",
     "ui_vs_prev_month": "vs mois précédent",

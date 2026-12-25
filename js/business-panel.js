@@ -6673,6 +6673,25 @@ async function initBusinessPanel() {
         return { rows: [...rows.values()], total };
     }
 
+    function renderReceiptsLoadError(gridEl, onRetry) {
+        if (!gridEl) return;
+        renderedReceiptsQueryKey = null;
+        gridEl.classList.remove('filter-fade-out');
+        gridEl.style.display = '';
+        gridEl.innerHTML = `<div class="empty-state error" style="grid-column:1 / -1;text-align:center;padding:2rem 1rem;display:flex;flex-direction:column;align-items:center;gap:0.75rem;">
+            <p style="margin:0;color:var(--text-muted);">${escapeHtml(window.t('ui_data_load_error') || 'Data load error')}</p>
+            <button type="button" class="btn btn-outline btn-sm biz-receipts-retry-btn">
+                <i class="fa-solid fa-rotate-right" aria-hidden="true"></i>
+                <span>${escapeHtml(window.t('ui_retry') || 'Try again')}</span>
+            </button>
+        </div>`;
+        const retryBtn = gridEl.querySelector('.biz-receipts-retry-btn');
+        retryBtn?.addEventListener('click', () => {
+            retryBtn.disabled = true;
+            onRetry();
+        }, { once: true });
+    }
+
     async function loadReceiptsPage({ append = false, animateRows = true, showSkeleton = false } = {}) {
         if (!businessSessionActive || !currentClient || !currentShop?.id) return;
         if (hasAnyReceiptFilter()) discardSavedBusinessReceipts();
@@ -6686,6 +6705,7 @@ async function initBusinessPanel() {
         const request = { ...currentReceiptPageFilters(), signal };
         let cachedSig = null;
         let skelTimer = null;
+        let skeletonShown = false;
 
         if (append) {
             isLoadingMoreReceipts = true;
@@ -6698,6 +6718,7 @@ async function initBusinessPanel() {
             } else if (showSkeleton && list.grid) {
                 skelTimer = setTimeout(() => {
                     if (seq !== receiptsQuerySeq || !list.grid) return;
+                    skeletonShown = true;
                     list.grid.classList.remove('filter-fade-out');
                     list.grid.style.display = '';
                     const filteredEmptyMsg = document.getElementById('no-filtered-receipts-msg');
@@ -6750,8 +6771,15 @@ async function initBusinessPanel() {
             if (seq !== receiptsQuerySeq) return;
             logError('biz:loadReceiptsPage', err);
             if (cachedSig === null) {
-                const lang = (window.getValuonLang ? window.getValuonLang() : 'en');
                 window.showToast(window.t('toast_failed_to_load_receipts'), 'error');
+                if (!append && list.grid && (skeletonShown || !list.grid.querySelector('.receipt-ledger-item[data-receipt-id]'))) {
+                    currentReceiptsList = [];
+                    receiptsTotalMatched = 0;
+                    updateLoadMoreUI();
+                    renderReceiptsLoadError(list.grid, () => {
+                        loadReceiptsPage({ append: false, animateRows: true, showSkeleton: true });
+                    });
+                }
             }
         } finally {
             if (skelTimer) clearTimeout(skelTimer);
@@ -6882,8 +6910,14 @@ async function initBusinessPanel() {
             updateExportMenuState();
             logError('biz:refreshDashboard', e);
             window.showToast(window.t('ui_failed_to_update_data_try_again'), 'error');
-            listEl.grid.innerHTML = `<p style="text-align:center;color:var(--text-muted);padding:2rem;">${window.t('ui_data_load_error')}</p>`;
+            renderReceiptsLoadError(listEl.grid, () => {
+                refreshDashboard(client, shopId, statsEl, listEl, { warm: false });
+            });
         } finally {
+            if (seq === receiptsQuerySeq) {
+                receiptPageRefreshing = false;
+                updateLoadMoreUI();
+            }
             await statsTask;
             if (generation === serverAnalyticsByPeriod && currentShop?.id === shopId) {
                 preloadRemainingPanels();

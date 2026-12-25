@@ -89,6 +89,7 @@
     "ledger_saved_snapshot": "Recibos guardados · {time}. Solo lectura hasta que se actualice la lista.",
     "ui_failed_to_update_data_try_again": "Error al actualizar. Inténtalo más tarde.",
     "ui_data_load_error": "Error de carga",
+    "ui_retry": "Reintentar",
     "ui_vs_prev_week": "vs semana anterior",
     "ui_vs_prev_year": "vs año anterior",
     "ui_vs_prev_month": "vs mes anterior",

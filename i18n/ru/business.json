@@ -89,6 +89,7 @@
     "ledger_saved_snapshot": "Сохранённые чеки · {time}. До обновления списка доступен просмотр.",
     "ui_failed_to_update_data_try_again": "Не удалось обновить данные. Попробуйте позже.",
     "ui_data_load_error": "Ошибка загрузки данных",
+    "ui_retry": "Повторить",
     "ui_vs_prev_week": "к прошл. неделе",
     "ui_vs_prev_year": "к прошл. году",
     "ui_vs_prev_month": "к прошл. месяцу",

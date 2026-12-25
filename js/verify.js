@@ -18,6 +18,7 @@ const hashLoadingBlock = document.getElementById('hash-loading-block');
 const hashLoadingLoader = document.getElementById('hash-loading-loader');
 const resultBlock = document.getElementById('verify-result');
 const resultBlockWrapper = document.getElementById('result-block');
+const retryRequestBtn = document.getElementById('verify-retry-request-btn');
 const retryBtn = document.getElementById('verify-retry-btn');
 const ctaBtn = document.getElementById('verify-cta-btn');
 const ctaIcon = document.getElementById('verify-cta-icon');
@@ -69,6 +70,7 @@ const VERIFY_SESSION_OTP_KEY = 'valuon-verify-pending-otp';
 const VERIFY_SESSION_SHORT_KEY = 'valuon-verify-last-short';
 let lastVerifiedSig = '';
 let lastVerifiedShortCode = '';
+let pendingRetryTarget = null;
 let pendingClaimToken = '';
 let pendingAutoClaim = false;
 let pendingOpenDashAfterClaim = false;
@@ -859,6 +861,8 @@ function resetAll() {
     lastResultData = null;
     lastVerifiedSig = '';
     lastVerifiedShortCode = '';
+    pendingRetryTarget = null;
+    if (retryRequestBtn) retryRequestBtn.style.display = 'none';
     resetClaimState({ clearStorage: true });
     try {
         sessionStorage.removeItem(VERIFY_SESSION_SIG_KEY);
@@ -916,6 +920,12 @@ function resetAll() {
         scanHint.textContent = window.t('scan_hint');
     }
 }
+
+retryRequestBtn?.addEventListener('click', () => {
+    if (!pendingRetryTarget || verifying) return;
+    const target = { ...pendingRetryTarget };
+    verifyReceiptByHash(target.sig || '', { shortCode: target.shortCode || '' });
+});
 
 retryBtn?.addEventListener('click', resetAll);
 
@@ -1389,7 +1399,7 @@ function computeWarrantyStatus(purchaseDateRaw, wMonths, wDays) {
 
 let lastVerifiedAt = null;
 
-function showResult(status, data, { isRerender = false } = {}) {
+function showResult(status, data, { isRerender = false, retryable = false, errorKey = '' } = {}) {
     if (!resultBlock) return;
     if (!isRerender) {
         stopCamera();
@@ -1430,7 +1440,7 @@ function showResult(status, data, { isRerender = false } = {}) {
         document.body.dataset.verifyAmbient = 'danger';
     }
 
-    lastResultState = { status, raw: data };
+    lastResultState = { status, raw: data, retryable: Boolean(retryable), errorKey: errorKey || '' };
     const sigHeroEl = document.getElementById('verify-sig-hero');
     if (sigHeroEl) sigHeroEl.style.display = 'none';
 
@@ -1741,7 +1751,10 @@ function showResult(status, data, { isRerender = false } = {}) {
             resultBadge.textContent = window.t('result_error_badge');
         } else {
             resultTitle.textContent = window.t('result_error_title');
-            resultDesc.textContent = (typeof data === 'string' && data) || window.t('result_error_desc');
+            const resolvedErrorDesc = (errorKey ? window.t(errorKey) : '')
+                || (typeof data === 'string' && data)
+                || window.t('result_error_desc');
+            resultDesc.textContent = resolvedErrorDesc;
             resultBadge.textContent = window.t('result_error_badge');
         }
         if (resultDetails) resultDetails.style.display = 'none';
@@ -1751,16 +1764,28 @@ function showResult(status, data, { isRerender = false } = {}) {
     if (status !== 'success') {
         copyBtn && (copyBtn.style.display = 'none');
         copyLinkBtn && (copyLinkBtn.style.display = 'none');
-        try {
-            sessionStorage.removeItem(VERIFY_SESSION_SIG_KEY);
-            sessionStorage.removeItem(VERIFY_SESSION_SHORT_KEY);
-        } catch (_) { /* ignore */ }
+        if (retryable && (lastVerifiedSig || lastVerifiedShortCode)) {
+            pendingRetryTarget = {
+                sig: lastVerifiedSig,
+                shortCode: lastVerifiedShortCode,
+            };
+            if (retryRequestBtn) retryRequestBtn.style.display = '';
+        } else {
+            pendingRetryTarget = null;
+            if (retryRequestBtn) retryRequestBtn.style.display = 'none';
+            try {
+                sessionStorage.removeItem(VERIFY_SESSION_SIG_KEY);
+                sessionStorage.removeItem(VERIFY_SESSION_SHORT_KEY);
+            } catch (_) { /* ignore */ }
+        }
         setVerifyCardFlipped(false, { instant: true });
         if (frontTopbarEl) frontTopbarEl.style.display = 'none';
         if (cryptoPosRowEl) cryptoPosRowEl.style.display = 'none';
         updateVerifyCta(false);
         if (!isRerender) haptic([30, 50, 30]);
     } else {
+        pendingRetryTarget = null;
+        if (retryRequestBtn) retryRequestBtn.style.display = 'none';
         const sigVal = isDemo ? '' : (data?.receipt?.fiscal_hash || lastVerifiedSig || '');
         const scVal = isDemo ? '' : (data?.receipt?.shortCode || lastVerifiedShortCode || '');
         if (!isDemo && sigVal) {
@@ -2763,7 +2788,11 @@ window.addEventListener('verify-lang-changed', () => {
         const rerenderPayload = activeDemoMode
             ? buildDemoReceiptPayload(activeDemoMode)
             : lastResultState.raw;
-        showResult(lastResultState.status, rerenderPayload, { isRerender: true });
+        showResult(lastResultState.status, rerenderPayload, {
+            isRerender: true,
+            retryable: Boolean(lastResultState.retryable),
+            errorKey: lastResultState.errorKey || '',
+        });
     }
     if (copyBtn && lastResultData) {
         copyBtn.style.display = '';
@@ -2815,6 +2844,14 @@ async function verifyReceiptByHash(fiscalHash, opts = {}) {
     if ((!cleanSig && !cleanShort) || verifying) return;
     lastVerifiedSig = cleanSig;
     lastVerifiedShortCode = cleanShort;
+    pendingRetryTarget = null;
+    if (retryRequestBtn) retryRequestBtn.style.display = 'none';
+    try {
+        if (cleanShort) sessionStorage.setItem(VERIFY_SESSION_SHORT_KEY, cleanShort);
+        else sessionStorage.removeItem(VERIFY_SESSION_SHORT_KEY);
+        if (cleanSig) sessionStorage.setItem(VERIFY_SESSION_SIG_KEY, cleanSig);
+        else sessionStorage.removeItem(VERIFY_SESSION_SIG_KEY);
+    } catch (_) { /* ignore */ }
     const claimScopeKey = cleanShort || cleanSig;
     if (typeof opts.claimToken === 'string' && opts.claimToken.trim()) {
         pendingClaimToken = opts.claimToken.trim();
@@ -2847,15 +2884,16 @@ async function verifyReceiptByHash(fiscalHash, opts = {}) {
                 showResult('not-found');
                 return;
             }
-            if (errData?.error === 'rate_limited') {
-                showResult('error', window.t('rate_limited'));
+            if (errData?.error === 'rate_limited' || resp.status === 429) {
+                showResult('error', window.t('rate_limited'), { retryable: true, errorKey: 'rate_limited' });
                 return;
             }
             if (errData?.error === 'shop_key_missing') {
-                showResult('error', window.t('shop_not_found'));
+                showResult('error', window.t('shop_not_found'), { errorKey: 'shop_not_found' });
                 return;
             }
-            showResult('error', window.t('rpc_error') + ': HTTP ' + resp.status);
+            const isTransientHttp = resp.status === 408 || resp.status === 429 || resp.status >= 500;
+            showResult('error', window.t('rpc_error') + ': HTTP ' + resp.status, { retryable: isTransientHttp });
             return;
         }
         const data = await resp.json();
@@ -2864,19 +2902,23 @@ async function verifyReceiptByHash(fiscalHash, opts = {}) {
             return;
         }
         if (data?.error === 'rate_limited') {
-            showResult('error', window.t('rate_limited'));
+            showResult('error', window.t('rate_limited'), { retryable: true, errorKey: 'rate_limited' });
             return;
         }
         if (data?.error === 'shop_key_missing') {
-            showResult('error', window.t('shop_not_found'));
+            showResult('error', window.t('shop_not_found'), { errorKey: 'shop_not_found' });
             return;
         }
         if (data?.error === 'invalid_fiscal_hash') {
             showResult('not-valuon');
             return;
         }
-        if (['no_line_items', 'unsupported_sig_version', 'verification_failed', 'rate_limit_unavailable', 'internal_error'].includes(data?.error)) {
-            showResult('error', window.t('internal_error'));
+        if (['rate_limit_unavailable', 'internal_error'].includes(data?.error)) {
+            showResult('error', window.t('internal_error'), { retryable: true, errorKey: 'internal_error' });
+            return;
+        }
+        if (['no_line_items', 'unsupported_sig_version', 'verification_failed'].includes(data?.error)) {
+            showResult('error', window.t('internal_error'), { errorKey: 'internal_error' });
             return;
         }
         if (!data?.valid) {
@@ -2901,7 +2943,13 @@ async function verifyReceiptByHash(fiscalHash, opts = {}) {
         restorePendingMagicEmail();
     } catch (err) {
         logError('verify:autoHash', err);
-        showResult('error', window.t('internal_error'));
+        const isOffline = typeof navigator !== 'undefined' && navigator.onLine === false;
+        const isNetworkErr = isOffline
+            || err?.name === 'TypeError'
+            || err?.name === 'AbortError'
+            || /network|fetch|load failed|failed to fetch/i.test(String(err?.message || ''));
+        const errKey = isOffline ? 'offline_error' : (isNetworkErr ? 'network_error' : 'internal_error');
+        showResult('error', window.t(errKey), { retryable: true, errorKey: errKey });
     } finally {
         setHashLoading(false);
         verifying = false;
@@ -2965,6 +3013,8 @@ async function verifyReceiptByHash(fiscalHash, opts = {}) {
 
     const claimScopeKey = shortCode || sig;
     let resolvedClaim = urlClaim;
+    let resolvedAutoClaim = autoClaim;
+    let resolvedOpenDash = queryOpenDash;
     if (!resolvedClaim) {
         try {
             const rawSaved = sessionStorage.getItem(VERIFY_SESSION_CLAIM_KEY);
@@ -2972,18 +3022,32 @@ async function verifyReceiptByHash(fiscalHash, opts = {}) {
                 const parsedSaved = JSON.parse(rawSaved);
                 if (parsedSaved?.sig === claimScopeKey && typeof parsedSaved?.token === 'string') {
                     resolvedClaim = parsedSaved.token;
+                    if (!resolvedAutoClaim && parsedSaved.autoClaim) resolvedAutoClaim = true;
+                    if (!resolvedOpenDash && parsedSaved.openDash) resolvedOpenDash = true;
                 }
             }
         } catch (_) { /* ignore */ }
     }
     if (resolvedClaim) {
         pendingClaimToken = resolvedClaim;
-        pendingAutoClaim = autoClaim;
-        pendingOpenDashAfterClaim = queryOpenDash;
+        pendingAutoClaim = resolvedAutoClaim;
+        pendingOpenDashAfterClaim = resolvedOpenDash;
         try {
-            sessionStorage.setItem(VERIFY_SESSION_CLAIM_KEY, JSON.stringify({ sig: claimScopeKey, token: resolvedClaim }));
+            sessionStorage.setItem(VERIFY_SESSION_CLAIM_KEY, JSON.stringify({
+                sig: claimScopeKey,
+                token: resolvedClaim,
+                autoClaim: Boolean(resolvedAutoClaim),
+                openDash: Boolean(resolvedOpenDash),
+            }));
         } catch (_) { /* ignore */ }
     }
+
+    try {
+        if (shortCode) sessionStorage.setItem(VERIFY_SESSION_SHORT_KEY, shortCode);
+        else sessionStorage.removeItem(VERIFY_SESSION_SHORT_KEY);
+        if (sig) sessionStorage.setItem(VERIFY_SESSION_SIG_KEY, sig);
+        else sessionStorage.removeItem(VERIFY_SESSION_SIG_KEY);
+    } catch (_) { /* ignore */ }
 
     const hasAuthCallback = /[#&](?:access_token|refresh_token|type=magiclink|error_description)=/i.test(rawHash)
         || /[?&]code=[^&]+/i.test(rawSearch);

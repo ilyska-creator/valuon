@@ -89,6 +89,7 @@
     "ledger_saved_snapshot": "Salvestatud kviitungid · {time}. Kuni loendi värskendamiseni ainult vaatamiseks.",
     "ui_failed_to_update_data_try_again": "Uuendamine ebaõnnestus. Proovi hiljem uuesti.",
     "ui_data_load_error": "Andmete laadimise viga",
+    "ui_retry": "Proovi uuesti",
     "ui_vs_prev_week": "vs eelmine nädal",
     "ui_vs_prev_year": "vs eelmine aasta",
     "ui_vs_prev_month": "vs eelmine kuu",

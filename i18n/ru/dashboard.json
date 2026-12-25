@@ -63,6 +63,7 @@
     "ui_catalog_products": "Товаров в каталоге",
     "ui_pdf_generator_is_not_available_yet": "Генератор PDF пока недоступен",
     "ui_data_load_error": "Ошибка загрузки данных.",
+    "ui_retry": "Повторить",
     "ui_verified_item": "Подтверждённая вещь",
     "ui_my_item": "Моя вещь",
     "ui_product": "Товар",

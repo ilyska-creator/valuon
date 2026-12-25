@@ -89,6 +89,7 @@
     "ledger_saved_snapshot": "Gespeicherte Belege · {time}. Bis zur Aktualisierung nur zur Ansicht.",
     "ui_failed_to_update_data_try_again": "Aktualisierung fehlgeschlagen. Später erneut versuchen.",
     "ui_data_load_error": "Fehler beim Laden",
+    "ui_retry": "Erneut versuchen",
     "ui_vs_prev_week": "zur Vorwoche",
     "ui_vs_prev_year": "zum Vorjahr",
     "ui_vs_prev_month": "zum Vormonat",

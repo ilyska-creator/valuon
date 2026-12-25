@@ -1267,9 +1267,29 @@ async function extendReceiptFeed(client, userId, tab, target) {
     }
 }
 
+function renderReceiptsLoadError(feedEl, onRetry) {
+    if (!feedEl) return;
+    const msg = window.t('load_error') || 'Load error. Please try again.';
+    const retryLabel = window.t('ui_retry') || 'Try again';
+    feedEl.innerHTML = `<div class="empty-state error" style="display:flex;flex-direction:column;align-items:center;gap:0.75rem;">
+        <p style="margin:0;">${escapeHtml(msg)}</p>
+        <button type="button" class="btn btn-outline btn-sm receipts-retry-btn">
+            <i class="fa-solid fa-rotate-right" aria-hidden="true"></i>
+            <span>${escapeHtml(retryLabel)}</span>
+        </button>
+    </div>`;
+    const retryBtn = feedEl.querySelector('.receipts-retry-btn');
+    retryBtn?.addEventListener('click', () => {
+        retryBtn.disabled = true;
+        onRetry();
+    }, { once: true });
+}
+
+let receiptsLoadFailed = false;
+
 async function refreshReceiptQuery() {
     visibleReceiptsFeedLimit = RECEIPTS_PAGE_SIZE;
-    if ((!receiptsLoaded && !receiptQueryPending) || !currentClient || !currentUserId) return;
+    if ((!receiptsLoaded && !receiptQueryPending && !receiptsLoadFailed) || !currentClient || !currentUserId) return;
     if (receiptSnapshot && navigator.onLine === false) {
         ++loadReceiptsSeq;
         receiptRequest?.abort();
@@ -1277,13 +1297,14 @@ async function refreshReceiptQuery() {
         renderSplitReceipts(lastBusinessReceipts, lastPersonalReceipts, currentClient, currentUserId);
         return;
     }
-    await loadAllReceipts(currentUserEmail, currentUserId, currentClient, { silent: true });
+    await loadAllReceipts(currentUserEmail, currentUserId, currentClient, { silent: receiptsLoaded });
 }
 
 let loadReceiptsSeq = 0;
 
 async function loadAllReceipts(userEmail, userId, client, { silent = false, savedFeed = null } = {}) {
     if (!userId || currentUserId !== userId) return;
+    receiptsLoadFailed = false;
     const seq = ++loadReceiptsSeq;
     const feedRoot = document.getElementById('receipts-feed-root');
     if (!feedRoot) return;
@@ -1340,8 +1361,10 @@ async function loadAllReceipts(userEmail, userId, client, { silent = false, save
         if (seq !== loadReceiptsSeq) return;
         if (displaySavedReceipts(snap, client, userId, true)) return;
         logError('receipts:load', e);
-        const errorHtml = `<p class="empty-state error">${escapeHtml(window.t('load_error'))}</p>`;
-        feedRoot.innerHTML = errorHtml;
+        receiptsLoadFailed = true;
+        renderReceiptsLoadError(feedRoot, () => {
+            loadAllReceipts(userEmail, userId, client, { silent: false });
+        });
         renderedFeedHtml = null;
     } finally {
         if (seq === loadReceiptsSeq) receiptQueryPending = false;
@@ -2006,6 +2029,8 @@ function activateReceiptsTab(target, { instant = false } = {}) {
             animateCounts: false,
             skipLangApply: true,
         });
+    } else if (receiptsLoadFailed && !receiptQueryPending && currentClient && currentUserId) {
+        loadAllReceipts(currentUserEmail, currentUserId, currentClient, { silent: false });
     }
 }
 
@@ -4779,12 +4804,10 @@ export async function ensureReceiptsLoaded() {
         .catch((e) => {
             receiptsInitPromise = null;
             logError('init:receipts', e);
-            const lang = getLang();
-            const t = window.dashboardTranslations?.[lang] || window.dashboardTranslations?.en || {};
-            const msg = window.t('load_error');
-            const errHtml = `<p class="empty-state error">${escapeHtml(msg)}</p>`;
             const feedEl = document.getElementById('receipts-feed-root');
-            if (feedEl) feedEl.innerHTML = errHtml;
+            renderReceiptsLoadError(feedEl, () => {
+                ensureReceiptsInitialized();
+            });
         });
     return receiptsInitPromise;
 }

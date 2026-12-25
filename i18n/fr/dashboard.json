@@ -63,6 +63,7 @@
     "ui_catalog_products": "Produits du catalogue",
     "ui_pdf_generator_is_not_available_yet": "Création de PDF indisponible pour le moment",
     "ui_data_load_error": "Échec du chargement des données.",
+    "ui_retry": "Réessayer",
     "ui_verified_item": "Article vérifié",
     "ui_my_item": "Mon article",
     "ui_product": "Produit",
