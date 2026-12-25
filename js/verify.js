@@ -143,6 +143,9 @@ function setVerifyCardFlipped(flipped, { instant = false } = {}) {
         cryptoBackEl.setAttribute('aria-hidden', 'false');
         flipToBackBtn?.setAttribute('aria-expanded', 'true');
         haptic([12]);
+        if (document.activeElement && resultBlock.contains(document.activeElement)) {
+            try { flipToFrontBtn?.focus({ preventScroll: true }); } catch (_) { /* ignore */ }
+        }
         flipFrontCollapseTimer = setTimeout(() => {
             flipFrontCollapseTimer = null;
             if (isCardFlipped) {
@@ -166,6 +169,9 @@ function setVerifyCardFlipped(flipped, { instant = false } = {}) {
         cryptoBackEl.setAttribute('aria-hidden', 'true');
         flipToBackBtn?.setAttribute('aria-expanded', 'false');
         haptic([10]);
+        if (document.activeElement && cryptoBackEl.contains(document.activeElement)) {
+            try { flipToBackBtn?.focus({ preventScroll: true }); } catch (_) { /* ignore */ }
+        }
         flipHeightCleanupTimer = setTimeout(() => {
             flipHeightCleanupTimer = null;
             if (!isCardFlipped && flipInnerEl) flipInnerEl.style.height = '';
@@ -296,14 +302,26 @@ async function performWalkinClaim() {
         }
         if (data?.ok) {
             justClaimed = true;
+            lastIsOwner = true;
             lastClaimable = false;
             lastAlreadyClaimed = false;
             pendingClaimToken = '';
             const shouldOpenDash = pendingOpenDashAfterClaim;
             pendingOpenDashAfterClaim = false;
             try { sessionStorage.removeItem(VERIFY_SESSION_CLAIM_KEY); } catch (_) { /* ignore */ }
+            if (lastResultState?.raw?.receipt) {
+                lastResultState.raw.receipt.status = 'verified';
+                lastResultState.raw.isOwner = true;
+            }
+            const verifiedLabel = window.t('seller_verified');
+            if (lastResultData) {
+                lastResultData.sellerStatus = verifiedLabel;
+            }
             if (resultSellerStatus) {
-                resultSellerStatus.textContent = window.t('status_verified') || 'Verified';
+                resultSellerStatus.textContent = verifiedLabel;
+            }
+            if (lastResultData && lastResultState?.raw) {
+                renderVerifyTimeline(lastResultData, lastResultState.raw);
             }
             const claimedId = data.receipt_id ? String(data.receipt_id) : '';
             const dashUrl = claimedId

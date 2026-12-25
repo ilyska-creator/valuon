@@ -30,7 +30,7 @@
     <link rel="stylesheet" href="css/custom-datepicker.css?v=202612242049">
     <link rel="stylesheet" href="css/toast.css?v=202612242049">
     <script>(function () { try { var t = localStorage.getItem('valuon-theme'); if (t === 'dark' || (!t && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches)) document.documentElement.setAttribute('data-theme', 'dark'); } catch (_) {} })();</script>
-    <script>(function(){var m=location.hash.match(/^#(view-[a-z0-9-]+)/i);if(m){window.__targetView=m[1];try{history.replaceState(history.state,'',location.pathname+location.search);}catch(_){}}else{try{var sp=new URLSearchParams(location.search);var qv=sp.get('view');if(qv&&/^[a-z0-9-]+$/i.test(qv)){window.__targetView=qv.indexOf('view-')===0?qv:('view-'+qv);sp.delete('view');var qs=sp.toString();history.replaceState(history.state,'',location.pathname+(qs?'?'+qs:'')+location.hash);}}catch(_){}}})();</script>
+    <script>(function(){var m=location.hash.match(/^#(view-[a-z0-9-]+)/i);if(m){window.__targetView=m[1];try{history.replaceState(history.state,'',location.pathname+location.search);}catch(_){}}else{try{var sp=new URLSearchParams(location.search);var qv=sp.get('view');if(qv&&/^[a-z0-9-]+$/i.test(qv)){window.__targetView=qv.indexOf('view-')===0?qv:('view-'+qv);sp.delete('view');var qs=sp.toString();history.replaceState(history.state,'',location.pathname+(qs?'?'+qs:'')+location.hash);}else if(sp.get('highlight')){window.__targetView='view-receipts';}}catch(_){}}})();</script>
     <meta name="theme-color" content="#2563eb">
     <link rel="manifest" href="manifest.webmanifest">
     <link rel="apple-touch-icon" sizes="180x180" href="assets/icons/apple-touch-icon.png">

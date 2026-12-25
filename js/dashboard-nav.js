@@ -109,8 +109,20 @@ document.addEventListener('DOMContentLoaded', () => {
         }
         activateView(targetId);
         sessionStorage.setItem('dashboard-view', targetId);
-        if (window.location.hash !== '#' + targetId) {
-            history.pushState(null, '', '#' + targetId);
+        const wasInBuyerReceipt = Boolean(history.state && history.state.valuonBuyerReceipt);
+        const nextUrl = new URL(window.location.href);
+        if (wasInBuyerReceipt || nextUrl.searchParams.has('highlight')) {
+            nextUrl.searchParams.delete('highlight');
+            if (nextUrl.searchParams.get('view') === 'view-receipts') {
+                nextUrl.searchParams.delete('view');
+            }
+        }
+        nextUrl.hash = '#' + targetId;
+        const nextHref = nextUrl.pathname + nextUrl.search + nextUrl.hash;
+        if (wasInBuyerReceipt) {
+            history.replaceState(null, '', nextHref);
+        } else if (window.location.hash !== '#' + targetId || window.location.search !== nextUrl.search) {
+            history.pushState(null, '', nextHref);
         }
 
         window.scrollTo({ top: 0, behavior: 'instant' });

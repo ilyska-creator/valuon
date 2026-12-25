@@ -837,7 +837,7 @@ async function initBusinessPanel() {
             panelState, syncBodyModalLock, fmtMoney, renderItemCategoryOptions, isPricesInclVat,
             bizLang, bizT, catalogPickerModal, getCategoryIconClass, renderCatalogWidget,
             getPastReceiptProducts, renderKindSegmentedControl, renderCategoryChips, filterProducts,
-            buildProductMetaText, renderCatalogPickerList,
+            buildProductMetaText, renderCatalogPickerList, loadShopProducts,
         })
     );
 
@@ -5979,6 +5979,15 @@ async function initBusinessPanel() {
         syncInspectorRowHighlight();
     }
 
+    if (inspectorEls.drawer) {
+        attachModalA11y(inspectorEls.drawer, {
+            mode: 'is-open',
+            backdrop: inspectorEls.backdrop,
+            onClose: closeReceiptInspector,
+            swipeToDismiss: false,
+        });
+    }
+
     function syncInspectorAfterRender() {
         if (activeInspectorReceiptId === null) return;
         const fresh = currentReceiptsList.find((r) => String(r.id) === String(activeInspectorReceiptId));
@@ -6007,8 +6016,13 @@ async function initBusinessPanel() {
                 .abortSignal(signal);
             if (signal.aborted || currentShop?.id !== shopId || activeInspectorReceiptId !== receiptId) return;
             if (error) throw error;
-            if (data) renderReceiptInspectorContent(data, true);
-            else closeReceiptInspector();
+            if (data) {
+                const scrollTop = inspectorEls.body?.scrollTop || 0;
+                renderReceiptInspectorContent(data, false);
+                if (inspectorEls.body) inspectorEls.body.scrollTop = scrollTop;
+            } else {
+                closeReceiptInspector();
+            }
         } catch (error) {
             if (!signal.aborted) logError('biz:refreshOpenReceipt', error);
         }
@@ -6794,6 +6808,38 @@ async function initBusinessPanel() {
         if (!isLoadingMoreReceipts) loadReceiptsPage({ append: true, animateRows: false });
     });
 
+    function applyShopAnalyticsSummary(analytics, statsEl = stats) {
+        const statsCurrency = currentShop?.currency || 'EUR';
+        if (analytics) {
+            const totalCount = Number(analytics.total_count) || 0;
+            const pendingCount = Number(analytics.pending_count) || 0;
+            const totalRevenue = Number(analytics.total_revenue) || 0;
+            const avgReceipt = Number(analytics.avg_receipt) || 0;
+            receiptsAllCount = totalCount;
+
+            if (statsEl?.total) window.animateCount(statsEl.total, totalCount);
+            if (statsEl?.pending) window.animateCount(statsEl.pending, pendingCount);
+            if (statsEl?.revenue) {
+                window.animateAmount(statsEl.revenue, totalRevenue, null, statsCurrency);
+            }
+            if (statsEl?.avgReceipt) {
+                window.animateAmount(statsEl.avgReceipt, avgReceipt, null, statsCurrency);
+            }
+
+            const setCnt = (id, n) => { const el = document.getElementById(id); if (el) el.textContent = String(n); };
+            setCnt('filter-count-all', totalCount);
+            setCnt('filter-count-active', Number(analytics.active_filter_count) || 0);
+            setCnt('filter-count-closed', Number(analytics.closed_filter_count) || 0);
+            receiptFilterIndicator.update(true);
+        } else {
+            // A single filtered page cannot stand in for all-time totals.
+            if (statsEl?.total) statsEl.total.textContent = '—';
+            if (statsEl?.pending) statsEl.pending.textContent = '—';
+            if (statsEl?.revenue) statsEl.revenue.textContent = '—';
+            if (statsEl?.avgReceipt) statsEl.avgReceipt.textContent = '—';
+        }
+    }
+
     async function refreshDashboard(client, shopId, statsEl, listEl, { warm = false } = {}) {
         if (!shopId || !businessSessionActive) return;
 
@@ -6840,36 +6886,7 @@ async function initBusinessPanel() {
         const generation = serverAnalyticsByPeriod;
         const statsTask = fetchShopAnalytics(client, shopId, chartPeriod, chartPeriodOffset).then(analytics => {
             if (generation !== serverAnalyticsByPeriod || currentShop?.id !== shopId) return;
-            const statsCurrency = currentShop?.currency || 'EUR';
-
-            if (analytics) {
-                const totalCount = Number(analytics.total_count) || 0;
-                const pendingCount = Number(analytics.pending_count) || 0;
-                const totalRevenue = Number(analytics.total_revenue) || 0;
-                const avgReceipt = Number(analytics.avg_receipt) || 0;
-                receiptsAllCount = totalCount;
-
-                if (statsEl.total) window.animateCount(statsEl.total, totalCount);
-                if (statsEl.pending) window.animateCount(statsEl.pending, pendingCount);
-                if (statsEl.revenue) {
-                    window.animateAmount(statsEl.revenue, totalRevenue, null, statsCurrency);
-                }
-                if (statsEl.avgReceipt) {
-                    window.animateAmount(statsEl.avgReceipt, avgReceipt, null, statsCurrency);
-                }
-
-                const setCnt = (id, n) => { const el = document.getElementById(id); if (el) el.textContent = String(n); };
-                setCnt('filter-count-all', totalCount);
-                setCnt('filter-count-active', Number(analytics.active_filter_count) || 0);
-                setCnt('filter-count-closed', Number(analytics.closed_filter_count) || 0);
-                receiptFilterIndicator.update(true);
-            } else {
-                // A single filtered page cannot stand in for all-time totals.
-                if (statsEl.total) statsEl.total.textContent = '—';
-                if (statsEl.pending) statsEl.pending.textContent = '—';
-                if (statsEl.revenue) statsEl.revenue.textContent = '—';
-                if (statsEl.avgReceipt) statsEl.avgReceipt.textContent = '—';
-            }
+            applyShopAnalyticsSummary(analytics, statsEl);
             updateChart();
             renderShopOnboarding();
         }).catch(error => logError('biz:dashboardStats', error));
@@ -6972,13 +6989,18 @@ async function initBusinessPanel() {
         const seq = ++chartPeriodSeq;
         const retryBtn = document.getElementById('analytics-retry');
         if (retryBtn) retryBtn.disabled = true;
+        let fetchedAnalytics = null;
         if (!activeAnalytics(chartPeriod)) {
             chartSectionEl?.classList.remove('is-analytics-entering');
             chartSectionEl?.classList.add('is-analytics-loading');
-            await fetchShopAnalytics(currentClient, currentShop?.id, chartPeriod, clamped);
+            fetchedAnalytics = await fetchShopAnalytics(currentClient, currentShop?.id, chartPeriod, clamped);
         }
         if (seq !== chartPeriodSeq) return;
         chartSectionEl?.classList.remove('is-analytics-loading');
+        if (fetchedAnalytics) {
+            applyShopAnalyticsSummary(fetchedAnalytics, stats);
+            renderShopOnboarding();
+        }
         updateChart();
     }
 
@@ -7011,17 +7033,22 @@ async function initBusinessPanel() {
             chartPeriodOffset = 0;
             chartSectionEl?.classList.remove('is-analytics-loading');
             const needsFetch = Boolean(currentClient && currentShop?.id && !serverAnalyticsByPeriod[nextPeriod]);
+            let fetchedAnalytics = null;
             if (needsFetch) {
                 chartSectionEl?.classList.remove('is-analytics-entering');
                 chartSectionEl?.classList.add('is-analytics-loading');
                 try {
-                    await fetchShopAnalytics(currentClient, currentShop.id, nextPeriod);
+                    fetchedAnalytics = await fetchShopAnalytics(currentClient, currentShop.id, nextPeriod);
                 } finally {
                     if (seq === chartPeriodSeq) {
                         chartSectionEl?.classList.remove('is-analytics-loading');
                     }
                 }
                 if (seq !== chartPeriodSeq || chartPeriod !== nextPeriod) return;
+            }
+            if (fetchedAnalytics) {
+                applyShopAnalyticsSummary(fetchedAnalytics, stats);
+                renderShopOnboarding();
             }
             updateChart();
             if (chartSectionEl) {

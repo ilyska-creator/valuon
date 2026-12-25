@@ -4,3 +4,5 @@
 docs/
 # Local Supabase CLI metadata
 supabase/.temp/
+# Vercel static build output
+dist/

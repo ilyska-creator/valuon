@@ -955,10 +955,11 @@ export function createPanel({
             if (cancelPendingIssue && !retryIssue) return;
             if (retryIssue && retryIssue.shop_id !== panelState.currentShop.id) return;
 
+            const activeBtn = cancelPendingIssue ? cancelIssueBtn : btn;
             btn.disabled = true;
             if (cancelIssueBtn) cancelIssueBtn.disabled = true;
             panelState.issuingClose = true;
-            btn.classList.add('is-loading');
+            activeBtn?.classList.add('is-loading');
 
             try {
                 const prepared = retryIssue
@@ -973,11 +974,8 @@ export function createPanel({
                         panelState.pendingIssueFingerprint = payloadFingerprint;
                     }
                     invokeBody.idempotency_key = panelState.pendingIssueIdempotencyKey;
-                    // Persist the exact request and key before sending it.
-                    if (saveDraft() !== 'saved') {
-                        window.showToast(window.t('ui_could_not_save_the_draft'), 'error');
-                        return;
-                    }
+                    // Best-effort draft persistence before sending; never block issuance if storage is unavailable.
+                    try { saveDraft(); } catch (_) { /* degrade to in-memory idempotency key */ }
                 }
                 if (editableReceipt) editableReceipt.inert = true;
 
@@ -1044,7 +1042,7 @@ export function createPanel({
                         setIssueRetry(null);
                         if (terminalRejected) await loadTerminals(invokeBody.shop_id, '');
                     }
-                    if ((mapped && (!terminalRejected || !retryIssue)) || resolvedCode === 'invalid_idempotency_key') {
+                    if (mapped || resolvedCode === 'invalid_idempotency_key' || retryIssue) {
                         window.showToast(window.t(mapped?.key || 'ui_receipt_issue_error'), mapped?.type || 'error');
                     }
                     logError('biz:issueReceipt', issueError || code);
@@ -1120,7 +1118,10 @@ export function createPanel({
             } finally {
                 panelState.issuingClose = false;
                 btn.disabled = false;
-                if (cancelIssueBtn) cancelIssueBtn.disabled = false;
+                if (cancelIssueBtn) {
+                    cancelIssueBtn.disabled = false;
+                    cancelIssueBtn.classList.remove('is-loading');
+                }
                 btn.classList.remove('is-loading');
                 if (editableReceipt) editableReceipt.inert = Boolean(retryIssue);
                 if (retryIssue) btn.focus();

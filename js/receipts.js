@@ -972,18 +972,19 @@ function getSafeReceiptUrl(rawUrl) {
 }
 
 let attViewerRequest = 0;
+let attViewerLoading = false;
+let attViewerLastContext = null;
 
 function renderAttachmentsViewerState() {
     const stage = document.getElementById('att-viewer-stage');
     const thumbs = document.getElementById('att-viewer-thumbs');
     const counter = document.getElementById('att-viewer-counter');
     const openBtn = document.getElementById('att-viewer-open-btn');
+    const dlBtn = document.getElementById('att-viewer-download-btn');
     if (!stage || !attViewerItems.length) return;
 
     const current = attViewerItems[attViewerIdx] || attViewerItems[0];
     const safeCurrentUrl = getSafeReceiptUrl(current.url);
-    const lang = getLang();
-    const t = window.dashboardTranslations?.[lang] || window.dashboardTranslations?.en || {};
     const isPdf = current.type === 'application/pdf' || /\.pdf$/i.test(current.path || '');
 
     if (counter) counter.textContent = `${attViewerIdx + 1} / ${attViewerItems.length}`;
@@ -996,8 +997,35 @@ function renderAttachmentsViewerState() {
             openBtn.setAttribute('aria-disabled', 'true');
         }
     }
+    if (dlBtn) {
+        dlBtn.disabled = !safeCurrentUrl;
+    }
 
-    if (isPdf) {
+    if (attViewerLoading && !safeCurrentUrl) {
+        stage.innerHTML = `<div class="empty-state" style="display:flex;flex-direction:column;align-items:center;gap:0.75rem;padding:2rem 1rem;">
+            <i class="fa-solid fa-spinner fa-spin" aria-hidden="true" style="font-size:1.5rem;"></i>
+        </div>`;
+    } else if (!safeCurrentUrl) {
+        const errMsg = window.t('load_error') || 'Load error. Please try again.';
+        const retryLabel = window.t('ui_retry') || 'Try again';
+        stage.innerHTML = `<div class="empty-state error" style="display:flex;flex-direction:column;align-items:center;gap:0.75rem;padding:2rem 1rem;text-align:center;">
+            <p style="margin:0;">${escapeHtml(errMsg)}</p>
+            <button type="button" class="btn btn-outline btn-sm att-viewer-retry-btn">
+                <i class="fa-solid fa-rotate-right" aria-hidden="true"></i>
+                <span>${escapeHtml(retryLabel)}</span>
+            </button>
+        </div>`;
+        const retryBtn = stage.querySelector('.att-viewer-retry-btn');
+        retryBtn?.addEventListener('click', () => {
+            if (!attViewerLastContext) return;
+            retryBtn.disabled = true;
+            openAttachmentsViewer(
+                attViewerLastContext.receipt,
+                attViewerLastContext.attachments,
+                attViewerLastContext.client
+            );
+        }, { once: true });
+    } else if (isPdf) {
         const hint = window.t('attachments_pdf_hint');
         stage.innerHTML = `
             <div class="att-viewer-pdf-box">
@@ -1005,10 +1033,8 @@ function renderAttachmentsViewerState() {
                 <strong>${escapeHtml(current.name || 'document.pdf')}</strong>
                 <span>${escapeHtml(hint)}</span>
             </div>`;
-    } else if (safeCurrentUrl) {
-        stage.innerHTML = `<img src="${escapeHtml(safeCurrentUrl)}" alt="${escapeHtml(current.name || 'Receipt')}">`;
     } else {
-        stage.replaceChildren();
+        stage.innerHTML = `<img src="${escapeHtml(safeCurrentUrl)}" alt="${escapeHtml(current.name || 'Receipt')}">`;
     }
 
     if (thumbs) {
@@ -1055,7 +1081,10 @@ function initAttachmentsViewer() {
     dlBtn?.addEventListener('click', async () => {
         const cur = attViewerItems[attViewerIdx];
         const safeUrl = getSafeReceiptUrl(cur?.url);
-        if (!safeUrl) return;
+        if (!safeUrl) {
+            showToast(window.t('load_error') || 'Load error', 'error');
+            return;
+        }
         const orig = dlBtn.innerHTML;
         dlBtn.disabled = true;
         dlBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
@@ -1117,6 +1146,8 @@ async function openAttachmentsViewer(receipt, attachments, client) {
     attViewerItems = needsSigning
         ? hydrated.map(a => pendingPaths.has(a.path) ? { ...a, url: '' } : a)
         : hydrated;
+    attViewerLastContext = { receipt, attachments, client };
+    attViewerLoading = Boolean(needsSigning);
     attViewerIdx = 0;
     attViewerReceiptName = receipt?.display_name || receipt?.receipt_name || 'receipt';
     if (titleEl) titleEl.textContent = attViewerReceiptName;
@@ -1129,22 +1160,24 @@ async function openAttachmentsViewer(receipt, attachments, client) {
         modal.setAttribute('aria-busy', 'true');
         const bucket = client.storage.from('receipts');
         const map = new Map();
-        try {
-            const { data } = await bucket.createSignedUrls(pathsNeedingSign, SIGNED_URL_TTL);
-            if (Array.isArray(data)) {
-                data.forEach((d, i) => { if (d?.signedUrl && !d.error) map.set(d.path || pathsNeedingSign[i], d.signedUrl); });
-            }
-        } catch (_) { }
-        if (request !== attViewerRequest) return;
-
-        const missingPaths = pathsNeedingSign.filter(path => !map.has(path));
-        await Promise.all(missingPaths.map(async path => {
+        if (navigator.onLine !== false) {
             try {
-                const { data, error } = await bucket.createSignedUrl(path, SIGNED_URL_TTL);
-                if (!error && data?.signedUrl) map.set(path, data.signedUrl);
+                const { data } = await bucket.createSignedUrls(pathsNeedingSign, SIGNED_URL_TTL);
+                if (Array.isArray(data)) {
+                    data.forEach((d, i) => { if (d?.signedUrl && !d.error) map.set(d.path || pathsNeedingSign[i], d.signedUrl); });
+                }
             } catch (_) { }
-        }));
-        if (request !== attViewerRequest) return;
+            if (request !== attViewerRequest) return;
+
+            const missingPaths = pathsNeedingSign.filter(path => !map.has(path));
+            await Promise.all(missingPaths.map(async path => {
+                try {
+                    const { data, error } = await bucket.createSignedUrl(path, SIGNED_URL_TTL);
+                    if (!error && data?.signedUrl) map.set(path, data.signedUrl);
+                } catch (_) { }
+            }));
+            if (request !== attViewerRequest) return;
+        }
 
         const signedAt = Date.now();
         const signedAttachment = a => a?.path && map.has(a.path)
@@ -1155,6 +1188,7 @@ async function openAttachmentsViewer(receipt, attachments, client) {
             receipt.file_url = map.get(receipt.file_path);
             receipt._signedAt = signedAt;
         }
+        attViewerLoading = false;
         attViewerItems = hydrated.map(signedAttachment);
         renderAttachmentsViewerState();
     }
@@ -1218,7 +1252,7 @@ async function requestReceiptPage(client, kind, signal, cursor = null) {
 }
 
 function cacheReceiptPages(userId) {
-    if (currentReceiptsSearch || receiptSnapshot || currentUserId !== userId) return;
+    if (currentReceiptsSearch || currentReceiptsSort !== 'newest' || receiptSnapshot || currentUserId !== userId) return;
     const summary = page => page && { total: page.total, months: page.months };
     saveOfflineSnapshot(userId, 'receipts_split', {
         businessReceipts: lastBusinessReceipts,
@@ -3171,7 +3205,12 @@ function restoreListeners(client, userId) {
         document.querySelectorAll('.sidebar-nav .nav-item[data-view], .bottom-nav-item[data-view]').forEach((nav) => {
             nav.addEventListener('click', () => {
                 highlightSequence++;
-                if (activeBuyerReceiptInspector) closeBuyerReceiptInspector({ historyAction: 'replace' });
+                if (!activeBuyerReceiptInspector) return;
+                if (nav.dataset.view === 'view-receipts') {
+                    closeBuyerReceiptInspector({ historyAction: 'back' });
+                } else {
+                    closeBuyerReceiptInspector({ historyAction: 'pop' });
+                }
             });
         });
     }
@@ -3215,44 +3254,65 @@ function restoreListeners(client, userId) {
         btn.disabled = true;
         iconSlot.innerHTML = '<i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i>';
         try {
-            const [{ ensurePdfLibsLoaded, downloadReceiptPDF }, userPhoneForPdf] = await Promise.all([
-                loadReceiptGenerator(),
-                fetchCurrentUserPhone(client, userId),
-            ]);
-            const pdfOrFilter = buildBuyerReceiptOrFilter({ userId, email: currentUserEmail, phone: userPhoneForPdf });
-            let [pdfRes] = await Promise.all([
-                pdfOrFilter ? client
-                    .from('business_receipts')
-                    .select('*, receipt_items(*)')
-                    .eq('id', receiptId)
-                    .or(pdfOrFilter)
-                    .order('sort_order', { referencedTable: 'receipt_items', ascending: true })
-                    .single()
-                    : { data: null, error: new Error('Receipt not found') },
-                ensurePdfLibsLoaded(),
-            ]);
+            const cachedReceipt = lastBusinessReceipts.find((x) => String(x.id) === String(receiptId))
+                || (activeBuyerReceiptInspector?.kind === 'business' && String(activeBuyerReceiptInspector.id) === String(receiptId)
+                    ? activeBuyerReceiptInspector.receipt
+                    : null);
+            const { ensurePdfLibsLoaded, downloadReceiptPDF } = await loadReceiptGenerator();
+            let receipt = null;
+            if (navigator.onLine !== false) {
+                try {
+                    const userPhoneForPdf = await fetchCurrentUserPhone(client, userId);
+                    const pdfOrFilter = buildBuyerReceiptOrFilter({ userId, email: currentUserEmail, phone: userPhoneForPdf });
+                    let [pdfRes] = await Promise.all([
+                        pdfOrFilter ? client
+                            .from('business_receipts')
+                            .select('*, receipt_items(*)')
+                            .eq('id', receiptId)
+                            .or(pdfOrFilter)
+                            .order('sort_order', { referencedTable: 'receipt_items', ascending: true })
+                            .single()
+                            : { data: null, error: new Error('Receipt not found') },
+                        ensurePdfLibsLoaded(),
+                    ]);
 
-            if (pdfRes.error && pdfRes.error.code === '42703' && currentUserEmail) {
-                pdfRes = await client
-                    .from('business_receipts')
-                    .select('*, receipt_items(*)')
-                    .eq('id', receiptId)
-                    .eq('customer_email', currentUserEmail)
-                    .order('sort_order', { referencedTable: 'receipt_items', ascending: true })
-                    .single();
+                    if (pdfRes.error && pdfRes.error.code === '42703' && currentUserEmail) {
+                        pdfRes = await client
+                            .from('business_receipts')
+                            .select('*, receipt_items(*)')
+                            .eq('id', receiptId)
+                            .eq('customer_email', currentUserEmail)
+                            .order('sort_order', { referencedTable: 'receipt_items', ascending: true })
+                            .single();
+                    }
+
+                    if (!pdfRes.error && pdfRes.data) {
+                        receipt = pdfRes.data;
+                    } else if (!cachedReceipt) {
+                        throw pdfRes.error || new Error('Receipt not found');
+                    }
+                } catch (fetchErr) {
+                    if (!cachedReceipt) throw fetchErr;
+                    await ensurePdfLibsLoaded();
+                }
+            } else {
+                await ensurePdfLibsLoaded();
             }
 
-            const { data: receipt, error } = pdfRes;
+            if (!receipt) {
+                if (!cachedReceipt) throw new Error('Receipt not found');
+                receipt = { ...cachedReceipt };
+            }
 
-            if (error || !receipt) throw error || new Error('Receipt not found');
-
-            if (!Array.isArray(receipt.receipt_items) || receipt.receipt_items.length === 0) {
-                const { data: items } = await client
-                    .from('receipt_items')
-                    .select('*')
-                    .eq('receipt_id', receipt.id)
-                    .order('sort_order');
-                if (items?.length) receipt.receipt_items = items;
+            if (navigator.onLine !== false && (!Array.isArray(receipt.receipt_items) || receipt.receipt_items.length === 0)) {
+                try {
+                    const { data: items } = await client
+                        .from('receipt_items')
+                        .select('*')
+                        .eq('receipt_id', receipt.id)
+                        .order('sort_order');
+                    if (items?.length) receipt.receipt_items = items;
+                } catch (_) { }
             }
 
             let shopMeta = {};
@@ -3260,7 +3320,7 @@ function restoreListeners(client, userId) {
                 const cached = buyerShopInfoCache.get(String(receipt.shop_id));
                 if (cached) {
                     shopMeta = cached;
-                } else {
+                } else if (navigator.onLine !== false) {
                     try {
                         const { data: sData } = await client
                             .rpc('get_shop_public_info', { p_shop_id: receipt.shop_id });

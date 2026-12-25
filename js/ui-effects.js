@@ -52,7 +52,9 @@ export function haptic(pattern = 12) {
         : pattern;
     try {
         if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
-            navigator.vibrate(resolved);
+            if (!navigator.userActivation || navigator.userActivation.hasBeenActive) {
+                navigator.vibrate(resolved);
+            }
             return;
         }
         if (isIosTouchDevice()) {
@@ -274,6 +276,26 @@ export function openQrFullscreen(imgSrc, caption = '') {
                 image-rendering: pixelated;
                 border-radius: 8px;
             }
+            .valuon-qr-lightbox-close {
+                position: absolute;
+                top: max(16px, env(safe-area-inset-top));
+                right: max(16px, env(safe-area-inset-right));
+                width: 40px;
+                height: 40px;
+                border-radius: 999px;
+                border: 1px solid rgba(255, 255, 255, 0.22);
+                background: rgba(15, 23, 42, 0.72);
+                color: #f8fafc;
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                cursor: pointer;
+                font-size: 1.05rem;
+            }
+            .valuon-qr-lightbox-close:focus-visible {
+                outline: 2px solid #60a5fa;
+                outline-offset: 2px;
+            }
             .valuon-qr-lightbox-caption {
                 color: rgba(248, 250, 252, 0.92);
                 font-size: 0.9rem;
@@ -295,11 +317,20 @@ export function openQrFullscreen(imgSrc, caption = '') {
     document.querySelector('.valuon-qr-lightbox')?.remove();
     haptic('light');
 
+    const previouslyFocused = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+
     const overlay = document.createElement('div');
     overlay.className = 'valuon-qr-lightbox';
     overlay.setAttribute('role', 'dialog');
     overlay.setAttribute('aria-modal', 'true');
     overlay.setAttribute('aria-label', caption || 'QR Code');
+
+    const closeBtn = document.createElement('button');
+    closeBtn.type = 'button';
+    closeBtn.className = 'valuon-qr-lightbox-close';
+    closeBtn.setAttribute('aria-label', 'Close');
+    closeBtn.innerHTML = '<i class="fa-solid fa-xmark" aria-hidden="true"></i>';
+    overlay.appendChild(closeBtn);
 
     const card = document.createElement('div');
     card.className = 'valuon-qr-lightbox-card';
@@ -322,18 +353,38 @@ export function openQrFullscreen(imgSrc, caption = '') {
     const close = () => {
         if (closed) return;
         closed = true;
-        document.removeEventListener('keydown', onKey);
+        document.removeEventListener('keydown', onKey, true);
         overlay.classList.remove('is-open');
         setTimeout(() => overlay.remove(), 220);
+        if (previouslyFocused && previouslyFocused.isConnected) {
+            try { previouslyFocused.focus({ preventScroll: true }); } catch (_) { /* ignore */ }
+        }
     };
     const onKey = (e) => {
-        if (e.key === 'Escape') close();
+        if (e.key === 'Escape') {
+            e.preventDefault();
+            e.stopPropagation();
+            e.stopImmediatePropagation();
+            close();
+            return;
+        }
+        if (e.key === 'Tab') {
+            e.preventDefault();
+            closeBtn.focus({ preventScroll: true });
+        }
     };
+    closeBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        close();
+    });
     overlay.addEventListener('click', close);
-    document.addEventListener('keydown', onKey);
+    document.addEventListener('keydown', onKey, true);
 
     document.body.appendChild(overlay);
-    requestAnimationFrame(() => overlay.classList.add('is-open'));
+    requestAnimationFrame(() => {
+        overlay.classList.add('is-open');
+        try { closeBtn.focus({ preventScroll: true }); } catch (_) { /* ignore */ }
+    });
 }
 
 // =========================================================================

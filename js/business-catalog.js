@@ -5,7 +5,7 @@ export function createPanel({
     panelState, syncBodyModalLock, fmtMoney, renderItemCategoryOptions, isPricesInclVat, bizLang, bizT,
     catalogPickerModal, getCategoryIconClass, renderCatalogWidget, getPastReceiptProducts,
     renderKindSegmentedControl, renderCategoryChips, filterProducts, buildProductMetaText,
-    renderCatalogPickerList,
+    renderCatalogPickerList, loadShopProducts,
 }) {
     const catalogModal = document.getElementById('catalog-modal');
     const catalogListEl = document.getElementById('catalog-list');
@@ -190,8 +190,8 @@ export function createPanel({
                     <div class="catalog-item-right">
                         <span class="catalog-item-price">${escapeHtml(fmtMoney(p.price || 0))}</span>
                         <div class="catalog-item-actions">
-                            <button type="button" class="catalog-icon-btn" data-catalog-edit="${escapeHtml(p.id)}" title="${escapeHtml(t.edit_btn || 'Edit')}"><i class="fa-solid fa-pen"></i></button>
-                            <button type="button" class="catalog-icon-btn is-delete" data-catalog-delete="${escapeHtml(p.id)}" title="${escapeHtml(t.delete_btn || 'Delete')}"><i class="fa-solid fa-trash"></i></button>
+                            <button type="button" class="catalog-icon-btn" data-catalog-edit="${escapeHtml(p.id)}" title="${escapeHtml(t.edit_btn || 'Edit')}" aria-label="${escapeHtml((t.edit_btn || 'Edit') + (p.name ? ': ' + p.name : ''))}"><i class="fa-solid fa-pen" aria-hidden="true"></i></button>
+                            <button type="button" class="catalog-icon-btn is-delete" data-catalog-delete="${escapeHtml(p.id)}" title="${escapeHtml(t.delete_btn || 'Delete')}" aria-label="${escapeHtml((t.delete_btn || 'Delete') + (p.name ? ': ' + p.name : ''))}"><i class="fa-solid fa-trash" aria-hidden="true"></i></button>
                         </div>
                     </div>
                 </div>`;
@@ -216,6 +216,14 @@ export function createPanel({
         catalogModal.classList.remove('is-hidden');
         catalogModal.setAttribute('aria-hidden', 'false');
         document.documentElement.classList.add('modal-open');
+        if (typeof loadShopProducts === 'function') {
+            const shopId = panelState.currentShop.id;
+            loadShopProducts(shopId).then((ok) => {
+                if (ok && panelState.currentShop?.id === shopId && !catalogModal.classList.contains('is-hidden')) {
+                    renderCatalogList({ animate: false });
+                }
+            }).catch(() => {});
+        }
     }
 
     function closeCatalogModal() {

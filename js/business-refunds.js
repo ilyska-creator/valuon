@@ -38,6 +38,7 @@ export function createPanel({
     let lcAction = 'refund';
     let lcSelections = new Map(); // itemId -> qty to refund (0 = unchecked)
     let lcSubmitting = false;
+    const refundOpMemoryFallback = new Map();
 
     function getBizT() {
         const lang = (window.getValuonLang ? window.getValuonLang() : (window.businessCurrentLang || 'en'));
@@ -480,10 +481,19 @@ export function createPanel({
             const retryKey = 'valuon-refund:' + user.id + ':' + lcReceipt.id;
             if (lcAction === 'refund') {
                 const fingerprint = JSON.stringify(pItems);
-                const previous = JSON.parse(sessionStorage.getItem(retryKey) || 'null');
+                let previous = null;
+                try {
+                    previous = JSON.parse(sessionStorage.getItem(retryKey) || 'null');
+                } catch (_) {
+                    previous = refundOpMemoryFallback.get(retryKey) || null;
+                }
                 args.p_operation_id = previous?.fingerprint === fingerprint
                     ? previous.operation : generateIssueIdempotencyKey();
-                sessionStorage.setItem(retryKey, JSON.stringify({ fingerprint, operation: args.p_operation_id }));
+                const opRecord = { fingerprint, operation: args.p_operation_id };
+                refundOpMemoryFallback.set(retryKey, opRecord);
+                try {
+                    sessionStorage.setItem(retryKey, JSON.stringify(opRecord));
+                } catch (_) { /* degrade to in-memory map */ }
             } else {
                 args.p_action = lcAction;
             }
@@ -493,6 +503,7 @@ export function createPanel({
             if (error) throw error;
 
             if (lcAction === 'refund') {
+                refundOpMemoryFallback.delete(retryKey);
                 try { sessionStorage.removeItem(retryKey); } catch (_) { /* Already committed. */ }
             }
             const newStatus = data?.lifecycle_status || (lcAction === 'void' ? 'voided' : 'refunded');

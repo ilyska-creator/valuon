@@ -1,0 +1,15 @@
+# Non-public directories & files excluded from Vercel uploads
+.git
+.github
+.vscode
+.DS_Store
+**/.DS_Store
+.env
+.env.*
+dist
+docs
+supabase
+tests
+integrations/valuon-digital-receipts
+scripts/*
+!scripts/build-dist.mjs
