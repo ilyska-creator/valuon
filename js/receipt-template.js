@@ -5,27 +5,32 @@
 // are in different trust domains (a shop's item/store name ends up
 // rendered in a *buyer's* browser when they download their receipt).
 
-import { getCustomerContactLines, formatPhoneDisplay } from './phone-utils.js?v=202612252059';
+import { getCustomerContactLines, formatPhoneDisplay } from './phone-utils.js?v=202612252109';
 
 const FONTS_LINK_ID = 'valuon-receipt-fonts';
 const CARD_WIDTH = 800; // css px — the layout units below assume this width
 
 const COLORS = {
-    cardBg: '#FAFAF9',
-    text: '#15171A',
-    muted: '#9A9C9F',
-    secondary: '#63666C',
-    divider: '#E2E1DC',
-    accent: '#0E6B4C',
-    accentBg: '#E8F2ED',
-    discountText: '#B4552F',
-    discountBg: '#FBEEE8',
-    rowBg: '#F2F1ED',
+    cardBg: '#FFFFFF',
+    text: '#0B0D10',
+    muted: '#868C98',
+    secondary: '#525866',
+    divider: '#E5E7EB',
+    dividerLight: '#ECEEF2',
+    accent: '#047857',
+    accentDot: '#10B981',
+    accentBg: '#ECFDF5',
+    accentBorder: '#A7F3D0',
+    warrantyBg: '#F0FDF4',
+    warrantyBorder: '#BBF7D0',
+    warrantyText: '#15803D',
+    discountText: '#B91C1C',
+    discountBg: '#FEF2F2',
+    rowBg: '#F8F9FB',
 };
 
-const FONT_SERIF = "'Fraunces', Georgia, 'Times New Roman', serif";
-const FONT_SANS = "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif";
-const FONT_MONO = "'IBM Plex Mono', 'Courier New', monospace";
+const FONT_SANS = "'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', sans-serif";
+const FONT_MONO = "'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, 'Courier New', monospace";
 
 function el(tag, style = {}, { text, attrs, cls } = {}) {
     const node = document.createElement(tag);
@@ -53,14 +58,13 @@ export function ensureReceiptFontsLoaded() {
         const link = document.createElement('link');
         link.id = FONTS_LINK_ID;
         link.rel = 'stylesheet';
-        link.href = 'https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap';
+        link.href = 'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap';
         document.head.appendChild(link);
     }
 
     const specimens = [
-        '600 33px Fraunces', '500 19px Fraunces', '600 29px Fraunces',
-        '400 14px Inter', '500 14px Inter', '600 15px Inter',
-        '400 11px "IBM Plex Mono"', '500 11px "IBM Plex Mono"',
+        '700 24px Inter', '600 15px Inter', '500 14px Inter', '400 14px Inter',
+        '600 20px "IBM Plex Mono"', '500 13px "IBM Plex Mono"', '400 11px "IBM Plex Mono"',
     ];
 
     const loadAll = Promise.all(specimens.map((s) => document.fonts.load(s).catch(() => null)))
@@ -129,6 +133,9 @@ const RECEIPT_I18N = {
         scanToVerify: 'Scan to verify',
         scanDesc: 'Cryptographic proof of the total, tax, seller identity and timestamp on this receipt.',
         pending: 'PENDING',
+        statusVoided: 'VOIDED',
+        statusRefunded: 'REFUNDED',
+        statusPartial: 'PARTIAL REFUND',
         footerTitle: 'VALUON DIGITAL RECEIPT SYSTEM',
         footerLine1: 'This document is cryptographically signed by the issuing merchant via Valuon.',
         footerLine2: 'Verification questions — support@valuon.online',
@@ -174,6 +181,9 @@ const RECEIPT_I18N = {
         scanToVerify: 'Сканируйте для проверки',
         scanDesc: 'Криптографическое подтверждение суммы, налога, продавца и времени выдачи чека.',
         pending: 'ОЖИДАНИЕ',
+        statusVoided: 'АННУЛИРОВАН',
+        statusRefunded: 'ВОЗВРАТ',
+        statusPartial: 'ЧАСТИЧНЫЙ ВОЗВРАТ',
         footerTitle: 'СИСТЕМА ЦИФРОВЫХ ЧЕКОВ VALUON',
         footerLine1: 'Документ подписан криптографическим ключом магазина в инфраструктуре Valuon.',
         footerLine2: 'Вопросы по проверке — support@valuon.online',
@@ -209,6 +219,9 @@ const RECEIPT_I18N = {
         scanToVerify: 'Skaneeri kontrollimiseks',
         scanDesc: 'Krüptograafiline kinnitus tšeki summa, maksu, müüja ja aja kohta.',
         pending: 'OOTEL',
+        statusVoided: 'TÜHISTATUD',
+        statusRefunded: 'TAGASTATUD',
+        statusPartial: 'OSALINE TAGASTUS',
         footerTitle: 'VALUON DIGITAALNE TŠEKISÜSTEEM',
         footerLine1: 'Dokument on krüptograafiliselt allkirjastatud müüja võtmega Valuon platvormil.',
         footerLine2: 'Küsimused kontrollimise kohta — support@valuon.online',
@@ -244,6 +257,9 @@ const RECEIPT_I18N = {
         scanToVerify: 'Zur Prüfung scannen',
         scanDesc: 'Kryptografischer Nachweis für Betrag, Steuer, Händler und Zeitstempel dieses Belegs.',
         pending: 'AUSSTEHEND',
+        statusVoided: 'STORNIERT',
+        statusRefunded: 'ERSTATTET',
+        statusPartial: 'TEILERSTATTUNG',
         footerTitle: 'VALUON DIGITALES BELEGSYSTEM',
         footerLine1: 'Dieses Dokument wurde kryptografisch mit dem Händlerschlüssel über Valuon signiert.',
         footerLine2: 'Fragen zur Verifizierung — support@valuon.online',
@@ -279,6 +295,9 @@ const RECEIPT_I18N = {
         scanToVerify: 'Scanner pour vérifier',
         scanDesc: 'Preuve cryptographique du montant, de la taxe, du vendeur et de l\'horodatage de ce reçu.',
         pending: 'EN ATTENTE',
+        statusVoided: 'ANNULÉ',
+        statusRefunded: 'REMBOURSÉ',
+        statusPartial: 'REMB. PARTIEL',
         footerTitle: 'SYSTÈME DE REÇUS NUMÉRIQUES VALUON',
         footerLine1: 'Ce document est signé cryptographiquement par le commerçant via Valuon.',
         footerLine2: 'Questions de vérification — support@valuon.online',
@@ -314,6 +333,9 @@ const RECEIPT_I18N = {
         scanToVerify: 'Escanear para verificar',
         scanDesc: 'Prueba criptográfica del total, impuestos, vendedor y fecha de emisión de este recibo.',
         pending: 'PENDIENTE',
+        statusVoided: 'ANULADO',
+        statusRefunded: 'REEMBOLSADO',
+        statusPartial: 'REEMB. PARCIAL',
         footerTitle: 'SISTEMA DE RECIBOS DIGITALES VALUON',
         footerLine1: 'Este documento está firmado criptográficamente por el comercio a través de Valuon.',
         footerLine2: 'Consultas de verificación — support@valuon.online',
@@ -347,10 +369,10 @@ function formatFiscalHashChip(hash, pendingLabel = 'PENDING') {
 // compact instead of wrapping to 4-5 lines at the full 33px size.
 function titleFontSizeFor(name) {
     const len = String(name || '').length;
-    if (len <= 24) return '33px';
-    if (len <= 40) return '27px';
-    if (len <= 60) return '23px';
-    return '20px';
+    if (len <= 24) return '24px';
+    if (len <= 40) return '21px';
+    if (len <= 60) return '18px';
+    return '16px';
 }
 
 function initialsFor(name) {
@@ -386,32 +408,56 @@ function moneyFormatter(currency, lang = 'en') {
     return (v) => window.formatCurrency(Number(v) || 0, currency || 'EUR', lang);
 }
 
-function crosshair(vSide, hSide) {
-    const wrap = el('div', {
-        position: 'absolute', [vSide]: '24px', [hSide]: '24px', width: '14px', height: '14px',
-    });
-    wrap.appendChild(el('div', { position: 'absolute', width: '100%', height: '1px', top: '50%', left: '0', background: COLORS.muted, opacity: '0.55' }));
-    wrap.appendChild(el('div', { position: 'absolute', width: '1px', height: '100%', left: '50%', top: '0', background: COLORS.muted, opacity: '0.55' }));
-    return wrap;
+function buildStatusBadge(receipt, dict) {
+    const lc = String(receipt.lifecycle_status || receipt.status || '').toLowerCase();
+    if (lc === 'voided' || lc === 'cancelled' || lc === 'refunded') {
+        return el('span', {
+            display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '4px 10px',
+            borderRadius: '999px', background: COLORS.discountBg, border: '1px solid #FECACA',
+            color: COLORS.discountText, fontFamily: FONT_MONO, fontSize: '10.5px', fontWeight: '600',
+            letterSpacing: '0.04em', textTransform: 'uppercase', whiteSpace: 'nowrap',
+        }, { text: lc === 'refunded' ? (dict.statusRefunded || 'REFUNDED') : (dict.statusVoided || 'VOIDED') });
+    }
+    if (lc === 'partially_refunded') {
+        return el('span', {
+            display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '4px 10px',
+            borderRadius: '999px', background: '#FFFBEB', border: '1px solid #FDE68A',
+            color: '#B45309', fontFamily: FONT_MONO, fontSize: '10.5px', fontWeight: '600',
+            letterSpacing: '0.04em', textTransform: 'uppercase', whiteSpace: 'nowrap',
+        }, { text: dict.statusPartial || 'PARTIAL REFUND' });
+    }
+    const signed = Boolean(receipt.fiscal_hash);
+    return el('span', {
+        display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '4px 10px',
+        borderRadius: '999px',
+        background: signed ? COLORS.accentBg : COLORS.rowBg,
+        border: `1px solid ${signed ? COLORS.accentBorder : COLORS.divider}`,
+        color: signed ? COLORS.accent : COLORS.secondary,
+        fontFamily: FONT_MONO, fontSize: '10.5px', fontWeight: '600',
+        letterSpacing: '0.04em', textTransform: 'uppercase', whiteSpace: 'nowrap',
+    }, { text: signed ? '✓ Verified · Ed25519' : dict.pending });
 }
 
 function buildHeader(receipt, shop, opts, lang, dict) {
-    const wrap = el('div', { display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '24px', marginBottom: '34px' });
+    const wrap = el('div', {
+        display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start',
+        gap: '24px', paddingBottom: '26px', borderBottom: `1px solid ${COLORS.divider}`,
+    });
 
-    const left = el('div', { display: 'flex', alignItems: 'flex-start', gap: '18px', minWidth: '0', flex: '1 1 auto' });
+    const left = el('div', { display: 'flex', alignItems: 'flex-start', gap: '16px', minWidth: '0', flex: '1 1 auto' });
 
     let avatar;
     if (opts.logoDataUrl) {
         avatar = el('img', {
-            width: '58px', height: '58px', borderRadius: '10px', border: `1px solid ${COLORS.text}`,
+            width: '50px', height: '50px', borderRadius: '12px', border: `1px solid ${COLORS.divider}`,
             objectFit: 'cover', flex: 'none', marginTop: '2px',
         }, { attrs: { src: opts.logoDataUrl } });
     } else {
         avatar = el('div', {
-            width: '58px', height: '58px', borderRadius: '10px', border: `1px solid ${COLORS.text}`,
-            background: COLORS.accentBg, color: COLORS.accent, display: 'flex', alignItems: 'center',
-            justifyContent: 'center', fontFamily: FONT_SERIF, fontWeight: '500', fontSize: '19px',
-            flex: 'none', marginTop: '2px',
+            width: '50px', height: '50px', borderRadius: '12px',
+            background: COLORS.text, color: '#FFFFFF', display: 'flex', alignItems: 'center',
+            justifyContent: 'center', fontFamily: FONT_SANS, fontWeight: '700', fontSize: '17px',
+            letterSpacing: '-0.02em', flex: 'none', marginTop: '2px',
         }, { text: initialsFor(shop.shop_name) });
     }
     left.appendChild(avatar);
@@ -419,15 +465,16 @@ function buildHeader(receipt, shop, opts, lang, dict) {
     const info = el('div', { minWidth: '0', flex: '1 1 auto' });
     const shopName = shop.shop_name || dict.unnamedStore;
     info.appendChild(el('h1', {
-        fontFamily: FONT_SERIF, fontWeight: '600', fontSize: titleFontSizeFor(shopName), letterSpacing: '-0.01em',
-        margin: '0 0 10px', lineHeight: '1.15', overflowWrap: 'break-word',
+        fontFamily: FONT_SANS, fontWeight: '700', fontSize: titleFontSizeFor(shopName),
+        letterSpacing: '-0.025em', margin: '0 0 6px', lineHeight: '1.15',
+        color: COLORS.text, overflowWrap: 'break-word',
     }, { text: shopName }));
 
     const countryName = typeof window.countryName === 'function' ? window.countryName(shop.country, lang) : shop.country;
     const locationLine = [shop.address, countryName].filter(Boolean).join(', ');
     if (locationLine) {
         info.appendChild(el('p', {
-            margin: '0 0 4px', fontSize: '13.5px', color: COLORS.secondary, lineHeight: '1.5', overflowWrap: 'break-word',
+            margin: '0 0 3px', fontSize: '12.5px', color: COLORS.secondary, lineHeight: '1.5', overflowWrap: 'break-word',
         }, { text: locationLine }));
     }
 
@@ -441,8 +488,8 @@ function buildHeader(receipt, shop, opts, lang, dict) {
     }
     if (shopContactParts.length) {
         info.appendChild(el('p', {
-            margin: '0 0 4px', fontSize: '12.5px', color: COLORS.secondary, lineHeight: '1.45', overflowWrap: 'break-word',
-        }, { text: shopContactParts.join('   ·   ') }));
+            margin: '0 0 3px', fontSize: '12.5px', color: COLORS.secondary, lineHeight: '1.5', overflowWrap: 'break-word',
+        }, { text: shopContactParts.join('  ·  ') }));
     }
 
     const idLine = [];
@@ -450,20 +497,22 @@ function buildHeader(receipt, shop, opts, lang, dict) {
     if (receipt.pos_serial) idLine.push(`${dict.regSn} ${receipt.pos_serial}`);
     if (idLine.length) {
         info.appendChild(el('p', {
-            margin: '10px 0 0', fontFamily: FONT_MONO, fontSize: '11px', color: COLORS.muted,
-            letterSpacing: '0.02em', overflowWrap: 'break-word', lineHeight: '1.6',
-        }, { text: idLine.join('   ·   ') }));
+            margin: '7px 0 0', fontFamily: FONT_MONO, fontSize: '11px', color: '#717684',
+            letterSpacing: '0.01em', overflowWrap: 'break-word', lineHeight: '1.5',
+        }, { text: idLine.join('  ·  ') }));
     }
     left.appendChild(info);
     wrap.appendChild(left);
 
     const right = el('div', { textAlign: 'right', flex: 'none', minWidth: '0' });
     right.appendChild(el('div', {
-        fontFamily: FONT_MONO, fontSize: '10px', letterSpacing: '0.14em', color: COLORS.muted, textTransform: 'uppercase',
+        fontFamily: FONT_MONO, fontSize: '10px', fontWeight: '500', letterSpacing: '0.12em',
+        color: COLORS.muted, textTransform: 'uppercase',
     }, { text: dict.receipt }));
     const serial = receipt.receipt_number ? `RCP-${receipt.receipt_number}` : `RCP-${String(receipt.id || '').slice(0, 8).toUpperCase()}`;
     right.appendChild(el('div', {
-        fontFamily: FONT_MONO, fontSize: '22px', fontWeight: '500', marginTop: '8px', color: COLORS.text,
+        fontFamily: FONT_MONO, fontSize: '20px', fontWeight: '600', letterSpacing: '-0.02em',
+        marginTop: '6px', color: COLORS.text, fontVariantNumeric: 'tabular-nums',
         overflowWrap: 'break-word', maxWidth: '220px',
     }, { text: serial }));
     wrap.appendChild(right);
@@ -472,13 +521,17 @@ function buildHeader(receipt, shop, opts, lang, dict) {
 }
 
 function metaCol(label, value, opts = {}) {
-    const col = el('div', { padding: opts.padding || '0 20px', minWidth: '0', ...(opts.border ? { borderLeft: `1px solid ${COLORS.divider}` } : {}) });
+    const col = el('div', {
+        padding: opts.padding || '18px 20px', minWidth: '0',
+        ...(opts.border ? { borderLeft: `1px solid ${COLORS.divider}` } : {}),
+    });
     col.appendChild(el('div', {
-        fontFamily: FONT_MONO, fontSize: '10px', letterSpacing: '0.12em', textTransform: 'uppercase',
-        color: COLORS.muted, marginBottom: '7px',
+        fontFamily: FONT_MONO, fontSize: '10px', fontWeight: '500', letterSpacing: '0.1em',
+        textTransform: 'uppercase', color: COLORS.muted, marginBottom: '6px',
     }, { text: label }));
     col.appendChild(el('div', {
-        fontSize: '14.5px', fontWeight: '500', overflowWrap: 'break-word', minWidth: '0',
+        fontSize: '13.5px', fontWeight: '500', color: '#111827',
+        fontVariantNumeric: 'tabular-nums', overflowWrap: 'break-word', minWidth: '0',
     }, { text: value }));
     return col;
 }
@@ -487,46 +540,56 @@ function buildTopBlock(receipt, shop, opts, lang, dict) {
     const block = atomic(el('div', {}));
 
     const eyebrow = el('div', {
-        display: 'flex', alignItems: 'center', gap: '10px', fontFamily: FONT_MONO, fontSize: '11px',
-        letterSpacing: '0.14em', color: COLORS.muted, textTransform: 'uppercase', marginBottom: '40px',
+        display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+        gap: '12px', marginBottom: '26px',
     });
-    eyebrow.appendChild(el('span', { width: '6px', height: '6px', borderRadius: '50%', background: COLORS.accent, flex: 'none' }));
-    eyebrow.appendChild(el('span', {}, { text: dict.eyebrow }));
-    eyebrow.appendChild(el('span', { flex: '1', height: '1px', background: COLORS.divider }));
+    const eyebrowLeft = el('div', {
+        display: 'inline-flex', alignItems: 'center', gap: '8px',
+        fontFamily: FONT_MONO, fontSize: '10.5px', fontWeight: '500',
+        letterSpacing: '0.12em', color: '#6B7280', textTransform: 'uppercase',
+    });
+    eyebrowLeft.appendChild(el('span', {
+        width: '6px', height: '6px', borderRadius: '50%', background: COLORS.accentDot, flex: 'none',
+    }));
+    eyebrowLeft.appendChild(el('span', {}, { text: dict.eyebrow }));
+    eyebrow.appendChild(eyebrowLeft);
+    eyebrow.appendChild(buildStatusBadge(receipt, dict));
     block.appendChild(eyebrow);
 
     block.appendChild(buildHeader(receipt, shop, opts, lang, dict));
-    block.appendChild(el('div', { height: '1px', background: COLORS.divider }));
 
-    const grid = el('div', { display: 'flex', padding: '26px 0' });
-    grid.appendChild(metaCol(dict.date, formatDate(receipt.purchase_date, lang), { padding: '0 20px 0 0' }));
+    const grid = el('div', {
+        display: 'grid', gridTemplateColumns: '0.9fr 1.35fr 0.75fr',
+        borderBottom: `1px solid ${COLORS.divider}`,
+    });
+    grid.appendChild(metaCol(dict.date, formatDate(receipt.purchase_date, lang), { padding: '18px 20px 18px 0' }));
 
     const contactLines = getCustomerContactLines(receipt);
-    const customerCol = el('div', { padding: '0 20px', minWidth: '0', borderLeft: `1px solid ${COLORS.divider}` });
+    const customerCol = el('div', {
+        padding: '18px 20px', minWidth: '0', borderLeft: `1px solid ${COLORS.divider}`,
+    });
     customerCol.appendChild(el('div', {
-        fontFamily: FONT_MONO, fontSize: '10px', letterSpacing: '0.12em', textTransform: 'uppercase',
-        color: COLORS.muted, marginBottom: '7px',
+        fontFamily: FONT_MONO, fontSize: '10px', fontWeight: '500', letterSpacing: '0.1em',
+        textTransform: 'uppercase', color: COLORS.muted, marginBottom: '6px',
     }, { text: dict.customer }));
     if (contactLines.length === 0) {
         customerCol.appendChild(el('div', {
-            fontSize: '14.5px', fontWeight: '500', overflowWrap: 'break-word', minWidth: '0',
+            fontSize: '13.5px', fontWeight: '500', color: '#111827', overflowWrap: 'break-word', minWidth: '0',
         }, { text: '—' }));
     } else {
         customerCol.appendChild(el('div', {
-            fontSize: '14.5px', fontWeight: '500', overflowWrap: 'break-word', minWidth: '0',
+            fontSize: '13.5px', fontWeight: '500', color: '#111827', overflowWrap: 'break-word', minWidth: '0',
         }, { text: contactLines[0] }));
         if (contactLines[1]) {
             customerCol.appendChild(el('div', {
-                fontFamily: FONT_MONO, fontSize: '12px', fontWeight: '400', color: COLORS.secondary,
-                marginTop: '4px', overflowWrap: 'break-word', minWidth: '0',
+                fontFamily: FONT_MONO, fontSize: '11.5px', fontWeight: '400', color: '#6B7280',
+                marginTop: '3px', overflowWrap: 'break-word', minWidth: '0',
             }, { text: contactLines[1] }));
         }
     }
     grid.appendChild(customerCol);
 
-    grid.appendChild(metaCol(dict.payment, formatPayment(receipt.payment_method, dict), { border: true, padding: '0 0 0 20px' }));
-    grid.style.display = 'grid';
-    grid.style.gridTemplateColumns = '0.75fr 1.55fr 0.7fr';
+    grid.appendChild(metaCol(dict.payment, formatPayment(receipt.payment_method, dict), { border: true, padding: '18px 0 18px 20px' }));
     block.appendChild(grid);
 
     return block;
@@ -539,98 +602,117 @@ function tableHeaderRow(dict) {
     const tr = el('tr', {});
     cols.forEach(([label, align, isItem]) => {
         tr.appendChild(el('th', {
-            width: isItem ? '36%' : undefined, textAlign: align, fontFamily: FONT_MONO, fontSize: '10px',
-            letterSpacing: '0.12em', textTransform: 'uppercase', color: COLORS.muted, fontWeight: '500',
-            padding: isItem ? '0 0 14px' : '0 0 14px 8px', whiteSpace: 'nowrap', borderBottom: `1px solid ${COLORS.text}`,
+            width: isItem ? '42%' : undefined, textAlign: align, fontFamily: FONT_MONO, fontSize: '10px',
+            letterSpacing: '0.1em', textTransform: 'uppercase', color: '#6B7280', fontWeight: '500',
+            padding: isItem ? '0 0 11px' : '0 0 11px 10px', whiteSpace: 'nowrap', borderBottom: `1px solid ${COLORS.text}`,
         }, { text: label }));
     });
     return tr;
 }
 
 function itemRow(item, isLast, moneyFn, dict) {
-    const borderColor = isLast ? COLORS.text : COLORS.divider;
+    const borderColor = isLast ? COLORS.text : COLORS.dividerLight;
     const tr = atomic(el('tr', {}));
 
-    const nameCell = el('td', { padding: '22px 0', borderBottom: `1px solid ${borderColor}`, verticalAlign: 'top', maxWidth: '0', width: '36%' });
+    const nameCell = el('td', {
+        padding: '16px 0', borderBottom: `1px solid ${borderColor}`, verticalAlign: 'top',
+        maxWidth: '0', width: '42%',
+    });
     const isService = item.item_kind === 'service';
     const titleWrap = el('div', {
-        fontWeight: '600', fontSize: '15.5px', marginBottom: '5px', overflowWrap: 'break-word', minWidth: '0',
+        fontWeight: '600', fontSize: '14.5px', color: COLORS.text,
+        lineHeight: '1.35', overflowWrap: 'break-word', minWidth: '0',
     });
     titleWrap.appendChild(document.createTextNode(item.item_name || '—'));
     if (isService) {
         titleWrap.appendChild(el('span', {
             display: 'inline-block',
             marginLeft: '7px',
-            padding: '2px 7px',
+            padding: '2px 6px',
             borderRadius: '4px',
-            background: '#f3e8ff',
-            color: '#6d28d9',
+            background: '#F3F4F6',
+            border: `1px solid ${COLORS.divider}`,
+            color: '#374151',
             fontFamily: FONT_MONO,
             fontSize: '9.5px',
-            fontWeight: '700',
-            letterSpacing: '0.05em',
+            fontWeight: '600',
+            letterSpacing: '0.06em',
             verticalAlign: 'middle',
             whiteSpace: 'nowrap',
         }, { text: dict.serviceBadge }));
     }
     nameCell.appendChild(titleWrap);
+
     const serialStr = typeof item.serial_number === 'string' ? item.serial_number.trim() : '';
-    if (serialStr) {
-        const snDiv = el('div', {
-            fontSize: '11.5px',
-            fontFamily: FONT_MONO,
-            color: COLORS.secondary,
-            marginBottom: '3px',
-            overflowWrap: 'break-word',
-        });
-        snDiv.appendChild(el('span', { color: COLORS.muted }, { text: 'IMEI / S/N: ' }));
-        snDiv.appendChild(document.createTextNode(serialStr));
-        nameCell.appendChild(snDiv);
-    }
     const wDays = Math.trunc(Number(item.warranty_days ?? item.warrantyDays ?? 0) || 0);
     const wMonths = Math.trunc(Number(item.warranty_months ?? item.warrantyMonths ?? 0) || 0);
-    if (wDays > 0 || wMonths > 0) {
-        const warrantyDiv = el('div', { fontSize: '12px', color: COLORS.secondary, overflowWrap: 'break-word' });
-        warrantyDiv.appendChild(el('span', { color: COLORS.muted }, { text: isService ? dict.workWarrantyPrefix : dict.warrantyPrefix }));
-        const wLabel = wDays > 0 ? dict.day(wDays) : dict.month(wMonths);
-        warrantyDiv.appendChild(document.createTextNode(wLabel));
-        nameCell.appendChild(warrantyDiv);
+    if (serialStr || wDays > 0 || wMonths > 0) {
+        const chips = el('div', {
+            display: 'flex', flexWrap: 'wrap', gap: '6px', marginTop: '7px',
+        });
+        if (serialStr) {
+            const snChip = el('span', {
+                display: 'inline-flex', alignItems: 'center', gap: '5px',
+                padding: '3px 7px', borderRadius: '5px', background: COLORS.rowBg,
+                border: `1px solid ${COLORS.divider}`, fontFamily: FONT_MONO,
+                fontSize: '11px', fontWeight: '500', color: '#374151',
+                overflowWrap: 'break-word', maxWidth: '100%',
+            });
+            snChip.appendChild(el('span', { color: COLORS.muted, fontWeight: '400' }, { text: 'S/N' }));
+            snChip.appendChild(document.createTextNode(serialStr));
+            chips.appendChild(snChip);
+        }
+        if (wDays > 0 || wMonths > 0) {
+            const wLabel = wDays > 0 ? dict.day(wDays) : dict.month(wMonths);
+            const wChip = el('span', {
+                display: 'inline-flex', alignItems: 'center', padding: '3px 7px',
+                borderRadius: '5px', background: COLORS.warrantyBg,
+                border: `1px solid ${COLORS.warrantyBorder}`, fontFamily: FONT_MONO,
+                fontSize: '11px', fontWeight: '500', color: COLORS.warrantyText,
+            }, { text: `${isService ? dict.workWarrantyPrefix : dict.warrantyPrefix}${wLabel}` });
+            chips.appendChild(wChip);
+        }
+        nameCell.appendChild(chips);
     }
     tr.appendChild(nameCell);
 
     const numCell = (text, opts = {}) => el('td', {
-        padding: '22px 0', borderBottom: `1px solid ${borderColor}`, verticalAlign: 'top', textAlign: 'right',
-        whiteSpace: 'nowrap', fontFamily: FONT_MONO, fontSize: '14px', ...opts,
+        padding: '16px 0 16px 10px', borderBottom: `1px solid ${borderColor}`, verticalAlign: 'top',
+        textAlign: 'right', whiteSpace: 'nowrap', fontFamily: FONT_MONO, fontSize: '13.5px',
+        fontWeight: '500', fontVariantNumeric: 'tabular-nums', color: '#111827', ...opts,
     }, { text });
 
     tr.appendChild(numCell(String(item.qty ?? '—')));
     tr.appendChild(numCell(moneyFn(item.unit_price)));
 
     const discountPct = deriveDiscountPct(item);
-    const discountCell = el('td', { padding: '22px 0', borderBottom: `1px solid ${borderColor}`, verticalAlign: 'top', textAlign: 'right', whiteSpace: 'nowrap' });
+    const discountCell = el('td', {
+        padding: '16px 0 16px 10px', borderBottom: `1px solid ${borderColor}`, verticalAlign: 'top',
+        textAlign: 'right', whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums',
+    });
     if (discountPct > 0) {
         discountCell.appendChild(el('span', {
-            display: 'inline-block', fontFamily: FONT_MONO, fontSize: '11px', fontWeight: '500',
-            color: COLORS.discountText, background: COLORS.discountBg, borderRadius: '4px', padding: '3px 8px',
+            display: 'inline-block', fontFamily: FONT_MONO, fontSize: '11px', fontWeight: '600',
+            color: COLORS.discountText, background: COLORS.discountBg, borderRadius: '4px', padding: '2px 6px',
             whiteSpace: 'nowrap',
         }, { text: `−${Math.round(discountPct)}%` }));
     } else {
         discountCell.textContent = '—';
-        discountCell.style.color = COLORS.muted;
+        discountCell.style.color = '#9CA3AF';
         discountCell.style.fontFamily = FONT_MONO;
-        discountCell.style.fontSize = '14px';
+        discountCell.style.fontSize = '13.5px';
     }
     tr.appendChild(discountCell);
 
     const vatRate = item.vat_rate;
-    tr.appendChild(numCell(vatRate !== undefined && vatRate !== null ? `${Number(vatRate)}%` : '—'));
-    tr.appendChild(numCell(moneyFn(item.gross_total), { fontSize: '14.5px', fontWeight: '600' }));
+    tr.appendChild(numCell(vatRate !== undefined && vatRate !== null ? `${Number(vatRate)}%` : '—', { color: '#6B7280' }));
+    tr.appendChild(numCell(moneyFn(item.gross_total), { fontWeight: '600', color: COLORS.text }));
 
     return tr;
 }
 
 function buildItemsTable(items, moneyFn, dict) {
-    const table = el('table', { width: '100%', borderCollapse: 'collapse', marginTop: '6px' });
+    const table = el('table', { width: '100%', borderCollapse: 'collapse', marginTop: '24px' });
     // Marked atomic so a page break can never land inside the header row
     // itself — receipt-generator.js separately crops this band out to
     // repeat it atop continuation pages, and relies on it staying intact.
@@ -646,13 +728,19 @@ function buildItemsTable(items, moneyFn, dict) {
 }
 
 function buildTotalsBlock(receipt, items, moneyFn, dict) {
-    const block = atomic(el('div', { display: 'flex', justifyContent: 'flex-end', marginTop: '28px' }));
-    const box = el('div', { width: '320px', background: COLORS.rowBg, padding: '18px 22px', display: 'flex', flexDirection: 'column' });
+    const block = atomic(el('div', { display: 'flex', justifyContent: 'flex-end', marginTop: '22px' }));
+    const box = el('div', { width: '310px', display: 'flex', flexDirection: 'column' });
 
     const row = (label, value, style = {}) => {
-        const r = el('div', { display: 'flex', justifyContent: 'space-between', gap: '12px', fontSize: '13px', padding: '6px 0', color: COLORS.secondary, ...style });
+        const r = el('div', {
+            display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: '12px',
+            fontSize: '13px', padding: '5.5px 0', color: COLORS.secondary, ...style,
+        });
         r.appendChild(el('span', {}, { text: label }));
-        r.appendChild(el('span', {}, { text: value }));
+        r.appendChild(el('span', {
+            fontFamily: FONT_MONO, fontSize: '13.5px', fontWeight: '500',
+            fontVariantNumeric: 'tabular-nums', color: style.color || '#111827',
+        }, { text: value }));
         return r;
     };
 
@@ -675,7 +763,7 @@ function buildTotalsBlock(receipt, items, moneyFn, dict) {
 
     if (totalNetDiscount > 0.005) {
         box.appendChild(row(dict.subtotal, moneyFn(netTotal + totalNetDiscount)));
-        box.appendChild(row(dict.discount, `−${moneyFn(totalNetDiscount)}`, { color: COLORS.discountText, fontWeight: '500' }));
+        box.appendChild(row(dict.discount, `−${moneyFn(totalNetDiscount)}`, { color: COLORS.discountText }));
     }
     box.appendChild(row(dict.netAmount, moneyFn(netTotal)));
 
@@ -686,14 +774,15 @@ function buildTotalsBlock(receipt, items, moneyFn, dict) {
     box.appendChild(vatRow);
 
     const grossRow = el('div', {
-        display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: '12px', marginTop: '12px',
-        paddingTop: '16px', borderTop: `1px solid ${COLORS.text}`,
+        display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: '12px',
+        marginTop: '8px', paddingTop: '12px', borderTop: `1px solid ${COLORS.text}`,
     });
     grossRow.appendChild(el('span', {
-        fontFamily: FONT_MONO, fontSize: '11px', letterSpacing: '0.1em', textTransform: 'uppercase', color: COLORS.text,
+        fontFamily: FONT_SANS, fontSize: '13px', fontWeight: '600', color: COLORS.text,
     }, { text: dict.grossTotal }));
     grossRow.appendChild(el('span', {
-        fontFamily: FONT_SERIF, fontWeight: '600', fontSize: '29px', color: COLORS.text, overflowWrap: 'break-word', textAlign: 'right',
+        fontFamily: FONT_SANS, fontWeight: '700', fontSize: '24px', letterSpacing: '-0.03em',
+        fontVariantNumeric: 'tabular-nums', color: COLORS.text, overflowWrap: 'break-word', textAlign: 'right',
     }, { text: moneyFn(grossTotal) }));
     box.appendChild(grossRow);
 
@@ -703,7 +792,7 @@ function buildTotalsBlock(receipt, items, moneyFn, dict) {
     wrapper.appendChild(block);
     if (totalGrossDiscount > 0.005) {
         wrapper.appendChild(el('div', {
-            marginTop: '10px', textAlign: 'right', fontSize: '11.5px', color: COLORS.accent,
+            marginTop: '8px', textAlign: 'right', fontSize: '11.5px', fontWeight: '500', color: COLORS.accent,
         }, { text: dict.saved(moneyFn(totalGrossDiscount)) }));
     }
     return wrapper;
@@ -711,65 +800,43 @@ function buildTotalsBlock(receipt, items, moneyFn, dict) {
 
 function buildVerifyBlock(receipt, qrDataUrl, dict) {
     const block = atomic(el('div', {
-        marginTop: '48px', padding: '24px', background: COLORS.rowBg, display: 'flex',
-        alignItems: 'center', justifyContent: 'space-between', gap: '24px', flexWrap: 'wrap',
+        marginTop: '30px', padding: '18px 20px', borderRadius: '12px',
+        background: COLORS.rowBg, border: `1px solid ${COLORS.divider}`,
+        display: 'flex', alignItems: 'center', gap: '18px',
     }));
 
-    const left = el('div', { display: 'flex', alignItems: 'center', gap: '18px', minWidth: '0' });
     if (qrDataUrl) {
-        left.appendChild(el('img', {
-            width: '112px', height: '112px', border: `1px solid ${COLORS.divider}`, borderRadius: '4px',
-            padding: '4px', flex: 'none', boxSizing: 'border-box',
+        block.appendChild(el('img', {
+            width: '84px', height: '84px', border: `1px solid ${COLORS.divider}`, borderRadius: '8px',
+            padding: '4px', background: '#FFFFFF', flex: 'none', boxSizing: 'border-box',
         }, { attrs: { src: qrDataUrl } }));
     }
-    const textCol = el('div', { minWidth: '0' });
-    textCol.appendChild(el('h4', { margin: '0 0 5px', fontSize: '13.5px', fontWeight: '600' }, { text: dict.scanToVerify }));
-    textCol.appendChild(el('p', {
-        margin: '0', fontSize: '11.5px', color: COLORS.secondary, lineHeight: '1.5', maxWidth: '230px', overflowWrap: 'break-word',
+
+    const sigCol = el('div', { flex: '1 1 auto', minWidth: '0' });
+    sigCol.appendChild(el('div', {
+        margin: '0 0 4px', fontSize: '13px', fontWeight: '600', color: COLORS.text,
+    }, { text: dict.scanToVerify }));
+    sigCol.appendChild(el('div', {
+        margin: '0 0 10px', fontSize: '11.5px', color: '#6B7280', lineHeight: '1.45', overflowWrap: 'break-word',
     }, { text: dict.scanDesc }));
-    textCol.appendChild(el('div', {
-        marginTop: '8px', fontFamily: FONT_MONO, fontSize: '10.5px', color: COLORS.muted, letterSpacing: '0.06em', overflowWrap: 'break-word',
-    }, { text: formatFiscalHashChip(receipt.fiscal_hash, dict.pending) }));
-    left.appendChild(textCol);
-    block.appendChild(left);
 
-    const ns = 'http://www.w3.org/2000/svg';
-    const svg = document.createElementNS(ns, 'svg');
-    svg.setAttribute('viewBox', '0 0 120 120');
-    Object.assign(svg.style, { width: '100px', height: '100px', display: 'block', flex: 'none' });
+    const pills = el('div', { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px' });
+    const sigPill = el('span', {
+        display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '4px 9px',
+        borderRadius: '6px', background: '#FFFFFF', border: '1px solid #D1D5DB',
+        fontFamily: FONT_MONO, fontSize: '11px', fontWeight: '500', color: '#111827',
+    });
+    sigPill.appendChild(el('span', { color: COLORS.accent, fontWeight: '600' }, { text: 'Ed25519' }));
+    sigPill.appendChild(document.createTextNode(formatFiscalHashChip(receipt.fiscal_hash, dict.pending)));
+    pills.appendChild(sigPill);
 
-    const ringId = `ringPath-${Math.random().toString(36).slice(2, 9)}`;
-    const defs = document.createElementNS(ns, 'defs');
-    const path = document.createElementNS(ns, 'path');
-    path.setAttribute('id', ringId);
-    path.setAttribute('d', 'M 60,60 m -46,0 a 46,46 0 1,1 92,0 a 46,46 0 1,1 -92,0');
-    defs.appendChild(path);
-    svg.appendChild(defs);
-
-    const mk = (tag, attrs) => {
-        const n = document.createElementNS(ns, tag);
-        for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v);
-        return n;
-    };
-    svg.appendChild(mk('circle', { cx: '60', cy: '60', r: '34', fill: COLORS.accentBg }));
-    svg.appendChild(mk('circle', { cx: '60', cy: '60', r: '46', fill: 'none', stroke: COLORS.accent, 'stroke-width': '1', opacity: '0.35' }));
-    svg.appendChild(mk('circle', { cx: '60', cy: '60', r: '40', fill: 'none', stroke: COLORS.accent, 'stroke-width': '1', opacity: '0.35' }));
-
-    const text = document.createElementNS(ns, 'text');
-    Object.assign(text.style, { fontFamily: FONT_MONO, fontSize: '6.6px', letterSpacing: '0.15em', fill: COLORS.accent, textTransform: 'uppercase' });
-    const textPath = document.createElementNS(ns, 'textPath');
-    textPath.setAttributeNS('http://www.w3.org/1999/xlink', 'href', `#${ringId}`);
-    textPath.setAttribute('href', `#${ringId}`);
-    textPath.setAttribute('startOffset', '0%');
-    textPath.textContent = 'ED25519 SIGNED · VERIFIED · ED25519 SIGNED · VERIFIED · ';
-    text.appendChild(textPath);
-    svg.appendChild(text);
-
-    svg.appendChild(mk('path', { d: 'M46 61 L56 71 L76 49', stroke: COLORS.accent, fill: 'none', 'stroke-width': '2.4', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }));
-
-    const svgWrap = el('div', { position: 'relative', width: '100px', height: '100px', flex: 'none' });
-    svgWrap.appendChild(svg);
-    block.appendChild(svgWrap);
+    if (receipt.short_code) {
+        pills.appendChild(el('span', {
+            fontFamily: FONT_MONO, fontSize: '11px', fontWeight: '500', color: COLORS.secondary,
+        }, { text: `valuon.online/r/${receipt.short_code}` }));
+    }
+    sigCol.appendChild(pills);
+    block.appendChild(sigCol);
 
     return block;
 }
@@ -778,10 +845,10 @@ function buildWarrantyTermsBlock(terms, dict) {
     const clean = typeof terms === 'string' ? terms.trim() : '';
     if (!clean) return null;
     const block = atomic(el('div', {
-        marginTop: '24px',
+        marginTop: '22px',
         padding: '14px 18px',
         borderRadius: '10px',
-        background: '#f8fafc',
+        background: COLORS.rowBg,
         border: `1px solid ${COLORS.divider}`,
         fontSize: '11.5px',
         lineHeight: '1.55',
@@ -790,7 +857,7 @@ function buildWarrantyTermsBlock(terms, dict) {
     const heading = el('div', {
         fontFamily: FONT_MONO,
         fontSize: '9.5px',
-        fontWeight: '700',
+        fontWeight: '600',
         letterSpacing: '0.1em',
         textTransform: 'uppercase',
         color: COLORS.muted,
@@ -804,17 +871,14 @@ function buildWarrantyTermsBlock(terms, dict) {
 
 function buildFooter(dict) {
     const block = atomic(el('div', {
-        marginTop: '36px', paddingTop: '20px', borderTop: `1px solid ${COLORS.divider}`, textAlign: 'center',
-        fontSize: '10.5px', color: COLORS.muted, lineHeight: '1.6',
+        marginTop: '22px', paddingTop: '14px', borderTop: `1px solid ${COLORS.dividerLight}`,
+        display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '16px', flexWrap: 'wrap',
+        fontSize: '11px', color: COLORS.muted, lineHeight: '1.5',
     }));
-    const strong = el('strong', {
-        color: COLORS.secondary, fontFamily: FONT_MONO, fontSize: '10px', letterSpacing: '0.1em',
-    }, { text: dict.footerTitle });
-    block.appendChild(strong);
-    block.appendChild(document.createElement('br'));
-    block.appendChild(document.createTextNode(dict.footerLine1));
-    block.appendChild(document.createElement('br'));
-    block.appendChild(document.createTextNode(dict.footerLine2));
+    block.appendChild(el('span', {
+        color: '#374151', fontFamily: FONT_SANS, fontWeight: '600', fontSize: '11px',
+    }, { text: dict.footerTitle }));
+    block.appendChild(el('span', {}, { text: dict.footerLine2 }));
     return block;
 }
 
@@ -836,26 +900,19 @@ export function buildReceiptCard(receipt, shop, opts = {}) {
 
     const card = el('div', {
         position: 'fixed', top: '0', left: '-10000px', width: `${CARD_WIDTH}px`, boxSizing: 'border-box',
-        background: COLORS.cardBg, padding: '64px 68px 52px', overflow: 'hidden', color: COLORS.text,
+        background: COLORS.cardBg, padding: '0', overflow: 'hidden', color: COLORS.text,
         fontFamily: FONT_SANS, zIndex: '-1',
     }, { attrs: { id: `valuon-receipt-card-${Math.random().toString(36).slice(2, 8)}` } });
 
-    card.appendChild(crosshair('top', 'left'));
-    card.appendChild(crosshair('top', 'right'));
-    card.appendChild(crosshair('bottom', 'left'));
-    card.appendChild(crosshair('bottom', 'right'));
+    card.appendChild(el('div', {
+        height: '4px', width: '100%',
+        background: `linear-gradient(90deg, ${COLORS.text} 0%, ${COLORS.text} 72%, ${COLORS.accentDot} 100%)`,
+    }));
 
-    const watermark = el('div', {
-        position: 'absolute', inset: '0', zIndex: '0', display: 'flex', alignItems: 'center',
-        justifyContent: 'center', pointerEvents: 'none', overflow: 'hidden',
+    const content = el('div', {
+        position: 'relative', zIndex: '1', display: 'flex', flexDirection: 'column',
+        padding: '44px 48px 40px',
     });
-    watermark.appendChild(el('span', {
-        fontFamily: FONT_MONO, fontSize: '13px', letterSpacing: '0.5em', color: COLORS.text, opacity: '0.025',
-        whiteSpace: 'nowrap', transform: 'rotate(-32deg)',
-    }, { text: 'VALUON · SIGNED & VERIFIED   VALUON · SIGNED & VERIFIED   VALUON · SIGNED & VERIFIED' }));
-    card.appendChild(watermark);
-
-    const content = el('div', { position: 'relative', zIndex: '1', display: 'flex', flexDirection: 'column' });
     content.appendChild(buildTopBlock(receipt, safeShop, opts, lang, dict));
     content.appendChild(buildItemsTable(items, moneyFn, dict));
     content.appendChild(buildTotalsBlock(receipt, items, moneyFn, dict));
