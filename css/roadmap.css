@@ -290,7 +290,7 @@
 }
 
 .contact-pill:hover {
-    border-color: var(--primary);
+    border-color: var(--border-strong);
     transform: translateY(-1px);
 }
 
@@ -298,8 +298,9 @@
     width: 32px;
     height: 32px;
     border-radius: 9px;
-    background: rgba(59, 130, 246, 0.12);
-    color: var(--primary);
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    color: var(--text-main);
     display: inline-flex;
     align-items: center;
     justify-content: center;

@@ -35,14 +35,14 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800&family=Manrope:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
     <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800&family=Manrope:wght@400;500;600;700;800&display=swap"></noscript>
-    <link rel="stylesheet" href="/css/icons-subset.css?v=202612252135" media="print" onload="this.media='all'">
-    <noscript><link rel="stylesheet" href="/css/icons-subset.css?v=202612252135"></noscript>
+    <link rel="stylesheet" href="/css/icons-subset.css?v=202612252200" media="print" onload="this.media='all'">
+    <noscript><link rel="stylesheet" href="/css/icons-subset.css?v=202612252200"></noscript>
     <link rel="icon" href="/favicon.ico?v=2" sizes="any">
     <link rel="icon" type="image/png" sizes="48x48" href="/assets/icons/favicon-48.png?v=2">
     <link rel="icon" type="image/png" sizes="192x192" href="/assets/icons/icon-192.png?v=2">
-    <link rel="stylesheet" href="/css/style.css?v=202612252135">
+    <link rel="stylesheet" href="/css/style.css?v=202612252200">
 
-    <script src="/js/i18n.js?v=202612252135" data-i18n-ns="repair-shops"></script>
+    <script src="/js/i18n.js?v=202612252200" data-i18n-ns="repair-shops"></script>
     <script>
         (function () {
             try {
@@ -124,24 +124,25 @@
         .rs-brand-wrap {
             display: inline-flex;
             align-items: center;
-            gap: 0.6rem;
+            gap: 0.65rem;
         }
         .rs-brand-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.65rem;
             font-family: var(--font-main);
-            letter-spacing: 0;
-            font-size: 0.72rem;
-            font-weight: 700;
-            padding: 0.18rem 0.58rem;
-            border-radius: 999px;
-            background: rgba(59, 130, 246, 0.12);
-            border: 1px solid rgba(59, 130, 246, 0.22);
-            color: var(--primary);
+            letter-spacing: -0.01em;
+            font-size: 0.84rem;
+            font-weight: 500;
+            color: var(--text-muted);
             white-space: nowrap;
         }
-        [data-theme="dark"] .rs-brand-pill {
-            background: rgba(96, 165, 250, 0.14);
-            border-color: rgba(96, 165, 250, 0.28);
-            color: #93c5fd;
+        .rs-brand-pill::before {
+            content: '';
+            width: 1px;
+            height: 14px;
+            background: var(--border-strong);
+            flex-shrink: 0;
         }
         @media (max-width: 480px) {
             .rs-brand-pill { display: none; }
@@ -160,25 +161,6 @@
                 min-height: auto;
                 padding: 118px 0 72px;
             }
-        }
-        .rs-hero-kicker {
-            display: inline-flex;
-            align-items: center;
-            gap: 0.45rem;
-            padding: 0.34rem 0.85rem;
-            margin-bottom: 18px;
-            border-radius: 999px;
-            font-size: 0.78rem;
-            font-weight: 700;
-            letter-spacing: 0.02em;
-            color: var(--primary);
-            background: rgba(59, 130, 246, 0.1);
-            border: 1px solid rgba(59, 130, 246, 0.22);
-        }
-        [data-theme="dark"] .rs-hero-kicker {
-            color: #93c5fd;
-            background: rgba(96, 165, 250, 0.14);
-            border-color: rgba(96, 165, 250, 0.26);
         }
         .rs-micro-proof {
             display: flex;
@@ -204,88 +186,64 @@
             position: relative;
             overflow: hidden;
             width: 100%;
-            max-width: 440px;
+            max-width: 460px;
             background: var(--card-bg);
-            border: 1px solid rgba(16, 185, 129, 0.32);
-            border-radius: 22px;
-            padding: 24px;
-            box-shadow: 0 24px 56px -20px rgba(0, 0, 0, 0.24), 0 0 0 1px rgba(16, 185, 129, 0.08);
-            transition: border-color 0.32s ease, box-shadow 0.32s ease, transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
-            animation: rsFloatCard 6s ease-in-out infinite;
-        }
-        .rs-sample-card::before {
-            content: '';
-            position: absolute;
-            inset: 0;
-            background: linear-gradient(115deg, transparent 30%, rgba(255, 255, 255, 0.08) 50%, transparent 70%);
-            transform: translateX(-120%);
-            pointer-events: none;
-            transition: transform 0.75s cubic-bezier(0.22, 1, 0.36, 1);
-        }
-        .rs-sample-card:hover {
-            transform: translateY(-4px);
-            animation-play-state: paused;
-        }
-        .rs-sample-card:hover::before {
-            transform: translateX(120%);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: 22px 24px 20px;
+            box-shadow: var(--surface-specular), 0 20px 44px -20px rgba(15, 23, 42, 0.16);
+            transition: border-color 0.24s ease, box-shadow 0.24s ease;
         }
         [data-theme="dark"] .rs-sample-card {
-            background: rgba(17, 17, 17, 0.94);
-            box-shadow: 0 28px 64px -20px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(16, 185, 129, 0.16);
+            background: var(--card-bg);
+            box-shadow: var(--surface-specular), 0 24px 54px -20px rgba(0, 0, 0, 0.65);
         }
         .rs-sample-card.is-voided {
-            border-color: rgba(239, 68, 68, 0.48);
-            box-shadow: 0 24px 56px -20px rgba(239, 68, 68, 0.28), 0 0 0 1px rgba(239, 68, 68, 0.16);
+            border-color: rgba(239, 68, 68, 0.42);
         }
         .rs-sample-card.is-flipping {
-            animation: rsCardFlipPulse 0.38s cubic-bezier(0.22, 1, 0.36, 1);
-        }
-        @keyframes rsFloatCard {
-            0%, 100% { transform: translateY(0); }
-            50% { transform: translateY(-5px); }
+            animation: rsCardFlipPulse 0.3s cubic-bezier(0.22, 1, 0.36, 1);
         }
         @keyframes rsCardFlipPulse {
             0% { transform: scale(1); }
-            35% { transform: scale(0.985) translateY(2px); }
-            100% { transform: scale(1) translateY(0); }
-        }
-        /* Semantic Hero aurora shift when previewing VOIDED state */
-        .rs-hero-section.is-void-preview .hero-orb.is-orb-3 {
-            background: radial-gradient(circle, rgba(239, 68, 68, 0.34), transparent 68%) !important;
-        }
-        .rs-hero-section .hero-orb.is-orb-3 {
-            transition: background 0.55s ease;
+            35% { transform: scale(0.99); }
+            100% { transform: scale(1); }
         }
         .rs-sample-top {
             display: flex;
             align-items: center;
             justify-content: space-between;
             gap: 12px;
+            padding-bottom: 16px;
+            border-bottom: 1px solid var(--border);
             margin-bottom: 16px;
         }
         .rs-shop-brand {
             display: flex;
             align-items: center;
-            gap: 10px;
+            gap: 11px;
         }
         .rs-shop-avatar {
-            width: 40px;
-            height: 40px;
-            border-radius: 12px;
-            background: linear-gradient(135deg, #2563eb, #1e293b);
-            color: #fff;
+            width: 38px;
+            height: 38px;
+            border-radius: 10px;
+            background: var(--bg-subtle);
+            border: 1px solid var(--border);
+            color: var(--text-main);
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            font-weight: 800;
-            font-size: 0.9rem;
+            font-weight: 700;
+            font-size: 0.84rem;
+            letter-spacing: -0.02em;
             flex-shrink: 0;
         }
         .rs-shop-meta strong {
             display: block;
-            font-size: 0.98rem;
+            font-size: 0.96rem;
+            font-weight: 700;
             color: var(--text-main);
-            line-height: 1.2;
+            line-height: 1.25;
         }
         .rs-shop-meta span {
             font-size: 0.78rem;
@@ -295,50 +253,34 @@
             position: relative;
             display: inline-flex;
             align-items: center;
-            gap: 0.42rem;
-            padding: 0.34rem 0.76rem;
+            gap: 0.38rem;
+            padding: 0.28rem 0.68rem;
             border-radius: 999px;
             font-size: 0.74rem;
-            font-weight: 800;
-            letter-spacing: 0.03em;
-            background: rgba(16, 185, 129, 0.14);
+            font-weight: 600;
+            background: rgba(16, 185, 129, 0.12);
             color: #059669;
-            transition: background 0.25s ease, color 0.25s ease, transform 0.22s ease;
+            transition: background 0.2s ease, color 0.2s ease;
             white-space: nowrap;
         }
-        .rs-status-pill::before {
-            content: '';
-            width: 7px;
-            height: 7px;
-            border-radius: 50%;
-            background: currentColor;
-            box-shadow: 0 0 0 0 currentColor;
-            animation: rsLiveDot 2.1s ease-out infinite;
-            flex-shrink: 0;
-        }
         .rs-status-pill.is-pop {
-            animation: rsBadgePop 0.34s cubic-bezier(0.22, 1, 0.36, 1);
-        }
-        @keyframes rsLiveDot {
-            0% { box-shadow: 0 0 0 0 currentColor; opacity: 1; }
-            70% { box-shadow: 0 0 0 6px transparent; opacity: 0.9; }
-            100% { box-shadow: 0 0 0 0 transparent; opacity: 1; }
+            animation: rsBadgePop 0.28s cubic-bezier(0.22, 1, 0.36, 1);
         }
         @keyframes rsBadgePop {
-            0% { transform: scale(0.86); }
-            55% { transform: scale(1.07); }
+            0% { transform: scale(0.92); }
+            60% { transform: scale(1.04); }
             100% { transform: scale(1); }
         }
         [data-theme="dark"] .rs-status-pill {
-            background: rgba(16, 185, 129, 0.18);
+            background: rgba(16, 185, 129, 0.16);
             color: #34d399;
         }
         .rs-sample-card.is-voided .rs-status-pill {
-            background: rgba(239, 68, 68, 0.15);
+            background: rgba(239, 68, 68, 0.14);
             color: #dc2626;
         }
         [data-theme="dark"] .rs-sample-card.is-voided .rs-status-pill {
-            background: rgba(239, 68, 68, 0.22);
+            background: rgba(239, 68, 68, 0.2);
             color: #f87171;
         }
         .rs-void-banner-wrap {
@@ -346,7 +288,7 @@
             grid-template-rows: 0fr;
             opacity: 0;
             margin-bottom: 0;
-            transition: grid-template-rows 0.32s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.24s ease, margin-bottom 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+            transition: grid-template-rows 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease, margin-bottom 0.28s cubic-bezier(0.22, 1, 0.36, 1);
         }
         .rs-void-banner-wrap > div {
             overflow: hidden;
@@ -360,75 +302,133 @@
             display: flex;
             align-items: center;
             gap: 0.55rem;
-            padding: 0.68rem 0.85rem;
-            border-radius: 12px;
-            background: rgba(239, 68, 68, 0.11);
-            border: 1px solid rgba(239, 68, 68, 0.26);
+            padding: 0.65rem 0.85rem;
+            border-radius: 10px;
+            background: rgba(239, 68, 68, 0.09);
             color: #dc2626;
             font-size: 0.8rem;
-            font-weight: 700;
+            font-weight: 600;
         }
         [data-theme="dark"] .rs-void-banner { color: #fca5a5; }
 
         .rs-line-box {
-            padding: 15px;
-            border-radius: 14px;
-            background: rgba(148, 163, 184, 0.08);
-            border: 1px solid var(--border);
+            padding: 0;
             margin-bottom: 16px;
-        }
-        [data-theme="dark"] .rs-line-box {
-            background: rgba(255, 255, 255, 0.03);
         }
         .rs-line-row {
             display: flex;
-            align-items: flex-start;
+            align-items: baseline;
             justify-content: space-between;
             gap: 12px;
-            margin-bottom: 8px;
+            margin-bottom: 4px;
         }
         .rs-line-title {
-            font-weight: 700;
-            font-size: 0.95rem;
+            font-weight: 600;
+            font-size: 0.94rem;
             color: var(--text-main);
+            line-height: 1.35;
+        }
+        .rs-line-sub {
+            font-size: 0.78rem;
+            color: var(--text-muted);
+            margin-bottom: 14px;
         }
         .rs-sample-card.is-voided .rs-line-title,
         .rs-sample-card.is-voided .rs-line-price {
             text-decoration: line-through;
-            opacity: 0.55;
+            opacity: 0.52;
         }
         .rs-line-price {
-            font-weight: 800;
-            font-size: 1.02rem;
+            font-weight: 700;
+            font-size: 1rem;
+            font-variant-numeric: tabular-nums;
             color: var(--text-main);
             white-space: nowrap;
         }
-        .rs-imei-chip {
-            display: inline-flex;
-            align-items: center;
-            gap: 0.38rem;
-            padding: 0.24rem 0.58rem;
-            border-radius: 7px;
-            background: rgba(15, 23, 42, 0.06);
-            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-            font-size: 0.74rem;
-            color: var(--text-main);
-            margin-bottom: 9px;
+        .rs-receipt-meta {
+            display: flex;
+            flex-direction: column;
+            border-top: 1px solid var(--border);
+            padding-top: 12px;
+            gap: 8px;
         }
-        [data-theme="dark"] .rs-imei-chip {
-            background: rgba(255, 255, 255, 0.08);
+        .rs-meta-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            font-size: 0.8rem;
+        }
+        .rs-meta-label {
+            color: var(--text-muted);
+            font-weight: 500;
+        }
+        .rs-meta-val {
+            color: var(--text-main);
+            font-weight: 600;
+            text-align: right;
+            font-variant-numeric: tabular-nums;
+        }
+        .rs-meta-val.is-mono {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 0.76rem;
+            font-weight: 500;
         }
         .rs-warranty-line {
             display: flex;
             align-items: center;
-            gap: 0.45rem;
-            font-size: 0.82rem;
+            justify-content: flex-end;
+            gap: 0.35rem;
+            font-size: 0.8rem;
             font-weight: 600;
             color: #059669;
+            text-align: right;
         }
         [data-theme="dark"] .rs-warranty-line { color: #34d399; }
         .rs-sample-card.is-voided .rs-warranty-line { color: #dc2626; }
         [data-theme="dark"] .rs-sample-card.is-voided .rs-warranty-line { color: #f87171; }
+        .rs-receipt-verify-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin-top: 14px;
+            padding: 10px 12px;
+            border-radius: 12px;
+            background: var(--bg-subtle);
+        }
+        .rs-verify-sig {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+            min-width: 0;
+        }
+        .rs-verify-sig-title {
+            font-size: 0.76rem;
+            font-weight: 600;
+            color: var(--text-main);
+        }
+        .rs-verify-sig-hash {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 0.72rem;
+            color: var(--text-muted);
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .rs-mini-qr {
+            width: 38px;
+            height: 38px;
+            padding: 4px;
+            border-radius: 8px;
+            background: #ffffff;
+            color: #0f172a;
+            border: 1px solid var(--border);
+            flex-shrink: 0;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
         .rs-sample-foot {
             display: flex;
             align-items: center;
@@ -436,7 +436,7 @@
             flex-wrap: wrap;
             gap: 10px;
             padding-top: 14px;
-            border-top: 1px dashed var(--border);
+            border-top: 1px solid var(--border);
         }
         .rs-receipt-code {
             font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
@@ -447,21 +447,22 @@
             display: inline-flex;
             align-items: center;
             gap: 0.4rem;
-            padding: 0.42rem 0.82rem;
-            border-radius: 10px;
-            border: 1px solid var(--border);
-            background: rgba(148, 163, 184, 0.1);
+            padding: 0.4rem 0.78rem;
+            border-radius: 9px;
+            border: 1px solid var(--border-strong);
+            background: var(--card-bg);
             color: var(--text-main);
             font-size: 0.78rem;
-            font-weight: 700;
+            font-weight: 600;
             cursor: pointer;
-            transition: background 0.18s ease, border-color 0.18s ease, transform 0.12s ease;
+            transition: background 0.16s ease, border-color 0.16s ease, transform 0.12s ease;
         }
         .rs-state-toggle:hover {
-            border-color: var(--primary);
+            background: var(--bg-subtle);
+            border-color: var(--border-strong);
         }
         .rs-state-toggle:active {
-            transform: scale(0.97);
+            transform: scale(0.98);
         }
 
         /* 15-sec Flow */
@@ -493,38 +494,35 @@
             color: var(--text-muted);
         }
         .rs-pos-timer {
-            padding: 0.2rem 0.58rem;
-            border-radius: 999px;
-            background: rgba(16, 185, 129, 0.14);
-            color: #059669;
-            font-size: 0.74rem;
+            color: var(--text-muted);
+            font-size: 0.78rem;
+            font-weight: 500;
+            font-variant-numeric: tabular-nums;
         }
-        [data-theme="dark"] .rs-pos-timer { color: #34d399; }
         .rs-pos-field {
             display: flex;
             justify-content: space-between;
             align-items: center;
             gap: 12px;
             padding: 11px 13px;
-            border-radius: 12px;
-            background: rgba(148, 163, 184, 0.08);
-            border: 1px solid var(--border);
-            margin-bottom: 10px;
+            border-radius: 10px;
+            background: var(--bg-subtle);
+            border: 1px solid transparent;
+            margin-bottom: 8px;
             font-size: 0.86rem;
-            transition: border-color 0.28s ease, background 0.28s ease, box-shadow 0.28s ease, transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
-        }
-        [data-theme="dark"] .rs-pos-field {
-            background: rgba(255, 255, 255, 0.03);
+            opacity: 0.62;
+            transition: border-color 0.2s ease, background 0.2s ease, opacity 0.2s ease, box-shadow 0.2s ease;
         }
         .rs-pos-field.is-active {
-            border-color: rgba(59, 130, 246, 0.55);
-            background: rgba(59, 130, 246, 0.08);
-            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.12);
-            transform: translateX(3px);
+            opacity: 1;
+            background: #ffffff;
+            border-color: rgba(15, 23, 42, 0.28);
+            box-shadow: 0 2px 10px -2px rgba(15, 23, 42, 0.08);
         }
         [data-theme="dark"] .rs-pos-field.is-active {
-            background: rgba(59, 130, 246, 0.12);
-            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.16);
+            background: rgba(255, 255, 255, 0.09);
+            border-color: rgba(255, 255, 255, 0.34);
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
         }
         .rs-pos-field span { color: var(--text-muted); font-size: 0.78rem; }
         .rs-pos-field strong { color: var(--text-main); font-weight: 700; text-align: right; }
@@ -533,21 +531,6 @@
             overflow: hidden;
             width: 100%;
             margin-top: 8px;
-        }
-        .rs-pos-cta-btn.is-pulse {
-            box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.22), 0 10px 26px -6px rgba(37, 99, 235, 0.55);
-        }
-        .rs-pos-cta-btn.is-pulse::after {
-            content: '';
-            position: absolute;
-            inset: 0;
-            background: linear-gradient(110deg, transparent 25%, rgba(255, 255, 255, 0.28) 50%, transparent 75%);
-            animation: rsBtnSweep 0.9s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-            pointer-events: none;
-        }
-        @keyframes rsBtnSweep {
-            0% { transform: translateX(-110%); }
-            100% { transform: translateX(110%); }
         }
         .rs-steps-list {
             display: flex;
@@ -572,7 +555,7 @@
             right: 0;
             bottom: 0;
             height: 2px;
-            background: linear-gradient(90deg, var(--primary), #60a5fa);
+            background: var(--text-main);
             transform-origin: left center;
             transform: scaleX(0);
             opacity: 0;
@@ -632,32 +615,32 @@
             background: rgba(255, 255, 255, 0.03);
         }
         .rs-step-item.is-active {
-            background: rgba(59, 130, 246, 0.06);
-            border-color: rgba(59, 130, 246, 0.25);
+            background: var(--card-bg);
+            border-color: var(--border-strong);
         }
         [data-theme="dark"] .rs-step-item.is-active {
-            background: rgba(59, 130, 246, 0.09);
-            border-color: rgba(59, 130, 246, 0.32);
+            background: rgba(255, 255, 255, 0.05);
+            border-color: var(--border-strong);
         }
         .rs-step-num {
             width: 36px;
             height: 36px;
-            border-radius: 11px;
-            background: rgba(59, 130, 246, 0.12);
-            color: var(--primary);
-            font-weight: 800;
-            font-size: 0.92rem;
+            border-radius: 10px;
+            background: var(--bg-subtle);
+            border: 1px solid var(--border);
+            color: var(--text-muted);
+            font-weight: 700;
+            font-size: 0.88rem;
             display: inline-flex;
             align-items: center;
             justify-content: center;
             flex-shrink: 0;
-            transition: background 0.24s ease, color 0.24s ease, transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.24s ease;
+            transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
         }
         .rs-step-item.is-active .rs-step-num {
-            background: var(--primary);
-            color: #ffffff;
-            transform: scale(1.06);
-            box-shadow: 0 6px 18px -4px rgba(59, 130, 246, 0.55);
+            background: var(--cta-bg);
+            border-color: var(--cta-bg);
+            color: var(--cta-text);
         }
         .rs-step-item h3 {
             font-size: 1.04rem;
@@ -694,9 +677,9 @@
             color: var(--text-main);
         }
         .rs-calc-val {
-            font-size: 1.18rem;
-            font-weight: 800;
-            color: var(--primary);
+            font-size: 1.12rem;
+            font-weight: 700;
+            color: var(--text-main);
             font-variant-numeric: tabular-nums;
         }
         .rs-calc-slider-wrap {
@@ -707,14 +690,14 @@
             -webkit-appearance: none;
             appearance: none;
             width: 100%;
-            height: 6px;
+            height: 4px;
             border-radius: 999px;
             background: linear-gradient(
                 to right,
-                var(--primary) 0%,
-                var(--primary) var(--slider-pct, 18%),
-                rgba(148, 163, 184, 0.28) var(--slider-pct, 18%),
-                rgba(148, 163, 184, 0.28) 100%
+                var(--text-main) 0%,
+                var(--text-main) var(--slider-pct, 18%),
+                var(--border-strong) var(--slider-pct, 18%),
+                var(--border-strong) 100%
             );
             outline: none;
             cursor: pointer;
@@ -723,31 +706,37 @@
         .rs-calc-slider::-webkit-slider-thumb {
             -webkit-appearance: none;
             appearance: none;
-            width: 22px;
-            height: 22px;
+            width: 20px;
+            height: 20px;
             border-radius: 50%;
             background: #ffffff;
-            border: 3px solid var(--primary);
-            box-shadow: 0 3px 10px rgba(37, 99, 235, 0.35);
+            border: 1px solid rgba(15, 23, 42, 0.22);
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.22);
             cursor: grab;
             transition: transform 0.14s ease, box-shadow 0.14s ease;
         }
         .rs-calc-slider::-webkit-slider-thumb:hover {
-            transform: scale(1.1);
-            box-shadow: 0 4px 14px rgba(37, 99, 235, 0.45);
+            transform: scale(1.08);
+            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.28);
         }
         .rs-calc-slider::-webkit-slider-thumb:active {
             cursor: grabbing;
-            transform: scale(1.04);
+            transform: scale(1.02);
         }
         .rs-calc-slider::-moz-range-thumb {
-            width: 22px;
-            height: 22px;
+            width: 20px;
+            height: 20px;
             border-radius: 50%;
             background: #ffffff;
-            border: 3px solid var(--primary);
-            box-shadow: 0 3px 10px rgba(37, 99, 235, 0.35);
+            border: 1px solid rgba(15, 23, 42, 0.22);
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.22);
             cursor: grab;
+        }
+        .rs-calc-footnote {
+            margin: 14px 0 0;
+            font-size: 0.76rem;
+            color: var(--text-muted);
+            line-height: 1.45;
         }
         .rs-calc-results {
             display: grid;
@@ -759,18 +748,11 @@
         }
         .rs-calc-box {
             padding: 18px;
-            border-radius: 14px;
-            background: rgba(148, 163, 184, 0.07);
-            border: 1px solid var(--border);
-        }
-        [data-theme="dark"] .rs-calc-box {
-            background: rgba(255, 255, 255, 0.03);
+            border-radius: 12px;
+            background: var(--bg-subtle);
         }
         .rs-calc-box.is-win {
-            background: rgba(16, 185, 129, 0.1);
-            border-color: rgba(16, 185, 129, 0.34);
-            box-shadow: 0 12px 32px -14px rgba(16, 185, 129, var(--calc-glow, 0.25));
-            transition: box-shadow 0.25s ease, border-color 0.25s ease;
+            background: rgba(16, 185, 129, 0.09);
         }
         .rs-calc-box span {
             display: block;
@@ -800,22 +782,17 @@
 
         /* Niches example line inside business-card */
         .rs-niche-example {
-            margin-top: 10px;
-            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-            font-size: 0.78rem;
+            margin-top: 12px;
+            font-size: 0.8rem;
+            font-variant-numeric: tabular-nums;
             padding: 10px 12px;
             border-radius: 10px;
-            background: rgba(148, 163, 184, 0.08);
-            border: 1px solid var(--border);
-            border-left: 2px solid rgba(59, 130, 246, 0.35);
+            background: var(--bg-subtle);
             color: var(--text-muted);
-            transition: border-color 0.24s ease, background 0.24s ease, color 0.24s ease;
-        }
-        [data-theme="dark"] .rs-niche-example {
-            background: rgba(255, 255, 255, 0.04);
+            line-height: 1.45;
+            transition: color 0.2s ease;
         }
         .business-card:hover .rs-niche-example {
-            border-left-color: var(--primary);
             color: var(--text-main);
         }
 
@@ -840,29 +817,14 @@
             box-shadow: 0 22px 50px -22px rgba(37, 99, 235, 0.28);
         }
         .rs-founding-badge {
-            position: relative;
-            overflow: hidden;
             display: inline-flex;
             align-self: flex-start;
-            padding: 0.28rem 0.7rem;
+            padding: 0.26rem 0.68rem;
             border-radius: 999px;
             font-size: 0.74rem;
-            font-weight: 800;
-            background: rgba(16, 185, 129, 0.14);
+            font-weight: 600;
+            background: rgba(16, 185, 129, 0.12);
             color: #059669;
-        }
-        .rs-founding-badge::after {
-            content: '';
-            position: absolute;
-            inset: 0;
-            background: linear-gradient(110deg, transparent 25%, rgba(255, 255, 255, 0.35) 50%, transparent 75%);
-            transform: translateX(-120%);
-            animation: rsBadgeShimmer 4.5s ease-in-out infinite;
-            pointer-events: none;
-        }
-        @keyframes rsBadgeShimmer {
-            0%, 72% { transform: translateX(-120%); }
-            100% { transform: translateX(130%); }
         }
         [data-theme="dark"] .rs-founding-badge { color: #34d399; }
         .rs-price-num {
@@ -1259,13 +1221,21 @@
         .fix-options button {
             cursor: pointer; color: inherit; text-align: left; padding: 14px 16px;
             font-family: inherit; font-size: 15px; font-weight: 600; line-height: 1.35;
-            transition: background-color .18s, border-color .18s;
+            opacity: 0.72;
+            transition: background-color .18s, border-color .18s, opacity .18s;
         }
-        .fix-options button:hover { border-color: var(--muted); }
-        .fix-options button:focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; }
+        .fix-options button:hover { border-color: var(--border-strong); opacity: 1; }
+        .fix-options button:focus-visible { outline: 2px solid var(--text-main); outline-offset: 2px; }
         .fix-options button[aria-pressed=true] {
-            border-color: var(--blue);
-            background: color-mix(in srgb, var(--blue) 9%, var(--panel));
+            opacity: 1;
+            border-color: rgba(15, 23, 42, 0.32);
+            background: #ffffff;
+            box-shadow: 0 2px 10px -2px rgba(15, 23, 42, 0.08);
+        }
+        [data-theme="dark"] .fix-options button[aria-pressed=true] {
+            border-color: rgba(255, 255, 255, 0.34);
+            background: rgba(255, 255, 255, 0.08);
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
         }
         .fix-demo small { display: block; color: var(--muted); font-size: 12px; font-weight: 400; }
         .fix-demo samp { font-family: ui-monospace, Menlo, monospace; white-space: nowrap; }
@@ -1274,12 +1244,12 @@
         .fix-ticket strong { font-size: 16px; }
         .fix-ticket .fix-price { font-weight: 700; font-size: 18px; color: #181b22; }
         [data-theme="dark"] .fix-ticket .fix-price { color: #f3f4f6; }
-        .fix-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+        .fix-tags { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 6px; }
         .fix-chip {
-            font-size: 12px; font-weight: 600; border-radius: 24px; padding: 3px 9px;
-            color: var(--green); background: color-mix(in srgb, currentColor 12%, transparent);
+            font-size: 12px; font-weight: 500;
+            color: var(--muted);
         }
-        .fix-chip.service { color: var(--purple); }
+        .fix-chip.service { color: var(--muted); }
         .fix-fields { display: flex; flex-wrap: wrap; gap: 10px; border-block: 1px solid var(--line); padding: 15px 0; margin: 15px 0; }
         .fix-fields > span { flex: 1; }
         @media (max-width: 900px) {
@@ -1303,7 +1273,7 @@
             transition: none;
         }
     </style>
-    <script defer src="/js/landing.min.js?v=202612252135"></script>
+    <script defer src="/js/landing.min.js?v=202612252200"></script>
 </head>
 
 <body>
@@ -1327,7 +1297,7 @@
                         aria-label="Toggle theme"><i class="fa-solid fa-moon"></i></button>
                     <button type="button" id="lang-toggle" class="icon-btn" title="Switch language"
                         aria-label="Switch language">EN</button>
-                    <a href="/register?redirect=/business" class="btn btn-primary small" data-i18n="rs_nav_cta">Alusta tasuta</a>
+                    <a href="/register?redirect=/business" class="btn btn-outline small" data-i18n="rs_nav_cta">Alusta tasuta</a>
                 </li>
             </ul>
         </div>
@@ -1336,18 +1306,8 @@
     <main id="main-content" tabindex="-1">
         <!-- 1. Full-Viewport Hero matching index.html -->
         <header class="hero-section rs-hero-section">
-            <div class="hero-aurora" id="hero-aurora" aria-hidden="true">
-                <span class="hero-orb is-orb-1"></span>
-                <span class="hero-orb is-orb-2"></span>
-                <span class="hero-orb is-orb-3"></span>
-            </div>
-
             <div class="container hero-grid">
                 <div class="hero-text fade-in-up">
-                    <div class="rs-hero-kicker">
-                        <i class="fa-solid fa-bolt" aria-hidden="true"></i>
-                        <span data-i18n="rs_hero_kicker">Töötab koos SumUpi, Square&#x27;i ja sularahaga · Brauseris</span>
-                    </div>
                     <h1 data-i18n="rs_hero_h1">Lõpeta raha kaotamine tuhmunud pabertšekkide ja võltsitud garantiide tõttu.</h1>
                     <p data-i18n="rs_hero_sub">Väljasta oma poe logoga digitaalseid garantiitšekke IMEI/seerianumbri ja reaalajas kontrolliga 15 sekundiga otse leti brauserist. Tasuta algus.</p>
                     <div class="hero-actions">
@@ -1380,7 +1340,7 @@
                             </div>
                             <span class="rs-status-pill" id="rs-status-pill">
                                 <i class="fa-solid fa-circle-check" aria-hidden="true"></i>
-                                <span data-i18n="rs_status_valid">KEHTIV · Võltsimiskindel</span>
+                                <span data-i18n="rs_status_valid">Kinnitatud</span>
                             </span>
                         </div>
 
@@ -1398,18 +1358,42 @@
                                 <span class="rs-line-title" data-i18n="rs_sample_item">iPhone 15 Pro OLED ekraani vahetus</span>
                                 <span class="rs-line-price" data-i18n="rs_sample_price">€219.00</span>
                             </div>
-                            <div class="rs-imei-chip">
-                                <i class="fa-solid fa-microchip" aria-hidden="true"></i>
-                                <span>IMEI: 358921094812345</span>
+                            <div class="rs-line-sub">Original OLED assembly, adhesive seal, 14 Clerkenwell Rd, London</div>
+                            <div class="rs-receipt-meta">
+                                <div class="rs-meta-row">
+                                    <span class="rs-meta-label">Issued</span>
+                                    <span class="rs-meta-val">20 Dec 2026, 14:32</span>
+                                </div>
+                                <div class="rs-meta-row">
+                                    <span class="rs-meta-label">IMEI / Serial</span>
+                                    <span class="rs-meta-val is-mono">358921094812345</span>
+                                </div>
+                                <div class="rs-meta-row">
+                                    <span class="rs-meta-label">Payment</span>
+                                    <span class="rs-meta-val">Visa •••• 4242 (incl. £31.50 VAT)</span>
+                                </div>
+                                <div class="rs-meta-row">
+                                    <span class="rs-meta-label">Warranty</span>
+                                    <div class="rs-warranty-line" id="rs-warranty-line">
+                                        <span data-i18n="rs_sample_warranty_valid">Garantii: 180 päeva (kehtib kuni 18.06.2027)</span>
+                                    </div>
+                                </div>
                             </div>
-                            <div class="rs-warranty-line" id="rs-warranty-line">
-                                <i class="fa-solid fa-shield-halved" aria-hidden="true"></i>
-                                <span data-i18n="rs_sample_warranty_valid">Garantii: 180 päeva (kehtib kuni 18.06.2027)</span>
+                            <div class="rs-receipt-verify-bar">
+                                <div class="rs-verify-sig">
+                                    <span class="rs-verify-sig-title">Cryptographically signed by FixLab London</span>
+                                    <span class="rs-verify-sig-hash">Ed25519 8f3a91c2…e41b</span>
+                                </div>
+                                <span class="rs-mini-qr" aria-hidden="true">
+                                    <svg viewBox="0 0 21 21" width="30" height="30" fill="currentColor">
+                                        <path d="M0 0h7v7H0zm1 1v5h5V1zm1 1h3v3H2zm12-2h7v7h-7zm1 1v5h5V1zm1 1h3v3h-3zM0 14h7v7H0zm1 1v5h5v-5zm1 1h3v3H2zm7-14h2v2H9zm3 0h1v3h-1zM9 5h3v2H9zm-1 3h2v2H8zm3 1h3v1h-3zm4-1h2v3h-2zm3 0h3v1h-3zm-9 3h2v2H9zm3 1h2v2h-2zm3-1h2v2h-2zm3 1h3v2h-3zm-9 3h2v3H9zm3 1h3v2h-3zm4-1h2v2h-2zm2 3h3v2h-3zm-5 1h2v2h-2z"/>
+                                    </svg>
+                                </span>
                             </div>
                         </div>
 
                         <div class="rs-sample-foot">
-                            <span class="rs-receipt-code">#RCP-10482 · valuon.online/r/RCP-10482</span>
+                            <span class="rs-receipt-code">#RCP-10482</span>
                             <button type="button" class="rs-state-toggle" id="rs-toggle-void-btn">
                                 <i class="fa-solid fa-rotate-left" aria-hidden="true"></i>
                                 <span id="rs-toggle-void-label" data-i18n="rs_toggle_to_void">Proovi tühistatud / tagastatud olekut</span>
@@ -1424,7 +1408,6 @@
         <section class="section scenarios-section">
             <div class="container">
                 <div class="section-header" data-animate>
-                    <span class="section-eyebrow" data-i18n="rs_pains_eyebrow">Loodud remondiletile</span>
                     <h2 data-i18n="rs_pains_title">3 igapäevast muret — lahendatud ühes brauseri vahekaardis</h2>
                     <p data-i18n="rs_pains_desc">Ei mingit rasket ERP-i. Kiired garantiitõendid, mis kaitsevad sinu marginaali.</p>
                 </div>
@@ -1459,7 +1442,6 @@
             <div class="rs-flow-sticky-pin">
                 <div class="container">
                     <div class="section-header" data-animate>
-                        <span class="section-eyebrow" data-i18n="rs_flow_eyebrow">15-sekundiline töövoog</span>
                         <h2 data-i18n="rs_flow_title">Väljasta kinnitatud remonditšekk 15 sekundiga</h2>
                         <p data-i18n="rs_flow_desc">Jäta oma makseterminal alles. Ava Valuon brauseris ja alusta.</p>
                     </div>
@@ -1472,7 +1454,7 @@
                             </div>
                             <div class="rs-pos-field is-active" data-pos-step="1">
                                 <span data-i18n="rs_pos_f1_label">Teenus (kataloogist)</span>
-                                <strong data-i18n="rs_pos_f1_val">iPhone 15 Pro OLED ekraan · €219</strong>
+                                <strong data-i18n="rs_pos_f1_val">iPhone 15 Pro OLED ekraan, €219</strong>
                             </div>
                             <div class="rs-pos-field" data-pos-step="2">
                                 <span data-i18n="rs_pos_f2_label">IMEI / Seerianumber</span>
@@ -1531,27 +1513,27 @@
                     <div class="fix-options">
                         <button type="button" aria-pressed="true" data-number="#FIX-10482" data-serial="358429104829104" data-tax="€240.83 + €48.17">
                             <span><span class="fix-title">iPhone 15 Pro — <span data-i18n="rs_fix_phone">Ekraani vahetus</span></span>
-                                <small><span data-i18n="rs_fix_oled">Originaal-OLED</span> · <span class="fix-warranty" data-i18n="rs_fix_days90">Garantii 90 päeva</span></small>
+                                <small><span data-i18n="rs_fix_oled">Originaal-OLED</span>, <span class="fix-warranty" data-i18n="rs_fix_days90">Garantii 90 päeva</span></small>
                             </span>
                             <samp class="fix-price">€289.00</samp>
                         </button>
                         <button type="button" aria-pressed="false" data-number="#FIX-10483" data-serial="C02YM4X9Q05D" data-tax="€165.00 + €33.00">
                             <span><span class="fix-title">MacBook Air M2 — <span data-i18n="rs_fix_laptop">Aku vahetus</span></span>
-                                <small><span data-i18n="rs_fix_cell">OEM-aku</span> · <span class="fix-warranty" data-i18n="rs_fix_days180">Garantii 180 päeva</span></small>
+                                <small><span data-i18n="rs_fix_cell">OEM-aku</span>, <span class="fix-warranty" data-i18n="rs_fix_days180">Garantii 180 päeva</span></small>
                             </span>
                             <samp class="fix-price">€198.00</samp>
                         </button>
                         <button type="button" aria-pressed="false" data-number="#FIX-10484" data-serial="S01-8842109-EU" data-tax="€95.83 + €19.17">
                             <span><span class="fix-title">PS5 — <span data-i18n="rs_fix_console">HDMI-pordi remont ja puhastus</span></span>
-                                <small><span data-i18n="rs_fix_solder">Mikrojootmine</span> · <span class="fix-warranty" data-i18n="rs_fix_days30">Garantii 30 päeva</span></small>
+                                <small><span data-i18n="rs_fix_solder">Mikrojootmine</span>, <span class="fix-warranty" data-i18n="rs_fix_days30">Garantii 30 päeva</span></small>
                             </span>
                             <samp class="fix-price">€115.00</samp>
                         </button>
                     </div>
                     <div class="fix-ticket" aria-live="polite" aria-atomic="true">
                         <div class="fix-row fix-top">
-                            <span class="fix-chip">● <span data-i18n="rs_fix_badge">Teenusekviitung Ed25519</span></span>
-                            <span><span data-i18n="rs_fix_demo">Näidis</span> · <samp class="fix-id">#FIX-10482</samp></span>
+                            <span class="fix-chip"><span data-i18n="rs_fix_badge">Teenusekviitung Ed25519</span></span>
+                            <span><span data-i18n="rs_fix_demo">Näidis</span> <samp class="fix-id">#FIX-10482</samp></span>
                         </div>
                         <div class="fix-row" style="margin-top:16px">
                             <strong class="fix-title">iPhone 15 Pro — <span data-i18n="rs_fix_phone">Ekraani vahetus</span></strong>
@@ -1578,7 +1560,6 @@
         <section id="compare" class="section comparison-section">
             <div class="container">
                 <div class="section-header" data-animate>
-                    <span class="section-eyebrow" data-i18n="rs_cmp_eyebrow">Sääst ja võrdlus</span>
                     <h2 data-i18n="rs_cmp_title">Vaata, kui palju sinu töökoda aastas säästab</h2>
                     <p data-i18n="rs_cmp_desc">Võrdle kalleid remondi-ERP-e ja paberirulle kerge brauserikassaga.</p>
                 </div>
@@ -1609,6 +1590,7 @@
                             <div class="rs-calc-sub" id="rs-calc-paper">Plus ~18 thermal paper rolls saved</div>
                         </div>
                     </div>
+                    <p class="rs-calc-footnote">Estimate based on published RepairDesk / RepairShopr entry plans (~£79/mo) and ~100 receipts per thermal roll.</p>
                 </div>
 
                 <div class="comparison-table-wrap" data-animate>
@@ -1635,7 +1617,7 @@
                                 <td class="col-valuon"><i class="fa-solid fa-check cmp-yes" aria-label="Yes"></i></td>
                             </tr>
                             <tr>
-                                <td data-i18n="rs_tbl_r3">Pettusevastane reaalajas KEHTIV / TÜHISTATUD link</td>
+                                <td data-i18n="rs_tbl_r3">Pettusevastane reaalajas Kehtiv / Tühistatud link</td>
                                 <td><i class="fa-solid fa-xmark cmp-no" aria-label="No"></i></td>
                                 <td><i class="fa-solid fa-xmark cmp-no" aria-label="No"></i></td>
                                 <td class="col-valuon"><i class="fa-solid fa-check cmp-yes" aria-label="Yes"></i></td>
@@ -1668,7 +1650,6 @@
         <section class="section business-section">
             <div class="container">
                 <div class="section-header" data-animate>
-                    <span class="section-eyebrow" data-i18n="rs_niches_eyebrow">Sõltumatutele töökodadele</span>
                     <h2 data-i18n="rs_niches_title">Sobib igale remondilauale</h2>
                     <p data-i18n="rs_niches_desc">Üks selge tšekivorm telefonidele, sülearvutitele, konsoolidele ja elektriratastele.</p>
                 </div>
@@ -1678,25 +1659,25 @@
                         <div class="b-icon"><i class="fa-solid fa-mobile-screen-button" aria-hidden="true"></i></div>
                         <h3 data-i18n="rs_niche_1_title">Telefonide ja tahvlite remont</h3>
                         <p data-i18n="rs_niche_1_desc">Seo iga seadme IMEI täpse ekraani- või akugarantiiga.</p>
-                        <div class="rs-niche-example" data-i18n="rs_niche_1_ex">iPhone 15 Pro OLED · IMEI 3589…2345 · 180 p garantii · €219</div>
+                        <div class="rs-niche-example" data-i18n="rs_niche_1_ex">iPhone 15 Pro OLED, IMEI 3589…2345, 180 p garantii, €219</div>
                     </div>
                     <div class="business-card" data-animate>
                         <div class="b-icon"><i class="fa-solid fa-laptop" aria-hidden="true"></i></div>
                         <h3 data-i18n="rs_niche_2_title">Sülearvutite ja MacBooki remont</h3>
                         <p data-i18n="rs_niche_2_desc">Salvesta emaplaadi remondid ja seerianumbrid 12-kuulise tõendiga.</p>
-                        <div class="rs-niche-example" data-i18n="rs_niche_2_ex">MacBook Pro emaplaat · S/N C02Z…9K1 · 12 k garantii · €350</div>
+                        <div class="rs-niche-example" data-i18n="rs_niche_2_ex">MacBook Pro emaplaat, S/N C02Z…9K1, 12 k garantii, €350</div>
                     </div>
                     <div class="business-card" data-animate>
                         <div class="b-icon"><i class="fa-solid fa-gamepad" aria-hidden="true"></i></div>
                         <h3 data-i18n="rs_niche_3_title">Konsoolid ja mikrojootmine</h3>
                         <p data-i18n="rs_niche_3_desc">Väldi vaidlusi HDMI-portide üle kontrollitavate 90-päevaste tšekkidega.</p>
-                        <div class="rs-niche-example" data-i18n="rs_niche_3_ex">PS5 HDMI pordi vahetus · S/N S01-84…92 · 90 p garantii · €95</div>
+                        <div class="rs-niche-example" data-i18n="rs_niche_3_ex">PS5 HDMI pordi vahetus, S/N S01-84…92, 90 p garantii, €95</div>
                     </div>
                     <div class="business-card" data-animate>
                         <div class="b-icon"><i class="fa-solid fa-bicycle" aria-hidden="true"></i></div>
                         <h3 data-i18n="rs_niche_4_title">Elektrirataste ja tõukerataste hooldus</h3>
                         <p data-i18n="rs_niche_4_desc">Lisa raaminumber ja akugarantii igale üleandmisele.</p>
-                        <div class="rs-niche-example" data-i18n="rs_niche_4_ex">Boschi aku hooldus · Raam #WB-49102 · 1 a garantii · €160</div>
+                        <div class="rs-niche-example" data-i18n="rs_niche_4_ex">Boschi aku hooldus, Raam #WB-49102, 1 a garantii, €160</div>
                     </div>
                 </div>
             </div>
@@ -1706,7 +1687,6 @@
         <section id="pricing" class="section features-section">
             <div class="container">
                 <div class="section-header" data-animate>
-                    <span class="section-eyebrow" data-i18n="rs_pricing_eyebrow">Hinnad</span>
                     <h2 data-i18n="rs_pricing_title">Lihtsad ja ausad hinnad — ilma lepinguta</h2>
                     <p data-i18n="rs_pricing_desc">Alusta tasuta juba täna. Krediitkaarti ja müügikõnesid pole vaja.</p>
                 </div>
@@ -1723,7 +1703,7 @@
                             <li><i class="fa-solid fa-check" aria-hidden="true"></i><span data-i18n="rs_plan_free_2">Teenuste kataloog CSV / Excel impordiga</span></li>
                             <li><i class="fa-solid fa-check" aria-hidden="true"></i><span data-i18n="rs_plan_free_3">IMEI / seerianumber igal real ja garantii päevades</span></li>
                             <li><i class="fa-solid fa-check" aria-hidden="true"></i><span data-i18n="rs_plan_free_4">Leti QR, WhatsAppi jagamine ja e-posti saatmine</span></li>
-                            <li><i class="fa-solid fa-check" aria-hidden="true"></i><span data-i18n="rs_plan_free_5">Reaalajas staatus KEHTIV / TÜHISTATUD / TAGASTATUD</span></li>
+                            <li><i class="fa-solid fa-check" aria-hidden="true"></i><span data-i18n="rs_plan_free_5">Reaalajas staatus Kehtiv / Tühistatud / Tagastatud</span></li>
                         </ul>
                         <a href="/register?redirect=/business" class="btn btn-outline large" data-i18n="rs_plan_free_cta">Alusta tasuta</a>
                     </div>
@@ -1753,7 +1733,6 @@
         <section class="section faq-section">
             <div class="container">
                 <div class="section-header" data-animate>
-                    <span class="section-eyebrow" data-i18n="rs_faq_eyebrow">KKK</span>
                     <h2 data-i18n="rs_faq_title">Korduma kippuvad küsimused töökodadelt</h2>
                 </div>
 
@@ -1823,11 +1802,6 @@
 
         <!-- 8. Concierge CTA (opens responsive Setup & Price List modal) -->
         <section id="setup-request" class="vision-section">
-            <div class="vision-aurora" aria-hidden="true">
-                <span class="hero-orb is-orb-1"></span>
-                <span class="hero-orb is-orb-2"></span>
-                <span class="hero-orb is-orb-3"></span>
-            </div>
             <div class="container vision-wrapper" data-animate>
                 <div class="vision-content">
                     <h2 data-i18n="rs_cta_title">Pole aega seadistada? Seadistame sinu töökoja tasuta.</h2>
@@ -1854,7 +1828,6 @@
             <div class="rs-modal-head">
                 <div>
                     <h3 id="rs-lead-modal-title" data-i18n="rs_form_submit">Saada päring ja hinnakiri</h3>
-                    <p data-i18n="rs_cta_desc">Jäta päring ja lisa oma hinnakiri (foto, PDF, CSV või Excel) — sisestame sinu top 20 teenust otse kataloogi ja vastame e-postiga 24 tunni jooksul.</p>
                 </div>
                 <button type="button" class="rs-modal-close" id="rs-lead-modal-close" aria-label="Close">
                     <i class="fa-solid fa-xmark" aria-hidden="true"></i>
@@ -2026,8 +1999,8 @@
                 }
                 if (statusPill) {
                     statusPill.innerHTML = isVoided
-                        ? '<i class="fa-solid fa-ban" aria-hidden="true"></i> <span>' + tr('rs_status_voided', 'VOIDED / REFUNDED') + '</span>'
-                        : '<i class="fa-solid fa-circle-check" aria-hidden="true"></i> <span>' + tr('rs_status_valid', 'VALID · Tamper-Proof') + '</span>';
+                        ? '<i class="fa-solid fa-ban" aria-hidden="true"></i> <span>' + tr('rs_status_voided', 'Voided / Refunded') + '</span>'
+                        : '<i class="fa-solid fa-circle-check" aria-hidden="true"></i> <span>' + tr('rs_status_valid', 'Verified') + '</span>';
                 }
                 if (warrantyLine) {
                     warrantyLine.innerHTML = isVoided
@@ -2036,7 +2009,7 @@
                 }
                 if (toggleLabel) {
                     toggleLabel.textContent = isVoided
-                        ? tr('rs_toggle_to_valid', 'Back to VALID State')
+                        ? tr('rs_toggle_to_valid', 'Back to Valid state')
                         : tr('rs_toggle_to_void', 'Preview Refunded / Void State');
                 }
             }
