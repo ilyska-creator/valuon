@@ -3995,6 +3995,8 @@ html:not([data-theme="dark"]) .bottom-nav {
         backdrop-filter: blur(14px) saturate(160%);
         -webkit-backdrop-filter: blur(14px) saturate(160%);
         transform: translate3d(0, 0, 0);
+        will-change: transform;
+        isolation: isolate;
         pointer-events: none;
         z-index: calc(var(--z-bottom-nav) - 1);
     }

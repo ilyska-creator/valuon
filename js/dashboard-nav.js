@@ -33,8 +33,9 @@ document.addEventListener('DOMContentLoaded', () => {
     function updateBottomIndicator(instant = false) {
         if (!bottomIndicator || !bottomNav) return;
         const activeLink = bottomNav.querySelector('.bottom-nav-item.active');
-        if (!activeLink || bottomNav.offsetWidth === 0) {
+        if (!activeLink || bottomNav.offsetWidth === 0 || activeLink.offsetWidth === 0) {
             bottomIndicator.classList.remove('is-ready');
+            bottomNav.classList.remove('has-sliding-pill');
             return;
         }
         const inset = 4;
@@ -45,6 +46,7 @@ document.addEventListener('DOMContentLoaded', () => {
         bottomIndicator.style.width = `${w}px`;
         bottomIndicator.style.transform = `translate3d(${x}px, 0, 0)`;
         bottomIndicator.classList.add('is-ready');
+        bottomNav.classList.add('has-sliding-pill');
         if (shouldInstant) {
             void bottomIndicator.offsetWidth;
             bottomIndicator.classList.remove('no-transition');
@@ -164,6 +166,16 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     requestAnimationFrame(() => syncIndicators(true));
+    window.addEventListener('load', () => syncIndicators(true));
+    window.addEventListener('pageshow', () => syncIndicators(true));
+    if (document.fonts && document.fonts.ready) {
+        document.fonts.ready.then(() => syncIndicators(true)).catch(() => {});
+    }
+    if (typeof ResizeObserver === 'function') {
+        const navResizeObserver = new ResizeObserver(() => syncIndicators(true));
+        if (bottomNav) navResizeObserver.observe(bottomNav);
+        if (sidebarNav) navResizeObserver.observe(sidebarNav);
+    }
     window.addEventListener('resize', () => syncIndicators(true));
     window.addEventListener('orientationchange', () => setTimeout(() => syncIndicators(true), 80));
 
