@@ -237,6 +237,7 @@ h1, h2 {
 
 html {
     scroll-behavior: smooth;
+    background-color: var(--bg-body);
 }
 
 body {

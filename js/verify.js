@@ -1,10 +1,10 @@
-import { supabase, SUPABASE_URL } from './supabase-client.js?v=202612251513';
-import { logError, copyTextToClipboard, executeTurnstileOnDemand, clearTurnstileOnDemand, preloadTurnstileScript } from './security.js?v=202612251513';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612251513';
-import { morphCopyButton, haptic, attachWindowFileDrop } from './ui-effects.js?v=202612251513';
-import { mountGoogleGsi } from './google-gsi.js?v=202612251513';
-import { attachModalA11y } from './modal-a11y.js?v=202612251513';
-import './telegram-miniapp.js?v=202612251513';
+import { supabase, SUPABASE_URL } from './supabase-client.js?v=202612251530';
+import { logError, copyTextToClipboard, executeTurnstileOnDemand, clearTurnstileOnDemand, preloadTurnstileScript } from './security.js?v=202612251530';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612251530';
+import { morphCopyButton, haptic, attachWindowFileDrop } from './ui-effects.js?v=202612251530';
+import { mountGoogleGsi } from './google-gsi.js?v=202612251530';
+import { attachModalA11y } from './modal-a11y.js?v=202612251530';
+import './telegram-miniapp.js?v=202612251530';
 
 const verifyTabsWrap = document.querySelector('.verify-tabs');
 const verifyTabIndicatorEl = document.getElementById('verify-tab-indicator');

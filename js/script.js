@@ -23,7 +23,7 @@ async function checkAuthOnHome() {
         }
         return;
     }
-    const { getAuthSession } = await import('./dashboard-auth.js?v=202612251513');
+    const { getAuthSession } = await import('./dashboard-auth.js?v=202612251530');
     const { session } = await getAuthSession();
     if (typeof window.setHomeAuthUI === 'function') {
         window.setHomeAuthUI(Boolean(session));

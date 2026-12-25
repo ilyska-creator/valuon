@@ -2178,6 +2178,23 @@ html:not([data-theme="dark"]) .bottom-nav {
 
 @media (max-width: 900px) {
 
+    .dashboard-body::after {
+        content: '';
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: max(88px, calc(env(safe-area-inset-bottom, 0px) + 58px));
+        background: linear-gradient(
+            to bottom,
+            transparent 0%,
+            var(--bg-body) 44px,
+            var(--bg-body) 100%
+        );
+        pointer-events: none;
+        z-index: calc(var(--z-bottom-nav) - 1);
+    }
+
     .bottom-nav {
         display: flex;
     }
@@ -2707,12 +2724,12 @@ html:not([data-theme="dark"]) .bottom-nav {
 
 [data-theme="light"] .mobile-top-bar.scrolled,
 html:not([data-theme="dark"]) .mobile-top-bar.scrolled {
-    background: rgba(255, 255, 255, 0.78);
+    background: rgba(247, 247, 248, 0.84);
     border-bottom-color: rgba(15, 23, 42, 0.06);
 }
 
 [data-theme="dark"] .mobile-top-bar.scrolled {
-    background: rgba(0, 0, 0, 0.72);
+    background: rgba(9, 10, 12, 0.84);
     border-bottom-color: rgba(255, 255, 255, 0.08);
 }
 
