@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <script>(function(){var L=["en","et","de","fr","es","ru"];function n(v){var c=String(v||"").toLowerCase().split(/[-_]/)[0];return L.indexOf(c)!==-1?c:"";}function d(){try{var a=(navigator.languages&&navigator.languages.length)?navigator.languages:[navigator.language||""];for(var i=0;i<a.length;i++){var m=n(a[i]);if(m)return m;}}catch(_){}return"en";}function g(){try{var s=n(localStorage.getItem("valuon-lang"));if(s)return s;}catch(_){}return d();}window.getValuonLang=g;try{document.documentElement.lang=g();}catch(_){}})();</script>
-    <script defer src="js/i18n.js?v=202612252109" data-i18n-ns="index"></script>
+    <script defer src="js/i18n.js?v=202612252125" data-i18n-ns="index"></script>
     <title>Valuon — Digital Receipts &amp; Warranty Tracking</title>
     <meta name="description"
         content="Store digital receipts in the cloud, track warranties automatically, and verify tamper-proof QR receipts in seconds. Free for buyers, built for stores.">
@@ -175,10 +175,10 @@
     <link rel="preconnect" href="https://qjnzawjivqvgupbgxdao.supabase.co" crossorigin>
     <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800&family=Manrope:wght@400;500;600;700;800&display=swap">
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800&family=Manrope:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800&family=Manrope:wght@400;500;600;700;800&display=swap"></noscript>
-    <link rel="stylesheet" href="css/icons-subset.css?v=202612252109" media="print" onload="this.media='all'">
-    <noscript><link rel="stylesheet" href="css/icons-subset.css?v=202612252109"></noscript>
+    <link rel="stylesheet" href="css/icons-subset.css?v=202612252125" media="print" onload="this.media='all'">
+    <noscript><link rel="stylesheet" href="css/icons-subset.css?v=202612252125"></noscript>
 
-    <link rel="stylesheet" href="css/style.css?v=202612252109">
+    <link rel="stylesheet" href="css/style.css?v=202612252125">
     <link rel="icon" href="/favicon.ico?v=2" sizes="any">
     <link rel="icon" type="image/png" sizes="48x48" href="/assets/icons/favicon-48.png?v=2">
     <link rel="icon" type="image/png" sizes="192x192" href="/assets/icons/icon-192.png?v=2">
@@ -188,7 +188,7 @@
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="apple-mobile-web-app-title" content="Valuon">
-    <script defer src="js/landing.min.js?v=202612252109"></script>
+    <script defer src="js/landing.min.js?v=202612252125"></script>
 </head>
 
 <body>
@@ -200,16 +200,11 @@
             <a href="#" class="brand">VALUON</a>
 
             <ul class="nav-list">
-                <li><a href="#features"><i class="fa-regular fa-star nav-icon"></i> <span
-                            data-i18n="nav_features">Features</span></a></li>
-                <li><a href="#verify"><i class="fa-solid fa-qrcode nav-icon"></i> <span data-i18n="nav_verify">Verify
-                            Receipt</span></a></li>
-                <li><a href="#business"><i class="fa-solid fa-store nav-icon"></i> <span data-i18n="nav_business">For
-                            Business</span></a></li>
-                <li><a href="#process"><i class="fa-regular fa-rectangle-list nav-icon"></i> <span
-                            data-i18n="nav_how">How it works</span></a></li>
-                <li><a href="#vision"><i class="fa-regular fa-flag nav-icon"></i> <span
-                            data-i18n="nav_mission">About</span></a></li>
+                <li><a href="#features"><span data-i18n="nav_features">Features</span></a></li>
+                <li><a href="#verify"><span data-i18n="nav_verify">Verify Receipt</span></a></li>
+                <li><a href="#business"><span data-i18n="nav_business">For Business</span></a></li>
+                <li><a href="#process"><span data-i18n="nav_how">How it works</span></a></li>
+                <li><a href="#vision"><span data-i18n="nav_mission">About</span></a></li>
 
                 <li class="controls">
                     <button type="button" id="theme-toggle" class="icon-btn" title="Toggle theme"
@@ -226,17 +221,12 @@
 
     <main id="main-content" tabindex="-1">
         <header class="hero-section">
-            <div class="hero-aurora" id="hero-aurora" aria-hidden="true">
-                <span class="hero-orb is-orb-1"></span>
-                <span class="hero-orb is-orb-2"></span>
-                <span class="hero-orb is-orb-3"></span>
-            </div>
             <div class="container hero-grid">
                 <div class="hero-text fade-in-up">
                     <h1 data-i18n="hero_title">Digital warranty receipts <br>that never fade — and can't be faked.</h1>
 
-                    <p data-i18n="hero_desc">Never fades, never gets lost. Protected by a tamper-proof digital signature — any
-                        edit breaks verification, and refunds update live in seconds.</p>
+                    <p data-i18n="hero_desc">Protected by a tamper-proof digital signature — any edit breaks
+                        verification, and refunds update live in seconds.</p>
 
                     <div class="hero-actions">
                         <a href="/register" class="btn btn-primary large">
@@ -255,7 +245,6 @@
                         </a>
                     </div>
                     <a href="/verify?demo=active" class="hero-demo-live-link hero-mobile-demo-link">
-                        <span class="hero-demo-live-dot" aria-hidden="true"></span>
                         <span data-i18n="hero_mobile_demo_cta">Try live demo receipt</span>
                         <i class="fa-solid fa-arrow-right hero-demo-live-arrow" aria-hidden="true"></i>
                     </a>
@@ -263,9 +252,6 @@
 
                 <div class="hero-visual fade-in-up delay-1">
                     <div class="iphone-frame demo-card" id="hero-demo-phone" data-demo-state="scanning" data-demo-tab="active">
-                        <span class="iphone-aura is-active" aria-hidden="true"></span>
-                        <span class="iphone-aura is-refunded" aria-hidden="true"></span>
-                        <span class="iphone-aura is-alert" aria-hidden="true"></span>
                         <span class="iphone-btn is-action" aria-hidden="true"></span>
                         <span class="iphone-btn is-vol-up" aria-hidden="true"></span>
                         <span class="iphone-btn is-vol-down" aria-hidden="true"></span>
@@ -470,7 +456,6 @@
                         </button>
                     </div>
                     <a href="/verify?demo=active" id="hero-demo-live-link" class="hero-demo-live-link">
-                        <span class="hero-demo-live-dot" aria-hidden="true"></span>
                         <span data-i18n="demo_live_link">Verify this receipt live</span>
                         <i class="fa-solid fa-arrow-right hero-demo-live-arrow" aria-hidden="true"></i>
                     </a>
@@ -553,7 +538,7 @@
                         <a href="/verify?demo=active" class="feature-bento-preview"
                             data-i18n-aria-label="aria_verify_ed25519_demo" aria-label="Verify Ed25519 demo receipt live">
                             <div class="bento-receipt-top">
-                                <span class="bento-receipt-badge"><span class="bento-live-dot"></span><span data-i18n="bento_verified_badge">Ed25519 Verified</span></span>
+                                <span class="bento-receipt-badge"><span data-i18n="bento_verified_badge">Ed25519 Verified</span></span>
                                 <span class="bento-receipt-num">#RCP-10482</span>
                             </div>
                             <div class="bento-receipt-row">
@@ -913,11 +898,6 @@
         </section>
 
         <section id="vision" class="vision-section">
-            <div class="vision-aurora" aria-hidden="true">
-                <span class="hero-orb is-orb-1"></span>
-                <span class="hero-orb is-orb-2"></span>
-                <span class="hero-orb is-orb-3"></span>
-            </div>
             <div class="container vision-wrapper" data-animate>
                 <div class="vision-content">
                     <h2 data-i18n="vision_title">Where Valuon is headed next</h2>
@@ -988,7 +968,7 @@
         </div>
     </footer>
 
-    <script type="module" src="js/script.js?v=202612252109"></script>
+    <script type="module" src="js/script.js?v=202612252125"></script>
     <script>  window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
     </script>
     <script defer src="/_vercel/insights/script.js"></script>

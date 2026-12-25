@@ -676,11 +676,6 @@ html:not([data-theme="dark"]) .navbar.scrolled {
     align-items: center;
 }
 
-
-.nav-icon {
-    display: none;
-}
-
 html.scroll-locked {
     overflow: hidden;
     height: 100%;
@@ -938,10 +933,12 @@ html.scroll-locked {
     display: inline-flex;
     align-items: center;
     gap: 5px;
-    color: var(--primary);
+    color: var(--text-main);
     font-weight: 600;
     text-decoration: none;
-    transition: color 0.18s ease;
+    border-bottom: 1px solid var(--border-strong);
+    padding-bottom: 1px;
+    transition: border-color 0.16s ease, opacity 0.16s ease;
 }
 
 .hero-b2b-link i {
@@ -950,8 +947,8 @@ html.scroll-locked {
 }
 
 .hero-b2b-link:hover {
-    text-decoration: underline;
-    text-underline-offset: 3px;
+    border-bottom-color: var(--text-main);
+    opacity: 0.85;
 }
 
 .hero-b2b-link:hover i {
@@ -1173,14 +1170,6 @@ html.scroll-locked {
 [data-theme="dark"] .bento-receipt-badge {
     color: #34d399;
     background: rgba(16, 185, 129, 0.16);
-}
-
-.bento-live-dot {
-    width: 7px;
-    height: 7px;
-    border-radius: 50%;
-    background: #10b981;
-    box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.22);
 }
 
 .bento-receipt-num {
@@ -3910,32 +3899,6 @@ select:-webkit-autofill:focus {
     color: #fef2f2;
 }
 
-.hero-demo-live-dot {
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background: #10b981;
-    box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.24);
-    flex-shrink: 0;
-    animation: heroLivePulse 2.2s ease-in-out infinite;
-    transition: background-color 0.2s ease, box-shadow 0.2s ease;
-}
-
-.hero-demo-live-link.is-refunded .hero-demo-live-dot {
-    background: #ef4444;
-    box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.26);
-    animation: none;
-}
-
-@keyframes heroLivePulse {
-    0%, 100% {
-        box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.28);
-    }
-    50% {
-        box-shadow: 0 0 0 5px rgba(16, 185, 129, 0.08);
-    }
-}
-
 .hero-demo-live-link .hero-demo-live-arrow {
     font-size: 0.74rem;
     opacity: 0.85;
@@ -3949,12 +3912,6 @@ select:-webkit-autofill:focus {
 @media (max-width: 900px) {
     .hero-demo-live-link {
         min-height: 44px;
-    }
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .hero-demo-live-dot {
-        animation: none !important;
     }
 }
 
