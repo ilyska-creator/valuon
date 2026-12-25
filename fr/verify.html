@@ -9,7 +9,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <script defer src="https://telegram.org/js/telegram-web-app.js"></script>
     <script>(function(){var L=["en","et","de","fr","es","ru"];function n(v){var c=String(v||"").toLowerCase().split(/[-_]/)[0];return L.indexOf(c)!==-1?c:"";}function d(){try{var a=(navigator.languages&&navigator.languages.length)?navigator.languages:[navigator.language||""];for(var i=0;i<a.length;i++){var m=n(a[i]);if(m)return m;}}catch(_){}return"en";}function g(){var u=/^\/(et|de|fr|es|ru)(?:\/|$)/i.exec(location.pathname||"");if(u)return u[1].toLowerCase();try{var s=n(localStorage.getItem("valuon-lang"));if(s)return s;}catch(_){}return d();}window.getValuonLang=g;try{document.documentElement.lang=g();}catch(_){}})();</script>
-    <script defer src="/js/i18n.js?v=202612252213" data-i18n-ns="verify"></script>
+    <script defer src="/js/i18n.js?v=202612252224" data-i18n-ns="verify"></script>
     <title>Vérifier un reçu numérique par QR ou PDF — Valuon</title>
     <meta name="description"
         content="Vérifiez l&#x27;authenticité de tout reçu numérique Valuon en quelques secondes en scannant un code QR ou en important une photo ou un PDF. Propulsé par la cryptographie Ed25519.">
@@ -90,8 +90,8 @@
     <link rel="preconnect" href="https://qjnzawjivqvgupbgxdao.supabase.co" crossorigin>
     <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800&family=Manrope:wght@400;500;600;700;800&display=swap">
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800&family=Manrope:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800&family=Manrope:wght@400;500;600;700;800&display=swap"></noscript>
-    <link rel="stylesheet" href="/css/icons-subset.css?v=202612252213" media="print" onload="this.media='all'">
-    <noscript><link rel="stylesheet" href="/css/icons-subset.css?v=202612252213"></noscript>
+    <link rel="stylesheet" href="/css/icons-subset.css?v=202612252224" media="print" onload="this.media='all'">
+    <noscript><link rel="stylesheet" href="/css/icons-subset.css?v=202612252224"></noscript>
     <link rel="icon" href="/favicon.ico?v=2" sizes="any">
     <link rel="icon" type="image/png" sizes="48x48" href="/assets/icons/favicon-48.png?v=2">
     <link rel="icon" type="image/png" sizes="192x192" href="/assets/icons/icon-192.png?v=2">
@@ -113,10 +113,10 @@
             }
         })();
     </script>
-    <link rel="stylesheet" href="/css/style.css?v=202612252213">
-    <link rel="stylesheet" href="/css/auth.css?v=202612252213">
-    <link rel="stylesheet" href="/css/verify.css?v=202612252213">
-    <link rel="stylesheet" href="/css/toast.css?v=202612252213">
+    <link rel="stylesheet" href="/css/style.css?v=202612252224">
+    <link rel="stylesheet" href="/css/auth.css?v=202612252224">
+    <link rel="stylesheet" href="/css/verify.css?v=202612252224">
+    <link rel="stylesheet" href="/css/toast.css?v=202612252224">
     <meta name="theme-color" content="#2563eb">
     <link rel="manifest" href="/manifest.webmanifest">
     <link rel="apple-touch-icon" sizes="180x180" href="/assets/icons/apple-touch-icon.png?v=2">
@@ -124,15 +124,10 @@
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="apple-mobile-web-app-title" content="Valuon">
-    <script defer src="/js/icons.js?v=202612252213"></script>
+    <script defer src="/js/icons.js?v=202612252224"></script>
 </head>
 
 <body class="auth-body verify-body">
-    <div class="verify-ambient-layer" aria-hidden="true">
-        <span class="verify-ambient-glow is-success"></span>
-        <span class="verify-ambient-glow is-warning"></span>
-        <span class="verify-ambient-glow is-danger"></span>
-    </div>
     <a href="#main-content" class="skip-link" data-i18n="skip_to_content">Aller au contenu</a>
 
     <main id="main-content" class="verify-container" tabindex="-1">
@@ -238,7 +233,6 @@
                             <span data-i18n="code_paste">Coller</span>
                         </button>
                     </div>
-                    <p class="code-input-hint" data-i18n="code_hint">Prend en charge un lien de vérification Valuon ou un code de vérification de reçu.</p>
                 </div>
                 <button type="button" id="verify-code-btn" class="btn btn-primary verify-auth-btn" data-animate>
                     <i class="fa-solid fa-shield-halved" aria-hidden="true"></i> <span data-i18n="upload_btn">Vérifier</span>
@@ -246,7 +240,6 @@
             </div>
 
             <button type="button" id="verify-try-demo-btn" class="verify-try-demo-btn">
-                <span class="verify-try-demo-dot" aria-hidden="true"></span>
                 <span data-i18n="try_demo_btn">Pas de reçu sous la main ? Tester la démo</span>
                 <i class="fa-solid fa-arrow-right verify-try-demo-arrow" aria-hidden="true"></i>
             </button>
@@ -272,7 +265,7 @@
                         <div id="verify-result" class="verify-result verify-flip-face verify-flip-front" aria-live="polite">
                             <div id="verify-demo-bar" class="verify-demo-bar" style="display:none">
                                 <div class="verify-demo-bar-left">
-                                    <span class="verify-demo-pill" data-i18n="demo_pill">DÉMO</span>
+                                    <span class="verify-demo-pill" data-i18n="demo_pill">Démo</span>
                                     <span class="verify-demo-label" data-i18n="demo_bar_label">Reçu d’exemple</span>
                                 </div>
                                 <div class="verify-demo-segmented" id="verify-demo-segmented" data-active-mode="active" role="tablist" aria-label="Demo receipt status">
@@ -498,10 +491,8 @@
 
             <div class="verify-footer" data-animate="fade">
                 <p data-i18n="footer_text">Toutes les données sont vérifiées auprès d&#x27;un registre sécurisé.</p>
-                <p class="brand-highlight" data-i18n="footer_brand">Valuon — authenticité garantie</p>
                 <p class="verify-footer-links">
                     <a href="/fr/privacy" data-i18n="verify_privacy_link">Politique de confidentialité</a>
-                    <span class="verify-footer-sep" aria-hidden="true">·</span>
                     <a href="/fr/terms" data-i18n="verify_terms_link">Conditions d&#x27;utilisation</a>
                 </p>
             </div>
@@ -547,7 +538,7 @@
                         aria-label="Email"
                         data-i18n-placeholder="claim_magic_email_ph" placeholder="vous@email.fr" required>
                     <button type="submit" id="verify-magic-btn" class="btn btn-primary verify-magic-btn">
-                        <i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i>
+                        <i class="fa-solid fa-arrow-right-to-bracket" aria-hidden="true"></i>
                         <span id="verify-magic-btn-label" data-i18n="claim_magic_btn">Se connecter et ouvrir le reçu</span>
                     </button>
                 </form>
@@ -574,7 +565,6 @@
 
                 <div class="verify-claim-footer-links">
                     <a id="verify-claim-login-btn" href="/login" class="verify-claim-login-link" data-i18n="claim_login_link">Déjà un compte ? Se connecter</a>
-                    <span aria-hidden="true">·</span>
                     <a id="verify-claim-register-btn" href="/register" class="verify-claim-login-link" data-i18n="claim_register_password_link">S&#x27;inscrire avec un mot de passe</a>
                 </div>
             </div>
@@ -582,9 +572,9 @@
     </div>
 
     <div id="toast-container" class="toast-container"></div>
-    <script defer src="/js/toast.js?v=202612252213"></script>
-    <script defer src="/js/theme.js?v=202612252213"></script>
-    <script defer src="/js/rotating-loader.js?v=202612252213"></script>
+    <script defer src="/js/toast.js?v=202612252224"></script>
+    <script defer src="/js/theme.js?v=202612252224"></script>
+    <script defer src="/js/rotating-loader.js?v=202612252224"></script>
     <script>
         (function () {
             var items = document.querySelectorAll('[data-animate]');
@@ -606,13 +596,13 @@
             });
         })();
     </script>
-    <script defer src="/js/currencies.js?v=202612252213"></script>
-    <script type="module" src="/js/verify.js?v=202612252213"></script>
-    <script defer src="/js/cookie-banner.js?v=202612252213"></script>
+    <script defer src="/js/currencies.js?v=202612252224"></script>
+    <script type="module" src="/js/verify.js?v=202612252224"></script>
+    <script defer src="/js/cookie-banner.js?v=202612252224"></script>
     <script>  window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
     </script>
     <script defer src="/_vercel/insights/script.js"></script>
-    <script defer src="/js/pwa.js?v=202612252213"></script>
+    <script defer src="/js/pwa.js?v=202612252224"></script>
 </body>
 
 </html>

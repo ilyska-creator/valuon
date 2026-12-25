@@ -1,10 +1,10 @@
-import { supabase, SUPABASE_URL } from './supabase-client.js?v=202612252213';
-import { logError, copyTextToClipboard, executeTurnstileOnDemand, clearTurnstileOnDemand, preloadTurnstileScript } from './security.js?v=202612252213';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612252213';
-import { morphCopyButton, haptic, attachWindowFileDrop } from './ui-effects.js?v=202612252213';
-import { mountGoogleGsi } from './google-gsi.js?v=202612252213';
-import { attachModalA11y } from './modal-a11y.js?v=202612252213';
-import './telegram-miniapp.js?v=202612252213';
+import { supabase, SUPABASE_URL } from './supabase-client.js?v=202612252224';
+import { logError, copyTextToClipboard, executeTurnstileOnDemand, clearTurnstileOnDemand, preloadTurnstileScript } from './security.js?v=202612252224';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612252224';
+import { morphCopyButton, haptic, attachWindowFileDrop } from './ui-effects.js?v=202612252224';
+import { mountGoogleGsi } from './google-gsi.js?v=202612252224';
+import { attachModalA11y } from './modal-a11y.js?v=202612252224';
+import './telegram-miniapp.js?v=202612252224';
 
 const verifyTabsWrap = document.querySelector('.verify-tabs');
 const verifyTabIndicatorEl = document.getElementById('verify-tab-indicator');
@@ -635,7 +635,8 @@ supabase.auth.onAuthStateChange(async (event, session) => {
 
 function updateClaimCard(visible) {
     if (!claimCardEl || !alreadyClaimedNoteEl) return false;
-    if (!visible || lastIsShopOwner) {
+    const isDemo = Boolean(activeDemoMode || lastResultData?.isDemo);
+    if (!visible || lastIsShopOwner || isDemo) {
         claimCardEl.style.display = 'none';
         alreadyClaimedNoteEl.style.display = 'none';
         return false;
@@ -706,7 +707,8 @@ function updateVerifyCta(visible) {
     if (!ctaBtn) return;
     const lc = lastResultData?.lifecycleStatus;
     const isVoidedOrRefunded = lc === 'voided' || lc === 'refunded';
-    if (!visible || claimActive || (isVoidedOrRefunded && !isUserSignedIn)) {
+    const isDemo = Boolean(activeDemoMode || lastResultData?.isDemo);
+    if (!visible || claimActive || isDemo || (isVoidedOrRefunded && !isUserSignedIn)) {
         ctaBtn.style.display = 'none';
         if (ctaHint) ctaHint.style.display = 'none';
         return;
