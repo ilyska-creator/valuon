@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <script>(function(){var L=["en","et","de","fr","es","ru"];function n(v){var c=String(v||"").toLowerCase().split(/[-_]/)[0];return L.indexOf(c)!==-1?c:"";}function d(){try{var a=(navigator.languages&&navigator.languages.length)?navigator.languages:[navigator.language||""];for(var i=0;i<a.length;i++){var m=n(a[i]);if(m)return m;}}catch(_){}return"en";}function g(){var u=/^\/(et|de|fr|es|ru)(?:\/|$)/i.exec(location.pathname||"");if(u)return u[1].toLowerCase();try{var s=n(localStorage.getItem("valuon-lang"));if(s)return s;}catch(_){}return d();}window.getValuonLang=g;try{document.documentElement.lang=g();}catch(_){}})();</script>
-    <script defer src="/js/i18n.js?v=202612252125" data-i18n-ns="index"></script>
+    <script defer src="/js/i18n.js?v=202612252135" data-i18n-ns="index"></script>
     <title>Valuon — Digitaalsed kviitungid ja garantiide jälgimine</title>
     <meta name="description"
         content="Säilita digitaalseid kviitungeid pilves, jälgi garantiisid automaatselt ja kontrolli võltsimiskindlaid QR-kviitungeid sekunditega. Ostjatele tasuta, loodud poodidele.">
@@ -185,10 +185,10 @@
     <link rel="preconnect" href="https://qjnzawjivqvgupbgxdao.supabase.co" crossorigin>
     <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800&family=Manrope:wght@400;500;600;700;800&display=swap">
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800&family=Manrope:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800&family=Manrope:wght@400;500;600;700;800&display=swap"></noscript>
-    <link rel="stylesheet" href="/css/icons-subset.css?v=202612252125" media="print" onload="this.media='all'">
-    <noscript><link rel="stylesheet" href="/css/icons-subset.css?v=202612252125"></noscript>
+    <link rel="stylesheet" href="/css/icons-subset.css?v=202612252135" media="print" onload="this.media='all'">
+    <noscript><link rel="stylesheet" href="/css/icons-subset.css?v=202612252135"></noscript>
 
-    <link rel="stylesheet" href="/css/style.css?v=202612252125">
+    <link rel="stylesheet" href="/css/style.css?v=202612252135">
     <link rel="icon" href="/favicon.ico?v=2" sizes="any">
     <link rel="icon" type="image/png" sizes="48x48" href="/assets/icons/favicon-48.png?v=2">
     <link rel="icon" type="image/png" sizes="192x192" href="/assets/icons/icon-192.png?v=2">
@@ -198,7 +198,7 @@
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="apple-mobile-web-app-title" content="Valuon">
-    <script defer src="/js/landing.min.js?v=202612252125"></script>
+    <script defer src="/js/landing.min.js?v=202612252135"></script>
 </head>
 
 <body>
@@ -384,7 +384,7 @@
                                         <div class="qr-result-icon" id="hero-demo-icon"><i class="fa-solid fa-circle-check"></i></div>
                                         <div class="qr-result-text">
                                             <strong id="hero-demo-title" data-i18n="demo_qr_verified">Ehtsus kinnitatud</strong>
-                                            <span class="result-store" data-i18n="demo_store">iFix Lab · Tallinn</span>
+                                            <span class="result-store" data-i18n="demo_store">iFix Lab, Tallinn</span>
                                         </div>
                                     </div>
 
@@ -392,7 +392,7 @@
                                         <div class="demo-panel demo-panel--active">
                                             <div class="qr-signature-badge">
                                                 <i class="fa-solid fa-shield-halved"></i>
-                                                <span data-i18n="demo_badge_active">Aktiivne · 180 p garantiid</span>
+                                                <span data-i18n="demo_badge_active">Aktiivne — 180 p garantiid</span>
                                             </div>
                                             <div class="demo-warranty-bar" aria-hidden="true">
                                                 <span class="demo-warranty-bar-fill"></span>
@@ -475,7 +475,6 @@
         <section id="scenarios" class="section scenarios-section">
             <div class="container">
                 <div class="section-header" data-animate>
-                    <span class="section-eyebrow" data-i18n="scen_eyebrow">Kus Valuon säästab sulle raha</span>
                     <h2 data-i18n="scen_title">Loodud päriseluliste olukordade jaoks, kus paber alt veab</h2>
                     <p data-i18n="scen_desc">Termopaber tuhmub ja e-kirjaga saadetud PDF-e saab 30 sekundiga võltsida. Valuon lahendab mõlemad probleemid.</p>
                 </div>
@@ -484,7 +483,6 @@
                     <div class="scenario-card" data-animate>
                         <div class="scenario-top">
                             <div class="scenario-icon"><i class="fa-solid fa-clock-rotate-left"></i></div>
-                            <span class="scenario-tag" data-i18n="scen_1_tag">Garantii</span>
                         </div>
                         <h3 data-i18n="scen_1_title">Tuhmunud kviitung enne garantiinõuet</h3>
                         <p class="scenario-pain" data-i18n="scen_1_pain">Sülearvuti või kõrvaklapid lähevad katki 2 kuud enne EL-i 2-aastase garantii lõppu — ja paberkviitung on loetamatu või kadunud.</p>
@@ -494,7 +492,6 @@
                     <div class="scenario-card" data-animate>
                         <div class="scenario-top">
                             <div class="scenario-icon"><i class="fa-solid fa-arrows-rotate"></i></div>
-                            <span class="scenario-tag" data-i18n="scen_2_tag">Järelturg</span>
                         </div>
                         <h3 data-i18n="scen_2_title">Võltsitud kviitungid kasutatud elektroonikal</h3>
                         <p class="scenario-pain" data-i18n="scen_2_pain">Ostad kasutatud iPhone&#x27;i või graafikakaardi eBayst või Facebook Marketplace&#x27;ist? PDF-kviitungit on Photoshopis lihtne võltsida või muuta.</p>
@@ -504,7 +501,6 @@
                     <div class="scenario-card" data-animate>
                         <div class="scenario-top">
                             <div class="scenario-icon"><i class="fa-solid fa-store-slash"></i></div>
-                            <span class="scenario-tag" data-i18n="scen_3_tag">Jaekaubandus</span>
                         </div>
                         <h3 data-i18n="scen_3_title">Tagastuspettused vanade kviitungitega</h3>
                         <p class="scenario-pain" data-i18n="scen_3_pain">Kliendid teevad pärast raha tagastamist kviitungist ekraanipildi või väljatrüki ning proovivad hiljem esitada garantiinõuet või teistkordset tagastust.</p>
@@ -517,7 +513,6 @@
         <section id="features" class="section features-section">
             <div class="container">
                 <div class="section-header" data-animate>
-                    <span class="section-eyebrow" data-i18n="feat_eyebrow">Ostjatele</span>
                     <h2 data-i18n="feat_title">Kõik, mida vajad <br>oma ostude ja kviitungite jaoks</h2>
                     <p data-i18n="feat_desc">Töötab kohe mis tahes poe kviitungitega — ja avab automaatse kontrolli Valuoni partnerpoodides.</p>
                 </div>
@@ -563,7 +558,6 @@
         <section id="verify" class="section verify-section">
             <div class="container">
                 <div class="section-header" data-animate>
-                    <span class="section-eyebrow" data-i18n="ver_eyebrow">Kontrollimine</span>
                     <h2 data-i18n="ver_title">Kontrolli Valuoni kviitungeid sekunditega</h2>
                     <p data-i18n="ver_desc">Äppi pole vaja. Ava brauseri kaamera, et kontrollida mis tahes Valuoni kaudu väljastatud kviitungit ja selle reaalajas staatust.</p>
                 </div>
@@ -589,7 +583,7 @@
                 <div class="trust-proof-strip" data-animate>
                     <a href="/et/dpa" class="trust-proof-chip trust-proof-link">
                         <i class="fa-solid fa-earth-europe" aria-hidden="true"></i>
-                        <span data-i18n="trust_proof_1">EL majutus (Frankfurt) · GDPR ja Art. 28 DPA</span>
+                        <span data-i18n="trust_proof_1">EL majutus (Frankfurt), GDPR ja Art. 28 DPA</span>
                     </a>
                     <span class="trust-proof-chip">
                         <i class="fa-solid fa-user-shield" aria-hidden="true"></i>
@@ -601,7 +595,7 @@
                     </span>
                     <span class="trust-proof-chip">
                         <i class="fa-solid fa-key" aria-hidden="true"></i>
-                        <span data-i18n="trust_proof_4">Poepõhised Ed25519 võtmed · Muutumatu auditilogi</span>
+                        <span data-i18n="trust_proof_4">Poepõhised Ed25519 võtmed, muutumatu auditilogi</span>
                     </span>
                 </div>
 
@@ -609,7 +603,7 @@
                     <a href="/et/verify" class="btn btn-primary large">
                         <i class="fa-solid fa-qrcode"></i> <span data-i18n="ver_btn">Kontrolli kviitungit</span>
                     </a>
-                    <p class="section-scope-note" data-i18n="ver_scope_note">Töötab Valuoni QR-koodiga väljastatud digitaalsete kviitungitega — mitte ühendamata poodide vanade paberkviitungitega.</p>
+                    <p class="section-scope-note" data-i18n="ver_scope_note">Töötab Valuoni QR-koodiga väljastatud digitaalsete kviitungitega.</p>
                 </div>
             </div>
         </section>
@@ -617,7 +611,6 @@
         <section id="business" class="section business-section">
             <div class="container">
                 <div class="section-header" data-animate>
-                    <span class="section-eyebrow" data-i18n="biz_eyebrow">Ärile</span>
                     <h2 data-i18n="biz_title">Valuon jaemüüjatele ja kaupmeestele</h2>
                     <p data-i18n="biz_desc">Väljasta kinnitatud digitaalseid kviitungeid sekunditega — loodud elektroonikapoodidele, müügisalongidele, remonditöökodadele ja sõltumatutele kaupmeestele.</p>
                 </div>
@@ -662,7 +655,7 @@
                             <i class="fa-solid fa-code"></i> <span data-i18n="biz_btn_docs">API ja integratsioonide dokumendid</span>
                         </a>
                     </div>
-                    <p class="business-subtext" data-i18n="biz_subtext">Varajases juurdepääsus tasuta · Krediitkaarti pole vaja</p>
+                    <p class="business-subtext" data-i18n="biz_subtext">Varajases juurdepääsus tasuta, krediitkaarti pole vaja</p>
                 </div>
             </div>
         </section>
@@ -670,7 +663,6 @@
         <section id="comparison" class="section comparison-section">
             <div class="container">
                 <div class="section-header" data-animate>
-                    <span class="section-eyebrow" data-i18n="cmp_eyebrow">Võrdlus</span>
                     <h2 data-i18n="cmp_title">Paberkviitung vs e-kirja PDF vs Valuon</h2>
                     <p data-i18n="cmp_desc">Miks võltsimiskindel digikviitung edestab termopaberit ja staatilisi PDF-e.</p>
                 </div>
@@ -765,14 +757,14 @@
                             </div>
                             <div class="pj-node-store">Nordic Tech Store</div>
                             <div class="pj-node-price">€1,999.00</div>
-                            <div class="pj-node-sub">MacBook Pro 14" M4 · 24 mo</div>
+                            <div class="pj-node-sub">MacBook Pro 14" M4 (24 mo)</div>
                         </div>
 
                         <div class="pj-bridge" id="pj-bridge">
                             <span class="pj-bridge-line"></span>
                             <span class="pj-crypto-pill">
                                 <i class="fa-solid fa-shield-halved" aria-hidden="true"></i>
-                                <span>Ed25519 · 8f3a…c91e</span>
+                                <span>Ed25519 8f3a…c91e</span>
                             </span>
                             <span class="pj-bridge-line"></span>
                         </div>
@@ -803,7 +795,6 @@
         <section id="faq" class="section faq-section">
             <div class="container">
                 <div class="section-header" data-animate>
-                    <span class="section-eyebrow" data-i18n="faq_eyebrow">KKK</span>
                     <h2 data-i18n="faq_title">Korduma kippuvad küsimused</h2>
                 </div>
 
@@ -908,7 +899,7 @@
         <div class="container footer-grid">
             <div class="footer-col">
                 <a href="/et/" class="brand">VALUON</a>
-                <p data-i18n="footer_tagline">Digitaalsed kviitungid, mida võid usaldada.</p>
+                <p data-i18n="footer_tagline">Kinnitatud digitaalsed kviitungid ja garantii jälgimine.</p>
             </div>
             <div class="footer-col">
                 <h4 data-i18n="footer_prod">Toode</h4>
@@ -953,7 +944,7 @@
         </div>
     </footer>
 
-    <script type="module" src="/js/script.js?v=202612252125"></script>
+    <script type="module" src="/js/script.js?v=202612252135"></script>
     <script>  window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
     </script>
     <script defer src="/_vercel/insights/script.js"></script>

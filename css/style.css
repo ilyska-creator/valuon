@@ -1261,42 +1261,12 @@ html.scroll-locked {
     color: #6366f1;
 }
 
-.bento-sig-chip::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(110deg, transparent 25%, rgba(255, 255, 255, 0.48) 50%, transparent 75%);
-    transform: translateX(-140%);
-    animation: bentoSigShimmer 5.5s ease-in-out infinite;
-    pointer-events: none;
-}
-
 [data-theme="dark"] .bento-sig-chip {
     color: #a5b4fc;
 }
 
-[data-theme="dark"] .bento-sig-chip::after {
-    background: linear-gradient(110deg, transparent 25%, rgba(255, 255, 255, 0.24) 50%, transparent 75%);
-}
-
-@keyframes bentoSigShimmer {
-    0%, 72%, 100% {
-        transform: translateX(-140%);
-    }
-    92% {
-        transform: translateX(140%);
-    }
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .bento-sig-chip::after {
-        animation: none;
-        display: none;
-    }
-}
-
 .business-section {
-    background: linear-gradient(180deg, var(--bg-body) 0%, var(--light) 100%);
+    background: var(--light);
 }
 
 .business-grid {
@@ -1318,7 +1288,7 @@ html.scroll-locked {
 .b-icon {
     width: 56px;
     height: 56px;
-    background: linear-gradient(135deg, var(--primary) 0%, #2563eb 100%);
+    background: var(--primary);
     border-radius: var(--radius-xl);
     display: flex;
     align-items: center;
@@ -3537,7 +3507,7 @@ select:-webkit-autofill:focus {
     height: 100%;
     width: 82%;
     border-radius: 999px;
-    background: linear-gradient(90deg, #10b981, #34d399);
+    background: #10b981;
     transform-origin: left center;
     transform: scaleX(0);
     transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.12s;
@@ -4637,9 +4607,8 @@ main#main-content:focus {
 }
 
 .notification-card.pwa-prompt {
-    border-color: rgba(59, 130, 246, 0.32);
-    border-left: 3px solid var(--primary, #2563eb);
-    background: linear-gradient(135deg, rgba(59, 130, 246, 0.08), rgba(99, 102, 241, 0.04));
+    border-color: rgba(59, 130, 246, 0.28);
+    background: rgba(59, 130, 246, 0.06);
 }
 
 .notification-card.pwa-prompt .notif-icon {
@@ -4725,21 +4694,6 @@ main#main-content:focus {
 
 [data-theme="dark"] .scenario-icon {
     background: rgba(59, 130, 246, 0.16);
-}
-
-.scenario-tag {
-    font-size: 0.75rem;
-    font-weight: 700;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-    padding: 4px 10px;
-    border-radius: 999px;
-    background: rgba(15, 23, 42, 0.05);
-    color: var(--text-muted);
-}
-
-[data-theme="dark"] .scenario-tag {
-    background: rgba(255, 255, 255, 0.07);
 }
 
 .scenario-card h3 {
@@ -4944,88 +4898,6 @@ main#main-content:focus {
     .feature-item:hover,
     .business-card:hover {
         transform: translateY(-3px);
-    }
-
-    .scenario-card::before,
-    .feature-item::before,
-    .verify-scanner-card::before,
-    .business-card::before {
-        content: '';
-        position: absolute;
-        inset: 0;
-        border-radius: inherit;
-        pointer-events: none;
-        opacity: 0;
-        transition: opacity 0.28s ease;
-        background: radial-gradient(
-            360px circle at var(--mx, 50%) var(--my, 50%),
-            color-mix(in srgb, var(--feat-accent, #3b82f6) 11%, transparent),
-            transparent 66%
-        );
-        z-index: 0;
-    }
-
-    [data-theme="dark"] .scenario-card::before,
-    [data-theme="dark"] .feature-item::before,
-    [data-theme="dark"] .verify-scanner-card::before,
-    [data-theme="dark"] .business-card::before {
-        background: radial-gradient(
-            380px circle at var(--mx, 50%) var(--my, 50%),
-            color-mix(in srgb, var(--feat-accent, #60a5fa) 18%, transparent),
-            transparent 66%
-        );
-    }
-
-    /* Linear-style cursor-tracked 1px gradient border highlight */
-    .scenario-card::after,
-    .feature-item::after,
-    .business-card::after {
-        content: '';
-        position: absolute;
-        inset: 0;
-        padding: 1px;
-        border-radius: inherit;
-        pointer-events: none;
-        opacity: 0;
-        transition: opacity 0.28s ease;
-        background: radial-gradient(
-            260px circle at var(--mx, 50%) var(--my, 50%),
-            color-mix(in srgb, var(--feat-accent, #3b82f6) 58%, transparent),
-            transparent 68%
-        );
-        -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-        -webkit-mask-composite: xor;
-        mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-        mask-composite: exclude;
-        z-index: 2;
-    }
-
-    [data-theme="dark"] .scenario-card::after,
-    [data-theme="dark"] .feature-item::after,
-    [data-theme="dark"] .business-card::after {
-        background: radial-gradient(
-            280px circle at var(--mx, 50%) var(--my, 50%),
-            color-mix(in srgb, var(--feat-accent, #60a5fa) 72%, transparent),
-            transparent 68%
-        );
-    }
-
-    .scenario-card:hover::before,
-    .feature-item:hover::before,
-    .verify-scanner-card:hover::before,
-    .business-card:hover::before,
-    .scenario-card:hover::after,
-    .feature-item:hover::after,
-    .business-card:hover::after {
-        opacity: 1;
-    }
-
-    .scenario-card > *,
-    .feature-item > *,
-    .verify-scanner-card > *,
-    .business-card > * {
-        position: relative;
-        z-index: 1;
     }
 }
 
@@ -5296,7 +5168,6 @@ main#main-content:focus {
 .lang-dropdown-item.is-active {
     background: rgba(59, 130, 246, 0.12);
     color: var(--primary, #2563eb);
-    font-weight: 600;
 }
 
 [data-theme="dark"] .lang-dropdown-item.is-active {
@@ -5865,9 +5736,7 @@ main#main-content:focus {
     position: relative;
     border-radius: 22px;
     border: 1px solid rgba(255, 255, 255, 0.09);
-    background:
-        radial-gradient(420px 260px at 50% 50%, rgba(16, 185, 129, 0.12), transparent 72%),
-        linear-gradient(165deg, #10131a 0%, #090b0f 100%);
+    background: #0c0f14;
     padding: 28px 26px;
     display: flex;
     flex-direction: column;
@@ -5895,10 +5764,8 @@ main#main-content:focus {
 }
 
 .pj-node-tag {
-    font-size: 11px;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
+    font-size: 12px;
+    font-weight: 600;
     color: #94a3b8;
 }
 
@@ -6004,7 +5871,7 @@ main#main-content:focus {
     height: 100%;
     width: 0%;
     border-radius: 999px;
-    background: linear-gradient(90deg, #10b981, #34d399);
+    background: #10b981;
     transition: width 0.65s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
