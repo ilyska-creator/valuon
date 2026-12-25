@@ -13,10 +13,6 @@ html {
     background-color: var(--bg-body);
 }
 
-.bottom-nav-scrim {
-    display: none;
-}
-
 .bottom-nav {
     display: none;
     position: fixed;
@@ -2198,36 +2194,6 @@ html:not([data-theme="dark"]) .bottom-nav {
 }
 
 @media (max-width: 900px) {
-
-    .bottom-nav-scrim {
-        display: block;
-        position: fixed;
-        left: 0;
-        right: 0;
-        bottom: 0;
-        height: 220px;
-        transform: translate3d(0, 140px, 0);
-        will-change: transform;
-        background: linear-gradient(
-            to bottom,
-            rgba(247, 247, 248, 0) 0%,
-            rgba(247, 247, 248, 0.88) 32px,
-            var(--bg-body) 68px,
-            var(--bg-body) 100%
-        );
-        pointer-events: none;
-        z-index: calc(var(--z-bottom-nav) - 1);
-    }
-
-    [data-theme="dark"] .bottom-nav-scrim {
-        background: linear-gradient(
-            to bottom,
-            rgba(9, 10, 12, 0) 0%,
-            rgba(9, 10, 12, 0.88) 32px,
-            var(--bg-body) 68px,
-            var(--bg-body) 100%
-        );
-    }
 
     .bottom-nav {
         display: flex;
