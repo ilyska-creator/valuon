@@ -1,16 +1,16 @@
-import { supabase, setSessionOnly } from './supabase-client.js?v=202612252232';
-import { mountGoogleGsi } from './google-gsi.js?v=202612252232';
-import { checkLoginRateLimit, resetLoginRateLimit, setLoadingButton, resetLoadingButton, isValidEmail, logError, mountTurnstile, executeTurnstileOnDemand, clearTurnstileOnDemand, getResendCooldownLeft, setResendCooldown } from './security.js?v=202612252232';
-import { populateDialCodeSelect, wirePhoneInputPair, getDefaultPhoneCountry } from './phone-utils.js?v=202612252232';
-import { createSegmentedIndicator, prefersReducedMotion } from './segmented-indicator.js?v=202612252232';
-import { attachModalA11y } from './modal-a11y.js?v=202612252232';
+import { supabase, setSessionOnly } from './supabase-client.js?v=202612252238';
+import { mountGoogleGsi } from './google-gsi.js?v=202612252238';
+import { checkLoginRateLimit, resetLoginRateLimit, setLoadingButton, resetLoadingButton, isValidEmail, logError, mountTurnstile, executeTurnstileOnDemand, clearTurnstileOnDemand, getResendCooldownLeft, setResendCooldown } from './security.js?v=202612252238';
+import { populateDialCodeSelect, wirePhoneInputPair, getDefaultPhoneCountry } from './phone-utils.js?v=202612252238';
+import { createSegmentedIndicator, prefersReducedMotion } from './segmented-indicator.js?v=202612252238';
+import { attachModalA11y } from './modal-a11y.js?v=202612252238';
 import {
     isTelegramMiniApp,
     linkTelegramInMiniApp,
     startTelegramWebLogin,
     pollTelegramWebLogin,
     renderTelegramLoginQr,
-} from './telegram-miniapp.js?v=202612252232';
+} from './telegram-miniapp.js?v=202612252238';
 
 function tr(key, fallback, params) {
     const res = typeof window.t === 'function' ? window.t(key, params) : key;
@@ -216,10 +216,21 @@ document.addEventListener('DOMContentLoaded', async () => {
         toggleBtn.addEventListener('click', () => {
             const type = passwordInput.getAttribute('type') === 'password' ? 'text' : 'password';
             passwordInput.setAttribute('type', type);
-            const icon = toggleBtn.querySelector('i');
-            icon.className = type === 'password' ? 'fa-regular fa-eye' : 'fa-regular fa-eye-slash';
-            icon.classList.add('anim-pop');
-            setTimeout(() => icon.classList.remove('anim-pop'), 300);
+            const icon = toggleBtn.querySelector('i, svg');
+            if (icon && icon.tagName === 'I') {
+                icon.className = type === 'password' ? 'fa-regular fa-eye' : 'fa-regular fa-eye-slash';
+            } else if (icon) {
+                const fresh = document.createElement('i');
+                fresh.className = type === 'password' ? 'fa-regular fa-eye' : 'fa-regular fa-eye-slash';
+                icon.replaceWith(fresh);
+                if (window.ValuonIcons && typeof window.ValuonIcons.hydrate === 'function') {
+                    window.ValuonIcons.hydrate(toggleBtn);
+                }
+            }
+            toggleBtn.classList.remove('is-toggling');
+            void toggleBtn.offsetWidth;
+            toggleBtn.classList.add('is-toggling');
+            setTimeout(() => toggleBtn.classList.remove('is-toggling'), 260);
         });
     }
 

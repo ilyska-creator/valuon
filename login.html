@@ -6,7 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
     <script>(function(){var L=["en","et","de","fr","es","ru"];function n(v){var c=String(v||"").toLowerCase().split(/[-_]/)[0];return L.indexOf(c)!==-1?c:"";}function d(){try{var a=(navigator.languages&&navigator.languages.length)?navigator.languages:[navigator.language||""];for(var i=0;i<a.length;i++){var m=n(a[i]);if(m)return m;}}catch(_){}return"en";}function g(){try{var s=n(localStorage.getItem("valuon-lang"));if(s)return s;}catch(_){}return d();}window.getValuonLang=g;try{document.documentElement.lang=g();}catch(_){}})();</script>
-    <script defer src="js/i18n.js?v=202612252232" data-i18n-ns="auth"></script>
+    <script defer src="js/i18n.js?v=202612252238" data-i18n-ns="auth"></script>
     <title>Valuon — Sign In</title>
     <meta name="description" content="Sign in to your Valuon account to manage digital receipts and warranties.">
     <meta name="robots" content="noindex, follow">
@@ -48,10 +48,10 @@
     <link rel="icon" href="/favicon.ico?v=2" sizes="any">
     <link rel="icon" type="image/png" sizes="48x48" href="/assets/icons/favicon-48.png?v=2">
     <link rel="icon" type="image/png" sizes="192x192" href="/assets/icons/icon-192.png?v=2">
-    <link rel="stylesheet" href="css/style.css?v=202612252232">
-    <link rel="stylesheet" href="css/auth.css?v=202612252232">
-    <link rel="stylesheet" href="css/custom-select.css?v=202612252232">
-    <link rel="stylesheet" href="css/toast.css?v=202612252232">
+    <link rel="stylesheet" href="css/style.css?v=202612252238">
+    <link rel="stylesheet" href="css/auth.css?v=202612252238">
+    <link rel="stylesheet" href="css/custom-select.css?v=202612252238">
+    <link rel="stylesheet" href="css/toast.css?v=202612252238">
     <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
     <script>
         (function () { try { const t = localStorage.getItem('valuon-theme'); if (t === 'dark' || (!t && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches)) document.documentElement.setAttribute('data-theme', 'dark'); } catch (_) {} if (window.getValuonLang) document.documentElement.lang = window.getValuonLang(); })();
@@ -63,7 +63,7 @@
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="apple-mobile-web-app-title" content="Valuon">
-    <script defer src="js/icons.js?v=202612252232"></script>
+    <script defer src="js/icons.js?v=202612252238"></script>
 </head>
 
 <body class="auth-body">
@@ -80,10 +80,8 @@
         <div class="auth-card" data-animate-group data-animate-step="70">
             <div class="auth-logo auth-logo--settle" data-animate>
                 <img class="auth-brand-icon" src="assets/favicon.png" width="54" height="54" alt="Valuon">
-                <h1 data-i18n="auth_title">Welcome back!</h1>
+                <h1 data-i18n="auth_title">Sign in</h1>
             </div>
-            <p class="auth-subtitle" data-i18n="auth_subtitle" data-animate>Enter your credentials to access your
-                account</p>
 
             <form id="login-form" class="auth-form no-required-mark" action="#" novalidate>
                 <div class="auth-mode-switch" role="tablist" aria-label="Sign in method" data-animate>
@@ -153,7 +151,6 @@
 
                 <div class="turnstile-wrap" data-animate>
                     <div class="turnstile-skel" id="login-turnstile-skel">
-                        <span class="skel-pulse"></span>
                         <span data-i18n="turnstile_checking">Verifying...</span>
                     </div>
                     <div id="login-turnstile"></div>
@@ -193,7 +190,7 @@
                     </div>
                     <div id="tg-web-qr-wrap" class="tg-web-qr-wrap hidden" aria-hidden="true"></div>
                     <div class="tg-web-login-actions">
-                        <a id="tg-web-open-link" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm">
+                        <a id="tg-web-open-link" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-sm">
                             <i class="fa-brands fa-telegram" aria-hidden="true"></i>
                             <span data-i18n="tg_web_open_btn">Open Telegram</span>
                         </a>
@@ -215,7 +212,6 @@
 
             <div class="auth-footer" data-animate>
                 <a href="/privacy" data-i18n="login_privacy_link">Privacy Policy</a>
-                <span style="margin:0 6px;color:var(--text-muted)">·</span>
                 <a href="/terms" data-i18n="login_terms_link">Terms of Use</a>
             </div>
         </div>
@@ -226,7 +222,6 @@
             <button type="button" class="btn-close forgot-close" aria-label="Close"><i class="fa-solid fa-xmark"></i></button>
 
             <div id="forgot-step-email">
-                <div class="forgot-icon"><i class="fa-solid fa-key"></i></div>
                 <h3 data-i18n="forgot_title">Reset Password</h3>
                 <p class="forgot-desc" data-i18n="forgot_desc">Enter the email linked to your account. We'll send a
                     password reset link.</p>
@@ -240,7 +235,6 @@
                     </div>
                     <div class="turnstile-wrap" id="forgot-turnstile-wrap">
                         <div class="turnstile-skel" id="forgot-turnstile-skel">
-                            <span class="skel-pulse"></span>
                             <span data-i18n="turnstile_checking">Verifying...</span>
                         </div>
                         <div id="forgot-turnstile"></div>
@@ -257,19 +251,19 @@
                         <path class="valuon-success-check" d="M15 27.2L22.5 34.5L37.5 18.5" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" />
                     </svg>
                 </div>
-                <h3 data-i18n="forgot_success_title">Email Sent!</h3>
+                <h3 data-i18n="forgot_success_title">Check your email</h3>
                 <p class="forgot-desc" data-i18n="forgot_success_desc">Check your inbox and click the link to reset your
                     password. The link is valid for 1 hour.</p>
                 <button type="button" class="btn btn-outline auth-btn forgot-back-login" data-i18n="btn_back_to_login">Back to
-                    Login</button>
+                    Sign in</button>
             </div>
         </div>
     </div>
 
-    <script defer src="js/custom-select.js?v=202612252232"></script>
-    <script defer src="js/toast.js?v=202612252232"></script>
-    <script type="module" src="js/auth.js?v=202612252232"></script>
-    <script defer src="js/theme.js?v=202612252232"></script>
+    <script defer src="js/custom-select.js?v=202612252238"></script>
+    <script defer src="js/toast.js?v=202612252238"></script>
+    <script type="module" src="js/auth.js?v=202612252238"></script>
+    <script defer src="js/theme.js?v=202612252238"></script>
     <script>
         (function () {
             var items = document.querySelectorAll('[data-animate]');
@@ -292,11 +286,11 @@
         })();
     </script>
     <div id="toast-container" class="toast-container"></div>
-    <script defer src="js/cookie-banner.js?v=202612252232"></script>
+    <script defer src="js/cookie-banner.js?v=202612252238"></script>
     <script>  window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
     </script>
     <script defer src="/_vercel/insights/script.js"></script>
-    <script defer src="js/pwa.js?v=202612252232"></script>
+    <script defer src="js/pwa.js?v=202612252238"></script>
 </body>
 
 </html>
