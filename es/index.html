@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <script>(function(){var L=["en","et","de","fr","es","ru"];function n(v){var c=String(v||"").toLowerCase().split(/[-_]/)[0];return L.indexOf(c)!==-1?c:"";}function d(){try{var a=(navigator.languages&&navigator.languages.length)?navigator.languages:[navigator.language||""];for(var i=0;i<a.length;i++){var m=n(a[i]);if(m)return m;}}catch(_){}return"en";}function g(){var u=/^\/(et|de|fr|es|ru)(?:\/|$)/i.exec(location.pathname||"");if(u)return u[1].toLowerCase();try{var s=n(localStorage.getItem("valuon-lang"));if(s)return s;}catch(_){}return d();}window.getValuonLang=g;try{document.documentElement.lang=g();}catch(_){}})();</script>
-    <script defer src="/js/i18n.js?v=202612252041" data-i18n-ns="index"></script>
+    <script defer src="/js/i18n.js?v=202612252059" data-i18n-ns="index"></script>
     <title>Valuon — Recibos digitales y seguimiento de garantías</title>
     <meta name="description"
         content="Guarda recibos digitales en la nube, controla garantías automáticamente y verifica recibos QR a prueba de manipulación en segundos. Gratis para compradores, diseñado para tiendas.">
@@ -185,10 +185,10 @@
     <link rel="preconnect" href="https://qjnzawjivqvgupbgxdao.supabase.co" crossorigin>
     <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800&family=Manrope:wght@400;500;600;700;800&display=swap">
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800&family=Manrope:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800&family=Manrope:wght@400;500;600;700;800&display=swap"></noscript>
-    <link rel="stylesheet" href="/css/icons-subset.css?v=202612252041" media="print" onload="this.media='all'">
-    <noscript><link rel="stylesheet" href="/css/icons-subset.css?v=202612252041"></noscript>
+    <link rel="stylesheet" href="/css/icons-subset.css?v=202612252059" media="print" onload="this.media='all'">
+    <noscript><link rel="stylesheet" href="/css/icons-subset.css?v=202612252059"></noscript>
 
-    <link rel="stylesheet" href="/css/style.css?v=202612252041">
+    <link rel="stylesheet" href="/css/style.css?v=202612252059">
     <link rel="icon" href="/favicon.ico?v=2" sizes="any">
     <link rel="icon" type="image/png" sizes="48x48" href="/assets/icons/favicon-48.png?v=2">
     <link rel="icon" type="image/png" sizes="192x192" href="/assets/icons/icon-192.png?v=2">
@@ -198,7 +198,7 @@
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="apple-mobile-web-app-title" content="Valuon">
-    <script defer src="/js/landing.min.js?v=202612252041"></script>
+    <script defer src="/js/landing.min.js?v=202612252059"></script>
 </head>
 
 <body>
@@ -736,34 +736,79 @@
         </section>
 
         <section id="process" class="section process-section bg-dark">
-            <div class="container">
-                <div class="section-header white" data-animate>
-                    <h2 data-i18n="proc_title">Cómo llega un recibo a tu cuenta</h2>
-                </div>
+            <div class="process-sticky-pin">
+                <div class="container">
+                    <div class="section-header white" data-animate>
+                        <h2 data-i18n="proc_title">Cómo llega un recibo a tu cuenta</h2>
+                    </div>
 
-                <div class="timeline" data-animate-group data-animate-step="55">
-                    <span class="timeline-beam" aria-hidden="true"></span>
-                    <div class="timeline-item" data-animate>
-                        <div class="t-number">1</div>
-                        <div class="t-content">
-                            <h3 data-i18n="proc_1_title">Se emite el recibo</h3>
-                            <p data-i18n="proc_1_desc">La tienda emite un recibo digital a tu email o teléfono — firmado con la clave Ed25519 de la tienda, de modo que cualquier cambio en artículos, precios o fechas falla al instante en la verificación.</p>
+                    <div class="process-journey" id="process-journey" data-pj-active="0" data-animate>
+                    <div class="process-journey-steps" role="tablist" aria-label="Receipt journey steps">
+                        <button type="button" class="pj-step is-active" role="tab" aria-selected="true" data-pj-step="0">
+                            <span class="pj-step-num">1</span>
+                            <div class="pj-step-body">
+                                <h3 data-i18n="proc_1_title">Se emite el recibo</h3>
+                                <p data-i18n="proc_1_desc">La tienda emite un recibo digital a tu email o teléfono — firmado con la clave Ed25519 de la tienda, de modo que cualquier cambio en artículos, precios o fechas falla al instante en la verificación.</p>
+                            </div>
+                            <span class="pj-step-bar" aria-hidden="true"></span>
+                        </button>
+                        <button type="button" class="pj-step" role="tab" aria-selected="false" data-pj-step="1">
+                            <span class="pj-step-num">2</span>
+                            <div class="pj-step-body">
+                                <h3 data-i18n="proc_2_title">Llega a tu cuenta</h3>
+                                <p data-i18n="proc_2_desc">Si ya tienes una cuenta de Valuon con ese correo o teléfono, el recibo aparece al instante. ¿Aún no tienes cuenta? Regístrate más tarde con el mismo correo o número y todos tus recibos anteriores se sincronizarán automáticamente.</p>
+                            </div>
+                            <span class="pj-step-bar" aria-hidden="true"></span>
+                        </button>
+                        <button type="button" class="pj-step" role="tab" aria-selected="false" data-pj-step="2">
+                            <span class="pj-step-num">3</span>
+                            <div class="pj-step-body">
+                                <h3 data-i18n="proc_3_title">La garantía se controla sola</h3>
+                                <p data-i18n="proc_3_desc">El período de garantía se calcula automáticamente y el recibo permanece en tu perfil — nada que recordar ni llevar a mano.</p>
+                            </div>
+                            <span class="pj-step-bar" aria-hidden="true"></span>
+                        </button>
+                    </div>
+
+                    <div class="process-journey-stage" aria-hidden="true">
+                        <div class="pj-node pj-node-pos is-lit" id="pj-node-pos">
+                            <div class="pj-node-head">
+                                <span class="pj-node-tag">Business POS</span>
+                                <span class="pj-node-id">#RCP-10482</span>
+                            </div>
+                            <div class="pj-node-store">Nordic Tech Store</div>
+                            <div class="pj-node-price">€1,999.00</div>
+                            <div class="pj-node-sub">MacBook Pro 14" M4 · 24 mo</div>
+                        </div>
+
+                        <div class="pj-bridge" id="pj-bridge">
+                            <span class="pj-bridge-line"></span>
+                            <span class="pj-crypto-pill">
+                                <i class="fa-solid fa-shield-halved" aria-hidden="true"></i>
+                                <span>Ed25519 · 8f3a…c91e</span>
+                            </span>
+                            <span class="pj-bridge-line"></span>
+                        </div>
+
+                        <div class="pj-node pj-node-wallet" id="pj-node-wallet">
+                            <div class="pj-node-head">
+                                <span class="pj-wallet-brand">
+                                    <img src="/assets/favicon.png" width="20" height="20" alt="" loading="lazy">
+                                    <span>Valuon Wallet</span>
+                                </span>
+                                <span class="pj-verified-pill">✓ Verified</span>
+                            </div>
+                            <div class="pj-node-store">MacBook Pro 14" M4</div>
+                            <div class="pj-warranty-row">
+                                <span>Warranty protection</span>
+                                <strong class="pj-warranty-days">730 days left</strong>
+                            </div>
+                            <div class="pj-warranty-track">
+                                <div class="pj-warranty-fill"></div>
+                            </div>
                         </div>
                     </div>
-                    <div class="timeline-item" data-animate>
-                        <div class="t-number">2</div>
-                        <div class="t-content">
-                            <h3 data-i18n="proc_2_title">Llega a tu cuenta</h3>
-                            <p data-i18n="proc_2_desc">Si ya tienes una cuenta de Valuon con ese correo o teléfono, el recibo aparece al instante. ¿Aún no tienes cuenta? Regístrate más tarde con el mismo correo o número y todos tus recibos anteriores se sincronizarán automáticamente.</p>
-                        </div>
-                    </div>
-                    <div class="timeline-item" data-animate>
-                        <div class="t-number">3</div>
-                        <div class="t-content">
-                            <h3 data-i18n="proc_3_title">La garantía se controla sola</h3>
-                            <p data-i18n="proc_3_desc">El período de garantía se calcula automáticamente y el recibo permanece en tu perfil — nada que recordar ni llevar a mano.</p>
-                        </div>
-                    </div>
+                </div>
                 </div>
             </div>
         </section>
@@ -926,7 +971,7 @@
         </div>
     </footer>
 
-    <script type="module" src="/js/script.js?v=202612252041"></script>
+    <script type="module" src="/js/script.js?v=202612252059"></script>
     <script>  window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
     </script>
     <script defer src="/_vercel/insights/script.js"></script>

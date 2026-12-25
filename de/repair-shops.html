@@ -35,14 +35,14 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800&family=Manrope:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
     <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800&family=Manrope:wght@400;500;600;700;800&display=swap"></noscript>
-    <link rel="stylesheet" href="/css/icons-subset.css?v=202612252041" media="print" onload="this.media='all'">
-    <noscript><link rel="stylesheet" href="/css/icons-subset.css?v=202612252041"></noscript>
+    <link rel="stylesheet" href="/css/icons-subset.css?v=202612252059" media="print" onload="this.media='all'">
+    <noscript><link rel="stylesheet" href="/css/icons-subset.css?v=202612252059"></noscript>
     <link rel="icon" href="/favicon.ico?v=2" sizes="any">
     <link rel="icon" type="image/png" sizes="48x48" href="/assets/icons/favicon-48.png?v=2">
     <link rel="icon" type="image/png" sizes="192x192" href="/assets/icons/icon-192.png?v=2">
-    <link rel="stylesheet" href="/css/style.css?v=202612252041">
+    <link rel="stylesheet" href="/css/style.css?v=202612252059">
 
-    <script src="/js/i18n.js?v=202612252041" data-i18n-ns="repair-shops"></script>
+    <script src="/js/i18n.js?v=202612252059" data-i18n-ns="repair-shops"></script>
     <script>
         (function () {
             try {
@@ -555,6 +555,8 @@
             gap: 12px;
         }
         .rs-step-item {
+            position: relative;
+            overflow: hidden;
             display: flex;
             gap: 16px;
             align-items: flex-start;
@@ -563,6 +565,64 @@
             border: 1px solid transparent;
             cursor: pointer;
             transition: background 0.24s ease, border-color 0.24s ease, transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .rs-step-bar {
+            position: absolute;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            height: 2px;
+            background: linear-gradient(90deg, var(--primary), #60a5fa);
+            transform-origin: left center;
+            transform: scaleX(0);
+            opacity: 0;
+        }
+        .rs-step-item.is-active .rs-step-bar {
+            opacity: 1;
+            transform: scaleX(var(--rs-progress, 1));
+            transition: opacity 0.2s ease;
+        }
+        .rs-flow-grid:not(.is-scroll-driven) .rs-step-item.is-active .rs-step-bar {
+            transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+        }
+        @media (min-width: 901px) and (min-height: 680px) {
+            #how-it-works {
+                position: relative;
+                min-height: 240vh;
+                padding: 0;
+            }
+            #how-it-works .rs-flow-sticky-pin {
+                position: sticky;
+                top: 0;
+                min-height: 100vh;
+                display: flex;
+                flex-direction: column;
+                justify-content: center;
+                padding: 88px 0 48px;
+            }
+            #how-it-works .section-header {
+                margin-bottom: 32px;
+            }
+            #how-it-works.is-journey-done {
+                min-height: auto;
+                padding: 0;
+            }
+            #how-it-works.is-journey-done .rs-flow-sticky-pin {
+                position: static;
+                min-height: 100vh;
+                padding: 88px 0 48px;
+            }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            #how-it-works {
+                min-height: auto;
+                padding: var(--space-20) 0;
+            }
+            #how-it-works .rs-flow-sticky-pin {
+                position: static;
+                min-height: auto;
+                padding: 0;
+            }
         }
         .rs-step-item:hover {
             transform: translateX(4px);
@@ -1243,7 +1303,7 @@
             transition: none;
         }
     </style>
-    <script defer src="/js/landing.min.js?v=202612252041"></script>
+    <script defer src="/js/landing.min.js?v=202612252059"></script>
 </head>
 
 <body>
@@ -1396,61 +1456,66 @@
 
         <!-- 3. Issue a Receipt in 15 Seconds -->
         <section id="how-it-works" class="section features-section">
-            <div class="container">
-                <div class="section-header" data-animate>
-                    <span class="section-eyebrow" data-i18n="rs_flow_eyebrow">15-Sekunden-Workflow</span>
-                    <h2 data-i18n="rs_flow_title">Verifizierten Reparaturbeleg in 15 Sekunden ausstellen</h2>
-                    <p data-i18n="rs_flow_desc">Behalten Sie Ihr Kartenlesegerät. Öffnen Sie Valuon im Browser und legen Sie los.</p>
-                </div>
-
-                <div class="rs-flow-grid" id="rs-flow-grid" data-animate>
-                    <div class="rs-pos-mock" aria-label="Browser counter preview">
-                        <div class="rs-pos-bar">
-                            <span><i class="fa-solid fa-cash-register" aria-hidden="true"></i> <span data-i18n="rs_pos_title">Valuon Web-Kasse</span></span>
-                            <span class="rs-pos-timer"><i class="fa-solid fa-stopwatch" aria-hidden="true"></i> <span data-i18n="rs_pos_timer">~15 Sek.</span></span>
-                        </div>
-                        <div class="rs-pos-field is-active" data-pos-step="1">
-                            <span data-i18n="rs_pos_f1_label">Reparaturleistung (aus Katalog)</span>
-                            <strong data-i18n="rs_pos_f1_val">iPhone 15 Pro OLED Display · €219</strong>
-                        </div>
-                        <div class="rs-pos-field" data-pos-step="2">
-                            <span data-i18n="rs_pos_f2_label">IMEI / Seriennummer</span>
-                            <strong>358921094812345</strong>
-                        </div>
-                        <div class="rs-pos-field" data-pos-step="2">
-                            <span data-i18n="rs_pos_f3_label">Garantiezeit</span>
-                            <strong data-i18n="rs_pos_f3_val">180 Tage</strong>
-                        </div>
-                        <div class="rs-pos-field" data-pos-step="3">
-                            <span data-i18n="rs_pos_f4_label">Zustellung</span>
-                            <strong data-i18n="rs_pos_f4_val">Auto-E-Mail + Tresen-QR / WhatsApp</strong>
-                        </div>
-                        <a href="/register?redirect=/business" class="btn btn-primary large rs-pos-cta-btn" id="rs-pos-cta-btn">
-                            <i class="fa-solid fa-check" aria-hidden="true"></i>
-                            <span data-i18n="rs_pos_cta">Beleg ausstellen — kostenlos testen</span>
-                        </a>
+            <div class="rs-flow-sticky-pin">
+                <div class="container">
+                    <div class="section-header" data-animate>
+                        <span class="section-eyebrow" data-i18n="rs_flow_eyebrow">15-Sekunden-Workflow</span>
+                        <h2 data-i18n="rs_flow_title">Verifizierten Reparaturbeleg in 15 Sekunden ausstellen</h2>
+                        <p data-i18n="rs_flow_desc">Behalten Sie Ihr Kartenlesegerät. Öffnen Sie Valuon im Browser und legen Sie los.</p>
                     </div>
 
-                    <div class="rs-steps-list" data-animate-group data-animate-step="70">
-                        <div class="rs-step-item is-active" data-flow-step="1" data-animate tabindex="0" role="button">
-                            <span class="rs-step-num">1</span>
-                            <div>
-                                <h3 data-i18n="rs_step_1_title">Leistung aus dem Katalog wählen</h3>
-                                <p data-i18n="rs_step_1_desc">Wählen Sie eine Vorlage wie Displaytausch — €219, 180 Tage. Importieren Sie Ihre Preisliste in Sekunden aus CSV oder Excel.</p>
+                    <div class="rs-flow-grid" id="rs-flow-grid" data-animate>
+                        <div class="rs-pos-mock" aria-label="Browser counter preview">
+                            <div class="rs-pos-bar">
+                                <span><i class="fa-solid fa-cash-register" aria-hidden="true"></i> <span data-i18n="rs_pos_title">Valuon Web-Kasse</span></span>
+                                <span class="rs-pos-timer"><i class="fa-solid fa-stopwatch" aria-hidden="true"></i> <span data-i18n="rs_pos_timer">~15 Sek.</span></span>
                             </div>
-                        </div>
-                        <div class="rs-step-item" data-flow-step="2" data-animate tabindex="0" role="button">
-                            <span class="rs-step-num">2</span>
-                            <div>
-                                <h3 data-i18n="rs_step_2_title">IMEI / Seriennummer &amp; optional E-Mail eingeben</h3>
-                                <p data-i18n="rs_step_2_desc">Geben Sie die IMEI/S/N und optional die Kunden-E-Mail ein — oder nutzen Sie einfach den sofortigen Walk-in-QR am Tresen.</p>
+                            <div class="rs-pos-field is-active" data-pos-step="1">
+                                <span data-i18n="rs_pos_f1_label">Reparaturleistung (aus Katalog)</span>
+                                <strong data-i18n="rs_pos_f1_val">iPhone 15 Pro OLED Display · €219</strong>
                             </div>
+                            <div class="rs-pos-field" data-pos-step="2">
+                                <span data-i18n="rs_pos_f2_label">IMEI / Seriennummer</span>
+                                <strong>358921094812345</strong>
+                            </div>
+                            <div class="rs-pos-field" data-pos-step="2">
+                                <span data-i18n="rs_pos_f3_label">Garantiezeit</span>
+                                <strong data-i18n="rs_pos_f3_val">180 Tage</strong>
+                            </div>
+                            <div class="rs-pos-field" data-pos-step="3">
+                                <span data-i18n="rs_pos_f4_label">Zustellung</span>
+                                <strong data-i18n="rs_pos_f4_val">Auto-E-Mail + Tresen-QR / WhatsApp</strong>
+                            </div>
+                            <a href="/register?redirect=/business" class="btn btn-primary large rs-pos-cta-btn" id="rs-pos-cta-btn">
+                                <i class="fa-solid fa-check" aria-hidden="true"></i>
+                                <span data-i18n="rs_pos_cta">Beleg ausstellen — kostenlos testen</span>
+                            </a>
                         </div>
-                        <div class="rs-step-item" data-flow-step="3" data-animate tabindex="0" role="button">
-                            <span class="rs-step-num">3</span>
-                            <div>
-                                <h3 data-i18n="rs_step_3_title">Fälschungssicheren Beleg übergeben</h3>
-                                <p data-i18n="rs_step_3_desc">Der Kunde erhält einen gebrandeten E-Mail-Beleg mit Ihrem Logo (oder scannt den QR / WhatsApp-Link) inkl. Kalender-Erinnerung.</p>
+
+                        <div class="rs-steps-list" data-animate-group data-animate-step="70">
+                            <div class="rs-step-item is-active" data-flow-step="1" data-animate tabindex="0" role="button">
+                                <span class="rs-step-num">1</span>
+                                <div>
+                                    <h3 data-i18n="rs_step_1_title">Leistung aus dem Katalog wählen</h3>
+                                    <p data-i18n="rs_step_1_desc">Wählen Sie eine Vorlage wie Displaytausch — €219, 180 Tage. Importieren Sie Ihre Preisliste in Sekunden aus CSV oder Excel.</p>
+                                </div>
+                                <span class="rs-step-bar" aria-hidden="true"></span>
+                            </div>
+                            <div class="rs-step-item" data-flow-step="2" data-animate tabindex="0" role="button">
+                                <span class="rs-step-num">2</span>
+                                <div>
+                                    <h3 data-i18n="rs_step_2_title">IMEI / Seriennummer &amp; optional E-Mail eingeben</h3>
+                                    <p data-i18n="rs_step_2_desc">Geben Sie die IMEI/S/N und optional die Kunden-E-Mail ein — oder nutzen Sie einfach den sofortigen Walk-in-QR am Tresen.</p>
+                                </div>
+                                <span class="rs-step-bar" aria-hidden="true"></span>
+                            </div>
+                            <div class="rs-step-item" data-flow-step="3" data-animate tabindex="0" role="button">
+                                <span class="rs-step-num">3</span>
+                                <div>
+                                    <h3 data-i18n="rs_step_3_title">Fälschungssicheren Beleg übergeben</h3>
+                                    <p data-i18n="rs_step_3_desc">Der Kunde erhält einen gebrandeten E-Mail-Beleg mit Ihrem Logo (oder scannt den QR / WhatsApp-Link) inkl. Kalender-Erinnerung.</p>
+                                </div>
+                                <span class="rs-step-bar" aria-hidden="true"></span>
                             </div>
                         </div>
                     </div>
@@ -1983,10 +2048,12 @@
                 });
             }
 
-            // Interactive auto-cycling 15-sec POS Workflow demo (pauses on hover, clickable steps)
+            // Interactive 15-sec POS Workflow demo
+            // Desktop (>=901px & >=680px tall): Apple-style sticky scroll runway; Mobile/reduced-motion: tap + auto-cycle
             (function () {
                 var flowGrid = document.getElementById('rs-flow-grid');
-                if (!flowGrid) return;
+                var flowSection = document.getElementById('how-it-works');
+                if (!flowGrid || !flowSection) return;
                 var stepItems = Array.prototype.slice.call(flowGrid.querySelectorAll('[data-flow-step]'));
                 var posFields = Array.prototype.slice.call(flowGrid.querySelectorAll('[data-pos-step]'));
                 var posCta = document.getElementById('rs-pos-cta-btn');
@@ -1994,28 +2061,57 @@
                 var flowTimer = null;
                 var isPaused = false;
                 var isVisible = false;
-                var reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+                var rafId = null;
+                var journeyDone = false;
 
-                function setStep(stepNum) {
+                var reducedMq = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+                var stickyMq = window.matchMedia ? window.matchMedia('(min-width: 901px) and (min-height: 680px)') : null;
+                function isStickyMode() {
+                    return Boolean(!journeyDone && stickyMq && stickyMq.matches && !(reducedMq && reducedMq.matches));
+                }
+                function completeJourney() {
+                    if (journeyDone) return;
+                    var beforeHeight = flowSection.offsetHeight;
+                    journeyDone = true;
+                    flowSection.classList.add('is-journey-done');
+                    flowGrid.classList.remove('is-scroll-driven');
+                    var afterHeight = flowSection.offsetHeight;
+                    var delta = beforeHeight - afterHeight;
+                    if (delta > 0) {
+                        var html = document.documentElement;
+                        var prevBehavior = html.style.scrollBehavior;
+                        html.style.scrollBehavior = 'auto';
+                        window.scrollTo(0, Math.max(0, window.scrollY - delta));
+                        html.style.scrollBehavior = prevBehavior;
+                    }
+                    setStep(stepItems.length, 1);
+                }
+
+                function setStep(stepNum, stepProgress) {
+                    var prevStep = currentStep;
                     currentStep = stepNum;
+                    var prog = typeof stepProgress === 'number' ? Math.max(0.06, Math.min(1, stepProgress)) : 1;
                     stepItems.forEach(function (el) {
-                        el.classList.toggle('is-active', Number(el.getAttribute('data-flow-step')) === stepNum);
+                        var on = Number(el.getAttribute('data-flow-step')) === stepNum;
+                        el.classList.toggle('is-active', on);
+                        if (on) el.style.setProperty('--rs-progress', String(prog));
+                        else el.style.removeProperty('--rs-progress');
                     });
                     posFields.forEach(function (el) {
                         el.classList.toggle('is-active', Number(el.getAttribute('data-pos-step')) === stepNum);
                     });
-                    if (posCta) {
+                    if (posCta && prevStep !== stepNum) {
                         posCta.classList.remove('is-pulse');
-                        if (stepNum === 3 && !reducedMotion) {
+                        if (stepNum === 3 && !(reducedMq && reducedMq.matches)) {
                             void posCta.offsetWidth;
                             posCta.classList.add('is-pulse');
                         }
                     }
                 }
                 function startCycle() {
-                    if (reducedMotion || flowTimer || isPaused || !isVisible) return;
+                    if (journeyDone || isStickyMode() || (reducedMq && reducedMq.matches) || flowTimer || isPaused || !isVisible) return;
                     flowTimer = setInterval(function () {
-                        setStep(currentStep >= 3 ? 1 : currentStep + 1);
+                        setStep(currentStep >= 3 ? 1 : currentStep + 1, 1);
                     }, 2800);
                 }
                 function stopCycle() {
@@ -2024,22 +2120,64 @@
                         flowTimer = null;
                     }
                 }
-                stepItems.forEach(function (el) {
-                    var stepNum = Number(el.getAttribute('data-flow-step')) || 1;
-                    el.addEventListener('click', function () {
-                        setStep(stepNum);
+                function syncFromScroll() {
+                    rafId = null;
+                    if (!isStickyMode()) return;
+                    var rect = flowSection.getBoundingClientRect();
+                    if (rect.bottom <= window.innerHeight + 4) {
+                        completeJourney();
+                        return;
+                    }
+                    var travel = Math.max(1, flowSection.offsetHeight - window.innerHeight);
+                    var progress = Math.max(0, Math.min(1, -rect.top / travel));
+                    var scaled = progress * stepItems.length;
+                    var idx = Math.min(stepItems.length - 1, Math.floor(scaled));
+                    var localProgress = idx === stepItems.length - 1 && progress >= 1 ? 1 : (scaled - idx);
+                    setStep(idx + 1, localProgress);
+                }
+                function onScroll() {
+                    if (!isStickyMode() || rafId) return;
+                    rafId = requestAnimationFrame(syncFromScroll);
+                }
+                function updateMode() {
+                    var sticky = isStickyMode();
+                    flowGrid.classList.toggle('is-scroll-driven', sticky);
+                    if (sticky) {
+                        stopCycle();
+                        syncFromScroll();
+                    } else {
+                        setStep(currentStep, 1);
+                        startCycle();
+                    }
+                }
+                function activateStep(stepNum) {
+                    if (isStickyMode()) {
+                        var sectionTop = flowSection.getBoundingClientRect().top + window.scrollY;
+                        var travel = Math.max(1, flowSection.offsetHeight - window.innerHeight);
+                        var targetY = sectionTop + ((stepNum - 1 + 0.12) / stepItems.length) * travel;
+                        window.scrollTo({ top: targetY, behavior: 'smooth' });
+                    } else {
+                        setStep(stepNum, 1);
                         stopCycle();
                         startCycle();
-                    });
+                    }
+                }
+                stepItems.forEach(function (el) {
+                    var stepNum = Number(el.getAttribute('data-flow-step')) || 1;
+                    el.addEventListener('click', function () { activateStep(stepNum); });
                     el.addEventListener('keydown', function (e) {
                         if (e.key === 'Enter' || e.key === ' ') {
                             e.preventDefault();
-                            setStep(stepNum);
+                            activateStep(stepNum);
                         }
                     });
                 });
                 flowGrid.addEventListener('mouseenter', function () { isPaused = true; stopCycle(); });
                 flowGrid.addEventListener('mouseleave', function () { isPaused = false; startCycle(); });
+                window.addEventListener('scroll', onScroll, { passive: true });
+                window.addEventListener('resize', updateMode, { passive: true });
+                if (stickyMq && stickyMq.addEventListener) stickyMq.addEventListener('change', updateMode);
+                if (reducedMq && reducedMq.addEventListener) reducedMq.addEventListener('change', updateMode);
 
                 if ('IntersectionObserver' in window) {
                     var io = new IntersectionObserver(function (entries) {
@@ -2049,8 +2187,8 @@
                     io.observe(flowGrid);
                 } else {
                     isVisible = true;
-                    startCycle();
                 }
+                updateMode();
             })();
 
             // Smooth continuous Savings Calculator (50–600 repairs/month, step=1, rAF throttled)
