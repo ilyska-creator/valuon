@@ -133,35 +133,69 @@
         }
         .brand:hover { text-decoration: none; }
         .brand-pill {
-            font-size: 0.68rem;
-            letter-spacing: 0.05em;
-            font-weight: 700;
-            padding: 0.2rem 0.55rem;
-            border-radius: 999px;
-            background: var(--primary-soft);
-            color: var(--primary);
+            display: inline-flex;
+            align-items: center;
+            gap: 0.65rem;
+            font-size: 0.84rem;
+            letter-spacing: -0.01em;
+            font-weight: 500;
+            color: var(--muted);
+        }
+        .brand-pill::before {
+            content: '';
+            width: 1px;
+            height: 14px;
+            background: var(--border-strong, var(--border));
+            flex-shrink: 0;
         }
         .header-actions {
             display: flex;
             align-items: center;
             gap: 0.5rem;
         }
+        .header-actions .icon-btn {
+            width: 38px;
+            height: 38px;
+            padding: 0;
+            border-radius: 10px;
+            border: 1px solid var(--border);
+            background: transparent;
+            color: var(--muted);
+            font-size: 0.84rem;
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease, transform 0.12s ease;
+        }
+        .header-actions .icon-btn:hover {
+            background: var(--subtle);
+            border-color: var(--border-strong, var(--border));
+            color: var(--text);
+        }
+        .header-actions .icon-btn:active {
+            transform: scale(0.97);
+        }
         .btn {
             display: inline-flex;
             align-items: center;
+            justify-content: center;
             gap: 0.45rem;
-            padding: 0.48rem 0.85rem;
+            height: 38px;
+            padding: 0 0.95rem;
             border-radius: 10px;
             border: 1px solid var(--border);
             background: var(--card);
             color: var(--text);
-            font-size: 0.83rem;
+            font-size: 0.84rem;
             font-weight: 600;
+            line-height: 1;
             cursor: pointer;
             text-decoration: none;
             transition: border-color 0.16s ease, background-color 0.16s ease, transform 0.12s ease;
         }
-        .btn:hover { border-color: var(--primary); text-decoration: none; }
+        .btn:hover { background: var(--subtle); border-color: var(--border-strong, var(--border)); text-decoration: none; }
         .btn:active { transform: scale(0.97); }
         .btn-primary {
             background: var(--cta-bg);
@@ -291,13 +325,11 @@
             color: var(--muted);
         }
         .stripe-param-req {
-            font-size: 0.66rem;
-            font-weight: 700;
-            text-transform: uppercase;
-            letter-spacing: 0.04em;
+            font-size: 0.72rem;
+            font-weight: 600;
             color: var(--warn);
-            background: rgba(217, 119, 6, 0.14);
-            padding: 0.1rem 0.42rem;
+            background: rgba(217, 119, 6, 0.12);
+            padding: 0.1rem 0.45rem;
             border-radius: 5px;
         }
         .stripe-param-desc {
@@ -317,8 +349,8 @@
             border: none;
             background: transparent;
             color: #9ca3af;
-            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-            font-size: 0.73rem;
+            font-family: inherit;
+            font-size: 0.76rem;
             font-weight: 600;
             padding: 0.24rem 0.55rem;
             border-radius: 6px;
@@ -367,11 +399,10 @@
             display: flex;
             align-items: center;
             gap: 0.6rem;
-            padding: 0.5rem 0.75rem;
+            padding: 0.55rem 0.8rem;
             margin: 0.75rem 0 0.9rem;
             border-radius: 10px;
             background: var(--subtle);
-            border: 1px solid var(--border);
             flex-wrap: wrap;
         }
         .docs-apikey-bar label {
@@ -414,10 +445,8 @@
             gap: 0.22rem;
         }
         .toc-title {
-            font-size: 0.7rem;
-            font-weight: 700;
-            text-transform: uppercase;
-            letter-spacing: 0.09em;
+            font-size: 0.78rem;
+            font-weight: 600;
             color: var(--muted);
             padding: 0 0.65rem;
             margin-bottom: 0.35rem;
@@ -428,8 +457,7 @@
             color: var(--muted);
             padding: 0.42rem 0.65rem;
             border-radius: 9px;
-            border-left: 2px solid transparent;
-            transition: background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+            transition: background-color 0.16s ease, color 0.16s ease;
         }
         .toc a:hover {
             background: var(--subtle);
@@ -437,10 +465,8 @@
             text-decoration: none;
         }
         .toc a.active {
-            background: var(--primary-soft);
-            color: var(--primary);
-            font-weight: 600;
-            border-left-color: var(--primary);
+            background: var(--subtle);
+            color: var(--text);
         }
 
         @media (max-width: 860px) {
@@ -542,7 +568,6 @@
             padding: 1rem;
             border-radius: 12px;
             background: var(--subtle);
-            border: 1px solid var(--border);
             display: flex;
             flex-direction: column;
             align-items: flex-start;
@@ -553,11 +578,12 @@
             justify-content: center;
             width: 26px;
             height: 26px;
-            border-radius: 999px;
-            background: var(--primary-soft);
-            color: var(--primary);
+            border-radius: 8px;
+            background: var(--card);
+            border: 1px solid var(--border);
+            color: var(--text);
             font-size: 0.76rem;
-            font-weight: 800;
+            font-weight: 700;
             line-height: 1;
             margin-bottom: 0.55rem;
             flex-shrink: 0;
@@ -846,11 +872,9 @@
             vertical-align: top;
         }
         th {
-            font-size: 0.72rem;
-            text-transform: uppercase;
-            letter-spacing: 0.06em;
+            font-size: 0.78rem;
             color: var(--muted);
-            font-weight: 700;
+            font-weight: 600;
         }
         tr:last-child td { border-bottom: none; }
 
@@ -895,13 +919,12 @@
             gap: 0.65rem;
             padding: 0.85rem 1rem;
             border-radius: 12px;
-            border: 1px solid rgba(59, 130, 246, 0.28);
-            background: var(--primary-soft);
+            background: var(--subtle);
             font-size: 0.87rem;
             color: var(--text);
             margin: 0.9rem 0 0;
         }
-        .callout i { color: var(--primary); margin-top: 0.2rem; flex-shrink: 0; }
+        .callout i { color: var(--muted); margin-top: 0.2rem; flex-shrink: 0; }
         .skip-link {
             position: absolute;
             left: -9999px;
@@ -930,47 +953,86 @@
         /* Trust Badge Builder */
         .badge-builder-panel {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-            gap: 0.75rem;
-            padding: 1rem;
-            border-radius: 14px;
-            border: 1px solid var(--border);
-            background: var(--card);
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 1rem 1.15rem;
+            padding: 1.15rem;
+            border-radius: 12px;
+            background: var(--subtle);
             margin-bottom: 0.9rem;
+        }
+        @media (max-width: 820px) {
+            .badge-builder-panel {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+        @media (max-width: 560px) {
+            .badge-builder-panel {
+                grid-template-columns: 1fr;
+            }
         }
         .badge-control-group {
             display: flex;
             flex-direction: column;
-            gap: 0.4rem;
+            gap: 0.45rem;
+            min-width: 0;
         }
         .badge-control-label {
-            font-size: 0.72rem;
-            font-weight: 700;
-            text-transform: uppercase;
-            letter-spacing: 0.05em;
+            font-size: 0.78rem;
+            font-weight: 600;
             color: var(--text-muted);
+        }
+        .badge-builder-panel .tabs {
+            display: flex;
+            flex-wrap: nowrap;
+            width: 100%;
+            height: 38px;
+            align-items: center;
+            margin-bottom: 0;
+            background: var(--bg);
+            padding: 3px;
+            border-radius: 10px;
+        }
+        .badge-builder-panel .tab-btn {
+            flex: 1;
+            height: 100%;
+            padding: 0 0.5rem;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            white-space: nowrap;
         }
         .badge-store-input {
             width: 100%;
-            padding: 0.48rem 0.72rem;
-            border-radius: 9px;
+            height: 38px;
+            padding: 0 0.75rem;
+            border-radius: 10px;
             border: 1px solid var(--border);
             background: var(--bg);
             color: var(--text);
             font-family: inherit;
-            font-size: 0.83rem;
+            font-size: 0.84rem;
             outline: none;
+            box-sizing: border-box;
             transition: border-color 0.16s ease;
         }
+        select.badge-store-input {
+            appearance: none;
+            -webkit-appearance: none;
+            padding-right: 2.1rem;
+            cursor: pointer;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12' fill='none'%3E%3Cpath d='M3 4.5L6 7.5L9 4.5' stroke='%2394a3b8' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 0.7rem center;
+        }
         .badge-store-input:focus {
-            border-color: var(--primary);
+            border-color: var(--border-strong, var(--text));
         }
         .badge-swatches {
             display: flex;
             align-items: center;
-            gap: 0.55rem;
-            padding: 5px;
-            min-height: 34px;
+            gap: 0.6rem;
+            height: 38px;
+            padding: 0 2px;
         }
         .badge-swatch {
             width: 24px;
@@ -985,8 +1047,8 @@
             transform: scale(1.1);
         }
         .badge-swatch.active {
-            box-shadow: 0 0 0 2px var(--card), 0 0 0 4px var(--primary);
-            transform: scale(1.08);
+            box-shadow: 0 0 0 2px var(--subtle), 0 0 0 4px var(--text);
+            transform: scale(1.06);
         }
         .badge-preview-wrap {
             border-radius: 14px;
@@ -1048,9 +1110,6 @@
         }
         .api-demo-shell.is-complete {
             border-color: rgba(16, 185, 129, 0.42);
-            box-shadow:
-                0 0 0 1px rgba(16, 185, 129, 0.16),
-                0 18px 46px -14px rgba(16, 185, 129, 0.22);
         }
         .api-demo-head {
             display: flex;
@@ -1165,11 +1224,9 @@
             }
         }
         .api-demo-pane-label {
-            font-size: 0.68rem;
-            font-weight: 700;
-            letter-spacing: 0.06em;
-            text-transform: uppercase;
-            color: #64748b;
+            font-size: 0.74rem;
+            font-weight: 600;
+            color: #94a3b8;
             margin-bottom: 0.5rem;
         }
         .api-demo-code {
@@ -1276,7 +1333,7 @@
             }
         }
     </style>
-    <script defer src="js/icons.js?v=202612252224"></script>
+    <script defer src="js/icons.js?v=202612252232"></script>
 </head>
 
 <body>
@@ -1285,14 +1342,14 @@
         <div class="header-inner">
             <a href="/" class="brand">
                 <span>VALUON</span>
-                <span class="brand-pill">DOCS · API v1</span>
+                <span class="brand-pill">API v1 Docs</span>
             </a>
             <div class="header-actions">
-                <button type="button" id="lang-toggle-btn" class="btn">RU</button>
-                <button type="button" id="theme-toggle-btn" class="btn" aria-label="Toggle theme">
+                <button type="button" id="theme-toggle-btn" class="icon-btn" aria-label="Toggle theme">
                     <i class="fa-solid fa-moon"></i>
                 </button>
-                <a href="/business" class="btn btn-primary">
+                <button type="button" id="lang-toggle-btn" class="icon-btn">RU</button>
+                <a href="/business" class="btn">
                     <i class="fa-solid fa-store"></i>
                     <span data-ru="Бизнес-кабинет" data-en="Business Panel">Business Panel</span>
                 </a>
@@ -1321,13 +1378,6 @@
                    data-en="Issue cryptographically signed digital receipts and warranties automatically from Shopify, WooCommerce, your POS, CRM, Make, Zapier, or n8n.">
                     Issue cryptographically signed digital receipts and warranties automatically from Shopify, WooCommerce, your POS, CRM, Make, Zapier, or n8n.
                 </p>
-
-                <div class="hero-chips">
-                    <span class="hero-chip"><i class="fa-solid fa-shield-halved"></i> Ed25519 v2 Signed</span>
-                    <span class="hero-chip"><i class="fa-solid fa-repeat"></i> Idempotent</span>
-                    <span class="hero-chip"><i class="fa-brands fa-shopify"></i> Shopify &amp; WooCommerce</span>
-                    <span class="hero-chip"><i class="fa-brands fa-telegram"></i> <span data-ru="Пуш в Telegram" data-en="Free Telegram Push">Free Telegram Push</span></span>
-                </div>
 
                 <div class="flow-grid">
                     <div class="flow-card">
@@ -1394,8 +1444,7 @@
                 </p>
                 <div class="docs-apikey-bar">
                     <label for="docs-live-apikey" data-ru="Подставить свой API-ключ:" data-en="Substitute your API key:">Substitute your API key:</label>
-                    <input id="docs-live-apikey" type="text" placeholder="vl_live_YOUR_API_KEY" autocomplete="off" spellcheck="false">
-                    <span class="docs-apikey-hint" data-ru="Только локально в браузере" data-en="Local browser only">Local browser only</span>
+                    <input id="docs-live-apikey" type="text" placeholder="vl_live_YOUR_API_KEY" title="Local browser only" autocomplete="off" spellcheck="false">
                 </div>
                 <div class="code-card">
                     <div class="code-card-head">
@@ -1698,12 +1747,12 @@ Idempotency-Key: order-10042</pre>
                         </thead>
                         <tbody>
                             <tr>
-                                <td><strong><i class="fa-brands fa-shopify"></i> Shopify</strong></td>
+                                <td style="white-space:nowrap;"><strong style="display:inline-flex;align-items:center;gap:6px;"><i class="fa-brands fa-shopify"></i> Shopify</strong></td>
                                 <td><code class="inline">orders/paid</code>, <code class="inline">refunds/create</code>, <code class="inline">orders/cancelled</code></td>
                                 <td data-ru="Выписывает подписанный чек при оплате, автоматически делает refund / void при возврате или отмене." data-en="Issues signed receipt on payment, automatically refunds / voids on refund or cancellation.">Issues signed receipt on payment, automatically refunds / voids on refund or cancellation.</td>
                             </tr>
                             <tr>
-                                <td><strong><i class="fa-brands fa-wordpress"></i> WooCommerce</strong></td>
+                                <td style="white-space:nowrap;"><strong style="display:inline-flex;align-items:center;gap:6px;"><i class="fa-brands fa-wordpress"></i> WooCommerce</strong></td>
                                 <td><code class="inline">order.updated</code> (Status: Active)</td>
                                 <td data-ru="Выписывает чек при статусе Processing / Completed, делает refund / void при Refunded / Cancelled." data-en="Issues receipt on Processing / Completed, refunds / voids on Refunded / Cancelled.">Issues receipt on Processing / Completed, refunds / voids on Refunded / Cancelled.</td>
                             </tr>
@@ -1864,7 +1913,7 @@ Data: (JSON payload from Issue Receipt section above)</pre>
 
                 <div class="code-card">
                     <div class="code-head">
-                        <span>HTML · Copy &amp; paste into footer / checkout</span>
+                        <span>HTML snippet (footer or checkout)</span>
                         <button type="button" class="copy-btn" data-copy-target="badge-snippet-code">
                             <i class="fa-regular fa-copy"></i> <span data-ru="Копировать" data-en="Copy">Copy</span>
                         </button>
@@ -2633,7 +2682,7 @@ Data: (JSON payload from Issue Receipt section above)</pre>
                         return '<span class="api-demo-json-line">' + l + '</span>';
                     }).join('');
                     if (statusEl) {
-                        statusEl.textContent = '201 Created · 48ms';
+                        statusEl.textContent = '201 Created (48ms)';
                         statusEl.classList.add('is-ok');
                     }
                     setStep(0, true);
@@ -2676,7 +2725,7 @@ Data: (JSON payload from Issue Receipt section above)</pre>
 
                     function streamResponse() {
                         if (statusEl) {
-                            statusEl.textContent = '201 Created · 48ms';
+                            statusEl.textContent = '201 Created (48ms)';
                             statusEl.classList.add('is-ok');
                         }
                         resLines.forEach(function (lineHtml, idx) {
@@ -2724,8 +2773,8 @@ Data: (JSON payload from Issue Receipt section above)</pre>
             })();
         })();
     </script>
-    <script defer src="js/pwa.js?v=202612252224"></script>
-    <script defer src="js/cookie-banner.js?v=202612252224"></script>
+    <script defer src="js/pwa.js?v=202612252232"></script>
+    <script defer src="js/cookie-banner.js?v=202612252232"></script>
     <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
     <script defer src="/_vercel/insights/script.js"></script>
 </body>
