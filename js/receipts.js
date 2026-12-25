@@ -1,13 +1,13 @@
-import { readPages, readCursorPrefix } from './read-pages.js?v=202612251948';
-import { requireAuth, setupLogout, getCurrentProfile } from './dashboard-auth.js?v=202612251948';
-import { escapeHtml, logError, pluralRu, copyTextToClipboard } from './security.js?v=202612251948';
-import { attachModalA11y } from './modal-a11y.js?v=202612251948';
-import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612251948';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612251948';
-import { parseLocalDate } from './warranty-utils.js?v=202612251948';
-import { collapseAndRemove, haptic, morphCopyButton, pulseHighlight, openQrFullscreen, attachWindowFileDrop, attachSheetSwipeToDismiss, animateInspectorDrum, cancelInspectorDrum } from './ui-effects.js?v=202612251948';
-import { isTelegramMiniApp, downloadFileInMiniApp } from './telegram-miniapp.js?v=202612251948';
-import { saveOfflineSnapshot, loadOfflineSnapshot, showSnapshotStatus } from './offline-cache.js?v=202612251948';
+import { readPages, readCursorPrefix } from './read-pages.js?v=202612252021';
+import { requireAuth, setupLogout, getCurrentProfile } from './dashboard-auth.js?v=202612252021';
+import { escapeHtml, logError, pluralRu, copyTextToClipboard } from './security.js?v=202612252021';
+import { attachModalA11y } from './modal-a11y.js?v=202612252021';
+import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612252021';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612252021';
+import { parseLocalDate } from './warranty-utils.js?v=202612252021';
+import { collapseAndRemove, haptic, morphCopyButton, pulseHighlight, openQrFullscreen, attachWindowFileDrop, attachSheetSwipeToDismiss, animateInspectorDrum, cancelInspectorDrum } from './ui-effects.js?v=202612252021';
+import { isTelegramMiniApp, downloadFileInMiniApp } from './telegram-miniapp.js?v=202612252021';
+import { saveOfflineSnapshot, loadOfflineSnapshot, showSnapshotStatus } from './offline-cache.js?v=202612252021';
 
 let pendingDeleteId = null;
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
@@ -543,7 +543,7 @@ async function verifyReceiptMagicBytes(file) {
     }
 }
 
-const loadReceiptGenerator = () => import('./receipt-generator.js?v=202612251948');
+const loadReceiptGenerator = () => import('./receipt-generator.js?v=202612252021');
 
 function bindReceiptLibraryPreload(button, prepare) {
     const preload = () => loadReceiptGenerator().then(prepare).catch(() => {});
@@ -1761,6 +1761,9 @@ function renderSplitReceipts(businessReceipts, personalReceipts, client, userId,
         renderedFeedHtml = html;
         const previousRows = new Set(previous.map(receiptRowKey));
         feedRoot.innerHTML = html;
+        feedRoot.querySelector('#empty-upload-receipt-btn')?.addEventListener('click', () => {
+            document.getElementById('upload-receipt-btn')?.click();
+        });
         let entering = 0;
         for (const row of feedRoot.querySelectorAll('.apple-tx-row')) {
             if (previousRows.has(receiptRowKey(row))) continue;
@@ -4181,7 +4184,7 @@ function createUploadModal(client, userId) {
         );
 
         try {
-            const ocrMod = await import('./receipt-ocr.js?v=202612251948');
+            const ocrMod = await import('./receipt-ocr.js?v=202612252021');
             ocrModRef = ocrMod;
             const { scanReceiptFile } = ocrMod;
             if (signal.aborted) return;
