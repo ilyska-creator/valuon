@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <script>(function(){var L=["en","et","de","fr","es","ru"];function n(v){var c=String(v||"").toLowerCase().split(/[-_]/)[0];return L.indexOf(c)!==-1?c:"";}function d(){try{var a=(navigator.languages&&navigator.languages.length)?navigator.languages:[navigator.language||""];for(var i=0;i<a.length;i++){var m=n(a[i]);if(m)return m;}}catch(_){}return"en";}function g(){var u=/^\/(et|de|fr|es|ru)(?:\/|$)/i.exec(location.pathname||"");if(u)return u[1].toLowerCase();try{var s=n(localStorage.getItem("valuon-lang"));if(s)return s;}catch(_){}return d();}window.getValuonLang=g;try{document.documentElement.lang=g();}catch(_){}})();</script>
-    <script defer src="/js/i18n.js?v=202612252200" data-i18n-ns="about"></script>
+    <script defer src="/js/i18n.js?v=202612252213" data-i18n-ns="about"></script>
     <title data-i18n="about_title">Acerca de Valuon — Plataforma de recibos digitales y garantías</title>
     <meta name="description" data-i18n="about_desc"
         content="Learn how Valuon replaces paper receipts with Ed25519 cryptographically signed digital receipts, automatic warranty tracking, and instant QR checks.">
@@ -95,8 +95,8 @@
     <script>
         (function () { try { var t = localStorage.getItem('valuon-theme'); if (t === 'dark' || (!t && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches)) document.documentElement.setAttribute('data-theme', 'dark'); } catch (_) {} if (window.getValuonLang) document.documentElement.lang = window.getValuonLang(); })();
     </script>
-    <link rel="stylesheet" href="/css/style.css?v=202612252200">
-    <link rel="stylesheet" href="/css/roadmap.css?v=202612252200">
+    <link rel="stylesheet" href="/css/style.css?v=202612252213">
+    <link rel="stylesheet" href="/css/roadmap.css?v=202612252213">
     <meta name="theme-color" content="#2563eb">
     <link rel="manifest" href="/manifest.webmanifest">
     <link rel="apple-touch-icon" sizes="180x180" href="/assets/icons/apple-touch-icon.png?v=2">
@@ -104,7 +104,7 @@
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="apple-mobile-web-app-title" content="Valuon">
-    <script defer src="/js/icons.js?v=202612252200"></script>
+    <script defer src="/js/icons.js?v=202612252213"></script>
 </head>
 
 <body>
@@ -126,78 +126,154 @@
         <header class="roadmap-header section">
             <div class="container">
                 <h1 class="fade-in-up" data-i18n="about_heading">Acerca de Valuon</h1>
-                <p class="fade-in-up delay-1" data-i18n="about_subtitle">Recibos digitales en los que puedes confiar.</p>
+                <p class="fade-in-up delay-1" data-i18n="about_subtitle">Recibos digitales verificados y control automático de garantías.</p>
             </div>
         </header>
 
         <section class="roadmap-section">
-            <div class="container timeline-container">
+            <div class="about-container">
 
-                <div class="timeline-card" data-animate="up">
-                    <h2 data-i18n="about_mission_title">Misión</h2>
-                    <p class="stage-context" data-i18n="about_mission_text">Hacer que cada recibo sea digital, criptográficamente seguro y siempre accesible. Se acabó el papel térmico borroso, las garantías perdidas o las disputas con la tienda.</p>
+                <div class="about-specs-grid" data-animate="up">
+                    <div class="about-spec-cell">
+                        <span class="about-spec-label">Signature</span>
+                        <strong class="about-spec-value">Ed25519</strong>
+                        <span class="about-spec-note">Per-store cryptographic signing</span>
+                    </div>
+                    <div class="about-spec-cell">
+                        <span class="about-spec-label">Infrastructure</span>
+                        <strong class="about-spec-value">EU (Frankfurt)</strong>
+                        <span class="about-spec-note">GDPR compliant, Art. 28 DPA</span>
+                    </div>
+                    <div class="about-spec-cell">
+                        <span class="about-spec-label">Verification</span>
+                        <strong class="about-spec-value">Browser QR</strong>
+                        <span class="about-spec-note">Instant check, no app needed</span>
+                    </div>
+                    <div class="about-spec-cell">
+                        <span class="about-spec-label">Languages</span>
+                        <strong class="about-spec-value">6 locales</strong>
+                        <span class="about-spec-note">EN, ET, DE, FR, ES, RU</span>
+                    </div>
                 </div>
 
-                <div class="timeline-card" data-animate="up">
-                    <h2 data-i18n="about_how_title">Cómo funciona</h2>
-                    <div class="stage-context" data-i18n="about_how_text">El vendedor emite un recibo con una firma digital Ed25519. El comprador recibe un PDF con un código QR — cualquiera puede escanearlo para verificar la autenticidad del recibo. Las fechas de garantía se registran en tu panel con exportación al calendario en un clic.</div>
+                <div class="about-bento-grid">
+                    <div class="about-card" data-animate="up">
+                        <h2 data-i18n="about_mission_title">Misión</h2>
+                        <p class="about-card-copy" data-i18n="about_mission_text">Hacer que cada recibo sea digital, criptográficamente seguro y siempre accesible. Se acabó el papel térmico borroso, las garantías perdidas o las disputas con la tienda.</p>
+                    </div>
+
+                    <div class="about-card" data-animate="up">
+                        <h2 data-i18n="about_how_title">Cómo funciona</h2>
+                        <p class="about-card-copy" data-i18n="about_how_text">El vendedor emite un recibo con una firma digital Ed25519. El comprador recibe un PDF con un código QR — cualquiera puede escanearlo para verificar la autenticidad del recibo. Las fechas de garantía se registran en tu panel con exportación al calendario en un clic.</p>
+                    </div>
                 </div>
 
-                <div class="timeline-card" data-animate="up">
+                <div class="about-card" data-animate="up">
+                    <h2>How every receipt stays verifiable</h2>
+                    <p class="about-card-copy">Each merchant gets an isolated signing key on the server. When a receipt is issued, edited, or refunded, its public verification page reflects the change immediately.</p>
+                    <div class="about-arch-flow">
+                        <div class="about-arch-step">
+                            <span class="about-arch-num">Step 1</span>
+                            <strong>Store signs at checkout</strong>
+                            <p>The item, serial or IMEI, price, and warranty duration are sealed with the store's Ed25519 key.</p>
+                        </div>
+                        <div class="about-arch-step">
+                            <span class="about-arch-num">Step 2</span>
+                            <strong>Buyer keeps one clean copy</strong>
+                            <p>Delivered to Valuon Wallet, email PDF, or QR link — with automatic warranty expiry tracking.</p>
+                        </div>
+                        <div class="about-arch-step">
+                            <span class="about-arch-num">Step 3</span>
+                            <strong>Live verification anywhere</strong>
+                            <p>Any buyer, repair shop, or insurer can scan the QR code to confirm authenticity and refund status.</p>
+                        </div>
+                    </div>
+                    <div class="about-arch-actions">
+                        <a href="/es/verify?demo=active" class="about-inline-link">
+                            <span>Inspect a live verified receipt</span>
+                            <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+                        </a>
+                        <a href="/docs" class="about-inline-link">
+                            <span>Read API documentation</span>
+                            <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+                        </a>
+                        <a href="/es/roadmap" class="about-inline-link">
+                            <span>View product roadmap</span>
+                            <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+                        </a>
+                    </div>
+                </div>
+
+                <div class="about-card" data-animate="up">
                     <h2 data-i18n="about_why_title">Por qué Valuon</h2>
-                    <ul class="feature-list">
+                    <ul class="about-why-grid">
                         <li>
-                            <i class="fa-solid fa-check"></i>
+                            <i class="fa-solid fa-check" aria-hidden="true"></i>
                             <span data-i18n="about_why_1">Firma criptográfica Ed25519 — los recibos no se pueden falsificar</span>
                         </li>
                         <li>
-                            <i class="fa-solid fa-check"></i>
+                            <i class="fa-solid fa-check" aria-hidden="true"></i>
                             <span data-i18n="about_why_2">Cálculo y seguimiento automático de garantías</span>
                         </li>
                         <li>
-                            <i class="fa-solid fa-check"></i>
+                            <i class="fa-solid fa-check" aria-hidden="true"></i>
                             <span data-i18n="about_why_3">Los recibos nunca se borran ni se pierden — siempre en la nube</span>
                         </li>
                         <li>
-                            <i class="fa-solid fa-check"></i>
+                            <i class="fa-solid fa-check" aria-hidden="true"></i>
                             <span data-i18n="about_why_4">Verificación QR instantánea sin registro</span>
                         </li>
                         <li>
-                            <i class="fa-solid fa-check"></i>
+                            <i class="fa-solid fa-check" aria-hidden="true"></i>
                             <span data-i18n="about_why_5">Gratis para compradores</span>
                         </li>
                     </ul>
                 </div>
 
-                <div class="timeline-card" data-animate="up">
+                <div class="about-card" data-animate="up">
                     <h2 data-i18n="about_contact_title">Contacto</h2>
-                    <p class="stage-context" data-i18n="about_contact_text">Para cualquier consulta, escríbenos a nuestro correo electrónico o canal de Telegram.</p>
-                    <div class="contact-pill-list">
+                    <p class="about-card-copy" data-i18n="about_contact_text">Para cualquier consulta, escríbenos a nuestro correo electrónico o canal de Telegram.</p>
+                    <div class="about-contacts-grid">
                         <a href="mailto:support@valuon.online" class="contact-pill">
                             <span class="contact-pill-icon"><i class="fa-solid fa-envelope" aria-hidden="true"></i></span>
-                            <span class="contact-pill-text">support@valuon.online</span>
-                            <i class="fa-solid fa-arrow-up-right-from-square contact-pill-arrow" aria-hidden="true"></i>
-                        </a>
-                        <a href="https://www.instagram.com/valuonapp/" target="_blank" rel="noopener noreferrer" class="contact-pill">
-                            <span class="contact-pill-icon"><i class="fa-brands fa-instagram" aria-hidden="true"></i></span>
-                            <span class="contact-pill-text">Instagram · @valuonapp</span>
+                            <span class="contact-pill-meta">
+                                <span>Email</span>
+                                <span class="contact-pill-handle">support@valuon.online</span>
+                            </span>
                             <i class="fa-solid fa-arrow-up-right-from-square contact-pill-arrow" aria-hidden="true"></i>
                         </a>
                         <a href="https://t.me/valuonapp" target="_blank" rel="noopener noreferrer" class="contact-pill">
                             <span class="contact-pill-icon"><i class="fa-brands fa-telegram" aria-hidden="true"></i></span>
-                            <span class="contact-pill-text">Telegram · @valuonapp</span>
+                            <span class="contact-pill-meta">
+                                <span>Telegram</span>
+                                <span class="contact-pill-handle">@valuonapp</span>
+                            </span>
                             <i class="fa-solid fa-arrow-up-right-from-square contact-pill-arrow" aria-hidden="true"></i>
                         </a>
                         <a href="https://t.me/Valuonbot" target="_blank" rel="noopener noreferrer" class="contact-pill">
                             <span class="contact-pill-icon"><i class="fa-solid fa-robot" aria-hidden="true"></i></span>
-                            <span class="contact-pill-text">Telegram Bot · @Valuonbot</span>
+                            <span class="contact-pill-meta">
+                                <span>Telegram Bot</span>
+                                <span class="contact-pill-handle">@Valuonbot</span>
+                            </span>
+                            <i class="fa-solid fa-arrow-up-right-from-square contact-pill-arrow" aria-hidden="true"></i>
+                        </a>
+                        <a href="https://www.instagram.com/valuonapp/" target="_blank" rel="noopener noreferrer" class="contact-pill">
+                            <span class="contact-pill-icon"><i class="fa-brands fa-instagram" aria-hidden="true"></i></span>
+                            <span class="contact-pill-meta">
+                                <span>Instagram</span>
+                                <span class="contact-pill-handle">@valuonapp</span>
+                            </span>
                             <i class="fa-solid fa-arrow-up-right-from-square contact-pill-arrow" aria-hidden="true"></i>
                         </a>
                         <a href="https://x.com/valuonapp" target="_blank" rel="noopener noreferrer" class="contact-pill">
                             <span class="contact-pill-icon">
                                 <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
                             </span>
-                            <span class="contact-pill-text">@valuonapp</span>
+                            <span class="contact-pill-meta">
+                                <span>X</span>
+                                <span class="contact-pill-handle">@valuonapp</span>
+                            </span>
                             <i class="fa-solid fa-arrow-up-right-from-square contact-pill-arrow" aria-hidden="true"></i>
                         </a>
                     </div>
@@ -220,14 +296,14 @@
         </div>
     </footer>
 
-    <script defer src="/js/theme.js?v=202612252200"></script>
-    <script defer src="/js/animations.js?v=202612252200"></script>
+    <script defer src="/js/theme.js?v=202612252213"></script>
+    <script defer src="/js/animations.js?v=202612252213"></script>
     <script>document.addEventListener('DOMContentLoaded', () => { const n = document.querySelector('.navbar'); if (n) { const t = () => n.classList.toggle('scrolled', window.scrollY > 12); t(); window.addEventListener('scroll', t, { passive: !0 }) } })</script>
-    <script defer src="/js/cookie-banner.js?v=202612252200"></script>
+    <script defer src="/js/cookie-banner.js?v=202612252213"></script>
     <script>  window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
     </script>
     <script defer src="/_vercel/insights/script.js"></script>
-    <script defer src="/js/pwa.js?v=202612252200"></script>
+    <script defer src="/js/pwa.js?v=202612252213"></script>
 </body>
 
 </html>

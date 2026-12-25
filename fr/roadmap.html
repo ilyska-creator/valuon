@@ -5,7 +5,7 @@
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
         <script>(function(){var L=["en","et","de","fr","es","ru"];function n(v){var c=String(v||"").toLowerCase().split(/[-_]/)[0];return L.indexOf(c)!==-1?c:"";}function d(){try{var a=(navigator.languages&&navigator.languages.length)?navigator.languages:[navigator.language||""];for(var i=0;i<a.length;i++){var m=n(a[i]);if(m)return m;}}catch(_){}return"en";}function g(){var u=/^\/(et|de|fr|es|ru)(?:\/|$)/i.exec(location.pathname||"");if(u)return u[1].toLowerCase();try{var s=n(localStorage.getItem("valuon-lang"));if(s)return s;}catch(_){}return d();}window.getValuonLang=g;try{document.documentElement.lang=g();}catch(_){}})();</script>
-        <script defer src="/js/i18n.js?v=202612252200" data-i18n-ns="roadmap"></script>
+        <script defer src="/js/i18n.js?v=202612252213" data-i18n-ns="roadmap"></script>
         <title>Feuille de route Valuon — Jalons de la plateforme de reçus numériques</title>
         <meta name="description"
                 content="Découvrez la feuille de route Valuon : fonctionnalités MVP déjà lancées, intégrations POS, scan OCR de reçus, alertes de garantie et étapes de déploiement international.">
@@ -95,8 +95,8 @@
         <script>
                 (function () { try { var t = localStorage.getItem('valuon-theme'); if (t === 'dark' || (!t && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches)) document.documentElement.setAttribute('data-theme', 'dark'); } catch (_) {} if (window.getValuonLang) document.documentElement.lang = window.getValuonLang(); })();
         </script>
-        <link rel="stylesheet" href="/css/style.css?v=202612252200">
-        <link rel="stylesheet" href="/css/roadmap.css?v=202612252200">
+        <link rel="stylesheet" href="/css/style.css?v=202612252213">
+        <link rel="stylesheet" href="/css/roadmap.css?v=202612252213">
         <meta name="theme-color" content="#2563eb">
         <link rel="manifest" href="/manifest.webmanifest">
         <link rel="apple-touch-icon" sizes="180x180" href="/assets/icons/apple-touch-icon.png?v=2">
@@ -104,7 +104,7 @@
         <meta name="mobile-web-app-capable" content="yes">
         <meta name="apple-mobile-web-app-status-bar-style" content="default">
         <meta name="apple-mobile-web-app-title" content="Valuon">
-    <script defer src="/js/icons.js?v=202612252200"></script>
+    <script defer src="/js/icons.js?v=202612252213"></script>
 </head>
 
 <body>
@@ -132,14 +132,14 @@
 
                 <section class="roles-section section">
                         <div class="container">
-                                <h2 class="roles-heading fade-in-up" data-i18n="roles_section_title">Deux rôles pour Valuon, pas un seul modèle universel</h2>
+                                <h2 class="roles-heading fade-in-up" data-i18n="roles_section_title">Deux modes de fonctionnement pour Valuon</h2>
                                 <div class="role-grid">
                                         <div class="role-card role-card-a fade-in-up" data-animate="up">
                                                 <div class="role-icon role-icon-a"><i class="fa-solid fa-stamp"></i>
                                                 </div>
                                                 <span class="role-tag role-tag-a" data-i18n="role_a_tag">Rôle A</span>
                                                 <h3 data-i18n="role_a_title">Émetteur principal</h3>
-                                                <p data-i18n="role_a_desc">Royaume-Uni, Irlande, Malte, Finlande, Liechtenstein, États-Unis — là où la fiscalisation des tickets n&#x27;est pas obligatoire, un reçu Valuon peut être un véritable reçu numérique officiel, et non une simple copie.</p>
+                                                <p data-i18n="role_a_desc">Royaume-Uni, Irlande, Malte, Finlande, Liechtenstein, États-Unis — là où la fiscalisation des tickets n&#x27;est pas obligatoire, un reçu Valuon fait office de reçu numérique officiel.</p>
                                         </div>
                                         <div class="role-card role-card-b fade-in-up" data-animate="up">
                                                 <div class="role-icon role-icon-b"><i
@@ -203,7 +203,7 @@
                                                 <li><i class="fa-solid fa-check"></i> <span
                                                                 data-i18n="step0_item_12">Thème sombre/clair, interface multilingue (6 langues : EN, ET, DE, FR, ES, RU)</span></li>
                                                 <li><i class="fa-solid fa-check"></i> <span
-                                                                data-i18n="step0_item_13">Vérification de signature côté serveur : Edge Function avec limitation par IP, page de vérification anonyme</span></li>
+                                                                data-i18n="step0_item_13">Vérification de signature côté serveur avec limitation par IP et page de vérification anonyme</span></li>
                                                 <li><i class="fa-solid fa-check"></i> <span
                                                                 data-i18n="step0_item_14">Business : chiffre d&#x27;affaires, panier moyen, graphiques par période, filtres, suppression de reçus</span>
                                                 </li>
@@ -226,6 +226,12 @@
                                                                 data-i18n="step0_item_23">Gestion des terminaux POS : enregistrement des caisses avec numéros de série et liaison aux reçus</span></li>
                                                 <li><i class="fa-solid fa-check"></i> <span
                                                                 data-i18n="step0_item_24">Mises à jour en temps réel (Realtime) : nouveaux reçus, remboursements et annulations apparaissent sans recharger la page</span></li>
+                                                <li><i class="fa-solid fa-check"></i> <span
+                                                                data-i18n="step0_item_25">Mini App Telegram et connexion Telegram en un clic</span></li>
+                                                <li><i class="fa-solid fa-check"></i> <span
+                                                                data-i18n="step0_item_26">QR comptoir (Walk-in) et récupération du reçu en un clic sans partager d&#x27;e-mail ni de numéro</span></li>
+                                                <li><i class="fa-solid fa-check"></i> <span
+                                                                data-i18n="step0_item_27">Export des données RGPD et suppression de compte en libre-service</span></li>
                                         </ul>
                                 </div>
 
@@ -258,13 +264,13 @@
                                                 <li><i class="fa-solid fa-check"></i> <span
                                                                 data-i18n="step1_item_13">Langue d&#x27;interface estonienne (ET)</span></li>
                                                 <li><i class="fa-solid fa-check"></i> <span
-                                                                data-i18n="step1_item_14">Signature des reçus côté serveur : les clés privées restent isolées sur le serveur (accès service_role uniquement) et ne sont jamais envoyées sur l’appareil de l’utilisateur</span></li>
+                                                                data-i18n="step1_item_14">Signature des reçus côté serveur : les clés privées restent isolées sur le serveur et ne sont jamais envoyées sur l&#x27;appareil de l&#x27;utilisateur</span></li>
                                                 <li><i class="fa-regular fa-circle"></i> <span
                                                                 data-i18n="step1_item_15">Import groupé de reçus historiques via CSV</span></li>
                                                 <li><i class="fa-solid fa-check"></i> <span
                                                                 data-i18n="step1_item_16">Export de reçus (CSV / Excel pour la comptabilité)</span></li>
                                                 <li><i class="fa-solid fa-check"></i> <span
-                                                                data-i18n="step1_item_17">Protection contre les doublons de reçus (idempotence) en cas de nouvelle tentative ou coupure réseau</span></li>
+                                                                data-i18n="step1_item_17">Protection contre les doublons de reçus en cas de nouvelle tentative ou coupure réseau</span></li>
                                                 <li><i class="fa-solid fa-check"></i> <span
                                                                 data-i18n="step1_item_18">SEO et accessibilité (A11y) : cartes OpenGraph/Twitter, balises canoniques, navigation au clavier</span></li>
                                         </ul>
@@ -278,8 +284,8 @@
                                         <div class="card-status upcoming" data-i18n="step2_badge"><i
                                                         class="fa-solid fa-user-plus"></i> Mois 1 à 3</div>
                                         <span class="role-tag role-tag-a" data-i18n="step2_role_tag">Rôle A + activation</span>
-                                        <h2 data-i18n="step2_title">Étape 2 : activation client — rétention J30</h2>
-                                        <p class="stage-context" data-i18n="step2_context">La saisie manuelle des reçus est le frein n° 1 au retour des utilisateurs. L&#x27;OCR, l&#x27;import par e-mail et les notifications push doivent transformer l&#x27;application en habitude, pas en essai ponctuel.</p>
+                                        <h2 data-i18n="step2_title">Étape 2 : activation client et usage régulier</h2>
+                                        <p class="stage-context" data-i18n="step2_context">La saisie manuelle des reçus est le frein n° 1 au retour des utilisateurs. L&#x27;OCR, l&#x27;import par e-mail et les notifications push rendent le retour dans l&#x27;application naturel.</p>
                                         <ul class="feature-list">
                                                 <li><i class="fa-solid fa-check"></i> <span
                                                                 data-i18n="step2_item_1">Remplissage automatique des champs du reçu depuis sa photo (OCR)</span></li>
@@ -288,7 +294,7 @@
                                                 <li><i class="fa-solid fa-check"></i> <span
                                                                 data-i18n="step2_item_3">Notifications push pour expiration de garantie, nouveaux reçus et remboursements</span></li>
                                                 <li><i class="fa-solid fa-check"></i> <span
-                                                                data-i18n="step2_item_4">Envoi automatisé du résumé hebdomadaire (cron / Edge Function)</span></li>
+                                                                data-i18n="step2_item_4">Envoi automatisé du résumé hebdomadaire</span></li>
                                                 <li><i class="fa-solid fa-check"></i> <span
                                                                 data-i18n="step2_item_5">Export de la date de fin de garantie vers le calendrier (.ics pour Google/Apple Calendar)</span></li>
                                                 <li><i class="fa-regular fa-circle"></i> <span
@@ -325,6 +331,10 @@
                                                                 data-i18n="step3_item_5">Personnalisation de marque pour les reçus et la page de vérification</span></li>
                                                 <li><i class="fa-solid fa-check"></i> <span
                                                                 data-i18n="step3_item_6">Flux de retour/échange/annulation pour les reçus émis</span></li>
+                                                <li><i class="fa-solid fa-check"></i> <span
+                                                                data-i18n="step3_item_10">Documentation interactive API v1 (/docs) avec bac à sable, exemples de code et générateur de badge</span></li>
+                                                <li><i class="fa-solid fa-check"></i> <span
+                                                                data-i18n="step3_item_11">Flux ateliers de réparation : IMEI/numéro de série par ligne, services vs produits et import de grille tarifaire</span></li>
                                                 <li><i class="fa-regular fa-circle"></i> <span
                                                                 data-i18n="step3_item_7">Rotation et révocation des clés de boutique</span></li>
                                                 <li><i class="fa-regular fa-circle"></i> <span
@@ -337,13 +347,13 @@
                                 <div class="timeline-card" data-animate="left">
                                         <div class="card-status future" data-i18n="step4_badge"><i
                                                         class="fa-solid fa-chart-line"></i> Mois 6 à 12</div>
-                                        <span class="role-tag role-tag-both" data-i18n="step4_role_tag">Infrastructure B2B2C</span>
+                                        <span class="role-tag role-tag-both" data-i18n="step4_role_tag">Réseau partenaires</span>
                                         <h2 data-i18n="step4_title">Étape 4 : monétisation et effets de réseau</h2>
                                         <p class="stage-context" data-i18n="step4_context">Gratuit pour les premiers commerçants partenaires durant le déploiement. Les offres business et la facturation seront lancées avec la croissance du réseau.</p>
                                         <ul class="feature-list">
                                                 <li><i class="fa-regular fa-circle"></i> <span
                                                                 data-i18n="step4_item_1">Offres business flexibles et facturation automatisée</span></li>
-                                                <li><i class="fa-regular fa-circle"></i> <span
+                                                <li><i class="fa-solid fa-check"></i> <span
                                                                 data-i18n="step4_item_2">Widget public « Vérifié par Valuon » pour les sites marchands</span></li>
                                                 <li><i class="fa-regular fa-circle"></i> <span
                                                                 data-i18n="step4_item_3">API de vérification payante pour les assureurs et plateformes de revente</span></li>
@@ -400,8 +410,8 @@
                 </div>
         </footer>
 
-        <script defer src="/js/theme.js?v=202612252200"></script>
-        <script defer src="/js/animations.js?v=202612252200"></script>
+        <script defer src="/js/theme.js?v=202612252213"></script>
+        <script defer src="/js/animations.js?v=202612252213"></script>
         <script>document.addEventListener('DOMContentLoaded', () => {
                 const n = document.querySelector('.navbar');
                 if (n) { const t = () => n.classList.toggle('scrolled', window.scrollY > 12); t(); window.addEventListener('scroll', t, { passive: !0 }); }
@@ -424,12 +434,31 @@
                         if (c.querySelector('.card-status.upcoming')) return 'upcoming';
                         return 'future';
                 };
-                const syncLabels = () => {
+                const moreLabelsByLang = {
+                        en: { more: (n) => `Show all ${n} items`, less: 'Show less' },
+                        ru: { more: (n) => `Показать все (${n})`, less: 'Свернуть' },
+                        de: { more: (n) => `Alle ${n} Punkte anzeigen`, less: 'Weniger anzeigen' },
+                        fr: { more: (n) => `Afficher les ${n} éléments`, less: 'Réduire' },
+                        es: { more: (n) => `Ver los ${n} elementos`, less: 'Mostrar menos' },
+                        et: { more: (n) => `Näita kõiki (${n})`, less: 'Näita vähem' }
+                };
+                const getLangCode = () => {
                         const raw = (window.getValuonLang ? window.getValuonLang() : document.documentElement.lang) || 'en';
-                        const dict = labelsByLang[String(raw).slice(0, 2).toLowerCase()] || labelsByLang.en;
+                        return String(raw).slice(0, 2).toLowerCase();
+                };
+                const syncLabels = () => {
+                        const code = getLangCode();
+                        const dict = labelsByLang[code] || labelsByLang.en;
                         bar.querySelectorAll('[data-rm-label]').forEach((el) => {
                                 const k = el.getAttribute('data-rm-label');
                                 if (dict[k]) el.textContent = dict[k];
+                        });
+                        const mDict = moreLabelsByLang[code] || moreLabelsByLang.en;
+                        document.querySelectorAll('.rm-show-more-btn').forEach((btn) => {
+                                const expanded = btn.getAttribute('aria-expanded') === 'true';
+                                const total = Number(btn.getAttribute('data-total') || 0);
+                                const labelEl = btn.querySelector('.rm-show-more-label');
+                                if (labelEl) labelEl.textContent = expanded ? mDict.less : mDict.more(total);
                         });
                 };
                 const movePill = (instant) => {
@@ -447,33 +476,80 @@
                         if (el) el.textContent = String(counts[k]);
                 });
 
-                bar.addEventListener('click', (e) => {
-                        const btn = e.target.closest('.rm-filter-btn[data-rm-filter]');
-                        if (!btn) return;
-                        const filter = btn.getAttribute('data-rm-filter');
+                const applyFilter = (filter, { instant = false, syncUrl = true } = {}) => {
+                        const valid = ['all', 'current', 'upcoming', 'future'].includes(filter) ? filter : 'all';
+                        const targetBtn = bar.querySelector(`.rm-filter-btn[data-rm-filter="${valid}"]`);
+                        if (!targetBtn) return;
                         bar.querySelectorAll('.rm-filter-btn').forEach((b) => {
-                                const on = b === btn;
+                                const on = b === targetBtn;
                                 b.classList.toggle('active', on);
                                 b.setAttribute('aria-selected', String(on));
                         });
-                        movePill(false);
+                        movePill(instant);
                         cards.forEach((c) => {
-                                const match = filter === 'all' || getCardGroup(c) === filter;
+                                const match = valid === 'all' || getCardGroup(c) === valid;
                                 c.classList.toggle('is-filtered-out', !match);
                                 if (match) c.classList.add('is-visible');
                         });
+                        if (syncUrl && window.history && window.history.replaceState) {
+                                const url = new URL(window.location.href);
+                                if (valid === 'all') url.searchParams.delete('stage');
+                                else url.searchParams.set('stage', valid);
+                                window.history.replaceState(null, '', url.pathname + url.search + url.hash);
+                        }
+                };
+
+                bar.addEventListener('click', (e) => {
+                        const btn = e.target.closest('.rm-filter-btn[data-rm-filter]');
+                        if (!btn) return;
+                        applyFilter(btn.getAttribute('data-rm-filter'));
                 });
 
+                // Cap long feature lists (>7 items) with a smooth Apple-style grid-row disclosure
+                const CAP = 6;
+                cards.forEach((card) => {
+                        const list = card.querySelector('.feature-list');
+                        if (!list) return;
+                        const items = Array.from(list.children);
+                        if (items.length <= CAP + 1) return;
+
+                        const wrap = document.createElement('div');
+                        wrap.className = 'rm-more-wrap';
+                        wrap.setAttribute('aria-hidden', 'true');
+                        const overflowList = document.createElement('ul');
+                        overflowList.className = 'feature-list';
+                        items.slice(CAP).forEach((li) => overflowList.appendChild(li));
+                        wrap.appendChild(overflowList);
+                        list.insertAdjacentElement('afterend', wrap);
+
+                        const btn = document.createElement('button');
+                        btn.type = 'button';
+                        btn.className = 'rm-show-more-btn';
+                        btn.setAttribute('aria-expanded', 'false');
+                        btn.setAttribute('data-total', String(items.length));
+                        btn.innerHTML = '<span class="rm-show-more-label"></span><svg class="rm-show-more-chevron" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M2.5 4.5L6 8l3.5-3.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+                        btn.addEventListener('click', () => {
+                                const expanded = btn.getAttribute('aria-expanded') === 'true';
+                                const next = !expanded;
+                                btn.setAttribute('aria-expanded', String(next));
+                                wrap.classList.toggle('is-open', next);
+                                wrap.setAttribute('aria-hidden', String(!next));
+                                syncLabels();
+                        });
+                        wrap.insertAdjacentElement('afterend', btn);
+                });
+
+                const initialStage = new URLSearchParams(window.location.search).get('stage') || 'all';
                 syncLabels();
-                requestAnimationFrame(() => movePill(true));
+                requestAnimationFrame(() => applyFilter(initialStage, { instant: true, syncUrl: false }));
                 window.addEventListener('resize', () => movePill(true), { passive: true });
                 window.addEventListener('lang-changed', () => { syncLabels(); requestAnimationFrame(() => movePill(true)); });
         });</script>
-        <script defer src="/js/cookie-banner.js?v=202612252200"></script>
+        <script defer src="/js/cookie-banner.js?v=202612252213"></script>
         <script>  window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
         </script>
         <script defer src="/_vercel/insights/script.js"></script>
-        <script defer src="/js/pwa.js?v=202612252200"></script>
+        <script defer src="/js/pwa.js?v=202612252213"></script>
 </body>
 
 </html>

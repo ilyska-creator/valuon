@@ -5,7 +5,7 @@
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
         <script>(function(){var L=["en","et","de","fr","es","ru"];function n(v){var c=String(v||"").toLowerCase().split(/[-_]/)[0];return L.indexOf(c)!==-1?c:"";}function d(){try{var a=(navigator.languages&&navigator.languages.length)?navigator.languages:[navigator.language||""];for(var i=0;i<a.length;i++){var m=n(a[i]);if(m)return m;}}catch(_){}return"en";}function g(){try{var s=n(localStorage.getItem("valuon-lang"));if(s)return s;}catch(_){}return d();}window.getValuonLang=g;try{document.documentElement.lang=g();}catch(_){}})();</script>
-        <script defer src="js/i18n.js?v=202612252200" data-i18n-ns="roadmap"></script>
+        <script defer src="js/i18n.js?v=202612252213" data-i18n-ns="roadmap"></script>
         <title>Valuon Roadmap — Digital Receipt Platform Milestones</title>
         <meta name="description"
                 content="Explore the Valuon roadmap: shipped MVP features, POS integrations, OCR receipt scanning, warranty alerts, and international rollout stages.">
@@ -93,8 +93,8 @@
         <script>
                 (function () { try { var t = localStorage.getItem('valuon-theme'); if (t === 'dark' || (!t && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches)) document.documentElement.setAttribute('data-theme', 'dark'); } catch (_) {} if (window.getValuonLang) document.documentElement.lang = window.getValuonLang(); })();
         </script>
-        <link rel="stylesheet" href="css/style.css?v=202612252200">
-        <link rel="stylesheet" href="css/roadmap.css?v=202612252200">
+        <link rel="stylesheet" href="css/style.css?v=202612252213">
+        <link rel="stylesheet" href="css/roadmap.css?v=202612252213">
         <meta name="theme-color" content="#2563eb">
         <link rel="manifest" href="manifest.webmanifest">
         <link rel="apple-touch-icon" sizes="180x180" href="assets/icons/apple-touch-icon.png?v=2">
@@ -102,7 +102,7 @@
         <meta name="mobile-web-app-capable" content="yes">
         <meta name="apple-mobile-web-app-status-bar-style" content="default">
         <meta name="apple-mobile-web-app-title" content="Valuon">
-    <script defer src="js/icons.js?v=202612252200"></script>
+    <script defer src="js/icons.js?v=202612252213"></script>
 </head>
 
 <body>
@@ -133,8 +133,7 @@
 
                 <section class="roles-section section">
                         <div class="container">
-                                <h2 class="roles-heading fade-in-up" data-i18n="roles_section_title">Two roles for
-                                        Valuon, not one universal one</h2>
+                                <h2 class="roles-heading fade-in-up" data-i18n="roles_section_title">Two operating modes for Valuon</h2>
                                 <div class="role-grid">
                                         <div class="role-card role-card-a fade-in-up" data-animate="up">
                                                 <div class="role-icon role-icon-a"><i class="fa-solid fa-stamp"></i>
@@ -143,8 +142,8 @@
                                                 <h3 data-i18n="role_a_title">Primary issuer</h3>
                                                 <p data-i18n="role_a_desc">United Kingdom, Ireland, Malta, Finland,
                                                         Liechtenstein, the US — where receipt fiscalization isn't
-                                                        mandatory, a Valuon receipt can be a genuine official digital
-                                                        receipt, not an imitation of one.</p>
+                                                        mandatory, a Valuon receipt serves as an official digital
+                                                        receipt.</p>
                                         </div>
                                         <div class="role-card role-card-b fade-in-up" data-animate="up">
                                                 <div class="role-icon role-icon-b"><i
@@ -235,8 +234,8 @@
                                                                 multilingual support (EN, ET, DE, FR, ES, RU)</span></li>
                                                 <li><i class="fa-solid fa-check"></i> <span
                                                                 data-i18n="step0_item_13">Server-side signature
-                                                                verification: Edge Function with per-IP rate limiting,
-                                                                anonymous verification page</span></li>
+                                                                verification with per-IP rate limiting and an anonymous
+                                                                verification page</span></li>
                                                 <li><i class="fa-solid fa-check"></i> <span
                                                                 data-i18n="step0_item_14">Business: revenue, average
                                                                 receipt, period charts, filters, receipt deletion</span>
@@ -277,6 +276,16 @@
                                                                 data-i18n="step0_item_24">Real-time updates (Realtime):
                                                                 new receipts, refunds, and voids appear without
                                                                 reloading the page</span></li>
+                                                <li><i class="fa-solid fa-check"></i> <span
+                                                                data-i18n="step0_item_25">Telegram Mini App and one-tap
+                                                                Telegram sign-in</span></li>
+                                                <li><i class="fa-solid fa-check"></i> <span
+                                                                data-i18n="step0_item_26">Walk-in counter QR and
+                                                                one-click receipt claim without sharing email or
+                                                                phone</span></li>
+                                                <li><i class="fa-solid fa-check"></i> <span
+                                                                data-i18n="step0_item_27">Self-service GDPR data export
+                                                                and account deletion</span></li>
                                         </ul>
                                 </div>
 
@@ -323,9 +332,8 @@
                                                                 (ET)</span></li>
                                                 <li><i class="fa-solid fa-check"></i> <span
                                                                 data-i18n="step1_item_14">Server-side receipt signing:
-                                                                private keys remain isolated on the server
-                                                                (service-role only) and are never sent to the user's
-                                                                device</span></li>
+                                                                private keys remain isolated on the server and are never
+                                                                sent to the user's device</span></li>
                                                 <li><i class="fa-regular fa-circle"></i> <span
                                                                 data-i18n="step1_item_15">Bulk historical receipt import
                                                                 via CSV</span></li>
@@ -333,8 +341,8 @@
                                                                 data-i18n="step1_item_16">Receipt export (CSV / Excel
                                                                 for accounting)</span></li>
                                                 <li><i class="fa-solid fa-check"></i> <span
-                                                                data-i18n="step1_item_17">Duplicate receipt protection
-                                                                (idempotency) on retries or network failures</span></li>
+                                                                data-i18n="step1_item_17">Protection against duplicate
+                                                                receipts on retries or network failures</span></li>
                                                 <li><i class="fa-solid fa-check"></i> <span
                                                                 data-i18n="step1_item_18">SEO &amp; accessibility
                                                                 (A11y): OpenGraph/Twitter cards, canonical tags,
@@ -353,10 +361,10 @@
                                                         class="fa-solid fa-user-plus"></i> Months 1–3</div>
                                         <span class="role-tag role-tag-a" data-i18n="step2_role_tag">Role A +
                                                 activation</span>
-                                        <h2 data-i18n="step2_title">Stage 2: customer activation — D30 retention</h2>
+                                        <h2 data-i18n="step2_title">Stage 2: customer activation and repeat usage</h2>
                                         <p class="stage-context" data-i18n="step2_context">Manual receipt entry is the
-                                                #1 barrier to return. OCR, email import, and push notifications should
-                                                turn the app into a habit, not a one-time experiment.</p>
+                                                #1 barrier to return. OCR, email import, and push notifications make
+                                                returning to the app effortless.</p>
                                         <ul class="feature-list">
                                                 <li><i class="fa-solid fa-check"></i> <span
                                                                 data-i18n="step2_item_1">Auto-fill receipt fields from
@@ -369,7 +377,7 @@
                                                                 expiry, new receipts, and refunds</span></li>
                                                 <li><i class="fa-solid fa-check"></i> <span
                                                                 data-i18n="step2_item_4">Automated weekly digest
-                                                                delivery (cron / Edge Function)</span></li>
+                                                                delivery</span></li>
                                                 <li><i class="fa-solid fa-check"></i> <span
                                                                 data-i18n="step2_item_5">Export warranty end date to
                                                                 calendar (.ics for Google/Apple Calendar)</span></li>
@@ -420,6 +428,14 @@
                                                 <li><i class="fa-solid fa-check"></i> <span
                                                                 data-i18n="step3_item_6">Return/exchange/void workflow
                                                                 for issued receipts</span></li>
+                                                <li><i class="fa-solid fa-check"></i> <span
+                                                                data-i18n="step3_item_10">Interactive API v1
+                                                                documentation (/docs) with live playground, code
+                                                                snippets, and Trust Badge builder</span></li>
+                                                <li><i class="fa-solid fa-check"></i> <span
+                                                                data-i18n="step3_item_11">Repair-shop workflow: per-item
+                                                                IMEI/serial tracking, service vs. product items, and
+                                                                concierge price-list setup</span></li>
                                                 <li><i class="fa-regular fa-circle"></i> <span
                                                                 data-i18n="step3_item_7">Store key rotation and
                                                                 revocation</span></li>
@@ -436,8 +452,7 @@
                                 <div class="timeline-card" data-animate="left">
                                         <div class="card-status future" data-i18n="step4_badge"><i
                                                         class="fa-solid fa-chart-line"></i> Months 6–12</div>
-                                        <span class="role-tag role-tag-both" data-i18n="step4_role_tag">B2B2C
-                                                infrastructure</span>
+                                        <span class="role-tag role-tag-both" data-i18n="step4_role_tag">Partner network</span>
                                         <h2 data-i18n="step4_title">Stage 4: monetization and network effects</h2>
                                         <p class="stage-context" data-i18n="step4_context">Free for early partner stores
                                                 during rollout. Flexible business plans and billing launch as merchant
@@ -446,7 +461,7 @@
                                                 <li><i class="fa-regular fa-circle"></i> <span
                                                                 data-i18n="step4_item_1">Flexible business plans and
                                                                 automated billing</span></li>
-                                                <li><i class="fa-regular fa-circle"></i> <span
+                                                <li><i class="fa-solid fa-check"></i> <span
                                                                 data-i18n="step4_item_2">Public 'Verified by Valuon'
                                                                 widget for merchant websites</span></li>
                                                 <li><i class="fa-regular fa-circle"></i> <span
@@ -513,8 +528,8 @@
                 </div>
         </footer>
 
-        <script defer src="js/theme.js?v=202612252200"></script>
-        <script defer src="js/animations.js?v=202612252200"></script>
+        <script defer src="js/theme.js?v=202612252213"></script>
+        <script defer src="js/animations.js?v=202612252213"></script>
         <script>document.addEventListener('DOMContentLoaded', () => {
                 const n = document.querySelector('.navbar');
                 if (n) { const t = () => n.classList.toggle('scrolled', window.scrollY > 12); t(); window.addEventListener('scroll', t, { passive: !0 }); }
@@ -537,12 +552,31 @@
                         if (c.querySelector('.card-status.upcoming')) return 'upcoming';
                         return 'future';
                 };
-                const syncLabels = () => {
+                const moreLabelsByLang = {
+                        en: { more: (n) => `Show all ${n} items`, less: 'Show less' },
+                        ru: { more: (n) => `Показать все (${n})`, less: 'Свернуть' },
+                        de: { more: (n) => `Alle ${n} Punkte anzeigen`, less: 'Weniger anzeigen' },
+                        fr: { more: (n) => `Afficher les ${n} éléments`, less: 'Réduire' },
+                        es: { more: (n) => `Ver los ${n} elementos`, less: 'Mostrar menos' },
+                        et: { more: (n) => `Näita kõiki (${n})`, less: 'Näita vähem' }
+                };
+                const getLangCode = () => {
                         const raw = (window.getValuonLang ? window.getValuonLang() : document.documentElement.lang) || 'en';
-                        const dict = labelsByLang[String(raw).slice(0, 2).toLowerCase()] || labelsByLang.en;
+                        return String(raw).slice(0, 2).toLowerCase();
+                };
+                const syncLabels = () => {
+                        const code = getLangCode();
+                        const dict = labelsByLang[code] || labelsByLang.en;
                         bar.querySelectorAll('[data-rm-label]').forEach((el) => {
                                 const k = el.getAttribute('data-rm-label');
                                 if (dict[k]) el.textContent = dict[k];
+                        });
+                        const mDict = moreLabelsByLang[code] || moreLabelsByLang.en;
+                        document.querySelectorAll('.rm-show-more-btn').forEach((btn) => {
+                                const expanded = btn.getAttribute('aria-expanded') === 'true';
+                                const total = Number(btn.getAttribute('data-total') || 0);
+                                const labelEl = btn.querySelector('.rm-show-more-label');
+                                if (labelEl) labelEl.textContent = expanded ? mDict.less : mDict.more(total);
                         });
                 };
                 const movePill = (instant) => {
@@ -560,33 +594,80 @@
                         if (el) el.textContent = String(counts[k]);
                 });
 
-                bar.addEventListener('click', (e) => {
-                        const btn = e.target.closest('.rm-filter-btn[data-rm-filter]');
-                        if (!btn) return;
-                        const filter = btn.getAttribute('data-rm-filter');
+                const applyFilter = (filter, { instant = false, syncUrl = true } = {}) => {
+                        const valid = ['all', 'current', 'upcoming', 'future'].includes(filter) ? filter : 'all';
+                        const targetBtn = bar.querySelector(`.rm-filter-btn[data-rm-filter="${valid}"]`);
+                        if (!targetBtn) return;
                         bar.querySelectorAll('.rm-filter-btn').forEach((b) => {
-                                const on = b === btn;
+                                const on = b === targetBtn;
                                 b.classList.toggle('active', on);
                                 b.setAttribute('aria-selected', String(on));
                         });
-                        movePill(false);
+                        movePill(instant);
                         cards.forEach((c) => {
-                                const match = filter === 'all' || getCardGroup(c) === filter;
+                                const match = valid === 'all' || getCardGroup(c) === valid;
                                 c.classList.toggle('is-filtered-out', !match);
                                 if (match) c.classList.add('is-visible');
                         });
+                        if (syncUrl && window.history && window.history.replaceState) {
+                                const url = new URL(window.location.href);
+                                if (valid === 'all') url.searchParams.delete('stage');
+                                else url.searchParams.set('stage', valid);
+                                window.history.replaceState(null, '', url.pathname + url.search + url.hash);
+                        }
+                };
+
+                bar.addEventListener('click', (e) => {
+                        const btn = e.target.closest('.rm-filter-btn[data-rm-filter]');
+                        if (!btn) return;
+                        applyFilter(btn.getAttribute('data-rm-filter'));
                 });
 
+                // Cap long feature lists (>7 items) with a smooth Apple-style grid-row disclosure
+                const CAP = 6;
+                cards.forEach((card) => {
+                        const list = card.querySelector('.feature-list');
+                        if (!list) return;
+                        const items = Array.from(list.children);
+                        if (items.length <= CAP + 1) return;
+
+                        const wrap = document.createElement('div');
+                        wrap.className = 'rm-more-wrap';
+                        wrap.setAttribute('aria-hidden', 'true');
+                        const overflowList = document.createElement('ul');
+                        overflowList.className = 'feature-list';
+                        items.slice(CAP).forEach((li) => overflowList.appendChild(li));
+                        wrap.appendChild(overflowList);
+                        list.insertAdjacentElement('afterend', wrap);
+
+                        const btn = document.createElement('button');
+                        btn.type = 'button';
+                        btn.className = 'rm-show-more-btn';
+                        btn.setAttribute('aria-expanded', 'false');
+                        btn.setAttribute('data-total', String(items.length));
+                        btn.innerHTML = '<span class="rm-show-more-label"></span><svg class="rm-show-more-chevron" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M2.5 4.5L6 8l3.5-3.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+                        btn.addEventListener('click', () => {
+                                const expanded = btn.getAttribute('aria-expanded') === 'true';
+                                const next = !expanded;
+                                btn.setAttribute('aria-expanded', String(next));
+                                wrap.classList.toggle('is-open', next);
+                                wrap.setAttribute('aria-hidden', String(!next));
+                                syncLabels();
+                        });
+                        wrap.insertAdjacentElement('afterend', btn);
+                });
+
+                const initialStage = new URLSearchParams(window.location.search).get('stage') || 'all';
                 syncLabels();
-                requestAnimationFrame(() => movePill(true));
+                requestAnimationFrame(() => applyFilter(initialStage, { instant: true, syncUrl: false }));
                 window.addEventListener('resize', () => movePill(true), { passive: true });
                 window.addEventListener('lang-changed', () => { syncLabels(); requestAnimationFrame(() => movePill(true)); });
         });</script>
-        <script defer src="js/cookie-banner.js?v=202612252200"></script>
+        <script defer src="js/cookie-banner.js?v=202612252213"></script>
         <script>  window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
         </script>
         <script defer src="/_vercel/insights/script.js"></script>
-        <script defer src="js/pwa.js?v=202612252200"></script>
+        <script defer src="js/pwa.js?v=202612252213"></script>
 </body>
 
 </html>

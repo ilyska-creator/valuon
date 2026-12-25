@@ -5,7 +5,7 @@
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
         <script>(function(){var L=["en","et","de","fr","es","ru"];function n(v){var c=String(v||"").toLowerCase().split(/[-_]/)[0];return L.indexOf(c)!==-1?c:"";}function d(){try{var a=(navigator.languages&&navigator.languages.length)?navigator.languages:[navigator.language||""];for(var i=0;i<a.length;i++){var m=n(a[i]);if(m)return m;}}catch(_){}return"en";}function g(){var u=/^\/(et|de|fr|es|ru)(?:\/|$)/i.exec(location.pathname||"");if(u)return u[1].toLowerCase();try{var s=n(localStorage.getItem("valuon-lang"));if(s)return s;}catch(_){}return d();}window.getValuonLang=g;try{document.documentElement.lang=g();}catch(_){}})();</script>
-        <script defer src="/js/i18n.js?v=202612252200" data-i18n-ns="roadmap"></script>
+        <script defer src="/js/i18n.js?v=202612252213" data-i18n-ns="roadmap"></script>
         <title>Valuoni teekaart — Digitaalsete kviitungite platvormi verstapostid</title>
         <meta name="description"
                 content="Tutvu Valuoni teekaardiga: valminud MVP funktsioonid, POS-liidestused, OCR-kviitungite skannimine, garantiiteavitused ja rahvusvahelise laienemise etapid.">
@@ -95,8 +95,8 @@
         <script>
                 (function () { try { var t = localStorage.getItem('valuon-theme'); if (t === 'dark' || (!t && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches)) document.documentElement.setAttribute('data-theme', 'dark'); } catch (_) {} if (window.getValuonLang) document.documentElement.lang = window.getValuonLang(); })();
         </script>
-        <link rel="stylesheet" href="/css/style.css?v=202612252200">
-        <link rel="stylesheet" href="/css/roadmap.css?v=202612252200">
+        <link rel="stylesheet" href="/css/style.css?v=202612252213">
+        <link rel="stylesheet" href="/css/roadmap.css?v=202612252213">
         <meta name="theme-color" content="#2563eb">
         <link rel="manifest" href="/manifest.webmanifest">
         <link rel="apple-touch-icon" sizes="180x180" href="/assets/icons/apple-touch-icon.png?v=2">
@@ -104,7 +104,7 @@
         <meta name="mobile-web-app-capable" content="yes">
         <meta name="apple-mobile-web-app-status-bar-style" content="default">
         <meta name="apple-mobile-web-app-title" content="Valuon">
-    <script defer src="/js/icons.js?v=202612252200"></script>
+    <script defer src="/js/icons.js?v=202612252213"></script>
 </head>
 
 <body>
@@ -132,14 +132,14 @@
 
                 <section class="roles-section section">
                         <div class="container">
-                                <h2 class="roles-heading fade-in-up" data-i18n="roles_section_title">Valuonil on kaks rolli, mitte üks universaalne</h2>
+                                <h2 class="roles-heading fade-in-up" data-i18n="roles_section_title">Valuoni kaks töörežiimi</h2>
                                 <div class="role-grid">
                                         <div class="role-card role-card-a fade-in-up" data-animate="up">
                                                 <div class="role-icon role-icon-a"><i class="fa-solid fa-stamp"></i>
                                                 </div>
                                                 <span class="role-tag role-tag-a" data-i18n="role_a_tag">Roll A</span>
                                                 <h3 data-i18n="role_a_title">Peamine väljastaja</h3>
-                                                <p data-i18n="role_a_desc">Ühendkuningriik, Iirimaa, Malta, Soome, Liechtenstein, USA — kus kviitungite fiskaliseerimine ei ole kohustuslik, saab Valuoni kviitung olla päris ametlik digitaalne kviitung, mitte selle jäljendus.</p>
+                                                <p data-i18n="role_a_desc">Ühendkuningriik, Iirimaa, Malta, Soome, Liechtenstein, USA — kus kviitungite fiskaliseerimine ei ole kohustuslik, toimib Valuoni kviitung ametliku digitaalse kviitungina.</p>
                                         </div>
                                         <div class="role-card role-card-b fade-in-up" data-animate="up">
                                                 <div class="role-icon role-icon-b"><i
@@ -203,7 +203,7 @@
                                                 <li><i class="fa-solid fa-check"></i> <span
                                                                 data-i18n="step0_item_12">Tume/hele teema, 6 keele tugi (EN, ET, DE, FR, ES, RU)</span></li>
                                                 <li><i class="fa-solid fa-check"></i> <span
-                                                                data-i18n="step0_item_13">Serveripoolne allkirja kontroll: Edge Function IP-põhise päringupiiranguga, anonüümne kontrollileht</span></li>
+                                                                data-i18n="step0_item_13">Serveripoolne allkirja kontroll IP-põhise päringupiirangu ja anonüümse kontrollilehega</span></li>
                                                 <li><i class="fa-solid fa-check"></i> <span
                                                                 data-i18n="step0_item_14">Äri: käive, keskmine kviitung, perioodigraafikud, filtrid, kviitungite kustutamine</span>
                                                 </li>
@@ -226,6 +226,12 @@
                                                                 data-i18n="step0_item_23">POS-terminalide haldus: registreeri terminalid seerianumbritega ja seo need kviitungitega</span></li>
                                                 <li><i class="fa-solid fa-check"></i> <span
                                                                 data-i18n="step0_item_24">Reaalajas uuendused (Realtime): uued kviitungid, tagastused ja tühistamised ilmuvad lehte värskendamata</span></li>
+                                                <li><i class="fa-solid fa-check"></i> <span
+                                                                data-i18n="step0_item_25">Telegram Mini App ja ühe klõpsuga sisselogimine Telegramiga</span></li>
+                                                <li><i class="fa-solid fa-check"></i> <span
+                                                                data-i18n="step0_item_26">Leti Walk-in QR ja ühe klõpsuga kviitungi salvestamine ilma e-posti või telefoninumbrit jagamata</span></li>
+                                                <li><i class="fa-solid fa-check"></i> <span
+                                                                data-i18n="step0_item_27">Iseteeninduslik GDPR andmete eksport ja konto kustutamine</span></li>
                                         </ul>
                                 </div>
 
@@ -258,13 +264,13 @@
                                                 <li><i class="fa-solid fa-check"></i> <span
                                                                 data-i18n="step1_item_13">Eestikeelne liides (ET)</span></li>
                                                 <li><i class="fa-solid fa-check"></i> <span
-                                                                data-i18n="step1_item_14">Serveripoolne kviitungite allkirjastamine: privaatvõtmed on serveris isoleeritud (ainult service_role ligipääs) ega saadeta kunagi kasutaja seadmesse</span></li>
+                                                                data-i18n="step1_item_14">Serveripoolne kviitungite allkirjastamine: privaatvõtmed on serveris isoleeritud ega saadeta kunagi kasutaja seadmesse</span></li>
                                                 <li><i class="fa-regular fa-circle"></i> <span
                                                                 data-i18n="step1_item_15">Varasemate kviitungite hulgiimport CSV kaudu</span></li>
                                                 <li><i class="fa-solid fa-check"></i> <span
                                                                 data-i18n="step1_item_16">Kviitungite eksport (CSV / Excel raamatupidamisele)</span></li>
                                                 <li><i class="fa-solid fa-check"></i> <span
-                                                                data-i18n="step1_item_17">Topeltkviitungite kaitse (idempotentsus) korduskatsete või võrgutõrgete korral</span></li>
+                                                                data-i18n="step1_item_17">Kaitse topeltkviitungite eest korduskatsete või võrgutõrgete korral</span></li>
                                                 <li><i class="fa-solid fa-check"></i> <span
                                                                 data-i18n="step1_item_18">SEO ja ligipääsetavus (A11y): OpenGraph/Twitter kaardid, kanoonilised sildid, klaviatuuriga navigeerimine</span></li>
                                         </ul>
@@ -278,8 +284,8 @@
                                         <div class="card-status upcoming" data-i18n="step2_badge"><i
                                                         class="fa-solid fa-user-plus"></i> 1.–3. kuu</div>
                                         <span class="role-tag role-tag-a" data-i18n="step2_role_tag">Roll A + aktiveerimine</span>
-                                        <h2 data-i18n="step2_title">2. etapp: klientide aktiveerimine — D30 püsivus</h2>
-                                        <p class="stage-context" data-i18n="step2_context">Kviitungite käsitsi sisestamine on suurim takistus tagasitulekul. OCR, e-posti import ja tõuketeavitused peaksid muutma rakenduse harjumuseks, mitte ühekordseks katsetuseks.</p>
+                                        <h2 data-i18n="step2_title">2. etapp: klientide aktiveerimine ja korduvkasutus</h2>
+                                        <p class="stage-context" data-i18n="step2_context">Kviitungite käsitsi sisestamine on suurim takistus tagasitulekul. OCR, e-posti import ja tõuketeavitused muudavad rakendusse naasmise vaevatuks.</p>
                                         <ul class="feature-list">
                                                 <li><i class="fa-solid fa-check"></i> <span
                                                                 data-i18n="step2_item_1">Kviitungi väljade automaattäitmine selle fotolt (OCR)</span></li>
@@ -288,7 +294,7 @@
                                                 <li><i class="fa-solid fa-check"></i> <span
                                                                 data-i18n="step2_item_3">Tõuketeavitused garantii aegumise, uute kviitungite ja tagastuste kohta</span></li>
                                                 <li><i class="fa-solid fa-check"></i> <span
-                                                                data-i18n="step2_item_4">Automaatne iganädalane kokkuvõte (cron / Edge Function)</span></li>
+                                                                data-i18n="step2_item_4">Automaatne iganädalane kokkuvõte</span></li>
                                                 <li><i class="fa-solid fa-check"></i> <span
                                                                 data-i18n="step2_item_5">Garantii lõppkuupäeva eksport kalendrisse (.ics Google/Apple Calendarile)</span></li>
                                                 <li><i class="fa-regular fa-circle"></i> <span
@@ -325,6 +331,10 @@
                                                                 data-i18n="step3_item_5">Kohandatud bränding kviitungile ja kontrollilehele</span></li>
                                                 <li><i class="fa-solid fa-check"></i> <span
                                                                 data-i18n="step3_item_6">Väljastatud kviitungite tagastuse, vahetuse ja tühistamise töövoog</span></li>
+                                                <li><i class="fa-solid fa-check"></i> <span
+                                                                data-i18n="step3_item_10">Interaktiivne API v1 dokumentatsioon (/docs) live-testimise, koodinäidete ja usaldusmärgi loojaga</span></li>
+                                                <li><i class="fa-solid fa-check"></i> <span
+                                                                data-i18n="step3_item_11">Remonditöökodade töövoog: IMEI/seerianumber iga rea kohta, teenused vs tooted ja hinnakirja import</span></li>
                                                 <li><i class="fa-regular fa-circle"></i> <span
                                                                 data-i18n="step3_item_7">Poe võtmete roteerimine ja tühistamine</span></li>
                                                 <li><i class="fa-regular fa-circle"></i> <span
@@ -337,13 +347,13 @@
                                 <div class="timeline-card" data-animate="left">
                                         <div class="card-status future" data-i18n="step4_badge"><i
                                                         class="fa-solid fa-chart-line"></i> 6.–12. kuu</div>
-                                        <span class="role-tag role-tag-both" data-i18n="step4_role_tag">B2B2C taristu</span>
+                                        <span class="role-tag role-tag-both" data-i18n="step4_role_tag">Partnervõrgustik</span>
                                         <h2 data-i18n="step4_title">4. etapp: monetiseerimine ja võrguefektid</h2>
                                         <p class="stage-context" data-i18n="step4_context">Varajastele partnerpoodidele käivitamise ajal tasuta. Paindlikud äripaketid ja arveldus lisanduvad kaupmeeste võrgustiku kasvades.</p>
                                         <ul class="feature-list">
                                                 <li><i class="fa-regular fa-circle"></i> <span
                                                                 data-i18n="step4_item_1">Paindlikud äripaketid ja automaatne arveldus</span></li>
-                                                <li><i class="fa-regular fa-circle"></i> <span
+                                                <li><i class="fa-solid fa-check"></i> <span
                                                                 data-i18n="step4_item_2">Avalik &quot;Verified by Valuon&quot; vidin kaupmeeste veebisaitidele</span></li>
                                                 <li><i class="fa-regular fa-circle"></i> <span
                                                                 data-i18n="step4_item_3">Tasuline kontrolli-API kindlustusseltsidele ja järelturu platvormidele</span></li>
@@ -400,8 +410,8 @@
                 </div>
         </footer>
 
-        <script defer src="/js/theme.js?v=202612252200"></script>
-        <script defer src="/js/animations.js?v=202612252200"></script>
+        <script defer src="/js/theme.js?v=202612252213"></script>
+        <script defer src="/js/animations.js?v=202612252213"></script>
         <script>document.addEventListener('DOMContentLoaded', () => {
                 const n = document.querySelector('.navbar');
                 if (n) { const t = () => n.classList.toggle('scrolled', window.scrollY > 12); t(); window.addEventListener('scroll', t, { passive: !0 }); }
@@ -424,12 +434,31 @@
                         if (c.querySelector('.card-status.upcoming')) return 'upcoming';
                         return 'future';
                 };
-                const syncLabels = () => {
+                const moreLabelsByLang = {
+                        en: { more: (n) => `Show all ${n} items`, less: 'Show less' },
+                        ru: { more: (n) => `Показать все (${n})`, less: 'Свернуть' },
+                        de: { more: (n) => `Alle ${n} Punkte anzeigen`, less: 'Weniger anzeigen' },
+                        fr: { more: (n) => `Afficher les ${n} éléments`, less: 'Réduire' },
+                        es: { more: (n) => `Ver los ${n} elementos`, less: 'Mostrar menos' },
+                        et: { more: (n) => `Näita kõiki (${n})`, less: 'Näita vähem' }
+                };
+                const getLangCode = () => {
                         const raw = (window.getValuonLang ? window.getValuonLang() : document.documentElement.lang) || 'en';
-                        const dict = labelsByLang[String(raw).slice(0, 2).toLowerCase()] || labelsByLang.en;
+                        return String(raw).slice(0, 2).toLowerCase();
+                };
+                const syncLabels = () => {
+                        const code = getLangCode();
+                        const dict = labelsByLang[code] || labelsByLang.en;
                         bar.querySelectorAll('[data-rm-label]').forEach((el) => {
                                 const k = el.getAttribute('data-rm-label');
                                 if (dict[k]) el.textContent = dict[k];
+                        });
+                        const mDict = moreLabelsByLang[code] || moreLabelsByLang.en;
+                        document.querySelectorAll('.rm-show-more-btn').forEach((btn) => {
+                                const expanded = btn.getAttribute('aria-expanded') === 'true';
+                                const total = Number(btn.getAttribute('data-total') || 0);
+                                const labelEl = btn.querySelector('.rm-show-more-label');
+                                if (labelEl) labelEl.textContent = expanded ? mDict.less : mDict.more(total);
                         });
                 };
                 const movePill = (instant) => {
@@ -447,33 +476,80 @@
                         if (el) el.textContent = String(counts[k]);
                 });
 
-                bar.addEventListener('click', (e) => {
-                        const btn = e.target.closest('.rm-filter-btn[data-rm-filter]');
-                        if (!btn) return;
-                        const filter = btn.getAttribute('data-rm-filter');
+                const applyFilter = (filter, { instant = false, syncUrl = true } = {}) => {
+                        const valid = ['all', 'current', 'upcoming', 'future'].includes(filter) ? filter : 'all';
+                        const targetBtn = bar.querySelector(`.rm-filter-btn[data-rm-filter="${valid}"]`);
+                        if (!targetBtn) return;
                         bar.querySelectorAll('.rm-filter-btn').forEach((b) => {
-                                const on = b === btn;
+                                const on = b === targetBtn;
                                 b.classList.toggle('active', on);
                                 b.setAttribute('aria-selected', String(on));
                         });
-                        movePill(false);
+                        movePill(instant);
                         cards.forEach((c) => {
-                                const match = filter === 'all' || getCardGroup(c) === filter;
+                                const match = valid === 'all' || getCardGroup(c) === valid;
                                 c.classList.toggle('is-filtered-out', !match);
                                 if (match) c.classList.add('is-visible');
                         });
+                        if (syncUrl && window.history && window.history.replaceState) {
+                                const url = new URL(window.location.href);
+                                if (valid === 'all') url.searchParams.delete('stage');
+                                else url.searchParams.set('stage', valid);
+                                window.history.replaceState(null, '', url.pathname + url.search + url.hash);
+                        }
+                };
+
+                bar.addEventListener('click', (e) => {
+                        const btn = e.target.closest('.rm-filter-btn[data-rm-filter]');
+                        if (!btn) return;
+                        applyFilter(btn.getAttribute('data-rm-filter'));
                 });
 
+                // Cap long feature lists (>7 items) with a smooth Apple-style grid-row disclosure
+                const CAP = 6;
+                cards.forEach((card) => {
+                        const list = card.querySelector('.feature-list');
+                        if (!list) return;
+                        const items = Array.from(list.children);
+                        if (items.length <= CAP + 1) return;
+
+                        const wrap = document.createElement('div');
+                        wrap.className = 'rm-more-wrap';
+                        wrap.setAttribute('aria-hidden', 'true');
+                        const overflowList = document.createElement('ul');
+                        overflowList.className = 'feature-list';
+                        items.slice(CAP).forEach((li) => overflowList.appendChild(li));
+                        wrap.appendChild(overflowList);
+                        list.insertAdjacentElement('afterend', wrap);
+
+                        const btn = document.createElement('button');
+                        btn.type = 'button';
+                        btn.className = 'rm-show-more-btn';
+                        btn.setAttribute('aria-expanded', 'false');
+                        btn.setAttribute('data-total', String(items.length));
+                        btn.innerHTML = '<span class="rm-show-more-label"></span><svg class="rm-show-more-chevron" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M2.5 4.5L6 8l3.5-3.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+                        btn.addEventListener('click', () => {
+                                const expanded = btn.getAttribute('aria-expanded') === 'true';
+                                const next = !expanded;
+                                btn.setAttribute('aria-expanded', String(next));
+                                wrap.classList.toggle('is-open', next);
+                                wrap.setAttribute('aria-hidden', String(!next));
+                                syncLabels();
+                        });
+                        wrap.insertAdjacentElement('afterend', btn);
+                });
+
+                const initialStage = new URLSearchParams(window.location.search).get('stage') || 'all';
                 syncLabels();
-                requestAnimationFrame(() => movePill(true));
+                requestAnimationFrame(() => applyFilter(initialStage, { instant: true, syncUrl: false }));
                 window.addEventListener('resize', () => movePill(true), { passive: true });
                 window.addEventListener('lang-changed', () => { syncLabels(); requestAnimationFrame(() => movePill(true)); });
         });</script>
-        <script defer src="/js/cookie-banner.js?v=202612252200"></script>
+        <script defer src="/js/cookie-banner.js?v=202612252213"></script>
         <script>  window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
         </script>
         <script defer src="/_vercel/insights/script.js"></script>
-        <script defer src="/js/pwa.js?v=202612252200"></script>
+        <script defer src="/js/pwa.js?v=202612252213"></script>
 </body>
 
 </html>

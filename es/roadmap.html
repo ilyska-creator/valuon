@@ -5,7 +5,7 @@
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
         <script>(function(){var L=["en","et","de","fr","es","ru"];function n(v){var c=String(v||"").toLowerCase().split(/[-_]/)[0];return L.indexOf(c)!==-1?c:"";}function d(){try{var a=(navigator.languages&&navigator.languages.length)?navigator.languages:[navigator.language||""];for(var i=0;i<a.length;i++){var m=n(a[i]);if(m)return m;}}catch(_){}return"en";}function g(){var u=/^\/(et|de|fr|es|ru)(?:\/|$)/i.exec(location.pathname||"");if(u)return u[1].toLowerCase();try{var s=n(localStorage.getItem("valuon-lang"));if(s)return s;}catch(_){}return d();}window.getValuonLang=g;try{document.documentElement.lang=g();}catch(_){}})();</script>
-        <script defer src="/js/i18n.js?v=202612252200" data-i18n-ns="roadmap"></script>
+        <script defer src="/js/i18n.js?v=202612252213" data-i18n-ns="roadmap"></script>
         <title>Hoja de ruta de Valuon — Hitos de la plataforma de recibos digitales</title>
         <meta name="description"
                 content="Explora la hoja de ruta de Valuon: funciones lanzadas del MVP, integraciones POS, escaneo OCR de recibos, alertas de garantía y fases de expansión internacional.">
@@ -95,8 +95,8 @@
         <script>
                 (function () { try { var t = localStorage.getItem('valuon-theme'); if (t === 'dark' || (!t && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches)) document.documentElement.setAttribute('data-theme', 'dark'); } catch (_) {} if (window.getValuonLang) document.documentElement.lang = window.getValuonLang(); })();
         </script>
-        <link rel="stylesheet" href="/css/style.css?v=202612252200">
-        <link rel="stylesheet" href="/css/roadmap.css?v=202612252200">
+        <link rel="stylesheet" href="/css/style.css?v=202612252213">
+        <link rel="stylesheet" href="/css/roadmap.css?v=202612252213">
         <meta name="theme-color" content="#2563eb">
         <link rel="manifest" href="/manifest.webmanifest">
         <link rel="apple-touch-icon" sizes="180x180" href="/assets/icons/apple-touch-icon.png?v=2">
@@ -104,7 +104,7 @@
         <meta name="mobile-web-app-capable" content="yes">
         <meta name="apple-mobile-web-app-status-bar-style" content="default">
         <meta name="apple-mobile-web-app-title" content="Valuon">
-    <script defer src="/js/icons.js?v=202612252200"></script>
+    <script defer src="/js/icons.js?v=202612252213"></script>
 </head>
 
 <body>
@@ -132,14 +132,14 @@
 
                 <section class="roles-section section">
                         <div class="container">
-                                <h2 class="roles-heading fade-in-up" data-i18n="roles_section_title">Dos roles para Valuon, no uno universal</h2>
+                                <h2 class="roles-heading fade-in-up" data-i18n="roles_section_title">Dos modos de funcionamiento para Valuon</h2>
                                 <div class="role-grid">
                                         <div class="role-card role-card-a fade-in-up" data-animate="up">
                                                 <div class="role-icon role-icon-a"><i class="fa-solid fa-stamp"></i>
                                                 </div>
                                                 <span class="role-tag role-tag-a" data-i18n="role_a_tag">Rol A</span>
                                                 <h3 data-i18n="role_a_title">Emisor principal</h3>
-                                                <p data-i18n="role_a_desc">Reino Unido, Irlanda, Malta, Finlandia, Liechtenstein, EE. UU. — donde la fiscalización de recibos no es obligatoria, un recibo de Valuon puede ser un verdadero recibo digital oficial, no una imitación.</p>
+                                                <p data-i18n="role_a_desc">Reino Unido, Irlanda, Malta, Finlandia, Liechtenstein, EE. UU. — donde la fiscalización de recibos no es obligatoria, un recibo de Valuon sirve como recibo digital oficial.</p>
                                         </div>
                                         <div class="role-card role-card-b fade-in-up" data-animate="up">
                                                 <div class="role-icon role-icon-b"><i
@@ -203,7 +203,7 @@
                                                 <li><i class="fa-solid fa-check"></i> <span
                                                                 data-i18n="step0_item_12">Tema oscuro/claro, soporte multilingüe (6 idiomas: EN, ET, DE, FR, ES, RU)</span></li>
                                                 <li><i class="fa-solid fa-check"></i> <span
-                                                                data-i18n="step0_item_13">Verificación de firma en el servidor: Edge Function con límite de tasa por IP y página de verificación anónima</span></li>
+                                                                data-i18n="step0_item_13">Verificación de firma en el servidor con límite por IP y página de verificación anónima</span></li>
                                                 <li><i class="fa-solid fa-check"></i> <span
                                                                 data-i18n="step0_item_14">Empresas: ingresos, recibo promedio, gráficos por período, filtros y eliminación de recibos</span>
                                                 </li>
@@ -226,6 +226,12 @@
                                                                 data-i18n="step0_item_23">Gestión de terminales POS: registra terminales con números de serie y vincúlalos a los recibos</span></li>
                                                 <li><i class="fa-solid fa-check"></i> <span
                                                                 data-i18n="step0_item_24">Actualizaciones en tiempo real (Realtime): los nuevos recibos, reembolsos y anulaciones aparecen sin recargar la página</span></li>
+                                                <li><i class="fa-solid fa-check"></i> <span
+                                                                data-i18n="step0_item_25">Mini App de Telegram e inicio de sesión con Telegram en un toque</span></li>
+                                                <li><i class="fa-solid fa-check"></i> <span
+                                                                data-i18n="step0_item_26">QR en mostrador (Walk-in) y guardado del recibo en un clic sin compartir correo ni teléfono</span></li>
+                                                <li><i class="fa-solid fa-check"></i> <span
+                                                                data-i18n="step0_item_27">Exportación de datos RGPD y eliminación de cuenta en autoservicio</span></li>
                                         </ul>
                                 </div>
 
@@ -258,13 +264,13 @@
                                                 <li><i class="fa-solid fa-check"></i> <span
                                                                 data-i18n="step1_item_13">Idioma de interfaz en estonio (ET)</span></li>
                                                 <li><i class="fa-solid fa-check"></i> <span
-                                                                data-i18n="step1_item_14">Firma de recibos en el servidor: las claves privadas permanecen aisladas en el servidor (solo acceso service_role) y nunca se envían al dispositivo del usuario</span></li>
+                                                                data-i18n="step1_item_14">Firma de recibos en el servidor: las claves privadas permanecen aisladas en el servidor y nunca se envían al dispositivo del usuario</span></li>
                                                 <li><i class="fa-regular fa-circle"></i> <span
                                                                 data-i18n="step1_item_15">Importación masiva de recibos históricos mediante CSV</span></li>
                                                 <li><i class="fa-solid fa-check"></i> <span
                                                                 data-i18n="step1_item_16">Exportación de recibos (CSV / Excel para contabilidad)</span></li>
                                                 <li><i class="fa-solid fa-check"></i> <span
-                                                                data-i18n="step1_item_17">Protección contra recibos duplicados (idempotencia) en reintentos o fallos de red</span></li>
+                                                                data-i18n="step1_item_17">Protección contra recibos duplicados en reintentos o fallos de red</span></li>
                                                 <li><i class="fa-solid fa-check"></i> <span
                                                                 data-i18n="step1_item_18">SEO y accesibilidad (A11y): tarjetas OpenGraph/Twitter, etiquetas canónicas y navegación por teclado</span></li>
                                         </ul>
@@ -278,8 +284,8 @@
                                         <div class="card-status upcoming" data-i18n="step2_badge"><i
                                                         class="fa-solid fa-user-plus"></i> Meses 1–3</div>
                                         <span class="role-tag role-tag-a" data-i18n="step2_role_tag">Rol A + activación</span>
-                                        <h2 data-i18n="step2_title">Etapa 2: activación de clientes — retención D30</h2>
-                                        <p class="stage-context" data-i18n="step2_context">La entrada manual de recibos es la barrera n.º 1 para volver. El OCR, la importación desde correo y las notificaciones push deben convertir la app en un hábito, no en un experimento puntual.</p>
+                                        <h2 data-i18n="step2_title">Etapa 2: activación de clientes y uso recurrente</h2>
+                                        <p class="stage-context" data-i18n="step2_context">La entrada manual de recibos es la barrera n.º 1 para volver. El OCR, la importación desde correo y las notificaciones push hacen que volver a la app sea natural.</p>
                                         <ul class="feature-list">
                                                 <li><i class="fa-solid fa-check"></i> <span
                                                                 data-i18n="step2_item_1">Autorrellenado de campos del recibo a partir de su foto (OCR)</span></li>
@@ -288,7 +294,7 @@
                                                 <li><i class="fa-solid fa-check"></i> <span
                                                                 data-i18n="step2_item_3">Notificaciones push para vencimiento de garantías, nuevos recibos y reembolsos</span></li>
                                                 <li><i class="fa-solid fa-check"></i> <span
-                                                                data-i18n="step2_item_4">Envío automatizado de resumen semanal (cron / Edge Function)</span></li>
+                                                                data-i18n="step2_item_4">Envío automatizado de resumen semanal</span></li>
                                                 <li><i class="fa-solid fa-check"></i> <span
                                                                 data-i18n="step2_item_5">Exportación de la fecha de vencimiento de garantía al calendario (.ics para Google/Apple Calendar)</span></li>
                                                 <li><i class="fa-regular fa-circle"></i> <span
@@ -325,6 +331,10 @@
                                                                 data-i18n="step3_item_5">Personalización de marca en recibos y página de verificación</span></li>
                                                 <li><i class="fa-solid fa-check"></i> <span
                                                                 data-i18n="step3_item_6">Flujo de devolución/cambio/anulación para recibos emitidos</span></li>
+                                                <li><i class="fa-solid fa-check"></i> <span
+                                                                data-i18n="step3_item_10">Documentación interactiva API v1 (/docs) con playground en vivo, ejemplos de código y generador de insignia</span></li>
+                                                <li><i class="fa-solid fa-check"></i> <span
+                                                                data-i18n="step3_item_11">Flujo para talleres de reparación: IMEI/serie por línea, servicios vs productos e importación de lista de precios</span></li>
                                                 <li><i class="fa-regular fa-circle"></i> <span
                                                                 data-i18n="step3_item_7">Rotación y revocación de claves de tienda</span></li>
                                                 <li><i class="fa-regular fa-circle"></i> <span
@@ -337,13 +347,13 @@
                                 <div class="timeline-card" data-animate="left">
                                         <div class="card-status future" data-i18n="step4_badge"><i
                                                         class="fa-solid fa-chart-line"></i> Meses 6–12</div>
-                                        <span class="role-tag role-tag-both" data-i18n="step4_role_tag">Infraestructura B2B2C</span>
+                                        <span class="role-tag role-tag-both" data-i18n="step4_role_tag">Red de socios</span>
                                         <h2 data-i18n="step4_title">Etapa 4: monetización y efectos de red</h2>
                                         <p class="stage-context" data-i18n="step4_context">Gratuito para las primeras tiendas asociadas durante el despliegue. Los planes comerciales flexibles y la facturación se lanzarán conforme crezca la red.</p>
                                         <ul class="feature-list">
                                                 <li><i class="fa-regular fa-circle"></i> <span
                                                                 data-i18n="step4_item_1">Planes comerciales flexibles y facturación automatizada</span></li>
-                                                <li><i class="fa-regular fa-circle"></i> <span
+                                                <li><i class="fa-solid fa-check"></i> <span
                                                                 data-i18n="step4_item_2">Widget público «Verificado por Valuon» para sitios web de comercios</span></li>
                                                 <li><i class="fa-regular fa-circle"></i> <span
                                                                 data-i18n="step4_item_3">API de verificación de pago para aseguradoras y mercados de reventa</span></li>
@@ -400,8 +410,8 @@
                 </div>
         </footer>
 
-        <script defer src="/js/theme.js?v=202612252200"></script>
-        <script defer src="/js/animations.js?v=202612252200"></script>
+        <script defer src="/js/theme.js?v=202612252213"></script>
+        <script defer src="/js/animations.js?v=202612252213"></script>
         <script>document.addEventListener('DOMContentLoaded', () => {
                 const n = document.querySelector('.navbar');
                 if (n) { const t = () => n.classList.toggle('scrolled', window.scrollY > 12); t(); window.addEventListener('scroll', t, { passive: !0 }); }
@@ -424,12 +434,31 @@
                         if (c.querySelector('.card-status.upcoming')) return 'upcoming';
                         return 'future';
                 };
-                const syncLabels = () => {
+                const moreLabelsByLang = {
+                        en: { more: (n) => `Show all ${n} items`, less: 'Show less' },
+                        ru: { more: (n) => `Показать все (${n})`, less: 'Свернуть' },
+                        de: { more: (n) => `Alle ${n} Punkte anzeigen`, less: 'Weniger anzeigen' },
+                        fr: { more: (n) => `Afficher les ${n} éléments`, less: 'Réduire' },
+                        es: { more: (n) => `Ver los ${n} elementos`, less: 'Mostrar menos' },
+                        et: { more: (n) => `Näita kõiki (${n})`, less: 'Näita vähem' }
+                };
+                const getLangCode = () => {
                         const raw = (window.getValuonLang ? window.getValuonLang() : document.documentElement.lang) || 'en';
-                        const dict = labelsByLang[String(raw).slice(0, 2).toLowerCase()] || labelsByLang.en;
+                        return String(raw).slice(0, 2).toLowerCase();
+                };
+                const syncLabels = () => {
+                        const code = getLangCode();
+                        const dict = labelsByLang[code] || labelsByLang.en;
                         bar.querySelectorAll('[data-rm-label]').forEach((el) => {
                                 const k = el.getAttribute('data-rm-label');
                                 if (dict[k]) el.textContent = dict[k];
+                        });
+                        const mDict = moreLabelsByLang[code] || moreLabelsByLang.en;
+                        document.querySelectorAll('.rm-show-more-btn').forEach((btn) => {
+                                const expanded = btn.getAttribute('aria-expanded') === 'true';
+                                const total = Number(btn.getAttribute('data-total') || 0);
+                                const labelEl = btn.querySelector('.rm-show-more-label');
+                                if (labelEl) labelEl.textContent = expanded ? mDict.less : mDict.more(total);
                         });
                 };
                 const movePill = (instant) => {
@@ -447,33 +476,80 @@
                         if (el) el.textContent = String(counts[k]);
                 });
 
-                bar.addEventListener('click', (e) => {
-                        const btn = e.target.closest('.rm-filter-btn[data-rm-filter]');
-                        if (!btn) return;
-                        const filter = btn.getAttribute('data-rm-filter');
+                const applyFilter = (filter, { instant = false, syncUrl = true } = {}) => {
+                        const valid = ['all', 'current', 'upcoming', 'future'].includes(filter) ? filter : 'all';
+                        const targetBtn = bar.querySelector(`.rm-filter-btn[data-rm-filter="${valid}"]`);
+                        if (!targetBtn) return;
                         bar.querySelectorAll('.rm-filter-btn').forEach((b) => {
-                                const on = b === btn;
+                                const on = b === targetBtn;
                                 b.classList.toggle('active', on);
                                 b.setAttribute('aria-selected', String(on));
                         });
-                        movePill(false);
+                        movePill(instant);
                         cards.forEach((c) => {
-                                const match = filter === 'all' || getCardGroup(c) === filter;
+                                const match = valid === 'all' || getCardGroup(c) === valid;
                                 c.classList.toggle('is-filtered-out', !match);
                                 if (match) c.classList.add('is-visible');
                         });
+                        if (syncUrl && window.history && window.history.replaceState) {
+                                const url = new URL(window.location.href);
+                                if (valid === 'all') url.searchParams.delete('stage');
+                                else url.searchParams.set('stage', valid);
+                                window.history.replaceState(null, '', url.pathname + url.search + url.hash);
+                        }
+                };
+
+                bar.addEventListener('click', (e) => {
+                        const btn = e.target.closest('.rm-filter-btn[data-rm-filter]');
+                        if (!btn) return;
+                        applyFilter(btn.getAttribute('data-rm-filter'));
                 });
 
+                // Cap long feature lists (>7 items) with a smooth Apple-style grid-row disclosure
+                const CAP = 6;
+                cards.forEach((card) => {
+                        const list = card.querySelector('.feature-list');
+                        if (!list) return;
+                        const items = Array.from(list.children);
+                        if (items.length <= CAP + 1) return;
+
+                        const wrap = document.createElement('div');
+                        wrap.className = 'rm-more-wrap';
+                        wrap.setAttribute('aria-hidden', 'true');
+                        const overflowList = document.createElement('ul');
+                        overflowList.className = 'feature-list';
+                        items.slice(CAP).forEach((li) => overflowList.appendChild(li));
+                        wrap.appendChild(overflowList);
+                        list.insertAdjacentElement('afterend', wrap);
+
+                        const btn = document.createElement('button');
+                        btn.type = 'button';
+                        btn.className = 'rm-show-more-btn';
+                        btn.setAttribute('aria-expanded', 'false');
+                        btn.setAttribute('data-total', String(items.length));
+                        btn.innerHTML = '<span class="rm-show-more-label"></span><svg class="rm-show-more-chevron" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M2.5 4.5L6 8l3.5-3.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+                        btn.addEventListener('click', () => {
+                                const expanded = btn.getAttribute('aria-expanded') === 'true';
+                                const next = !expanded;
+                                btn.setAttribute('aria-expanded', String(next));
+                                wrap.classList.toggle('is-open', next);
+                                wrap.setAttribute('aria-hidden', String(!next));
+                                syncLabels();
+                        });
+                        wrap.insertAdjacentElement('afterend', btn);
+                });
+
+                const initialStage = new URLSearchParams(window.location.search).get('stage') || 'all';
                 syncLabels();
-                requestAnimationFrame(() => movePill(true));
+                requestAnimationFrame(() => applyFilter(initialStage, { instant: true, syncUrl: false }));
                 window.addEventListener('resize', () => movePill(true), { passive: true });
                 window.addEventListener('lang-changed', () => { syncLabels(); requestAnimationFrame(() => movePill(true)); });
         });</script>
-        <script defer src="/js/cookie-banner.js?v=202612252200"></script>
+        <script defer src="/js/cookie-banner.js?v=202612252213"></script>
         <script>  window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
         </script>
         <script defer src="/_vercel/insights/script.js"></script>
-        <script defer src="/js/pwa.js?v=202612252200"></script>
+        <script defer src="/js/pwa.js?v=202612252213"></script>
 </body>
 
 </html>

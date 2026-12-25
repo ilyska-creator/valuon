@@ -670,13 +670,15 @@ html:not([data-theme="dark"]) .navbar.scrolled {
     color: var(--primary);
 }
 
-.controls .btn-outline {
+.controls .btn-outline,
+.nav-actions .btn-outline {
     background: var(--card-bg);
     color: var(--text-main);
     border-color: var(--border-strong);
 }
 
-.controls .btn-outline:hover {
+.controls .btn-outline:hover,
+.nav-actions .btn-outline:hover {
     background: var(--bg-subtle);
     color: var(--text-main);
     border-color: var(--border-strong);
