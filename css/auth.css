@@ -2933,16 +2933,38 @@ html.tg-miniapp .back-link {
     opacity: 1;
 }
 
-/* Calm monochrome checkbox checked state */
+/* Calm monochrome checkbox checked state + reliable iOS WebApp touch target */
+.auth-body:not(.verify-body) .checkbox-label {
+    min-height: 34px;
+    padding: 4px 2px;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+}
+
+.auth-body:not(.verify-body) .checkbox-label:hover .checkbox-custom {
+    border-color: var(--text-main);
+    box-shadow: none;
+}
+
 .auth-body:not(.verify-body) .checkbox-label input:checked + .checkbox-custom {
     background: #111317;
     border-color: #111317;
+    box-shadow: none;
+    color: #ffffff;
+}
+
+.auth-body:not(.verify-body) .checkbox-label input:checked + .checkbox-custom .check-icon {
     color: #ffffff;
 }
 
 [data-theme="dark"] .auth-body:not(.verify-body) .checkbox-label input:checked + .checkbox-custom {
     background: #ffffff;
     border-color: #ffffff;
+    box-shadow: none;
+    color: #0b0d10;
+}
+
+[data-theme="dark"] .auth-body:not(.verify-body) .checkbox-label input:checked + .checkbox-custom .check-icon {
     color: #0b0d10;
 }
 
@@ -2987,6 +3009,15 @@ html.tg-miniapp .back-link {
         border: none;
         box-shadow: none;
         min-height: 100dvh;
+    }
+
+    /* Prevent iOS Safari / PWA auto-zoom on input focus (requires >= 16px) */
+    .auth-body:not(.verify-body) .auth-card input[type="email"],
+    .auth-body:not(.verify-body) .auth-card input[type="password"],
+    .auth-body:not(.verify-body) .auth-card input[type="text"],
+    .auth-body:not(.verify-body) .auth-card input[type="tel"],
+    .auth-body:not(.verify-body) .custom-select-search {
+        font-size: 16px;
     }
 }
 
