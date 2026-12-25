@@ -1,8 +1,8 @@
-import { requireAuth, getCurrentProfile } from './dashboard-auth.js?v=202612252238';
-import { escapeHtml, logError } from './security.js?v=202612252238';
-import { calculateDaysLeft, parseLocalDate } from './warranty-utils.js?v=202612252238';
-import { collapseAndRemove, haptic, pulseHighlight, ringNotificationBell } from './ui-effects.js?v=202612252238';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612252238';
+import { requireAuth, getCurrentProfile } from './dashboard-auth.js?v=202612252300';
+import { escapeHtml, logError } from './security.js?v=202612252300';
+import { calculateDaysLeft, parseLocalDate } from './warranty-utils.js?v=202612252300';
+import { collapseAndRemove, haptic, pulseHighlight, ringNotificationBell } from './ui-effects.js?v=202612252300';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612252300';
 
 function getNotifLang() {
     return (window.getValuonLang ? window.getValuonLang() : 'en');
@@ -91,7 +91,7 @@ function formatDbNotification(row, t) {
             cardClass: 'weekly-digest',
             icon: 'fa-chart-pie',
             title: t.notif_digest_title || 'Еженедельная сводка',
-            text: (t.notif_digest_text || 'Активных гарантий: {active} · Истекают за 30 дн.: {expiring} · Новых чеков: {receipts}')
+            text: (t.notif_digest_text || 'Активных гарантий: {active}, Истекают за 30 дн.: {expiring}, Новых чеков: {receipts}')
                 .replace('{active}', String(active))
                 .replace('{expiring}', String(expiring))
                 .replace('{receipts}', String(receipts)),
@@ -226,7 +226,7 @@ function formatDbNotification(row, t) {
     const displayName = p.is_partner && activeQty > 1 ? `${baseName} ×${activeQty}` : baseName;
     const shopMeta = p.is_partner && p.shop_name ? escapeHtml(p.shop_name) : '';
     const datePart = p.warranty_end_date ? formatDate(p.warranty_end_date) : formatDate(p.purchase_date || row.created_at);
-    const metaDate = shopMeta && datePart ? `${shopMeta} · ${datePart}` : (shopMeta || datePart);
+    const metaDate = shopMeta && datePart ? `${shopMeta}, ${datePart}` : (shopMeta || datePart);
 
     const daysLeft = p.warranty_end_date ? calculateDaysLeft(p.warranty_end_date) : (type === 'warranty_expired' ? -1 : 0);
 
@@ -535,6 +535,7 @@ function renderNotificationsList(container) {
                     </button>
                 </div>
             </div>
+            <i class="fa-solid fa-chevron-right ios-notif-chevron" aria-hidden="true"></i>
         </div>`;
 
         const bucketKey = getNotifTimeBucket(row);
@@ -813,7 +814,7 @@ function bindNotificationActions(container) {
             haptic(10);
             markOneRead(id);
             try {
-                const { downloadICS } = await import('./calendar-export.js?v=202612252238');
+                const { downloadICS } = await import('./calendar-export.js?v=202612252300');
                 downloadICS({
                     name: row.payload.item_name || 'Item',
                     warranty_end_date: row.payload.warranty_end_date,
@@ -834,7 +835,7 @@ function bindNotificationActions(container) {
                 receiptsNav.click();
                 const loadMod = typeof window.__valuonLoadReceipts === 'function'
                     ? window.__valuonLoadReceipts()
-                    : import('./receipts.js?v=202612252238');
+                    : import('./receipts.js?v=202612252300');
                 loadMod
                     .then((m) => m.highlightReceiptCard(receiptId))
                     .catch((err) => logError('notif:openReceipt', err));
@@ -895,7 +896,7 @@ function bindNotificationActions(container) {
                 ? Notification.requestPermission()
                 : Promise.resolve('denied');
             if (btnEl) btnEl.disabled = true;
-            import('./push-helper.js?v=202612252238')
+            import('./push-helper.js?v=202612252300')
                 .then(({ subscribeWebPush }) => subscribeWebPush(cachedClient, cachedUserId, lang, { permissionPromise: permPromise }))
                 .then((res) => {
                     if (res?.ok) {

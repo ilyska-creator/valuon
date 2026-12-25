@@ -1,6 +1,6 @@
-import { escapeHtml, logError, copyTextToClipboard } from './security.js?v=202612252238';
-import { calculateDaysLeft, isNoWarranty, getWarrantyTotalDays } from './warranty-utils.js?v=202612252238';
-import { morphCopyButton } from './ui-effects.js?v=202612252238';
+import { escapeHtml, logError, copyTextToClipboard } from './security.js?v=202612252300';
+import { calculateDaysLeft, isNoWarranty, getWarrantyTotalDays } from './warranty-utils.js?v=202612252300';
+import { morphCopyButton } from './ui-effects.js?v=202612252300';
 
 export function createPanel({
     currentClient, state, shopPublicInfoCache, formatProgressLabel, formatCardDate, getStatusInfo,
@@ -19,7 +19,7 @@ export function createPanel({
         const name = isVerified ? (item.item_name || item.name || (window.t('ui_product'))) : (item.name || '');
         const subtitle = isVerified
             ? (item.shop_name || '—')
-            : ([item.brand, item.store_name].filter(Boolean).join(' · ') || (t.brand_not_specified || ''));
+            : ([item.brand, item.store_name].filter(Boolean).join(', ') || (t.brand_not_specified || ''));
         const iconClass = isVerified
             ? ((item.category && Object.prototype.hasOwnProperty.call(window.DEVICE_ICONS, item.category))
                 ? window.DEVICE_ICONS[item.category]
@@ -137,7 +137,7 @@ export function createPanel({
             if (!info) return '';
             const terms = typeof info.warranty_terms === 'string' ? info.warranty_terms.trim() : '';
             if (!terms) return '';
-            const contacts = [info.contact_phone, info.contact_email].filter(Boolean).join(' · ');
+            const contacts = [info.contact_phone, info.contact_email].filter(Boolean).join(', ');
             return `
                 <div class="pass-terms-box">
                     <div class="pass-terms-title">
@@ -206,7 +206,7 @@ export function createPanel({
                     <div class="sig-hero-shop">${escapeHtml(name)}</div>
                     ${priceStr ? `<div class="sig-hero-amount">${escapeHtml(priceStr)}</div>` : ''}
                     <div class="sig-hero-pill ${pillClass}">${escapeHtml(progressLabel)}</div>
-                    ${subtitle ? `<div class="sig-hero-date">${escapeHtml(subtitle)}${item.purchase_date ? ` · ${escapeHtml(startDateStr)}` : ''}</div>` : ''}
+                    ${subtitle ? `<div class="sig-hero-date">${escapeHtml(subtitle)}${item.purchase_date ? `, ${escapeHtml(startDateStr)}` : ''}</div>` : ''}
                 </div>
                 ${quickActionsHtml}
                 ${warrantyHtml}
@@ -253,7 +253,7 @@ export function createPanel({
 
         els.body?.querySelector('#pass-cal-btn')?.addEventListener('click', async () => {
             try {
-                const { downloadICS } = await import('./calendar-export.js?v=202612252238');
+                const { downloadICS } = await import('./calendar-export.js?v=202612252300');
                 downloadICS(item);
             } catch (err) {
                 logError('pass:calendarImport', err);

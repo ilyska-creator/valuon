@@ -1,12 +1,12 @@
-import { readPages } from './read-pages.js?v=202612252238';
-import { requireAuth, setupLogout, getCurrentProfile } from './dashboard-auth.js?v=202612252238';
-import { escapeHtml, logError, copyTextToClipboard } from './security.js?v=202612252238';
-import { lazyPanel } from './lazy-panel.js?v=202612252238';
-import { calculateDaysLeft, isNoWarranty, parseLocalDate, getWarrantyTotalDays } from './warranty-utils.js?v=202612252238';
-import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612252238';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612252238';
-import { haptic, morphCopyButton, pulseHighlight, attachSheetSwipeToDismiss, animateInspectorDrum, cancelInspectorDrum } from './ui-effects.js?v=202612252238';
-import { saveOfflineSnapshot, loadOfflineSnapshot, removeOfflineSnapshot, showSnapshotStatus } from './offline-cache.js?v=202612252238';
+import { readPages } from './read-pages.js?v=202612252300';
+import { requireAuth, setupLogout, getCurrentProfile } from './dashboard-auth.js?v=202612252300';
+import { escapeHtml, logError, copyTextToClipboard } from './security.js?v=202612252300';
+import { lazyPanel } from './lazy-panel.js?v=202612252300';
+import { calculateDaysLeft, isNoWarranty, parseLocalDate, getWarrantyTotalDays } from './warranty-utils.js?v=202612252300';
+import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612252300';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612252300';
+import { haptic, morphCopyButton, pulseHighlight, attachSheetSwipeToDismiss, animateInspectorDrum, cancelInspectorDrum } from './ui-effects.js?v=202612252300';
+import { saveOfflineSnapshot, loadOfflineSnapshot, removeOfflineSnapshot, showSnapshotStatus } from './offline-cache.js?v=202612252300';
 
 let currentClient = null;
 let currentUserId = null;
@@ -753,12 +753,12 @@ const state = {
 };
 
 const itemForms = lazyPanel(
-    () => import('./dashboard-item-forms.js?v=202612252238'),
+    () => import('./dashboard-item-forms.js?v=202612252300'),
     () => ({ currentClient, currentUserId, currentUserObj, state, findItemCard, loadItems, invalidateMineSnapshot, activateItemsTab }),
     'load_error'
 );
 const itemInspector = lazyPanel(
-    () => import('./dashboard-item-inspector.js?v=202612252238'),
+    () => import('./dashboard-item-inspector.js?v=202612252300'),
     () => ({
         currentClient, state, shopPublicInfoCache, formatProgressLabel, formatCardDate, getStatusInfo,
         getPassSheetEls, updateItemPassInspectorPosition, openEditModal,
@@ -767,7 +767,7 @@ const itemInspector = lazyPanel(
     'load_error'
 );
 const itemDocuments = lazyPanel(
-    () => import('./dashboard-item-documents.js?v=202612252238'),
+    () => import('./dashboard-item-documents.js?v=202612252300'),
     () => ({ currentClient, currentUserId, currentUserEmail, state, verifiedReceiptPdfCache }),
     'load_error'
 );
@@ -1200,7 +1200,7 @@ function renderItems(items, opts = {}) {
                     <div class="mine-item-icon"><i class="fa-solid ${iconClass}"></i></div>
                     <div class="mine-item-heading">
                         <h3 class="mine-item-title" title="${escapeHtml(item.name)}"><button type="button" class="mine-item-open" aria-controls="item-inspector-drawer" aria-haspopup="dialog">${escapeHtml(item.name)}</button></h3>
-                        <div class="mine-item-brand">${escapeHtml(item.brand) || escapeHtml(t.brand_not_specified || 'Brand not specified')}${dateStr ? `<span class="wallet-card-date"> · ${escapeHtml(dateStr)}</span>` : ''}</div>
+                        <div class="mine-item-brand">${escapeHtml(item.brand) || escapeHtml(t.brand_not_specified || 'Brand not specified')}${dateStr ? `<span class="wallet-card-date">, ${escapeHtml(dateStr)}</span>` : ''}</div>
                     </div>
                     <i class="fa-solid fa-chevron-right mine-card-chevron" aria-hidden="true"></i>
                 </div>
@@ -1281,7 +1281,7 @@ function renderItems(items, opts = {}) {
                 return;
             }
             try {
-                const { downloadICS } = await import('./calendar-export.js?v=202612252238');
+                const { downloadICS } = await import('./calendar-export.js?v=202612252300');
                 downloadICS(item);
             } catch (err) {
                 logError('items:calendarImport', err);
@@ -1504,7 +1504,7 @@ function renderVerifiedItems(receipts, t, opts = {}) {
                     <div class="mine-item-heading">
                         <h3 class="mine-item-title" title="${itemName}"><button type="button" class="mine-item-open" aria-controls="item-inspector-drawer" aria-haspopup="dialog">${itemName}</button></h3>
                         <div class="mine-item-subrow">
-                            <span class="mine-item-brand">${escapeHtml(item.shop_name || '—')}${dateStr ? `<span class="wallet-card-date"> · ${escapeHtml(dateStr)}</span>` : ''}</span>
+                            <span class="mine-item-brand">${escapeHtml(item.shop_name || '—')}${dateStr ? `<span class="wallet-card-date">, ${escapeHtml(dateStr)}</span>` : ''}</span>
                             ${qtyBadgeHtml}
                             ${svcBadgeHtml}
                         </div>
@@ -1556,7 +1556,7 @@ function renderVerifiedItems(receipts, t, opts = {}) {
                 return;
             }
             try {
-                const { downloadICS } = await import('./calendar-export.js?v=202612252238');
+                const { downloadICS } = await import('./calendar-export.js?v=202612252300');
                 downloadICS(item);
             } catch (err) {
                 logError('items:calendarImport', err);
@@ -2084,16 +2084,16 @@ function formatCalendarAllSub(n) {
     const t = window.dashboardTranslations?.[lang] || window.dashboardTranslations?.en || {};
     if (lang !== 'ru') {
         const tpl = n === 1
-            ? (t.calendar_all_sub_one || '{n} active warranty · reminder 7 days before expiry (.ics)')
-            : (t.calendar_all_sub_many || '{n} active warranties · reminders 7 days before expiry (.ics)');
+            ? (t.calendar_all_sub_one || '{n} active warranty, reminder 7 days before expiry (.ics)')
+            : (t.calendar_all_sub_many || '{n} active warranties, reminders 7 days before expiry (.ics)');
         return tpl.replace('{n}', String(n));
     }
     const mod10 = n % 10;
     const mod100 = n % 100;
     let tpl;
-    if (mod10 === 1 && mod100 !== 11) tpl = t.calendar_all_sub_one || '{n} активная гарантия · напоминание за 7 дней (.ics)';
-    else if (mod10 >= 2 && mod10 <= 4 && (mod100 < 10 || mod100 >= 20)) tpl = t.calendar_all_sub_few || '{n} активные гарантии · напоминания за 7 дней (.ics)';
-    else tpl = t.calendar_all_sub_many || '{n} активных гарантий · напоминания за 7 дней (.ics)';
+    if (mod10 === 1 && mod100 !== 11) tpl = t.calendar_all_sub_one || '{n} активная гарантия, напоминание за 7 дней (.ics)';
+    else if (mod10 >= 2 && mod10 <= 4 && (mod100 < 10 || mod100 >= 20)) tpl = t.calendar_all_sub_few || '{n} активные гарантии, напоминания за 7 дней (.ics)';
+    else tpl = t.calendar_all_sub_many || '{n} активных гарантий, напоминания за 7 дней (.ics)';
     return tpl.replace('{n}', String(n));
 }
 
@@ -2173,7 +2173,7 @@ async function persistCalendarPromoDismissed({ showHintToast = false } = {}) {
         if (active.length === 0) return 0;
         let exported = 0;
         try {
-            const { downloadAllICS } = await import('./calendar-export.js?v=202612252238');
+            const { downloadAllICS } = await import('./calendar-export.js?v=202612252300');
             exported = downloadAllICS(active);
         } catch (err) {
             logError('items:calendarAllImport', err);

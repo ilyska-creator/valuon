@@ -1,13 +1,13 @@
-import { readPages, readCursorPrefix } from './read-pages.js?v=202612252238';
-import { requireAuth, setupLogout, getCurrentProfile } from './dashboard-auth.js?v=202612252238';
-import { escapeHtml, logError, pluralRu, copyTextToClipboard } from './security.js?v=202612252238';
-import { attachModalA11y } from './modal-a11y.js?v=202612252238';
-import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612252238';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612252238';
-import { parseLocalDate } from './warranty-utils.js?v=202612252238';
-import { collapseAndRemove, haptic, morphCopyButton, pulseHighlight, openQrFullscreen, attachWindowFileDrop, attachSheetSwipeToDismiss, animateInspectorDrum, cancelInspectorDrum } from './ui-effects.js?v=202612252238';
-import { isTelegramMiniApp, downloadFileInMiniApp } from './telegram-miniapp.js?v=202612252238';
-import { saveOfflineSnapshot, loadOfflineSnapshot, showSnapshotStatus } from './offline-cache.js?v=202612252238';
+import { readPages, readCursorPrefix } from './read-pages.js?v=202612252300';
+import { requireAuth, setupLogout, getCurrentProfile } from './dashboard-auth.js?v=202612252300';
+import { escapeHtml, logError, pluralRu, copyTextToClipboard } from './security.js?v=202612252300';
+import { attachModalA11y } from './modal-a11y.js?v=202612252300';
+import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612252300';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612252300';
+import { parseLocalDate } from './warranty-utils.js?v=202612252300';
+import { collapseAndRemove, haptic, morphCopyButton, pulseHighlight, openQrFullscreen, attachWindowFileDrop, attachSheetSwipeToDismiss, animateInspectorDrum, cancelInspectorDrum } from './ui-effects.js?v=202612252300';
+import { isTelegramMiniApp, downloadFileInMiniApp } from './telegram-miniapp.js?v=202612252300';
+import { saveOfflineSnapshot, loadOfflineSnapshot, showSnapshotStatus } from './offline-cache.js?v=202612252300';
 
 let pendingDeleteId = null;
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
@@ -240,7 +240,7 @@ export async function openBuyerReceiptQrModal(receipt) {
         verifyUrl,
         fiscalHash: receipt.fiscal_hash || '',
         title: `${num} — ${shopName}`,
-        shareText: `${num} · ${shopName} (${amountStr})`,
+        shareText: `${num}, ${shopName} (${amountStr})`,
     };
 
     const titleEl = document.getElementById('buyer-qr-title');
@@ -260,7 +260,7 @@ export async function openBuyerReceiptQrModal(receipt) {
     const dt = receipt.purchase_date || receipt.created_at;
     const datePart = dt ? new Date(dt).toLocaleDateString(locale, { month: 'short', day: 'numeric', year: 'numeric' }) : '';
     const itemsCnt = Array.isArray(receipt.receipt_items) ? receipt.receipt_items.length : 0;
-    const itemsPart = itemsCnt > 0 ? `${window.t('pass_label_line_items')} · ${itemsCnt}` : '';
+    const itemsPart = itemsCnt > 0 ? `${window.t('pass_label_line_items')}, ${itemsCnt}` : '';
 
     const lc = String(receipt.lifecycle_status || 'active').toLowerCase();
     const passState = (lc === 'refunded' || lc === 'voided') ? 'is-refunded'
@@ -283,7 +283,7 @@ export async function openBuyerReceiptQrModal(receipt) {
         if (txtSpan) txtSpan.textContent = pillText;
     }
     if (titleEl) titleEl.textContent = num;
-    if (metaEl) metaEl.textContent = [datePart, itemsPart].filter(Boolean).join(' · ') || shopName;
+    if (metaEl) metaEl.textContent = [datePart, itemsPart].filter(Boolean).join(', ') || shopName;
     if (copyLinkLabel) copyLinkLabel.textContent = window.t('buyer_qr_copy_link');
     if (openBtn) {
         openBtn.href = verifyUrl || '#';
@@ -543,7 +543,7 @@ async function verifyReceiptMagicBytes(file) {
     }
 }
 
-const loadReceiptGenerator = () => import('./receipt-generator.js?v=202612252238');
+const loadReceiptGenerator = () => import('./receipt-generator.js?v=202612252300');
 
 function bindReceiptLibraryPreload(button, prepare) {
     const preload = () => loadReceiptGenerator().then(prepare).catch(() => {});
@@ -1512,7 +1512,7 @@ function formatMonthTotalSummary(entries, lang) {
     return Array.from(sums.entries())
         .sort((a, b) => b[1] - a[1])
         .map(([cur, total]) => (window.formatCurrency ? window.formatCurrency(total, cur, lang) : `${total.toFixed(2)} ${cur}`))
-        .join(' · ');
+        .join(', ');
 }
 
 function formatMonthHeading(monthKey, lang) {
@@ -1560,7 +1560,7 @@ function renderAppleTransactionRow(entry, t, lang) {
         const itemsSummary = firstItemName
             ? (extraCnt > 0 ? `${firstItemName} +${extraCnt}` : firstItemName)
             : (r.receipt_number ? `#RCP-${r.receipt_number}` : '');
-        const subText = [shortDate, itemsSummary].filter(Boolean).join(' · ');
+        const subText = [shortDate, itemsSummary].filter(Boolean).join(', ');
 
         const lc = String(r.lifecycle_status || 'active').toLowerCase();
         const isClosed = lc === 'voided' || lc === 'refunded';
@@ -1571,7 +1571,7 @@ function renderAppleTransactionRow(entry, t, lang) {
             ? window.formatCurrency(displayAmt, r.currency || 'EUR', lang)
             : `${displayAmt.toFixed(2)} ${r.currency || 'EUR'}`;
 
-        let badgeHtml = `<span class="apple-tx-badge is-verified">Ed25519 <span aria-hidden="true">✓</span></span>`;
+        let badgeHtml = '';
         if (lc === 'voided') {
             badgeHtml = `<span class="apple-tx-badge is-danger">${escapeHtml(t.receipt_voided || (window.t('lifecycle_voided')))}</span>`;
         } else if (lc === 'refunded') {
@@ -1612,13 +1612,13 @@ function renderAppleTransactionRow(entry, t, lang) {
     const secondaryLabel = storeName
         ? (linked.length > 0 ? linked[0].name + (linked.length > 1 ? ` +${linked.length - 1}` : '') : (docName !== storeName ? docName : ''))
         : (linked.length > 0 ? linked[0].name + (linked.length > 1 ? ` +${linked.length - 1}` : '') : '');
-    const subText = [shortDate, secondaryLabel].filter(Boolean).join(' · ');
+    const subText = [shortDate, secondaryLabel].filter(Boolean).join(', ');
 
     const atts = getReceiptAttachments(r);
     const firstAtt = atts[0];
     const isPdf = (firstAtt?.type || r.file_type || '').includes('pdf') || (firstAtt?.path || r.file_path || '').toLowerCase().endsWith('.pdf');
     const fileTag = isPdf ? 'PDF' : (window.t('receipt_type_image'));
-    const badgeText = atts.length > 1 ? `${fileTag} · ${atts.length}` : fileTag;
+    const badgeText = atts.length > 1 ? `${fileTag} (${atts.length})` : fileTag;
 
     const initials = getStoreInitials(storeName);
     const toneIdx = getStoreAvatarTone(storeName);
@@ -1894,7 +1894,7 @@ function updateReceiptsSummary() {
         .map(([cur, sum]) => (typeof window.formatCurrency === 'function')
             ? window.formatCurrency(sum, cur, lang)
             : `${sum.toFixed(2)} ${cur}`)
-        .join(' · ');
+        .join(', ');
 
     totalEl.textContent = formattedTotals;
     const purchasesWord = lang === 'ru'
@@ -1942,7 +1942,7 @@ function buildPersonalGridHTML(receipts, t, lang) {
             <div class="empty-state empty-state-ghost" data-animate="zoom">
                 <button type="button" class="ghost-preview-card is-clickable" id="ghost-upload-receipt-card" aria-label="${escapeHtml(window.t('personal_empty_cta'))}">
                     <div class="ghost-preview-top">
-                        <span class="ghost-preview-brand"><i class="fa-solid fa-receipt"></i> Regent Tech · London</span>
+                        <span class="ghost-preview-brand"><i class="fa-solid fa-receipt"></i> Regent Tech, London</span>
                         <span class="ghost-preview-pill" data-i18n="ghost_preview_badge">${previewLabel}</span>
                     </div>
                     <div class="ghost-preview-main">
@@ -1982,7 +1982,7 @@ function buildBusinessGridHTML(receipts, t, lang) {
             <div class="empty-state empty-state-ghost" data-animate="zoom">
                 <a href="/verify?demo=active" class="ghost-preview-card is-clickable" aria-label="${demoCta}">
                     <div class="ghost-preview-top">
-                        <span class="ghost-preview-brand"><i class="fa-solid fa-store"></i> iFix Lab · London</span>
+                        <span class="ghost-preview-brand"><i class="fa-solid fa-store"></i> iFix Lab, London</span>
                         <span class="ghost-preview-pill" data-i18n="ghost_preview_badge">${previewLabel}</span>
                     </div>
                     <div class="ghost-preview-main">
@@ -2169,7 +2169,7 @@ function renderBusinessCard(r, t) {
         const reasonStr = r.status_reason ? escapeHtml(r.status_reason) : '';
         lifecycleNoteHtml = `
             <div class="receipt-lifecycle-meta is-${escapeHtml(lc)}">
-                ${changedStr ? `<span><strong>${statusLabel}</strong> · ${escapeHtml(changedStr)}</span>` : ''}
+                ${changedStr ? `<span><strong>${statusLabel}</strong>, ${escapeHtml(changedStr)}</span>` : ''}
                 ${reasonStr ? `<span>${escapeHtml(t.lifecycle_reason_prefix || 'Причина:')} ${reasonStr}</span>` : ''}
             </div>`;
     }
@@ -2659,7 +2659,7 @@ function restoreListeners(client, userId) {
         const linkedItems = getLinkedItemsArray(r);
         const linkedHtml = linkedItems.length ? `
             <div class="sig-ios-card">
-                <div class="sig-ios-head">${escapeHtml(window.t('pass_label_linked_items'))} · ${linkedItems.length}</div>
+                <div class="sig-ios-head">${escapeHtml(window.t('pass_label_linked_items'))}, ${linkedItems.length}</div>
                 ${linkedItems.map((it) => {
                     const subParts = [];
                     if (it.brand) subParts.push(it.brand);
@@ -2676,7 +2676,7 @@ function restoreListeners(client, userId) {
                         <div class="sig-ios-row">
                             <div class="sig-ios-l">
                                 <span class="sig-ios-title">${escapeHtml(it.name || '')}</span>
-                                ${subParts.length ? `<span class="sig-ios-sub">${escapeHtml(subParts.join(' · '))}</span>` : ''}
+                                ${subParts.length ? `<span class="sig-ios-sub">${escapeHtml(subParts.join(', '))}</span>` : ''}
                             </div>
                             ${priceHtml}
                         </div>`;
@@ -2700,7 +2700,7 @@ function restoreListeners(client, userId) {
                     </div>
                     <div class="sig-hero-shop">${escapeHtml(title)}</div>
                     ${amountStr ? `<div class="sig-hero-amount">${escapeHtml(amountStr)}</div>` : ''}
-                    <div class="sig-hero-pill is-neutral">${escapeHtml(window.t('pass_label_personal_receipt'))} · ${escapeHtml(typeLabel)}${fileCount > 1 ? ` (${fileCount})` : ''}</div>
+                    <div class="sig-hero-pill is-neutral">${escapeHtml(window.t('pass_label_personal_receipt'))}, ${escapeHtml(typeLabel)}${fileCount > 1 ? ` (${fileCount})` : ''}</div>
                     <div class="sig-hero-date">${escapeHtml(dateStr)}</div>
                 </div>
                 <div class="sig-quick-actions">
@@ -2724,7 +2724,7 @@ function restoreListeners(client, userId) {
                 ${linkedHtml}
                 <div class="sig-ios-card">
                     ${docName && docName !== title ? `<div class="sig-ios-row"><span class="sig-ios-sub">${window.t('receipt_type_file')}</span><span class="sig-ios-r is-muted">${escapeHtml(docName)}</span></div>` : ''}
-                    <div class="sig-ios-row"><span class="sig-ios-sub">${escapeHtml(window.t('pass_label_format'))}</span><span class="sig-ios-r is-muted">${escapeHtml(typeLabel)}${fileCount > 1 ? ` · ${fileCount}` : ''}</span></div>
+                    <div class="sig-ios-row"><span class="sig-ios-sub">${escapeHtml(window.t('pass_label_format'))}</span><span class="sig-ios-r is-muted">${escapeHtml(typeLabel)}${fileCount > 1 ? `, ${fileCount}` : ''}</span></div>
                     <div class="sig-ios-row"><span class="sig-ios-sub">${escapeHtml(window.t('pass_label_uploaded'))}</span><span class="sig-ios-r is-muted">${escapeHtml(dateStr)}</span></div>
                 </div>
             `;
@@ -2809,7 +2809,7 @@ function restoreListeners(client, userId) {
 
         const itemsHtml = items.length ? `
             <div class="sig-ios-card">
-                <div class="sig-ios-head">${escapeHtml(window.t('pass_label_line_items'))} · ${items.length}</div>
+                <div class="sig-ios-head">${escapeHtml(window.t('pass_label_line_items'))}, ${items.length}</div>
                 ${items.map((it) => {
                     const qty = Math.max(1, parseInt(it.qty, 10) || 1);
                     const refQty = Math.max(0, parseInt(it.refunded_qty, 10) || 0);
@@ -2866,7 +2866,7 @@ function restoreListeners(client, userId) {
             if (!info) return '';
             const terms = typeof info.warranty_terms === 'string' ? info.warranty_terms.trim() : '';
             if (!terms) return '';
-            const contacts = [info.contact_phone, info.contact_email].filter(Boolean).join(' · ');
+            const contacts = [info.contact_phone, info.contact_email].filter(Boolean).join(', ');
             return `
                 <div class="pass-terms-box">
                     <div class="pass-terms-title">
@@ -3004,7 +3004,7 @@ function restoreListeners(client, userId) {
                 try {
                     await copyTextToClipboard(sn);
                     const prev = snBtn.textContent;
-                    snBtn.textContent = '✓ Copied';
+                    snBtn.textContent = (window.t && window.t('btn_copied')) || 'Copied';
                     snBtn.style.color = 'var(--success)';
                     setTimeout(() => { snBtn.textContent = prev; snBtn.style.color = ''; }, 1400);
                 } catch (_) { /* ignore */ }
@@ -4099,7 +4099,7 @@ function createUploadModal(client, userId) {
         const t = getOcrT();
         const lang = getLang();
         ocrBtnEl.disabled = false;
-        ocrBtnEl.innerHTML = `<i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i> <span data-i18n="ocr_scan_btn">${escapeHtml(window.t('ocr_scan_btn'))}</span>`;
+        ocrBtnEl.innerHTML = `<i class="fa-solid fa-expand" aria-hidden="true"></i> <span data-i18n="ocr_scan_btn">${escapeHtml(window.t('ocr_scan_btn'))}</span>`;
     }
 
     function setOcrStatus(text, tone = '') {
@@ -4168,7 +4168,7 @@ function createUploadModal(client, userId) {
         setPreviewScanningState(true, 6);
         window.ValuonIsland?.start('ocr', {
             text: window.t('receipt_msg_scan'),
-            icon: 'fa-solid fa-wand-magic-sparkles',
+            icon: 'fa-solid fa-expand',
             progress: 6,
             priority: 25,
         });
@@ -4184,7 +4184,7 @@ function createUploadModal(client, userId) {
         );
 
         try {
-            const ocrMod = await import('./receipt-ocr.js?v=202612252238');
+            const ocrMod = await import('./receipt-ocr.js?v=202612252300');
             ocrModRef = ocrMod;
             const { scanReceiptFile } = ocrMod;
             if (signal.aborted) return;

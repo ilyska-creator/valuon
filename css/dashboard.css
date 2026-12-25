@@ -195,9 +195,7 @@ html:not([data-theme="dark"]) .bottom-nav {
 
 .more-menu-group-title {
     font-size: 0.78rem;
-    font-weight: 700;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
+    font-weight: 600;
     color: var(--text-muted);
     margin: 0 0 10px 4px;
 }
@@ -611,8 +609,9 @@ html:not([data-theme="dark"]) .bottom-nav {
     width: 36px;
     height: 36px;
     border-radius: 50%;
-    background: linear-gradient(135deg, var(--primary), #6366f1);
-    color: #fff;
+    background: var(--bg-subtle);
+    border: 1px solid var(--border);
+    color: var(--text-main);
     font-size: 0.8rem;
     font-weight: 700;
     letter-spacing: 0.02em;
@@ -620,8 +619,7 @@ html:not([data-theme="dark"]) .bottom-nav {
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
-    box-shadow: 0 2px 8px rgba(59, 130, 246, 0.28);
-    transition: box-shadow 0.2s ease, transform 0.2s ease;
+    transition: border-color 0.2s ease, transform 0.2s ease;
 }
 
 .sidebar-profile-info {
@@ -945,19 +943,7 @@ html:not([data-theme="dark"]) .bottom-nav {
 }
 
 .main-content::before {
-    content: "";
-    position: fixed;
-    top: -120px;
-    left: 280px;
-    right: 0;
-    height: 360px;
-    background: radial-gradient(ellipse 68% 60% at 72% 18%, rgba(59, 130, 246, 0.045), transparent 72%);
-    pointer-events: none;
-    z-index: 0;
-}
-
-[data-theme="dark"] .main-content::before {
-    background: radial-gradient(ellipse 68% 60% at 72% 18%, rgba(59, 130, 246, 0.065), transparent 72%);
+    display: none;
 }
 
 .main-content > * {
@@ -1324,7 +1310,7 @@ html:not([data-theme="dark"]) .bottom-nav {
     }
 
     [data-theme="dark"] .mine-item-card:hover {
-        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 14px 32px -8px rgba(0, 0, 0, 0.55), 0 0 24px -6px color-mix(in srgb, var(--accent) 24%, transparent);
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 12px 28px -10px rgba(0, 0, 0, 0.55);
     }
 
     .mine-item-card:hover .mine-item-header::after {
@@ -1529,8 +1515,6 @@ html:not([data-theme="dark"]) .bottom-nav {
 .mine-stat-label {
     font-size: 0.72rem;
     font-weight: 600;
-    letter-spacing: 0.03em;
-    text-transform: uppercase;
     color: var(--secondary);
     opacity: 0.9;
     margin-bottom: 2px;
@@ -3395,12 +3379,26 @@ html:not([data-theme="dark"]) .mobile-top-bar.scrolled {
 .email-row input {
     flex: 1;
     min-width: 0;
+    height: 44px;
+    box-sizing: border-box;
 }
 
-.email-row .btn-sm {
+.email-row .btn-sm,
+.email-row .phone-row-actions .btn-sm {
     flex-shrink: 0;
-    padding: 12px 16px;
+    height: 44px;
+    min-height: 44px;
+    padding: 0 16px;
+    box-sizing: border-box;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     white-space: nowrap;
+}
+
+.email-row .btn-icon-danger {
+    width: 44px;
+    padding: 0;
 }
 
 .email-change-form {
@@ -3908,8 +3906,6 @@ html:not([data-theme="dark"]) .mobile-top-bar.scrolled {
     padding: 4px 10px;
     border-radius: 100px;
     margin-bottom: 8px;
-    text-transform: uppercase;
-    letter-spacing: 0.02em;
     width: fit-content;
 }
 
@@ -4307,10 +4303,8 @@ html:not([data-theme="dark"]) .mobile-top-bar.scrolled {
     gap: 6px;
     padding: 6px 12px;
     border-radius: var(--radius-full);
-    font-size: 0.74rem;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.03em;
+    font-size: 0.76rem;
+    font-weight: 600;
 }
 
 .lifecycle-pill.is-voided {
@@ -6295,28 +6289,6 @@ html:not([data-theme="dark"]) .mobile-top-bar.scrolled {
     color: var(--text-main);
 }
 
-.tg-pulse-dot {
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background: #0ea5e9;
-    flex-shrink: 0;
-    box-shadow: 0 0 0 0 rgba(14, 165, 233, 0.55);
-    animation: tgPulse 1.6s ease-out infinite;
-}
-
-@keyframes tgPulse {
-    0% {
-        box-shadow: 0 0 0 0 rgba(14, 165, 233, 0.55);
-    }
-    70% {
-        box-shadow: 0 0 0 7px rgba(14, 165, 233, 0);
-    }
-    100% {
-        box-shadow: 0 0 0 0 rgba(14, 165, 233, 0);
-    }
-}
-
 .tg-verify-panel-actions {
     display: flex;
     align-items: center;
@@ -6692,17 +6664,16 @@ html:not([data-theme="dark"]) .mobile-top-bar.scrolled {
     position: absolute;
     left: 0;
     bottom: 0;
-    height: 2.5px;
+    height: 2px;
     width: var(--ocr-progress, 12%);
-    background: linear-gradient(90deg, #3b82f6, #60a5fa, #38bdf8);
-    box-shadow: 0 0 8px rgba(59, 130, 246, 0.65);
+    background: var(--text-main);
     transition: width 0.22s ease-out;
     pointer-events: none;
     z-index: 2;
 }
 
 .receipt-photo-preview.is-ocr-scanning .receipt-photo-thumb-wrap {
-    box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.55), 0 0 12px rgba(59, 130, 246, 0.28);
+    box-shadow: 0 0 0 1.5px var(--border-strong);
 }
 
 /* Glowing scanner laser beam gliding vertically across the receipt photo */
@@ -7634,10 +7605,8 @@ html.tg-miniapp .bottom-nav {
 }
 
 .ghost-preview-pill {
-    font-size: 0.65rem;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
+    font-size: 0.72rem;
+    font-weight: 600;
     padding: 0.15rem 0.45rem;
     border-radius: 999px;
     background: rgba(148, 163, 184, 0.16);
@@ -7836,7 +7805,6 @@ html.tg-miniapp .bottom-nav {
 .nav-item.active {
     background: var(--bg-subtle);
     color: var(--text-main);
-    font-weight: 600;
 }
 
 [data-theme="dark"] .nav-item.active {
@@ -8342,7 +8310,8 @@ html.tg-miniapp .bottom-nav {
 }
 
 .mine-progress-until {
-    font-family: var(--font-mono);
+    font-family: inherit;
+    font-variant-numeric: tabular-nums;
     font-size: 0.74rem;
     color: var(--text-tertiary, var(--text-muted));
 }
@@ -9359,6 +9328,9 @@ html.tg-miniapp .bottom-nav {
 
 .pass-sheet-nav-group {
     display: inline-flex;
+    align-items: stretch;
+    height: 30px;
+    box-sizing: border-box;
     border: 1px solid var(--border);
     border-radius: 8px;
     overflow: hidden;
@@ -9371,7 +9343,7 @@ html.tg-miniapp .bottom-nav {
     background: transparent;
     color: var(--text-muted);
     width: 28px;
-    height: 28px;
+    height: 100%;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -9396,11 +9368,12 @@ html.tg-miniapp .bottom-nav {
 
 .pass-sheet-close-btn {
     appearance: none;
+    box-sizing: border-box;
     border: 1px solid var(--border);
     background: var(--bg-subtle);
     color: var(--text-muted);
-    height: 28px;
-    padding: 0 8px;
+    height: 30px;
+    padding: 0 9px;
     border-radius: 8px;
     display: inline-flex;
     align-items: center;
@@ -9544,7 +9517,8 @@ html.tg-miniapp .bottom-nav {
 .pass-warranty-dates {
     display: flex;
     justify-content: space-between;
-    font-family: var(--font-mono);
+    font-family: inherit;
+    font-variant-numeric: tabular-nums;
     font-size: 11px;
     color: var(--text-muted);
     font-variant-numeric: tabular-nums;
@@ -9622,10 +9596,8 @@ html.tg-miniapp .bottom-nav {
     display: inline-flex;
     align-items: center;
     gap: 7px;
-    font-size: 11.5px;
+    font-size: 12px;
     font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
     color: var(--text-main);
 }
 
@@ -9661,10 +9633,8 @@ html.tg-miniapp .bottom-nav {
 }
 
 .pass-section-label {
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
     color: var(--text-muted);
     margin-bottom: 8px;
 }
@@ -10105,11 +10075,18 @@ html:not([data-theme="dark"]) .buyer-wallet-pass .buyer-qr-box {
 
     #buyer-receipt-inspector-drawer .pass-sheet-nav-group {
         display: flex;
+        height: 44px;
     }
 
     #buyer-receipt-inspector-drawer .pass-sheet-icon-btn {
         min-width: 44px;
-        min-height: 44px;
+        height: 100%;
+    }
+
+    #buyer-receipt-inspector-drawer .pass-sheet-close-btn {
+        height: 44px;
+        min-width: 44px;
+        justify-content: center;
     }
 
     .pass-sheet-foot {
@@ -10328,32 +10305,28 @@ html:not([data-theme="dark"]) .buyer-wallet-pass .buyer-qr-box {
 }
 
 .apple-feed-list .apple-tx-row.receipt-doc-card.is-inspector-selected {
-    background: color-mix(in srgb, var(--primary) 11%, transparent);
-    box-shadow: inset 3px 0 0 var(--primary), inset 0 0 0 1px color-mix(in srgb, var(--primary) 26%, transparent);
+    background: var(--bg-subtle);
+    box-shadow: inset 0 0 0 1px var(--border-strong);
 }
 
 .apple-feed-list .apple-tx-row.receipt-doc-card.is-inspector-selected .apple-tx-chevron {
-    color: var(--primary);
+    color: var(--text-main);
     opacity: 1;
     transform: translateX(2px);
 }
 
 .apple-feed-list .apple-tx-row.receipt-doc-card.is-highlighted {
-    animation: appleTxHighlightPulse 2.2s cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation: appleTxHighlightPulse 1.8s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 @keyframes appleTxHighlightPulse {
     0% {
-        background: color-mix(in srgb, var(--primary) 24%, transparent);
-        box-shadow: inset 4px 0 0 var(--primary), inset 0 0 0 1px color-mix(in srgb, var(--primary) 55%, transparent);
-    }
-    45% {
-        background: color-mix(in srgb, var(--primary) 15%, transparent);
-        box-shadow: inset 3px 0 0 var(--primary), inset 0 0 0 1px color-mix(in srgb, var(--primary) 35%, transparent);
+        background: color-mix(in srgb, var(--text-main) 10%, transparent);
+        box-shadow: inset 0 0 0 1px var(--border-strong);
     }
     100% {
-        background: color-mix(in srgb, var(--primary) 11%, transparent);
-        box-shadow: inset 3px 0 0 var(--primary), inset 0 0 0 1px color-mix(in srgb, var(--primary) 26%, transparent);
+        background: var(--bg-subtle);
+        box-shadow: inset 0 0 0 1px var(--border-strong);
     }
 }
 
@@ -10499,8 +10472,9 @@ html:not([data-theme="dark"]) .buyer-wallet-pass .buyer-qr-box {
 
 .apple-tx-badge.is-personal {
     color: var(--text-muted);
-    font-family: var(--font-mono);
-    font-size: 10.5px;
+    font-family: inherit;
+    font-variant-numeric: tabular-nums;
+    font-size: 11px;
 }
 
 .apple-tx-badge.is-warning {
@@ -10668,10 +10642,10 @@ html:not([data-theme="dark"]) .buyer-wallet-pass .buyer-qr-box {
     justify-content: center;
     font-size: 16px;
     font-weight: 700;
-    color: #ffffff;
-    background: linear-gradient(135deg, #3b82f6 0%, #6366f1 100%);
+    color: var(--text-main);
+    background: var(--bg-subtle);
+    border: 1px solid var(--border);
     letter-spacing: -0.02em;
-    box-shadow: 0 4px 12px rgba(59, 130, 246, 0.25);
 }
 
 .ios-profile-info {
@@ -10712,9 +10686,21 @@ html:not([data-theme="dark"]) .buyer-wallet-pass .buyer-qr-box {
     padding: 0 14px;
     font-size: 11.5px;
     font-weight: 600;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
     color: var(--text-muted);
+}
+
+.ios-notif-chevron {
+    color: var(--text-muted);
+    opacity: 0.42;
+    font-size: 12px;
+    flex-shrink: 0;
+    margin-left: 2px;
+    transition: opacity 0.16s ease, transform 0.16s ease;
+}
+
+.ios-notif-row:hover .ios-notif-chevron {
+    opacity: 0.85;
+    transform: translateX(2px);
 }
 
 .ios-settings-list {
@@ -10925,9 +10911,21 @@ html:not([data-theme="dark"]) .buyer-wallet-pass .buyer-qr-box {
 .ios-notif-group-title {
     font-size: 12px;
     font-weight: 600;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
     color: var(--text-muted);
+}
+
+.ios-notif-chevron {
+    color: var(--text-muted);
+    opacity: 0.42;
+    font-size: 12px;
+    flex-shrink: 0;
+    margin-left: 2px;
+    transition: opacity 0.16s ease, transform 0.16s ease;
+}
+
+.ios-notif-row:hover .ios-notif-chevron {
+    opacity: 0.85;
+    transform: translateX(2px);
 }
 
 .ios-notif-group-count {
@@ -11560,10 +11558,8 @@ html:not([data-theme="dark"]) .buyer-wallet-pass .buyer-qr-box {
 
 .sig-ios-head {
     padding: 10px 14px 5px;
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
     color: var(--text-muted);
 }
 
