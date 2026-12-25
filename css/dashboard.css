@@ -2187,20 +2187,30 @@ html:not([data-theme="dark"]) .bottom-nav {
         position: fixed;
         left: 0;
         right: 0;
-        bottom: 0;
-        height: calc(120px + max(92px, env(safe-area-inset-bottom, 0px) + 62px));
-        transform: translateY(120px);
-        background: rgba(247, 247, 248, 0.78);
-        backdrop-filter: blur(16px) saturate(160%);
-        -webkit-backdrop-filter: blur(16px) saturate(160%);
-        -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 42px, #000 100%);
-        mask-image: linear-gradient(to bottom, transparent 0%, #000 42px, #000 100%);
+        bottom: -120px;
+        height: calc(192px + env(safe-area-inset-bottom, 0px));
+        background: linear-gradient(
+            to bottom,
+            rgba(247, 247, 248, 0.08) 0%,
+            rgba(247, 247, 248, 0.78) 28px,
+            rgba(247, 247, 248, 0.92) 72px,
+            rgba(247, 247, 248, 0.96) 100%
+        );
+        backdrop-filter: blur(14px) saturate(160%);
+        -webkit-backdrop-filter: blur(14px) saturate(160%);
+        transform: translate3d(0, 0, 0);
         pointer-events: none;
         z-index: calc(var(--z-bottom-nav) - 1);
     }
 
     [data-theme="dark"] .bottom-nav-scrim {
-        background: rgba(9, 10, 12, 0.78);
+        background: linear-gradient(
+            to bottom,
+            rgba(9, 10, 12, 0.08) 0%,
+            rgba(9, 10, 12, 0.78) 28px,
+            rgba(9, 10, 12, 0.92) 72px,
+            rgba(9, 10, 12, 0.96) 100%
+        );
     }
 
     .bottom-nav {
