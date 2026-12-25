@@ -69,14 +69,42 @@ html:not([data-theme="dark"]) .business-top-bar.scrolled {
     position: absolute;
     left: 50%;
     transform: translateX(-50%);
+    display: inline-flex;
+    align-items: center;
+    gap: 0.65rem;
     font-family: var(--font-brand);
     font-weight: 800;
     font-size: 1.15rem;
-    color: var(--primary);
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
+    color: var(--text-main);
+    letter-spacing: 0.08em;
     white-space: nowrap;
+    text-decoration: none;
     z-index: 1;
+}
+
+.brand-small .brand-sub {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.65rem;
+    font-family: var(--font-main);
+    font-size: 0.84rem;
+    font-weight: 500;
+    letter-spacing: -0.01em;
+    color: var(--text-muted);
+}
+
+.brand-small .brand-sub::before {
+    content: '';
+    width: 1px;
+    height: 14px;
+    background: var(--border-strong, var(--border));
+    flex-shrink: 0;
+}
+
+@media (max-width: 520px) {
+    .brand-small .brand-sub {
+        display: none;
+    }
 }
 
 .shop-setup-header {
