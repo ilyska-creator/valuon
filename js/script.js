@@ -23,7 +23,7 @@ async function checkAuthOnHome() {
         }
         return;
     }
-    const { getAuthSession } = await import('./dashboard-auth.js?v=202612260110');
+    const { getAuthSession } = await import('./dashboard-auth.js?v=202612261257');
     const { session } = await getAuthSession();
     if (typeof window.setHomeAuthUI === 'function') {
         window.setHomeAuthUI(Boolean(session));
@@ -55,7 +55,7 @@ if (document.querySelector('.hero-actions')) {
 
     const isStickyMode = () => Boolean(!journeyDone && stickyMq && stickyMq.matches && !(reducedMq && reducedMq.matches));
 
-    const completeJourney = () => {
+    const completeJourney = (compensateScroll = true) => {
         if (journeyDone) return;
         const beforeHeight = section.offsetHeight;
         journeyDone = true;
@@ -63,7 +63,7 @@ if (document.querySelector('.hero-actions')) {
         root.classList.remove('is-scroll-driven');
         const afterHeight = section.offsetHeight;
         const delta = beforeHeight - afterHeight;
-        if (delta > 0) {
+        if (compensateScroll && delta > 0) {
             const html = document.documentElement;
             const prevBehavior = html.style.scrollBehavior;
             html.style.scrollBehavior = 'auto';
@@ -72,6 +72,20 @@ if (document.querySelector('.hero-actions')) {
         }
         setStep(steps.length - 1, 1);
     };
+
+    // Pre-collapse sticky runway before anchor smooth-scroll to any section below #process
+    document.addEventListener('click', (e) => {
+        if (journeyDone) return;
+        const link = e.target && e.target.closest ? e.target.closest('a[href^="#"]') : null;
+        if (!link) return;
+        const href = link.getAttribute('href');
+        if (!href || href === '#') return;
+        const target = document.querySelector(href);
+        if (!target || target === section || section.contains(target)) return;
+        if (target.getBoundingClientRect().top > section.getBoundingClientRect().top) {
+            completeJourney(false);
+        }
+    }, { capture: true });
 
     const setStep = (idx, stepProgress = 1) => {
         const nextIdx = Math.max(0, Math.min(steps.length - 1, idx));

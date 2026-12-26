@@ -1,0 +1,1878 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="dark">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Valuon Design Lab — Полный интерактивный стенд (Apple Wallet × Stripe)</title>
+    <style>
+        :root {
+            --font-main: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Inter', 'Segoe UI', sans-serif;
+            --font-mono: ui-monospace, 'SF Mono', 'JetBrains Mono', Menlo, Monaco, Consolas, monospace;
+
+            /* Light Theme (Valuon Tokens) */
+            --bg: #f6f7f9;
+            --card: #ffffff;
+            --subtle: #eef0f4;
+            --border: rgba(15, 23, 42, 0.09);
+            --border-strong: rgba(15, 23, 42, 0.16);
+            --text: #0f1115;
+            --muted: #525866;
+            --tertiary: #868c98;
+            --primary: #2563eb;
+            --primary-soft: rgba(37, 99, 235, 0.11);
+            --cta-bg: #0f1115;
+            --cta-hover: #232732;
+            --cta-text: #ffffff;
+            --ok: #16a34a;
+            --ok-soft: rgba(22, 163, 74, 0.13);
+            --warn: #d97706;
+            --warn-soft: rgba(217, 119, 6, 0.13);
+            --err: #dc2626;
+            --err-soft: rgba(220, 38, 38, 0.13);
+            --code-bg: #0b0e15;
+            --code-head: #131722;
+            --code-border: rgba(255, 255, 255, 0.09);
+            --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+            --shadow-md: 0 10px 28px -10px rgba(15, 23, 42, 0.12), 0 1px 3px rgba(15, 23, 42, 0.05);
+            --shadow-lg: 0 24px 56px -18px rgba(15, 23, 42, 0.22);
+
+            /* Motion Tokens */
+            --ease-apple: cubic-bezier(0.28, 0.11, 0.32, 1);
+            --ease-expo: cubic-bezier(0.16, 1, 0.3, 1);
+            --ease-spring: linear(
+                0, 0.009, 0.035 2.1%, 0.141, 0.281 6.7%, 0.723 12.9%, 0.938 16.7%,
+                1.017, 1.077, 1.121, 1.149 24.3%, 1.159, 1.163, 1.161, 1.154 29.9%,
+                1.129 32.8%, 1.051 39.6%, 1.017 43.1%, 0.991, 0.977 51%, 0.974 53.8%,
+                0.975 57.1%, 0.997 69.8%, 1.003 76.9%, 1.004 83.8%, 1
+            );
+            --ease-spring-snappy: linear(
+                0, 0.012, 0.048 2.2%, 0.186, 0.371 7%, 0.858 14%, 1.041 18.8%,
+                1.095 22.8%, 1.091 26.7%, 1.023 36.2%, 0.993 43.8%, 0.991 50.8%,
+                1.002 65%, 1
+            );
+        }
+
+        [data-theme="dark"] {
+            --bg: #07080b;
+            --card: #101218;
+            --subtle: #171a23;
+            --border: rgba(255, 255, 255, 0.08);
+            --border-strong: rgba(255, 255, 255, 0.16);
+            --text: #f3f5f8;
+            --muted: #94a3b8;
+            --tertiary: #64748b;
+            --primary: #5e8bff;
+            --primary-soft: rgba(94, 139, 255, 0.15);
+            --cta-bg: #f3f5f8;
+            --cta-hover: #ffffff;
+            --cta-text: #07080b;
+            --ok: #22c55e;
+            --ok-soft: rgba(34, 197, 94, 0.15);
+            --warn: #f59e0b;
+            --warn-soft: rgba(245, 158, 11, 0.15);
+            --err: #ef4444;
+            --err-soft: rgba(239, 68, 68, 0.15);
+            --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.45);
+            --shadow-md: 0 12px 32px -10px rgba(0, 0, 0, 0.72);
+            --shadow-lg: 0 28px 64px -18px rgba(0, 0, 0, 0.88);
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        html { scroll-behavior: smooth; background: var(--bg); }
+        body {
+            font-family: var(--font-main);
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.55;
+            -webkit-font-smoothing: antialiased;
+            overflow-x: clip;
+            transition: background-color 0.25s var(--ease-apple), color 0.25s var(--ease-apple);
+        }
+        .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+        .tabular { font-variant-numeric: tabular-nums; }
+
+        /* Sticky Header */
+        .topbar {
+            position: sticky;
+            top: 0;
+            z-index: 60;
+            background: color-mix(in srgb, var(--bg) 82%, transparent);
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+            border-bottom: 1px solid var(--border);
+        }
+        .topbar-inner {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 11px 24px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 14px;
+        }
+        .brand {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            color: var(--text);
+            text-decoration: none;
+            font-weight: 800;
+            letter-spacing: 0.12em;
+            font-size: 0.92rem;
+            flex-shrink: 0;
+        }
+        .brand-sep { width: 1px; height: 14px; background: var(--border-strong); }
+        .brand-sub { font-weight: 600; font-size: 0.82rem; letter-spacing: 0; color: var(--primary); }
+
+        .filter-bar {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            overflow-x: auto;
+            scrollbar-width: none;
+        }
+        .filter-bar::-webkit-scrollbar { display: none; }
+        .filter-pill {
+            border: none;
+            background: transparent;
+            color: var(--muted);
+            font-family: inherit;
+            font-size: 0.81rem;
+            font-weight: 600;
+            padding: 6px 12px;
+            border-radius: 999px;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: background-color 0.18s ease, color 0.18s ease;
+        }
+        .filter-pill:hover { color: var(--text); background: var(--subtle); }
+        .filter-pill.active { background: var(--cta-bg); color: var(--cta-text); }
+
+        .topbar-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+        .cmd-trigger {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            height: 34px;
+            padding: 0 9px 0 11px;
+            border-radius: 10px;
+            border: 1px solid var(--border);
+            background: var(--card);
+            color: var(--muted);
+            font-family: inherit;
+            font-size: 0.8rem;
+            cursor: pointer;
+            transition: border-color 0.16s ease, color 0.16s ease;
+        }
+        .cmd-trigger:hover { border-color: var(--border-strong); color: var(--text); }
+        .kbd {
+            font-family: var(--font-mono);
+            font-size: 0.68rem;
+            font-weight: 600;
+            padding: 2px 6px;
+            border-radius: 6px;
+            background: var(--subtle);
+            border: 1px solid var(--border);
+            color: var(--muted);
+        }
+        .icon-btn {
+            width: 34px;
+            height: 34px;
+            border-radius: 10px;
+            border: 1px solid var(--border);
+            background: var(--card);
+            color: var(--muted);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: border-color 0.16s ease, color 0.16s ease, transform 0.14s var(--ease-apple);
+        }
+        .icon-btn:hover { border-color: var(--border-strong); color: var(--text); }
+        .icon-btn:active { transform: scale(0.94); }
+
+        /* Buttons & Shared Controls */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            height: 38px;
+            padding: 0 15px;
+            border-radius: 10px;
+            border: 1px solid var(--border-strong);
+            background: var(--card);
+            color: var(--text);
+            font-family: inherit;
+            font-size: 0.84rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background-color 0.16s ease, border-color 0.16s ease, transform 0.14s var(--ease-apple);
+        }
+        .btn:hover { background: var(--subtle); }
+        .btn:active { transform: scale(0.96); }
+        .btn-primary { background: var(--cta-bg); border-color: var(--cta-bg); color: var(--cta-text); }
+        .btn-primary:hover { background: var(--cta-hover); border-color: var(--cta-hover); }
+        .btn-danger { background: var(--err-soft); border-color: rgba(239, 68, 68, 0.42); color: var(--err); }
+        .btn-danger:hover { background: rgba(239, 68, 68, 0.24); }
+        .btn-ok { background: var(--ok-soft); border-color: rgba(34, 197, 94, 0.42); color: var(--ok); }
+
+        .segmented {
+            display: inline-flex;
+            padding: 3px;
+            border-radius: 11px;
+            background: var(--subtle);
+            border: 1px solid var(--border);
+            gap: 2px;
+        }
+        .seg-btn {
+            border: none;
+            background: transparent;
+            color: var(--muted);
+            font-family: inherit;
+            font-size: 0.8rem;
+            font-weight: 600;
+            padding: 6px 13px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background-color 0.2s var(--ease-apple), color 0.2s ease;
+        }
+        .seg-btn.active { background: var(--card); color: var(--text); box-shadow: var(--shadow-sm); }
+
+        /* Main Layout */
+        main {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 32px 24px 110px;
+            display: flex;
+            flex-direction: column;
+            gap: 72px;
+        }
+        .demo-sec {
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+            scroll-margin-top: 84px;
+        }
+        .demo-sec.is-hidden { display: none; }
+        .sec-head {
+            display: flex;
+            align-items: flex-end;
+            justify-content: space-between;
+            gap: 16px;
+            flex-wrap: wrap;
+        }
+        .sec-head h2 {
+            font-size: clamp(1.28rem, 2.3vw, 1.62rem);
+            font-weight: 700;
+            letter-spacing: -0.025em;
+        }
+        .sec-head p { color: var(--muted); font-size: 0.92rem; margin-top: 4px; max-width: 680px; }
+        .target-tag {
+            font-family: var(--font-mono);
+            font-size: 0.72rem;
+            font-weight: 600;
+            padding: 4px 10px;
+            border-radius: 999px;
+            background: var(--primary-soft);
+            color: var(--primary);
+            white-space: nowrap;
+        }
+        .stage {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 24px;
+            padding: 28px;
+            box-shadow: var(--shadow-sm);
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* =========================================================
+           1. STRIPE LIVING MESH HERO
+           ========================================================= */
+        .mesh-hero {
+            position: relative;
+            border-radius: 28px;
+            overflow: hidden;
+            min-height: 360px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: 38px 36px 30px;
+            border: 1px solid var(--border-strong);
+            background: #090b12;
+        }
+        #mesh-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; z-index: 0; }
+        .mesh-content { position: relative; z-index: 2; max-width: 720px; }
+        .mesh-title-wrap { position: relative; margin-bottom: 14px; }
+        .mesh-title {
+            font-size: clamp(2rem, 4.8vw, 3.8rem);
+            font-weight: 800;
+            letter-spacing: -0.04em;
+            line-height: 1.04;
+            color: #ffffff;
+            mix-blend-mode: overlay;
+        }
+        .mesh-title-crisp {
+            position: absolute;
+            inset: 0;
+            font-size: clamp(2rem, 4.8vw, 3.8rem);
+            font-weight: 800;
+            letter-spacing: -0.04em;
+            line-height: 1.04;
+            color: rgba(255, 255, 255, 0.86);
+            pointer-events: none;
+        }
+        .mesh-sub { color: rgba(245, 247, 250, 0.84); font-size: 1rem; max-width: 580px; }
+        .mesh-controls {
+            position: relative;
+            z-index: 2;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-top: 24px;
+        }
+        .mesh-seg {
+            display: inline-flex;
+            padding: 3px;
+            border-radius: 11px;
+            background: rgba(7, 8, 11, 0.55);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            gap: 2px;
+        }
+        .mesh-seg button {
+            border: none;
+            background: transparent;
+            color: rgba(255, 255, 255, 0.72);
+            font-family: inherit;
+            font-size: 0.79rem;
+            font-weight: 600;
+            padding: 6px 12px;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+        .mesh-seg button.active { background: rgba(255, 255, 255, 0.18); color: #ffffff; }
+
+        /* =========================================================
+           2. "TRY TO FAKE IT" TAMPER TEST
+           ========================================================= */
+        .two-col { display: grid; grid-template-columns: minmax(0, 440px) minmax(0, 1fr); gap: 32px; align-items: center; }
+        .tamper-card {
+            position: relative;
+            background: linear-gradient(155deg, #171b26 0%, #0d1017 100%);
+            color: #f8fafc;
+            border: 1px solid rgba(34, 197, 94, 0.4);
+            border-radius: 22px;
+            padding: 24px;
+            transition: border-color 0.28s ease, box-shadow 0.28s ease;
+            box-shadow: var(--shadow-lg);
+            overflow: hidden;
+        }
+        .tamper-card.is-tampered {
+            border-color: rgba(239, 68, 68, 0.75);
+            box-shadow: 0 20px 56px -16px rgba(239, 68, 68, 0.35);
+            animation: tamperShake 0.45s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+        }
+        @keyframes tamperShake {
+            10%, 90% { transform: translateX(-2px); }
+            20%, 80% { transform: translateX(4px); }
+            30%, 50%, 70% { transform: translateX(-6px); }
+            40%, 60% { transform: translateX(6px); }
+        }
+        .tamper-wave {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            background: linear-gradient(120deg, transparent 20%, rgba(239, 68, 68, 0.28) 50%, transparent 80%);
+            transform: translateX(-120%);
+        }
+        .tamper-card.is-wave .tamper-wave { animation: waveSweep 0.55s var(--ease-expo) forwards; }
+        @keyframes waveSweep { from { transform: translateX(-120%); } to { transform: translateX(120%); } }
+        .tamper-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            font-size: 0.78rem;
+            font-weight: 700;
+            padding: 5px 11px;
+            border-radius: 999px;
+            background: rgba(34, 197, 94, 0.16);
+            color: #4ade80;
+        }
+        .tamper-card.is-tampered .tamper-badge { background: rgba(239, 68, 68, 0.22); color: #f87171; }
+        .tamper-editable {
+            padding: 4px 9px;
+            border-radius: 9px;
+            border: 1px dashed rgba(94, 139, 255, 0.6);
+            background: rgba(94, 139, 255, 0.12);
+            color: #ffffff;
+            font-family: var(--font-mono);
+            font-size: 1.2rem;
+            font-weight: 700;
+            width: 132px;
+            outline: none;
+        }
+        .tamper-card.is-tampered .tamper-editable { border-color: #f87171; background: rgba(239, 68, 68, 0.18); color: #fecaca; }
+        .tamper-hash-box {
+            margin-top: 18px;
+            padding: 12px 14px;
+            border-radius: 12px;
+            background: rgba(0, 0, 0, 0.35);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            font-size: 0.74rem;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+        .hash-row { display: flex; justify-content: space-between; gap: 12px; }
+        .tamper-stamp {
+            position: absolute;
+            right: 16px;
+            top: 56px;
+            padding: 5px 11px;
+            border-radius: 9px;
+            border: 2px solid #f87171;
+            background: rgba(20, 8, 11, 0.86);
+            backdrop-filter: blur(8px);
+            color: #fca5a5;
+            font-family: var(--font-mono);
+            font-size: 0.72rem;
+            font-weight: 800;
+            letter-spacing: 0.07em;
+            transform: rotate(-8deg) scale(1.35);
+            opacity: 0;
+            pointer-events: none;
+            transition: transform 0.42s var(--ease-spring), opacity 0.22s ease;
+        }
+        .tamper-card.is-tampered .tamper-stamp { transform: rotate(-8deg) scale(1); opacity: 1; }
+
+        /* =========================================================
+           3. X-RAY CRYPTO LENS
+           ========================================================= */
+        .xray-stage {
+            position: relative;
+            height: 300px;
+            border-radius: 22px;
+            overflow: hidden;
+            cursor: none;
+            user-select: none;
+            border: 1px solid var(--border-strong);
+            box-shadow: var(--shadow-lg);
+        }
+        .xray-layer { position: absolute; inset: 0; padding: 24px; display: flex; flex-direction: column; justify-content: space-between; }
+        .xray-surface { background: linear-gradient(155deg, #f8fafc 0%, #e9edf4 100%); color: #0f1115; }
+        .xray-under {
+            background: radial-gradient(circle at 20% 20%, rgba(94, 139, 255, 0.24), transparent 55%), linear-gradient(155deg, #090d16 0%, #0d1322 100%);
+            color: #93c5fd;
+            clip-path: circle(0px at var(--lx, 50%) var(--ly, 50%));
+            transition: clip-path 0.22s var(--ease-expo);
+            pointer-events: none;
+        }
+        .xray-stage.is-active .xray-under { clip-path: circle(94px at var(--lx, 50%) var(--ly, 50%)); transition: none; }
+        .xray-ring {
+            position: absolute; left: 0; top: 0; width: 188px; height: 188px; border-radius: 50%;
+            border: 1.5px solid rgba(147, 197, 253, 0.85);
+            box-shadow: 0 0 36px rgba(94, 139, 255, 0.35), inset 0 0 24px rgba(94, 139, 255, 0.22);
+            pointer-events: none;
+            transform: translate3d(calc(var(--lx, -200px) - 94px), calc(var(--ly, -200px) - 94px), 0) scale(0.75);
+            opacity: 0;
+            transition: opacity 0.2s ease, transform 0.25s var(--ease-expo);
+        }
+        .xray-stage.is-active .xray-ring {
+            opacity: 1;
+            transform: translate3d(calc(var(--lx, 50%) - 94px), calc(var(--ly, 50%) - 94px), 0) scale(1);
+            transition: opacity 0.2s ease;
+        }
+        .xray-code { font-family: var(--font-mono); font-size: 0.73rem; line-height: 1.62; white-space: pre; color: #bfdbfe; }
+
+        /* =========================================================
+           4. PAPER -> DYNAMIC ISLAND -> TITANIUM PASS
+           ========================================================= */
+        .morph-stage { display: flex; flex-direction: column; align-items: center; gap: 20px; }
+        .island {
+            height: 36px; min-width: 120px; padding: 0 14px; border-radius: 999px;
+            background: #000000; border: 1px solid rgba(255, 255, 255, 0.14);
+            display: inline-flex; align-items: center; justify-content: center; gap: 9px;
+            font-size: 0.78rem; font-weight: 600; color: #e2e8f0;
+            box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+            transition: min-width 0.55s var(--ease-spring), border-color 0.25s ease, color 0.25s ease;
+        }
+        .island.is-signing { min-width: 235px; border-color: rgba(94, 139, 255, 0.6); }
+        .island.is-done { min-width: 215px; border-color: rgba(34, 197, 94, 0.6); color: #4ade80; }
+        .island-dot { width: 8px; height: 8px; border-radius: 50%; background: #475569; }
+        .island.is-signing .island-dot { background: #5e8bff; animation: pulseDot 0.7s ease-in-out infinite; }
+        .island.is-done .island-dot { background: #22c55e; }
+        @keyframes pulseDot { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.45); opacity: 0.55; } }
+
+        .morph-receipt {
+            width: 100%; max-width: 390px; min-height: 230px; padding: 22px; border-radius: 4px;
+            background: #f5f2eb; color: #27272a; font-family: var(--font-mono);
+            border: 1px dashed rgba(0, 0, 0, 0.22); box-shadow: var(--shadow-md);
+            display: flex; flex-direction: column; justify-content: space-between;
+            transition: border-radius 0.72s var(--ease-spring), background 0.55s var(--ease-apple), color 0.45s ease, transform 0.65s var(--ease-spring), filter 0.45s ease;
+        }
+        .morph-receipt.is-faded { filter: contrast(0.52) opacity(0.48) blur(0.5px); }
+        .morph-receipt.is-titanium {
+            border-radius: 22px;
+            background: linear-gradient(145deg, #1d2332 0%, #0e1118 100%);
+            color: #f8fafc; font-family: var(--font-main);
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            box-shadow: 0 26px 60px -16px rgba(37, 99, 235, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+            transform: scale(1.03); filter: none;
+        }
+
+        /* =========================================================
+           5. APPLE WALLET STACK
+           ========================================================= */
+        .wallet-phone {
+            position: relative; background: var(--subtle); border: 1px solid var(--border);
+            border-radius: 28px; padding: 18px 16px 20px; min-height: 430px; overflow: hidden;
+        }
+        .wallet-phone-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; padding: 0 4px; }
+        .wallet-done-btn {
+            border: none; background: var(--card); color: var(--primary); font-family: inherit;
+            font-size: 0.78rem; font-weight: 600; padding: 5px 12px; border-radius: 999px; cursor: pointer;
+            opacity: 0; transform: translateY(-4px); pointer-events: none;
+            transition: opacity 0.25s var(--ease-apple), transform 0.3s var(--ease-spring-snappy);
+        }
+        .wallet-phone.has-active .wallet-done-btn { opacity: 1; transform: translateY(0); pointer-events: auto; }
+        .wallet-stack { position: relative; height: 355px; }
+        .wallet-pass {
+            position: absolute; left: 0; right: 0; top: 0; border-radius: 20px; padding: 18px; color: #ffffff;
+            cursor: pointer; user-select: none;
+            box-shadow: 0 -2px 14px rgba(0, 0, 0, 0.18), 0 12px 28px -10px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+            transform: translateY(calc(var(--idx) * 56px)) scale(1);
+            transform-origin: top center;
+            transition: transform 0.56s var(--ease-spring), opacity 0.3s var(--ease-apple), filter 0.3s var(--ease-apple);
+        }
+        .wallet-pass:hover { transform: translateY(calc(var(--idx) * 56px - 6px)) scale(1.008); }
+        .wallet-phone.has-active .wallet-pass:not(.is-active) {
+            transform: translateY(calc(258px + var(--rest-idx) * 24px)) scale(0.94);
+            opacity: 0.7; filter: brightness(0.85);
+        }
+        .wallet-phone.has-active .wallet-pass.is-active { transform: translateY(0) scale(1); z-index: 20; cursor: default; }
+        .pass-obsidian { background: linear-gradient(155deg, #1e2433 0%, #0f131d 100%); }
+        .pass-cobalt { background: linear-gradient(155deg, #2563eb 0%, #173a99 100%); }
+        .pass-emerald { background: linear-gradient(155deg, #0f766e 0%, #0a4440 100%); }
+        .pass-amber { background: linear-gradient(155deg, #b45309 0%, #6f3107 100%); }
+        .pass-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+        .pass-logo {
+            width: 30px; height: 30px; border-radius: 9px; background: rgba(255, 255, 255, 0.16);
+            display: inline-flex; align-items: center; justify-content: center; font-weight: 800; font-size: 0.8rem;
+        }
+        .pass-days { font-size: 0.74rem; font-weight: 700; padding: 3px 9px; border-radius: 999px; background: rgba(255, 255, 255, 0.16); }
+        .pass-body {
+            margin-top: 16px; padding-top: 12px; border-top: 1px dashed rgba(255, 255, 255, 0.22);
+            display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: end;
+            opacity: 0.22; transition: opacity 0.28s var(--ease-apple);
+        }
+        .wallet-pass.is-active .pass-body { opacity: 1; }
+
+        /* =========================================================
+           6. HOLOGRAPHIC 3D PASS
+           ========================================================= */
+        .holo-perspective { perspective: 1200px; }
+        .holo-flip-inner { position: relative; width: 100%; min-height: 278px; transform-style: preserve-3d; transition: transform 0.72s var(--ease-spring); }
+        .holo-flip-inner.is-flipped { transform: rotateY(180deg); }
+        .holo-face {
+            position: absolute; inset: 0; border-radius: 22px; padding: 24px;
+            backface-visibility: hidden; -webkit-backface-visibility: hidden;
+            overflow: hidden; display: flex; flex-direction: column; justify-content: space-between;
+            box-shadow: var(--shadow-lg); transition: transform 0.16s ease-out;
+        }
+        .holo-front { background: linear-gradient(145deg, #161b26 0%, #0c0f17 100%); color: #f8fafc; border: 1px solid rgba(255, 255, 255, 0.14); }
+        .holo-front.is-refunded { background: linear-gradient(145deg, #2b1418 0%, #160a0d 100%); border-color: rgba(239, 68, 68, 0.4); }
+        .holo-back { background: linear-gradient(145deg, #0b0e14 0%, #151a24 100%); color: #e2e8f0; border: 1px solid rgba(94, 139, 255, 0.35); transform: rotateY(180deg); }
+        .holo-sheen {
+            position: absolute; inset: -40%; pointer-events: none; opacity: 0;
+            background: radial-gradient(circle 220px at var(--hx, 50%) var(--hy, 50%), rgba(255, 255, 255, 0.3) 0%, rgba(94, 139, 255, 0.18) 28%, rgba(52, 211, 153, 0.12) 48%, transparent 72%);
+            mix-blend-mode: screen; transition: opacity 0.25s ease;
+        }
+        .holo-face:hover .holo-sheen { opacity: 1; }
+        .holo-flip-btn {
+            padding: 5px 10px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.2);
+            background: rgba(255, 255, 255, 0.08); color: #f8fafc; font-family: var(--font-mono);
+            font-size: 0.72rem; font-weight: 600; cursor: pointer;
+        }
+
+        /* =========================================================
+           7. NEW: APPLE WARRANTY RING + 30-DAY CALENDAR ALERT
+           ========================================================= */
+        .ring-grid { display: grid; grid-template-columns: 240px 1fr; gap: 32px; align-items: center; }
+        .ring-wrap { position: relative; width: 210px; height: 210px; margin: 0 auto; display: flex; align-items: center; justify-content: center; }
+        .ring-svg { transform: rotate(-90deg); width: 210px; height: 210px; }
+        .ring-bg { fill: none; stroke: var(--subtle); stroke-width: 14; }
+        .ring-fg {
+            fill: none; stroke: var(--ok); stroke-width: 14; stroke-linecap: round;
+            stroke-dasharray: 540; stroke-dashoffset: 60;
+            transition: stroke-dashoffset 0.72s var(--ease-spring), stroke 0.35s ease;
+        }
+        .ring-center { position: absolute; text-align: center; }
+        .ring-days { font-size: 2.3rem; font-weight: 800; letter-spacing: -0.04em; line-height: 1; }
+        .ring-sub { font-size: 0.78rem; color: var(--muted); margin-top: 4px; }
+        .cal-alert-box {
+            margin-top: 14px; padding: 14px 16px; border-radius: 14px;
+            background: var(--warn-soft); border: 1px solid rgba(245, 158, 11, 0.35);
+            display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+            opacity: 0; transform: translateY(10px) scale(0.97); pointer-events: none;
+            transition: opacity 0.3s ease, transform 0.5s var(--ease-spring);
+        }
+        .cal-alert-box.is-show { opacity: 1; transform: translateY(0) scale(1); pointer-events: auto; }
+
+        /* =========================================================
+           8. NEW: PRIVACY SHARE SHEET + APPLE WALLET PASS
+           ========================================================= */
+        .privacy-preview {
+            background: var(--subtle); border: 1px solid var(--border); border-radius: 18px;
+            padding: 20px; display: flex; flex-direction: column; gap: 12px;
+        }
+        .privacy-row { display: flex; justify-content: space-between; gap: 12px; font-size: 0.88rem; }
+        .privacy-val { font-weight: 600; transition: filter 0.3s var(--ease-apple), opacity 0.3s ease; }
+        .privacy-val.is-masked { filter: blur(5px); opacity: 0.45; user-select: none; }
+        .switch-row {
+            display: flex; align-items: center; justify-content: space-between; gap: 16px;
+            padding: 14px 16px; border-radius: 14px; background: var(--subtle); border: 1px solid var(--border);
+        }
+        .ios-switch {
+            width: 48px; height: 28px; border-radius: 999px; border: none; background: var(--border-strong);
+            position: relative; cursor: pointer; transition: background-color 0.25s ease; flex-shrink: 0;
+        }
+        .ios-switch::after {
+            content: ''; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px;
+            border-radius: 50%; background: #ffffff; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+            transition: transform 0.42s var(--ease-spring-snappy);
+        }
+        .ios-switch.is-on { background: var(--ok); }
+        .ios-switch.is-on::after { transform: translateX(20px); }
+
+        /* =========================================================
+           9. NEW: 15-SECOND POS CASHIER (HOLD TO SIGN)
+           ========================================================= */
+        .pos-grid { display: grid; grid-template-columns: 1fr 340px; gap: 28px; align-items: start; }
+        .pos-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+        .pos-chip {
+            padding: 8px 13px; border-radius: 11px; border: 1px solid var(--border);
+            background: var(--subtle); color: var(--text); font-family: inherit;
+            font-size: 0.83rem; font-weight: 600; cursor: pointer;
+            transition: border-color 0.16s ease, transform 0.14s var(--ease-apple);
+        }
+        .pos-chip:hover { border-color: var(--primary); }
+        .pos-chip:active { transform: scale(0.96); }
+        .pos-summary {
+            background: var(--subtle); border: 1px solid var(--border); border-radius: 18px;
+            padding: 20px; display: flex; flex-direction: column; gap: 14px;
+        }
+        .hold-btn {
+            position: relative; overflow: hidden; width: 100%; height: 46px; border-radius: 12px;
+            border: none; background: var(--cta-bg); color: var(--cta-text);
+            font-family: inherit; font-size: 0.88rem; font-weight: 700; cursor: pointer;
+            user-select: none; -webkit-user-select: none;
+        }
+        .hold-fill {
+            position: absolute; inset: 0; background: var(--ok); transform: scaleX(0);
+            transform-origin: left center; transition: transform 0.12s linear;
+        }
+        .hold-btn.is-holding .hold-fill { transform: scaleX(1); transition: transform 0.75s linear; }
+        .hold-label { position: relative; z-index: 2; }
+
+        /* =========================================================
+           10. 180ms REFUND CASCADE
+           ========================================================= */
+        .cascade-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+        .device-card {
+            background: var(--subtle); border: 1px solid var(--border); border-radius: 18px;
+            padding: 18px; display: flex; flex-direction: column; gap: 12px;
+            transition: border-color 0.35s ease, transform 0.45s var(--ease-spring), box-shadow 0.35s ease;
+        }
+        .device-card.is-synced { border-color: rgba(239, 68, 68, 0.6); box-shadow: 0 14px 36px -14px rgba(239, 68, 68, 0.32); transform: translateY(-4px); }
+        .device-status {
+            display: inline-flex; align-items: center; padding: 7px 11px; border-radius: 9px;
+            font-family: var(--font-mono); font-size: 0.78rem; font-weight: 700;
+            background: var(--ok-soft); color: var(--ok);
+        }
+        .device-card.is-synced .device-status { background: var(--err-soft); color: var(--err); }
+
+        /* =========================================================
+           11. SCROLL SCRUBBER + MOTION LAB
+           ========================================================= */
+        .scrub-layout { display: grid; grid-template-columns: 1fr 1fr; gap: 26px; align-items: center; }
+        .scrub-step {
+            padding: 13px 15px; border-radius: 13px; border: 1px solid var(--border);
+            background: var(--subtle); cursor: pointer; margin-bottom: 10px;
+        }
+        .scrub-step.is-active { background: var(--card); border-color: var(--primary); }
+        .scrub-bar-track { height: 3px; border-radius: 999px; background: var(--border); margin-top: 9px; overflow: hidden; }
+        .scrub-bar-fill { height: 100%; width: 0%; background: var(--primary); }
+        .scrub-stage {
+            background: #0b0e15; color: #f8fafc; border-radius: 18px; padding: 22px; min-height: 245px;
+            display: flex; flex-direction: column; justify-content: space-between; border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+        .motion-row { display: grid; grid-template-columns: 140px 1fr; gap: 14px; align-items: center; }
+        .motion-track { height: 34px; border-radius: 10px; background: var(--subtle); border: 1px solid var(--border); padding: 4px; }
+        .motion-puck { width: 44px; height: 24px; border-radius: 7px; transform: translateX(0); }
+        .motion-lab.is-moved .motion-puck { transform: translateX(var(--track-dist, 220px)); }
+        .puck-ease { transition: transform 0.65s ease; background: var(--tertiary); }
+        .puck-apple { transition: transform 0.65s var(--ease-apple); background: var(--primary); }
+        .puck-spring { transition: transform 0.78s var(--ease-spring); background: var(--ok); }
+
+        /* =========================================================
+           12. STRIPE DOCS SPLIT + SANDBOX
+           ========================================================= */
+        .stripe-split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: 24px; align-items: start; }
+        .param-list { border-top: 1px solid var(--border); }
+        .param-item { padding: 12px 10px; border-bottom: 1px solid var(--border); border-radius: 8px; cursor: pointer; transition: background-color 0.15s ease; }
+        .param-item:hover { background: var(--primary-soft); }
+        .param-children { margin: 8px 0 2px 12px; padding-left: 12px; border-left: 1px solid var(--border-strong); display: none; }
+        .param-children.is-open { display: block; }
+        .code-shell { background: var(--code-bg); border: 1px solid var(--code-border); border-radius: 16px; overflow: hidden; color: #e2e8f0; }
+        .code-head { display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; background: var(--code-head); border-bottom: 1px solid var(--code-border); font-size: 0.78rem; }
+        .code-body { padding: 10px 0; font-family: var(--font-mono); font-size: 0.79rem; line-height: 1.65; overflow-x: auto; }
+        .code-line { display: block; padding: 1px 16px; white-space: pre; transition: background-color 0.16s ease; }
+        .code-line.is-hl { background: rgba(94, 139, 255, 0.24); box-shadow: inset 3px 0 0 #5e8bff; }
+        .tok-k { color: #93c5fd; } .tok-s { color: #86efac; } .tok-n { color: #fcd34d; } .tok-p { color: #64748b; }
+        .sandbox-response { display: none; border-top: 1px solid var(--code-border); padding: 12px 16px; font-family: var(--font-mono); font-size: 0.75rem; background: rgba(22, 163, 74, 0.08); white-space: pre-wrap; }
+        .sandbox-response.is-visible { display: block; }
+
+        /* =========================================================
+           13. STRIPE CLI WEBHOOK TAIL + SVG PIPELINE
+           ========================================================= */
+        .cli-terminal {
+            background: #090c12; border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 16px;
+            overflow: hidden; font-family: var(--font-mono); font-size: 0.78rem; color: #cbd5e1;
+        }
+        .cli-head { display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; background: #121620; border-bottom: 1px solid rgba(255, 255, 255, 0.08); }
+        .cli-log { padding: 12px 14px; max-height: 210px; overflow-y: auto; display: flex; flex-direction: column; gap: 7px; }
+        .cli-row { display: flex; align-items: center; gap: 10px; padding: 5px 8px; border-radius: 7px; background: rgba(255, 255, 255, 0.03); animation: fadeSlide 0.25s var(--ease-expo); }
+        @keyframes fadeSlide { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+
+        .pipeline-wrap { background: #0b0e15; border-radius: 18px; padding: 20px; border: 1px solid rgba(255, 255, 255, 0.08); overflow-x: auto; margin-top: 18px; }
+        .pipeline-svg { width: 100%; min-width: 660px; height: auto; display: block; }
+        .pipe-track { fill: none; stroke: rgba(148, 163, 184, 0.22); stroke-width: 2; }
+        .pipe-pulse { fill: none; stroke: #5e8bff; stroke-width: 2.5; stroke-linecap: round; stroke-dasharray: 42 220; animation: pipeFlow 2.1s linear infinite; }
+        .pipe-pulse.is-out { stroke: #34d399; animation-delay: 0.55s; }
+        .pipeline-wrap.is-refund .pipe-pulse, .pipeline-wrap.is-refund .pipe-pulse.is-out { stroke: #f87171; animation-duration: 1.35s; }
+        @keyframes pipeFlow { from { stroke-dashoffset: 262; } to { stroke-dashoffset: 0; } }
+
+        /* CMD+K Modal */
+        .cmd-backdrop {
+            position: fixed; inset: 0; z-index: 200; background: rgba(7, 8, 11, 0.6);
+            backdrop-filter: blur(8px); display: none; align-items: flex-start; justify-content: center; padding: 11vh 16px;
+        }
+        .cmd-backdrop.is-open { display: flex; }
+        .cmd-modal { width: 100%; max-width: 540px; background: var(--card); border: 1px solid var(--border-strong); border-radius: 16px; box-shadow: var(--shadow-lg); overflow: hidden; }
+        .cmd-input-row { display: flex; align-items: center; gap: 10px; padding: 13px 16px; border-bottom: 1px solid var(--border); }
+        .cmd-input { flex: 1; border: none; background: transparent; color: var(--text); font-family: inherit; font-size: 0.94rem; outline: none; }
+        .cmd-results { max-height: 310px; overflow-y: auto; padding: 6px; }
+        .cmd-item { width: 100%; text-align: left; border: none; background: transparent; color: var(--text); padding: 9px 12px; border-radius: 10px; display: flex; align-items: center; justify-content: space-between; gap: 12px; cursor: pointer; font-family: inherit; }
+        .cmd-item:hover, .cmd-item.is-selected { background: var(--subtle); }
+
+        @media (max-width: 880px) {
+            .two-col, .ring-grid, .pos-grid, .cascade-grid, .scrub-layout, .stripe-split { grid-template-columns: 1fr; }
+            .xray-stage { cursor: default; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+        }
+    </style>
+</head>
+
+<body>
+    <header class="topbar">
+        <div class="topbar-inner">
+            <a href="#" class="brand">
+                <span>VALUON</span>
+                <span class="brand-sep"></span>
+                <span class="brand-sub">Design Lab · 13 демо</span>
+            </a>
+
+            <div class="filter-bar" role="tablist" aria-label="Фильтр по страницам">
+                <button type="button" class="filter-pill active" data-filter="all">Все (13)</button>
+                <button type="button" class="filter-pill" data-filter="landing">Лендинг</button>
+                <button type="button" class="filter-pill" data-filter="dashboard">Дашборд / Wallet</button>
+                <button type="button" class="filter-pill" data-filter="verify">Проверка QR</button>
+                <button type="button" class="filter-pill" data-filter="b2b">Docs / Бизнес</button>
+            </div>
+
+            <div class="topbar-actions">
+                <button type="button" class="cmd-trigger" id="open-cmd-btn">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                    <span>Поиск</span>
+                    <span class="kbd">⌘K</span>
+                </button>
+                <button type="button" class="icon-btn" id="theme-btn" aria-label="Переключить тему" title="Светлая / Тёмная тема">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main>
+        <!-- 1. STRIPE LIVING MESH -->
+        <section id="mesh" class="demo-sec" data-cat="landing">
+            <div class="mesh-hero" id="mesh-hero">
+                <canvas id="mesh-canvas"></canvas>
+                <div class="mesh-content">
+                    <div class="mesh-title-wrap">
+                        <h1 class="mesh-title">Чеки, которые невозможно подделать.</h1>
+                        <div class="mesh-title-crisp" aria-hidden="true">Чеки, которые невозможно подделать.</div>
+                    </div>
+                    <p class="mesh-sub">Объединённый стенд Valuon: 13 живых механик в стиле Apple, Apple Wallet и Stripe. Фильтруйте сверху по страницам или нажмите <span class="kbd">⌘K</span> для быстрого перехода.</p>
+                </div>
+                <div class="mesh-controls">
+                    <div class="mesh-seg">
+                        <button type="button" class="active" data-mesh-preset="stripe">Stripe Indigo</button>
+                        <button type="button" data-mesh-preset="titanium">Apple Titanium</button>
+                        <button type="button" data-mesh-preset="alert">Fraud Crimson</button>
+                    </div>
+                    <span class="mono" style="font-size:0.74rem; color:rgba(255,255,255,0.7)">index.html · ~2 КБ Canvas</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- 2. TRY TO FAKE IT -->
+        <section id="tamper" class="demo-sec" data-cat="landing verify">
+            <div class="sec-head">
+                <div>
+                    <h2>1. «Попробуй подделать чек» — живой тест Ed25519</h2>
+                    <p>Измените цену прямо внутри чека или нажмите кнопку — красная волна и рассыпавшийся хэш мгновенно поймают подделку.</p>
+                </div>
+                <span class="target-tag">index.html / verify.html</span>
+            </div>
+            <div class="stage two-col">
+                <div class="tamper-card" id="tamper-card">
+                    <div class="tamper-wave"></div>
+                    <div class="tamper-stamp">TAMPERED · INVALID</div>
+                    <div style="display:flex; justify-content:space-between; align-items:center;">
+                        <span class="tamper-badge" id="tamper-badge">Ed25519 · Подпись верна</span>
+                        <span class="mono" style="font-size:0.75rem; color:#94a3b8;">#RCP-10482</span>
+                    </div>
+                    <div style="margin-top:20px; display:flex; justify-content:space-between; align-items:center; gap:12px;">
+                        <div>
+                            <div style="font-weight:700; font-size:1.1rem;">MacBook Air M4</div>
+                            <div style="font-size:0.8rem; color:#94a3b8;">iFix Lab, London · 24 мес.</div>
+                        </div>
+                        <input type="text" class="tamper-editable" id="tamper-price" value="£1,099.00" aria-label="Цена чека">
+                    </div>
+                    <div class="tamper-hash-box mono">
+                        <div class="hash-row"><span style="color:#94a3b8">Ожидаемый хэш:</span><span style="color:#4ade80">k/337e9a8f…5W59A==</span></div>
+                        <div class="hash-row"><span style="color:#94a3b8">Текущий хэш:</span><span id="tamper-live-hash" style="color:#4ade80">k/337e9a8f…5W59A==</span></div>
+                    </div>
+                </div>
+                <div style="display:flex; flex-direction:column; gap:14px;">
+                    <h3 style="font-size:1.06rem;">Доказывает ценность за 2 секунды</h3>
+                    <p style="color:var(--muted); font-size:0.92rem;">Вместо объяснений словами пользователь сам пробует изменить сумму и видит, как криптография Ed25519 мгновенно ловит подделку.</p>
+                    <div style="display:flex; gap:10px; flex-wrap:wrap;">
+                        <button type="button" class="btn btn-danger" id="btn-fake-price">Подменить на £99.00</button>
+                        <button type="button" class="btn btn-primary" id="btn-restore-price">Вернуть оригинал</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 3. X-RAY CRYPTO LENS -->
+        <section id="xray" class="demo-sec" data-cat="landing b2b">
+            <div class="sec-head">
+                <div>
+                    <h2>2. Криптографический рентген чека (Apple X-Ray Lens)</h2>
+                    <p>Водите курсором по чеку — стеклянная линза просвечивает его до скрытого JSON-пэйлоада и публичного ключа магазина.</p>
+                </div>
+                <button type="button" class="btn" id="xray-auto-btn">Авто-скан линзой</button>
+            </div>
+            <div class="stage two-col">
+                <div class="xray-stage" id="xray-stage">
+                    <div class="xray-layer xray-surface">
+                        <div style="display:flex; justify-content:space-between;"><strong>iFix Lab, London</strong><span class="mono" style="font-size:0.78rem; color:#525866">#RCP-10482</span></div>
+                        <div style="display:flex; flex-direction:column; gap:7px; border-top:1px dashed rgba(15,23,42,0.16); border-bottom:1px dashed rgba(15,23,42,0.16); padding:12px 0; font-size:0.93rem;">
+                            <div style="display:flex; justify-content:space-between;"><span>iPhone 15 Pro Screen</span><strong class="tabular">£249.00</strong></div>
+                            <div style="display:flex; justify-content:space-between;"><span>Battery Replacement</span><strong class="tabular">£69.00</strong></div>
+                            <div style="display:flex; justify-content:space-between;"><span>Waterproof Seal</span><strong class="tabular">£20.00</strong></div>
+                        </div>
+                        <div style="display:flex; justify-content:space-between; align-items:baseline;">
+                            <span style="font-size:0.82rem; color:#525866;">Гарантия 180 дней</span>
+                            <strong class="tabular" style="font-size:1.3rem;">£338.00</strong>
+                        </div>
+                    </div>
+                    <div class="xray-layer xray-under" aria-hidden="true">
+<div class="xray-code">{
+  "alg": "Ed25519",
+  "store_pub": "ed25519:9a4f1c0b...e82d",
+  "receipt_id": "ea740878-f851-4a1c",
+  "imei_hash": "sha256:7d8a...31f0",
+  "gross_total": 338.00,
+  "lifecycle": "ACTIVE",
+  "region": "eu-central-1 (Frankfurt)",
+  "sig": "k/337e9a8f12c09b...5W59A=="
+}</div>
+                    </div>
+                    <div class="xray-ring"></div>
+                </div>
+                <div style="display:flex; flex-direction:column; gap:10px;">
+                    <h3 style="font-size:1.06rem;">Простой для покупателя, строгий внутри</h3>
+                    <p style="color:var(--muted); font-size:0.92rem;">Чистый CSS <code class="mono">clip-path: circle()</code> без Canvas/WebGL. Отлично ложится в Bento-карточку на лендинге или в начало документации.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- 4. PAPER -> DYNAMIC ISLAND -> TITANIUM PASS -->
+        <section id="morph" class="demo-sec" data-cat="landing">
+            <div class="sec-head">
+                <div>
+                    <h2>3. Термочек → Dynamic Island → Титановый Pass</h2>
+                    <p>Состарьте бумажный чек или оцифруйте его в Valuon с пружинной анимацией Dynamic Island.</p>
+                </div>
+                <span class="target-tag">index.html (#comparison)</span>
+            </div>
+            <div class="stage morph-stage">
+                <div class="island" id="island"><span class="island-dot"></span><span id="island-text">Valuon</span></div>
+                <div class="morph-receipt" id="morph-receipt">
+                    <div style="display:flex; justify-content:space-between; align-items:center;">
+                        <strong>TECHSTORE TALLINN</strong>
+                        <span class="mono" style="font-size:0.74rem;" id="morph-tag">THERMAL PAPER</span>
+                    </div>
+                    <div style="margin:16px 0; display:flex; flex-direction:column; gap:6px; font-size:0.88rem;">
+                        <div style="display:flex; justify-content:space-between;"><span>Sony WH-1000XM5</span><span class="tabular">€349.00</span></div>
+                        <div style="display:flex; justify-content:space-between; opacity:0.7; font-size:0.78rem;"><span>VAT 22%</span><span class="tabular">€62.93</span></div>
+                    </div>
+                    <div style="display:flex; justify-content:space-between; align-items:center; border-top:1px dashed currentColor; padding-top:11px;">
+                        <span style="font-size:0.78rem;" id="morph-foot">Хранить в сухом месте</span>
+                        <strong class="tabular" style="font-size:1.08rem;">€349.00</strong>
+                    </div>
+                </div>
+                <div style="display:flex; gap:10px; flex-wrap:wrap; justify-content:center;">
+                    <button type="button" class="btn" id="btn-fade-paper">Спустя 8 мес. (выцвел)</button>
+                    <button type="button" class="btn btn-primary" id="btn-morph-pass">Оцифровать в Valuon</button>
+                    <button type="button" class="btn" id="btn-morph-reset">Сбросить</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- 5. APPLE WALLET STACK -->
+        <section id="wallet" class="demo-sec" data-cat="dashboard">
+            <div class="sec-head">
+                <div>
+                    <h2>4. Apple Wallet Stack для личного кабинета</h2>
+                    <p>Кликните на любой чек в стопке — он пружинно выедет вверх, а остальные сложатся вниз.</p>
+                </div>
+                <span class="target-tag">dashboard.html</span>
+            </div>
+            <div class="stage two-col">
+                <div class="wallet-phone" id="wallet-phone">
+                    <div class="wallet-phone-top">
+                        <strong style="font-size:1rem;">Мои чеки</strong>
+                        <button type="button" class="wallet-done-btn" id="wallet-done-btn">Готово</button>
+                    </div>
+                    <div class="wallet-stack">
+                        <article class="wallet-pass pass-obsidian" style="--idx:0" data-pass="0">
+                            <div class="pass-head">
+                                <div style="display:flex; align-items:center; gap:10px;"><span class="pass-logo">iF</span><div><div style="font-weight:700; font-size:0.92rem;">MacBook Air M4</div><div style="font-size:0.74rem; opacity:0.72;">iFix Lab · Лондон</div></div></div>
+                                <span class="pass-days tabular">684 дн.</span>
+                            </div>
+                            <div class="pass-body">
+                                <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; font-size:0.82rem;">
+                                    <div><span style="opacity:0.6; font-size:0.68rem; display:block;">Чек</span><strong class="mono">#RCP-10482</strong></div>
+                                    <div><span style="opacity:0.6; font-size:0.68rem; display:block;">Сумма</span><strong class="tabular">€1,299</strong></div>
+                                </div>
+                                <span class="mono" style="font-size:0.7rem; background:rgba(255,255,255,0.16); padding:4px 7px; border-radius:7px;">Ed25519 OK</span>
+                            </div>
+                        </article>
+                        <article class="wallet-pass pass-cobalt" style="--idx:1" data-pass="1">
+                            <div class="pass-head">
+                                <div style="display:flex; align-items:center; gap:10px;"><span class="pass-logo">TS</span><div><div style="font-weight:700; font-size:0.92rem;">Sony WH-1000XM5</div><div style="font-size:0.74rem; opacity:0.72;">TechStore · Таллин</div></div></div>
+                                <span class="pass-days tabular">214 дн.</span>
+                            </div>
+                            <div class="pass-body">
+                                <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; font-size:0.82rem;">
+                                    <div><span style="opacity:0.6; font-size:0.68rem; display:block;">Чек</span><strong class="mono">#RCP-10319</strong></div>
+                                    <div><span style="opacity:0.6; font-size:0.68rem; display:block;">Сумма</span><strong class="tabular">€349</strong></div>
+                                </div>
+                                <span class="mono" style="font-size:0.7rem; background:rgba(255,255,255,0.16); padding:4px 7px; border-radius:7px;">Ed25519 OK</span>
+                            </div>
+                        </article>
+                        <article class="wallet-pass pass-emerald" style="--idx:2" data-pass="2">
+                            <div class="pass-head">
+                                <div style="display:flex; align-items:center; gap:10px;"><span class="pass-logo">NT</span><div><div style="font-weight:700; font-size:0.92rem;">Dyson V15 Detect</div><div style="font-size:0.74rem; opacity:0.72;">NordTech · Берлин</div></div></div>
+                                <span class="pass-days tabular">412 дн.</span>
+                            </div>
+                            <div class="pass-body">
+                                <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; font-size:0.82rem;">
+                                    <div><span style="opacity:0.6; font-size:0.68rem; display:block;">Чек</span><strong class="mono">#RCP-09874</strong></div>
+                                    <div><span style="opacity:0.6; font-size:0.68rem; display:block;">Сумма</span><strong class="tabular">€699</strong></div>
+                                </div>
+                                <span class="mono" style="font-size:0.7rem; background:rgba(255,255,255,0.16); padding:4px 7px; border-radius:7px;">Ed25519 OK</span>
+                            </div>
+                        </article>
+                        <article class="wallet-pass pass-amber" style="--idx:3" data-pass="3">
+                            <div class="pass-head">
+                                <div style="display:flex; align-items:center; gap:10px;"><span class="pass-logo">AR</span><div><div style="font-weight:700; font-size:0.92rem;">Экран iPhone 15 Pro</div><div style="font-size:0.74rem; opacity:0.72;">Apple Repair Lab</div></div></div>
+                                <span class="pass-days tabular">28 дн.</span>
+                            </div>
+                            <div class="pass-body">
+                                <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; font-size:0.82rem;">
+                                    <div><span style="opacity:0.6; font-size:0.68rem; display:block;">Чек</span><strong class="mono">#RCP-09412</strong></div>
+                                    <div><span style="opacity:0.6; font-size:0.68rem; display:block;">Сумма</span><strong class="tabular">€249</strong></div>
+                                </div>
+                                <span class="mono" style="font-size:0.7rem; background:rgba(255,255,255,0.16); padding:4px 7px; border-radius:7px;">Истекает скоро</span>
+                            </div>
+                        </article>
+                    </div>
+                </div>
+                <div style="display:flex; flex-direction:column; gap:14px;">
+                    <h3 style="font-size:1.06rem;">Третий режим вида рядом с «Cards» и «List»</h3>
+                    <p style="color:var(--muted); font-size:0.92rem;">Идеально для мобильного PWA и Telegram Mini App — сразу видно цвет магазина, товар и остаток гарантии.</p>
+                    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                        <button type="button" class="btn" data-open-pass="0">Открыть MacBook</button>
+                        <button type="button" class="btn" data-open-pass="3">Открыть истекающую</button>
+                        <button type="button" class="btn" id="wallet-reset-btn">Сложить</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 6. HOLOGRAPHIC 3D PASS -->
+        <section id="hologram" class="demo-sec" data-cat="verify">
+            <div class="sec-head">
+                <div>
+                    <h2>5. Голографический блик + пружинный 3D-паспорт</h2>
+                    <p>Поводите курсором по карте для титанового перелива и нажмите «Ed25519 Passport» для 3D-переворота.</p>
+                </div>
+                <div class="segmented">
+                    <button type="button" class="seg-btn active" data-holo-status="active">Активный</button>
+                    <button type="button" class="seg-btn" data-holo-status="refunded">Возвращён</button>
+                </div>
+            </div>
+            <div class="stage two-col">
+                <div class="holo-perspective">
+                    <div class="holo-flip-inner" id="holo-flip-inner">
+                        <div class="holo-face holo-front" id="holo-front">
+                            <div class="holo-sheen"></div>
+                            <div style="display:flex; justify-content:space-between; align-items:center; position:relative; z-index:1;">
+                                <span class="tamper-badge" id="holo-status-badge">Подлинный · Активен</span>
+                                <button type="button" class="holo-flip-btn" data-flip-toggle>Ed25519 Passport</button>
+                            </div>
+                            <div style="position:relative; z-index:1;">
+                                <div style="font-size:1.28rem; font-weight:700;">MacBook Air M4 15"</div>
+                                <div style="font-size:0.83rem; color:rgba(248,250,252,0.65);">iFix Lab, London · 24 мес.</div>
+                            </div>
+                            <div style="display:flex; justify-content:space-between; align-items:flex-end; border-top:1px solid rgba(255,255,255,0.1); padding-top:14px; position:relative; z-index:1;">
+                                <strong class="tabular" style="font-size:1.4rem;">£1,099.00</strong>
+                                <span class="mono" style="font-size:0.78rem; color:rgba(248,250,252,0.7);">#RCP-10482</span>
+                            </div>
+                        </div>
+                        <div class="holo-face holo-back">
+                            <div class="holo-sheen"></div>
+                            <div style="display:flex; justify-content:space-between; align-items:center; position:relative; z-index:1;">
+                                <strong style="font-size:0.88rem;">Криптографический паспорт</strong>
+                                <button type="button" class="holo-flip-btn" data-flip-toggle>Назад</button>
+                            </div>
+                            <div style="display:flex; flex-direction:column; gap:8px; font-size:0.78rem; position:relative; z-index:1;">
+                                <div class="hash-row"><span style="color:#94a3b8;">Алгоритм</span><span class="mono">Ed25519</span></div>
+                                <div class="hash-row"><span style="color:#94a3b8;">Подпись</span><span class="mono">k/337e9a…5W59A==</span></div>
+                                <div class="hash-row"><span style="color:#94a3b8;">Регион</span><span class="mono">EU-Central (Frankfurt)</span></div>
+                                <div class="hash-row"><span style="color:#94a3b8;">Аудит-лог</span><span>Неизменяемый</span></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div style="display:flex; flex-direction:column; gap:14px;">
+                    <h3 style="font-size:1.06rem;">Защитная голограмма для verify.html</h3>
+                    <p style="color:var(--muted); font-size:0.92rem;">Реакция блика на курсор (и на гироскоп в мобильном браузере) визуально отделяет живую страницу проверки от скриншота.</p>
+                    <div><button type="button" class="btn btn-primary" data-flip-toggle>Перевернуть карту</button></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 7. NEW: APPLE WARRANTY RING + 30-DAY ALERT -->
+        <section id="warranty-ring" class="demo-sec" data-cat="dashboard">
+            <div class="sec-head">
+                <div>
+                    <h2>6. Умное кольцо гарантии + 30-дневный алерт (Apple Rings)</h2>
+                    <p>Переключайте «машину времени» — кольцо плавно меняет цвет, счётчик пересчитывает дни, а за 30 дней всплывает кнопка календаря.</p>
+                </div>
+                <span class="target-tag">Новое · dashboard.html</span>
+            </div>
+            <div class="stage ring-grid">
+                <div class="ring-wrap">
+                    <svg class="ring-svg" viewBox="0 0 200 200">
+                        <circle class="ring-bg" cx="100" cy="100" r="86" />
+                        <circle class="ring-fg" id="warranty-ring-fg" cx="100" cy="100" r="86" />
+                    </svg>
+                    <div class="ring-center">
+                        <div class="ring-days tabular" id="ring-days">684</div>
+                        <div class="ring-sub" id="ring-sub">дней осталось</div>
+                    </div>
+                </div>
+                <div style="display:flex; flex-direction:column; gap:12px;">
+                    <div class="segmented" style="align-self:flex-start;">
+                        <button type="button" class="seg-btn active" data-ring-state="fresh">Сегодня (94%)</button>
+                        <button type="button" class="seg-btn" data-ring-state="mid">Через 1 год (50%)</button>
+                        <button type="button" class="seg-btn" data-ring-state="warn">За 28 дней (4%)</button>
+                        <button type="button" class="seg-btn" data-ring-state="expired">Истекла (0%)</button>
+                    </div>
+                    <p style="color:var(--muted); font-size:0.9rem;">Вместо сухого текста «24 мес.» пользователь с первого взгляда считывает здоровье гарантии, как кольца активности в Apple Watch.</p>
+                    <div class="cal-alert-box" id="cal-alert-box">
+                        <div style="font-size:0.86rem; font-weight:600;">Гарантия на MacBook Air истекает через 28 дней</div>
+                        <button type="button" class="btn btn-primary" id="ring-cal-btn" style="height:34px; font-size:0.78rem;">Добавить в календарь</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 8. NEW: PRIVACY SHARE SHEET + APPLE WALLET PASS -->
+        <section id="privacy-share" class="demo-sec" data-cat="verify dashboard">
+            <div class="sec-head">
+                <div>
+                    <h2>7. Приватный QR-шаринг + Add to Apple Wallet</h2>
+                    <p>Включите тумблер приватности — личные данные (email, телефон) мгновенно скрываются на публичном чеке для перепродажи на Avito / eBay.</p>
+                </div>
+                <span class="target-tag">Новое · verify.html / dashboard.html</span>
+            </div>
+            <div class="stage two-col">
+                <div class="privacy-preview">
+                    <div style="display:flex; justify-content:space-between; align-items:center;">
+                        <strong>Публичный чек #RCP-10482</strong>
+                        <span class="mono" style="font-size:0.72rem; color:var(--ok);">GDPR Safe</span>
+                    </div>
+                    <div class="privacy-row"><span style="color:var(--muted);">Товар</span><span class="privacy-val">MacBook Air M4 · £1,099</span></div>
+                    <div class="privacy-row"><span style="color:var(--muted);">Email покупателя</span><span class="privacy-val mono" id="priv-email">ilya@example.com</span></div>
+                    <div class="privacy-row"><span style="color:var(--muted);">Телефон</span><span class="privacy-val mono" id="priv-phone">+372 555 12345</span></div>
+                    <div class="privacy-row"><span style="color:var(--muted);">Подпись Ed25519</span><span class="privacy-val mono" style="color:var(--ok);">k/337e…5W59A==</span></div>
+                </div>
+                <div style="display:flex; flex-direction:column; gap:14px;">
+                    <div class="switch-row">
+                        <div>
+                            <div style="font-weight:600; font-size:0.9rem;">Скрыть email и телефон на публичном QR</div>
+                            <div style="font-size:0.8rem; color:var(--muted);">Покупатель с рук видит только товар, дату и статус возврата</div>
+                        </div>
+                        <button type="button" class="ios-switch is-on" id="privacy-switch" role="switch" aria-checked="true" aria-label="Скрыть личные данные"></button>
+                    </div>
+                    <div style="display:flex; gap:10px; flex-wrap:wrap;">
+                        <button type="button" class="btn btn-primary" id="wallet-add-btn">Add to Apple Wallet (.pkpass)</button>
+                        <button type="button" class="btn" id="copy-public-link">Скопировать публичную ссылку</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 9. NEW: 15-SECOND POS CASHIER (HOLD TO SIGN) -->
+        <section id="pos-cashier" class="demo-sec" data-cat="b2b">
+            <div class="sec-head">
+                <div>
+                    <h2>8. Касса за 15 секунд + Hold-to-Sign Ed25519</h2>
+                    <p>Кликните на услуги для добавления в чек, затем **удерживайте** кнопку «Удерживайте для подписи» (механика Apple Pay / Revolut).</p>
+                </div>
+                <span class="target-tag">Новое · business.html / repair-shops.html</span>
+            </div>
+            <div class="stage pos-grid">
+                <div style="display:flex; flex-direction:column; gap:14px;">
+                    <div style="font-size:0.86rem; font-weight:600; color:var(--muted);">Быстрые позиции (1 тап):</div>
+                    <div class="pos-chips">
+                        <button type="button" class="pos-chip" data-pos-add="iPhone 15 Pro Screen" data-pos-price="249">+ Экран iPhone 15 Pro · £249</button>
+                        <button type="button" class="pos-chip" data-pos-add="Battery Replacement" data-pos-price="69">+ Замена батареи · £69</button>
+                        <button type="button" class="pos-chip" data-pos-add="Waterproof Seal" data-pos-price="20">+ Влагозащита · £20</button>
+                        <button type="button" class="pos-chip" data-pos-add="Diagnostics" data-pos-price="35">+ Диагностика · £35</button>
+                    </div>
+                    <div id="pos-items-list" style="display:flex; flex-direction:column; gap:8px; margin-top:4px;"></div>
+                </div>
+                <div class="pos-summary">
+                    <div style="display:flex; justify-content:space-between; font-size:0.84rem; color:var(--muted);"><span>НДС (20% вкл.)</span><span class="tabular" id="pos-vat">£41.50</span></div>
+                    <div style="display:flex; justify-content:space-between; align-items:baseline;"><strong>Итого к выдаче</strong><strong class="tabular" style="font-size:1.35rem;" id="pos-total">£249.00</strong></div>
+                    <button type="button" class="hold-btn" id="hold-sign-btn">
+                        <span class="hold-fill"></span>
+                        <span class="hold-label" id="hold-sign-label">Удерживайте для подписи Ed25519</span>
+                    </button>
+                    <div class="mono" id="pos-signed-msg" style="font-size:0.74rem; color:var(--ok); min-height:18px;"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 10. 180ms REFUND CASCADE -->
+        <section id="cascade" class="demo-sec" data-cat="landing b2b">
+            <div class="sec-head">
+                <div>
+                    <h2>9. Каскадная синхронизация возврата за 180 мс</h2>
+                    <p>Один клик на кассе мгновенно аннулирует чек в аккаунте покупателя и на публичном QR.</p>
+                </div>
+                <div style="display:flex; gap:8px;">
+                    <button type="button" class="btn btn-danger" id="btn-trigger-refund">Оформить возврат</button>
+                    <button type="button" class="btn" id="btn-reset-refund">Сбросить</button>
+                </div>
+            </div>
+            <div class="stage cascade-grid">
+                <div class="device-card" id="dev-pos">
+                    <div style="display:flex; justify-content:space-between; font-size:0.75rem; color:var(--muted);"><span>1. Касса (POS)</span><span class="mono" id="lat-pos">0 ms</span></div>
+                    <strong>iFix Lab · Реестр #2</strong>
+                    <div class="device-status" id="st-pos">ACTIVE · £1,099</div>
+                    <div class="mono" style="font-size:0.72rem; color:var(--muted);" id="log-pos">Ожидание события…</div>
+                </div>
+                <div class="device-card" id="dev-vault">
+                    <div style="display:flex; justify-content:space-between; font-size:0.75rem; color:var(--muted);"><span>2. Кошелёк покупателя</span><span class="mono" id="lat-vault">—</span></div>
+                    <strong>Valuon Wallet · Telegram</strong>
+                    <div class="device-status" id="st-vault">WARRANTY ACTIVE</div>
+                    <div class="mono" style="font-size:0.72rem; color:var(--muted);" id="log-vault">Гарантия 24 мес. активна</div>
+                </div>
+                <div class="device-card" id="dev-qr">
+                    <div style="display:flex; justify-content:space-between; font-size:0.75rem; color:var(--muted);"><span>3. Публичный QR</span><span class="mono" id="lat-qr">—</span></div>
+                    <strong>valuon.online/r/tcZw8q</strong>
+                    <div class="device-status" id="st-qr">VERIFIED · VALID</div>
+                    <div class="mono" style="font-size:0.72rem; color:var(--muted);" id="log-qr">Покупатель видит подлинный чек</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 11. SCROLL SCRUBBER + MOTION TOKENS -->
+        <section id="scroll-lab" class="demo-sec" data-cat="landing">
+            <div class="sec-head">
+                <div>
+                    <h2>10. Scroll-Driven Storytelling + Motion Tokens</h2>
+                    <p>Подвигайте ползунок скролла для привязки этапов и сравните кривые `ease` vs `--ease-apple` vs `--ease-spring`.</p>
+                </div>
+                <span class="target-tag">index.html / css/style.css</span>
+            </div>
+            <div class="stage">
+                <div class="scrub-layout">
+                    <div>
+                        <div class="scrub-step is-active" data-step="0">
+                            <div style="display:flex; justify-content:space-between; font-weight:700; font-size:0.9rem;"><span>1. Чек выписан</span><span class="mono" style="font-size:0.74rem; color:var(--muted);">0–33%</span></div>
+                            <div class="scrub-bar-track"><div class="scrub-bar-fill"></div></div>
+                        </div>
+                        <div class="scrub-step" data-step="1">
+                            <div style="display:flex; justify-content:space-between; font-weight:700; font-size:0.9rem;"><span>2. Подпись Ed25519</span><span class="mono" style="font-size:0.74rem; color:var(--muted);">33–66%</span></div>
+                            <div class="scrub-bar-track"><div class="scrub-bar-fill"></div></div>
+                        </div>
+                        <div class="scrub-step" data-step="2">
+                            <div style="display:flex; justify-content:space-between; font-weight:700; font-size:0.9rem;"><span>3. Доставлен покупателю</span><span class="mono" style="font-size:0.74rem; color:var(--muted);">66–100%</span></div>
+                            <div class="scrub-bar-track"><div class="scrub-bar-fill"></div></div>
+                        </div>
+                    </div>
+                    <div class="scrub-stage">
+                        <div style="display:flex; justify-content:space-between; font-size:0.78rem; color:#94a3b8;"><span id="scrub-stage-label">Этап 1</span><span class="mono" id="scrub-pct">12%</span></div>
+                        <div id="scrub-visual-card" style="background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.12); border-radius:14px; padding:16px;">
+                            <div class="mono" style="font-size:0.74rem; color:#94a3b8;" id="scrub-card-meta">POST /api/v1/receipts</div>
+                            <div style="font-size:1.1rem; font-weight:700; margin-top:4px;" id="scrub-card-title">iPhone 15 Pro Screen · £249</div>
+                            <div class="mono" style="font-size:0.78rem; margin-top:8px;" id="scrub-card-status">Принят сервером…</div>
+                        </div>
+                        <input type="range" min="0" max="100" value="12" id="scrub-slider" style="width:100%; accent-color:var(--primary);" aria-label="Симуляция скролла">
+                    </div>
+                </div>
+
+                <div class="motion-lab" id="motion-lab" style="margin-top:22px; padding-top:18px; border-top:1px solid var(--border); display:flex; flex-direction:column; gap:10px;">
+                    <div style="display:flex; justify-content:space-between; align-items:center;">
+                        <strong style="font-size:0.9rem;">Сравнение Motion Tokens</strong>
+                        <button type="button" class="btn" id="motion-play-btn">Запустить</button>
+                    </div>
+                    <div class="motion-row"><span class="mono" style="font-size:0.76rem; color:var(--muted);">ease</span><div class="motion-track"><div class="motion-puck puck-ease"></div></div></div>
+                    <div class="motion-row"><span class="mono" style="font-size:0.76rem; color:var(--primary);">--ease-apple</span><div class="motion-track"><div class="motion-puck puck-apple"></div></div></div>
+                    <div class="motion-row"><span class="mono" style="font-size:0.76rem; color:var(--ok);">--ease-spring</span><div class="motion-track"><div class="motion-puck puck-spring"></div></div></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 12. STRIPE DOCS SPLIT + SANDBOX -->
+        <section id="stripe-docs" class="demo-sec" data-cat="b2b">
+            <div class="sec-head">
+                <div>
+                    <h2>11. Stripe Docs: параметр ↔ JSON + Run in Sandbox</h2>
+                    <p>Наведите на поле слева или раскройте `items[]` — подсветится нужная строка JSON. Нажмите Run in Sandbox для тестового ответа.</p>
+                </div>
+                <span class="target-tag">docs.html</span>
+            </div>
+            <div class="stage stripe-split">
+                <div class="param-list">
+                    <div class="param-item" data-hl="order"><div class="mono" style="font-weight:600; font-size:0.84rem;">external_order_id <span style="color:var(--warn); font-size:0.72rem;">required</span></div><div style="font-size:0.82rem; color:var(--muted); margin-top:3px;">ID заказа в CMS / кассе для поиска и возвратов.</div></div>
+                    <div class="param-item" data-hl="email"><div class="mono" style="font-weight:600; font-size:0.84rem;">customer_email <span style="color:var(--muted); font-size:0.72rem;">optional</span></div><div style="font-size:0.82rem; color:var(--muted); margin-top:3px;">Автопривязка чека к аккаунту покупателя.</div></div>
+                    <div class="param-item" data-hl="items">
+                        <div class="mono" style="font-weight:600; font-size:0.84rem;">items[] <span style="color:var(--warn); font-size:0.72rem;">required</span></div>
+                        <div style="font-size:0.82rem; color:var(--muted); margin-top:3px;">Список позиций с НДС и гарантией.</div>
+                        <button type="button" class="btn" id="toggle-items-children" style="height:28px; font-size:0.74rem; padding:0 10px; margin-top:8px;">+ Показать поля items[]</button>
+                        <div class="param-children" id="items-children">
+                            <div class="param-item" data-hl="item_name"><span class="mono" style="font-size:0.8rem; font-weight:600;">item_name</span> <span style="font-size:0.75rem; color:var(--muted);">string</span></div>
+                            <div class="param-item" data-hl="unit_price"><span class="mono" style="font-size:0.8rem; font-weight:600;">unit_price</span> <span style="font-size:0.75rem; color:var(--muted);">number</span></div>
+                            <div class="param-item" data-hl="warranty_months"><span class="mono" style="font-size:0.8rem; font-weight:600;">warranty_months</span> <span style="font-size:0.75rem; color:var(--muted);">integer</span></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="code-shell">
+                    <div class="code-head">
+                        <span class="mono"><strong style="color:#93c5fd;">POST</strong> /api/v1/receipts</span>
+                        <button type="button" class="btn btn-primary" id="run-sandbox-btn" style="height:28px; font-size:0.74rem; padding:0 10px;">Run in Sandbox</button>
+                    </div>
+                    <div class="code-body">
+<span class="code-line"><span class="tok-p">{</span></span>
+<span class="code-line" data-line="order">  <span class="tok-k">"external_order_id"</span><span class="tok-p">:</span> <span class="tok-s">"ORDER-10042"</span><span class="tok-p">,</span></span>
+<span class="code-line" data-line="email">  <span class="tok-k">"customer_email"</span><span class="tok-p">:</span> <span class="tok-s">"buyer@example.com"</span><span class="tok-p">,</span></span>
+<span class="code-line" data-line="items">  <span class="tok-k">"items"</span><span class="tok-p">: [{</span></span>
+<span class="code-line" data-line="item_name">    <span class="tok-k">"item_name"</span><span class="tok-p">:</span> <span class="tok-s">"Wireless Headphones"</span><span class="tok-p">,</span></span>
+<span class="code-line" data-line="unit_price">    <span class="tok-k">"unit_price"</span><span class="tok-p">:</span> <span class="tok-n">120.00</span><span class="tok-p">,</span></span>
+<span class="code-line" data-line="warranty_months">    <span class="tok-k">"warranty_months"</span><span class="tok-p">:</span> <span class="tok-n">24</span></span>
+<span class="code-line" data-line="items">  <span class="tok-p">}]</span></span>
+<span class="code-line"><span class="tok-p">}</span></span>
+                    </div>
+                    <div style="padding:8px 14px; border-top:1px solid var(--code-border); font-size:0.74rem; color:#94a3b8;" class="mono" id="sandbox-meta">Готов к тестовому запросу</div>
+                    <div class="sandbox-response" id="sandbox-response"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 13. NEW: STRIPE CLI WEBHOOK LIVE TAIL + B2B SVG PIPELINE -->
+        <section id="webhooks-pipeline" class="demo-sec" data-cat="b2b landing">
+            <div class="sec-head">
+                <div>
+                    <h2>12–13. Stripe CLI Webhook Live Tail + B2B SVG-пайплайн</h2>
+                    <p>Отправляйте тестовые вебхуки в живой лог и переключайте сценарий SVG-схемы потоков.</p>
+                </div>
+                <span class="target-tag">Новое · business.html / docs.html</span>
+            </div>
+            <div class="stage">
+                <div class="cli-terminal">
+                    <div class="cli-head">
+                        <span>$ valuon listen --forward-to localhost:3000/webhooks</span>
+                        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                            <button type="button" class="btn" data-wh-emit="receipt.issued" style="height:26px; font-size:0.72rem; padding:0 9px;">+ receipt.issued</button>
+                            <button type="button" class="btn btn-danger" data-wh-emit="receipt.refunded" style="height:26px; font-size:0.72rem; padding:0 9px;">+ receipt.refunded</button>
+                            <button type="button" class="btn" data-wh-emit="warranty.expiring_30d" style="height:26px; font-size:0.72rem; padding:0 9px;">+ warranty.expiring</button>
+                        </div>
+                    </div>
+                    <div class="cli-log" id="cli-log">
+                        <div class="cli-row"><span style="color:#4ade80;">200 OK</span><span style="color:#93c5fd;">receipt.issued</span><span style="color:#64748b;">evt_10482 · HMAC verified · 42 ms</span></div>
+                    </div>
+                </div>
+
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-top:20px; flex-wrap:wrap; gap:10px;">
+                    <strong style="font-size:0.94rem;">SVG-пайплайн инфраструктуры</strong>
+                    <div class="segmented">
+                        <button type="button" class="seg-btn active" data-pipe-mode="issue">Выдача чека</button>
+                        <button type="button" class="seg-btn" data-pipe-mode="refund">Возврат / Отмена</button>
+                    </div>
+                </div>
+                <div class="pipeline-wrap" id="pipeline-wrap">
+                    <svg class="pipeline-svg" viewBox="0 0 860 220" role="img" aria-label="Схема потока данных Valuon">
+                        <path class="pipe-track" d="M 190 42 C 275 42, 275 110, 345 110" />
+                        <path class="pipe-track" d="M 190 110 L 345 110" />
+                        <path class="pipe-track" d="M 190 178 C 275 178, 275 110, 345 110" />
+                        <path class="pipe-pulse" d="M 190 42 C 275 42, 275 110, 345 110" />
+                        <path class="pipe-pulse" d="M 190 110 L 345 110" style="animation-delay:0.35s" />
+                        <path class="pipe-pulse" d="M 190 178 C 275 178, 275 110, 345 110" style="animation-delay:0.7s" />
+                        <path class="pipe-track" d="M 515 110 C 585 110, 585 42, 670 42" />
+                        <path class="pipe-track" d="M 515 110 L 670 110" />
+                        <path class="pipe-track" d="M 515 110 C 585 110, 585 178, 670 178" />
+                        <path class="pipe-pulse is-out" d="M 515 110 C 585 110, 585 42, 670 42" />
+                        <path class="pipe-pulse is-out" d="M 515 110 L 670 110" style="animation-delay:0.9s" />
+                        <path class="pipe-pulse is-out" d="M 515 110 C 585 110, 585 178, 670 178" style="animation-delay:1.25s" />
+                        <g transform="translate(20, 19)"><rect width="170" height="46" rx="11" fill="#151923" stroke="rgba(255,255,255,0.12)"/><text x="16" y="28" fill="#f8fafc" font-size="13" font-weight="600" font-family="-apple-system, sans-serif">Shopify Webhooks</text></g>
+                        <g transform="translate(20, 87)"><rect width="170" height="46" rx="11" fill="#151923" stroke="rgba(255,255,255,0.12)"/><text x="16" y="28" fill="#f8fafc" font-size="13" font-weight="600" font-family="-apple-system, sans-serif">WooCommerce</text></g>
+                        <g transform="translate(20, 155)"><rect width="170" height="46" rx="11" fill="#151923" stroke="rgba(255,255,255,0.12)"/><text x="16" y="28" fill="#f8fafc" font-size="13" font-weight="600" font-family="-apple-system, sans-serif">POS &amp; REST API</text></g>
+                        <g transform="translate(345, 71)"><rect width="170" height="78" rx="16" fill="#141b2d" stroke="#5e8bff" stroke-width="1.5" id="pipe-hub-rect"/><text x="85" y="34" text-anchor="middle" fill="#ffffff" font-size="14" font-weight="700" font-family="-apple-system, sans-serif">Valuon Ed25519</text><text x="85" y="54" text-anchor="middle" fill="#93c5fd" font-size="11.5" font-family="ui-monospace, monospace" id="pipe-hub-sub">Sign &amp; Ledger</text></g>
+                        <g transform="translate(670, 19)"><rect width="170" height="46" rx="11" fill="#151923" stroke="rgba(255,255,255,0.12)"/><text x="16" y="28" fill="#f8fafc" font-size="13" font-weight="600" font-family="-apple-system, sans-serif">Buyer Vault</text></g>
+                        <g transform="translate(670, 87)"><rect width="170" height="46" rx="11" fill="#151923" stroke="rgba(255,255,255,0.12)"/><text x="16" y="28" fill="#f8fafc" font-size="13" font-weight="600" font-family="-apple-system, sans-serif" id="pipe-out-mid">Live QR Verify</text></g>
+                        <g transform="translate(670, 155)"><rect width="170" height="46" rx="11" fill="#151923" stroke="rgba(255,255,255,0.12)"/><text x="16" y="28" fill="#f8fafc" font-size="13" font-weight="600" font-family="-apple-system, sans-serif">Warranty Alerts</text></g>
+                    </svg>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- CMD+K MODAL -->
+    <div class="cmd-backdrop" id="cmd-backdrop" role="dialog" aria-modal="true" aria-label="Поиск по стенду">
+        <div class="cmd-modal">
+            <div class="cmd-input-row">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                <input type="text" class="cmd-input" id="cmd-input" placeholder="Найти демо, компонент или параметр…" autocomplete="off">
+                <span class="kbd">ESC</span>
+            </div>
+            <div class="cmd-results" id="cmd-results"></div>
+        </div>
+    </div>
+
+    <script>
+        (function () {
+            'use strict';
+
+            // Theme Toggle
+            let isDark = true;
+            document.getElementById('theme-btn').addEventListener('click', () => {
+                isDark = !isDark;
+                document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
+            });
+
+            // Category Filter
+            const sections = Array.from(document.querySelectorAll('.demo-sec'));
+            document.querySelectorAll('.filter-pill').forEach((pill) => {
+                pill.addEventListener('click', () => {
+                    document.querySelectorAll('.filter-pill').forEach((p) => p.classList.remove('active'));
+                    pill.classList.add('active');
+                    const f = pill.dataset.filter;
+                    sections.forEach((sec) => {
+                        const cats = (sec.dataset.cat || '').split(' ');
+                        sec.classList.toggle('is-hidden', f !== 'all' && !cats.includes(f));
+                    });
+                });
+            });
+
+            // 1. Living Mesh Canvas
+            const canvas = document.getElementById('mesh-canvas');
+            const ctx = canvas.getContext('2d');
+            const hero = document.getElementById('mesh-hero');
+            const PRESETS = {
+                stripe: ['#0b1026', '#2563eb', '#4f46e5', '#06b6d4', '#10b981'],
+                titanium: ['#0b0d12', '#334155', '#64748b', '#94a3b8', '#2563eb'],
+                alert: ['#14080d', '#991b1b', '#dc2626', '#f59e0b', '#4c1d95']
+            };
+            let currentColors = PRESETS.stripe;
+            let mouse = { x: 0.5, y: 0.5, tx: 0.5, ty: 0.5 };
+            let t = 0;
+
+            function resizeCanvas() {
+                const r = hero.getBoundingClientRect();
+                canvas.width = Math.max(1, Math.floor(r.width / 2));
+                canvas.height = Math.max(1, Math.floor(r.height / 2));
+            }
+            resizeCanvas();
+            window.addEventListener('resize', resizeCanvas);
+            hero.addEventListener('pointermove', (e) => {
+                const r = hero.getBoundingClientRect();
+                mouse.tx = (e.clientX - r.left) / r.width;
+                mouse.ty = (e.clientY - r.top) / r.height;
+            });
+            document.querySelectorAll('[data-mesh-preset]').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    document.querySelectorAll('[data-mesh-preset]').forEach((b) => b.classList.remove('active'));
+                    btn.classList.add('active');
+                    currentColors = PRESETS[btn.dataset.meshPreset];
+                });
+            });
+            function drawMesh() {
+                t += 0.008;
+                mouse.x += (mouse.tx - mouse.x) * 0.06;
+                mouse.y += (mouse.ty - mouse.y) * 0.06;
+                const w = canvas.width, h = canvas.height;
+                ctx.fillStyle = currentColors[0];
+                ctx.fillRect(0, 0, w, h);
+                const blobs = [
+                    { cx: 0.25 + Math.sin(t) * 0.18 + (mouse.x - 0.5) * 0.16, cy: 0.3 + Math.cos(t * 0.8) * 0.2 + (mouse.y - 0.5) * 0.16, r: 0.65, c: currentColors[1] },
+                    { cx: 0.72 + Math.cos(t * 0.9) * 0.16 - (mouse.x - 0.5) * 0.12, cy: 0.35 + Math.sin(t * 1.1) * 0.2, r: 0.62, c: currentColors[2] },
+                    { cx: 0.48 + Math.sin(t * 1.2 + 2) * 0.22, cy: 0.78 + Math.cos(t * 0.7) * 0.18, r: 0.58, c: currentColors[3] },
+                    { cx: mouse.x, cy: mouse.y, r: 0.45, c: currentColors[4] }
+                ];
+                ctx.globalCompositeOperation = 'screen';
+                blobs.forEach((b) => {
+                    const grad = ctx.createRadialGradient(b.cx * w, b.cy * h, 0, b.cx * w, b.cy * h, b.r * Math.max(w, h));
+                    grad.addColorStop(0, b.c);
+                    grad.addColorStop(1, 'rgba(0,0,0,0)');
+                    ctx.fillStyle = grad;
+                    ctx.fillRect(0, 0, w, h);
+                });
+                ctx.globalCompositeOperation = 'source-over';
+                requestAnimationFrame(drawMesh);
+            }
+            drawMesh();
+
+            // 2. Try to Fake It
+            const ORIG_PRICE = '£1,099.00';
+            const tamperCard = document.getElementById('tamper-card');
+            const tamperPrice = document.getElementById('tamper-price');
+            const tamperBadge = document.getElementById('tamper-badge');
+            const tamperLiveHash = document.getElementById('tamper-live-hash');
+            function pseudoHash(s) {
+                let h = 2166136261;
+                for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+                return `x/${(h >>> 0).toString(16).padStart(8, '0')}…ERR==`;
+            }
+            function evalTamper() {
+                const v = tamperPrice.value.trim();
+                const bad = v !== ORIG_PRICE;
+                tamperCard.classList.remove('is-wave');
+                void tamperCard.offsetWidth;
+                tamperCard.classList.toggle('is-tampered', bad);
+                if (bad) {
+                    tamperCard.classList.add('is-wave');
+                    tamperBadge.textContent = 'Ed25519 · Подпись нарушена';
+                    tamperLiveHash.textContent = pseudoHash(v);
+                    tamperLiveHash.style.color = '#f87171';
+                } else {
+                    tamperBadge.textContent = 'Ed25519 · Подпись верна';
+                    tamperLiveHash.textContent = 'k/337e9a8f…5W59A==';
+                    tamperLiveHash.style.color = '#4ade80';
+                }
+            }
+            tamperPrice.addEventListener('input', evalTamper);
+            document.getElementById('btn-fake-price').addEventListener('click', () => { tamperPrice.value = '£99.00'; evalTamper(); });
+            document.getElementById('btn-restore-price').addEventListener('click', () => { tamperPrice.value = ORIG_PRICE; evalTamper(); });
+
+            // 3. X-Ray Lens
+            const xrayStage = document.getElementById('xray-stage');
+            let autoScanRaf = 0;
+            const setLens = (x, y) => { xrayStage.style.setProperty('--lx', `${x}px`); xrayStage.style.setProperty('--ly', `${y}px`); };
+            xrayStage.addEventListener('pointerenter', () => { if (autoScanRaf) { cancelAnimationFrame(autoScanRaf); autoScanRaf = 0; } xrayStage.classList.add('is-active'); });
+            xrayStage.addEventListener('pointermove', (e) => { const r = xrayStage.getBoundingClientRect(); setLens(e.clientX - r.left, e.clientY - r.top); });
+            xrayStage.addEventListener('pointerleave', () => xrayStage.classList.remove('is-active'));
+            document.getElementById('xray-auto-btn').addEventListener('click', () => {
+                if (autoScanRaf) cancelAnimationFrame(autoScanRaf);
+                xrayStage.classList.add('is-active');
+                const r = xrayStage.getBoundingClientRect();
+                const start = performance.now();
+                const step = (now) => {
+                    const p = Math.min(1, (now - start) / 1900);
+                    setLens(r.width * (0.14 + 0.72 * p), r.height * (0.5 + Math.sin(p * Math.PI * 2) * 0.22));
+                    if (p < 1) autoScanRaf = requestAnimationFrame(step);
+                    else { autoScanRaf = 0; setTimeout(() => xrayStage.classList.remove('is-active'), 300); }
+                };
+                autoScanRaf = requestAnimationFrame(step);
+            });
+
+            // 4. Dynamic Island Morph
+            const island = document.getElementById('island');
+            const islandText = document.getElementById('island-text');
+            const morphReceipt = document.getElementById('morph-receipt');
+            const morphTag = document.getElementById('morph-tag');
+            const morphFoot = document.getElementById('morph-foot');
+            let morphTimer = null;
+            function resetMorph() {
+                clearTimeout(morphTimer);
+                island.classList.remove('is-signing', 'is-done');
+                islandText.textContent = 'Valuon';
+                morphReceipt.classList.remove('is-faded', 'is-titanium');
+                morphTag.textContent = 'THERMAL PAPER';
+                morphFoot.textContent = 'Хранить в сухом месте';
+            }
+            document.getElementById('btn-fade-paper').addEventListener('click', () => { resetMorph(); morphReceipt.classList.add('is-faded'); morphTag.textContent = 'ВЫЦВЕЛ · НЕЧИТАЕМ'; morphFoot.textContent = 'Гарантийный ремонт невозможен'; });
+            document.getElementById('btn-morph-pass').addEventListener('click', () => {
+                resetMorph();
+                island.classList.add('is-signing');
+                islandText.textContent = 'Signing Ed25519…';
+                morphTimer = setTimeout(() => {
+                    island.classList.remove('is-signing');
+                    island.classList.add('is-done');
+                    islandText.textContent = 'Verified Titanium Pass';
+                    morphReceipt.classList.add('is-titanium');
+                    morphTag.textContent = 'ED25519 VERIFIED';
+                    morphFoot.textContent = 'Гарантия 24 мес. · Живой QR';
+                }, 600);
+            });
+            document.getElementById('btn-morph-reset').addEventListener('click', resetMorph);
+
+            // 5. Wallet Stack
+            const walletPhone = document.getElementById('wallet-phone');
+            const passes = Array.from(document.querySelectorAll('.wallet-pass'));
+            let activePass = null;
+            function renderWallet() {
+                walletPhone.classList.toggle('has-active', activePass !== null);
+                let rest = 0;
+                passes.forEach((el, idx) => {
+                    const isAct = idx === activePass;
+                    el.classList.toggle('is-active', isAct);
+                    if (!isAct) el.style.setProperty('--rest-idx', rest++);
+                });
+            }
+            passes.forEach((el, idx) => el.addEventListener('click', () => { activePass = activePass === idx ? null : idx; renderWallet(); }));
+            document.getElementById('wallet-done-btn').addEventListener('click', () => { activePass = null; renderWallet(); });
+            document.getElementById('wallet-reset-btn').addEventListener('click', () => { activePass = null; renderWallet(); });
+            document.querySelectorAll('[data-open-pass]').forEach((b) => b.addEventListener('click', () => { activePass = Number(b.dataset.openPass); renderWallet(); }));
+
+            // 6. Holographic 3D Pass
+            const flipInner = document.getElementById('holo-flip-inner');
+            const holoFront = document.getElementById('holo-front');
+            const holoBadge = document.getElementById('holo-status-badge');
+            document.querySelectorAll('[data-flip-toggle]').forEach((b) => b.addEventListener('click', () => flipInner.classList.toggle('is-flipped')));
+            document.querySelectorAll('.holo-face').forEach((face) => {
+                face.addEventListener('pointermove', (e) => {
+                    const r = face.getBoundingClientRect();
+                    const x = ((e.clientX - r.left) / r.width) * 100;
+                    const y = ((e.clientY - r.top) / r.height) * 100;
+                    face.style.setProperty('--hx', `${x.toFixed(1)}%`);
+                    face.style.setProperty('--hy', `${y.toFixed(1)}%`);
+                    const base = face.classList.contains('holo-back') ? 'rotateY(180deg) ' : '';
+                    face.style.transform = `${base}rotateX(${(((y - 50) / 50) * -6).toFixed(2)}deg) rotateY(${(((x - 50) / 50) * 7).toFixed(2)}deg)`;
+                });
+                face.addEventListener('pointerleave', () => { face.style.transform = face.classList.contains('holo-back') ? 'rotateY(180deg)' : ''; });
+            });
+            document.querySelectorAll('[data-holo-status]').forEach((b) => {
+                b.addEventListener('click', () => {
+                    document.querySelectorAll('[data-holo-status]').forEach((x) => x.classList.remove('active'));
+                    b.classList.add('active');
+                    const ref = b.dataset.holoStatus === 'refunded';
+                    holoFront.classList.toggle('is-refunded', ref);
+                    holoBadge.textContent = ref ? 'Возвращён · Аннулирован' : 'Подлинный · Активен';
+                });
+            });
+
+            // 7. Warranty Ring
+            const ringFg = document.getElementById('warranty-ring-fg');
+            const ringDays = document.getElementById('ring-days');
+            const ringSub = document.getElementById('ring-sub');
+            const calAlert = document.getElementById('cal-alert-box');
+            const ringCalBtn = document.getElementById('ring-cal-btn');
+            const RING_STATES = {
+                fresh: { days: 684, pct: 0.94, color: '#22c55e', sub: 'дней осталось', alert: false },
+                mid: { days: 365, pct: 0.5, color: '#5e8bff', sub: 'дней осталось', alert: false },
+                warn: { days: 28, pct: 0.08, color: '#f59e0b', sub: 'истекает скоро', alert: true },
+                expired: { days: 0, pct: 0.0, color: '#ef4444', sub: 'гарантия истекла', alert: false }
+            };
+            document.querySelectorAll('[data-ring-state]').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    document.querySelectorAll('[data-ring-state]').forEach((b) => b.classList.remove('active'));
+                    btn.classList.add('active');
+                    const st = RING_STATES[btn.dataset.ringState];
+                    ringFg.style.strokeDashoffset = String(540 * (1 - st.pct));
+                    ringFg.style.stroke = st.color;
+                    ringDays.textContent = String(st.days);
+                    ringSub.textContent = st.sub;
+                    calAlert.classList.toggle('is-show', st.alert);
+                });
+            });
+            let calAdded = false;
+            ringCalBtn.addEventListener('click', () => {
+                calAdded = !calAdded;
+                ringCalBtn.textContent = calAdded ? 'Добавлено в календарь ✓' : 'Добавить в календарь';
+            });
+
+            // 8. Privacy Share Sheet
+            const privSwitch = document.getElementById('privacy-switch');
+            const privEmail = document.getElementById('priv-email');
+            const privPhone = document.getElementById('priv-phone');
+            let privMasked = true;
+            function syncPriv() {
+                privSwitch.classList.toggle('is-on', privMasked);
+                privSwitch.setAttribute('aria-checked', String(privMasked));
+                privEmail.classList.toggle('is-masked', privMasked);
+                privPhone.classList.toggle('is-masked', privMasked);
+            }
+            privSwitch.addEventListener('click', () => { privMasked = !privMasked; syncPriv(); });
+            syncPriv();
+            const walletAddBtn = document.getElementById('wallet-add-btn');
+            walletAddBtn.addEventListener('click', () => {
+                walletAddBtn.textContent = 'Pass .pkpass сформирован ✓';
+                setTimeout(() => { walletAddBtn.textContent = 'Add to Apple Wallet (.pkpass)'; }, 1800);
+            });
+            const copyPubBtn = document.getElementById('copy-public-link');
+            copyPubBtn.addEventListener('click', () => {
+                copyPubBtn.textContent = 'Скопировано: valuon.online/r/tcZw8q ✓';
+                setTimeout(() => { copyPubBtn.textContent = 'Скопировать публичную ссылку'; }, 1800);
+            });
+
+            // 9. 15-Second POS Cashier + Hold to Sign
+            const posItems = [{ name: 'iPhone 15 Pro Screen', price: 249 }];
+            const posListEl = document.getElementById('pos-items-list');
+            const posVatEl = document.getElementById('pos-vat');
+            const posTotalEl = document.getElementById('pos-total');
+            const posSignedMsg = document.getElementById('pos-signed-msg');
+            function renderPos() {
+                posListEl.innerHTML = posItems.map((it, idx) => `
+                    <div style="display:flex; justify-content:space-between; align-items:center; padding:8px 12px; border-radius:10px; background:var(--subtle); font-size:0.86rem;">
+                        <span>${it.name}</span>
+                        <div style="display:flex; align-items:center; gap:10px;">
+                            <strong class="tabular">£${it.price.toFixed(2)}</strong>
+                            <button type="button" data-pos-rm="${idx}" style="border:none; background:transparent; color:var(--muted); cursor:pointer;">✕</button>
+                        </div>
+                    </div>
+                `).join('');
+                posListEl.querySelectorAll('[data-pos-rm]').forEach((b) => b.addEventListener('click', () => {
+                    posItems.splice(Number(b.dataset.posRm), 1);
+                    renderPos();
+                }));
+                const total = posItems.reduce((s, it) => s + it.price, 0);
+                const vat = total - total / 1.2;
+                posVatEl.textContent = `£${vat.toFixed(2)}`;
+                posTotalEl.textContent = `£${total.toFixed(2)}`;
+            }
+            document.querySelectorAll('[data-pos-add]').forEach((b) => b.addEventListener('click', () => {
+                posItems.push({ name: b.dataset.posAdd, price: Number(b.dataset.posPrice) });
+                posSignedMsg.textContent = '';
+                renderPos();
+            }));
+            renderPos();
+
+            const holdBtn = document.getElementById('hold-sign-btn');
+            const holdLabel = document.getElementById('hold-sign-label');
+            let holdTimer = null;
+            function startHold() {
+                if (!posItems.length) return;
+                holdBtn.classList.add('is-holding');
+                holdLabel.textContent = 'Подписание Ed25519…';
+                holdTimer = setTimeout(() => {
+                    holdBtn.classList.remove('is-holding');
+                    holdLabel.textContent = 'Подписано и отправлено ✓';
+                    posSignedMsg.textContent = 'QR #RCP-10483 готов · отправлен клиенту за 114 ms';
+                    setTimeout(() => { holdLabel.textContent = 'Удерживайте для подписи Ed25519'; }, 2000);
+                }, 760);
+            }
+            function cancelHold() {
+                clearTimeout(holdTimer);
+                holdBtn.classList.remove('is-holding');
+                if (holdLabel.textContent === 'Подписание Ed25519…') {
+                    holdLabel.textContent = 'Удерживайте для подписи Ed25519';
+                }
+            }
+            holdBtn.addEventListener('pointerdown', startHold);
+            holdBtn.addEventListener('pointerup', cancelHold);
+            holdBtn.addEventListener('pointerleave', cancelHold);
+
+            // 10. 180ms Refund Cascade
+            const devs = {
+                pos: { card: document.getElementById('dev-pos'), st: document.getElementById('st-pos'), log: document.getElementById('log-pos'), lat: document.getElementById('lat-pos') },
+                vault: { card: document.getElementById('dev-vault'), st: document.getElementById('st-vault'), log: document.getElementById('log-vault'), lat: document.getElementById('lat-vault') },
+                qr: { card: document.getElementById('dev-qr'), st: document.getElementById('st-qr'), log: document.getElementById('log-qr'), lat: document.getElementById('lat-qr') }
+            };
+            let casTimers = [];
+            function resetCas() {
+                casTimers.forEach(clearTimeout); casTimers = [];
+                devs.pos.card.classList.remove('is-synced'); devs.pos.st.textContent = 'ACTIVE · £1,099'; devs.pos.log.textContent = 'Ожидание события…'; devs.pos.lat.textContent = '0 ms';
+                devs.vault.card.classList.remove('is-synced'); devs.vault.st.textContent = 'WARRANTY ACTIVE'; devs.vault.log.textContent = 'Гарантия 24 мес. активна'; devs.vault.lat.textContent = '—';
+                devs.qr.card.classList.remove('is-synced'); devs.qr.st.textContent = 'VERIFIED · VALID'; devs.qr.log.textContent = 'Покупатель видит подлинный чек'; devs.qr.lat.textContent = '—';
+            }
+            document.getElementById('btn-trigger-refund').addEventListener('click', () => {
+                resetCas();
+                casTimers.push(setTimeout(() => { devs.pos.card.classList.add('is-synced'); devs.pos.st.textContent = 'REFUNDED · LOGGED'; devs.pos.log.textContent = 'Записано в immutable audit log'; devs.pos.lat.textContent = '12 ms'; }, 40));
+                casTimers.push(setTimeout(() => { devs.vault.card.classList.add('is-synced'); devs.vault.st.textContent = 'WARRANTY VOID'; devs.vault.log.textContent = 'Push в Telegram отправлен'; devs.vault.lat.textContent = '94 ms'; }, 240));
+                casTimers.push(setTimeout(() => { devs.qr.card.classList.add('is-synced'); devs.qr.st.textContent = 'FRAUD ALERT · VOID'; devs.qr.log.textContent = 'Скриншот чека заблокирован'; devs.qr.lat.textContent = '178 ms'; }, 440));
+            });
+            document.getElementById('btn-reset-refund').addEventListener('click', resetCas);
+
+            // 11. Scroll Scrubber + Motion Lab
+            const slider = document.getElementById('scrub-slider');
+            const scrubSteps = Array.from(document.querySelectorAll('.scrub-step'));
+            const STAGES = [
+                { label: 'Этап 1 · Выдача', meta: 'POST /api/v1/receipts', title: 'iPhone 15 Pro Screen · £249', status: 'Принят сервером…', color: '#93c5fd' },
+                { label: 'Этап 2 · Подпись Ed25519', meta: 'Ed25519 · Frankfurt', title: 'sig: k/337e9a…5W59A==', status: 'Подписан ключом магазина', color: '#a78bfa' },
+                { label: 'Этап 3 · Доставлен', meta: 'Buyer Vault + QR', title: 'Активная гарантия · 180 дн.', status: 'Синхронизирован с аккаунтом', color: '#4ade80' }
+            ];
+            function updateScrub(v) {
+                const p = Math.max(0, Math.min(100, Number(v)));
+                document.getElementById('scrub-pct').textContent = `${p}%`;
+                const idx = p < 34 ? 0 : (p < 67 ? 1 : 2);
+                const s = STAGES[idx];
+                document.getElementById('scrub-stage-label').textContent = s.label;
+                document.getElementById('scrub-card-meta').textContent = s.meta;
+                document.getElementById('scrub-card-title').textContent = s.title;
+                const stEl = document.getElementById('scrub-card-status');
+                stEl.textContent = s.status; stEl.style.color = s.color;
+                scrubSteps.forEach((el, i) => {
+                    el.classList.toggle('is-active', i === idx);
+                    el.querySelector('.scrub-bar-fill').style.width = `${Math.max(0, Math.min(100, ((p - i * 33.33) / 33.33) * 100)).toFixed(1)}%`;
+                });
+                const tilt = ((p % 33.33) / 33.33 - 0.5) * 6;
+                document.getElementById('scrub-visual-card').style.transform = `perspective(700px) rotateX(${tilt.toFixed(2)}deg)`;
+            }
+            slider.addEventListener('input', () => updateScrub(slider.value));
+            scrubSteps.forEach((el, i) => el.addEventListener('click', () => { slider.value = i === 0 ? 15 : (i === 1 ? 50 : 88); updateScrub(slider.value); }));
+            updateScrub(12);
+            const motionLab = document.getElementById('motion-lab');
+            document.getElementById('motion-play-btn').addEventListener('click', () => {
+                const tr = motionLab.querySelector('.motion-track');
+                motionLab.style.setProperty('--track-dist', `${Math.max(80, tr.clientWidth - 54)}px`);
+                motionLab.classList.toggle('is-moved');
+            });
+
+            // 12. Stripe Docs Split + Sandbox
+            const codeLines = Array.from(document.querySelectorAll('.code-line[data-line]'));
+            const hlLine = (k) => codeLines.forEach((l) => l.classList.toggle('is-hl', k && l.dataset.line === k));
+            document.querySelectorAll('.param-item[data-hl]').forEach((item) => {
+                item.addEventListener('mouseenter', (e) => { e.stopPropagation(); hlLine(item.dataset.hl); });
+                item.addEventListener('mouseleave', () => hlLine(null));
+            });
+            const itemsCh = document.getElementById('items-children');
+            const toggleCh = document.getElementById('toggle-items-children');
+            toggleCh.addEventListener('click', () => {
+                const open = itemsCh.classList.toggle('is-open');
+                toggleCh.textContent = open ? '− Скрыть поля items[]' : '+ Показать поля items[]';
+            });
+            document.getElementById('run-sandbox-btn').addEventListener('click', () => {
+                const meta = document.getElementById('sandbox-meta');
+                const res = document.getElementById('sandbox-response');
+                meta.textContent = 'Отправка в Sandbox…'; meta.style.color = '#94a3b8'; res.classList.remove('is-visible');
+                setTimeout(() => {
+                    meta.textContent = `201 Created · ${68 + Math.floor(Math.random() * 25)} ms · X-Request-Id: req_9f82a1`;
+                    meta.style.color = '#4ade80';
+                    res.textContent = JSON.stringify({ id: 'ea740878-f851-4a1c', receipt_number: 100149, status: 'verified', verify_url: 'https://valuon.online/r/tcZw8q0c8P' }, null, 2);
+                    res.classList.add('is-visible');
+                }, 280);
+            });
+
+            // 13. Webhook Live Tail + Pipeline
+            const cliLog = document.getElementById('cli-log');
+            document.querySelectorAll('[data-wh-emit]').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    const ev = btn.dataset.whEmit;
+                    const color = ev.includes('refund') ? '#f87171' : (ev.includes('expiring') ? '#fbbf24' : '#93c5fd');
+                    const row = document.createElement('div');
+                    row.className = 'cli-row';
+                    row.innerHTML = `<span style="color:#4ade80;">200 OK</span><span style="color:${color};">${ev}</span><span style="color:#64748b;">evt_${Math.floor(10000 + Math.random() * 89999)} · HMAC OK · ${34 + Math.floor(Math.random() * 45)} ms</span>`;
+                    cliLog.prepend(row);
+                });
+            });
+            const pipeWrap = document.getElementById('pipeline-wrap');
+            document.querySelectorAll('[data-pipe-mode]').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    document.querySelectorAll('[data-pipe-mode]').forEach((b) => b.classList.remove('active'));
+                    btn.classList.add('active');
+                    const ref = btn.dataset.pipeMode === 'refund';
+                    pipeWrap.classList.toggle('is-refund', ref);
+                    document.getElementById('pipe-hub-rect').setAttribute('stroke', ref ? '#f87171' : '#5e8bff');
+                    document.getElementById('pipe-hub-sub').textContent = ref ? 'Void & Audit Log' : 'Sign & Ledger';
+                    document.getElementById('pipe-out-mid').textContent = ref ? 'QR → Refunded' : 'Live QR Verify';
+                });
+            });
+
+            // CMD+K Palette
+            const cmdBackdrop = document.getElementById('cmd-backdrop');
+            const cmdInput = document.getElementById('cmd-input');
+            const cmdResults = document.getElementById('cmd-results');
+            const CMD_ITEMS = [
+                { title: 'Stripe Living Mesh Hero', sub: 'Живой Canvas градиент + mix-blend-mode', tag: 'Лендинг', target: '#mesh' },
+                { title: 'Попробуй подделать чек', sub: 'Интерактивный тест Ed25519 подписи', tag: 'WOW', target: '#tamper' },
+                { title: 'Криптографический X-Ray рентген', sub: 'Стеклянная линза clip-path: circle()', tag: 'WOW', target: '#xray' },
+                { title: 'Термочек → Dynamic Island → Pass', sub: 'Морфинг выцветающего чека в титановый Pass', tag: 'Apple', target: '#morph' },
+                { title: 'Apple Wallet Stack', sub: 'Стопка гарантийных карт в дашборде', tag: 'Дашборд', target: '#wallet' },
+                { title: 'Голографический 3D-паспорт', sub: 'Specular sheen + пружинный переворот', tag: 'Verify', target: '#hologram' },
+                { title: 'Умное кольцо гарантии (Apple Rings)', sub: 'Кольцо прогресса + 30-day календарный алерт', tag: 'Новое', target: '#warranty-ring' },
+                { title: 'Приватный QR-шаринг + .pkpass', sub: 'Скрытие email/телефона на публичном QR', tag: 'Новое', target: '#privacy-share' },
+                { title: 'Касса за 15 сек + Hold-to-Sign', sub: 'Быстрые чипы услуг и удержание для подписи', tag: 'Новое', target: '#pos-cashier' },
+                { title: 'Каскадный возврат за 180 мс', sub: 'Синхронизация POS → Кошелёк → Публичный QR', tag: 'WOW', target: '#cascade' },
+                { title: 'Scroll-Driven + Motion Tokens', sub: 'Скраббинг и сравнение --ease-apple / --ease-spring', tag: 'Motion', target: '#scroll-lab' },
+                { title: 'Stripe Docs Split + Run in Sandbox', sub: 'Параметр ↔ JSON подсветка и тестовый запрос', tag: 'Docs', target: '#stripe-docs' },
+                { title: 'Webhook Live Tail + SVG Pipeline', sub: 'Живой лог вебхуков и схема потоков данных', tag: 'Новое', target: '#webhooks-pipeline' },
+            ];
+            let sel = 0;
+            function renderCmd(q) {
+                const query = (q || '').trim().toLowerCase();
+                const list = CMD_ITEMS.filter((i) => !query || i.title.toLowerCase().includes(query) || i.sub.toLowerCase().includes(query) || i.tag.toLowerCase().includes(query));
+                sel = Math.min(sel, Math.max(0, list.length - 1));
+                cmdResults.innerHTML = list.map((it, idx) => `
+                    <button type="button" class="cmd-item ${idx === sel ? 'is-selected' : ''}">
+                        <div><div style="font-weight:600; font-size:0.87rem;">${it.title}</div><div style="font-size:0.75rem; color:var(--muted);">${it.sub}</div></div>
+                        <span class="target-tag">${it.tag}</span>
+                    </button>
+                `).join('') || '<div style="padding:16px; text-align:center; color:var(--muted);">Ничего не найдено</div>';
+                cmdResults.querySelectorAll('.cmd-item').forEach((b, idx) => b.addEventListener('click', () => goCmd(list[idx])));
+                cmdResults._list = list;
+            }
+            function openCmd() { cmdBackdrop.classList.add('is-open'); cmdInput.value = ''; sel = 0; renderCmd(''); cmdInput.focus(); }
+            function closeCmd() { cmdBackdrop.classList.remove('is-open'); }
+            function goCmd(item) {
+                if (!item) return;
+                closeCmd();
+                document.querySelector('.filter-pill[data-filter="all"]').click();
+                const el = document.querySelector(item.target);
+                if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
+            document.getElementById('open-cmd-btn').addEventListener('click', openCmd);
+            cmdBackdrop.addEventListener('click', (e) => { if (e.target === cmdBackdrop) closeCmd(); });
+            cmdInput.addEventListener('input', () => { sel = 0; renderCmd(cmdInput.value); });
+            document.addEventListener('keydown', (e) => {
+                if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); cmdBackdrop.classList.contains('is-open') ? closeCmd() : openCmd(); return; }
+                if (!cmdBackdrop.classList.contains('is-open')) return;
+                const list = cmdResults._list || [];
+                if (e.key === 'Escape') closeCmd();
+                else if (e.key === 'ArrowDown') { e.preventDefault(); sel = (sel + 1) % Math.max(1, list.length); renderCmd(cmdInput.value); }
+                else if (e.key === 'ArrowUp') { e.preventDefault(); sel = (sel - 1 + list.length) % Math.max(1, list.length); renderCmd(cmdInput.value); }
+                else if (e.key === 'Enter' && list[sel]) goCmd(list[sel]);
+            });
+        })();
+    </script>
+</body>
+
+</html>
