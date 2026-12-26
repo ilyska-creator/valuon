@@ -1,6 +1,6 @@
 // Only display fields for the saved ledger and its read-only detail panel.
 const RECEIPT_FIELDS = [
-    'id', 'receipt_number', 'status', 'lifecycle_status', 'status_changed_at',
+    'id', 'delivery_channel', 'receipt_number', 'status', 'lifecycle_status', 'status_changed_at',
     'refunded_amount', 'purchase_date', 'created_at', 'claimed_at', 'gross_total',
     'net_total', 'vat_amount', 'currency', 'payment_method', 'pos_serial',
 ];

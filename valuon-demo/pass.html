@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Valuon Pass · Покупатель и касса</title>
+<link rel="stylesheet" href="../css/icons-subset.css">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 18% 40%,#e0e0ff,transparent 46%),#f5f6fb;color:#171c32;font:15px -apple-system,BlinkMacSystemFont,Arial,sans-serif;min-height:100vh}
+header,main{width:92%;max-width:1000px;margin:auto}
+header,.row,.brand,.label,.chip{display:flex;align-items:center;gap:12px}
+header,.row{justify-content:space-between}
+header{padding:24px 0}
+.brand{font-size:23px;font-weight:700;letter-spacing:-.7px}
+.brand img{width:36px;border-radius:11px}
+small,.muted{color:#626b81;font-size:14px}
+button,input{font:inherit;border:0;border-radius:13px;padding:14px 16px}
+button{color:#4f46bd;background:#eeedfc;font-weight:600;cursor:pointer;transition:background .18s,transform .18s}
+button:hover{background:#e2dffb}
+button:active{transform:scale(.97)}
+button:disabled{background:#e9ebf2;color:#757e92;cursor:default}
+.primary{color:white;background:#594ddb;width:100%}
+.primary:hover{background:#463cbb}
+button i{margin-right:8px}
+#reset{background:white;font-size:14px;box-shadow:0 2px 6px #2226430a}
+main{display:grid;grid-template-columns: minmax(330px,390px) minmax(365px,1fr);gap:clamp(22px,6vw,78px);align-items:start;padding:14px 0 42px}
+.label{font-size:14px;font-weight:600;margin:0 0 14px;gap:9px;color:#535d75}
+.label i{color:#6155d7}
+h1,h2,h3,p{margin:0}
+h1{font-size:27px;letter-spacing:-1px}
+h2{font-size:21px;letter-spacing:-.5px}
+p{line-height:1.45}
+.phone{background:#121528;border-radius:36px;padding:8px;box-shadow:0 25px 48px #29245727}
+.screen{background:linear-gradient(145deg,#3934a9,#6153da 44%,#927df5);border-radius:29px;overflow:hidden;padding:22px;color:white;min-height:510px;position:relative}
+.screen:before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 90% 0,#c6b8ff70,transparent 48%);pointer-events:none}
+.screen>*{position:relative}
+.screen .row small{color:#f3f1ff}
+.pass{background:white;color:#171c32;border-radius:23px;padding:13px 20px 19px;margin-top:22px;text-align:center;min-height:355px;display:grid;align-content:center;justify-items:center}
+canvas{width:225px;max-width:100%;image-rendering:pixelated;display:block}
+.code{font-size:31px;letter-spacing:4px;font-weight:650;font-variant-numeric:tabular-nums;margin:4px 0 12px}
+.time{width:100%;font-size:13px;color:#626982;display:flex;align-items:center;gap:10px}
+.time b{font-variant-numeric:tabular-nums}
+.rail{flex:1;background:#e8e8f4;border-radius:10px;height:5px;overflow:hidden}
+.rail div{height:100%;background:#6557e1;transition:width 1s linear}
+.foot{display:flex;justify-content:center;align-items:center;min-height:70px;text-align:center;font-size:14px}
+.foot button{background:transparent;color:white;font-size:14px;padding:10px}
+.foot button:hover{background:#ffffff20}
+.cash{background:white;border:1px solid #e6e8f1;border-radius:26px;padding:28px;box-shadow:0 8px 26px #25245909}
+.store{display:flex;align-items:center;gap:14px}
+.icon{display:grid;place-items:center;background:#efedff;color:#6053d6;border-radius:15px;width:50px;height:50px;font-size:21px}
+.store small{display:block;margin-top:4px}
+.line{border-bottom:1px solid #eceef6;padding:17px 0}
+.total{font-size:21px;font-weight:650;padding:19px 0}
+.price{font-size:30px;letter-spacing:-1px;font-variant-numeric:tabular-nums}
+.step{display:flex;align-items:center;gap:8px}
+.step button{padding:5px 10px;font-size:18px}
+#products .line{gap:7px}
+#products small{display:block;margin-top:4px}
+#edit{width:100%;margin-top:8px;background:transparent}
+#reviewNote{font-size:14px;color:#535d75;margin-top:12px}
+#openPass{margin-top:10px}
+#draftNote{font-size:14px;color:#636b82;margin-bottom:12px}
+.customer{background:#f6f7fc;border-radius:18px;padding:18px}
+.customer h3{font-size:16px;margin-bottom:14px}
+.input{display:flex;gap:9px;margin-top:11px}
+input{width:100%;min-width:0;background:white;letter-spacing:2px;border:1px solid #daddeb;color:#171c32}
+input::placeholder{font-size:14px;letter-spacing:0}
+.input button{background:white;border:1px solid #daddeb}
+#issue{margin-top:20px}
+#error{color:#b43c47;font-size:14px;margin-top:10px}
+.chip{background:#e3f8ef;color:#07775c;justify-content:space-between;font-weight:600;padding:12px;border-radius:13px}
+.chip button{padding:5px;background:none;color:inherit}
+.chip i{margin-right:6px}
+.wait,.received{display:grid;gap:14px;justify-items:center;width:100%}
+.wait p,.received p{font-size:14px;color:#606982}
+.badge{width:86px;height:86px;border-radius:50%;display:grid;place-items:center;font-size:35px;background:#eeecff;color:#6152dc;margin:10px 0}
+.received .badge{background:#13af80;color:white;animation:pop .55s cubic-bezier(.2,1.5,.4,1) both;box-shadow:0 0 0 10px #e3f9f1}
+.received .badge i{animation:tick .4s .19s both}
+.received .price{font-size:39px;font-weight:650}
+.received button{margin-top:8px}
+.received>*:not(.badge){animation:rise .35s .2s both}
+.receipt{width:100%;text-align:left}
+.receipt .line{padding:11px 0;font-size:14px}
+.receipt .total{padding:16px 0}
+.receipt button{width:100%}
+.enter{animation:rise .3s ease-out}
+.scanning{position:relative}
+.scanning:after{content:"";position:absolute;left:8%;right:8%;height:3px;top:10%;background:#6b5bff;box-shadow:0 0 14px 3px #736aff88;animation:scan .8s ease-in-out both}
+@keyframes scan{to{top:90%}}
+@keyframes rise{from{opacity:0;transform:translateY(12px)}}
+@keyframes pop{from{opacity:0;transform:scale(.35)}}
+@keyframes tick{from{opacity:0;transform:scale(.4) rotate(-35deg)}}
+[hidden]{display:none!important}
+@media(max-width:800px){
+header,main{max-width:480px}
+main{grid-template-columns:1fr;gap:24px;padding-top:0}
+header{padding:16px 0}
+header small{display:none}
+.screen{min-height:0;padding:16px}
+.pass{min-height:300px;padding:10px 16px 14px;margin-top:14px}
+canvas{width:188px}
+.foot{min-height:48px}
+.cash{padding:20px}
+}
+@media(min-width:600px) and (max-width:800px){
+header,main{max-width:none;width:95%}
+main{grid-template-columns:46% 1fr;gap:14px}
+.screen{padding:14px}
+h1{font-size:21px}
+.screen .row{gap:4px}
+.screen .row small{font-size:13px}
+.cash{padding:15px;font-size:13px}
+.customer{padding:12px}
+.input{gap:5px}
+.input button,input{padding:12px 8px;font-size:13px}
+input::placeholder{font-size:12px}
+.line{padding:13px 0}
+#issue{margin-top:14px}
+.total{padding:14px 0}
+.chip{padding:9px}
+}
+@media(prefers-reduced-motion:reduce){*,:after{animation:none!important;transition:none!important}}
+</style>
+<header><div class="brand"><img src="../assets/icons/icon-192.png" alt="">Valuon</div>
+<small>Интерактивное демо · Локальная касса</small>
+<button id="reset"><i class="fa-solid fa-rotate-right"></i>Начать заново</button></header>
+<main>
+<section>
+<div class="label"><i class="fa-solid fa-mobile-screen-button"></i>Покупатель</div>
+<div class="phone"><div class="screen">
+<div class="row"><h1>Valuon Pass</h1><small>Илья О.</small></div>
+<div class="pass" id="pass">
+<div id="active" hidden>
+<div id="qr"><canvas aria-label="QR-код пропуска"></canvas></div>
+<small>Код для кассира</small>
+<div class="code" id="code"></div>
+<div class="time"><span>Действует ещё</span><div class="rail"><div id="bar"></div></div><b id="timer">05:00</b></div>
+</div>
+<div id="result" aria-live="polite" hidden></div>
+</div>
+<div class="foot"><button id="refresh"><i class="fa-solid fa-rotate-right"></i>Обновить пропуск</button>
+<button id="cancel" hidden>Отменить привязку</button>
+<button id="newPass" hidden>Новая покупка</button>
+</div>
+</div></div>
+</section>
+<section>
+<div class="label"><i class="fa-solid fa-store"></i>Кассир</div>
+<div class="cash">
+<div class="store"><div class="icon"><i class="fa-solid fa-bag-shopping"></i></div><div><h2>Audio Studio</h2><small>Касса № 1 · <span id="number"></span></small></div></div>
+<div id="products"></div>
+<div class="row total">Итого <span class="price" id="total"></span></div>
+<div id="draft">
+<p id="draftNote">Соберите чек. Пропуск понадобится в конце.</p>
+<button class="primary" id="ready">Перейти к сканированию</button>
+</div>
+<div class="customer" id="customer" hidden>
+<h3>Покупатель</h3>
+<div id="connect">
+<button id="scan" class="primary"><i class="fa-solid fa-qrcode"></i>Сканировать QR</button>
+<form id="manual" class="input"><input id="entry" inputmode="numeric" autocomplete="off" placeholder="Или введите 6 цифр" aria-label="Код покупателя" maxlength="7" required><button>Привязать</button></form>
+<p id="error" role="alert" hidden></p>
+</div>
+<div class="chip" id="linked" hidden><span><i class="fa-solid fa-circle-check"></i>Илья О. · Valuon Pass</span><button id="unlink" aria-label="Убрать покупателя"><i class="fa-solid fa-xmark"></i></button></div>
+</div>
+<p id="reviewNote" hidden>Сверьте товары, сумму и покупателя перед выпуском.</p>
+<button class="primary" id="issue" hidden>Выпустить чек</button>
+<button id="edit" hidden>Изменить товары</button>
+</div>
+</section>
+</main>
+<script type="module" src="pass.js"></script>
+</html>

@@ -2,6 +2,7 @@
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { testBuyerPass } from './buyer-pass-edge.mjs';
 import { PGlite } from '@electric-sql/pglite';
 import { pg_trgm } from '@electric-sql/pglite/contrib/pg_trgm';
 
@@ -26,7 +27,10 @@ try {
     stage = 'bootstrap';
     await db.exec(schema);
     await db.exec('SET plpgsql.check_asserts = on; SET TIME ZONE \'UTC\';');
-    for (stage of ['receipt-atomic', 'receipt-lifecycle', 'manual-refund', 'receipt-pages', 'buyer-pages', 'account-cleanup']) {
+    stage = 'buyer-pass-edge';
+    await testBuyerPass(db);
+    console.log('PASS',stage);
+    for (stage of ['receipt-atomic', 'receipt-lifecycle', 'buyer-pass', 'manual-refund', 'receipt-pages', 'buyer-pages', 'account-cleanup']) {
         await db.exec(readFileSync('tests/' + stage + '.sql', 'utf8'));
         console.log('PASS', stage + '.sql');
     }

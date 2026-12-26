@@ -1,7 +1,7 @@
-import { escapeHtml, logError, pluralRu } from './security.js?v=202612261555';
-import { attachModalA11y } from './modal-a11y.js?v=202612261555';
-import { normalizePhone, getCustomerContactLines } from './phone-utils.js?v=202612261555';
-import { haptic, morphCopyButton, openQrFullscreen } from './ui-effects.js?v=202612261555';
+import { escapeHtml, logError, pluralRu } from './security.js?v=202612270115';
+import { attachModalA11y } from './modal-a11y.js?v=202612270115';
+import { normalizePhone, getCustomerContactLines } from './phone-utils.js?v=202612270115';
+import { haptic, morphCopyButton, openQrFullscreen } from './ui-effects.js?v=202612270115';
 
 export function createPanel({
     panelState, syncBodyModalLock, formatPaymentMethodLabel, client, forms, modal, itemsList, guardEl,
@@ -28,7 +28,8 @@ export function createPanel({
     function setIssueRetry(pending) {
         retryIssue = pending;
         cancelForceConfirm = false;
-        const key = pending ? 'issue_retry_submit' : 'issue_receipt_submit';
+        const defaultKey = panelState.contactMode === 'pass' ? 'vp_scan' : 'issue_receipt_submit';
+        const key = pending ? 'issue_retry_submit' : defaultKey;
         if (submitLabelEl) {
             submitLabelEl.dataset.i18n = key;
             submitLabelEl.textContent = window.t(key);
@@ -95,7 +96,7 @@ export function createPanel({
 
         if (numEl) numEl.textContent = receiptData.receipt_number ? `#RCP-${receiptData.receipt_number}` : `#${String(receiptData.id).slice(0, 8).toUpperCase()}`;
         if (emailEl) {
-            const contactLines = getCustomerContactLines(receiptData);
+            const contactLines = receiptData.delivery_channel === 'buyer_pass' ? ['Valuon Pass'] : getCustomerContactLines(receiptData);
             emailEl.textContent = '';
             if (contactLines.length === 0) {
                 emailEl.textContent = receiptData.claim_token
@@ -1027,8 +1028,19 @@ export function createPanel({
                     : prepareIssue(e.target);
                 if (!prepared) return;
                 const { invokeBody, items } = prepared;
+                if (!retryIssue && panelState.contactMode === 'pass') {
+                    saveDraft();
+                    const { reviewPass } = await import('./buyer-pass.js?v=202612270115');
+                    const payment = formatPaymentMethodLabel(invokeBody.payment_method, bizT(), bizLang());
+                    const binding = await reviewPass(client, invokeBody, items, fmtMoney, payment);
+                    if (!binding || panelState.currentShop?.id !== invokeBody.shop_id) return;
+                    Object.assign(invokeBody, binding);
+                }
                 if (!retryIssue) {
-                    const payloadFingerprint = JSON.stringify({ ...invokeBody, lang: undefined });
+                    const payloadFingerprint = JSON.stringify(invokeBody.pass_binding_id
+                        ? { shop_id: invokeBody.shop_id, pass_action: 'recover', draft: invokeBody.draft,
+                            purchase_date: invokeBody.purchase_date, payment_method: invokeBody.payment_method }
+                        : { ...invokeBody, lang: undefined });
                     if (!panelState.pendingIssueIdempotencyKey || panelState.pendingIssueFingerprint !== payloadFingerprint) {
                         panelState.pendingIssueIdempotencyKey = generateIssueIdempotencyKey();
                         panelState.pendingIssueFingerprint = payloadFingerprint;
@@ -1071,6 +1083,10 @@ export function createPanel({
                     const status = issueError?.context?.status;
                     const isUnauth = status === 401;
                     if (cancelPendingIssue) {
+                        if (retryIssue?.pass_binding_id || retryIssue?.pass_action === 'recover') {
+                            window.showToast(window.t('issue_result_unknown'), 'warning');
+                            return;
+                        }
                         cancelForceConfirm = true;
                         if (cancelIssueBtn) {
                             cancelIssueBtn.dataset.i18n = 'issue_force_discard_btn';
@@ -1082,6 +1098,8 @@ export function createPanel({
                     }
                     const resolvedCode = (isUnauth || code === 'unauthorized') ? 'unauthorized' : code;
                     const issueErrorMap = {
+                        pass_unavailable: { key: 'vp_expired', type: 'warning' },
+                        pass_disabled: { key: 'vp_error', type: 'warning' },
                         unauthorized: { key: 'issue_unauthorized', type: 'error' },
                         forbidden: { key: 'issue_forbidden', type: 'error' },
                         shop_not_found: { key: 'issue_shop_not_found', type: 'error' },
@@ -1099,7 +1117,9 @@ export function createPanel({
                         ? null : issueErrorMap[resolvedCode];
                     // A rejection on a retry cannot rule out a commit from an earlier request.
                     if (retryIssue || (!mapped && resolvedCode !== 'invalid_idempotency_key')) {
-                        setIssueRetry(invokeBody);
+                        setIssueRetry(invokeBody.pass_binding_id
+                            ? { ...JSON.parse(panelState.pendingIssueFingerprint), idempotency_key: invokeBody.idempotency_key }
+                            : invokeBody);
                     } else {
                         resetPendingIssueKey();
                         if (terminalRejected) renderPosSelect('');
@@ -1140,6 +1160,7 @@ export function createPanel({
                 }
                 showSuccessScreen({
                     id: issued.id,
+                    delivery_channel: issued.delivery_channel,
                     receipt_number: issued.receipt_number,
                     short_code: issued.short_code || null,
                     customer_email: resolvedEmail,

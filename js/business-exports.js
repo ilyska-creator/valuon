@@ -1,5 +1,5 @@
-import { logError } from './security.js?v=202612261555';
-import { formatPhoneDisplay } from './phone-utils.js?v=202612261555';
+import { logError } from './security.js?v=202612270115';
+import { formatPhoneDisplay } from './phone-utils.js?v=202612270115';
 
 export function createPanel({
     panelState, formatPaymentMethodLabel, getLifecycleStatus, getNetReceiptRevenue,
@@ -88,7 +88,7 @@ export function createPanel({
                 const lc = getLifecycleStatus(r);
                 const receiptNum = r.receipt_number ? `#RCP-${r.receipt_number}` : `#${String(r.id).slice(0, 8).toUpperCase()}`;
                 const dateIso = toSafeIsoDate(r.purchase_date);
-                const binding = r.status === 'verified'
+                const binding = r.delivery_channel === 'buyer_pass' ? 'Valuon Pass' : r.status === 'verified'
                     ? (t.status_verified_short || 'Linked')
                     : (t.status_pending_short || 'Pending');
                 const payRaw = (r.payment_method || '').toLowerCase();
@@ -279,7 +279,7 @@ export function createPanel({
                 const lc = getLifecycleStatus(r);
                 const receiptNum = r.receipt_number ? `#RCP-${r.receipt_number}` : `#${String(r.id).slice(0, 8).toUpperCase()}`;
                 const dateIso = toSafeIsoDate(r.purchase_date);
-                const binding = r.status === 'verified'
+                const binding = r.delivery_channel === 'buyer_pass' ? 'Valuon Pass' : r.status === 'verified'
                     ? (t.status_verified_short || 'Linked')
                     : (t.status_pending_short || 'Pending');
                 const payRaw = (r.payment_method || '').toLowerCase();

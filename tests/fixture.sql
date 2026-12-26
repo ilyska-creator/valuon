@@ -6,6 +6,7 @@ CREATE SCHEMA auth;
 CREATE SCHEMA storage;
 CREATE SCHEMA extensions;
 CREATE SCHEMA cron;
+CREATE TABLE cron.job (jobid bigint, jobname text);
 CREATE TABLE auth.users(id uuid PRIMARY KEY, email text, email_change text);
 CREATE TABLE storage.objects(bucket_id text, name text, owner_id text);
 CREATE TABLE storage.buckets(id text, name text, public boolean, file_size_limit bigint, allowed_mime_types text[]);

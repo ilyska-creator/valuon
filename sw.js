@@ -1,5 +1,5 @@
 // Valuon Service Worker — Stage 1 (App Shell + Static Cache + Offline Fallback + Web Push)
-const CACHE_VERSION = 'valuon-static-202612261555';
+const CACHE_VERSION = 'valuon-static-202612270115';
 const ASSET_VERSION = CACHE_VERSION.replace(/^valuon-static-/, '');
 const OFFLINE_URL = '/offline.html';
 
@@ -51,10 +51,10 @@ const SHELL_URLS = [
     '/dashboard',
     ...['en', 'ru', 'et', 'de', 'fr', 'es'].map(lang => '/i18n/' + lang + '/dashboard.json?v=' + ASSET_VERSION),
     ...['brands', 'regular', 'solid'].map(name => '/assets/icons/font/' + name + '.woff2'),
-    ...['icons-subset', 'dashboard', 'custom-select', 'custom-datepicker'].map(name => '/css/' + name + '.css?v=' + ASSET_VERSION),
+    ...['icons-subset', 'dashboard', 'buyer-pass', 'custom-select', 'custom-datepicker'].map(name => '/css/' + name + '.css?v=' + ASSET_VERSION),
     ...[
         'icons', 'devices', 'custom-select', 'custom-datepicker', 'currencies', 'rotating-loader',
-        'lazy-panel', 'dashboard-item-forms', 'dashboard-item-inspector', 'dashboard-item-documents',
+        'lazy-panel', 'buyer-pass', 'dashboard-item-forms', 'dashboard-item-inspector', 'dashboard-item-documents',
         'dashboard-auth', 'dashboard-items', 'dashboard-notifications', 'dashboard-nav',
         'animations', 'cookie-banner', 'supabase-client', 'security', 'telegram-miniapp',
         'receipt-generator', 'receipt-template', 'password-strength', 'calendar-export',

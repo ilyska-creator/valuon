@@ -1,21 +1,21 @@
-import { lazyPanel } from './lazy-panel.js?v=202612261555';
-import { requireAuth } from './dashboard-auth.js?v=202612261555';
-import { loadOfflineSnapshot, removeOfflineSnapshot, saveOfflineSnapshot, showSnapshotStatus } from './offline-cache.js?v=202612261555';
-import { buildBusinessReceiptSnapshot } from './business-receipt-snapshot.js?v=202612261555';
+import { lazyPanel } from './lazy-panel.js?v=202612270115';
+import { requireAuth } from './dashboard-auth.js?v=202612270115';
+import { loadOfflineSnapshot, removeOfflineSnapshot, saveOfflineSnapshot, showSnapshotStatus } from './offline-cache.js?v=202612270115';
+import { buildBusinessReceiptSnapshot } from './business-receipt-snapshot.js?v=202612270115';
 let _receiptGenMod = null;
 let _receiptGenPromise = null;
 function loadReceiptGenerator() {
     if (_receiptGenMod) return Promise.resolve(_receiptGenMod);
     if (!_receiptGenPromise) {
-        _receiptGenPromise = import('./receipt-generator.js?v=202612261555').then((mod) => {
+        _receiptGenPromise = import('./receipt-generator.js?v=202612270115').then((mod) => {
             _receiptGenMod = mod;
             return mod;
         });
     }
     return _receiptGenPromise;
 }
-import { escapeHtml, logError, pluralRu, copyTextToClipboard } from './security.js?v=202612261555';
-import { attachModalA11y } from './modal-a11y.js?v=202612261555';
+import { escapeHtml, logError, pluralRu, copyTextToClipboard } from './security.js?v=202612270115';
+import { attachModalA11y } from './modal-a11y.js?v=202612270115';
 import {
     normalizePhone,
     splitPhone,
@@ -27,10 +27,10 @@ import {
     escapeIlikePattern,
     quotePostgrestLiteral,
     fetchCurrentUserPhone
-} from './phone-utils.js?v=202612261555';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612261555';
-import { parseLocalDate } from './warranty-utils.js?v=202612261555';
-import { haptic, morphCopyButton, openQrFullscreen, attachSheetSwipeToDismiss, animateInspectorDrum } from './ui-effects.js?v=202612261555';
+} from './phone-utils.js?v=202612270115';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612270115';
+import { parseLocalDate } from './warranty-utils.js?v=202612270115';
+import { haptic, morphCopyButton, openQrFullscreen, attachSheetSwipeToDismiss, animateInspectorDrum } from './ui-effects.js?v=202612270115';
 
 const round2 = (value) => {
     const cents = value * 100;
@@ -92,7 +92,7 @@ async function initBusinessPanel() {
         document.documentElement.classList.toggle('modal-open', hasModal || hasDrawer);
     }
     const RECEIPTS_PAGE_SIZE = 25;
-    const RECEIPTS_SELECT_FULL = 'id, receipt_number, short_code, status, lifecycle_status, status_changed_at, status_reason, refunded_amount, purchase_date, customer_email, customer_phone, customer_user_id, claim_token, claim_expires_at, claimed_at, gross_total, net_total, vat_amount, currency, fiscal_hash, shop_id, created_at, shop_name, payment_method, pos_terminal_id, pos_serial, receipt_items(id, item_name, item_kind, serial_number, qty, unit_price, vat_rate, warranty_months, warranty_days, discount_rate, category, net_total, vat_amount, gross_total, sort_order, refunded_qty)';
+    const RECEIPTS_SELECT_FULL = 'id, delivery_channel, receipt_number, short_code, status, lifecycle_status, status_changed_at, status_reason, refunded_amount, purchase_date, customer_email, customer_phone, customer_user_id, claim_token, claim_expires_at, claimed_at, gross_total, net_total, vat_amount, currency, fiscal_hash, shop_id, created_at, shop_name, payment_method, pos_terminal_id, pos_serial, receipt_items(id, item_name, item_kind, serial_number, qty, unit_price, vat_rate, warranty_months, warranty_days, discount_rate, category, net_total, vat_amount, gross_total, sort_order, refunded_qty)';
     const RECEIPTS_SELECT_NOPHONE = 'id, receipt_number, status, lifecycle_status, status_changed_at, status_reason, refunded_amount, purchase_date, customer_email, gross_total, net_total, vat_amount, currency, fiscal_hash, shop_id, created_at, shop_name, payment_method, pos_terminal_id, pos_serial, receipt_items(id, item_name, item_kind, serial_number, qty, unit_price, vat_rate, warranty_months, net_total, vat_amount, gross_total, sort_order, refunded_qty)';
     const RECEIPTS_SELECT_LEGACY = 'id, receipt_number, status, purchase_date, customer_email, gross_total, net_total, vat_amount, currency, fiscal_hash, shop_id, created_at, shop_name, payment_method, receipt_items(id, item_name, qty, unit_price, vat_rate, warranty_months, net_total, vat_amount, gross_total, sort_order)';
     let receiptsTotalMatched = 0;
@@ -711,7 +711,7 @@ async function initBusinessPanel() {
                 (customerPhoneDisplay ? `<span class="ledger-customer-phone" title="${escapeHtml(customerPhoneDisplay)}">${highlightPhoneMatch(customerPhoneDisplay, searchQueryTrimmed)}</span>` : '')
                 : (customerPhoneDisplay
                     ? `<span class="ledger-customer-email" title="${escapeHtml(customerPhoneDisplay)}"><i class="fa-solid fa-phone" aria-hidden="true" style="font-size:0.75em;margin-right:4px;opacity:0.7;"></i>${highlightPhoneMatch(customerPhoneDisplay, searchQueryTrimmed)}</span>`
-                    : `<span class="ledger-customer-email">—</span>`);
+                    : `<span class="ledger-customer-email">${r.delivery_channel === 'buyer_pass' ? 'Valuon Pass' : '—'}</span>`);
 
             return `
             <div class="receipt-ledger-item status-${escapeHtml(r.status)} lifecycle-${escapeHtml(lc)}${isExpanded ? ' is-expanded' : ''}${animateRows ? ' is-row-enter' : ''}"${animDelayStyle}
@@ -846,7 +846,7 @@ async function initBusinessPanel() {
     };
 
     const analyticsPanel = lazyPanel(
-        () => import('./business-analytics.js?v=202612261555'),
+        () => import('./business-analytics.js?v=202612270115'),
         () => ({
             panelState, getAnalyticsRefDate, activeAnalytics, getActiveAnalyticsReceipts,
             isReceiptClosed, getNetReceiptRevenue, calcLineRefundAmount, bizLang, bizT, navigateAnalyticsOffset,
@@ -854,7 +854,7 @@ async function initBusinessPanel() {
     );
 
     const settingsPanel = lazyPanel(
-        () => import('./business-settings.js?v=202612261555'),
+        () => import('./business-settings.js?v=202612270115'),
         () => ({
             panelState, syncBodyModalLock, client, bizLang, bizT, updateShopInfo, wireClearButton,
             renderVatPresetChips,
@@ -862,14 +862,14 @@ async function initBusinessPanel() {
     );
 
     const integrationsPanel = lazyPanel(
-        () => import('./business-integrations.js?v=202612261555'),
+        () => import('./business-integrations.js?v=202612270115'),
         () => ({
             panelState, syncBodyModalLock, client, bizLang,
         })
     );
 
     const catalogPanel = lazyPanel(
-        () => import('./business-catalog.js?v=202612261555'),
+        () => import('./business-catalog.js?v=202612270115'),
         () => ({
             panelState, syncBodyModalLock, fmtMoney, renderItemCategoryOptions, isPricesInclVat,
             bizLang, bizT, catalogPickerModal, getCategoryIconClass, renderCatalogWidget,
@@ -879,7 +879,7 @@ async function initBusinessPanel() {
     );
 
     const refundsPanel = lazyPanel(
-        () => import('./business-refunds.js?v=202612261555'),
+        () => import('./business-refunds.js?v=202612270115'),
         () => ({
             panelState, syncBodyModalLock, getLifecycleStatus, isReceiptClosed, getVoidRemainingHours,
             calcLineRefundAmount, user, client, stats, list, generateIssueIdempotencyKey,
@@ -887,9 +887,9 @@ async function initBusinessPanel() {
         })
     );
 
-    const loadXlsxExport = () => import('./xlsx-export.js?v=202612261555');
+    const loadXlsxExport = () => import('./xlsx-export.js?v=202612270115');
     const exportsPanel = lazyPanel(
-        () => import('./business-exports.js?v=202612261555'),
+        () => import('./business-exports.js?v=202612270115'),
         () => ({
             panelState, formatPaymentMethodLabel, getLifecycleStatus, getNetReceiptRevenue,
             updateExportMenuState, setExportMenuOpen, fetchReceiptsPage, currentReceiptPageFilters,
@@ -899,7 +899,7 @@ async function initBusinessPanel() {
     );
 
     const cashierPanel = lazyPanel(
-        () => import('./business-cashier.js?v=202612261555'),
+        () => import('./business-cashier.js?v=202612270115'),
         () => ({
             panelState, syncBodyModalLock, formatPaymentMethodLabel, client, forms, modal, itemsList,
             guardEl, emailInput, emailGroup, phoneCountrySelect, phoneInput, modalBody, successScreen,
@@ -1000,6 +1000,7 @@ async function initBusinessPanel() {
     const clientExpandedEl = document.getElementById('receipt-client-expanded');
 
     function collapseClientSectionIfFilled() {
+        if (contactMode === 'pass') return;
         if (window.innerWidth > 640 || !clientChipEl || !clientExpandedEl) return;
         const t = bizT();
         const isQr = contactMode === 'qr';
@@ -1056,7 +1057,7 @@ async function initBusinessPanel() {
         if (!currentShop?.id) return 'email';
         try {
             const saved = localStorage.getItem(`${CONTACT_MODE_STORAGE_PREFIX}${currentShop.id}`);
-            if (saved === 'phone' || saved === 'qr') return saved;
+            if (saved === 'phone' || saved === 'qr' || saved === 'pass') return saved;
             return 'email';
         } catch (_) {
             return 'email';
@@ -1066,7 +1067,7 @@ async function initBusinessPanel() {
     function saveShopContactMode(mode) {
         if (!currentShop?.id) return;
         try {
-            const normalized = (mode === 'phone' || mode === 'qr') ? mode : 'email';
+            const normalized = (mode === 'phone' || mode === 'qr' || mode === 'pass') ? mode : 'email';
             localStorage.setItem(`${CONTACT_MODE_STORAGE_PREFIX}${currentShop.id}`, normalized);
         } catch (_) { /* ignore storage restrictions */ }
     }
@@ -1111,7 +1112,16 @@ async function initBusinessPanel() {
     }
 
     function setContactMode(mode, { focus = false, instant = false } = {}) {
-        contactMode = (mode === 'phone' || mode === 'qr') ? mode : 'email';
+        contactMode = (mode === 'phone' || mode === 'qr' || mode === 'pass') ? mode : 'email';
+        const isPass = contactMode === 'pass';
+        const passWrap = document.getElementById('customer-pass-wrap');
+        passWrap.classList.toggle('is-active', isPass);
+        passWrap.inert = !isPass;
+        passWrap.setAttribute('aria-hidden', String(!isPass));
+        if (submitLabelEl && !pendingIssueIdempotencyKey) {
+            submitLabelEl.dataset.i18n = isPass ? 'vp_scan' : 'issue_receipt_submit';
+            submitLabelEl.textContent = window.t(submitLabelEl.dataset.i18n);
+        }
         const isEmail = contactMode === 'email';
         const isPhone = contactMode === 'phone';
         const isQr = contactMode === 'qr';
@@ -1144,7 +1154,11 @@ async function initBusinessPanel() {
         if (phoneInput) phoneInput.required = isPhone;
 
         if (contactLabelEl) {
-            if (isQr) {
+            if (isPass) {
+                contactLabelEl.removeAttribute('for');
+                contactLabelEl.removeAttribute('data-i18n');
+                contactLabelEl.textContent = 'Valuon Pass';
+            } else if (isQr) {
                 contactLabelEl.removeAttribute('for');
                 contactLabelEl.setAttribute('data-i18n', 'customer_qr_label');
                 contactLabelEl.textContent = t.customer_qr_label || (bizLang() !== 'ru' ? 'Walk-in QR' : 'Выдача по QR');
@@ -1160,7 +1174,7 @@ async function initBusinessPanel() {
         }
 
         if (contactHintEl) {
-            contactHintEl.classList.toggle('is-hidden', isQr);
+            contactHintEl.classList.toggle('is-hidden', isQr || isPass);
         }
 
         if (isPhone) ensureBizPhoneSelect();
@@ -1316,7 +1330,7 @@ async function initBusinessPanel() {
     function applyDraft(d) {
         if (!forms.receipt || !d) return;
         loadSavedVatMode();
-        const mode = (d.contact_mode === 'phone' || d.contact_mode === 'qr') ? d.contact_mode : 'email';
+        const mode = (d.contact_mode === 'phone' || d.contact_mode === 'qr' || d.contact_mode === 'pass') ? d.contact_mode : 'email';
         if (d.phone_country) ensureBizPhoneSelect(d.phone_country);
         else ensureBizPhoneSelect(getDefaultBizCountry());
         setContactMode(mode, { instant: true });
@@ -2172,7 +2186,7 @@ async function initBusinessPanel() {
     }
 
     function validateCustomerContactField(showError) {
-        if (contactMode === 'qr') {
+        if (contactMode === 'qr' || contactMode === 'pass') {
             setFieldError(emailGroup, emailErrorEl, '');
             return true;
         }
@@ -2527,7 +2541,7 @@ async function initBusinessPanel() {
     function updateSubmitLabel() {
         if (!submitLabelEl) return;
         const t = bizT();
-        const base = t.issue_receipt_submit || (bizLang() !== 'ru' ? 'Issue Receipt' : 'Выписать чек');
+        const base = contactMode === 'pass' ? window.t('vp_scan') : t.issue_receipt_submit || (bizLang() !== 'ru' ? 'Issue Receipt' : 'Выписать чек');
         const gross = readItemRows().reduce((sum, it) => sum + it.grossTotal, 0);
         submitLabelEl.textContent = gross > 0 ? `${base} — ${fmtMoney(gross)}` : base;
     }
@@ -6284,7 +6298,7 @@ async function initBusinessPanel() {
         }
 
         const buyerLine = savedBusinessReceiptPage ? '—' : (
-            [r.customer_email, r.customer_phone].filter(Boolean).join(', ') || window.t('ui_walk_in_customer')
+            [r.customer_email, r.customer_phone].filter(Boolean).join(', ') || (r.delivery_channel === 'buyer_pass' ? 'Valuon Pass' : window.t('ui_walk_in_customer'))
         );
         if (inspectorEls.buyer) inspectorEls.buyer.textContent = buyerLine;
 

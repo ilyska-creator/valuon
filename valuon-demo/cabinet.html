@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Valuon · Кабинет и касса</title>
+<link rel="stylesheet" href="../css/icons-subset.css">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f5f6fb;color:#171c32;font:15px -apple-system,BlinkMacSystemFont,Arial,sans-serif}
+header{background:white;border-bottom:1px solid #e6e8f1}
+header>div,main{max-width:1060px;width:92%;margin:auto}
+header>div,.row,nav,.brand,.controls{display:flex;align-items:center;gap:12px}
+header>div,.row{justify-content:space-between}
+header>div{padding:18px 0}
+.brand{font-size:23px;font-weight:700;letter-spacing:-.8px}
+.brand img{width:36px;border-radius:11px}
+nav,.controls{gap:4px;background:#eef0f7;border-radius:14px;padding:4px}
+button,input{font:inherit;color:inherit;border:0;border-radius:11px;padding:12px 16px}
+button{font-size:14px;font-weight:600;cursor:pointer;background:#eff0fa;transition:background .16s,transform .16s,color .16s}
+button:hover{background:#e2e4fa}
+button:active{transform:scale(.97)}
+button:disabled{opacity:.55;cursor:default}
+button[aria-pressed=true]{background:white;box-shadow:0 2px 6px #13143a12;color:#5146cb}
+.primary{color:white;background:#594ddd}
+.primary:hover{background:#463bc7}
+.primary i{margin-right:7px}
+small,.muted{color:#626b85;font-size:14px}
+main{padding:44px 0}
+h1,h2,h3,p{margin:0}
+h1{font-size:36px;letter-spacing:-1.5px}
+h2{font-size:22px;letter-spacing:-.6px}
+h3{font-size:19px;letter-spacing:-.4px}
+.title{margin-bottom:26px}
+.title>div{display:flex;gap:12px}
+.controls button{padding:10px 13px}
+#cards{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.card,.box,dialog{background:white;border:1px solid #e5e7f2;box-shadow:0 5px 16px #22254e06;border-radius:22px;padding:24px}
+.card{text-align:left;display:grid;gap:16px;align-items:center;font-weight:400}
+.card:hover{background:white;border-color:#aaa4ed;box-shadow:0 10px 28px #4433aa12}
+.icon{display:grid;place-items:center;width:52px;height:52px;border-radius:16px;background:var(--tint);color:var(--ink);font-size:23px}
+.card .row>span:last-child{font-size:21px;font-weight:650;letter-spacing:-.6px}
+.card small{display:block;margin-top:5px}
+.rail{height:6px;border-radius:8px;background:#eceef6;overflow:hidden}
+.rail div{height:100%;background:var(--ink,#594ddd);transition:width .25s}
+.warranty{font-size:13px;color:#535d77;display:grid;gap:10px}
+.warranty b{color:var(--ink)}
+#cards.list{grid-template-columns:1fr;gap:10px}
+.list .card{grid-template-columns:1fr 1.4fr 1fr;padding:16px 22px;gap:30px}
+.list .card .row:first-child{gap:12px}
+.box{margin-top:24px}
+.notice{display:flex;align-items:center;gap:16px}
+.notice .icon{background:#fff1d9;color:#b37108}
+.notice p{margin-top:5px}
+#reminders{border-top:1px solid #eeeef6;margin-top:20px;padding-top:20px}
+#reminders .row{flex-wrap:wrap}
+#reminders p{margin-top:16px}
+input{border:1px solid #dcdfee;background:#fff;min-width:0;width:100%}
+input[type=date]{width:auto}
+dialog{color:inherit;width:min(510px,94vw);padding:28px;max-height:92vh}
+dialog[open]{animation:rise .26s ease-out}
+dialog::backdrop{background:#15173366;backdrop-filter:blur(5px)}
+.close{font-size:22px;padding:4px 11px;border-radius:50%}
+.line{padding:18px 0;border-bottom:1px solid #edeef5}
+dialog .line{gap:8px}
+#copy{width:142px}
+.success{color:#087958;background:#e1f8ed}
+#detail .icon{margin:22px 0 12px}
+#detail .warranty{margin-top:18px}
+#upload{width:min(720px,94vw)}
+#source{display:grid;gap:14px;padding:28px 0 6px;text-align:center}
+#source small{line-height:1.55}
+#scan{margin-top:20px;display:grid;grid-template-columns:40% 1fr;gap:24px}
+#photo{width:100%;max-height:340px;object-fit:contain;background:#e8eaf3;border-radius:14px}
+#progress{margin-top:14px}
+#progress p{margin:12px 0}
+form{display:grid;gap:12px}
+label{display:grid;gap:6px;font-size:13px;color:#515978}
+label input{font-size:15px;color:#1b223a}
+label.warn input{border-color:#ce821d;background:#fffaf0}
+label.warn span{color:#995500}
+form label{animation:rise .26s both}
+form label:nth-child(2){animation-delay:.06s}
+form label:nth-child(3){animation-delay:.12s}
+form label:nth-child(4){animation-delay:.18s}
+#cash{grid-template-columns:1.4fr 1fr;gap:20px}
+#cash:not([hidden]){display:grid}
+#cash .box{margin:0}
+#cash .line{padding:23px 0}
+.step{display:flex;align-items:center;gap:12px}
+.step button{font-size:20px;padding:7px 13px}
+#cash small{display:block;margin-top:6px}
+#cash .rail{height:14px;background:#dddffa;margin:22px 0}
+#cash .rail div{background:#594ddd}
+#cash .primary{width:100%;margin-top:26px}
+.big{font-size:33px;font-weight:650;letter-spacing:-1px;margin:9px 0}
+#history{margin-top:20px}
+#history p{padding:12px 0}
+#toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#22263f;color:white;padding:14px 22px;border-radius:14px;z-index:2}
+[hidden]{display:none!important}
+.flash{animation:glow 1.4s}
+.enter{animation:rise .26s}
+@keyframes rise{from{opacity:0;transform:translateY(12px)}}
+@keyframes glow{0%,45%{box-shadow:0 0 0 4px #7366ff66;background:#f1efff}}
+@media(max-width:850px){
+#cards{grid-template-columns:repeat(2,1fr)}
+#cash:not([hidden]){grid-template-columns:1fr}
+.title,.notice{flex-wrap:wrap}
+.list .card{gap:15px;grid-template-columns:1fr 1fr}
+.list .warranty{grid-column:span 2}
+}
+@media(max-width:580px){
+header>div{flex-wrap:wrap}
+nav{width:100%;justify-content:center}
+main{padding:24px 0}
+h1{font-size:30px}
+#cards,#scan{grid-template-columns:1fr}
+#photo{max-height:150px}
+.card,.box,dialog{padding:18px}
+.title>div{width:100%;justify-content:space-between}
+#cash .line{flex-wrap:wrap}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+<header><div>
+<div class="brand"><img src="../assets/icons/icon-192.png" alt="">Valuon</div>
+<nav><button id="purchases" aria-pressed="true">Мои покупки</button><button id="cashier" aria-pressed="false">Касса</button></nav>
+<small>Демо · <a href="./">Проверка чека</a></small>
+</div></header>
+<main>
+<section id="cabinet">
+<div class="row title"><h1>Мои покупки</h1><div>
+<div class="controls"><button id="grid" aria-label="Сетка" aria-pressed="true"><i class="fa-solid">&#xf009;</i></button><button id="list" aria-label="Список" aria-pressed="false"><i class="fa-solid">&#xf00b;</i></button></div>
+<button class="primary" id="add">＋ Добавить чек</button>
+</div></div>
+<div id="cards"></div>
+<div class="box">
+<div class="row notice">
+<div class="icon"><i class="fa-solid fa-bell"></i></div>
+<div style="flex:1"><h3>Скоро закончится гарантия</h3><p class="muted" id="noticeText"></p></div>
+<button id="calendar" aria-expanded="false">Добавить в календарь</button>
+</div>
+<div id="reminders" hidden>
+<div class="row">
+<div class="controls"><button id="week" aria-pressed="true">За 7 дней</button><button id="month" aria-pressed="false">За 30 дней</button><button id="custom" aria-pressed="false">Выбрать дату</button></div>
+<input type="date" id="when" aria-label="Дата напоминания" hidden>
+<button class="primary" id="download">Скачать ICS</button>
+</div>
+<p id="dateText" aria-live="polite"></p>
+</div></div>
+</section>
+<section id="checkout" hidden>
+<div class="row title"><h1>Возврат по чеку</h1><small>Audio Studio · № 2048</small></div>
+<div id="cash">
+<div class="box"><h2>Товары</h2><div id="products"></div><div class="row" style="margin-top:22px"><b>Сумма чека</b><b>120 €</b></div></div>
+<div class="box"><h2 id="kind">К возврату</h2>
+<div class="big" id="amount" aria-live="polite"></div>
+<div class="rail"><div id="split"></div></div>
+<div class="row"><span>Останется</span><b id="balance"></b></div>
+<button id="refund" class="primary">Подтвердить возврат</button>
+<div id="history" aria-live="polite"></div>
+</div></div>
+</section>
+</main>
+<dialog id="detail">
+<div class="row"><h2>Покупка</h2><button class="close" aria-label="Закрыть">×</button></div>
+<div id="info"></div>
+<div class="row line"><div><small>Серийный номер</small><p id="serial"></p></div><button id="copy">Копировать</button></div>
+</dialog>
+<dialog id="upload">
+<div class="row"><h2>Добавить чек</h2><button class="close" aria-label="Закрыть">×</button></div>
+<div id="source">
+<button class="primary" id="sample">Попробовать на примере</button>
+<button id="choose">Загрузить фото чека</button>
+<input type="file" id="file" accept="image/*" hidden>
+<small>В примере распознавание имитируется. Для своего фото используется модуль Valuon, которому нужен интернет для загрузки языковых данных.</small>
+</div>
+<div id="scan" hidden>
+<div><img id="photo" alt="Фото чека"><div id="progress"><p id="phase" role="status"></p><div class="rail"><div id="bar"></div></div></div></div>
+<div><p id="scanNote" class="muted"></p>
+<form id="fields" hidden>
+<label>Товар<input id="itemName" required maxlength="60"></label>
+<label>Магазин<input id="store" required maxlength="60"></label>
+<label>Сумма (€)<input type="number" id="price" required min=".01" step=".01"></label>
+<label>Дата покупки<input type="date" id="date" required><span id="dateHint"></span></label>
+<small>Гарантия на 2 года</small>
+<button class="primary" id="save">Сохранить покупку</button>
+</form></div></div>
+</dialog>
+<div id="toast" role="status" hidden></div>
+<script type="module" src="cabinet.js"></script>
+</html>

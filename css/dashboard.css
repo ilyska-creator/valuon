@@ -2320,7 +2320,7 @@ html:not([data-theme="dark"]) .bottom-nav {
     #edit-modal.modal-overlay,
     #upload-modal.modal-overlay,
     #attachments-viewer-modal.modal-overlay,
-    #buyer-receipt-qr-modal.modal-overlay,
+    :is(#buyer-receipt-qr-modal, #buyer-pass-modal).modal-overlay,
     #delete-account-modal.modal-overlay,
     #signout-all-modal.modal-overlay,
     #delete-item-modal.modal-overlay,
@@ -2346,7 +2346,7 @@ html:not([data-theme="dark"]) .bottom-nav {
     }
 
     #attachments-viewer-modal .modal-content,
-    #buyer-receipt-qr-modal .modal-content {
+    :is(#buyer-receipt-qr-modal, #buyer-pass-modal) .modal-content {
         width: 100%;
         max-width: 100%;
         max-height: calc(100dvh - 12px);
@@ -2435,7 +2435,7 @@ html:not([data-theme="dark"]) .bottom-nav {
     #edit-modal.modal-overlay.active .modal-content,
     #upload-modal.modal-overlay.active .modal-content,
     #attachments-viewer-modal.modal-overlay.active .modal-content,
-    #buyer-receipt-qr-modal.modal-overlay.active .modal-content,
+    :is(#buyer-receipt-qr-modal, #buyer-pass-modal).modal-overlay.active .modal-content,
     #delete-account-modal.modal-overlay.active .modal-content {
         transform: translateY(0);
         opacity: 1;
@@ -2445,7 +2445,7 @@ html:not([data-theme="dark"]) .bottom-nav {
     #edit-modal.modal-overlay.closing .modal-content,
     #upload-modal.modal-overlay.closing .modal-content,
     #attachments-viewer-modal.modal-overlay.closing .modal-content,
-    #buyer-receipt-qr-modal.modal-overlay.closing .modal-content,
+    :is(#buyer-receipt-qr-modal, #buyer-pass-modal).modal-overlay.closing .modal-content,
     #delete-account-modal.modal-overlay.closing .modal-content {
         transform: translateY(100%);
         opacity: 1;
@@ -9754,7 +9754,7 @@ html.tg-miniapp .bottom-nav {
 /* ============================================================
    Apple Wallet QR Pass Modal (#buyer-receipt-qr-modal)
    ============================================================ */
-#buyer-receipt-qr-modal .buyer-wallet-pass.modal-content {
+:is(#buyer-receipt-qr-modal, #buyer-pass-modal) .buyer-wallet-pass.modal-content {
     max-width: 392px;
     padding: 0 !important;
     border-radius: 22px;
@@ -9763,7 +9763,7 @@ html.tg-miniapp .bottom-nav {
 }
 
 @media (max-width: 640px) {
-    #buyer-receipt-qr-modal .buyer-wallet-pass.modal-content {
+    :is(#buyer-receipt-qr-modal, #buyer-pass-modal) .buyer-wallet-pass.modal-content {
         position: relative;
         max-width: 100%;
         border-radius: 22px 22px 0 0;
@@ -9772,7 +9772,7 @@ html.tg-miniapp .bottom-nav {
         border-bottom: none;
     }
 
-    #buyer-receipt-qr-modal .buyer-wallet-pass.modal-content::before {
+    :is(#buyer-receipt-qr-modal, #buyer-pass-modal) .buyer-wallet-pass.modal-content::before {
         position: absolute;
         top: 8px;
         left: 50%;
@@ -9781,11 +9781,11 @@ html.tg-miniapp .bottom-nav {
         z-index: 3;
     }
 
-    #buyer-receipt-qr-modal .buyer-pass-top {
+    :is(#buyer-receipt-qr-modal, #buyer-pass-modal) .buyer-pass-top {
         padding-top: 26px;
     }
 
-    #buyer-receipt-qr-modal .buyer-qr-body {
+    :is(#buyer-receipt-qr-modal, #buyer-pass-modal) .buyer-qr-body {
         padding-bottom: calc(20px + env(safe-area-inset-bottom, 0px));
     }
 }

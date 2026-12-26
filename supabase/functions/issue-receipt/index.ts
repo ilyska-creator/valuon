@@ -7,6 +7,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 import { buildCorsHeaders } from "../_shared/cors.ts";
 import { buildSignaturePayloadV2 } from "../_shared/receipt-signature.ts";
 import { sendReceiptEmailWithQuota } from "../_shared/receipt-email.ts";
+import { digest, passAction, uuid } from "../_shared/buyer-pass.ts";
 import { round2 } from "../_shared/receipt-money.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
@@ -78,6 +79,9 @@ interface ItemInput {
 }
 
 interface IssuePayload {
+  pass_action?: string;
+  draft?: string;
+  pass_binding_id?: string;
   shop_id: string;
   idempotency_key?: string | null;
   customer_email?: string | null;
@@ -166,7 +170,7 @@ async function findExistingIdempotentReceipt(
   const { data, error } = await serviceClient
     .from("business_receipts")
     .select(
-      "id, receipt_number, sig_version, status, customer_email, customer_phone, customer_user_id, fiscal_hash, net_total, vat_amount, gross_total, pos_serial, short_code, claim_token, claim_expires_at",
+      "id, delivery_channel, receipt_number, sig_version, status, customer_email, customer_phone, customer_user_id, fiscal_hash, net_total, vat_amount, gross_total, pos_serial, short_code, claim_token, claim_expires_at",
     )
     .eq("shop_id", shopId)
     .eq("idempotency_key", idempotencyKey)
@@ -184,6 +188,7 @@ async function findExistingIdempotentReceipt(
 Deno.serve(async (req: Request) => {
   const corsHeaders = {
     ...buildCorsHeaders(req, { extraHeaders: ["idempotency-key"] }),
+    "Cache-Control": "no-store",
     "Access-Control-Allow-Methods": "POST, PUT, OPTIONS",
   };
 
@@ -219,6 +224,18 @@ Deno.serve(async (req: Request) => {
     return json({ error: "bad_request" }, 400, corsHeaders);
   }
 
+  const serviceClient = createClient(SUPABASE_URL, SERVICE_ROLE_KEY, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+
+  if (!body || typeof body !== "object") return json({error:"bad_request"},400,corsHeaders);
+  const action = body.pass_action;
+  if (action && action !== "resolve" && action !== "recover" && !cancelPendingIssue) {
+    return passAction(serviceClient, callerUserId, action, {...body}, corsHeaders);
+  }
+  const recovering = action === "recover" && !cancelPendingIssue;
+  const resolving = action === "resolve" && !cancelPendingIssue;
+  const pass = !cancelPendingIssue && (resolving || "pass_binding_id" in body);
   const shopId = String(body.shop_id || "").trim();
   const rawIdempotencyKey = (
     req.headers.get("idempotency-key") ||
@@ -239,16 +256,23 @@ Deno.serve(async (req: Request) => {
   const hasPhone = customerPhone.length > 0;
   const isWalkIn = body.walk_in === true && !hasEmail && !hasPhone;
 
-  if (!shopId || (!cancelPendingIssue && (!purchaseDate || !paymentMethod || (!hasEmail && !hasPhone && !isWalkIn)))) {
+  if (pass && recovering) return json({error:"validation_failed"},400,corsHeaders);
+  if (pass && (!uuid(body.draft) || (!resolving && (!uuid(body.pass_binding_id) || !idempotencyKey)) ||
+      hasEmail || hasPhone || body.walk_in || "customer_user_id" in body || "claim_token" in body ||
+      (resolving && (idempotencyKey || body.pass_binding_id)))) {
+    return json({error:"validation_failed"},400,corsHeaders);
+  }
+  if (recovering && !idempotencyKey) return json({error:"invalid_idempotency_key"},400,corsHeaders);
+  if (!shopId || (!recovering && !cancelPendingIssue && (!purchaseDate || !paymentMethod || (!hasEmail && !hasPhone && !isWalkIn && !pass)))) {
     return json({ error: "validation_failed" }, 400, corsHeaders);
   }
   if ((cancelPendingIssue && !idempotencyKey) || (idempotencyKey && !IDEMPOTENCY_KEY_REGEX.test(idempotencyKey))) {
     return json({ error: "invalid_idempotency_key" }, 400, corsHeaders);
   }
-  if (!cancelPendingIssue && !isValidPurchaseDate(purchaseDate)) {
+  if (!recovering && !cancelPendingIssue && !isValidPurchaseDate(purchaseDate)) {
     return json({ error: "invalid_purchase_date" }, 400, corsHeaders);
   }
-  if (!cancelPendingIssue && !ALLOWED_PAYMENT_METHODS.has(paymentMethod)) {
+  if (!recovering && !cancelPendingIssue && !ALLOWED_PAYMENT_METHODS.has(paymentMethod)) {
     return json({ error: "invalid_payment_method" }, 400, corsHeaders);
   }
   if (hasEmail && (customerEmail.length > 254 || !EMAIL_REGEX.test(customerEmail))) {
@@ -257,7 +281,7 @@ Deno.serve(async (req: Request) => {
   if (hasPhone && !E164_REGEX.test(customerPhone)) {
     return json({ error: "validation_failed" }, 400, corsHeaders);
   }
-  if (!cancelPendingIssue && items.length === 0) {
+  if (!recovering && !cancelPendingIssue && items.length === 0) {
     return json({ error: "no_items" }, 400, corsHeaders);
   }
   if (items.length > MAX_ITEMS) {
@@ -303,10 +327,6 @@ Deno.serve(async (req: Request) => {
     return json({ error: "forbidden" }, 403, corsHeaders);
   }
 
-  const serviceClient = createClient(SUPABASE_URL, SERVICE_ROLE_KEY, {
-    auth: { persistSession: false, autoRefreshToken: false },
-  });
-
   if (cancelPendingIssue) {
     const { data: cancelled, error } = await serviceClient.rpc("cancel_pending_receipt_issue", {
       p_shop_id: shopId,
@@ -320,8 +340,16 @@ Deno.serve(async (req: Request) => {
   }
 
   // Fast-path idempotency replay before allocating a receipt number or signing
-  if (idempotencyKey) {
-    const existing = await findExistingIdempotentReceipt(serviceClient, shopId, idempotencyKey);
+  const existing = idempotencyKey
+    ? await findExistingIdempotentReceipt(serviceClient, shopId, idempotencyKey)
+    : null;
+  if (!pass && existing) {
+    if (recovering && existing.delivery_channel !== "buyer_pass") {
+      return json({error:"issue_conflict"},409,corsHeaders);
+    }
+    if (existing?.delivery_channel === "buyer_pass" && !cancelPendingIssue && !recovering) {
+      return json({error:"issue_conflict"},409,corsHeaders);
+    }
     if (existing?.id) {
       return json({
         id: existing.id,
@@ -330,7 +358,8 @@ Deno.serve(async (req: Request) => {
         status: existing.status,
         customer_email: existing.customer_email ?? null,
         customer_phone: existing.customer_phone ?? null,
-        customer_user_id: existing.customer_user_id ?? null,
+        customer_user_id: existing.delivery_channel === "buyer_pass" ? null : existing.customer_user_id ?? null,
+        delivery_channel: existing.delivery_channel,
         fiscal_hash: existing.fiscal_hash,
         net_total: Number(existing.net_total),
         vat_amount: Number(existing.vat_amount),
@@ -348,6 +377,7 @@ Deno.serve(async (req: Request) => {
     return json({ error: "receipt_issue_cancel_unconfirmed" }, 503, corsHeaders);
   }
 
+  if (recovering) return json({error:"issue_unknown"},503,corsHeaders);
   let posSerial: string | null = null;
   let validatedPosTerminalId: string | null = null;
   const rawPosTerminalId = body.pos_terminal_id ? String(body.pos_terminal_id).trim() : null;
@@ -427,10 +457,29 @@ Deno.serve(async (req: Request) => {
   const grossTotal = round2(netTotal + vatAmount);
   const shopCurrency = String(shop.currency || "EUR").trim().toUpperCase();
 
+  const passDigest = pass ? await digest(JSON.stringify([shopId, body.draft, purchaseDate, paymentMethod,
+    validatedPosTerminalId, posSerial, shopCurrency, computedItems, grossTotal])) : null;
+  if (resolving) {
+    return passAction(serviceClient,callerUserId,"resolve",{
+      ...body, amount:grossTotal,currency:shopCurrency,digest:passDigest
+    },corsHeaders);
+  }
+  if (pass && existing) {
+    // Match the exact bound draft before reusing a signed receipt. No new number is needed.
+    if (existing.delivery_channel !== "buyer_pass") return json({error:"issue_conflict"},409,corsHeaders);
+    const replay = await serviceClient.rpc("issue_buyer_pass_receipt", {
+      p_actor: callerUserId, p_binding: body.pass_binding_id, p_draft: body.draft, p_digest: passDigest,
+      p: {p_shop_id:shopId, p_idempotency_key:idempotencyKey},
+    });
+    if (replay.data?.id) return json(replay.data,200,corsHeaders);
+    if (replay.error?.message === "issue_conflict") return json({error:"issue_conflict"},409,corsHeaders);
+    return json({error:"issue_unknown"},503,corsHeaders);
+  }
+  if (pass && Deno.env.get("BUYER_PASS_DISABLED") === "true") return json({error:"pass_disabled"},403,corsHeaders);
   let matchedProfile: MatchedProfile | null = null;
   let lookupFallbackVerified = false;
 
-  if (!isWalkIn) {
+  if (!isWalkIn && !pass) {
     for (let attempt = 1; attempt <= 3; attempt++) {
       const res = await serviceClient.rpc("find_profile_by_contact", {
         p_email: hasEmail ? customerEmail : null,
@@ -481,7 +530,7 @@ Deno.serve(async (req: Request) => {
     }
   }
 
-  const status = (!isWalkIn && (matchedProfile || lookupFallbackVerified)) ? "verified" : "pending";
+  const status = (pass || (!isWalkIn && (matchedProfile || lookupFallbackVerified))) ? "verified" : "pending";
   const customerUserId: string | null = isWalkIn ? null : (matchedProfile?.id || null);
   const resolvedEmail: string | null = isWalkIn
     ? null
@@ -578,18 +627,36 @@ Deno.serve(async (req: Request) => {
     p_external_order_id: null,
   };
 
-  let { data: result, error: rpcError } = await serviceClient.rpc("issue_business_receipt", rpcParams);
+  const writeReceipt = () => pass
+    ? serviceClient.rpc("issue_buyer_pass_receipt", {
+        p_actor: callerUserId, p_binding: body.pass_binding_id, p_draft: body.draft,
+        p_digest: passDigest, p: rpcParams,
+      })
+    : serviceClient.rpc("issue_business_receipt", rpcParams);
+  let { data: result, error: rpcError } = await writeReceipt();
 
   // Retry once if a rare unique collision happened on short_code (not idempotency_key)
   if (rpcError && String(rpcError.code || "") === "23505" && String(rpcError.message || "").includes("short_code")) {
     shortCode = generateShortCode(10);
     rpcParams.p_short_code = shortCode;
-    ({ data: result, error: rpcError } = await serviceClient.rpc("issue_business_receipt", rpcParams));
+    ({ data: result, error: rpcError } = await writeReceipt());
+  }
+
+  if (pass) {
+    if (result?.id && !rpcError) return json(result,200,corsHeaders);
+    const reason = rpcError?.message || "";
+    if (["receipt_issue_cancelled","pass_unavailable","issue_conflict"].includes(reason)) {
+      return json({error:reason},409,corsHeaders);
+    }
+    return json({error:"issue_unknown"},503,corsHeaders);
   }
 
   // Concurrent race handling: another identical request won the unique idempotency index
   if (rpcError && String(rpcError.code || "") === "23505" && idempotencyKey) {
     const existing = await findExistingIdempotentReceipt(serviceClient, shopId, idempotencyKey);
+    if (existing?.delivery_channel === "buyer_pass" && !cancelPendingIssue && !recovering) {
+      return json({error:"issue_conflict"},409,corsHeaders);
+    }
     if (existing?.id) {
       return json({
         id: existing.id,

@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Valuon · Демо цифрового чека</title>
+<style>
+@font-face{font-family:icons;src:url(../assets/icons/font/solid.woff2)}
+*{box-sizing:border-box}
+body{margin:0;color:#171c36;font:16px -apple-system,BlinkMacSystemFont,Arial,sans-serif;background:radial-gradient(ellipse at 82% 32%,#dedaff,transparent 45%),linear-gradient(135deg,#fafbff,#eef2fc);min-height:100vh}
+header,main{max-width:1080px;margin:auto;width:90%}
+header,.row,.brand,nav{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header{padding:32px 0}
+.brand{font-size:24px;font-weight:700;letter-spacing:-1px}
+.brand img{width:37px;border-radius:11px}
+button,a{font:inherit;cursor:pointer;color:inherit;border:0;background:none;text-decoration:none}
+button{font-size:14px;font-weight:600;padding:12px 16px;border-radius:12px;transition:.18s}
+button:hover{background:#e8e9f9}
+nav{background:#ffffffa8;padding:5px;border-radius:17px;gap:2px}
+[aria-pressed=true],.primary{background:#262a48;color:white}
+[aria-pressed=true]:hover,.primary:hover{background:#41476a}
+main{display:grid;grid-template-columns:1fr minmax(350px,420px);gap:8%;align-items:center;padding:clamp(22px,4vh,90px) 0 70px}
+small{font-size:13px;color:#686e86}
+.label{font-size:12px;color:#5950cc;font-weight:700;letter-spacing:1.6px}
+h1{font-size:clamp(40px,5vw,68px);letter-spacing:-.055em;line-height:1.04;margin:20px 0}
+p{line-height:1.55;color:#555e78;max-width:440px;font-size:18px}
+#choices{display:flex;flex-wrap:wrap;gap:7px;margin:26px 0}
+#choices button{border:1px solid #dcdff0}
+#choices [aria-pressed=true]{background:#6155d9}
+article,dialog{background:white;border:0;border-radius:28px;box-shadow:0 28px 65px #34317b24,0 3px 9px #34317b0b;overflow:hidden}
+.banner{background:radial-gradient(ellipse at 95% 0,#a896ff,transparent 60%),linear-gradient(120deg,#3834aa,#7563ef);padding:26px;color:white}
+.banner small{color:#eceaff}
+i{font:normal 16px icons;margin-right:8px}
+.product{margin-top:32px}
+.product i{width:42px;height:39px;border:4px solid white;border-bottom:0;border-radius:24px 24px 0 0;margin:0 6px;display:flex;align-items:end;justify-content:space-between}
+strong{font-size:25px;letter-spacing:-.8px;display:block;margin-bottom:6px}
+.product i:before,.product i:after{content:"";width:10px;height:18px;background:white;border-radius:5px}
+.content{padding:24px 26px}
+.amount{font-size:42px;font-weight:650;letter-spacing:-2px;margin:6px 0 22px}
+.line{border-top:1px solid #eceef5;padding:16px 0;font-size:14px}
+.ok{color:#09785d}
+.warn{color:#985509}
+.bad{color:#b43b50}
+.primary{width:100%;padding:16px;margin-top:12px;font-size:16px;background:#5d51d7}
+.link{display:block;margin:8px auto 0;color:#574bc4}
+details{font-size:14px;line-height:1.7}
+summary{cursor:pointer;color:#574bc4;font-weight:600}
+details div{padding:12px 0}
+dialog{padding:32px;text-align:center;color:inherit;width:min(420px,92vw)}
+dialog::backdrop{background:#19193988;backdrop-filter:blur(8px)}
+.qr{width:60%;padding:12px;display:block;margin:12px auto;image-rendering:pixelated}
+dialog .qr{width:100%}
+.enter{animation:appear .28s ease-out}
+@keyframes appear{from{opacity:0;transform:translateY(9px)}}
+@media(max-width:800px){header,main{max-width:450px}header{flex-wrap:wrap;padding:16px 0}nav{width:100%;justify-content:space-around}nav button{padding:10px}main{display:block;padding-top:12px}h1{font-size:36px;margin:12px 0}p{font-size:16px}#choices{margin:16px 0}#choices button{padding:10px}article{margin-top:20px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+<header><div class="brand"><img src="../assets/icons/icon-192.png" alt="">Valuon</div>
+<nav aria-label="Сценарий"><button onclick="show(0)">Проверка</button><button onclick="show(1)">Мои покупки</button><button onclick="show(2)">Касса</button></nav></header>
+<main>
+<section><div class="label">ИНТЕРАКТИВНОЕ ДЕМО</div><h1></h1><p></p>
+<div id="choices"><button onclick="change(0)">Действует</button><button onclick="change(1)">Частичный возврат</button><button onclick="change(2)">Аннулирован</button></div>
+<small id="hint"></small></section>
+<article>
+<div class="banner"><div class="row"><b>Audio Studio</b><small>№ VL-2048</small></div>
+<div class="row product"><div><strong>Studio Pro</strong><small>Беспроводные наушники</small></div><i aria-hidden="true"></i></div></div>
+<div class="content" id="panel" aria-live="polite"></div>
+</article>
+</main>
+<dialog id="modal"><strong>Чек № VL-2048 · 120 €</strong><img class="qr" src="qr.png" alt="QR-код демо-чека"><a href="https://valuon.online/ru/verify?demo=active" target="_blank" rel="noopener">Открыть демо-чек ↗</a><button class="primary" onclick="modal.close()">Закрыть</button></dialog>
+<script>
+const pages=[
+ ['Проверка чека','Выберите статус покупки и посмотрите, как меняется чек после возврата или аннулирования.'],
+ ['Мои покупки','Откройте карточку, чтобы увидеть срок гарантии, серийный номер и историю покупки.'],
+ ['Выдача чека','Покажите покупателю QR-код. Он ведёт на публичный демо-чек Valuon.']
+]
+let state=0, page=0, saved=false, expanded=false
+const panel=document.getElementById('panel')
+const modal=document.getElementById('modal')
+function change(value){
+ state=value
+ render()
+}
+function show(value){
+ page=value
+ expanded=false
+ if(page===2)state=0
+ render()
+}
+function render(){
+ document.querySelector('h1').textContent=pages[page][0]
+ document.querySelector('p').textContent=pages[page][1]
+ document.querySelectorAll('nav button').forEach((b,i)=>b.setAttribute('aria-pressed',i===page))
+ document.querySelectorAll('#choices button').forEach((b,i)=>b.setAttribute('aria-pressed',i===state))
+ document.getElementById('choices').style.display=page===2?'none':''
+ document.getElementById('hint').textContent=page===2?'QR-код открывает действующий пример.':saved?'Чек сохранён в этом демо.':'Данные и проверка подписи смоделированы.'
+ const status=['Действует','Частичный возврат','Аннулирован'][state]
+ const summary=`<small>${state===1?'После возврата':'Сумма чека'}</small><div class="amount">${state===1?'90':'120'} €</div>
+ <div class="line row">Подпись <b class="ok">✓ Подтверждена</b></div>
+ <div class="line row">Покупка <b class="${['ok','warn','bad'][state]}">${status}</b></div>
+ ${state===1?'<div class="line row">Возвращено <b>30 €</b></div>':''}`
+ const history=`<details ${state||page===1?'open':''}><summary>История чека</summary><div>12 декабря 2026 · Чек выпущен<br>${state?'16 декабря 2026 · '+(state===1?'Возврат 30 €':'Чек аннулирован'):''}</div></details>`
+ const passport='<details><summary>Криптопаспорт</summary><div>Ed25519 · Демо-подпись<br>Магазин Audio Studio<br>Чек VL-2048</div></details>'
+ if(page===2){
+ panel.innerHTML='<img class="qr" src="qr.png" alt="QR-код демо-чека"><div class="row">Сумма покупки <strong>120 €</strong></div><button class="primary" onclick="modal.showModal()">Увеличить QR-код</button>'
+ }else if(page===1){
+ panel.innerHTML=`<small>Гарантия</small><div class="amount" style="font-size:32px">${state===2?'Чек аннулирован':'До 12 декабря 2028'}</div>
+ <div class="line row">Статус <b>${status}</b></div>
+ ${expanded?'<div class="enter"><div class="line row">Серийный номер <b>SP-4821</b></div>'+history+passport+'</div>':''}
+ <button class="primary" aria-expanded="${expanded}" onclick="expanded=!expanded;render()">${expanded?'Свернуть':'Подробнее о покупке'}</button>`
+ }else{
+ panel.innerHTML=summary+history+passport+(state===2?'':`<button class="primary" onclick="saved=true;show(1)">${saved?'Открыть покупку':'Сохранить чек'}</button>`)
+ }
+ panel.classList.remove('enter')
+ requestAnimationFrame(()=>panel.classList.add('enter'))
+}
+render()
+</script>
+</html>
