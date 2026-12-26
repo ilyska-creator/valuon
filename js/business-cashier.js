@@ -1,7 +1,7 @@
-import { escapeHtml, logError, pluralRu } from './security.js?v=202612252307';
-import { attachModalA11y } from './modal-a11y.js?v=202612252307';
-import { normalizePhone, getCustomerContactLines } from './phone-utils.js?v=202612252307';
-import { haptic, morphCopyButton, openQrFullscreen } from './ui-effects.js?v=202612252307';
+import { escapeHtml, logError, pluralRu } from './security.js?v=202612260103';
+import { attachModalA11y } from './modal-a11y.js?v=202612260103';
+import { normalizePhone, getCustomerContactLines } from './phone-utils.js?v=202612260103';
+import { haptic, morphCopyButton, openQrFullscreen } from './ui-effects.js?v=202612260103';
 
 export function createPanel({
     panelState, syncBodyModalLock, formatPaymentMethodLabel, client, forms, modal, itemsList, guardEl,
@@ -19,6 +19,7 @@ export function createPanel({
 }) {
     let successQrRenderSeq = 0;
     let retryIssue = null;
+    let cancelForceConfirm = false;
     const issueStatusEl = document.getElementById('issue-receipt-unknown');
     const cancelIssueBtn = document.getElementById('cancel-pending-issue-btn');
     const editableReceipt = forms.receipt?.querySelector('.terminal-form-col');
@@ -26,6 +27,7 @@ export function createPanel({
 
     function setIssueRetry(pending) {
         retryIssue = pending;
+        cancelForceConfirm = false;
         const key = pending ? 'issue_retry_submit' : 'issue_receipt_submit';
         if (submitLabelEl) {
             submitLabelEl.dataset.i18n = key;
@@ -33,6 +35,10 @@ export function createPanel({
         }
         issueStatusEl?.classList.toggle('is-hidden', !pending);
         cancelIssueBtn?.classList.toggle('is-hidden', !pending);
+        if (cancelIssueBtn) {
+            cancelIssueBtn.dataset.i18n = 'issue_cancel_pending';
+            cancelIssueBtn.textContent = window.t('issue_cancel_pending');
+        }
         if (issueStatusEl) issueStatusEl.textContent = pending ? window.t('issue_result_unknown') : '';
         if (editableReceipt) editableReceipt.inert = Boolean(pending);
         if (saveDraftBtn) saveDraftBtn.disabled = Boolean(pending);
@@ -679,7 +685,7 @@ export function createPanel({
         const isEn = bizLang() !== 'ru';
         const text = isLimit
             ? (t.email_quota_reached || (isEn ? 'Daily email limit reached ({used}/{limit}) — QR & WhatsApp still work' : 'Дневной лимит писем исчерпан ({used}/{limit}) — QR и WhatsApp работают'))
-            : (t.email_quota_today || (isEn ? 'Auto-email receipt · {used}/{limit} today' : 'Автоотправка на email · {used}/{limit} сегодня'));
+            : (t.email_quota_today || (isEn ? 'Auto-email receipt ({used}/{limit} today)' : 'Автоотправка на email ({used}/{limit} сегодня)'));
         const formatted = text.replace('{used}', String(used)).replace('{limit}', String(limit));
         const iconCls = isLimit ? 'fa-solid fa-circle-exclamation' : 'fa-regular fa-paper-plane';
         pill.innerHTML = `<i class="${iconCls}" aria-hidden="true"></i> <span>${escapeHtml(formatted)}</span>`;
@@ -955,6 +961,14 @@ export function createPanel({
             if (cancelPendingIssue && !retryIssue) return;
             if (retryIssue && retryIssue.shop_id !== panelState.currentShop.id) return;
 
+            if (cancelPendingIssue && cancelForceConfirm) {
+                resetPendingIssueKey();
+                saveDraft();
+                setIssueRetry(null);
+                window.showToast(window.t('issue_pending_cancelled'), 'success');
+                return;
+            }
+
             const activeBtn = cancelPendingIssue ? cancelIssueBtn : btn;
             btn.disabled = true;
             if (cancelIssueBtn) cancelIssueBtn.disabled = true;
@@ -1011,7 +1025,12 @@ export function createPanel({
                     const status = issueError?.context?.status;
                     const isUnauth = status === 401;
                     if (cancelPendingIssue) {
-                        window.showToast(window.t('issue_pending_cancel_failed'), 'error');
+                        cancelForceConfirm = true;
+                        if (cancelIssueBtn) {
+                            cancelIssueBtn.dataset.i18n = 'issue_force_discard_btn';
+                            cancelIssueBtn.textContent = window.t('issue_force_discard_btn');
+                        }
+                        window.showToast(window.t('issue_pending_cancel_failed'), 'warning');
                         logError('biz:cancelPendingIssue', issueError || code);
                         return;
                     }

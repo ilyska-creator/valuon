@@ -1,6 +1,6 @@
-import { escapeHtml, logError, copyTextToClipboard } from './security.js?v=202612252307';
-import { attachModalA11y } from './modal-a11y.js?v=202612252307';
-import { haptic, morphCopyButton, bindDelegatedHoldToConfirm } from './ui-effects.js?v=202612252307';
+import { escapeHtml, logError, copyTextToClipboard } from './security.js?v=202612260103';
+import { attachModalA11y } from './modal-a11y.js?v=202612260103';
+import { haptic, morphCopyButton, bindDelegatedHoldToConfirm } from './ui-effects.js?v=202612260103';
 
 export function createPanel({
     panelState, syncBodyModalLock, client, bizLang,
@@ -88,7 +88,7 @@ export function createPanel({
                 <div class="shop-api-key-card${isRevoked ? ' is-revoked' : ''}${isNew ? ' is-new' : ''}" data-key-id="${escapeHtml(k.id)}">
                     <div class="shop-api-key-title">
                         <span class="shop-api-key-name">${escapeHtml(k.name)}</span>
-                        <span class="shop-api-status-pill${isRevoked ? ' is-revoked' : ''}"><span class="shop-api-status-dot" aria-hidden="true"></span>${escapeHtml(statusText)}</span>
+                        ${isRevoked ? `<span class="shop-api-status-pill is-revoked">${escapeHtml(statusText)}</span>` : ''}
                     </div>
                     <div class="shop-api-key-field">
                         <code class="shop-api-key-prefix">${escapeHtml(masked)}</code>
@@ -253,7 +253,7 @@ export function createPanel({
         const isRu = bizLang() === 'ru';
         if (ecomActiveLabel) ecomActiveLabel.textContent = window.t('ui_webhook_enabled');
         if (ecomWarrantyLabel) ecomWarrantyLabel.textContent = window.t('ui_warranty_mo');
-        if (saveEcomBtnLabel) saveEcomBtnLabel.textContent = window.t('save_terminal_btn');
+        if (saveEcomBtnLabel) saveEcomBtnLabel.textContent = window.t('save_webhook_btn');
         if (ecomEventsHeading) ecomEventsHeading.textContent = window.t('ui_recent_events');
 
         if (provider === 'shopify') {

@@ -1,8 +1,8 @@
-import { escapeHtml, logError } from './security.js?v=202612252307';
-import { attachModalA11y } from './modal-a11y.js?v=202612252307';
-import { getCustomerContactSummary } from './phone-utils.js?v=202612252307';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612252307';
-import { attachHoldToConfirm } from './ui-effects.js?v=202612252307';
+import { escapeHtml, logError } from './security.js?v=202612260103';
+import { attachModalA11y } from './modal-a11y.js?v=202612260103';
+import { getCustomerContactSummary } from './phone-utils.js?v=202612260103';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612260103';
+import { attachHoldToConfirm } from './ui-effects.js?v=202612260103';
 
 export function createPanel({
     panelState, syncBodyModalLock, getLifecycleStatus, isReceiptClosed, getVoidRemainingHours,
@@ -275,7 +275,7 @@ export function createPanel({
         const receiptNum = receipt.receipt_number ? `#RCP-${receipt.receipt_number}` : `#${String(receipt.id).slice(0, 8).toUpperCase()}`;
         if (lcSubtitle) {
             const contactStr = getCustomerContactSummary(receipt);
-            lcSubtitle.textContent = contactStr ? `${receiptNum} · ${contactStr}` : receiptNum;
+            lcSubtitle.textContent = contactStr ? `${receiptNum} — ${contactStr}` : receiptNum;
         }
         if (lcReasonInput) {
             lcReasonInput.value = '';

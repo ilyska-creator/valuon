@@ -1,5 +1,5 @@
-import { escapeHtml, logError } from './security.js?v=202612252307';
-import { attachModalA11y } from './modal-a11y.js?v=202612252307';
+import { escapeHtml, logError } from './security.js?v=202612260103';
+import { attachModalA11y } from './modal-a11y.js?v=202612260103';
 
 export function createPanel({
     panelState, syncBodyModalLock, fmtMoney, renderItemCategoryOptions, isPricesInclVat, bizLang, bizT,
@@ -98,6 +98,13 @@ export function createPanel({
                 ? (t.service_sku_label || (lang !== 'ru' ? 'Service code (optional)' : 'Код услуги (необязательно)'))
                 : (t.product_sku_label || (lang !== 'ru' ? 'SKU (optional)' : 'Артикул / SKU (необязательно)'));
         }
+        const saveBtn = document.getElementById('save-product-btn');
+        if (saveBtn) {
+            saveBtn.setAttribute('data-i18n', kind === 'service' ? 'save_service_btn' : 'save_product_btn');
+            saveBtn.textContent = kind === 'service'
+                ? (t.save_service_btn || (lang !== 'ru' ? 'Save service' : 'Сохранить услугу'))
+                : (t.save_product_btn || (lang !== 'ru' ? 'Save product' : 'Сохранить товар'));
+        }
         if (productWarrantyPresets) {
             const presets = kind === 'service'
                 ? [{ v: 0, u: 'months' }, { v: 14, u: 'days' }, { v: 30, u: 'days' }, { v: 3, u: 'months' }, { v: 6, u: 'months' }, { v: 12, u: 'months' }]
@@ -179,7 +186,7 @@ export function createPanel({
             const svcBadge = isSvc ? ` <span class="service-kind-badge">${escapeHtml(svcLabel)}</span>` : '';
             const animAttr = animate ? ` style="animation-delay:${Math.min(idx, 10) * 24}ms"` : '';
             return `
-                <div class="catalog-item-card${animate ? ' is-entering' : ''}"${animAttr} data-product-id="${escapeHtml(p.id)}">
+                <div class="catalog-item-card is-clickable${animate ? ' is-entering' : ''}"${animAttr} data-product-id="${escapeHtml(p.id)}" role="button" tabindex="0" aria-label="${escapeHtml((t.edit_btn || 'Edit') + (p.name ? ': ' + p.name : ''))}">
                     <div class="catalog-item-left">
                         <span class="catalog-item-icon"><i class="fa-solid ${iconCls}" aria-hidden="true"></i></span>
                         <div class="catalog-item-info">
@@ -190,8 +197,8 @@ export function createPanel({
                     <div class="catalog-item-right">
                         <span class="catalog-item-price">${escapeHtml(fmtMoney(p.price || 0))}</span>
                         <div class="catalog-item-actions">
-                            <button type="button" class="catalog-icon-btn" data-catalog-edit="${escapeHtml(p.id)}" title="${escapeHtml(t.edit_btn || 'Edit')}" aria-label="${escapeHtml((t.edit_btn || 'Edit') + (p.name ? ': ' + p.name : ''))}"><i class="fa-solid fa-pen" aria-hidden="true"></i></button>
                             <button type="button" class="catalog-icon-btn is-delete" data-catalog-delete="${escapeHtml(p.id)}" title="${escapeHtml(t.delete_btn || 'Delete')}" aria-label="${escapeHtml((t.delete_btn || 'Delete') + (p.name ? ': ' + p.name : ''))}"><i class="fa-solid fa-trash" aria-hidden="true"></i></button>
+                            <span class="catalog-item-chevron" aria-hidden="true"><i class="fa-solid fa-chevron-right"></i></span>
                         </div>
                     </div>
                 </div>`;
@@ -462,15 +469,28 @@ export function createPanel({
         catalogDeleteConfirmId = null;
     }
 
+    catalogListEl?.addEventListener('keydown', (e) => {
+        if (e.key !== 'Enter' && e.key !== ' ') return;
+        if (e.target.closest('button, a, input')) return;
+        const card = e.target.closest('.catalog-item-card[data-product-id]');
+        if (!card) return;
+        e.preventDefault();
+        resetCatalogDeleteConfirm();
+        const prod = panelState.currentShopProducts.find(p => p.id === card.dataset.productId);
+        if (prod) openProductFormModal(prod);
+    });
+
     catalogListEl?.addEventListener('click', async (e) => {
-        const editBtn = e.target.closest('[data-catalog-edit]');
-        if (editBtn) {
-            resetCatalogDeleteConfirm();
-            const prod = panelState.currentShopProducts.find(p => p.id === editBtn.dataset.catalogEdit);
-            if (prod) openProductFormModal(prod);
-            return;
-        }
         const delBtn = e.target.closest('[data-catalog-delete]');
+        if (!delBtn) {
+            const card = e.target.closest('.catalog-item-card[data-product-id]');
+            if (card) {
+                resetCatalogDeleteConfirm();
+                const prod = panelState.currentShopProducts.find(p => p.id === card.dataset.productId);
+                if (prod) openProductFormModal(prod);
+                return;
+            }
+        }
         if (delBtn && panelState.currentShop && panelState.currentClient) {
             const id = delBtn.dataset.catalogDelete;
             const prod = panelState.currentShopProducts.find(p => p.id === id);
@@ -685,7 +705,7 @@ export function createPanel({
     document.getElementById('open-file-import-catalog-btn')?.addEventListener('click', async () => {
         if (!panelState.currentShop || !panelState.currentClient) return;
         try {
-            const { openCatalogFileImportModal } = await import('./catalog-import.js?v=202612252307');
+            const { openCatalogFileImportModal } = await import('./catalog-import.js?v=202612260103');
             openCatalogFileImportModal({
                 getShop: () => panelState.currentShop,
                 getClient: () => panelState.currentClient,

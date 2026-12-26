@@ -1,5 +1,5 @@
-import { escapeHtml, logError } from './security.js?v=202612252307';
-import { haptic } from './ui-effects.js?v=202612252307';
+import { escapeHtml, logError } from './security.js?v=202612260103';
+import { haptic } from './ui-effects.js?v=202612260103';
 
 export function createPanel({
     panelState, getAnalyticsRefDate, activeAnalytics, getActiveAnalyticsReceipts, isReceiptClosed,
@@ -822,7 +822,7 @@ export function createPanel({
         const prevWrapEl = document.getElementById('unified-legend-prev-wrap');
         const periodLabelText = document.getElementById('analytics-period')?.textContent || (lang === 'ru' ? 'Текущий период' : 'Current period');
         if (swatchEl) swatchEl.style.background = metricMeta.color;
-        if (currLblEl) currLblEl.textContent = `${metricMeta.label} · ${periodLabelText}`;
+        if (currLblEl) currLblEl.textContent = `${metricMeta.label} — ${periodLabelText}`;
         if (prevLblEl) prevLblEl.textContent = window.t('ui_previous_period');
         const hasPrev = Array.isArray(activeData.prevData) && activeData.prevData.length === activeData.data.length && activeData.prevData.some((v) => v > 0);
         if (prevWrapEl) prevWrapEl.style.display = hasPrev ? '' : 'none';
@@ -1189,7 +1189,7 @@ export function createPanel({
                         <div class="insight-bar-top">
                             <span class="insight-bar-label" title="${escapeHtml(row.label)}">${escapeHtml(row.label)}</span>
                             <span class="insight-bar-val">
-                                <span class="insight-bar-sub">${row.count} ${rcptShort} · ${share}%</span>
+                                <span class="insight-bar-sub">${row.count} ${rcptShort} (${share}%)</span>
                                 <strong>${escapeHtml(fmtMoney(row.revenue))}</strong>
                             </span>
                         </div>

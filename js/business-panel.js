@@ -1,21 +1,21 @@
-import { lazyPanel } from './lazy-panel.js?v=202612252307';
-import { requireAuth } from './dashboard-auth.js?v=202612252307';
-import { loadOfflineSnapshot, removeOfflineSnapshot, saveOfflineSnapshot, showSnapshotStatus } from './offline-cache.js?v=202612252307';
-import { buildBusinessReceiptSnapshot } from './business-receipt-snapshot.js?v=202612252307';
+import { lazyPanel } from './lazy-panel.js?v=202612260103';
+import { requireAuth } from './dashboard-auth.js?v=202612260103';
+import { loadOfflineSnapshot, removeOfflineSnapshot, saveOfflineSnapshot, showSnapshotStatus } from './offline-cache.js?v=202612260103';
+import { buildBusinessReceiptSnapshot } from './business-receipt-snapshot.js?v=202612260103';
 let _receiptGenMod = null;
 let _receiptGenPromise = null;
 function loadReceiptGenerator() {
     if (_receiptGenMod) return Promise.resolve(_receiptGenMod);
     if (!_receiptGenPromise) {
-        _receiptGenPromise = import('./receipt-generator.js?v=202612252307').then((mod) => {
+        _receiptGenPromise = import('./receipt-generator.js?v=202612260103').then((mod) => {
             _receiptGenMod = mod;
             return mod;
         });
     }
     return _receiptGenPromise;
 }
-import { escapeHtml, logError, pluralRu, copyTextToClipboard } from './security.js?v=202612252307';
-import { attachModalA11y } from './modal-a11y.js?v=202612252307';
+import { escapeHtml, logError, pluralRu, copyTextToClipboard } from './security.js?v=202612260103';
+import { attachModalA11y } from './modal-a11y.js?v=202612260103';
 import {
     normalizePhone,
     splitPhone,
@@ -27,10 +27,10 @@ import {
     escapeIlikePattern,
     quotePostgrestLiteral,
     fetchCurrentUserPhone
-} from './phone-utils.js?v=202612252307';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612252307';
-import { parseLocalDate } from './warranty-utils.js?v=202612252307';
-import { haptic, morphCopyButton, openQrFullscreen, attachSheetSwipeToDismiss, animateInspectorDrum } from './ui-effects.js?v=202612252307';
+} from './phone-utils.js?v=202612260103';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612260103';
+import { parseLocalDate } from './warranty-utils.js?v=202612260103';
+import { haptic, morphCopyButton, openQrFullscreen, attachSheetSwipeToDismiss, animateInspectorDrum } from './ui-effects.js?v=202612260103';
 
 const round2 = (value) => {
     const cents = value * 100;
@@ -450,14 +450,15 @@ async function initBusinessPanel() {
                 ? r.savedWalkInPending
                 : !r.customer_user_id && !r.customer_email && !r.customer_phone && Boolean(r.claim_token));
             const bindingShortKey = isVerified ? 'status_verified_short' : (isWalkInPending ? 'status_walkin_short' : 'status_pending_short');
-            const bindingShortText = t[bindingShortKey] || (isVerified ? 'Привязан' : (isWalkInPending ? 'QR · ожидает' : 'Ожидает'));
+            const bindingShortText = t[bindingShortKey] || (isVerified ? 'Привязан' : (isWalkInPending ? 'QR, ожидает' : 'Ожидает'));
             const bindingFullKey = isVerified ? 'status_verified' : (isWalkInPending ? 'status_walkin_pending' : 'status_pending');
             const bindingFullText = t[bindingFullKey] || bindingShortText;
 
             let statusHtml = '';
             if (lc === 'active') {
-                const statusMod = isVerified ? 'is-linked' : 'is-pending';
-                statusHtml = `<span class="ledger-status-badge ${statusMod}">${escapeHtml(bindingShortText)}</span>`;
+                statusHtml = isVerified
+                    ? `<span class="ledger-status-sub">${escapeHtml(bindingShortText)}</span>`
+                    : `<span class="ledger-status-badge is-pending">${escapeHtml(bindingShortText)}</span>`;
             } else if (isPartial) {
                 statusHtml = `
                     <span class="ledger-status-badge is-partial">${escapeHtml(t.lifecycle_partially_refunded_short || t.lifecycle_partially_refunded || 'Част. возврат')}</span>
@@ -609,7 +610,7 @@ async function initBusinessPanel() {
                     unitSubParts.unshift(`<span class="ledger-item-serial">S/N: ${highlightMatch(String(it.serial_number).trim(), searchQueryTrimmed)}</span>`);
                 }
                 const unitSubHtml = unitSubParts.length
-                    ? `<span class="ledger-item-unit">${unitSubParts.join(' · ')}</span>`
+                    ? `<span class="ledger-item-unit">${unitSubParts.join(', ')}</span>`
                     : '';
                 const linePriceHtml = Number.isFinite(lineGross)
                     ? `<span class="ledger-item-price">${escapeHtml(window.formatCurrency(lineGross, currency, currentLang))}</span>`
@@ -642,11 +643,11 @@ async function initBusinessPanel() {
                 const changedStr = r.status_changed_at ? new Date(r.status_changed_at).toLocaleDateString(locale) : '';
                 const reasonText = r.status_reason ? escapeHtml(r.status_reason) : '';
                 const refSumText = (lc === 'partially_refunded' || lc === 'refunded') && refundedVal > 0
-                    ? ` · −${escapeHtml(window.formatCurrency(refundedVal, currency, currentLang))}`
+                    ? ` (−${escapeHtml(window.formatCurrency(refundedVal, currency, currentLang))})`
                     : '';
                 lifecycleMetaHtml = `
                     <div class="receipt-lifecycle-meta is-${escapeHtml(lc)}">
-                        <span><strong>${escapeHtml(t[lcKeyMap[lc]] || '')}</strong>${changedStr ? ` · ${escapeHtml(changedStr)}` : ''}${refSumText}</span>
+                        <span><strong>${escapeHtml(t[lcKeyMap[lc]] || '')}</strong>${changedStr ? ` — ${escapeHtml(changedStr)}` : ''}${refSumText}</span>
                         ${reasonText ? `<span>${escapeHtml(t.lifecycle_reason_prefix || 'Причина:')} ${reasonText}</span>` : ''}
                     </div>`;
             }
@@ -809,7 +810,7 @@ async function initBusinessPanel() {
     };
 
     const analyticsPanel = lazyPanel(
-        () => import('./business-analytics.js?v=202612252307'),
+        () => import('./business-analytics.js?v=202612260103'),
         () => ({
             panelState, getAnalyticsRefDate, activeAnalytics, getActiveAnalyticsReceipts,
             isReceiptClosed, getNetReceiptRevenue, calcLineRefundAmount, bizLang, bizT, navigateAnalyticsOffset,
@@ -817,7 +818,7 @@ async function initBusinessPanel() {
     );
 
     const settingsPanel = lazyPanel(
-        () => import('./business-settings.js?v=202612252307'),
+        () => import('./business-settings.js?v=202612260103'),
         () => ({
             panelState, syncBodyModalLock, client, bizLang, bizT, updateShopInfo, wireClearButton,
             renderVatPresetChips,
@@ -825,14 +826,14 @@ async function initBusinessPanel() {
     );
 
     const integrationsPanel = lazyPanel(
-        () => import('./business-integrations.js?v=202612252307'),
+        () => import('./business-integrations.js?v=202612260103'),
         () => ({
             panelState, syncBodyModalLock, client, bizLang,
         })
     );
 
     const catalogPanel = lazyPanel(
-        () => import('./business-catalog.js?v=202612252307'),
+        () => import('./business-catalog.js?v=202612260103'),
         () => ({
             panelState, syncBodyModalLock, fmtMoney, renderItemCategoryOptions, isPricesInclVat,
             bizLang, bizT, catalogPickerModal, getCategoryIconClass, renderCatalogWidget,
@@ -842,7 +843,7 @@ async function initBusinessPanel() {
     );
 
     const refundsPanel = lazyPanel(
-        () => import('./business-refunds.js?v=202612252307'),
+        () => import('./business-refunds.js?v=202612260103'),
         () => ({
             panelState, syncBodyModalLock, getLifecycleStatus, isReceiptClosed, getVoidRemainingHours,
             calcLineRefundAmount, user, client, stats, list, generateIssueIdempotencyKey,
@@ -850,9 +851,9 @@ async function initBusinessPanel() {
         })
     );
 
-    const loadXlsxExport = () => import('./xlsx-export.js?v=202612252307');
+    const loadXlsxExport = () => import('./xlsx-export.js?v=202612260103');
     const exportsPanel = lazyPanel(
-        () => import('./business-exports.js?v=202612252307'),
+        () => import('./business-exports.js?v=202612260103'),
         () => ({
             panelState, formatPaymentMethodLabel, getLifecycleStatus, getNetReceiptRevenue,
             updateExportMenuState, setExportMenuOpen, fetchReceiptsPage, currentReceiptPageFilters,
@@ -862,7 +863,7 @@ async function initBusinessPanel() {
     );
 
     const cashierPanel = lazyPanel(
-        () => import('./business-cashier.js?v=202612252307'),
+        () => import('./business-cashier.js?v=202612260103'),
         () => ({
             panelState, syncBodyModalLock, formatPaymentMethodLabel, client, forms, modal, itemsList,
             guardEl, emailInput, emailGroup, phoneCountrySelect, phoneInput, modalBody, successScreen,
@@ -973,7 +974,7 @@ async function initBusinessPanel() {
         if (isContactReady) {
             const payMethodSelect = forms.receipt?.querySelector('[name="payment_method"]');
             const payText = formatPaymentMethodLabel(payMethodSelect?.value || 'card', t, bizLang());
-            if (clientChipText) clientChipText.textContent = `${contactVal} · ${payText}`;
+            if (clientChipText) clientChipText.textContent = `${contactVal}, ${payText}`;
             clientChipEl.classList.remove('is-hidden');
             clientExpandedEl.classList.add('is-collapsed');
         }
@@ -1193,8 +1194,22 @@ async function initBusinessPanel() {
     let loadedDraftBaseline = null;
     let resumedDraft = false;
 
+    function normalizeDraftForDirtyCheck(state) {
+        if (!state) return state;
+        const copy = { ...state };
+        // Switching between empty Email / Phone / QR tabs is not unsaved user input.
+        if (!copy.email && !copy.phone_local) {
+            delete copy.contact_mode;
+            delete copy.phone_country;
+        }
+        return copy;
+    }
+
     function isFormDirty(d = collectFormData()) {
-        return loadedDraftBaseline ? JSON.stringify(d) !== JSON.stringify(loadedDraftBaseline) : draftHasContent(d);
+        if (!d) return false;
+        if (!loadedDraftBaseline) return draftHasContent(d);
+        if (!resumedDraft && !draftHasContent(d)) return false;
+        return JSON.stringify(normalizeDraftForDirtyCheck(d)) !== JSON.stringify(normalizeDraftForDirtyCheck(loadedDraftBaseline));
     }
 
     function readDraft() {
@@ -1735,7 +1750,7 @@ async function initBusinessPanel() {
             const qWord = t.qty_word || (gj !== 'ru' ? 'pcs' : 'шт.');
             const discWord = t.discount_word || (gj !== 'ru' ? 'discount' : 'скидка');
             totalDetailEl.textContent = positions
-                ? `${positions} ${word} · ${totalQty} ${qWord}${discTotal > 0 ? ` · ${discWord} −${fmtMoney(discTotal)}` : ''}`
+                ? `${positions} ${word}, ${totalQty} ${qWord}${discTotal > 0 ? `, ${discWord} −${fmtMoney(discTotal)}` : ''}`
                 : '';
             if (totalVatEl) {
                 const vatStr = vat > 0 ? `${vatWord} ${fmtMoney(vat)}` : '';
@@ -1811,7 +1826,7 @@ async function initBusinessPanel() {
             const modeLabel = activeModeBtn ? activeModeBtn.textContent.trim() : 'Email';
             const paySelect = document.getElementById('receipt-payment-method');
             const payLabel = paySelect && paySelect.selectedOptions?.[0] ? paySelect.selectedOptions[0].textContent.trim() : '';
-            metaEl.textContent = [modeLabel, payLabel].filter(Boolean).join(' · ');
+            metaEl.textContent = [modeLabel, payLabel].filter(Boolean).join(', ');
         }
     }
 
@@ -2464,7 +2479,7 @@ async function initBusinessPanel() {
         const t = bizT();
         const base = t.issue_receipt_submit || (bizLang() !== 'ru' ? 'Issue Receipt' : 'Выписать чек');
         const gross = readItemRows().reduce((sum, it) => sum + it.grossTotal, 0);
-        submitLabelEl.textContent = gross > 0 ? `${base} · ${fmtMoney(gross)}` : base;
+        submitLabelEl.textContent = gross > 0 ? `${base} — ${fmtMoney(gross)}` : base;
     }
 
     // --- Экран успеха -------------------------------------------------
@@ -2909,7 +2924,7 @@ async function initBusinessPanel() {
                             <span class="terminal-badge ${term.is_active ? 'is-active' : 'is-inactive'}">${escapeHtml(statusText)}</span>
                         </div>
                         <span class="terminal-card-serial">S/N: ${escapeHtml(term.serial_number)}</span>
-                        ${metaParts.length ? `<span class="terminal-card-meta">${escapeHtml(metaParts.join(' · '))}</span>` : ''}
+                        ${metaParts.length ? `<span class="terminal-card-meta">${escapeHtml(metaParts.join(', '))}</span>` : ''}
                     </div>
                     ${term.is_active !== false ? `<button type="button" class="btn-action delete btn-delete-terminal" data-id="${escapeHtml(term.id)}"
                         data-i18n-title="delete_terminal_title" title="${escapeHtml(t.delete_terminal_title || 'Удалить аппарат')}">
@@ -3473,7 +3488,7 @@ async function initBusinessPanel() {
         if (Number(p.warranty_days) > 0) parts.push(`${p.warranty_days} ${t.warranty_days_suffix || (lang !== 'ru' ? 'd.' : 'дн.')}`);
         else if (Number(p.warranty_months) > 0) parts.push(`${p.warranty_months} ${t.warranty_suffix || (lang !== 'ru' ? 'mo.' : 'мес.')}`);
         if (p.category) parts.push(getCategoryLabel(p.category));
-        return parts.join(' · ');
+        return parts.join(', ');
     }
 
     function openCatalogModal() {
@@ -4569,7 +4584,7 @@ async function initBusinessPanel() {
         const t = bizT();
         const num = receipt.receipt_number ? `#RCP-${receipt.receipt_number}` : `#${String(receipt.id || '').slice(0, 8).toUpperCase()}`;
         const amountStr = fmtMoney(receipt.gross_total || 0);
-        if (shareQrMeta) shareQrMeta.textContent = `${num} · ${amountStr}`;
+        if (shareQrMeta) shareQrMeta.textContent = `${num} — ${amountStr}`;
 
         try {
             if (shareQrImg) {
@@ -5737,7 +5752,7 @@ async function initBusinessPanel() {
         }
 
         const buyerLine = savedBusinessReceiptPage ? '—' : (
-            [r.customer_email, r.customer_phone].filter(Boolean).join(' · ') || window.t('ui_walk_in_customer')
+            [r.customer_email, r.customer_phone].filter(Boolean).join(', ') || window.t('ui_walk_in_customer')
         );
         if (inspectorEls.buyer) inspectorEls.buyer.textContent = buyerLine;
 
@@ -5764,7 +5779,7 @@ async function initBusinessPanel() {
         const payLabel = payMap[r.payment_method] || r.payment_method || '—';
         const registerLabel = r.pos_serial || (window.t('ui_not_specified'));
         const sigLabel = r.fiscal_hash
-            ? `Ed25519 · ${String(r.fiscal_hash).slice(0, 8)}…`
+            ? `Ed25519 ${String(r.fiscal_hash).slice(0, 8)}…`
             : (window.t('ui_unsigned'));
 
         const purchaseDt = r.purchase_date || r.created_at;
@@ -5776,10 +5791,10 @@ async function initBusinessPanel() {
         let lifecycleHtml = '';
         if (lc !== 'active' && (r.status_reason || r.status_changed_at || refundedVal > 0)) {
             const changedStr = r.status_changed_at ? new Date(r.status_changed_at).toLocaleDateString(locale) : '';
-            const refPart = (lc === 'refunded' || isPartial) && refundedVal > 0 ? ` · −${escapeHtml(fmtCur(refundedVal))}` : '';
+            const refPart = (lc === 'refunded' || isPartial) && refundedVal > 0 ? ` (−${escapeHtml(fmtCur(refundedVal))})` : '';
             lifecycleHtml = `
                 <div class="receipt-lifecycle-meta is-${escapeHtml(lc)}">
-                    <span><strong>${escapeHtml(statusLabel)}</strong>${changedStr ? ` · ${escapeHtml(changedStr)}` : ''}${refPart}</span>
+                    <span><strong>${escapeHtml(statusLabel)}</strong>${changedStr ? ` — ${escapeHtml(changedStr)}` : ''}${refPart}</span>
                     ${r.status_reason ? `<span>${escapeHtml(t.lifecycle_reason_prefix || (isRu ? 'Причина:' : 'Reason:'))} ${escapeHtml(r.status_reason)}</span>` : ''}
                 </div>`;
         }
@@ -5837,7 +5852,7 @@ async function initBusinessPanel() {
             events.push({
                 dot: lc === 'voided' || lc === 'refunded' ? 'is-error' : 'is-warning',
                 title: `${statusLabel}${evExtra}`,
-                meta: [evTime, r.status_reason].filter(Boolean).join(' · ') || '—',
+                meta: [evTime, r.status_reason].filter(Boolean).join(' — ') || '—',
             });
         }
         if (isClaimed) {
@@ -5847,7 +5862,7 @@ async function initBusinessPanel() {
             events.push({
                 dot: 'is-success',
                 title: window.t('ui_linked_to_buyer_valuon_wallet'),
-                meta: [claimedStr, r.customer_email || r.customer_phone].filter(Boolean).join(' · '),
+                meta: [claimedStr, r.customer_email || r.customer_phone].filter(Boolean).join(' — '),
             });
         } else if (!closed) {
             events.push({
@@ -5860,13 +5875,13 @@ async function initBusinessPanel() {
             events.push({
                 dot: 'is-success',
                 title: window.t('ui_signed_with_ed25519_registry_key'),
-                meta: `${purchaseStr} · ${String(r.fiscal_hash).slice(0, 14)}…`,
+                meta: `${purchaseStr} (${String(r.fiscal_hash).slice(0, 14)}…)`,
             });
         }
         events.push({
             dot: '',
             title: window.t('ui_receipt_issued'),
-            meta: [purchaseStr, r.pos_serial ? `POS ${r.pos_serial}` : ''].filter(Boolean).join(' · '),
+            meta: [purchaseStr, r.pos_serial ? `POS ${r.pos_serial}` : ''].filter(Boolean).join(', '),
         });
 
         const timelineHtml = `
@@ -5888,7 +5903,7 @@ async function initBusinessPanel() {
                 <div class="biz-inspector-hero">
                     <div class="biz-inspector-amount-row">
                         <div style="display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;">${amountDisplay}</div>
-                        ${taxParts.length ? `<span class="biz-inspector-tax-note">${escapeHtml(taxParts.join(' · '))}</span>` : ''}
+                        ${taxParts.length ? `<span class="biz-inspector-tax-note">${escapeHtml(taxParts.join(', '))}</span>` : ''}
                     </div>
                     <div class="biz-inspector-meta-grid">
                         <div class="biz-inspector-meta-item">
@@ -6084,7 +6099,7 @@ async function initBusinessPanel() {
         try {
             await copyTextToClipboard(serial);
             const prev = snBtn.textContent;
-            snBtn.textContent = '✓ Copied';
+            snBtn.textContent = window.t('copied') || 'Copied';
             snBtn.style.color = 'var(--success)';
             setTimeout(() => {
                 snBtn.textContent = prev;
