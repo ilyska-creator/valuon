@@ -209,7 +209,7 @@ async function detectQrOnCanvas(canvas, signal) {
         const ctx = canvas.getContext('2d', { willReadFrequently: true });
         if (!ctx) return '';
         const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-        const decoded = jsQR(imgData.data, imgData.width, imgData.height, { inversionAttempts: 'dontInvert' });
+        const decoded = jsQR(imgData.data, imgData.width, imgData.height, { inversionAttempts: 'attemptBoth' });
         return decoded?.data ? String(decoded.data).trim() : '';
     } catch (_) {
         return '';
@@ -406,24 +406,37 @@ function toIsoDate(y, m, d) {
     return `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
 }
 
-function extractDate(text) {
+function extractDate(text, currency = '') {
+    const preferMonthFirst = String(currency || '').trim().toUpperCase() === 'USD';
+
     // 1. YYYY-MM-DD or YYYY.MM.DD or YYYY/MM/DD
     for (const m of text.matchAll(/\b(20\d{2})[-./](0?[1-9]|1[0-2])[-./](0?[1-9]|[12]\d|3[01])\b/g)) {
         const y = +m[1], mo = +m[2], d = +m[3];
         if (isValidPastDate(y, mo, d)) return toIsoDate(y, mo, d);
     }
 
-    // 2. DD.MM.YYYY or DD/MM/YYYY or DD-MM-YYYY (also handles MM/DD/YYYY when second part > 12)
-    for (const m of text.matchAll(/\b(0?[1-9]|[12]\d|3[01])[./-](0?[1-9]|[12]\d|3[01])[./-](20\d{2})\b/g)) {
-        const a = +m[1], b = +m[2], y = +m[3];
-        if (a <= 31 && b <= 12 && isValidPastDate(y, b, a)) return toIsoDate(y, b, a);
-        if (a <= 12 && b <= 31 && isValidPastDate(y, a, b)) return toIsoDate(y, a, b);
+    // 2. DD.MM.YYYY or DD/MM/YYYY or MM/DD/YYYY (prefer MM/DD/YYYY for USD receipts)
+    for (const m of text.matchAll(/\b(0?[1-9]|[12]\d|3[01])([./-])(0?[1-9]|[12]\d|3[01])\2(20\d{2})\b/g)) {
+        const a = +m[1], sep = m[2], b = +m[3], y = +m[4];
+        if (preferMonthFirst && sep !== '.') {
+            if (a <= 12 && b <= 31 && isValidPastDate(y, a, b)) return toIsoDate(y, a, b);
+            if (a <= 31 && b <= 12 && isValidPastDate(y, b, a)) return toIsoDate(y, b, a);
+        } else {
+            if (a <= 31 && b <= 12 && isValidPastDate(y, b, a)) return toIsoDate(y, b, a);
+            if (a <= 12 && b <= 31 && isValidPastDate(y, a, b)) return toIsoDate(y, a, b);
+        }
     }
 
-    // 3. DD.MM.YY or DD/MM/YY
-    for (const m of text.matchAll(/\b(0?[1-9]|[12]\d|3[01])[./-](0?[1-9]|1[0-2])[./-](\d{2})\b/g)) {
-        const d = +m[1], mo = +m[2], y = 2000 + (+m[3]);
-        if (isValidPastDate(y, mo, d)) return toIsoDate(y, mo, d);
+    // 3. DD.MM.YY or DD/MM/YY or MM/DD/YY
+    for (const m of text.matchAll(/\b(0?[1-9]|[12]\d|3[01])([./-])(0?[1-9]|[12]\d|3[01])\2(\d{2})\b/g)) {
+        const a = +m[1], sep = m[2], b = +m[3], y = 2000 + (+m[4]);
+        if (preferMonthFirst && sep !== '.') {
+            if (a <= 12 && b <= 31 && isValidPastDate(y, a, b)) return toIsoDate(y, a, b);
+            if (a <= 31 && b <= 12 && isValidPastDate(y, b, a)) return toIsoDate(y, b, a);
+        } else {
+            if (a <= 31 && b <= 12 && isValidPastDate(y, b, a)) return toIsoDate(y, b, a);
+            if (a <= 12 && b <= 31 && isValidPastDate(y, a, b)) return toIsoDate(y, a, b);
+        }
     }
 
     // 4. Textual month: "12 Jan 2026" / "12 янв 2026" / "27 mars 2025" / "15 février 2026"
@@ -682,7 +695,7 @@ export function parseReceiptText(rawText) {
     const currency = extractCurrency(text);
     const amountInfo = extractAmountDetailed(lines, currency);
     const amount = amountInfo.value;
-    const purchase_date = extractDate(text);
+    const purchase_date = extractDate(text, currency);
     const receipt_name = store_name || '';
 
     return {

@@ -19,6 +19,108 @@ export function createPanel({
     const editShopWarrantyInput = document.getElementById('edit-shop-warranty-terms');
     const editShopWarrantyCounter = document.getElementById('edit-shop-warranty-counter');
     const editShopWarrantyPresets = document.getElementById('edit-shop-warranty-presets');
+    const editShopLogoDropZone = document.getElementById('edit-shop-logo-drop-zone');
+    const editShopLogoInput = document.getElementById('edit-shop-logo-input');
+    const editShopLogoContent = document.getElementById('edit-shop-logo-content');
+    const editShopLogoPreview = document.getElementById('edit-shop-logo-preview');
+    const editShopLogoRemoveBtn = document.getElementById('edit-shop-logo-remove');
+
+    const SHOP_LOGO_MIME_TO_EXT = {
+        'image/png': 'png',
+        'image/jpeg': 'jpg',
+        'image/webp': 'webp',
+    };
+    let pendingLogoFile = null;
+    let pendingLogoRemoved = false;
+    let pendingLogoBlobUrl = null;
+
+    function revokePendingLogoBlob() {
+        if (pendingLogoBlobUrl) {
+            URL.revokeObjectURL(pendingLogoBlobUrl);
+            pendingLogoBlobUrl = null;
+        }
+    }
+
+    function setEditLogoPreview(src) {
+        if (!editShopLogoPreview || !editShopLogoContent) return;
+        const img = editShopLogoPreview.querySelector('img');
+        if (src) {
+            if (img) {
+                img.onerror = () => {
+                    img.removeAttribute('src');
+                    editShopLogoPreview.style.display = 'none';
+                    editShopLogoContent.style.display = 'flex';
+                    editShopLogoDropZone?.classList.remove('has-image');
+                };
+                img.src = src;
+            }
+            editShopLogoPreview.style.display = 'flex';
+            editShopLogoContent.style.display = 'none';
+            editShopLogoDropZone?.classList.add('has-image');
+        } else {
+            if (img) {
+                img.onerror = null;
+                img.removeAttribute('src');
+            }
+            editShopLogoPreview.style.display = 'none';
+            editShopLogoContent.style.display = 'flex';
+            editShopLogoDropZone?.classList.remove('has-image');
+        }
+    }
+
+    function applySelectedEditLogo(file) {
+        if (!file) return;
+        if (file.size > 2 * 1024 * 1024) {
+            window.showToast(window.t('logo_too_large'), 'error');
+            if (editShopLogoInput) editShopLogoInput.value = '';
+            return;
+        }
+        if (!Object.prototype.hasOwnProperty.call(SHOP_LOGO_MIME_TO_EXT, file.type)) {
+            window.showToast(window.t('ui_only_png_and_jpg_are_allowed'), 'error');
+            if (editShopLogoInput) editShopLogoInput.value = '';
+            return;
+        }
+        revokePendingLogoBlob();
+        pendingLogoFile = file;
+        pendingLogoRemoved = false;
+        pendingLogoBlobUrl = URL.createObjectURL(file);
+        setEditLogoPreview(pendingLogoBlobUrl);
+    }
+
+    editShopLogoDropZone?.addEventListener('click', (e) => {
+        if (e.target.closest('#edit-shop-logo-remove')) return;
+        editShopLogoInput?.click();
+    });
+
+    editShopLogoDropZone?.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        editShopLogoDropZone.classList.add('drag-over');
+    });
+
+    editShopLogoDropZone?.addEventListener('dragleave', () => {
+        editShopLogoDropZone.classList.remove('drag-over');
+    });
+
+    editShopLogoDropZone?.addEventListener('drop', (e) => {
+        e.preventDefault();
+        editShopLogoDropZone.classList.remove('drag-over');
+        const file = e.dataTransfer?.files?.[0];
+        if (file) applySelectedEditLogo(file);
+    });
+
+    editShopLogoInput?.addEventListener('change', () => {
+        const file = editShopLogoInput.files?.[0];
+        if (file) applySelectedEditLogo(file);
+    });
+
+    editShopLogoRemoveBtn?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        revokePendingLogoBlob();
+        pendingLogoFile = null;
+        pendingLogoRemoved = true;
+        if (editShopLogoInput) editShopLogoInput.value = '';
+        setEditLogoPreview(null);
+    });
 
     function syncWarrantyCounter() {
         if (!editShopWarrantyCounter || !editShopWarrantyInput) return;
@@ -88,6 +190,16 @@ export function createPanel({
 
         editEmailClear.sync();
         editPhoneClear.sync();
+        revokePendingLogoBlob();
+        pendingLogoFile = null;
+        pendingLogoRemoved = false;
+        if (editShopLogoInput) editShopLogoInput.value = '';
+        if (panelState.currentShop.logo_path) {
+            const { data: pubData } = client.storage.from('shop-logos').getPublicUrl(panelState.currentShop.logo_path);
+            setEditLogoPreview(pubData?.publicUrl ? `${pubData.publicUrl}?t=${Date.now()}` : null);
+        } else {
+            setEditLogoPreview(null);
+        }
         shopContactsModal.classList.remove('is-hidden');
         shopContactsModal.setAttribute('aria-hidden', 'false');
         document.documentElement.classList.add('modal-open');
@@ -100,6 +212,10 @@ export function createPanel({
             shopContactsModal.classList.add('is-hidden');
             shopContactsModal.classList.remove('closing');
             shopContactsModal.setAttribute('aria-hidden', 'true');
+            revokePendingLogoBlob();
+            pendingLogoFile = null;
+            pendingLogoRemoved = false;
+            if (editShopLogoInput) editShopLogoInput.value = '';
             syncBodyModalLock();
         }, 200);
     }
@@ -164,6 +280,40 @@ export function createPanel({
         const normalizedWarrantyTerms = String(editShopWarrantyInput?.value || '').trim().slice(0, 350) || null;
 
         try {
+            let nextLogoPath = panelState.currentShop.logo_path || null;
+            const oldLogoPath = panelState.currentShop.logo_path || null;
+
+            const removeOldLogoIfUnused = async (pathToClean) => {
+                if (!pathToClean) return;
+                try {
+                    const { count, error: cntErr } = await client
+                        .from('business_receipts')
+                        .select('id', { count: 'exact', head: true })
+                        .eq('shop_id', panelState.currentShop.id)
+                        .eq('logo_path', pathToClean);
+                    if (!cntErr && (count || 0) === 0) {
+                        await client.storage.from('shop-logos').remove([pathToClean]).catch(() => {});
+                    }
+                } catch (_) { /* non-fatal: keep file rather than risk breaking old receipts */ }
+            };
+
+            if (pendingLogoFile) {
+                const ext = SHOP_LOGO_MIME_TO_EXT[pendingLogoFile.type];
+                if (!ext) {
+                    window.showToast(window.t('ui_only_png_and_jpg_are_allowed'), 'error');
+                    return;
+                }
+                // Versioned filename avoids browser/CDN cache staleness and preserves old logos referenced by issued receipts
+                const filePath = `${panelState.currentShop.id}/logo-${Date.now()}.${ext}`;
+                const { error: upErr } = await client.storage
+                    .from('shop-logos')
+                    .upload(filePath, pendingLogoFile, { upsert: false, contentType: pendingLogoFile.type });
+                if (upErr) throw upErr;
+                nextLogoPath = filePath;
+            } else if (pendingLogoRemoved && oldLogoPath) {
+                nextLogoPath = null;
+            }
+
             const { error } = await client
                 .from('shops')
                 .update({
@@ -171,9 +321,14 @@ export function createPanel({
                     contact_phone: normalizedPhone,
                     default_vat_rate: normalizedDefaultVat,
                     warranty_terms: normalizedWarrantyTerms,
+                    logo_path: nextLogoPath,
                 })
                 .eq('id', panelState.currentShop.id);
             if (error) throw error;
+
+            if (oldLogoPath && oldLogoPath !== nextLogoPath) {
+                await removeOldLogoIfUnused(oldLogoPath);
+            }
 
             panelState.currentShop = {
                 ...panelState.currentShop,
@@ -181,6 +336,7 @@ export function createPanel({
                 contact_phone: normalizedPhone,
                 default_vat_rate: normalizedDefaultVat,
                 warranty_terms: normalizedWarrantyTerms,
+                logo_path: nextLogoPath,
             };
             sessionStorage.setItem('current_shop', JSON.stringify(panelState.currentShop));
             updateShopInfo(panelState.currentShop);

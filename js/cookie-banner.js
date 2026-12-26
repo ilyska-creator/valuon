@@ -36,28 +36,28 @@
 
     var COOKIE_COPY = {
         en: {
-            html: 'We use cookies to operate the site. By continuing, you agree to our <a href="/privacy">Privacy Policy</a>.',
-            btn: 'Accept'
+            html: 'We use essential browser storage (no tracking cookies) to keep you signed in and remember your language and theme. See our <a href="/privacy">Privacy Policy</a>.',
+            btn: 'Got it'
         },
         ru: {
-            html: 'Мы используем cookies для работы сайта. Продолжая использовать сайт, вы соглашаетесь с <a href="/ru/privacy">Политикой конфиденциальности</a>.',
-            btn: 'Принять'
+            html: 'Мы используем техническое хранилище браузера (без рекламных cookies) для входа, языка и темы. Подробнее в <a href="/ru/privacy">Политике конфиденциальности</a>.',
+            btn: 'Понятно'
         },
         et: {
-            html: 'Kasutame saidi toimimiseks küpsiseid. Jätkates nõustute meie <a href="/et/privacy">privaatsuspoliitikaga</a>.',
-            btn: 'Nõustun'
+            html: 'Kasutame brauseri tehnilist mälu (ilma jälgimisküpsisteta) sisselogimise, keele ja teema jaoks. Vaata <a href="/et/privacy">privaatsuspoliitikat</a>.',
+            btn: 'Selge'
         },
         de: {
-            html: 'Wir verwenden Cookies für den Betrieb der Website. Durch die weitere Nutzung stimmen Sie unserer <a href="/de/privacy">Datenschutzerklärung</a> zu.',
-            btn: 'Akzeptieren'
+            html: 'Wir nutzen technischen Browser-Speicher (keine Tracking-Cookies) für Anmeldung, Sprache und Design. Details in der <a href="/de/privacy">Datenschutzerklärung</a>.',
+            btn: 'Verstanden'
         },
         fr: {
-            html: 'Nous utilisons des cookies pour faire fonctionner le site. En continuant, vous acceptez notre <a href="/fr/privacy">Politique de confidentialité</a>.',
-            btn: 'Accepter'
+            html: 'Nous utilisons le stockage technique du navigateur (sans cookies publicitaires) pour la session, la langue et le thème. Voir la <a href="/fr/privacy">Politique de confidentialité</a>.',
+            btn: 'Compris'
         },
         es: {
-            html: 'Usamos cookies para el funcionamiento del sitio. Al continuar, aceptas nuestra <a href="/es/privacy">Política de privacidad</a>.',
-            btn: 'Aceptar'
+            html: 'Usamos almacenamiento técnico del navegador (sin cookies de rastreo) para tu sesión, idioma y tema. Consulta la <a href="/es/privacy">Política de privacidad</a>.',
+            btn: 'Entendido'
         }
     };
 

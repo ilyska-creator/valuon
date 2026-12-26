@@ -991,15 +991,34 @@ function getEffectiveBusinessAmount(r) {
     return gross;
 }
 
+const APPROX_EUR_RATES = {
+    EUR: 1, USD: 0.92, GBP: 1.17, CHF: 1.06, PLN: 0.23, SEK: 0.088, NOK: 0.086,
+    DKK: 0.134, CZK: 0.04, HUF: 0.0025, RON: 0.2, BGN: 0.51, RSD: 0.0085,
+    RUB: 0.01, UAH: 0.022, KZT: 0.0019, BYN: 0.28, GEL: 0.34, AMD: 0.0024,
+    AZN: 0.54, UZS: 0.000072, MDL: 0.052, KGS: 0.0105, TRY: 0.026,
+    JPY: 0.006, CNY: 0.13, KRW: 0.00067, INR: 0.011, THB: 0.027, VND: 0.000036,
+    IDR: 0.000058, MYR: 0.21, PHP: 0.016, CAD: 0.66, AUD: 0.60, NZD: 0.54,
+    AED: 0.25, SAR: 0.25, QAR: 0.25, ILS: 0.25, EGP: 0.019, ZAR: 0.05,
+    BRL: 0.16, MXN: 0.046, CLP: 0.00095, COP: 0.00022, PEN: 0.25, ISK: 0.0066,
+};
+
+function toComparableEur(amount, currency) {
+    if (amount === null || !Number.isFinite(amount) || amount <= 0) return null;
+    const cur = String(currency || 'EUR').trim().toUpperCase();
+    return amount * (APPROX_EUR_RATES[cur] || 1);
+}
+
 function sortReceiptsArray(list, mode, isBusiness) {
     const copy = [...(list || [])];
     const getDate = (r) => isBusiness
         ? getDateTimestamp(r.purchase_date, r.created_at)
         : getDateTimestamp(r.display_date, r.created_at);
     const getAmount = (r) => {
-        if (isBusiness) return getEffectiveBusinessAmount(r);
+        if (isBusiness) {
+            return toComparableEur(getEffectiveBusinessAmount(r), r.currency);
+        }
         const val = parseFloat(r.display_amount);
-        return Number.isFinite(val) && val > 0 ? val : null;
+        return toComparableEur(Number.isFinite(val) && val > 0 ? val : null, r.display_currency || r.currency);
     };
 
     copy.sort((a, b) => {
@@ -1574,10 +1593,12 @@ function getUnifiedFilteredReceipts(tab = currentReceiptsTab) {
     entries.sort((a, b) => {
         if (mode === 'oldest') return a.dateMs - b.dateMs;
         if (mode === 'price_desc' || mode === 'price_asc') {
-            if (a.amount === null && b.amount === null) return b.dateMs - a.dateMs;
-            if (a.amount === null) return 1;
-            if (b.amount === null) return -1;
-            if (a.amount !== b.amount) return mode === 'price_desc' ? b.amount - a.amount : a.amount - b.amount;
+            const pa = toComparableEur(a.amount, a.currency);
+            const pb = toComparableEur(b.amount, b.currency);
+            if (pa === null && pb === null) return b.dateMs - a.dateMs;
+            if (pa === null) return 1;
+            if (pb === null) return -1;
+            if (pa !== pb) return mode === 'price_desc' ? pb - pa : pa - pb;
             return b.dateMs - a.dateMs;
         }
         return b.dateMs - a.dateMs;

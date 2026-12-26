@@ -1672,7 +1672,7 @@ async function initBusinessPanel() {
             const catalogProductId = String(row.dataset.catalogProductId || '');
             const catalogSku = String(row.dataset.catalogSku || '');
 
-            let discountAmount, netTotal, vatAmount, grossTotal;
+            let discountAmount, displayDiscountAmount, netTotal, vatAmount, grossTotal;
             if (inclVat && vatRate > 0 && enteredPrice > 0) {
                 const baseGross = round2(qty * enteredPrice);
                 const grossDiscount = round2(baseGross * (discount / 100));
@@ -1680,15 +1680,17 @@ async function initBusinessPanel() {
                 netTotal = round2(grossTotal / (1 + vatRate / 100));
                 vatAmount = round2(grossTotal - netTotal);
                 discountAmount = round2(grossDiscount / (1 + vatRate / 100));
+                displayDiscountAmount = grossDiscount;
             } else {
                 const baseTotal = round2(qty * unitPrice);
                 discountAmount = round2(baseTotal * (discount / 100));
+                displayDiscountAmount = discountAmount;
                 netTotal = round2(baseTotal - discountAmount);
                 vatAmount = round2(netTotal * (vatRate / 100));
                 grossTotal = round2(netTotal + vatAmount);
             }
 
-            return { itemName, itemKind, serialNumber, catalogProductId, catalogSku, qty, enteredPrice, unitPrice, priceInclVat: inclVat, vatRate, warrantyMonths, warrantyDays, discount, category, discountAmount, netTotal, vatAmount, grossTotal, sortOrder: index };
+            return { itemName, itemKind, serialNumber, catalogProductId, catalogSku, qty, enteredPrice, unitPrice, priceInclVat: inclVat, vatRate, warrantyMonths, warrantyDays, discount, category, discountAmount, displayDiscountAmount, netTotal, vatAmount, grossTotal, sortOrder: index };
         });
     }
 
@@ -1789,7 +1791,7 @@ async function initBusinessPanel() {
             const positions = filled.length;
             const totalQty = items.reduce((s, it) => s + it.qty, 0);
             const vat = items.reduce((s, it) => s + it.vatAmount, 0);
-            const discTotal = items.reduce((s, it) => s + it.discountAmount, 0);
+            const discTotal = items.reduce((s, it) => s + (it.displayDiscountAmount ?? it.discountAmount), 0);
             const word = gj !== 'ru'
                 ? (positions === 1 ? (t.units?.one || 'item') : (t.units?.many || 'items'))
                 : (t.units
@@ -2831,6 +2833,7 @@ async function initBusinessPanel() {
             img.style.display = 'block';
             placeholder.style.display = 'none';
         } else {
+            img.removeAttribute('src');
             img.style.display = 'none';
             placeholder.style.display = 'flex';
         }
@@ -4397,8 +4400,8 @@ async function initBusinessPanel() {
     function validateLogoFile(file) {
         const t = getLogoLang();
         if (!file) return 'no file';
-        if (!['image/png', 'image/jpeg'].includes(file.type)) {
-            window.showToast(t.logo_bad_format || 'Только PNG и JPG.', 'error');
+        if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type)) {
+            window.showToast(t.logo_bad_format || 'Только PNG, JPG и WebP.', 'error');
             return false;
         }
         if (file.size > 2 * 1024 * 1024) {
@@ -5503,11 +5506,9 @@ async function initBusinessPanel() {
         });
         shopRegBackBtn?.addEventListener('click', () => setShopRegStep(1));
         shopRegSkipBtn?.addEventListener('click', () => {
-            const vatEl = document.getElementById('shop-default-vat');
             const emailEl = document.getElementById('shop-contact-email');
             const phoneEl = document.getElementById('shop-contact-phone');
             const logoEl = document.getElementById('reg-logo-input');
-            if (vatEl) vatEl.value = '';
             if (emailEl) emailEl.value = '';
             if (phoneEl) phoneEl.value = '';
             if (logoEl) logoEl.value = '';
@@ -5516,6 +5517,11 @@ async function initBusinessPanel() {
 
         forms.shop.addEventListener('submit', async (e) => {
             e.preventDefault();
+            const step1El = document.getElementById('shop-reg-step-1');
+            if (step1El && !step1El.classList.contains('is-hidden')) {
+                if (validateShopStep1()) setShopRegStep(2);
+                return;
+            }
             const btn = e.target.querySelector('button[type="submit"]');
 
             if (btn.disabled) return;
@@ -5578,6 +5584,7 @@ async function initBusinessPanel() {
                 const LOGO_MIME_TO_EXT = {
                     'image/png': 'png',
                     'image/jpeg': 'jpg',
+                    'image/webp': 'webp',
                 };
                 const logoFile = fd.get('logo');
                 if (logoFile && logoFile.size && logoFile.size > 0) {

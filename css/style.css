@@ -3906,10 +3906,15 @@ select:-webkit-autofill:focus {
         animation: none;
     }
 
+    .fade-in-up {
+        animation: none;
+        opacity: 1;
+        transform: none;
+    }
+
     .qr-scan-line {
         animation: none;
-        top: 50%;
-        opacity: 1;
+        display: none;
     }
 
     .qr-demo-arrow {
@@ -5049,6 +5054,7 @@ main#main-content:focus {
 .btn:focus-visible,
 .icon-btn:focus-visible,
 .nav-links a:focus-visible,
+.nav-list a:focus-visible,
 .footer-col a:focus-visible,
 .lang-dropdown-item:focus-visible {
     outline: 2px solid var(--primary);
@@ -5147,7 +5153,6 @@ main#main-content:focus {
 .lang-dropdown-item:hover,
 .lang-dropdown-item:focus-visible {
     background: rgba(59, 130, 246, 0.08);
-    outline: none;
 }
 
 [data-theme="dark"] .lang-dropdown-item:hover,

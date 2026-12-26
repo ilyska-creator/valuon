@@ -159,10 +159,12 @@ export function createPanel({
             syncBodyModalLock();
             lastCreatedRawApiKey = '';
             lastCreatedKeyId = null;
+            currentEcomIntegration = null;
             ecomIntegrationCache = {};
             ecomEventsCache = {};
             if (newApiKeyBanner) newApiKeyBanner.classList.add('is-hidden');
             if (newApiKeyValueEl) newApiKeyValueEl.textContent = '';
+            if (ecomSecretInput) ecomSecretInput.value = '';
         }, 240);
     };
 
@@ -340,6 +342,8 @@ export function createPanel({
         }
     }
 
+    const ECOM_INTEGRATION_COLUMNS = 'id, shop_id, provider, webhook_token, signing_secret, default_warranty_months, is_active, last_event_at, last_error, updated_at';
+
     function applyEcomIntegrationToUI(provider, data) {
         currentEcomIntegration = data;
         if (ecomWebhookUrlEl) ecomWebhookUrlEl.textContent = buildEcomWebhookUrl(provider, data.webhook_token);
@@ -374,30 +378,25 @@ export function createPanel({
         try {
             let { data, error } = await client
                 .from('shop_integrations')
-                .select('*')
+                .select(ECOM_INTEGRATION_COLUMNS)
                 .eq('shop_id', panelState.currentShop.id)
                 .eq('provider', provider)
                 .maybeSingle();
             if (seq !== ecomLoadSeq) return;
             if (error) throw error;
 
+            // Do not create an active DB row on tab click; keep a local draft until the merchant clicks Save.
             if (!data) {
-                const token = generateWebhookTokenHex();
-                const inserted = await client
-                    .from('shop_integrations')
-                    .insert({
-                        shop_id: panelState.currentShop.id,
-                        provider,
-                        webhook_token: token,
-                        signing_secret: '',
-                        default_warranty_months: 24,
-                        is_active: true,
-                    })
-                    .select('*')
-                    .single();
-                if (seq !== ecomLoadSeq) return;
-                if (inserted.error) throw inserted.error;
-                data = inserted.data;
+                data = {
+                    id: null,
+                    shop_id: panelState.currentShop.id,
+                    provider,
+                    webhook_token: generateWebhookTokenHex(),
+                    signing_secret: '',
+                    default_warranty_months: 24,
+                    is_active: true,
+                    _unsaved: true,
+                };
             }
             ecomIntegrationCache[provider] = data;
             applyEcomIntegrationToUI(provider, data);
@@ -497,15 +496,31 @@ export function createPanel({
     });
 
     document.getElementById('regen-ecom-url-btn')?.addEventListener('click', async () => {
-        if (!currentEcomIntegration?.id) return;
-        const isRu = bizLang() === 'ru';
+        if (!currentEcomIntegration) return;
         const newToken = generateWebhookTokenHex();
+        if (currentEcomIntegration._unsaved || !currentEcomIntegration.id) {
+            currentEcomIntegration = { ...currentEcomIntegration, webhook_token: newToken };
+            if (currentEcomIntegration.provider) ecomIntegrationCache[currentEcomIntegration.provider] = currentEcomIntegration;
+            if (ecomWebhookUrlEl) ecomWebhookUrlEl.textContent = buildEcomWebhookUrl(currentEcomIntegration.provider, newToken);
+            window.showToast(window.t('toast_webhook_url_regenerated'), 'success');
+            return;
+        }
+        const lang = bizLang();
+        const confirmMsgs = {
+            ru: 'Сбросить Webhook URL? Старая ссылка перестанет принимать события мгновенно, пока вы не обновите её в настройках магазина. Продолжить?',
+            et: 'Kas lähtestada Webhook URL? Vana link lõpetab sündmuste vastuvõtmise kohe, kuni uuendad selle poe seadetes. Jätkata?',
+            de: 'Webhook-URL wirklich neu generieren? Die alte URL empfängt sofort keine Ereignisse mehr, bis Sie sie im Shop aktualisieren. Fortfahren?',
+            fr: 'Régénérer l’URL du webhook ? L’ancienne URL cessera immédiatement de recevoir les événements tant qu’elle n’est pas mise à jour. Continuer ?',
+            es: '¿Regenerar la URL del webhook? La URL anterior dejará de recibir eventos inmediatamente hasta que la actualices en tu tienda. ¿Continuar?',
+            en: 'Regenerate Webhook URL? The old URL will immediately stop receiving events until you update it in your store settings. Continue?',
+        };
+        if (!window.confirm(confirmMsgs[lang] || confirmMsgs.en)) return;
         try {
             const { data, error } = await client
                 .from('shop_integrations')
                 .update({ webhook_token: newToken, updated_at: new Date().toISOString() })
                 .eq('id', currentEcomIntegration.id)
-                .select('*')
+                .select(ECOM_INTEGRATION_COLUMNS)
                 .single();
             if (error) throw error;
             currentEcomIntegration = data;
@@ -527,24 +542,39 @@ export function createPanel({
 
     ecomSettingsForm?.addEventListener('submit', async (e) => {
         e.preventDefault();
-        if (!currentEcomIntegration?.id) return;
-        const isRu = bizLang() === 'ru';
+        if (!currentEcomIntegration || !panelState.currentShop?.id) return;
         const secretVal = String(ecomSecretInput?.value || '').trim();
         const warrantyVal = Math.max(0, Math.min(120, Math.trunc(Number(ecomWarrantyInput?.value ?? 24) || 0)));
         const isActiveVal = Boolean(ecomActiveToggle?.checked);
         if (saveEcomBtn) saveEcomBtn.disabled = true;
         try {
-            const { data, error } = await client
-                .from('shop_integrations')
-                .update({
-                    signing_secret: secretVal,
-                    default_warranty_months: warrantyVal,
-                    is_active: isActiveVal,
-                    updated_at: new Date().toISOString(),
-                })
-                .eq('id', currentEcomIntegration.id)
-                .select('*')
-                .single();
+            let data, error;
+            if (currentEcomIntegration._unsaved || !currentEcomIntegration.id) {
+                ({ data, error } = await client
+                    .from('shop_integrations')
+                    .insert({
+                        shop_id: panelState.currentShop.id,
+                        provider: currentEcomIntegration.provider,
+                        webhook_token: currentEcomIntegration.webhook_token || generateWebhookTokenHex(),
+                        signing_secret: secretVal,
+                        default_warranty_months: warrantyVal,
+                        is_active: isActiveVal,
+                    })
+                    .select(ECOM_INTEGRATION_COLUMNS)
+                    .single());
+            } else {
+                ({ data, error } = await client
+                    .from('shop_integrations')
+                    .update({
+                        signing_secret: secretVal,
+                        default_warranty_months: warrantyVal,
+                        is_active: isActiveVal,
+                        updated_at: new Date().toISOString(),
+                    })
+                    .eq('id', currentEcomIntegration.id)
+                    .select(ECOM_INTEGRATION_COLUMNS)
+                    .single());
+            }
             if (error) throw error;
             currentEcomIntegration = data;
             if (data?.provider) ecomIntegrationCache[data.provider] = data;

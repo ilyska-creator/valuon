@@ -425,9 +425,9 @@ export async function downloadReceiptPDF(receipt, shop) {
             } catch (_) { /* keep rasterized fallback */ }
         };
 
-        // Anything under this cap gets one custom-sized PDF page fit to the content;
-        // genuinely long receipts fall through to multi-page A4 pagination below.
-        const SINGLE_PAGE_CAP_MM = 400;
+        // Anything within standard A4 height (297mm) fits cleanly on one page;
+        // longer receipts fall through to multi-page A4 pagination below.
+        const SINGLE_PAGE_CAP_MM = 297;
         let doc;
         if (cardHeightMm <= SINGLE_PAGE_CAP_MM) {
             doc = new jsPDF({ unit: 'mm', format: [PDF_WIDTH_MM, cardHeightMm] });

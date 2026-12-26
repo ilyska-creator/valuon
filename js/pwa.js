@@ -290,8 +290,13 @@
         };
     }
 
+    function isTelegramMiniAppEnv() {
+        return Boolean(typeof window !== 'undefined' && window.Telegram?.WebApp?.initData);
+    }
+
     function shouldShowInstallPrompt(user) {
         if (isStandalone()) return false;
+        if (isTelegramMiniAppEnv() || isInAppBrowser()) return false;
         const st = getPromptState(user);
         if (st.permanent) return false;
         if (st.snoozeUntil && Date.now() < st.snoozeUntil) return false;

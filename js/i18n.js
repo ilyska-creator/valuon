@@ -396,10 +396,16 @@
             } else {
                 langBtn.textContent = currentLang.toUpperCase();
             }
-            const nextLang = SUPPORTED_LANGS[(SUPPORTED_LANGS.indexOf(currentLang) + 1) % SUPPORTED_LANGS.length];
-            langBtn.title = currentLang === 'ru'
-                ? `Текущий язык: Русский (нажмите для ${nextLang.toUpperCase()})`
-                : `Current language: ${currentLang.toUpperCase()} (click for ${nextLang.toUpperCase()})`;
+            const langTooltips = {
+                en: 'Select language',
+                ru: 'Выбрать язык',
+                et: 'Vali keel',
+                de: 'Sprache wählen',
+                fr: 'Choisir la langue',
+                es: 'Elegir idioma',
+            };
+            const curName = LANG_META[currentLang]?.name || currentLang.toUpperCase();
+            langBtn.title = `${langTooltips[currentLang] || langTooltips.en} (${curName})`;
         }
 
         const bizLangBtn = document.getElementById('lang-toggle-business');
@@ -616,8 +622,13 @@
         anchor.setAttribute('aria-expanded', 'true');
 
         positionLangMenu(menu, anchor);
-        requestAnimationFrame(() => menu.classList.add('is-open'));
+        requestAnimationFrame(() => {
+            menu.classList.add('is-open');
+            const activeItem = menu.querySelector('.lang-dropdown-item.is-active') || menu.querySelector('.lang-dropdown-item');
+            try { activeItem?.focus({ preventScroll: true }); } catch (_) { /* ignore */ }
+        });
 
+        const startScrollY = window.scrollY;
         const onPointerDown = (ev) => {
             if (!menu.contains(ev.target) && !anchor.contains(ev.target)) {
                 closeLangMenu();
@@ -630,6 +641,10 @@
                 try { anchor.focus(); } catch (_) { /* ignore */ }
                 return;
             }
+            if (ev.key === 'Tab') {
+                closeLangMenu();
+                return;
+            }
             if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') {
                 ev.preventDefault();
                 const items = Array.from(menu.querySelectorAll('.lang-dropdown-item'));
@@ -640,18 +655,24 @@
                 items[nextIdx].focus();
             }
         };
-        const onScrollOrResize = () => closeLangMenu();
+        const onResize = () => closeLangMenu();
+        const onScroll = (ev) => {
+            if (ev?.target && menu.contains(ev.target)) return;
+            if (Math.abs(window.scrollY - startScrollY) > 16) {
+                closeLangMenu();
+            }
+        };
 
         document.addEventListener('pointerdown', onPointerDown, true);
         document.addEventListener('keydown', onKeyDown, true);
-        window.addEventListener('resize', onScrollOrResize, { passive: true });
-        window.addEventListener('scroll', onScrollOrResize, { passive: true, capture: true });
+        window.addEventListener('resize', onResize, { passive: true });
+        window.addEventListener('scroll', onScroll, { passive: true });
 
         langMenuCleanup = () => {
             document.removeEventListener('pointerdown', onPointerDown, true);
             document.removeEventListener('keydown', onKeyDown, true);
-            window.removeEventListener('resize', onScrollOrResize);
-            window.removeEventListener('scroll', onScrollOrResize, true);
+            window.removeEventListener('resize', onResize);
+            window.removeEventListener('scroll', onScroll);
         };
     }
 

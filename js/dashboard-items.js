@@ -1103,13 +1103,21 @@ function renderNewUserOnboarding(grid, t, lang) {
             </a>
         </div>`;
 
-    grid.querySelector('[data-onboarding-upload]')?.addEventListener('click', () => {
+    grid.querySelector('[data-onboarding-upload]')?.addEventListener('click', async () => {
         const navBtn = document.querySelector('.sidebar-nav .nav-item[data-view="receipts"]')
             || document.querySelector('.bottom-nav-item[data-view="receipts"]');
         navBtn?.click();
-        setTimeout(() => {
+        try {
+            if (typeof window.__valuonLoadReceipts === 'function') {
+                const mod = await window.__valuonLoadReceipts();
+                if (typeof mod?.ensureReceiptsLoaded === 'function') {
+                    await mod.ensureReceiptsLoaded();
+                }
+            }
+        } catch (_) { /* ignore */ }
+        requestAnimationFrame(() => {
             document.getElementById('upload-receipt-btn')?.click();
-        }, 120);
+        });
     });
 }
 

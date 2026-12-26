@@ -1864,8 +1864,6 @@ html:not([data-theme="dark"]) .bottom-nav {
 .modal-content {
     position: relative;
     background: var(--card-bg);
-    backdrop-filter: blur(20px);
-    -webkit-backdrop-filter: blur(20px);
     width: 100%;
     max-width: 500px;
     max-height: 90vh;
@@ -1873,7 +1871,6 @@ html:not([data-theme="dark"]) .bottom-nav {
     flex-direction: column;
     overflow: hidden;
     border-radius: var(--radius-2xl);
-    will-change: transform, opacity;
     padding: var(--space-8);
     transform: scale(0.96) translateY(8px);
     opacity: 0;

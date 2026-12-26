@@ -530,8 +530,6 @@ html:not([data-theme="dark"]) .business-top-bar.scrolled {
     opacity: 1;
     visibility: visible;
     transition: opacity 0.25s ease, visibility 0.25s ease;
-    backdrop-filter: blur(4px);
-    -webkit-backdrop-filter: blur(4px);
 }
 
 .modal-overlay.is-hidden {

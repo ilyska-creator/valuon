@@ -1306,7 +1306,11 @@ function normalizeLifecycleStatus(raw) {
 
 function formatVerifyDate(isoStr) {
     if (!isoStr) return '';
-    const d = new Date(isoStr);
+    const trimmed = String(isoStr).trim();
+    const dateOnly = /^(\d{4})-(\d{2})-(\d{2})$/.exec(trimmed);
+    const d = dateOnly
+        ? new Date(Number(dateOnly[1]), Number(dateOnly[2]) - 1, Number(dateOnly[3]))
+        : new Date(trimmed);
     if (Number.isNaN(d.getTime())) return '';
     return d.toLocaleDateString(window.getVerifyLocale(), {
         day: 'numeric', month: 'numeric', year: 'numeric',
@@ -3071,12 +3075,18 @@ async function verifyReceiptByHash(fiscalHash, opts = {}) {
         return;
     }
 
+    // Only restore from sessionStorage when returning from an active auto-claim login redirect;
+    // plain visits to /verify should stay on the scanner/input view (recent 5 receipts are shown below).
     let savedSig = null;
     let savedShort = null;
     if (!urlSig && !urlShort) {
         try {
-            savedShort = (sessionStorage.getItem(VERIFY_SESSION_SHORT_KEY) || '').trim() || null;
-            savedSig = (sessionStorage.getItem(VERIFY_SESSION_SIG_KEY) || '').trim() || null;
+            const rawSavedClaim = sessionStorage.getItem(VERIFY_SESSION_CLAIM_KEY);
+            const parsedSavedClaim = rawSavedClaim ? JSON.parse(rawSavedClaim) : null;
+            if (parsedSavedClaim?.autoClaim && typeof parsedSavedClaim?.token === 'string') {
+                savedShort = (sessionStorage.getItem(VERIFY_SESSION_SHORT_KEY) || '').trim() || null;
+                savedSig = (sessionStorage.getItem(VERIFY_SESSION_SIG_KEY) || '').trim() || null;
+            }
         } catch (_) { /* ignore */ }
     }
 

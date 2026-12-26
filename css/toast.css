@@ -262,4 +262,8 @@
         animation: none;
         opacity: 0;
     }
+
+    .toast-progress {
+        animation: none;
+    }
 }

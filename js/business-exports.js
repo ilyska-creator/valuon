@@ -105,10 +105,13 @@ export function createPanel({
                 const totalUnits = lineItems.reduce((sum, it) => sum + Math.max(1, parseInt(it.qty, 10) || 1), 0);
 
                 const phoneExport = r.customer_phone ? formatPhoneDisplay(r.customer_phone) : '';
+                const emailExport = (r.customer_email && !/@telegram\.valuon\.local$/i.test(String(r.customer_email).trim()))
+                    ? String(r.customer_email).trim()
+                    : '';
                 receiptRows.push([
                     receiptNum,
                     dateIso,
-                    r.customer_email || '',
+                    emailExport,
                     phoneExport,
                     binding,
                     lcLabelMap[lc] || lc,
@@ -151,7 +154,7 @@ export function createPanel({
                     itemRows.push([
                         receiptNum,
                         dateIso,
-                        r.customer_email || '',
+                        emailExport,
                         phoneExport,
                         it.item_name || '',
                         itemKindLabel,
@@ -299,11 +302,14 @@ export function createPanel({
                 const refundedNum = parseFloat(r.refunded_amount) || 0;
                 const netRevenueNum = getNetReceiptRevenue(r);
                 const phoneExport = r.customer_phone ? formatPhoneDisplay(r.customer_phone) : '';
+                const emailExport = (r.customer_email && !/@telegram\.valuon\.local$/i.test(String(r.customer_email).trim()))
+                    ? String(r.customer_email).trim()
+                    : '';
 
                 return [
                     receiptNum,
                     dateIso,
-                    r.customer_email || '',
+                    emailExport,
                     phoneExport,
                     binding,
                     lcLabelMap[lc] || lc,

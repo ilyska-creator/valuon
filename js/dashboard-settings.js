@@ -983,9 +983,10 @@ async function initSettings() {
             confirmEmailChange.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
 
             try {
+                const dashPath = window.location.pathname || '/dashboard';
                 const { error } = await client.auth.updateUser(
                     { email: newEmail },
-                    { emailRedirectTo: `${window.location.origin}/dashboard#view-settings` },
+                    { emailRedirectTo: `${window.location.origin}${dashPath}?view=view-settings` },
                 );
                 if (error) throw error;
 

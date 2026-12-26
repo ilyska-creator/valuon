@@ -169,7 +169,7 @@
                             <label for="reg-logo-input"><span data-i18n="logo_label">Logo</span> <span class="label-optional"
                                     data-i18n="optional_badge">(optional)</span></label>
                             <div class="logo-drop-zone" id="logo-drop-zone">
-                                <input type="file" id="reg-logo-input" name="logo" accept="image/png,image/jpeg" aria-label="Shop logo" hidden>
+                                <input type="file" id="reg-logo-input" name="logo" accept="image/png,image/jpeg,image/webp" aria-label="Shop logo" hidden>
                                 <div class="logo-drop-content" id="logo-drop-content">
                                     <div class="logo-drop-icon"><i class="fa-solid fa-cloud-arrow-up"></i></div>
                                     <span class="logo-drop-text" data-i18n="logo_drop">Click to select a logo</span>
@@ -1880,6 +1880,26 @@
                         <div class="vat-preset-chips" id="edit-shop-warranty-presets">
                             <button type="button" class="vat-preset-chip" data-warranty-preset="repair" data-i18n="warranty_preset_repair_btn">Tech Repair</button>
                             <button type="button" class="vat-preset-chip" data-warranty-preset="retail" data-i18n="warranty_preset_retail_btn">Retail Store</button>
+                        </div>
+                    </div>
+
+                    <div class="input-group">
+                        <label for="edit-shop-logo-input"><span data-i18n="logo_label">Logo</span> <span class="label-optional"
+                                data-i18n="optional_badge">(optional)</span></label>
+                        <div class="logo-drop-zone" id="edit-shop-logo-drop-zone">
+                            <input type="file" id="edit-shop-logo-input" name="logo" accept="image/png,image/jpeg,image/webp" aria-label="Shop logo" hidden>
+                            <div class="logo-drop-content" id="edit-shop-logo-content">
+                                <div class="logo-drop-icon"><i class="fa-solid fa-cloud-arrow-up"></i></div>
+                                <span class="logo-drop-text" data-i18n="logo_drop">Click to select a logo</span>
+                                <span class="logo-drop-hint" data-i18n="logo_hint">PNG, JPG or WebP, up to 2 MB</span>
+                            </div>
+                            <div class="logo-drop-preview" id="edit-shop-logo-preview" style="display:none">
+                                <img alt="Logo preview">
+                                <button type="button" class="logo-drop-remove" id="edit-shop-logo-remove"
+                                    data-i18n-title="logo_remove_title" title="Remove">
+                                    <i class="fa-solid fa-xmark"></i>
+                                </button>
+                            </div>
                         </div>
                     </div>
 

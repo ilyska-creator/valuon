@@ -902,6 +902,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         googleOAuthBtn.classList.add('hidden');
         googleGsiSlot?.classList.add('hidden');
         document.querySelector('.auth-divider')?.classList.add('hidden');
+        document.querySelector('.oauth-terms-note')?.classList.add('hidden');
     } else if (googleOAuthBtn) {
         mountGoogleGsi({
             slotEl: googleGsiSlot,

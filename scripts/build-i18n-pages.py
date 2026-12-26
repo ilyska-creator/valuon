@@ -256,7 +256,7 @@ def localize_head_and_paths(content: str, lang: str, slug: str, translations: di
     if desc:
         esc_desc = html.escape(desc, quote=True)
         content = re.sub(
-            r'(<meta\s+name="description"\s+content=")[^"]*(")',
+            r'(<meta\s+name="description"[^>]*?\bcontent=")[^"]*(")',
             lambda m: m.group(1) + esc_desc + m.group(2),
             content,
             count=1,
@@ -319,6 +319,56 @@ def localize_head_and_paths(content: str, lang: str, slug: str, translations: di
         def strip_html(val: str) -> str:
             return re.sub(r"\s+", " ", re.sub(r"<[^>]+>", "", val)).strip()
 
+        HOME_LABELS = {
+            "ru": "Главная",
+            "et": "Avaleht",
+            "de": "Startseite",
+            "fr": "Accueil",
+            "es": "Inicio",
+        }
+        FEATURE_LISTS = {
+            "ru": [
+                "Криптографически подписанные (Ed25519) цифровые чеки с неизменяемой историей событий",
+                "Мгновенная проверка чека по QR-коду и короткому коду в браузере без приложения",
+                "Актуальный статус возвратов и аннулирований для защиты от мошенничества",
+                "Вебхуки Shopify, плагин WooCommerce, REST API и веб-касса за 15 секунд",
+                "Автоматический отсчёт гарантии, напоминания за 30 дней и события календаря",
+                "Хостинг в ЕС (Франкфурт), приватность покупателя в QR и GDPR Art. 28 DPA",
+            ],
+            "et": [
+                "Ed25519 digiallkirjaga kviitungid muutmatu sündmuste ajalooga iga poe jaoks",
+                "Kohene kviitungi kontroll QR-koodi või lühikoodiga brauseris ilma äpita",
+                "Reaalajas tagastuste ja tühistamiste staatus pettuste ennetamiseks",
+                "Shopify webhookid, WooCommerce pistikprogramm, REST API ja 15-sekundiline veebikassa",
+                "Automaatne garantii loendur, 30 päeva meeldetuletused ja kalendriteavitused",
+                "EL-i majutus (Frankfurt), ostja privaatsus avalikus QR-is ja GDPR art 28 DPA",
+            ],
+            "de": [
+                "Kryptografisch signierte (Ed25519) digitale Belege mit unveränderlichem Prüfpfad",
+                "Sofortige QR-Code- und Kurzcode-Prüfung im Browser ohne App",
+                "Live-Status für Erstattungen und Stornierungen gegen Rückgabebetrug",
+                "Shopify-Webhooks, WooCommerce-Plugin, REST-API und 15-Sekunden-Webkasse",
+                "Automatischer Garantie-Countdown, 30-Tage-Erinnerungen und Kalendereinträge",
+                "EU-Hosting (Frankfurt), Käufer-Privatsphäre im öffentlichen QR und DSGVO Art. 28 AVV",
+            ],
+            "fr": [
+                "Reçus numériques signés cryptographiquement (Ed25519) avec journal immuable",
+                "Vérification instantanée par QR code ou code court dans le navigateur sans application",
+                "Statut en temps réel des remboursements et annulations contre la fraude",
+                "Webhooks Shopify, plugin WooCommerce, API REST et caisse web en 15 secondes",
+                "Compte à rebours de garantie, alertes à 30 jours et rappels de calendrier",
+                "Hébergement UE (Francfort), confidentialité acheteur sur QR public et DPA RGPD art. 28",
+            ],
+            "es": [
+                "Recibos digitales firmados criptográficamente (Ed25519) con historial inmutable",
+                "Verificación instantánea por QR y código corto en el navegador sin app",
+                "Estado en vivo de reembolsos y anulaciones para prevenir fraudes",
+                "Webhooks de Shopify, plugin de WooCommerce, API REST y caja web en 15 segundos",
+                "Cuenta atrás de garantía automática, alertas de 30 días y recordatorios de calendario",
+                "Alojamiento en la UE (Fráncfort), privacidad del comprador en QR y DPA RGPD art. 28",
+            ],
+        }
+
         def patch_node(node: dict) -> None:
             t = node.get("@type")
             if t in ("WebPage", "AboutPage", "CollectionPage"):
@@ -332,6 +382,8 @@ def localize_head_and_paths(content: str, lang: str, slug: str, translations: di
             elif t in ("Organization", "WebApplication"):
                 if desc:
                     node["description"] = desc
+                if t == "WebApplication" and lang in FEATURE_LISTS and isinstance(node.get("featureList"), list):
+                    node["featureList"] = FEATURE_LISTS[lang]
             elif t == "FAQPage" and isinstance(node.get("mainEntity"), list):
                 node["inLanguage"] = lang
                 for idx, qa in enumerate(node["mainEntity"], start=1):
@@ -352,6 +404,8 @@ def localize_head_and_paths(content: str, lang: str, slug: str, translations: di
                 items = node["itemListElement"]
                 if len(items) >= 1 and isinstance(items[0], dict):
                     items[0]["item"] = page_url(lang, "")
+                    if lang in HOME_LABELS:
+                        items[0]["name"] = HOME_LABELS[lang]
                 if len(items) >= 2 and isinstance(items[-1], dict):
                     items[-1]["item"] = url
                     if title:

@@ -135,6 +135,11 @@ const HEADER_ALIASES = {
         'warranty', 'warranty_months', 'warranty_m', 'warranty (months)', 'warranty months',
         'гарантия', 'гарантия мес', 'гарантия мес.', 'гарантия (мес)', 'гарантия (мес.)', 'срок гарантии',
     ],
+    warranty_days: [
+        'warranty_days', 'warranty_d', 'warranty (days)', 'warranty days',
+        'гарантия дн', 'гарантия дн.', 'гарантия (дн)', 'гарантия (дн.)', 'гарантия дней',
+        'garantii päevad', 'garantii paevad', 'garantie tage', 'garantie jours', 'garantía días', 'garantia dias',
+    ],
     category: [
         'category', 'group', 'device_type',
         'категория', 'группа',
@@ -285,6 +290,7 @@ function parseRowsToCatalogEntries(rawRows, existingProducts, lang, defaultPrice
         const hasPriceCol = colMap.price !== undefined;
         const hasVatCol = colMap.vat_rate !== undefined;
         const hasWarCol = colMap.warranty_months !== undefined;
+        const hasWarDaysCol = colMap.warranty_days !== undefined;
         const hasCatCol = colMap.category !== undefined;
         const hasKindCol = colMap.item_kind !== undefined;
         const hasInclVatCol = colMap.price_incl_vat !== undefined;
@@ -315,13 +321,14 @@ function parseRowsToCatalogEntries(rawRows, existingProducts, lang, defaultPrice
         }
 
         const rawWarStr = hasWarCol ? String(getCell('warranty_months') ?? '').trim() : '';
+        const rawWarDaysStr = hasWarDaysCol ? String(getCell('warranty_days') ?? '').trim() : '';
         const daysUnitRe = /\s*(?:d|day|days|д|дн|дней|дня|день|t|tag|tage|j|jour|jours|p|päev|päeva)\.?$/i;
         const isDaysCell = /(?:^|\d)\s*(?:d|day|days|д|дн|дней|дня|день|t|tag|tage|j|jour|jours|p|päev|päeva)\.?$/i.test(rawWarStr);
         const cleanWarStr = isDaysCell ? rawWarStr.replace(daysUnitRe, '').trim() : rawWarStr;
         const warParsed = hasWarCol ? parseNumberCell(cleanWarStr) : { empty: true, value: 0 };
         const warNum = warParsed.empty ? 0 : Math.round(warParsed.value);
-        const warDays = isDaysCell ? warNum : 0;
-        const warVal = isDaysCell ? 0 : warNum;
+        let warDays = isDaysCell ? warNum : 0;
+        let warVal = isDaysCell ? 0 : warNum;
         if (hasWarCol) {
             if (isDaysCell) {
                 if (!Number.isFinite(warDays) || warDays < 0 || warDays > 3650) {
@@ -337,6 +344,22 @@ function parseRowsToCatalogEntries(rawRows, existingProducts, lang, defaultPrice
                     reason: window.t('catalog_msg_months', { n: rawWarStr }),
                 });
                 return;
+            }
+        }
+        if (hasWarDaysCol && rawWarDaysStr !== '') {
+            const cleanDaysStr = rawWarDaysStr.replace(daysUnitRe, '').trim();
+            const daysParsed = parseNumberCell(cleanDaysStr);
+            const daysNum = daysParsed.empty ? 0 : Math.round(daysParsed.value);
+            if (!Number.isFinite(daysNum) || daysNum < 0 || daysNum > 3650) {
+                rowErrors.push({
+                    row: rowNum,
+                    reason: window.t('catalog_msg_days', { n: rawWarDaysStr }),
+                });
+                return;
+            }
+            if (daysNum > 0) {
+                warDays = daysNum;
+                warVal = 0;
             }
         }
 
@@ -762,7 +785,21 @@ function createController(modal) {
                 try {
                     text = new TextDecoder('utf-8', { fatal: true }).decode(buf);
                 } catch (_) {
-                    const fallbackEncoding = lang === 'ru' ? 'windows-1251' : 'windows-1252';
+                    // Inspect high bytes to detect Cyrillic (windows-1251) regardless of UI language
+                    const bytes = new Uint8Array(buf);
+                    let cyrLower = 0;
+                    let highBytes = 0;
+                    for (let idx = 0; idx < Math.min(bytes.length, 16384); idx++) {
+                        const b = bytes[idx];
+                        if (b >= 0x80) {
+                            highBytes++;
+                            if (b >= 0xE0 && b <= 0xFF) cyrLower++;
+                        }
+                    }
+                    const looksCyrillic = highBytes > 0 && (cyrLower / highBytes) >= 0.45;
+                    const fallbackEncoding = looksCyrillic || (highBytes === 0 && lang === 'ru')
+                        ? 'windows-1251'
+                        : 'windows-1252';
                     text = new TextDecoder(fallbackEncoding).decode(buf);
                 }
                 rawRows = parseCsvText(text);
