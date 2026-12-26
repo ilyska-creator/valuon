@@ -1852,11 +1852,20 @@ function renderSplitReceipts(businessReceipts, personalReceipts, client, userId,
         feedRoot.querySelector('#empty-upload-receipt-btn')?.addEventListener('click', () => {
             document.getElementById('upload-receipt-btn')?.click();
         });
+        const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
         let entering = 0;
-        for (const row of feedRoot.querySelectorAll('.apple-tx-row')) {
-            if (previousRows.has(receiptRowKey(row))) continue;
-            row.style.setProperty('--receipt-delay', Math.min(entering++, 7) * 28 + 'ms');
-            row.classList.add('receipt-enter');
+        if (!reducedMotion) {
+            for (const row of feedRoot.querySelectorAll('.apple-tx-row')) {
+                if (previousRows.has(receiptRowKey(row))) continue;
+                row.style.setProperty('--receipt-delay', Math.min(entering++, 7) * 28 + 'ms');
+                row.classList.add('receipt-enter');
+                const clearEnter = () => {
+                    row.classList.remove('receipt-enter');
+                    row.style.removeProperty('--receipt-delay');
+                };
+                row.addEventListener('animationend', clearEnter, { once: true });
+                row.addEventListener('animationcancel', clearEnter, { once: true });
+            }
         }
     }
 

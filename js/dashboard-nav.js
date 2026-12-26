@@ -145,7 +145,10 @@ document.addEventListener('DOMContentLoaded', () => {
     window.addEventListener('popstate', () => {
         const hash = window.location.hash.replace('#', '') || 'view-items';
         if (isDashboardView(hash)) {
-            activateView(hash);
+            const viewEl = document.getElementById(hash);
+            if (!viewEl?.classList.contains('active')) {
+                activateView(hash);
+            }
             sessionStorage.setItem('dashboard-view', hash);
         }
     });
