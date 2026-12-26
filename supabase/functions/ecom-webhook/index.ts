@@ -139,6 +139,7 @@ function extractProviderAndToken(url: URL): { provider: "shopify" | "woocommerce
 
 interface NormalizedLineItem {
   item_name: string;
+  external_line_item_id?: string | null;
   qty: number;
   unit_price: number;
   price_incl_vat: boolean;
@@ -219,8 +220,10 @@ function parseShopifyOrder(
       if (rateSum >= 0 && rateSum <= 1) vatRate = round2(rateSum * 100);
     }
 
+    const extLineId = it.id != null ? String(it.id).trim().slice(0, 120) : null;
     items.push({
       item_name: title,
+      external_line_item_id: extLineId || null,
       qty,
       unit_price: unitPrice,
       price_incl_vat: taxesIncluded,
@@ -379,6 +382,7 @@ async function issueReceiptForOrder(admin: any, shop: Record<string, unknown>, o
     return {
       item_name: it.item_name,
       item_kind: "product",
+      external_line_item_id: it.external_line_item_id || null,
       qty,
       unit_price: unitPrice,
       vat_rate: vatRate,
@@ -547,6 +551,7 @@ async function applyOrderLifecycle(
   preferredAction: "void" | "refund",
   reason: string,
   shopifyRefundPayload?: Record<string, unknown> | null,
+  refundEventId?: string | null,
 ) {
   const { data: rec } = await admin
     .from("business_receipts")
@@ -573,7 +578,7 @@ async function applyOrderLifecycle(
     if (rawRefundLines.length > 0) {
       const { data: dbItems } = await admin
         .from("receipt_items")
-        .select("id, item_name, qty, refunded_qty")
+        .select("id, item_name, external_line_item_id, qty, refunded_qty")
         .eq("receipt_id", rec.id)
         .order("sort_order", { ascending: true });
 
@@ -590,20 +595,39 @@ async function applyOrderLifecycle(
         const li = (rli?.line_item && typeof rli.line_item === "object")
           ? (rli.line_item as Record<string, unknown>)
           : {};
+        const extLineId = String(rli?.line_item_id ?? li.id ?? "").trim();
         const nameNorm = String(li.name || li.title || "").trim().slice(0, 200).toLowerCase();
-        if (!nameNorm) continue;
 
         let toAllocate = reqQty;
-        for (const di of itemList) {
-          if (toAllocate <= 0) break;
-          const diName = String(di.item_name || "").trim().toLowerCase();
-          if (diName !== nameNorm) continue;
-          const rem = remainingByItem.get(String(di.id)) || 0;
-          if (rem <= 0) continue;
-          const take = Math.min(rem, toAllocate);
-          matched.push({ item_id: String(di.id), qty: take });
-          remainingByItem.set(String(di.id), rem - take);
-          toAllocate -= take;
+
+        // 1. Primary match: exact Shopify line_item_id
+        if (extLineId) {
+          for (const di of itemList) {
+            if (toAllocate <= 0) break;
+            if (String(di.external_line_item_id || "").trim() !== extLineId) continue;
+            const rem = remainingByItem.get(String(di.id)) || 0;
+            if (rem <= 0) continue;
+            const take = Math.min(rem, toAllocate);
+            matched.push({ item_id: String(di.id), qty: take });
+            remainingByItem.set(String(di.id), rem - take);
+            toAllocate -= take;
+          }
+        }
+
+        // 2. Fallback for legacy receipts issued without external_line_item_id
+        if (toAllocate > 0 && nameNorm) {
+          for (const di of itemList) {
+            if (toAllocate <= 0) break;
+            if (extLineId && String(di.external_line_item_id || "").trim()) continue;
+            const diName = String(di.item_name || "").trim().toLowerCase();
+            if (diName !== nameNorm) continue;
+            const rem = remainingByItem.get(String(di.id)) || 0;
+            if (rem <= 0) continue;
+            const take = Math.min(rem, toAllocate);
+            matched.push({ item_id: String(di.id), qty: take });
+            remainingByItem.set(String(di.id), rem - take);
+            toAllocate -= take;
+          }
         }
       }
 
@@ -628,6 +652,26 @@ async function applyOrderLifecycle(
   }
 
   let actionToRun: "void" | "refund" = preferredAction;
+  const cleanEventId = typeof refundEventId === "string" && refundEventId.trim() ? refundEventId.trim().slice(0, 160) : null;
+
+  if (actionToRun === "refund" && cleanEventId) {
+    const { data: rfData, error: rfErr } = await admin.rpc("api_refund_once", {
+      p_shop_id: shop.id,
+      p_actor_id: shop.owner_id,
+      p_receipt_id: rec.id,
+      p_reason: reason.slice(0, 300),
+      p_items: refundItemsParam,
+      p_event_id: cleanEventId,
+    });
+    if (rfErr) {
+      return { ok: false, error: rfErr.message || "lifecycle_failed", receipt_number: Number(rec.receipt_number) };
+    }
+    if (rfData && typeof rfData === "object" && (rfData as Record<string, unknown>).idempotent_replay === true) {
+      return { ok: true, status: "duplicate" as const, receipt_number: Number(rec.receipt_number) };
+    }
+    return { ok: true, status: "processed" as const, receipt_number: Number(rec.receipt_number) };
+  }
+
   let { error: lcErr } = await admin.rpc("api_change_receipt_lifecycle", {
     p_shop_id: shop.id,
     p_actor_id: shop.owner_id,
@@ -859,8 +903,13 @@ Deno.serve(async (req: Request) => {
         const orderId = payload.order_id ? String(payload.order_id).trim() : "";
         if (!orderId) return json({ ok: true, ignored: true }, 200);
         const extId = `shopify:${orderId}`;
+        const refundId = payload.id ? String(payload.id).trim() : "";
+        const webhookId = (req.headers.get("x-shopify-webhook-id") || "").trim();
+        const refundEventId = refundId
+          ? `shopify:refund:${refundId}`
+          : (webhookId ? `shopify:webhook:${webhookId}` : null);
         const note = typeof payload.note === "string" && payload.note.trim() ? payload.note.trim() : "Refunded in Shopify";
-        const lc = await applyOrderLifecycle(admin, shop, extId, "refund", note, payload);
+        const lc = await applyOrderLifecycle(admin, shop, extId, "refund", note, payload, refundEventId);
         await logWebhookEvent(admin, {
           shopId: shop.id,
           integrationId: integration.id,
