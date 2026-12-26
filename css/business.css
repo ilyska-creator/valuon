@@ -2811,12 +2811,10 @@ html:not([data-theme="dark"]) .warranty-chip {
 
 .contact-mode-header {
     display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    margin-bottom: 8px;
-    min-height: 38px;
-    flex-wrap: nowrap;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    margin-bottom: 10px;
 }
 
 .contact-mode-header label {
@@ -2824,19 +2822,19 @@ html:not([data-theme="dark"]) .warranty-chip {
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-    min-width: 0;
-    flex: 1;
 }
 
 .contact-mode-switch {
     position: relative;
-    display: inline-flex;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     align-items: center;
     gap: 3px;
+    width: 100%;
     padding: 3px;
     background: rgba(15, 23, 42, 0.05);
     border: 1px solid var(--border);
-    border-radius: 10px;
+    border-radius: 11px;
     isolation: isolate;
 }
 
@@ -2851,19 +2849,19 @@ html:not([data-theme="dark"]) .warranty-chip {
     bottom: 3px;
     left: 0;
     width: 0;
-    border-radius: 7px;
+    border-radius: 8px;
     background: var(--card-bg, #ffffff);
-    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.1);
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.12), 0 0 0 0.5px rgba(15, 23, 42, 0.04);
     pointer-events: none;
     z-index: 0;
     opacity: 0;
-    transition: transform 0.35s cubic-bezier(0.65, 0, 0.35, 1), width 0.35s cubic-bezier(0.65, 0, 0.35, 1), opacity 0.15s ease;
+    transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), width 0.32s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.15s ease;
     will-change: transform, width;
 }
 
 [data-theme="dark"] .contact-mode-indicator {
     background: rgba(255, 255, 255, 0.14);
-    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.32);
 }
 
 .contact-mode-btn {
@@ -2871,17 +2869,56 @@ html:not([data-theme="dark"]) .warranty-chip {
     z-index: 1;
     display: inline-flex;
     align-items: center;
-    gap: 5px;
-    padding: 4px 10px;
+    justify-content: center;
+    gap: 6px;
+    min-width: 0;
+    min-height: 34px;
+    padding: 6px 8px;
     border: none;
-    border-radius: 7px;
+    border-radius: 8px;
     background: transparent;
     color: var(--text-muted);
     font-family: inherit;
-    font-size: 0.78rem;
+    font-size: 0.8rem;
     font-weight: 600;
+    line-height: 1.1;
+    white-space: nowrap;
     cursor: pointer;
     transition: color 0.16s ease;
+}
+
+.contact-mode-btn i {
+    font-size: 0.78rem;
+    flex-shrink: 0;
+    opacity: 0.82;
+}
+
+.contact-mode-btn span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.contact-mode-btn.active i {
+    opacity: 1;
+}
+
+@media (max-width: 480px) {
+    .contact-mode-btn {
+        min-height: 36px;
+        padding: 6px 4px;
+        gap: 4px;
+        font-size: 0.76rem;
+    }
+
+    .contact-mode-btn i {
+        font-size: 0.72rem;
+    }
+}
+
+@media (max-width: 360px) {
+    .contact-mode-btn i {
+        display: none;
+    }
 }
 
 .contact-mode-btn:hover {

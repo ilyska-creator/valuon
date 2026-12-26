@@ -1120,7 +1120,7 @@ async function initBusinessPanel() {
         passWrap.setAttribute('aria-hidden', String(!isPass));
         if (submitLabelEl && !pendingIssueIdempotencyKey) {
             submitLabelEl.dataset.i18n = isPass ? 'vp_scan' : 'issue_receipt_submit';
-            submitLabelEl.textContent = window.t(submitLabelEl.dataset.i18n);
+            updateSubmitLabel();
         }
         const isEmail = contactMode === 'email';
         const isPhone = contactMode === 'phone';

@@ -758,5 +758,12 @@
   "catalog_stale_notice": "Couldn't refresh catalog. Showing data from {time}.",
   "qr_load_error": "Couldn't load QR code",
   "refund_uncertain_error": "Server response was lost — the refund may already have been saved. Check receipt status or retry with the same selection without creating a duplicate.",
-  "refund_check_status_btn": "Check status"
+  "refund_check_status_btn": "Check status",
+  "customer_mode_pass": "Pass",
+  "vp_panel_note": "No email or phone needed — add items and scan the buyer's Valuon Pass on the next step.",
+  "vp_or_code": "or 6-digit code",
+  "vp_usb_hint": "USB QR scanner works automatically",
+  "vp_flip_camera": "Switch camera",
+  "vp_code": "Code",
+  "vp_total": "Total"
 }

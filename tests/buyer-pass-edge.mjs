@@ -48,12 +48,16 @@ export async function testBuyerPass(db) {
         const bindings = Object.assign({Deno:runtime,createClient:()=>client},...shared);
         globalThis.Deno = runtime;
         new Function(...Object.keys(bindings),stripTypeScriptTypes(source))(...Object.values(bindings));
-        async function send(user, body, method='POST') {
+        async function sendRaw(user, body, method='POST') {
             const response = await handler(new Request('https://example.test/issue-receipt',{
                 method,headers:{Authorization:'Bearer '+user},body:JSON.stringify(body)
             }));
             const data = await response.json();
-            assert.equal(response.status,200,JSON.stringify(data.error));
+            return { status: response.status, headers: response.headers, data };
+        }
+        async function send(user, body, method='POST') {
+            const { status, data } = await sendRaw(user, body, method);
+            assert.equal(status,200,JSON.stringify(data.error));
             return data;
         }
         const pass = await send(buyer,{pass_action:'create'});
@@ -77,6 +81,24 @@ export async function testBuyerPass(db) {
         const cancelled = await send(owner,{shop_id:shop,idempotency_key:payload.idempotency_key},'PUT');
         assert.equal(cancelled.id,issued.id);
         assert.equal(cancelled.customer_user_id,null);
+
+        // Successful manual 6-digit resolves must NOT hit the 5/min failure cap.
+        for (let i = 0; i < 6; i++) {
+            const p = await send(buyer,{pass_action:'create',replace:true});
+            const d = {...draft,draft:crypto.randomUUID()};
+            const resolved = await send(owner,{...d,pass_action:'resolve',code:p.code});
+            assert.ok(resolved.binding);
+            await send(owner,{pass_action:'release',shop_id:shop,draft:d.draft,binding:resolved.binding});
+        }
+        // 5 consecutive invalid 6-digit codes trigger 429 with Retry-After on the 6th attempt.
+        for (let i = 0; i < 5; i++) {
+            const bad = await sendRaw(owner,{...draft,draft:crypto.randomUUID(),pass_action:'resolve',code:'00000'+i});
+            assert.equal(bad.status,409);
+        }
+        const blocked = await sendRaw(owner,{...draft,draft:crypto.randomUUID(),pass_action:'resolve',code:'999999'});
+        assert.equal(blocked.status,429);
+        assert.equal(blocked.data.error,'rate_limited');
+        assert.equal(blocked.headers.get('Retry-After'),'60');
     } finally {
         delete globalThis.Deno;
         await db.exec('ROLLBACK');

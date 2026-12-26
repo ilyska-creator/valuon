@@ -601,5 +601,17 @@
   "item_refunded_partial_meta": "Возвращено {ref} из {qty} · осталось {rem}",
   "warranty_void_refund": "Гарантия недействительна (возврат)",
   "warranty_void_voided": "Гарантия недействительна (чек аннулирован)",
-  "receipt_links_partial_error": "Не удалось проверить все связи с чеками. Повторите загрузку."
+  "receipt_links_partial_error": "Не удалось проверить все связи с чеками. Повторите загрузку.",
+  "vp_copy_code": "Скопировать код",
+  "vp_copied": "Скопировано",
+  "vp_expand_qr": "Нажмите, чтобы увеличить QR",
+  "vp_qr_fallback": "Используйте 6-значный код выше",
+  "vp_waiting_sub": "Чек появится здесь автоматически",
+  "vp_bound_close_prompt": "Магазин сейчас оформляет чек. Оставить в фоне или отменить привязку?",
+  "vp_keep_bg": "Оставить в фоне",
+  "vp_received_pill": "Получен",
+  "vp_summary_shop": "Магазин",
+  "vp_summary_status": "Статус",
+  "vp_summary_linked": "Привязан к аккаунту",
+  "vp_done": "Готово"
 }

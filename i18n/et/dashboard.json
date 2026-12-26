@@ -601,5 +601,17 @@
   "item_refunded_partial_meta": "Tagastatud {ref}/{qty} · alles {rem}",
   "warranty_void_refund": "Garantii kehtetu (tagastatud)",
   "warranty_void_voided": "Garantii kehtetu (kviitung tühistatud)",
-  "receipt_links_partial_error": "Kõiki kviitungi seoseid ei saanud kontrollida. Proovi uuesti."
+  "receipt_links_partial_error": "Kõiki kviitungi seoseid ei saanud kontrollida. Proovi uuesti.",
+  "vp_copy_code": "Kopeeri kood",
+  "vp_copied": "Kopeeritud",
+  "vp_expand_qr": "Puuduta QR-i suurendamiseks",
+  "vp_qr_fallback": "Kasuta ülalolevat 6-kohalist koodi",
+  "vp_waiting_sub": "Tšekk ilmub siia automaatselt",
+  "vp_bound_close_prompt": "Pood vormistab tšekki. Kas jätta taustale või tühistada sidumine?",
+  "vp_keep_bg": "Jäta taustale",
+  "vp_received_pill": "Saabunud",
+  "vp_summary_shop": "Kauplus",
+  "vp_summary_status": "Staatus",
+  "vp_summary_linked": "Seotud sinu kontoga",
+  "vp_done": "Valmis"
 }

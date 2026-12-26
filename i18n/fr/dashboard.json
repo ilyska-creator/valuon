@@ -601,5 +601,17 @@
   "item_refunded_partial_meta": "Remboursé {ref} sur {qty} · {rem} restant(s)",
   "warranty_void_refund": "Garantie annulée (remboursé)",
   "warranty_void_voided": "Garantie annulée (reçu annulé)",
-  "receipt_links_partial_error": "Impossible de vérifier tous les liens de reçus. Réessayez pour actualiser."
+  "receipt_links_partial_error": "Impossible de vérifier tous les liens de reçus. Réessayez pour actualiser.",
+  "vp_copy_code": "Copier le code",
+  "vp_copied": "Copié",
+  "vp_expand_qr": "Appuyer pour agrandir le QR",
+  "vp_qr_fallback": "Utilisez le code à 6 chiffres ci-dessus",
+  "vp_waiting_sub": "Votre reçu apparaîtra ici automatiquement",
+  "vp_bound_close_prompt": "Le magasin émet votre reçu. Laisser en arrière-plan ou annuler le lien ?",
+  "vp_keep_bg": "Laisser en arrière-plan",
+  "vp_received_pill": "Reçu",
+  "vp_summary_shop": "Commerçant",
+  "vp_summary_status": "Statut",
+  "vp_summary_linked": "Associé à votre compte",
+  "vp_done": "Terminé"
 }

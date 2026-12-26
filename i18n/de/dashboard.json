@@ -601,5 +601,17 @@
   "item_refunded_partial_meta": "{ref} von {qty} erstattet · {rem} übrig",
   "warranty_void_refund": "Garantie erloschen (erstattet)",
   "warranty_void_voided": "Garantie erloschen (Beleg storniert)",
-  "receipt_links_partial_error": "Nicht alle Belegverknüpfungen konnten geprüft werden. Bitte erneut versuchen."
+  "receipt_links_partial_error": "Nicht alle Belegverknüpfungen konnten geprüft werden. Bitte erneut versuchen.",
+  "vp_copy_code": "Code kopieren",
+  "vp_copied": "Kopiert",
+  "vp_expand_qr": "Tippen zum Vergrößern",
+  "vp_qr_fallback": "Nutze den 6-stelligen Code oben",
+  "vp_waiting_sub": "Dein Beleg erscheint hier automatisch",
+  "vp_bound_close_prompt": "Das Geschäft stellt deinen Beleg aus. Im Hintergrund laufen lassen oder trennen?",
+  "vp_keep_bg": "Im Hintergrund lassen",
+  "vp_received_pill": "Erhalten",
+  "vp_summary_shop": "Händler",
+  "vp_summary_status": "Status",
+  "vp_summary_linked": "Mit deinem Konto verknüpft",
+  "vp_done": "Fertig"
 }

@@ -601,5 +601,17 @@
   "item_refunded_partial_meta": "Devuelto {ref} de {qty} · quedan {rem}",
   "warranty_void_refund": "Garantía anulada (reembolsado)",
   "warranty_void_voided": "Garantía anulada (recibo anulado)",
-  "receipt_links_partial_error": "No se pudieron verificar todos los enlaces de recibos. Reintenta para actualizar."
+  "receipt_links_partial_error": "No se pudieron verificar todos los enlaces de recibos. Reintenta para actualizar.",
+  "vp_copy_code": "Copiar código",
+  "vp_copied": "Copiado",
+  "vp_expand_qr": "Toca para ampliar el QR",
+  "vp_qr_fallback": "Usa el código de 6 dígitos de arriba",
+  "vp_waiting_sub": "Tu recibo aparecerá aquí automáticamente",
+  "vp_bound_close_prompt": "La tienda está emitiendo tu recibo. ¿Dejarlo en segundo plano o desvincular?",
+  "vp_keep_bg": "Dejar en segundo plano",
+  "vp_received_pill": "Recibido",
+  "vp_summary_shop": "Comercio",
+  "vp_summary_status": "Estado",
+  "vp_summary_linked": "Vinculado a tu cuenta",
+  "vp_done": "Listo"
 }

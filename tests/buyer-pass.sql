@@ -15,6 +15,7 @@ declare
     args jsonb;
 begin
     assert not has_function_privilege('authenticated','public.buyer_pass_action(uuid,text,jsonb)','execute');
+    assert not has_function_privilege('authenticated','public.is_rate_limited(text,text,integer,interval)','execute');
     v := public.buyer_pass_action(b,'create','{"token_hash":"test","code_mac":"123"}');
     assert public.buyer_pass_action(a,'status',v) is null;
     args := jsonb_build_object('shop_id',s,'draft',d,'digest','test','amount',18,'currency','EUR','code_mac','123');
@@ -33,7 +34,13 @@ begin
     assert (select count(*) from public.notifications where user_id=b and type='receipt_issued'
        and entity_id=sale->>'id')=1;
     assert exists(select from public.business_receipts where id=(sale->>'id')::uuid and customer_user_id=b
-       and customer_email is null and claim_token is null and status='verified');
+       and customer_email is null and claim_token is null and status='verified' and delivery_channel='buyer_pass');
+    begin
+        update public.business_receipts set delivery_channel=null where id=(sale->>'id')::uuid;
+        raise exception 'delivery_channel mutation accepted';
+    exception when raise_exception then
+        if sqlerrm not like '%immutable%' and sqlerrm not like '%RECEIPT_IMMUTABLE%' then raise; end if;
+    end;
     begin
         perform public.issue_buyer_pass_receipt(a,(link->>'binding')::uuid,d,'test',args||'{"p_idempotency_key":"second"}');
         raise exception 'duplicate accepted';

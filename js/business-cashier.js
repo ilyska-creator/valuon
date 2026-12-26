@@ -96,9 +96,15 @@ export function createPanel({
 
         if (numEl) numEl.textContent = receiptData.receipt_number ? `#RCP-${receiptData.receipt_number}` : `#${String(receiptData.id).slice(0, 8).toUpperCase()}`;
         if (emailEl) {
-            const contactLines = receiptData.delivery_channel === 'buyer_pass' ? ['Valuon Pass'] : getCustomerContactLines(receiptData);
+            const isPassChannel = receiptData.delivery_channel === 'buyer_pass';
+            const contactLines = isPassChannel ? [] : getCustomerContactLines(receiptData);
             emailEl.textContent = '';
-            if (contactLines.length === 0) {
+            if (isPassChannel) {
+                const badge = document.createElement('span');
+                badge.className = 'success-email-sent-badge';
+                badge.innerHTML = '<i class="fa-solid fa-wallet" aria-hidden="true"></i> Valuon Pass';
+                emailEl.appendChild(badge);
+            } else if (contactLines.length === 0) {
                 emailEl.textContent = receiptData.claim_token
                     ? (t.customer_qr_label || (bizLang() !== 'ru' ? 'Walk-in QR' : 'Выдача по QR'))
                     : (window.t('ui_not_specified'));
@@ -535,8 +541,12 @@ export function createPanel({
         // остальной сброс формы, оставив старую сумму на экране.
         const resetSubmitLabel = () => {
             if (!submitLabelEl) return;
+            const isPass = panelState.contactMode === 'pass';
             const t = bizT();
-            submitLabelEl.textContent = t.issue_receipt_submit || (bizLang() !== 'ru' ? 'Issue Receipt' : 'Выписать чек');
+            submitLabelEl.dataset.i18n = isPass ? 'vp_scan' : 'issue_receipt_submit';
+            submitLabelEl.textContent = isPass
+                ? window.t('vp_scan')
+                : (t.issue_receipt_submit || (bizLang() !== 'ru' ? 'Issue Receipt' : 'Выписать чек'));
         };
         resetSubmitLabel();
 
@@ -1028,176 +1038,190 @@ export function createPanel({
                     : prepareIssue(e.target);
                 if (!prepared) return;
                 const { invokeBody, items } = prepared;
+
+                const executeIssue = async (reqBody, reqItems, isCancel, { inlinePass = false } = {}) => {
+                    if (!retryIssue) {
+                        const payloadFingerprint = JSON.stringify(reqBody.pass_binding_id
+                            ? { shop_id: reqBody.shop_id, pass_action: 'recover', draft: reqBody.draft,
+                                purchase_date: reqBody.purchase_date, payment_method: reqBody.payment_method }
+                            : { ...reqBody, lang: undefined });
+                        if (!panelState.pendingIssueIdempotencyKey || panelState.pendingIssueFingerprint !== payloadFingerprint) {
+                            panelState.pendingIssueIdempotencyKey = generateIssueIdempotencyKey();
+                            panelState.pendingIssueFingerprint = payloadFingerprint;
+                        }
+                        reqBody.idempotency_key = panelState.pendingIssueIdempotencyKey;
+                        // Best-effort draft persistence before sending; never block issuance if storage is unavailable.
+                        try { saveDraft(); } catch (_) { /* degrade to in-memory idempotency key */ }
+                    }
+                    if (editableReceipt) editableReceipt.inert = true;
+
+                    // Signing, totals, customer lookup and the receipt/items write all
+                    // happen server-side (Edge Function issue-receipt): the shop's
+                    // private key is read only inside that function, by a service_role
+                    // client, and never touches the browser.
+                    let { data: issued, error: issueError } = await sendIssue(reqBody, isCancel);
+
+                    // On 401 (stale/expired access token), refresh session once and retry
+                    if (issueError && issueError.context?.status === 401) {
+                        try {
+                            const { data: refreshed } = await client.auth.refreshSession();
+                            if (refreshed?.session) {
+                                ({ data: issued, error: issueError } = await sendIssue(reqBody, isCancel));
+                            }
+                        } catch (_) { /* refresh failed — fall through to error handler */ }
+                    }
+
+                    let code = null;
+                    try { code = (await issueError?.context?.json())?.error; } catch (_) { /* no body */ }
+                    if ((!issueError && isCancel && issued?.issue_cancelled === true) ||
+                        (issueError?.context?.status === 409 && code === 'receipt_issue_cancelled')) {
+                        resetPendingIssueKey();
+                        saveDraft();
+                        setIssueRetry(null);
+                        if (reqBody.pos_terminal_id) await loadTerminals(reqBody.shop_id);
+                        window.showToast(window.t('issue_pending_cancelled'), 'success');
+                        return { ok: false };
+                    }
+
+                    if (issueError || !issued?.id) {
+                        const status = issueError?.context?.status;
+                        const isUnauth = status === 401;
+                        if (isCancel) {
+                            if (retryIssue?.pass_binding_id || retryIssue?.pass_action === 'recover') {
+                                window.showToast(window.t('issue_result_unknown'), 'warning');
+                                return { ok: false };
+                            }
+                            cancelForceConfirm = true;
+                            if (cancelIssueBtn) {
+                                cancelIssueBtn.dataset.i18n = 'issue_force_discard_btn';
+                                cancelIssueBtn.textContent = window.t('issue_force_discard_btn');
+                            }
+                            window.showToast(window.t('issue_pending_cancel_failed'), 'warning');
+                            logError('biz:cancelPendingIssue', issueError || code);
+                            return { ok: false };
+                        }
+                        const resolvedCode = (isUnauth || code === 'unauthorized') ? 'unauthorized' : code;
+                        const issueErrorMap = {
+                            pass_unavailable: { key: 'vp_expired', type: 'warning' },
+                            pass_disabled: { key: 'vp_error', type: 'warning' },
+                            unauthorized: { key: 'issue_unauthorized', type: 'error' },
+                            forbidden: { key: 'issue_forbidden', type: 'error' },
+                            shop_not_found: { key: 'issue_shop_not_found', type: 'error' },
+                            invalid_purchase_date: { key: 'issue_invalid_purchase_date', type: 'warning' },
+                            invalid_payment_method: { key: 'issue_invalid_payment_method', type: 'warning' },
+                            invalid_pos_terminal: { key: 'issue_invalid_pos_terminal', type: 'warning' },
+                            no_items: { key: 'issue_no_items', type: 'warning' },
+                            too_many_items: { key: 'issue_too_many_items', type: 'warning' },
+                            validation_failed: { key: 'issue_validation_failed', type: 'warning' },
+                            shop_key_missing: { key: 'issue_shop_key_missing', type: 'error' },
+                            signing_failed: { key: 'issue_shop_key_missing', type: 'error' },
+                        };
+                        const terminalRejected = status === 400 && resolvedCode === 'invalid_pos_terminal';
+                        const mapped = resolvedCode === 'invalid_pos_terminal' && !terminalRejected
+                            ? null : issueErrorMap[resolvedCode];
+                        // A rejection on a retry cannot rule out a commit from an earlier request.
+                        if (retryIssue || (!mapped && resolvedCode !== 'invalid_idempotency_key')) {
+                            setIssueRetry(reqBody.pass_binding_id
+                                ? { ...JSON.parse(panelState.pendingIssueFingerprint), idempotency_key: reqBody.idempotency_key }
+                                : reqBody);
+                        } else {
+                            resetPendingIssueKey();
+                            if (terminalRejected) renderPosSelect('');
+                            saveDraft();
+                            setIssueRetry(null);
+                            if (terminalRejected) await loadTerminals(reqBody.shop_id, '');
+                        }
+                        if (inlinePass && resolvedCode === 'pass_unavailable') {
+                            logError('biz:issueReceipt', issueError || code);
+                            return { ok: false, retryScan: true, errorMessage: window.t('vp_expired') };
+                        }
+                        if (mapped || resolvedCode === 'invalid_idempotency_key' || retryIssue) {
+                            window.showToast(window.t(mapped?.key || 'ui_receipt_issue_error'), mapped?.type || 'error');
+                        }
+                        logError('biz:issueReceipt', issueError || code);
+                        return { ok: false };
+                    }
+
+                    const receiptLabel = issued.receipt_number ? ` #RCP-${issued.receipt_number}` : '';
+                    window.showToast(window.t('issue_success', { label: receiptLabel }), 'success');
+                    saveShopContactMode(panelState.contactMode);
+                    resetPendingIssueKey();
+                    clearDraft();
+                    setIssueRetry(null);
+
+                    const resolvedEmail = issued.customer_email || reqBody.customer_email || null;
+                    const resolvedPhone = issued.customer_phone || reqBody.customer_phone || null;
+
+                    if (panelState.customerHistory) {
+                        if (resolvedEmail) {
+                            panelState.customerHistory.emails = panelState.customerHistory.emails.filter((c) => c.email !== resolvedEmail);
+                            panelState.customerHistory.emails.unshift({ email: resolvedEmail, status: issued.status });
+                        }
+                        if (resolvedPhone) {
+                            panelState.customerHistory.phones = panelState.customerHistory.phones.filter((c) => c.phone !== resolvedPhone);
+                            panelState.customerHistory.phones.unshift({ phone: resolvedPhone, status: issued.status, email: resolvedEmail || '' });
+                        }
+                    }
+
+                    if (issued.email_quota && typeof issued.email_quota.limit === 'number') {
+                        renderEmailQuotaPill(issued.email_quota);
+                    }
+                    showSuccessScreen({
+                        id: issued.id,
+                        delivery_channel: issued.delivery_channel,
+                        receipt_number: issued.receipt_number,
+                        short_code: issued.short_code || null,
+                        customer_email: resolvedEmail,
+                        customer_phone: resolvedPhone,
+                        customer_user_id: issued.customer_user_id || null,
+                        email_sent: Boolean(issued.email_sent),
+                        email_reason: issued.email_reason || (issued.idempotent_replay ? 'delivery_unknown' : null),
+                        claim_token: issued.claim_token || null,
+                        claim_expires_at: issued.claim_expires_at || null,
+                        payment_method: reqBody.payment_method,
+                        purchase_date: issued.purchase_date || reqBody.purchase_date,
+                        status: issued.status,
+                        net_total: issued.net_total,
+                        vat_amount: issued.vat_amount,
+                        gross_total: issued.gross_total,
+                        fiscal_hash: issued.fiscal_hash,
+                        pos_serial: issued.pos_serial,
+                        shop_id: panelState.currentShop.id,
+                        shop_name: panelState.currentShop.shop_name,
+                        receipt_items: reqItems.map((it) => ({
+                            item_name: it.itemName,
+                            item_kind: it.itemKind,
+                            serial_number: it.serialNumber || null,
+                            qty: it.qty,
+                            unit_price: it.unitPrice,
+                            vat_rate: it.vatRate,
+                            warranty_months: it.warrantyMonths,
+                            warranty_days: it.warrantyDays,
+                            discount_rate: it.discount,
+                            net_total: it.netTotal,
+                            vat_amount: it.vatAmount,
+                            gross_total: it.grossTotal,
+                        })),
+                    });
+
+                    panelState.issuingClose = false;
+                    refreshDashboard(client, panelState.currentShop.id, stats, list).catch(() => {});
+                    return { ok: true };
+                };
+
                 if (!retryIssue && panelState.contactMode === 'pass') {
                     saveDraft();
                     const { reviewPass } = await import('./buyer-pass.js?v=202612270130');
                     const payment = formatPaymentMethodLabel(invokeBody.payment_method, bizT(), bizLang());
-                    const binding = await reviewPass(client, invokeBody, items, fmtMoney, payment);
-                    if (!binding || panelState.currentShop?.id !== invokeBody.shop_id) return;
-                    Object.assign(invokeBody, binding);
-                }
-                if (!retryIssue) {
-                    const payloadFingerprint = JSON.stringify(invokeBody.pass_binding_id
-                        ? { shop_id: invokeBody.shop_id, pass_action: 'recover', draft: invokeBody.draft,
-                            purchase_date: invokeBody.purchase_date, payment_method: invokeBody.payment_method }
-                        : { ...invokeBody, lang: undefined });
-                    if (!panelState.pendingIssueIdempotencyKey || panelState.pendingIssueFingerprint !== payloadFingerprint) {
-                        panelState.pendingIssueIdempotencyKey = generateIssueIdempotencyKey();
-                        panelState.pendingIssueFingerprint = payloadFingerprint;
-                    }
-                    invokeBody.idempotency_key = panelState.pendingIssueIdempotencyKey;
-                    // Best-effort draft persistence before sending; never block issuance if storage is unavailable.
-                    try { saveDraft(); } catch (_) { /* degrade to in-memory idempotency key */ }
-                }
-                if (editableReceipt) editableReceipt.inert = true;
-
-                // Signing, totals, customer lookup and the receipt/items write all
-                // happen server-side (Edge Function issue-receipt): the shop's
-                // private key is read only inside that function, by a service_role
-                // client, and never touches the browser.
-                let { data: issued, error: issueError } = await sendIssue(invokeBody, cancelPendingIssue);
-
-                // On 401 (stale/expired access token), refresh session once and retry
-                if (issueError && issueError.context?.status === 401) {
-                    try {
-                        const { data: refreshed } = await client.auth.refreshSession();
-                        if (refreshed?.session) {
-                            ({ data: issued, error: issueError } = await sendIssue(invokeBody, cancelPendingIssue));
-                        }
-                    } catch (_) { /* refresh failed — fall through to error handler */ }
+                    const outcome = await reviewPass(client, invokeBody, items, fmtMoney, payment, async (binding) => {
+                        if (panelState.currentShop?.id !== invokeBody.shop_id) return { ok: false };
+                        return await executeIssue({ ...invokeBody, ...binding }, items, false, { inlinePass: true });
+                    });
+                    if (!outcome || outcome.issued || outcome.handled || panelState.currentShop?.id !== invokeBody.shop_id) return;
+                    Object.assign(invokeBody, outcome);
                 }
 
-                let code = null;
-                try { code = (await issueError?.context?.json())?.error; } catch (_) { /* no body */ }
-                if ((!issueError && cancelPendingIssue && issued?.issue_cancelled === true) ||
-                    (issueError?.context?.status === 409 && code === 'receipt_issue_cancelled')) {
-                    resetPendingIssueKey();
-                    saveDraft();
-                    setIssueRetry(null);
-                    if (invokeBody.pos_terminal_id) await loadTerminals(invokeBody.shop_id);
-                    window.showToast(window.t('issue_pending_cancelled'), 'success');
-                    return;
-                }
-
-                if (issueError || !issued?.id) {
-                    const status = issueError?.context?.status;
-                    const isUnauth = status === 401;
-                    if (cancelPendingIssue) {
-                        if (retryIssue?.pass_binding_id || retryIssue?.pass_action === 'recover') {
-                            window.showToast(window.t('issue_result_unknown'), 'warning');
-                            return;
-                        }
-                        cancelForceConfirm = true;
-                        if (cancelIssueBtn) {
-                            cancelIssueBtn.dataset.i18n = 'issue_force_discard_btn';
-                            cancelIssueBtn.textContent = window.t('issue_force_discard_btn');
-                        }
-                        window.showToast(window.t('issue_pending_cancel_failed'), 'warning');
-                        logError('biz:cancelPendingIssue', issueError || code);
-                        return;
-                    }
-                    const resolvedCode = (isUnauth || code === 'unauthorized') ? 'unauthorized' : code;
-                    const issueErrorMap = {
-                        pass_unavailable: { key: 'vp_expired', type: 'warning' },
-                        pass_disabled: { key: 'vp_error', type: 'warning' },
-                        unauthorized: { key: 'issue_unauthorized', type: 'error' },
-                        forbidden: { key: 'issue_forbidden', type: 'error' },
-                        shop_not_found: { key: 'issue_shop_not_found', type: 'error' },
-                        invalid_purchase_date: { key: 'issue_invalid_purchase_date', type: 'warning' },
-                        invalid_payment_method: { key: 'issue_invalid_payment_method', type: 'warning' },
-                        invalid_pos_terminal: { key: 'issue_invalid_pos_terminal', type: 'warning' },
-                        no_items: { key: 'issue_no_items', type: 'warning' },
-                        too_many_items: { key: 'issue_too_many_items', type: 'warning' },
-                        validation_failed: { key: 'issue_validation_failed', type: 'warning' },
-                        shop_key_missing: { key: 'issue_shop_key_missing', type: 'error' },
-                        signing_failed: { key: 'issue_shop_key_missing', type: 'error' },
-                    };
-                    const terminalRejected = status === 400 && resolvedCode === 'invalid_pos_terminal';
-                    const mapped = resolvedCode === 'invalid_pos_terminal' && !terminalRejected
-                        ? null : issueErrorMap[resolvedCode];
-                    // A rejection on a retry cannot rule out a commit from an earlier request.
-                    if (retryIssue || (!mapped && resolvedCode !== 'invalid_idempotency_key')) {
-                        setIssueRetry(invokeBody.pass_binding_id
-                            ? { ...JSON.parse(panelState.pendingIssueFingerprint), idempotency_key: invokeBody.idempotency_key }
-                            : invokeBody);
-                    } else {
-                        resetPendingIssueKey();
-                        if (terminalRejected) renderPosSelect('');
-                        saveDraft();
-                        setIssueRetry(null);
-                        if (terminalRejected) await loadTerminals(invokeBody.shop_id, '');
-                    }
-                    if (mapped || resolvedCode === 'invalid_idempotency_key' || retryIssue) {
-                        window.showToast(window.t(mapped?.key || 'ui_receipt_issue_error'), mapped?.type || 'error');
-                    }
-                    logError('biz:issueReceipt', issueError || code);
-                    return;
-                }
-
-                const receiptLabel = issued.receipt_number ? ` #RCP-${issued.receipt_number}` : '';
-                window.showToast(window.t('issue_success', { label: receiptLabel }), 'success');
-                saveShopContactMode(panelState.contactMode);
-                resetPendingIssueKey();
-                clearDraft();
-                setIssueRetry(null);
-
-                const resolvedEmail = issued.customer_email || invokeBody.customer_email || null;
-                const resolvedPhone = issued.customer_phone || invokeBody.customer_phone || null;
-
-                if (panelState.customerHistory) {
-                    if (resolvedEmail) {
-                        panelState.customerHistory.emails = panelState.customerHistory.emails.filter((c) => c.email !== resolvedEmail);
-                        panelState.customerHistory.emails.unshift({ email: resolvedEmail, status: issued.status });
-                    }
-                    if (resolvedPhone) {
-                        panelState.customerHistory.phones = panelState.customerHistory.phones.filter((c) => c.phone !== resolvedPhone);
-                        panelState.customerHistory.phones.unshift({ phone: resolvedPhone, status: issued.status, email: resolvedEmail || '' });
-                    }
-                }
-
-                if (issued.email_quota && typeof issued.email_quota.limit === 'number') {
-                    renderEmailQuotaPill(issued.email_quota);
-                }
-                showSuccessScreen({
-                    id: issued.id,
-                    delivery_channel: issued.delivery_channel,
-                    receipt_number: issued.receipt_number,
-                    short_code: issued.short_code || null,
-                    customer_email: resolvedEmail,
-                    customer_phone: resolvedPhone,
-                    customer_user_id: issued.customer_user_id || null,
-                    email_sent: Boolean(issued.email_sent),
-                    email_reason: issued.email_reason || (issued.idempotent_replay ? 'delivery_unknown' : null),
-                    claim_token: issued.claim_token || null,
-                    claim_expires_at: issued.claim_expires_at || null,
-                    payment_method: invokeBody.payment_method,
-                    purchase_date: issued.purchase_date || invokeBody.purchase_date,
-                    status: issued.status,
-                    net_total: issued.net_total,
-                    vat_amount: issued.vat_amount,
-                    gross_total: issued.gross_total,
-                    fiscal_hash: issued.fiscal_hash,
-                    pos_serial: issued.pos_serial,
-                    shop_id: panelState.currentShop.id,
-                    shop_name: panelState.currentShop.shop_name,
-                    receipt_items: items.map((it) => ({
-                        item_name: it.itemName,
-                        item_kind: it.itemKind,
-                        serial_number: it.serialNumber || null,
-                        qty: it.qty,
-                        unit_price: it.unitPrice,
-                        vat_rate: it.vatRate,
-                        warranty_months: it.warrantyMonths,
-                        warranty_days: it.warrantyDays,
-                        discount_rate: it.discount,
-                        net_total: it.netTotal,
-                        vat_amount: it.vatAmount,
-                        gross_total: it.grossTotal,
-                    })),
-                });
-
-                panelState.issuingClose = false;
-                await refreshDashboard(client, panelState.currentShop.id, stats, list);
+                await executeIssue(invokeBody, items, cancelPendingIssue);
             } catch (err) {
                 logError('biz:issueReceiptCatch', err);
                 window.showToast(window.t('ui_error_issuing_receipt'), 'error');

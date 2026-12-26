@@ -21,21 +21,39 @@ function shortCode() {
 
 export async function passAction(client: SupabaseClient, actor: string, action: string,
   input: Record<string, unknown>, headers: HeadersInit) {
-  const reply = (data: unknown, status = 200) => Response.json(data, { status, headers });
+  const reply = (data: unknown, status = 200, extraHeaders?: Record<string, string>) => {
+    const out = new Headers(headers);
+    if (extraHeaders) for (const [k, v] of Object.entries(extraHeaders)) out.set(k, v);
+    return Response.json(data, { status, headers: out });
+  };
   const invalid = () => reply({ error: "pass_unavailable" }, 409);
+  const rateLimited = () => reply({ error: "rate_limited", retry_after: 60 }, 429, { "Retry-After": "60" });
   const call = (p: Record<string, unknown>) => client.rpc("buyer_pass_action", {p_actor: actor, p_action: action, p});
   if (!["create","resolve","status","revoke","release"].includes(action)) return invalid();
+  const manual = action === "resolve" && !!input.code;
   if (action === "create" || action === "resolve") {
     if (Deno.env.get("BUYER_PASS_DISABLED") === "true") return reply({error:"pass_disabled"},403);
-    const manual = action === "resolve" && !!input.code;
-    const subjects = [actor];
-    if (manual) subjects.push("shop:" + input.shop_id);
-    for (const subject of subjects) {
-      const {data, error} = await client.rpc("check_and_log_rate_limit", {
-        p_bucket: "buyer-pass-" + (manual ? "manual" : action), p_subject: subject,
-        p_limit: manual ? 5 : action === "create" ? 10 : 60, p_window: "1 minute"
+    if (manual) {
+      const failChecks: Array<[string, number]> = [[actor, 5], ["shop:" + input.shop_id, 15]];
+      for (const [subject, limit] of failChecks) {
+        const { data: limited, error } = await client.rpc("is_rate_limited", {
+          p_bucket: "buyer-pass-manual-fail", p_subject: subject, p_limit: limit, p_window: "1 minute"
+        });
+        if (error || limited) return rateLimited();
+      }
+      const totalChecks: Array<[string, number]> = [[actor, 30], ["shop:" + input.shop_id, 60]];
+      for (const [subject, limit] of totalChecks) {
+        const { data: ok, error } = await client.rpc("check_and_log_rate_limit", {
+          p_bucket: "buyer-pass-manual", p_subject: subject, p_limit: limit, p_window: "1 minute"
+        });
+        if (error || !ok) return rateLimited();
+      }
+    } else {
+      const { data: ok, error } = await client.rpc("check_and_log_rate_limit", {
+        p_bucket: "buyer-pass-" + action, p_subject: actor,
+        p_limit: action === "create" ? 10 : 60, p_window: "1 minute"
       });
-      if (error || !data) return reply({error:"rate_limited"},429);
+      if (error || !ok) return rateLimited();
     }
   }
   if (action === "create") {
@@ -66,7 +84,17 @@ export async function passAction(client: SupabaseClient, actor: string, action: 
   }
   const {data,error} = await call(params);
   if (error) return reply({error:"pass_busy"},503);
-  if (!data) return invalid();
+  if (!data) {
+    if (manual) {
+      const failChecks: Array<[string, number]> = [[actor, 5], ["shop:" + input.shop_id, 15]];
+      for (const [subject, limit] of failChecks) {
+        await client.rpc("check_and_log_rate_limit", {
+          p_bucket: "buyer-pass-manual-fail", p_subject: subject, p_limit: limit, p_window: "1 minute"
+        });
+      }
+    }
+    return invalid();
+  }
   if (data.name) data.name = data.name.replace(/[\u0000-\u001f\u202a-\u202e\u2066-\u2069]/g, "");
   return reply(data);
 }

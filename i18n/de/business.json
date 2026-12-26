@@ -758,5 +758,12 @@
   "catalog_stale_notice": "Katalog konnte nicht aktualisiert werden. Daten vom {time}.",
   "qr_load_error": "QR-Code konnte nicht geladen werden",
   "refund_uncertain_error": "Serverantwort ging verloren — die Erstattung wurde möglicherweise bereits gespeichert. Prüfen Sie den Belegstatus oder versuchen Sie es mit derselben Auswahl erneut.",
-  "refund_check_status_btn": "Status prüfen"
+  "refund_check_status_btn": "Status prüfen",
+  "customer_mode_pass": "Pass",
+  "vp_panel_note": "Ohne E-Mail oder Telefon — Artikel hinzufügen und im nächsten Schritt den Valuon Pass scannen.",
+  "vp_or_code": "oder 6-stelliger Code",
+  "vp_usb_hint": "USB-QR-Scanner funktioniert automatisch",
+  "vp_flip_camera": "Kamera wechseln",
+  "vp_code": "Code",
+  "vp_total": "Gesamt"
 }

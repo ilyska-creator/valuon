@@ -758,5 +758,12 @@
   "catalog_stale_notice": "No se pudo actualizar el catálogo. Mostrando datos de {time}.",
   "qr_load_error": "No se pudo cargar el código QR",
   "refund_uncertain_error": "Se perdió la respuesta del servidor — el reembolso puede haberse guardado ya. Comprueba el estado del recibo o reintenta con la misma selección sin duplicados.",
-  "refund_check_status_btn": "Comprobar estado"
+  "refund_check_status_btn": "Comprobar estado",
+  "customer_mode_pass": "Pass",
+  "vp_panel_note": "Sin correo ni teléfono — añade los artículos y escanea el Valuon Pass del cliente en el siguiente paso.",
+  "vp_or_code": "o código de 6 dígitos",
+  "vp_usb_hint": "El escáner QR USB funciona automáticamente",
+  "vp_flip_camera": "Cambiar cámara",
+  "vp_code": "Código",
+  "vp_total": "Total"
 }

@@ -271,7 +271,9 @@ export function openQrFullscreen(imgSrc, caption = '') {
             .valuon-qr-lightbox-img {
                 display: block;
                 width: min(76vw, 310px);
+                width: min(76vw, 310px, 62dvh);
                 height: min(76vw, 310px);
+                height: min(76vw, 310px, 62dvh);
                 object-fit: contain;
                 image-rendering: pixelated;
                 border-radius: 8px;
@@ -382,9 +384,15 @@ export function openQrFullscreen(imgSrc, caption = '') {
 
     document.body.appendChild(overlay);
     requestAnimationFrame(() => {
+        if (closed) return;
         overlay.classList.add('is-open');
         try { closeBtn.focus({ preventScroll: true }); } catch (_) { /* ignore */ }
     });
+    // A rotating pass must disappear immediately when its token is retired.
+    return () => {
+        close();
+        overlay.remove();
+    };
 }
 
 // =========================================================================

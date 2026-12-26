@@ -758,5 +758,12 @@
   "catalog_stale_notice": "Kataloogi ei saanud uuendada. Kuvatakse andmed seisuga {time}.",
   "qr_load_error": "QR-koodi laadimine ebaõnnestus",
   "refund_uncertain_error": "Serveri vastus kadus — tagastus võib juba olla salvestatud. Kontrolli kviitungi olekut või proovi sama valikuga uuesti ilma duplikaadita.",
-  "refund_check_status_btn": "Kontrolli olekut"
+  "refund_check_status_btn": "Kontrolli olekut",
+  "customer_mode_pass": "Pass",
+  "vp_panel_note": "Ilma e-posti ja telefonita — lisa kaubad ja skanni järgmises sammus ostja Valuon Pass.",
+  "vp_or_code": "või 6-kohaline kood",
+  "vp_usb_hint": "USB QR-skanner töötab automaatselt",
+  "vp_flip_camera": "Vaheta kaamerat",
+  "vp_code": "Kood",
+  "vp_total": "Kokku"
 }

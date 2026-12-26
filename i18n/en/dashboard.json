@@ -601,5 +601,17 @@
   "item_refunded_partial_meta": "Returned {ref} of {qty} · {rem} left",
   "warranty_void_refund": "Warranty void (refunded)",
   "warranty_void_voided": "Warranty void (receipt voided)",
-  "receipt_links_partial_error": "Could not verify all receipt links. Retry to refresh."
+  "receipt_links_partial_error": "Could not verify all receipt links. Retry to refresh.",
+  "vp_copy_code": "Copy code",
+  "vp_copied": "Copied",
+  "vp_expand_qr": "Tap to expand QR",
+  "vp_qr_fallback": "Use the 6-digit code above",
+  "vp_waiting_sub": "Your receipt will appear here automatically",
+  "vp_bound_close_prompt": "The store is issuing your receipt. Keep it running in the background or cancel the link?",
+  "vp_keep_bg": "Keep in background",
+  "vp_received_pill": "Received",
+  "vp_summary_shop": "Merchant",
+  "vp_summary_status": "Status",
+  "vp_summary_linked": "Linked to your account",
+  "vp_done": "Done"
 }
