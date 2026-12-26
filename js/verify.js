@@ -1,10 +1,10 @@
-import { supabase, SUPABASE_URL } from './supabase-client.js?v=202612260103';
-import { logError, copyTextToClipboard, executeTurnstileOnDemand, clearTurnstileOnDemand, preloadTurnstileScript } from './security.js?v=202612260103';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612260103';
-import { morphCopyButton, haptic, attachWindowFileDrop } from './ui-effects.js?v=202612260103';
-import { mountGoogleGsi } from './google-gsi.js?v=202612260103';
-import { attachModalA11y } from './modal-a11y.js?v=202612260103';
-import './telegram-miniapp.js?v=202612260103';
+import { supabase, SUPABASE_URL } from './supabase-client.js?v=202612260110';
+import { logError, copyTextToClipboard, executeTurnstileOnDemand, clearTurnstileOnDemand, preloadTurnstileScript } from './security.js?v=202612260110';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612260110';
+import { morphCopyButton, haptic, attachWindowFileDrop } from './ui-effects.js?v=202612260110';
+import { mountGoogleGsi } from './google-gsi.js?v=202612260110';
+import { attachModalA11y } from './modal-a11y.js?v=202612260110';
+import './telegram-miniapp.js?v=202612260110';
 
 const verifyTabsWrap = document.querySelector('.verify-tabs');
 const verifyTabIndicatorEl = document.getElementById('verify-tab-indicator');
@@ -71,6 +71,7 @@ const VERIFY_SESSION_SHORT_KEY = 'valuon-verify-last-short';
 let lastVerifiedSig = '';
 let lastVerifiedShortCode = '';
 let pendingRetryTarget = null;
+let pendingRetryFile = null;
 let pendingClaimToken = '';
 let pendingAutoClaim = false;
 let pendingOpenDashAfterClaim = false;
@@ -882,6 +883,7 @@ function resetAll() {
     lastVerifiedSig = '';
     lastVerifiedShortCode = '';
     pendingRetryTarget = null;
+    pendingRetryFile = null;
     if (retryRequestBtn) retryRequestBtn.style.display = 'none';
     resetClaimState({ clearStorage: true });
     try {
@@ -942,7 +944,13 @@ function resetAll() {
 }
 
 retryRequestBtn?.addEventListener('click', () => {
-    if (!pendingRetryTarget || verifying) return;
+    if (verifying) return;
+    if (pendingRetryFile) {
+        const retryFile = pendingRetryFile;
+        verifyUploadedFile(retryFile);
+        return;
+    }
+    if (!pendingRetryTarget) return;
     const target = { ...pendingRetryTarget };
     verifyReceiptByHash(target.sig || '', { shortCode: target.shortCode || '' });
 });
@@ -1206,10 +1214,18 @@ function ensurePdfJsLoaded() {
                     window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
                     resolve(window.pdfjsLib);
                 } else {
-                    reject(new Error('pdfjsLib unavailable after load'));
+                    s.remove();
+                    const err = new Error('pdfjsLib unavailable after load');
+                    err.code = 'PDF_LIB_LOAD_FAILED';
+                    reject(err);
                 }
             };
-            s.onerror = () => reject(new Error('Failed to load pdf.js'));
+            s.onerror = () => {
+                s.remove();
+                const err = new Error('Failed to load pdf.js');
+                err.code = 'PDF_LIB_LOAD_FAILED';
+                reject(err);
+            };
             document.head.appendChild(s);
         }).catch((err) => {
             pdfJsLoadPromise = null;
@@ -1257,6 +1273,7 @@ async function decodeQR(file) {
             return null;
         } catch (e) {
             logError('verify:pdfDecode', e);
+            if (e?.code === 'PDF_LIB_LOAD_FAILED') throw e;
             return null;
         } finally {
             if (pdf) {
@@ -1387,25 +1404,44 @@ function buildViewDataFromVerified(receipt, shop) {
     };
 }
 
-function computeWarrantyStatus(purchaseDateRaw, wMonths, wDays) {
-    if (!purchaseDateRaw || (wMonths <= 0 && wDays <= 0)) return null;
-    const rawStr = String(purchaseDateRaw).trim();
-    const dateOnlyMatch = rawStr.match(/^(\d{4})-(\d{2})-(\d{2})$/);
-    const base = dateOnlyMatch
-        ? new Date(Number(dateOnlyMatch[1]), Number(dateOnlyMatch[2]) - 1, Number(dateOnlyMatch[3]))
-        : new Date(rawStr);
-    if (Number.isNaN(base.getTime())) return null;
-    const end = new Date(base.getFullYear(), base.getMonth(), base.getDate());
-    if (wDays > 0) {
-        end.setDate(end.getDate() + wDays);
-    } else if (wMonths > 0) {
-        const targetMonth = end.getMonth() + wMonths;
-        const origDay = end.getDate();
-        end.setDate(1);
-        end.setMonth(targetMonth);
-        const maxDay = new Date(end.getFullYear(), end.getMonth() + 1, 0).getDate();
-        end.setDate(Math.min(origDay, maxDay));
+function computeWarrantyStatus(purchaseDateRaw, wMonths, wDays, warrantyEndDateRaw = null) {
+    let end = null;
+    if (warrantyEndDateRaw) {
+        const endMatch = String(warrantyEndDateRaw).trim().match(/^(\d{4})-(\d{2})-(\d{2})$/);
+        if (endMatch) {
+            end = new Date(Number(endMatch[1]), Number(endMatch[2]) - 1, Number(endMatch[3]));
+        }
     }
+    if (!end) {
+        if (!purchaseDateRaw || (wMonths <= 0 && wDays <= 0)) return null;
+        const rawStr = String(purchaseDateRaw).trim();
+        const dateOnlyMatch = rawStr.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+        let baseYear, baseMonth, baseDay;
+        if (dateOnlyMatch) {
+            baseYear = Number(dateOnlyMatch[1]);
+            baseMonth = Number(dateOnlyMatch[2]) - 1;
+            baseDay = Number(dateOnlyMatch[3]);
+        } else {
+            const parsed = new Date(rawStr);
+            if (Number.isNaN(parsed.getTime())) return null;
+            // Match Postgres receipt_items.purchase_date (UTC date of business_receipts.purchase_date)
+            baseYear = parsed.getUTCFullYear();
+            baseMonth = parsed.getUTCMonth();
+            baseDay = parsed.getUTCDate();
+        }
+        end = new Date(baseYear, baseMonth, baseDay);
+        if (wDays > 0) {
+            end.setDate(end.getDate() + wDays);
+        } else if (wMonths > 0) {
+            const targetMonth = end.getMonth() + wMonths;
+            const origDay = end.getDate();
+            end.setDate(1);
+            end.setMonth(targetMonth);
+            const maxDay = new Date(end.getFullYear(), end.getMonth() + 1, 0).getDate();
+            end.setDate(Math.min(origDay, maxDay));
+        }
+    }
+    if (Number.isNaN(end.getTime())) return null;
     const now = new Date();
     const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
     const loc = typeof window.getValuonLocale === 'function' ? window.getValuonLocale() : 'en-GB';
@@ -1704,7 +1740,7 @@ function showResult(status, data, { isRerender = false, retryable = false, error
                             wSpan.className = 'verify-item-warranty is-void';
                             wSpan.textContent = `${wBase} · ${window.t('item_warranty_void')}`;
                         } else {
-                            const wStatus = computeWarrantyStatus(view.purchaseDateRaw, wMonths, wDays);
+                            const wStatus = computeWarrantyStatus(view.purchaseDateRaw, wMonths, wDays, it.warranty_end_date || it.warrantyEndDate || null);
                             if (wStatus) {
                                 wSpan.className = 'verify-item-warranty ' + (wStatus.isActive ? 'is-active' : 'is-expired');
                                 const badgeTpl = wStatus.isActive
@@ -1784,14 +1820,17 @@ function showResult(status, data, { isRerender = false, retryable = false, error
     if (status !== 'success') {
         copyBtn && (copyBtn.style.display = 'none');
         copyLinkBtn && (copyLinkBtn.style.display = 'none');
-        if (retryable && (lastVerifiedSig || lastVerifiedShortCode)) {
-            pendingRetryTarget = {
-                sig: lastVerifiedSig,
-                shortCode: lastVerifiedShortCode,
-            };
+        if (retryable && (lastVerifiedSig || lastVerifiedShortCode || pendingRetryFile)) {
+            if (lastVerifiedSig || lastVerifiedShortCode) {
+                pendingRetryTarget = {
+                    sig: lastVerifiedSig,
+                    shortCode: lastVerifiedShortCode,
+                };
+            }
             if (retryRequestBtn) retryRequestBtn.style.display = '';
         } else {
             pendingRetryTarget = null;
+            pendingRetryFile = null;
             if (retryRequestBtn) retryRequestBtn.style.display = 'none';
             try {
                 sessionStorage.removeItem(VERIFY_SESSION_SIG_KEY);
@@ -1805,6 +1844,7 @@ function showResult(status, data, { isRerender = false, retryable = false, error
         if (!isRerender) haptic([30, 50, 30]);
     } else {
         pendingRetryTarget = null;
+        pendingRetryFile = null;
         if (retryRequestBtn) retryRequestBtn.style.display = 'none';
         const sigVal = isDemo ? '' : (data?.receipt?.fiscal_hash || lastVerifiedSig || '');
         const scVal = isDemo ? '' : (data?.receipt?.shortCode || lastVerifiedShortCode || '');
@@ -2718,14 +2758,10 @@ fileInput?.addEventListener('change', async () => {
     }
 });
 
-document.getElementById('verify-upload-btn')?.addEventListener('click', async () => {
-    const file = fileInput?.files?.[0];
-    if (!file) {
-        fileInput?.click();
-        return;
-    }
-
+async function verifyUploadedFile(file) {
+    if (!file) return;
     const btn = document.getElementById('verify-upload-btn');
+    pendingRetryFile = null;
     showLoading(btn, true);
 
     try {
@@ -2739,10 +2775,24 @@ document.getElementById('verify-upload-btn')?.addEventListener('click', async ()
         await verifyReceiptFromQRData(qrData);
     } catch (err) {
         logError('verify:upload', err);
-        showResult('error', window.t('file_error'));
+        if (err?.code === 'PDF_LIB_LOAD_FAILED') {
+            pendingRetryFile = file;
+            showResult('error', window.t('pdf_lib_load_error'), { retryable: true, errorKey: 'pdf_lib_load_error' });
+        } else {
+            showResult('error', window.t('file_error'));
+        }
     } finally {
         showLoading(btn, false);
     }
+}
+
+document.getElementById('verify-upload-btn')?.addEventListener('click', async () => {
+    const file = fileInput?.files?.[0];
+    if (!file) {
+        fileInput?.click();
+        return;
+    }
+    await verifyUploadedFile(file);
 });
 
 const codeInput = document.getElementById('verify-code-input');
@@ -2885,6 +2935,7 @@ async function verifyReceiptByHash(fiscalHash, opts = {}) {
     resetClaimState({ clearStorage: false });
     verifying = true;
     setHashLoading(true);
+    let verifyTimeoutId = null;
     try {
         await refreshAuthState();
         const reqBody = cleanSig ? { fiscal_hash: cleanSig } : { short_code: cleanShort };
@@ -2893,10 +2944,13 @@ async function verifyReceiptByHash(fiscalHash, opts = {}) {
         if (currentAccessToken) {
             headers['Authorization'] = `Bearer ${currentAccessToken}`;
         }
+        const controller = new AbortController();
+        verifyTimeoutId = setTimeout(() => controller.abort(), 10000);
         const resp = await fetch(`${SUPABASE_URL}/functions/v1/verify-receipt`, {
             method: 'POST',
             headers,
             body: JSON.stringify(reqBody),
+            signal: controller.signal,
         });
         if (!resp.ok) {
             const errData = await resp.json().catch(() => null);
@@ -2917,6 +2971,8 @@ async function verifyReceiptByHash(fiscalHash, opts = {}) {
             return;
         }
         const data = await resp.json();
+        clearTimeout(verifyTimeoutId);
+        verifyTimeoutId = null;
         if (data?.error === 'not_found') {
             showResult('not-found');
             return;
@@ -2971,6 +3027,7 @@ async function verifyReceiptByHash(fiscalHash, opts = {}) {
         const errKey = isOffline ? 'offline_error' : (isNetworkErr ? 'network_error' : 'internal_error');
         showResult('error', window.t(errKey), { retryable: true, errorKey: errKey });
     } finally {
+        if (verifyTimeoutId) clearTimeout(verifyTimeoutId);
         setHashLoading(false);
         verifying = false;
     }

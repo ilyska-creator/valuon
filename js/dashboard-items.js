@@ -1,12 +1,12 @@
-import { readPages } from './read-pages.js?v=202612260103';
-import { requireAuth, setupLogout, getCurrentProfile } from './dashboard-auth.js?v=202612260103';
-import { escapeHtml, logError, copyTextToClipboard } from './security.js?v=202612260103';
-import { lazyPanel } from './lazy-panel.js?v=202612260103';
-import { calculateDaysLeft, isNoWarranty, parseLocalDate, getWarrantyTotalDays } from './warranty-utils.js?v=202612260103';
-import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612260103';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612260103';
-import { haptic, morphCopyButton, pulseHighlight, attachSheetSwipeToDismiss, animateInspectorDrum, cancelInspectorDrum } from './ui-effects.js?v=202612260103';
-import { saveOfflineSnapshot, loadOfflineSnapshot, removeOfflineSnapshot, showSnapshotStatus } from './offline-cache.js?v=202612260103';
+import { readPages } from './read-pages.js?v=202612260110';
+import { requireAuth, setupLogout, getCurrentProfile } from './dashboard-auth.js?v=202612260110';
+import { escapeHtml, logError, copyTextToClipboard } from './security.js?v=202612260110';
+import { lazyPanel } from './lazy-panel.js?v=202612260110';
+import { calculateDaysLeft, isNoWarranty, parseLocalDate, getWarrantyTotalDays } from './warranty-utils.js?v=202612260110';
+import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612260110';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612260110';
+import { haptic, morphCopyButton, pulseHighlight, attachSheetSwipeToDismiss, animateInspectorDrum, cancelInspectorDrum } from './ui-effects.js?v=202612260110';
+import { saveOfflineSnapshot, loadOfflineSnapshot, removeOfflineSnapshot, showSnapshotStatus } from './offline-cache.js?v=202612260110';
 
 let currentClient = null;
 let currentUserId = null;
@@ -393,6 +393,10 @@ function focusAndHighlightItemCard(itemId) {
     if (!found && clearItemsSearch()) {
         found = locate();
     }
+    if (!found && currentStatusFilter !== 'all') {
+        setKpiStatusFilter('all');
+        found = locate();
+    }
     if (!found) {
         const targetStr = String(itemId);
         const inMine = Array.isArray(lastMineItems) && lastMineItems.some(it => String(it.id) === targetStr);
@@ -748,17 +752,32 @@ const state = {
     get userId() { return currentUserId; },
     get mine() { return lastMineItems; },
     get links() { return linkedReceiptsByItemId; },
+    get receiptLinksPartialError() { return receiptLinksPartialError; },
+    retryReceiptLinks: () => {
+        if (currentUserId && currentClient) return loadItems(currentUserId, currentClient);
+    },
+    removeMineItemLocally: (deletedId) => {
+        const target = String(deletedId);
+        lastMineItems = lastMineItems.filter(it => String(it.id) !== target);
+        linkedReceiptsByItemId.delete(target);
+        if (activePassInspector?.kind === 'mine' && String(activePassInspector.id) === target) {
+            closeItemPassInspector();
+        }
+        const mineCountEl = document.getElementById('items-count-mine');
+        if (mineCountEl) window.animateCount(mineCountEl, lastMineItems.length);
+        updateStats(lastMineItems);
+    },
     get currency() { return userDefaultCurrency; },
     get inspector() { return activePassInspector; },
 };
 
 const itemForms = lazyPanel(
-    () => import('./dashboard-item-forms.js?v=202612260103'),
+    () => import('./dashboard-item-forms.js?v=202612260110'),
     () => ({ currentClient, currentUserId, currentUserObj, state, findItemCard, loadItems, invalidateMineSnapshot, activateItemsTab }),
     'load_error'
 );
 const itemInspector = lazyPanel(
-    () => import('./dashboard-item-inspector.js?v=202612260103'),
+    () => import('./dashboard-item-inspector.js?v=202612260110'),
     () => ({
         currentClient, state, shopPublicInfoCache, formatProgressLabel, formatCardDate, getStatusInfo,
         getPassSheetEls, updateItemPassInspectorPosition, openEditModal,
@@ -767,7 +786,7 @@ const itemInspector = lazyPanel(
     'load_error'
 );
 const itemDocuments = lazyPanel(
-    () => import('./dashboard-item-documents.js?v=202612260103'),
+    () => import('./dashboard-item-documents.js?v=202612260110'),
     () => ({ currentClient, currentUserId, currentUserEmail, state, verifiedReceiptPdfCache }),
     'load_error'
 );
@@ -932,6 +951,9 @@ async function loadItems(userId, client, { silent = false, warm = false } = {}) 
         return;
     }
 
+    const partialLinksFailed = Boolean(receiptLinksRes?.error || receiptsRes?.error);
+    receiptLinksPartialError = partialLinksFailed;
+
     const links = new Map();
     if (!receiptLinksRes?.error && Array.isArray(receiptLinksRes?.data)) {
         receiptLinksRes.data.forEach(link => {
@@ -954,8 +976,30 @@ async function loadItems(userId, client, { silent = false, warm = false } = {}) 
 
     const safeItems = items || [];
 
+    if (partialLinksFailed) {
+        // Preserve previously known links from memory or offline snapshot until links reload succeeds.
+        const itemIdSet = new Set(safeItems.map(it => String(it.id)));
+        linkedReceiptsByItemId.forEach((val, key) => {
+            if (itemIdSet.has(key) && !links.has(key)) links.set(key, val);
+        });
+        try {
+            const snap = await (cached || loadOfflineSnapshot(userId, 'items_mine'));
+            if (seq !== loadItemsSeq) return;
+            const snapLinks = snap?.payload?.linkedReceipts;
+            if (Array.isArray(snapLinks)) {
+                snapLinks.forEach(([key, val]) => {
+                    const k = String(key);
+                    if (itemIdSet.has(k) && !links.has(k) && val) links.set(k, val);
+                });
+            }
+        } catch (_) { /* ignore snapshot read error */ }
+        showReceiptLinksPartialNotice(grid, () => loadItems(userId, client));
+    } else {
+        showReceiptLinksPartialNotice(grid, null);
+    }
+
     // Never replace a complete offline snapshot with a partial link query.
-    if (!receiptsRes.error && !receiptLinksRes.error) {
+    if (!partialLinksFailed) {
         saveOfflineSnapshot(userId, 'items_mine', {
             items: safeItems,
             linkedReceipts: Array.from(links.entries()),
@@ -964,6 +1008,40 @@ async function loadItems(userId, client, { silent = false, warm = false } = {}) 
         });
     }
     applyMineItems(grid, safeItems, links);
+}
+
+let receiptLinksPartialError = false;
+
+function showReceiptLinksPartialNotice(grid, onRetry) {
+    if (!grid) return;
+    const id = 'items-links-partial-notice';
+    document.getElementById(id)?.remove();
+    if (!onRetry) return;
+    const lang = window.getValuonLang ? window.getValuonLang() : 'en';
+    const dt = window.dashboardTranslations?.[lang] || window.dashboardTranslations?.en || {};
+    const msg = dt.receipt_links_partial_error
+        || (lang !== 'ru' ? 'Could not verify all receipt links. Retry to refresh.' : 'Не удалось проверить все связи с чеками. Повторите загрузку.');
+    const retryTxt = window.t('ui_retry') || (lang !== 'ru' ? 'Try again' : 'Повторить');
+    const notice = document.createElement('div');
+    notice.id = id;
+    notice.className = 'snapshot-notice';
+    notice.setAttribute('role', 'status');
+    notice.style.display = 'flex';
+    notice.style.alignItems = 'center';
+    notice.style.justifyContent = 'space-between';
+    notice.style.gap = '10px';
+    notice.style.flexWrap = 'wrap';
+    notice.innerHTML = `<span>${escapeHtml(msg)}</span>
+        <button type="button" class="btn btn-outline btn-sm items-links-retry-btn">
+            <i class="fa-solid fa-rotate-right" aria-hidden="true"></i>
+            <span>${escapeHtml(retryTxt)}</span>
+        </button>`;
+    const btn = notice.querySelector('.items-links-retry-btn');
+    btn?.addEventListener('click', () => {
+        btn.disabled = true;
+        onRetry();
+    }, { once: true });
+    grid.before(notice);
 }
 
 export { calculateDaysLeft };
@@ -1281,7 +1359,7 @@ function renderItems(items, opts = {}) {
                 return;
             }
             try {
-                const { downloadICS } = await import('./calendar-export.js?v=202612260103');
+                const { downloadICS } = await import('./calendar-export.js?v=202612260110');
                 downloadICS(item);
             } catch (err) {
                 logError('items:calendarImport', err);
@@ -1317,10 +1395,17 @@ function extractActiveVerifiedItems(receipts) {
             if (activeQty <= 0) return;
 
             const origGross = parseFloat(it.gross_total) || 0;
+            const origCents = Math.max(0, Math.round(origGross * 100));
+            const refundedCents = refQty > 0
+                ? Math.min(origCents, Math.round((origGross * refQty / origQty) * 100))
+                : 0;
+            const activeCents = Math.max(0, origCents - refundedCents);
 
             if (activeQty <= VERIFIED_EXPAND_UNIT_LIMIT) {
-                const unitGross = Math.max(0, Math.round((origGross / origQty) * 100) / 100);
+                const baseCents = Math.floor(activeCents / activeQty);
+                const extraCents = activeCents - baseCents * activeQty;
                 for (let u = 0; u < activeQty; u++) {
+                    const unitGross = (baseCents + (u < extraCents ? 1 : 0)) / 100;
                     activeItems.push({
                         ...it,
                         id: activeQty === 1 ? String(it.id) : `${it.id}__unit_${u + 1}`,
@@ -1335,9 +1420,7 @@ function extractActiveVerifiedItems(receipts) {
                     });
                 }
             } else {
-                const activeGross = refQty > 0
-                    ? Math.max(0, Math.round(origGross * (activeQty / origQty) * 100) / 100)
-                    : origGross;
+                const activeGross = activeCents / 100;
 
                 activeItems.push({
                     ...it,
@@ -1368,6 +1451,7 @@ function renderVerifiedItems(receipts, t, opts = {}) {
 
     if (allItems.length === 0) {
         lastVerifiedItems = [];
+        syncItemPassInspectorAfterRender();
         if (lastMineItems.length === 0) {
             renderNewUserOnboarding(grid, t, lang);
             return;
@@ -1386,6 +1470,8 @@ function renderVerifiedItems(receipts, t, opts = {}) {
     );
 
     if (filteredVerified.length === 0) {
+        lastVerifiedItems = [];
+        syncItemPassInspectorAfterRender();
         renderItemsSearchEmpty(grid, t);
         return;
     }
@@ -1556,7 +1642,7 @@ function renderVerifiedItems(receipts, t, opts = {}) {
                 return;
             }
             try {
-                const { downloadICS } = await import('./calendar-export.js?v=202612260103');
+                const { downloadICS } = await import('./calendar-export.js?v=202612260110');
                 downloadICS(item);
             } catch (err) {
                 logError('items:calendarImport', err);
@@ -1695,9 +1781,7 @@ function closeItemPassInspector() {
     const els = getPassSheetEls();
     cancelInspectorDrum(els.body);
     activePassInspector = null;
-    if (els.drawer?.contains(document.activeElement)) {
-        passKeyboardTrigger?.focus({ preventScroll: true });
-    }
+    const triggerToRestore = passKeyboardTrigger;
     passKeyboardTrigger = null;
     els.drawer?.classList.remove('is-open');
     els.drawer?.setAttribute('aria-hidden', 'true');
@@ -1706,6 +1790,9 @@ function closeItemPassInspector() {
     const hasOtherModal = Array.from(document.querySelectorAll('.modal-overlay.active, .modal-overlay.open')).length > 0;
     if (!hasOtherModal) document.documentElement.classList.remove('modal-open');
     syncPassInspectorCardHighlight();
+    if (triggerToRestore?.isConnected) {
+        triggerToRestore.focus({ preventScroll: true });
+    }
 }
 
 function stepItemPassInspector(delta) {
@@ -1714,11 +1801,30 @@ function stepItemPassInspector(delta) {
     const list = getFilteredActiveItemsList(active.kind);
     const idx = list.findIndex((x) => String(x.id) === active.id);
     if (idx === -1) return;
-    const next = list[idx + delta];
+    const nextIdx = idx + delta;
+    const next = list[nextIdx];
     if (!next) return;
+    if (active.kind === 'verified' && nextIdx >= visibleVerifiedItemsLimit) {
+        visibleVerifiedItemsLimit = nextIdx + 1;
+        const lang = (window.getValuonLang ? window.getValuonLang() : 'en');
+        const t = window.dashboardTranslations?.[lang] || window.dashboardTranslations?.en || {};
+        renderVerifiedItems(lastVerifiedReceipts, t, { animateCount: false });
+    } else if (active.kind === 'mine' && nextIdx >= visibleMineItemsLimit) {
+        visibleMineItemsLimit = nextIdx + 1;
+        renderItems(lastMineItems, { animateCount: false });
+    }
     const els = getPassSheetEls();
     animateInspectorDrum(els.body, delta, () => {
-        if (activePassInspector === active) openItemPassInspector(active.kind, next);
+        if (activePassInspector !== active) return;
+        openItemPassInspector(active.kind, next);
+        const gridSelector = active.kind === 'verified' ? '#items-grid-verified' : '#items-grid-mine';
+        const nextCard = findItemCard(next.id, gridSelector);
+        if (nextCard) {
+            try { nextCard.scrollIntoView({ block: 'nearest' }); } catch (_) { /* ignore */ }
+            if (passKeyboardTrigger) {
+                passKeyboardTrigger = nextCard.querySelector('.mine-item-open') || nextCard;
+            }
+        }
     });
 }
 
@@ -1786,6 +1892,32 @@ function setupItemPassInspector() {
         if (e.key === 'Escape') {
             e.preventDefault();
             closeItemPassInspector();
+            return;
+        }
+        if (e.key === 'Tab' && els.drawer) {
+            const focusables = [...els.drawer.querySelectorAll(
+                'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+            )].filter((el) => el.offsetParent !== null && !el.closest('.is-hidden, [hidden], [aria-hidden="true"]'));
+            if (focusables.length > 0) {
+                const first = focusables[0];
+                const last = focusables[focusables.length - 1];
+                const activeEl = document.activeElement;
+                if (!els.drawer.contains(activeEl)) {
+                    e.preventDefault();
+                    (e.shiftKey ? last : first).focus();
+                    return;
+                }
+                if (e.shiftKey && activeEl === first) {
+                    e.preventDefault();
+                    last.focus();
+                    return;
+                }
+                if (!e.shiftKey && activeEl === last) {
+                    e.preventDefault();
+                    first.focus();
+                    return;
+                }
+            }
             return;
         }
         const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
@@ -2173,7 +2305,7 @@ async function persistCalendarPromoDismissed({ showHintToast = false } = {}) {
         if (active.length === 0) return 0;
         let exported = 0;
         try {
-            const { downloadAllICS } = await import('./calendar-export.js?v=202612260103');
+            const { downloadAllICS } = await import('./calendar-export.js?v=202612260110');
             exported = downloadAllICS(active);
         } catch (err) {
             logError('items:calendarAllImport', err);

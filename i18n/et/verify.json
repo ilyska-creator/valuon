@@ -184,5 +184,6 @@
   "crypto_passport_badge": "Ed25519 Kinnitatud",
   "crypto_passport_title": "Krüptograafiline pass",
   "crypto_passport_sub": "Iga väli sellel tšekil on kaitstud kaupmehe Ed25519 digiallkirjaga.",
-  "demo_warranty_terms": "Katab tootmis- ja riistvaravead garantiiaja jooksul. Esitage see kinnitatud Valuon kviitung poes — paberkviitungit pole vaja."
+  "demo_warranty_terms": "Katab tootmis- ja riistvaravead garantiiaja jooksul. Esitage see kinnitatud Valuon kviitung poes — paberkviitungit pole vaja.",
+  "pdf_lib_load_error": "PDF-lugeja laadimine ebaõnnestus. Kontrolli ühendust ja proovi uuesti."
 }

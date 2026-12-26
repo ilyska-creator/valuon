@@ -1,8 +1,8 @@
-import { escapeHtml, logError } from './security.js?v=202612260103';
-import { attachModalA11y } from './modal-a11y.js?v=202612260103';
-import { getCustomerContactSummary } from './phone-utils.js?v=202612260103';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612260103';
-import { attachHoldToConfirm } from './ui-effects.js?v=202612260103';
+import { escapeHtml, logError } from './security.js?v=202612260110';
+import { attachModalA11y } from './modal-a11y.js?v=202612260110';
+import { getCustomerContactSummary } from './phone-utils.js?v=202612260110';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612260110';
+import { attachHoldToConfirm } from './ui-effects.js?v=202612260110';
 
 export function createPanel({
     panelState, syncBodyModalLock, getLifecycleStatus, isReceiptClosed, getVoidRemainingHours,
@@ -69,9 +69,26 @@ export function createPanel({
         });
     }
 
-    function setLifecycleError(msg) {
+    function setLifecycleError(msg, { onCheckStatus } = {}) {
         if (!lcErrorEl) return;
-        lcErrorEl.textContent = msg || '';
+        lcErrorEl.replaceChildren();
+        if (!msg) return;
+        const textSpan = document.createElement('span');
+        textSpan.textContent = msg;
+        lcErrorEl.appendChild(textSpan);
+        if (typeof onCheckStatus === 'function') {
+            const { lang, t } = getBizT();
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'btn btn-outline btn-sm';
+            btn.style.marginLeft = '8px';
+            btn.textContent = t.refund_check_status_btn || (lang !== 'ru' ? 'Check status' : 'Проверить состояние');
+            btn.addEventListener('click', async () => {
+                btn.disabled = true;
+                await onCheckStatus();
+            }, { once: true });
+            lcErrorEl.appendChild(btn);
+        }
     }
 
     function renderLifecyclePresets(animate = false) {
@@ -388,6 +405,11 @@ export function createPanel({
             lcReceipt = { ...receipt, ...fresh };
             // Require a new selection against the updated balance.
             lcSelections.clear();
+            const lc = getLifecycleStatus(lcReceipt);
+            const voidAllowed = lc === 'active' && getVoidRemainingHours(lcReceipt) > 0;
+            if (lcAction === 'void' && !voidAllowed && !isReceiptClosed(lcReceipt)) {
+                lcAction = 'refund';
+            }
             renderLifecycleItems();
             updateLifecycleTabUI({ instant: true });
             refreshDashboard(client, receipt.shop_id, stats, list)
@@ -520,23 +542,46 @@ export function createPanel({
         } catch (err) {
             logError('biz:changeLifecycle', err);
             const rawMsg = String(err?.message || '');
+            const isUncertainNetwork = lcAction === 'refund'
+                && !err?.code
+                && (navigator.onLine === false
+                    || err?.name === 'TypeError'
+                    || err?.name === 'AbortError'
+                    || /network|fetch|load failed|failed to fetch|timeout|abort/i.test(rawMsg));
             let userMsg = t.lifecycle_err_generic || 'Не удалось обновить статус чека';
+            let onCheckStatus = null;
             if (err?.code === 'PGRST202' || err?.code === '42883' || rawMsg.includes('change_receipt_lifecycle')) {
                 userMsg = t.lifecycle_err_migration || 'Примените SQL-миграцию в Supabase для включения возвратов и аннулирования.';
-            } else if (rawMsg.includes('REFUND_STATE_CHANGED') || (lcAction === 'refund' && rawMsg.includes('RECEIPT_ALREADY_CLOSED'))) {
+            } else if (rawMsg.includes('REFUND_STATE_CHANGED') || rawMsg.includes('RECEIPT_ALREADY_CLOSED')) {
                 userMsg = await refreshConflictingRefund();
                 if (!userMsg) return;
+            } else if (rawMsg.includes('VOID_NOT_ALLOWED_AFTER_PARTIAL_REFUND')) {
+                const refreshed = await refreshConflictingRefund();
+                if (!refreshed) return;
+                userMsg = isReceiptClosed(lcReceipt)
+                    ? refreshed
+                    : (t.lifecycle_void_has_refunds || 'По этому чеку уже оформлен частичный возврат — аннулирование недоступно. Оформите возврат оставшихся позиций.');
             } else if (rawMsg.includes('VOID_WINDOW_EXPIRED')) {
                 userMsg = t.lifecycle_err_void_window || 'Срок аннулирования (24 часа) истёк. Оформите возврат.';
-            } else if (rawMsg.includes('RECEIPT_ALREADY_CLOSED')) {
-                userMsg = t.lifecycle_err_already_closed || 'Чек уже закрыт.';
+            } else if (isUncertainNetwork) {
+                userMsg = t.refund_uncertain_error
+                    || 'Ответ сервера не получен — возврат мог уже пройти. Проверьте состояние чека или повторите запрос с тем же выбором без риска дубля.';
+                onCheckStatus = async () => {
+                    const statusMsg = await refreshConflictingRefund();
+                    if (statusMsg) {
+                        setLifecycleError(statusMsg);
+                        window.showToast(statusMsg, 'info');
+                    }
+                };
             }
-            setLifecycleError(userMsg);
-            window.showToast(userMsg, 'error');
+            setLifecycleError(userMsg, { onCheckStatus });
+            window.showToast(userMsg, isUncertainNetwork ? 'warning' : 'error');
         } finally {
             lcSubmitting = false;
             if (lcConfirmBtn) {
-                lcConfirmBtn.disabled = isReceiptClosed(lcReceipt);
+                const lcNow = lcReceipt ? getLifecycleStatus(lcReceipt) : 'active';
+                const voidStillAllowed = lcNow === 'active' && lcReceipt && getVoidRemainingHours(lcReceipt) > 0;
+                lcConfirmBtn.disabled = isReceiptClosed(lcReceipt) || (lcAction === 'void' && !voidStillAllowed);
                 const { t: t2 } = getBizT();
                 const icon = lcConfirmBtn.querySelector('i');
                 if (icon) {

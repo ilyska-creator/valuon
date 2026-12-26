@@ -1,7 +1,7 @@
-import { escapeHtml, logError, pluralRu } from './security.js?v=202612260103';
-import { attachModalA11y } from './modal-a11y.js?v=202612260103';
-import { normalizePhone, getCustomerContactLines } from './phone-utils.js?v=202612260103';
-import { haptic, morphCopyButton, openQrFullscreen } from './ui-effects.js?v=202612260103';
+import { escapeHtml, logError, pluralRu } from './security.js?v=202612260110';
+import { attachModalA11y } from './modal-a11y.js?v=202612260110';
+import { normalizePhone, getCustomerContactLines } from './phone-utils.js?v=202612260110';
+import { haptic, morphCopyButton, openQrFullscreen } from './ui-effects.js?v=202612260110';
 
 export function createPanel({
     panelState, syncBodyModalLock, formatPaymentMethodLabel, client, forms, modal, itemsList, guardEl,
@@ -13,7 +13,7 @@ export function createPanel({
     validateAllItemRows, clearAllValidationState, loadCustomerHistory, hideAutocomplete,
     cleanupWalkinClaimChannel, watchWalkinClaim, buildReceiptVerifyUrl, buildReceiptSharePayload,
     shareReceiptViaSystemOrCopy, handleDownloadBizPdf, stats, list, posSelect, renderPosSelect, loadTerminals,
-    catalogPickerModal, closeCatalogPickerModal, triggerOnboardingCelebrationIfPending,
+    syncCashierSubmitState, catalogPickerModal, closeCatalogPickerModal, triggerOnboardingCelebrationIfPending,
     markOnboardingStep, renderShopOnboarding, generateIssueIdempotencyKey, resetPendingIssueKey,
     refreshDashboard, loadReceiptGenerator,
 }) {
@@ -179,30 +179,70 @@ export function createPanel({
                 verifyUrl = `${origin}/verify.html#sig=${encodeURIComponent(receiptData.fiscal_hash)}`;
             }
 
-            if (qrImg) {
-                qrImg.removeAttribute('src');
-            }
-            const qrSeq = ++successQrRenderSeq;
-            loadReceiptGenerator().then((rg) => {
-                if (qrSeq !== successQrRenderSeq) return;
-                const { data: qrData } = rg.buildQrPayload({
-                    ...receiptData,
-                    tax_id: panelState.currentShop?.tax_id,
-                    shop_id: receiptData.shop_id || panelState.currentShop?.id
-                });
-                if (qrImg && qrData) {
+            const qrBoxEl = document.getElementById('receipt-success-qr-box');
+            const setSuccessQrError = (onRetry) => {
+                if (!qrBoxEl) return;
+                qrBoxEl.querySelector('.qr-load-error')?.remove();
+                qrBoxEl.classList.toggle('has-qr-error', Boolean(onRetry));
+                if (!onRetry) return;
+                const t = bizT();
+                const isEn = bizLang() !== 'ru';
+                const errEl = document.createElement('div');
+                errEl.className = 'qr-load-error';
+                errEl.setAttribute('role', 'alert');
+                errEl.innerHTML = `<i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
+                    <p>${escapeHtml(t.qr_load_error || (isEn ? "Couldn't load QR code" : 'Не удалось загрузить QR-код'))}</p>
+                    <button type="button" class="btn btn-outline btn-sm qr-retry-btn">
+                        <i class="fa-solid fa-rotate-right" aria-hidden="true"></i>
+                        <span>${escapeHtml(window.t('ui_retry') || (isEn ? 'Try again' : 'Повторить'))}</span>
+                    </button>`;
+                errEl.addEventListener('click', (e) => e.stopPropagation());
+                const retryBtn = errEl.querySelector('.qr-retry-btn');
+                retryBtn?.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    retryBtn.disabled = true;
+                    onRetry();
+                }, { once: true });
+                qrBoxEl.appendChild(errEl);
+            };
+
+            const loadSuccessQr = () => {
+                if (qrImg) qrImg.removeAttribute('src');
+                setSuccessQrError(null);
+                const qrSeq = ++successQrRenderSeq;
+                loadReceiptGenerator().then((rg) => {
+                    if (qrSeq !== successQrRenderSeq) return;
+                    const { data: qrData } = rg.buildQrPayload({
+                        ...receiptData,
+                        tax_id: panelState.currentShop?.tax_id,
+                        shop_id: receiptData.shop_id || panelState.currentShop?.id
+                    });
+                    if (!qrImg || !qrData) {
+                        setSuccessQrError(loadSuccessQr);
+                        return;
+                    }
                     const renderQr = () => {
                         if (qrSeq !== successQrRenderSeq) return;
                         const qrDataUrl = rg.generateQRDataURL(qrData, 220);
-                        if (qrDataUrl) qrImg.src = qrDataUrl;
+                        if (qrDataUrl) {
+                            qrImg.src = qrDataUrl;
+                            setSuccessQrError(null);
+                        } else {
+                            setSuccessQrError(loadSuccessQr);
+                        }
                     };
                     if (typeof qrcode !== 'undefined') {
                         renderQr();
                     } else {
-                        rg.ensureQrLibLoaded().then(renderQr).catch(() => {});
+                        rg.ensureQrLibLoaded().then(renderQr).catch(() => {
+                            if (qrSeq === successQrRenderSeq) setSuccessQrError(loadSuccessQr);
+                        });
                     }
-                }
-            }).catch(() => {});
+                }).catch(() => {
+                    if (qrSeq === successQrRenderSeq) setSuccessQrError(loadSuccessQr);
+                });
+            };
+            loadSuccessQr();
 
             if (openBtn) {
                 // Merchant preview button must NOT include claim_token so the cashier doesn't accidentally claim the buyer's walk-in receipt.
@@ -958,6 +998,12 @@ export function createPanel({
             const btn = document.getElementById('issue-receipt-submit-btn');
             const cancelPendingIssue = Boolean(cancelIssueBtn && e.submitter === cancelIssueBtn);
             if (panelState.issuingClose || btn.disabled || !panelState.currentShop) return;
+            if (!cancelPendingIssue && panelState.cashierTerminalsBlocked) {
+                const retryBtn = document.getElementById('pos-select-retry-btn');
+                if (retryBtn && retryBtn.style.display !== 'none') retryBtn.focus();
+                else document.getElementById('pos-allow-without-checkbox')?.focus();
+                return;
+            }
             if (cancelPendingIssue && !retryIssue) return;
             if (retryIssue && retryIssue.shop_id !== panelState.currentShop.id) return;
 
@@ -1136,7 +1182,11 @@ export function createPanel({
                 window.showToast(window.t('ui_error_issuing_receipt'), 'error');
             } finally {
                 panelState.issuingClose = false;
-                btn.disabled = false;
+                if (typeof syncCashierSubmitState === 'function' && !retryIssue) {
+                    syncCashierSubmitState();
+                } else {
+                    btn.disabled = false;
+                }
                 if (cancelIssueBtn) {
                     cancelIssueBtn.disabled = false;
                     cancelIssueBtn.classList.remove('is-loading');

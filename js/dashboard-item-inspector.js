@@ -1,6 +1,6 @@
-import { escapeHtml, logError, copyTextToClipboard } from './security.js?v=202612260103';
-import { calculateDaysLeft, isNoWarranty, getWarrantyTotalDays } from './warranty-utils.js?v=202612260103';
-import { morphCopyButton } from './ui-effects.js?v=202612260103';
+import { escapeHtml, logError, copyTextToClipboard } from './security.js?v=202612260110';
+import { calculateDaysLeft, isNoWarranty, getWarrantyTotalDays } from './warranty-utils.js?v=202612260110';
+import { morphCopyButton } from './ui-effects.js?v=202612260110';
 
 export function createPanel({
     currentClient, state, shopPublicInfoCache, formatProgressLabel, formatCardDate, getStatusInfo,
@@ -193,7 +193,12 @@ export function createPanel({
                     <span class="sig-act-circle"><i class="fa-solid fa-trash" aria-hidden="true"></i></span>
                     <span class="sig-act-label">${escapeHtml(t.btn_delete || (isRu ? 'Удалить' : 'Delete'))}</span>
                 </button>`;
-            quickActionsHtml = `<div class="sig-quick-actions">${editBtn}${linkedBtn}${calBtn}${delBtn}</div>`;
+            const partialLinksWarn = (!hasLinkedReceipt && state.receiptLinksPartialError) ? `
+                <div class="snapshot-notice" role="status" style="margin:8px 0 0;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+                    <span>${escapeHtml(t.receipt_links_partial_error || (isRu ? 'Не удалось проверить все связи с чеками. Повторите загрузку.' : 'Could not verify all receipt links. Retry to refresh.'))}</span>
+                    <button type="button" class="btn btn-outline btn-sm" id="pass-retry-links-btn">${escapeHtml(window.t('ui_retry') || (isRu ? 'Повторить' : 'Try again'))}</button>
+                </div>` : '';
+            quickActionsHtml = `<div class="sig-quick-actions">${editBtn}${linkedBtn}${calBtn}${delBtn}</div>${partialLinksWarn}`;
         }
 
         if (els.body) {
@@ -253,13 +258,18 @@ export function createPanel({
 
         els.body?.querySelector('#pass-cal-btn')?.addEventListener('click', async () => {
             try {
-                const { downloadICS } = await import('./calendar-export.js?v=202612260103');
+                const { downloadICS } = await import('./calendar-export.js?v=202612260110');
                 downloadICS(item);
             } catch (err) {
                 logError('pass:calendarImport', err);
                 showToast(t.msg_calendar_error || 'Calendar error', 'error');
             }
         });
+
+        els.body?.querySelector('#pass-retry-links-btn')?.addEventListener('click', (e) => {
+            e.currentTarget.disabled = true;
+            state.retryReceiptLinks?.();
+        }, { once: true });
         els.body?.querySelector('#pass-qr-btn')?.addEventListener('click', (ev) => {
             openVerifiedQrPassFromBtn(ev.currentTarget, item.receipt_id);
         });

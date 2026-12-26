@@ -1,21 +1,21 @@
-import { lazyPanel } from './lazy-panel.js?v=202612260103';
-import { requireAuth } from './dashboard-auth.js?v=202612260103';
-import { loadOfflineSnapshot, removeOfflineSnapshot, saveOfflineSnapshot, showSnapshotStatus } from './offline-cache.js?v=202612260103';
-import { buildBusinessReceiptSnapshot } from './business-receipt-snapshot.js?v=202612260103';
+import { lazyPanel } from './lazy-panel.js?v=202612260110';
+import { requireAuth } from './dashboard-auth.js?v=202612260110';
+import { loadOfflineSnapshot, removeOfflineSnapshot, saveOfflineSnapshot, showSnapshotStatus } from './offline-cache.js?v=202612260110';
+import { buildBusinessReceiptSnapshot } from './business-receipt-snapshot.js?v=202612260110';
 let _receiptGenMod = null;
 let _receiptGenPromise = null;
 function loadReceiptGenerator() {
     if (_receiptGenMod) return Promise.resolve(_receiptGenMod);
     if (!_receiptGenPromise) {
-        _receiptGenPromise = import('./receipt-generator.js?v=202612260103').then((mod) => {
+        _receiptGenPromise = import('./receipt-generator.js?v=202612260110').then((mod) => {
             _receiptGenMod = mod;
             return mod;
         });
     }
     return _receiptGenPromise;
 }
-import { escapeHtml, logError, pluralRu, copyTextToClipboard } from './security.js?v=202612260103';
-import { attachModalA11y } from './modal-a11y.js?v=202612260103';
+import { escapeHtml, logError, pluralRu, copyTextToClipboard } from './security.js?v=202612260110';
+import { attachModalA11y } from './modal-a11y.js?v=202612260110';
 import {
     normalizePhone,
     splitPhone,
@@ -27,10 +27,10 @@ import {
     escapeIlikePattern,
     quotePostgrestLiteral,
     fetchCurrentUserPhone
-} from './phone-utils.js?v=202612260103';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612260103';
-import { parseLocalDate } from './warranty-utils.js?v=202612260103';
-import { haptic, morphCopyButton, openQrFullscreen, attachSheetSwipeToDismiss, animateInspectorDrum } from './ui-effects.js?v=202612260103';
+} from './phone-utils.js?v=202612260110';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612260110';
+import { parseLocalDate } from './warranty-utils.js?v=202612260110';
+import { haptic, morphCopyButton, openQrFullscreen, attachSheetSwipeToDismiss, animateInspectorDrum } from './ui-effects.js?v=202612260110';
 
 const round2 = (value) => {
     const cents = value * 100;
@@ -74,6 +74,7 @@ async function initBusinessPanel() {
 
     let currentReceiptsList = [];
     let renderedReceiptsQueryKey = null;
+    let receiptsQueryFailed = false;
     let activeInspectorReceiptId = null;
     let inspectorDisplayedReceipt = null;
     let inspectorRenderKey = null;
@@ -297,6 +298,12 @@ async function initBusinessPanel() {
         );
     }
 
+    function isRenderedReceiptsQueryCurrent() {
+        return !receiptPageRefreshing
+            && !receiptsQueryFailed
+            && renderedReceiptsQueryKey === getReceiptsCacheKey(currentShop?.id);
+    }
+
     function updateExportMenuState(filteredCount, totalCount, t) {
         const currentLang = (window.getValuonLang ? window.getValuonLang() : (window.businessCurrentLang || 'en'));
         const bt = window.businessTranslations || {};
@@ -304,21 +311,32 @@ async function initBusinessPanel() {
         const matched = typeof filteredCount === 'number' ? filteredCount : receiptsTotalMatched;
         const all = typeof totalCount === 'number' ? totalCount : Math.max(receiptsAllCount, matched);
         const exportBtn = document.getElementById('export-receipts-btn');
+        const exportMenuEl = document.getElementById('export-receipts-menu');
         const xlsxBtn = document.getElementById('export-receipts-xlsx-btn');
         const csvBtn = document.getElementById('export-receipts-csv-btn');
         const scopeEl = document.getElementById('export-menu-scope');
-        const hasReceipts = !savedBusinessReceiptPage && matched > 0;
+        const isCurrent = isRenderedReceiptsQueryCurrent();
+        const hasReceipts = !savedBusinessReceiptPage && isCurrent && matched > 0;
         if (exportBtn) exportBtn.disabled = !hasReceipts || isExportingReceipts;
         if (xlsxBtn) xlsxBtn.disabled = !hasReceipts || isExportingReceipts;
         if (csvBtn) csvBtn.disabled = !hasReceipts || isExportingReceipts;
+        if (!hasReceipts && exportMenuEl?.classList.contains('is-open')) {
+            exportMenuEl.classList.remove('is-open');
+            exportMenuEl.setAttribute('aria-hidden', 'true');
+            exportBtn?.setAttribute('aria-expanded', 'false');
+        }
         if (scopeEl) {
-            const isFiltered = hasAnyReceiptFilter();
-            const tpl = isFiltered
-                ? (dict.export_scope_filtered || 'По фильтру: {n} из {total}')
-                : (dict.export_scope_all || 'Все чеки: {n}');
-            scopeEl.textContent = tpl
-                .replace('{n}', String(matched))
-                .replace('{total}', String(all));
+            if (!isCurrent && (receiptsQueryFailed || renderedReceiptsQueryKey !== getReceiptsCacheKey(currentShop?.id))) {
+                scopeEl.textContent = dict.export_scope_stale || (currentLang !== 'ru' ? 'Results not updated' : 'Результаты не обновлены');
+            } else {
+                const isFiltered = hasAnyReceiptFilter();
+                const tpl = isFiltered
+                    ? (dict.export_scope_filtered || 'По фильтру: {n} из {total}')
+                    : (dict.export_scope_all || 'Все чеки: {n}');
+                scopeEl.textContent = tpl
+                    .replace('{n}', String(matched))
+                    .replace('{total}', String(all));
+            }
         }
     }
 
@@ -782,7 +800,18 @@ async function initBusinessPanel() {
         get currentShop() { return currentShop; },
         set currentShop(value) { currentShop = value; },
         get currentShopProducts() { return currentShopProducts; },
-        set currentShopProducts(value) { currentShopProducts = value; },
+        set currentShopProducts(value) {
+            ++catalogLoadSeq;
+            currentShopProducts = value;
+            if (Array.isArray(value) && value.length > 0) {
+                catalogLoadedOnce = true;
+                catalogLastLoadedAt = Date.now();
+                catalogLoadFailed = false;
+            }
+        },
+        get catalogLoadedOnce() { return catalogLoadedOnce; },
+        get catalogLastLoadedAt() { return catalogLastLoadedAt; },
+        get catalogLoadFailed() { return catalogLoadFailed; },
         get pickerQuantities() { return pickerQuantities; },
         get currentClient() { return currentClient; },
         get receiptsTotalMatched() { return receiptsTotalMatched; },
@@ -798,6 +827,13 @@ async function initBusinessPanel() {
         set lastIssuedReceipt(value) { lastIssuedReceipt = value; },
         get customerHistory() { return customerHistory; },
         get currentTerminals() { return currentTerminals; },
+        get terminalsLoadFailed() { return terminalsLoadFailed; },
+        get allowIssueWithoutTerminal() { return allowIssueWithoutTerminal; },
+        get unavailableDraftTerminalId() { return unavailableDraftTerminalId; },
+        get cashierTerminalsBlocked() {
+            return Boolean(cashierTerminalsReady)
+                || ((terminalsLoadFailed || Boolean(unavailableDraftTerminalId)) && !allowIssueWithoutTerminal);
+        },
         get contactMode() { return contactMode; },
         get loadedDraftBaseline() { return loadedDraftBaseline; },
         set loadedDraftBaseline(value) { loadedDraftBaseline = value; },
@@ -810,7 +846,7 @@ async function initBusinessPanel() {
     };
 
     const analyticsPanel = lazyPanel(
-        () => import('./business-analytics.js?v=202612260103'),
+        () => import('./business-analytics.js?v=202612260110'),
         () => ({
             panelState, getAnalyticsRefDate, activeAnalytics, getActiveAnalyticsReceipts,
             isReceiptClosed, getNetReceiptRevenue, calcLineRefundAmount, bizLang, bizT, navigateAnalyticsOffset,
@@ -818,7 +854,7 @@ async function initBusinessPanel() {
     );
 
     const settingsPanel = lazyPanel(
-        () => import('./business-settings.js?v=202612260103'),
+        () => import('./business-settings.js?v=202612260110'),
         () => ({
             panelState, syncBodyModalLock, client, bizLang, bizT, updateShopInfo, wireClearButton,
             renderVatPresetChips,
@@ -826,14 +862,14 @@ async function initBusinessPanel() {
     );
 
     const integrationsPanel = lazyPanel(
-        () => import('./business-integrations.js?v=202612260103'),
+        () => import('./business-integrations.js?v=202612260110'),
         () => ({
             panelState, syncBodyModalLock, client, bizLang,
         })
     );
 
     const catalogPanel = lazyPanel(
-        () => import('./business-catalog.js?v=202612260103'),
+        () => import('./business-catalog.js?v=202612260110'),
         () => ({
             panelState, syncBodyModalLock, fmtMoney, renderItemCategoryOptions, isPricesInclVat,
             bizLang, bizT, catalogPickerModal, getCategoryIconClass, renderCatalogWidget,
@@ -843,7 +879,7 @@ async function initBusinessPanel() {
     );
 
     const refundsPanel = lazyPanel(
-        () => import('./business-refunds.js?v=202612260103'),
+        () => import('./business-refunds.js?v=202612260110'),
         () => ({
             panelState, syncBodyModalLock, getLifecycleStatus, isReceiptClosed, getVoidRemainingHours,
             calcLineRefundAmount, user, client, stats, list, generateIssueIdempotencyKey,
@@ -851,19 +887,19 @@ async function initBusinessPanel() {
         })
     );
 
-    const loadXlsxExport = () => import('./xlsx-export.js?v=202612260103');
+    const loadXlsxExport = () => import('./xlsx-export.js?v=202612260110');
     const exportsPanel = lazyPanel(
-        () => import('./business-exports.js?v=202612260103'),
+        () => import('./business-exports.js?v=202612260110'),
         () => ({
             panelState, formatPaymentMethodLabel, getLifecycleStatus, getNetReceiptRevenue,
             updateExportMenuState, setExportMenuOpen, fetchReceiptsPage, currentReceiptPageFilters,
-            hasCurrentReceiptPage: () => !receiptPageRefreshing && renderedReceiptsQueryKey === getReceiptsCacheKey(currentShop?.id),
+            hasCurrentReceiptPage: isRenderedReceiptsQueryCurrent,
             toSafeIsoDate, loadXlsxExport,
         })
     );
 
     const cashierPanel = lazyPanel(
-        () => import('./business-cashier.js?v=202612260103'),
+        () => import('./business-cashier.js?v=202612260110'),
         () => ({
             panelState, syncBodyModalLock, formatPaymentMethodLabel, client, forms, modal, itemsList,
             guardEl, emailInput, emailGroup, phoneCountrySelect, phoneInput, modalBody, successScreen,
@@ -874,7 +910,8 @@ async function initBusinessPanel() {
             validateCustomerContactField, validateAllItemRows, clearAllValidationState,
             loadCustomerHistory, hideAutocomplete, cleanupWalkinClaimChannel, watchWalkinClaim,
             buildReceiptVerifyUrl, buildReceiptSharePayload, shareReceiptViaSystemOrCopy,
-            handleDownloadBizPdf, stats, list, posSelect, renderPosSelect: renderCashierPosSelect, loadTerminals, catalogPickerModal,
+            handleDownloadBizPdf, stats, list, posSelect, renderPosSelect: renderCashierPosSelect, loadTerminals,
+            syncCashierSubmitState, catalogPickerModal,
             closeCatalogPickerModal, triggerOnboardingCelebrationIfPending, markOnboardingStep,
             renderShopOnboarding, generateIssueIdempotencyKey, resetPendingIssueKey, refreshDashboard,
             loadReceiptGenerator,
@@ -887,6 +924,9 @@ async function initBusinessPanel() {
     let clearPanelBusy = null;
     let cashierTerminalsReady = null;
     let cashierPosPreference;
+    let terminalsLoadFailed = false;
+    let allowIssueWithoutTerminal = false;
+    let unavailableDraftTerminalId = null;
 
     function openBusinessPanel(panel, open, { button } = {}) {
         const request = ++panelOpenRequest;
@@ -1173,6 +1213,8 @@ async function initBusinessPanel() {
                 warranty_unit: days ? 'days' : 'months',
                 warranty_months: days ? '' : field('warranty_months'),
                 warranty_days: days ? field('warranty_months') : '',
+                ...(row.dataset.catalogProductId ? { catalog_product_id: row.dataset.catalogProductId } : {}),
+                ...(row.dataset.catalogSku ? { catalog_sku: row.dataset.catalogSku } : {}),
                 ...(catalogPrice ? { catalog_price: catalogPrice } : {}),
             };
         });
@@ -1183,9 +1225,11 @@ async function initBusinessPanel() {
             phone_local: contactMode === 'phone' ? (phoneInput?.value.trim() || '') : '',
             payment: fd.querySelector('[name="payment_method"]').value || 'card',
             purchase_date: fd.querySelector('[name="purchase_date"]').value || '',
-            pos_terminal_id: cashierTerminalsReady
+            pos_terminal_id: (cashierTerminalsReady || (terminalsLoadFailed && !allowIssueWithoutTerminal))
                 ? (cashierPosPreference ?? getSavedPosTerminalId())
-                : fd.querySelector('[name="pos_terminal_id"]')?.value || '',
+                : (unavailableDraftTerminalId && !allowIssueWithoutTerminal
+                    ? unavailableDraftTerminalId
+                    : (fd.querySelector('[name="pos_terminal_id"]')?.value || '')),
             prices_incl_vat: isPricesInclVat(),
             items
         };
@@ -1305,6 +1349,8 @@ async function initBusinessPanel() {
                 row.querySelector('[data-field="qty"]').value = it.qty ?? 1;
                 row.querySelector('[data-field="price"]').value = it.price ?? '';
                 row.querySelector('[data-field="vat_rate"]').value = it.vat_rate ?? '';
+                if (it.catalog_product_id) row.dataset.catalogProductId = String(it.catalog_product_id);
+                if (it.catalog_sku) row.dataset.catalogSku = String(it.catalog_sku);
                 if (it.catalog_price) catalogLinePrices.set(row, it.catalog_price);
                 const wDays = Math.trunc(Number(it.warranty_days) || 0);
                 const wMonths = it.warranty_months ?? '';
@@ -1623,6 +1669,8 @@ async function initBusinessPanel() {
             if (discount > 100) discount = 100;
             const category = (row.querySelector('[data-field="category"]').value || '').trim();
             const serialNumber = (row.querySelector('[data-field="serial_number"]')?.value || '').trim().slice(0, 80);
+            const catalogProductId = String(row.dataset.catalogProductId || '');
+            const catalogSku = String(row.dataset.catalogSku || '');
 
             let discountAmount, netTotal, vatAmount, grossTotal;
             if (inclVat && vatRate > 0 && enteredPrice > 0) {
@@ -1640,7 +1688,7 @@ async function initBusinessPanel() {
                 grossTotal = round2(netTotal + vatAmount);
             }
 
-            return { itemName, itemKind, serialNumber, qty, enteredPrice, unitPrice, priceInclVat: inclVat, vatRate, warrantyMonths, warrantyDays, discount, category, discountAmount, netTotal, vatAmount, grossTotal, sortOrder: index };
+            return { itemName, itemKind, serialNumber, catalogProductId, catalogSku, qty, enteredPrice, unitPrice, priceInclVat: inclVat, vatRate, warrantyMonths, warrantyDays, discount, category, discountAmount, netTotal, vatAmount, grossTotal, sortOrder: index };
         });
     }
 
@@ -2798,8 +2846,19 @@ async function initBusinessPanel() {
     const terminalForm = document.getElementById('terminal-form');
     const posSelect = document.getElementById('receipt-pos-select');
     const posSelectHint = document.getElementById('pos-select-hint');
+    const posSelectError = document.getElementById('pos-select-error');
+    const posSelectErrorText = document.getElementById('pos-select-error-text');
+    const posSelectRetryBtn = document.getElementById('pos-select-retry-btn');
+    const posAllowWithoutCb = document.getElementById('pos-allow-without-checkbox');
+    const posAllowWithoutLabel = document.getElementById('pos-allow-without-label');
     const deleteTerminalModal = document.getElementById('delete-terminal-modal');
     let terminalsDeleteCleanup = null;
+
+    function syncCashierSubmitState() {
+        if (!submitBtn || issuingClose) return;
+        submitBtn.disabled = Boolean(cashierTerminalsReady)
+            || ((terminalsLoadFailed || Boolean(unavailableDraftTerminalId)) && !allowIssueWithoutTerminal);
+    }
 
     function terminalCountText(n) {
         const t = bizT();
@@ -2816,7 +2875,8 @@ async function initBusinessPanel() {
     }
 
     async function loadTerminals(shopId, preferredId) {
-        if (!shopId) return;
+        if (!shopId) return false;
+        let ok = false;
         try {
             const { data, error } = await client
                 .from('pos_terminals')
@@ -2824,39 +2884,53 @@ async function initBusinessPanel() {
                 .eq('shop_id', shopId)
                 .order('created_at', { ascending: true });
             if (error) throw error;
-            if (currentShop?.id !== shopId) return;
+            if (currentShop?.id !== shopId) return false;
             currentTerminals = data || [];
+            terminalsLoadFailed = false;
+            allowIssueWithoutTerminal = false;
+            ok = true;
         } catch (e) {
             logError('biz:loadTerminals', e);
-            if (currentShop?.id !== shopId) return;
+            if (currentShop?.id !== shopId) return false;
             currentTerminals = [];
+            terminalsLoadFailed = true;
+            allowIssueWithoutTerminal = false;
         }
         renderTerminalsWidget();
         renderPosSelect(preferredId);
         renderPosFilterSelect();
+        syncCashierSubmitState();
+        return ok;
     }
 
     function loadInitialCashierTerminals(shopId) {
+        terminalsLoadFailed = false;
+        allowIssueWithoutTerminal = false;
         cashierTerminalsReady = loadTerminals(shopId).finally(() => {
             cashierTerminalsReady = null;
             const preferredId = cashierPosPreference;
             cashierPosPreference = undefined;
             if (!businessSessionActive || currentShop?.id !== shopId) return;
             renderPosSelect(preferredId);
-            if (loadedDraftBaseline) {
+            if (loadedDraftBaseline && !terminalsLoadFailed) {
                 // Hydration isn't a user edit, including when restoring a draft.
                 loadedDraftBaseline.pos_terminal_id = posSelect?.value || '';
             }
-            if (submitBtn) submitBtn.disabled = false;
+            syncCashierSubmitState();
         });
-        if (submitBtn) submitBtn.disabled = true;
+        syncCashierSubmitState();
         renderPosSelect();
         return cashierTerminalsReady;
     }
 
     function renderCashierPosSelect(preferredId) {
         cashierPosPreference = cashierTerminalsReady ? preferredId : undefined;
+        if (!cashierTerminalsReady && preferredId === undefined) {
+            unavailableDraftTerminalId = null;
+            allowIssueWithoutTerminal = false;
+        }
         renderPosSelect(preferredId);
+        syncCashierSubmitState();
     }
 
     function renderPosFilterSelect() {
@@ -2959,22 +3033,148 @@ async function initBusinessPanel() {
 
     if (posSelect) {
         posSelect.addEventListener('change', () => {
+            if (cashierTerminalsReady || terminalsLoadFailed) return;
+            if (unavailableDraftTerminalId && posSelect.value !== unavailableDraftTerminalId) {
+                const chosen = posSelect.value;
+                unavailableDraftTerminalId = null;
+                allowIssueWithoutTerminal = false;
+                savePosTerminalId(chosen);
+                renderPosSelect(chosen);
+                syncCashierSubmitState();
+                return;
+            }
             savePosTerminalId(posSelect.value);
+        });
+    }
+
+    if (posSelectRetryBtn) {
+        posSelectRetryBtn.addEventListener('click', () => {
+            if (!currentShop?.id || cashierTerminalsReady) return;
+            loadInitialCashierTerminals(currentShop.id);
+        });
+    }
+
+    if (posAllowWithoutCb) {
+        posAllowWithoutCb.addEventListener('change', () => {
+            if (unavailableDraftTerminalId && !terminalsLoadFailed) {
+                if (posAllowWithoutCb.checked) {
+                    unavailableDraftTerminalId = null;
+                    allowIssueWithoutTerminal = false;
+                    renderPosSelect('');
+                    syncCashierSubmitState();
+                }
+                return;
+            }
+            allowIssueWithoutTerminal = Boolean(posAllowWithoutCb.checked);
+            renderPosSelect();
+            syncCashierSubmitState();
         });
     }
 
     function renderPosSelect(preferredId) {
         if (!posSelect) return;
         const t = bizT();
+        const isEn = bizLang() !== 'ru';
         if (cashierTerminalsReady) {
             posSelect.disabled = true;
             posSelect.replaceChildren(new Option(window.t('ui_loading'), ''));
             if (posSelectHint) posSelectHint.style.display = 'none';
+            if (posSelectError) posSelectError.classList.add('is-hidden');
             posSelect._cs?.refresh();
             return;
         }
-        posSelect.disabled = false;
+        if (terminalsLoadFailed) {
+            posSelect.disabled = true;
+            const label = allowIssueWithoutTerminal
+                ? (t.pos_no_terminal || (isEn ? 'No register' : 'Без кассы'))
+                : (t.pos_load_failed_option || (isEn ? 'Registers unavailable' : 'Кассы недоступны'));
+            posSelect.replaceChildren(new Option(label, ''));
+            posSelect.value = '';
+            if (posSelectHint) posSelectHint.style.display = 'none';
+            if (posSelectError) posSelectError.classList.remove('is-hidden');
+            if (posSelectErrorText) {
+                posSelectErrorText.textContent = t.pos_load_failed || (isEn ? 'Failed to load cash registers' : 'Не удалось загрузить список касс');
+            }
+            if (posSelectRetryBtn) {
+                posSelectRetryBtn.style.display = '';
+                posSelectRetryBtn.textContent = t.pos_load_retry || (isEn ? 'Retry' : 'Повторить');
+                posSelectRetryBtn.disabled = false;
+            }
+            if (posAllowWithoutLabel) {
+                posAllowWithoutLabel.textContent = t.pos_allow_without_terminal || (isEn ? 'Issue without a cash register' : 'Выпустить без кассы');
+            }
+            if (posAllowWithoutCb) posAllowWithoutCb.checked = allowIssueWithoutTerminal;
+            posSelect._cs?.refresh();
+            return;
+        }
         const active = currentTerminals.filter((term) => term.is_active);
+        if (preferredId !== undefined) {
+            const pref = String(preferredId || '');
+            if (pref && !active.some((term) => String(term.id) === pref)) {
+                unavailableDraftTerminalId = pref;
+                allowIssueWithoutTerminal = false;
+            } else {
+                unavailableDraftTerminalId = null;
+                allowIssueWithoutTerminal = false;
+            }
+        } else if (unavailableDraftTerminalId && active.some((term) => String(term.id) === unavailableDraftTerminalId)) {
+            unavailableDraftTerminalId = null;
+            allowIssueWithoutTerminal = false;
+        }
+
+        if (unavailableDraftTerminalId && !allowIssueWithoutTerminal) {
+            posSelect.disabled = false;
+            posSelect.innerHTML = '';
+            const inactiveTerm = currentTerminals.find((term) => String(term.id) === unavailableDraftTerminalId) || null;
+            const termLabel = inactiveTerm
+                ? (inactiveTerm.name + (inactiveTerm.serial_number ? ` (${inactiveTerm.serial_number})` : ''))
+                : '';
+            const deactSuffix = t.pos_terminal_deactivated_suffix || (isEn ? 'deactivated' : 'деактивирована');
+            const missingOpt = document.createElement('option');
+            missingOpt.value = unavailableDraftTerminalId;
+            missingOpt.disabled = true;
+            missingOpt.textContent = termLabel
+                ? `${termLabel} — ${deactSuffix}`
+                : (t.pos_load_failed_option || (isEn ? 'Registers unavailable' : 'Кассы недоступны'));
+            posSelect.appendChild(missingOpt);
+
+            const noTermOpt = document.createElement('option');
+            noTermOpt.value = '';
+            noTermOpt.textContent = t.pos_no_terminal || (isEn ? 'No register' : 'Без кассы');
+            posSelect.appendChild(noTermOpt);
+
+            active.forEach((term) => {
+                const o = document.createElement('option');
+                o.value = term.id;
+                o.textContent = term.name + (term.serial_number ? ` (${term.serial_number})` : '');
+                posSelect.appendChild(o);
+            });
+            posSelect.value = unavailableDraftTerminalId;
+
+            if (posSelectHint) posSelectHint.style.display = 'none';
+            if (posSelectError) posSelectError.classList.remove('is-hidden');
+            if (posSelectRetryBtn) posSelectRetryBtn.style.display = 'none';
+            if (posSelectErrorText) {
+                posSelectErrorText.textContent = termLabel
+                    ? (t.pos_draft_terminal_inactive || (isEn
+                        ? 'The register from this draft ({name}) is deactivated. Select another register or confirm issuing without one.'
+                        : 'Касса из черновика ({name}) деактивирована. Выберите другую кассу или подтвердите выпуск без кассы.')).replace('{name}', termLabel)
+                    : (t.pos_draft_terminal_unavailable || (isEn
+                        ? 'The register saved in this draft is no longer available. Select another register or confirm issuing without one.'
+                        : 'Сохранённая в черновике касса больше недоступна. Выберите другую кассу или подтвердите выпуск без кассы.'));
+            }
+            if (posAllowWithoutLabel) {
+                posAllowWithoutLabel.textContent = t.pos_allow_without_terminal || (isEn ? 'Issue without a cash register' : 'Выпустить без кассы');
+            }
+            if (posAllowWithoutCb) posAllowWithoutCb.checked = false;
+            if (typeof CustomSelect !== 'undefined') CustomSelect.refreshAll();
+            return;
+        }
+
+        if (posSelectError) posSelectError.classList.add('is-hidden');
+        if (posSelectRetryBtn) posSelectRetryBtn.style.display = '';
+        if (posAllowWithoutCb) posAllowWithoutCb.checked = false;
+        posSelect.disabled = false;
         const savedId = getSavedPosTerminalId();
         let targetValue;
         if (preferredId !== undefined) {
@@ -3318,7 +3518,13 @@ async function initBusinessPanel() {
         if (label) label.textContent = formatCatalogCount(currentShopProducts.length);
     }
 
+    let catalogLoadSeq = 0;
+    let catalogLoadedOnce = false;
+    let catalogLastLoadedAt = 0;
+    let catalogLoadFailed = false;
+
     async function loadShopProducts(shopId) {
+        const seq = ++catalogLoadSeq;
         if (!shopId || !currentClient) {
             currentShopProducts = [];
             renderCatalogWidget();
@@ -3337,15 +3543,21 @@ async function initBusinessPanel() {
                     .order('name', { ascending: true })
                     .range(offset, offset + PAGE_SIZE - 1);
                 if (error) throw error;
+                if (seq !== catalogLoadSeq || currentShop?.id !== shopId) return false;
                 if (!Array.isArray(data) || data.length === 0) break;
                 allProducts.push(...data);
                 if (data.length < PAGE_SIZE) break;
             }
-            if (currentShop?.id !== shopId) return false;
+            if (seq !== catalogLoadSeq || currentShop?.id !== shopId) return false;
             currentShopProducts = allProducts;
+            catalogLoadedOnce = true;
+            catalogLastLoadedAt = Date.now();
+            catalogLoadFailed = false;
             renderCatalogWidget();
             return true;
         } catch (err) {
+            if (seq !== catalogLoadSeq) return false;
+            if (currentShop?.id === shopId) catalogLoadFailed = true;
             logError('biz:loadShopProducts', err);
             return false;
         }
@@ -3365,16 +3577,53 @@ async function initBusinessPanel() {
                 const key = name.toLowerCase();
                 if (catalogNames.has(key) || seen.has(key)) continue;
                 const qty = Math.max(1, parseInt(it.qty, 10) || 1);
-                const price = it.unit_price != null && Number.isFinite(parseFloat(it.unit_price))
+                const vatRate = Number.isFinite(parseFloat(it.vat_rate)) ? Math.max(0, parseFloat(it.vat_rate)) : 0;
+                const discountRate = Number.isFinite(parseFloat(it.discount_rate)) ? Math.min(99.99, Math.max(0, parseFloat(it.discount_rate))) : 0;
+                const discountFactor = 1 - discountRate / 100;
+                const rawUnit = it.unit_price != null && Number.isFinite(parseFloat(it.unit_price))
                     ? parseFloat(it.unit_price)
-                    : Math.round(((parseFloat(it.gross_total) || 0) / qty) * 100) / 100;
+                    : null;
+                const grossTotal = it.gross_total != null && Number.isFinite(parseFloat(it.gross_total))
+                    ? parseFloat(it.gross_total)
+                    : null;
+                const round2 = (v) => Math.round(v * 100) / 100;
+
+                let price = 0;
+                let priceInclVat = false;
+                if (vatRate > 0 && grossTotal != null && discountFactor > 0) {
+                    const grossUnit = grossTotal / (qty * discountFactor);
+                    const grossUnit2 = round2(grossUnit);
+                    const netUnit2 = rawUnit != null ? round2(rawUnit) : null;
+                    const grossMatches = Math.abs(round2(grossUnit2 * qty * discountFactor) - round2(grossTotal)) < 0.005;
+                    const netIsFractional = rawUnit != null && Math.abs(rawUnit - netUnit2) > 0.0001;
+                    const netRecomputedGross = netUnit2 != null
+                        ? round2(round2(netUnit2 * qty * discountFactor) * (1 + vatRate / 100))
+                        : null;
+                    const netMismatch = netRecomputedGross != null && Math.abs(netRecomputedGross - round2(grossTotal)) >= 0.005;
+                    if (grossMatches && (netIsFractional || netMismatch || rawUnit == null)) {
+                        price = grossUnit2;
+                        priceInclVat = true;
+                    } else if (netUnit2 != null) {
+                        price = netUnit2;
+                        priceInclVat = false;
+                    } else {
+                        price = grossUnit2;
+                        priceInclVat = true;
+                    }
+                } else if (rawUnit != null) {
+                    price = round2(rawUnit);
+                } else if (grossTotal != null && discountFactor > 0) {
+                    price = round2(grossTotal / (qty * discountFactor));
+                }
+
                 seen.set(key, {
                     id: `hist_${key}`,
                     name,
                     item_kind: it.item_kind === 'service' ? 'service' : 'product',
                     sku: '',
-                    price: Math.max(0, Math.round(price * 100) / 100),
-                    vat_rate: Number.isFinite(parseFloat(it.vat_rate)) ? parseFloat(it.vat_rate) : 0,
+                    price: Math.max(0, price),
+                    price_incl_vat: priceInclVat,
+                    vat_rate: vatRate,
                     warranty_months: Math.max(0, parseInt(it.warranty_months, 10) || 0),
                     warranty_days: Math.max(0, parseInt(it.warranty_days, 10) || 0),
                     category: String(it.category || '').trim(),
@@ -3484,7 +3733,13 @@ async function initBusinessPanel() {
         const lang = bizLang();
         const parts = [];
         if (p.sku) parts.push(`SKU: ${p.sku}`);
-        if (Number(p.vat_rate) > 0) parts.push(`${t.vat_word || (lang !== 'ru' ? 'VAT:' : 'НДС:')} ${p.vat_rate}%`);
+        if (Number(p.vat_rate) > 0) {
+            const vatBase = `${t.vat_word || (lang !== 'ru' ? 'VAT:' : 'НДС:')} ${p.vat_rate}%`;
+            const vatMode = p.price_incl_vat
+                ? (lang !== 'ru' ? 'incl.' : 'вкл.')
+                : (p._source === 'history' ? (lang !== 'ru' ? 'excl.' : 'без НДС') : '');
+            parts.push(vatMode ? `${vatBase} (${vatMode})` : vatBase);
+        }
         if (Number(p.warranty_days) > 0) parts.push(`${p.warranty_days} ${t.warranty_days_suffix || (lang !== 'ru' ? 'd.' : 'дн.')}`);
         else if (Number(p.warranty_months) > 0) parts.push(`${p.warranty_months} ${t.warranty_suffix || (lang !== 'ru' ? 'mo.' : 'мес.')}`);
         if (p.category) parts.push(getCategoryLabel(p.category));
@@ -3514,6 +3769,10 @@ async function initBusinessPanel() {
         const catEl = row.querySelector('[data-field="category"]');
 
         if (nameEl) nameEl.value = prod.name || '';
+        if (prod.id && !String(prod.id).startsWith('hist_')) row.dataset.catalogProductId = String(prod.id);
+        else delete row.dataset.catalogProductId;
+        if (prod.sku) row.dataset.catalogSku = String(prod.sku);
+        else delete row.dataset.catalogSku;
         if (qty !== null && qtyEl) qtyEl.value = String(Math.max(1, qty));
         const vat = getProductVatRate(prod);
         if (vatEl) vatEl.value = prod.vat_rate != null || vat > 0 ? String(vat) : '';
@@ -3705,7 +3964,10 @@ async function initBusinessPanel() {
     // --- Multi-Select Catalog Picker Modal inside Create Receipt ---
     let pickerCatalogReady = false;
     let pickerCatalogRequest = 0;
+    const pickerSeenProducts = new Map();
+    const pickerChangedItems = new Map();
     const pickerCatalogStatus = document.getElementById('catalog-picker-refresh-status');
+    const pickerChangesEl = document.getElementById('catalog-picker-changes');
 
     function updatePickerCatalogStatus(key) {
         if (!pickerCatalogStatus) return;
@@ -3715,11 +3977,70 @@ async function initBusinessPanel() {
         pickerCatalogStatus.textContent = key ? window.t(key) : '';
     }
 
+    function renderPickerChangedItems() {
+        if (!pickerChangesEl) return;
+        if (pickerChangedItems.size === 0) {
+            pickerChangesEl.classList.add('is-hidden');
+            pickerChangesEl.innerHTML = '';
+            return;
+        }
+        const t = bizT();
+        const isEn = bizLang() !== 'ru';
+        const removedTxt = t.catalog_picker_item_removed || (isEn ? 'Removed from catalog' : 'Удалена из каталога');
+        const updatedMetaTxt = t.catalog_picker_item_updated_meta || (isEn ? 'Details updated' : 'Параметры изменены');
+        const confirmTxt = t.catalog_picker_confirm_changes || (isEn ? 'Confirm updated items' : 'Подтвердить изменения');
+
+        const rowsHtml = [...pickerChangedItems.values()].map((entry) => {
+            const label = entry.sku ? `${entry.name} (${entry.sku})` : entry.name;
+            let detailHtml;
+            if (entry.removed) {
+                detailHtml = `<span class="catalog-picker-change-removed">${escapeHtml(removedTxt)}</span>`;
+            } else if (entry.oldPrice !== entry.newPrice) {
+                detailHtml = `<span class="catalog-picker-change-price">
+                    <span class="catalog-picker-change-old">${escapeHtml(fmtMoney(entry.oldPrice))}</span>
+                    <span aria-hidden="true">→</span>
+                    <span class="catalog-picker-change-new">${escapeHtml(fmtMoney(entry.newPrice))}</span>
+                </span>`;
+            } else {
+                detailHtml = `<span class="catalog-picker-change-new">${escapeHtml(updatedMetaTxt)}</span>`;
+            }
+            return `<li class="catalog-picker-change-item">
+                <span class="catalog-picker-change-name">${escapeHtml(label)}</span>
+                ${detailHtml}
+            </li>`;
+        }).join('');
+
+        pickerChangesEl.innerHTML = `
+            <ul class="catalog-picker-changes-list">${rowsHtml}</ul>
+            <div class="catalog-picker-changes-actions">
+                <button type="button" class="btn btn-outline btn-sm" id="catalog-picker-confirm-changes-btn">
+                    ${escapeHtml(confirmTxt)}
+                </button>
+            </div>`;
+        pickerChangesEl.classList.remove('is-hidden');
+        pickerChangesEl.querySelector('#catalog-picker-confirm-changes-btn')?.addEventListener('click', () => {
+            pickerChangedItems.forEach((entry) => {
+                if (!entry.removed && entry.newProduct) {
+                    pickerSeenProducts.set(entry.id, {
+                        product: { ...entry.newProduct },
+                        snapshot: JSON.stringify(entry.newProduct),
+                    });
+                } else {
+                    pickerSeenProducts.delete(entry.id);
+                }
+            });
+            pickerChangedItems.clear();
+            renderPickerChangedItems();
+            updatePickerCatalogStatus('');
+            updatePickerApplyButton();
+        }, { once: true });
+    }
+
     function updatePickerApplyButton() {
         if (!pickerApplyBtn || !pickerApplyLabel) return;
         let totalQty = 0;
         pickerQuantities.forEach(q => { totalQty += q; });
-        pickerApplyBtn.disabled = !pickerCatalogReady || totalQty === 0;
+        pickerApplyBtn.disabled = !pickerCatalogReady || totalQty === 0 || pickerChangedItems.size > 0;
         const t = bizT();
         const lang = bizLang();
         if (totalQty > 0) {
@@ -3771,6 +4092,11 @@ async function initBusinessPanel() {
         }
 
         const svcLabel = t.kind_service || (lang !== 'ru' ? 'Service' : 'Услуга');
+        filtered.forEach((p) => {
+            if (!pickerChangedItems.has(p.id)) {
+                pickerSeenProducts.set(p.id, { product: { ...p }, snapshot: JSON.stringify(p) });
+            }
+        });
         pickerListEl.innerHTML = filtered.map((p, idx) => {
             const qty = pickerQuantities.get(p.id) || 0;
             const isSvc = p.item_kind === 'service';
@@ -3861,6 +4187,9 @@ async function initBusinessPanel() {
         pickerKindFilter = 'all';
         pickerCategoryFilter = 'all';
         pickerQuantities.clear();
+        pickerSeenProducts.clear();
+        pickerChangedItems.clear();
+        renderPickerChangedItems();
         if (pickerSearchInput) pickerSearchInput.value = '';
         if (pickerSearchClear) pickerSearchClear.style.display = 'none';
         renderCatalogPickerList({ animate: true });
@@ -3882,6 +4211,9 @@ async function initBusinessPanel() {
             catalogPickerModal.classList.remove('closing');
             catalogPickerModal.setAttribute('aria-hidden', 'true');
             pickerQuantities.clear();
+            pickerSeenProducts.clear();
+            pickerChangedItems.clear();
+            renderPickerChangedItems();
             syncBodyModalLock();
         }, 200);
     }
@@ -3896,8 +4228,19 @@ async function initBusinessPanel() {
             if (!id) return;
             const delta = parseInt(deltaBtn.dataset.pickerDelta, 10) || 0;
             const next = Math.max(0, (pickerQuantities.get(id) || 0) + delta);
-            if (next === 0) pickerQuantities.delete(id);
-            else pickerQuantities.set(id, next);
+            if (next === 0) {
+                pickerQuantities.delete(id);
+                if (pickerChangedItems.delete(id)) {
+                    renderPickerChangedItems();
+                    if (pickerChangedItems.size === 0) updatePickerCatalogStatus('');
+                }
+            } else {
+                pickerQuantities.set(id, next);
+                if (!pickerSeenProducts.has(id)) {
+                    const p = currentShopProducts.find((x) => x.id === id);
+                    if (p) pickerSeenProducts.set(id, { product: { ...p }, snapshot: JSON.stringify(p) });
+                }
+            }
             updatePickerRowInPlace(rowEl, id, next);
             return;
         }
@@ -3906,21 +4249,59 @@ async function initBusinessPanel() {
             const id = rowEl.dataset.pickerRow;
             const next = (pickerQuantities.get(id) || 0) + 1;
             pickerQuantities.set(id, next);
+            if (!pickerSeenProducts.has(id)) {
+                const p = currentShopProducts.find((x) => x.id === id);
+                if (p) pickerSeenProducts.set(id, { product: { ...p }, snapshot: JSON.stringify(p) });
+            }
             updatePickerRowInPlace(rowEl, id, next);
         }
     });
 
     pickerApplyBtn?.addEventListener('click', async () => {
-        if (!pickerCatalogReady || !itemsList || pickerQuantities.size === 0) return;
-        const shown = new Map(currentShopProducts.filter(p => pickerQuantities.has(p.id)).map(p => [p.id, JSON.stringify(p)]));
+        if (!pickerCatalogReady || !itemsList || pickerQuantities.size === 0 || pickerChangedItems.size > 0) return;
+        const shown = new Map();
+        for (const id of pickerQuantities.keys()) {
+            const seen = pickerSeenProducts.get(id);
+            if (seen) {
+                shown.set(id, seen);
+            } else {
+                const p = currentShopProducts.find((x) => x.id === id);
+                if (p) shown.set(id, { product: { ...p }, snapshot: JSON.stringify(p) });
+            }
+        }
         if (!await refreshCatalogPicker()) return;
         const byId = new Map(currentShopProducts.map(p => [p.id, p]));
-        if ([...shown].some(([id, snapshot]) => JSON.stringify(byId.get(id)) !== snapshot)) {
-            for (const id of pickerQuantities.keys()) {
-                if (!byId.has(id)) pickerQuantities.delete(id);
+        pickerChangedItems.clear();
+        for (const [id, seen] of shown) {
+            const fresh = byId.get(id);
+            if (!fresh) {
+                pickerQuantities.delete(id);
+                pickerChangedItems.set(id, {
+                    id,
+                    name: seen.product?.name || '',
+                    sku: seen.product?.sku || '',
+                    oldPrice: Number(seen.product?.price) || 0,
+                    newPrice: 0,
+                    removed: true,
+                    newProduct: null,
+                });
+            } else if (JSON.stringify(fresh) !== seen.snapshot) {
+                pickerChangedItems.set(id, {
+                    id,
+                    name: fresh.name || seen.product?.name || '',
+                    sku: fresh.sku || seen.product?.sku || '',
+                    oldPrice: Number(seen.product?.price) || 0,
+                    newPrice: Number(fresh.price) || 0,
+                    removed: false,
+                    newProduct: { ...fresh },
+                });
             }
+        }
+        if (pickerChangedItems.size > 0) {
             renderCatalogPickerList({ animate: false });
+            renderPickerChangedItems();
             updatePickerCatalogStatus('catalog_picker_products_updated');
+            updatePickerApplyButton();
             return;
         }
 
@@ -3933,6 +4314,7 @@ async function initBusinessPanel() {
             const warrantyMonths = warrantyDays > 0 ? 0 : Math.max(0, Math.trunc(Number(prod.warranty_months) || 0));
             const name = String(prod.name || '').trim().toLowerCase();
             const itemKind = prod.item_kind === 'service' ? 'service' : 'product';
+            const prodIdStr = String(prod.id || '');
             const matchIndex = readItemRows().findIndex(item =>
                 item.itemName.toLowerCase() === name &&
                 item.itemKind === itemKind &&
@@ -3943,7 +4325,8 @@ async function initBusinessPanel() {
                 item.warrantyMonths === warrantyMonths &&
                 item.category === (prod.category || '') &&
                 item.discount === 0 &&
-                !item.serialNumber
+                !item.serialNumber &&
+                (!item.catalogProductId || !prodIdStr || item.catalogProductId === prodIdStr)
             );
             const matchRow = existingRows[matchIndex];
 
@@ -4583,31 +4966,73 @@ async function initBusinessPanel() {
         activeShareQrReceipt = receipt;
         const t = bizT();
         const num = receipt.receipt_number ? `#RCP-${receipt.receipt_number}` : `#${String(receipt.id || '').slice(0, 8).toUpperCase()}`;
-        const amountStr = fmtMoney(receipt.gross_total || 0);
+        const receiptCurrency = receipt.currency || currentShop?.currency || 'EUR';
+        const amountStr = typeof window.formatCurrency === 'function'
+            ? window.formatCurrency(Number(receipt.gross_total) || 0, receiptCurrency, bizLang())
+            : fmtMoney(receipt.gross_total || 0);
         if (shareQrMeta) shareQrMeta.textContent = `${num} — ${amountStr}`;
 
         try {
-            if (shareQrImg) {
-                shareQrImg.removeAttribute('src');
-            }
-            const shareQrSeq = ++shareQrRenderSeq;
-            loadReceiptGenerator().then((rg) => {
-                if (shareQrSeq !== shareQrRenderSeq) return;
-                const { data: qrData } = rg.buildQrPayload({
-                    ...receipt,
-                    tax_id: currentShop?.tax_id,
-                    shop_id: receipt.shop_id || currentShop?.id
-                });
-                if (shareQrImg && qrData) {
+            const shareQrBoxEl = document.getElementById('share-modal-qr-box');
+            const setShareQrError = (onRetry) => {
+                if (!shareQrBoxEl) return;
+                shareQrBoxEl.querySelector('.qr-load-error')?.remove();
+                shareQrBoxEl.classList.toggle('has-qr-error', Boolean(onRetry));
+                if (!onRetry) return;
+                const isEn = bizLang() !== 'ru';
+                const errEl = document.createElement('div');
+                errEl.className = 'qr-load-error';
+                errEl.setAttribute('role', 'alert');
+                errEl.innerHTML = `<i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
+                    <p>${escapeHtml(t.qr_load_error || (isEn ? "Couldn't load QR code" : 'Не удалось загрузить QR-код'))}</p>
+                    <button type="button" class="btn btn-outline btn-sm qr-retry-btn">
+                        <i class="fa-solid fa-rotate-right" aria-hidden="true"></i>
+                        <span>${escapeHtml(window.t('ui_retry') || (isEn ? 'Try again' : 'Повторить'))}</span>
+                    </button>`;
+                errEl.addEventListener('click', (e) => e.stopPropagation());
+                const retryBtn = errEl.querySelector('.qr-retry-btn');
+                retryBtn?.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    retryBtn.disabled = true;
+                    onRetry();
+                }, { once: true });
+                shareQrBoxEl.appendChild(errEl);
+            };
+
+            const loadShareQr = () => {
+                if (shareQrImg) shareQrImg.removeAttribute('src');
+                setShareQrError(null);
+                const shareQrSeq = ++shareQrRenderSeq;
+                loadReceiptGenerator().then((rg) => {
+                    if (shareQrSeq !== shareQrRenderSeq) return;
+                    const { data: qrData } = rg.buildQrPayload({
+                        ...receipt,
+                        tax_id: currentShop?.tax_id,
+                        shop_id: receipt.shop_id || currentShop?.id
+                    });
+                    if (!shareQrImg || !qrData) {
+                        setShareQrError(loadShareQr);
+                        return;
+                    }
                     const renderQr = () => {
                         if (shareQrSeq !== shareQrRenderSeq) return;
                         const url = rg.generateQRDataURL(qrData, 220);
-                        if (url) shareQrImg.src = url;
+                        if (url) {
+                            shareQrImg.src = url;
+                            setShareQrError(null);
+                        } else {
+                            setShareQrError(loadShareQr);
+                        }
                     };
                     if (typeof qrcode !== 'undefined') renderQr();
-                    else rg.ensureQrLibLoaded().then(renderQr).catch(() => {});
-                }
-            }).catch(() => {});
+                    else rg.ensureQrLibLoaded().then(renderQr).catch(() => {
+                        if (shareQrSeq === shareQrRenderSeq) setShareQrError(loadShareQr);
+                    });
+                }).catch(() => {
+                    if (shareQrSeq === shareQrRenderSeq) setShareQrError(loadShareQr);
+                });
+            };
+            loadShareQr();
 
             const sharePayload = buildReceiptSharePayload(receipt);
             const verifyUrl = sharePayload?.verifyUrl || (receipt.fiscal_hash
@@ -4783,8 +5208,26 @@ async function initBusinessPanel() {
         if (!latest) return;
         openShareReceiptQrModal(latest);
     });
-    document.getElementById('onboarding-dismiss-btn')?.addEventListener('click', () => {
+    document.getElementById('onboarding-dismiss-btn')?.addEventListener('click', (e) => {
+        e.stopPropagation();
         collapseAndDismissOnboarding();
+    });
+    const onboardingHeaderToggle = document.getElementById('onboarding-header-toggle');
+    const toggleOnboardingExpanded = () => {
+        if (!onboardingCard || !onboardingHeaderToggle) return;
+        const next = !onboardingCard.classList.contains('is-expanded');
+        onboardingCard.classList.toggle('is-expanded', next);
+        onboardingHeaderToggle.setAttribute('aria-expanded', String(next));
+    };
+    onboardingHeaderToggle?.addEventListener('click', (e) => {
+        if (e.target.closest('#onboarding-dismiss-btn')) return;
+        toggleOnboardingExpanded();
+    });
+    onboardingHeaderToggle?.addEventListener('keydown', (e) => {
+        if (e.key !== 'Enter' && e.key !== ' ') return;
+        if (e.target.closest('#onboarding-dismiss-btn')) return;
+        e.preventDefault();
+        toggleOnboardingExpanded();
     });
     document.getElementById('onboarding-complete-dismiss-btn')?.addEventListener('click', () => {
         collapseAndDismissOnboarding();
@@ -5422,6 +5865,87 @@ async function initBusinessPanel() {
         return `${y}-${m}-${day}`;
     }
 
+    const activeFilterChipsEl = document.getElementById('receipt-active-chips');
+
+    function renderActiveFilterChips() {
+        if (!activeFilterChipsEl) return;
+        const t = bizT();
+        const chips = [];
+
+        if (receiptDatePreset && receiptDatePreset !== 'all') {
+            let dateLabel = '';
+            if (receiptDatePreset === 'today') dateLabel = t.filter_period_today || 'Today';
+            else if (receiptDatePreset === '7d') dateLabel = t.filter_period_7d || '7 days';
+            else if (receiptDatePreset === 'month') dateLabel = t.filter_period_month || 'This month';
+            else {
+                const from = receiptDateFrom || '…';
+                const to = receiptDateTo || '…';
+                dateLabel = `${from} — ${to}`;
+            }
+            chips.push({ key: 'date', label: `${t.filter_period_label || 'Period'}: ${dateLabel}` });
+        }
+
+        if (receiptPaymentFilter) {
+            const payLabel = formatPaymentMethodLabel(receiptPaymentFilter);
+            chips.push({ key: 'payment', label: `${t.payment_method_label || 'Payment'}: ${payLabel}` });
+        }
+
+        if (receiptPosFilter) {
+            const opt = filterPosSelect?.querySelector(`option[value="${CSS.escape(receiptPosFilter)}"]`);
+            const posLabel = opt?.textContent?.trim() || receiptPosFilter;
+            chips.push({ key: 'pos', label: `${t.pos_select_label || 'Register'}: ${posLabel}` });
+        }
+
+        if (chips.length === 0) {
+            activeFilterChipsEl.classList.add('is-hidden');
+            activeFilterChipsEl.innerHTML = '';
+            return;
+        }
+
+        const clearLabel = t.filter_clear_btn || 'Clear';
+        activeFilterChipsEl.classList.remove('is-hidden');
+        activeFilterChipsEl.innerHTML = chips.map((c) => `
+            <span class="receipt-active-chip">
+                <span>${escapeHtml(c.label)}</span>
+                <button type="button" class="receipt-active-chip-rm" data-clear-filter="${escapeHtml(c.key)}" aria-label="${escapeHtml(clearLabel)}">&times;</button>
+            </span>
+        `).join('') + (chips.length > 1
+            ? `<button type="button" class="receipt-active-chips-clear" data-clear-filter="all">${escapeHtml(clearLabel)}</button>`
+            : '');
+    }
+
+    activeFilterChipsEl?.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-clear-filter]');
+        if (!btn) return;
+        const key = btn.dataset.clearFilter;
+        if (key === 'all') {
+            clearAdvancedFiltersState();
+        } else if (key === 'date') {
+            receiptDatePreset = 'all';
+            receiptDateFrom = '';
+            receiptDateTo = '';
+            if (filterDateFromInput) filterDateFromInput.value = '';
+            if (filterDateToInput) filterDateToInput.value = '';
+            syncDatePresetButtons(false);
+            updateAdvancedFiltersBadge();
+        } else if (key === 'payment') {
+            receiptPaymentFilter = '';
+            if (filterPaymentSelect) {
+                filterPaymentSelect.value = '';
+                filterPaymentSelect._cs?.refresh();
+            }
+            updateAdvancedFiltersBadge();
+        } else if (key === 'pos') {
+            receiptPosFilter = '';
+            if (filterPosSelect) {
+                filterPosSelect.value = '';
+                filterPosSelect._cs?.refresh();
+            }
+            updateAdvancedFiltersBadge();
+        }
+        loadReceiptsPage({ append: false, animateRows: true });
+    });
+
     function updateAdvancedFiltersBadge() {
         const count = getActiveAdvancedFilterCount();
         if (filtersBadgeEl) {
@@ -5430,6 +5954,7 @@ async function initBusinessPanel() {
         }
         clearAdvFiltersBtn?.classList.toggle('is-hidden', count === 0);
         toggleFiltersBtn?.classList.toggle('has-active', count > 0);
+        renderActiveFilterChips();
     }
 
     function syncDatePresetButtons(instant = false) {
@@ -6488,8 +7013,7 @@ async function initBusinessPanel() {
             meta.textContent = tpl.replace('{shown}', String(shown)).replace('{total}', String(total));
         }
         if (btn) {
-            btn.disabled = isLoadingMoreReceipts || receiptPageRefreshing
-                || renderedReceiptsQueryKey !== getReceiptsCacheKey(currentShop?.id);
+            btn.disabled = isLoadingMoreReceipts || !isRenderedReceiptsQueryCurrent();
             const span = btn.querySelector('span');
             if (span) {
                 span.textContent = isLoadingMoreReceipts
@@ -6598,7 +7122,9 @@ async function initBusinessPanel() {
         savedBusinessReceiptPage = null;
         currentReceiptsList = [];
         receiptsTotalMatched = 0;
+        receiptsQueryFailed = false;
         showSnapshotStatus(list.grid, null);
+        showStaleReceiptsNotice(list.grid, null);
         list.grid.innerHTML = renderReceiptSkeletonCards(3);
         syncInspectorAfterRender();
         updateExportMenuState();
@@ -6650,6 +7176,8 @@ async function initBusinessPanel() {
 
     function applyReceiptsListToDOM(rows, total, { append = false, animateRows = true, reconcile = false } = {}) {
         renderedReceiptsQueryKey = getReceiptsCacheKey(currentShop?.id);
+        receiptsQueryFailed = false;
+        showStaleReceiptsNotice(list.grid, null);
         receiptsTotalMatched = total;
         let appendRows = null;
         if (append) {
@@ -6702,9 +7230,43 @@ async function initBusinessPanel() {
         return { rows: [...rows.values()], total };
     }
 
+    function showStaleReceiptsNotice(gridEl, onRetry) {
+        if (!gridEl) return;
+        const id = gridEl.id + '-stale';
+        document.getElementById(id)?.remove();
+        if (!onRetry) {
+            gridEl.classList.remove('is-stale');
+            return;
+        }
+        gridEl.classList.add('is-stale');
+        const lang = bizLang();
+        const isEn = lang !== 'ru';
+        const t = bizT();
+        const notice = document.createElement('div');
+        notice.id = id;
+        notice.className = 'ledger-stale-notice';
+        notice.setAttribute('role', 'status');
+        notice.innerHTML = `<span class="ledger-stale-notice-text">
+                <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
+                <span>${escapeHtml(t.ledger_stale_query || (isEn ? "Couldn't update results for the current query — showing previous receipts." : 'Не удалось обновить список по текущему запросу — показаны предыдущие чеки.'))}</span>
+            </span>
+            <button type="button" class="btn btn-outline btn-sm biz-receipts-stale-retry-btn">
+                <i class="fa-solid fa-rotate-right" aria-hidden="true"></i>
+                <span>${escapeHtml(t.ledger_retry_search || (isEn ? 'Retry search' : 'Повторить поиск'))}</span>
+            </button>`;
+        const retryBtn = notice.querySelector('.biz-receipts-stale-retry-btn');
+        retryBtn?.addEventListener('click', () => {
+            retryBtn.disabled = true;
+            onRetry();
+        }, { once: true });
+        gridEl.before(notice);
+    }
+
     function renderReceiptsLoadError(gridEl, onRetry) {
         if (!gridEl) return;
         renderedReceiptsQueryKey = null;
+        receiptsQueryFailed = true;
+        showStaleReceiptsNotice(gridEl, null);
         gridEl.classList.remove('filter-fade-out');
         gridEl.style.display = '';
         gridEl.innerHTML = `<div class="empty-state error" style="grid-column:1 / -1;text-align:center;padding:2rem 1rem;display:flex;flex-direction:column;align-items:center;gap:0.75rem;">
@@ -6740,20 +7302,26 @@ async function initBusinessPanel() {
             isLoadingMoreReceipts = true;
             updateLoadMoreUI();
         } else {
+            receiptsQueryFailed = false;
+            showStaleReceiptsNotice(list.grid, null);
             const cached = getCachedReceiptsPage(currentShop.id);
             if (cached) {
                 cachedSig = buildReceiptsSignature(cached.rows, cached.total);
                 applyReceiptsListToDOM(cached.rows, cached.total, { append: false, animateRows });
-            } else if (showSkeleton && list.grid) {
-                skelTimer = setTimeout(() => {
-                    if (seq !== receiptsQuerySeq || !list.grid) return;
-                    skeletonShown = true;
-                    list.grid.classList.remove('filter-fade-out');
-                    list.grid.style.display = '';
-                    const filteredEmptyMsg = document.getElementById('no-filtered-receipts-msg');
-                    if (filteredEmptyMsg) filteredEmptyMsg.style.display = 'none';
-                    list.grid.innerHTML = renderReceiptSkeletonCards(5);
-                }, 110);
+            } else {
+                updateExportMenuState();
+                updateLoadMoreUI();
+                if (showSkeleton && list.grid) {
+                    skelTimer = setTimeout(() => {
+                        if (seq !== receiptsQuerySeq || !list.grid) return;
+                        skeletonShown = true;
+                        list.grid.classList.remove('filter-fade-out');
+                        list.grid.style.display = '';
+                        const filteredEmptyMsg = document.getElementById('no-filtered-receipts-msg');
+                        if (filteredEmptyMsg) filteredEmptyMsg.style.display = 'none';
+                        list.grid.innerHTML = renderReceiptSkeletonCards(5);
+                    }, 110);
+                }
             }
         }
 
@@ -6801,13 +7369,20 @@ async function initBusinessPanel() {
             logError('biz:loadReceiptsPage', err);
             if (cachedSig === null) {
                 window.showToast(window.t('toast_failed_to_load_receipts'), 'error');
-                if (!append && list.grid && (skeletonShown || !list.grid.querySelector('.receipt-ledger-item[data-receipt-id]'))) {
-                    currentReceiptsList = [];
-                    receiptsTotalMatched = 0;
-                    updateLoadMoreUI();
-                    renderReceiptsLoadError(list.grid, () => {
+                if (!append && list.grid) {
+                    receiptsQueryFailed = true;
+                    const retrySearch = () => {
                         loadReceiptsPage({ append: false, animateRows: true, showSkeleton: true });
-                    });
+                    };
+                    if (skeletonShown || !list.grid.querySelector('.receipt-ledger-item[data-receipt-id]')) {
+                        currentReceiptsList = [];
+                        receiptsTotalMatched = 0;
+                        renderReceiptsLoadError(list.grid, retrySearch);
+                    } else {
+                        showStaleReceiptsNotice(list.grid, retrySearch);
+                    }
+                    updateLoadMoreUI();
+                    updateExportMenuState();
                 }
             }
         } finally {
@@ -6872,6 +7447,8 @@ async function initBusinessPanel() {
             removeOfflineSnapshot(user.id, snapshotKey);
         }
         receiptPageRefreshing = true;
+        receiptsQueryFailed = false;
+        showStaleReceiptsNotice(listEl.grid, null);
         if (!listEl.grid.querySelector('.receipt-ledger-item[data-receipt-id]')) {
             listEl.grid.style.display = '';
             listEl.grid.innerHTML = renderReceiptSkeletonCards(3);
@@ -6882,6 +7459,7 @@ async function initBusinessPanel() {
         const filteredEmptyMsg = document.getElementById('no-filtered-receipts-msg');
         if (filteredEmptyMsg) filteredEmptyMsg.style.display = 'none';
         updateLoadMoreUI();
+        updateExportMenuState();
 
         serverAnalyticsByPeriod = {};
         historicalAnalytics.clear();
@@ -7079,6 +7657,7 @@ async function initBusinessPanel() {
         if (!currentShop) return;
         updateShopInfo(currentShop);
         renderTerminalsWidget();
+        renderPosSelect();
         renderCatalogWidget();
         catalogPanel.current?.translate();
         if (terminalsModal && !terminalsModal.classList.contains('is-hidden')) {
@@ -7087,6 +7666,7 @@ async function initBusinessPanel() {
 
         if (catalogPickerModal && !catalogPickerModal.classList.contains('is-hidden')) {
             renderCatalogPickerList();
+            if (pickerChangedItems.size > 0) renderPickerChangedItems();
         }
         const curLang = (window.getValuonLang ? window.getValuonLang() : 'en');
         const curCurrency = currentShop?.currency || 'EUR';
@@ -7100,6 +7680,11 @@ async function initBusinessPanel() {
             renderReceiptCards(list, currentReceiptsList, { animateRows: false });
         } else {
             updateExportMenuState();
+        }
+        if (receiptsQueryFailed && list.grid?.classList.contains('is-stale')) {
+            showStaleReceiptsNotice(list.grid, () => {
+                loadReceiptsPage({ append: false, animateRows: true, showSkeleton: true });
+            });
         }
         updateLoadMoreUI();
         syncDraftButton();
@@ -7146,15 +7731,27 @@ async function initBusinessPanel() {
         ++panelOpenRequest;
         listRequest?.abort();
         currentShop = null;
+        ++catalogLoadSeq;
+        currentShopProducts = [];
+        catalogLoadedOnce = false;
+        catalogLastLoadedAt = 0;
+        catalogLoadFailed = false;
+        currentTerminals = [];
+        terminalsLoadFailed = false;
+        allowIssueWithoutTerminal = false;
+        unavailableDraftTerminalId = null;
+        cashierTerminalsReady = null;
         currentReceiptsList = [];
         recentUnfilteredReceipts = [];
         savedBusinessReceiptPage = null;
+        receiptsQueryFailed = false;
         receiptsTotalMatched = 0;
         receiptsPageCache.clear();
         closeReceiptInspector();
         inspectorEls.body?.replaceChildren();
         inspectorEls.foot?.replaceChildren();
         showSnapshotStatus(list.grid, null);
+        showStaleReceiptsNotice(list.grid, null);
         list.grid.replaceChildren();
         updateExportMenuState();
         updateLoadMoreUI();

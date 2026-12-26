@@ -1,8 +1,8 @@
-import { requireAuth, getCurrentProfile } from './dashboard-auth.js?v=202612260103';
-import { escapeHtml, logError } from './security.js?v=202612260103';
-import { calculateDaysLeft, parseLocalDate } from './warranty-utils.js?v=202612260103';
-import { collapseAndRemove, haptic, pulseHighlight, ringNotificationBell } from './ui-effects.js?v=202612260103';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612260103';
+import { requireAuth, getCurrentProfile } from './dashboard-auth.js?v=202612260110';
+import { escapeHtml, logError } from './security.js?v=202612260110';
+import { calculateDaysLeft, parseLocalDate } from './warranty-utils.js?v=202612260110';
+import { collapseAndRemove, haptic, pulseHighlight, ringNotificationBell } from './ui-effects.js?v=202612260110';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612260110';
 
 function getNotifLang() {
     return (window.getValuonLang ? window.getValuonLang() : 'en');
@@ -590,8 +590,8 @@ function bindNotificationActions(container) {
         if (!id || !cachedClient) return;
         haptic(8);
         const nowIso = new Date().toISOString();
-        const prev = cachedNotifications;
-        const wasUnread = Boolean(cachedNotifications.find(n => n.id === id && !n.read_at));
+        const removedItem = cachedNotifications.find(n => n.id === id) || null;
+        const wasUnread = Boolean(removedItem && !removedItem.read_at);
         cachedNotifications = cachedNotifications.filter(n => n.id !== id);
         if (wasUnread && cachedTotalDbUnread !== null) {
             cachedTotalDbUnread = Math.max(0, cachedTotalDbUnread - 1);
@@ -611,9 +611,19 @@ function bindNotificationActions(container) {
             .eq('id', id);
         if (error) {
             logError('notif:dismiss', error);
-            cachedNotifications = prev;
+            if (removedItem && matchesNotifFilter(removedItem) && !cachedNotifications.some(n => n.id === id)) {
+                cachedNotifications = [removedItem, ...cachedNotifications].sort((a, b) => {
+                    const cmp = String(b.created_at || '').localeCompare(String(a.created_at || ''));
+                    return cmp !== 0 ? cmp : String(b.id || '').localeCompare(String(a.id || ''));
+                });
+            }
             if (wasUnread && cachedTotalDbUnread !== null) cachedTotalDbUnread++;
+            const nextLoadedUnread = cachedNotifications.filter(n => !n.read_at).length;
+            const nextDbUnread = cachedTotalDbUnread !== null ? Math.max(nextLoadedUnread, cachedTotalDbUnread) : nextLoadedUnread;
+            updateNotifBadge(nextDbUnread + (getActivePwaPromptMode() ? 1 : 0), nextDbUnread);
             renderNotificationsList(container);
+        } else {
+            broadcastNotifSync();
         }
     };
 
@@ -698,7 +708,7 @@ function bindNotificationActions(container) {
         const chip = e.target.closest('[data-notif-filter]');
         if (!chip) return;
         const nextFilter = chip.getAttribute('data-notif-filter') || 'all';
-        if (nextFilter === currentNotifFilter) return;
+        if (nextFilter === currentNotifFilter && !notifLoadFailed) return;
         notifCursor = null;
         currentNotifFilter = nextFilter;
         haptic(8);
@@ -757,8 +767,23 @@ function bindNotificationActions(container) {
             const opacity = Math.max(0.25, 1 + dx / 240);
             swipeCard.style.transform = `translateX(${dx}px)`;
             swipeCard.style.opacity = String(opacity);
+        } else {
+            swipeDx = 0;
+            swipeCard.style.transform = '';
+            swipeCard.style.opacity = '';
         }
     }, { passive: true });
+
+    const cancelSwipe = () => {
+        if (!swipeCard) return;
+        const card = swipeCard;
+        swipeCard = null;
+        swipeLocked = false;
+        swipeDx = 0;
+        card.classList.remove('is-swiping');
+        card.style.transform = '';
+        card.style.opacity = '';
+    };
 
     const finishSwipe = () => {
         if (!swipeCard) return;
@@ -782,7 +807,7 @@ function bindNotificationActions(container) {
     };
 
     container.addEventListener('touchend', finishSwipe, { passive: true });
-    container.addEventListener('touchcancel', finishSwipe, { passive: true });
+    container.addEventListener('touchcancel', cancelSwipe, { passive: true });
 
     container.addEventListener('keydown', (e) => {
         if (e.key !== 'Enter' && e.key !== ' ') return;
@@ -814,7 +839,7 @@ function bindNotificationActions(container) {
             haptic(10);
             markOneRead(id);
             try {
-                const { downloadICS } = await import('./calendar-export.js?v=202612260103');
+                const { downloadICS } = await import('./calendar-export.js?v=202612260110');
                 downloadICS({
                     name: row.payload.item_name || 'Item',
                     warranty_end_date: row.payload.warranty_end_date,
@@ -835,7 +860,7 @@ function bindNotificationActions(container) {
                 receiptsNav.click();
                 const loadMod = typeof window.__valuonLoadReceipts === 'function'
                     ? window.__valuonLoadReceipts()
-                    : import('./receipts.js?v=202612260103');
+                    : import('./receipts.js?v=202612260110');
                 loadMod
                     .then((m) => m.highlightReceiptCard(receiptId))
                     .catch((err) => logError('notif:openReceipt', err));
@@ -844,7 +869,7 @@ function bindNotificationActions(container) {
             }
         };
 
-        const navigateToItem = (itemId) => {
+        const navigateToItem = (itemId, { onSuccess } = {}) => {
             if (!itemId) return;
             haptic(8);
             const itemsNav = document.querySelector('[data-view="items"]');
@@ -852,6 +877,9 @@ function bindNotificationActions(container) {
                 itemsNav.click();
                 if (typeof window.__valuonHighlightItem === 'function') {
                     window.__valuonHighlightItem(itemId)
+                        .then((found) => {
+                            if (found) onSuccess?.();
+                        })
                         .catch((err) => logError('notif:openItem', err));
                 } else {
                     const mineTab = document.querySelector('[data-items-tab="mine"]');
@@ -860,10 +888,14 @@ function bindNotificationActions(container) {
                         const escaped = CSS.escape(String(itemId));
                         const itemCard = document.querySelector(`#items-grid-mine .mine-item-card[data-item-id="${escaped}"], #items-grid-verified .mine-item-card[data-item-id="${escaped}"]`)
                             || document.querySelector(`#items-grid-mine [data-id="${escaped}"]`)?.closest('.mine-item-card');
-                        if (itemCard) pulseHighlight(itemCard);
+                        if (itemCard) {
+                            pulseHighlight(itemCard);
+                            onSuccess?.();
+                        }
                     }, 120);
                 }
             } else {
+                onSuccess?.();
                 window.location.href = `dashboard.html?highlight_item=${encodeURIComponent(itemId)}`;
             }
         };
@@ -896,7 +928,7 @@ function bindNotificationActions(container) {
                 ? Notification.requestPermission()
                 : Promise.resolve('denied');
             if (btnEl) btnEl.disabled = true;
-            import('./push-helper.js?v=202612260103')
+            import('./push-helper.js?v=202612260110')
                 .then(({ subscribeWebPush }) => subscribeWebPush(cachedClient, cachedUserId, lang, { permissionPromise: permPromise }))
                 .then((res) => {
                     if (res?.ok) {
@@ -973,15 +1005,16 @@ function bindNotificationActions(container) {
             const entityId = card.getAttribute('data-entity-id') || '';
             const receiptId = card.getAttribute('data-receipt-id') || '';
 
+            const isItemNav = (entityType === 'item' || (entityType === 'receipt_item' && notifType.startsWith('warranty_'))) && entityId;
+            if (isItemNav) {
+                navigateToItem(entityId, { onSuccess: () => { if (id) markOneRead(id, card); } });
+                return;
+            }
+
             if (id) markOneRead(id);
 
             if (notifType === 'receipt_claimed') {
                 window.location.href = '/business';
-                return;
-            }
-
-            if ((entityType === 'item' || (entityType === 'receipt_item' && notifType.startsWith('warranty_'))) && entityId) {
-                navigateToItem(entityId);
                 return;
             }
 
@@ -1005,6 +1038,11 @@ function bindNotificationActions(container) {
 
         markAllBtn.disabled = true;
         const nowIso = new Date().toISOString();
+        const maxLoadedCreated = cachedNotifications.reduce(
+            (m, n) => (n.created_at && n.created_at > m ? n.created_at : m),
+            ''
+        );
+        const cutoffIso = maxLoadedCreated && maxLoadedCreated > nowIso ? maxLoadedCreated : nowIso;
         const previousCount = cachedTotalDbUnread;
         const prevReadMap = new Map(cachedNotifications.map(n => [n.id, n.read_at]));
         cachedNotifications.forEach(n => { if (!n.read_at) n.read_at = nowIso; });
@@ -1016,7 +1054,8 @@ function bindNotificationActions(container) {
                 .from('notifications')
                 .update({ read_at: nowIso })
                 .is('read_at', null)
-                .is('dismissed_at', null);
+                .is('dismissed_at', null)
+                .lte('created_at', cutoffIso);
             if (!cachedExpiryAlertsEnabled) updateQuery = updateQuery.not('type', 'like', 'warranty_%');
             if (cachedUserId) {
                 updateQuery = updateQuery.eq('user_id', cachedUserId);
@@ -1025,6 +1064,12 @@ function bindNotificationActions(container) {
             }
             const { error } = await updateQuery;
             if (error) throw error;
+            broadcastNotifSync();
+            if (cachedUserId) {
+                const counts = await computeActiveAlertsCount(cachedUserId, cachedClient);
+                cachedTotalDbUnread = counts.dbUnread;
+                updateNotifBadge(counts.total, counts.dbUnread);
+            }
             if (currentNotifFilter === 'unread') {
                 ++loadNotificationsSeq;
                 notifCursor = null;
@@ -1067,8 +1112,16 @@ export async function refreshNotifBadge() {
 }
 
 let loadNotificationsSeq = 0;
+let notifLoadFailed = false;
+const NOTIF_SYNC_STORAGE_KEY = 'valuon-notif-sync';
 
-async function loadNotifications(userId, client, cursor = null) {
+function broadcastNotifSync() {
+    try {
+        localStorage.setItem(NOTIF_SYNC_STORAGE_KEY, `${Date.now()}:${Math.random().toString(36).slice(2, 6)}`);
+    } catch (_) { /* ignore storage restrictions */ }
+}
+
+async function loadNotifications(userId, client, cursor = null, { silent = false } = {}) {
     const container = document.getElementById('notifications-container');
     if (!container) return;
 
@@ -1076,9 +1129,11 @@ async function loadNotifications(userId, client, cursor = null) {
     const seq = ++loadNotificationsSeq;
 
     const filter = currentNotifFilter;
-    if (!cursor) {
+    if (!cursor && !silent) {
         notifCursor = null;
         container.innerHTML = `<div class="loading-state"><i class="fa-solid fa-circle-notch fa-spin"></i> ${escapeHtml(getNotifT().notif_checking)}</div>`;
+    } else if (!cursor) {
+        notifCursor = null;
     }
     const expiryAlertsEnabled = cursor ? cachedExpiryAlertsEnabled : await getExpiryAlertsEnabled(userId, client);
     if (seq !== loadNotificationsSeq) return;
@@ -1106,10 +1161,29 @@ async function loadNotifications(userId, client, cursor = null) {
     if (page.error || unread.error) {
         logError('notif:load', page.error || unread.error);
         const message = window.t('ui_data_load_error');
-        if (cursor) window.showToast?.(message, 'error');
-        else container.innerHTML = `<div class="empty-state error">${escapeHtml(message)}</div>`;
+        if (cursor) {
+            window.showToast?.(message, 'error');
+        } else {
+            notifLoadFailed = true;
+            if (!silent) {
+                const retryLabel = window.t('ui_retry') || (getNotifLang() !== 'ru' ? 'Try again' : 'Повторить');
+                container.innerHTML = `<div class="empty-state error" style="display:flex;flex-direction:column;align-items:center;gap:0.75rem;">
+                    <p style="margin:0;">${escapeHtml(message)}</p>
+                    <button type="button" class="btn btn-outline btn-sm btn-retry-notifs">
+                        <i class="fa-solid fa-rotate-right" aria-hidden="true"></i>
+                        <span>${escapeHtml(retryLabel)}</span>
+                    </button>
+                </div>`;
+                const retryBtn = container.querySelector('.btn-retry-notifs');
+                retryBtn?.addEventListener('click', () => {
+                    retryBtn.disabled = true;
+                    loadNotifications(userId, client);
+                }, { once: true });
+            }
+        }
         return false;
     }
+    notifLoadFailed = false;
     const records = page.data.slice(0, NOTIF_PAGE_SIZE);
     notifCursor = page.data.length > NOTIF_PAGE_SIZE ? records[records.length - 1] : null;
     cachedExpiryAlertsEnabled = expiryAlertsEnabled;
@@ -1129,7 +1203,14 @@ let cachedUser = null;
 let cachedClient = null;
 
 async function ensureNotifLoaded() {
-    if (notifInitialized) return;
+    if (notifInitialized && cachedUserId && cachedClient) {
+        if (notifLoadFailed) {
+            await loadNotifications(cachedUserId, cachedClient);
+        } else {
+            await loadNotifications(cachedUserId, cachedClient, null, { silent: true });
+        }
+        return;
+    }
     if (notifLoadPromise) return notifLoadPromise;
     notifLoadPromise = (async () => {
         try {
@@ -1151,6 +1232,17 @@ async function ensureNotifLoaded() {
     })();
     return notifLoadPromise;
 }
+
+window.addEventListener('storage', (e) => {
+    if (e.key !== NOTIF_SYNC_STORAGE_KEY || !cachedUserId || !cachedClient) return;
+    if (notifInitialized) {
+        loadNotifications(cachedUserId, cachedClient, null, { silent: true }).catch(() => {});
+    } else {
+        computeActiveAlertsCount(cachedUserId, cachedClient)
+            .then((counts) => updateNotifBadge(counts.total, counts.dbUnread))
+            .catch(() => {});
+    }
+});
 
 document.querySelectorAll('[data-view="notifications"]').forEach(el => {
     el.addEventListener('click', ensureNotifLoaded);
@@ -1191,8 +1283,15 @@ function subscribeRealtimeNotifications(userId, client) {
                 haptic(12);
                 ringNotificationBell();
 
+                const isReceiptLifecycleEvent = row.type === 'receipt_refunded'
+                    || row.type === 'receipt_partially_refunded'
+                    || row.type === 'receipt_voided';
+
                 if (notifInitialized) {
-                    if (!cachedNotifications.some(n => n.id === row.id)) {
+                    if (isReceiptLifecycleEvent) {
+                        // A refund/void trigger may also dismiss warranty reminders in DB; reload actual state.
+                        await loadNotifications(userId, client);
+                    } else if (!cachedNotifications.some(n => n.id === row.id)) {
                         if (matchesNotifFilter(row)) cachedNotifications = [row, ...cachedNotifications];
                         if (!row.read_at && cachedTotalDbUnread !== null) {
                             cachedTotalDbUnread += 1;
@@ -1208,6 +1307,38 @@ function subscribeRealtimeNotifications(userId, client) {
                 // Live-sync verified items, warranty stats, and receipts on issue/refund/void
                 if (typeof row.type === 'string' && row.type.startsWith('receipt_')) {
                     window.dispatchEvent(new CustomEvent('valuon:receipts-updated', { detail: row }));
+                }
+            }
+        )
+        .on(
+            'postgres_changes',
+            {
+                event: 'UPDATE',
+                schema: 'public',
+                table: 'notifications',
+                filter: `user_id=eq.${userId}`,
+            },
+            async (payload) => {
+                const row = payload?.new;
+                if (!row) return;
+                if (notifInitialized) {
+                    if (row.dismissed_at) {
+                        cachedNotifications = cachedNotifications.filter(n => n.id !== row.id);
+                    } else {
+                        const idx = cachedNotifications.findIndex(n => n.id === row.id);
+                        if (idx >= 0) {
+                            if (matchesNotifFilter(row)) cachedNotifications[idx] = { ...cachedNotifications[idx], ...row };
+                            else cachedNotifications.splice(idx, 1);
+                        }
+                    }
+                    const counts = await computeActiveAlertsCount(userId, client);
+                    cachedTotalDbUnread = counts.dbUnread;
+                    updateNotifBadge(counts.total, counts.dbUnread);
+                    const container = document.getElementById('notifications-container');
+                    if (container) renderNotificationsList(container);
+                } else {
+                    const counts = await computeActiveAlertsCount(userId, client);
+                    updateNotifBadge(counts.total, counts.dbUnread);
                 }
             }
         )

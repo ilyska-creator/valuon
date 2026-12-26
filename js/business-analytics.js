@@ -1,5 +1,5 @@
-import { escapeHtml, logError } from './security.js?v=202612260103';
-import { haptic } from './ui-effects.js?v=202612260103';
+import { escapeHtml, logError } from './security.js?v=202612260110';
+import { haptic } from './ui-effects.js?v=202612260110';
 
 export function createPanel({
     panelState, getAnalyticsRefDate, activeAnalytics, getActiveAnalyticsReceipts, isReceiptClosed,
@@ -768,12 +768,39 @@ export function createPanel({
         };
     }
 
+    function renderKpiSparkline(svgEl, series) {
+        if (!svgEl) return;
+        const vals = Array.isArray(series) ? series.map((v) => Math.max(0, Number(v) || 0)) : [];
+        if (vals.length === 0) {
+            svgEl.innerHTML = '';
+            return;
+        }
+        const w = 96;
+        const h = 22;
+        const padY = 3;
+        const max = Math.max(...vals, 0);
+        if (max <= 0) {
+            svgEl.innerHTML = `<line x1="0" y1="${h - padY}" x2="${w}" y2="${h - padY}" stroke="currentColor" stroke-width="1.2" stroke-dasharray="2 3" opacity="0.45" vector-effect="non-scaling-stroke" />`;
+            return;
+        }
+        const n = vals.length;
+        const stepX = n > 1 ? w / (n - 1) : 0;
+        const pts = vals.map((v, i) => {
+            const x = n > 1 ? +(i * stepX).toFixed(2) : w / 2;
+            const y = +(h - padY - (v / max) * (h - padY * 2)).toFixed(2);
+            return [x, y];
+        });
+        const pointsAttr = pts.map(([x, y]) => `${x},${y}`).join(' ');
+        const [lastX, lastY] = pts[pts.length - 1];
+        svgEl.innerHTML = `<polyline fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke" points="${pointsAttr}" /><circle cx="${lastX}" cy="${lastY}" r="2.2" fill="currentColor" />`;
+    }
+
     function updateUnifiedKpiStrip(metrics, period, lang) {
         const currency = panelState.currentShop?.currency || 'EUR';
         const subText = getPeriodCompareLabel(period, lang);
         const fmt = (v) => window.formatCurrency(Number(v) || 0, currency, lang);
 
-        const setKpi = (key, formattedVal, change, invertGood = false) => {
+        const setKpi = (key, formattedVal, change, series, invertGood = false) => {
             const valEl = document.getElementById(`kpi-val-${key}`);
             const subEl = document.getElementById(`kpi-sub-${key}`);
             if (valEl) valEl.textContent = formattedVal;
@@ -793,12 +820,13 @@ export function createPanel({
                     badgeEl.classList.add(isGood ? 'up' : 'down');
                 }
             }
+            renderKpiSparkline(document.getElementById(`kpi-spark-${key}`), series);
         };
 
-        setKpi('revenue', fmt(metrics.revenue.total), metrics.revenue.change, false);
-        setKpi('count', String(Math.round(metrics.count.total)), metrics.count.change, false);
-        setKpi('avg', fmt(metrics.avg.total), metrics.avg.change, false);
-        setKpi('refunds', metrics.refunds.available ? fmt(metrics.refunds.total) : '—', metrics.refunds.change, true);
+        setKpi('revenue', fmt(metrics.revenue.total), metrics.revenue.change, metrics.revenue.data, false);
+        setKpi('count', String(Math.round(metrics.count.total)), metrics.count.change, metrics.count.data, false);
+        setKpi('avg', fmt(metrics.avg.total), metrics.avg.change, metrics.avg.data, false);
+        setKpi('refunds', metrics.refunds.available ? fmt(metrics.refunds.total) : '—', metrics.refunds.change, metrics.refunds.available ? metrics.refunds.data : [], true);
     }
 
     function renderUnifiedAnalyticsChart(period) {

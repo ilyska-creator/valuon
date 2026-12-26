@@ -184,5 +184,6 @@
   "crypto_passport_badge": "Ed25519 Verificado",
   "crypto_passport_title": "Pasaporte criptográfico",
   "crypto_passport_sub": "Cada campo de este recibo está sellado con la firma digital Ed25519 del comercio.",
-  "demo_warranty_terms": "Cubre defectos de fabricación y fallos de hardware durante la garantía. Presenta este recibo verificado de Valuon en tienda — sin recibo en papel."
+  "demo_warranty_terms": "Cubre defectos de fabricación y fallos de hardware durante la garantía. Presenta este recibo verificado de Valuon en tienda — sin recibo en papel.",
+  "pdf_lib_load_error": "No se pudo cargar el lector de PDF. Comprueba tu conexión e inténtalo de nuevo."
 }

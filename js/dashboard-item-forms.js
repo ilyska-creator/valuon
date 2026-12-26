@@ -1,7 +1,7 @@
-import { escapeHtml, logError, setButtonSuccess, clearButtonSuccess } from './security.js?v=202612260103';
-import { refreshNotifBadge } from './dashboard-notifications.js?v=202612260103';
-import { attachModalA11y } from './modal-a11y.js?v=202612260103';
-import { collapseAndRemove, haptic } from './ui-effects.js?v=202612260103';
+import { escapeHtml, logError, setButtonSuccess, clearButtonSuccess } from './security.js?v=202612260110';
+import { refreshNotifBadge } from './dashboard-notifications.js?v=202612260110';
+import { attachModalA11y } from './modal-a11y.js?v=202612260110';
+import { collapseAndRemove, haptic } from './ui-effects.js?v=202612260110';
 
 export function createPanel({
     currentClient, currentUserId, currentUserObj, state, findItemCard, loadItems, invalidateMineSnapshot, activateItemsTab,
@@ -164,8 +164,15 @@ export function createPanel({
         const warrantyMonthsVal = Math.trunc(Number(item.warranty_months) || 0);
         const initialUnit = warrantyDaysVal > 0 ? 'days' : 'months';
         const initialVal = warrantyDaysVal > 0 ? warrantyDaysVal : warrantyMonthsVal;
+        form.dataset.origWarrantyUnit = initialUnit;
+        form.dataset.origWarrantyVal = String(initialVal);
         setFormWarrantyUnit(form, initialUnit);
-        form.querySelector('[name="warranty_months"]').value = initialVal;
+        const editWarrantyInput = form.querySelector('[name="warranty_months"]');
+        if (editWarrantyInput) {
+            const baseMax = initialUnit === 'days' ? 3650 : 600;
+            if (initialVal > baseMax) editWarrantyInput.max = String(initialVal);
+            editWarrantyInput.value = initialVal;
+        }
         syncWarrantyChips(modal.querySelector('.warranty-presets'), initialVal, initialUnit);
         form.querySelector('[name="location"]').value = item.location || '';
 
@@ -346,7 +353,32 @@ export function createPanel({
                     return;
                 }
 
-                const editWarranty = readFormWarranty(form);
+                const curUnit = form.querySelector('[name="warranty_unit"]')?.value === 'days' ? 'days' : 'months';
+                const curRaw = String(form.querySelector('[name="warranty_months"]')?.value ?? '').trim();
+                const origUnit = form.dataset.origWarrantyUnit || 'months';
+                const origRaw = String(form.dataset.origWarrantyVal ?? '').trim();
+                let editWarranty;
+                if (curUnit === origUnit && curRaw === origRaw) {
+                    const origNum = Math.max(0, parseInt(origRaw, 10) || 0);
+                    editWarranty = origUnit === 'days'
+                        ? { warranty_months: 0, warranty_days: origNum }
+                        : { warranty_months: origNum, warranty_days: 0 };
+                } else {
+                    const parsedNum = curRaw ? parseInt(curRaw, 10) : 0;
+                    const maxAllowed = curUnit === 'days' ? 3650 : 600;
+                    if (!Number.isFinite(parsedNum) || parsedNum < 0 || parsedNum > maxAllowed) {
+                        showToast(
+                            t.msg_warranty_range_invalid || (lang === 'ru'
+                                ? 'Гарантия должна быть от 0 до 600 мес. или от 0 до 3650 дн.'
+                                : 'Warranty must be 0–600 months or 0–3650 days'),
+                            'warning'
+                        );
+                        form.querySelector('[name="warranty_months"]')?.focus();
+                        resetSubmitState();
+                        return;
+                    }
+                    editWarranty = readFormWarranty(form);
+                }
                 const { error } = await client.from('items').update({
                     name: trimmedName,
                     type: form.querySelector('[name="type"]').value,
@@ -421,6 +453,7 @@ export function createPanel({
                     .eq('user_id', userId);
                 if (error) throw error;
                 await invalidateMineSnapshot(userId);
+                state.removeMineItemLocally?.(deletedId);
 
                 haptic(10);
                 showToast(t.msg_item_deleted || 'Item deleted', 'success');

@@ -1,13 +1,13 @@
-import { readPages, readCursorPrefix } from './read-pages.js?v=202612260103';
-import { requireAuth, setupLogout, getCurrentProfile } from './dashboard-auth.js?v=202612260103';
-import { escapeHtml, logError, pluralRu, copyTextToClipboard } from './security.js?v=202612260103';
-import { attachModalA11y } from './modal-a11y.js?v=202612260103';
-import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612260103';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612260103';
-import { parseLocalDate } from './warranty-utils.js?v=202612260103';
-import { collapseAndRemove, haptic, morphCopyButton, pulseHighlight, openQrFullscreen, attachWindowFileDrop, attachSheetSwipeToDismiss, animateInspectorDrum, cancelInspectorDrum } from './ui-effects.js?v=202612260103';
-import { isTelegramMiniApp, downloadFileInMiniApp } from './telegram-miniapp.js?v=202612260103';
-import { saveOfflineSnapshot, loadOfflineSnapshot, showSnapshotStatus } from './offline-cache.js?v=202612260103';
+import { readPages, readCursorPrefix } from './read-pages.js?v=202612260110';
+import { requireAuth, setupLogout, getCurrentProfile } from './dashboard-auth.js?v=202612260110';
+import { escapeHtml, logError, pluralRu, copyTextToClipboard } from './security.js?v=202612260110';
+import { attachModalA11y } from './modal-a11y.js?v=202612260110';
+import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612260110';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612260110';
+import { parseLocalDate } from './warranty-utils.js?v=202612260110';
+import { collapseAndRemove, haptic, morphCopyButton, pulseHighlight, openQrFullscreen, attachWindowFileDrop, attachSheetSwipeToDismiss, animateInspectorDrum, cancelInspectorDrum } from './ui-effects.js?v=202612260110';
+import { isTelegramMiniApp, downloadFileInMiniApp } from './telegram-miniapp.js?v=202612260110';
+import { saveOfflineSnapshot, loadOfflineSnapshot, showSnapshotStatus } from './offline-cache.js?v=202612260110';
 
 let pendingDeleteId = null;
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
@@ -21,6 +21,7 @@ let userDefaultCurrency = 'EUR';
 let lastBusinessReceipts = [];
 let activeBuyerReceiptInspector = null;
 let refreshOpenReceipt = null;
+let openReceiptRefreshSeq = 0;
 let renderedInspectorLang = null;
 const buyerShopInfoCache = window.__valuonShopPublicInfoCache || (window.__valuonShopPublicInfoCache = new Map());
 let buyerReceiptInspectorBound = false;
@@ -306,38 +307,76 @@ export async function openBuyerReceiptQrModal(receipt) {
         }
     }
     const qrBoxEl = document.getElementById('buyer-qr-box');
-    if (imgEl) {
-        imgEl.classList.remove('is-ready');
-        imgEl.removeAttribute('src');
-    }
-    qrBoxEl?.classList.add('is-loading');
+    const setBuyerQrError = (onRetry) => {
+        if (!qrBoxEl) return;
+        qrBoxEl.querySelector('.qr-load-error')?.remove();
+        qrBoxEl.classList.toggle('has-qr-error', Boolean(onRetry));
+        if (!onRetry) return;
+        const lang = getLang();
+        const dt = window.dashboardTranslations?.[lang] || window.dashboardTranslations?.en || {};
+        const errEl = document.createElement('div');
+        errEl.className = 'qr-load-error';
+        errEl.setAttribute('role', 'alert');
+        errEl.innerHTML = `<i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
+            <p>${escapeHtml(dt.qr_load_error || (lang !== 'ru' ? "Couldn't load QR code" : 'Не удалось загрузить QR-код'))}</p>
+            <button type="button" class="btn btn-outline btn-sm qr-retry-btn">
+                <i class="fa-solid fa-rotate-right" aria-hidden="true"></i>
+                <span>${escapeHtml(window.t('ui_retry') || (lang !== 'ru' ? 'Try again' : 'Повторить'))}</span>
+            </button>`;
+        errEl.addEventListener('click', (e) => e.stopPropagation());
+        const retryBtn = errEl.querySelector('.qr-retry-btn');
+        retryBtn?.addEventListener('click', (e) => {
+            e.stopPropagation();
+            retryBtn.disabled = true;
+            onRetry();
+        }, { once: true });
+        qrBoxEl.appendChild(errEl);
+    };
 
     modal.classList.add('active');
     modal.setAttribute('aria-hidden', 'false');
     document.documentElement.classList.add('modal-open');
 
-    try {
-        const rg = await loadReceiptGenerator();
-        const qrPayload = verifyUrl || rg.buildQrPayload(receipt)?.data;
-        if (qrPayload && imgEl) {
+    const loadBuyerQr = async () => {
+        if (activeBuyerQrData !== qrData) return;
+        setBuyerQrError(null);
+        if (imgEl) {
+            imgEl.classList.remove('is-ready');
+            imgEl.removeAttribute('src');
+        }
+        qrBoxEl?.classList.add('is-loading');
+        try {
+            const rg = await loadReceiptGenerator();
+            if (activeBuyerQrData !== qrData) return;
+            const qrPayload = verifyUrl || rg.buildQrPayload(receipt)?.data;
+            if (!qrPayload || !imgEl) {
+                qrBoxEl?.classList.remove('is-loading');
+                setBuyerQrError(loadBuyerQr);
+                return;
+            }
             const renderQr = () => {
                 if (activeBuyerQrData !== qrData) return;
                 const url = rg.generateQRDataURL(qrPayload, 240);
+                qrBoxEl?.classList.remove('is-loading');
                 if (url) {
                     imgEl.src = url;
                     imgEl.classList.add('is-ready');
+                    setBuyerQrError(null);
+                } else {
+                    setBuyerQrError(loadBuyerQr);
                 }
-                qrBoxEl?.classList.remove('is-loading');
             };
             if (typeof qrcode !== 'undefined') renderQr();
             else await rg.ensureQrLibLoaded().then(renderQr);
-        } else if (activeBuyerQrData === qrData) {
-            qrBoxEl?.classList.remove('is-loading');
+        } catch (err) {
+            if (activeBuyerQrData === qrData) {
+                qrBoxEl?.classList.remove('is-loading');
+                setBuyerQrError(loadBuyerQr);
+            }
+            logError('receipts:renderBuyerQr', err);
         }
-    } catch (err) {
-        if (activeBuyerQrData === qrData) qrBoxEl?.classList.remove('is-loading');
-        logError('receipts:renderBuyerQr', err);
-    }
+    };
+    await loadBuyerQr();
 }
 
 export async function openBuyerReceiptQrById(receiptId) {
@@ -543,7 +582,7 @@ async function verifyReceiptMagicBytes(file) {
     }
 }
 
-const loadReceiptGenerator = () => import('./receipt-generator.js?v=202612260103');
+const loadReceiptGenerator = () => import('./receipt-generator.js?v=202612260110');
 
 function bindReceiptLibraryPreload(button, prepare) {
     const preload = () => loadReceiptGenerator().then(prepare).catch(() => {});
@@ -731,6 +770,30 @@ function clearBuyerReceiptLocation() {
 let openDirectReceipt = null;
 let highlightSequence = 0;
 
+async function fetchSingleReceipt(client, userId, email, receiptId, kind) {
+    if (!client || !userId || !receiptId) return { data: null, error: null };
+    if (kind === 'personal') {
+        const { data, error } = await client
+            .from('receipts')
+            .select('*, items!receipts_item_id_fkey(*), receipt_item_links(item_id,items(*))')
+            .eq('id', receiptId)
+            .eq('user_id', userId)
+            .maybeSingle();
+        return { data: data ? normalizePersonalReceipt(data) : null, error: error || null };
+    }
+    const phone = await fetchCurrentUserPhone(client, userId);
+    const filter = buildBuyerReceiptOrFilter({ userId, email, phone });
+    if (!filter) return { data: null, error: null };
+    const { data, error } = await client
+        .from('business_receipts')
+        .select('*, receipt_items(*)')
+        .eq('id', receiptId)
+        .or(filter)
+        .order('sort_order', { referencedTable: 'receipt_items', ascending: true })
+        .maybeSingle();
+    return { data: data || null, error: error || null };
+}
+
 async function focusAndHighlightReceiptCard(receiptId) {
     if (!receiptId || !currentClient || !openDirectReceipt) return false;
     const seq = ++highlightSequence;
@@ -744,18 +807,13 @@ async function focusAndHighlightReceiptCard(receiptId) {
             return true;
         }
         try {
-            const phone = await fetchCurrentUserPhone(currentClient, currentUserId);
-            const filter = buildBuyerReceiptOrFilter({ userId: currentUserId, email: currentUserEmail, phone });
             const [shop, own] = await Promise.all([
-                filter ? currentClient.from('business_receipts').select('*, receipt_items(*)')
-                    .eq('id', receiptId).or(filter)
-                    .order('sort_order', { referencedTable: 'receipt_items' }).maybeSingle() : {},
-                currentClient.from('receipts').select('*, items!receipts_item_id_fkey(*), receipt_item_links(item_id,items(*))')
-                    .eq('id', receiptId).eq('user_id', currentUserId).maybeSingle(),
+                fetchSingleReceipt(currentClient, currentUserId, currentUserEmail, receiptId, 'business'),
+                fetchSingleReceipt(currentClient, currentUserId, currentUserEmail, receiptId, 'personal'),
             ]);
             if (seq !== highlightSequence) return false;
             if (shop.data) openDirectReceipt(shop.data, 'business');
-            else if (own.data) openDirectReceipt(normalizePersonalReceipt(own.data), 'personal');
+            else if (own.data) openDirectReceipt(own.data, 'personal');
             else throw shop.error || own.error || new Error('Receipt unavailable');
             return true;
         } catch (error) {
@@ -853,6 +911,32 @@ function matchesBusinessReceiptSearch(r) {
 }
 
 function buildReceiptsSearchEmptyHTML(t) {
+    if (receiptSnapshot) {
+        const savedCount = currentReceiptsTab === 'business'
+            ? lastBusinessReceipts.length
+            : currentReceiptsTab === 'personal'
+                ? lastPersonalReceipts.length
+                : (lastBusinessReceipts.length + lastPersonalReceipts.length);
+        const title = t.search_snapshot_empty_title || 'Not found in saved receipts';
+        const desc = (t.search_snapshot_empty_desc || 'Searched only the {n} most recently saved receipts. Retry to search all receipts.')
+            .replace('{n}', String(savedCount));
+        const retryLabel = t.search_retry_all_btn || 'Retry search';
+        return `
+            <div class="empty-state" data-animate="zoom">
+                <div class="empty-icon"><i class="fa-solid fa-magnifying-glass"></i></div>
+                <h3>${escapeHtml(title)}</h3>
+                <p>${escapeHtml(desc)}</p>
+                <div style="display:flex;gap:0.5rem;flex-wrap:wrap;justify-content:center;">
+                    <button type="button" class="btn btn-primary empty-state-cta btn-retry-receipts-search">
+                        <i class="fa-solid fa-rotate-right" aria-hidden="true"></i>
+                        <span>${escapeHtml(retryLabel)}</span>
+                    </button>
+                    <button type="button" class="btn btn-outline empty-state-cta btn-reset-receipts-search">
+                        <span data-i18n="search_reset_btn">${escapeHtml(t.search_reset_btn || 'Reset search')}</span>
+                    </button>
+                </div>
+            </div>`;
+    }
     return `
         <div class="empty-state" data-animate="zoom">
             <div class="empty-icon"><i class="fa-solid fa-magnifying-glass"></i></div>
@@ -1328,6 +1412,7 @@ async function refreshReceiptQuery() {
         ++loadReceiptsSeq;
         receiptRequest?.abort();
         receiptQueryPending = false;
+        if (currentReceiptsSearch) receiptSnapshot = { ...receiptSnapshot, showNotice: true };
         renderSplitReceipts(lastBusinessReceipts, lastPersonalReceipts, currentClient, currentUserId);
         return;
     }
@@ -1693,11 +1778,14 @@ function buildAppleFeedHTML(t, lang, entries) {
         html = groups.map((g) => {
             const heading = formatMonthHeading(g.monthKey, lang);
             const allInMonth = monthAllEntries.get(g.monthKey) || g.items;
-            const totals = [
+            const useLocalTotals = Boolean(receiptSnapshot && currentReceiptsSearch);
+            const totals = useLocalTotals ? [] : [
                 ...(currentReceiptsTab !== 'business' ? personalPage?.months || [] : []),
                 ...(currentReceiptsTab !== 'personal' ? businessPage?.months || [] : []),
             ].filter(m => m.month === g.monthKey);
-            const others = allInMonth.filter(e => e.kind === 'business' ? !businessPage : !personalPage);
+            const others = useLocalTotals
+                ? allInMonth
+                : allInMonth.filter(e => e.kind === 'business' ? !businessPage : !personalPage);
             const monthCount = totals.reduce((n, m) => n + m.n, others.length);
             const monthTotal = formatMonthTotalSummary(others.concat(totals), lang);
             const isCollapsed = collapsedReceiptMonths.has(g.monthKey);
@@ -1837,6 +1925,12 @@ function renderSplitReceipts(businessReceipts, personalReceipts, client, userId,
     });
 
     restoreListeners(client, userId);
+    document.querySelectorAll('.btn-retry-receipts-search').forEach(btn => {
+        btn.addEventListener('click', () => {
+            btn.disabled = true;
+            void loadAllReceipts(currentUserEmail, currentUserId, currentClient, { silent: false });
+        }, { once: true });
+    });
     document.querySelectorAll('.btn-reset-receipts-search').forEach(btn => {
         btn.addEventListener('click', () => {
             const input = document.getElementById('receipts-search-input');
@@ -2813,15 +2907,25 @@ function restoreListeners(client, userId) {
                 ${items.map((it) => {
                     const qty = Math.max(1, parseInt(it.qty, 10) || 1);
                     const refQty = Math.max(0, parseInt(it.refunded_qty, 10) || 0);
-                    const fullRef = refQty >= qty;
+                    const remQty = Math.max(0, qty - refQty);
+                    const isItemVoided = lc === 'voided';
+                    const fullRef = !isItemVoided && (lc === 'refunded' || refQty >= qty);
+                    const partialRef = !isItemVoided && !fullRef && refQty > 0;
                     const lineGross = parseFloat(it.gross_total);
                     const wDays = Math.trunc(Number(it.warranty_days) || 0);
                     const wMonths = Math.trunc(Number(it.warranty_months) || 0);
-                    const wText = wDays > 0
-                        ? `${wDays} ${window.t('pass_label_d_warranty')}`
-                        : wMonths > 0
-                            ? `${wMonths} ${window.t('pass_label_mo_warranty')}`
-                            : (window.t('no_warranty'));
+                    let wText;
+                    if (isItemVoided) {
+                        wText = window.t('warranty_void_voided') || 'Warranty void (receipt voided)';
+                    } else if (fullRef) {
+                        wText = window.t('warranty_void_refund') || 'Warranty void (refunded)';
+                    } else {
+                        wText = wDays > 0
+                            ? `${wDays} ${window.t('pass_label_d_warranty')}`
+                            : wMonths > 0
+                                ? `${wMonths} ${window.t('pass_label_mo_warranty')}`
+                                : (window.t('no_warranty'));
+                    }
                     const sn = it.serial_number && String(it.serial_number).trim();
                     const snChip = sn
                         ? `<button type="button" class="pass-line-sn" data-copy-sn="${escapeHtml(sn)}">S/N: ${escapeHtml(sn)}</button>`
@@ -2829,10 +2933,23 @@ function restoreListeners(client, userId) {
                     const svcBadge = it.item_kind === 'service'
                         ? `<span class="service-kind-badge">${escapeHtml(window.t('pass_label_service'))}</span>`
                         : '';
+                    let refBadge = '';
+                    if (isItemVoided) {
+                        refBadge = `<span class="apple-tx-badge is-danger">${escapeHtml(window.t('lifecycle_voided'))}</span>`;
+                    } else if (fullRef) {
+                        refBadge = `<span class="apple-tx-badge is-danger">${escapeHtml(window.t('lifecycle_refunded'))}</span>`;
+                    } else if (partialRef) {
+                        const partTpl = window.t('item_refunded_partial_meta') || 'Returned {ref} of {qty} · {rem} left';
+                        const partTxt = partTpl
+                            .replace('{ref}', String(refQty))
+                            .replace('{qty}', String(qty))
+                            .replace('{rem}', String(remQty));
+                        refBadge = `<span class="apple-tx-badge is-warning">${escapeHtml(partTxt)}</span>`;
+                    }
                     return `
-                        <div class="sig-ios-row${fullRef ? ' is-refunded' : ''}">
+                        <div class="sig-ios-row${(fullRef || isItemVoided) ? ' is-refunded' : ''}">
                             <div class="sig-ios-l">
-                                <span class="sig-ios-title">${escapeHtml(it.item_name || '')}${qty > 1 ? ` × ${qty}` : ''} ${svcBadge}</span>
+                                <span class="sig-ios-title">${escapeHtml(it.item_name || '')}${qty > 1 ? ` × ${qty}` : ''} ${svcBadge} ${refBadge}</span>
                                 <span class="sig-ios-sub">${escapeHtml(wText)} ${snChip}</span>
                             </div>
                             <span class="sig-ios-r">${Number.isFinite(lineGross) ? escapeHtml(fmtCur(lineGross)) : '—'}</span>
@@ -3078,6 +3195,8 @@ function restoreListeners(client, userId) {
             return;
         }
         returningToBuyerReceipts = false;
+        const closedId = activeBuyerReceiptInspector?.id || null;
+        const steppedToOther = Boolean(activeBuyerReceiptInspector?.stepped);
         activeBuyerReceiptInspector = null;
         ++highlightSequence;
         if (historyAction !== 'pop') clearBuyerReceiptLocation();
@@ -3091,7 +3210,13 @@ function restoreListeners(client, userId) {
         syncBuyerReceiptRowHighlight();
         const scroll = buyerReceiptListScroll;
         buyerReceiptListScroll = null;
-        if (scroll && historyAction !== 'replace') {
+        if (steppedToOther && closedId) {
+            setTimeout(() => {
+                if (activeBuyerReceiptInspector) return;
+                const card = findReceiptCard(closedId, '#receipts-feed-root');
+                try { card?.scrollIntoView({ behavior: 'instant', block: 'center' }); } catch (_) { /* ignore */ }
+            }, 0);
+        } else if (scroll && historyAction !== 'replace') {
             // Wait for the browser to finish restoring the underlying history entry.
             setTimeout(() => {
                 if (!activeBuyerReceiptInspector) window.scrollTo({ ...scroll, behavior: 'instant' });
@@ -3120,11 +3245,19 @@ function restoreListeners(client, userId) {
             feedList = getUnifiedFilteredReceipts(tab);
             idx = feedList.findIndex(locate);
         }
-        const next = feedList[idx + delta];
+        const nextIdx = idx + delta;
+        const next = feedList[nextIdx];
         if (next) {
+            if (nextIdx >= visibleReceiptsFeedLimit) {
+                visibleReceiptsFeedLimit = Math.max(visibleReceiptsFeedLimit, nextIdx + 1);
+                if (tab === 'business') visibleBusinessReceiptsLimit = Math.max(visibleBusinessReceiptsLimit, nextIdx + 1);
+                if (tab === 'personal') visiblePersonalReceiptsLimit = Math.max(visiblePersonalReceiptsLimit, nextIdx + 1);
+                renderSplitReceipts(lastBusinessReceipts, lastPersonalReceipts, currentClient, currentUserId, { preservePosition: true });
+            }
             animateInspectorDrum(brEls.body, delta, () => {
                 if (active !== activeBuyerReceiptInspector || currentReceiptsTab !== tab) return;
                 openBuyerReceiptInspector(next.receipt, next.kind, { animateEntry: false });
+                if (activeBuyerReceiptInspector) activeBuyerReceiptInspector.stepped = true;
             });
         }
     }
@@ -3221,25 +3354,58 @@ function restoreListeners(client, userId) {
     refreshOpenReceipt = () => {
         const active = activeBuyerReceiptInspector;
         if (!active) return;
+        const applyFreshReceipt = (target, fresh, { keepDirect = false } = {}) => {
+            const sameContent = target.kind === 'personal'
+                ? JSON.stringify(stripReceiptFileLinks(fresh)) === JSON.stringify(stripReceiptFileLinks(target.receipt))
+                : JSON.stringify(fresh) === JSON.stringify(target.receipt);
+            if (sameContent && renderedInspectorLang === getLang()) {
+                if (!keepDirect) updateInspectorPosition(target.kind, target.id);
+            } else {
+                const scrollTop = brEls.body?.scrollTop || 0;
+                target.receipt = fresh;
+                if (target.kind === 'personal') renderPersonalReceiptInspectorContent(fresh);
+                else renderBuyerReceiptInspectorContent(fresh);
+                if (brEls.body) brEls.body.scrollTop = scrollTop;
+            }
+            target.direct = keepDirect;
+        };
+
         const list = active.kind === 'personal' ? lastPersonalReceipts : lastBusinessReceipts;
         const fresh = list.find(x => String(x.id) === active.id);
         if (!fresh) {
-            if (!active.direct && !receiptSnapshot) closeBuyerReceiptInspector({ historyAction: 'replace' });
+            if (!active.direct) {
+                if (!receiptSnapshot) closeBuyerReceiptInspector({ historyAction: 'replace' });
+                return;
+            }
+            if (receiptSnapshot || navigator.onLine === false || !currentClient || !currentUserId) return;
+            const seq = ++openReceiptRefreshSeq;
+            const targetId = active.id;
+            const targetKind = active.kind;
+            const reqClient = currentClient;
+            const reqUserId = currentUserId;
+            const reqEmail = currentUserEmail;
+            fetchSingleReceipt(reqClient, reqUserId, reqEmail, targetId, targetKind)
+                .then(({ data, error }) => {
+                    if (seq !== openReceiptRefreshSeq) return;
+                    const cur = activeBuyerReceiptInspector;
+                    if (!cur || !cur.direct || cur.id !== targetId || cur.kind !== targetKind) return;
+                    if (error) {
+                        logError('receipts:refreshDirect', error);
+                        return;
+                    }
+                    if (!data) {
+                        if (!receiptSnapshot) closeBuyerReceiptInspector({ historyAction: 'replace' });
+                        return;
+                    }
+                    applyFreshReceipt(cur, data, { keepDirect: true });
+                })
+                .catch((err) => {
+                    if (seq === openReceiptRefreshSeq) logError('receipts:refreshDirect', err);
+                });
             return;
         }
-        const sameContent = active.kind === 'personal'
-            ? JSON.stringify(stripReceiptFileLinks(fresh)) === JSON.stringify(stripReceiptFileLinks(active.receipt))
-            : JSON.stringify(fresh) === JSON.stringify(active.receipt);
-        if (sameContent && renderedInspectorLang === getLang()) {
-            updateInspectorPosition(active.kind, active.id);
-        } else {
-            const scrollTop = brEls.body?.scrollTop || 0;
-            active.receipt = fresh;
-            if (active.kind === 'personal') renderPersonalReceiptInspectorContent(fresh);
-            else renderBuyerReceiptInspectorContent(fresh);
-            if (brEls.body) brEls.body.scrollTop = scrollTop;
-        }
-        active.direct = false;
+        ++openReceiptRefreshSeq;
+        applyFreshReceipt(active, fresh, { keepDirect: false });
     };
     refreshOpenReceipt();
 
@@ -4184,7 +4350,7 @@ function createUploadModal(client, userId) {
         );
 
         try {
-            const ocrMod = await import('./receipt-ocr.js?v=202612260103');
+            const ocrMod = await import('./receipt-ocr.js?v=202612260110');
             ocrModRef = ocrMod;
             const { scanReceiptFile } = ocrMod;
             if (signal.aborted) return;
@@ -4869,7 +5035,7 @@ export async function ensureReceiptsLoaded() {
             logError('init:receipts', e);
             const feedEl = document.getElementById('receipts-feed-root');
             renderReceiptsLoadError(feedEl, () => {
-                ensureReceiptsInitialized();
+                ensureReceiptsLoaded();
             });
         });
     return receiptsInitPromise;
@@ -4898,6 +5064,7 @@ if (typeof window !== 'undefined') {
         ++attViewerRequest;
         receiptRequest?.abort();
         receiptQueryPending = false;
+        ++openReceiptRefreshSeq;
         currentClient = currentUserId = currentUserEmail = null;
         lastBusinessReceipts = [];
         lastPersonalReceipts = [];

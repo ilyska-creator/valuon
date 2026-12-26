@@ -7647,6 +7647,32 @@ mark.search-hit {
     color: #d97706;
 }
 
+.cfi-row-changes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-top: 4px;
+}
+
+.cfi-change-tag {
+    display: inline-block;
+    padding: 0.08rem 0.38rem;
+    border-radius: 4px;
+    font-size: 0.68rem;
+    font-weight: 600;
+    line-height: 1.3;
+}
+
+.cfi-change-tag.is-warn {
+    background: rgba(245, 158, 11, 0.16);
+    color: #d97706;
+}
+
+.cfi-change-tag.is-clear {
+    background: rgba(239, 68, 68, 0.14);
+    color: var(--danger, #dc2626);
+}
+
 .cfi-td-more {
     text-align: center;
     color: var(--text-muted);
@@ -13032,5 +13058,393 @@ mark.search-hit {
 
     #create-receipt-modal .item-category { grid-column: 1 / -1; grid-row: 4; }
     #create-receipt-modal .item-serial   { grid-column: 1 / -1; grid-row: 5; }
+}
+
+/* ============================================================
+   #07 KPI Sparklines (Stripe-style inline trend lines)
+   ============================================================ */
+.biz-kpi-spark {
+    display: block;
+    width: 100%;
+    height: 22px;
+    margin-top: 6px;
+    overflow: visible;
+    color: var(--text-muted);
+    opacity: 0.48;
+    transition: color 0.18s ease, opacity 0.18s ease;
+}
+
+.biz-kpi-tab:hover .biz-kpi-spark {
+    opacity: 0.78;
+}
+
+.biz-kpi-tab.is-active .biz-kpi-spark {
+    color: var(--metric-color, var(--text-main));
+    opacity: 1;
+}
+
+/* ============================================================
+   #10 Stripe Active Filter Chips Bar
+   ============================================================ */
+.receipt-active-chips {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin: 0 0 12px;
+}
+
+.receipt-active-chips.is-hidden {
+    display: none;
+}
+
+.receipt-active-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 28px;
+    padding: 0 8px 0 11px;
+    border-radius: 999px;
+    background: var(--text-main);
+    color: var(--card-bg);
+    font-size: 12px;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+}
+
+.receipt-active-chip-rm {
+    appearance: none;
+    border: none;
+    background: transparent;
+    color: inherit;
+    opacity: 0.72;
+    width: 18px;
+    height: 18px;
+    padding: 0;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    line-height: 1;
+    cursor: pointer;
+    transition: opacity 0.14s ease, background-color 0.14s ease;
+}
+
+.receipt-active-chip-rm:hover {
+    opacity: 1;
+    background: color-mix(in srgb, var(--card-bg) 18%, transparent);
+}
+
+.receipt-active-chips-clear {
+    appearance: none;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--text-muted);
+    height: 28px;
+    padding: 0 10px;
+    border-radius: 999px;
+    font-family: var(--font-main);
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: color 0.14s ease, border-color 0.14s ease;
+}
+
+.receipt-active-chips-clear:hover {
+    color: var(--text-main);
+    border-color: var(--border-strong, var(--border));
+}
+
+/* ============================================================
+   #11 Compact Apple Settings Store Setup Bar
+   ============================================================ */
+#shop-onboarding-card.onboarding-card {
+    padding: 12px 16px;
+    border-radius: var(--radius-xl, 16px);
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    box-shadow: none;
+}
+
+#shop-onboarding-card .onboarding-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 0;
+    cursor: pointer;
+    user-select: none;
+}
+
+#shop-onboarding-card .onboarding-header:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 4px;
+    border-radius: 10px;
+}
+
+#shop-onboarding-card .onboarding-icon {
+    width: 32px;
+    height: 32px;
+    border-radius: 9px;
+    background: var(--bg-subtle);
+    border: 1px solid var(--border);
+    color: var(--text-main);
+    font-size: 0.85rem;
+    box-shadow: none;
+    flex-shrink: 0;
+}
+
+#shop-onboarding-card .onboarding-title {
+    font-size: 0.9rem;
+    font-weight: 600;
+    margin: 0;
+}
+
+#shop-onboarding-card .onboarding-subtitle {
+    display: none;
+    font-size: 0.8rem;
+    margin: 2px 0 0;
+}
+
+#shop-onboarding-card.is-expanded .onboarding-subtitle {
+    display: block;
+}
+
+#shop-onboarding-card .onboarding-header-right {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-shrink: 0;
+}
+
+#shop-onboarding-card .onboarding-progress-track {
+    width: 96px;
+    height: 5px;
+    margin: 0;
+    border-radius: 999px;
+    background: var(--bg-subtle);
+    overflow: hidden;
+}
+
+#shop-onboarding-card .onboarding-progress-fill {
+    background: var(--text-main) !important;
+}
+
+#shop-onboarding-card .onboarding-progress-badge {
+    font-size: 12px;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    color: var(--text-muted);
+    background: transparent;
+    border: none;
+    padding: 0;
+}
+
+#shop-onboarding-card .onboarding-chevron {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    color: var(--text-muted);
+    font-size: 11px;
+    transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), color 0.15s ease;
+}
+
+#shop-onboarding-card.is-expanded .onboarding-chevron {
+    transform: rotate(180deg);
+    color: var(--text-main);
+}
+
+#shop-onboarding-card .onboarding-steps-collapse {
+    display: grid;
+    grid-template-rows: 0fr;
+    transition: grid-template-rows 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+#shop-onboarding-card.is-expanded .onboarding-steps-collapse {
+    grid-template-rows: 1fr;
+}
+
+#shop-onboarding-card .onboarding-steps-collapse-inner {
+    overflow: hidden;
+}
+
+#shop-onboarding-card .onboarding-steps {
+    margin-top: 14px;
+    padding-top: 14px;
+    border-top: 1px solid var(--border);
+}
+
+@media (max-width: 640px) {
+    #shop-onboarding-card .onboarding-progress-track {
+        width: 56px;
+    }
+}
+
+.pos-select-error {
+    margin-top: 8px;
+    padding: 10px 12px;
+    border: 1px solid rgba(239, 68, 68, 0.35);
+    border-radius: 10px;
+    background: rgba(239, 68, 68, 0.08);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    font-size: 0.82rem;
+    line-height: 1.35;
+}
+
+.pos-select-error.is-hidden {
+    display: none;
+}
+
+.pos-select-error-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.pos-select-error-text {
+    color: var(--danger, #dc2626);
+    font-weight: 500;
+}
+
+.pos-select-retry-btn {
+    padding: 4px 10px;
+    border-radius: 7px;
+    border: 1px solid rgba(239, 68, 68, 0.4);
+    background: transparent;
+    color: var(--danger, #dc2626);
+    font-size: 0.78rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s ease;
+}
+
+.pos-select-retry-btn:hover:not(:disabled) {
+    background: rgba(239, 68, 68, 0.12);
+}
+
+.pos-select-retry-btn:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+.pos-allow-without-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    cursor: pointer;
+    color: var(--text-main);
+    font-size: 0.8rem;
+    user-select: none;
+}
+
+.pos-allow-without-toggle input[type="checkbox"] {
+    width: 15px;
+    height: 15px;
+    margin: 0;
+    accent-color: var(--primary, #2563eb);
+    cursor: pointer;
+}
+
+.ledger-stale-notice {
+    margin: 0 0 12px;
+    padding: 10px 14px;
+    border-inline-start: 3px solid #d69721;
+    background: rgba(214, 151, 33, 0.12);
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    font-size: 0.88rem;
+    color: var(--text-main);
+}
+
+.ledger-stale-notice-text {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.ledger-stale-notice-text i {
+    color: #d69721;
+    flex-shrink: 0;
+}
+
+#business-receipts-grid.is-stale {
+    opacity: 0.55;
+    transition: opacity 0.18s ease;
+}
+
+.catalog-picker-changes {
+    margin: 0 0 12px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    border: 1px solid rgba(214, 151, 33, 0.45);
+    background: rgba(214, 151, 33, 0.12);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    font-size: 0.84rem;
+}
+
+.catalog-picker-changes.is-hidden {
+    display: none;
+}
+
+.catalog-picker-changes-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.catalog-picker-change-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.catalog-picker-change-name {
+    font-weight: 600;
+    color: var(--text-main);
+}
+
+.catalog-picker-change-price {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-variant-numeric: tabular-nums;
+}
+
+.catalog-picker-change-old {
+    text-decoration: line-through;
+    color: var(--text-muted);
+}
+
+.catalog-picker-change-new {
+    font-weight: 700;
+    color: var(--text-main);
+}
+
+.catalog-picker-change-removed {
+    font-weight: 600;
+    color: var(--danger, #dc2626);
+}
+
+.catalog-picker-changes-actions {
+    display: flex;
+    justify-content: flex-end;
 }
 

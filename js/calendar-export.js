@@ -1,5 +1,5 @@
-import { logError } from './security.js?v=202612260103';
-import { isTelegramMiniApp } from './telegram-miniapp.js?v=202612260103';
+import { logError } from './security.js?v=202612260110';
+import { isTelegramMiniApp } from './telegram-miniapp.js?v=202612260110';
 
 async function saveBlobFile(blob, filename, notify, lang) {
     if (isTelegramMiniApp()) {
@@ -157,7 +157,7 @@ function buildVEventLines(item, lang) {
     const store = String(item.store_name || item.shop_name || '').trim();
     const serial = String(item.serial_number || '').trim();
 
-    const summary = (SUMMARY_TEMPLATES[lang] || SUMMARY_TEMPLATES.en).replace('{name}', name);
+    const summary = (SUMMARY_TEMPLATES[lang] || SUMMARY_TEMPLATES.en).replace('{name}', () => name);
 
     const descParts = [];
     if (store) descParts.push(`${STORE_LABELS[lang] || STORE_LABELS.en}: ${store}`);
@@ -176,7 +176,16 @@ function buildVEventLines(item, lang) {
         (Date.UTC(endDate.getFullYear(), endDate.getMonth(), endDate.getDate()) -
          Date.UTC(today.getFullYear(), today.getMonth(), today.getDate())) / 86400000
     );
-    const alarmTrigger = daysUntilEnd >= 7 ? '-P7D' : 'PT9H';
+    let alarmTrigger;
+    if (daysUntilEnd >= 7) {
+        alarmTrigger = '-P7D';
+    } else if (daysUntilEnd > 0 || today.getHours() < 9) {
+        alarmTrigger = 'PT9H';
+    } else {
+        const nextHour = Math.min(23, today.getHours() + 1);
+        const nextMin = today.getHours() >= 23 ? Math.min(59, today.getMinutes() + 5) : 0;
+        alarmTrigger = nextMin > 0 ? `PT${nextHour}H${nextMin}M` : `PT${nextHour}H`;
+    }
 
     const lines = [
         'BEGIN:VEVENT',

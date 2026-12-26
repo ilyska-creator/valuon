@@ -7,7 +7,7 @@
     <meta name="robots" content="noindex, nofollow">
     <script defer src="https://telegram.org/js/telegram-web-app.js"></script>
     <script>(function(){var L=["en","et","de","fr","es","ru"];function n(v){var c=String(v||"").toLowerCase().split(/[-_]/)[0];return L.indexOf(c)!==-1?c:"";}function d(){try{var a=(navigator.languages&&navigator.languages.length)?navigator.languages:[navigator.language||""];for(var i=0;i<a.length;i++){var m=n(a[i]);if(m)return m;}}catch(_){}return"en";}function g(){try{var s=n(localStorage.getItem("valuon-lang"));if(s)return s;}catch(_){}return d();}window.getValuonLang=g;try{document.documentElement.lang=g();}catch(_){}})();</script>
-    <script defer src="js/i18n.js?v=202612260103" data-i18n-ns="business"></script>
+    <script defer src="js/i18n.js?v=202612260110" data-i18n-ns="business"></script>
     <title>Valuon — Business Panel</title>
     <meta name="description" content="Valuon — Seller dashboard for issuing cryptographically signed digital receipts.">
     <meta name="robots" content="noindex, nofollow">
@@ -18,16 +18,16 @@
     <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.111.0/+esm">
     <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800&family=Manrope:wght@400;500;600;700;800&display=swap">
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800&family=Manrope:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800&family=Manrope:wght@400;500;600;700;800&display=swap"></noscript>
-    <link rel="stylesheet" href="css/icons-subset.css?v=202612260103" media="print" onload="this.media='all'">
-    <noscript><link rel="stylesheet" href="css/icons-subset.css?v=202612260103"></noscript>
+    <link rel="stylesheet" href="css/icons-subset.css?v=202612260110" media="print" onload="this.media='all'">
+    <noscript><link rel="stylesheet" href="css/icons-subset.css?v=202612260110"></noscript>
     <link rel="icon" href="/favicon.ico?v=2" sizes="any">
     <link rel="icon" type="image/png" sizes="48x48" href="/assets/icons/favicon-48.png?v=2">
     <link rel="icon" type="image/png" sizes="192x192" href="/assets/icons/icon-192.png?v=2">
-    <link rel="stylesheet" href="css/style.css?v=202612260103">
-    <link rel="stylesheet" href="css/business.css?v=202612260103">
-    <link rel="stylesheet" href="css/toast.css?v=202612260103">
-    <link rel="stylesheet" href="css/custom-select.css?v=202612260103">
-    <link rel="stylesheet" href="css/custom-datepicker.css?v=202612260103">
+    <link rel="stylesheet" href="css/style.css?v=202612260110">
+    <link rel="stylesheet" href="css/business.css?v=202612260110">
+    <link rel="stylesheet" href="css/toast.css?v=202612260110">
+    <link rel="stylesheet" href="css/custom-select.css?v=202612260110">
+    <link rel="stylesheet" href="css/custom-datepicker.css?v=202612260110">
     <script>
         (function () {
             let savedTheme = null; try { savedTheme = localStorage.getItem('valuon-theme'); } catch (_) {}
@@ -43,7 +43,7 @@
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="apple-mobile-web-app-title" content="Valuon">
-    <script defer src="js/icons.js?v=202612260103"></script>
+    <script defer src="js/icons.js?v=202612260110"></script>
 </head>
 
 <body class="business-body">
@@ -322,18 +322,25 @@
             </div>
 
             <section id="shop-onboarding-card" class="onboarding-card mb-6 is-hidden" aria-labelledby="onboarding-title">
-                <div class="onboarding-header">
+                <div class="onboarding-header" id="onboarding-header-toggle" role="button" tabindex="0" aria-expanded="false" aria-controls="onboarding-steps-collapse">
                     <div class="onboarding-header-left">
                         <span class="onboarding-icon" aria-hidden="true">
-                            <i class="fa-solid fa-rocket"></i>
+                            <i class="fa-solid fa-list-check"></i>
                         </span>
-                        <div>
+                        <div class="onboarding-title-wrap">
                             <h2 id="onboarding-title" class="onboarding-title" data-i18n="onboarding_title">Quick Start</h2>
                             <p id="onboarding-subtitle" class="onboarding-subtitle" data-i18n="onboarding_subtitle">Complete 3 quick steps to try digital receipts end-to-end</p>
                         </div>
                     </div>
                     <div class="onboarding-header-right">
+                        <div class="onboarding-progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="3"
+                            aria-valuenow="0" id="onboarding-progressbar">
+                            <div class="onboarding-progress-fill" id="onboarding-progress-fill" style="width: 0%"></div>
+                        </div>
                         <span id="onboarding-progress-badge" class="onboarding-progress-badge" aria-live="polite">0 / 3</span>
+                        <span class="onboarding-chevron" aria-hidden="true">
+                            <i class="fa-solid fa-chevron-down"></i>
+                        </span>
                         <button type="button" id="onboarding-dismiss-btn" class="onboarding-dismiss-btn"
                             data-i18n-title="onboarding_dismiss_title" title="Hide checklist"
                             data-i18n-aria-label="onboarding_dismiss_title" aria-label="Hide checklist">
@@ -342,11 +349,8 @@
                     </div>
                 </div>
 
-                <div class="onboarding-progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="3"
-                    aria-valuenow="0" id="onboarding-progressbar">
-                    <div class="onboarding-progress-fill" id="onboarding-progress-fill" style="width: 0%"></div>
-                </div>
-
+                <div class="onboarding-steps-collapse" id="onboarding-steps-collapse">
+                <div class="onboarding-steps-collapse-inner">
                 <ol class="onboarding-steps" id="onboarding-steps-list">
                     <li class="onboarding-step" data-step="create" id="onboarding-step-create">
                         <div class="onboarding-step-head">
@@ -393,6 +397,8 @@
                         </button>
                     </li>
                 </ol>
+                </div>
+                </div>
 
                 <div class="onboarding-complete-bar is-hidden" id="onboarding-complete-bar" role="status" aria-live="polite">
                     <div class="onboarding-complete-text">
@@ -486,6 +492,7 @@
                                 <span class="chart-change-badge" id="kpi-delta-revenue">—</span>
                                 <span class="biz-kpi-tab-sub" id="kpi-sub-revenue"></span>
                             </span>
+                            <svg class="biz-kpi-spark" id="kpi-spark-revenue" viewBox="0 0 96 22" preserveAspectRatio="none" aria-hidden="true"></svg>
                         </button>
                         <button type="button" class="biz-kpi-tab" id="kpi-tab-count" data-metric="count" role="tab" aria-selected="false" style="--metric-color:#3b82f6;">
                             <span class="biz-kpi-tab-label"><span class="biz-kpi-dot"></span><span data-i18n="chart_sub_receipts">Sales</span></span>
@@ -494,6 +501,7 @@
                                 <span class="chart-change-badge" id="kpi-delta-count">—</span>
                                 <span class="biz-kpi-tab-sub" id="kpi-sub-count"></span>
                             </span>
+                            <svg class="biz-kpi-spark" id="kpi-spark-count" viewBox="0 0 96 22" preserveAspectRatio="none" aria-hidden="true"></svg>
                         </button>
                         <button type="button" class="biz-kpi-tab" id="kpi-tab-avg" data-metric="avg" role="tab" aria-selected="false" style="--metric-color:#8b5cf6;">
                             <span class="biz-kpi-tab-label"><span class="biz-kpi-dot"></span><span data-i18n="avg_receipt_label">Avg Receipt</span></span>
@@ -502,6 +510,7 @@
                                 <span class="chart-change-badge" id="kpi-delta-avg">—</span>
                                 <span class="biz-kpi-tab-sub" id="kpi-sub-avg"></span>
                             </span>
+                            <svg class="biz-kpi-spark" id="kpi-spark-avg" viewBox="0 0 96 22" preserveAspectRatio="none" aria-hidden="true"></svg>
                         </button>
                         <button type="button" class="biz-kpi-tab" id="kpi-tab-refunds" data-metric="refunds" role="tab" aria-selected="false" style="--metric-color:#f59e0b;">
                             <span class="biz-kpi-tab-label"><span class="biz-kpi-dot"></span><span data-i18n="ledger_summary_refunded">Refunded</span></span>
@@ -510,6 +519,7 @@
                                 <span class="chart-change-badge" id="kpi-delta-refunds">—</span>
                                 <span class="biz-kpi-tab-sub" id="kpi-sub-refunds"></span>
                             </span>
+                            <svg class="biz-kpi-spark" id="kpi-spark-refunds" viewBox="0 0 96 22" preserveAspectRatio="none" aria-hidden="true"></svg>
                         </button>
                     </div>
                     <div class="biz-unified-chart-box">
@@ -667,6 +677,7 @@
                         </div>
                     </div>
                 </div>
+                <div id="receipt-active-chips" class="receipt-active-chips is-hidden" aria-live="polite"></div>
                 <div id="receipt-search-meta" class="receipt-search-meta" style="display: none;" aria-live="polite">
                     <span id="receipt-search-counter" class="receipt-search-counter"></span>
                     <button type="button" id="receipt-search-reset-inline" class="receipt-search-reset-btn"
@@ -844,6 +855,19 @@
                                             <small class="field-hint" id="pos-select-hint" data-i18n="pos_select_empty"
                                                 style="display:none;">Add a register in the "Cash Registers"
                                                 section</small>
+                                            <div class="pos-select-error is-hidden" id="pos-select-error" role="alert">
+                                                <div class="pos-select-error-head">
+                                                    <span class="pos-select-error-text" id="pos-select-error-text"
+                                                        data-i18n="pos_load_failed">Failed to load cash registers</span>
+                                                    <button type="button" class="pos-select-retry-btn"
+                                                        id="pos-select-retry-btn" data-i18n="pos_load_retry">Retry</button>
+                                                </div>
+                                                <label class="pos-allow-without-toggle" for="pos-allow-without-checkbox">
+                                                    <input type="checkbox" id="pos-allow-without-checkbox">
+                                                    <span id="pos-allow-without-label"
+                                                        data-i18n="pos_allow_without_terminal">Issue without a cash register</span>
+                                                </label>
+                                            </div>
                                         </div>
                                         <div class="input-group">
                                             <label for="receipt-payment-method" data-i18n="payment_method_label">Payment Method</label>
@@ -1757,6 +1781,7 @@
                 </div>
 
                 <p id="catalog-picker-refresh-status" class="catalog-picker-refresh-status is-hidden" role="status"></p>
+                <div id="catalog-picker-changes" class="catalog-picker-changes is-hidden" role="alert"></div>
                 <div class="catalog-list catalog-picker-list" id="catalog-picker-list"></div>
 
                 <div id="picker-empty-msg" class="empty-state" style="display: none;">
@@ -2123,17 +2148,17 @@
 
     <div id="toast-container" class="toast-container"></div>
 
-    <script defer src="js/rotating-loader.js?v=202612260103"></script>
-    <script defer src="js/toast.js?v=202612260103"></script>
-    <script defer src="js/custom-select.js?v=202612260103"></script>
-    <script defer src="js/devices.js?v=202612260103"></script>
-    <script defer src="js/countries.js?v=202612260103"></script>
-    <script defer src="js/currencies.js?v=202612260103"></script>
-    <script defer src="js/custom-datepicker.js?v=202612260103"></script>
-    <script type="module" src="js/business-panel.js?v=202612260103"></script>
-    <script type="module" src="js/dashboard-notifications.js?v=202612260103"></script>
-    <script defer src="js/theme.js?v=202612260103"></script>
-    <script defer src="js/animations.js?v=202612260103"></script>
+    <script defer src="js/rotating-loader.js?v=202612260110"></script>
+    <script defer src="js/toast.js?v=202612260110"></script>
+    <script defer src="js/custom-select.js?v=202612260110"></script>
+    <script defer src="js/devices.js?v=202612260110"></script>
+    <script defer src="js/countries.js?v=202612260110"></script>
+    <script defer src="js/currencies.js?v=202612260110"></script>
+    <script defer src="js/custom-datepicker.js?v=202612260110"></script>
+    <script type="module" src="js/business-panel.js?v=202612260110"></script>
+    <script type="module" src="js/dashboard-notifications.js?v=202612260110"></script>
+    <script defer src="js/theme.js?v=202612260110"></script>
+    <script defer src="js/animations.js?v=202612260110"></script>
     <script>
         document.addEventListener('DOMContentLoaded', () => {
             const el = document.getElementById('business-loader');
@@ -2237,11 +2262,11 @@
         <div id="inspector-foot" class="biz-inspector-foot"></div>
     </aside>
 
-    <script defer src="js/cookie-banner.js?v=202612260103"></script>
+    <script defer src="js/cookie-banner.js?v=202612260110"></script>
     <script>  window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
     </script>
     <script defer src="/_vercel/insights/script.js"></script>
-    <script defer src="js/pwa.js?v=202612260103"></script>
+    <script defer src="js/pwa.js?v=202612260110"></script>
 </body>
 
 </html>

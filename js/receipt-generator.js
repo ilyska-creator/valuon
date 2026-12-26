@@ -1,6 +1,6 @@
-import { SUPABASE_URL } from './supabase-client.js?v=202612260103';
-import { logError } from './security.js?v=202612260103';
-import { buildReceiptCard, ensureReceiptFontsLoaded } from './receipt-template.js?v=202612260103';
+import { SUPABASE_URL } from './supabase-client.js?v=202612260110';
+import { logError } from './security.js?v=202612260110';
+import { buildReceiptCard, ensureReceiptFontsLoaded } from './receipt-template.js?v=202612260110';
 
 let pdfLibsPromise = null;
 let qrLibPromise = null;
@@ -11,7 +11,10 @@ function loadScriptOnce(src, checkFn) {
         const s = document.createElement('script');
         s.src = src;
         s.onload = resolve;
-        s.onerror = reject;
+        s.onerror = (err) => {
+            s.remove();
+            reject(err);
+        };
         document.head.appendChild(s);
     });
 }

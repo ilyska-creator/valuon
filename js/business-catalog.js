@@ -1,5 +1,5 @@
-import { escapeHtml, logError } from './security.js?v=202612260103';
-import { attachModalA11y } from './modal-a11y.js?v=202612260103';
+import { escapeHtml, logError } from './security.js?v=202612260110';
+import { attachModalA11y } from './modal-a11y.js?v=202612260110';
 
 export function createPanel({
     panelState, syncBodyModalLock, fmtMoney, renderItemCategoryOptions, isPricesInclVat, bizLang, bizT,
@@ -133,8 +133,54 @@ export function createPanel({
         setProductFormKind(btn.dataset.kind, { animate: true });
     });
 
+    function showCatalogStaleBanner(onRetry) {
+        if (!catalogListEl) return;
+        const id = 'catalog-list-stale-notice';
+        document.getElementById(id)?.remove();
+        if (!onRetry) return;
+        const t = bizT();
+        const lang = bizLang();
+        const isEn = lang !== 'ru';
+        const when = panelState.catalogLastLoadedAt
+            ? new Date(panelState.catalogLastLoadedAt).toLocaleTimeString(lang, { hour: '2-digit', minute: '2-digit' })
+            : '—';
+        const msg = (t.catalog_stale_notice || (isEn
+            ? "Couldn't refresh catalog. Showing data from {time}."
+            : 'Не удалось обновить каталог. Показаны данные от {time}.')).replace('{time}', when);
+        const retryTxt = window.t('ui_retry') || (isEn ? 'Try again' : 'Повторить');
+        const notice = document.createElement('div');
+        notice.id = id;
+        notice.className = 'ledger-stale-notice';
+        notice.setAttribute('role', 'status');
+        notice.innerHTML = `<span class="ledger-stale-notice-text">
+                <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
+                <span>${escapeHtml(msg)}</span>
+            </span>
+            <button type="button" class="btn btn-outline btn-sm biz-catalog-retry-btn">
+                <i class="fa-solid fa-rotate-right" aria-hidden="true"></i>
+                <span>${escapeHtml(retryTxt)}</span>
+            </button>`;
+        const btn = notice.querySelector('.biz-catalog-retry-btn');
+        btn?.addEventListener('click', () => {
+            btn.disabled = true;
+            onRetry();
+        }, { once: true });
+        catalogListEl.before(notice);
+    }
+
+    function retryLoadCatalog() {
+        const shopId = panelState.currentShop?.id;
+        if (!shopId || typeof loadShopProducts !== 'function') return;
+        loadShopProducts(shopId).then(() => {
+            if (panelState.currentShop?.id === shopId && catalogModal && !catalogModal.classList.contains('is-hidden')) {
+                renderCatalogList({ animate: false });
+            }
+        }).catch(() => {});
+    }
+
     function renderCatalogList({ animate = false } = {}) {
         if (!catalogListEl) return;
+        showCatalogStaleBanner(null);
         const hasServices = panelState.currentShopProducts.some((p) => p.item_kind === 'service');
         if (!hasServices) catalogKindFilter = 'all';
         renderKindSegmentedControl(catalogKindChipsEl, catalogKindFilter, panelState.currentShopProducts, (next) => {
@@ -153,11 +199,35 @@ export function createPanel({
 
         const hasPastItems = getPastReceiptProducts().length > 0;
         if (importCatalogBtn) {
-            importCatalogBtn.classList.toggle('is-hidden', panelState.currentShopProducts.length > 0 || !hasPastItems);
+            importCatalogBtn.classList.toggle('is-hidden', panelState.currentShopProducts.length > 0 || !hasPastItems || panelState.catalogLoadFailed);
         }
         const openImportFooterBtn = document.getElementById('open-import-catalog-btn');
         if (openImportFooterBtn) {
             openImportFooterBtn.classList.toggle('is-hidden', panelState.currentShopProducts.length === 0 || !hasPastItems);
+        }
+
+        if (panelState.catalogLoadFailed && !panelState.catalogLoadedOnce && panelState.currentShopProducts.length === 0) {
+            const t = bizT();
+            const isEn = bizLang() !== 'ru';
+            if (catalogEmptyEl) catalogEmptyEl.style.display = 'none';
+            catalogListEl.style.display = '';
+            catalogListEl.innerHTML = `<div class="empty-state error" style="text-align:center;padding:2rem 1rem;display:flex;flex-direction:column;align-items:center;gap:0.75rem;">
+                <p style="margin:0;color:var(--text-muted);">${escapeHtml(t.catalog_load_error || (isEn ? 'Failed to load catalog' : 'Не удалось загрузить каталог'))}</p>
+                <button type="button" class="btn btn-outline btn-sm biz-catalog-retry-btn">
+                    <i class="fa-solid fa-rotate-right" aria-hidden="true"></i>
+                    <span>${escapeHtml(window.t('ui_retry') || (isEn ? 'Try again' : 'Повторить'))}</span>
+                </button>
+            </div>`;
+            const retryBtn = catalogListEl.querySelector('.biz-catalog-retry-btn');
+            retryBtn?.addEventListener('click', () => {
+                retryBtn.disabled = true;
+                retryLoadCatalog();
+            }, { once: true });
+            return;
+        }
+
+        if (panelState.catalogLoadFailed && panelState.catalogLoadedOnce) {
+            showCatalogStaleBanner(retryLoadCatalog);
         }
 
         const filtered = filterProducts(kindScoped, catalogSearchQuery, catalogCategoryFilter);
@@ -225,8 +295,8 @@ export function createPanel({
         document.documentElement.classList.add('modal-open');
         if (typeof loadShopProducts === 'function') {
             const shopId = panelState.currentShop.id;
-            loadShopProducts(shopId).then((ok) => {
-                if (ok && panelState.currentShop?.id === shopId && !catalogModal.classList.contains('is-hidden')) {
+            loadShopProducts(shopId).then(() => {
+                if (panelState.currentShop?.id === shopId && !catalogModal.classList.contains('is-hidden')) {
                     renderCatalogList({ animate: false });
                 }
             }).catch(() => {});
@@ -676,6 +746,7 @@ export function createPanel({
                 item_kind: p.item_kind === 'service' ? 'service' : 'product',
                 sku: '',
                 price: p.price,
+                price_incl_vat: Boolean(p.price_incl_vat),
                 vat_rate: p.vat_rate,
                 warranty_months: p.warranty_months,
                 warranty_days: p.warranty_days || 0,
@@ -705,7 +776,7 @@ export function createPanel({
     document.getElementById('open-file-import-catalog-btn')?.addEventListener('click', async () => {
         if (!panelState.currentShop || !panelState.currentClient) return;
         try {
-            const { openCatalogFileImportModal } = await import('./catalog-import.js?v=202612260103');
+            const { openCatalogFileImportModal } = await import('./catalog-import.js?v=202612260110');
             openCatalogFileImportModal({
                 getShop: () => panelState.currentShop,
                 getClient: () => panelState.currentClient,

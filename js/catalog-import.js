@@ -1,7 +1,7 @@
 // Lazy-loaded CSV / Excel product catalog importer for Business Panel
 
-import { escapeHtml } from './security.js?v=202612260103';
-import { attachModalA11y } from './modal-a11y.js?v=202612260103';
+import { escapeHtml } from './security.js?v=202612260110';
+import { attachModalA11y } from './modal-a11y.js?v=202612260110';
 
 const MAX_FILE_BYTES = 5 * 1024 * 1024; // 5 MB
 const MAX_ROWS = 2000;
@@ -247,14 +247,18 @@ function parseRowsToCatalogEntries(rawRows, existingProducts, lang, defaultPrice
 
     const categoryLookup = buildCategoryLookup();
 
-    // Index existing products by SKU (preferred) and lowercase Name
+    // Index existing products by SKU (preferred) and lowercase Name (preserving all same-name entries)
     const existingBySku = new Map();
     const existingByName = new Map();
     (existingProducts || []).forEach((p) => {
         const skuKey = String(p.sku || '').trim().toLowerCase();
         const nameKey = String(p.name || '').trim().toLowerCase();
         if (skuKey) existingBySku.set(skuKey, p);
-        if (nameKey) existingByName.set(nameKey, p);
+        if (nameKey) {
+            const list = existingByName.get(nameKey);
+            if (list) list.push(p);
+            else existingByName.set(nameKey, [p]);
+        }
     });
 
     const seenInFileSku = new Set();
@@ -277,11 +281,19 @@ function parseRowsToCatalogEntries(rawRows, existingProducts, lang, defaultPrice
             return;
         }
 
-        const sku = String(getCell('sku') ?? '').trim().slice(0, 64);
+        const hasSkuCol = colMap.sku !== undefined;
+        const hasPriceCol = colMap.price !== undefined;
+        const hasVatCol = colMap.vat_rate !== undefined;
+        const hasWarCol = colMap.warranty_months !== undefined;
+        const hasCatCol = colMap.category !== undefined;
+        const hasKindCol = colMap.item_kind !== undefined;
+        const hasInclVatCol = colMap.price_incl_vat !== undefined;
 
-        const priceParsed = parseNumberCell(getCell('price'));
+        const sku = hasSkuCol ? String(getCell('sku') ?? '').trim().slice(0, 64) : '';
+
+        const priceParsed = hasPriceCol ? parseNumberCell(getCell('price')) : { empty: true, value: 0 };
         const priceVal = priceParsed.empty ? 0 : priceParsed.value;
-        if (!Number.isFinite(priceVal) || priceVal < 0 || priceVal > 999999999) {
+        if (hasPriceCol && (!Number.isFinite(priceVal) || priceVal < 0 || priceVal > 999999999)) {
             rowErrors.push({
                 row: rowNum,
                 reason: window.t('catalog_msg_price', { n: getCell('price') }),
@@ -289,12 +301,12 @@ function parseRowsToCatalogEntries(rawRows, existingProducts, lang, defaultPrice
             return;
         }
 
-        const vatParsed = parseNumberCell(getCell('vat_rate'));
+        const vatParsed = hasVatCol ? parseNumberCell(getCell('vat_rate')) : { empty: true, value: 0 };
         const fallbackVat = Number.isFinite(Number(defaultVatRate)) && Number(defaultVatRate) >= 0 && Number(defaultVatRate) <= 100
             ? Number(defaultVatRate)
             : 0;
         const vatVal = vatParsed.empty ? fallbackVat : vatParsed.value;
-        if (!Number.isFinite(vatVal) || vatVal < 0 || vatVal > 100) {
+        if (hasVatCol && (!Number.isFinite(vatVal) || vatVal < 0 || vatVal > 100)) {
             rowErrors.push({
                 row: rowNum,
                 reason: window.t('catalog_msg_vat', { n: getCell('vat_rate') }),
@@ -302,35 +314,38 @@ function parseRowsToCatalogEntries(rawRows, existingProducts, lang, defaultPrice
             return;
         }
 
-        const rawWarStr = String(getCell('warranty_months') ?? '').trim();
+        const rawWarStr = hasWarCol ? String(getCell('warranty_months') ?? '').trim() : '';
         const daysUnitRe = /\s*(?:d|day|days|д|дн|дней|дня|день|t|tag|tage|j|jour|jours|p|päev|päeva)\.?$/i;
         const isDaysCell = /(?:^|\d)\s*(?:d|day|days|д|дн|дней|дня|день|t|tag|tage|j|jour|jours|p|päev|päeva)\.?$/i.test(rawWarStr);
         const cleanWarStr = isDaysCell ? rawWarStr.replace(daysUnitRe, '').trim() : rawWarStr;
-        const warParsed = parseNumberCell(cleanWarStr);
+        const warParsed = hasWarCol ? parseNumberCell(cleanWarStr) : { empty: true, value: 0 };
         const warNum = warParsed.empty ? 0 : Math.round(warParsed.value);
         const warDays = isDaysCell ? warNum : 0;
         const warVal = isDaysCell ? 0 : warNum;
-        if (isDaysCell) {
-            if (!Number.isFinite(warDays) || warDays < 0 || warDays > 3650) {
+        if (hasWarCol) {
+            if (isDaysCell) {
+                if (!Number.isFinite(warDays) || warDays < 0 || warDays > 3650) {
+                    rowErrors.push({
+                        row: rowNum,
+                        reason: window.t('catalog_msg_days', { n: rawWarStr }),
+                    });
+                    return;
+                }
+            } else if (!Number.isFinite(warVal) || warVal < 0 || warVal > 600) {
                 rowErrors.push({
                     row: rowNum,
-                    reason: window.t('catalog_msg_days', { n: rawWarStr }),
+                    reason: window.t('catalog_msg_months', { n: rawWarStr }),
                 });
                 return;
             }
-        } else if (!Number.isFinite(warVal) || warVal < 0 || warVal > 600) {
-            rowErrors.push({
-                row: rowNum,
-                reason: window.t('catalog_msg_months', { n: rawWarStr }),
-            });
-            return;
         }
 
-        const rawCat = String(getCell('category') ?? '').trim().toLowerCase();
+        const rawCat = hasCatCol ? String(getCell('category') ?? '').trim().toLowerCase() : '';
         const category = rawCat ? (categoryLookup.get(rawCat) || '') : '';
 
-        const rawKind = String(getCell('item_kind') ?? '').trim().toLowerCase();
+        const rawKind = hasKindCol ? String(getCell('item_kind') ?? '').trim().toLowerCase() : '';
         const SERVICE_KIND_ALIASES = new Set(['service', 'srv', 'услуга', 'услуги', 'teenus', 'dienstleistung', 'dienst', 'prestation', 'servicio', 'servicios']);
+        const PRODUCT_KIND_ALIASES = new Set(['product', 'prod', 'item', 'goods', 'товар', 'товары', 'toode', 'produkt', 'artikel', 'produit', 'producto', 'productos']);
         const item_kind = (SERVICE_KIND_ALIASES.has(rawKind) || category.startsWith('svc_'))
             ? 'service'
             : 'product';
@@ -349,7 +364,7 @@ function parseRowsToCatalogEntries(rawRows, existingProducts, lang, defaultPrice
         if (skuKey) seenInFileSku.add(skuKey);
         seenInFileName.add(nameKey);
 
-        const price_incl_vat = colMap.price_incl_vat !== undefined
+        const price_incl_vat = hasInclVatCol
             ? parseBoolCell(getCell('price_incl_vat'), defaultPriceInclVat)
             : Boolean(defaultPriceInclVat);
 
@@ -368,15 +383,116 @@ function parseRowsToCatalogEntries(rawRows, existingProducts, lang, defaultPrice
 
         let existingMatch = skuKey ? existingBySku.get(skuKey) : null;
         if (!existingMatch) {
-            const byName = existingByName.get(nameKey);
-            const existingSkuKey = String(byName?.sku || '').trim().toLowerCase();
+            const byNameList = existingByName.get(nameKey) || [];
             // Do not overwrite an existing product that has a different non-empty SKU
-            if (byName && (!skuKey || !existingSkuKey || existingSkuKey === skuKey)) {
-                existingMatch = byName;
+            const candidates = byNameList.filter((p) => {
+                const existingSkuKey = String(p?.sku || '').trim().toLowerCase();
+                return !skuKey || !existingSkuKey || existingSkuKey === skuKey;
+            });
+            if (candidates.length > 1) {
+                const skus = candidates
+                    .map((p) => String(p?.sku || '').trim())
+                    .filter(Boolean);
+                rowErrors.push({
+                    row: rowNum,
+                    reason: skus.length > 0
+                        ? window.t('catalog_msg_ambiguous_name', { n: name, skus: skus.join(', ') })
+                        : window.t('catalog_msg_ambiguous_name_nosku', { n: name }),
+                });
+                return;
+            }
+            if (candidates.length === 1) {
+                existingMatch = candidates[0];
             }
         }
         if (existingMatch) {
-            duplicateItems.push({ ...item, existingId: existingMatch.id });
+            const existingKind = existingMatch.item_kind === 'service' ? 'service' : 'product';
+            const existingSku = String(existingMatch.sku || '').trim();
+            const existingPrice = Math.round((Number(existingMatch.price) || 0) * 100) / 100;
+            const existingInclVat = Boolean(existingMatch.price_incl_vat);
+            const existingVat = Math.round((Number(existingMatch.vat_rate) || 0) * 100) / 100;
+            const existingWarMonths = Number(existingMatch.warranty_months) || 0;
+            const existingWarDays = Number(existingMatch.warranty_days) || 0;
+            const existingCategory = String(existingMatch.category || '').trim();
+
+            const updatePatch = { name };
+            const clearedFields = [];
+
+            let mergedSku = existingSku;
+            if (hasSkuCol) {
+                mergedSku = sku;
+                updatePatch.sku = sku;
+                if (existingSku && !sku) clearedFields.push('sku');
+            }
+
+            let mergedPrice = existingPrice;
+            if (hasPriceCol) {
+                mergedPrice = Math.round(priceVal * 100) / 100;
+                updatePatch.price = mergedPrice;
+            }
+
+            let mergedInclVat = existingInclVat;
+            if (hasInclVatCol) {
+                mergedInclVat = parseBoolCell(getCell('price_incl_vat'), existingInclVat);
+                updatePatch.price_incl_vat = mergedInclVat;
+            }
+
+            let mergedVat = existingVat;
+            if (hasVatCol) {
+                mergedVat = vatParsed.empty ? 0 : Math.round(vatVal * 100) / 100;
+                updatePatch.vat_rate = mergedVat;
+                if (existingVat > 0 && mergedVat === 0 && vatParsed.empty) clearedFields.push('vat');
+            }
+
+            let mergedWarMonths = existingWarMonths;
+            let mergedWarDays = existingWarDays;
+            if (hasWarCol) {
+                mergedWarMonths = warVal;
+                mergedWarDays = warDays;
+                updatePatch.warranty_months = warVal;
+                updatePatch.warranty_days = warDays;
+                if ((existingWarMonths > 0 || existingWarDays > 0) && warVal === 0 && warDays === 0) {
+                    clearedFields.push('warranty');
+                }
+            }
+
+            let mergedCategory = existingCategory;
+            if (hasCatCol) {
+                mergedCategory = category;
+                updatePatch.category = category;
+                if (existingCategory && !category) clearedFields.push('category');
+            }
+
+            let mergedKind = existingKind;
+            if (hasKindCol && rawKind) {
+                if (SERVICE_KIND_ALIASES.has(rawKind)) mergedKind = 'service';
+                else if (PRODUCT_KIND_ALIASES.has(rawKind)) mergedKind = 'product';
+                updatePatch.item_kind = mergedKind;
+            } else if (hasCatCol && category.startsWith('svc_') && existingKind !== 'service') {
+                mergedKind = 'service';
+                updatePatch.item_kind = 'service';
+            }
+
+            const kindChange = mergedKind !== existingKind
+                ? { from: existingKind, to: mergedKind }
+                : null;
+
+            duplicateItems.push({
+                rowNum,
+                existingId: existingMatch.id,
+                name,
+                item_kind: mergedKind,
+                sku: mergedSku,
+                price: mergedPrice,
+                price_incl_vat: mergedInclVat,
+                vat_rate: mergedVat,
+                warranty_months: mergedWarMonths,
+                warranty_days: mergedWarDays,
+                category: mergedCategory,
+                updatePatch,
+                clearedFields,
+                kindChange,
+            });
         } else {
             newItems.push(item);
         }
@@ -460,11 +576,13 @@ function createController(modal) {
     let parsedState = null; // { newItems, duplicateItems, rowErrors }
     let duplicateMode = 'skip'; // 'skip' | 'update'
     let isImporting = false;
+    let fileReadSeq = 0;
 
     const getLang = () => (currentCtx?.getLang ? currentCtx.getLang() : (window.getValuonLang ? window.getValuonLang() : 'en'));
     const getT = () => (currentCtx?.getT ? currentCtx.getT() : (window.businessTranslations?.[getLang()] || {}));
 
     function resetState() {
+        ++fileReadSeq;
         parsedState = null;
         duplicateMode = 'skip';
         if (fileInput) fileInput.value = '';
@@ -548,6 +666,15 @@ function createController(modal) {
         if (previewWrap && previewBody) {
             if (previewRows.length > 0) {
                 const slice = previewRows.slice(0, 50);
+                const fieldLabelMap = {
+                    sku: window.t('catalog_field_sku') || 'SKU',
+                    category: window.t('catalog_field_category') || 'Category',
+                    warranty: window.t('catalog_field_warranty') || 'Warranty',
+                    vat: window.t('catalog_field_vat') || 'VAT',
+                };
+                const kindLabel = (k) => (k === 'service'
+                    ? (window.t('kind_service') || 'Service')
+                    : (window.t('kind_product') || 'Product'));
                 previewBody.innerHTML = slice.map((it) => {
                     const isUpd = Boolean(it.existingId);
                     const isSvc = it.item_kind === 'service';
@@ -557,8 +684,24 @@ function createController(modal) {
                     const svcBadge = isSvc
                         ? ` <span class="service-kind-badge">${escapeHtml(window.t('kind_service'))}</span>`
                         : '';
+                    const changeBadges = [];
+                    if (isUpd && it.kindChange) {
+                        const kindTxt = window.t('catalog_msg_kind_change', {
+                            from: kindLabel(it.kindChange.from),
+                            to: kindLabel(it.kindChange.to),
+                        });
+                        changeBadges.push(`<span class="cfi-change-tag is-warn">${escapeHtml(kindTxt)}</span>`);
+                    }
+                    if (isUpd && Array.isArray(it.clearedFields) && it.clearedFields.length > 0) {
+                        const fieldsStr = it.clearedFields.map((f) => fieldLabelMap[f] || f).join(', ');
+                        const clearedTxt = window.t('catalog_msg_cleared', { fields: fieldsStr });
+                        changeBadges.push(`<span class="cfi-change-tag is-clear">${escapeHtml(clearedTxt)}</span>`);
+                    }
+                    const changesHtml = changeBadges.length > 0
+                        ? `<div class="cfi-row-changes">${changeBadges.join('')}</div>`
+                        : '';
                     return `<tr>
-                        <td class="cfi-td-name">${badge}${escapeHtml(it.name)}${svcBadge}${it.sku ? `<span class="cfi-td-sku">${escapeHtml(it.sku)}</span>` : ''}</td>
+                        <td class="cfi-td-name">${badge}${escapeHtml(it.name)}${svcBadge}${it.sku ? `<span class="cfi-td-sku">${escapeHtml(it.sku)}</span>` : ''}${changesHtml}</td>
                         <td class="cfi-td-num">${escapeHtml(fmtMoney(it.price))}</td>
                         <td class="cfi-td-num">${it.vat_rate > 0 ? `${it.vat_rate}%` : '—'}</td>
                         <td class="cfi-td-num">${it.warranty_days > 0 ? `${it.warranty_days}${window.t('unit_d')}` : (it.warranty_months > 0 ? `${it.warranty_months}${window.t('unit_m')}` : '—')}</td>
@@ -593,6 +736,7 @@ function createController(modal) {
         if (!file) return;
         const lang = getLang();
         resetState();
+        const seq = ++fileReadSeq;
 
         if (file.size > MAX_FILE_BYTES) {
             showError(window.t('catalog_msg_size'));
@@ -613,6 +757,7 @@ function createController(modal) {
             let rawRows;
             if (ext === 'csv') {
                 const buf = await file.arrayBuffer();
+                if (seq !== fileReadSeq) return;
                 let text;
                 try {
                     text = new TextDecoder('utf-8', { fatal: true }).decode(buf);
@@ -623,7 +768,9 @@ function createController(modal) {
                 rawRows = parseCsvText(text);
             } else {
                 const XLSX = await ensureXlsxLoaded();
+                if (seq !== fileReadSeq) return;
                 const buf = await file.arrayBuffer();
+                if (seq !== fileReadSeq) return;
                 const wb = XLSX.read(buf, { type: 'array' });
                 const firstSheetName = wb.SheetNames[0];
                 if (!firstSheetName) {
@@ -635,10 +782,12 @@ function createController(modal) {
                     .filter((r) => Array.isArray(r) && r.some((c) => String(c ?? '').trim() !== ''));
             }
 
+            if (seq !== fileReadSeq) return;
             const existingProducts = currentCtx?.getProducts ? currentCtx.getProducts() : [];
             const defaultPriceInclVat = Boolean(currentCtx?.getDefaultPriceInclVat?.());
             const shopDefaultVat = Number(currentCtx?.getShop?.()?.default_vat_rate) || 0;
             const res = parseRowsToCatalogEntries(rawRows, existingProducts, lang, defaultPriceInclVat, shopDefaultVat);
+            if (seq !== fileReadSeq) return;
             if (res.error) {
                 showError(res.error);
                 return;
@@ -646,6 +795,7 @@ function createController(modal) {
             parsedState = res;
             renderParsedPreview();
         } catch (err) {
+            if (seq !== fileReadSeq) return;
             console.error('[catalog-import] parse error:', err);
             showError(window.t('catalog_msg_read'));
         }
@@ -654,6 +804,7 @@ function createController(modal) {
     function close() {
         if (modal.classList.contains('is-hidden') || modal.classList.contains('closing')) return;
         if (isImporting) return;
+        ++fileReadSeq;
         const catalogModal = document.getElementById('catalog-modal');
         catalogModal?.querySelector('.modal-content')?.classList.remove('is-stacked-behind');
         modal.classList.add('closing');
@@ -681,15 +832,68 @@ function createController(modal) {
         isImporting = true;
         syncConfirmButton();
 
-        const nowIso = new Date().toISOString();
+        const batchIso = parsedState.importBatchIso || (parsedState.importBatchIso = new Date().toISOString());
         const insertedRows = [];
         const updatedMap = new Map();
         let succeeded = false;
 
+        async function reconcileCommittedInserts(pendingItems) {
+            if (!pendingItems.length) return { alreadySaved: [], missing: [] };
+            const { data: committed, error: checkErr } = await client
+                .from('shop_products')
+                .select('*')
+                .eq('shop_id', shop.id)
+                .eq('updated_at', batchIso);
+            if (checkErr || !Array.isArray(committed) || committed.length === 0) {
+                return { alreadySaved: [], missing: pendingItems };
+            }
+            const bySku = new Map();
+            const byName = new Map();
+            for (const row of committed) {
+                const sk = String(row.sku || '').trim().toLowerCase();
+                const nk = String(row.name || '').trim().toLowerCase();
+                if (sk && !bySku.has(sk)) bySku.set(sk, row);
+                if (nk) {
+                    const list = byName.get(nk);
+                    if (list) list.push(row);
+                    else byName.set(nk, [row]);
+                }
+            }
+            const alreadySaved = [];
+            const missing = [];
+            const usedIds = new Set();
+            for (const it of pendingItems) {
+                const sk = String(it.sku || '').trim().toLowerCase();
+                const nk = String(it.name || '').trim().toLowerCase();
+                let match = sk ? bySku.get(sk) : null;
+                if (match && usedIds.has(match.id)) match = null;
+                if (!match && !sk) {
+                    const list = byName.get(nk) || [];
+                    match = list.find((r) => !usedIds.has(r.id)) || null;
+                }
+                if (match) {
+                    usedIds.add(match.id);
+                    alreadySaved.push(match);
+                } else {
+                    missing.push(it);
+                }
+            }
+            return { alreadySaved, missing };
+        }
+
+        let remainingInserts = toInsert.slice();
+
         try {
+            if (parsedState.importNeedsReconcile && remainingInserts.length > 0) {
+                const rec = await reconcileCommittedInserts(remainingInserts);
+                if (rec.alreadySaved.length > 0) insertedRows.push(...rec.alreadySaved);
+                remainingInserts = rec.missing;
+            }
+
             // 1. Insert new rows in batches of INSERT_BATCH_SIZE
-            for (let i = 0; i < toInsert.length; i += INSERT_BATCH_SIZE) {
-                const chunk = toInsert.slice(i, i + INSERT_BATCH_SIZE).map((it) => ({
+            for (let i = 0; i < remainingInserts.length; i += INSERT_BATCH_SIZE) {
+                const slice = remainingInserts.slice(i, i + INSERT_BATCH_SIZE);
+                const chunk = slice.map((it) => ({
                     shop_id: shop.id,
                     name: it.name,
                     item_kind: it.item_kind === 'service' ? 'service' : 'product',
@@ -700,7 +904,7 @@ function createController(modal) {
                     warranty_months: it.warranty_months,
                     warranty_days: it.warranty_days || 0,
                     category: it.category,
-                    updated_at: nowIso,
+                    updated_at: batchIso,
                 }));
                 const { data, error } = await client
                     .from('shop_products')
@@ -714,10 +918,10 @@ function createController(modal) {
             for (let i = 0; i < toUpdate.length; i += UPDATE_CONCURRENCY) {
                 const chunk = toUpdate.slice(i, i + UPDATE_CONCURRENCY);
                 const results = await Promise.all(
-                    chunk.map((it) =>
-                        client
-                            .from('shop_products')
-                            .update({
+                    chunk.map((it) => {
+                        const patch = it.updatePatch
+                            ? { ...it.updatePatch, updated_at: batchIso }
+                            : {
                                 name: it.name,
                                 item_kind: it.item_kind === 'service' ? 'service' : 'product',
                                 sku: it.sku,
@@ -727,13 +931,16 @@ function createController(modal) {
                                 warranty_months: it.warranty_months,
                                 warranty_days: it.warranty_days || 0,
                                 category: it.category,
-                                updated_at: nowIso,
-                            })
+                                updated_at: batchIso,
+                            };
+                        return client
+                            .from('shop_products')
+                            .update(patch)
                             .eq('id', it.existingId)
                             .eq('shop_id', shop.id)
                             .select()
-                            .single()
-                    )
+                            .single();
+                    })
                 );
                 for (const r of results) {
                     if (r.error) throw r.error;
@@ -749,25 +956,43 @@ function createController(modal) {
             succeeded = true;
         } catch (err) {
             console.error('[catalog-import] save error:', err);
-            const partialTotal = insertedRows.length + updatedMap.size;
-            if (partialTotal > 0) {
-                currentCtx.onImported?.({ insertedRows, updatedMap });
-                if (parsedState) {
-                    if (insertedRows.length > 0 && Array.isArray(parsedState.newItems)) {
-                        parsedState.newItems = parsedState.newItems.slice(insertedRows.length);
-                    }
-                    if (updatedMap.size > 0 && Array.isArray(parsedState.duplicateItems)) {
-                        parsedState.duplicateItems = parsedState.duplicateItems.filter((it) => !updatedMap.has(it.existingId));
-                    }
-                    renderParsedPreview();
-                }
+            if (parsedState) parsedState.importNeedsReconcile = true;
+
+            let unconfirmedInserts = toInsert.slice(insertedRows.length);
+            if (unconfirmedInserts.length > 0) {
+                try {
+                    const rec = await reconcileCommittedInserts(unconfirmedInserts);
+                    if (rec.alreadySaved.length > 0) insertedRows.push(...rec.alreadySaved);
+                    unconfirmedInserts = rec.missing;
+                } catch (_) { /* keep unconfirmedInserts for next retry */ }
             }
-            window.showToast?.(
-                partialTotal > 0
-                    ? (window.t('catalog_msg_partial', { n: partialTotal }))
-                    : (window.t('catalog_msg_failed')),
-                'error'
-            );
+
+            const remainingUpdates = toUpdate.filter((it) => !updatedMap.has(it.existingId));
+            const partialTotal = insertedRows.length + updatedMap.size;
+
+            if (unconfirmedInserts.length === 0 && remainingUpdates.length === 0) {
+                currentCtx.onImported?.({ insertedRows, updatedMap });
+                const msg = window.t('catalog_msg_done', { n: insertedRows.length, updated: updatedMap.size });
+                window.showToast?.(partialTotal > 0 ? msg : (window.t('catalog_msg_nothing')), 'success');
+                succeeded = true;
+            } else {
+                if (partialTotal > 0) {
+                    currentCtx.onImported?.({ insertedRows, updatedMap });
+                    if (parsedState) {
+                        parsedState.newItems = unconfirmedInserts;
+                        if (updatedMap.size > 0 && Array.isArray(parsedState.duplicateItems)) {
+                            parsedState.duplicateItems = parsedState.duplicateItems.filter((it) => !updatedMap.has(it.existingId));
+                        }
+                        renderParsedPreview();
+                    }
+                }
+                window.showToast?.(
+                    partialTotal > 0
+                        ? (window.t('catalog_msg_partial', { n: partialTotal }))
+                        : (window.t('catalog_msg_failed')),
+                    'error'
+                );
+            }
         } finally {
             isImporting = false;
             if (succeeded) {

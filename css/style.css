@@ -4183,27 +4183,47 @@ html.is-theme-transitioning::view-transition-new(root) {
 @keyframes valuonHighlightPulse {
     0% {
         box-shadow: 0 0 0 0 rgba(59, 130, 246, 0.72), 0 0 24px rgba(59, 130, 246, 0.32);
-        border-color: var(--primary, #3b82f6);
+        opacity: 1;
     }
 
     35% {
         box-shadow: 0 0 0 6px rgba(59, 130, 246, 0.28), 0 0 28px rgba(59, 130, 246, 0.28);
-        border-color: var(--primary, #3b82f6);
+        opacity: 1;
     }
 
     70% {
         box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.16);
-        border-color: var(--primary, #3b82f6);
+        opacity: 0.85;
     }
 
     100% {
         box-shadow: 0 0 0 0 rgba(59, 130, 246, 0);
+        opacity: 0;
     }
 }
 
 .is-highlighted {
+    position: relative;
     border-color: var(--primary, #3b82f6) !important;
-    animation: valuonHighlightPulse 2.2s cubic-bezier(0.22, 1, 0.36, 1) forwards !important;
+}
+
+.is-highlighted::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    border: 1.5px solid var(--primary, #3b82f6);
+    pointer-events: none;
+    z-index: 2;
+    animation: valuonHighlightPulse 2.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .is-highlighted::after {
+        animation: none;
+        box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.25);
+        opacity: 1;
+    }
 }
 
 @keyframes valuonBellRing {
@@ -5923,4 +5943,33 @@ main#main-content:focus {
         min-height: 44px;
         justify-content: center;
     }
+}
+
+.has-qr-error img,
+.has-qr-error .qr-expand-badge {
+    display: none !important;
+}
+
+.qr-load-error {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 12px;
+    text-align: center;
+    min-width: 150px;
+    min-height: 150px;
+    color: var(--text-muted, #64748b);
+    font-size: 0.82rem;
+    line-height: 1.35;
+}
+
+.qr-load-error i.fa-triangle-exclamation {
+    font-size: 1.25rem;
+    color: #d69721;
+}
+
+.qr-load-error p {
+    margin: 0;
 }
