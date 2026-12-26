@@ -1,5 +1,5 @@
-import { haptic, openQrFullscreen } from './ui-effects.js?v=202612270235';
-import { attachModalA11y } from './modal-a11y.js?v=202612270235';
+import { haptic, openQrFullscreen } from './ui-effects.js?v=202612270240';
+import { attachModalA11y } from './modal-a11y.js?v=202612270240';
 
 const t = (key, fallback = '') => {
     const val = window.t?.('vp_' + key);
@@ -393,7 +393,7 @@ export async function showBuyerPass(client) {
                         node('p', '…', 'buyer-qr-hint');
                         update();
                     }, 'verified');
-                    import('./receipt-generator.js?v=202612270235').then(async qr => {
+                    import('./receipt-generator.js?v=202612270240').then(async qr => {
                         await qr.ensureQrLibLoaded();
                         if (!image.isConnected) return;
                         image.src = qr.generateQRDataURL('valuon:u:' + data.token, 480);
@@ -459,7 +459,7 @@ export async function showBuyerPass(client) {
                         open.setAttribute('aria-busy', 'true');
                         body.querySelector('[role="alert"]')?.remove();
                         try {
-                            const receipts = await (window.__valuonLoadReceipts?.() ?? import('./receipts.js?v=202612270235'));
+                            const receipts = await (window.__valuonLoadReceipts?.() ?? import('./receipts.js?v=202612270240'));
                             if (!await receipts.openPassReceipt(data.receipt, signal)) throw new Error('Receipt unavailable');
                             dialog.close();
                         } catch {
@@ -629,7 +629,7 @@ export function reviewPass(client, payload, items, fmtMoney, payment, onIssue) {
         flipBtn.type = 'button';
         flipBtn.className = 'vp-vf-btn';
         flipBtn.setAttribute('aria-label', t('flip_camera', 'Switch camera'));
-        flipBtn.innerHTML = '<i class="fa-solid fa-camera-rotate" aria-hidden="true"></i>';
+        flipBtn.innerHTML = '<i class="fa-solid fa-arrows-rotate" aria-hidden="true"></i>';
         const stopCamBtn = document.createElement('button');
         stopCamBtn.type = 'button';
         stopCamBtn.className = 'vp-vf-btn';
