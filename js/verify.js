@@ -1,10 +1,10 @@
-import { supabase, SUPABASE_URL } from './supabase-client.js?v=202612261546';
-import { logError, copyTextToClipboard, executeTurnstileOnDemand, clearTurnstileOnDemand, preloadTurnstileScript } from './security.js?v=202612261546';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612261546';
-import { morphCopyButton, haptic, attachWindowFileDrop } from './ui-effects.js?v=202612261546';
-import { mountGoogleGsi } from './google-gsi.js?v=202612261546';
-import { attachModalA11y } from './modal-a11y.js?v=202612261546';
-import './telegram-miniapp.js?v=202612261546';
+import { supabase, SUPABASE_URL } from './supabase-client.js?v=202612261550';
+import { logError, copyTextToClipboard, executeTurnstileOnDemand, clearTurnstileOnDemand, preloadTurnstileScript } from './security.js?v=202612261550';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612261550';
+import { morphCopyButton, haptic, attachWindowFileDrop } from './ui-effects.js?v=202612261550';
+import { mountGoogleGsi } from './google-gsi.js?v=202612261550';
+import { attachModalA11y } from './modal-a11y.js?v=202612261550';
+import './telegram-miniapp.js?v=202612261550';
 
 const verifyTabsWrap = document.querySelector('.verify-tabs');
 const verifyTabIndicatorEl = document.getElementById('verify-tab-indicator');
@@ -338,7 +338,8 @@ function resetClaimState({ clearStorage = false } = {}) {
         try { sessionStorage.removeItem(VERIFY_SESSION_CLAIM_KEY); } catch (_) { /* ignore */ }
         clearPendingMagicEmail();
     } else {
-        showMagicEmailStep();
+        clearCorrectionState();
+        showVcmPanel(isUserSignedIn ? 'authed' : 'guestInput');
     }
     if (claimCardEl) {
         claimCardEl.style.display = 'none';

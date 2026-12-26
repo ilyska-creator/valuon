@@ -1,7 +1,7 @@
-import { escapeHtml, logError, pluralRu } from './security.js?v=202612261546';
-import { attachModalA11y } from './modal-a11y.js?v=202612261546';
-import { normalizePhone, getCustomerContactLines } from './phone-utils.js?v=202612261546';
-import { haptic, morphCopyButton, openQrFullscreen } from './ui-effects.js?v=202612261546';
+import { escapeHtml, logError, pluralRu } from './security.js?v=202612261550';
+import { attachModalA11y } from './modal-a11y.js?v=202612261550';
+import { normalizePhone, getCustomerContactLines } from './phone-utils.js?v=202612261550';
+import { haptic, morphCopyButton, openQrFullscreen } from './ui-effects.js?v=202612261550';
 
 export function createPanel({
     panelState, syncBodyModalLock, formatPaymentMethodLabel, client, forms, modal, itemsList, guardEl,
