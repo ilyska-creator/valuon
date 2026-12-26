@@ -1,13 +1,13 @@
-import { readPages, readCursorPrefix } from './read-pages.js?v=202612270115';
-import { requireAuth, setupLogout, getCurrentProfile } from './dashboard-auth.js?v=202612270115';
-import { escapeHtml, logError, pluralRu, copyTextToClipboard } from './security.js?v=202612270115';
-import { attachModalA11y } from './modal-a11y.js?v=202612270115';
-import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612270115';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612270115';
-import { parseLocalDate } from './warranty-utils.js?v=202612270115';
-import { collapseAndRemove, haptic, morphCopyButton, pulseHighlight, openQrFullscreen, attachWindowFileDrop, attachSheetSwipeToDismiss, animateInspectorDrum, cancelInspectorDrum } from './ui-effects.js?v=202612270115';
-import { isTelegramMiniApp, downloadFileInMiniApp } from './telegram-miniapp.js?v=202612270115';
-import { saveOfflineSnapshot, loadOfflineSnapshot, showSnapshotStatus } from './offline-cache.js?v=202612270115';
+import { readPages, readCursorPrefix } from './read-pages.js?v=202612270130';
+import { requireAuth, setupLogout, getCurrentProfile } from './dashboard-auth.js?v=202612270130';
+import { escapeHtml, logError, pluralRu, copyTextToClipboard } from './security.js?v=202612270130';
+import { attachModalA11y } from './modal-a11y.js?v=202612270130';
+import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612270130';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612270130';
+import { parseLocalDate } from './warranty-utils.js?v=202612270130';
+import { collapseAndRemove, haptic, morphCopyButton, pulseHighlight, openQrFullscreen, attachWindowFileDrop, attachSheetSwipeToDismiss, animateInspectorDrum, cancelInspectorDrum } from './ui-effects.js?v=202612270130';
+import { isTelegramMiniApp, downloadFileInMiniApp } from './telegram-miniapp.js?v=202612270130';
+import { saveOfflineSnapshot, loadOfflineSnapshot, showSnapshotStatus } from './offline-cache.js?v=202612270130';
 
 let pendingDeleteId = null;
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
@@ -582,7 +582,7 @@ async function verifyReceiptMagicBytes(file) {
     }
 }
 
-const loadReceiptGenerator = () => import('./receipt-generator.js?v=202612270115');
+const loadReceiptGenerator = () => import('./receipt-generator.js?v=202612270130');
 
 function bindReceiptLibraryPreload(button, prepare) {
     const preload = () => loadReceiptGenerator().then(prepare).catch(() => {});
@@ -792,6 +792,23 @@ async function fetchSingleReceipt(client, userId, email, receiptId, kind) {
         .order('sort_order', { referencedTable: 'receipt_items', ascending: true })
         .maybeSingle();
     return { data: data || null, error: error || null };
+}
+
+// A newly issued pass receipt may not be present in the paginated feed yet.
+export async function openPassReceipt(receiptId, signal) {
+    if (!receiptId || signal.aborted) return false;
+    if (!openDirectReceipt) await ensureReceiptsLoaded();
+    if (!openDirectReceipt || !currentClient || !currentUserId || signal.aborted) return false;
+    const userId = currentUserId;
+    let receipt = lastBusinessReceipts.find(row => String(row.id) === String(receiptId));
+    if (!receipt) {
+        const result = await fetchSingleReceipt(currentClient, userId, currentUserEmail, receiptId, 'business');
+        receipt = result.data;
+    }
+    if (!receipt || signal.aborted || currentUserId !== userId) return false;
+    document.querySelector('.sidebar-nav [data-view="receipts"]')?.click();
+    openDirectReceipt(receipt, 'business');
+    return document.getElementById('buyer-receipt-inspector-drawer')?.classList.contains('is-open');
 }
 
 async function focusAndHighlightReceiptCard(receiptId) {
@@ -4380,7 +4397,7 @@ function createUploadModal(client, userId) {
         );
 
         try {
-            const ocrMod = await import('./receipt-ocr.js?v=202612270115');
+            const ocrMod = await import('./receipt-ocr.js?v=202612270130');
             ocrModRef = ocrMod;
             const { scanReceiptFile } = ocrMod;
             if (signal.aborted) return;

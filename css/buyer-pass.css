@@ -73,6 +73,25 @@
 .vp-check { margin:16px }
 .vp-check~* { animation:vp-enter .28s .16s ease-out both }
 @keyframes vp-enter { from { opacity:0;transform:translateY(12px) scale(.93) } }
+.sidebar-pass {
+    display:flex;
+    align-items:center;
+    gap:12px;
+    margin:14px 0;
+    padding:14px;
+    border:1px solid var(--border);
+    border-radius:13px;
+    background:linear-gradient(145deg,color-mix(in srgb,var(--success) 10%,var(--card-bg)),var(--card-bg) 80%);
+    color:var(--text-main);
+    font:inherit;
+    font-size:0.92rem;
+    font-weight:600;
+    cursor:pointer;
+    transition:border-color .16s ease,transform .16s ease;
+}
+.sidebar-pass:hover { border-color:color-mix(in srgb,var(--success) 48%,var(--border)) }
+.sidebar-pass .fa-wallet { color:var(--success);font-size:16px;width:20px }
+.sidebar-pass .fa-qrcode { margin-left:auto;font-size:19px }
 .mobile-top-bar .vp-launch {
     margin-left:auto;
     position:relative;
@@ -90,7 +109,6 @@
     .mobile-top-bar .vp-launch { padding:0 8px;gap:5px }
 }
 @media(max-width:900px) {
-    .content-header-actions .vp-launch { display:none }
     .contact-mode-switch .contact-mode-btn { padding:5px 7px }
     .contact-mode-switch .contact-mode-btn i { display:none }
 }
@@ -101,3 +119,26 @@
 .vp-lines { display:grid;gap:10px;width:100%;max-height:30dvh;overflow:auto }
 .vp-lines p { display:flex;justify-content:space-between;gap:12px;text-align:left }
 .vp-lines b { white-space:nowrap }
+
+#buyer-pass-modal .vp-placeholder {
+    width:230px;
+    aspect-ratio:1;
+    cursor:wait;
+}
+#buyer-pass-modal[aria-busy] .buyer-pass-amount { opacity:.45 }
+#buyer-pass-modal .btn[aria-busy]::before {
+    content:"";
+    width:14px;
+    height:14px;
+    border:2px solid currentColor;
+    border-right-color:transparent;
+    border-radius:50%;
+}
+@media (prefers-reduced-motion:no-preference) {
+    #buyer-pass-modal.active .buyer-pass-top { animation:vp-reveal .3s ease-out both }
+    #buyer-pass-modal .buyer-qr-img.is-ready { animation:vp-reveal .28s cubic-bezier(.22,1,.36,1) both }
+    #buyer-pass-modal[aria-busy] .fa-rotate-right,
+    #buyer-pass-modal .btn[aria-busy]::before { animation:vp-turn .8s linear infinite }
+}
+@keyframes vp-turn { to { transform:rotate(360deg) } }
+@keyframes vp-reveal { from { opacity:0;transform:translateY(7px) scale(.97) } }

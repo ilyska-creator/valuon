@@ -1,4 +1,4 @@
-import { attachModalA11y } from './modal-a11y.js?v=202612270115';
+import { attachModalA11y } from './modal-a11y.js?v=202612270130';
 
 const t = key => window.t('vp_' + key);
 const money = data => new Intl.NumberFormat(document.documentElement.lang || 'en', {
@@ -66,6 +66,7 @@ function wallet() {
     const meta = overlay.querySelector('.buyer-pass-meta');
     const clock = overlay.querySelector('.vp-clock');
     function reset(value = '', label = '') {
+        overlay.removeAttribute('aria-busy');
         body.replaceChildren();
         clock.replaceChildren();
         amount.textContent = value;
@@ -76,7 +77,7 @@ function wallet() {
         if (controller.signal.aborted) return;
         controller.abort();
         overlay.classList.remove('active');
-        if (!document.querySelector('.modal-overlay.active')) document.documentElement.classList.remove('modal-open');
+        if (!document.querySelector('.modal-overlay.active, .pass-sheet-drawer.is-open')) document.documentElement.classList.remove('modal-open');
         setTimeout(() => overlay.remove(), 280);
     }
     const dismiss = overlay.querySelector('.buyer-pass-close');
@@ -149,8 +150,16 @@ export async function showBuyerPass(client) {
         if (busy || !dialog.open || state === 'consumed') return;
         if (action === 'status' && (!pass || document.hidden)) return;
         if (action === 'create') {
-            reset();
-            node('p', '…');
+            reset('••• •••', t('code'));
+            overlay.setAttribute('aria-busy', 'true');
+            const placeholder = node('div', '', 'buyer-qr-box is-loading vp-placeholder');
+            placeholder.setAttribute('aria-hidden', 'true');
+            node('p', t('hint'), 'buyer-qr-hint');
+            const tools = node('div', '', 'buyer-qr-tools');
+            const loading = node('button', t('refresh'), 'btn btn-primary');
+            loading.disabled = true;
+            loading.prepend(Object.assign(document.createElement('i'), { className: 'fa-solid fa-rotate-right' }));
+            tools.append(loading);
         }
         clearTimeout(timeout);
         busy = true;
@@ -177,6 +186,11 @@ export async function showBuyerPass(client) {
                 state = data.state;
                 if (state === 'active') {
                     reset(data.code.slice(0, 3) + ' ' + data.code.slice(3), t('code'));
+                    const amount = overlay.querySelector('.buyer-pass-amount');
+                    if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+                        amount.animate([{ opacity: 0, transform: 'translateY(5px)' }, { opacity: 1, transform: 'none' }],
+                            { duration: 240, easing: 'ease-out' });
+                    }
                     const box = node('button', '', 'buyer-qr-box is-loading');
                     box.type = 'button';
                     box.setAttribute('aria-pressed', 'false');
@@ -197,10 +211,12 @@ export async function showBuyerPass(client) {
                         node('p', '…');
                         update();
                     });
-                    import('./receipt-generator.js?v=202612270115').then(async qr => {
+                    import('./receipt-generator.js?v=202612270130').then(async qr => {
                         await qr.ensureQrLibLoaded();
                         if (!image.isConnected) return;
                         image.src = qr.generateQRDataURL('valuon:u:' + data.token, 480);
+                        await image.decode();
+                        if (!image.isConnected) return;
                         box.classList.remove('is-loading');
                         image.classList.add('is-ready');
                     }).catch(() => box.remove());
@@ -213,10 +229,22 @@ export async function showBuyerPass(client) {
                     reset(money(data), data.shop);
                     node('div', '✓', 'vp-check');
                     node('h2', t('received'));
-                    button(t('open'), async () => {
-                        dialog.close();
-                        const receipts = await import('./receipts.js?v=202612270115');
-                        await receipts.openBuyerReceiptQrById(data.receipt);
+                    const open = button(t('open'), async () => {
+                        if (open.disabled) return;
+                        open.disabled = true;
+                        open.setAttribute('aria-busy', 'true');
+                        body.querySelector('[role="alert"]')?.remove();
+                        try {
+                            const receipts = await (window.__valuonLoadReceipts?.() ?? import('./receipts.js?v=202612270130'));
+                            if (!await receipts.openPassReceipt(data.receipt, signal)) throw new Error('Receipt unavailable');
+                            dialog.close();
+                        } catch {
+                            if (signal.aborted) return;
+                            node('p', window.t('receipt_open_error'), 'buyer-qr-hint').setAttribute('role', 'alert');
+                            open.disabled = false;
+                            open.removeAttribute('aria-busy');
+                            open.focus();
+                        }
                     });
                     window.dispatchEvent(new CustomEvent('valuon:receipts-updated', {detail:{type:'receipt_issued'}}));
                     return;

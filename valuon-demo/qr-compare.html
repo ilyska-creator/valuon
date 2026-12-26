@@ -1,10 +1,10 @@
-<!doctype html><html lang="ru"><head><base href="/"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Valuon · QR</title>    <link rel="stylesheet" href="css/icons-subset.css?v=202612270115" media="print" onload="this.media='all'">
-    <link rel="stylesheet" href="css/style.css?v=202612270115">
-    <link rel="stylesheet" href="css/dashboard.css?v=202612270115">
-    <link rel="stylesheet" href="css/custom-select.css?v=202612270115">
-    <link rel="stylesheet" href="css/custom-datepicker.css?v=202612270115">
-    <link rel="stylesheet" href="css/toast.css?v=202612270115">
-    <link rel="stylesheet" href="css/buyer-pass.css?v=202612270115"><style>@media(max-width:900px){main{margin-top:72px} #pass{display:none}}</style></head><body><header class="mobile-top-bar">
+<!doctype html><html lang="ru"><head><base href="/"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Valuon · QR</title>    <link rel="stylesheet" href="css/icons-subset.css?v=202612270130" media="print" onload="this.media='all'">
+    <link rel="stylesheet" href="css/style.css?v=202612270130">
+    <link rel="stylesheet" href="css/dashboard.css?v=202612270130">
+    <link rel="stylesheet" href="css/custom-select.css?v=202612270130">
+    <link rel="stylesheet" href="css/custom-datepicker.css?v=202612270130">
+    <link rel="stylesheet" href="css/toast.css?v=202612270130">
+    <link rel="stylesheet" href="css/buyer-pass.css?v=202612270130"><style>@media(max-width:900px){main{margin-top:72px} #pass{display:none}}</style></head><body><header class="mobile-top-bar">
         <a href="index.html" class="brand-mobile">
             <span>VALUON</span>
         </a>
@@ -89,13 +89,14 @@ window.dashboardTranslations={ru};window.t=k=>ru[k]||k;window.getValuonLang=()=>
 document.querySelectorAll('[data-i18n]').forEach(el=>{if(ru[el.dataset.i18n])el.textContent=ru[el.dataset.i18n]});
 let current, simulate;
 const service={auth:{onAuthStateChange:()=>({data:{subscription:{unsubscribe(){}}}})},functions:{invoke:async(path,{body})=>{
+if(body.pass_action==='create')await new Promise(resolve=>setTimeout(resolve,450));
 const now=Date.now();
 if(body.pass_action==='create')current={state:'active',id:'test',expires:new Date(now+300000),token:crypto.randomUUID().replaceAll('-','').repeat(2),code:String(Math.floor(Math.random()*1e6)).padStart(6,'0')};
 if(body.pass_action==='revoke'){simulate=0;current.state='cancelled'}
 if(current.state==='active' && now>=current.expires)current.state='expired';
-if(simulate && now>simulate) Object.assign(current,{state:now>simulate+3500?'consumed':'bound',shop:'Nord Store',currency:'EUR',amount:249});
+if(simulate && now>simulate) Object.assign(current,{state:now>simulate+3500?'consumed':'bound',shop:'Nord Store',currency:'EUR',amount:249,receipt:'demo-1048'});
 return {data:{...current,now:new Date()}}}}};
-const buyer=async demo=>{simulate=demo?Date.now()+2500:0; (await import('/js/buyer-pass.js?v=202612270115')).showBuyerPass(service)};
+const buyer=async demo=>{simulate=demo?Date.now()+2500:0; (await import('/js/buyer-pass.js?v=202612270130')).showBuyerPass(service)};
 document.querySelector('#theme').onclick=()=>document.documentElement.dataset.theme=document.documentElement.dataset.theme==='dark'?'light':'dark';
 document.querySelector('#pass').onclick=()=>buyer(false);
 document.querySelector('#test').onclick=()=>buyer(true);
@@ -108,11 +109,38 @@ document.querySelector('#item').onclick=()=>{
 for(const [key,val] of Object.entries({shop:'Nord Store',amount:'249,00 €',title:'#RCP-1048',meta:'26 дек. 2026 г.', 'status-pill':'Подтверждён'}))document.getElementById('buyer-qr-'+key).textContent=val;
 const img=document.querySelector('#buyer-qr-img');img.src='/valuon-demo/qr.png';img.classList.add('is-ready');
 item.classList.add('active');item.setAttribute('aria-hidden','false')};
-document.addEventListener('click',e=>{
-if(e.target.closest('#buyer-pass-modal button')?.textContent===ru.vp_open){
- e.stopPropagation();document.querySelector('#buyer-pass-modal .buyer-pass-close').click();document.querySelector('#item').click();
+// Only the receipt data and viewer are simulated here. The Pass button uses the dashboard handler.
+window.__valuonLoadReceipts=async()=>({
+    async openPassReceipt(id,signal){
+        if(signal.aborted || id!=='demo-1048')return false;
+        const receipt=document.createElement('dialog');
+        receipt.className='vp-sheet';
+        receipt.innerHTML='<header><b>Nord Store</b><button aria-label="Закрыть">×</button></header><section><small>Тестовый чек № 1048</small><div class="vp-lines"><p>Наушники <b>219,00 €</b></p><p>Чехол <b>30,00 €</b></p></div><strong>249,00 €</strong><button class="btn btn-primary">Закрыть чек</button></section>';
+        document.body.append(receipt);
+        receipt.querySelectorAll('button').forEach(button=>button.onclick=()=>receipt.close());
+        receipt.onclose=()=>receipt.remove();
+        receipt.showModal();
+        return true;
+    }
+});
+if(location.hash==='#desktop'){
+    const html=await fetch('/dashboard.html').then(r=>r.text());
+    const source=new DOMParser().parseFromString(html,'text/html');
+    const sidebar=source.querySelector('#sidebar');
+    sidebar.querySelector('.sidebar-profile-menu').remove();
+    const profile=sidebar.querySelector('.sidebar-profile-card');
+    profile.classList.remove('is-profile-loading');
+    profile.disabled=true;
+    profile.querySelector('.sidebar-profile-avatar').textContent='ИО';
+    profile.querySelector('.sidebar-profile-name').textContent='Илья О.';
+    profile.querySelector('.sidebar-profile-email').textContent='demo@example.com';
+    sidebar.querySelectorAll('[data-i18n]').forEach(el=>{el.textContent=ru[el.dataset.i18n]||el.textContent});
+    sidebar.querySelectorAll('a').forEach(el=>el.removeAttribute('href'));
+    document.querySelector('.mobile-top-bar').remove();
+    document.querySelector('main').remove();
+    sidebar.classList.add('active');
+    document.body.prepend(sidebar);
 }
-},true);
 document.querySelector('.vp-launch').onclick=()=>buyer(false);
-if(location.hash!=='#mobile')document.querySelector(location.hash||'#item').click();
+if(!['#mobile','#desktop'].includes(location.hash))document.querySelector(location.hash||'#item').click();
 </script></body></html>
