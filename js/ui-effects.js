@@ -459,7 +459,7 @@ function injectHoldConfirmStyles() {
             transition: opacity 0.16s ease;
         }
         .btn-hold-confirm.is-hold-short .btn-hold-cue {
-            opacity: 0;
+            display: none;
         }
         .btn-hold-confirm:disabled .btn-hold-cue {
             opacity: 0.55;

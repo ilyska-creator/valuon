@@ -1,6 +1,6 @@
-import { SUPABASE_URL } from './supabase-client.js?v=202612261257';
-import { logError } from './security.js?v=202612261257';
-import { buildReceiptCard, ensureReceiptFontsLoaded } from './receipt-template.js?v=202612261257';
+import { SUPABASE_URL } from './supabase-client.js?v=202612261310';
+import { logError } from './security.js?v=202612261310';
+import { buildReceiptCard, ensureReceiptFontsLoaded } from './receipt-template.js?v=202612261310';
 
 let pdfLibsPromise = null;
 let qrLibPromise = null;
@@ -86,6 +86,81 @@ export function generateQRDataURL(text, size = 80) {
     return canvas.toDataURL('image/png');
 }
 
+function renderCrispLogoPng(img, targetSize = 320, borderRadiusRatio = 12 / 50) {
+    // Center-crop to square (object-fit: cover) with progressive high-quality downscaling
+    // so large logos don't get jaggy when shrunk into a 50px PDF badge.
+    const sw = img.naturalWidth || img.width || targetSize;
+    const sh = img.naturalHeight || img.height || targetSize;
+    const cropSize = Math.min(sw, sh);
+    const sx = (sw - cropSize) / 2;
+    const sy = (sh - cropSize) / 2;
+
+    let srcCanvas = document.createElement('canvas');
+    let curSize = Math.max(targetSize, Math.min(cropSize, targetSize * 4));
+    srcCanvas.width = curSize;
+    srcCanvas.height = curSize;
+    let sctx = srcCanvas.getContext('2d');
+    sctx.imageSmoothingEnabled = true;
+    sctx.imageSmoothingQuality = 'high';
+    sctx.fillStyle = '#FFFFFF';
+    sctx.fillRect(0, 0, curSize, curSize);
+    sctx.drawImage(img, sx, sy, cropSize, cropSize, 0, 0, curSize, curSize);
+
+    while (curSize > targetSize * 1.6) {
+        const nextSize = Math.max(targetSize, Math.round(curSize / 2));
+        const step = document.createElement('canvas');
+        step.width = nextSize;
+        step.height = nextSize;
+        const stx = step.getContext('2d');
+        stx.imageSmoothingEnabled = true;
+        stx.imageSmoothingQuality = 'high';
+        stx.drawImage(srcCanvas, 0, 0, curSize, curSize, 0, 0, nextSize, nextSize);
+        srcCanvas = step;
+        curSize = nextSize;
+    }
+
+    const out = document.createElement('canvas');
+    out.width = targetSize;
+    out.height = targetSize;
+    const ctx = out.getContext('2d');
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+
+    const r = Math.round(targetSize * borderRadiusRatio);
+    const drawRoundedPath = (inset) => {
+        const x = inset;
+        const y = inset;
+        const w = targetSize - inset * 2;
+        const h = targetSize - inset * 2;
+        const rad = Math.max(0, r - inset);
+        ctx.beginPath();
+        ctx.moveTo(x + rad, y);
+        ctx.arcTo(x + w, y, x + w, y + h, rad);
+        ctx.arcTo(x + w, y + h, x, y + h, rad);
+        ctx.arcTo(x, y + h, x, y, rad);
+        ctx.arcTo(x, y, x + w, y, rad);
+        ctx.closePath();
+    };
+
+    ctx.save();
+    drawRoundedPath(0);
+    ctx.clip();
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(0, 0, targetSize, targetSize);
+    ctx.drawImage(srcCanvas, 0, 0, curSize, curSize, 0, 0, targetSize, targetSize);
+    ctx.restore();
+
+    // Subtle 1px-equivalent hairline border matching the receipt card
+    ctx.save();
+    drawRoundedPath(2);
+    ctx.strokeStyle = '#E5E7EB';
+    ctx.lineWidth = 4;
+    ctx.stroke();
+    ctx.restore();
+
+    return out.toDataURL('image/png');
+}
+
 async function fetchLogoDataUrl(shop) {
     if (!shop?.logo_path || typeof shop.logo_path !== 'string') return null;
     try {
@@ -99,12 +174,25 @@ async function fetchLogoDataUrl(shop) {
         const resp = await fetch(logoUrl);
         if (!resp.ok) return null;
         const blob = await resp.blob();
-        return await new Promise((resolve) => {
+        const rawDataUrl = await new Promise((resolve) => {
             const reader = new FileReader();
             reader.onload = () => resolve(reader.result);
             reader.onerror = () => resolve(null);
             reader.readAsDataURL(blob);
         });
+        if (!rawDataUrl) return null;
+        try {
+            const img = new Image();
+            img.src = rawDataUrl;
+            if (typeof img.decode === 'function') {
+                await img.decode();
+            } else {
+                await new Promise((res, rej) => { img.onload = res; img.onerror = rej; });
+            }
+            return renderCrispLogoPng(img, 320, 12 / 50);
+        } catch (_) {
+            return rawDataUrl;
+        }
     } catch (e) {
         return null;
     }
@@ -221,7 +309,7 @@ function sliceCanvas(sourceCanvas, sy, sh) {
     slice.height = Math.max(1, Math.round(sh));
     const ctx = slice.getContext('2d');
     ctx.drawImage(sourceCanvas, 0, sy, sourceCanvas.width, slice.height, 0, 0, sourceCanvas.width, slice.height);
-    return slice.toDataURL('image/jpeg', 0.92);
+    return slice.toDataURL('image/jpeg', 0.95);
 }
 
 // Same as sliceCanvas, but with a copy of the table's header band (cropped
@@ -236,7 +324,7 @@ function sliceCanvasWithHeader(sourceCanvas, headerSy, headerSh, bodySy, bodySh)
     const ctx = composite.getContext('2d');
     ctx.drawImage(sourceCanvas, 0, headerSy, sourceCanvas.width, headerH, 0, 0, sourceCanvas.width, headerH);
     ctx.drawImage(sourceCanvas, 0, bodySy, sourceCanvas.width, bodyH, 0, headerH, sourceCanvas.width, bodyH);
-    return composite.toDataURL('image/jpeg', 0.92);
+    return composite.toDataURL('image/jpeg', 0.95);
 }
 
 export async function downloadReceiptPDF(receipt, shop) {
@@ -294,35 +382,58 @@ export async function downloadReceiptPDF(receipt, shop) {
 
         const cardWidthCss = card.offsetWidth;
         const cardHeightCss = card.offsetHeight;
+        const cardRect = card.getBoundingClientRect();
         const atomicRanges = findAtomicRanges(card);
+        const logoEl = logoDataUrl ? card.querySelector('img[data-receipt-logo]') : null;
+        const logoBoxCss = logoEl ? (() => {
+            const r = logoEl.getBoundingClientRect();
+            return {
+                x: r.left - cardRect.left,
+                y: r.top - cardRect.top,
+                w: r.width,
+                h: r.height,
+            };
+        })() : null;
 
         const isMobileViewport = typeof window !== 'undefined' && window.innerWidth <= 768;
         const canvas = await window.html2canvas(card, {
-            scale: isMobileViewport ? 1.65 : 2,
-            backgroundColor: '#FAFAF9',
+            scale: isMobileViewport ? 2 : 2.5,
+            backgroundColor: '#FFFFFF',
             useCORS: true,
             logging: false,
         });
         const scaleFactor = canvas.width / cardWidthCss;
 
-        // Full-bleed: the card's own cream background (#FAFAF9) should fill
-        // the page edge-to-edge, not sit on a white PDF-page margin.
+        // Full-bleed: the card's crisp white background fills the page edge-to-edge.
         const PDF_WIDTH_MM = 210;
         const pxPerMm = cardWidthCss / PDF_WIDTH_MM;
         const cardHeightMm = cardHeightCss / pxPerMm;
 
-        // The mockup's generous whitespace means even a 2-3 item receipt
-        // often runs a few mm past one A4 page — forcing real pagination
-        // there would produce a near-empty second page for every receipt.
-        // Anything under this cap just gets one custom-sized PDF page fit
-        // to the content instead; only genuinely long receipts (many
-        // items) fall through to real multi-page A4 pagination below.
+        const overlayCrispLogo = (pdfDoc) => {
+            if (!logoDataUrl || !logoBoxCss || !logoDataUrl.startsWith('data:image/png')) return;
+            try {
+                pdfDoc.addImage(
+                    logoDataUrl,
+                    'PNG',
+                    logoBoxCss.x / pxPerMm,
+                    logoBoxCss.y / pxPerMm,
+                    logoBoxCss.w / pxPerMm,
+                    logoBoxCss.h / pxPerMm,
+                    undefined,
+                    'FAST',
+                );
+            } catch (_) { /* keep rasterized fallback */ }
+        };
+
+        // Anything under this cap gets one custom-sized PDF page fit to the content;
+        // genuinely long receipts fall through to multi-page A4 pagination below.
         const SINGLE_PAGE_CAP_MM = 400;
         let doc;
         if (cardHeightMm <= SINGLE_PAGE_CAP_MM) {
             doc = new jsPDF({ unit: 'mm', format: [PDF_WIDTH_MM, cardHeightMm] });
             const sliceDataUrl = sliceCanvas(canvas, 0, canvas.height);
             doc.addImage(sliceDataUrl, 'JPEG', 0, 0, PDF_WIDTH_MM, cardHeightMm);
+            overlayCrispLogo(doc);
         } else {
             doc = new jsPDF({ unit: 'mm', format: 'a4' });
             const pageHeightCss = 297 * pxPerMm;
@@ -331,7 +442,7 @@ export async function downloadReceiptPDF(receipt, shop) {
             const tbodyRows = [...card.querySelectorAll('table tbody tr')];
             let headerRange = null;
             if (theadEl && tbodyRows.length) {
-                const cardTop = card.getBoundingClientRect().top;
+                const cardTop = cardRect.top;
                 const theadRect = theadEl.getBoundingClientRect();
                 const lastRowRect = tbodyRows[tbodyRows.length - 1].getBoundingClientRect();
                 headerRange = [theadRect.top - cardTop, theadRect.bottom - cardTop, lastRowRect.bottom - cardTop];
@@ -361,6 +472,7 @@ export async function downloadReceiptPDF(receipt, shop) {
 
                 if (i > 0) doc.addPage();
                 doc.addImage(sliceDataUrl, 'JPEG', 0, 0, PDF_WIDTH_MM, imgHeightMm);
+                if (i === 0) overlayCrispLogo(doc);
             });
         }
 

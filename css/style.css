@@ -1960,7 +1960,10 @@ select:-webkit-autofill:focus {
     max-width: 500px;
     max-height: 90vh;
     overflow-y: auto;
+    overflow-x: hidden;
     overscroll-behavior: contain;
+    overscroll-behavior-x: none;
+    touch-action: pan-y;
     box-shadow: var(--shadow-xl);
     border: 1px solid var(--border);
     transform: translateY(40px);

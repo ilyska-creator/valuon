@@ -5,7 +5,7 @@
 // are in different trust domains (a shop's item/store name ends up
 // rendered in a *buyer's* browser when they download their receipt).
 
-import { getCustomerContactLines, formatPhoneDisplay } from './phone-utils.js?v=202612261257';
+import { getCustomerContactLines, formatPhoneDisplay } from './phone-utils.js?v=202612261310';
 
 const FONTS_LINK_ID = 'valuon-receipt-fonts';
 const CARD_WIDTH = 800; // css px — the layout units below assume this width
@@ -450,8 +450,8 @@ function buildHeader(receipt, shop, opts, lang, dict) {
     if (opts.logoDataUrl) {
         avatar = el('img', {
             width: '50px', height: '50px', borderRadius: '12px', border: `1px solid ${COLORS.divider}`,
-            objectFit: 'cover', flex: 'none', marginTop: '2px',
-        }, { attrs: { src: opts.logoDataUrl } });
+            objectFit: 'cover', flex: 'none', marginTop: '2px', display: 'block',
+        }, { attrs: { src: opts.logoDataUrl, 'data-receipt-logo': '1' } });
     } else {
         avatar = el('div', {
             width: '50px', height: '50px', borderRadius: '12px',

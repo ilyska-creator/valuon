@@ -562,7 +562,10 @@ html:not([data-theme="dark"]) .business-top-bar.scrolled {
     max-width: 600px;
     max-height: 90vh;
     overflow-y: auto;
+    overflow-x: hidden;
     overscroll-behavior: contain;
+    overscroll-behavior-x: none;
+    touch-action: pan-y;
     box-shadow: var(--shadow-lg);
     border: 1px solid var(--border);
     transform: translateY(0);
@@ -1706,7 +1709,10 @@ html:not([data-theme="dark"]) .business-top-bar.scrolled {
 
 #create-receipt-modal .modal-body {
     overflow-y: auto;
+    overflow-x: hidden;
     overscroll-behavior: contain;
+    overscroll-behavior-x: none;
+    touch-action: pan-y;
     min-height: 0;
     padding-left: 3px;
     padding-right: 14px;
@@ -3201,6 +3207,11 @@ html:not([data-theme="dark"]) .warranty-chip {
     text-align: center;
     opacity: 0;
     overflow-y: auto;
+    overflow-x: hidden;
+    overscroll-behavior: contain;
+    overscroll-behavior-x: none;
+    touch-action: pan-y;
+    max-width: 100%;
     max-height: calc(85dvh - 80px);
     scrollbar-width: thin;
 }
@@ -4161,6 +4172,9 @@ html:not([data-theme="dark"]) .bottom-nav {
         flex: 1;
         min-height: 0;
         overflow-y: auto;
+        overflow-x: hidden;
+        overscroll-behavior-x: none;
+        touch-action: pan-y;
     }
 
     #receipt-lifecycle-modal .modal-actions.confirm-actions {
@@ -4249,6 +4263,9 @@ html:not([data-theme="dark"]) .bottom-nav {
         flex: 1;
         min-height: 0;
         overflow-y: auto;
+        overflow-x: hidden;
+        overscroll-behavior-x: none;
+        touch-action: pan-y;
         -webkit-overflow-scrolling: touch;
     }
 
@@ -6877,11 +6894,18 @@ mark.search-hit {
     }
 }
 
+.catalog-modal-card .empty-state {
+    margin: auto 0;
+}
+
 .catalog-modal-actions {
     display: flex;
     flex-direction: column;
     gap: 0.55rem;
     align-items: stretch;
+    margin-top: auto;
+    padding-top: 0.75rem;
+    flex-shrink: 0;
 }
 
 .catalog-import-subactions {
