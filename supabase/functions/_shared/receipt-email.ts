@@ -304,9 +304,6 @@ function buildEmailContent(params: SendReceiptEmailParams, hasShopReplyTo: boole
          <img src="${escapeHtml(logoUrl)}" alt="${escapeHtml(shopName)}" width="42" height="42" style="display:block;width:42px;height:42px;border-radius:11px;object-fit:cover;border:1px solid #e5e7eb;background:#ffffff;" />
        </td>`
     : "";
-  const replyNoteHtml = hasShopReplyTo
-    ? `<p style="margin:14px 0 0;font-size:11.5px;line-height:1.5;color:#86868b;text-align:center;">${escapeHtml(dict.replyNote(shopName))}</p>`
-    : "";
   const cleanWarrantyTerms = typeof params.warrantyTerms === "string" ? params.warrantyTerms.trim().slice(0, 350) : "";
   const warrantyTermsHtml = cleanWarrantyTerms
     ? `<div style="margin:18px 0 0;padding:12px 14px;border-radius:10px;background:#f8f9fb;border:1px solid #e5e7eb;text-align:left;">
@@ -359,7 +356,6 @@ function buildEmailContent(params: SendReceiptEmailParams, hasShopReplyTo: boole
           <tr>
             ${logoCellHtml}
             <td style="vertical-align:middle;">
-              <div style="font-size:11px;font-weight:600;color:#047857;margin-bottom:4px;">&#10003; ${escapeHtml(dict.badge)}</div>
               <div style="font-size:19px;font-weight:700;letter-spacing:-0.02em;color:#1d1d1f;line-height:1.2;">${escapeHtml(shopName)}</div>
               <div style="font-size:12px;color:#6e6e73;margin-top:3px;font-family:ui-monospace,'SF Mono',Menlo,Monaco,Consolas,monospace;">${escapeHtml(receiptLabel)} &middot; ${escapeHtml(dateFormatted)}</div>
             </td>
@@ -387,7 +383,6 @@ function buildEmailContent(params: SendReceiptEmailParams, hasShopReplyTo: boole
           ${escapeHtml(dict.note)}
         </p>
         ${warrantyTermsHtml}
-        ${replyNoteHtml}
       </div>
     </div>
 

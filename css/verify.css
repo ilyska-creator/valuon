@@ -2426,12 +2426,12 @@ html.verify-modal-open {
     justify-content: center;
     padding: 20px;
     background: rgba(0, 0, 0, 0.56);
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
     opacity: 0;
     visibility: hidden;
     pointer-events: none;
-    transition: opacity 0.24s ease, visibility 0.24s ease;
+    transition: opacity 0.28s cubic-bezier(0.32, 0.72, 0, 1), visibility 0.28s ease;
 }
 
 [data-theme="dark"] .verify-claim-modal-overlay {
@@ -2448,16 +2448,22 @@ html.verify-modal-open {
     position: relative;
     width: 100%;
     max-width: 440px;
-    max-height: min(90vh, 640px);
+    max-height: min(90vh, 660px);
     overflow-y: auto;
+    overflow-x: hidden;
+    overscroll-behavior: contain;
+    overscroll-behavior-x: none;
+    touch-action: pan-y;
     text-align: left;
     background: var(--card-bg, #ffffff);
     border: 1px solid var(--border);
-    border-radius: 22px;
-    padding: 24px;
+    border-radius: 24px;
+    padding: 18px 24px 24px;
     box-shadow: 0 28px 68px -18px rgba(0, 0, 0, 0.35);
-    transform: translateY(16px) scale(0.96);
-    transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    transform: translateY(20px) scale(0.96);
+    opacity: 0;
+    transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.24s ease, height 0.28s cubic-bezier(0.32, 0.72, 0, 1);
+    will-change: transform, opacity;
 }
 
 [data-theme="dark"] .verify-claim-modal {
@@ -2468,15 +2474,28 @@ html.verify-modal-open {
 
 .verify-claim-modal-overlay.is-open .verify-claim-modal {
     transform: translateY(0) scale(1);
+    opacity: 1;
+}
+
+.vcm-sheet-top {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    min-height: 32px;
+    margin-bottom: 12px;
 }
 
 .verify-claim-modal-handle {
     display: none;
-    width: 40px;
+    position: absolute;
+    left: 50%;
+    top: 2px;
+    transform: translateX(-50%);
+    width: 38px;
     height: 4px;
     border-radius: 999px;
-    background: rgba(128, 128, 128, 0.38);
-    margin: 0 auto 14px;
+    background: rgba(128, 128, 128, 0.36);
 }
 
 .verify-claim-modal-head {
@@ -2532,23 +2551,76 @@ html.verify-modal-open {
     transform: scale(0.94);
 }
 
-.vcm-close-abs {
-    position: absolute;
-    top: 16px;
-    right: 16px;
-    z-index: 2;
-}
-
 .vcm-receipt-mini {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 12px;
-    padding: 11px 14px;
-    margin: 4px 40px 16px 0;
-    border-radius: 13px;
+    padding: 12px 14px;
+    margin: 0 0 18px 0;
+    border-radius: 14px;
     background: var(--bg-subtle, rgba(15, 23, 42, 0.04));
     border: 1px solid var(--border);
+}
+
+.vcm-panel {
+    will-change: transform, opacity;
+}
+
+.vcm-panel.vcm-anim-forward {
+    animation: vcmPanelForward 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.vcm-panel.vcm-anim-back {
+    animation: vcmPanelBack 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes vcmPanelForward {
+    from {
+        opacity: 0;
+        transform: translateX(18px);
+    }
+    to {
+        opacity: 1;
+        transform: translateX(0);
+    }
+}
+
+@keyframes vcmPanelBack {
+    from {
+        opacity: 0;
+        transform: translateX(-18px);
+    }
+    to {
+        opacity: 1;
+        transform: translateX(0);
+    }
+}
+
+@keyframes vcmPopIn {
+    0% {
+        opacity: 0;
+        transform: scale(0.6);
+    }
+    70% {
+        opacity: 1;
+        transform: scale(1.06);
+    }
+    100% {
+        opacity: 1;
+        transform: scale(1);
+    }
+}
+
+@keyframes vcmTypoReveal {
+    from {
+        opacity: 0;
+        transform: translateY(-4px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
 }
 
 .vcm-receipt-mini-left {
@@ -2629,6 +2701,11 @@ html.verify-modal-open {
     font-size: 0.9rem;
     font-weight: 600;
     justify-content: center;
+    transition: transform 0.14s ease, opacity 0.16s ease, background 0.16s ease;
+}
+
+.vcm-btn-main:active {
+    transform: scale(0.985);
 }
 
 .vcm-btn-outline {
@@ -2638,6 +2715,24 @@ html.verify-modal-open {
     font-size: 0.88rem;
     font-weight: 600;
     justify-content: center;
+    transition: transform 0.14s ease, background 0.16s ease, border-color 0.16s ease;
+}
+
+.vcm-btn-outline:active {
+    transform: scale(0.985);
+}
+
+.verify-claim-modal .verify-google-btn {
+    border-radius: 12px;
+    min-height: 46px;
+}
+
+.verify-claim-modal .verify-google-gsi-slot {
+    border-radius: 12px;
+}
+
+.verify-claim-modal .verify-google-gsi-slot iframe {
+    border-radius: 12px !important;
 }
 
 .vcm-btn-ghost {
@@ -2690,6 +2785,7 @@ html.verify-modal-open {
     font-weight: 600;
     cursor: pointer;
     text-align: left;
+    animation: vcmTypoReveal 0.2s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 [data-theme="dark"] .vcm-typo-chip {
@@ -2732,13 +2828,10 @@ html.verify-modal-open {
     justify-content: center;
     font-size: 1.05rem;
     margin-bottom: 12px;
+    animation: vcmPopIn 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 @media (max-width: 640px) {
-    .vcm-close-abs {
-        top: 18px;
-        right: 16px;
-    }
     .vcm-email-form .verify-magic-input {
         font-size: 16px;
     }
@@ -2758,7 +2851,8 @@ html.verify-modal-open {
         border-bottom: none;
         padding: 12px 20px calc(22px + env(safe-area-inset-bottom, 0px));
         transform: translateY(100%);
-        transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+        opacity: 1;
+        transition: transform 0.42s cubic-bezier(0.32, 0.72, 0, 1), height 0.28s cubic-bezier(0.32, 0.72, 0, 1);
     }
     .verify-claim-modal-overlay.is-open .verify-claim-modal {
         transform: translateY(0);
@@ -2766,12 +2860,19 @@ html.verify-modal-open {
     .verify-claim-modal-handle {
         display: block;
     }
+    .vcm-sheet-top {
+        margin-bottom: 10px;
+    }
 }
 
 @media (prefers-reduced-motion: reduce) {
     .verify-claim-modal-overlay,
-    .verify-claim-modal {
+    .verify-claim-modal,
+    .vcm-panel,
+    .vcm-ok-circle,
+    .vcm-typo-chip {
         transition: none !important;
+        animation: none !important;
     }
 }
 

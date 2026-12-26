@@ -1,10 +1,10 @@
-import { supabase, SUPABASE_URL } from './supabase-client.js?v=202612261550';
-import { logError, copyTextToClipboard, executeTurnstileOnDemand, clearTurnstileOnDemand, preloadTurnstileScript } from './security.js?v=202612261550';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612261550';
-import { morphCopyButton, haptic, attachWindowFileDrop } from './ui-effects.js?v=202612261550';
-import { mountGoogleGsi } from './google-gsi.js?v=202612261550';
-import { attachModalA11y } from './modal-a11y.js?v=202612261550';
-import './telegram-miniapp.js?v=202612261550';
+import { supabase, SUPABASE_URL } from './supabase-client.js?v=202612261555';
+import { logError, copyTextToClipboard, executeTurnstileOnDemand, clearTurnstileOnDemand, preloadTurnstileScript } from './security.js?v=202612261555';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612261555';
+import { morphCopyButton, haptic, attachWindowFileDrop } from './ui-effects.js?v=202612261555';
+import { mountGoogleGsi } from './google-gsi.js?v=202612261555';
+import { attachModalA11y } from './modal-a11y.js?v=202612261555';
+import './telegram-miniapp.js?v=202612261555';
 
 const verifyTabsWrap = document.querySelector('.verify-tabs');
 const verifyTabIndicatorEl = document.getElementById('verify-tab-indicator');
@@ -285,7 +285,7 @@ function renderTypoChip(rawEmail) {
 
 function populateVcmReceiptMini() {
     if (!vcmReceiptMiniEl || !lastResultData) return;
-    const shop = lastResultData.shopName || '—';
+    const shop = lastResultData.store || lastResultData.shopName || '—';
     const num = lastResultData.receiptNumber || '';
     const date = lastResultData.date || '';
     const meta = [num, date].filter(Boolean).join(' · ');
@@ -295,12 +295,58 @@ function populateVcmReceiptMini() {
     vcmReceiptMiniEl.style.display = '';
 }
 
-function showVcmPanel(name) {
+const VCM_PANEL_ORDER = { authed: 0, authedDone: 1, guestInput: 0, guestConfirm: 1, guestDone: 2 };
+let activeVcmPanelName = null;
+let vcmHeightTimer = null;
+
+function showVcmPanel(name, { animate = true, direction = null } = {}) {
+    const modalBox = claimModalEl?.querySelector('.verify-claim-modal');
+    const isModalVisible = Boolean(claimModalEl?.classList.contains('is-open'));
+    const shouldAnimate = animate && isModalVisible && activeVcmPanelName && activeVcmPanelName !== name;
+    const resolvedDir = direction || (
+        (VCM_PANEL_ORDER[name] ?? 0) < (VCM_PANEL_ORDER[activeVcmPanelName] ?? 0) ? 'back' : 'forward'
+    );
+
+    let startHeight = 0;
+    if (shouldAnimate && modalBox) {
+        if (vcmHeightTimer) {
+            clearTimeout(vcmHeightTimer);
+            vcmHeightTimer = null;
+        }
+        startHeight = modalBox.getBoundingClientRect().height;
+        modalBox.style.height = `${startHeight}px`;
+    }
+
     Object.entries(vcmPanels).forEach(([k, el]) => {
-        if (el) el.style.display = k === name ? '' : 'none';
+        if (!el) return;
+        el.classList.remove('vcm-anim-forward', 'vcm-anim-back');
+        if (k === name) {
+            el.style.display = '';
+            if (shouldAnimate) {
+                void el.offsetWidth;
+                el.classList.add(resolvedDir === 'back' ? 'vcm-anim-back' : 'vcm-anim-forward');
+            }
+        } else {
+            el.style.display = 'none';
+        }
     });
+
     if (vcmReceiptMiniEl) {
         vcmReceiptMiniEl.style.display = (name === 'authed' || name === 'guestInput') && lastResultData ? '' : 'none';
+    }
+
+    activeVcmPanelName = name;
+
+    if (shouldAnimate && modalBox && startHeight > 0) {
+        modalBox.style.height = 'auto';
+        const endHeight = modalBox.getBoundingClientRect().height;
+        modalBox.style.height = `${startHeight}px`;
+        void modalBox.offsetHeight;
+        modalBox.style.height = `${endHeight}px`;
+        vcmHeightTimer = setTimeout(() => {
+            modalBox.style.height = '';
+            vcmHeightTimer = null;
+        }, 300);
     }
 }
 
@@ -471,13 +517,13 @@ function openVerifyClaimModal(initialPanel = null) {
     if (!claimModalEl) return;
     populateVcmReceiptMini();
     if (initialPanel) {
-        showVcmPanel(initialPanel);
+        showVcmPanel(initialPanel, { animate: false });
     } else if (isUserSignedIn) {
         if (vcmAuthedEmailEl) vcmAuthedEmailEl.textContent = currentUserEmail || 'Valuon';
-        showVcmPanel(justClaimed ? 'authedDone' : 'authed');
+        showVcmPanel(justClaimed ? 'authedDone' : 'authed', { animate: false });
     } else {
         correctionMode = false;
-        showVcmPanel('guestInput');
+        showVcmPanel('guestInput', { animate: false });
     }
     claimModalEl.classList.add('is-open');
     claimModalEl.setAttribute('aria-hidden', 'false');
@@ -520,7 +566,7 @@ attachModalA11y(claimModalEl, {
     mode: 'is-open',
     contentSelector: '.verify-claim-modal',
     initialFocus: '#verify-claim-modal-close',
-    swipeToDismiss: false,
+    swipeToDismiss: true,
     onClose: closeVerifyClaimModal,
 });
 
