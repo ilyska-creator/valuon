@@ -299,53 +299,46 @@ function buildEmailContent(params: SendReceiptEmailParams, hasShopReplyTo: boole
   const logoUrl = buildShopLogoUrl(params.shopLogoPath);
 
   const subject = dict.subject(receiptLabel, shopName, totalFormatted);
-  const headerBrandHtml = logoUrl
-    ? `<table role="presentation" cellspacing="0" cellpadding="0" style="border-collapse:collapse;">
-          <tr>
-            <td style="padding-right:12px;vertical-align:middle;">
-              <img src="${escapeHtml(logoUrl)}" alt="${escapeHtml(shopName)}" width="40" height="40" style="display:block;width:40px;height:40px;border-radius:10px;object-fit:cover;border:1px solid #e2e8f0;" />
-            </td>
-            <td style="vertical-align:middle;">
-              <h1 style="margin:0 0 4px;font-size:20px;font-weight:700;color:#0f172a;line-height:1.2;">${escapeHtml(shopName)}</h1>
-              <p style="margin:0;font-size:13px;color:#64748b;">${escapeHtml(receiptLabel)} · ${escapeHtml(dateFormatted)}</p>
-            </td>
-          </tr>
-        </table>`
-    : `<h1 style="margin:0 0 6px;font-size:20px;font-weight:700;color:#0f172a;">${escapeHtml(shopName)}</h1>
-        <p style="margin:0;font-size:13px;color:#64748b;">
-          ${escapeHtml(receiptLabel)} · ${escapeHtml(dateFormatted)}
-        </p>`;
+  const logoCellHtml = logoUrl
+    ? `<td style="padding-right:12px;vertical-align:middle;width:42px;">
+         <img src="${escapeHtml(logoUrl)}" alt="${escapeHtml(shopName)}" width="42" height="42" style="display:block;width:42px;height:42px;border-radius:11px;object-fit:cover;border:1px solid #e5e7eb;background:#ffffff;" />
+       </td>`
+    : "";
   const replyNoteHtml = hasShopReplyTo
-    ? `<p style="margin:10px 0 0;font-size:12px;line-height:1.45;color:#64748b;">${escapeHtml(dict.replyNote(shopName))}</p>`
+    ? `<p style="margin:14px 0 0;font-size:11.5px;line-height:1.5;color:#86868b;text-align:center;">${escapeHtml(dict.replyNote(shopName))}</p>`
     : "";
   const cleanWarrantyTerms = typeof params.warrantyTerms === "string" ? params.warrantyTerms.trim().slice(0, 350) : "";
   const warrantyTermsHtml = cleanWarrantyTerms
-    ? `<div style="margin:16px 0 0;padding:12px 14px;border-radius:10px;background:#f8fafc;border:1px solid #e2e8f0;text-align:left;">
-         <div style="font-size:11px;font-weight:700;letter-spacing:0.04em;text-transform:uppercase;color:#64748b;margin-bottom:4px;">${escapeHtml(dict.warrantyTermsTitle)}</div>
-         <div style="font-size:12px;line-height:1.5;color:#334155;">${escapeHtml(cleanWarrantyTerms).replace(/\n/g, "<br>")}</div>
+    ? `<div style="margin:18px 0 0;padding:12px 14px;border-radius:10px;background:#f8f9fb;border:1px solid #e5e7eb;text-align:left;">
+         <div style="font-family:ui-monospace,'SF Mono',Menlo,Monaco,Consolas,monospace;font-size:10px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:#868c98;margin-bottom:4px;">${escapeHtml(dict.warrantyTermsTitle)}</div>
+         <div style="font-size:12px;line-height:1.5;color:#525866;">${escapeHtml(cleanWarrantyTerms).replace(/\n/g, "<br>")}</div>
        </div>`
     : "";
 
-  const itemsRowsHtml = (params.items || []).slice(0, 30).map((it) => {
+  const itemsSlice = (params.items || []).slice(0, 30);
+  const itemsRowsHtml = itemsSlice.map((it, idx) => {
     const qty = Number(it.qty) || 1;
     const linePrice = formatMoney(Number(it.gross_total) || 0, params.currency, dict.locale);
     const sn = typeof it.serial_number === "string" && it.serial_number.trim()
       ? it.serial_number.trim()
       : "";
     const warranty = formatWarranty(it, dict);
-    const metaParts: string[] = [];
-    if (sn) metaParts.push(`${escapeHtml(dict.serialPrefix)}: ${escapeHtml(sn)}`);
-    if (warranty) metaParts.push(escapeHtml(warranty));
-    const metaHtml = metaParts.length
-      ? `<div style="margin-top:3px;font-size:12px;color:#64748b;font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;">${metaParts.join(" · ")}</div>`
-      : "";
+    const borderBottom = idx === itemsSlice.length - 1 ? "1px solid #0b0d10" : "1px solid #eceef2";
+    const chipsHtml = [
+      sn
+        ? `<span style="display:inline-block;margin:6px 6px 0 0;padding:2px 7px;border-radius:5px;background:#f8f9fb;border:1px solid #e5e7eb;font-family:ui-monospace,'SF Mono',Menlo,Monaco,Consolas,monospace;font-size:11px;color:#374151;">${escapeHtml(dict.serialPrefix)}: ${escapeHtml(sn)}</span>`
+        : "",
+      warranty
+        ? `<span style="display:inline-block;margin:6px 0 0;padding:2px 7px;border-radius:5px;background:#f0fdf4;border:1px solid #bbf7d0;font-family:ui-monospace,'SF Mono',Menlo,Monaco,Consolas,monospace;font-size:11px;color:#15803d;">${escapeHtml(warranty)}</span>`
+        : "",
+    ].join("");
     return `
       <tr>
-        <td style="padding:10px 0;border-bottom:1px solid #f1f5f9;vertical-align:top;">
-          <div style="font-size:14px;font-weight:600;color:#0f172a;">${escapeHtml(it.item_name)} <span style="font-weight:500;color:#64748b;">×${qty}</span></div>
-          ${metaHtml}
+        <td style="padding:14px 0;border-bottom:${borderBottom};vertical-align:top;">
+          <div style="font-size:14px;font-weight:600;color:#1d1d1f;line-height:1.35;">${escapeHtml(it.item_name)} <span style="font-weight:500;color:#86868b;">×${qty}</span></div>
+          ${chipsHtml ? `<div>${chipsHtml}</div>` : ""}
         </td>
-        <td style="padding:10px 0 10px 12px;border-bottom:1px solid #f1f5f9;vertical-align:top;text-align:right;white-space:nowrap;font-size:14px;font-weight:600;color:#0f172a;font-variant-numeric:tabular-nums;">
+        <td style="padding:14px 0 14px 12px;border-bottom:${borderBottom};vertical-align:top;text-align:right;white-space:nowrap;font-family:ui-monospace,'SF Mono',Menlo,Monaco,Consolas,monospace;font-size:14px;font-weight:600;color:#1d1d1f;font-variant-numeric:tabular-nums;">
           ${escapeHtml(linePrice)}
         </td>
       </tr>`;
@@ -353,32 +346,44 @@ function buildEmailContent(params: SendReceiptEmailParams, hasShopReplyTo: boole
 
   const html = `<!doctype html>
 <html lang="${lang}">
-<body style="margin:0;padding:0;background:#f8fafc;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#0f172a;">
-  <div style="padding:28px 14px;">
-    <div style="max-width:520px;margin:0 auto;background:#ffffff;border:1px solid #e2e8f0;border-radius:16px;overflow:hidden;">
-      <div style="padding:24px 24px 18px;border-bottom:1px solid #f1f5f9;">
-        <div style="display:inline-block;padding:4px 10px;border-radius:999px;background:#ecfdf5;color:#047857;font-size:11px;font-weight:700;letter-spacing:0.04em;text-transform:uppercase;margin-bottom:12px;">
-          ${escapeHtml(dict.badge)}
-        </div>
-        ${headerBrandHtml}
-      </div>
-
-      <div style="padding:18px 24px 8px;">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta name="color-scheme" content="light" />
+</head>
+<body style="margin:0;padding:0;background:#f5f5f7;font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text','Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#1d1d1f;-webkit-font-smoothing:antialiased;">
+  <div style="padding:32px 14px;">
+    <div style="max-width:540px;margin:0 auto;background:#ffffff;border:1px solid #e5e7eb;border-radius:18px;padding:26px 26px 28px;">
+      <div style="background:#f5f5f7;border-radius:14px;padding:18px 20px;margin-bottom:20px;">
         <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border-collapse:collapse;">
-          ${itemsRowsHtml}
           <tr>
-            <td style="padding:14px 0 6px;font-size:15px;font-weight:700;color:#0f172a;">${escapeHtml(dict.totalLabel)}</td>
-            <td style="padding:14px 0 6px;text-align:right;font-size:18px;font-weight:800;color:#0f172a;font-variant-numeric:tabular-nums;">${escapeHtml(totalFormatted)}</td>
+            ${logoCellHtml}
+            <td style="vertical-align:middle;">
+              <div style="font-size:11px;font-weight:600;color:#047857;margin-bottom:4px;">&#10003; ${escapeHtml(dict.badge)}</div>
+              <div style="font-size:19px;font-weight:700;letter-spacing:-0.02em;color:#1d1d1f;line-height:1.2;">${escapeHtml(shopName)}</div>
+              <div style="font-size:12px;color:#6e6e73;margin-top:3px;font-family:ui-monospace,'SF Mono',Menlo,Monaco,Consolas,monospace;">${escapeHtml(receiptLabel)} &middot; ${escapeHtml(dateFormatted)}</div>
+            </td>
+            <td style="text-align:right;vertical-align:middle;white-space:nowrap;padding-left:12px;">
+              <div style="font-size:23px;font-weight:700;letter-spacing:-0.03em;color:#1d1d1f;font-variant-numeric:tabular-nums;">${escapeHtml(totalFormatted)}</div>
+            </td>
           </tr>
         </table>
       </div>
 
-      <div style="padding:16px 24px 24px;text-align:center;">
+      <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border-collapse:collapse;">
+        ${itemsRowsHtml}
+        <tr>
+          <td style="padding:14px 0 4px;font-size:14px;font-weight:600;color:#1d1d1f;">${escapeHtml(dict.totalLabel)}</td>
+          <td style="padding:14px 0 4px;text-align:right;font-size:20px;font-weight:700;letter-spacing:-0.025em;color:#1d1d1f;font-variant-numeric:tabular-nums;">${escapeHtml(totalFormatted)}</td>
+        </tr>
+      </table>
+
+      <div style="margin-top:22px;text-align:center;">
         <a href="${escapeHtml(verifyUrl)}" target="_blank" rel="noopener noreferrer"
-           style="display:inline-block;padding:12px 24px;border-radius:10px;background:#2563eb;color:#ffffff;font-size:14px;font-weight:600;text-decoration:none;">
+           style="display:block;padding:13px 20px;border-radius:11px;background:#0b0d10;color:#ffffff;font-size:14px;font-weight:600;text-decoration:none;letter-spacing:-0.01em;">
           ${escapeHtml(dict.ctaLabel)}
         </a>
-        <p style="margin:14px 0 0;font-size:12px;line-height:1.5;color:#64748b;">
+        <p style="margin:14px 0 0;font-size:12px;line-height:1.55;color:#6e6e73;">
           ${escapeHtml(dict.note)}
         </p>
         ${warrantyTermsHtml}
@@ -386,8 +391,8 @@ function buildEmailContent(params: SendReceiptEmailParams, hasShopReplyTo: boole
       </div>
     </div>
 
-    <div style="max-width:520px;margin:14px auto 0;text-align:center;font-size:11px;color:#94a3b8;">
-      ${escapeHtml(dict.footerPowered)} <a href="https://valuon.online" style="color:#64748b;text-decoration:none;font-weight:600;">Valuon</a> · ${escapeHtml(dict.footerTagline)}
+    <div style="max-width:540px;margin:14px auto 0;text-align:center;font-size:11px;color:#86868b;">
+      ${escapeHtml(dict.footerPowered)} <a href="https://valuon.online" style="color:#525866;text-decoration:none;font-weight:600;">Valuon</a> &middot; ${escapeHtml(dict.footerTagline)}
     </div>
   </div>
 </body>
