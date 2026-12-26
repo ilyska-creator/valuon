@@ -71,7 +71,7 @@ document.addEventListener('DOMContentLoaded', () => {
         bottomLinks.forEach(l => l.classList.remove('active'));
 
         views.forEach(view => {
-            view.classList.remove('active');
+            view.classList.remove('active', 'is-instant');
             view.setAttribute('aria-hidden', 'true');
         });
 
@@ -86,6 +86,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const view = document.getElementById(targetId);
         if (view) {
+            if (instant) view.classList.add('is-instant');
             view.classList.add('active');
             view.removeAttribute('aria-hidden');
             if (targetId === 'view-settings' || targetId === 'view-receipts' || targetId === 'view-more') {

@@ -2781,15 +2781,30 @@ html:not([data-theme="dark"]) .mobile-top-bar.scrolled {
 .dashboard-view {
     display: none;
     opacity: 0;
-    transform: translateY(6px);
     scroll-margin-top: 120px;
 }
 
 .dashboard-view.active {
     display: block !important;
     opacity: 1;
-    transform: translateY(0);
-    animation: dashboardViewIn 0.18s cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation: dashboardViewIn 0.28s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.dashboard-view.active.is-instant,
+.dashboard-view.active.is-instant > * {
+    animation: none !important;
+}
+
+.dashboard-view.active > :nth-child(1) {
+    animation: dashboardLayerIn 0.28s cubic-bezier(0.16, 1, 0.3, 1) 0ms both;
+}
+
+.dashboard-view.active > :nth-child(2) {
+    animation: dashboardLayerIn 0.3s cubic-bezier(0.16, 1, 0.3, 1) 35ms both;
+}
+
+.dashboard-view.active > :nth-child(n+3) {
+    animation: dashboardLayerIn 0.32s cubic-bezier(0.16, 1, 0.3, 1) 65ms both;
 }
 
 .hidden {
@@ -2799,12 +2814,24 @@ html:not([data-theme="dark"]) .mobile-top-bar.scrolled {
 @keyframes dashboardViewIn {
     from {
         opacity: 0;
-        transform: translateY(6px);
     }
 
     to {
         opacity: 1;
-        transform: translateY(0);
+    }
+}
+
+@keyframes dashboardLayerIn {
+    from {
+        opacity: 0;
+        transform: translate3d(0, 10px, 0) scale(0.992);
+        filter: blur(2px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translate3d(0, 0, 0) scale(1);
+        filter: blur(0);
     }
 }
 

@@ -248,18 +248,26 @@ html:not([data-theme="dark"]) .business-top-bar.scrolled {
 
 .view.is-active {
     display: block;
-    animation: fadeIn 0.3s ease;
+    animation: fadeIn 0.26s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 @keyframes fadeIn {
     from {
         opacity: 0;
-        transform: translateY(10px);
+        transform: translate3d(0, 8px, 0) scale(0.994);
+        filter: blur(2px);
     }
 
     to {
         opacity: 1;
-        transform: translateY(0);
+        transform: translate3d(0, 0, 0) scale(1);
+        filter: blur(0);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .view.is-active {
+        animation: none !important;
     }
 }
 

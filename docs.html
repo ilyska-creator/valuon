@@ -37,6 +37,12 @@
         })();
     </script>
     <style>
+        @view-transition { navigation: auto; }
+        ::view-transition-old(root) { animation: 150ms cubic-bezier(0.4, 0, 1, 1) both docsVtOut; }
+        ::view-transition-new(root) { animation: 230ms cubic-bezier(0.22, 1, 0.36, 1) both docsVtIn; }
+        @keyframes docsVtOut { from { opacity: 1; transform: translateY(0) scale(1); } to { opacity: 0; transform: translateY(-4px) scale(0.997); } }
+        @keyframes docsVtIn { from { opacity: 0; transform: translateY(7px) scale(0.996); } to { opacity: 1; transform: translateY(0) scale(1); } }
+        @media (prefers-reduced-motion: reduce) { ::view-transition-old(root), ::view-transition-new(root) { animation: none !important; } }
         :root {
             --bg: #f7f7f8;
             --card: #ffffff;
@@ -1333,7 +1339,7 @@
             }
         }
     </style>
-    <script defer src="js/icons.js?v=202612270240"></script>
+    <script defer src="js/icons.js?v=202612270300"></script>
 </head>
 
 <body>
@@ -2778,8 +2784,8 @@ Data: (JSON payload from Issue Receipt section above)</pre>
             })();
         })();
     </script>
-    <script defer src="js/pwa.js?v=202612270240"></script>
-    <script defer src="js/cookie-banner.js?v=202612270240"></script>
+    <script defer src="js/pwa.js?v=202612270300"></script>
+    <script defer src="js/cookie-banner.js?v=202612270300"></script>
     <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
     <script defer src="/_vercel/insights/script.js"></script>
 </body>
