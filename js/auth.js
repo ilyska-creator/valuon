@@ -1,16 +1,16 @@
-import { supabase, setSessionOnly } from './supabase-client.js?v=202612261310';
-import { mountGoogleGsi } from './google-gsi.js?v=202612261310';
-import { checkLoginRateLimit, resetLoginRateLimit, setLoadingButton, resetLoadingButton, isValidEmail, logError, mountTurnstile, executeTurnstileOnDemand, clearTurnstileOnDemand, getResendCooldownLeft, setResendCooldown } from './security.js?v=202612261310';
-import { populateDialCodeSelect, wirePhoneInputPair, getDefaultPhoneCountry } from './phone-utils.js?v=202612261310';
-import { createSegmentedIndicator, prefersReducedMotion } from './segmented-indicator.js?v=202612261310';
-import { attachModalA11y } from './modal-a11y.js?v=202612261310';
+import { supabase, setSessionOnly } from './supabase-client.js?v=202612261546';
+import { mountGoogleGsi } from './google-gsi.js?v=202612261546';
+import { checkLoginRateLimit, resetLoginRateLimit, setLoadingButton, resetLoadingButton, isValidEmail, logError, mountTurnstile, executeTurnstileOnDemand, clearTurnstileOnDemand, getResendCooldownLeft, setResendCooldown } from './security.js?v=202612261546';
+import { populateDialCodeSelect, wirePhoneInputPair, getDefaultPhoneCountry } from './phone-utils.js?v=202612261546';
+import { createSegmentedIndicator, prefersReducedMotion } from './segmented-indicator.js?v=202612261546';
+import { attachModalA11y } from './modal-a11y.js?v=202612261546';
 import {
     isTelegramMiniApp,
     linkTelegramInMiniApp,
     startTelegramWebLogin,
     pollTelegramWebLogin,
     renderTelegramLoginQr,
-} from './telegram-miniapp.js?v=202612261310';
+} from './telegram-miniapp.js?v=202612261546';
 
 function tr(key, fallback, params) {
     const res = typeof window.t === 'function' ? window.t(key, params) : key;
@@ -38,6 +38,14 @@ document.addEventListener('DOMContentLoaded', async () => {
         const regLink = document.querySelector('.auth-footer a[href="/register"], .auth-footer a[href="register.html"]');
         if (regLink) {
             regLink.href = `/register?redirect=${encodeURIComponent(rawRedirectParam)}`;
+        }
+    }
+
+    const prefillEmailParam = (new URLSearchParams(window.location.search).get('email') || '').trim();
+    if (prefillEmailParam) {
+        const loginEmailEl = document.getElementById('email');
+        if (loginEmailEl && !loginEmailEl.value) {
+            loginEmailEl.value = prefillEmailParam;
         }
     }
 

@@ -2532,6 +2532,218 @@ html.verify-modal-open {
     transform: scale(0.94);
 }
 
+.vcm-close-abs {
+    position: absolute;
+    top: 16px;
+    right: 16px;
+    z-index: 2;
+}
+
+.vcm-receipt-mini {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 11px 14px;
+    margin: 4px 40px 16px 0;
+    border-radius: 13px;
+    background: var(--bg-subtle, rgba(15, 23, 42, 0.04));
+    border: 1px solid var(--border);
+}
+
+.vcm-receipt-mini-left {
+    min-width: 0;
+}
+
+.vcm-receipt-mini-left strong {
+    display: block;
+    font-size: 0.88rem;
+    font-weight: 700;
+    color: var(--text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.vcm-receipt-mini-left span {
+    display: block;
+    margin-top: 2px;
+    font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+    font-size: 0.72rem;
+    color: var(--text-muted);
+}
+
+.vcm-receipt-mini-amt {
+    font-size: 1rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.02em;
+    color: var(--text);
+    white-space: nowrap;
+}
+
+.vcm-title {
+    margin: 0 0 6px;
+    font-size: 1.12rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: var(--text);
+    line-height: 1.25;
+}
+
+.vcm-desc {
+    margin: 0 0 16px;
+    font-size: 0.85rem;
+    line-height: 1.5;
+    color: var(--text-muted);
+}
+
+.vcm-desc strong {
+    color: var(--text);
+    font-weight: 600;
+    word-break: break-all;
+}
+
+.vcm-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.vcm-row2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+}
+
+.vcm-email-form {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.vcm-btn-main {
+    width: 100%;
+    padding: 13px 16px;
+    border-radius: 12px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    justify-content: center;
+}
+
+.vcm-btn-outline {
+    width: 100%;
+    padding: 12px 16px;
+    border-radius: 12px;
+    font-size: 0.88rem;
+    font-weight: 600;
+    justify-content: center;
+}
+
+.vcm-btn-ghost {
+    width: 100%;
+    padding: 10px;
+    border: 0;
+    background: transparent;
+    color: var(--text-muted);
+    font: 500 0.84rem/1 var(--font-main, inherit);
+    cursor: pointer;
+    transition: color 0.16s ease;
+}
+
+.vcm-btn-ghost:hover {
+    color: var(--text);
+}
+
+.vcm-btn-correct {
+    width: 100%;
+    margin-top: 10px;
+    padding: 8px 10px;
+    border: 0;
+    background: transparent;
+    color: var(--text-muted);
+    font: 500 0.8rem/1.2 var(--font-main, inherit);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
+    transition: color 0.16s ease;
+}
+
+.vcm-btn-correct:hover {
+    color: var(--text);
+}
+
+.vcm-typo-slot:empty {
+    display: none;
+}
+
+.vcm-typo-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 10px;
+    border-radius: 8px;
+    background: rgba(245, 158, 11, 0.12);
+    border: 1px solid rgba(245, 158, 11, 0.34);
+    color: #d97706;
+    font-size: 0.78rem;
+    font-weight: 600;
+    cursor: pointer;
+    text-align: left;
+}
+
+[data-theme="dark"] .vcm-typo-chip {
+    color: #fbbf24;
+}
+
+.vcm-confirm-box {
+    padding: 16px;
+    border-radius: 14px;
+    background: var(--bg-subtle, rgba(15, 23, 42, 0.04));
+    border: 1px solid var(--border);
+    text-align: center;
+    margin-bottom: 14px;
+}
+
+.vcm-confirm-email {
+    font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--text);
+    word-break: break-all;
+}
+
+.vcm-confirm-hint {
+    margin-top: 6px;
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    line-height: 1.45;
+}
+
+.vcm-ok-circle {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: rgba(16, 185, 129, 0.14);
+    border: 1px solid rgba(16, 185, 129, 0.34);
+    color: #10b981;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.05rem;
+    margin-bottom: 12px;
+}
+
+@media (max-width: 640px) {
+    .vcm-close-abs {
+        top: 18px;
+        right: 16px;
+    }
+    .vcm-email-form .verify-magic-input {
+        font-size: 16px;
+    }
+}
+
 @media (max-width: 640px) {
     .verify-claim-modal-overlay {
         align-items: flex-end;

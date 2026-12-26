@@ -1,10 +1,10 @@
-import { supabase, SUPABASE_URL } from './supabase-client.js?v=202612261310';
-import { logError, copyTextToClipboard, executeTurnstileOnDemand, clearTurnstileOnDemand, preloadTurnstileScript } from './security.js?v=202612261310';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612261310';
-import { morphCopyButton, haptic, attachWindowFileDrop } from './ui-effects.js?v=202612261310';
-import { mountGoogleGsi } from './google-gsi.js?v=202612261310';
-import { attachModalA11y } from './modal-a11y.js?v=202612261310';
-import './telegram-miniapp.js?v=202612261310';
+import { supabase, SUPABASE_URL } from './supabase-client.js?v=202612261546';
+import { logError, copyTextToClipboard, executeTurnstileOnDemand, clearTurnstileOnDemand, preloadTurnstileScript } from './security.js?v=202612261546';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612261546';
+import { morphCopyButton, haptic, attachWindowFileDrop } from './ui-effects.js?v=202612261546';
+import { mountGoogleGsi } from './google-gsi.js?v=202612261546';
+import { attachModalA11y } from './modal-a11y.js?v=202612261546';
+import './telegram-miniapp.js?v=202612261546';
 
 const verifyTabsWrap = document.querySelector('.verify-tabs');
 const verifyTabIndicatorEl = document.getElementById('verify-tab-indicator');
@@ -43,30 +43,51 @@ const claimActionsGuestEl = document.getElementById('verify-claim-actions-guest'
 const claimDoneEl = document.getElementById('verify-claim-done');
 const claimBtn = document.getElementById('verify-claim-btn');
 const claimBtnLabel = document.getElementById('verify-claim-btn-label');
-const claimRegisterBtn = document.getElementById('verify-claim-register-btn');
-const claimLoginBtn = document.getElementById('verify-claim-login-btn');
 const claimOpenModalBtn = document.getElementById('verify-claim-open-modal-btn');
 const claimModalEl = document.getElementById('verify-claim-modal');
 const claimModalCloseBtn = document.getElementById('verify-claim-modal-close');
 const verifyGoogleGsiSlot = document.getElementById('verify-google-gsi-slot');
 const verifyGoogleFallbackBtn = document.getElementById('verify-google-fallback-btn');
-const verifyMagicForm = document.getElementById('verify-magic-form');
-const verifyMagicEmailInput = document.getElementById('verify-magic-email');
-const verifyMagicBtn = document.getElementById('verify-magic-btn');
-const verifyMagicBtnLabel = document.getElementById('verify-magic-btn-label');
-const verifyMagicSentEl = document.getElementById('verify-magic-sent');
-const verifyMagicResetBtn = document.getElementById('verify-magic-reset-btn');
-const verifyOtpForm = document.getElementById('verify-otp-form');
-const verifyOtpInput = document.getElementById('verify-otp-input');
-const verifyOtpBtn = document.getElementById('verify-otp-btn');
-const verifyOtpBtnLabel = document.getElementById('verify-otp-btn-label');
+const vcmReceiptMiniEl = document.getElementById('vcm-receipt-mini');
+const vcmMiniShopEl = document.getElementById('vcm-mini-shop');
+const vcmMiniMetaEl = document.getElementById('vcm-mini-meta');
+const vcmMiniTotalEl = document.getElementById('vcm-mini-total');
+const vcmPanels = {
+    authed: document.getElementById('vcm-panel-authed'),
+    authedDone: document.getElementById('vcm-panel-authed-done'),
+    guestInput: document.getElementById('vcm-panel-guest-input'),
+    guestConfirm: document.getElementById('vcm-panel-guest-confirm'),
+    guestDone: document.getElementById('vcm-panel-guest-done'),
+};
+const vcmAuthedEmailEl = document.getElementById('vcm-authed-email');
+const vcmAuthedSaveBtn = document.getElementById('vcm-authed-save-btn');
+const vcmAuthedSaveLabel = document.getElementById('vcm-authed-save-label');
+const vcmJustViewAuthedBtn = document.getElementById('vcm-just-view-authed');
+const vcmAuthedDashLink = document.getElementById('vcm-authed-dash-link');
+const vcmAuthedDoneCloseBtn = document.getElementById('vcm-authed-done-close');
+const vcmEmailForm = document.getElementById('vcm-email-form');
+const vcmEmailInput = document.getElementById('vcm-email-input');
+const vcmTypoSlot = document.getElementById('vcm-typo-slot');
+const vcmJustViewGuestBtn = document.getElementById('vcm-just-view-guest');
+const vcmConfirmEmailDisplay = document.getElementById('vcm-confirm-email-display');
+const vcmConfirmSendBtn = document.getElementById('vcm-confirm-send-btn');
+const vcmConfirmSendLabel = document.getElementById('vcm-confirm-send-label');
+const vcmConfirmEditBtn = document.getElementById('vcm-confirm-edit-btn');
+const vcmDoneEmailEl = document.getElementById('vcm-done-email');
+const vcmDoneRegisterBtn = document.getElementById('vcm-done-register-btn');
+const vcmDoneLoginBtn = document.getElementById('vcm-done-login-btn');
+const vcmCorrectEmailBtn = document.getElementById('vcm-correct-email-btn');
+const vcmGuestDoneCloseBtn = document.getElementById('vcm-guest-done-close');
 const alreadyClaimedNoteEl = document.getElementById('verify-already-claimed-note');
 let verifyGsiMounted = false;
-let magicLinkSending = false;
-let otpVerifying = false;
-let pendingMagicEmail = '';
+let emailClaimSending = false;
+let pendingGuestEmail = '';
+let activeCorrectionToken = '';
+let correctionMode = false;
+let correctionExpiryTimer = null;
+let autoOpenedClaimScope = '';
+let autoOpenClaimTimer = null;
 const VERIFY_SESSION_CLAIM_KEY = 'valuon-verify-claim-token';
-const VERIFY_SESSION_OTP_KEY = 'valuon-verify-pending-otp';
 const VERIFY_SESSION_SHORT_KEY = 'valuon-verify-last-short';
 let lastVerifiedSig = '';
 let lastVerifiedShortCode = '';
@@ -85,6 +106,7 @@ let justClaimed = false;
 let claimingNow = false;
 let isUserSignedIn = false;
 let currentAccessToken = '';
+let currentUserEmail = '';
 let isCardFlipped = false;
 let flipHeightCleanupTimer = null;
 let flipFrontCollapseTimer = null;
@@ -208,43 +230,96 @@ const refreshAuthState = async () => {
         const { data: { session } } = await supabase.auth.getSession();
         isUserSignedIn = Boolean(session);
         currentAccessToken = session?.access_token || '';
+        currentUserEmail = session?.user?.email || '';
     } catch (_) {
         isUserSignedIn = false;
         currentAccessToken = '';
+        currentUserEmail = '';
     }
     return isUserSignedIn;
 };
 
-function showMagicEmailStep(email = '') {
-    pendingMagicEmail = email;
-    if (verifyOtpInput) verifyOtpInput.value = '';
-    if (verifyMagicForm) verifyMagicForm.style.display = email ? 'none' : '';
-    if (verifyMagicSentEl) verifyMagicSentEl.style.display = email ? '' : 'none';
+const EMAIL_TYPO_DOMAINS = {
+    'gmial.com': 'gmail.com',
+    'gmal.com': 'gmail.com',
+    'gamil.com': 'gmail.com',
+    'gmail.co': 'gmail.com',
+    'gnail.com': 'gmail.com',
+    'icoud.com': 'icloud.com',
+    'iclod.com': 'icloud.com',
+    'yandx.ru': 'yandex.ru',
+    'yadnex.ru': 'yandex.ru',
+    'mail.r': 'mail.ru',
+    'hotmial.com': 'hotmail.com',
+    'outlok.com': 'outlook.com',
+    'yaho.com': 'yahoo.com',
+};
+
+function suggestEmailTypo(raw) {
+    const parts = String(raw || '').trim().toLowerCase().split('@');
+    if (parts.length !== 2 || !parts[0]) return null;
+    const fixed = EMAIL_TYPO_DOMAINS[parts[1]];
+    return fixed ? `${parts[0]}@${fixed}` : null;
+}
+
+function renderTypoChip(rawEmail) {
+    if (!vcmTypoSlot) return;
+    const suggestion = suggestEmailTypo(rawEmail);
+    if (!suggestion) {
+        vcmTypoSlot.innerHTML = '';
+        return;
+    }
+    const tpl = window.t('claim_typo_suggest') || 'Did you mean {email}?';
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'vcm-typo-chip';
+    btn.textContent = tpl.replace('{email}', suggestion);
+    btn.addEventListener('click', () => {
+        if (vcmEmailInput) vcmEmailInput.value = suggestion;
+        pendingGuestEmail = suggestion;
+        vcmTypoSlot.innerHTML = '';
+    });
+    vcmTypoSlot.innerHTML = '';
+    vcmTypoSlot.appendChild(btn);
+}
+
+function populateVcmReceiptMini() {
+    if (!vcmReceiptMiniEl || !lastResultData) return;
+    const shop = lastResultData.shopName || '—';
+    const num = lastResultData.receiptNumber || '';
+    const date = lastResultData.date || '';
+    const meta = [num, date].filter(Boolean).join(' · ');
+    if (vcmMiniShopEl) vcmMiniShopEl.textContent = shop;
+    if (vcmMiniMetaEl) vcmMiniMetaEl.textContent = meta || '—';
+    if (vcmMiniTotalEl) vcmMiniTotalEl.textContent = lastResultData.amount || '—';
+    vcmReceiptMiniEl.style.display = '';
+}
+
+function showVcmPanel(name) {
+    Object.entries(vcmPanels).forEach(([k, el]) => {
+        if (el) el.style.display = k === name ? '' : 'none';
+    });
+    if (vcmReceiptMiniEl) {
+        vcmReceiptMiniEl.style.display = (name === 'authed' || name === 'guestInput') && lastResultData ? '' : 'none';
+    }
+}
+
+function clearCorrectionState() {
+    activeCorrectionToken = '';
+    correctionMode = false;
+    if (correctionExpiryTimer) {
+        clearTimeout(correctionExpiryTimer);
+        correctionExpiryTimer = null;
+    }
+    if (vcmCorrectEmailBtn) vcmCorrectEmailBtn.style.display = 'none';
 }
 
 function clearPendingMagicEmail() {
-    showMagicEmailStep();
-    try { sessionStorage.removeItem(VERIFY_SESSION_OTP_KEY); } catch (_) { /* ignore */ }
+    clearCorrectionState();
+    pendingGuestEmail = '';
 }
 
-function getClaimOtpScope() {
-    return lastClaimable && pendingClaimToken ? lastVerifiedShortCode || lastVerifiedSig : '';
-}
-
-function restorePendingMagicEmail() {
-    const scope = getClaimOtpScope();
-    if (!scope || isUserSignedIn) return;
-
-    let saved;
-    try {
-        saved = JSON.parse(sessionStorage.getItem(VERIFY_SESSION_OTP_KEY) || 'null');
-    } catch (_) { /* ignore */ }
-    if (saved?.scope !== scope || typeof saved.email !== 'string' || !saved.email) return;
-
-    if (verifyMagicEmailInput) verifyMagicEmailInput.value = saved.email;
-    showMagicEmailStep(saved.email);
-    openVerifyClaimModal();
-}
+function restorePendingMagicEmail() { /* no-op */ }
 
 function resetClaimState({ clearStorage = false } = {}) {
     lastClaimable = false;
@@ -294,6 +369,10 @@ async function performWalkinClaim() {
     if (claimBtnLabel) {
         claimBtnLabel.textContent = window.t('claim_btn_loading') || 'Saving…';
     }
+    if (vcmAuthedSaveBtn) vcmAuthedSaveBtn.disabled = true;
+    if (vcmAuthedSaveLabel) {
+        vcmAuthedSaveLabel.textContent = window.t('claim_btn_loading') || 'Saving…';
+    }
     try {
         const { data, error } = await supabase.rpc('claim_walkin_receipt', {
             p_claim_token: pendingClaimToken
@@ -330,6 +409,10 @@ async function performWalkinClaim() {
                 : '/dashboard#view-receipts';
             const doneDashLink = claimDoneEl?.querySelector('a[href*="/dashboard"]');
             if (doneDashLink) doneDashLink.href = dashUrl;
+            if (vcmAuthedDashLink) vcmAuthedDashLink.href = dashUrl;
+            if (claimModalEl?.classList.contains('is-open')) {
+                showVcmPanel('authedDone');
+            }
             haptic([12, 35, 18]);
             window.showToast?.(window.t('claim_success_toast') || 'Receipt saved to your Valuon!', 'success');
             updateVerifyCta(true);
@@ -368,31 +451,41 @@ async function performWalkinClaim() {
         if (claimBtnLabel) {
             claimBtnLabel.textContent = window.t('claim_btn') || 'Claim to my Valuon';
         }
+        if (vcmAuthedSaveBtn) vcmAuthedSaveBtn.disabled = false;
+        if (vcmAuthedSaveLabel) {
+            vcmAuthedSaveLabel.textContent = window.t('claim_btn') || 'Save to my Valuon';
+        }
     }
 }
 
 claimBtn?.addEventListener('click', () => {
+    openVerifyClaimModal();
+});
+
+vcmAuthedSaveBtn?.addEventListener('click', () => {
     performWalkinClaim();
 });
 
-function openVerifyClaimModal() {
+function openVerifyClaimModal(initialPanel = null) {
     if (!claimModalEl) return;
-    const redir = encodeURIComponent(buildClaimRedirectParam());
-    if (claimRegisterBtn) claimRegisterBtn.href = `/register?redirect=${redir}`;
-    if (claimLoginBtn) claimLoginBtn.href = `/login?redirect=${redir}`;
+    populateVcmReceiptMini();
+    if (initialPanel) {
+        showVcmPanel(initialPanel);
+    } else if (isUserSignedIn) {
+        if (vcmAuthedEmailEl) vcmAuthedEmailEl.textContent = currentUserEmail || 'Valuon';
+        showVcmPanel(justClaimed ? 'authedDone' : 'authed');
+    } else {
+        correctionMode = false;
+        showVcmPanel('guestInput');
+    }
     claimModalEl.classList.add('is-open');
     claimModalEl.setAttribute('aria-hidden', 'false');
     document.documentElement.classList.add('verify-modal-open');
-    requestAnimationFrame(() => {
-        ensureVerifyGoogleGsiMounted();
-        if (pendingMagicEmail && window.innerWidth > 640) {
-            requestAnimationFrame(() => {
-                if (claimModalEl.classList.contains('is-open')) verifyOtpInput?.focus();
-            });
-        } else if (!pendingMagicEmail) {
-            preloadTurnstileScript();
-        }
-    });
+    if (!isUserSignedIn) {
+        requestAnimationFrame(() => {
+            ensureVerifyGoogleGsiMounted();
+        });
+    }
 }
 
 function closeVerifyClaimModal() {
@@ -401,6 +494,11 @@ function closeVerifyClaimModal() {
     claimModalEl.setAttribute('aria-hidden', 'true');
     document.documentElement.classList.remove('verify-modal-open');
 }
+
+vcmJustViewAuthedBtn?.addEventListener('click', closeVerifyClaimModal);
+vcmAuthedDoneCloseBtn?.addEventListener('click', closeVerifyClaimModal);
+vcmJustViewGuestBtn?.addEventListener('click', closeVerifyClaimModal);
+vcmGuestDoneCloseBtn?.addEventListener('click', closeVerifyClaimModal);
 
 claimOpenModalBtn?.addEventListener('click', () => {
     openVerifyClaimModal();
@@ -473,138 +571,128 @@ verifyGoogleFallbackBtn?.addEventListener('click', async () => {
     }
 });
 
-verifyMagicResetBtn?.addEventListener('click', () => {
-    if (otpVerifying) return;
-    clearPendingMagicEmail();
-    verifyMagicEmailInput?.focus();
+vcmEmailInput?.addEventListener('input', () => {
+    pendingGuestEmail = (vcmEmailInput.value || '').trim();
+    renderTypoChip(pendingGuestEmail);
 });
 
-async function submitVerifyOtpCode() {
-    if (otpVerifying || !pendingMagicEmail) return;
-    const rawCode = (verifyOtpInput?.value || '').replace(/\D+/g, '').slice(0, 8);
-    if (verifyOtpInput && verifyOtpInput.value !== rawCode) {
-        verifyOtpInput.value = rawCode;
-    }
-    if (rawCode.length < 6 || rawCode.length > 8) {
-        window.showToast?.(window.t('claim_otp_invalid') || 'Please enter the verification code from your email', 'warning');
-        verifyOtpInput?.focus();
-        return;
-    }
-    otpVerifying = true;
-    if (verifyOtpBtn) verifyOtpBtn.disabled = true;
-    if (verifyOtpInput) verifyOtpInput.disabled = true;
-    if (verifyOtpBtnLabel) {
-        verifyOtpBtnLabel.textContent = window.t('claim_btn_loading') || 'Saving…';
-    }
-    try {
-        const { data, error } = await supabase.auth.verifyOtp({
-            email: pendingMagicEmail,
-            token: rawCode,
-            type: 'email',
-        });
-        if (error || !data?.session) {
-            throw error || new Error('otp_verify_failed');
-        }
-        clearPendingMagicEmail();
-        try { await supabase.rpc('bind_pending_receipts'); } catch (_) { /* non-fatal */ }
-        closeVerifyClaimModal();
-        await refreshAuthState();
-        if (lastClaimable && pendingClaimToken) {
-            pendingAutoClaim = true;
-            pendingOpenDashAfterClaim = true;
-            updateVerifyCta(true);
-            if (!claimingNow) {
-                await performWalkinClaim();
-            }
-        } else {
-            window.location.href = '/dashboard#view-receipts';
-        }
-    } catch (err) {
-        logError('verify:verifyOtp', err);
-        window.showToast?.(window.t('claim_otp_wrong') || 'Invalid or expired code. Please check your email or request a new one.', 'error');
-        if (verifyOtpInput) {
-            verifyOtpInput.disabled = false;
-            verifyOtpInput.focus();
-            verifyOtpInput.select();
-        }
-    } finally {
-        otpVerifying = false;
-        if (verifyOtpBtn) verifyOtpBtn.disabled = false;
-        if (verifyOtpInput) verifyOtpInput.disabled = false;
-        if (verifyOtpBtnLabel) {
-            verifyOtpBtnLabel.textContent = window.t('claim_otp_confirm_btn') || 'Confirm';
-        }
-    }
-}
-
-verifyOtpForm?.addEventListener('submit', (e) => {
+vcmEmailForm?.addEventListener('submit', (e) => {
     e.preventDefault();
-    submitVerifyOtpCode();
-});
-
-verifyOtpInput?.addEventListener('input', () => {
-    const clean = (verifyOtpInput.value || '').replace(/\D+/g, '').slice(0, 8);
-    if (verifyOtpInput.value !== clean) verifyOtpInput.value = clean;
-    if (clean.length === 8 && !otpVerifying) {
-        submitVerifyOtpCode();
-    }
-});
-
-verifyMagicForm?.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    if (magicLinkSending) return;
-    const email = (verifyMagicEmailInput?.value || '').trim().toLowerCase();
+    const email = (vcmEmailInput?.value || '').trim().toLowerCase();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
         window.showToast?.(window.t('claim_magic_invalid_email') || 'Please enter a valid email address', 'warning');
-        verifyMagicEmailInput?.focus();
+        vcmEmailInput?.focus();
         return;
     }
-    const scope = getClaimOtpScope();
-    magicLinkSending = true;
-    if (verifyMagicBtn) verifyMagicBtn.disabled = true;
-    if (verifyMagicBtnLabel) {
-        verifyMagicBtnLabel.textContent = window.t('claim_magic_sending') || 'Sending…';
+    pendingGuestEmail = email;
+    if (vcmConfirmEmailDisplay) vcmConfirmEmailDisplay.textContent = email;
+    showVcmPanel('guestConfirm');
+});
+
+vcmConfirmEditBtn?.addEventListener('click', () => {
+    showVcmPanel('guestInput');
+    setTimeout(() => vcmEmailInput?.focus(), 60);
+});
+
+vcmCorrectEmailBtn?.addEventListener('click', () => {
+    if (!activeCorrectionToken) return;
+    correctionMode = true;
+    if (vcmEmailInput) vcmEmailInput.value = '';
+    if (vcmTypoSlot) vcmTypoSlot.innerHTML = '';
+    showVcmPanel('guestInput');
+    setTimeout(() => vcmEmailInput?.focus(), 60);
+});
+
+vcmConfirmSendBtn?.addEventListener('click', async () => {
+    if (emailClaimSending || !pendingGuestEmail) return;
+    const isCorrection = correctionMode && Boolean(activeCorrectionToken);
+    if (!isCorrection && !pendingClaimToken) {
+        window.showToast?.(window.t('claim_err_already_claimed') || 'This receipt has already been claimed', 'warning');
+        closeVerifyClaimModal();
+        return;
+    }
+    emailClaimSending = true;
+    vcmConfirmSendBtn.disabled = true;
+    if (vcmConfirmEditBtn) vcmConfirmEditBtn.disabled = true;
+    if (vcmConfirmSendLabel) {
+        vcmConfirmSendLabel.textContent = window.t('claim_magic_sending') || 'Sending…';
     }
     try {
-        const captchaToken = await executeTurnstileOnDemand({
-            containerId: 'verify-magic-turnstile',
-            sitekey: '0x4AAAAAADxC9yNLOh3uKLe-',
+        const curLang = (typeof window.getValuonLang === 'function' ? window.getValuonLang() : document.documentElement.lang) || 'en';
+        const payload = isCorrection
+            ? { correction_token: activeCorrectionToken, email: pendingGuestEmail, lang: curLang }
+            : { claim_token: pendingClaimToken, email: pendingGuestEmail, lang: curLang };
+        const resp = await fetch(`${SUPABASE_URL}/functions/v1/claim-receipt-by-email`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload),
         });
-        const emailRedirectTo = window.location.origin + buildClaimRedirectParam({ openDash: true });
-        const { error } = await supabase.auth.signInWithOtp({
-            email,
-            options: {
-                emailRedirectTo,
-                shouldCreateUser: true,
-                captchaToken,
-            },
-        });
-        if (error) throw error;
-        if (isUserSignedIn || scope !== getClaimOtpScope()) return;
-        if (scope) {
-            // Keep the address and receipt reference in this tab. The code stays in the email.
-            try {
-                sessionStorage.setItem(VERIFY_SESSION_OTP_KEY, JSON.stringify({ scope, email }));
-            } catch (_) { /* ignore */ }
+        const data = await resp.json().catch(() => ({}));
+        if (!resp.ok || !data?.ok) {
+            const errCode = data?.error || 'unknown';
+            if (errCode === 'already_claimed' || errCode === 'invalid_or_claimed') {
+                lastClaimable = false;
+                lastAlreadyClaimed = true;
+                pendingClaimToken = '';
+                try { sessionStorage.removeItem(VERIFY_SESSION_CLAIM_KEY); } catch (_) { /* ignore */ }
+                window.showToast?.(window.t('claim_err_already_claimed') || 'This receipt has already been claimed', 'warning');
+                closeVerifyClaimModal();
+                updateVerifyCta(true);
+                return;
+            }
+            if (errCode === 'expired') {
+                lastClaimable = false;
+                pendingClaimToken = '';
+                try { sessionStorage.removeItem(VERIFY_SESSION_CLAIM_KEY); } catch (_) { /* ignore */ }
+                window.showToast?.(window.t('claim_err_expired') || 'The 7-day claim window for this QR code has expired', 'warning');
+                closeVerifyClaimModal();
+                updateVerifyCta(true);
+                return;
+            }
+            if (errCode === 'rate_limited') {
+                window.showToast?.(window.t('claim_magic_rate_limit') || 'Please wait a moment before trying again.', 'warning');
+                return;
+            }
+            if (errCode === 'correction_expired' || errCode === 'correction_unavailable') {
+                clearCorrectionState();
+                window.showToast?.(window.t('claim_correction_expired') || 'Email change window has expired.', 'warning');
+                showVcmPanel('guestDone');
+                return;
+            }
+            throw new Error(errCode);
         }
-        showMagicEmailStep(email);
-        haptic([10, 30, 12]);
-        window.showToast?.(window.t('claim_magic_sent_toast') || 'Code sent! Check your inbox.', 'success');
-        setTimeout(() => verifyOtpInput?.focus(), 80);
+
+        const finalEmail = String(data.email || pendingGuestEmail);
+        lastClaimable = false;
+        pendingClaimToken = '';
+        try { sessionStorage.removeItem(VERIFY_SESSION_CLAIM_KEY); } catch (_) { /* ignore */ }
+
+        if (vcmDoneEmailEl) vcmDoneEmailEl.textContent = finalEmail;
+        const encodedEmail = encodeURIComponent(finalEmail);
+        if (vcmDoneRegisterBtn) vcmDoneRegisterBtn.href = `/register?email=${encodedEmail}`;
+        if (vcmDoneLoginBtn) vcmDoneLoginBtn.href = `/login?email=${encodedEmail}`;
+
+        clearCorrectionState();
+        if (!isCorrection && data.correction_token) {
+            activeCorrectionToken = String(data.correction_token);
+            if (vcmCorrectEmailBtn) vcmCorrectEmailBtn.style.display = '';
+            correctionExpiryTimer = setTimeout(() => {
+                clearCorrectionState();
+            }, 115 * 1000);
+        }
+
+        showVcmPanel('guestDone');
+        haptic([12, 35, 18]);
+        updateVerifyCta(true);
     } catch (err) {
-        logError('verify:magicLink', err);
-        const msg = String(err?.message || '').toLowerCase();
-        if (msg.includes('rate') || msg.includes('seconds') || Number(err?.status) === 429) {
-            window.showToast?.(window.t('claim_magic_rate_limit') || 'Please wait a minute before requesting another link.', 'warning');
-        } else {
-            window.showToast?.(window.t('claim_magic_err') || 'Could not send link. Please try Google or sign in with password.', 'error');
-        }
+        logError('verify:claimByEmail', err);
+        window.showToast?.(window.t('claim_err_generic') || 'Could not save receipt. Please try again.', 'error');
     } finally {
-        clearTurnstileOnDemand('verify-magic-turnstile');
-        magicLinkSending = false;
-        if (verifyMagicBtn) verifyMagicBtn.disabled = false;
-        if (verifyMagicBtnLabel) {
-            verifyMagicBtnLabel.textContent = window.t('claim_magic_btn') || 'Send link';
+        emailClaimSending = false;
+        vcmConfirmSendBtn.disabled = false;
+        if (vcmConfirmEditBtn) vcmConfirmEditBtn.disabled = false;
+        if (vcmConfirmSendLabel) {
+            vcmConfirmSendLabel.textContent = window.t('claim_confirm_send_btn') || 'Yes, send here';
         }
     }
 });
@@ -613,6 +701,7 @@ supabase.auth.onAuthStateChange(async (event, session) => {
     if ((event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED') && session?.access_token) {
         isUserSignedIn = true;
         currentAccessToken = session.access_token;
+        currentUserEmail = session?.user?.email || '';
         clearPendingMagicEmail();
         closeVerifyClaimModal();
         // Strip leftover #access_token=... hash once Supabase has consumed it
@@ -630,6 +719,7 @@ supabase.auth.onAuthStateChange(async (event, session) => {
     } else if (event === 'SIGNED_OUT') {
         isUserSignedIn = false;
         currentAccessToken = '';
+        currentUserEmail = '';
         if (lastResultData) updateVerifyCta(true);
     }
 });
@@ -637,7 +727,7 @@ supabase.auth.onAuthStateChange(async (event, session) => {
 function updateClaimCard(visible) {
     if (!claimCardEl || !alreadyClaimedNoteEl) return false;
     const isDemo = Boolean(activeDemoMode || lastResultData?.isDemo);
-    if (!visible || lastIsShopOwner || isDemo) {
+    if (!visible || isDemo) {
         claimCardEl.style.display = 'none';
         alreadyClaimedNoteEl.style.display = 'none';
         return false;
@@ -665,11 +755,19 @@ function updateClaimCard(visible) {
                 performWalkinClaim();
             }
         } else {
-            const redir = encodeURIComponent(buildClaimRedirectParam());
-            if (claimRegisterBtn) claimRegisterBtn.href = `/register?redirect=${redir}`;
-            if (claimLoginBtn) claimLoginBtn.href = `/login?redirect=${redir}`;
             if (claimActionsAuthedEl) claimActionsAuthedEl.style.display = 'none';
             if (claimActionsGuestEl) claimActionsGuestEl.style.display = '';
+        }
+        const claimScope = `${lastVerifiedShortCode || lastVerifiedSig}:${pendingClaimToken}`;
+        if (!pendingAutoClaim && autoOpenedClaimScope !== claimScope) {
+            autoOpenedClaimScope = claimScope;
+            if (autoOpenClaimTimer) clearTimeout(autoOpenClaimTimer);
+            autoOpenClaimTimer = setTimeout(() => {
+                autoOpenClaimTimer = null;
+                if (lastClaimable && pendingClaimToken && !justClaimed && !claimModalEl?.classList.contains('is-open')) {
+                    openVerifyClaimModal();
+                }
+            }, 450);
         }
         return true;
     }

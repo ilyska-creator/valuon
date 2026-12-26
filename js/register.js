@@ -1,13 +1,13 @@
-import { supabase, setSessionOnly } from './supabase-client.js?v=202612261310';
-import { mountGoogleGsi } from './google-gsi.js?v=202612261310';
-import { checkSignupRateLimit, isValidEmail, logError, mountTurnstile, executeTurnstileOnDemand, clearTurnstileOnDemand, getResendCooldownLeft, setResendCooldown } from './security.js?v=202612261310';
-import { initPasswordStrength, checkPasswordStrength, initPasswordMatch } from './password-strength.js?v=202612261310';
-import { getAuthSession } from './dashboard-auth.js?v=202612261310';
-import { prefersReducedMotion } from './segmented-indicator.js?v=202612261310';
-import { haptic } from './ui-effects.js?v=202612261310';
+import { supabase, setSessionOnly } from './supabase-client.js?v=202612261546';
+import { mountGoogleGsi } from './google-gsi.js?v=202612261546';
+import { checkSignupRateLimit, isValidEmail, logError, mountTurnstile, executeTurnstileOnDemand, clearTurnstileOnDemand, getResendCooldownLeft, setResendCooldown } from './security.js?v=202612261546';
+import { initPasswordStrength, checkPasswordStrength, initPasswordMatch } from './password-strength.js?v=202612261546';
+import { getAuthSession } from './dashboard-auth.js?v=202612261546';
+import { prefersReducedMotion } from './segmented-indicator.js?v=202612261546';
+import { haptic } from './ui-effects.js?v=202612261546';
 import {
     linkTelegramInMiniApp,
-} from './telegram-miniapp.js?v=202612261310';
+} from './telegram-miniapp.js?v=202612261546';
 
 const getLang = () => (window.getValuonLang ? window.getValuonLang() : 'en');
 

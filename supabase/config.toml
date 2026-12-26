@@ -1,5 +1,8 @@
 project_id = "qjnzawjivqvgupbgxdao"
 
+[functions.claim-receipt-by-email]
+verify_jwt = false
+
 [functions.create-shop]
 verify_jwt = true
 

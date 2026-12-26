@@ -18,35 +18,57 @@ function syncModalStackInert() {
     }
 
     const topModal = openModalStack[openModalStack.length - 1];
-    // Always ensure the top modal itself (and its ancestors) are interactive
-    if (managedInertSet.has(topModal)) {
-        topModal.removeAttribute('inert');
-        managedInertSet.delete(topModal);
-    } else if (topModal.hasAttribute('inert')) {
-        topModal.removeAttribute('inert');
+    const backdrop = modalBackdrops.get(topModal);
+
+    // Compute exact set of sibling subtrees to mark inert along the full ancestor chain up to <body>.
+    // This ensures nested modals (e.g. a modal inside <main> opened on top of a <body>-level drawer)
+    // automatically un-inert their ancestor containers while inerting underlying drawers/modals.
+    const desiredInert = new Set();
+    let current = topModal;
+    while (current && current.parentElement && current !== document.body) {
+        const parent = current.parentElement;
+        for (const child of Array.from(parent.children)) {
+            if (child === current || child === backdrop ||
+                child.tagName === 'SCRIPT' || child.tagName === 'STYLE') continue;
+            if (
+                child.id === 'toast-container' ||
+                child.classList.contains('custom-select-dropdown') ||
+                child.classList.contains('custom-datepicker-panel') ||
+                child.classList.contains('valuon-qr-lightbox')
+            ) continue;
+            // Do not pre-lock other closed .modal-overlay siblings (so stacked modals without a11y binding still work);
+            // only inert underlying open modals that are behind topModal in openModalStack, plus page content.
+            if (child.classList.contains('modal-overlay') && !openModalStack.includes(child)) {
+                continue;
+            }
+            desiredInert.add(child);
+        }
+        current = parent;
     }
 
-    const backdrop = modalBackdrops.get(topModal);
-    if (backdrop && managedInertSet.delete(backdrop)) backdrop.removeAttribute('inert');
-    const root = topModal.parentElement;
-    if (!root) return;
-    for (const child of Array.from(root.children)) {
-        if (child === topModal || child === backdrop ||
-            child.tagName === 'SCRIPT' || child.tagName === 'STYLE') continue;
-        if (
-            child.id === 'toast-container' ||
-            child.classList.contains('custom-select-dropdown') ||
-            child.classList.contains('custom-datepicker-panel')
-        ) continue;
-        // Do not pre-lock other closed .modal-overlay siblings (so stacked modals without a11y binding still work);
-        // only inert underlying open modals that are behind topModal in openModalStack, plus page content.
-        if (child.classList.contains('modal-overlay') && !openModalStack.includes(child)) {
-            if (managedInertSet.has(child)) {
-                child.removeAttribute('inert');
-                managedInertSet.delete(child);
-            }
-            continue;
+    // Remove inert from any previously managed elements that should now be interactive
+    // (including ancestors of topModal such as <main> when topModal is nested inside it).
+    for (const el of Array.from(managedInertSet)) {
+        if (!el || !el.isConnected || !desiredInert.has(el)) {
+            if (el && el.isConnected) el.removeAttribute('inert');
+            managedInertSet.delete(el);
         }
+    }
+
+    // Always ensure the top modal itself, its backdrop, and all its ancestors are interactive
+    let anc = topModal;
+    while (anc && anc !== document.body && anc !== document.documentElement) {
+        if (anc.hasAttribute('inert')) anc.removeAttribute('inert');
+        managedInertSet.delete(anc);
+        anc = anc.parentElement;
+    }
+    if (backdrop) {
+        if (backdrop.hasAttribute('inert')) backdrop.removeAttribute('inert');
+        managedInertSet.delete(backdrop);
+    }
+
+    // Apply inert to newly desired background subtrees
+    for (const child of desiredInert) {
         if (!child.hasAttribute('inert')) {
             child.setAttribute('inert', '');
             managedInertSet.add(child);

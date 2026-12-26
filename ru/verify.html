@@ -9,7 +9,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <script defer src="https://telegram.org/js/telegram-web-app.js"></script>
     <script>(function(){var L=["en","et","de","fr","es","ru"];function n(v){var c=String(v||"").toLowerCase().split(/[-_]/)[0];return L.indexOf(c)!==-1?c:"";}function d(){try{var a=(navigator.languages&&navigator.languages.length)?navigator.languages:[navigator.language||""];for(var i=0;i<a.length;i++){var m=n(a[i]);if(m)return m;}}catch(_){}return"en";}function g(){var u=/^\/(et|de|fr|es|ru)(?:\/|$)/i.exec(location.pathname||"");if(u)return u[1].toLowerCase();try{var s=n(localStorage.getItem("valuon-lang"));if(s)return s;}catch(_){}return d();}window.getValuonLang=g;try{document.documentElement.lang=g();}catch(_){}})();</script>
-    <script defer src="/js/i18n.js?v=202612261310" data-i18n-ns="verify"></script>
+    <script defer src="/js/i18n.js?v=202612261546" data-i18n-ns="verify"></script>
     <title>Проверка цифрового чека по QR или PDF — Valuon</title>
     <meta name="description"
         content="Проверьте подлинность цифрового чека Valuon за секунду по QR-коду или загрузив фото и PDF. Криптографическая проверка подписи Ed25519 без регистрации.">
@@ -90,8 +90,8 @@
     <link rel="preconnect" href="https://qjnzawjivqvgupbgxdao.supabase.co" crossorigin>
     <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800&family=Manrope:wght@400;500;600;700;800&display=swap">
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800&family=Manrope:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800&family=Manrope:wght@400;500;600;700;800&display=swap"></noscript>
-    <link rel="stylesheet" href="/css/icons-subset.css?v=202612261310" media="print" onload="this.media='all'">
-    <noscript><link rel="stylesheet" href="/css/icons-subset.css?v=202612261310"></noscript>
+    <link rel="stylesheet" href="/css/icons-subset.css?v=202612261546" media="print" onload="this.media='all'">
+    <noscript><link rel="stylesheet" href="/css/icons-subset.css?v=202612261546"></noscript>
     <link rel="icon" href="/favicon.ico?v=2" sizes="any">
     <link rel="icon" type="image/png" sizes="48x48" href="/assets/icons/favicon-48.png?v=2">
     <link rel="icon" type="image/png" sizes="192x192" href="/assets/icons/icon-192.png?v=2">
@@ -113,10 +113,10 @@
             }
         })();
     </script>
-    <link rel="stylesheet" href="/css/style.css?v=202612261310">
-    <link rel="stylesheet" href="/css/auth.css?v=202612261310">
-    <link rel="stylesheet" href="/css/verify.css?v=202612261310">
-    <link rel="stylesheet" href="/css/toast.css?v=202612261310">
+    <link rel="stylesheet" href="/css/style.css?v=202612261546">
+    <link rel="stylesheet" href="/css/auth.css?v=202612261546">
+    <link rel="stylesheet" href="/css/verify.css?v=202612261546">
+    <link rel="stylesheet" href="/css/toast.css?v=202612261546">
     <meta name="theme-color" content="#2563eb">
     <link rel="manifest" href="/manifest.webmanifest">
     <link rel="apple-touch-icon" sizes="180x180" href="/assets/icons/apple-touch-icon.png?v=2">
@@ -124,7 +124,7 @@
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="apple-mobile-web-app-title" content="Valuon">
-    <script defer src="/js/icons.js?v=202612261310"></script>
+    <script defer src="/js/icons.js?v=202612261546"></script>
 </head>
 
 <body class="auth-body verify-body">
@@ -500,81 +500,124 @@
         </div>
     </main>
 
-    <!-- Responsive Save Warranty & Sign-In Modal (Centered on Desktop, Bottom-Sheet on Mobile) -->
+    <!-- Responsive Apple Wallet Save Receipt Sheet (Centered on Desktop, Bottom-Sheet on Mobile) -->
     <div id="verify-claim-modal" class="verify-claim-modal-overlay" role="dialog" aria-modal="true"
         aria-labelledby="verify-claim-modal-title" aria-hidden="true">
         <div class="verify-claim-modal">
             <div class="verify-claim-modal-handle" aria-hidden="true"></div>
-            <div class="verify-claim-modal-head">
-                <div class="verify-claim-modal-title-wrap">
-                    <span class="verify-claim-icon" aria-hidden="true"><i class="fa-solid fa-shield-halved"></i></span>
-                    <div>
-                        <h3 id="verify-claim-modal-title" data-i18n="claim_card_title">Сохраните этот чек в свой Valuon</h3>
-                        <p data-i18n="claim_card_desc">Привяжите чек к аккаунту — он останется навсегда вместе с напоминаниями о гарантии.</p>
-                    </div>
+            <button type="button" id="verify-claim-modal-close" class="verify-claim-modal-close vcm-close-abs" aria-label="Close">
+                <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+            </button>
+
+            <div id="vcm-receipt-mini" class="vcm-receipt-mini" style="display:none">
+                <div class="vcm-receipt-mini-left">
+                    <strong id="vcm-mini-shop">—</strong>
+                    <span id="vcm-mini-meta">—</span>
                 </div>
-                <button type="button" id="verify-claim-modal-close" class="verify-claim-modal-close" aria-label="Close">
-                    <i class="fa-solid fa-xmark" aria-hidden="true"></i>
-                </button>
+                <div id="vcm-mini-total" class="vcm-receipt-mini-amt">—</div>
             </div>
 
-            <div class="verify-claim-actions">
-                <div id="verify-google-gsi-slot" class="verify-google-gsi-slot hidden"></div>
-                <button type="button" id="verify-google-fallback-btn" class="btn btn-outline verify-google-btn">
-                    <svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true">
-                        <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
-                        <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
-                        <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
-                        <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
-                    </svg>
-                    <span data-i18n="claim_google_btn">Продолжить через Google</span>
-                </button>
-
-                <div class="verify-claim-or"><span data-i18n="claim_or_email">или сохранить по email без пароля</span></div>
-
-                <form id="verify-magic-form" class="verify-magic-form" novalidate>
-                    <input type="email" id="verify-magic-email" class="verify-magic-input"
-                        autocomplete="email" inputmode="email"
-                        aria-label="Email"
-                        data-i18n-placeholder="claim_magic_email_ph" placeholder="ваш@email.com" required>
-                    <button type="submit" id="verify-magic-btn" class="btn btn-primary verify-magic-btn">
-                        <i class="fa-solid fa-arrow-right-to-bracket" aria-hidden="true"></i>
-                        <span id="verify-magic-btn-label" data-i18n="claim_magic_btn">Войти и открыть чек</span>
+            <!-- Panel 1: Logged-in 1-tap save -->
+            <div id="vcm-panel-authed" class="vcm-panel" style="display:none">
+                <h3 id="verify-claim-modal-title" class="vcm-title" data-i18n="claim_authed_title">Сохранить чек в ваш Valuon?</h3>
+                <p class="vcm-desc">
+                    <span data-i18n="claim_authed_desc">Этот чек и гарантия будут привязаны к аккаунту</span>
+                    <strong id="vcm-authed-email"></strong>.
+                </p>
+                <div class="vcm-stack">
+                    <button type="button" id="vcm-authed-save-btn" class="btn btn-primary vcm-btn-main">
+                        <span id="vcm-authed-save-label" data-i18n="claim_btn">Забрать в свой Valuon</span>
                     </button>
-                </form>
-                <div id="verify-magic-turnstile" class="verify-magic-turnstile"></div>
+                    <button type="button" id="vcm-just-view-authed" class="vcm-btn-ghost" data-i18n="claim_just_view">Только посмотреть</button>
+                </div>
+            </div>
 
-                <div id="verify-magic-sent" class="verify-magic-sent" style="display:none" role="status">
-                    <div class="verify-magic-sent-top">
-                        <i class="fa-solid fa-envelope-circle-check" aria-hidden="true"></i>
-                        <div class="verify-magic-sent-body">
-                            <strong data-i18n="claim_magic_sent_title">Проверьте почту!</strong>
-                            <p id="verify-magic-sent-desc" data-i18n="claim_magic_sent_desc">Введите код из письма — чек автоматически сохранится и откроется в дашборде.</p>
-                        </div>
-                        <button type="button" id="verify-magic-reset-btn" class="verify-magic-reset" data-i18n="claim_magic_change_email">Изменить</button>
-                    </div>
-                    <form id="verify-otp-form" class="verify-otp-form" novalidate>
-                        <input type="text" id="verify-otp-input" class="verify-otp-input"
-                            inputmode="numeric" pattern="[0-9]*" autocomplete="one-time-code"
-                            maxlength="8" placeholder="00000000" aria-label="Verification code" required>
-                        <button type="submit" id="verify-otp-btn" class="btn btn-primary verify-otp-btn">
-                            <span id="verify-otp-btn-label" data-i18n="claim_otp_confirm_btn">Подтвердить</span>
+            <!-- Panel 2: Logged-in saved -->
+            <div id="vcm-panel-authed-done" class="vcm-panel" style="display:none">
+                <div class="vcm-ok-circle" aria-hidden="true"><i class="fa-solid fa-check"></i></div>
+                <h3 class="vcm-title" data-i18n="claim_success_title">Чек сохранён в вашем Valuon!</h3>
+                <p class="vcm-desc" data-i18n="claim_authed_done_desc">Чек и напоминания о гарантии уже активны в вашем личном кабинете.</p>
+                <div class="vcm-stack">
+                    <a id="vcm-authed-dash-link" href="/dashboard#view-receipts" class="btn btn-primary vcm-btn-main" style="text-decoration:none;">
+                        <span data-i18n="claim_open_dashboard">Открыть в кабинете</span>
+                    </a>
+                    <button type="button" id="vcm-authed-done-close" class="vcm-btn-ghost" data-i18n="claim_done_btn">Готово</button>
+                </div>
+            </div>
+
+            <!-- Panel 3: Guest input (Google or Email without OTP) -->
+            <div id="vcm-panel-guest-input" class="vcm-panel">
+                <h3 class="vcm-title" data-i18n="claim_card_title">Сохраните этот чек в свой Valuon</h3>
+                <p class="vcm-desc" data-i18n="claim_guest_fast_desc">Без паролей и кодов на кассе — займёт 3 секунды.</p>
+
+                <div class="verify-claim-actions">
+                    <div id="verify-google-gsi-slot" class="verify-google-gsi-slot hidden"></div>
+                    <button type="button" id="verify-google-fallback-btn" class="btn btn-outline verify-google-btn">
+                        <svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true">
+                            <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+                            <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+                            <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
+                            <path fill="#EA4335" d="M12 4.8c1.8 0 3.4.6 4.6 1.8l3.5-3.5C18 1.1 15.2 0 12 0 7.3 0 3.3 2.7 1.3 6.6l4 3c.9-2.9 3.6-4.8 6.7-4.8z"/>
+                        </svg>
+                        <span data-i18n="claim_google_btn">Продолжить через Google</span>
+                    </button>
+
+                    <div class="verify-claim-or"><span data-i18n="claim_or_send_email">или отправить на почту</span></div>
+
+                    <form id="vcm-email-form" class="vcm-email-form" novalidate>
+                        <input type="email" id="vcm-email-input" class="verify-magic-input"
+                            autocomplete="email" inputmode="email"
+                            aria-label="Email"
+                            data-i18n-placeholder="claim_magic_email_ph" placeholder="ваш@email.com" required>
+                        <div id="vcm-typo-slot" class="vcm-typo-slot"></div>
+                        <button type="submit" id="vcm-email-next-btn" class="btn btn-primary vcm-btn-main">
+                            <span id="vcm-email-next-label" data-i18n="claim_continue_btn">Продолжить</span>
                         </button>
                     </form>
-                </div>
 
-                <div class="verify-claim-footer-links">
-                    <a id="verify-claim-login-btn" href="/login" class="verify-claim-login-link" data-i18n="claim_login_link">Уже есть аккаунт? Войти</a>
-                    <a id="verify-claim-register-btn" href="/register" class="verify-claim-login-link" data-i18n="claim_register_password_link">Зарегистрироваться с паролем</a>
+                    <button type="button" id="vcm-just-view-guest" class="vcm-btn-ghost" data-i18n="claim_just_view">Только посмотреть</button>
                 </div>
+            </div>
+
+            <!-- Panel 4: Guest confirm email (anti-typo check) -->
+            <div id="vcm-panel-guest-confirm" class="vcm-panel" style="display:none">
+                <h3 class="vcm-title" data-i18n="claim_confirm_email_title">Проверьте адрес почты</h3>
+                <p class="vcm-desc" data-i18n="claim_confirm_email_desc">Чек и гарантия будут привязаны именно к этому адресу — проверьте, чтобы не было опечатки.</p>
+                <div class="vcm-confirm-box">
+                    <div id="vcm-confirm-email-display" class="vcm-confirm-email">—</div>
+                    <div class="vcm-confirm-hint" data-i18n="claim_confirm_email_hint">На эту почту сразу придёт защищённая копия чека Valuon.</div>
+                </div>
+                <div class="vcm-stack">
+                    <button type="button" id="vcm-confirm-send-btn" class="btn btn-primary vcm-btn-main">
+                        <span id="vcm-confirm-send-label" data-i18n="claim_confirm_send_btn">Да, отправить сюда</span>
+                    </button>
+                    <button type="button" id="vcm-confirm-edit-btn" class="btn btn-outline vcm-btn-outline" data-i18n="claim_edit_email_btn">Исправить адрес</button>
+                </div>
+            </div>
+
+            <!-- Panel 5: Guest sent success + Dashboard links + 2-min typo correction -->
+            <div id="vcm-panel-guest-done" class="vcm-panel" style="display:none">
+                <div class="vcm-ok-circle" aria-hidden="true"><i class="fa-solid fa-check"></i></div>
+                <h3 class="vcm-title" data-i18n="claim_email_sent_title">Чек отправлен на почту</h3>
+                <p class="vcm-desc">
+                    <span data-i18n="claim_email_sent_prefix">Отправлено на</span>
+                    <strong id="vcm-done-email"></strong>.
+                    <span data-i18n="claim_email_sent_desc">Отслеживать гарантию, получать напоминания и просматривать чек можно в личном кабинете Valuon.</span>
+                </p>
+                <div class="vcm-row2">
+                    <a id="vcm-done-register-btn" href="/register" class="btn btn-primary vcm-btn-main" style="text-decoration:none;" data-i18n="claim_create_account_btn">Создать аккаунт</a>
+                    <a id="vcm-done-login-btn" href="/login" class="btn btn-outline vcm-btn-outline" style="text-decoration:none;" data-i18n="claim_sign_in_btn">Войти</a>
+                </div>
+                <button type="button" id="vcm-correct-email-btn" class="vcm-btn-correct" style="display:none" data-i18n="claim_wrong_email_btn">Ошиблись в почте? Изменить</button>
+                <button type="button" id="vcm-guest-done-close" class="vcm-btn-ghost" data-i18n="claim_done_btn">Готово</button>
             </div>
         </div>
     </div>
 
     <div id="toast-container" class="toast-container"></div>
-    <script defer src="/js/toast.js?v=202612261310"></script>
-    <script defer src="/js/theme.js?v=202612261310"></script>
-    <script defer src="/js/rotating-loader.js?v=202612261310"></script>
+    <script defer src="/js/toast.js?v=202612261546"></script>
+    <script defer src="/js/theme.js?v=202612261546"></script>
+    <script defer src="/js/rotating-loader.js?v=202612261546"></script>
     <script>
         (function () {
             var items = document.querySelectorAll('[data-animate]');
@@ -596,13 +639,13 @@
             });
         })();
     </script>
-    <script defer src="/js/currencies.js?v=202612261310"></script>
-    <script type="module" src="/js/verify.js?v=202612261310"></script>
-    <script defer src="/js/cookie-banner.js?v=202612261310"></script>
+    <script defer src="/js/currencies.js?v=202612261546"></script>
+    <script type="module" src="/js/verify.js?v=202612261546"></script>
+    <script defer src="/js/cookie-banner.js?v=202612261546"></script>
     <script>  window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
     </script>
     <script defer src="/_vercel/insights/script.js"></script>
-    <script defer src="/js/pwa.js?v=202612261310"></script>
+    <script defer src="/js/pwa.js?v=202612261546"></script>
 </body>
 
 </html>

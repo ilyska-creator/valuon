@@ -1,7 +1,7 @@
-import { escapeHtml, logError, setButtonSuccess, clearButtonSuccess } from './security.js?v=202612261310';
-import { refreshNotifBadge } from './dashboard-notifications.js?v=202612261310';
-import { attachModalA11y } from './modal-a11y.js?v=202612261310';
-import { collapseAndRemove, haptic } from './ui-effects.js?v=202612261310';
+import { escapeHtml, logError, setButtonSuccess, clearButtonSuccess } from './security.js?v=202612261546';
+import { refreshNotifBadge } from './dashboard-notifications.js?v=202612261546';
+import { attachModalA11y } from './modal-a11y.js?v=202612261546';
+import { collapseAndRemove, haptic } from './ui-effects.js?v=202612261546';
 
 export function createPanel({
     currentClient, currentUserId, currentUserObj, state, findItemCard, loadItems, invalidateMineSnapshot, activateItemsTab,
@@ -201,7 +201,7 @@ export function createPanel({
     }
 
     function syncModalOpenClass() {
-        if (!document.querySelector('.modal-overlay.active:not(.closing), .modal.active:not(.closing), .item-pass-drawer.is-open, .buyer-receipt-drawer.is-open')) {
+        if (!document.querySelector('.modal-overlay.active:not(.closing), .modal.active:not(.closing), .pass-sheet-drawer.is-open')) {
             document.documentElement.classList.remove('modal-open');
         }
     }
