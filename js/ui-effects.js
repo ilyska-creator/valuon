@@ -410,6 +410,11 @@ function injectHoldConfirmStyles() {
         .btn-hold-confirm {
             position: relative;
             overflow: hidden;
+            flex-wrap: wrap;
+            row-gap: 4px;
+            column-gap: 8px;
+            white-space: normal;
+            text-align: center;
             user-select: none;
             -webkit-user-select: none;
             -webkit-touch-callout: none;
@@ -454,7 +459,6 @@ function injectHoldConfirmStyles() {
         .btn-hold-cue {
             display: inline-flex;
             align-items: center;
-            margin-left: 0.45rem;
             padding: 0.14rem 0.48rem;
             border-radius: 999px;
             font-size: 0.7rem;

@@ -4,7 +4,9 @@ import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.
 export function createPanel({
     currentClient, currentUserId, currentUserEmail, state, verifiedReceiptPdfCache,
 }) {
-    async function openLinkedPersonalReceipt(itemId, btn) {
+    async function openLinkedPersonalReceipt(itemId, btn, { isCurrent } = {}) {
+        const stillCurrent = () => (typeof isCurrent === 'function' ? isCurrent() : true);
+        if (!stillCurrent()) return;
         let receipt = state.links.get(String(itemId));
         if (!receipt || !currentClient) return;
         const lang = (window.getValuonLang ? window.getValuonLang() : 'en');
@@ -20,21 +22,24 @@ export function createPanel({
             if (receipt.detailsPending) {
                 const link = receipt;
                 const { data, error } = await currentClient.from('receipts')
-                    .select('id, item_id, file_url, file_path, file_type, receipt_name, attachments, created_at')
+                    .select('id, item_id, revision, file_url, file_path, file_type, receipt_name, attachments, created_at')
                     .eq('id', link.id).single();
                 if (error || !data) throw error || new Error('Missing receipt');
                 if (state.links.get(String(itemId)) !== link) return;
                 receipt = data;
                 state.links.set(String(itemId), data);
+                if (!stillCurrent()) return;
             }
             const { openPersonalReceiptViewer } = await import('./receipts.js?v=202612280235');
+            if (!stillCurrent()) return;
             await openPersonalReceiptViewer(receipt, currentClient);
         } catch (e) {
+            if (!stillCurrent()) return;
             logError('items:openLinkedReceipt', e);
             showToast(t.receipt_open_error || (lang === 'ru' ? 'Не удалось открыть файл чека' : 'Failed to open receipt file'), 'error');
         } finally {
-            iconSlot.innerHTML = originalHTML;
-            btn.disabled = false;
+            if (iconSlot?.isConnected) iconSlot.innerHTML = originalHTML;
+            if (btn?.isConnected) btn.disabled = false;
         }
     }
 

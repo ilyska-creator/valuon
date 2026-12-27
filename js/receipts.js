@@ -1111,8 +1111,48 @@ function getSafeReceiptUrl(rawUrl) {
 }
 
 let attViewerRequest = 0;
+let attViewerRenderSeq = 0;
 let attViewerLoading = false;
 let attViewerLastContext = null;
+
+function setAttViewerActionState(openBtn, dlBtn, url) {
+    if (openBtn) {
+        if (url) {
+            openBtn.href = url;
+            openBtn.removeAttribute('aria-disabled');
+        } else {
+            openBtn.removeAttribute('href');
+            openBtn.setAttribute('aria-disabled', 'true');
+        }
+    }
+    if (dlBtn) {
+        dlBtn.disabled = !url;
+    }
+}
+
+function renderAttViewerError(stage, openBtn, dlBtn, targetIdx) {
+    setAttViewerActionState(openBtn, dlBtn, '');
+    const errMsg = window.t('load_error') || 'Load error. Please try again.';
+    const retryLabel = window.t('ui_retry') || 'Try again';
+    stage.innerHTML = `<div class="empty-state error" style="display:flex;flex-direction:column;align-items:center;gap:0.75rem;padding:2rem 1rem;text-align:center;">
+        <p style="margin:0;">${escapeHtml(errMsg)}</p>
+        <button type="button" class="btn btn-outline btn-sm att-viewer-retry-btn">
+            <i class="fa-solid fa-rotate-right" aria-hidden="true"></i>
+            <span>${escapeHtml(retryLabel)}</span>
+        </button>
+    </div>`;
+    const retryBtn = stage.querySelector('.att-viewer-retry-btn');
+    retryBtn?.addEventListener('click', () => {
+        if (!attViewerLastContext) return;
+        retryBtn.disabled = true;
+        openAttachmentsViewer(
+            attViewerLastContext.receipt,
+            attViewerLastContext.attachments,
+            attViewerLastContext.client,
+            { initialIdx: targetIdx, forceResign: true }
+        );
+    }, { once: true });
+}
 
 function renderAttachmentsViewerState() {
     const stage = document.getElementById('att-viewer-stage');
@@ -1122,48 +1162,21 @@ function renderAttachmentsViewerState() {
     const dlBtn = document.getElementById('att-viewer-download-btn');
     if (!stage || !attViewerItems.length) return;
 
-    const current = attViewerItems[attViewerIdx] || attViewerItems[0];
+    const renderSeq = ++attViewerRenderSeq;
+    const currentIdx = attViewerIdx;
+    const current = attViewerItems[currentIdx] || attViewerItems[0];
     const safeCurrentUrl = getSafeReceiptUrl(current.url);
     const isPdf = current.type === 'application/pdf' || /\.pdf$/i.test(current.path || '');
 
-    if (counter) counter.textContent = `${attViewerIdx + 1} / ${attViewerItems.length}`;
-    if (openBtn) {
-        if (safeCurrentUrl) {
-            openBtn.href = safeCurrentUrl;
-            openBtn.removeAttribute('aria-disabled');
-        } else {
-            openBtn.removeAttribute('href');
-            openBtn.setAttribute('aria-disabled', 'true');
-        }
-    }
-    if (dlBtn) {
-        dlBtn.disabled = !safeCurrentUrl;
-    }
+    if (counter) counter.textContent = `${currentIdx + 1} / ${attViewerItems.length}`;
+    setAttViewerActionState(openBtn, dlBtn, safeCurrentUrl);
 
     if (attViewerLoading && !safeCurrentUrl) {
         stage.innerHTML = `<div class="empty-state" style="display:flex;flex-direction:column;align-items:center;gap:0.75rem;padding:2rem 1rem;">
             <i class="fa-solid fa-spinner fa-spin" aria-hidden="true" style="font-size:1.5rem;"></i>
         </div>`;
     } else if (!safeCurrentUrl) {
-        const errMsg = window.t('load_error') || 'Load error. Please try again.';
-        const retryLabel = window.t('ui_retry') || 'Try again';
-        stage.innerHTML = `<div class="empty-state error" style="display:flex;flex-direction:column;align-items:center;gap:0.75rem;padding:2rem 1rem;text-align:center;">
-            <p style="margin:0;">${escapeHtml(errMsg)}</p>
-            <button type="button" class="btn btn-outline btn-sm att-viewer-retry-btn">
-                <i class="fa-solid fa-rotate-right" aria-hidden="true"></i>
-                <span>${escapeHtml(retryLabel)}</span>
-            </button>
-        </div>`;
-        const retryBtn = stage.querySelector('.att-viewer-retry-btn');
-        retryBtn?.addEventListener('click', () => {
-            if (!attViewerLastContext) return;
-            retryBtn.disabled = true;
-            openAttachmentsViewer(
-                attViewerLastContext.receipt,
-                attViewerLastContext.attachments,
-                attViewerLastContext.client
-            );
-        }, { once: true });
+        renderAttViewerError(stage, openBtn, dlBtn, currentIdx);
     } else if (isPdf) {
         const hint = window.t('attachments_pdf_hint');
         stage.innerHTML = `
@@ -1173,7 +1186,15 @@ function renderAttachmentsViewerState() {
                 <span>${escapeHtml(hint)}</span>
             </div>`;
     } else {
-        stage.innerHTML = `<img src="${escapeHtml(safeCurrentUrl)}" alt="${escapeHtml(current.name || 'Receipt')}">`;
+        const img = document.createElement('img');
+        img.src = safeCurrentUrl;
+        img.alt = current.name || 'Receipt';
+        img.addEventListener('error', () => {
+            if (renderSeq !== attViewerRenderSeq) return;
+            renderAttViewerError(stage, openBtn, dlBtn, currentIdx);
+        }, { once: true });
+        stage.textContent = '';
+        stage.appendChild(img);
     }
 
     if (thumbs) {
@@ -1218,7 +1239,9 @@ function initAttachmentsViewer() {
     });
 
     dlBtn?.addEventListener('click', async () => {
-        const cur = attViewerItems[attViewerIdx];
+        const downloadIdx = attViewerIdx;
+        const downloadReceiptName = attViewerReceiptName;
+        const cur = attViewerItems[downloadIdx];
         const safeUrl = getSafeReceiptUrl(cur?.url);
         if (!safeUrl) {
             showToast(window.t('load_error') || 'Load error', 'error');
@@ -1229,7 +1252,7 @@ function initAttachmentsViewer() {
         dlBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
         try {
             if (isTelegramMiniApp()) {
-                const fileName = buildDownloadFilename(`${attViewerReceiptName}-${attViewerIdx + 1}`, cur.type, cur.path, '');
+                const fileName = buildDownloadFilename(`${downloadReceiptName}-${downloadIdx + 1}`, cur.type, cur.path, '');
                 if (downloadFileInMiniApp(safeUrl, fileName)) return;
             }
             const res = await fetch(safeUrl);
@@ -1238,7 +1261,7 @@ function initAttachmentsViewer() {
             const blobUrl = URL.createObjectURL(blob);
             const a = document.createElement('a');
             a.href = blobUrl;
-            a.download = buildDownloadFilename(`${attViewerReceiptName}-${attViewerIdx + 1}`, cur.type, cur.path, blob.type);
+            a.download = buildDownloadFilename(`${downloadReceiptName}-${downloadIdx + 1}`, cur.type, cur.path, blob.type);
             document.body.appendChild(a);
             a.click();
             a.remove();
@@ -1261,7 +1284,7 @@ export async function openPersonalReceiptViewer(receipt, client) {
     await openAttachmentsViewer(receipt, atts, client || currentClient);
 }
 
-async function openAttachmentsViewer(receipt, attachments, client) {
+async function openAttachmentsViewer(receipt, attachments, client, { initialIdx = 0, forceResign = false } = {}) {
     initAttachmentsViewer();
     const modal = document.getElementById('attachments-viewer-modal');
     const titleEl = document.getElementById('att-viewer-title');
@@ -1270,9 +1293,11 @@ async function openAttachmentsViewer(receipt, attachments, client) {
     // Ensure fresh signed URLs for all attachments (re-sign if missing or near/past TTL)
     const now = Date.now();
     const maxAgeMs = (SIGNED_URL_TTL - 300) * 1000;
+    const clampedIdx = Math.max(0, Math.min(attachments.length - 1, Number(initialIdx) || 0));
     const pathsNeedingSign = [...new Set(attachments
-        .filter(a => {
+        .filter((a, idx) => {
             if (!a.path) return false;
+            if (forceResign && idx === clampedIdx) return true;
             if (!a.url) return true;
             const signedAt = Number(a.signed_at || receipt?._signedAt || 0);
             return !signedAt || (now - signedAt > maxAgeMs);
@@ -1287,7 +1312,7 @@ async function openAttachmentsViewer(receipt, attachments, client) {
         : hydrated;
     attViewerLastContext = { receipt, attachments, client };
     attViewerLoading = Boolean(needsSigning);
-    attViewerIdx = 0;
+    attViewerIdx = clampedIdx;
     attViewerReceiptName = receipt?.display_name || receipt?.receipt_name || 'receipt';
     if (titleEl) titleEl.textContent = attViewerReceiptName;
     renderAttachmentsViewerState();
@@ -3358,7 +3383,9 @@ function restoreListeners(client, userId) {
         brEls.drawer?.setAttribute('aria-hidden', 'true');
         brEls.backdrop?.classList.remove('is-open');
         brEls.backdrop?.setAttribute('aria-hidden', 'true');
-        const hasOtherModal = Array.from(document.querySelectorAll('.modal-overlay.active, .modal-overlay.open')).length > 0;
+        const hasOtherModal = Boolean(
+            document.querySelector('.modal-overlay.active:not(.closing), .modal-overlay.open, .pass-sheet-drawer.is-open')
+        );
         if (!hasOtherModal) document.documentElement.classList.remove('modal-open');
         syncBuyerReceiptRowHighlight();
         const scroll = buyerReceiptListScroll;

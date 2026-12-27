@@ -273,9 +273,9 @@ async function initDashboardItems() {
     });
     window.addEventListener('valuon:items-receipt-link-changed', async event => {
         const receiptId = event.detail?.receiptId;
-        if (receiptId) {
-            for (const [id, link] of linkedReceiptsByItemId) {
-                if (link.id === receiptId) linkedReceiptsByItemId.set(id, { id: receiptId, detailsPending: true });
+        for (const [id, link] of linkedReceiptsByItemId) {
+            if (!receiptId || link.id === receiptId) {
+                linkedReceiptsByItemId.set(id, { id: link.id, detailsPending: true });
             }
         }
         await invalidateMineSnapshot(auth.user.id);
@@ -805,8 +805,19 @@ function openDeleteModal(id) {
     return itemForms.run(forms => forms.openDelete(id));
 }
 
+let itemReceiptOpenSeq = 0;
+
 function openLinkedPersonalReceipt(id, btn) {
-    return itemDocuments.run(docs => docs.openLinkedPersonalReceipt(id, btn));
+    const seq = ++itemReceiptOpenSeq;
+    const openedFromInspector = Boolean(btn?.closest?.('#item-inspector-drawer') && activePassInspector);
+    const expectedInspectorId = openedFromInspector ? String(activePassInspector.id) : null;
+    const isCurrent = () => (
+        seq === itemReceiptOpenSeq
+        && (!openedFromInspector || (Boolean(activePassInspector) && String(activePassInspector.id) === expectedInspectorId))
+    );
+    return itemDocuments.run(docs => (
+        isCurrent() ? docs.openLinkedPersonalReceipt(id, btn, { isCurrent }) : undefined
+    ));
 }
 
 function downloadVerifiedReceiptPDF(id, btn) {
@@ -863,7 +874,10 @@ function applyMineItems(grid, items, links) {
     lastMineItems = items;
     for (const [id, link] of links) {
         const old = linkedReceiptsByItemId.get(id);
-        if (old?.id === link.id) links.set(id, old);
+        const sameRevision = old?.revision != null && link.revision != null && old.revision === link.revision;
+        if (old?.id === link.id && !old.detailsPending && sameRevision) {
+            links.set(id, old);
+        }
     }
     linkedReceiptsByItemId = links;
     if (key !== mineRenderKey) {
@@ -924,9 +938,8 @@ async function loadItems(userId, client, { silent = false, warm = false } = {}) 
                 .order('created_at', { ascending: false }).abortSignal(signal)),
             readPages(options => client
                 .from('receipts')
-                .select('id, item_id', options)
+                .select('id, item_id, revision', options)
                 .eq('user_id', userId)
-                .not('item_id', 'is', null)
                 .order('created_at', { ascending: false }).abortSignal(signal)),
             readPages(options => client
                 .from('receipt_item_links')
@@ -961,21 +974,38 @@ async function loadItems(userId, client, { silent = false, warm = false } = {}) 
     receiptLinksPartialError = partialLinksFailed;
 
     const links = new Map();
+    const revisionByReceiptId = new Map();
+    if (!receiptsRes.error && Array.isArray(receiptsRes.data)) {
+        receiptsRes.data.forEach(r => {
+            if (r?.id != null && r?.revision != null) {
+                revisionByReceiptId.set(String(r.id), r.revision);
+            }
+        });
+    }
     if (!receiptLinksRes?.error && Array.isArray(receiptLinksRes?.data)) {
         receiptLinksRes.data.forEach(link => {
             const rec = link?.receipt_id;
             if (!rec || !link?.item_id) return;
             const key = String(link.item_id);
             if (!links.has(key)) {
-                links.set(key, { id: rec, detailsPending: true });
+                links.set(key, {
+                    id: rec,
+                    revision: revisionByReceiptId.get(String(rec)) ?? null,
+                    detailsPending: true,
+                });
             }
         });
     }
     if (!receiptsRes.error && Array.isArray(receiptsRes.data)) {
         receiptsRes.data.forEach(r => {
+            if (r?.item_id == null) return;
             const key = String(r.item_id);
             if (!links.has(key)) {
-                links.set(key, { id: r.id, detailsPending: true });
+                links.set(key, {
+                    id: r.id,
+                    revision: r.revision ?? null,
+                    detailsPending: true,
+                });
             }
         });
     }
@@ -1779,6 +1809,7 @@ function openItemPassInspector(kind, item) {
     const els = getPassSheetEls();
     if (!els.drawer || !item) return;
     const isSwitching = !activePassInspector || activePassInspector.kind !== kind || String(activePassInspector.id) !== String(item.id);
+    if (isSwitching) ++itemReceiptOpenSeq;
     cancelInspectorDrum(els.body);
     activePassInspector = { kind, id: String(item.id), key: itemInspectorKey(kind, item) };
     itemInspector.current.render(kind, item);
@@ -1792,6 +1823,7 @@ function openItemPassInspector(kind, item) {
 
 function closeItemPassInspector() {
     if (!activePassInspector) return;
+    ++itemReceiptOpenSeq;
     const els = getPassSheetEls();
     cancelInspectorDrum(els.body);
     activePassInspector = null;
@@ -1801,7 +1833,9 @@ function closeItemPassInspector() {
     els.drawer?.setAttribute('aria-hidden', 'true');
     els.backdrop?.classList.remove('is-open');
     els.backdrop?.setAttribute('aria-hidden', 'true');
-    const hasOtherModal = Array.from(document.querySelectorAll('.modal-overlay.active, .modal-overlay.open')).length > 0;
+    const hasOtherModal = Boolean(
+        document.querySelector('.modal-overlay.active:not(.closing), .modal-overlay.open, .pass-sheet-drawer.is-open')
+    );
     if (!hasOtherModal) document.documentElement.classList.remove('modal-open');
     syncPassInspectorCardHighlight();
     if (triggerToRestore?.isConnected) {
@@ -2429,6 +2463,9 @@ if (typeof window !== 'undefined') {
     });
     window.addEventListener('online', () => {
         if (currentClient && currentUserId) {
+            for (const [id, link] of linkedReceiptsByItemId) {
+                linkedReceiptsByItemId.set(id, { id: link.id, detailsPending: true });
+            }
             loadItems(currentUserId, currentClient, { silent: true }).catch(() => {});
             loadVerifiedItems(currentUserEmail, currentClient, { silent: true }).catch(() => {});
         }
