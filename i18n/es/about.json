@@ -29,5 +29,6 @@
   "about_why_6": "Valuon Pass — código de 6 dígitos y QR para entrega sin contacto y devoluciones verificadas",
   "about_founder_title": "Quién está detrás de Valuon",
   "about_founder_role": "Fundador e Ingeniero",
-  "about_founder_bio": "Creé Valuon después de perder recibos térmicos borrados de electrónica cara y ver lo fácil que es falsificar o reutilizar facturas PDF tras un reembolso. En lugar de construir otro sistema TPV pesado de 100 €/mes, me centré en una sola cosa: permitir que talleres independientes y tiendas de electrónica emitan recibos de garantía firmados criptográficamente en 15 segundos desde cualquier navegador. Me encargo personalmente del onboarding — si diriges un taller y quieres importar tu lista de precios o adaptar un flujo, escríbeme directamente."
+  "about_founder_bio": "Creé Valuon después de perder recibos térmicos borrados de electrónica cara y ver lo fácil que es falsificar o reutilizar facturas PDF tras un reembolso. En lugar de construir otro sistema TPV pesado de 100 €/mes, me centré en una sola cosa: permitir que talleres independientes y tiendas de electrónica emitan recibos de garantía firmados criptográficamente en 15 segundos desde cualquier navegador. Si diriges un taller y quieres importar tu lista de precios o adaptar un flujo, escribe a support@valuon.online o deja una solicitud de onboarding.",
+  "about_founder_cta": "Solicitar onboarding gratuito para talleres"
 }

@@ -29,5 +29,6 @@
   "about_why_6": "Valuon Pass — 6-digit code & QR for contactless delivery and verified returns",
   "about_founder_title": "Who's behind Valuon",
   "about_founder_role": "Founder & Engineer",
-  "about_founder_bio": "I built Valuon after losing faded thermal receipts for expensive electronics — and seeing how easily PDF invoices get forged or reused after a refund. Instead of building another bloated £100/mo POS suite, I focused on one thing: letting independent repair shops and electronics sellers issue cryptographically signed warranty receipts in 15 seconds from any browser. I handle onboarding personally — if you run a shop and want your price list imported or a custom workflow, write to me directly."
+  "about_founder_bio": "I built Valuon after losing faded thermal receipts for expensive electronics — and seeing how easily PDF invoices get forged or reused after a refund. Instead of building another bloated £100/mo POS suite, I focused on one thing: letting independent repair shops and electronics sellers issue cryptographically signed warranty receipts in 15 seconds from any browser. If you run a shop and want your price list imported or a custom workflow, email support@valuon.online or leave an onboarding request.",
+  "about_founder_cta": "Request free shop onboarding"
 }

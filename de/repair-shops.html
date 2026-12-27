@@ -2409,6 +2409,23 @@
                 }
             });
 
+            try {
+                var leadQs = new URLSearchParams(window.location.search);
+                if (leadQs.get('onboarding') === '1' || window.location.hash === '#onboarding') {
+                    var setupSection = document.getElementById('setup-request');
+                    if (setupSection) {
+                        setupSection.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    }
+                    setTimeout(openLeadModal, 260);
+                    if (window.history && window.history.replaceState) {
+                        leadQs.delete('onboarding');
+                        var cleanLeadQuery = leadQs.toString();
+                        var cleanLeadUrl = window.location.pathname + (cleanLeadQuery ? '?' + cleanLeadQuery : '');
+                        window.history.replaceState(null, '', cleanLeadUrl);
+                    }
+                }
+            } catch (_) {}
+
             function showLeadError(msg) {
                 if (!leadErrEl) return;
                 leadErrEl.textContent = msg;
