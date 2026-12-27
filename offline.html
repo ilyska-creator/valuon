@@ -14,9 +14,11 @@
         :root {
             --bg: #f7f7f8;
             --card: #ffffff;
+            --subtle: #f1f2f5;
             --text: #0f1115;
             --muted: #525866;
             --border: rgba(15, 23, 42, 0.09);
+            --border-strong: rgba(15, 23, 42, 0.16);
             --primary: #2563eb;
             --cta-bg: #0f1115;
             --cta-hover: #232732;
@@ -26,9 +28,11 @@
         [data-theme="dark"] {
             --bg: #090a0c;
             --card: #111317;
+            --subtle: #1a1d24;
             --text: #f3f4f6;
             --muted: #9ca3af;
             --border: rgba(255, 255, 255, 0.08);
+            --border-strong: rgba(255, 255, 255, 0.16);
             --primary: #5e8bff;
             --cta-bg: #f3f4f6;
             --cta-hover: #ffffff;
@@ -50,6 +54,7 @@
             align-items: center;
             justify-content: center;
             padding: 24px;
+            -webkit-font-smoothing: antialiased;
         }
 
         .offline-card {
@@ -58,18 +63,31 @@
             background: var(--card);
             border: 1px solid var(--border);
             border-radius: 20px;
-            padding: 36px 28px;
+            padding: 32px 28px 28px;
             text-align: center;
-            box-shadow: 0 12px 32px rgba(15, 23, 42, 0.08);
+            box-shadow: 0 12px 32px -12px rgba(15, 23, 42, 0.12);
+        }
+
+        [data-theme="dark"] .offline-card {
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 16px 40px -14px rgba(0, 0, 0, 0.72);
+        }
+
+        .offline-brand {
+            font-size: 0.78rem;
+            font-weight: 800;
+            letter-spacing: 0.14em;
+            color: var(--muted);
+            margin-bottom: 22px;
         }
 
         .offline-icon {
-            width: 60px;
-            height: 60px;
+            width: 56px;
+            height: 56px;
             margin: 0 auto 20px;
-            border-radius: 16px;
-            background: rgba(37, 99, 235, 0.1);
-            color: var(--primary);
+            border-radius: 14px;
+            background: var(--subtle);
+            border: 1px solid var(--border);
+            color: var(--text);
             display: flex;
             align-items: center;
             justify-content: center;
@@ -99,10 +117,11 @@
             border: 1px solid var(--cta-bg);
             background: var(--cta-bg);
             color: var(--cta-text);
+            font-family: inherit;
             font-size: 0.94rem;
             font-weight: 600;
             cursor: pointer;
-            transition: background-color 0.15s ease, transform 0.12s ease;
+            transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.12s ease;
         }
 
         .btn:hover {
@@ -113,11 +132,48 @@
         .btn:active {
             transform: scale(0.98);
         }
+
+        .btn:focus-visible,
+        .offline-back:focus-visible {
+            outline: 2px solid var(--primary);
+            outline-offset: 2px;
+        }
+
+        .offline-back {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            margin-top: 16px;
+            padding: 2px 0;
+            background: transparent;
+            border: none;
+            border-bottom: 1px solid var(--border-strong);
+            color: var(--muted);
+            font-family: inherit;
+            font-size: 0.86rem;
+            font-weight: 600;
+            cursor: pointer;
+            text-decoration: none;
+            transition: color 0.16s ease, border-color 0.16s ease;
+        }
+
+        .offline-back:hover {
+            color: var(--text);
+            border-bottom-color: var(--text);
+        }
+
+        [data-theme="dark"] .offline-back:hover {
+            color: #ffffff;
+            border-bottom-color: #ffffff;
+        }
     </style>
     <script>
         (function () {
-            let _t = null; try { _t = localStorage.getItem('valuon-theme'); } catch (_) {} if (_t === 'dark' || (!_t && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+            let _t = null; try { _t = localStorage.getItem('valuon-theme'); } catch (_) {}
+            if (_t === 'dark' || (!_t && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
                 document.documentElement.setAttribute('data-theme', 'dark');
+                var meta = document.querySelector('meta[name="theme-color"]');
+                if (meta) meta.setAttribute('content', '#090a0c');
             }
         })();
     </script>
@@ -125,8 +181,9 @@
 
 <body>
     <main class="offline-card">
+        <div class="offline-brand">VALUON</div>
         <div class="offline-icon" aria-hidden="true">
-            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
                 stroke-linecap="round" stroke-linejoin="round">
                 <line x1="2" y1="2" x2="22" y2="22"></line>
                 <path d="M8.5 16.5a5 5 0 0 1 7 0"></path>
@@ -140,6 +197,7 @@
         <h1 id="offline-title">No internet connection</h1>
         <p id="offline-desc">Check your mobile data or Wi-Fi connection and try again.</p>
         <button type="button" class="btn" id="offline-retry">Try again</button>
+        <button type="button" class="offline-back" id="offline-back">← Go back</button>
     </main>
 
     <script>
@@ -149,37 +207,43 @@
                     pageTitle: 'Valuon — Offline',
                     title: 'No internet connection',
                     desc: 'Check your mobile data or Wi-Fi connection and try again.',
-                    retry: 'Try again'
+                    retry: 'Try again',
+                    back: '← Go back'
                 },
                 ru: {
                     pageTitle: 'Valuon — Нет подключения',
                     title: 'Нет подключения к интернету',
                     desc: 'Проверьте мобильную связь или Wi-Fi и попробуйте обновить страницу.',
-                    retry: 'Повторить'
+                    retry: 'Повторить',
+                    back: '← Назад'
                 },
                 et: {
                     pageTitle: 'Valuon — Ühendus puudub',
                     title: 'Internetiühendus puudub',
                     desc: 'Kontrollige mobiilset andmesidet või Wi-Fi-ühendust ja proovige uuesti.',
-                    retry: 'Proovi uuesti'
+                    retry: 'Proovi uuesti',
+                    back: '← Tagasi'
                 },
                 de: {
                     pageTitle: 'Valuon — Offline',
                     title: 'Keine Internetverbindung',
                     desc: 'Prüfe deine mobile Datenverbindung oder dein WLAN und versuche es erneut.',
-                    retry: 'Erneut versuchen'
+                    retry: 'Erneut versuchen',
+                    back: '← Zurück'
                 },
                 fr: {
                     pageTitle: 'Valuon — Hors ligne',
                     title: 'Aucune connexion Internet',
                     desc: 'Vérifiez vos données mobiles ou votre Wi-Fi puis réessayez.',
-                    retry: 'Réessayer'
+                    retry: 'Réessayer',
+                    back: '← Retour'
                 },
                 es: {
                     pageTitle: 'Valuon — Sin conexión',
                     title: 'Sin conexión a internet',
                     desc: 'Comprueba tus datos móviles o Wi-Fi e inténtalo de nuevo.',
-                    retry: 'Reintentar'
+                    retry: 'Reintentar',
+                    back: '← Volver'
                 }
             };
             var saved = null;
@@ -193,8 +257,13 @@
             document.getElementById('offline-title').textContent = dict.title;
             document.getElementById('offline-desc').textContent = dict.desc;
             document.getElementById('offline-retry').textContent = dict.retry;
+            document.getElementById('offline-back').textContent = dict.back;
             document.getElementById('offline-retry').addEventListener('click', () => {
                 window.location.reload();
+            });
+            document.getElementById('offline-back').addEventListener('click', () => {
+                if (window.history.length > 1) window.history.back();
+                else window.location.href = '/';
             });
             window.addEventListener('online', () => {
                 window.location.reload();
