@@ -560,9 +560,17 @@ html:not([data-theme="dark"]) .business-top-bar.scrolled {
 .modal-backdrop {
     position: absolute;
     inset: 0;
-    background: rgba(0, 0, 0, 0.6);
+    background: rgba(0, 0, 0, 0.62);
     backdrop-filter: blur(4px);
     -webkit-backdrop-filter: blur(4px);
+}
+
+@media (max-width: 768px), (pointer: coarse) {
+    .modal-backdrop {
+        background: rgba(0, 0, 0, 0.72);
+        backdrop-filter: none;
+        -webkit-backdrop-filter: none;
+    }
 }
 
 .modal-content {

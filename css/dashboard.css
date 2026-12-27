@@ -1833,16 +1833,25 @@ html:not([data-theme="dark"]) .bottom-nav {
     left: 0;
     width: 100%;
     height: 100%;
-    background: rgba(0, 0, 0, 0.56);
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
+    background: rgba(0, 0, 0, 0.62);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
     display: flex;
     align-items: center;
     justify-content: center;
     z-index: var(--z-modal-overlay);
     opacity: 0;
     visibility: hidden;
-    transition: opacity 0.22s ease, visibility 0.22s ease;
+    transition: opacity 0.2s ease, visibility 0.2s ease;
+    contain: layout style;
+}
+
+@media (max-width: 768px), (pointer: coarse) {
+    .modal-overlay {
+        background: rgba(0, 0, 0, 0.72);
+        backdrop-filter: none;
+        -webkit-backdrop-filter: none;
+    }
 }
 
 .modal-overlay.active {
@@ -1874,6 +1883,7 @@ html:not([data-theme="dark"]) .bottom-nav {
     padding: var(--space-8);
     transform: scale(0.96) translateY(8px);
     opacity: 0;
+    will-change: transform, opacity;
     transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
     border: 1px solid var(--border);
     box-shadow: var(--shadow-lg);

@@ -1,6 +1,6 @@
-import { SUPABASE_URL } from './supabase-client.js?v=202612271644';
-import { logError } from './security.js?v=202612271644';
-import { buildReceiptCard, ensureReceiptFontsLoaded } from './receipt-template.js?v=202612271644';
+import { SUPABASE_URL } from './supabase-client.js?v=202612271649';
+import { logError } from './security.js?v=202612271649';
+import { buildReceiptCard, ensureReceiptFontsLoaded } from './receipt-template.js?v=202612271649';
 
 let pdfLibsPromise = null;
 let qrLibPromise = null;
@@ -47,11 +47,16 @@ export function ensurePdfLibsLoaded() {
     return pdfLibsPromise;
 }
 
+const qrDataUrlCache = new Map();
+
 export function generateQRDataURL(text, size = 80) {
     if (typeof qrcode === 'undefined') {
         console.error('qrcode-generator library is not loaded');
         return null;
     }
+    const cacheKey = `${size}:${text}`;
+    const cached = qrDataUrlCache.get(cacheKey);
+    if (cached) return cached;
 
     const qr = qrcode(0, 'M');
     qr.addData(text);
@@ -83,7 +88,13 @@ export function generateQRDataURL(text, size = 80) {
             }
         }
     }
-    return canvas.toDataURL('image/png');
+    const dataUrl = canvas.toDataURL('image/png');
+    if (qrDataUrlCache.size >= 40) {
+        const firstKey = qrDataUrlCache.keys().next().value;
+        if (firstKey !== undefined) qrDataUrlCache.delete(firstKey);
+    }
+    qrDataUrlCache.set(cacheKey, dataUrl);
+    return dataUrl;
 }
 
 function renderCrispLogoPng(img, targetSize = 320, borderRadiusRatio = 12 / 50) {

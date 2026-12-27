@@ -1,5 +1,5 @@
-import { haptic, openQrFullscreen } from './ui-effects.js?v=202612271644';
-import { attachModalA11y } from './modal-a11y.js?v=202612271644';
+import { haptic, openQrFullscreen } from './ui-effects.js?v=202612271649';
+import { attachModalA11y } from './modal-a11y.js?v=202612271649';
 
 const t = (key, fallback = '') => {
     const val = window.t?.('vp_' + key);
@@ -211,8 +211,9 @@ function wallet(beforeClose) {
     document.body.append(overlay);
     attachModalA11y(overlay, { onClose: requestClose });
     document.documentElement.classList.add('modal-open');
-    overlay.getBoundingClientRect();
-    overlay.classList.add('active');
+    requestAnimationFrame(() => {
+        if (!controller.signal.aborted) overlay.classList.add('active');
+    });
     const dialog = { close: forceClose, requestClose, get open() { return !controller.signal.aborted; } };
     return { ...controls(dialog, body, controller.signal), reset, setHeader, clock, overlay, amountSlot, expandQr, hideQr };
 }
@@ -276,7 +277,7 @@ function readCachedPass(userId) {
     }
 }
 
-function writeCachedPass(userId, data) {
+function writeCachedPass(userId, data, qrSrc = '') {
     if (!userId || !data?.id || !data?.code || !data?.token || !data?.expires) return;
     try {
         sessionStorage.setItem(PASS_CACHE_KEY, JSON.stringify({
@@ -285,6 +286,7 @@ function writeCachedPass(userId, data) {
             code: data.code,
             token: data.token,
             expires: data.expires,
+            qrSrc: qrSrc || '',
         }));
     } catch { /* ignore */ }
 }
@@ -357,6 +359,69 @@ export async function showBuyerPass(client) {
         return 6000;
     }
 
+    function renderActivePass(data, { animate = true } = {}) {
+        activePolls = 0;
+        wakeLock.acquire();
+        const code = data.code.slice(0, 3) + ' ' + data.code.slice(3);
+        reset({ value: code, label: t('code'), tone: 'verified', copyValue: data.code });
+        const amountEl = amountSlot.firstElementChild;
+        if (animate && amountEl && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            amountEl.animate([{ opacity: 0, transform: 'translateY(5px)' }, { opacity: 1, transform: 'none' }],
+                { duration: 240, easing: 'ease-out' });
+        }
+        const hasInstantQr = Boolean(data.qrSrc);
+        const box = node('button', '', hasInstantQr ? 'buyer-qr-box' : 'buyer-qr-box is-loading');
+        box.type = 'button';
+        box.title = t('expand_qr', 'Tap to expand QR');
+        box.setAttribute('aria-label', t('expand_qr', 'Tap to expand QR'));
+        box.setAttribute('aria-haspopup', 'dialog');
+        box.disabled = !hasInstantQr;
+        const image = new Image();
+        image.className = hasInstantQr ? 'buyer-qr-img is-ready' : 'buyer-qr-img';
+        image.alt = 'Valuon Pass QR';
+        if (hasInstantQr) {
+            image.src = data.qrSrc;
+            box.onclick = () => expandQr(data.qrSrc, code);
+        }
+        box.append(image);
+        box.insertAdjacentHTML('beforeend', EXPAND_BADGE_SVG);
+        node('p', t('hint'), 'buyer-qr-hint');
+        const tools = node('div', '', 'buyer-qr-tools');
+        const refresh = document.createElement('button');
+        refresh.type = 'button';
+        refresh.className = 'btn btn-primary';
+        refresh.innerHTML = `<i class="fa-solid fa-rotate-right" aria-hidden="true"></i><span>${t('refresh')}</span>`;
+        refresh.onclick = () => update('create', true);
+        tools.append(refresh);
+        countdown(clock, data, () => {
+            reset({ tone: 'neutral' });
+            node('p', '…', 'buyer-qr-hint');
+            update();
+        }, 'verified');
+        if (!hasInstantQr) {
+            import('./receipt-generator.js?v=202612271649').then(async qr => {
+                await qr.ensureQrLibLoaded();
+                if (!image.isConnected) return;
+                const src = qr.generateQRDataURL('valuon:u:' + data.token, 280);
+                image.src = src;
+                await image.decode();
+                if (!image.isConnected) return;
+                box.classList.remove('is-loading');
+                image.classList.add('is-ready');
+                box.disabled = false;
+                box.onclick = () => expandQr(src, code);
+                writeCachedPass(owner, data, src);
+            }).catch(() => {
+                if (!box.isConnected) return;
+                box.classList.remove('is-loading');
+                box.classList.add('vp-qr-fallback');
+                box.disabled = false;
+                box.innerHTML = `<i class="fa-solid fa-qrcode" aria-hidden="true"></i><span>${t('qr_fallback', 'Use the 6-digit code above')}</span>`;
+                box.onclick = () => update('create', true);
+            });
+        }
+    }
+
     async function update(action = 'status', replace = false) {
         if (busy || !dialog.open || state === 'consumed') return;
         if (action === 'status' && (!pass || document.hidden)) return;
@@ -414,57 +479,7 @@ export async function showBuyerPass(client) {
                 boundCloseConfirm = false;
                 state = data.state;
                 if (state === 'active') {
-                    activePolls = 0;
-                    wakeLock.acquire();
-                    const code = data.code.slice(0, 3) + ' ' + data.code.slice(3);
-                    reset({ value: code, label: t('code'), tone: 'verified', copyValue: data.code });
-                    const amountEl = amountSlot.firstElementChild;
-                    if (amountEl && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-                        amountEl.animate([{ opacity: 0, transform: 'translateY(5px)' }, { opacity: 1, transform: 'none' }],
-                            { duration: 240, easing: 'ease-out' });
-                    }
-                    const box = node('button', '', 'buyer-qr-box is-loading');
-                    box.type = 'button';
-                    box.title = t('expand_qr', 'Tap to expand QR');
-                    box.setAttribute('aria-label', t('expand_qr', 'Tap to expand QR'));
-                    box.setAttribute('aria-haspopup', 'dialog');
-                    box.disabled = true;
-                    const image = new Image();
-                    image.className = 'buyer-qr-img';
-                    image.alt = 'Valuon Pass QR';
-                    box.append(image);
-                    box.insertAdjacentHTML('beforeend', EXPAND_BADGE_SVG);
-                    node('p', t('hint'), 'buyer-qr-hint');
-                    const tools = node('div', '', 'buyer-qr-tools');
-                    const refresh = document.createElement('button');
-                    refresh.type = 'button';
-                    refresh.className = 'btn btn-primary';
-                    refresh.innerHTML = `<i class="fa-solid fa-rotate-right" aria-hidden="true"></i><span>${t('refresh')}</span>`;
-                    refresh.onclick = () => update('create', true);
-                    tools.append(refresh);
-                    countdown(clock, data, () => {
-                        reset({ tone: 'neutral' });
-                        node('p', '…', 'buyer-qr-hint');
-                        update();
-                    }, 'verified');
-                    import('./receipt-generator.js?v=202612271644').then(async qr => {
-                        await qr.ensureQrLibLoaded();
-                        if (!image.isConnected) return;
-                        image.src = qr.generateQRDataURL('valuon:u:' + data.token, 480);
-                        await image.decode();
-                        if (!image.isConnected) return;
-                        box.classList.remove('is-loading');
-                        image.classList.add('is-ready');
-                        box.disabled = false;
-                        box.onclick = () => expandQr(image.src, code);
-                    }).catch(() => {
-                        if (!box.isConnected) return;
-                        box.classList.remove('is-loading');
-                        box.classList.add('vp-qr-fallback');
-                        box.disabled = false;
-                        box.innerHTML = `<i class="fa-solid fa-qrcode" aria-hidden="true"></i><span>${t('qr_fallback', 'Use the 6-digit code above')}</span>`;
-                        box.onclick = () => update('create', true);
-                    });
+                    renderActivePass(data, { animate: action === 'create' });
                 } else if (state === 'bound') {
                     wakeLock.acquire();
                     haptic('light');
@@ -514,7 +529,7 @@ export async function showBuyerPass(client) {
                         open.setAttribute('aria-busy', 'true');
                         body.querySelector('[role="alert"]')?.remove();
                         try {
-                            const receipts = await (window.__valuonLoadReceipts?.() ?? import('./receipts.js?v=202612271644'));
+                            const receipts = await (window.__valuonLoadReceipts?.() ?? import('./receipts.js?v=202612271649'));
                             if (!await receipts.openPassReceipt(data.receipt, signal)) throw new Error('Receipt unavailable');
                             dialog.close();
                         } catch {
@@ -557,9 +572,10 @@ export async function showBuyerPass(client) {
             timeout = setTimeout(() => update(), nextPollDelay());
         } catch {
             if (!dialog.open) return;
-            if (action === 'status' && !state) {
+            if (action === 'status' && (!state || activePolls === 0)) {
                 clearCachedPass();
                 pass = null;
+                state = '';
                 busy = false;
                 timeout = setTimeout(() => update('create'), 0);
                 return;
@@ -595,6 +611,8 @@ export async function showBuyerPass(client) {
     const cached = readCachedPass(owner);
     if (cached) {
         pass = { id: cached.id, code: cached.code, token: cached.token };
+        state = 'active';
+        renderActivePass({ ...cached, now: new Date().toISOString() }, { animate: false });
         await update('status');
     } else {
         await update('create');
