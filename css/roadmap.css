@@ -582,7 +582,8 @@
     width: 48px;
     height: 48px;
     border-radius: 14px;
-    background: linear-gradient(135deg, var(--primary, #2563eb), #1d4ed8);
+    background: linear-gradient(135deg, #27272a, #09090b);
+    border: 1px solid rgba(9, 9, 11, 0.14);
     color: #ffffff;
     font-weight: 800;
     font-size: 1rem;
@@ -591,6 +592,12 @@
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
+}
+
+[data-theme="dark"] .about-founder-avatar {
+    background: linear-gradient(135deg, #27272a, #111113);
+    border-color: rgba(255, 255, 255, 0.16);
+    color: #f4f4f5;
 }
 
 .about-founder-identity {
