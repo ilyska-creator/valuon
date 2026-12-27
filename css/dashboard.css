@@ -7223,6 +7223,10 @@ html:not([data-theme="dark"]) .mobile-top-bar.scrolled {
     order: -1;
 }
 
+.buyer-qr-tools > .buyer-qr-pass-btn {
+    grid-column: 1 / -1;
+}
+
 .buyer-qr-tools.is-single-secondary > .btn-outline {
     grid-column: 1 / -1;
 }
@@ -9788,7 +9792,10 @@ html.tg-miniapp .bottom-nav {
     max-width: 392px;
     padding: 0 !important;
     border-radius: 22px;
-    overflow: hidden;
+    overflow-y: auto;
+    overflow-x: hidden;
+    overscroll-behavior-x: none;
+    touch-action: pan-y;
     border: 1px solid var(--border-strong, var(--border));
 }
 
@@ -9861,11 +9868,21 @@ html.tg-miniapp .bottom-nav {
     display: inline-flex;
     align-items: center;
     gap: 5px;
-    font-size: 11px;
+    font-size: 11.5px;
     font-weight: 600;
-    padding: 3px 8px;
+    padding: 4px 9px;
     border-radius: 999px;
     line-height: 1.2;
+}
+
+.buyer-pass-pill-ico {
+    width: 11px;
+    height: 11px;
+    flex-shrink: 0;
+}
+
+.buyer-pass-pill:not(.is-verified) .buyer-pass-pill-ico {
+    display: none;
 }
 
 .buyer-pass-dot {

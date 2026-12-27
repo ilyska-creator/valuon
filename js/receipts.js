@@ -1,13 +1,13 @@
-import { readPages, readCursorPrefix } from './read-pages.js?v=202612271649';
-import { requireAuth, setupLogout, getCurrentProfile } from './dashboard-auth.js?v=202612271649';
-import { escapeHtml, logError, pluralRu, copyTextToClipboard } from './security.js?v=202612271649';
-import { attachModalA11y } from './modal-a11y.js?v=202612271649';
-import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612271649';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612271649';
-import { parseLocalDate } from './warranty-utils.js?v=202612271649';
-import { collapseAndRemove, haptic, morphCopyButton, pulseHighlight, openQrFullscreen, attachWindowFileDrop, attachSheetSwipeToDismiss, animateInspectorDrum, cancelInspectorDrum } from './ui-effects.js?v=202612271649';
-import { isTelegramMiniApp, downloadFileInMiniApp } from './telegram-miniapp.js?v=202612271649';
-import { saveOfflineSnapshot, loadOfflineSnapshot, showSnapshotStatus } from './offline-cache.js?v=202612271649';
+import { readPages, readCursorPrefix } from './read-pages.js?v=202612271655';
+import { requireAuth, setupLogout, getCurrentProfile } from './dashboard-auth.js?v=202612271655';
+import { escapeHtml, logError, pluralRu, copyTextToClipboard } from './security.js?v=202612271655';
+import { attachModalA11y } from './modal-a11y.js?v=202612271655';
+import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612271655';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612271655';
+import { parseLocalDate } from './warranty-utils.js?v=202612271655';
+import { collapseAndRemove, haptic, morphCopyButton, pulseHighlight, openQrFullscreen, attachWindowFileDrop, attachSheetSwipeToDismiss, animateInspectorDrum, cancelInspectorDrum } from './ui-effects.js?v=202612271655';
+import { isTelegramMiniApp, downloadFileInMiniApp } from './telegram-miniapp.js?v=202612271655';
+import { saveOfflineSnapshot, loadOfflineSnapshot, showSnapshotStatus } from './offline-cache.js?v=202612271655';
 
 let pendingDeleteId = null;
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
@@ -221,9 +221,10 @@ function initBuyerQrModal() {
 
     document.getElementById('buyer-qr-pass-btn')?.addEventListener('click', async () => {
         try {
-            const { showBuyerPass } = await import('./buyer-pass.js?v=202612271649');
+            const { showBuyerPass } = await import('./buyer-pass.js?v=202612271655');
             if (!document.getElementById('buyer-pass-modal')) {
-                showBuyerPass(supabase);
+                const client = currentClient || (await import('./supabase-client.js?v=202612271655')).supabase;
+                showBuyerPass(client);
             }
         } catch (err) {
             logError('receipts:openBuyerPass', err);
@@ -280,7 +281,7 @@ export async function openBuyerReceiptQrModal(receipt) {
     const pillText = lc === 'voided' ? (window.t('lifecycle_voided'))
         : (lc === 'refunded' ? (window.t('lifecycle_refunded'))
             : (lc === 'partially_refunded' ? (window.t('pass_label_partial'))
-                : (window.t('pass_label_ed25519_verified'))));
+                : (window.t('email_verified_badge') || 'Verified')));
 
     if (shopEl) shopEl.textContent = shopName;
     if (amountEl) amountEl.textContent = amountStr;
@@ -600,7 +601,7 @@ async function verifyReceiptMagicBytes(file) {
     }
 }
 
-const loadReceiptGenerator = () => import('./receipt-generator.js?v=202612271649');
+const loadReceiptGenerator = () => import('./receipt-generator.js?v=202612271655');
 
 function bindReceiptLibraryPreload(button, prepare) {
     const preload = () => loadReceiptGenerator().then(prepare).catch(() => {});
@@ -4419,7 +4420,7 @@ function createUploadModal(client, userId) {
         );
 
         try {
-            const ocrMod = await import('./receipt-ocr.js?v=202612271649');
+            const ocrMod = await import('./receipt-ocr.js?v=202612271655');
             ocrModRef = ocrMod;
             const { scanReceiptFile } = ocrMod;
             if (signal.aborted) return;

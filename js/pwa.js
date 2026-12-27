@@ -753,36 +753,43 @@
                     position: fixed;
                     top: max(12px, env(safe-area-inset-top, 12px));
                     left: 50%;
-                    transform: translate(-50%, -140%);
+                    transform: translate(-50%, -140%) scale(0.94);
                     z-index: 15020;
                     display: inline-flex;
                     align-items: center;
                     gap: 10px;
                     max-width: calc(100vw - 24px);
-                    padding: 8px 10px 8px 14px;
+                    padding: 7px 8px 7px 14px;
                     border-radius: 999px;
-                    background: rgba(15, 23, 42, 0.94);
-                    color: #f8fafc;
-                    border: 1px solid rgba(255, 255, 255, 0.12);
+                    background: rgba(255, 255, 255, 0.9);
+                    color: #0b0d10;
+                    border: 1px solid rgba(15, 23, 42, 0.1);
                     font-family: inherit;
-                    font-size: 0.84rem;
+                    font-size: 0.82rem;
                     font-weight: 600;
-                    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.28);
-                    backdrop-filter: blur(10px);
-                    -webkit-backdrop-filter: blur(10px);
+                    letter-spacing: -0.01em;
+                    box-shadow: 0 12px 32px -6px rgba(15, 23, 42, 0.14), 0 2px 6px rgba(15, 23, 42, 0.05);
+                    backdrop-filter: saturate(180%) blur(20px);
+                    -webkit-backdrop-filter: saturate(180%) blur(20px);
                     opacity: 0;
-                    transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.24s ease;
+                    transition: transform 0.38s cubic-bezier(0.32, 0.72, 0, 1), opacity 0.24s ease;
+                }
+                [data-theme="dark"] .valuon-update-pill {
+                    background: rgba(22, 23, 26, 0.88);
+                    color: #f5f5f7;
+                    border-color: rgba(255, 255, 255, 0.12);
+                    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 18px 42px -8px rgba(0, 0, 0, 0.65);
                 }
                 .valuon-update-pill.is-visible {
-                    transform: translate(-50%, 0);
+                    transform: translate(-50%, 0) scale(1);
                     opacity: 1;
                 }
                 .valuon-update-pill-dot {
-                    width: 8px;
-                    height: 8px;
+                    width: 7px;
+                    height: 7px;
                     border-radius: 50%;
-                    background: #3b82f6;
-                    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.25);
+                    background: #10b981;
+                    box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.2);
                     flex-shrink: 0;
                 }
                 .valuon-update-pill-text {
@@ -793,37 +800,63 @@
                 .valuon-update-pill-btn {
                     border: none;
                     border-radius: 999px;
-                    padding: 5px 12px;
-                    background: #2563eb;
+                    padding: 6px 13px;
+                    background: #0b0d10;
                     color: #ffffff;
                     font: inherit;
-                    font-size: 0.8rem;
-                    font-weight: 700;
+                    font-size: 0.78rem;
+                    font-weight: 600;
+                    letter-spacing: -0.01em;
                     cursor: pointer;
                     flex-shrink: 0;
-                    transition: background 0.16s ease;
+                    transition: background 0.16s ease, transform 0.12s ease, opacity 0.16s ease;
                 }
                 .valuon-update-pill-btn:hover {
-                    background: #1d4ed8;
+                    background: #1f2329;
+                }
+                .valuon-update-pill-btn:active {
+                    transform: scale(0.96);
+                }
+                [data-theme="dark"] .valuon-update-pill-btn {
+                    background: #f5f5f7;
+                    color: #0b0d10;
+                }
+                [data-theme="dark"] .valuon-update-pill-btn:hover {
+                    background: #ffffff;
                 }
                 .valuon-update-pill-close {
                     border: none;
                     background: transparent;
-                    color: #94a3b8;
-                    width: 24px;
-                    height: 24px;
+                    color: #6e6e73;
+                    width: 26px;
+                    height: 26px;
                     border-radius: 50%;
                     display: inline-flex;
                     align-items: center;
                     justify-content: center;
                     cursor: pointer;
-                    font-size: 1rem;
-                    line-height: 1;
+                    padding: 0;
                     flex-shrink: 0;
+                    transition: background 0.16s ease, color 0.16s ease, transform 0.12s ease;
                 }
                 .valuon-update-pill-close:hover {
+                    color: #0b0d10;
+                    background: rgba(15, 23, 42, 0.06);
+                }
+                .valuon-update-pill-close:active {
+                    transform: scale(0.92);
+                }
+                [data-theme="dark"] .valuon-update-pill-close {
+                    color: #8e8e93;
+                }
+                [data-theme="dark"] .valuon-update-pill-close:hover {
                     color: #ffffff;
-                    background: rgba(255, 255, 255, 0.08);
+                    background: rgba(255, 255, 255, 0.1);
+                }
+                @media (prefers-reduced-motion: reduce) {
+                    .valuon-update-pill {
+                        transition: opacity 0.15s ease;
+                    }
                 }
             `;
             document.head.appendChild(st);
@@ -857,10 +890,10 @@
         closeBtn.type = 'button';
         closeBtn.className = 'valuon-update-pill-close';
         closeBtn.setAttribute('aria-label', pwaT('close') || 'Close');
-        closeBtn.textContent = '×';
+        closeBtn.innerHTML = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>';
         closeBtn.addEventListener('click', () => {
             pill.classList.remove('is-visible');
-            setTimeout(() => pill.remove(), 260);
+            setTimeout(() => pill.remove(), 300);
         });
 
         pill.append(dot, textEl, btn, closeBtn);
