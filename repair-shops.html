@@ -2417,16 +2417,38 @@
             try {
                 var leadQs = new URLSearchParams(window.location.search);
                 if (leadQs.get('onboarding') === '1' || window.location.hash === '#onboarding') {
-                    var setupSection = document.getElementById('setup-request');
-                    if (setupSection) {
-                        setupSection.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                    }
-                    setTimeout(openLeadModal, 260);
                     if (window.history && window.history.replaceState) {
                         leadQs.delete('onboarding');
                         var cleanLeadQuery = leadQs.toString();
                         var cleanLeadUrl = window.location.pathname + (cleanLeadQuery ? '?' + cleanLeadQuery : '');
                         window.history.replaceState(null, '', cleanLeadUrl);
+                    }
+                    var setupSection = document.getElementById('setup-request');
+                    if (setupSection) {
+                        var modalOpened = false;
+                        var scrollDebounce = null;
+                        var safetyTimer = null;
+                        var finishScrollAndOpen = function () {
+                            if (modalOpened) return;
+                            modalOpened = true;
+                            window.removeEventListener('scroll', onScrollMove);
+                            window.removeEventListener('scrollend', finishScrollAndOpen);
+                            clearTimeout(scrollDebounce);
+                            clearTimeout(safetyTimer);
+                            openLeadModal();
+                        };
+                        var onScrollMove = function () {
+                            clearTimeout(scrollDebounce);
+                            scrollDebounce = setTimeout(finishScrollAndOpen, 140);
+                        };
+                        window.addEventListener('scroll', onScrollMove, { passive: true });
+                        window.addEventListener('scrollend', finishScrollAndOpen, { once: true });
+                        safetyTimer = setTimeout(finishScrollAndOpen, 1600);
+                        requestAnimationFrame(function () {
+                            setupSection.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                        });
+                    } else {
+                        openLeadModal();
                     }
                 }
             } catch (_) {}
