@@ -1,10 +1,10 @@
-import { supabase, SUPABASE_URL } from './supabase-client.js?v=202612271715';
-import { logError, copyTextToClipboard, executeTurnstileOnDemand, clearTurnstileOnDemand, preloadTurnstileScript } from './security.js?v=202612271715';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612271715';
-import { morphCopyButton, haptic, attachWindowFileDrop } from './ui-effects.js?v=202612271715';
-import { mountGoogleGsi } from './google-gsi.js?v=202612271715';
-import { attachModalA11y } from './modal-a11y.js?v=202612271715';
-import './telegram-miniapp.js?v=202612271715';
+import { supabase, SUPABASE_URL } from './supabase-client.js?v=202612271721';
+import { logError, copyTextToClipboard, executeTurnstileOnDemand, clearTurnstileOnDemand, preloadTurnstileScript } from './security.js?v=202612271721';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612271721';
+import { morphCopyButton, haptic, attachWindowFileDrop } from './ui-effects.js?v=202612271721';
+import { mountGoogleGsi } from './google-gsi.js?v=202612271721';
+import { attachModalA11y } from './modal-a11y.js?v=202612271721';
+import './telegram-miniapp.js?v=202612271721';
 
 const verifyTabsWrap = document.querySelector('.verify-tabs');
 const verifyTabIndicatorEl = document.getElementById('verify-tab-indicator');
@@ -3412,7 +3412,11 @@ function renderVerifyTimeline(view, data) {
         if (step.badge) {
             const badgeEl = document.createElement('span');
             badgeEl.className = 'verify-timeline-pass-badge';
-            badgeEl.innerHTML = `<i class="fa-solid fa-shield-halved" aria-hidden="true"></i> ${escapeHtml(step.badge)}`;
+            const iconEl = document.createElement('i');
+            iconEl.className = 'fa-solid fa-shield-halved';
+            iconEl.setAttribute('aria-hidden', 'true');
+            badgeEl.appendChild(iconEl);
+            badgeEl.appendChild(document.createTextNode(` ${step.badge}`));
             li.appendChild(badgeEl);
         }
         ul.appendChild(li);
