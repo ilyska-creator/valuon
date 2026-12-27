@@ -120,5 +120,6 @@
   "step0_item_26": "Theken-QR (Walk-in) und Beleg-Übernahme mit einem Klick ohne Angabe von E-Mail oder Telefonnummer",
   "step0_item_27": "Self-Service DSGVO-Datenexport und Kontolöschung",
   "step3_item_10": "Interaktive API-v1-Dokumentation (/docs) mit Live-Playground, Codebeispielen und Trust-Badge-Generator",
-  "step3_item_11": "Workflow für Reparaturwerkstätten: IMEI/Seriennummer pro Position, Service vs. Produkt und Preislisten-Import"
+  "step3_item_11": "Workflow für Reparaturwerkstätten: IMEI/Seriennummer pro Position, Service vs. Produkt und Preislisten-Import",
+  "step3_item_12": "Valuon Pass: kontaktloser 6-stelliger Code & QR für sofortige Belegzustellung ohne E-Mail/Telefon sowie Inhaberprüfung bei Rückerstattungen und Stornos"
 }

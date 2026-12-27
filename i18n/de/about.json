@@ -7,7 +7,7 @@
   "about_mission_title": "Mission",
   "about_mission_text": "Jeden Beleg digital, kryptografisch sicher und jederzeit verfügbar machen. Schluss mit verblasstem Thermopapier, verlorenen Garantien oder Diskussionen im Geschäft.",
   "about_how_title": "So funktioniert es",
-  "about_how_text": "Der Verkäufer stellt einen Beleg mit digitaler Ed25519-Signatur aus. Der Käufer erhält ein PDF mit QR-Code — jeder kann diesen scannen, um die Echtheit des Belegs zu prüfen. Garantiedaten werden in Ihrem Dashboard mit Ein-Klick-Kalenderexport verwaltet.",
+  "about_how_text": "Der Händler stellt einen Beleg mit Ed25519-Signatur aus und überträgt ihn per Valuon Pass (kontaktloser 6-stelliger Code / QR), E-Mail oder Tresen-QR. Jeder kann Echtheit und Live-Status prüfen, und die optionale 6-stellige Inhaberprüfung schützt Rückerstattungen an der Kasse.",
   "about_why_title": "Warum Valuon",
   "about_why_1": "Kryptografische Ed25519-Signatur — Belege sind fälschungssicher",
   "about_why_2": "Automatische Berechnung und Verfolgung von Garantiefristen",
@@ -25,5 +25,6 @@
   "cookie_text": "Wir verwenden Cookies, damit die Website funktioniert. Mit der weiteren Nutzung akzeptieren Sie unsere ",
   "cookie_link": "Datenschutzerklärung",
   "cookie_btn": "Akzeptieren",
-  "skip_to_content": "Zum Inhalt springen"
+  "skip_to_content": "Zum Inhalt springen",
+  "about_why_6": "Valuon Pass — 6-stelliger Code & QR für kontaktlose Belegzustellung und geprüfte Rückgaben"
 }

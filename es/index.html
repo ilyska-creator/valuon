@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <script>(function(){var L=["en","et","de","fr","es","ru"];function n(v){var c=String(v||"").toLowerCase().split(/[-_]/)[0];return L.indexOf(c)!==-1?c:"";}function d(){try{var a=(navigator.languages&&navigator.languages.length)?navigator.languages:[navigator.language||""];for(var i=0;i<a.length;i++){var m=n(a[i]);if(m)return m;}}catch(_){}return"en";}function g(){var u=/^\/(et|de|fr|es|ru)(?:\/|$)/i.exec(location.pathname||"");if(u)return u[1].toLowerCase();try{var s=n(localStorage.getItem("valuon-lang"));if(s)return s;}catch(_){}return d();}window.getValuonLang=g;try{document.documentElement.lang=g();}catch(_){}})();</script>
-    <script defer src="/js/i18n.js?v=202612271701" data-i18n-ns="index"></script>
+    <script defer src="/js/i18n.js?v=202612271715" data-i18n-ns="index"></script>
     <title>Valuon — Recibos digitales y seguimiento de garantías</title>
     <meta name="description"
         content="Guarda recibos digitales en la nube, controla garantías automáticamente y verifica recibos QR a prueba de manipulación en segundos. Gratis para compradores, diseñado para tiendas.">
@@ -185,10 +185,10 @@
     <link rel="preconnect" href="https://qjnzawjivqvgupbgxdao.supabase.co" crossorigin>
     <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800&family=Manrope:wght@400;500;600;700;800&display=swap">
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800&family=Manrope:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800&family=Manrope:wght@400;500;600;700;800&display=swap"></noscript>
-    <link rel="stylesheet" href="/css/icons-subset.css?v=202612271701" media="print" onload="this.media='all'">
-    <noscript><link rel="stylesheet" href="/css/icons-subset.css?v=202612271701"></noscript>
+    <link rel="stylesheet" href="/css/icons-subset.css?v=202612271715" media="print" onload="this.media='all'">
+    <noscript><link rel="stylesheet" href="/css/icons-subset.css?v=202612271715"></noscript>
 
-    <link rel="stylesheet" href="/css/style.css?v=202612271701">
+    <link rel="stylesheet" href="/css/style.css?v=202612271715">
     <link rel="icon" href="/favicon.ico?v=2" sizes="any">
     <link rel="icon" type="image/png" sizes="48x48" href="/assets/icons/favicon-48.png?v=2">
     <link rel="icon" type="image/png" sizes="192x192" href="/assets/icons/icon-192.png?v=2">
@@ -198,7 +198,7 @@
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="apple-mobile-web-app-title" content="Valuon">
-    <script defer src="/js/landing.min.js?v=202612271701"></script>
+    <script defer src="/js/landing.min.js?v=202612271715"></script>
 </head>
 
 <body>
@@ -619,7 +619,7 @@
                     <div class="business-card" data-animate>
                         <div class="b-icon"><i class="fa-solid fa-bolt"></i></div>
                         <h3 data-i18n="biz_1_title">Emite en 15 segundos</h3>
-                        <p data-i18n="biz_1_desc">Artículos, IMEI/números de serie, IVA y garantía desde el navegador: se envía automáticamente un recibo por correo con el logo de tu tienda y código QR al cliente, o compártelo por WhatsApp/PDF. Sin hardware TPV.</p>
+                        <p data-i18n="biz_1_desc">Artículos, IMEI/números de serie, IVA y garantía por artículo desde tu navegador — entrega mediante Valuon Pass sin contacto (código de 6 dígitos / QR), email con tu logo o WhatsApp/PDF. Sin hardware TPV.</p>
                     </div>
                     <div class="business-card" data-animate>
                         <div class="b-icon"><i class="fa-solid fa-shield-halved"></i></div>
@@ -629,7 +629,7 @@
                     <div class="business-card" data-animate>
                         <div class="b-icon"><i class="fa-solid fa-rotate-left"></i></div>
                         <h3 data-i18n="biz_3_title">Reembolsos y anulaciones inteligentes</h3>
-                        <p data-i18n="biz_3_desc">Reembolsos totales o parciales por artículo y anulación en un clic. Los reembolsos de Shopify o WooCommerce se sincronizan en vivo con la página QR.</p>
+                        <p data-i18n="biz_3_desc">Reembolsos totales o parciales por artículo y anulación en un clic con verificación opcional de titular mediante código Valuon Pass de 6 dígitos. Los reembolsos en Shopify o WooCommerce se sincronizan en vivo.</p>
                     </div>
                     <div class="business-card" data-animate>
                         <div class="b-icon"><i class="fa-solid fa-plug"></i></div>
@@ -734,7 +734,7 @@
                             <span class="pj-step-num">1</span>
                             <div class="pj-step-body">
                                 <h3 data-i18n="proc_1_title">Se emite el recibo</h3>
-                                <p data-i18n="proc_1_desc">La tienda emite un recibo digital a tu email o teléfono — firmado con la clave Ed25519 de la tienda, de modo que cualquier cambio en artículos, precios o fechas falla al instante en la verificación.</p>
+                                <p data-i18n="proc_1_desc">La tienda emite un recibo digital a tu email, teléfono o Valuon Pass sin contacto (código de 6 dígitos / QR) — firmado con la clave Ed25519 de la tienda, por lo que cualquier edición falla la verificación al instante.</p>
                             </div>
                             <span class="pj-step-bar" aria-hidden="true"></span>
                         </button>
@@ -958,7 +958,7 @@
         </div>
     </footer>
 
-    <script type="module" src="/js/script.js?v=202612271701"></script>
+    <script type="module" src="/js/script.js?v=202612271715"></script>
     <script>  window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
     </script>
     <script defer src="/_vercel/insights/script.js"></script>

@@ -1,6 +1,6 @@
-import { logError } from './security.js?v=202612271701';
-import { attachModalA11y } from './modal-a11y.js?v=202612271701';
-import { normalizePhone, splitPhone, getDefaultPhoneCountry, populateDialCodeSelect, wirePhoneInputPair } from './phone-utils.js?v=202612271701';
+import { logError } from './security.js?v=202612271715';
+import { attachModalA11y } from './modal-a11y.js?v=202612271715';
+import { normalizePhone, splitPhone, getDefaultPhoneCountry, populateDialCodeSelect, wirePhoneInputPair } from './phone-utils.js?v=202612271715';
 
 export function createPanel({
     panelState, syncBodyModalLock, client, bizLang, bizT, updateShopInfo, wireClearButton,
@@ -25,6 +25,9 @@ export function createPanel({
     const editShopLogoContent = document.getElementById('edit-shop-logo-content');
     const editShopLogoPreview = document.getElementById('edit-shop-logo-preview');
     const editShopLogoRemoveBtn = document.getElementById('edit-shop-logo-remove');
+    const editShopLogoReplaceBtn = document.getElementById('edit-shop-logo-replace');
+    const editShopLogoNameEl = document.getElementById('edit-shop-logo-name');
+    const editShopLogoSubEl = document.getElementById('edit-shop-logo-sub');
 
     const SHOP_LOGO_MIME_TO_EXT = {
         'image/png': 'png',
@@ -42,9 +45,10 @@ export function createPanel({
         }
     }
 
-    function setEditLogoPreview(src) {
+    function setEditLogoPreview(src, fileMeta = null) {
         if (!editShopLogoPreview || !editShopLogoContent) return;
         const img = editShopLogoPreview.querySelector('img');
+        const t = bizT();
         if (src) {
             if (img) {
                 img.onerror = () => {
@@ -54,6 +58,17 @@ export function createPanel({
                     editShopLogoDropZone?.classList.remove('has-image');
                 };
                 img.src = src;
+            }
+            if (editShopLogoNameEl) {
+                editShopLogoNameEl.textContent = fileMeta?.name || t.logo_current_title || 'Shop logo';
+            }
+            if (editShopLogoSubEl) {
+                if (fileMeta?.size) {
+                    const kb = Math.max(1, Math.round(fileMeta.size / 1024));
+                    editShopLogoSubEl.textContent = kb >= 1024 ? `${(kb / 1024).toFixed(1)} MB` : `${kb} KB`;
+                } else {
+                    editShopLogoSubEl.textContent = t.logo_hint || 'PNG, JPG or WebP, up to 2 MB';
+                }
             }
             editShopLogoPreview.style.display = 'flex';
             editShopLogoContent.style.display = 'none';
@@ -85,11 +100,16 @@ export function createPanel({
         pendingLogoFile = file;
         pendingLogoRemoved = false;
         pendingLogoBlobUrl = URL.createObjectURL(file);
-        setEditLogoPreview(pendingLogoBlobUrl);
+        setEditLogoPreview(pendingLogoBlobUrl, { name: file.name, size: file.size });
     }
 
     editShopLogoDropZone?.addEventListener('click', (e) => {
-        if (e.target.closest('#edit-shop-logo-remove')) return;
+        if (e.target.closest('#edit-shop-logo-remove') || e.target.closest('#edit-shop-logo-replace')) return;
+        editShopLogoInput?.click();
+    });
+
+    editShopLogoReplaceBtn?.addEventListener('click', (e) => {
+        e.stopPropagation();
         editShopLogoInput?.click();
     });
 

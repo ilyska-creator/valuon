@@ -1,10 +1,10 @@
-import { supabase, SUPABASE_URL } from './supabase-client.js?v=202612271701';
-import { logError, copyTextToClipboard, executeTurnstileOnDemand, clearTurnstileOnDemand, preloadTurnstileScript } from './security.js?v=202612271701';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612271701';
-import { morphCopyButton, haptic, attachWindowFileDrop } from './ui-effects.js?v=202612271701';
-import { mountGoogleGsi } from './google-gsi.js?v=202612271701';
-import { attachModalA11y } from './modal-a11y.js?v=202612271701';
-import './telegram-miniapp.js?v=202612271701';
+import { supabase, SUPABASE_URL } from './supabase-client.js?v=202612271715';
+import { logError, copyTextToClipboard, executeTurnstileOnDemand, clearTurnstileOnDemand, preloadTurnstileScript } from './security.js?v=202612271715';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612271715';
+import { morphCopyButton, haptic, attachWindowFileDrop } from './ui-effects.js?v=202612271715';
+import { mountGoogleGsi } from './google-gsi.js?v=202612271715';
+import { attachModalA11y } from './modal-a11y.js?v=202612271715';
+import './telegram-miniapp.js?v=202612271715';
 
 const verifyTabsWrap = document.querySelector('.verify-tabs');
 const verifyTabIndicatorEl = document.getElementById('verify-tab-indicator');
@@ -3357,23 +3357,29 @@ function renderVerifyTimeline(view, data) {
         amt ? tpl.replace('{amount}', amt) : tpl.replace(/\s*\(\{amount\}\)/, '')
     );
 
+    const passVerified = Boolean(data?.receipt?.refundPassVerified ?? data?.receipt?.refund_pass_verified);
+    const passBadgeText = passVerified ? tr('timeline_pass_verified', 'Buyer verified (Valuon Pass)') : '';
+
     if (lc === 'partially_refunded') {
         steps.push({
             tone: 'is-amber',
             label: formatWithOptAmount(tr('timeline_partial', 'Partial refund ({amount})'), cleanRefundAmt),
             time: changedStr || nowTime,
+            badge: passBadgeText,
         });
     } else if (lc === 'refunded') {
         steps.push({
             tone: 'is-red',
             label: formatWithOptAmount(tr('timeline_refunded', 'Refunded ({amount})'), cleanRefundAmt || fallbackGrossAmt),
             time: changedStr || nowTime,
+            badge: passBadgeText,
         });
     } else if (lc === 'voided') {
         steps.push({
             tone: 'is-red',
             label: tr('timeline_voided', 'Voided by store'),
             time: changedStr || nowTime,
+            badge: passBadgeText,
         });
     } else {
         steps.push({
@@ -3402,6 +3408,12 @@ function renderVerifyTimeline(view, data) {
             timeEl.className = 'verify-timeline-time';
             timeEl.textContent = step.time;
             li.appendChild(timeEl);
+        }
+        if (step.badge) {
+            const badgeEl = document.createElement('span');
+            badgeEl.className = 'verify-timeline-pass-badge';
+            badgeEl.innerHTML = `<i class="fa-solid fa-shield-halved" aria-hidden="true"></i> ${escapeHtml(step.badge)}`;
+            li.appendChild(badgeEl);
         }
         ul.appendChild(li);
     });

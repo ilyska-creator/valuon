@@ -206,5 +206,6 @@
   "claim_create_account_btn": "Konto erstellen",
   "claim_sign_in_btn": "Anmelden",
   "claim_wrong_email_btn": "Falsche E-Mail? Ändern",
-  "claim_correction_expired": "Zeitfenster zur E-Mail-Änderung abgelaufen."
+  "claim_correction_expired": "Zeitfenster zur E-Mail-Änderung abgelaufen.",
+  "timeline_pass_verified": "Vom Käufer bestätigt (Valuon Pass)"
 }

@@ -206,5 +206,6 @@
   "claim_create_account_btn": "Loo konto",
   "claim_sign_in_btn": "Logi sisse",
   "claim_wrong_email_btn": "Vale e-post? Muuda",
-  "claim_correction_expired": "E-posti muutmise aeg on aegunud."
+  "claim_correction_expired": "E-posti muutmise aeg on aegunud.",
+  "timeline_pass_verified": "Ostja kinnitatud (Valuon Pass)"
 }

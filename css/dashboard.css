@@ -11909,3 +11909,18 @@ html:not([data-theme="dark"]) .buyer-wallet-pass .buyer-qr-box {
     font-variant-numeric: tabular-nums;
 }
 
+
+.receipt-pass-verified-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    margin-top: 4px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 0.71rem;
+    font-weight: 600;
+    color: #10b981;
+    background: rgba(16, 185, 129, 0.12);
+    border: 1px solid rgba(16, 185, 129, 0.24);
+    width: fit-content;
+}

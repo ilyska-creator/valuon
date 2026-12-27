@@ -7,7 +7,7 @@
   "about_mission_title": "Mission",
   "about_mission_text": "Rendre chaque reçu numérique, cryptographiquement sécurisé et toujours accessible. Fini le papier thermique effacé, les garanties perdues ou les litiges avec le magasin.",
   "about_how_title": "Comment ça fonctionne",
-  "about_how_text": "Le vendeur émet un reçu muni d'une signature numérique Ed25519. L'acheteur reçoit un PDF avec un code QR — n'importe qui peut le scanner pour vérifier l'authenticité du reçu. Les dates de garantie sont suivies dans votre tableau de bord avec exportation au calendrier en un clic.",
+  "about_how_text": "Le commerçant émet un reçu signé en Ed25519 et le transmet via Valuon Pass (code à 6 chiffres / QR sans contact), e-mail ou QR au comptoir. Chacun peut vérifier son authenticité et son statut en direct, et la vérification optionnelle à 6 chiffres sécurise les remboursements en caisse.",
   "about_why_title": "Pourquoi Valuon",
   "about_why_1": "Signature cryptographique Ed25519 — les reçus sont infalsifiables",
   "about_why_2": "Calcul et suivi automatiques des garanties",
@@ -25,5 +25,6 @@
   "cookie_text": "Nous utilisons des cookies nécessaires au fonctionnement du site. En poursuivant votre navigation, vous acceptez la ",
   "cookie_link": "Politique de confidentialité",
   "cookie_btn": "Accepter",
-  "skip_to_content": "Aller au contenu"
+  "skip_to_content": "Aller au contenu",
+  "about_why_6": "Valuon Pass — code à 6 chiffres et QR pour une remise sans contact et des retours vérifiés"
 }

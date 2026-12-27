@@ -206,5 +206,6 @@
   "claim_create_account_btn": "Создать аккаунт",
   "claim_sign_in_btn": "Войти",
   "claim_wrong_email_btn": "Ошиблись в почте? Изменить",
-  "claim_correction_expired": "Время для смены почты истекло."
+  "claim_correction_expired": "Время для смены почты истекло.",
+  "timeline_pass_verified": "Подтверждено покупателем (Valuon Pass)"
 }

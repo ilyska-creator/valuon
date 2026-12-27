@@ -7,7 +7,7 @@
   "about_mission_title": "Misión",
   "about_mission_text": "Hacer que cada recibo sea digital, criptográficamente seguro y siempre accesible. Se acabó el papel térmico borroso, las garantías perdidas o las disputas con la tienda.",
   "about_how_title": "Cómo funciona",
-  "about_how_text": "El vendedor emite un recibo con una firma digital Ed25519. El comprador recibe un PDF con un código QR — cualquiera puede escanearlo para verificar la autenticidad del recibo. Las fechas de garantía se registran en tu panel con exportación al calendario en un clic.",
+  "about_how_text": "El comercio emite un recibo con firma digital Ed25519 y lo entrega mediante Valuon Pass (código de 6 dígitos / QR sin contacto), email o QR en mostrador. Cualquiera puede verificar su autenticidad y estado en vivo, y la verificación opcional de titular de 6 dígitos protege las devoluciones.",
   "about_why_title": "Por qué Valuon",
   "about_why_1": "Firma criptográfica Ed25519 — los recibos no se pueden falsificar",
   "about_why_2": "Cálculo y seguimiento automático de garantías",
@@ -25,5 +25,6 @@
   "cookie_text": "Usamos cookies para que el sitio funcione. Al continuar usando el sitio, aceptas la ",
   "cookie_link": "Política de privacidad",
   "cookie_btn": "Aceptar",
-  "skip_to_content": "Ir al contenido"
+  "skip_to_content": "Ir al contenido",
+  "about_why_6": "Valuon Pass — código de 6 dígitos y QR para entrega sin contacto y devoluciones verificadas"
 }

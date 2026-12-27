@@ -12664,12 +12664,14 @@ mark.search-hit {
     }
 }
 
-.shop-toggle-card {
-    display: flex;
-    align-items: flex-start;
+#shop-contacts-modal .shop-toggle-card {
+    display: flex !important;
+    flex-direction: row;
+    align-items: center;
     justify-content: space-between;
     gap: 14px;
-    padding: 12px 14px;
+    margin-bottom: 0;
+    padding: 13px 15px;
     border-radius: 12px;
     border: 1px solid var(--border);
     background: var(--bg-subtle, rgba(255, 255, 255, 0.02));
@@ -12677,8 +12679,13 @@ mark.search-hit {
     transition: border-color 0.18s ease, background-color 0.18s ease;
 }
 
-.shop-toggle-card:hover {
-    border-color: rgba(37, 99, 235, 0.4);
+#shop-contacts-modal .shop-toggle-card:hover {
+    border-color: rgba(16, 185, 129, 0.38);
+}
+
+#shop-contacts-modal .shop-toggle-card:has(.shop-toggle-input:checked) {
+    border-color: rgba(16, 185, 129, 0.45);
+    background: rgba(16, 185, 129, 0.05);
 }
 
 .shop-toggle-copy {
@@ -12686,6 +12693,7 @@ mark.search-hit {
     flex-direction: column;
     gap: 4px;
     min-width: 0;
+    flex: 1;
 }
 
 .shop-toggle-title {
@@ -12693,12 +12701,13 @@ mark.search-hit {
     align-items: center;
     gap: 7px;
     font-size: 0.88rem;
-    font-weight: 700;
+    font-weight: 600;
     color: var(--text-main);
 }
 
 .shop-toggle-title i {
     color: var(--success, #10b981);
+    font-size: 0.9rem;
 }
 
 .shop-toggle-desc {
@@ -12708,13 +12717,243 @@ mark.search-hit {
     font-weight: 400;
 }
 
-.shop-toggle-checkbox {
+.shop-toggle-control {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    flex-shrink: 0;
+    width: 44px;
+    height: 24px;
+}
+
+#shop-contacts-modal .shop-toggle-input {
+    position: absolute;
+    opacity: 0;
+    width: 44px !important;
+    height: 24px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    cursor: pointer;
+    z-index: 2;
+}
+
+.shop-toggle-track {
+    position: relative;
+    display: block;
+    width: 44px;
+    height: 24px;
+    border-radius: 999px;
+    background: rgba(148, 163, 184, 0.28);
+    border: 1px solid var(--border);
+    transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.shop-toggle-track::after {
+    content: '';
+    position: absolute;
+    top: 2px;
+    left: 2px;
     width: 18px;
     height: 18px;
-    margin-top: 2px;
+    border-radius: 50%;
+    background: #ffffff;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+    transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.shop-toggle-input:checked + .shop-toggle-track {
+    background: var(--success, #10b981);
+    border-color: var(--success, #10b981);
+}
+
+.shop-toggle-input:checked + .shop-toggle-track::after {
+    transform: translateX(20px);
+}
+
+.shop-toggle-input:focus-visible + .shop-toggle-track {
+    outline: 2px solid var(--success, #10b981);
+    outline-offset: 2px;
+}
+
+/* Upgraded horizontal logo uploader in Shop Settings */
+.shop-logo-uploader {
+    border-width: 1px;
+    border-style: dashed;
+    border-radius: 12px;
+    padding: 12px 14px;
+    text-align: left;
+    background: var(--bg-subtle, rgba(255, 255, 255, 0.02));
+}
+
+.shop-logo-uploader.has-image {
+    border-style: solid;
+    padding: 12px 14px;
+}
+
+.shop-logo-empty {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    text-align: left;
+}
+
+.shop-logo-empty-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--bg-body);
+    color: var(--primary);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.05rem;
     flex-shrink: 0;
-    accent-color: var(--primary);
+}
+
+.shop-logo-empty-copy {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+    flex: 1;
+}
+
+.shop-logo-empty-copy .logo-drop-text {
+    font-size: 0.86rem;
+    font-weight: 600;
+}
+
+.shop-logo-empty-copy .logo-drop-hint {
+    font-size: 0.75rem;
+}
+
+.shop-logo-pick-pill {
+    padding: 6px 12px;
+    border-radius: 9px;
+    border: 1px solid var(--border);
+    background: var(--bg-body);
+    color: var(--text-main);
+    font-size: 0.78rem;
+    font-weight: 600;
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+
+.shop-logo-filled {
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    width: 100%;
+}
+
+.shop-logo-thumb-wrap {
+    width: 56px;
+    height: 56px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    background: var(--bg-body);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    flex-shrink: 0;
+    padding: 4px;
+}
+
+.shop-logo-filled img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    border-radius: 8px;
+    border: none;
+}
+
+.shop-logo-meta {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+    flex: 1;
+}
+
+.shop-logo-name {
+    font-size: 0.86rem;
+    font-weight: 600;
+    color: var(--text-main);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.shop-logo-sub {
+    font-size: 0.75rem;
+    color: var(--text-muted);
+}
+
+.shop-logo-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+}
+
+.shop-logo-action-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 34px;
+    padding: 0 11px;
+    border-radius: 9px;
+    border: 1px solid var(--border);
+    background: var(--bg-body);
+    color: var(--text-main);
+    font-size: 0.78rem;
+    font-weight: 600;
     cursor: pointer;
+    transition: border-color 0.16s ease, background-color 0.16s ease, color 0.16s ease;
+}
+
+.shop-logo-action-btn:hover {
+    border-color: var(--border-strong, rgba(255, 255, 255, 0.22));
+    background: var(--bg-subtle);
+}
+
+.shop-logo-action-btn.is-danger {
+    width: 34px;
+    padding: 0;
+    color: var(--text-muted);
+}
+
+.shop-logo-action-btn.is-danger:hover {
+    color: var(--error, #ef4444);
+    border-color: rgba(239, 68, 68, 0.35);
+    background: rgba(239, 68, 68, 0.08);
+}
+
+/* Buyer-verified Valuon Pass badge on refund/void events */
+.biz-tl-badge {
+    margin-top: 6px;
+}
+
+.biz-pass-verified-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 8px;
+    border-radius: 999px;
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: #10b981;
+    background: rgba(16, 185, 129, 0.12);
+    border: 1px solid rgba(16, 185, 129, 0.24);
+    width: fit-content;
+}
+
+.biz-pass-verified-badge i {
+    font-size: 0.7rem;
 }
 
 .lifecycle-pass-modal-overlay {

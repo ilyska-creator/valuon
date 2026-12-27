@@ -8,14 +8,16 @@ Valuon is an independent web platform (PWA) unrelated to Valoon (construction so
 
 - **For Buyers**: Store receipt photos and PDFs from any store alongside serial numbers and prices; automatic warranty countdown with 30-day expiry alerts and calendar export; automatic sync of verified receipts issued by Valuon partner stores.
 - **Instant Browser Verification**: Scan a Valuon QR code or open a verification link on `/verify` in any mobile or desktop browser — no app or account required. Confirms the store's cryptographic signature (Ed25519) and real-time status (Active, Partially Refunded, Refunded, or Voided) to prevent fake PDFs and return fraud.
+- **Valuon Pass (Contactless Delivery & Return Verification)**: Buyers can show a rotating 5-minute 6-digit code or QR at checkout to receive receipts instantly without sharing their email or phone number. Merchants can also verify buyer ownership via the 6-digit Valuon Pass code during manual refunds or voids (optional or enforced per shop) to prevent unauthorized returns with a forwarded QR link.
 - **For Retail & Merchants**: Issue verified digital receipts in 15 seconds with VAT breakdown, discounts, per-item warranties, product catalog import (CSV/Excel), multiple POS registers, full/partial refunds, voiding, revenue analytics, and Excel/CSV export.
-- **API & E-Commerce Integrations**: Merchant REST API v1 (`POST /api/v1/receipts`, `GET /api/v1/receipts`, `/refund`, `/void`), native HMAC-SHA256 webhooks for Shopify (`orders/paid`, `refunds/create`, `orders/cancelled`) and WooCommerce (`order.updated`), plus an official WordPress/WooCommerce plugin (`.zip`, HPOS-compatible).
+- **API & E-Commerce Integrations**: Merchant REST API v1 (`POST /api/v1/receipts`, `GET /api/v1/receipts`, `/refund`, `/void`), native HMAC-SHA256 webhooks for Shopify (`orders/paid`, `refunds/create`, `orders/cancelled`) and WooCommerce (`order.updated`), plus an official WordPress.org WooCommerce plugin (`https://wordpress.org/plugins/valuon-digital-receipts-for-woocommerce/`, HPOS-compatible).
 - **Privacy & GDPR**: Core database and receipt files are hosted in the EU (Frankfurt, Germany). Built-in GDPR Art. 15/20 data export (JSON & Excel), Art. 17 self-service account deletion, and a standard GDPR Art. 28 Data Processing Agreement (DPA) for partner merchants.
 - **Pricing**: Free for buyers; currently free during early access for partner shops with no credit card required.
 
 ## Public Pages
 
 - [Home](https://valuon.online/): Overview of Valuon for buyers, resellers, and merchants, comparison table, and FAQ.
+- [For Repair Shops](https://valuon.online/repair-shops): Dedicated landing page for independent phone, laptop, console, and e-bike repair workshops (IMEI tracking, Valuon Pass, live VALID/VOIDED warranty receipts).
 - [Verify Receipt](https://valuon.online/verify): Public browser tool to scan a Valuon QR code or check a receipt signature and live status (includes interactive live demo at `/verify?demo=active`).
 - [API & Integrations Docs](https://valuon.online/docs): Merchant REST API v1 reference, Shopify/WooCommerce webhooks, Make/Zapier/n8n recipes, and official WooCommerce plugin download.
 - [About](https://valuon.online/about): Mission and story behind Valuon.
@@ -27,6 +29,7 @@ Valuon is an independent web platform (PWA) unrelated to Valoon (construction so
 ## Contact
 
 - Email: support@valuon.online
+- Instagram: https://www.instagram.com/valuonapp/
 - X (Twitter): https://x.com/valuonapp
 - Telegram Channel: https://t.me/valuonapp
 - Telegram Bot: https://t.me/Valuonbot

@@ -120,5 +120,6 @@
   "step0_item_26": "Leti Walk-in QR ja ühe klõpsuga kviitungi salvestamine ilma e-posti või telefoninumbrit jagamata",
   "step0_item_27": "Iseteeninduslik GDPR andmete eksport ja konto kustutamine",
   "step3_item_10": "Interaktiivne API v1 dokumentatsioon (/docs) live-testimise, koodinäidete ja usaldusmärgi loojaga",
-  "step3_item_11": "Remonditöökodade töövoog: IMEI/seerianumber iga rea kohta, teenused vs tooted ja hinnakirja import"
+  "step3_item_11": "Remonditöökodade töövoog: IMEI/seerianumber iga rea kohta, teenused vs tooted ja hinnakirja import",
+  "step3_item_12": "Valuon Pass: kontaktivaba 6-kohaline kood ja QR tšeki koheseks edastamiseks ilma e-posti/telefonita ning omaniku kontroll tagastustel ja tühistamistel"
 }

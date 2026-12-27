@@ -120,5 +120,6 @@
   "step0_item_26": "QR en mostrador (Walk-in) y guardado del recibo en un clic sin compartir correo ni teléfono",
   "step0_item_27": "Exportación de datos RGPD y eliminación de cuenta en autoservicio",
   "step3_item_10": "Documentación interactiva API v1 (/docs) con playground en vivo, ejemplos de código y generador de insignia",
-  "step3_item_11": "Flujo para talleres de reparación: IMEI/serie por línea, servicios vs productos e importación de lista de precios"
+  "step3_item_11": "Flujo para talleres de reparación: IMEI/serie por línea, servicios vs productos e importación de lista de precios",
+  "step3_item_12": "Valuon Pass: código de 6 dígitos y QR sin contacto para entrega instantánea de recibos sin email ni teléfono, más verificación de titular en reembolsos y anulaciones"
 }

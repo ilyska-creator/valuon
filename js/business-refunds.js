@@ -1,8 +1,8 @@
-import { escapeHtml, logError } from './security.js?v=202612271701';
-import { attachModalA11y } from './modal-a11y.js?v=202612271701';
-import { getCustomerContactSummary } from './phone-utils.js?v=202612271701';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612271701';
-import { attachHoldToConfirm } from './ui-effects.js?v=202612271701';
+import { escapeHtml, logError } from './security.js?v=202612271715';
+import { attachModalA11y } from './modal-a11y.js?v=202612271715';
+import { getCustomerContactSummary } from './phone-utils.js?v=202612271715';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612271715';
+import { attachHoldToConfirm } from './ui-effects.js?v=202612271715';
 
 export function createPanel({
     panelState, syncBodyModalLock, getLifecycleStatus, isReceiptClosed, getVoidRemainingHours,
@@ -773,7 +773,7 @@ export function createPanel({
             }
         };
 
-        if (lcReceipt?.customer_user_id) {
+        if (lcAction === 'refund' && lcReceipt?.customer_user_id) {
             openLifecyclePassModal((binding) => executeLifecycleSubmit(binding));
             return;
         }

@@ -120,5 +120,6 @@
   "step0_item_26": "QR comptoir (Walk-in) et récupération du reçu en un clic sans partager d'e-mail ni de numéro",
   "step0_item_27": "Export des données RGPD et suppression de compte en libre-service",
   "step3_item_10": "Documentation interactive API v1 (/docs) avec bac à sable, exemples de code et générateur de badge",
-  "step3_item_11": "Flux ateliers de réparation : IMEI/numéro de série par ligne, services vs produits et import de grille tarifaire"
+  "step3_item_11": "Flux ateliers de réparation : IMEI/numéro de série par ligne, services vs produits et import de grille tarifaire",
+  "step3_item_12": "Valuon Pass : code à 6 chiffres et QR sans contact pour recevoir un reçu sans e-mail/téléphone, plus vérification du propriétaire lors des remboursements et annulations"
 }

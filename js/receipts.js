@@ -1,13 +1,13 @@
-import { readPages, readCursorPrefix } from './read-pages.js?v=202612271701';
-import { requireAuth, setupLogout, getCurrentProfile } from './dashboard-auth.js?v=202612271701';
-import { escapeHtml, logError, pluralRu, copyTextToClipboard } from './security.js?v=202612271701';
-import { attachModalA11y } from './modal-a11y.js?v=202612271701';
-import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612271701';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612271701';
-import { parseLocalDate } from './warranty-utils.js?v=202612271701';
-import { collapseAndRemove, haptic, morphCopyButton, pulseHighlight, openQrFullscreen, attachWindowFileDrop, attachSheetSwipeToDismiss, animateInspectorDrum, cancelInspectorDrum } from './ui-effects.js?v=202612271701';
-import { isTelegramMiniApp, downloadFileInMiniApp } from './telegram-miniapp.js?v=202612271701';
-import { saveOfflineSnapshot, loadOfflineSnapshot, showSnapshotStatus } from './offline-cache.js?v=202612271701';
+import { readPages, readCursorPrefix } from './read-pages.js?v=202612271715';
+import { requireAuth, setupLogout, getCurrentProfile } from './dashboard-auth.js?v=202612271715';
+import { escapeHtml, logError, pluralRu, copyTextToClipboard } from './security.js?v=202612271715';
+import { attachModalA11y } from './modal-a11y.js?v=202612271715';
+import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612271715';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612271715';
+import { parseLocalDate } from './warranty-utils.js?v=202612271715';
+import { collapseAndRemove, haptic, morphCopyButton, pulseHighlight, openQrFullscreen, attachWindowFileDrop, attachSheetSwipeToDismiss, animateInspectorDrum, cancelInspectorDrum } from './ui-effects.js?v=202612271715';
+import { isTelegramMiniApp, downloadFileInMiniApp } from './telegram-miniapp.js?v=202612271715';
+import { saveOfflineSnapshot, loadOfflineSnapshot, showSnapshotStatus } from './offline-cache.js?v=202612271715';
 
 let pendingDeleteId = null;
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
@@ -221,9 +221,9 @@ function initBuyerQrModal() {
 
     document.getElementById('buyer-qr-pass-btn')?.addEventListener('click', async () => {
         try {
-            const { showBuyerPass } = await import('./buyer-pass.js?v=202612271701');
+            const { showBuyerPass } = await import('./buyer-pass.js?v=202612271715');
             if (!document.getElementById('buyer-pass-modal')) {
-                const client = currentClient || (await import('./supabase-client.js?v=202612271701')).supabase;
+                const client = currentClient || (await import('./supabase-client.js?v=202612271715')).supabase;
                 showBuyerPass(client);
             }
         } catch (err) {
@@ -601,7 +601,7 @@ async function verifyReceiptMagicBytes(file) {
     }
 }
 
-const loadReceiptGenerator = () => import('./receipt-generator.js?v=202612271701');
+const loadReceiptGenerator = () => import('./receipt-generator.js?v=202612271715');
 
 function bindReceiptLibraryPreload(button, prepare) {
     const preload = () => loadReceiptGenerator().then(prepare).catch(() => {});
@@ -2331,10 +2331,14 @@ function renderBusinessCard(r, t) {
         const changedDateObj = r.status_changed_at ? parseLocalDate(r.status_changed_at) : null;
         const changedStr = changedDateObj ? changedDateObj.toLocaleDateString(locale) : '';
         const reasonStr = r.status_reason ? escapeHtml(r.status_reason) : '';
+        const passVerifiedHtml = r.refund_pass_verified
+            ? `<span class="receipt-pass-verified-badge"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> ${escapeHtml(window.t('refund_pass_verified_badge') || 'Buyer verified (Valuon Pass)')}</span>`
+            : '';
         lifecycleNoteHtml = `
             <div class="receipt-lifecycle-meta is-${escapeHtml(lc)}">
                 ${changedStr ? `<span><strong>${statusLabel}</strong>, ${escapeHtml(changedStr)}</span>` : ''}
                 ${reasonStr ? `<span>${escapeHtml(t.lifecycle_reason_prefix || 'Причина:')} ${reasonStr}</span>` : ''}
+                ${passVerifiedHtml}
             </div>`;
     }
 
@@ -3038,6 +3042,7 @@ function restoreListeners(client, userId) {
                     <div class="sig-ios-l">
                         <span class="sig-ios-title">${escapeHtml(lc === 'voided' ? window.t('lifecycle_voided') : (isPartial ? window.t('lifecycle_partially_refunded') : window.t('lifecycle_refunded')))}</span>
                         ${r.status_reason ? `<span class="sig-ios-sub">${escapeHtml(r.status_reason)}</span>` : ''}
+                        ${r.refund_pass_verified ? `<span class="receipt-pass-verified-badge"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> ${escapeHtml(window.t('refund_pass_verified_badge') || 'Buyer verified (Valuon Pass)')}</span>` : ''}
                     </div>
                     ${refundedVal > 0 ? `<span class="sig-ios-r is-warn">−${escapeHtml(fmtCur(refundedVal))}</span>` : ''}
                 </div>
@@ -4420,7 +4425,7 @@ function createUploadModal(client, userId) {
         );
 
         try {
-            const ocrMod = await import('./receipt-ocr.js?v=202612271701');
+            const ocrMod = await import('./receipt-ocr.js?v=202612271715');
             ocrModRef = ocrMod;
             const { scanReceiptFile } = ocrMod;
             if (signal.aborted) return;

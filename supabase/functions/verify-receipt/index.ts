@@ -396,6 +396,7 @@ Deno.serve(async (req: Request) => {
         statusChangedAt: receipt.status_changed_at ?? null,
         statusReason: receipt.status_reason ?? null,
         refundedAmount: Number(receipt.refunded_amount ?? 0) || 0,
+        refundPassVerified: Boolean(receipt.refund_pass_verified),
         posSerial: receipt.pos_serial ?? null,
         netTotal: receipt.net_total,
         vatAmount: receipt.vat_amount,

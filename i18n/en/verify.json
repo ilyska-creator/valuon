@@ -206,5 +206,6 @@
   "claim_create_account_btn": "Create Account",
   "claim_sign_in_btn": "Sign In",
   "claim_wrong_email_btn": "Wrong email? Change",
-  "claim_correction_expired": "Email change window has expired."
+  "claim_correction_expired": "Email change window has expired.",
+  "timeline_pass_verified": "Buyer verified (Valuon Pass)"
 }

@@ -7,7 +7,7 @@
     <meta name="robots" content="noindex, nofollow">
     <script defer src="https://telegram.org/js/telegram-web-app.js"></script>
     <script>(function(){var L=["en","et","de","fr","es","ru"];function n(v){var c=String(v||"").toLowerCase().split(/[-_]/)[0];return L.indexOf(c)!==-1?c:"";}function d(){try{var a=(navigator.languages&&navigator.languages.length)?navigator.languages:[navigator.language||""];for(var i=0;i<a.length;i++){var m=n(a[i]);if(m)return m;}}catch(_){}return"en";}function g(){try{var s=n(localStorage.getItem("valuon-lang"));if(s)return s;}catch(_){}return d();}window.getValuonLang=g;try{document.documentElement.lang=g();}catch(_){}})();</script>
-    <script defer src="js/i18n.js?v=202612271701" data-i18n-ns="business"></script>
+    <script defer src="js/i18n.js?v=202612271715" data-i18n-ns="business"></script>
     <title>Valuon — Business Panel</title>
     <meta name="description" content="Valuon — Seller dashboard for issuing cryptographically signed digital receipts.">
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -17,16 +17,16 @@
     <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.111.0/+esm">
     <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800&family=Manrope:wght@400;500;600;700;800&display=swap">
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800&family=Manrope:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800&family=Manrope:wght@400;500;600;700;800&display=swap"></noscript>
-    <link rel="stylesheet" href="css/icons-subset.css?v=202612271701" media="print" onload="this.media='all'">
-    <noscript><link rel="stylesheet" href="css/icons-subset.css?v=202612271701"></noscript>
+    <link rel="stylesheet" href="css/icons-subset.css?v=202612271715" media="print" onload="this.media='all'">
+    <noscript><link rel="stylesheet" href="css/icons-subset.css?v=202612271715"></noscript>
     <link rel="icon" href="/favicon.ico?v=2" sizes="any">
     <link rel="icon" type="image/png" sizes="48x48" href="/assets/icons/favicon-48.png?v=2">
     <link rel="icon" type="image/png" sizes="192x192" href="/assets/icons/icon-192.png?v=2">
-    <link rel="stylesheet" href="css/style.css?v=202612271701">
-    <link rel="stylesheet" href="css/business.css?v=202612271701">
-    <link rel="stylesheet" href="css/toast.css?v=202612271701">
-    <link rel="stylesheet" href="css/custom-select.css?v=202612271701">
-    <link rel="stylesheet" href="css/custom-datepicker.css?v=202612271701">
+    <link rel="stylesheet" href="css/style.css?v=202612271715">
+    <link rel="stylesheet" href="css/business.css?v=202612271715">
+    <link rel="stylesheet" href="css/toast.css?v=202612271715">
+    <link rel="stylesheet" href="css/custom-select.css?v=202612271715">
+    <link rel="stylesheet" href="css/custom-datepicker.css?v=202612271715">
     <script>
         (function () {
             let savedTheme = null; try { savedTheme = localStorage.getItem('valuon-theme'); } catch (_) {}
@@ -42,8 +42,8 @@
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="apple-mobile-web-app-title" content="Valuon">
-    <script defer src="js/icons.js?v=202612271701"></script>
-    <link rel="stylesheet" href="css/buyer-pass.css?v=202612271701">
+    <script defer src="js/icons.js?v=202612271715"></script>
+    <link rel="stylesheet" href="css/buyer-pass.css?v=202612271715">
 </head>
 
 <body class="business-body">
@@ -1932,26 +1932,44 @@
                                 </span>
                                 <span class="shop-toggle-desc" data-i18n="require_pass_refund_desc">For receipts linked to a Valuon account, require the buyer’s 6-digit Valuon Pass code on manual refunds. Does not affect guest receipts or WooCommerce/Shopify.</span>
                             </div>
-                            <input type="checkbox" id="edit-shop-require-pass-refund" name="require_pass_for_refund" class="shop-toggle-checkbox">
+                            <span class="shop-toggle-control">
+                                <input type="checkbox" id="edit-shop-require-pass-refund" name="require_pass_for_refund" class="shop-toggle-input">
+                                <span class="shop-toggle-track" aria-hidden="true"></span>
+                            </span>
                         </label>
                     </div>
 
                     <div class="input-group">
                         <label for="edit-shop-logo-input"><span data-i18n="logo_label">Logo</span> <span class="label-optional"
                                 data-i18n="optional_badge">(optional)</span></label>
-                        <div class="logo-drop-zone" id="edit-shop-logo-drop-zone">
+                        <div class="logo-drop-zone shop-logo-uploader" id="edit-shop-logo-drop-zone">
                             <input type="file" id="edit-shop-logo-input" name="logo" accept="image/png,image/jpeg,image/webp" aria-label="Shop logo" hidden>
-                            <div class="logo-drop-content" id="edit-shop-logo-content">
-                                <div class="logo-drop-icon"><i class="fa-solid fa-cloud-arrow-up"></i></div>
-                                <span class="logo-drop-text" data-i18n="logo_drop">Click to select a logo</span>
-                                <span class="logo-drop-hint" data-i18n="logo_hint">PNG, JPG or WebP, up to 2 MB</span>
+                            <div class="logo-drop-content shop-logo-empty" id="edit-shop-logo-content">
+                                <div class="shop-logo-empty-icon"><i class="fa-solid fa-cloud-arrow-up" aria-hidden="true"></i></div>
+                                <div class="shop-logo-empty-copy">
+                                    <span class="logo-drop-text" data-i18n="logo_drop">Click to select a logo</span>
+                                    <span class="logo-drop-hint" data-i18n="logo_hint">PNG, JPG or WebP, up to 2 MB</span>
+                                </div>
+                                <span class="shop-logo-pick-pill" data-i18n="logo_upload_btn">Upload</span>
                             </div>
-                            <div class="logo-drop-preview" id="edit-shop-logo-preview" style="display:none">
-                                <img alt="Logo preview">
-                                <button type="button" class="logo-drop-remove" id="edit-shop-logo-remove"
-                                    data-i18n-title="logo_remove_title" title="Remove">
-                                    <i class="fa-solid fa-xmark"></i>
-                                </button>
+                            <div class="logo-drop-preview shop-logo-filled" id="edit-shop-logo-preview" style="display:none">
+                                <div class="shop-logo-thumb-wrap">
+                                    <img alt="Logo preview">
+                                </div>
+                                <div class="shop-logo-meta">
+                                    <span class="shop-logo-name" id="edit-shop-logo-name" data-i18n="logo_current_title">Shop logo</span>
+                                    <span class="shop-logo-sub" id="edit-shop-logo-sub" data-i18n="logo_hint">PNG, JPG or WebP, up to 2 MB</span>
+                                </div>
+                                <div class="shop-logo-actions">
+                                    <button type="button" class="shop-logo-action-btn" id="edit-shop-logo-replace">
+                                        <i class="fa-solid fa-arrow-up-from-bracket" aria-hidden="true"></i>
+                                        <span data-i18n="logo_replace_btn">Replace</span>
+                                    </button>
+                                    <button type="button" class="shop-logo-action-btn is-danger" id="edit-shop-logo-remove"
+                                        data-i18n-title="logo_remove_title" title="Remove" aria-label="Remove logo">
+                                        <i class="fa-regular fa-trash-can" aria-hidden="true"></i>
+                                    </button>
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -2221,17 +2239,17 @@
 
     <div id="toast-container" class="toast-container"></div>
 
-    <script defer src="js/rotating-loader.js?v=202612271701"></script>
-    <script defer src="js/toast.js?v=202612271701"></script>
-    <script defer src="js/custom-select.js?v=202612271701"></script>
-    <script defer src="js/devices.js?v=202612271701"></script>
-    <script defer src="js/countries.js?v=202612271701"></script>
-    <script defer src="js/currencies.js?v=202612271701"></script>
-    <script defer src="js/custom-datepicker.js?v=202612271701"></script>
-    <script type="module" src="js/business-panel.js?v=202612271701"></script>
-    <script type="module" src="js/dashboard-notifications.js?v=202612271701"></script>
-    <script defer src="js/theme.js?v=202612271701"></script>
-    <script defer src="js/animations.js?v=202612271701"></script>
+    <script defer src="js/rotating-loader.js?v=202612271715"></script>
+    <script defer src="js/toast.js?v=202612271715"></script>
+    <script defer src="js/custom-select.js?v=202612271715"></script>
+    <script defer src="js/devices.js?v=202612271715"></script>
+    <script defer src="js/countries.js?v=202612271715"></script>
+    <script defer src="js/currencies.js?v=202612271715"></script>
+    <script defer src="js/custom-datepicker.js?v=202612271715"></script>
+    <script type="module" src="js/business-panel.js?v=202612271715"></script>
+    <script type="module" src="js/dashboard-notifications.js?v=202612271715"></script>
+    <script defer src="js/theme.js?v=202612271715"></script>
+    <script defer src="js/animations.js?v=202612271715"></script>
     <script>
         document.addEventListener('DOMContentLoaded', () => {
             const el = document.getElementById('business-loader');
@@ -2335,11 +2353,11 @@
         <div id="inspector-foot" class="biz-inspector-foot"></div>
     </aside>
 
-    <script defer src="js/cookie-banner.js?v=202612271701"></script>
+    <script defer src="js/cookie-banner.js?v=202612271715"></script>
     <script>  window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
     </script>
     <script defer src="/_vercel/insights/script.js"></script>
-    <script defer src="js/pwa.js?v=202612271701"></script>
+    <script defer src="js/pwa.js?v=202612271715"></script>
 </body>
 
 </html>

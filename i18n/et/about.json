@@ -7,7 +7,7 @@
   "about_mission_title": "Missioon",
   "about_mission_text": "Muuta iga kviitung digitaalseks, krüptograafiliselt turvaliseks ja alati kättesaadavaks. Enam pole tuhmunud termopaberit, kadunud garantiisid ega vaidlusi poega.",
   "about_how_title": "Kuidas see töötab",
-  "about_how_text": "Müüja väljastab kviitungi Ed25519 digitaalallkirjaga. Ostja saab QR-koodiga PDF-i — igaüks saab seda skannida kviitungi ehtsuse kontrollimiseks. Garantiikuupäevi jälgitakse sinu töölaual ning need saab ühe klõpsuga kalendrisse eksportida.",
+  "about_how_text": "Müüja väljastab Ed25519 digiallkirjaga tšeki ja edastab selle Valuon Passi (kontaktivaba 6-kohaline kood / QR), e-posti või leti QR-iga. Igaüks saab kontrollida ehtsust ja reaalajas olekut ning valikuline 6-kohaline omanikukontroll kaitseb tagastusi kassas.",
   "about_why_title": "Miks Valuon",
   "about_why_1": "Ed25519 krüptograafiline allkiri — kviitungeid ei saa võltsida",
   "about_why_2": "Automaatne garantii arvutamine ja jälgimine",
@@ -25,5 +25,6 @@
   "cookie_text": "Kasutame saidi toimimiseks küpsiseid. Saidi kasutamist jätkates nõustud meie ",
   "cookie_link": "privaatsuspoliitikaga",
   "cookie_btn": "Nõustun",
-  "skip_to_content": "Liigu sisu juurde"
+  "skip_to_content": "Liigu sisu juurde",
+  "about_why_6": "Valuon Pass — 6-kohaline kood ja QR kontaktivabaks tšekiedastuseks ja kontrollitud tagastusteks"
 }

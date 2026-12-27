@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <script>(function(){var L=["en","et","de","fr","es","ru"];function n(v){var c=String(v||"").toLowerCase().split(/[-_]/)[0];return L.indexOf(c)!==-1?c:"";}function d(){try{var a=(navigator.languages&&navigator.languages.length)?navigator.languages:[navigator.language||""];for(var i=0;i<a.length;i++){var m=n(a[i]);if(m)return m;}}catch(_){}return"en";}function g(){var u=/^\/(et|de|fr|es|ru)(?:\/|$)/i.exec(location.pathname||"");if(u)return u[1].toLowerCase();try{var s=n(localStorage.getItem("valuon-lang"));if(s)return s;}catch(_){}return d();}window.getValuonLang=g;try{document.documentElement.lang=g();}catch(_){}})();</script>
-    <script defer src="/js/i18n.js?v=202612271701" data-i18n-ns="index"></script>
+    <script defer src="/js/i18n.js?v=202612271715" data-i18n-ns="index"></script>
     <title>Valuon — Цифровые чеки и учёт гарантий</title>
     <meta name="description"
         content="Храните цифровые чеки в облаке, отслеживайте сроки гарантии автоматически и проверяйте защищённые QR-чеки за секунду. Бесплатно для покупателей.">
@@ -185,10 +185,10 @@
     <link rel="preconnect" href="https://qjnzawjivqvgupbgxdao.supabase.co" crossorigin>
     <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800&family=Manrope:wght@400;500;600;700;800&display=swap">
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800&family=Manrope:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800&family=Manrope:wght@400;500;600;700;800&display=swap"></noscript>
-    <link rel="stylesheet" href="/css/icons-subset.css?v=202612271701" media="print" onload="this.media='all'">
-    <noscript><link rel="stylesheet" href="/css/icons-subset.css?v=202612271701"></noscript>
+    <link rel="stylesheet" href="/css/icons-subset.css?v=202612271715" media="print" onload="this.media='all'">
+    <noscript><link rel="stylesheet" href="/css/icons-subset.css?v=202612271715"></noscript>
 
-    <link rel="stylesheet" href="/css/style.css?v=202612271701">
+    <link rel="stylesheet" href="/css/style.css?v=202612271715">
     <link rel="icon" href="/favicon.ico?v=2" sizes="any">
     <link rel="icon" type="image/png" sizes="48x48" href="/assets/icons/favicon-48.png?v=2">
     <link rel="icon" type="image/png" sizes="192x192" href="/assets/icons/icon-192.png?v=2">
@@ -198,7 +198,7 @@
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="apple-mobile-web-app-title" content="Valuon">
-    <script defer src="/js/landing.min.js?v=202612271701"></script>
+    <script defer src="/js/landing.min.js?v=202612271715"></script>
 </head>
 
 <body>
@@ -619,7 +619,7 @@
                     <div class="business-card" data-animate>
                         <div class="b-icon"><i class="fa-solid fa-bolt"></i></div>
                         <h3 data-i18n="biz_1_title">Выписка чека за 15 секунд</h3>
-                        <p data-i18n="biz_1_desc">Позиции, IMEI/серийные номера, НДС и гарантия прямо в браузере — брендированный email-чек с логотипом магазина и QR-кодом уходит клиенту автоматически, либо можно отправить в WhatsApp/PDF. Кассовое оборудование не нужно.</p>
+                        <p data-i18n="biz_1_desc">Позиции, IMEI/серийники, НДС и гарантия на каждый товар прямо из браузера — выдача по бесконтактному Valuon Pass (6-значный код / QR), брендированный email с логотипом или WhatsApp/PDF. Без кассового оборудования.</p>
                     </div>
                     <div class="business-card" data-animate>
                         <div class="b-icon"><i class="fa-solid fa-shield-halved"></i></div>
@@ -629,7 +629,7 @@
                     <div class="business-card" data-animate>
                         <div class="b-icon"><i class="fa-solid fa-rotate-left"></i></div>
                         <h3 data-i18n="biz_3_title">Умные возвраты и аннулирование</h3>
-                        <p data-i18n="biz_3_desc">Полный или частичный возврат по позициям и аннулирование в 1 клик. Возвраты в Shopify и WooCommerce автоматически обновляют live-статус на странице QR.</p>
+                        <p data-i18n="biz_3_desc">Полные и частичные возвраты по позициям и аннулирование в 1 клик с опциональной проверкой владельца по 6-значному коду Valuon Pass. Возвраты в Shopify и WooCommerce синхронизируются с QR-страницей в реальном времени.</p>
                     </div>
                     <div class="business-card" data-animate>
                         <div class="b-icon"><i class="fa-solid fa-plug"></i></div>
@@ -734,7 +734,7 @@
                             <span class="pj-step-num">1</span>
                             <div class="pj-step-body">
                                 <h3 data-i18n="proc_1_title">Чек выпускается</h3>
-                                <p data-i18n="proc_1_desc">Магазин выписывает цифровой чек на ваш email или телефон — он подписан ключом Ed25519 магазина, поэтому любая правка позиций, цены или даты сразу ломает проверку.</p>
+                                <p data-i18n="proc_1_desc">Магазин выписывает цифровой чек на ваш email, телефон или бесконтактный Valuon Pass (6-значный код / QR) — с подписью Ed25519 магазина, поэтому любая правка позиций, цены или даты сразу провалит проверку.</p>
                             </div>
                             <span class="pj-step-bar" aria-hidden="true"></span>
                         </button>
@@ -958,7 +958,7 @@
         </div>
     </footer>
 
-    <script type="module" src="/js/script.js?v=202612271701"></script>
+    <script type="module" src="/js/script.js?v=202612271715"></script>
     <script>  window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
     </script>
     <script defer src="/_vercel/insights/script.js"></script>

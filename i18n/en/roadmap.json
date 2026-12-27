@@ -120,5 +120,6 @@
   "step0_item_26": "Walk-in counter QR and one-click receipt claim without sharing email or phone",
   "step0_item_27": "Self-service GDPR data export and account deletion",
   "step3_item_10": "Interactive API v1 documentation (/docs) with live playground, code snippets, and Trust Badge builder",
-  "step3_item_11": "Repair-shop workflow: per-item IMEI/serial tracking, service vs. product items, and concierge price-list setup"
+  "step3_item_11": "Repair-shop workflow: per-item IMEI/serial tracking, service vs. product items, and concierge price-list setup",
+  "step3_item_12": "Valuon Pass: contactless 6-digit code & QR for instant receipt delivery without email/phone, plus owner verification on refunds and voids"
 }
