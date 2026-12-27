@@ -5945,8 +5945,14 @@ async function initBusinessPanel() {
             receiptDatePreset = 'all';
             receiptDateFrom = '';
             receiptDateTo = '';
-            if (filterDateFromInput) filterDateFromInput.value = '';
-            if (filterDateToInput) filterDateToInput.value = '';
+            if (filterDateFromInput) {
+                filterDateFromInput.value = '';
+                filterDateFromInput._cdp?.syncDisplay();
+            }
+            if (filterDateToInput) {
+                filterDateToInput.value = '';
+                filterDateToInput._cdp?.syncDisplay();
+            }
             syncDatePresetButtons(false);
             updateAdvancedFiltersBadge();
         } else if (key === 'payment') {
@@ -5999,8 +6005,14 @@ async function initBusinessPanel() {
         receiptDateTo = '';
         receiptPaymentFilter = '';
         receiptPosFilter = '';
-        if (filterDateFromInput) filterDateFromInput.value = '';
-        if (filterDateToInput) filterDateToInput.value = '';
+        if (filterDateFromInput) {
+            filterDateFromInput.value = '';
+            filterDateFromInput._cdp?.syncDisplay();
+        }
+        if (filterDateToInput) {
+            filterDateToInput.value = '';
+            filterDateToInput._cdp?.syncDisplay();
+        }
         if (filterPaymentSelect) {
             filterPaymentSelect.value = '';
             filterPaymentSelect._cs?.refresh();
@@ -6032,8 +6044,14 @@ async function initBusinessPanel() {
             receiptDateFrom = '';
             receiptDateTo = '';
         }
-        if (filterDateFromInput) filterDateFromInput.value = receiptDateFrom;
-        if (filterDateToInput) filterDateToInput.value = receiptDateTo;
+        if (filterDateFromInput) {
+            filterDateFromInput.value = receiptDateFrom;
+            filterDateFromInput._cdp?.syncDisplay();
+        }
+        if (filterDateToInput) {
+            filterDateToInput.value = receiptDateTo;
+            filterDateToInput._cdp?.syncDisplay();
+        }
         syncDatePresetButtons(false);
         updateAdvancedFiltersBadge();
         loadReceiptsPage({ append: false, animateRows: true });

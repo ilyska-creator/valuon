@@ -1,4 +1,8 @@
 .business-body {
+    --biz-title: 1.15rem;
+    --biz-body: 0.9375rem;
+    --biz-sm: 0.8125rem;
+    --biz-xs: 0.75rem;
     background-color: var(--bg-body);
     font-family: var(--font-main);
     color: var(--text-main);
@@ -6,6 +10,10 @@
     min-height: 100dvh;
     display: flex;
     flex-direction: column;
+}
+
+.shop-reg-card {
+    margin: 2rem auto 0;
 }
 
 .business-top-bar {
@@ -55,7 +63,7 @@ html:not([data-theme="dark"]) .business-top-bar.scrolled {
     font-size: 0.95rem;
     padding: var(--space-2) var(--space-3);
     border-radius: var(--radius-sm);
-    transition: var(--transition-base);
+    transition: color 0.16s ease, background-color 0.16s ease, transform 0.16s ease;
     background: transparent;
     z-index: 2;
 }
@@ -632,7 +640,7 @@ html:not([data-theme="dark"]) .business-top-bar.scrolled {
     display: flex;
     align-items: center;
     justify-content: center;
-    transition: all 0.3s;
+    transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, transform 0.2s ease;
 }
 
 .btn-close:hover {
@@ -1282,7 +1290,7 @@ html:not([data-theme="dark"]) .business-top-bar.scrolled {
     background: var(--bg-body);
     color: var(--text-muted);
     cursor: pointer;
-    transition: all 0.2s ease;
+    transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease;
     font-size: 0.9rem;
     font-weight: 600;
     font-family: var(--font-main);
@@ -2336,7 +2344,7 @@ html:not([data-theme="dark"]) .business-top-bar.scrolled {
     background: rgba(255, 255, 255, 0.04);
     color: var(--text-secondary);
     cursor: pointer;
-    transition: all 0.15s ease;
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
     user-select: none;
     -webkit-tap-highlight-color: transparent;
 }
@@ -2600,7 +2608,7 @@ html:not([data-theme="dark"]) .warranty-chip {
     color: var(--text-muted);
     font-size: 0.95rem;
     cursor: pointer;
-    transition: all 0.16s ease;
+    transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease, opacity 0.16s ease;
     -webkit-tap-highlight-color: transparent;
 }
 
@@ -3170,7 +3178,7 @@ html:not([data-theme="dark"]) .warranty-chip {
     color: #1e293b !important;
     border: 1px solid #cbd5e1;
     cursor: pointer;
-    transition: all 0.16s ease;
+    transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
 }
 
 .modal-guard-actions #draft-discard-btn:hover {
@@ -5318,7 +5326,7 @@ html:not([data-theme="dark"]) .bottom-nav {
     padding: 0.35rem 0.65rem;
     border-radius: 999px;
     cursor: pointer;
-    transition: all 0.15s ease;
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
 
 .lifecycle-preset-chip:hover {
@@ -9010,6 +9018,26 @@ mark.search-hit {
     border-radius: 10px;
     font-size: 0.84rem;
     background: var(--bg);
+}
+
+.receipt-adv-group .custom-datepicker-wrapper {
+    max-width: none;
+    width: 100%;
+}
+
+.receipt-adv-group .custom-datepicker-trigger,
+[data-theme="dark"] .receipt-adv-group .custom-datepicker-trigger {
+    height: 38px;
+    min-height: 38px;
+    padding: 0 34px 0 0.75rem;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    font-size: 0.84rem;
+    background: var(--bg);
+}
+
+.receipt-adv-group .custom-datepicker-trigger .custom-datepicker-input {
+    font-size: 0.84rem;
 }
 
 .btn-adv-reset {
@@ -13512,4 +13540,186 @@ mark.search-hit {
     display: flex;
     justify-content: flex-end;
 }
+
+/* ==========================================================================
+   Business Console Refinement (Items 2-7, 10)
+   ========================================================================== */
+
+/* Item 2: Unified secondary toolbar buttons */
+.shop-header-actions .btn-edit-shop-contacts,
+.shop-header-actions .shop-export-btn,
+.content-header-actions .verify-btn {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+    font-size: var(--biz-sm);
+    font-weight: 600;
+    transition: color 0.16s ease, border-color 0.16s ease, background-color 0.16s ease;
+}
+
+.shop-header-actions .btn-edit-shop-contacts:hover,
+.shop-header-actions .shop-export-btn:hover:not(:disabled),
+.shop-header-actions .shop-export-btn[aria-expanded="true"],
+.content-header-actions .verify-btn:hover {
+    color: var(--text-main);
+    border-color: var(--border-strong);
+    background: var(--bg-subtle);
+}
+
+[data-theme="dark"] .shop-header-actions .btn-edit-shop-contacts,
+[data-theme="dark"] .shop-header-actions .shop-export-btn,
+[data-theme="dark"] .content-header-actions .verify-btn {
+    background: transparent;
+    border-color: var(--border);
+    color: var(--text-muted);
+}
+
+[data-theme="dark"] .shop-header-actions .btn-edit-shop-contacts:hover,
+[data-theme="dark"] .shop-header-actions .shop-export-btn:hover:not(:disabled),
+[data-theme="dark"] .shop-header-actions .shop-export-btn[aria-expanded="true"],
+[data-theme="dark"] .content-header-actions .verify-btn:hover {
+    color: #ffffff;
+    border-color: var(--border-strong);
+    background: rgba(255, 255, 255, 0.06);
+}
+
+/* Item 3: Compact shop info card, meta row, and tool widgets */
+#shop-dashboard-view .content-header {
+    margin-bottom: 1.25rem;
+}
+
+#shop-dashboard-view .mb-6 {
+    margin-bottom: 1rem;
+}
+
+.shop-info-card {
+    padding: 1.1rem 1.25rem;
+}
+
+.shop-info-top {
+    margin-bottom: 0.75rem;
+    gap: 0.9rem;
+}
+
+.shop-meta {
+    gap: 0.4rem 1.1rem;
+    padding-top: 0.65rem;
+}
+
+.shop-meta .meta-item {
+    font-size: var(--biz-sm);
+}
+
+.shop-tools-grid .terminals-widget {
+    padding: 12px 16px;
+}
+
+/* Item 4: Remove card-in-card on analytics insight columns */
+.analytics-insights-grid {
+    gap: 0;
+    margin-top: 1.15rem;
+    padding-top: 1.1rem;
+    border-top: 1px solid var(--border);
+}
+
+.insight-card,
+[data-theme="dark"] .insight-card {
+    background: transparent;
+    border: none;
+    border-right: 1px solid var(--border);
+    border-radius: 0;
+    padding: 0.15rem 1.15rem;
+    box-shadow: none;
+}
+
+.insight-card:first-child {
+    padding-left: 0;
+}
+
+.insight-card:last-child {
+    border-right: none;
+    padding-right: 0;
+}
+
+@media (max-width: 900px) {
+    .analytics-insights-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .insight-card,
+    [data-theme="dark"] .insight-card,
+    .insight-card:first-child,
+    .insight-card:last-child {
+        padding: 0.9rem 0;
+        border-right: none;
+        border-bottom: 1px solid var(--border);
+    }
+
+    .insight-card:last-child {
+        border-bottom: none;
+        padding-bottom: 0;
+    }
+}
+
+/* Item 5: Two-tier receipts toolbar so search & tabs never crowd */
+.receipts-section-header {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.85rem;
+}
+
+.receipts-toolbar-controls {
+    width: 100%;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.65rem;
+}
+
+.receipts-toolbar-controls .receipt-search-box {
+    flex: 1 1 260px;
+    width: auto;
+    min-width: 0;
+}
+
+@media (max-width: 640px) {
+    .receipts-toolbar-controls {
+        flex-direction: row;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.55rem;
+    }
+
+    .receipts-toolbar-controls .receipt-search-box {
+        flex: 1 1 0;
+        width: auto;
+        min-width: 0;
+    }
+
+    .receipts-toolbar-controls .btn-receipt-filters {
+        flex: 0 0 auto;
+    }
+
+    .receipts-toolbar-controls .receipt-filter-bar {
+        flex: 1 0 100%;
+        width: 100%;
+    }
+}
+
+/* Item 7 & 10: Consistent typography steps & tabular numerals */
+#shop-dashboard-view .section-title {
+    font-size: var(--biz-title);
+}
+
+.insight-card-title {
+    font-size: var(--biz-sm);
+}
+
+.biz-kpi-tab-val,
+.chart-change-badge,
+.receipt-filter-count,
+.receipt-ledger-summary-val {
+    font-variant-numeric: tabular-nums;
+}
+
 

@@ -10,7 +10,6 @@
     <script defer src="js/i18n.js?v=202612272148" data-i18n-ns="business"></script>
     <title>Valuon — Business Panel</title>
     <meta name="description" content="Valuon — Seller dashboard for issuing cryptographically signed digital receipts.">
-    <meta name="robots" content="noindex, nofollow">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
@@ -72,7 +71,7 @@
             <div class="rotating-loader" id="business-loader"></div>
         </div>
         <section id="create-shop-view" class="view">
-            <div class="card max-w-md" data-animate="zoom" style="margin: 2rem auto 0;">
+            <div class="card max-w-md shop-reg-card" data-animate="zoom">
                 <div class="shop-setup-header">
                     <div class="large-icon"><i class="fa-solid fa-store"></i></div>
                     <h1 data-i18n="shop_registration_title">Shop Registration</h1>
@@ -504,7 +503,7 @@
                             </span>
                             <svg class="biz-kpi-spark" id="kpi-spark-count" viewBox="0 0 96 22" preserveAspectRatio="none" aria-hidden="true"></svg>
                         </button>
-                        <button type="button" class="biz-kpi-tab" id="kpi-tab-avg" data-metric="avg" role="tab" aria-selected="false" style="--metric-color:#8b5cf6;">
+                        <button type="button" class="biz-kpi-tab" id="kpi-tab-avg" data-metric="avg" role="tab" aria-selected="false" style="--metric-color:#64748b;">
                             <span class="biz-kpi-tab-label"><span class="biz-kpi-dot"></span><span data-i18n="avg_receipt_label">Avg Receipt</span></span>
                             <span class="biz-kpi-tab-val" id="kpi-val-avg">€0.00</span>
                             <span class="biz-kpi-tab-meta">
@@ -649,12 +648,12 @@
                                 <div class="receipt-adv-group">
                                     <label class="receipt-adv-label" for="filter-date-from"
                                         data-i18n="filter_date_from">From</label>
-                                    <input type="date" id="filter-date-from" class="receipt-adv-input">
+                                    <input type="date" id="filter-date-from" class="receipt-adv-input custom-datepicker">
                                 </div>
                                 <div class="receipt-adv-group">
                                     <label class="receipt-adv-label" for="filter-date-to"
                                         data-i18n="filter_date_to">To</label>
-                                    <input type="date" id="filter-date-to" class="receipt-adv-input">
+                                    <input type="date" id="filter-date-to" class="receipt-adv-input custom-datepicker">
                                 </div>
                                 <div class="receipt-adv-group">
                                     <label class="receipt-adv-label" for="filter-payment-method"
