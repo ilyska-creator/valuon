@@ -636,12 +636,19 @@ export async function showBuyerPass(client) {
 function loadJsQr() {
     if (window.jsQR) return Promise.resolve();
     const sources = [
-        new URL('./vendor/jsqr.min.js', import.meta.url).href,
-        'https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js',
+        { src: new URL('./vendor/jsqr.min.js', import.meta.url).href },
+        {
+            src: 'https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js',
+            integrity: 'sha384-hStSInNIZ8ljtOVrmrgf7zdHMapaLBWoSnPTtF0nzsybp4+LuhDz6sHuEVpWIX8o',
+        },
     ];
-    return sources.reduce((prev, src) => prev.catch(() => new Promise((resolve, reject) => {
+    return sources.reduce((prev, item) => prev.catch(() => new Promise((resolve, reject) => {
         const script = document.createElement('script');
-        script.src = src;
+        script.src = item.src;
+        if (item.integrity) {
+            script.integrity = item.integrity;
+            script.crossOrigin = 'anonymous';
+        }
         script.onload = () => (window.jsQR ? resolve() : reject(new Error('jsQR missing')));
         script.onerror = () => { script.remove(); reject(new Error('load failed')); };
         document.head.append(script);

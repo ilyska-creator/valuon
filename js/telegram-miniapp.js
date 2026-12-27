@@ -325,6 +325,8 @@ function loadQrLib() {
     _qrLibPromise = new Promise((resolve) => {
         const script = document.createElement('script');
         script.src = 'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js';
+        script.integrity = 'sha384-lQXOAyZwHXE55JFyrOMB7nY2Wv+m5ZWNtJcHrd1rceRQXAYNLak8ukN5TjBTcIwz';
+        script.crossOrigin = 'anonymous';
         script.async = true;
         script.onload = () => resolve(typeof window.qrcode === 'function' ? window.qrcode : null);
         script.onerror = () => resolve(null);

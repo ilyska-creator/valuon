@@ -8,6 +8,7 @@ const MAX_ROWS = 2000;
 const INSERT_BATCH_SIZE = 100;
 const UPDATE_CONCURRENCY = 10;
 const XLSX_CDN_URL = 'https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js';
+const XLSX_CDN_SRI = 'sha384-EnyY0/GSHQGSxSgMwaIPzSESbqoOLSexfnSMN2AP+39Ckmn92stwABZynq1JyzdT';
 
 let xlsxLoadPromise = null;
 
@@ -17,6 +18,8 @@ function ensureXlsxLoaded() {
     xlsxLoadPromise = new Promise((resolve, reject) => {
         const script = document.createElement('script');
         script.src = XLSX_CDN_URL;
+        script.integrity = XLSX_CDN_SRI;
+        script.crossOrigin = 'anonymous';
         script.async = true;
         script.onload = () => {
             if (window.XLSX) resolve(window.XLSX);

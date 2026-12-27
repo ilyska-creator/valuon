@@ -49,7 +49,7 @@ export async function getCurrentProfile(client, userId, { force = false } = {}) 
         try {
             const { data, error } = await client
                 .from('profiles')
-                .select('id, first_name, last_name, currency, phone, phone_verified, expiry_alerts, calendar_promo_dismissed')
+                .select('id, first_name, last_name, currency, phone, phone_verified, expiry_alerts, calendar_promo_dismissed, timezone')
                 .eq('id', userId)
                 .maybeSingle();
             if (error) {
@@ -59,6 +59,13 @@ export async function getCurrentProfile(client, userId, { force = false } = {}) 
                 return null;
             }
             const resolved = data || {};
+            try {
+                const browserTz = Intl.DateTimeFormat().resolvedOptions().timeZone || '';
+                if (data?.id && browserTz && browserTz.length <= 64 && resolved.timezone !== browserTz) {
+                    resolved.timezone = browserTz;
+                    client.from('profiles').update({ timezone: browserTz }).eq('id', userId).then(() => {}, () => {});
+                }
+            } catch (_) { /* ignore */ }
             if (profileCache.userId === userId) {
                 profileCache.data = resolved;
                 profileCache.promise = null;

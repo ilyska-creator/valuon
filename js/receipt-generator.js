@@ -5,11 +5,15 @@ import { buildReceiptCard, ensureReceiptFontsLoaded } from './receipt-template.j
 let pdfLibsPromise = null;
 let qrLibPromise = null;
 
-function loadScriptOnce(src, checkFn) {
+function loadScriptOnce(src, checkFn, integrity) {
     if (checkFn()) return Promise.resolve();
     return new Promise((resolve, reject) => {
         const s = document.createElement('script');
         s.src = src;
+        if (integrity) {
+            s.integrity = integrity;
+            s.crossOrigin = 'anonymous';
+        }
         s.onload = resolve;
         s.onerror = (err) => {
             s.remove();
@@ -24,7 +28,8 @@ export function ensureQrLibLoaded() {
     if (!qrLibPromise) {
         qrLibPromise = loadScriptOnce(
             'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js',
-            () => typeof qrcode !== 'undefined'
+            () => typeof qrcode !== 'undefined',
+            'sha384-lQXOAyZwHXE55JFyrOMB7nY2Wv+m5ZWNtJcHrd1rceRQXAYNLak8ukN5TjBTcIwz'
         ).catch((err) => {
             qrLibPromise = null;
             throw err;
@@ -36,9 +41,17 @@ export function ensureQrLibLoaded() {
 export function ensurePdfLibsLoaded() {
     if (!pdfLibsPromise) {
         pdfLibsPromise = Promise.all([
-            loadScriptOnce('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js', () => typeof window.jspdf !== 'undefined'),
+            loadScriptOnce(
+                'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js',
+                () => typeof window.jspdf !== 'undefined',
+                'sha384-JcnsjUPPylna1s1fvi1u12X5qjY5OL56iySh75FdtrwhO/SWXgMjoVqcKyIIWOLk'
+            ),
             ensureQrLibLoaded(),
-            loadScriptOnce('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js', () => typeof window.html2canvas !== 'undefined')
+            loadScriptOnce(
+                'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js',
+                () => typeof window.html2canvas !== 'undefined',
+                'sha384-ZZ1pncU3bQe8y31yfZdMFdSpttDoPmOZg2wguVK9almUodir1PghgT0eY7Mrty8H'
+            )
         ]).catch((err) => {
             pdfLibsPromise = null;
             throw err;

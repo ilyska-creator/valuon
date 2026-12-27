@@ -977,6 +977,8 @@ export function createPanel({
             chartLibPromise = new Promise((resolve, reject) => {
                 const s = document.createElement('script');
                 s.src = 'https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js';
+                s.integrity = 'sha384-9nhczxUqK87bcKHh20fSQcTGD4qq5GhayNYSYWqwBkINBhOfQLg/P5HG5lF1urn4';
+                s.crossOrigin = 'anonymous';
                 s.onload = resolve;
                 s.onerror = reject;
                 document.head.appendChild(s);
