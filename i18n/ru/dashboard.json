@@ -622,5 +622,7 @@
   "vp_summary_linked": "Привязан к аккаунту",
   "vp_done": "Готово",
   "buyer_qr_show_pass": "Показать код владельца (Valuon Pass)",
-  "refund_pass_verified_badge": "Подтверждено покупателем (Valuon Pass)"
+  "refund_pass_verified_badge": "Подтверждено покупателем (Valuon Pass)",
+  "refund_pass_verified_partial": "С Valuon Pass подтверждено {verified} из {total}",
+  "refund_pass_verified_legacy": "Valuon Pass использовался для этого чека (операция не указана)"
 }

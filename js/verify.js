@@ -1,10 +1,10 @@
-import { supabase, SUPABASE_URL } from './supabase-client.js?v=202612271728';
-import { logError, copyTextToClipboard, executeTurnstileOnDemand, clearTurnstileOnDemand, preloadTurnstileScript } from './security.js?v=202612271728';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612271728';
-import { morphCopyButton, haptic, attachWindowFileDrop } from './ui-effects.js?v=202612271728';
-import { mountGoogleGsi } from './google-gsi.js?v=202612271728';
-import { attachModalA11y } from './modal-a11y.js?v=202612271728';
-import './telegram-miniapp.js?v=202612271728';
+import { supabase, SUPABASE_URL } from './supabase-client.js?v=202612280235';
+import { logError, copyTextToClipboard, executeTurnstileOnDemand, clearTurnstileOnDemand, preloadTurnstileScript } from './security.js?v=202612280235';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612280235';
+import { morphCopyButton, haptic, attachWindowFileDrop } from './ui-effects.js?v=202612280235';
+import { mountGoogleGsi } from './google-gsi.js?v=202612280235';
+import { attachModalA11y } from './modal-a11y.js?v=202612280235';
+import './telegram-miniapp.js?v=202612280235';
 
 const verifyTabsWrap = document.querySelector('.verify-tabs');
 const verifyTabIndicatorEl = document.getElementById('verify-tab-indicator');
@@ -3358,28 +3358,69 @@ function renderVerifyTimeline(view, data) {
     );
 
     const passVerified = Boolean(data?.receipt?.refundPassVerified ?? data?.receipt?.refund_pass_verified);
-    const passBadgeText = passVerified ? tr('timeline_pass_verified', 'Buyer verified (Valuon Pass)') : '';
+    const passBadgeText = tr('timeline_pass_verified', 'Buyer verified (Valuon Pass)');
+    const legacyPassBadgeText = tr('timeline_pass_verified_legacy', 'Valuon Pass used for this receipt (operation not specified)');
+    const currencyCode = view.currency || data?.receipt?.currency || 'EUR';
+    const rawRefundEvents = Array.isArray(data?.receipt?.refundEvents)
+        ? data.receipt.refundEvents
+        : (Array.isArray(data?.receipt?.refund_events) ? data.receipt.refund_events : []);
+    const refundEvents = rawRefundEvents
+        .filter((ev) => ev && typeof ev === 'object')
+        .map((ev) => ({
+            eventType: String(ev.eventType ?? ev.event_type ?? ''),
+            amountDelta: Number(ev.amountDelta ?? ev.amount_delta ?? 0) || 0,
+            passVerified: Boolean(ev.passVerified ?? ev.pass_verified),
+            createdAt: ev.createdAt ?? ev.created_at ?? null,
+        }))
+        .filter((ev) => ev.eventType === 'partially_refunded' || ev.eventType === 'refunded' || ev.eventType === 'voided')
+        .sort((a, b) => (Date.parse(a.createdAt || '') || 0) - (Date.parse(b.createdAt || '') || 0));
 
-    if (lc === 'partially_refunded') {
+    if (lc !== 'active' && refundEvents.length > 0) {
+        const anyEventPass = refundEvents.some((ev) => ev.passVerified);
+        const isLegacyPass = !anyEventPass && passVerified;
+        refundEvents.forEach((ev, idx) => {
+            const evTime = ev.createdAt ? (formatVerifyDate(ev.createdAt) || '') : (changedStr || nowTime);
+            const evAmtFmt = ev.amountDelta > 0 && typeof window.formatCurrency === 'function'
+                ? window.formatCurrency(ev.amountDelta, currencyCode, locale)
+                : '';
+            const isLast = idx === refundEvents.length - 1;
+            let tone = 'is-amber';
+            let label = formatWithOptAmount(tr('timeline_partial', 'Partial refund ({amount})'), evAmtFmt);
+            if (ev.eventType === 'voided') {
+                tone = 'is-red';
+                label = tr('timeline_voided', 'Voided by store');
+            } else if (ev.eventType === 'refunded') {
+                tone = 'is-red';
+                label = formatWithOptAmount(tr('timeline_refunded', 'Refunded ({amount})'), evAmtFmt || cleanRefundAmt || fallbackGrossAmt);
+            }
+            steps.push({
+                tone,
+                label,
+                time: evTime,
+                badge: ev.passVerified ? passBadgeText : (isLegacyPass && isLast ? legacyPassBadgeText : ''),
+                badgeTone: (!ev.passVerified && isLegacyPass && isLast) ? 'is-legacy' : '',
+            });
+        });
+    } else if (lc === 'partially_refunded') {
         steps.push({
             tone: 'is-amber',
             label: formatWithOptAmount(tr('timeline_partial', 'Partial refund ({amount})'), cleanRefundAmt),
             time: changedStr || nowTime,
-            badge: passBadgeText,
+            badge: passVerified ? passBadgeText : '',
         });
     } else if (lc === 'refunded') {
         steps.push({
             tone: 'is-red',
             label: formatWithOptAmount(tr('timeline_refunded', 'Refunded ({amount})'), cleanRefundAmt || fallbackGrossAmt),
             time: changedStr || nowTime,
-            badge: passBadgeText,
+            badge: passVerified ? passBadgeText : '',
         });
     } else if (lc === 'voided') {
         steps.push({
             tone: 'is-red',
             label: tr('timeline_voided', 'Voided by store'),
             time: changedStr || nowTime,
-            badge: passBadgeText,
+            badge: passVerified ? passBadgeText : '',
         });
     } else {
         steps.push({
@@ -3413,7 +3454,7 @@ function renderVerifyTimeline(view, data) {
             const badgeRow = document.createElement('div');
             badgeRow.className = 'verify-timeline-badge-row';
             const badgeEl = document.createElement('span');
-            badgeEl.className = 'verify-timeline-pass-badge';
+            badgeEl.className = `verify-timeline-pass-badge${step.badgeTone ? ` ${step.badgeTone}` : ''}`;
             const iconEl = document.createElement('i');
             iconEl.className = 'fa-solid fa-shield-halved';
             iconEl.setAttribute('aria-hidden', 'true');

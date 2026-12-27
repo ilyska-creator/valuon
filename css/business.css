@@ -12952,6 +12952,18 @@ mark.search-hit {
     width: fit-content;
 }
 
+.biz-pass-verified-badge.is-partial {
+    color: #d97706;
+    background: rgba(245, 158, 11, 0.12);
+    border-color: rgba(245, 158, 11, 0.28);
+}
+
+.biz-pass-verified-badge.is-legacy {
+    color: var(--text-secondary, #64748b);
+    background: rgba(100, 116, 139, 0.1);
+    border-color: rgba(100, 116, 139, 0.24);
+}
+
 .biz-pass-verified-badge i {
     font-size: 0.7rem;
 }

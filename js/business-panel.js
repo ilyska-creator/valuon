@@ -1,21 +1,21 @@
-import { lazyPanel } from './lazy-panel.js?v=202612271728';
-import { requireAuth } from './dashboard-auth.js?v=202612271728';
-import { loadOfflineSnapshot, removeOfflineSnapshot, saveOfflineSnapshot, showSnapshotStatus } from './offline-cache.js?v=202612271728';
-import { buildBusinessReceiptSnapshot } from './business-receipt-snapshot.js?v=202612271728';
+import { lazyPanel } from './lazy-panel.js?v=202612280235';
+import { requireAuth } from './dashboard-auth.js?v=202612280235';
+import { loadOfflineSnapshot, removeOfflineSnapshot, saveOfflineSnapshot, showSnapshotStatus } from './offline-cache.js?v=202612280235';
+import { buildBusinessReceiptSnapshot } from './business-receipt-snapshot.js?v=202612280235';
 let _receiptGenMod = null;
 let _receiptGenPromise = null;
 function loadReceiptGenerator() {
     if (_receiptGenMod) return Promise.resolve(_receiptGenMod);
     if (!_receiptGenPromise) {
-        _receiptGenPromise = import('./receipt-generator.js?v=202612271728').then((mod) => {
+        _receiptGenPromise = import('./receipt-generator.js?v=202612280235').then((mod) => {
             _receiptGenMod = mod;
             return mod;
         });
     }
     return _receiptGenPromise;
 }
-import { escapeHtml, logError, pluralRu, copyTextToClipboard } from './security.js?v=202612271728';
-import { attachModalA11y } from './modal-a11y.js?v=202612271728';
+import { escapeHtml, logError, pluralRu, copyTextToClipboard } from './security.js?v=202612280235';
+import { attachModalA11y } from './modal-a11y.js?v=202612280235';
 import {
     normalizePhone,
     splitPhone,
@@ -27,10 +27,10 @@ import {
     escapeIlikePattern,
     quotePostgrestLiteral,
     fetchCurrentUserPhone
-} from './phone-utils.js?v=202612271728';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612271728';
-import { parseLocalDate } from './warranty-utils.js?v=202612271728';
-import { haptic, morphCopyButton, openQrFullscreen, attachSheetSwipeToDismiss, animateInspectorDrum } from './ui-effects.js?v=202612271728';
+} from './phone-utils.js?v=202612280235';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612280235';
+import { parseLocalDate } from './warranty-utils.js?v=202612280235';
+import { haptic, morphCopyButton, openQrFullscreen, attachSheetSwipeToDismiss, animateInspectorDrum } from './ui-effects.js?v=202612280235';
 
 const round2 = (value) => {
     const cents = value * 100;
@@ -92,7 +92,7 @@ async function initBusinessPanel() {
         document.documentElement.classList.toggle('modal-open', hasModal || hasDrawer);
     }
     const RECEIPTS_PAGE_SIZE = 25;
-    const RECEIPTS_SELECT_FULL = 'id, delivery_channel, receipt_number, short_code, status, lifecycle_status, status_changed_at, status_reason, refunded_amount, refund_pass_verified, purchase_date, customer_email, customer_phone, customer_user_id, claim_token, claim_expires_at, claimed_at, gross_total, net_total, vat_amount, currency, fiscal_hash, shop_id, created_at, shop_name, payment_method, pos_terminal_id, pos_serial, receipt_items(id, item_name, item_kind, serial_number, qty, unit_price, vat_rate, warranty_months, warranty_days, discount_rate, category, net_total, vat_amount, gross_total, sort_order, refunded_qty)';
+    const RECEIPTS_SELECT_FULL = 'id, delivery_channel, receipt_number, short_code, status, lifecycle_status, status_changed_at, status_reason, refunded_amount, refund_pass_verified, purchase_date, customer_email, customer_phone, customer_user_id, claim_token, claim_expires_at, claimed_at, gross_total, net_total, vat_amount, currency, fiscal_hash, shop_id, created_at, shop_name, payment_method, pos_terminal_id, pos_serial, receipt_items(id, item_name, item_kind, serial_number, qty, unit_price, vat_rate, warranty_months, warranty_days, discount_rate, category, net_total, vat_amount, gross_total, sort_order, refunded_qty), receipt_events(id, event_type, reason, amount_delta, pass_verified, created_at)';
     const RECEIPTS_SELECT_NOPHONE = 'id, receipt_number, status, lifecycle_status, status_changed_at, status_reason, refunded_amount, purchase_date, customer_email, gross_total, net_total, vat_amount, currency, fiscal_hash, shop_id, created_at, shop_name, payment_method, pos_terminal_id, pos_serial, receipt_items(id, item_name, item_kind, serial_number, qty, unit_price, vat_rate, warranty_months, net_total, vat_amount, gross_total, sort_order, refunded_qty)';
     const RECEIPTS_SELECT_LEGACY = 'id, receipt_number, status, purchase_date, customer_email, gross_total, net_total, vat_amount, currency, fiscal_hash, shop_id, created_at, shop_name, payment_method, receipt_items(id, item_name, qty, unit_price, vat_rate, warranty_months, net_total, vat_amount, gross_total, sort_order)';
     let receiptsTotalMatched = 0;
@@ -846,7 +846,7 @@ async function initBusinessPanel() {
     };
 
     const analyticsPanel = lazyPanel(
-        () => import('./business-analytics.js?v=202612271728'),
+        () => import('./business-analytics.js?v=202612280235'),
         () => ({
             panelState, getAnalyticsRefDate, activeAnalytics, getActiveAnalyticsReceipts,
             isReceiptClosed, getNetReceiptRevenue, calcLineRefundAmount, bizLang, bizT, navigateAnalyticsOffset,
@@ -854,7 +854,7 @@ async function initBusinessPanel() {
     );
 
     const settingsPanel = lazyPanel(
-        () => import('./business-settings.js?v=202612271728'),
+        () => import('./business-settings.js?v=202612280235'),
         () => ({
             panelState, syncBodyModalLock, client, bizLang, bizT, updateShopInfo, wireClearButton,
             renderVatPresetChips,
@@ -862,14 +862,14 @@ async function initBusinessPanel() {
     );
 
     const integrationsPanel = lazyPanel(
-        () => import('./business-integrations.js?v=202612271728'),
+        () => import('./business-integrations.js?v=202612280235'),
         () => ({
             panelState, syncBodyModalLock, client, bizLang,
         })
     );
 
     const catalogPanel = lazyPanel(
-        () => import('./business-catalog.js?v=202612271728'),
+        () => import('./business-catalog.js?v=202612280235'),
         () => ({
             panelState, syncBodyModalLock, fmtMoney, renderItemCategoryOptions, isPricesInclVat,
             bizLang, bizT, catalogPickerModal, getCategoryIconClass, renderCatalogWidget,
@@ -879,7 +879,7 @@ async function initBusinessPanel() {
     );
 
     const refundsPanel = lazyPanel(
-        () => import('./business-refunds.js?v=202612271728'),
+        () => import('./business-refunds.js?v=202612280235'),
         () => ({
             panelState, syncBodyModalLock, getLifecycleStatus, isReceiptClosed, getVoidRemainingHours,
             calcLineRefundAmount, user, client, stats, list, generateIssueIdempotencyKey,
@@ -887,9 +887,9 @@ async function initBusinessPanel() {
         })
     );
 
-    const loadXlsxExport = () => import('./xlsx-export.js?v=202612271728');
+    const loadXlsxExport = () => import('./xlsx-export.js?v=202612280235');
     const exportsPanel = lazyPanel(
-        () => import('./business-exports.js?v=202612271728'),
+        () => import('./business-exports.js?v=202612280235'),
         () => ({
             panelState, formatPaymentMethodLabel, getLifecycleStatus, getNetReceiptRevenue,
             updateExportMenuState, setExportMenuOpen, fetchReceiptsPage, currentReceiptPageFilters,
@@ -899,7 +899,7 @@ async function initBusinessPanel() {
     );
 
     const cashierPanel = lazyPanel(
-        () => import('./business-cashier.js?v=202612271728'),
+        () => import('./business-cashier.js?v=202612280235'),
         () => ({
             panelState, syncBodyModalLock, formatPaymentMethodLabel, client, forms, modal, itemsList,
             guardEl, emailInput, emailGroup, phoneCountrySelect, phoneInput, modalBody, successScreen,
@@ -6271,6 +6271,39 @@ async function initBusinessPanel() {
         inspectorEls.nextBtn.disabled = idx === -1 || idx >= currentReceiptsList.length - 1;
     }
 
+    function summarizeBizRefundPass(r) {
+        const raw = Array.isArray(r?.receipt_events) ? r.receipt_events : [];
+        const events = raw
+            .filter((ev) => ev && typeof ev === 'object')
+            .map((ev) => ({
+                id: ev.id || null,
+                event_type: String(ev.event_type || ''),
+                reason: typeof ev.reason === 'string' ? ev.reason : '',
+                amount_delta: Number(ev.amount_delta) || 0,
+                pass_verified: Boolean(ev.pass_verified),
+                created_at: ev.created_at || null,
+            }))
+            .filter((ev) => ev.event_type === 'partially_refunded' || ev.event_type === 'refunded' || ev.event_type === 'voided')
+            .sort((a, b) => (Date.parse(a.created_at || '') || 0) - (Date.parse(b.created_at || '') || 0));
+
+        const flag = Boolean(r?.refund_pass_verified);
+        if (events.length === 0) {
+            return { events, mode: flag ? 'all' : 'none', verifiedAmount: 0, totalRefunded: parseFloat(r?.refunded_amount) || 0 };
+        }
+        const verifiedEvents = events.filter((ev) => ev.pass_verified);
+        if (verifiedEvents.length === 0) {
+            return { events, mode: flag ? 'legacy' : 'none', verifiedAmount: 0, totalRefunded: parseFloat(r?.refunded_amount) || 0 };
+        }
+        if (verifiedEvents.length === events.length) {
+            return { events, mode: 'all', verifiedAmount: parseFloat(r?.refunded_amount) || 0, totalRefunded: parseFloat(r?.refunded_amount) || 0 };
+        }
+        const round2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
+        const verifiedAmount = round2(verifiedEvents.reduce((sum, ev) => sum + (ev.amount_delta > 0 ? ev.amount_delta : 0), 0));
+        const eventsTotal = round2(events.reduce((sum, ev) => sum + (ev.amount_delta > 0 ? ev.amount_delta : 0), 0));
+        const totalRefunded = round2(parseFloat(r?.refunded_amount) || eventsTotal);
+        return { events, mode: 'partial', verifiedAmount, totalRefunded };
+    }
+
     function renderReceiptInspectorContent(r, readOnly = Boolean(savedBusinessReceiptPage)) {
         inspectorDisplayedReceipt = r;
         inspectorRenderKey = JSON.stringify([readOnly, bizLang(), r]);
@@ -6351,14 +6384,27 @@ async function initBusinessPanel() {
             ? new Date(purchaseDt).toLocaleString(locale, { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
             : '—';
 
+        const bizPassSummary = summarizeBizRefundPass(r);
+        const passVerifiedLabel = t.refund_pass_verified_badge || (isRu ? 'Подтверждено покупателем (Valuon Pass)' : 'Buyer verified (Valuon Pass)');
+        const passLegacyLabel = t.refund_pass_verified_legacy || (isRu ? 'Valuon Pass использовался для этого чека (операция не указана)' : 'Valuon Pass used for this receipt (operation not specified)');
+
         // Lifecycle banner
         let lifecycleHtml = '';
         if (lc !== 'active' && (r.status_reason || r.status_changed_at || refundedVal > 0)) {
             const changedStr = r.status_changed_at ? new Date(r.status_changed_at).toLocaleDateString(locale) : '';
             const refPart = (lc === 'refunded' || isPartial) && refundedVal > 0 ? ` (−${escapeHtml(fmtCur(refundedVal))})` : '';
-            const passVerifiedBadgeHtml = r.refund_pass_verified
-                ? `<span class="biz-pass-verified-badge"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> ${escapeHtml(t.refund_pass_verified_badge || (isRu ? 'Подтверждено покупателем (Valuon Pass)' : 'Buyer verified (Valuon Pass)'))}</span>`
-                : '';
+            let passVerifiedBadgeHtml = '';
+            if (bizPassSummary.mode === 'all') {
+                passVerifiedBadgeHtml = `<span class="biz-pass-verified-badge"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> ${escapeHtml(passVerifiedLabel)}</span>`;
+            } else if (bizPassSummary.mode === 'partial') {
+                const partialTpl = t.refund_pass_verified_partial || (isRu ? 'С Valuon Pass подтверждено {verified} из {total}' : 'Valuon Pass verified: {verified} of {total}');
+                const partialText = partialTpl
+                    .replace('{verified}', fmtCur(bizPassSummary.verifiedAmount))
+                    .replace('{total}', fmtCur(bizPassSummary.totalRefunded));
+                passVerifiedBadgeHtml = `<span class="biz-pass-verified-badge is-partial"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> ${escapeHtml(partialText)}</span>`;
+            } else if (bizPassSummary.mode === 'legacy') {
+                passVerifiedBadgeHtml = `<span class="biz-pass-verified-badge is-legacy"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> ${escapeHtml(passLegacyLabel)}</span>`;
+            }
             lifecycleHtml = `
                 <div class="receipt-lifecycle-meta is-${escapeHtml(lc)}">
                     <span><strong>${escapeHtml(statusLabel)}</strong>${changedStr ? ` — ${escapeHtml(changedStr)}` : ''}${refPart}</span>
@@ -6413,18 +6459,39 @@ async function initBusinessPanel() {
         // Stripe Event Timeline (newest first)
         const events = [];
         if (lc !== 'active') {
-            const evTime = r.status_changed_at
-                ? new Date(r.status_changed_at).toLocaleString(locale, { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
-                : '';
-            const evExtra = refundedVal > 0 ? ` (−${fmtCur(refundedVal)})` : '';
-            events.push({
-                dot: lc === 'voided' || lc === 'refunded' ? 'is-error' : 'is-warning',
-                title: `${statusLabel}${evExtra}`,
-                meta: [evTime, r.status_reason].filter(Boolean).join(' — ') || '—',
-                badge: r.refund_pass_verified
-                    ? (t.refund_pass_verified_badge || (isRu ? 'Подтверждено покупателем (Valuon Pass)' : 'Buyer verified (Valuon Pass)'))
-                    : '',
-            });
+            if (bizPassSummary.events.length > 0) {
+                const newestFirst = [...bizPassSummary.events].reverse();
+                newestFirst.forEach((ev, idx) => {
+                    const evTime = ev.created_at
+                        ? new Date(ev.created_at).toLocaleString(locale, { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
+                        : '';
+                    const evLabel = ev.event_type === 'voided'
+                        ? (t.lifecycle_voided || (isRu ? 'Аннулирован' : 'Voided'))
+                        : (ev.event_type === 'partially_refunded'
+                            ? (t.lifecycle_partially_refunded || (isRu ? 'Частичный возврат' : 'Partial Refund'))
+                            : (t.lifecycle_refunded || (isRu ? 'Возврат' : 'Refunded')));
+                    const evExtra = ev.amount_delta > 0 ? ` (−${fmtCur(ev.amount_delta)})` : '';
+                    const isLegacyNode = idx === 0 && bizPassSummary.mode === 'legacy';
+                    events.push({
+                        dot: ev.event_type === 'voided' || ev.event_type === 'refunded' ? 'is-error' : 'is-warning',
+                        title: `${evLabel}${evExtra}`,
+                        meta: [evTime, ev.reason].filter(Boolean).join(' — ') || '—',
+                        badge: ev.pass_verified ? passVerifiedLabel : (isLegacyNode ? passLegacyLabel : ''),
+                        badgeTone: (!ev.pass_verified && isLegacyNode) ? 'is-legacy' : '',
+                    });
+                });
+            } else {
+                const evTime = r.status_changed_at
+                    ? new Date(r.status_changed_at).toLocaleString(locale, { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
+                    : '';
+                const evExtra = refundedVal > 0 ? ` (−${fmtCur(refundedVal)})` : '';
+                events.push({
+                    dot: lc === 'voided' || lc === 'refunded' ? 'is-error' : 'is-warning',
+                    title: `${statusLabel}${evExtra}`,
+                    meta: [evTime, r.status_reason].filter(Boolean).join(' — ') || '—',
+                    badge: r.refund_pass_verified ? passVerifiedLabel : '',
+                });
+            }
         }
         if (isClaimed) {
             const claimedStr = r.claimed_at
@@ -6464,7 +6531,7 @@ async function initBusinessPanel() {
                             <span class="biz-tl-dot ${ev.dot}"></span>
                             <div class="biz-tl-title">${escapeHtml(ev.title)}</div>
                             <div class="biz-tl-meta">${escapeHtml(ev.meta)}</div>
-                            ${ev.badge ? `<div class="biz-tl-badge"><span class="biz-pass-verified-badge"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> ${escapeHtml(ev.badge)}</span></div>` : ''}
+                            ${ev.badge ? `<div class="biz-tl-badge"><span class="biz-pass-verified-badge${ev.badgeTone ? ` ${ev.badgeTone}` : ''}"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> ${escapeHtml(ev.badge)}</span></div>` : ''}
                         </div>
                     `).join('')}
                 </div>
@@ -7838,7 +7905,7 @@ async function initBusinessPanel() {
                 try {
                     const { data: rec } = await client
                         .from('business_receipts')
-                        .select('*, receipt_items(*)')
+                        .select('*, receipt_items(*), receipt_events(id, event_type, reason, amount_delta, pass_verified, created_at)')
                         .eq('id', receiptParam)
                         .eq('shop_id', currentShop.id)
                         .maybeSingle();

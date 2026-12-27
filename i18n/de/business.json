@@ -786,5 +786,7 @@
   "refund_pass_verified_badge": "Vom Käufer bestätigt (Valuon Pass)",
   "logo_upload_btn": "Hochladen",
   "logo_current_title": "Shop-Logo",
-  "logo_replace_btn": "Ersetzen"
+  "logo_replace_btn": "Ersetzen",
+  "refund_pass_verified_partial": "Mit Valuon Pass bestätigt: {verified} von {total}",
+  "refund_pass_verified_legacy": "Valuon Pass für diesen Beleg verwendet (Vorgang nicht angegeben)"
 }

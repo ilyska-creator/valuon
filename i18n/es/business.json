@@ -786,5 +786,7 @@
   "refund_pass_verified_badge": "Verificado por el comprador (Valuon Pass)",
   "logo_upload_btn": "Subir",
   "logo_current_title": "Logo de la tienda",
-  "logo_replace_btn": "Cambiar"
+  "logo_replace_btn": "Cambiar",
+  "refund_pass_verified_partial": "Verificado con Valuon Pass: {verified} de {total}",
+  "refund_pass_verified_legacy": "Se usó Valuon Pass para este recibo (operación no especificada)"
 }

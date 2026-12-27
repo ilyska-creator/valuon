@@ -207,5 +207,6 @@
   "claim_sign_in_btn": "Iniciar sesión",
   "claim_wrong_email_btn": "¿Correo incorrecto? Cambiar",
   "claim_correction_expired": "El tiempo para cambiar el correo ha expirado.",
-  "timeline_pass_verified": "Verificado por el comprador (Valuon Pass)"
+  "timeline_pass_verified": "Verificado por el comprador (Valuon Pass)",
+  "timeline_pass_verified_legacy": "Se usó Valuon Pass para este recibo (operación no especificada)"
 }

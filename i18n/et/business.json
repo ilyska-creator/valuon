@@ -786,5 +786,7 @@
   "refund_pass_verified_badge": "Ostja kinnitatud (Valuon Pass)",
   "logo_upload_btn": "Laadi üles",
   "logo_current_title": "Poe logo",
-  "logo_replace_btn": "Asenda"
+  "logo_replace_btn": "Asenda",
+  "refund_pass_verified_partial": "Valuon Passiga kinnitatud: {verified} / {total}",
+  "refund_pass_verified_legacy": "Sellel tšekil kasutati Valuon Passi (tehing täpsustamata)"
 }

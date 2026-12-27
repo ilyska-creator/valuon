@@ -622,5 +622,7 @@
   "vp_summary_linked": "Associé à votre compte",
   "vp_done": "Terminé",
   "buyer_qr_show_pass": "Afficher le code propriétaire (Valuon Pass)",
-  "refund_pass_verified_badge": "Vérifié par l'acheteur (Valuon Pass)"
+  "refund_pass_verified_badge": "Vérifié par l'acheteur (Valuon Pass)",
+  "refund_pass_verified_partial": "Confirmé par Valuon Pass : {verified} sur {total}",
+  "refund_pass_verified_legacy": "Valuon Pass utilisé pour ce reçu (opération non précisée)"
 }

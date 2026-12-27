@@ -622,5 +622,7 @@
   "vp_summary_linked": "Seotud sinu kontoga",
   "vp_done": "Valmis",
   "buyer_qr_show_pass": "Näita omaniku koodi (Valuon Pass)",
-  "refund_pass_verified_badge": "Ostja kinnitatud (Valuon Pass)"
+  "refund_pass_verified_badge": "Ostja kinnitatud (Valuon Pass)",
+  "refund_pass_verified_partial": "Valuon Passiga kinnitatud: {verified} / {total}",
+  "refund_pass_verified_legacy": "Sellel tšekil kasutati Valuon Passi (tehing täpsustamata)"
 }

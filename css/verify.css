@@ -4634,3 +4634,9 @@ body[data-verify-ambient="danger"] .verify-result::before {
     border: 1px solid rgba(16, 185, 129, 0.24);
     width: fit-content;
 }
+
+.verify-timeline-pass-badge.is-legacy {
+    color: var(--text-muted, #64748b);
+    background: rgba(100, 116, 139, 0.1);
+    border-color: rgba(100, 116, 139, 0.24);
+}

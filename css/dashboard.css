@@ -11925,6 +11925,18 @@ html:not([data-theme="dark"]) .buyer-wallet-pass .buyer-qr-box {
     width: fit-content;
 }
 
+.receipt-pass-verified-badge.is-partial {
+    color: #d97706;
+    background: rgba(245, 158, 11, 0.12);
+    border-color: rgba(245, 158, 11, 0.28);
+}
+
+.receipt-pass-verified-badge.is-legacy {
+    color: var(--text-secondary, #64748b);
+    background: rgba(100, 116, 139, 0.1);
+    border-color: rgba(100, 116, 139, 0.24);
+}
+
 #receipt-edit-review:not([hidden]) {
     display: grid;
     grid-template-columns: minmax(0, 1fr);

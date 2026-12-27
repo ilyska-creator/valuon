@@ -622,5 +622,7 @@
   "vp_summary_linked": "Linked to your account",
   "vp_done": "Done",
   "buyer_qr_show_pass": "Show Owner Code (Valuon Pass)",
-  "refund_pass_verified_badge": "Buyer verified (Valuon Pass)"
+  "refund_pass_verified_badge": "Buyer verified (Valuon Pass)",
+  "refund_pass_verified_partial": "Valuon Pass verified: {verified} of {total}",
+  "refund_pass_verified_legacy": "Valuon Pass used for this receipt (operation not specified)"
 }

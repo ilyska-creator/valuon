@@ -786,5 +786,7 @@
   "refund_pass_verified_badge": "Подтверждено покупателем (Valuon Pass)",
   "logo_upload_btn": "Загрузить",
   "logo_current_title": "Логотип магазина",
-  "logo_replace_btn": "Заменить"
+  "logo_replace_btn": "Заменить",
+  "refund_pass_verified_partial": "С Valuon Pass подтверждено {verified} из {total}",
+  "refund_pass_verified_legacy": "Valuon Pass использовался для этого чека (операция не указана)"
 }

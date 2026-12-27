@@ -284,6 +284,18 @@ Deno.serve(async (req: Request) => {
       refunded_qty: Number(it.refunded_qty ?? 0) || 0,
     }));
 
+    const responseRefundEvents = Array.isArray(receipt.refund_events)
+      ? receipt.refund_events
+          .filter((ev: unknown): ev is Record<string, unknown> => Boolean(ev && typeof ev === "object"))
+          .filter((ev) => ev.event_type === "partially_refunded" || ev.event_type === "refunded" || ev.event_type === "voided")
+          .map((ev) => ({
+            eventType: String(ev.event_type),
+            amountDelta: Number(ev.amount_delta ?? 0) || 0,
+            passVerified: Boolean(ev.pass_verified),
+            createdAt: typeof ev.created_at === "string" ? ev.created_at : null,
+          }))
+      : [];
+
     let claimable = false;
     let alreadyClaimed = false;
     let isOwner = false;
@@ -397,6 +409,7 @@ Deno.serve(async (req: Request) => {
         statusReason: receipt.status_reason ?? null,
         refundedAmount: Number(receipt.refunded_amount ?? 0) || 0,
         refundPassVerified: Boolean(receipt.refund_pass_verified),
+        refundEvents: responseRefundEvents,
         posSerial: receipt.pos_serial ?? null,
         netTotal: receipt.net_total,
         vatAmount: receipt.vat_amount,

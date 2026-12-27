@@ -786,5 +786,7 @@
   "refund_pass_verified_badge": "Vérifié par l'acheteur (Valuon Pass)",
   "logo_upload_btn": "Importer",
   "logo_current_title": "Logo du magasin",
-  "logo_replace_btn": "Remplacer"
+  "logo_replace_btn": "Remplacer",
+  "refund_pass_verified_partial": "Confirmé par Valuon Pass : {verified} sur {total}",
+  "refund_pass_verified_legacy": "Valuon Pass utilisé pour ce reçu (opération non précisée)"
 }
