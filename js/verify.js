@@ -1,10 +1,10 @@
-import { supabase, SUPABASE_URL } from './supabase-client.js?v=202612271721';
-import { logError, copyTextToClipboard, executeTurnstileOnDemand, clearTurnstileOnDemand, preloadTurnstileScript } from './security.js?v=202612271721';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612271721';
-import { morphCopyButton, haptic, attachWindowFileDrop } from './ui-effects.js?v=202612271721';
-import { mountGoogleGsi } from './google-gsi.js?v=202612271721';
-import { attachModalA11y } from './modal-a11y.js?v=202612271721';
-import './telegram-miniapp.js?v=202612271721';
+import { supabase, SUPABASE_URL } from './supabase-client.js?v=202612271723';
+import { logError, copyTextToClipboard, executeTurnstileOnDemand, clearTurnstileOnDemand, preloadTurnstileScript } from './security.js?v=202612271723';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612271723';
+import { morphCopyButton, haptic, attachWindowFileDrop } from './ui-effects.js?v=202612271723';
+import { mountGoogleGsi } from './google-gsi.js?v=202612271723';
+import { attachModalA11y } from './modal-a11y.js?v=202612271723';
+import './telegram-miniapp.js?v=202612271723';
 
 const verifyTabsWrap = document.querySelector('.verify-tabs');
 const verifyTabIndicatorEl = document.getElementById('verify-tab-indicator');
@@ -3410,6 +3410,8 @@ function renderVerifyTimeline(view, data) {
             li.appendChild(timeEl);
         }
         if (step.badge) {
+            const badgeRow = document.createElement('div');
+            badgeRow.className = 'verify-timeline-badge-row';
             const badgeEl = document.createElement('span');
             badgeEl.className = 'verify-timeline-pass-badge';
             const iconEl = document.createElement('i');
@@ -3417,7 +3419,8 @@ function renderVerifyTimeline(view, data) {
             iconEl.setAttribute('aria-hidden', 'true');
             badgeEl.appendChild(iconEl);
             badgeEl.appendChild(document.createTextNode(` ${step.badge}`));
-            li.appendChild(badgeEl);
+            badgeRow.appendChild(badgeEl);
+            li.appendChild(badgeRow);
         }
         ul.appendChild(li);
     });
