@@ -1837,8 +1837,12 @@ function buildAppleFeedHTML(t, lang, entries) {
                         </span>
                         ${monthTotal ? `<span class="apple-feed-month-total">${escapeHtml(monthTotal)}</span>` : ''}
                     </button>
-                    <div class="apple-feed-list">
-                        ${g.items.map((e) => renderAppleTransactionRow(e, t, lang)).join('')}
+                    <div class="apple-feed-collapse">
+                        <div class="apple-feed-collapse-inner">
+                            <div class="apple-feed-list">
+                                ${g.items.map((e) => renderAppleTransactionRow(e, t, lang)).join('')}
+                            </div>
+                        </div>
                     </div>
                 </div>`;
         }).join('');

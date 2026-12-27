@@ -1996,7 +1996,7 @@ html:not([data-theme="dark"]) .bottom-nav {
     justify-content: center;
     flex-shrink: 0;
     cursor: pointer;
-    transition: all 0.3s;
+    transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, transform 0.2s ease;
 }
 
 [data-theme="dark"] .btn-close {
@@ -2123,7 +2123,7 @@ html:not([data-theme="dark"]) .bottom-nav {
     background: rgba(0, 0, 0, 0.04);
     color: var(--text-muted);
     cursor: pointer;
-    transition: all 0.15s ease;
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
     user-select: none;
     -webkit-tap-highlight-color: transparent;
 }
@@ -2228,7 +2228,7 @@ html:not([data-theme="dark"]) .bottom-nav {
         transform: translateY(0);
         opacity: 0;
         transform: scale(0.95);
-        transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+        transition: opacity 0.24s cubic-bezier(0.22, 1, 0.36, 1), transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
     .modal-overlay.active .modal-content {
@@ -2627,7 +2627,7 @@ html:not([data-theme="dark"]) .bottom-nav {
     font-weight: 600;
     text-decoration: none;
     cursor: pointer;
-    transition: all 0.2s;
+    transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease;
 }
 
 [data-theme="dark"] #logout-btn-mobile {
@@ -2865,7 +2865,7 @@ html:not([data-theme="dark"]) .mobile-top-bar.scrolled {
     display: flex;
     gap: 16px;
     align-items: flex-start;
-    transition: all 0.3s ease;
+    transition: background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
     position: relative;
     overflow: hidden;
 }
@@ -2973,42 +2973,39 @@ html:not([data-theme="dark"]) .mobile-top-bar.scrolled {
 
 .upload-zone {
     border: 2px dashed var(--border);
-    border-radius: 20px;
-    padding: 36px 20px;
+    border-radius: 18px;
+    padding: 24px 20px;
     text-align: center;
     cursor: pointer;
-    transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+    transition: border-color 0.2s ease, background-color 0.2s ease;
     grid-column: 1 / -1;
-    margin-top: 36px;
-    margin-bottom: 24px;
+    margin-top: 20px;
+    margin-bottom: 18px;
     background: rgba(255, 255, 255, 0.02);
 }
 
 .upload-zone:hover,
 .upload-zone.drag-over {
     border-color: var(--primary);
-    background: rgba(59, 130, 246, 0.06);
-    transform: translateY(-2px);
-    box-shadow: 0 8px 24px -4px rgba(59, 130, 246, 0.15);
+    background: rgba(59, 130, 246, 0.05);
 }
 
 [data-theme="dark"] .upload-zone:hover,
 [data-theme="dark"] .upload-zone.drag-over {
     border-color: var(--primary);
-    background: rgba(59, 130, 246, 0.12);
-    box-shadow: 0 8px 28px -4px rgba(59, 130, 246, 0.25);
+    background: rgba(59, 130, 246, 0.1);
 }
 
 .upload-zone i {
-    font-size: 2.2rem;
+    font-size: 1.75rem;
     color: var(--primary);
-    margin-bottom: 12px;
-    transition: transform 0.25s ease;
+    margin-bottom: 8px;
+    transition: transform 0.2s ease;
 }
 
 .upload-zone:hover i,
 .upload-zone.drag-over i {
-    transform: translateY(-4px) scale(1.08);
+    transform: translateY(-2px);
 }
 
 .upload-pills {
@@ -3655,7 +3652,7 @@ html:not([data-theme="dark"]) .mobile-top-bar.scrolled {
     background: rgba(239, 68, 68, 0.1);
     color: var(--error);
     cursor: pointer;
-    transition: all 0.2s;
+    transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease;
     white-space: nowrap;
     flex-shrink: 0;
 }
@@ -3788,7 +3785,7 @@ html:not([data-theme="dark"]) .mobile-top-bar.scrolled {
     padding: 24px;
     text-align: center;
     cursor: pointer;
-    transition: all 0.3s ease;
+    transition: border-color 0.2s ease, background-color 0.2s ease;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -10209,7 +10206,7 @@ html:not([data-theme="dark"]) .buyer-wallet-pass .buyer-qr-box {
 .apple-feed-group {
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: 0;
 }
 
 .apple-feed-group-head {
@@ -10243,15 +10240,42 @@ html:not([data-theme="dark"]) .buyer-wallet-pass .buyer-qr-box {
     font-size: 10px;
     color: var(--text-muted);
     opacity: 0.65;
-    transition: transform 0.18s ease;
+    transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .apple-feed-group.is-collapsed .apple-feed-month-caret {
     transform: rotate(-90deg);
 }
 
-.apple-feed-group.is-collapsed .apple-feed-list {
-    display: none;
+.apple-feed-collapse {
+    display: grid;
+    grid-template-rows: 1fr;
+    opacity: 1;
+    transition: grid-template-rows 0.26s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+}
+
+.apple-feed-collapse-inner {
+    overflow: hidden;
+    padding-top: 8px;
+    transition: padding-top 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.apple-feed-group.is-collapsed .apple-feed-collapse {
+    grid-template-rows: 0fr;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.apple-feed-group.is-collapsed .apple-feed-collapse-inner {
+    padding-top: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .apple-feed-collapse,
+    .apple-feed-collapse-inner,
+    .apple-feed-month-caret {
+        transition: none !important;
+    }
 }
 
 .apple-feed-month {
@@ -11811,3 +11835,50 @@ html:not([data-theme="dark"]) .buyer-wallet-pass .buyer-qr-box {
     outline-offset: -2px;
     border-radius: 4px;
 }
+
+/* ==========================================================================
+   Dashboard Refinement (Items 2, 3, 4, 6)
+   ========================================================================== */
+
+.dashboard-body {
+    --dash-title: 1.15rem;
+    --dash-body: 0.9375rem;
+    --dash-sm: 0.8125rem;
+    --dash-xs: 0.75rem;
+}
+
+/* Item 2: Gently tighten KPI strip vertical spacing */
+#view-items .stats-grid {
+    margin-top: 22px;
+    margin-bottom: 26px;
+}
+
+/* Item 3: Mobile uses Cards view only (hide Cards/List toggle) */
+@media (max-width: 640px) {
+    .items-view-toggle {
+        display: none;
+    }
+}
+
+/* Item 4: Full-width custom datepickers in modals and settings */
+.dashboard-body .modal-content .custom-datepicker-wrapper,
+#view-settings .custom-datepicker-wrapper {
+    max-width: none;
+    width: 100%;
+}
+
+/* Item 6: Consistent section heading scale & tabular numerals */
+.items-section-header h2 {
+    font-size: var(--dash-title);
+}
+
+.item-card .item-price,
+.item-card .item-date,
+.mine-item-card .mine-item-price,
+.mine-item-card .mine-item-meta,
+.mine-item-card .mine-warranty-days,
+.receipt-doc-card .receipt-doc-amount,
+.receipt-doc-card .receipt-doc-date {
+    font-variant-numeric: tabular-nums;
+}
+
