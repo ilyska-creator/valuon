@@ -12656,6 +12656,180 @@ mark.search-hit {
     }
 }
 
+.shop-toggle-card {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 12px 14px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    background: var(--bg-subtle, rgba(255, 255, 255, 0.02));
+    cursor: pointer;
+    transition: border-color 0.18s ease, background-color 0.18s ease;
+}
+
+.shop-toggle-card:hover {
+    border-color: rgba(37, 99, 235, 0.4);
+}
+
+.shop-toggle-copy {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+}
+
+.shop-toggle-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 0.88rem;
+    font-weight: 700;
+    color: var(--text-main);
+}
+
+.shop-toggle-title i {
+    color: var(--success, #10b981);
+}
+
+.shop-toggle-desc {
+    font-size: 0.77rem;
+    line-height: 1.45;
+    color: var(--text-muted);
+    font-weight: 400;
+}
+
+.shop-toggle-checkbox {
+    width: 18px;
+    height: 18px;
+    margin-top: 2px;
+    flex-shrink: 0;
+    accent-color: var(--primary);
+    cursor: pointer;
+}
+
+.lifecycle-pass-box {
+    padding: 12px 14px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    background: rgba(16, 185, 129, 0.04);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.lifecycle-pass-box.is-hidden {
+    display: none;
+}
+
+.lifecycle-pass-box.is-verified {
+    border-color: rgba(16, 185, 129, 0.42);
+    background: rgba(16, 185, 129, 0.08);
+}
+
+.lifecycle-pass-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.lifecycle-pass-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.84rem;
+    font-weight: 700;
+    color: var(--text-main);
+}
+
+.lifecycle-pass-title i {
+    color: var(--success, #10b981);
+}
+
+.lifecycle-pass-badge {
+    font-size: 0.7rem;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: rgba(148, 163, 184, 0.14);
+    color: var(--text-muted);
+}
+
+.lifecycle-pass-badge.is-required {
+    background: rgba(37, 99, 235, 0.14);
+    color: var(--primary);
+}
+
+[data-theme="dark"] .lifecycle-pass-badge.is-required {
+    color: #93c5fd;
+}
+
+.lifecycle-pass-desc {
+    margin: 0;
+    font-size: 0.76rem;
+    line-height: 1.4;
+    color: var(--text-muted);
+}
+
+.lifecycle-pass-input-row {
+    display: flex;
+    align-items: stretch;
+    gap: 8px;
+}
+
+.lifecycle-pass-input-row.is-hidden {
+    display: none;
+}
+
+.lifecycle-pass-input {
+    flex: 1;
+    min-width: 0;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: 0.24em;
+    text-align: center;
+    padding: 8px 12px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--card-bg, #fff);
+    color: var(--text-main);
+}
+
+[data-theme="dark"] .lifecycle-pass-input {
+    background: #141417;
+}
+
+.lifecycle-pass-verify-btn {
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.lifecycle-pass-verified-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.lifecycle-pass-verified-row.is-hidden {
+    display: none;
+}
+
+.lifecycle-pass-verified-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.82rem;
+    font-weight: 700;
+    color: var(--success, #10b981);
+}
+
 /* ================================================================
    Unified Stripe-style Business Analytics (KPI tabs + 1 wide chart)
    ================================================================ */

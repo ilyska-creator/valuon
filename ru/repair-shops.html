@@ -24,25 +24,25 @@
     <meta property="og:title" content="Valuon для мастерских — цифровые гарантийные чеки с IMEI за 15 секунд">
     <meta property="og:description"
         content="Выписывайте брендированные цифровые гарантийные чеки с IMEI/серийным номером и живой проверкой статуса за 15 секунд прямо в браузере. Без кассового железа.">
-    <meta property="og:image" content="https://valuon.online/assets/og-banner.png">
+    <meta property="og:image" content="https://valuon.online/assets/og-image.jpg">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="Valuon для мастерских — цифровые гарантийные чеки с IMEI за 15 секунд">
     <meta name="twitter:description"
         content="Выписывайте брендированные цифровые гарантийные чеки с IMEI/серийным номером и живой проверкой статуса за 15 секунд прямо в браузере. Без кассового железа.">
-    <meta name="twitter:image" content="https://valuon.online/assets/og-banner.png">
+    <meta name="twitter:image" content="https://valuon.online/assets/og-image.jpg">
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800&family=Manrope:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
     <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800&family=Manrope:wght@400;500;600;700;800&display=swap"></noscript>
-    <link rel="stylesheet" href="/css/icons-subset.css?v=202612272148" media="print" onload="this.media='all'">
-    <noscript><link rel="stylesheet" href="/css/icons-subset.css?v=202612272148"></noscript>
+    <link rel="stylesheet" href="/css/icons-subset.css?v=202612271644" media="print" onload="this.media='all'">
+    <noscript><link rel="stylesheet" href="/css/icons-subset.css?v=202612271644"></noscript>
     <link rel="icon" href="/favicon.ico?v=2" sizes="any">
     <link rel="icon" type="image/png" sizes="48x48" href="/assets/icons/favicon-48.png?v=2">
     <link rel="icon" type="image/png" sizes="192x192" href="/assets/icons/icon-192.png?v=2">
-    <link rel="stylesheet" href="/css/style.css?v=202612272148">
+    <link rel="stylesheet" href="/css/style.css?v=202612271644">
 
-    <script src="/js/i18n.js?v=202612272148" data-i18n-ns="repair-shops"></script>
+    <script src="/js/i18n.js?v=202612271644" data-i18n-ns="repair-shops"></script>
     <script>
         (function () {
             try {
@@ -158,8 +158,12 @@
         }
         @media (max-width: 960px) {
             .rs-hero-section {
-                min-height: auto;
-                padding: 118px 0 72px;
+                min-height: 100svh;
+                min-height: 100dvh;
+                padding: 96px 0 48px;
+            }
+            .rs-micro-proof {
+                justify-content: center;
             }
         }
         .rs-micro-proof {
@@ -543,11 +547,40 @@
             display: flex;
             gap: 16px;
             align-items: flex-start;
-            padding: 14px 16px;
-            border-radius: 16px;
-            border: 1px solid transparent;
+            padding: 16px 38px 16px 16px;
+            border-radius: 14px;
+            background: rgba(15, 23, 42, 0.02);
+            border: 1px solid var(--border);
             cursor: pointer;
-            transition: background 0.24s ease, border-color 0.24s ease, transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+            transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease;
+        }
+        [data-theme="dark"] .rs-step-item {
+            background: rgba(255, 255, 255, 0.02);
+        }
+        .rs-step-item::after {
+            content: '';
+            position: absolute;
+            right: 16px;
+            top: 24px;
+            width: 7px;
+            height: 7px;
+            border-right: 1.8px solid var(--text-muted);
+            border-bottom: 1.8px solid var(--text-muted);
+            transform: rotate(-45deg);
+            opacity: 0.55;
+            transition: transform 0.2s ease, opacity 0.2s ease, border-color 0.2s ease;
+        }
+        .rs-step-item:hover::after {
+            opacity: 1;
+            transform: translateX(2px) rotate(-45deg);
+            border-color: var(--text-main);
+        }
+        .rs-step-item.is-active::after {
+            opacity: 1;
+            border-color: var(--primary);
+        }
+        .rs-step-item:active {
+            transform: scale(0.99);
         }
         .rs-step-bar {
             position: absolute;
@@ -608,19 +641,22 @@
             }
         }
         .rs-step-item:hover {
-            transform: translateX(4px);
-            background: rgba(148, 163, 184, 0.06);
+            border-color: var(--border-strong);
+            background: rgba(148, 163, 184, 0.07);
         }
         [data-theme="dark"] .rs-step-item:hover {
-            background: rgba(255, 255, 255, 0.03);
+            border-color: var(--border-strong);
+            background: rgba(255, 255, 255, 0.045);
         }
         .rs-step-item.is-active {
             background: var(--card-bg);
-            border-color: var(--border-strong);
+            border-color: var(--primary);
+            box-shadow: 0 0 0 1px rgba(37, 99, 235, 0.14);
         }
         [data-theme="dark"] .rs-step-item.is-active {
-            background: rgba(255, 255, 255, 0.05);
-            border-color: var(--border-strong);
+            background: rgba(255, 255, 255, 0.06);
+            border-color: var(--primary);
+            box-shadow: 0 0 0 1px rgba(94, 139, 255, 0.22);
         }
         .rs-step-num {
             width: 36px;
@@ -780,20 +816,26 @@
             margin-top: 4px;
         }
 
+        .section-header {
+            margin-bottom: 40px;
+        }
+        .rs-calc-val {
+            font-variant-numeric: tabular-nums;
+        }
+        .rs-calc-card {
+            margin-bottom: 24px;
+        }
+
         /* Niches example line inside business-card */
         .rs-niche-example {
             margin-top: 12px;
-            font-size: 0.8rem;
+            font-size: var(--text-sm);
             font-variant-numeric: tabular-nums;
             padding: 10px 12px;
             border-radius: 10px;
             background: var(--bg-subtle);
             color: var(--text-muted);
             line-height: 1.45;
-            transition: color 0.2s ease;
-        }
-        .business-card:hover .rs-niche-example {
-            color: var(--text-main);
         }
 
         /* Pricing */
@@ -816,21 +858,19 @@
             border-color: rgba(59, 130, 246, 0.45);
             box-shadow: 0 22px 50px -22px rgba(37, 99, 235, 0.28);
         }
-        .rs-founding-badge {
-            display: inline-flex;
-            align-self: flex-start;
-            padding: 0.26rem 0.68rem;
-            border-radius: 999px;
-            font-size: 0.74rem;
+        .rs-founding-note {
+            font-size: var(--text-sm);
             font-weight: 600;
-            background: rgba(16, 185, 129, 0.12);
             color: #059669;
+            line-height: 1.4;
+            margin-top: -6px;
         }
-        [data-theme="dark"] .rs-founding-badge { color: #34d399; }
+        [data-theme="dark"] .rs-founding-note { color: #34d399; }
         .rs-price-num {
             display: flex;
             align-items: baseline;
             gap: 7px;
+            font-variant-numeric: tabular-nums;
         }
         .rs-price-num strong {
             font-size: 2.4rem;
@@ -1192,76 +1232,58 @@
         }
 
         .fix-demo {
-            --panel: #fff;
-            --line: #dedfe4;
-            --muted: #606976;
-            --green: #09733a;
-            --purple: #6a35c8;
-            --blue: #1673ec;
-            color: #181b22;
-            background: #f6f7fa;
-            padding: clamp(44px,6vw,88px) 0;
+            --panel: var(--card-bg);
+            --line: var(--border);
+            --muted: var(--text-muted);
+            color: var(--text-main);
+            background: var(--bg-body);
+            padding: var(--space-20) 0;
         }
-        [data-theme="dark"] .fix-demo {
-            --panel: #101316;
-            --line: #26282c;
-            --muted: #9da5b3;
-            --green: #22d369;
-            --purple: #ae87ff;
-            --blue: #328aff;
-            background: #090a0c;
-            color: #f3f4f6;
-        }
-        .fix-demo h2 { font-size: clamp(22px,2.2vw,30px); line-height: 1.2; letter-spacing: -.035em; color: inherit; margin: 0; }
-        .fix-demo p { color: var(--muted); font-size: 15px; margin: 8px 0 24px; }
         .fix-layout { display: grid; grid-template-columns: 1fr 1.05fr; gap: 20px; align-items: start; }
         .fix-options { display: grid; gap: 10px; }
         .fix-row, .fix-options button { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+        .fix-row-main { margin-top: 14px; }
         .fix-options button, .fix-ticket { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; }
         .fix-options button {
             cursor: pointer; color: inherit; text-align: left; padding: 14px 16px;
-            font-family: inherit; font-size: 15px; font-weight: 600; line-height: 1.35;
+            font-family: inherit; font-size: var(--text-body); font-weight: 600; line-height: 1.35;
             opacity: 0.72;
-            transition: background-color .18s, border-color .18s, opacity .18s;
+            transition: background-color .18s ease, border-color .18s ease, opacity .18s ease;
         }
         .fix-options button:hover { border-color: var(--border-strong); opacity: 1; }
         .fix-options button:focus-visible { outline: 2px solid var(--text-main); outline-offset: 2px; }
         .fix-options button[aria-pressed=true] {
             opacity: 1;
-            border-color: rgba(15, 23, 42, 0.32);
-            background: #ffffff;
-            box-shadow: 0 2px 10px -2px rgba(15, 23, 42, 0.08);
+            border-color: var(--border-strong);
+            background: var(--card-bg);
+            box-shadow: var(--shadow-sm);
         }
         [data-theme="dark"] .fix-options button[aria-pressed=true] {
-            border-color: rgba(255, 255, 255, 0.34);
-            background: rgba(255, 255, 255, 0.08);
-            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+            border-color: rgba(255, 255, 255, 0.28);
+            background: rgba(255, 255, 255, 0.06);
         }
-        .fix-demo small { display: block; color: var(--muted); font-size: 12px; font-weight: 400; }
-        .fix-demo samp { font-family: ui-monospace, Menlo, monospace; white-space: nowrap; }
-        .fix-ticket { padding: 22px; border-radius: 18px; font-size: 13px; line-height: 1.45; }
-        .fix-top, .fix-total { color: var(--muted); font-size: 12px; }
-        .fix-ticket strong { font-size: 16px; }
-        .fix-ticket .fix-price { font-weight: 700; font-size: 18px; color: #181b22; }
-        [data-theme="dark"] .fix-ticket .fix-price { color: #f3f4f6; }
+        .fix-demo small { display: block; color: var(--muted); font-size: var(--text-sm); font-weight: 400; margin-top: 2px; }
+        .fix-demo samp { font-family: var(--font-mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+        .fix-ticket { padding: 22px; border-radius: 16px; font-size: var(--text-sm); line-height: 1.45; }
+        .fix-top, .fix-total { color: var(--muted); font-size: var(--text-sm); }
+        .fix-ticket strong { font-size: var(--text-body); }
+        .fix-ticket .fix-price { font-weight: 700; font-size: var(--text-h3); color: var(--text-main); font-variant-numeric: tabular-nums; }
         .fix-tags { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 6px; }
         .fix-chip {
-            font-size: 12px; font-weight: 500;
+            font-size: var(--text-sm); font-weight: 500;
             color: var(--muted);
         }
-        .fix-chip.service { color: var(--muted); }
-        .fix-fields { display: flex; flex-wrap: wrap; gap: 10px; border-block: 1px solid var(--line); padding: 15px 0; margin: 15px 0; }
+        .fix-fields { display: flex; flex-wrap: wrap; gap: 12px; border-block: 1px solid var(--line); padding: 14px 0; margin: 14px 0; }
         .fix-fields > span { flex: 1; }
         @media (max-width: 900px) {
             .fix-layout { grid-template-columns: minmax(0,1fr); gap: 14px; }
-            .fix-ticket { padding: 16px; }
-            .fix-options button { padding: 11px 12px; font-size: 14px; }
+            .fix-ticket { padding: 18px; }
+            .fix-options button { padding: 12px 14px; font-size: var(--text-sm); }
         }
         @media (max-width: 480px) {
             .fix-ticket .fix-row { flex-wrap: wrap; gap: 6px; }
-            .fix-ticket strong { flex: 1 1 155px; font-size: 14px; }
-            .fix-ticket .fix-price { font-size: 16px; margin-left: auto; }
-            .fix-fields { font-size: 12px; }
+            .fix-ticket strong { flex: 1 1 155px; font-size: var(--text-sm); }
+            .fix-ticket .fix-price { font-size: var(--text-body); margin-left: auto; }
         }
         h2 { overflow-wrap: anywhere; hyphens: auto; }
 
@@ -1273,7 +1295,7 @@
             transition: none;
         }
     </style>
-    <script defer src="/js/landing.min.js?v=202612272148"></script>
+    <script defer src="/js/landing.min.js?v=202612271644"></script>
 </head>
 
 <body>
@@ -1505,29 +1527,31 @@
             </div>
         </section>
 
-        <section class="fix-demo" id="repair-demo">
+        <section class="section fix-demo" id="repair-demo">
             <div class="container">
-                <h2 data-i18n="rs_fix_heading">Интерактивный чек на ремонт</h2>
-                <p data-i18n="rs_fix_intro">Выберите услугу, чтобы увидеть цифровой гарантийный чек клиента.</p>
+                <div class="section-header" data-animate>
+                    <h2 data-i18n="rs_fix_heading">Интерактивный чек на ремонт</h2>
+                    <p data-i18n="rs_fix_intro">Выберите услугу, чтобы увидеть цифровой гарантийный чек клиента.</p>
+                </div>
                 <div class="fix-layout">
                     <div class="fix-options">
-                        <button type="button" aria-pressed="true" data-number="#FIX-10482" data-serial="358429104829104" data-tax="€240.83 + €48.17">
+                        <button type="button" aria-pressed="true" data-number="#FIX-10482" data-serial="358429104829104" data-tax="£240.83 + £48.17">
                             <span><span class="fix-title">iPhone 15 Pro — <span data-i18n="rs_fix_phone">Замена экрана</span></span>
                                 <small><span data-i18n="rs_fix_oled">Оригинальный OLED</span>, <span class="fix-warranty" data-i18n="rs_fix_days90">Гарантия 90 дней</span></small>
                             </span>
-                            <samp class="fix-price">€289.00</samp>
+                            <samp class="fix-price">£289.00</samp>
                         </button>
-                        <button type="button" aria-pressed="false" data-number="#FIX-10483" data-serial="C02YM4X9Q05D" data-tax="€165.00 + €33.00">
+                        <button type="button" aria-pressed="false" data-number="#FIX-10483" data-serial="C02YM4X9Q05D" data-tax="£165.00 + £33.00">
                             <span><span class="fix-title">MacBook Air M2 — <span data-i18n="rs_fix_laptop">Замена аккумулятора</span></span>
                                 <small><span data-i18n="rs_fix_cell">Аккумулятор OEM</span>, <span class="fix-warranty" data-i18n="rs_fix_days180">Гарантия 180 дней</span></small>
                             </span>
-                            <samp class="fix-price">€198.00</samp>
+                            <samp class="fix-price">£198.00</samp>
                         </button>
-                        <button type="button" aria-pressed="false" data-number="#FIX-10484" data-serial="S01-8842109-EU" data-tax="€95.83 + €19.17">
+                        <button type="button" aria-pressed="false" data-number="#FIX-10484" data-serial="S01-8842109-EU" data-tax="£95.83 + £19.17">
                             <span><span class="fix-title">PS5 — <span data-i18n="rs_fix_console">Ремонт HDMI и чистка</span></span>
                                 <small><span data-i18n="rs_fix_solder">Микропайка</span>, <span class="fix-warranty" data-i18n="rs_fix_days30">Гарантия 30 дней</span></small>
                             </span>
-                            <samp class="fix-price">€115.00</samp>
+                            <samp class="fix-price">£115.00</samp>
                         </button>
                     </div>
                     <div class="fix-ticket" aria-live="polite" aria-atomic="true">
@@ -1535,9 +1559,9 @@
                             <span class="fix-chip"><span data-i18n="rs_fix_badge">Сервисный чек Ed25519</span></span>
                             <span><span data-i18n="rs_fix_demo">Демо</span> <samp class="fix-id">#FIX-10482</samp></span>
                         </div>
-                        <div class="fix-row" style="margin-top:16px">
+                        <div class="fix-row fix-row-main">
                             <strong class="fix-title">iPhone 15 Pro — <span data-i18n="rs_fix_phone">Замена экрана</span></strong>
-                            <samp class="fix-price">€289.00</samp>
+                            <samp class="fix-price">£289.00</samp>
                         </div>
                         <div class="fix-tags">
                             <span class="fix-chip service" data-i18n="rs_fix_service">Услуга</span>
@@ -1545,11 +1569,11 @@
                         </div>
                         <div class="fix-fields">
                             <span><small data-i18n="rs_fix_serial">IMEI / серийный номер</small><samp class="fix-serial">358429104829104</samp></span>
-                            <span><small data-i18n="rs_fix_vat">Без НДС / НДС (20%)</small><samp class="fix-tax">€240.83 + €48.17</samp></span>
+                            <span><small data-i18n="rs_fix_vat">Без НДС / НДС (20%)</small><samp class="fix-tax">£240.83 + £48.17</samp></span>
                         </div>
                         <div class="fix-row fix-total">
                             <span data-i18n="rs_fix_delivery">Доставка в Wallet и Telegram</span>
-                            <samp class="fix-price">€289.00</samp>
+                            <samp class="fix-price">£289.00</samp>
                         </div>
                     </div>
                 </div>
@@ -1709,13 +1733,13 @@
                     </div>
 
                     <div class="business-card rs-price-card is-featured" data-animate>
-                        <span class="rs-founding-badge" data-i18n="rs_founding_badge">Бесплатно на 12 мес — Founding Shops (первые 30 мест)</span>
                         <h3 data-i18n="rs_plan_pro_title">Pro Мастерская</h3>
                         <div class="rs-price-num">
                             <strong data-i18n="rs_plan_pro_price">€0</strong>
                             <s data-i18n="rs_plan_pro_old">€19</s>
                             <span data-i18n="rs_per_month">/ мес</span>
                         </div>
+                        <p class="rs-founding-note" data-i18n="rs_founding_badge">Бесплатно на 12 мес — Founding Shops (первые 30 мест)</p>
                         <ul class="rs-price-list">
                             <li><i class="fa-solid fa-check" aria-hidden="true"></i><span data-i18n="rs_plan_pro_1">Всё из тарифа Starter + безлимитные чеки</span></li>
                             <li><i class="fa-solid fa-check" aria-hidden="true"></i><span data-i18n="rs_plan_pro_2">Логотип, контакты мастерской и прямой Reply-To в письмах</span></li>
@@ -1811,9 +1835,11 @@
                             <i class="fa-solid fa-paper-plane" aria-hidden="true"></i>
                             <span data-i18n="rs_form_submit">Отправить заявку и прайс</span>
                         </button>
-                        <a href="/register?redirect=/business" class="btn btn-outline large">
+                    </div>
+                    <div class="cta-secondary-links">
+                        <a href="/register?redirect=/business" class="cta-text-link">
                             <span data-i18n="rs_cta_btn_start">Или начать самому бесплатно</span>
-                            <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+                            <i class="fa-solid fa-arrow-right cta-text-arrow" aria-hidden="true"></i>
                         </a>
                     </div>
                 </div>

@@ -1,5 +1,5 @@
-import { haptic, openQrFullscreen } from './ui-effects.js?v=202612272148';
-import { attachModalA11y } from './modal-a11y.js?v=202612272148';
+import { haptic, openQrFullscreen } from './ui-effects.js?v=202612271644';
+import { attachModalA11y } from './modal-a11y.js?v=202612271644';
 
 const t = (key, fallback = '') => {
     const val = window.t?.('vp_' + key);
@@ -254,6 +254,45 @@ function countdown(parent, data, expired, tone = 'verified') {
     tick();
 }
 
+const PASS_CACHE_KEY = 'valuon-active-pass-v1';
+
+function readCachedPass(userId) {
+    if (!userId) return null;
+    try {
+        const raw = sessionStorage.getItem(PASS_CACHE_KEY);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (!parsed || parsed.userId !== userId || !parsed.id || !parsed.code || !parsed.token || !parsed.expires) {
+            sessionStorage.removeItem(PASS_CACHE_KEY);
+            return null;
+        }
+        if (Date.parse(parsed.expires) <= Date.now() + 4000) {
+            sessionStorage.removeItem(PASS_CACHE_KEY);
+            return null;
+        }
+        return parsed;
+    } catch {
+        return null;
+    }
+}
+
+function writeCachedPass(userId, data) {
+    if (!userId || !data?.id || !data?.code || !data?.token || !data?.expires) return;
+    try {
+        sessionStorage.setItem(PASS_CACHE_KEY, JSON.stringify({
+            userId,
+            id: data.id,
+            code: data.code,
+            token: data.token,
+            expires: data.expires,
+        }));
+    } catch { /* ignore */ }
+}
+
+function clearCachedPass() {
+    try { sessionStorage.removeItem(PASS_CACHE_KEY); } catch { /* ignore */ }
+}
+
 export async function showBuyerPass(client) {
     let pass, state, timeout, busy = false, activePolls = 0, boundCloseConfirm = false;
     let owner;
@@ -298,13 +337,15 @@ export async function showBuyerPass(client) {
     }
 
     const { data: listener } = client.auth.onAuthStateChange((event, session) => {
-        if (event === 'SIGNED_OUT' || (owner && owner !== session?.user?.id)) dialog.close();
+        if (event === 'SIGNED_OUT' || (owner && owner !== session?.user?.id)) {
+            clearCachedPass();
+            dialog.close();
+        }
         owner = session?.user?.id;
     });
     signal.addEventListener('abort', () => {
         listener.subscription.unsubscribe();
         clearTimeout(timeout);
-        if (pass && state === 'active') call(client, 'revoke', { id: pass.id }).catch(() => {});
         pass = null;
     });
 
@@ -319,7 +360,8 @@ export async function showBuyerPass(client) {
     async function update(action = 'status', replace = false) {
         if (busy || !dialog.open || state === 'consumed') return;
         if (action === 'status' && (!pass || document.hidden)) return;
-        if (action === 'create') {
+        if (action === 'create' || (action === 'status' && !state)) {
+            if (action === 'create' && replace) clearCachedPass();
             activePolls = 0;
             boundCloseConfirm = false;
             reset({ value: '••• •••', label: t('code', 'Cashier code'), tone: 'verified' });
@@ -339,24 +381,36 @@ export async function showBuyerPass(client) {
         busy = true;
         try {
             const data = await call(client, action, action === 'create' ? { replace } : { id: pass.id });
-            if (!dialog.open) {
-                if (action === 'create' && !data.existing) call(client, 'revoke', { id: data.id }).catch(() => {});
-                return;
+            if (action === 'create' && !data.existing && data.code && data.token) {
+                writeCachedPass(owner, data);
+            }
+            if (!dialog.open) return;
+            if (action === 'status' && data.state === 'active' && !data.code && pass?.code && pass?.token) {
+                data.code = pass.code;
+                data.token = pass.token;
             }
             if (data.state === 'active' && (data.existing || (!data.code && state !== 'active'))) {
+                const cached = readCachedPass(owner);
+                if (cached && cached.id === data.id) {
+                    pass = { id: cached.id, code: cached.code, token: cached.token };
+                    state = '';
+                    timeout = setTimeout(() => update('status'), 0);
+                    return;
+                }
                 wakeLock.release();
                 reset({ tone: 'neutral' });
                 node('p', t('existing'), 'buyer-qr-hint');
                 button(t('refresh'), () => update('create', true));
                 return;
             }
-            if (action === 'create') pass = { id: data.id };
+            if (action === 'create') pass = { id: data.id, code: data.code || '', token: data.token || '' };
             if (data.existing) {
                 state = '';
                 timeout = setTimeout(() => update(), 0);
                 return;
             }
             if (data.state !== state || action === 'create') {
+                const prevState = state;
                 boundCloseConfirm = false;
                 state = data.state;
                 if (state === 'active') {
@@ -393,7 +447,7 @@ export async function showBuyerPass(client) {
                         node('p', '…', 'buyer-qr-hint');
                         update();
                     }, 'verified');
-                    import('./receipt-generator.js?v=202612272148').then(async qr => {
+                    import('./receipt-generator.js?v=202612271644').then(async qr => {
                         await qr.ensureQrLibLoaded();
                         if (!image.isConnected) return;
                         image.src = qr.generateQRDataURL('valuon:u:' + data.token, 480);
@@ -420,6 +474,7 @@ export async function showBuyerPass(client) {
                     countdown(clock, data, () => update(), 'bound');
                     button(t('cancel'), () => update('revoke'), true);
                 } else if (state === 'consumed') {
+                    clearCachedPass();
                     wakeLock.release();
                     haptic([12, 40, 18]);
                     reset({ title: data.shop || 'Valuon Pass', value: money(data), label: t('summary_linked', 'Linked to your account'), tone: 'verified' });
@@ -459,7 +514,7 @@ export async function showBuyerPass(client) {
                         open.setAttribute('aria-busy', 'true');
                         body.querySelector('[role="alert"]')?.remove();
                         try {
-                            const receipts = await (window.__valuonLoadReceipts?.() ?? import('./receipts.js?v=202612272148'));
+                            const receipts = await (window.__valuonLoadReceipts?.() ?? import('./receipts.js?v=202612271644'));
                             if (!await receipts.openPassReceipt(data.receipt, signal)) throw new Error('Receipt unavailable');
                             dialog.close();
                         } catch {
@@ -480,11 +535,19 @@ export async function showBuyerPass(client) {
                     window.dispatchEvent(new CustomEvent('valuon:receipts-updated', { detail: { type: 'receipt_issued' } }));
                     return;
                 } else if (state === 'expired' && !document.hidden) {
+                    clearCachedPass();
                     wakeLock.release();
                     timeout = setTimeout(() => update('create'), 0);
                     return;
                 } else {
+                    clearCachedPass();
                     wakeLock.release();
+                    if (action === 'status' && prevState !== 'bound' && !document.hidden) {
+                        pass = null;
+                        state = '';
+                        timeout = setTimeout(() => update('create'), 0);
+                        return;
+                    }
                     reset({ tone: 'neutral' });
                     node('p', t('cancelled'), 'buyer-qr-hint');
                     button(t('refresh'), () => update('create'));
@@ -494,6 +557,13 @@ export async function showBuyerPass(client) {
             timeout = setTimeout(() => update(), nextPollDelay());
         } catch {
             if (!dialog.open) return;
+            if (action === 'status' && !state) {
+                clearCachedPass();
+                pass = null;
+                busy = false;
+                timeout = setTimeout(() => update('create'), 0);
+                return;
+            }
             state = '';
             wakeLock.release();
             reset({ tone: 'neutral' });
@@ -518,7 +588,17 @@ export async function showBuyerPass(client) {
             update().then(() => { overlay.style.visibility = ''; });
         }
     }, { signal });
-    await update('create');
+    try {
+        const { data: sessData } = await client.auth.getSession();
+        owner = sessData?.session?.user?.id || owner;
+    } catch { /* ignore */ }
+    const cached = readCachedPass(owner);
+    if (cached) {
+        pass = { id: cached.id, code: cached.code, token: cached.token };
+        await update('status');
+    } else {
+        await update('create');
+    }
 }
 
 function loadJsQr() {

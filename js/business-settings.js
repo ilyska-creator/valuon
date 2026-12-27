@@ -1,6 +1,6 @@
-import { logError } from './security.js?v=202612272148';
-import { attachModalA11y } from './modal-a11y.js?v=202612272148';
-import { normalizePhone, splitPhone, getDefaultPhoneCountry, populateDialCodeSelect, wirePhoneInputPair } from './phone-utils.js?v=202612272148';
+import { logError } from './security.js?v=202612271644';
+import { attachModalA11y } from './modal-a11y.js?v=202612271644';
+import { normalizePhone, splitPhone, getDefaultPhoneCountry, populateDialCodeSelect, wirePhoneInputPair } from './phone-utils.js?v=202612271644';
 
 export function createPanel({
     panelState, syncBodyModalLock, client, bizLang, bizT, updateShopInfo, wireClearButton,
@@ -17,6 +17,7 @@ export function createPanel({
     const editShopPhoneErr = document.getElementById('shop-contacts-phone-error');
     const editShopVatErr = document.getElementById('shop-contacts-vat-error');
     const editShopWarrantyInput = document.getElementById('edit-shop-warranty-terms');
+    const editShopRequirePassRefundInput = document.getElementById('edit-shop-require-pass-refund');
     const editShopWarrantyCounter = document.getElementById('edit-shop-warranty-counter');
     const editShopWarrantyPresets = document.getElementById('edit-shop-warranty-presets');
     const editShopLogoDropZone = document.getElementById('edit-shop-logo-drop-zone');
@@ -169,6 +170,9 @@ export function createPanel({
             editShopWarrantyInput.value = panelState.currentShop.warranty_terms || '';
             syncWarrantyCounter();
         }
+        if (editShopRequirePassRefundInput) {
+            editShopRequirePassRefundInput.checked = Boolean(panelState.currentShop.require_pass_for_refund);
+        }
 
         const fallbackCountry = getDefaultPhoneCountry(panelState.currentShop.country, bizLang());
         if (editShopPhoneCountry && editShopPhoneInput) {
@@ -314,6 +318,8 @@ export function createPanel({
                 nextLogoPath = null;
             }
 
+            const requirePassForRefund = Boolean(editShopRequirePassRefundInput?.checked);
+
             const { error } = await client
                 .from('shops')
                 .update({
@@ -321,6 +327,7 @@ export function createPanel({
                     contact_phone: normalizedPhone,
                     default_vat_rate: normalizedDefaultVat,
                     warranty_terms: normalizedWarrantyTerms,
+                    require_pass_for_refund: requirePassForRefund,
                     logo_path: nextLogoPath,
                 })
                 .eq('id', panelState.currentShop.id);
@@ -336,6 +343,7 @@ export function createPanel({
                 contact_phone: normalizedPhone,
                 default_vat_rate: normalizedDefaultVat,
                 warranty_terms: normalizedWarrantyTerms,
+                require_pass_for_refund: requirePassForRefund,
                 logo_path: nextLogoPath,
             };
             sessionStorage.setItem('current_shop', JSON.stringify(panelState.currentShop));

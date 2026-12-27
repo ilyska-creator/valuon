@@ -29,9 +29,9 @@ export async function passAction(client: SupabaseClient, actor: string, action: 
   const invalid = () => reply({ error: "pass_unavailable" }, 409);
   const rateLimited = () => reply({ error: "rate_limited", retry_after: 60 }, 429, { "Retry-After": "60" });
   const call = (p: Record<string, unknown>) => client.rpc("buyer_pass_action", {p_actor: actor, p_action: action, p});
-  if (!["create","resolve","status","revoke","release"].includes(action)) return invalid();
-  const manual = action === "resolve" && !!input.code;
-  if (action === "create" || action === "resolve") {
+  if (!["create","resolve","verify_owner","status","revoke","release"].includes(action)) return invalid();
+  const manual = (action === "resolve" || action === "verify_owner") && !!input.code;
+  if (action === "create" || action === "resolve" || action === "verify_owner") {
     if (Deno.env.get("BUYER_PASS_DISABLED") === "true") return reply({error:"pass_disabled"},403);
     if (manual) {
       const failChecks: Array<[string, number]> = [[actor, 5], ["shop:" + input.shop_id, 15]];
@@ -75,6 +75,12 @@ export async function passAction(client: SupabaseClient, actor: string, action: 
     if (typeof input.code === "string" && /^\d{6}$/.test(input.code)) params.code_mac = await codeMac(input.code);
     else if (typeof input.token === "string" && /^[a-f0-9]{64}$/.test(input.token)) params.token_hash = await digest(input.token);
     else return invalid();
+  } else if (action === "verify_owner") {
+    if (!uuid(input.shop_id) || !uuid(input.receipt_id) || Boolean(input.code) === Boolean(input.token)) return invalid();
+    params = {shop_id: input.shop_id, receipt_id: input.receipt_id};
+    if (typeof input.code === "string" && /^\d{6}$/.test(input.code)) params.code_mac = await codeMac(input.code);
+    else if (typeof input.token === "string" && /^[a-f0-9]{64}$/.test(input.token)) params.token_hash = await digest(input.token);
+    else return invalid();
   } else if (action === "release") {
     if (![input.shop_id,input.draft,input.binding].every(uuid)) return invalid();
     params = {shop_id:input.shop_id,draft:input.draft,binding:input.binding};
@@ -84,8 +90,8 @@ export async function passAction(client: SupabaseClient, actor: string, action: 
   }
   const {data,error} = await call(params);
   if (error) return reply({error:"pass_busy"},503);
-  if (!data) {
-    if (manual) {
+  if (!data || data.error) {
+    if (manual && (!data || data.error === "pass_owner_mismatch")) {
       const failChecks: Array<[string, number]> = [[actor, 5], ["shop:" + input.shop_id, 15]];
       for (const [subject, limit] of failChecks) {
         await client.rpc("check_and_log_rate_limit", {
@@ -93,6 +99,8 @@ export async function passAction(client: SupabaseClient, actor: string, action: 
         });
       }
     }
+    if (data?.error === "pass_owner_mismatch") return reply({ error: "pass_owner_mismatch" }, 409);
+    if (data?.error === "receipt_not_linked") return reply({ error: "receipt_not_linked" }, 409);
     return invalid();
   }
   if (data.name) data.name = data.name.replace(/[\u0000-\u001f\u202a-\u202e\u2066-\u2069]/g, "");

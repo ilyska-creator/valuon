@@ -1,8 +1,8 @@
-import { escapeHtml, logError } from './security.js?v=202612272148';
-import { attachModalA11y } from './modal-a11y.js?v=202612272148';
-import { getCustomerContactSummary } from './phone-utils.js?v=202612272148';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612272148';
-import { attachHoldToConfirm } from './ui-effects.js?v=202612272148';
+import { escapeHtml, logError } from './security.js?v=202612271644';
+import { attachModalA11y } from './modal-a11y.js?v=202612271644';
+import { getCustomerContactSummary } from './phone-utils.js?v=202612271644';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612271644';
+import { attachHoldToConfirm } from './ui-effects.js?v=202612271644';
 
 export function createPanel({
     panelState, syncBodyModalLock, getLifecycleStatus, isReceiptClosed, getVoidRemainingHours,
@@ -55,6 +55,7 @@ export function createPanel({
             syncBodyModalLock();
             lcReceipt = null;
             lcSelections.clear();
+            resetLifecyclePassState();
         }, 250);
     }
 
@@ -269,13 +270,148 @@ export function createPanel({
 
         setLifecycleError('');
         renderLifecyclePresets(animatePresets);
+        syncLifecyclePassUI();
     }
+
+    const lcPassBox = document.getElementById('lifecycle-pass-box');
+    const lcPassModeBadge = document.getElementById('lifecycle-pass-mode-badge');
+    const lcPassInputRow = document.getElementById('lifecycle-pass-input-row');
+    const lcPassCodeInput = document.getElementById('lifecycle-pass-code');
+    const lcPassVerifyBtn = document.getElementById('lifecycle-pass-verify-btn');
+    const lcPassVerifiedRow = document.getElementById('lifecycle-pass-verified-row');
+    const lcPassVerifiedText = document.getElementById('lifecycle-pass-verified-text');
+    const lcPassClearBtn = document.getElementById('lifecycle-pass-clear-btn');
+    const lcPassErrorEl = document.getElementById('lifecycle-pass-error');
+    let lcPassBinding = null;
+    let lcPassVerifiedName = '';
+    let lcPassVerifying = false;
+
+    function resetLifecyclePassState() {
+        lcPassBinding = null;
+        lcPassVerifiedName = '';
+        lcPassVerifying = false;
+        if (lcPassCodeInput) {
+            lcPassCodeInput.value = '';
+            lcPassCodeInput.disabled = false;
+        }
+        if (lcPassVerifyBtn) lcPassVerifyBtn.disabled = false;
+        if (lcPassErrorEl) lcPassErrorEl.textContent = '';
+    }
+
+    function syncLifecyclePassUI() {
+        if (!lcPassBox) return;
+        const { t } = getBizT();
+        const show = lcAction === 'refund' && Boolean(lcReceipt?.customer_user_id);
+        lcPassBox.classList.toggle('is-hidden', !show);
+        lcPassBox.setAttribute('aria-hidden', String(!show));
+        if (!show) return;
+
+        const isStrict = Boolean(panelState.currentShop?.require_pass_for_refund);
+        if (lcPassModeBadge) {
+            lcPassModeBadge.textContent = isStrict
+                ? (t.lifecycle_pass_required || 'Required')
+                : (t.lifecycle_pass_optional || 'Optional');
+            lcPassModeBadge.classList.toggle('is-required', isStrict);
+        }
+        const isVerified = Boolean(lcPassBinding);
+        lcPassInputRow?.classList.toggle('is-hidden', isVerified);
+        lcPassVerifiedRow?.classList.toggle('is-hidden', !isVerified);
+        lcPassBox.classList.toggle('is-verified', isVerified);
+        if (isVerified && lcPassVerifiedText) {
+            const tpl = t.lifecycle_pass_verified_as || 'Owner verified ({name})';
+            lcPassVerifiedText.textContent = tpl.replace('{name}', lcPassVerifiedName || 'Valuon');
+        }
+    }
+
+    async function verifyLifecyclePassCode() {
+        if (lcPassVerifying || !lcReceipt?.id || !panelState.currentShop?.id) return;
+        const { t } = getBizT();
+        const digits = String(lcPassCodeInput?.value || '').replace(/\D/g, '').slice(0, 6);
+        if (digits.length !== 6) {
+            if (lcPassErrorEl) lcPassErrorEl.textContent = t.lifecycle_pass_err_digits || 'Enter the 6-digit Valuon Pass code';
+            lcPassCodeInput?.focus();
+            return;
+        }
+        const targetReceiptId = lcReceipt.id;
+        lcPassVerifying = true;
+        if (lcPassErrorEl) lcPassErrorEl.textContent = '';
+        if (lcPassCodeInput) lcPassCodeInput.disabled = true;
+        if (lcPassVerifyBtn) lcPassVerifyBtn.disabled = true;
+        try {
+            const { data, error } = await client.functions.invoke('issue-receipt', {
+                body: {
+                    pass_action: 'verify_owner',
+                    shop_id: panelState.currentShop.id,
+                    receipt_id: targetReceiptId,
+                    code: digits,
+                },
+            });
+            if (lcReceipt?.id !== targetReceiptId || lcModal?.classList.contains('is-hidden')) return;
+            let errCode = '';
+            if (error) {
+                try {
+                    const ctxBody = await error.context?.json?.();
+                    errCode = String(ctxBody?.error || '');
+                } catch (_) { /* ignore */ }
+                if (!errCode && error.context?.status === 429) errCode = 'rate_limited';
+                throw new Error(errCode || 'pass_unavailable');
+            }
+            if (!data?.binding || !data?.verified) {
+                throw new Error(String(data?.error || 'pass_unavailable'));
+            }
+            lcPassBinding = data.binding;
+            lcPassVerifiedName = String(data.name || 'Valuon');
+            setLifecycleError('');
+            syncLifecyclePassUI();
+        } catch (err) {
+            if (lcReceipt?.id !== targetReceiptId || lcModal?.classList.contains('is-hidden')) return;
+            const code = String(err?.message || '');
+            let msg = t.lifecycle_pass_err_invalid || 'Code is invalid or expired — ask the buyer to refresh Valuon Pass.';
+            if (code === 'pass_owner_mismatch') {
+                msg = t.lifecycle_pass_err_mismatch || 'This Valuon Pass belongs to another account, not the receipt owner!';
+            } else if (code === 'rate_limited') {
+                msg = t.lifecycle_pass_err_rate_limit || 'Too many attempts. Please wait a minute and try again.';
+            }
+            if (lcPassErrorEl) lcPassErrorEl.textContent = msg;
+            if (lcPassCodeInput) {
+                lcPassCodeInput.disabled = false;
+                lcPassCodeInput.select?.();
+                lcPassCodeInput.focus();
+            }
+        } finally {
+            lcPassVerifying = false;
+            if (!lcPassBinding) {
+                if (lcPassCodeInput) lcPassCodeInput.disabled = false;
+                if (lcPassVerifyBtn) lcPassVerifyBtn.disabled = false;
+            }
+        }
+    }
+
+    lcPassVerifyBtn?.addEventListener('click', verifyLifecyclePassCode);
+    lcPassClearBtn?.addEventListener('click', () => {
+        resetLifecyclePassState();
+        syncLifecyclePassUI();
+        lcPassCodeInput?.focus();
+    });
+    lcPassCodeInput?.addEventListener('input', () => {
+        const clean = lcPassCodeInput.value.replace(/\D/g, '').slice(0, 6);
+        if (lcPassCodeInput.value !== clean) lcPassCodeInput.value = clean;
+        if (lcPassErrorEl) lcPassErrorEl.textContent = '';
+        if (clean.length === 6) verifyLifecyclePassCode();
+    });
+    lcPassCodeInput?.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            verifyLifecyclePassCode();
+        }
+    });
 
     function openLifecycleModal(receipt) {
         if (!lcModal || !receipt || isReceiptClosed(receipt)) return;
         lcReceipt = receipt;
         lcAction = 'refund';
         lcSelections.clear();
+        resetLifecyclePassState();
         setLifecycleError('');
         if (lcConfirmBtn) lcConfirmBtn.disabled = false;
 
@@ -448,6 +584,13 @@ export function createPanel({
                         setLifecycleError(t.lifecycle_err_items_required || 'Выберите хотя бы одну позицию для возврата');
                         return false;
                     }
+                    if (panelState.currentShop?.require_pass_for_refund && lcReceipt?.customer_user_id && !lcPassBinding) {
+                        const msg = t.lifecycle_pass_err_required || 'Подтвердите владельца чека кодом Valuon Pass перед возвратом';
+                        setLifecycleError(msg);
+                        if (lcPassErrorEl) lcPassErrorEl.textContent = msg;
+                        lcPassCodeInput?.focus();
+                        return false;
+                    }
                 }
                 setLifecycleError('');
                 return true;
@@ -511,6 +654,9 @@ export function createPanel({
                 }
                 args.p_operation_id = previous?.fingerprint === fingerprint
                     ? previous.operation : generateIssueIdempotencyKey();
+                if (lcPassBinding) {
+                    args.p_pass_binding = lcPassBinding;
+                }
                 const opRecord = { fingerprint, operation: args.p_operation_id };
                 refundOpMemoryFallback.set(retryKey, opRecord);
                 try {
@@ -561,6 +707,16 @@ export function createPanel({
                 userMsg = isReceiptClosed(lcReceipt)
                     ? refreshed
                     : (t.lifecycle_void_has_refunds || 'По этому чеку уже оформлен частичный возврат — аннулирование недоступно. Оформите возврат оставшихся позиций.');
+            } else if (rawMsg.includes('BUYER_PASS_REQUIRED')) {
+                userMsg = t.lifecycle_pass_err_required || 'Подтвердите владельца чека кодом Valuon Pass перед возвратом.';
+                if (lcPassErrorEl) lcPassErrorEl.textContent = userMsg;
+                lcPassCodeInput?.focus();
+            } else if (rawMsg.includes('BUYER_PASS_INVALID_OR_EXPIRED')) {
+                resetLifecyclePassState();
+                syncLifecyclePassUI();
+                userMsg = t.lifecycle_pass_err_expired || 'Подтверждение Valuon Pass истекло — введите новый 6-значный код покупателя.';
+                if (lcPassErrorEl) lcPassErrorEl.textContent = userMsg;
+                lcPassCodeInput?.focus();
             } else if (rawMsg.includes('VOID_WINDOW_EXPIRED')) {
                 userMsg = t.lifecycle_err_void_window || 'Срок аннулирования (24 часа) истёк. Оформите возврат.';
             } else if (isUncertainNetwork) {
