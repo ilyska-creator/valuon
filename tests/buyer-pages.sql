@@ -35,4 +35,21 @@ BEGIN
     ASSERT NOT EXISTS (SELECT FROM jsonb_array_elements(p->'rows') a
         JOIN jsonb_array_elements(q->'rows') b ON a->>'id'=b->>'id');
 END $$;
+RESET ROLE;
+DO $$
+DECLARE shop uuid; p jsonb; q jsonb;
+BEGIN
+    SELECT id INTO shop FROM public.shops WHERE owner_id = auth.uid() LIMIT 1;
+    INSERT INTO public.business_receipts(shop_id,customer_user_id,shop_name,net_total,vat_amount,gross_total,currency,lifecycle_status,refunded_amount,purchase_date)
+    VALUES(shop,auth.uid(),'MixCur',120,0,120,'EUR','partially_refunded',21,now() - interval '30 minutes');
+    INSERT INTO public.business_receipts(shop_id,customer_user_id,shop_name,net_total,vat_amount,gross_total,currency,purchase_date)
+    SELECT shop,auth.uid(),'MixCur',100,0,100,'USD',now() - (n || ' minutes')::interval FROM generate_series(1,20) n;
+    SET LOCAL ROLE authenticated;
+    p := public.buyer_receipt_page('mixcur','price_desc','UTC',NULL);
+    ASSERT jsonb_array_length(p->'rows')=20 AND (p->>'more')::boolean;
+    ASSERT (p#>>'{rows,0,receipt,gross_total}')::numeric=120 AND (p#>>'{rows,0,receipt,currency}')='EUR';
+    q := public.buyer_receipt_page('mixcur','price_desc','UTC',p#>'{rows,19}');
+    ASSERT jsonb_array_length(q->'rows')=1 AND NOT (q->>'more')::boolean;
+    ASSERT (q#>>'{rows,0,receipt,currency}')='USD';
+END $$;
 ROLLBACK;

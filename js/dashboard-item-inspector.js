@@ -81,10 +81,10 @@ export function createPanel({
         const serial = item.serial_number && String(item.serial_number).trim();
         const serialHtml = serial ? `
             <div class="sig-ios-card">
-                <div class="sig-ios-row">
+                <div class="sig-ios-row is-wrap-row">
                     <div class="sig-ios-l">
                         <span class="sig-ios-sub">${escapeHtml(t.stat_serial || 'IMEI / Serial No.')}</span>
-                        <span class="sig-ios-title" style="font-family:var(--font-mono);font-size:13px;">${escapeHtml(serial)}</span>
+                        <span class="sig-ios-title is-mono">${escapeHtml(serial)}</span>
                     </div>
                     <button type="button" class="sig-copy-num-btn" id="pass-copy-serial-btn" title="${escapeHtml(window.t('btn_copy_id'))}">
                         <i class="fa-regular fa-copy" aria-hidden="true"></i>

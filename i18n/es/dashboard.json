@@ -515,6 +515,7 @@
   "receipt_type_image": "Foto",
   "receipt_type_file": "Archivo",
   "receipt_open_error": "No se pudo abrir el archivo del recibo",
+  "receipt_unavailable": "Recibo no disponible",
   "ocr_scan_btn": "Escanear datos del recibo",
   "ocr_scanning": "Leyendo recibo…",
   "ocr_preparing": "Ejecutando OCR local en tu navegador (la foto nunca sale de tu dispositivo)…",
@@ -624,5 +625,7 @@
   "buyer_qr_show_pass": "Mostrar código de propietario (Valuon Pass)",
   "refund_pass_verified_badge": "Verificado por el comprador (Valuon Pass)",
   "refund_pass_verified_partial": "Verificado con Valuon Pass: {verified} de {total}",
-  "refund_pass_verified_legacy": "Se usó Valuon Pass para este recibo (operación no especificada)"
+  "refund_pass_verified_legacy": "Se usó Valuon Pass para este recibo (operación no especificada)",
+  "receipt_msg_item_unavailable": "El artículo «{names}» ya no está disponible y se quitó de los vínculos. Pulsa Guardar de nuevo.",
+  "receipt_msg_delete_files_retry": "Recibo eliminado, pero algunos archivos no pudieron borrarse del almacenamiento. Pulsa Eliminar de nuevo para reintentar."
 }

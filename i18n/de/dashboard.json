@@ -515,6 +515,7 @@
   "receipt_type_image": "Foto",
   "receipt_type_file": "Datei",
   "receipt_open_error": "Belegdatei konnte nicht geöffnet werden",
+  "receipt_unavailable": "Beleg nicht verfügbar",
   "ocr_scan_btn": "Belegdaten scannen",
   "ocr_scanning": "Beleg wird gelesen…",
   "ocr_preparing": "Lokale OCR wird im Browser ausgeführt (Foto verlässt Ihr Gerät nicht)…",
@@ -624,5 +625,7 @@
   "buyer_qr_show_pass": "Inhaber-Code anzeigen (Valuon Pass)",
   "refund_pass_verified_badge": "Vom Käufer bestätigt (Valuon Pass)",
   "refund_pass_verified_partial": "Mit Valuon Pass bestätigt: {verified} von {total}",
-  "refund_pass_verified_legacy": "Valuon Pass für diesen Beleg verwendet (Vorgang nicht angegeben)"
+  "refund_pass_verified_legacy": "Valuon Pass für diesen Beleg verwendet (Vorgang nicht angegeben)",
+  "receipt_msg_item_unavailable": "Artikel „{names}“ ist nicht mehr verfügbar und wurde aus den Verknüpfungen entfernt. Klicke erneut auf Speichern.",
+  "receipt_msg_delete_files_retry": "Beleg gelöscht, aber einige Dateien konnten nicht aus dem Speicher entfernt werden. Klicke erneut auf Löschen, um es wieder zu versuchen."
 }

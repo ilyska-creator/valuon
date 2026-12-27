@@ -62,5 +62,22 @@ BEGIN
         ASSERT jsonb_array_length(page->'rows')=3 AND NOT (page->>'more')::boolean;
     END LOOP;
     ASSERT (public.personal_receipt_page('Example 42','newest','UTC',NULL)->>'matched')::int=1;
+
+    -- Mixed-currency price sorting must use EUR-normalized values across pages ($100 = €92 < €99).
+    DELETE FROM public.receipts WHERE user_id = auth.uid();
+    INSERT INTO public.receipts(user_id,file_path,file_url,receipt_name,amount,currency,created_at)
+    SELECT auth.uid(),'demo','demo','USD '||n,100,'USD',now() - (n || ' minutes')::interval FROM generate_series(1,20) n;
+    INSERT INTO public.receipts(user_id,file_path,file_url,receipt_name,amount,currency,created_at)
+    VALUES(auth.uid(),'demo','demo','EUR 99',99,'EUR',now() - interval '30 minutes');
+    page := public.personal_receipt_page_v2('','price_desc','UTC',NULL);
+    ASSERT jsonb_array_length(page->'rows')=20 AND (page->>'more')::boolean;
+    ASSERT (page#>>'{rows,0,receipt,receipt_name}')='EUR 99';
+    second_page := public.personal_receipt_page_v2('','price_desc','UTC',page#>'{rows,19}');
+    ASSERT jsonb_array_length(second_page->'rows')=1 AND NOT (second_page->>'more')::boolean;
+    ASSERT (second_page#>>'{rows,0,receipt,receipt_name}') LIKE 'USD %';
+    page := public.personal_receipt_page_v2('','price_asc','UTC',NULL);
+    ASSERT (page#>>'{rows,0,receipt,receipt_name}') LIKE 'USD %';
+    second_page := public.personal_receipt_page_v2('','price_asc','UTC',page#>'{rows,19}');
+    ASSERT jsonb_array_length(second_page->'rows')=1 AND (second_page#>>'{rows,0,receipt,receipt_name}')='EUR 99';
 END $$;
 ROLLBACK;

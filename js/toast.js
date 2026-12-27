@@ -11,6 +11,9 @@ function showToast(message, type = 'error', duration = 4000) {
     const container = document.getElementById('toast-container');
     if (!container) return;
 
+    const opts = (duration && typeof duration === 'object') ? duration : {};
+    const rawDuration = (duration && typeof duration === 'object') ? opts.duration : duration;
+
     const icons = {
         error: 'fa-solid fa-circle-exclamation',
         success: 'fa-solid fa-circle-check',
@@ -30,13 +33,13 @@ function showToast(message, type = 'error', duration = 4000) {
     const titles = TOAST_I18N[rawLang] || TOAST_I18N.en;
 
     const safeType = Object.prototype.hasOwnProperty.call(icons, type) ? type : 'info';
-    const toastKey = `${safeType}:${String(message ?? '')}`;
+    const toastKey = `${safeType}:${String(message ?? '')}:${opts.actionLabel || ''}`;
 
     // Deduplicate identical active toasts (e.g. rapid double-submit on iOS autofill)
     const existing = Array.from(container.querySelectorAll('.toast:not(.removing)'))
         .find(el => el.dataset.toastKey === toastKey);
     if (existing) {
-        if (typeof existing._resetTimer === 'function') existing._resetTimer(duration);
+        if (typeof existing._resetTimer === 'function') existing._resetTimer(rawDuration);
         return;
     }
 
@@ -45,18 +48,29 @@ function showToast(message, type = 'error', duration = 4000) {
     toast.dataset.toastKey = toastKey;
     toast.setAttribute('role', safeType === 'error' ? 'alert' : 'status');
     toast.setAttribute('aria-live', safeType === 'error' ? 'assertive' : 'polite');
-    const safeDuration = Math.max(1000, Number.isFinite(Number(duration)) && Number(duration) > 0 ? Number(duration) : 4000);
+    const safeDuration = Math.max(1000, Number.isFinite(Number(rawDuration)) && Number(rawDuration) > 0 ? Number(rawDuration) : (opts.actionLabel ? 6500 : 4000));
+    const actionHtml = (opts.actionLabel && typeof opts.onAction === 'function')
+        ? `<button type="button" class="toast-action-btn" style="margin-top:0.4rem;padding:0.25rem 0.65rem;font-size:0.8rem;font-weight:600;border-radius:6px;border:1px solid currentColor;background:transparent;color:inherit;cursor:pointer;">${escapeToastHtml(opts.actionLabel)}</button>`
+        : '';
     toast.innerHTML = `
         <div class="toast-icon" aria-hidden="true"><i class="${icons[safeType]}"></i></div>
         <div class="toast-body">
             <div class="toast-title">${titles[safeType]}</div>
             <div class="toast-message">${escapeToastHtml(message)}</div>
+            ${actionHtml}
         </div>
         <button type="button" class="toast-close" aria-label="${titles.close}"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
         <div class="toast-progress" style="animation-duration: ${safeDuration}ms"></div>
     `;
 
     toast.querySelector('.toast-close').addEventListener('click', () => removeToast(toast));
+    const actionBtn = toast.querySelector('.toast-action-btn');
+    if (actionBtn && typeof opts.onAction === 'function') {
+        actionBtn.addEventListener('click', () => {
+            removeToast(toast);
+            opts.onAction();
+        });
+    }
 
     const MAX_TOASTS = 4;
     const activeToasts = Array.from(container.querySelectorAll('.toast:not(.removing)'));

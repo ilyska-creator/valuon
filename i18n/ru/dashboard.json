@@ -515,6 +515,7 @@
   "receipt_type_image": "Фото",
   "receipt_type_file": "Файл",
   "receipt_open_error": "Не удалось открыть файл чека",
+  "receipt_unavailable": "Чек недоступен",
   "ocr_scan_btn": "Распознать данные с чека",
   "ocr_scanning": "Читаем чек…",
   "ocr_preparing": "Распознаём локально в браузере (фото никуда не отправляется)…",
@@ -624,5 +625,7 @@
   "buyer_qr_show_pass": "Показать код владельца (Valuon Pass)",
   "refund_pass_verified_badge": "Подтверждено покупателем (Valuon Pass)",
   "refund_pass_verified_partial": "С Valuon Pass подтверждено {verified} из {total}",
-  "refund_pass_verified_legacy": "Valuon Pass использовался для этого чека (операция не указана)"
+  "refund_pass_verified_legacy": "Valuon Pass использовался для этого чека (операция не указана)",
+  "receipt_msg_item_unavailable": "Вещь «{names}» больше недоступна и убрана из привязок. Нажмите «Сохранить» ещё раз.",
+  "receipt_msg_delete_files_retry": "Запись чека удалена, но часть файлов не удалось удалить из хранилища. Нажмите «Удалить» ещё раз для повторной очистки."
 }

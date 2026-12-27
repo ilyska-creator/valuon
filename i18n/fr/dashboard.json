@@ -515,6 +515,7 @@
   "receipt_type_image": "Photo",
   "receipt_type_file": "Fichier",
   "receipt_open_error": "Impossible d'ouvrir le fichier du reçu",
+  "receipt_unavailable": "Reçu indisponible",
   "ocr_scan_btn": "Scanner les détails du reçu",
   "ocr_scanning": "Lecture du reçu…",
   "ocr_preparing": "Exécution de l'OCR local dans votre navigateur (la photo ne quitte jamais votre appareil)…",
@@ -624,5 +625,7 @@
   "buyer_qr_show_pass": "Afficher le code propriétaire (Valuon Pass)",
   "refund_pass_verified_badge": "Vérifié par l'acheteur (Valuon Pass)",
   "refund_pass_verified_partial": "Confirmé par Valuon Pass : {verified} sur {total}",
-  "refund_pass_verified_legacy": "Valuon Pass utilisé pour ce reçu (opération non précisée)"
+  "refund_pass_verified_legacy": "Valuon Pass utilisé pour ce reçu (opération non précisée)",
+  "receipt_msg_item_unavailable": "L'article « {names} » n'est plus disponible et a été retiré des liens. Cliquez à nouveau sur Enregistrer.",
+  "receipt_msg_delete_files_retry": "Reçu supprimé, mais certains fichiers n'ont pas pu être supprimés du stockage. Cliquez à nouveau sur Supprimer pour réessayer."
 }

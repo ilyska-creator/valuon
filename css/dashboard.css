@@ -6016,9 +6016,9 @@ html:not([data-theme="dark"]) .mobile-top-bar.scrolled {
 
 .att-viewer-stage {
     position: relative;
-    min-height: min(260px, 38dvh);
-    max-height: 54dvh;
-    flex-shrink: 1;
+    width: 100%;
+    height: clamp(280px, 50dvh, 460px);
+    flex-shrink: 0;
     border-radius: 14px;
     border: 1px solid var(--border);
     background: var(--bg-body);
@@ -6030,10 +6030,62 @@ html:not([data-theme="dark"]) .mobile-top-bar.scrolled {
 }
 
 .att-viewer-stage img {
-    max-width: 100%;
-    max-height: 54dvh;
+    width: 100%;
+    height: 100%;
     object-fit: contain;
     display: block;
+    opacity: 0;
+    transition: opacity 0.2s ease;
+}
+
+.att-viewer-stage img.is-loaded {
+    opacity: 1;
+}
+
+.att-viewer-img-loader {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+    background: var(--bg-subtle, rgba(148, 163, 184, 0.12));
+    transition: opacity 0.2s ease;
+}
+
+.att-viewer-img-loader::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+        105deg,
+        transparent 20%,
+        rgba(255, 255, 255, 0.38) 50%,
+        transparent 80%
+    );
+    transform: translateX(-100%);
+    animation: attViewerShimmer 1.35s ease-in-out infinite;
+}
+
+[data-theme="dark"] .att-viewer-img-loader {
+    background: rgba(255, 255, 255, 0.04);
+}
+
+[data-theme="dark"] .att-viewer-img-loader::after {
+    background: linear-gradient(
+        105deg,
+        transparent 20%,
+        rgba(255, 255, 255, 0.08) 50%,
+        transparent 80%
+    );
+}
+
+@keyframes attViewerShimmer {
+    100% { transform: translateX(100%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .att-viewer-img-loader::after {
+        animation: none;
+    }
 }
 
 .att-viewer-pdf-box {
@@ -9725,9 +9777,15 @@ html.tg-miniapp .bottom-nav {
     color: var(--text-muted);
     font-family: var(--font-mono);
     font-size: 11px;
-    padding: 1px 6px;
+    line-height: 1.35;
+    padding: 2px 6px;
     border-radius: 5px;
     cursor: pointer;
+    max-width: 100%;
+    white-space: normal;
+    text-align: left;
+    overflow-wrap: anywhere;
+    word-break: break-all;
     transition: border-color 0.14s, color 0.14s;
 }
 
@@ -11670,6 +11728,14 @@ html:not([data-theme="dark"]) .buyer-wallet-pass .buyer-qr-box {
     gap: 2px;
 }
 
+.sig-ios-row.is-wrap-row {
+    align-items: flex-start;
+}
+
+.sig-ios-row.is-wrap-row > .sig-ios-sub {
+    flex-shrink: 0;
+}
+
 .sig-ios-title {
     font-weight: 500;
     color: var(--text-main);
@@ -11677,6 +11743,19 @@ html:not([data-theme="dark"]) .buyer-wallet-pass .buyer-qr-box {
     align-items: center;
     flex-wrap: wrap;
     gap: 6px;
+    max-width: 100%;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+}
+
+.sig-ios-title.is-mono {
+    display: block;
+    font-family: var(--font-mono);
+    font-size: 13px;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+    word-break: break-all;
 }
 
 .sig-ios-sub {
@@ -11693,6 +11772,18 @@ html:not([data-theme="dark"]) .buyer-wallet-pass .buyer-qr-box {
     color: var(--text-main);
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
+    flex-shrink: 0;
+}
+
+.sig-ios-r.is-wrap {
+    white-space: normal;
+    min-width: 0;
+    flex: 1 1 auto;
+    flex-shrink: 1;
+    text-align: right;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+    line-height: 1.4;
 }
 
 .sig-ios-r.is-muted {
@@ -11708,6 +11799,8 @@ html:not([data-theme="dark"]) .buyer-wallet-pass .buyer-qr-box {
     display: inline-flex;
     align-items: center;
     gap: 6px;
+    flex-shrink: 0;
+    white-space: nowrap;
     border: none;
     background: transparent;
     padding: 2px 6px;
@@ -11912,6 +12005,13 @@ html:not([data-theme="dark"]) .buyer-wallet-pass .buyer-qr-box {
     color: var(--text-secondary, #64748b);
     background: rgba(100, 116, 139, 0.1);
     border-color: rgba(100, 116, 139, 0.24);
+}
+
+#upload-modal .modal-form.is-submitting .receipt-photo-preview-actions,
+#upload-modal .modal-form.is-submitting #mini-drop-zone,
+#upload-modal .modal-form.is-submitting [data-remove-linked-item] {
+    pointer-events: none;
+    opacity: 0.45;
 }
 
 #delete-account-modal .modal-actions {

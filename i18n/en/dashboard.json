@@ -515,6 +515,7 @@
   "receipt_type_image": "Photo",
   "receipt_type_file": "File",
   "receipt_open_error": "Failed to open receipt file",
+  "receipt_unavailable": "Receipt unavailable",
   "ocr_scan_btn": "Scan receipt details",
   "ocr_scanning": "Reading receipt…",
   "ocr_preparing": "Running local OCR in your browser (photo never leaves your device)…",
@@ -624,5 +625,7 @@
   "buyer_qr_show_pass": "Show Owner Code (Valuon Pass)",
   "refund_pass_verified_badge": "Buyer verified (Valuon Pass)",
   "refund_pass_verified_partial": "Valuon Pass verified: {verified} of {total}",
-  "refund_pass_verified_legacy": "Valuon Pass used for this receipt (operation not specified)"
+  "refund_pass_verified_legacy": "Valuon Pass used for this receipt (operation not specified)",
+  "receipt_msg_item_unavailable": "Item \"{names}\" is no longer available and was removed from links. Click Save again.",
+  "receipt_msg_delete_files_retry": "Receipt removed, but some files could not be deleted from storage. Click Delete again to retry cleanup."
 }

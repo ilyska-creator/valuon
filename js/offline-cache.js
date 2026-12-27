@@ -134,7 +134,7 @@ export async function invalidatePersonalReceipt(userId, receiptId) {
             req.onsuccess = () => {
                 const row = req.result;
                 if (!Array.isArray(row?.payload?.personalReceipts)) return;
-                row.payload.personalReceipts = row.payload.personalReceipts.filter(r => r.id !== receiptId);
+                row.payload.personalReceipts = row.payload.personalReceipts.filter(r => String(r.id) !== String(receiptId));
                 row.payload.personalSummary = null;
                 store.put(row);
             };

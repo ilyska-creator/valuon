@@ -434,6 +434,7 @@ if (typeof window !== 'undefined') {
 let currentReceiptsTab = 'all';
 const VALID_RECEIPTS_TABS = new Set(['all', 'business', 'personal']);
 const collapsedReceiptMonths = new Set();
+const searchCollapsedReceiptMonths = new Set();
 
 function applySavedReceiptsTab() {
     let saved = 'all';
@@ -716,7 +717,11 @@ function setupReceiptsSearch() {
             clearTimeout(searchDebounceTimer);
             searchDebounceTimer = null;
         }
-        currentReceiptsSearch = String(val || '').trim().toLowerCase();
+        const nextSearch = String(val || '').trim().toLowerCase();
+        if (nextSearch !== currentReceiptsSearch) {
+            searchCollapsedReceiptMonths.clear();
+        }
+        currentReceiptsSearch = nextSearch;
         visiblePersonalReceiptsLimit = RECEIPTS_PAGE_SIZE;
         visibleBusinessReceiptsLimit = RECEIPTS_PAGE_SIZE;
         if (clearBtn) clearBtn.style.display = currentReceiptsSearch ? '' : 'none';
@@ -760,6 +765,7 @@ let buyerReceiptListScroll = null;
 let returningToBuyerReceipts = false;
 
 function setBuyerReceiptLocation(id) {
+    if (!isReceiptsViewActive()) return;
     const url = new URL(window.location.href);
     const state = { ...window.history.state };
     const alreadyInDrawer = Boolean(state[BUYER_RECEIPT_HISTORY_KEY]);
@@ -768,7 +774,10 @@ function setBuyerReceiptLocation(id) {
         window.history.replaceState(state, '', url);
     }
     url.searchParams.set('highlight', id);
-    if (document.getElementById('view-receipts')) url.searchParams.set('view', 'view-receipts');
+    if (document.getElementById('view-receipts')) {
+        url.searchParams.set('view', 'view-receipts');
+        if (url.hash && url.hash !== '#view-receipts') url.hash = '#view-receipts';
+    }
     state[BUYER_RECEIPT_HISTORY_KEY] = true;
     if (alreadyInDrawer) window.history.replaceState(state, '', url);
     else window.history.pushState(state, '', url);
@@ -788,6 +797,7 @@ function clearBuyerReceiptLocation() {
 
 let openDirectReceipt = null;
 let highlightSequence = 0;
+let unresolvedHighlightId = null;
 
 async function fetchSingleReceipt(client, userId, email, receiptId, kind) {
     if (!client || !userId || !receiptId) return { data: null, error: null };
@@ -830,50 +840,103 @@ export async function openPassReceipt(receiptId, signal) {
     return document.getElementById('buyer-receipt-inspector-drawer')?.classList.contains('is-open');
 }
 
+function isReceiptsViewActive() {
+    const el = document.getElementById('view-receipts');
+    return !el || el.classList.contains('active');
+}
+
 async function focusAndHighlightReceiptCard(receiptId) {
-    if (!receiptId || !currentClient || !openDirectReceipt) return false;
+    if (!receiptId || !currentClient || !openDirectReceipt || !isReceiptsViewActive()) return false;
     const seq = ++highlightSequence;
+    const match = row => String(row.id) === String(receiptId);
     const card = findReceiptCard(receiptId, '#receipts-feed-root');
     if (!card) {
-        const match = row => String(row.id) === String(receiptId);
         const business = lastBusinessReceipts.find(match);
         const personal = lastPersonalReceipts.find(match);
         if (business || personal) {
+            unresolvedHighlightId = null;
             openDirectReceipt(business || personal, business ? 'business' : 'personal');
             return true;
         }
+        const showRetryError = () => {
+            showToast(window.t('receipt_page_error') || window.t('load_error'), 'error', {
+                actionLabel: window.t('ui_retry') || 'Try again',
+                onAction: () => { void focusAndHighlightReceiptCard(receiptId); },
+            });
+        };
         try {
             const [shop, own] = await Promise.all([
                 fetchSingleReceipt(currentClient, currentUserId, currentUserEmail, receiptId, 'business'),
                 fetchSingleReceipt(currentClient, currentUserId, currentUserEmail, receiptId, 'personal'),
             ]);
-            if (seq !== highlightSequence) return false;
-            if (shop.data) openDirectReceipt(shop.data, 'business');
-            else if (own.data) openDirectReceipt(own.data, 'personal');
-            else throw shop.error || own.error || new Error('Receipt unavailable');
-            return true;
+            if (seq !== highlightSequence || !isReceiptsViewActive()) return false;
+            if (shop.data) {
+                unresolvedHighlightId = null;
+                openDirectReceipt(shop.data, 'business');
+                return true;
+            }
+            if (own.data) {
+                unresolvedHighlightId = null;
+                openDirectReceipt(own.data, 'personal');
+                return true;
+            }
+            const err = shop.error || own.error;
+            if (err && err.code !== '22P02') {
+                unresolvedHighlightId = String(receiptId);
+                logError('receipts:highlight', err);
+                showRetryError();
+                return false;
+            }
+            unresolvedHighlightId = null;
+            clearBuyerReceiptLocation();
+            showToast(window.t('receipt_unavailable') || 'Receipt unavailable', 'warning');
+            return false;
         } catch (error) {
             logError('receipts:highlight', error);
-            if (seq === highlightSequence) showToast(window.t('receipt_open_error'), 'error');
+            if (seq === highlightSequence && isReceiptsViewActive()) {
+                unresolvedHighlightId = String(receiptId);
+                showRetryError();
+            }
             return false;
         }
     }
-    const parentGroup = card.closest('.apple-feed-group.is-collapsed');
-    if (parentGroup) {
+    unresolvedHighlightId = null;
+    const initialKind = card.dataset.receiptKind === 'personal' ? 'personal' : 'business';
+    const initialReceipt = (initialKind === 'personal' ? lastPersonalReceipts : lastBusinessReceipts).find(match) || null;
+    const expandGroupFor = (el) => {
+        const parentGroup = el?.closest('.apple-feed-group.is-collapsed');
+        if (!parentGroup) return;
         parentGroup.classList.remove('is-collapsed');
         const mKey = parentGroup.dataset.monthKey;
-        if (mKey) collapsedReceiptMonths.delete(mKey);
+        if (mKey) {
+            collapsedReceiptMonths.delete(mKey);
+            searchCollapsedReceiptMonths.delete(mKey);
+        }
         parentGroup.querySelector('[data-toggle-month]')?.setAttribute('aria-expanded', 'true');
-    }
+    };
+    expandGroupFor(card);
     requestAnimationFrame(() => {
+        if (seq !== highlightSequence || !isReceiptsViewActive()) return;
         _receiptsTabsIndicator?.update(true);
         setTimeout(() => {
-            if (seq !== highlightSequence || !card.isConnected) return;
-            pulseHighlight(card, 2300);
-            const rId = card.dataset.receiptId || card.dataset.id;
-            const kind = card.dataset.receiptKind === 'personal' ? 'personal' : 'business';
-            if (rId && (!activeBuyerReceiptInspector || String(activeBuyerReceiptInspector.id) !== String(rId) || activeBuyerReceiptInspector.kind !== kind)) {
-                card.click();
+            if (seq !== highlightSequence || !isReceiptsViewActive()) return;
+            const liveCard = card.isConnected ? card : findReceiptCard(receiptId, '#receipts-feed-root');
+            if (liveCard) {
+                expandGroupFor(liveCard);
+                pulseHighlight(liveCard, 2300);
+                const rId = liveCard.dataset.receiptId || liveCard.dataset.id;
+                const kind = liveCard.dataset.receiptKind === 'personal' ? 'personal' : 'business';
+                if (rId && (!activeBuyerReceiptInspector || String(activeBuyerReceiptInspector.id) !== String(rId) || activeBuyerReceiptInspector.kind !== kind)) {
+                    liveCard.click();
+                }
+                return;
+            }
+            const fallbackReceipt = lastBusinessReceipts.find(match) || lastPersonalReceipts.find(match) || initialReceipt;
+            const fallbackKind = lastBusinessReceipts.some(match)
+                ? 'business'
+                : (lastPersonalReceipts.some(match) ? 'personal' : initialKind);
+            if (fallbackReceipt && (!activeBuyerReceiptInspector || String(activeBuyerReceiptInspector.id) !== String(receiptId) || activeBuyerReceiptInspector.kind !== fallbackKind)) {
+                openDirectReceipt(fallbackReceipt, fallbackKind);
             }
         }, 260);
     });
@@ -1114,8 +1177,16 @@ let attViewerRequest = 0;
 let attViewerRenderSeq = 0;
 let attViewerLoading = false;
 let attViewerLastContext = null;
+const attViewerActiveDownloads = new Set();
+let attViewerDlOrigHtml = '';
 
-function setAttViewerActionState(openBtn, dlBtn, url) {
+function getAttDownloadKey(att, idx) {
+    const recId = attViewerLastContext?.receipt?.id || attViewerReceiptName || '';
+    return `${recId}:${att?.path || att?.url || idx}`;
+}
+
+function setAttViewerActionState(openBtn, dlBtn, url, downloadKey = '') {
+    const isDownloading = Boolean(downloadKey && attViewerActiveDownloads.has(downloadKey));
     if (openBtn) {
         if (url) {
             openBtn.href = url;
@@ -1126,8 +1197,25 @@ function setAttViewerActionState(openBtn, dlBtn, url) {
         }
     }
     if (dlBtn) {
-        dlBtn.disabled = !url;
+        if (!attViewerDlOrigHtml && !dlBtn.querySelector('.fa-spinner')) {
+            attViewerDlOrigHtml = dlBtn.innerHTML;
+        }
+        dlBtn.disabled = !url || isDownloading;
+        dlBtn.innerHTML = isDownloading
+            ? '<i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i>'
+            : (attViewerDlOrigHtml || dlBtn.innerHTML);
     }
+}
+
+function syncCurrentAttDownloadBtn() {
+    const openBtn = document.getElementById('att-viewer-open-btn');
+    const dlBtn = document.getElementById('att-viewer-download-btn');
+    const stage = document.getElementById('att-viewer-stage');
+    if (!dlBtn || !attViewerItems.length) return;
+    const current = attViewerItems[attViewerIdx] || attViewerItems[0];
+    const hasStageError = Boolean(stage?.querySelector('.att-viewer-retry-btn'));
+    const safeUrl = hasStageError ? '' : getSafeReceiptUrl(current?.url);
+    setAttViewerActionState(openBtn, dlBtn, safeUrl, getAttDownloadKey(current, attViewerIdx));
 }
 
 function renderAttViewerError(stage, openBtn, dlBtn, targetIdx) {
@@ -1169,12 +1257,10 @@ function renderAttachmentsViewerState() {
     const isPdf = current.type === 'application/pdf' || /\.pdf$/i.test(current.path || '');
 
     if (counter) counter.textContent = `${currentIdx + 1} / ${attViewerItems.length}`;
-    setAttViewerActionState(openBtn, dlBtn, safeCurrentUrl);
+    setAttViewerActionState(openBtn, dlBtn, safeCurrentUrl, getAttDownloadKey(current, currentIdx));
 
     if (attViewerLoading && !safeCurrentUrl) {
-        stage.innerHTML = `<div class="empty-state" style="display:flex;flex-direction:column;align-items:center;gap:0.75rem;padding:2rem 1rem;">
-            <i class="fa-solid fa-spinner fa-spin" aria-hidden="true" style="font-size:1.5rem;"></i>
-        </div>`;
+        stage.innerHTML = `<div class="att-viewer-img-loader" aria-hidden="true"></div>`;
     } else if (!safeCurrentUrl) {
         renderAttViewerError(stage, openBtn, dlBtn, currentIdx);
     } else if (isPdf) {
@@ -1186,18 +1272,35 @@ function renderAttachmentsViewerState() {
                 <span>${escapeHtml(hint)}</span>
             </div>`;
     } else {
+        const loader = document.createElement('div');
+        loader.className = 'att-viewer-img-loader';
+        loader.setAttribute('aria-hidden', 'true');
         const img = document.createElement('img');
-        img.src = safeCurrentUrl;
         img.alt = current.name || 'Receipt';
+        img.addEventListener('load', () => {
+            if (renderSeq !== attViewerRenderSeq) return;
+            img.classList.add('is-loaded');
+            loader.remove();
+        }, { once: true });
         img.addEventListener('error', () => {
             if (renderSeq !== attViewerRenderSeq) return;
+            loader.remove();
             renderAttViewerError(stage, openBtn, dlBtn, currentIdx);
         }, { once: true });
+        img.src = safeCurrentUrl;
         stage.textContent = '';
-        stage.appendChild(img);
+        stage.append(loader, img);
+        if (img.complete && img.naturalWidth > 0) {
+            img.classList.add('is-loaded');
+            loader.remove();
+        }
     }
 
     if (thumbs) {
+        const focusedThumb = thumbs.contains(document.activeElement)
+            ? document.activeElement.closest('[data-att-idx]')
+            : null;
+        const focusedIdx = focusedThumb ? parseInt(focusedThumb.dataset.attIdx, 10) : -1;
         thumbs.innerHTML = attViewerItems.map((att, idx) => {
             const pdf = att.type === 'application/pdf' || /\.pdf$/i.test(att.path || '');
             const safeThumbUrl = getSafeReceiptUrl(att.url);
@@ -1205,6 +1308,71 @@ function renderAttachmentsViewerState() {
                 ${pdf ? '<i class="fa-solid fa-file-pdf"></i>' : safeThumbUrl ? `<img src="${escapeHtml(safeThumbUrl)}" alt="">` : '<i class="fa-solid fa-image"></i>'}
             </button>`;
         }).join('');
+        if (!Number.isNaN(focusedIdx) && focusedIdx >= 0 && focusedIdx < attViewerItems.length) {
+            thumbs.querySelector(`[data-att-idx="${focusedIdx}"]`)?.focus({ preventScroll: true });
+        }
+    }
+}
+
+async function ensureFreshAttachmentUrl(att, client, receipt, { force = false } = {}) {
+    if (!att) return '';
+    const signedAt = Number(att.signed_at || receipt?._signedAt || 0);
+    const isExpiring = !signedAt || (Date.now() - signedAt > (SIGNED_URL_TTL - 300) * 1000);
+    if (att.path && client && (force || !att.url || isExpiring)) {
+        const { data, error } = await client.storage
+            .from('receipts')
+            .createSignedUrl(att.path, SIGNED_URL_TTL);
+        if (!error && data?.signedUrl) {
+            const now = Date.now();
+            att.url = data.signedUrl;
+            att.signed_at = now;
+            if (Array.isArray(receipt?.attachments)) {
+                receipt.attachments = receipt.attachments.map(a =>
+                    a?.path === att.path ? { ...a, url: data.signedUrl, signed_at: now } : a
+                );
+            }
+            if (receipt?.file_path === att.path) {
+                receipt.file_url = data.signedUrl;
+                receipt._signedAt = now;
+            }
+            return data.signedUrl;
+        }
+        return '';
+    }
+    return att.url || '';
+}
+
+function closeAttachmentsViewer({ clearState = false } = {}) {
+    const modal = document.getElementById('attachments-viewer-modal');
+    ++attViewerRequest;
+    ++attViewerRenderSeq;
+    if (clearState) {
+        attViewerItems = [];
+        attViewerIdx = 0;
+        attViewerLoading = false;
+        attViewerReceiptName = 'receipt';
+        attViewerLastContext = null;
+        const stage = document.getElementById('att-viewer-stage');
+        const thumbs = document.getElementById('att-viewer-thumbs');
+        const counter = document.getElementById('att-viewer-counter');
+        const openBtn = document.getElementById('att-viewer-open-btn');
+        const dlBtn = document.getElementById('att-viewer-download-btn');
+        if (stage) stage.textContent = '';
+        if (thumbs) thumbs.textContent = '';
+        if (counter) counter.textContent = '';
+        setAttViewerActionState(openBtn, dlBtn, '');
+    }
+    if (!modal) return;
+    modal.classList.remove('active');
+    modal.setAttribute('aria-hidden', 'true');
+    modal.removeAttribute('aria-busy');
+    syncModalOpenClass();
+}
+
+function closeAttachmentsViewerForReceipt(receiptId) {
+    if (!receiptId || !attViewerLastContext?.receipt) return;
+    if (String(attViewerLastContext.receipt.id) === String(receiptId)) {
+        closeAttachmentsViewer({ clearState: true });
     }
 }
 
@@ -1217,13 +1385,7 @@ function initAttachmentsViewer() {
     const dlBtn = document.getElementById('att-viewer-download-btn');
     if (!modal) return;
 
-    const close = () => {
-        ++attViewerRequest;
-        modal.classList.remove('active');
-        modal.setAttribute('aria-hidden', 'true');
-        modal.removeAttribute('aria-busy');
-        syncModalOpenClass();
-    };
+    const close = () => closeAttachmentsViewer({ clearState: true });
     attachModalA11y(modal, { mode: 'active', onClose: close });
     closeBtn?.addEventListener('click', close);
     modal.addEventListener('click', (e) => { if (e.target === modal) close(); });
@@ -1238,24 +1400,43 @@ function initAttachmentsViewer() {
         }
     });
 
+    if (dlBtn && !attViewerDlOrigHtml) {
+        attViewerDlOrigHtml = dlBtn.innerHTML;
+    }
+
     dlBtn?.addEventListener('click', async () => {
         const downloadIdx = attViewerIdx;
         const downloadReceiptName = attViewerReceiptName;
         const cur = attViewerItems[downloadIdx];
-        const safeUrl = getSafeReceiptUrl(cur?.url);
-        if (!safeUrl) {
+        const ctxReceipt = attViewerLastContext?.receipt || null;
+        const ctxClient = attViewerLastContext?.client || currentClient;
+        if (!cur) {
             showToast(window.t('load_error') || 'Load error', 'error');
             return;
         }
-        const orig = dlBtn.innerHTML;
-        dlBtn.disabled = true;
-        dlBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
+        const downloadKey = getAttDownloadKey(cur, downloadIdx);
+        if (attViewerActiveDownloads.has(downloadKey)) return;
+        attViewerActiveDownloads.add(downloadKey);
+        syncCurrentAttDownloadBtn();
         try {
+            let rawUrl = await ensureFreshAttachmentUrl(cur, ctxClient, ctxReceipt);
+            let safeUrl = getSafeReceiptUrl(rawUrl);
+            if (!safeUrl) throw new Error('Invalid or missing receipt URL');
+            if (attViewerItems[attViewerIdx] === cur) {
+                const openBtn = document.getElementById('att-viewer-open-btn');
+                if (openBtn) openBtn.href = safeUrl;
+            }
             if (isTelegramMiniApp()) {
                 const fileName = buildDownloadFilename(`${downloadReceiptName}-${downloadIdx + 1}`, cur.type, cur.path, '');
                 if (downloadFileInMiniApp(safeUrl, fileName)) return;
             }
-            const res = await fetch(safeUrl);
+            let res = await fetch(safeUrl);
+            if ((res.status === 401 || res.status === 403) && cur.path && ctxClient) {
+                rawUrl = await ensureFreshAttachmentUrl(cur, ctxClient, ctxReceipt, { force: true });
+                safeUrl = getSafeReceiptUrl(rawUrl);
+                if (!safeUrl) throw new Error('Download failed');
+                res = await fetch(safeUrl);
+            }
             if (!res.ok) throw new Error('Download failed');
             const blob = await res.blob();
             const blobUrl = URL.createObjectURL(blob);
@@ -1268,11 +1449,10 @@ function initAttachmentsViewer() {
             setTimeout(() => URL.revokeObjectURL(blobUrl), 2000);
         } catch (err) {
             logError('receipts:viewerDownload', err);
-            const lang = getLang();
             showToast(window.t('receipt_msg_download'), 'error');
         } finally {
-            dlBtn.innerHTML = orig;
-            dlBtn.disabled = false;
+            attViewerActiveDownloads.delete(downloadKey);
+            syncCurrentAttDownloadBtn();
         }
     });
 }
@@ -1367,6 +1547,7 @@ let lastReceiptSync = 0;
 let receiptQueryPending = false;
 let renderedFeedHtml = null;
 let renderedReceiptCounts = null;
+const invalidatedPersonalReceiptIds = new Set();
 
 function stripReceiptFileLinks(receipt) {
     const { _signedAt, ...record } = receipt;
@@ -1417,6 +1598,7 @@ async function requestReceiptPage(client, kind, signal, cursor = null) {
 
 async function invalidateSavedReceipt(userId, receiptId) {
     // Don't let a read started before the mutation overwrite the cache after it.
+    if (receiptId != null) invalidatedPersonalReceiptIds.add(String(receiptId));
     ++loadReceiptsSeq;
     receiptRequest?.abort();
     receiptQueryPending = false;
@@ -1554,13 +1736,31 @@ async function loadAllReceipts(userEmail, userId, client, { silent = false, save
         lastReceiptSync = Date.now();
         receiptQueryPending = false;
         receiptSnapshot = null;
+        invalidatedPersonalReceiptIds.clear();
         lastBusinessReceipts = business.records;
         prefetchBuyerShopInfo(client, lastBusinessReceipts);
         lastPersonalReceipts = personal.records;
+        if (!currentReceiptsSearch && !personalPage?.next && attViewerLastContext?.receipt?.id != null) {
+            const viewerRecId = String(attViewerLastContext.receipt.id);
+            if (!lastPersonalReceipts.some(r => String(r.id) === viewerRecId)) {
+                closeAttachmentsViewer({ clearState: true });
+            }
+        }
         receiptsLoaded = true;
         cacheReceiptPages(userId);
 
         renderSplitReceipts(lastBusinessReceipts, lastPersonalReceipts, client, userId, { preservePosition: true });
+
+        if (unresolvedHighlightId && isReceiptsViewActive() && !activeBuyerReceiptInspector) {
+            const urlHighlight = new URLSearchParams(window.location.search).get('highlight');
+            if (urlHighlight && String(urlHighlight) === String(unresolvedHighlightId)) {
+                const retryId = unresolvedHighlightId;
+                unresolvedHighlightId = null;
+                void focusAndHighlightReceiptCard(retryId);
+            } else {
+                unresolvedHighlightId = null;
+            }
+        }
 
     } catch (e) {
         if (seq !== loadReceiptsSeq) return;
@@ -1878,7 +2078,8 @@ function buildAppleFeedHTML(t, lang, entries) {
                 : allInMonth.filter(e => e.kind === 'business' ? !businessPage : !personalPage);
             const monthCount = totals.reduce((n, m) => n + m.n, others.length);
             const monthTotal = formatMonthTotalSummary(others.concat(totals), lang);
-            const isCollapsed = collapsedReceiptMonths.has(g.monthKey);
+            const activeCollapsedMonths = currentReceiptsSearch ? searchCollapsedReceiptMonths : collapsedReceiptMonths;
+            const isCollapsed = activeCollapsedMonths.has(g.monthKey);
             return `
                 <div class="apple-feed-group${isCollapsed ? ' is-collapsed' : ''}" data-month-key="${escapeHtml(g.monthKey)}">
                     <button type="button" class="apple-feed-group-head" data-toggle-month="${escapeHtml(g.monthKey)}" aria-expanded="${isCollapsed ? 'false' : 'true'}">
@@ -1998,8 +2199,9 @@ function renderSplitReceipts(businessReceipts, personalReceipts, client, userId,
             const willCollapse = !groupEl.classList.contains('is-collapsed');
             groupEl.classList.toggle('is-collapsed', willCollapse);
             headBtn.setAttribute('aria-expanded', willCollapse ? 'false' : 'true');
-            if (willCollapse) collapsedReceiptMonths.add(mKey);
-            else collapsedReceiptMonths.delete(mKey);
+            const activeCollapsedMonths = currentReceiptsSearch ? searchCollapsedReceiptMonths : collapsedReceiptMonths;
+            if (willCollapse) activeCollapsedMonths.add(mKey);
+            else activeCollapsedMonths.delete(mKey);
         });
     });
 
@@ -2691,6 +2893,7 @@ function restoreListeners(client, userId) {
                 btn.dataset.signedAt = String(Date.now());
                 return data.signedUrl;
             }
+            return '';
         }
         return currentUrl || '';
     };
@@ -2821,34 +3024,53 @@ function restoreListeners(client, userId) {
         if (!rec || !btn || btn.disabled) return;
         const name = rec.receipt_name || rec.file_name || 'receipt';
         const atts = getReceiptAttachments(rec);
-        const firstAtt = atts[0] || {};
-        const fileType = firstAtt.type || rec.file_type || '';
-        const filePath = firstAtt.path || rec.file_path || '';
+        if (atts.length > 1 && isTelegramMiniApp()) {
+            openAttachmentsViewer(rec, atts, client);
+            return;
+        }
+        const targets = atts.length > 0
+            ? atts
+            : [{ path: rec.file_path || '', url: rec.file_url || '', type: rec.file_type || '' }];
         const iconSlot = btn.querySelector('.sig-act-circle') || btn;
         const originalHTML = iconSlot.innerHTML;
         btn.disabled = true;
         iconSlot.innerHTML = '<i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i>';
         try {
-            const url = await resolvePersonalReceiptSignedUrl(rec);
-            const safeUrl = getSafeReceiptUrl(url);
-            if (!safeUrl) throw new Error('Invalid or missing receipt URL');
-            if (isTelegramMiniApp()) {
-                const fileName = buildDownloadFilename(name, fileType, filePath, '');
-                if (downloadFileInMiniApp(safeUrl, fileName)) return;
+            for (let i = 0; i < targets.length; i++) {
+                const att = targets[i];
+                const fileType = att.type || rec.file_type || '';
+                const filePath = att.path || rec.file_path || '';
+                const baseName = targets.length > 1 ? `${name}-${i + 1}` : name;
+                let rawUrl = await ensureFreshAttachmentUrl(att, client, rec);
+                let safeUrl = getSafeReceiptUrl(rawUrl);
+                if (!safeUrl) throw new Error('Invalid or missing receipt URL');
+                if (isTelegramMiniApp()) {
+                    const fileName = buildDownloadFilename(baseName, fileType, filePath, '');
+                    if (downloadFileInMiniApp(safeUrl, fileName)) return;
+                }
+                let response = await fetch(safeUrl);
+                if ((response.status === 401 || response.status === 403) && att.path && client) {
+                    rawUrl = await ensureFreshAttachmentUrl(att, client, rec, { force: true });
+                    safeUrl = getSafeReceiptUrl(rawUrl);
+                    if (!safeUrl) throw new Error('Network response was not ok');
+                    response = await fetch(safeUrl);
+                }
+                if (!response.ok) throw new Error('Network response was not ok');
+                const blob = await response.blob();
+                const blobUrl = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = blobUrl;
+                a.download = buildDownloadFilename(baseName, fileType, filePath, blob.type);
+                document.body.appendChild(a);
+                a.click();
+                setTimeout(() => {
+                    document.body.removeChild(a);
+                    URL.revokeObjectURL(blobUrl);
+                }, 200);
+                if (i < targets.length - 1) {
+                    await new Promise(r => setTimeout(r, 180));
+                }
             }
-            const response = await fetch(safeUrl);
-            if (!response.ok) throw new Error('Network response was not ok');
-            const blob = await response.blob();
-            const blobUrl = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = blobUrl;
-            a.download = buildDownloadFilename(name, fileType, filePath, blob.type);
-            document.body.appendChild(a);
-            a.click();
-            setTimeout(() => {
-                document.body.removeChild(a);
-                URL.revokeObjectURL(blobUrl);
-            }, 200);
         } catch (err) {
             logError('receipts:download', err);
             showToast(window.t('receipt_msg_download'), 'error');
@@ -2954,7 +3176,7 @@ function restoreListeners(client, userId) {
                     </button>
                     <button type="button" class="sig-act-btn" id="br-personal-dl-btn">
                         <span class="sig-act-circle"><i class="fa-solid fa-download" aria-hidden="true"></i></span>
-                        <span class="sig-act-label">${escapeHtml(window.t('btn_download'))}</span>
+                        <span class="sig-act-label">${escapeHtml(window.t('btn_download'))}${fileCount > 1 ? ` (${fileCount})` : ''}</span>
                     </button>
                     <button type="button" class="sig-act-btn" id="br-personal-edit-btn">
                         <span class="sig-act-circle"><i class="fa-solid fa-pen" aria-hidden="true"></i></span>
@@ -2967,7 +3189,7 @@ function restoreListeners(client, userId) {
                 </div>
                 ${linkedHtml}
                 <div class="sig-ios-card">
-                    ${docName && docName !== title ? `<div class="sig-ios-row"><span class="sig-ios-sub">${window.t('receipt_type_file')}</span><span class="sig-ios-r is-muted">${escapeHtml(docName)}</span></div>` : ''}
+                    ${docName && docName !== title ? `<div class="sig-ios-row is-wrap-row"><span class="sig-ios-sub">${window.t('receipt_type_file')}</span><span class="sig-ios-r is-muted is-wrap">${escapeHtml(docName)}</span></div>` : ''}
                     <div class="sig-ios-row"><span class="sig-ios-sub">${escapeHtml(window.t('pass_label_format'))}</span><span class="sig-ios-r is-muted">${escapeHtml(typeLabel)}${fileCount > 1 ? `, ${fileCount}` : ''}</span></div>
                     <div class="sig-ios-row"><span class="sig-ios-sub">${escapeHtml(window.t('pass_label_uploaded'))}</span><span class="sig-ios-r is-muted">${escapeHtml(dateStr)}</span></div>
                 </div>
@@ -3452,11 +3674,22 @@ function restoreListeners(client, userId) {
             onClose: closeBuyerReceiptInspector,
         });
         window.addEventListener('popstate', () => {
+            ++highlightSequence;
+            unresolvedHighlightId = null;
             const id = new URLSearchParams(window.location.search).get('highlight');
-            if (id) {
+            if (id && isReceiptsViewActive()) {
                 if (activeBuyerReceiptInspector?.id !== id) focusAndHighlightReceiptCard(id);
             } else if (activeBuyerReceiptInspector) {
                 closeBuyerReceiptInspector({ historyAction: 'pop' });
+            }
+        });
+        window.addEventListener('hashchange', () => {
+            if (!isReceiptsViewActive()) {
+                ++highlightSequence;
+                unresolvedHighlightId = null;
+                if (activeBuyerReceiptInspector) {
+                    closeBuyerReceiptInspector({ historyAction: 'pop' });
+                }
             }
         });
         openDirectReceipt = (receipt, kind) => {
@@ -3521,6 +3754,7 @@ function restoreListeners(client, userId) {
         document.querySelectorAll('.sidebar-nav .nav-item[data-view], .bottom-nav-item[data-view]').forEach((nav) => {
             nav.addEventListener('click', () => {
                 highlightSequence++;
+                unresolvedHighlightId = null;
                 if (!activeBuyerReceiptInspector) return;
                 if (nav.dataset.view === 'view-receipts') {
                     closeBuyerReceiptInspector({ historyAction: 'back' });
@@ -3554,7 +3788,11 @@ function restoreListeners(client, userId) {
         const fresh = list.find(x => String(x.id) === active.id);
         if (!fresh) {
             if (!active.direct) {
-                if (!receiptSnapshot) closeBuyerReceiptInspector({ historyAction: 'replace' });
+                const invalidated = active.kind === 'personal' && invalidatedPersonalReceiptIds.has(active.id);
+                if (!receiptSnapshot || invalidated) {
+                    if (active.kind === 'personal') closeAttachmentsViewerForReceipt(active.id);
+                    closeBuyerReceiptInspector({ historyAction: 'replace' });
+                }
                 return;
             }
             if (receiptSnapshot || navigator.onLine === false || !currentClient || !currentUserId) return;
@@ -3574,7 +3812,10 @@ function restoreListeners(client, userId) {
                         return;
                     }
                     if (!data) {
-                        if (!receiptSnapshot) closeBuyerReceiptInspector({ historyAction: 'replace' });
+                        if (!receiptSnapshot) {
+                            if (targetKind === 'personal') closeAttachmentsViewerForReceipt(targetId);
+                            closeBuyerReceiptInspector({ historyAction: 'replace' });
+                        }
                         return;
                     }
                     applyFreshReceipt(cur, data, { keepDirect: true });
@@ -3779,26 +4020,79 @@ function renderLinkItemSelectOptions(selectedIds = []) {
     }
 }
 
-async function populateItemSelect(userId, client, { excludeReceiptId = null, selectedItemIds = [] } = {}) {
-    const select = document.getElementById('linked-item-select');
-    if (!select) return;
+let itemSelectLastLoadFailed = false;
 
-    const [{ data: itemsData }, { data: linkRows }, { data: legacyReceipts }] = await Promise.all([
-        readPages(options => client
-            .from('items')
-            .select('id, name, price, purchase_date, store_name, type, currency', options)
-            .eq('user_id', userId)
-            .order('name')),
-        readPages(options => client
-            .from('receipt_item_links')
-            .select('receipt_id, item_id', options)
-            .eq('user_id', userId), 'item_id'),
-        readPages(options => client
-            .from('receipts')
-            .select('id, item_id', options)
-            .eq('user_id', userId)
-            .not('item_id', 'is', null)),
-    ]);
+function setItemSelectErrorUI(select, show, onRetry) {
+    const parent = select?.closest('.form-group') || select?.parentElement;
+    if (!parent) return;
+    let errEl = parent.querySelector('#linked-items-load-err');
+    if (!show) {
+        errEl?.remove();
+        return;
+    }
+    if (!errEl) {
+        errEl = document.createElement('div');
+        errEl.id = 'linked-items-load-err';
+        errEl.className = 'form-hint';
+        errEl.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:6px;color:var(--error,#dc2626);';
+        errEl.setAttribute('role', 'alert');
+        parent.appendChild(errEl);
+    }
+    const errText = window.t('load_error') || 'Failed to load items list';
+    const retryText = window.t('ui_retry') || 'Try again';
+    errEl.innerHTML = `<span>${escapeHtml(errText)}</span><button type="button" class="btn btn-outline btn-sm" style="padding:2px 10px;font-size:0.78rem;">${escapeHtml(retryText)}</button>`;
+    errEl.querySelector('button')?.addEventListener('click', () => {
+        if (typeof onRetry === 'function') onRetry();
+    }, { once: true });
+}
+
+async function populateItemSelect(userId, client, { excludeReceiptId = null, selectedItemIds = [], onLoaded = null } = {}) {
+    const select = document.getElementById('linked-item-select');
+    if (!select) return { ok: false };
+
+    let itemsRes;
+    let linksRes;
+    let legacyRes;
+    try {
+        [itemsRes, linksRes, legacyRes] = await Promise.all([
+            readPages(options => client
+                .from('items')
+                .select('id, name, price, purchase_date, store_name, type, currency', options)
+                .eq('user_id', userId)
+                .order('name')),
+            readPages(options => client
+                .from('receipt_item_links')
+                .select('receipt_id, item_id', options)
+                .eq('user_id', userId), 'item_id'),
+            readPages(options => client
+                .from('receipts')
+                .select('id, item_id', options)
+                .eq('user_id', userId)
+                .not('item_id', 'is', null)),
+        ]);
+    } catch (err) {
+        itemsRes = { data: null, error: err };
+        linksRes = { data: null, error: err };
+        legacyRes = { data: null, error: err };
+    }
+
+    if (itemsRes?.error || linksRes?.error || legacyRes?.error) {
+        itemSelectLastLoadFailed = true;
+        setItemSelectErrorUI(select, true, () => {
+            populateItemSelect(userId, client, { excludeReceiptId, selectedItemIds, onLoaded })
+                .then((res) => { if (res?.ok && typeof onLoaded === 'function') onLoaded(); })
+                .catch(() => {});
+        });
+        renderLinkItemSelectOptions(selectedItemIds);
+        return { ok: false, error: itemsRes?.error || linksRes?.error || legacyRes?.error };
+    }
+
+    itemSelectLastLoadFailed = false;
+    setItemSelectErrorUI(select, false);
+
+    const itemsData = itemsRes.data;
+    const linkRows = linksRes.data;
+    const legacyReceipts = legacyRes.data;
 
     const excludeIdStr = excludeReceiptId ? String(excludeReceiptId) : null;
     const busy = new Set();
@@ -3818,6 +4112,7 @@ async function populateItemSelect(userId, client, { excludeReceiptId = null, sel
     busyLinkedItemIds = busy;
 
     renderLinkItemSelectOptions(selectedItemIds);
+    return { ok: true };
 }
 
 function syncModalOpenClass() {
@@ -3847,49 +4142,97 @@ function setupDeleteModal(client, userId) {
     cancelBtn?.addEventListener('click', closeDeleteModal);
     modal?.addEventListener('click', (e) => { if (e.target === modal) closeDeleteModal(); });
 
+    const pendingDeleteCleanupPaths = new Map();
+
     confirmBtn?.addEventListener('click', async () => {
         const deletedId = pendingDeleteId;
         if (!deletedId) return;
 
-        const lang = getLang();
+        const deletedIdKey = String(deletedId);
         const originalHTML = confirmBtn.innerHTML;
         confirmBtn.disabled = true;
         confirmBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
 
         try {
-            const { data: delReceipt } = await client
+            // Preserve known attachment paths before DELETE so retries after a lost response
+            // can still clean up Storage even when the DB row is already gone.
+            let pathsToRemove = pendingDeleteCleanupPaths.get(deletedIdKey);
+            if (!pathsToRemove) {
+                pathsToRemove = new Set();
+                const cachedRec = (lastPersonalReceipts || []).find(x => String(x.id) === deletedIdKey);
+                if (cachedRec?.file_path) pathsToRemove.add(cachedRec.file_path);
+                if (Array.isArray(cachedRec?.attachments)) {
+                    cachedRec.attachments.forEach(a => { if (a?.path) pathsToRemove.add(a.path); });
+                }
+                pendingDeleteCleanupPaths.set(deletedIdKey, pathsToRemove);
+            }
+
+            // Atomic DELETE ... RETURNING guarantees we receive the exact attachment paths
+            // committed at the moment of deletion (including any concurrent upload from another tab).
+            const { data: delReceipt, error: dbError } = await client
                 .from('receipts')
-                .select('file_path, attachments')
+                .delete()
                 .eq('id', deletedId)
                 .eq('user_id', userId)
-                .single();
-
-            const { error: dbError } = await client.from('receipts').delete()
-                .eq('id', deletedId)
-                .eq('user_id', userId);
+                .select('file_path, attachments')
+                .maybeSingle();
 
             if (dbError) throw dbError;
             await invalidateSavedReceipt(userId, deletedId);
+            lastPersonalReceipts = lastPersonalReceipts.filter(r => String(r.id) !== deletedIdKey);
+            closeAttachmentsViewerForReceipt(deletedIdKey);
 
-            const pathsToRemove = new Set();
             if (delReceipt?.file_path) pathsToRemove.add(delReceipt.file_path);
             if (Array.isArray(delReceipt?.attachments)) {
                 delReceipt.attachments.forEach(a => { if (a?.path) pathsToRemove.add(a.path); });
             }
+
             if (pathsToRemove.size > 0) {
-                const { error: storageError } = await client.storage
+                const batch = [...pathsToRemove];
+                const { data: removedRows, error: storageError } = await client.storage
                     .from('receipts')
-                    .remove([...pathsToRemove]);
+                    .remove(batch);
 
                 if (storageError) {
                     logError('receipts:storageDelete', storageError);
+                    if (Array.isArray(removedRows) && removedRows.length > 0) {
+                        const removedNames = new Set(removedRows.map(r => r?.name).filter(Boolean));
+                        batch.forEach(p => { if (removedNames.has(p)) pathsToRemove.delete(p); });
+                    }
+                    showToast(
+                        window.t('receipt_msg_delete_files_retry')
+                            || 'Receipt removed, but some files could not be deleted from storage. Click Delete again to retry cleanup.',
+                        'warning'
+                    );
+                    await loadAllReceipts(currentUserEmail, userId, client);
+                    await populateItemSelect(userId, client);
+                    window.dispatchEvent(new CustomEvent('valuon:items-receipt-link-changed'));
+                    return;
+                }
+                if (Array.isArray(removedRows)) {
+                    const removedNames = new Set(removedRows.map(r => r?.name).filter(Boolean));
+                    if (removedNames.size > 0 && removedNames.size < batch.length) {
+                        batch.forEach(p => { if (removedNames.has(p)) pathsToRemove.delete(p); });
+                        if (pathsToRemove.size > 0) {
+                            showToast(
+                                window.t('receipt_msg_delete_files_retry')
+                                    || 'Receipt removed, but some files could not be deleted from storage. Click Delete again to retry cleanup.',
+                                'warning'
+                            );
+                            await loadAllReceipts(currentUserEmail, userId, client);
+                            await populateItemSelect(userId, client);
+                            window.dispatchEvent(new CustomEvent('valuon:items-receipt-link-changed'));
+                            return;
+                        }
+                    }
                 }
             }
 
+            pendingDeleteCleanupPaths.delete(deletedIdKey);
             haptic(10);
             showToast(window.t('receipt_msg_deleted'), 'success');
             closeDeleteModal();
-            if (activeBuyerReceiptInspector?.kind === 'personal' && activeBuyerReceiptInspector.id === String(deletedId)) {
+            if (activeBuyerReceiptInspector?.kind === 'personal' && activeBuyerReceiptInspector.id === deletedIdKey) {
                 document.getElementById('br-sheet-close-btn')?.click();
             }
 
@@ -4370,6 +4713,10 @@ function createUploadModal(client, userId) {
         populateItemSelect(userId, client, {
             excludeReceiptId: rec.id,
             selectedItemIds: selectedLinkedItemIds,
+            onLoaded: () => {
+                if (openSeq !== editOpenSeq || editingReceiptId !== rec.id) return;
+                renderLinkedItemChips();
+            },
         })
             .then(() => {
                 if (openSeq !== editOpenSeq || editingReceiptId !== rec.id) return;
@@ -4907,9 +5254,11 @@ function createUploadModal(client, userId) {
     cancelBtn?.addEventListener('click', () => close());
     modal.addEventListener('click', (e) => { if (e.target === modal) close(); });
     miniDropZone?.addEventListener('click', () => {
+        if (isSubmitting) return;
         if (selectedFiles.length < MAX_RECEIPT_ATTACHMENTS) fileInput?.click();
     });
     miniDropZone?.addEventListener('keydown', (e) => {
+        if (isSubmitting) return;
         if ((e.key === 'Enter' || e.key === ' ') && selectedFiles.length < MAX_RECEIPT_ATTACHMENTS) {
             e.preventDefault();
             fileInput?.click();
@@ -4941,6 +5290,7 @@ function createUploadModal(client, userId) {
             e.preventDefault();
             e.stopPropagation();
             miniDropZone.classList.remove('drag-over');
+            if (isSubmitting) return;
             if (e.dataTransfer?.files?.length) {
                 await addFiles(e.dataTransfer.files);
             }
@@ -4953,14 +5303,17 @@ function createUploadModal(client, userId) {
     modal.addEventListener('drop', async (e) => {
         e.preventDefault();
         miniDropZone?.classList.remove('drag-over');
+        if (isSubmitting) return;
         if (e.dataTransfer?.files?.length) {
             await addFiles(e.dataTransfer.files);
         }
     });
     modalCameraBtn?.addEventListener('click', () => {
+        if (isSubmitting) return;
         if (selectedFiles.length < MAX_RECEIPT_ATTACHMENTS) modalCameraInput?.click();
     });
     filesListEl?.addEventListener('click', (e) => {
+        if (isSubmitting) return;
         const primaryBtn = e.target.closest('[data-make-primary-idx]');
         if (primaryBtn) {
             const idx = parseInt(primaryBtn.dataset.makePrimaryIdx, 10);
@@ -5036,6 +5389,7 @@ function createUploadModal(client, userId) {
     }
 
     linkedItemsChipsEl?.addEventListener('click', (e) => {
+        if (isSubmitting) return;
         const btn = e.target.closest('[data-remove-linked-item]');
         if (!btn) return;
         const removeId = String(btn.dataset.removeLinkedItem || '');
@@ -5101,6 +5455,12 @@ function createUploadModal(client, userId) {
                 return;
             }
             if (uploadedPaths.length) {
+                const removedSet = new Set(uploadedPaths);
+                selectedFiles.forEach(entry => {
+                    if (entry?.uploaded && removedSet.has(entry.uploaded.path)) {
+                        entry.uploaded = null;
+                    }
+                });
                 try {
                     const { error } = await client.storage.from('receipts').remove(uploadedPaths);
                     if (error) logError('receipts:cleanup', error);
@@ -5108,6 +5468,28 @@ function createUploadModal(client, userId) {
             }
             if (receiptId && err?.message === 'RECEIPT_NOT_AVAILABLE') {
                 return blockEdit('receipt_edit_missing', false);
+            }
+            if (err?.code === '23503' || (receiptId && err?.message === 'RECEIPT_VERSION_CONFLICT')) {
+                const prevNames = new Map(selectedLinkedItemIds.map(id => [id, availableLinkItemsById.get(id)?.name || `#${id}`]));
+                const popRes = await populateItemSelect(userId, client, {
+                    excludeReceiptId: receiptId || null,
+                    selectedItemIds: selectedLinkedItemIds,
+                }).catch(() => ({ ok: false }));
+                if (popRes?.ok) {
+                    const missingIds = selectedLinkedItemIds.filter(id => !availableLinkItemsById.has(id));
+                    if (missingIds.length > 0) {
+                        const missingNames = missingIds.map(id => prevNames.get(id) || `#${id}`).join(', ');
+                        selectedLinkedItemIds = selectedLinkedItemIds.filter(id => availableLinkItemsById.has(id));
+                        if (editBase?.ids) {
+                            editBase = { ...editBase, ids: editBase.ids.filter(id => !missingIds.includes(id)) };
+                        }
+                        renderLinkedItemChips();
+                        const tpl = window.t('receipt_msg_item_unavailable')
+                            || 'Item "{names}" is no longer available and was removed from links. Click Save again.';
+                        showToast(tpl.replace('{names}', missingNames), 'warning');
+                        return;
+                    }
+                }
             }
             if (receiptId && ['RECEIPT_VERSION_CONFLICT', 'RECEIPT_VERSION_REQUIRED'].includes(err?.message)) {
                 return blockEdit('receipt_edit_conflict');
@@ -5143,6 +5525,7 @@ function createUploadModal(client, userId) {
             }
 
             isSubmitting = true;
+            form.classList.add('is-submitting');
             btn.disabled = true;
             btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
 
@@ -5191,11 +5574,14 @@ function createUploadModal(client, userId) {
                     }
                 }
 
-                const uploadedNew = newEntries.length > 0
-                    ? await uploadNewFileBatch(newEntries.map(entry => entry.file), uploadedPaths)
+                const entriesNeedingUpload = newEntries.filter(entry => !entry.uploaded);
+                const uploadedNew = entriesNeedingUpload.length > 0
+                    ? await uploadNewFileBatch(entriesNeedingUpload.map(entry => entry.file), uploadedPaths)
                     : [];
+                entriesNeedingUpload.forEach((entry, i) => {
+                    entry.uploaded = uploadedNew[i];
+                });
 
-                let uploadCursor = 0;
                 const finalAttachments = entriesSnapshot.map(entry => {
                     if (entry.kind === 'existing') {
                         return {
@@ -5205,7 +5591,7 @@ function createUploadModal(client, userId) {
                             name: entry.name,
                         };
                     }
-                    return uploadedNew[uploadCursor++];
+                    return entry.uploaded;
                 });
 
                 const primary = finalAttachments[0];
@@ -5216,12 +5602,10 @@ function createUploadModal(client, userId) {
                     purchase_date: purchaseDateVal || null,
                     currency: currencySelect?.value || userDefaultCurrency,
                     file_path: primary.path || '',
+                    file_url: primary.url || null,
                     file_type: primary.type || '',
                     attachments: finalAttachments.map(({ path, type, name }) => ({ path, type, name })),
                 };
-                if (primary.url) {
-                    updatePayload.file_url = primary.url;
-                }
                 await persistReceipt(updatePayload, linkedIdsSnapshot);
                 window.dispatchEvent(new CustomEvent('valuon:items-receipt-link-changed', { detail: { receiptId } }));
 
@@ -5244,6 +5628,7 @@ function createUploadModal(client, userId) {
                 await handleSaveFailure(err);
             } finally {
                 isSubmitting = false;
+                form.classList.remove('is-submitting');
                 btn.innerHTML = originalHTML;
                 btn.disabled = editBlocked;
             }
@@ -5256,12 +5641,14 @@ function createUploadModal(client, userId) {
             return;
         }
 
-        const filesToUpload = newFilesOnly.slice(0, MAX_RECEIPT_ATTACHMENTS).map(e => e.file);
+        const createEntries = newFilesOnly.slice(0, MAX_RECEIPT_ATTACHMENTS);
+        const filesToUpload = createEntries.map(e => e.file);
         for (const f of filesToUpload) {
             if (!validateReceiptFile(f)) return;
         }
 
         isSubmitting = true;
+        form.classList.add('is-submitting');
         btn.disabled = true;
         btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
 
@@ -5308,7 +5695,14 @@ function createUploadModal(client, userId) {
                 return;
             }
 
-            const uploadedAttachments = await uploadNewFileBatch(filesToUpload, uploadedPaths);
+            const createNeedingUpload = createEntries.filter(entry => !entry.uploaded);
+            const newlyUploaded = createNeedingUpload.length > 0
+                ? await uploadNewFileBatch(createNeedingUpload.map(entry => entry.file), uploadedPaths)
+                : [];
+            createNeedingUpload.forEach((entry, i) => {
+                entry.uploaded = newlyUploaded[i];
+            });
+            const uploadedAttachments = createEntries.map(entry => entry.uploaded);
 
             const primary = uploadedAttachments[0];
             const rawAmount = parseFloat(amount);
@@ -5339,9 +5733,21 @@ function createUploadModal(client, userId) {
             await handleSaveFailure(err);
         } finally {
             isSubmitting = false;
+            form.classList.remove('is-submitting');
             btn.innerHTML = originalHTML;
             btn.disabled = false;
         }
+    });
+
+    window.addEventListener('online', () => {
+        if (!modal?.classList.contains('active') || !itemSelectLastLoadFailed) return;
+        populateItemSelect(userId, client, {
+            excludeReceiptId: editingReceiptId || null,
+            selectedItemIds: selectedLinkedItemIds,
+            onLoaded: () => renderLinkedItemChips(),
+        })
+            .then((res) => { if (res?.ok) renderLinkedItemChips(); })
+            .catch(() => {});
     });
 
     return { open, openEdit, setFile, addFiles };

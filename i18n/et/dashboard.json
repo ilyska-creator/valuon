@@ -515,6 +515,7 @@
   "receipt_type_image": "Foto",
   "receipt_type_file": "Fail",
   "receipt_open_error": "Kviitungi faili avamine ebaõnnestus",
+  "receipt_unavailable": "Tšekk pole saadaval",
   "ocr_scan_btn": "Skanni kviitungi andmed",
   "ocr_scanning": "Kviitungi lugemine…",
   "ocr_preparing": "Kohaliku OCR-i käivitamine sinu brauseris (foto ei lahku kunagi sinu seadmest)…",
@@ -624,5 +625,7 @@
   "buyer_qr_show_pass": "Näita omaniku koodi (Valuon Pass)",
   "refund_pass_verified_badge": "Ostja kinnitatud (Valuon Pass)",
   "refund_pass_verified_partial": "Valuon Passiga kinnitatud: {verified} / {total}",
-  "refund_pass_verified_legacy": "Sellel tšekil kasutati Valuon Passi (tehing täpsustamata)"
+  "refund_pass_verified_legacy": "Sellel tšekil kasutati Valuon Passi (tehing täpsustamata)",
+  "receipt_msg_item_unavailable": "Toode „{names}“ pole enam saadaval ja eemaldati seostest. Klõpsa uuesti Salvesta.",
+  "receipt_msg_delete_files_retry": "Tšekk on kustutatud, kuid mõnda faili ei õnnestunud salvestusruumist kustutada. Klõpsa uuesti Kustuta, et puhastamist korrata."
 }
