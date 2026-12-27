@@ -143,13 +143,7 @@
                 </div>
             </div>
             <div class="verify-logo" data-animate="zoom">
-                <div class="shield-icon">
-                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                        stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-                        <path d="M9 12l2 2 4-4" />
-                    </svg>
-                </div>
+                <img class="auth-brand-icon" src="assets/favicon.png" width="54" height="54" alt="Valuon">
                 <h1 data-i18n="title">Receipt Verification</h1>
             </div>
 
@@ -450,7 +444,7 @@
                             <i class="fa-solid fa-circle-check" aria-hidden="true"></i>
                             <span data-i18n="claim_success_title">Saved to your Valuon!</span>
                         </div>
-                        <a href="/dashboard#view-receipts" class="btn btn-primary verify-auth-btn" style="text-decoration:none;">
+                        <a href="/dashboard#view-receipts" class="btn btn-primary verify-auth-btn verify-btn-link">
                             <i class="fa-solid fa-table-columns" aria-hidden="true"></i>
                             <span data-i18n="claim_open_dashboard">Open in Dashboard</span>
                         </a>
@@ -466,26 +460,25 @@
                         <span data-i18n="verify_shop_owner_badge">Issued by your store</span>
                     </div>
                     <div class="verify-shop-owner-actions">
-                        <a id="verify-shop-owner-lifecycle-btn" href="/business" class="btn btn-danger verify-shop-owner-btn" style="text-decoration:none;">
+                        <a id="verify-shop-owner-lifecycle-btn" href="/business" class="btn btn-danger verify-shop-owner-btn verify-btn-link">
                             <i class="fa-solid fa-rotate-left" aria-hidden="true"></i>
                             <span data-i18n="verify_shop_owner_refund_void">Refund / Void</span>
                         </a>
-                        <a id="verify-shop-owner-open-btn" href="/business" class="btn btn-outline verify-shop-owner-btn" style="text-decoration:none;">
+                        <a id="verify-shop-owner-open-btn" href="/business" class="btn btn-outline verify-shop-owner-btn verify-btn-link">
                             <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>
                             <span data-i18n="verify_shop_owner_open_biz">Open in Business</span>
                         </a>
                     </div>
                 </div>
-                <a id="verify-cta-btn" href="/register?redirect=%2Fdashboard" class="btn btn-primary verify-auth-btn"
-                    style="display:none;margin-bottom:6px;text-decoration:none;">
+                <a id="verify-cta-btn" href="/register?redirect=%2Fdashboard" class="btn btn-primary verify-auth-btn verify-btn-link verify-cta-btn"
+                    style="display:none">
                     <i id="verify-cta-icon" class="fa-solid fa-user-plus"></i> <span id="verify-cta-label"
                         data-i18n="cta_login_track">Create free account to track warranty</span>
                 </a>
-                <p id="verify-cta-hint" data-i18n="cta_login_hint"
-                    style="display:none;font-size:0.8rem;color:var(--text-muted);text-align:center;margin:0 0 12px;line-height:1.4;">
+                <p id="verify-cta-hint" class="verify-cta-hint" data-i18n="cta_login_hint" style="display:none">
                     Use the email or phone from your receipt — it will appear in your dashboard automatically.
                 </p>
-                <button type="button" id="verify-retry-request-btn" class="btn btn-primary verify-auth-btn" style="display:none;margin-bottom:6px;">
+                <button type="button" id="verify-retry-request-btn" class="btn btn-primary verify-auth-btn verify-cta-btn" style="display:none">
                     <i class="fa-solid fa-rotate-right" aria-hidden="true"></i> <span data-i18n="retry_request_btn">Try again</span>
                 </button>
                 <button type="button" id="verify-retry-btn" class="btn btn-outline verify-auth-btn" data-animate style="display:none">

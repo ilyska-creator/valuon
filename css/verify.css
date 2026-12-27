@@ -390,7 +390,7 @@ html.verify-auto-hash .verify-recent-section,
     border-radius: var(--radius-xl);
     overflow: hidden;
     cursor: pointer;
-    transition: all var(--transition-base);
+    transition: border-color var(--transition-base), background-color var(--transition-base), box-shadow var(--transition-base);
     margin-bottom: var(--space-4);
 }
 
@@ -697,7 +697,7 @@ html.verify-auto-hash .verify-recent-section,
     justify-content: center;
     cursor: pointer;
     font-size: 1rem;
-    transition: all 0.2s ease;
+    transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, transform 0.2s ease;
     backdrop-filter: blur(4px);
     -webkit-backdrop-filter: blur(4px);
     will-change: transform;
@@ -722,7 +722,7 @@ html.verify-auto-hash .verify-recent-section,
     padding: var(--space-8) var(--space-6);
     text-align: center;
     cursor: pointer;
-    transition: all var(--transition-base);
+    transition: border-color var(--transition-base), background-color var(--transition-base);
     margin-bottom: var(--space-4);
 }
 
@@ -1397,7 +1397,7 @@ html.verify-auto-hash .verify-hash-loading,
     background: transparent;
     color: var(--text-muted);
     cursor: pointer;
-    transition: all var(--transition-base);
+    transition: background-color var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast);
 }
 
 .copy-btn:hover {
@@ -4492,3 +4492,123 @@ body[data-verify-ambient="danger"] .verify-result::before {
 [data-theme="dark"] body[data-verify-ambient="danger"] .verify-result::before {
     background: radial-gradient(75% 130px at 50% 0%, rgba(239, 68, 68, 0.16), transparent 72%);
 }
+
+/* ==========================================================================
+   Verify Page Refinement (Items 1-5, 7)
+   ========================================================================== */
+
+/* Item 1: Tighter result header so status, store & amount fit above the fold */
+.verify-result .verify-success-shield {
+    margin-bottom: 10px;
+}
+
+.verify-result #result-title {
+    margin-bottom: 4px;
+}
+
+.verify-result #result-desc {
+    margin-bottom: 10px;
+}
+
+.verify-result .verify-badge {
+    margin-bottom: 14px;
+}
+
+.verify-sig-hero {
+    padding-top: 12px;
+    padding-bottom: 14px;
+}
+
+/* Item 2: Flush mobile container to avoid card-in-card squeeze */
+@media (max-width: 520px) {
+    .verify-container {
+        padding-left: 10px;
+        padding-right: 10px;
+    }
+
+    .verify-card {
+        padding: 16px 14px 20px;
+        border: none;
+        background: transparent;
+        box-shadow: none;
+    }
+
+    [data-theme="dark"] .verify-card {
+        background: transparent;
+        border: none;
+        box-shadow: none;
+    }
+}
+
+/* Item 3: Consistent secondary link style for demo trigger */
+.verify-try-demo-btn,
+[data-theme="dark"] .verify-try-demo-btn {
+    display: flex;
+    width: fit-content;
+    height: auto;
+    min-height: 0;
+    margin: 18px auto 4px;
+    padding: 2px 0;
+    background: transparent;
+    border: none;
+    border-bottom: 1px solid var(--border-strong);
+    border-radius: 0;
+    box-shadow: none;
+    transition: color 0.16s ease, border-color 0.16s ease;
+}
+
+.verify-try-demo-btn:hover,
+[data-theme="dark"] .verify-try-demo-btn:hover {
+    background: transparent;
+    color: var(--text-main);
+    border-bottom-color: var(--text-main);
+    box-shadow: none;
+}
+
+[data-theme="dark"] .verify-try-demo-btn:hover {
+    color: #ffffff;
+    border-bottom-color: #ffffff;
+}
+
+/* Item 4: Tabular numerals on dynamic amounts & timestamps */
+#verify-sig-amount,
+#verify-sig-date,
+#verify-crypto-time,
+.result-amount-breakdown {
+    font-variant-numeric: tabular-nums;
+}
+
+/* Item 5: Side-by-side compact copy buttons */
+.verify-result-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: stretch;
+    gap: 8px;
+}
+
+.verify-result-actions .copy-btn {
+    flex: 1 1 140px;
+    justify-content: center;
+    padding: 9px 10px;
+    font-size: 0.82rem;
+    line-height: 1.25;
+    gap: 6px;
+}
+
+/* Item 7: Extracted utility classes replacing inline styles */
+.verify-btn-link {
+    text-decoration: none;
+}
+
+.verify-cta-btn {
+    margin-bottom: 6px;
+}
+
+.verify-cta-hint {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    text-align: center;
+    margin: 0 0 12px;
+    line-height: 1.4;
+}
+
