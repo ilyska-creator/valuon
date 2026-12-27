@@ -114,7 +114,9 @@ export function createPanel({
                 logo_path: receipt.logo_path || shopMeta.logo_path || null,
                 contact_email: shopMeta.contact_email || '',
                 contact_phone: shopMeta.contact_phone || '',
-                warranty_terms: shopMeta.warranty_terms || ''
+                warranty_terms: Number(receipt.sig_version ?? 1) >= 3
+                    ? (receipt.warranty_terms || '')
+                    : (receipt.warranty_terms ?? shopMeta.warranty_terms ?? '')
             };
             await downloadReceiptPDF(receipt, mockShop);
         } catch (e) {

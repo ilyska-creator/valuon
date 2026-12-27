@@ -92,7 +92,7 @@ async function initBusinessPanel() {
         document.documentElement.classList.toggle('modal-open', hasModal || hasDrawer);
     }
     const RECEIPTS_PAGE_SIZE = 25;
-    const RECEIPTS_SELECT_FULL = 'id, delivery_channel, receipt_number, short_code, status, lifecycle_status, status_changed_at, status_reason, refunded_amount, refund_pass_verified, purchase_date, customer_email, customer_phone, customer_user_id, claim_token, claim_expires_at, claimed_at, gross_total, net_total, vat_amount, currency, fiscal_hash, shop_id, created_at, shop_name, payment_method, pos_terminal_id, pos_serial, receipt_items(id, item_name, item_kind, serial_number, qty, unit_price, vat_rate, warranty_months, warranty_days, discount_rate, category, net_total, vat_amount, gross_total, sort_order, refunded_qty), receipt_events(id, event_type, reason, amount_delta, pass_verified, created_at)';
+    const RECEIPTS_SELECT_FULL = 'id, delivery_channel, receipt_number, sig_version, warranty_terms, short_code, status, lifecycle_status, status_changed_at, status_reason, refunded_amount, refund_pass_verified, purchase_date, customer_email, customer_phone, customer_user_id, claim_token, claim_expires_at, claimed_at, gross_total, net_total, vat_amount, currency, fiscal_hash, shop_id, created_at, shop_name, payment_method, pos_terminal_id, pos_serial, receipt_items(id, item_name, item_kind, serial_number, qty, unit_price, vat_rate, warranty_months, warranty_days, discount_rate, category, net_total, vat_amount, gross_total, sort_order, refunded_qty), receipt_events(id, event_type, reason, amount_delta, pass_verified, created_at)';
     const RECEIPTS_SELECT_NOPHONE = 'id, receipt_number, status, lifecycle_status, status_changed_at, status_reason, refunded_amount, purchase_date, customer_email, gross_total, net_total, vat_amount, currency, fiscal_hash, shop_id, created_at, shop_name, payment_method, pos_terminal_id, pos_serial, receipt_items(id, item_name, item_kind, serial_number, qty, unit_price, vat_rate, warranty_months, net_total, vat_amount, gross_total, sort_order, refunded_qty)';
     const RECEIPTS_SELECT_LEGACY = 'id, receipt_number, status, purchase_date, customer_email, gross_total, net_total, vat_amount, currency, fiscal_hash, shop_id, created_at, shop_name, payment_method, receipt_items(id, item_name, qty, unit_price, vat_rate, warranty_months, net_total, vat_amount, gross_total, sort_order)';
     let receiptsTotalMatched = 0;
@@ -6420,9 +6420,11 @@ async function initBusinessPanel() {
                 <div class="biz-inspector-section-title">${escapeHtml(t.ledger_items_title || (isRu ? 'Позиции' : 'Items'))} (${items.length})</div>
                 <div class="biz-inspector-items">
                     ${items.map((it) => {
-                        const qty = parseInt(it.qty, 10) || 1;
-                        const refQty = parseInt(it.refunded_qty, 10) || 0;
-                        const fullRef = refQty >= qty && qty > 0;
+                        const qty = Math.max(1, parseInt(it.qty, 10) || 1);
+                        const refQty = Math.max(0, parseInt(it.refunded_qty, 10) || 0);
+                        const isItemVoided = lc === 'voided';
+                        const fullRef = !isItemVoided && (lc === 'refunded' || refQty >= qty);
+                        const partRef = !isItemVoided && !fullRef && refQty > 0;
                         const lineGross = parseFloat(it.gross_total);
                         const wDays = Math.trunc(Number(it.warranty_days) || 0);
                         const wMonths = Math.trunc(Number(it.warranty_months) || 0);
@@ -6438,12 +6440,25 @@ async function initBusinessPanel() {
                         const svcTag = it.item_kind === 'service'
                             ? `<span class="service-kind-badge">${escapeHtml(t.kind_service || (isRu ? 'Услуга' : 'Service'))}</span>`
                             : '';
+                        let refPill = '';
+                        if (isItemVoided) {
+                            refPill = `<span class="item-refund-pill">${escapeHtml(t.lifecycle_voided || (isRu ? 'Аннулирован' : 'Voided'))}</span>`;
+                        } else if (fullRef) {
+                            refPill = `<span class="item-refund-pill">${escapeHtml(t.lifecycle_item_returned_badge || (isRu ? 'Возвращено' : 'Returned'))}</span>`;
+                        } else if (partRef) {
+                            const shortTpl = t.lifecycle_item_returned_short || (isRu ? '−{n} возвр.' : '−{n} ret.');
+                            refPill = `<span class="item-refund-pill partial">${escapeHtml(shortTpl.replace('{n}', String(refQty)))}</span>`;
+                        }
+                        const rowCls = (fullRef || isItemVoided)
+                            ? ' is-refunded'
+                            : (partRef ? ' is-partial-refund' : '');
                         return `
-                            <div class="biz-inspector-item${fullRef ? ' is-refunded' : ''}">
+                            <div class="biz-inspector-item${rowCls}">
                                 <div style="min-width:0;flex:1;">
                                     <div class="biz-inspector-item-name">
-                                        <span>${escapeHtml(it.item_name || '')} × ${qty}</span>
+                                        <span class="biz-inspector-item-title">${escapeHtml(it.item_name || '')} × ${qty}</span>
                                         ${svcTag}
+                                        ${refPill}
                                     </div>
                                     <div class="biz-inspector-item-sub">
                                         <span>${escapeHtml(wText)}</span>

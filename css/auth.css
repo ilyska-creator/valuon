@@ -556,6 +556,27 @@ html.modal-open:has(.auth-body) {
     margin-top: 8px;
 }
 
+.forgot-register-prompt {
+    margin-top: 16px;
+    font-size: 0.85rem;
+    color: var(--text-muted);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+
+.forgot-register-prompt a {
+    color: var(--primary);
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.forgot-register-prompt a:hover {
+    text-decoration: underline;
+}
+
 .hidden {
     display: none !important;
 }

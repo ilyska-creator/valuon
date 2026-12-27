@@ -1895,6 +1895,14 @@ function showResult(status, data, { isRerender = false, retryable = false, error
                         const snPrefixRaw = typeof window.t === 'function' ? window.t('item_serial_prefix') : '';
                         const snPrefix = (snPrefixRaw && snPrefixRaw !== 'item_serial_prefix') ? snPrefixRaw : 'IMEI / S/N';
                         snSpan.textContent = `${snPrefix}: ${serialStr}`;
+                        if (it.serial_masked) {
+                            const maskedHintRaw = typeof window.t === 'function' ? window.t('item_serial_masked_hint') : '';
+                            const maskedHint = (maskedHintRaw && maskedHintRaw !== 'item_serial_masked_hint')
+                                ? maskedHintRaw
+                                : 'Sign in as the receipt owner or merchant to view the full serial number';
+                            snSpan.title = maskedHint;
+                            snSpan.setAttribute('aria-label', `${snPrefix}: ${serialStr}. ${maskedHint}`);
+                        }
                         li.appendChild(snSpan);
                     }
 
@@ -1935,7 +1943,9 @@ function showResult(status, data, { isRerender = false, retryable = false, error
         }
         const wtBox = document.getElementById('verify-warranty-terms');
         const wtText = document.getElementById('verify-warranty-terms-text');
-        const rawWarrantyTerms = typeof data?.shop?.warrantyTerms === 'string' ? data.shop.warrantyTerms.trim() : '';
+        const rawWarrantyTerms = typeof data?.receipt?.warrantyTerms === 'string'
+            ? data.receipt.warrantyTerms.trim()
+            : (typeof data?.shop?.warrantyTerms === 'string' ? data.shop.warrantyTerms.trim() : '');
         if (wtBox && wtText) {
             if (rawWarrantyTerms) {
                 wtText.textContent = rawWarrantyTerms;
@@ -2043,12 +2053,13 @@ function showResult(status, data, { isRerender = false, retryable = false, error
             setVerifyCardFlipped(false, { instant: true });
         }
         if (sigDisplay) {
-            const sigVer = Number(data?.receipt?.sigVersion ?? data?.receipt?.sig_version) === 2 ? 2 : 1;
+            const rawSigVer = Number(data?.receipt?.sigVersion ?? data?.receipt?.sig_version);
+            const sigVer = rawSigVer === 3 ? 3 : (rawSigVer === 2 ? 2 : 1);
             if (cryptoVersionEl) {
-                cryptoVersionEl.textContent = sigVer === 2
-                    ? window.t('crypto_version_v2')
-                    : window.t('crypto_version_v1');
-                cryptoVersionEl.classList.toggle('verify-crypto-chip--legacy', sigVer !== 2);
+                cryptoVersionEl.textContent = sigVer === 3
+                    ? window.t('crypto_version_v3')
+                    : (sigVer === 2 ? window.t('crypto_version_v2') : window.t('crypto_version_v1'));
+                cryptoVersionEl.classList.toggle('verify-crypto-chip--legacy', sigVer < 2);
             }
             const posVal = data?.receipt?.posSerial || data?.receipt?.pos_serial || '';
             if (cryptoPosRowEl && cryptoPosEl) {
@@ -2060,9 +2071,9 @@ function showResult(status, data, { isRerender = false, retryable = false, error
                 }
             }
             if (cryptoScopeEl) {
-                cryptoScopeEl.textContent = sigVer === 2
-                    ? window.t('crypto_scope_v2')
-                    : window.t('crypto_scope_v1');
+                cryptoScopeEl.textContent = sigVer === 3
+                    ? window.t('crypto_scope_v3')
+                    : (sigVer === 2 ? window.t('crypto_scope_v2') : window.t('crypto_scope_v1'));
             }
             if (cryptoSigEl) cryptoSigEl.textContent = sigDisplay;
             if (cryptoCopySigBtn) cryptoCopySigBtn.style.display = sigVal ? '' : 'none';

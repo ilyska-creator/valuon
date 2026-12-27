@@ -169,7 +169,23 @@ Deno.serve(async (req: Request) => {
   }
 
   const selectCols =
-    "id, shop_id, receipt_number, status, lifecycle_status, customer_user_id, customer_email, gross_total, currency, purchase_date, short_code, claim_token, claim_expires_at, shop_name, country, logo_path, receipt_items(item_name, item_kind, serial_number, qty, gross_total, warranty_months, warranty_days, sort_order)";
+    "id, shop_id, receipt_number, sig_version, warranty_terms, status, lifecycle_status, customer_user_id, customer_email, gross_total, currency, purchase_date, short_code, claim_token, claim_expires_at, shop_name, country, logo_path, receipt_items(item_name, item_kind, serial_number, qty, gross_total, warranty_months, warranty_days, sort_order)";
+
+  const resolveSnapshotWarrantyTerms = (
+    receiptRow: { sig_version?: unknown; warranty_terms?: unknown },
+    shopRow: { warranty_terms?: unknown } | null | undefined,
+  ): string | null => {
+    const receiptTerms = typeof receiptRow.warranty_terms === "string" && receiptRow.warranty_terms.trim()
+      ? receiptRow.warranty_terms.trim().slice(0, 350)
+      : null;
+    if (Number(receiptRow.sig_version ?? 1) >= 3) {
+      return receiptTerms;
+    }
+    if (receiptTerms) return receiptTerms;
+    return typeof shopRow?.warranty_terms === "string" && shopRow.warranty_terms.trim()
+      ? shopRow.warranty_terms.trim().slice(0, 350)
+      : null;
+  };
 
   // === MODE B: One-time 2-minute email correction ===
   if (correctionToken) {
@@ -239,7 +255,7 @@ Deno.serve(async (req: Request) => {
       shopCountry: shop?.country || rec.country || null,
       shopLogoPath: shop?.logo_path || rec.logo_path || null,
       dailyEmailLimit: typeof shop?.daily_email_limit === "number" ? shop.daily_email_limit : null,
-      warrantyTerms: shop?.warranty_terms || null,
+      warrantyTerms: resolveSnapshotWarrantyTerms(rec, shop),
       replyTo: shop?.contact_email || null,
       lang,
       toEmail: nextEmail,
@@ -324,7 +340,7 @@ Deno.serve(async (req: Request) => {
     shopCountry: shop?.country || rec.country || null,
     shopLogoPath: shop?.logo_path || rec.logo_path || null,
     dailyEmailLimit: typeof shop?.daily_email_limit === "number" ? shop.daily_email_limit : null,
-    warrantyTerms: shop?.warranty_terms || null,
+    warrantyTerms: resolveSnapshotWarrantyTerms(rec, shop),
     replyTo: shop?.contact_email || null,
     lang,
     toEmail: resolvedEmail,

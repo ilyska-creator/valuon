@@ -134,10 +134,13 @@ export function createPanel({
         const notesHtml = notesText ? `<div class="pass-notes-box">${escapeHtml(notesText)}</div>` : '';
         const cachedShopInfo = isVerified && item.shop_id ? shopPublicInfoCache.get(String(item.shop_id)) : null;
         const buildTermsHtml = (info) => {
-            if (!info) return '';
-            const terms = typeof info.warranty_terms === 'string' ? info.warranty_terms.trim() : '';
+            const sigVer = Number(item.receipt_sig_version ?? 1);
+            const rawTerms = sigVer >= 3
+                ? item.receipt_warranty_terms
+                : (item.receipt_warranty_terms ?? info?.warranty_terms);
+            const terms = typeof rawTerms === 'string' ? rawTerms.trim() : '';
             if (!terms) return '';
-            const contacts = [info.contact_phone, info.contact_email].filter(Boolean).join(', ');
+            const contacts = info ? [info.contact_phone, info.contact_email].filter(Boolean).join(', ') : '';
             return `
                 <div class="pass-terms-box">
                     <div class="pass-terms-title">

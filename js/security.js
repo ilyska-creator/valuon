@@ -1,5 +1,6 @@
 const LOGIN_RL_STORAGE_KEY = 'valuon-rl-login';
 const SIGNUP_RL_STORAGE_KEY = 'valuon-rl-signup';
+const RESET_RL_STORAGE_KEY = 'valuon-rl-reset';
 const loginAttempts = new Map();
 const MAX_LOGIN_ATTEMPTS = 10;
 const LOGIN_TIMEOUT_MS = 15 * 60 * 1000;
@@ -89,6 +90,59 @@ export function checkSignupRateLimit(email) {
     writeRateLimitBucket(SIGNUP_RL_STORAGE_KEY, signupAttempts, key, recentAttempts, SIGNUP_TIMEOUT_MS);
 
     return { allowed: true };
+}
+
+const resetAttempts = new Map();
+const MAX_RESET_GLOBAL_PER_MINUTE = 5;
+const RESET_GLOBAL_WINDOW_MS = 60 * 1000;
+const RESET_EMAIL_COOLDOWN_MS = 60 * 1000;
+
+export function checkPasswordResetRateLimit(email, lang = 'en') {
+    const emailKey = `email:${String(email || '').toLowerCase().trim()}`;
+    const globalKey = 'global';
+    const now = Date.now();
+    const secUnit = lang === 'ru' ? 'с' : 's';
+
+    const recentGlobal = readRateLimitBucket(RESET_RL_STORAGE_KEY, resetAttempts, globalKey, RESET_GLOBAL_WINDOW_MS);
+    if (recentGlobal.length >= MAX_RESET_GLOBAL_PER_MINUTE) {
+        writeRateLimitBucket(RESET_RL_STORAGE_KEY, resetAttempts, globalKey, recentGlobal, RESET_GLOBAL_WINDOW_MS);
+        const oldest = Math.min(...recentGlobal);
+        const seconds = Math.max(1, Math.ceil((oldest + RESET_GLOBAL_WINDOW_MS - now) / 1000));
+        return {
+            allowed: false,
+            remainingAttempts: 0,
+            resetIn: `${seconds} ${secUnit}`,
+        };
+    }
+
+    const recentEmail = readRateLimitBucket(RESET_RL_STORAGE_KEY, resetAttempts, emailKey, RESET_EMAIL_COOLDOWN_MS);
+    if (recentEmail.length >= 1) {
+        writeRateLimitBucket(RESET_RL_STORAGE_KEY, resetAttempts, emailKey, recentEmail, RESET_EMAIL_COOLDOWN_MS);
+        const last = Math.max(...recentEmail);
+        const seconds = Math.max(1, Math.ceil((last + RESET_EMAIL_COOLDOWN_MS - now) / 1000));
+        return {
+            allowed: false,
+            remainingAttempts: 0,
+            resetIn: `${seconds} ${secUnit}`,
+        };
+    }
+
+    recentGlobal.push(now);
+    recentEmail.push(now);
+    writeRateLimitBucket(RESET_RL_STORAGE_KEY, resetAttempts, globalKey, recentGlobal, RESET_GLOBAL_WINDOW_MS);
+    writeRateLimitBucket(RESET_RL_STORAGE_KEY, resetAttempts, emailKey, recentEmail, RESET_EMAIL_COOLDOWN_MS);
+
+    return {
+        allowed: true,
+        remainingAttempts: MAX_RESET_GLOBAL_PER_MINUTE - recentGlobal.length,
+        resetIn: null,
+    };
+}
+
+export function clearPasswordResetEmailCooldown(email) {
+    if (!email) return;
+    const emailKey = `email:${String(email).toLowerCase().trim()}`;
+    writeRateLimitBucket(RESET_RL_STORAGE_KEY, resetAttempts, emailKey, [], RESET_EMAIL_COOLDOWN_MS);
 }
 
 

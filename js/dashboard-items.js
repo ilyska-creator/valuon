@@ -1461,6 +1461,8 @@ function extractActiveVerifiedItems(receipts) {
                         gross_total: unitGross,
                         shop_name: r.shop_name,
                         purchase_date: r.purchase_date,
+                        receipt_sig_version: r.sig_version ?? 1,
+                        receipt_warranty_terms: r.warranty_terms ?? null,
                     });
                 }
             } else {
@@ -1476,6 +1478,8 @@ function extractActiveVerifiedItems(receipts) {
                     gross_total: activeGross,
                     shop_name: r.shop_name,
                     purchase_date: r.purchase_date,
+                    receipt_sig_version: r.sig_version ?? 1,
+                    receipt_warranty_terms: r.warranty_terms ?? null,
                 });
             }
         });
@@ -2029,7 +2033,7 @@ async function loadVerifiedItems(userEmail, client, { silent = false, warm = fal
         res = buyerOrFilter
             ? await readPages(options => client
                 .from('business_receipts')
-                .select('id, shop_id, receipt_number, short_code, fiscal_hash, gross_total, currency, lifecycle_status, purchase_date, shop_name, receipt_items(id, item_name, item_kind, serial_number, qty, refunded_qty, gross_total, currency, warranty_months, warranty_days, warranty_end_date, category)', options)
+                .select('id, shop_id, receipt_number, sig_version, warranty_terms, short_code, fiscal_hash, gross_total, currency, lifecycle_status, purchase_date, shop_name, receipt_items(id, item_name, item_kind, serial_number, qty, refunded_qty, gross_total, currency, warranty_months, warranty_days, warranty_end_date, category)', options)
                 .or(buyerOrFilter)
                 .order('purchase_date', { ascending: false }).abortSignal(signal))
             : { data: [], error: null };
@@ -2037,7 +2041,7 @@ async function loadVerifiedItems(userEmail, client, { silent = false, warm = fal
         if (res.error && res.error.code === '42703' && userEmail) {
             res = await readPages(options => client
                 .from('business_receipts')
-                .select('id, shop_id, receipt_number, short_code, fiscal_hash, gross_total, currency, lifecycle_status, purchase_date, shop_name, receipt_items(id, item_name, item_kind, serial_number, qty, refunded_qty, gross_total, currency, warranty_months, warranty_days, warranty_end_date, category)', options)
+                .select('id, shop_id, receipt_number, sig_version, warranty_terms, short_code, fiscal_hash, gross_total, currency, lifecycle_status, purchase_date, shop_name, receipt_items(id, item_name, item_kind, serial_number, qty, refunded_qty, gross_total, currency, warranty_months, warranty_days, warranty_end_date, category)', options)
                 .eq('customer_email', userEmail)
                 .order('purchase_date', { ascending: false }).abortSignal(signal));
         }

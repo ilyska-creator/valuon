@@ -916,7 +916,11 @@ export function buildReceiptCard(receipt, shop, opts = {}) {
     content.appendChild(buildTopBlock(receipt, safeShop, opts, lang, dict));
     content.appendChild(buildItemsTable(items, moneyFn, dict));
     content.appendChild(buildTotalsBlock(receipt, items, moneyFn, dict));
-    const warrantyTermsBlock = buildWarrantyTermsBlock(safeShop.warranty_terms, dict);
+    const sigVer = Number(receipt?.sig_version ?? 1);
+    const resolvedWarrantyTerms = sigVer >= 3
+        ? (receipt?.warranty_terms ?? '')
+        : (receipt?.warranty_terms ?? safeShop.warranty_terms ?? '');
+    const warrantyTermsBlock = buildWarrantyTermsBlock(resolvedWarrantyTerms, dict);
     if (warrantyTermsBlock) content.appendChild(warrantyTermsBlock);
     content.appendChild(buildVerifyBlock(receipt, opts.qrDataUrl, dict));
     content.appendChild(buildFooter(dict));

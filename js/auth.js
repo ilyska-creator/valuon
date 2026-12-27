@@ -1,6 +1,6 @@
 import { supabase, setSessionOnly } from './supabase-client.js?v=202612280235';
 import { mountGoogleGsi } from './google-gsi.js?v=202612280235';
-import { checkLoginRateLimit, resetLoginRateLimit, setLoadingButton, resetLoadingButton, isValidEmail, logError, mountTurnstile, executeTurnstileOnDemand, clearTurnstileOnDemand, getResendCooldownLeft, setResendCooldown } from './security.js?v=202612280235';
+import { checkLoginRateLimit, resetLoginRateLimit, checkPasswordResetRateLimit, clearPasswordResetEmailCooldown, setLoadingButton, resetLoadingButton, isValidEmail, logError, mountTurnstile, executeTurnstileOnDemand, clearTurnstileOnDemand, getResendCooldownLeft, setResendCooldown } from './security.js?v=202612280235';
 import { populateDialCodeSelect, wirePhoneInputPair, getDefaultPhoneCountry } from './phone-utils.js?v=202612280235';
 import { createSegmentedIndicator, prefersReducedMotion } from './segmented-indicator.js?v=202612280235';
 import { attachModalA11y } from './modal-a11y.js?v=202612280235';
@@ -531,9 +531,37 @@ document.addEventListener('DOMContentLoaded', async () => {
     const forgotPhoneHint = document.getElementById('forgot-phone-hint');
     const stepEmail = document.getElementById('forgot-step-email');
     const stepSuccess = document.getElementById('forgot-step-success');
+    const forgotSuccessDescEl = document.getElementById('forgot-success-desc');
+    const forgotRegisterLink = document.getElementById('forgot-register-link');
     const backToLoginBtn = forgotModal?.querySelector('.forgot-back-login');
 
     let forgotWidgetId = null;
+    let lastForgotEmail = '';
+
+    function renderForgotSuccessDesc() {
+        if (!forgotSuccessDescEl || !lastForgotEmail) return;
+        forgotSuccessDescEl.textContent = tr(
+            'forgot_success_desc_email',
+            "If an account with {email} is registered in Valuon, we've sent a password reset link (valid for 1 hour). Didn't receive it? Check Spam or make sure you've already created an account.",
+            { email: lastForgotEmail }
+        );
+    }
+
+    function updateForgotRegisterLink(email) {
+        if (!forgotRegisterLink) return;
+        const params = new URLSearchParams();
+        if (email) params.set('email', email);
+        const safeRedirect = sanitizeInternalRedirect(new URLSearchParams(window.location.search).get('redirect'));
+        if (safeRedirect) params.set('redirect', safeRedirect);
+        const q = params.toString();
+        forgotRegisterLink.setAttribute('href', `/register${q ? `?${q}` : ''}`);
+    }
+
+    window.addEventListener('lang-changed', () => {
+        if (lastForgotEmail && stepSuccess && !stepSuccess.classList.contains('hidden')) {
+            renderForgotSuccessDesc();
+        }
+    });
 
     function openForgotModal() {
         if (!forgotModal) return;
@@ -676,9 +704,9 @@ document.addEventListener('DOMContentLoaded', async () => {
             }
 
             const rlLang = (window.getValuonLang ? window.getValuonLang() : 'en');
-            const rateLimitCheck = checkLoginRateLimit(`reset_${email}`, rlLang);
+            const rateLimitCheck = checkPasswordResetRateLimit(email, rlLang);
             if (!rateLimitCheck.allowed) {
-                showToast(tr('toast_rate_limit_generic', 'Too many attempts. Try again in {time}', { time: rateLimitCheck.resetIn }));
+                showToast(tr('toast_rate_limit_generic', 'Too many attempts. Try again in {time}', { time: rateLimitCheck.resetIn }), 'warning');
                 return;
             }
 
@@ -694,17 +722,45 @@ document.addEventListener('DOMContentLoaded', async () => {
                 if (safeResetRedirect) {
                     resetUrl.searchParams.set('redirect', safeResetRedirect);
                 }
-                const { error } = await supabase.auth.resetPasswordForEmail(email, {
-                    redirectTo: resetUrl.toString(),
-                    captchaToken
+
+                const { data, error } = await supabase.functions.invoke('request-password-reset', {
+                    body: {
+                        email,
+                        redirectTo: resetUrl.toString(),
+                        captchaToken,
+                    },
                 });
 
-                if (error) throw error;
+                let fnErrorCode = data?.error || null;
+                if (error) {
+                    try {
+                        const errBody = await error.context?.json?.();
+                        if (errBody?.error) fnErrorCode = errBody.error;
+                    } catch (_) { /* ignore non-JSON body */ }
+                }
+
+                if (fnErrorCode === 'rate_limited') {
+                    showToast(tr('toast_rate_limit_minute', 'Too many attempts. Please try again in a minute'), 'warning');
+                    return;
+                }
+                if (fnErrorCode === 'captcha_failed') {
+                    clearPasswordResetEmailCooldown(email);
+                    showToast(tr('toast_captcha_failed', 'Security check failed. Please try again.'), 'warning');
+                    return;
+                }
+                if (error || fnErrorCode) {
+                    throw error || new Error(fnErrorCode);
+                }
+
+                lastForgotEmail = email;
+                renderForgotSuccessDesc();
+                updateForgotRegisterLink(email);
 
                 stepEmail?.classList.add('hidden');
                 stepSuccess?.classList.remove('hidden');
 
             } catch (err) {
+                clearPasswordResetEmailCooldown(email);
                 logError('auth:forgotPassword', err);
                 showToast(tr('toast_forgot_send_failed', 'Failed to send. Check email and try again.'));
             } finally {

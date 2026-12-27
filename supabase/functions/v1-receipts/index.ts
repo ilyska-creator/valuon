@@ -11,7 +11,7 @@
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
-import { buildSignaturePayloadV2 } from "../_shared/receipt-signature.ts";
+import { buildSignaturePayloadV3, normalizeWarrantyTerms } from "../_shared/receipt-signature.ts";
 import { extractClientIp } from "../_shared/ip.ts";
 import { sendReceiptEmailWithQuota } from "../_shared/receipt-email.ts";
 import { round2 } from "../_shared/receipt-money.ts";
@@ -682,10 +682,12 @@ Deno.serve(async (req: Request) => {
     return json({ error: "db_error" }, 500);
   }
 
+  const snapshotWarrantyTerms = normalizeWarrantyTerms(auth.shop.warranty_terms);
+
   let fiscalSignature: string;
   try {
     const privateKey = await importPrivateKey(auth.shop.private_key);
-    const signData = buildSignaturePayloadV2({
+    const signData = buildSignaturePayloadV3({
       taxId: auth.shop.tax_id,
       receiptNumber,
       currency: shopCurrency,
@@ -708,6 +710,7 @@ Deno.serve(async (req: Request) => {
       netTotal,
       vatAmount,
       grossTotal,
+      warrantyTerms: snapshotWarrantyTerms,
     });
     fiscalSignature = await signPayload(signData, privateKey);
   } catch (err) {
@@ -739,13 +742,14 @@ Deno.serve(async (req: Request) => {
     p_pos_serial: posSerial,
     p_items: computedItems,
     p_receipt_number: receiptNumber,
-    p_sig_version: 2,
+    p_sig_version: 3,
     p_idempotency_key: idempotencyKey,
     p_customer_phone: resolvedPhone,
     p_customer_user_id: customerUserId,
     p_short_code: shortCode,
     p_claim_token: claimToken,
     p_external_order_id: externalOrderId || null,
+    p_warranty_terms: snapshotWarrantyTerms,
   };
 
   let { data: result, error: rpcError } = await serviceClient.rpc("issue_business_receipt", issueParams);
@@ -786,7 +790,7 @@ Deno.serve(async (req: Request) => {
         shopCountry: auth.shop.country,
         shopLogoPath: auth.shop.logo_path,
         dailyEmailLimit: auth.shop.daily_email_limit,
-        warrantyTerms: auth.shop.warranty_terms,
+        warrantyTerms: snapshotWarrantyTerms,
         replyTo: auth.shop.contact_email,
         lang: typeof body.lang === "string" ? body.lang : null,
         toEmail: resolvedEmail,

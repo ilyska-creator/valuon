@@ -4,6 +4,7 @@
 // v1: legacy format (used only to verify receipts with sig_version = 1).
 // v2: hardened format including receipt_number, currency, pos_serial,
 //     payment_method, item_kind, and discount_rate.
+// v3: extends v2 with immutable receipt-time warranty_terms snapshot.
 
 export const canonicalAmount = (value: unknown): string => {
   const num = typeof value === "number" ? value : parseFloat(String(value));
@@ -49,6 +50,20 @@ export const canonicalPaymentMethod = (value: unknown): string =>
 
 export const canonicalPosSerial = (value: unknown): string =>
   value ? canonicalText(String(value).trim()) : "";
+
+export const normalizeWarrantyTerms = (value: unknown): string | null => {
+  if (typeof value !== "string") return null;
+  const normalized = value.replace(/\r\n?/g, "\n").trim();
+  if (!normalized) return null;
+  // Slice by Unicode code points (matches Postgres char_length/left and never splits UTF-16 surrogate pairs)
+  const chars = Array.from(normalized);
+  return chars.length > 350 ? chars.slice(0, 350).join("") : normalized;
+};
+
+export const canonicalWarrantyTerms = (value: unknown): string => {
+  const normalized = normalizeWarrantyTerms(value);
+  return normalized ? canonicalText(normalized) : "";
+};
 
 export interface CanonicalItemV1 {
   itemName: unknown;
@@ -145,5 +160,35 @@ export function buildSignaturePayloadV2(params: {
     canonicalAmount(params.vatAmount),
     canonicalAmount(params.grossTotal),
     canonicalDate(params.purchaseDate),
+  ].join("|");
+}
+
+export function buildSignaturePayloadV3(params: {
+  taxId: unknown;
+  receiptNumber: unknown;
+  currency: unknown;
+  posSerial: unknown;
+  paymentMethod: unknown;
+  purchaseDate: unknown;
+  items: CanonicalItemV2[];
+  netTotal: unknown;
+  vatAmount: unknown;
+  grossTotal: unknown;
+  warrantyTerms?: unknown;
+}): string {
+  const itemsPart = (params.items || []).map(canonicalItemLineV2).join(";");
+  return [
+    "v3",
+    canonicalText(params.taxId),
+    String(params.receiptNumber ?? ""),
+    canonicalCurrency(params.currency),
+    canonicalPosSerial(params.posSerial),
+    canonicalPaymentMethod(params.paymentMethod),
+    itemsPart,
+    canonicalAmount(params.netTotal),
+    canonicalAmount(params.vatAmount),
+    canonicalAmount(params.grossTotal),
+    canonicalDate(params.purchaseDate),
+    canonicalWarrantyTerms(params.warrantyTerms),
   ].join("|");
 }

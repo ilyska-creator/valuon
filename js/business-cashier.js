@@ -1170,6 +1170,8 @@ export function createPanel({
                         id: issued.id,
                         delivery_channel: issued.delivery_channel,
                         receipt_number: issued.receipt_number,
+                        sig_version: issued.sig_version ?? 3,
+                        warranty_terms: issued.warranty_terms ?? null,
                         short_code: issued.short_code || null,
                         customer_email: resolvedEmail,
                         customer_phone: resolvedPhone,

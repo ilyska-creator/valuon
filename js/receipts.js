@@ -1297,6 +1297,7 @@ function renderAttachmentsViewerState() {
     }
 
     if (thumbs) {
+        thumbs.classList.toggle('is-single', attViewerItems.length <= 1);
         const focusedThumb = thumbs.contains(document.activeElement)
             ? document.activeElement.closest('[data-att-idx]')
             : null;
@@ -3380,10 +3381,13 @@ function restoreListeners(client, userId) {
         const toneIdx = getStoreAvatarTone(shopName);
 
         const buildBrTermsHtml = (info) => {
-            if (!info) return '';
-            const terms = typeof info.warranty_terms === 'string' ? info.warranty_terms.trim() : '';
+            const sigVer = Number(r.sig_version ?? 1);
+            const rawTerms = sigVer >= 3
+                ? r.warranty_terms
+                : (r.warranty_terms ?? info?.warranty_terms);
+            const terms = typeof rawTerms === 'string' ? rawTerms.trim() : '';
             if (!terms) return '';
-            const contacts = [info.contact_phone, info.contact_email].filter(Boolean).join(', ');
+            const contacts = info ? [info.contact_phone, info.contact_email].filter(Boolean).join(', ') : '';
             return `
                 <div class="pass-terms-box">
                     <div class="pass-terms-title">
@@ -3932,7 +3936,9 @@ function restoreListeners(client, userId) {
                 logo_path: receipt.logo_path || shopMeta.logo_path || null,
                 contact_email: shopMeta.contact_email || '',
                 contact_phone: shopMeta.contact_phone || '',
-                warranty_terms: shopMeta.warranty_terms || ''
+                warranty_terms: Number(receipt.sig_version ?? 1) >= 3
+                    ? (receipt.warranty_terms || '')
+                    : (receipt.warranty_terms ?? shopMeta.warranty_terms ?? '')
             };
             await downloadReceiptPDF(receipt, mockShop);
         } catch (e) {
@@ -4204,7 +4210,7 @@ function setupDeleteModal(client, userId) {
                             || 'Receipt removed, but some files could not be deleted from storage. Click Delete again to retry cleanup.',
                         'warning'
                     );
-                    await loadAllReceipts(currentUserEmail, userId, client);
+                    await loadAllReceipts(currentUserEmail, userId, client, { silent: true });
                     await populateItemSelect(userId, client);
                     window.dispatchEvent(new CustomEvent('valuon:items-receipt-link-changed'));
                     return;
@@ -4219,7 +4225,7 @@ function setupDeleteModal(client, userId) {
                                     || 'Receipt removed, but some files could not be deleted from storage. Click Delete again to retry cleanup.',
                                 'warning'
                             );
-                            await loadAllReceipts(currentUserEmail, userId, client);
+                            await loadAllReceipts(currentUserEmail, userId, client, { silent: true });
                             await populateItemSelect(userId, client);
                             window.dispatchEvent(new CustomEvent('valuon:items-receipt-link-changed'));
                             return;
@@ -4241,7 +4247,7 @@ function setupDeleteModal(client, userId) {
                 await new Promise((resolve) => collapseAndRemove(deletedCard, resolve));
             }
 
-            await loadAllReceipts(currentUserEmail, userId, client);
+            await loadAllReceipts(currentUserEmail, userId, client, { silent: true });
             await populateItemSelect(userId, client);
             window.dispatchEvent(new CustomEvent('valuon:items-receipt-link-changed'));
 
@@ -4416,6 +4422,7 @@ function createUploadModal(client, userId) {
         }
         renderLinkItemSelectOptions(selectedLinkedItemIds);
         updateHintText(selectedLinkedItemIds.length);
+        if (storeInput) storeInput.required = !editingReceiptId || selectedLinkedItemIds.length === 0;
         syncOcrBarVisibility();
     }
 
@@ -5723,7 +5730,7 @@ function createUploadModal(client, userId) {
             showToast(window.t('receipt_msg_uploaded'), 'success');
             close(true);
             activateReceiptsTab('personal');
-            await loadAllReceipts(currentUserEmail, userId, client);
+            await loadAllReceipts(currentUserEmail, userId, client, { silent: true });
             await populateItemSelect(userId, client);
             if (linkedIdsSnapshot.length > 0) {
                 window.dispatchEvent(new CustomEvent('valuon:items-receipt-link-changed'));

@@ -10,7 +10,7 @@
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
-import { buildSignaturePayloadV2 } from "../_shared/receipt-signature.ts";
+import { buildSignaturePayloadV3, normalizeWarrantyTerms } from "../_shared/receipt-signature.ts";
 import { extractClientIp } from "../_shared/ip.ts";
 import { sendReceiptEmailWithQuota } from "../_shared/receipt-email.ts";
 import { round2 } from "../_shared/receipt-money.ts";
@@ -438,8 +438,9 @@ async function issueReceiptForOrder(admin: any, shop: Record<string, unknown>, o
     return { ok: false, error: "allocate_number_failed" };
   }
 
+  const snapshotWarrantyTerms = normalizeWarrantyTerms(shop.warranty_terms);
   const privateKey = await importPrivateKey(String(shop.private_key));
-  const signData = buildSignaturePayloadV2({
+  const signData = buildSignaturePayloadV3({
     taxId: shop.tax_id,
     receiptNumber,
     currency: order.currency,
@@ -461,6 +462,7 @@ async function issueReceiptForOrder(admin: any, shop: Record<string, unknown>, o
     netTotal,
     vatAmount,
     grossTotal,
+    warrantyTerms: snapshotWarrantyTerms,
   });
   const fiscalSignature = await signPayload(signData, privateKey);
 
@@ -487,13 +489,14 @@ async function issueReceiptForOrder(admin: any, shop: Record<string, unknown>, o
     p_pos_serial: null,
     p_items: computedItems,
     p_receipt_number: receiptNumber,
-    p_sig_version: 2,
+    p_sig_version: 3,
     p_idempotency_key: order.idempotency_key,
     p_customer_phone: resolvedPhone,
     p_customer_user_id: customerUserId,
     p_short_code: shortCode,
     p_claim_token: claimToken,
     p_external_order_id: order.external_order_id,
+    p_warranty_terms: snapshotWarrantyTerms,
   };
 
   let { data: result, error: rpcError } = await admin.rpc("issue_business_receipt", issueParams);
@@ -527,7 +530,7 @@ async function issueReceiptForOrder(admin: any, shop: Record<string, unknown>, o
       shopCountry: shop.country ? String(shop.country) : null,
       shopLogoPath: shop.logo_path ? String(shop.logo_path) : null,
       dailyEmailLimit: typeof shop.daily_email_limit === "number" ? shop.daily_email_limit : null,
-      warrantyTerms: shop.warranty_terms ? String(shop.warranty_terms) : null,
+      warrantyTerms: snapshotWarrantyTerms,
       replyTo: shop.contact_email ? String(shop.contact_email) : null,
       toEmail: resolvedEmail,
       receiptNumber: finalReceiptNumber,

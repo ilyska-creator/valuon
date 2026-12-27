@@ -252,10 +252,13 @@
                     </svg>
                 </div>
                 <h3 data-i18n="forgot_success_title">Check your email</h3>
-                <p class="forgot-desc" data-i18n="forgot_success_desc">Check your inbox and click the link to reset your
-                    password. The link is valid for 1 hour.</p>
+                <p class="forgot-desc" id="forgot-success-desc" data-i18n="forgot_success_desc">If an account with this email is registered in Valuon, we've sent a password reset link (valid for 1 hour). Didn't receive it? Check Spam or make sure you've already created an account.</p>
                 <button type="button" class="btn btn-outline auth-btn forgot-back-login" data-i18n="btn_back_to_login">Back to
                     Sign in</button>
+                <div class="forgot-register-prompt">
+                    <span data-i18n="footer_text">Don't have an account?</span>
+                    <a href="/register" id="forgot-register-link" data-i18n="footer_link">Sign Up</a>
+                </div>
             </div>
         </div>
     </div>

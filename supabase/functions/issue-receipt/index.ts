@@ -5,7 +5,7 @@
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 import { buildCorsHeaders } from "../_shared/cors.ts";
-import { buildSignaturePayloadV2 } from "../_shared/receipt-signature.ts";
+import { buildSignaturePayloadV3, normalizeWarrantyTerms } from "../_shared/receipt-signature.ts";
 import { sendReceiptEmailWithQuota } from "../_shared/receipt-email.ts";
 import { digest, passAction, uuid } from "../_shared/buyer-pass.ts";
 import { round2 } from "../_shared/receipt-money.ts";
@@ -170,7 +170,7 @@ async function findExistingIdempotentReceipt(
   const { data, error } = await serviceClient
     .from("business_receipts")
     .select(
-      "id, delivery_channel, receipt_number, sig_version, status, customer_email, customer_phone, customer_user_id, fiscal_hash, net_total, vat_amount, gross_total, pos_serial, short_code, claim_token, claim_expires_at",
+      "id, delivery_channel, receipt_number, sig_version, warranty_terms, status, customer_email, customer_phone, customer_user_id, fiscal_hash, net_total, vat_amount, gross_total, pos_serial, short_code, claim_token, claim_expires_at",
     )
     .eq("shop_id", shopId)
     .eq("idempotency_key", idempotencyKey)
@@ -355,6 +355,7 @@ Deno.serve(async (req: Request) => {
         id: existing.id,
         receipt_number: existing.receipt_number,
         sig_version: Number(existing.sig_version ?? 2),
+        warranty_terms: existing.warranty_terms ?? null,
         status: existing.status,
         customer_email: existing.customer_email ?? null,
         customer_phone: existing.customer_phone ?? null,
@@ -456,9 +457,10 @@ Deno.serve(async (req: Request) => {
   const vatAmount = round2(computedItems.reduce((s, it) => s + it.vat_amount, 0));
   const grossTotal = round2(netTotal + vatAmount);
   const shopCurrency = String(shop.currency || "EUR").trim().toUpperCase();
+  const snapshotWarrantyTerms = normalizeWarrantyTerms(shop.warranty_terms);
 
   const passDigest = pass ? await digest(JSON.stringify([shopId, body.draft, purchaseDate, paymentMethod,
-    validatedPosTerminalId, posSerial, shopCurrency, computedItems, grossTotal])) : null;
+    validatedPosTerminalId, posSerial, shopCurrency, computedItems, grossTotal, snapshotWarrantyTerms])) : null;
   if (resolving) {
     return passAction(serviceClient,callerUserId,"resolve",{
       ...body, amount:grossTotal,currency:shopCurrency,digest:passDigest
@@ -565,7 +567,7 @@ Deno.serve(async (req: Request) => {
   let fiscalSignature: string;
   try {
     const privateKey = await importPrivateKey(keyRow.private_key);
-    const signData = buildSignaturePayloadV2({
+    const signData = buildSignaturePayloadV3({
       taxId: shop.tax_id,
       receiptNumber,
       currency: shopCurrency,
@@ -588,6 +590,7 @@ Deno.serve(async (req: Request) => {
       netTotal,
       vatAmount,
       grossTotal,
+      warrantyTerms: snapshotWarrantyTerms,
     });
     fiscalSignature = await signPayload(signData, privateKey);
   } catch (err) {
@@ -618,13 +621,14 @@ Deno.serve(async (req: Request) => {
     p_pos_serial: posSerial,
     p_items: computedItems,
     p_receipt_number: receiptNumber,
-    p_sig_version: 2,
+    p_sig_version: 3,
     p_idempotency_key: idempotencyKey,
     p_customer_phone: resolvedPhone,
     p_customer_user_id: customerUserId,
     p_short_code: shortCode,
     p_claim_token: claimToken,
     p_external_order_id: null,
+    p_warranty_terms: snapshotWarrantyTerms,
   };
 
   const writeReceipt = () => pass
@@ -662,6 +666,7 @@ Deno.serve(async (req: Request) => {
         id: existing.id,
         receipt_number: existing.receipt_number,
         sig_version: Number(existing.sig_version ?? 2),
+        warranty_terms: existing.warranty_terms ?? null,
         status: existing.status,
         customer_email: existing.customer_email ?? resolvedEmail,
         customer_phone: existing.customer_phone ?? resolvedPhone,
@@ -697,7 +702,7 @@ Deno.serve(async (req: Request) => {
         shopCountry: shop.country,
         shopLogoPath: shop.logo_path,
         dailyEmailLimit: shop.daily_email_limit,
-        warrantyTerms: shop.warranty_terms,
+        warrantyTerms: snapshotWarrantyTerms,
         replyTo: shop.contact_email,
         lang: typeof body.lang === "string" ? body.lang : null,
         toEmail: resolvedEmail,
@@ -714,7 +719,8 @@ Deno.serve(async (req: Request) => {
   return json({
     id: result.id,
     receipt_number: result.receipt_number,
-    sig_version: 2,
+    sig_version: 3,
+    warranty_terms: snapshotWarrantyTerms,
     status,
     customer_email: resolvedEmail,
     customer_phone: resolvedPhone,

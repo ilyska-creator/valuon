@@ -11,6 +11,8 @@ import { extractClientIp } from "../_shared/ip.ts";
 import {
   buildSignaturePayloadV1,
   buildSignaturePayloadV2,
+  buildSignaturePayloadV3,
+  normalizeWarrantyTerms,
   type CanonicalItemV1,
   type CanonicalItemV2,
 } from "../_shared/receipt-signature.ts";
@@ -79,6 +81,16 @@ function timingSafeEqual(a: string, b: string): boolean {
     diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
   }
   return diff === 0;
+}
+
+function maskSerialNumber(raw: string): string {
+  const chars = Array.from(raw.trim());
+  const len = chars.length;
+  if (len === 0) return "";
+  if (len <= 4) return "•".repeat(len);
+  const visibleCount = len <= 6 ? 2 : 4;
+  const hiddenCount = Math.min(len - visibleCount, 12);
+  return `${"•".repeat(hiddenCount)}${chars.slice(-visibleCount).join("")}`;
 }
 
 function json(body: unknown, status: number, corsHeaders: Record<string, string>): Response {
@@ -205,7 +217,7 @@ Deno.serve(async (req: Request) => {
     const sigVersion = Number(receipt.sig_version ?? 1);
 
     let signData: string;
-    if (sigVersion === 2) {
+    if (sigVersion === 3 || sigVersion === 2) {
       const itemsV2: CanonicalItemV2[] = receipt.items.map((it: Record<string, unknown>) => ({
         itemName: it.item_name,
         itemKind: it.item_kind,
@@ -220,18 +232,32 @@ Deno.serve(async (req: Request) => {
         vatAmount: it.vat_amount,
       }));
 
-      signData = buildSignaturePayloadV2({
-        taxId: receipt.tax_id ?? shop.tax_id,
-        receiptNumber: receipt.receipt_number,
-        currency: receipt.currency,
-        posSerial: receipt.pos_serial ?? null,
-        paymentMethod: receipt.payment_method,
-        purchaseDate: receipt.purchase_date,
-        items: itemsV2,
-        netTotal: receipt.net_total,
-        vatAmount: receipt.vat_amount,
-        grossTotal: receipt.gross_total,
-      });
+      signData = sigVersion === 3
+        ? buildSignaturePayloadV3({
+            taxId: receipt.tax_id ?? shop.tax_id,
+            receiptNumber: receipt.receipt_number,
+            currency: receipt.currency,
+            posSerial: receipt.pos_serial ?? null,
+            paymentMethod: receipt.payment_method,
+            purchaseDate: receipt.purchase_date,
+            items: itemsV2,
+            netTotal: receipt.net_total,
+            vatAmount: receipt.vat_amount,
+            grossTotal: receipt.gross_total,
+            warrantyTerms: receipt.warranty_terms ?? null,
+          })
+        : buildSignaturePayloadV2({
+            taxId: receipt.tax_id ?? shop.tax_id,
+            receiptNumber: receipt.receipt_number,
+            currency: receipt.currency,
+            posSerial: receipt.pos_serial ?? null,
+            paymentMethod: receipt.payment_method,
+            purchaseDate: receipt.purchase_date,
+            items: itemsV2,
+            netTotal: receipt.net_total,
+            vatAmount: receipt.vat_amount,
+            grossTotal: receipt.gross_total,
+          });
     } else if (sigVersion === 1) {
       const itemsV1: CanonicalItemV1[] = receipt.items.map((it: Record<string, unknown>) => ({
         itemName: it.item_name,
@@ -262,18 +288,6 @@ Deno.serve(async (req: Request) => {
     if (!isValid) {
       return json({ valid: false, error: "signature_invalid" }, 200, corsHeaders);
     }
-
-    const responseItems = receipt.items.map((it: Record<string, unknown>) => ({
-      item_name: it.item_name,
-      item_kind: it.item_kind === "service" ? "service" : "product",
-      serial_number: typeof it.serial_number === "string" && it.serial_number.trim() ? it.serial_number.trim() : null,
-      qty: it.qty,
-      unit_price: it.unit_price,
-      warranty_months: it.warranty_months,
-      warranty_days: Number(it.warranty_days ?? 0) || 0,
-      gross_total: it.gross_total,
-      refunded_qty: Number(it.refunded_qty ?? 0) || 0,
-    }));
 
     const responseRefundEvents = Array.isArray(receipt.refund_events)
       ? receipt.refund_events
@@ -354,23 +368,47 @@ Deno.serve(async (req: Request) => {
     }
 
     let isShopOwner = false;
-    let shopWarrantyTerms: string | null = null;
-    if (receipt.id) {
+    if (receipt.id && callerUserId) {
       try {
         const { data: recShop } = await supabase
           .from("business_receipts")
-          .select("shop_id, shops!inner(owner_id, warranty_terms)")
+          .select("shop_id, shops!inner(owner_id)")
           .eq("id", receipt.id)
           .maybeSingle();
-        const shopRow = (recShop as { shops?: { owner_id?: string; warranty_terms?: string | null } } | null)?.shops;
-        if (callerUserId && shopRow?.owner_id && String(shopRow.owner_id) === callerUserId) {
+        const shopRow = (recShop as { shops?: { owner_id?: string } } | null)?.shops;
+        if (shopRow?.owner_id && String(shopRow.owner_id) === callerUserId) {
           isShopOwner = true;
-        }
-        if (typeof shopRow?.warranty_terms === "string" && shopRow.warranty_terms.trim()) {
-          shopWarrantyTerms = shopRow.warranty_terms.trim().slice(0, 350);
         }
       } catch (_) { /* ignore */ }
     }
+
+    // Only authenticated receipt owner or issuing shop owner can view full IMEI / serial numbers.
+    // Public /verify responses return a masked serial (e.g. •••••••••••4217) to prevent IMEI harvesting.
+    const canViewFullSerial = isOwner || isShopOwner;
+    const responseItems = receipt.items.map((it: Record<string, unknown>) => {
+      const rawSerial = typeof it.serial_number === "string" && it.serial_number.trim()
+        ? it.serial_number.trim()
+        : null;
+      const serialMasked = Boolean(rawSerial && !canViewFullSerial);
+      return {
+        item_name: it.item_name,
+        item_kind: it.item_kind === "service" ? "service" : "product",
+        serial_number: rawSerial ? (canViewFullSerial ? rawSerial : maskSerialNumber(rawSerial)) : null,
+        serial_masked: serialMasked,
+        qty: it.qty,
+        unit_price: it.unit_price,
+        warranty_months: it.warranty_months,
+        warranty_days: Number(it.warranty_days ?? 0) || 0,
+        gross_total: it.gross_total,
+        refunded_qty: Number(it.refunded_qty ?? 0) || 0,
+      };
+    });
+
+    // For sig_version >= 3, warranty_terms is cryptographically bound to the receipt snapshot.
+    // Never fall back to live shop.warranty_terms for v3 receipts (even if NULL).
+    const resolvedWarrantyTerms = sigVersion >= 3
+      ? normalizeWarrantyTerms(receipt.warranty_terms)
+      : (normalizeWarrantyTerms(receipt.warranty_terms) ?? normalizeWarrantyTerms(shop.warranty_terms));
 
     const rawSig = String(receipt.fiscal_hash || "").trim();
     const sigFingerprint = rawSig.length > 24
@@ -406,6 +444,7 @@ Deno.serve(async (req: Request) => {
         vatAmount: receipt.vat_amount,
         grossTotal: receipt.gross_total,
         currency: receipt.currency,
+        warrantyTerms: resolvedWarrantyTerms,
         items: responseItems,
       },
       shop: {
@@ -414,7 +453,7 @@ Deno.serve(async (req: Request) => {
         taxId: shopTaxId,
         address: shopAddress,
         country: shopCountry,
-        warrantyTerms: shopWarrantyTerms,
+        warrantyTerms: resolvedWarrantyTerms,
       },
     }, 200, corsHeaders);
   } catch (err) {

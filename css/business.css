@@ -11928,7 +11928,25 @@ mark.search-hit {
 }
 
 .biz-inspector-item.is-refunded {
-    opacity: 0.58;
+    background: rgba(239, 68, 68, 0.04);
+}
+
+.biz-inspector-item.is-refunded .biz-inspector-item-title,
+.biz-inspector-item.is-refunded .biz-inspector-item-price {
+    text-decoration: line-through;
+    color: var(--text-muted);
+}
+
+.biz-inspector-item.is-partial-refund {
+    background: rgba(245, 158, 11, 0.05);
+}
+
+[data-theme="dark"] .biz-inspector-item.is-refunded {
+    background: rgba(239, 68, 68, 0.08);
+}
+
+[data-theme="dark"] .biz-inspector-item.is-partial-refund {
+    background: rgba(245, 158, 11, 0.08);
 }
 
 .biz-inspector-item-name {
@@ -11939,6 +11957,12 @@ mark.search-hit {
     align-items: center;
     gap: 6px;
     flex-wrap: wrap;
+}
+
+.biz-inspector-item-title {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    word-break: break-word;
 }
 
 .biz-inspector-item-sub {
