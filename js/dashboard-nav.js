@@ -64,14 +64,45 @@ document.addEventListener('DOMContentLoaded', () => {
         return Boolean(el && el.classList.contains('dashboard-view'));
     }
 
+    let leaveTimer = null;
+    let leavingView = null;
+
+    function clearLeavingView() {
+        if (leaveTimer) {
+            clearTimeout(leaveTimer);
+            leaveTimer = null;
+        }
+        if (leavingView) {
+            leavingView.classList.remove('is-leaving');
+            leavingView.style.top = '';
+            leavingView.style.left = '';
+            leavingView.style.width = '';
+            leavingView = null;
+        }
+    }
+
     function activateView(targetId, { instant = false } = {}) {
         if (!isDashboardView(targetId)) return;
+
+        const nextView = document.getElementById(targetId);
+        const prevView = document.querySelector('.dashboard-view.active');
+        const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+        const shouldCrossfade = !instant && !reduced && prevView && nextView && prevView !== nextView;
+
+        clearLeavingView();
+
+        let prevTop = 0, prevLeft = 0, prevWidth = 0;
+        if (shouldCrossfade) {
+            prevTop = prevView.offsetTop;
+            prevLeft = prevView.offsetLeft;
+            prevWidth = prevView.offsetWidth;
+        }
 
         sidebarLinks.forEach(l => l.classList.remove('active'));
         bottomLinks.forEach(l => l.classList.remove('active'));
 
         views.forEach(view => {
-            view.classList.remove('active');
+            view.classList.remove('active', 'is-instant', 'is-leaving');
             view.setAttribute('aria-hidden', 'true');
         });
 
@@ -84,15 +115,20 @@ document.addEventListener('DOMContentLoaded', () => {
 
         syncIndicators(instant);
 
-        const view = document.getElementById(targetId);
-        if (view) {
-            view.classList.add('active');
-            view.removeAttribute('aria-hidden');
-            if (targetId === 'view-settings' || targetId === 'view-receipts' || targetId === 'view-more') {
-                requestAnimationFrame(() => {
-                    view.querySelectorAll('[data-animate]').forEach(el => el.classList.add('is-visible'));
-                });
-            }
+        if (shouldCrossfade && prevWidth > 0) {
+            prevView.style.top = `${prevTop}px`;
+            prevView.style.left = `${prevLeft}px`;
+            prevView.style.width = `${prevWidth}px`;
+            prevView.classList.add('is-leaving');
+            leavingView = prevView;
+            leaveTimer = setTimeout(clearLeavingView, 220);
+        }
+
+        if (nextView) {
+            nextView.querySelectorAll('[data-animate]').forEach(el => el.classList.add('is-visible'));
+            if (instant) nextView.classList.add('is-instant');
+            nextView.classList.add('active');
+            nextView.removeAttribute('aria-hidden');
             window.dispatchEvent(new CustomEvent('dashboard-view-changed', { detail: { viewId: targetId } }));
         }
     }

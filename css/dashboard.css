@@ -2780,16 +2780,27 @@ html:not([data-theme="dark"]) .mobile-top-bar.scrolled {
 
 .dashboard-view {
     display: none;
-    opacity: 0;
-    transform: translateY(6px);
     scroll-margin-top: 120px;
 }
 
 .dashboard-view.active {
     display: block !important;
-    opacity: 1;
-    transform: translateY(0);
-    animation: dashboardViewIn 0.18s cubic-bezier(0.22, 1, 0.36, 1) both;
+    position: relative;
+    z-index: 1;
+    animation: dashboardViewIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.dashboard-view.is-leaving {
+    display: block !important;
+    position: absolute;
+    z-index: 0;
+    pointer-events: none;
+    user-select: none;
+    animation: dashboardViewOut 0.2s ease-out both;
+}
+
+.dashboard-view.active.is-instant {
+    animation: none !important;
 }
 
 .hidden {
@@ -2799,12 +2810,24 @@ html:not([data-theme="dark"]) .mobile-top-bar.scrolled {
 @keyframes dashboardViewIn {
     from {
         opacity: 0;
-        transform: translateY(6px);
+        filter: brightness(1.12);
     }
 
     to {
         opacity: 1;
-        transform: translateY(0);
+        filter: brightness(1);
+    }
+}
+
+@keyframes dashboardViewOut {
+    from {
+        opacity: 1;
+        filter: brightness(1);
+    }
+
+    to {
+        opacity: 0;
+        filter: brightness(0.92);
     }
 }
 
