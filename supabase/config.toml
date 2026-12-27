@@ -39,5 +39,8 @@ verify_jwt = false
 [functions.v1-receipts]
 verify_jwt = false
 
+[functions.submit-shop-lead]
+verify_jwt = false
+
 [functions.verify-receipt]
 verify_jwt = false

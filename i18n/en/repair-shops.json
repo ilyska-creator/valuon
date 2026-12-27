@@ -190,5 +190,9 @@
   "rs_form_err_type": "Unsupported file format. Please upload JPG, PNG, WebP, PDF, CSV, or Excel.",
   "rs_form_err_rate": "Too many requests — please try again in an hour.",
   "rs_form_err_generic": "Could not send request. Please try again or email support@valuon.online.",
-  "rs_footer_wp_plugin": "WooCommerce Plugin"
+  "rs_footer_wp_plugin": "WooCommerce Plugin",
+  "rs_form_stage_upload": "Uploading price list…",
+  "rs_form_stage_saving": "Saving request & notifying team…",
+  "rs_form_stage_done": "Sent!",
+  "rs_calc_footnote": "Estimate based on published RepairDesk / RepairShopr entry plans (~£79/mo) and ~100 receipts per thermal roll."
 }

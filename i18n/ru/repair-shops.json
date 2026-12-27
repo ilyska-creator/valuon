@@ -190,5 +190,9 @@
   "rs_form_err_type": "Неподдерживаемый формат. Загрузите JPG, PNG, WebP, PDF, CSV или Excel.",
   "rs_form_err_rate": "Слишком много заявок — попробуйте через час.",
   "rs_form_err_generic": "Не удалось отправить заявку. Попробуйте снова или напишите на support@valuon.online.",
-  "rs_footer_wp_plugin": "Плагин WooCommerce"
+  "rs_footer_wp_plugin": "Плагин WooCommerce",
+  "rs_form_stage_upload": "Загружаем прайс-лист…",
+  "rs_form_stage_saving": "Сохраняем заявку и отправляем команде…",
+  "rs_form_stage_done": "Отправлено!",
+  "rs_calc_footnote": "Расчёт основан на открытых базовых тарифах RepairDesk / RepairShopr (~€79/мес) и ~100 чеках на рулон термоленты."
 }

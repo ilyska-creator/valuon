@@ -211,9 +211,12 @@ document.addEventListener('DOMContentLoaded', () => {
         document.fonts.ready.then(() => syncIndicators(true)).catch(() => {});
     }
     if (typeof ResizeObserver === 'function') {
-        const navResizeObserver = new ResizeObserver(() => syncIndicators(true));
+        const navResizeObserver = new ResizeObserver(() => requestAnimationFrame(() => syncIndicators(true)));
         if (bottomNav) navResizeObserver.observe(bottomNav);
-        if (sidebarNav) navResizeObserver.observe(sidebarNav);
+        if (sidebarNav) {
+            navResizeObserver.observe(sidebarNav);
+            sidebarNav.querySelectorAll('.nav-item').forEach((item) => navResizeObserver.observe(item));
+        }
     }
     window.addEventListener('resize', () => syncIndicators(true));
     window.addEventListener('orientationchange', () => setTimeout(() => syncIndicators(true), 80));
@@ -325,18 +328,4 @@ document.addEventListener('DOMContentLoaded', () => {
         syncMoreLangControl();
         requestAnimationFrame(() => syncIndicators(true));
     });
-    window.addEventListener('load', () => syncIndicators(true));
-    if (document.fonts && document.fonts.ready) {
-        document.fonts.ready.then(() => requestAnimationFrame(() => syncIndicators(true))).catch(() => { /* ignore */ });
-    }
-    if (typeof ResizeObserver !== 'undefined') {
-        const navRo = new ResizeObserver(() => {
-            requestAnimationFrame(() => syncIndicators(true));
-        });
-        if (sidebarNav) {
-            navRo.observe(sidebarNav);
-            sidebarNav.querySelectorAll('.nav-item').forEach((item) => navRo.observe(item));
-        }
-        if (bottomNav) navRo.observe(bottomNav);
-    }
 });

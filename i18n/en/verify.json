@@ -208,5 +208,6 @@
   "claim_wrong_email_btn": "Wrong email? Change",
   "claim_correction_expired": "Email change window has expired.",
   "timeline_pass_verified": "Buyer verified (Valuon Pass)",
-  "timeline_pass_verified_legacy": "Valuon Pass used for this receipt (operation not specified)"
+  "timeline_pass_verified_legacy": "Valuon Pass used for this receipt (operation not specified)",
+  "back_home": "Home"
 }

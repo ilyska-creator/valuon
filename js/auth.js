@@ -20,18 +20,22 @@ function tr(key, fallback, params) {
 }
 
 document.addEventListener('DOMContentLoaded', async () => {
-    const getSafeRedirect = () => {
-        const raw = (new URLSearchParams(window.location.search).get('redirect') || '').trim();
-        if (!raw || raw.includes('\\') || raw.startsWith('//')) return '/dashboard';
+    const sanitizeInternalRedirect = (raw) => {
+        const value = String(raw || '').trim();
+        if (!value || value.includes('\\') || value.startsWith('//')) return '';
         try {
-            const parsed = new URL(raw, window.location.origin);
-            if (parsed.origin !== window.location.origin) return '/dashboard';
-            if (/^\/(login|register)(\.html)?$/i.test(parsed.pathname)) return '/dashboard';
+            const parsed = new URL(value, window.location.origin);
+            if (parsed.origin !== window.location.origin) return '';
+            if (/^\/(login|register|reset-password)(\.html)?$/i.test(parsed.pathname)) return '';
             return `${parsed.pathname}${parsed.search}${parsed.hash}`;
         } catch (_) {
-            return '/dashboard';
+            return '';
         }
     };
+
+    const getSafeRedirect = () => (
+        sanitizeInternalRedirect(new URLSearchParams(window.location.search).get('redirect')) || '/dashboard'
+    );
 
     const rawRedirectParam = (new URLSearchParams(window.location.search).get('redirect') || '').trim();
     if (rawRedirectParam) {
@@ -607,21 +611,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         });
     }
 
-    // Автооткрытие модалки восстановления, если пришли сюда с reset-password.html
-    // после протухшей ссылки (см. кнопку "Запросить новую ссылку", ?forgot=1).
-    if (new URLSearchParams(window.location.search).get('forgot') === '1') {
-        openForgotModal();
-        // Убираем только параметр forgot, сохраняя остальные (например, redirect)
-        const nextParams = new URLSearchParams(window.location.search);
-        nextParams.delete('forgot');
-        const nextQuery = nextParams.toString();
-        window.history.replaceState(
-            {},
-            '',
-            window.location.pathname + (nextQuery ? `?${nextQuery}` : '') + window.location.hash
-        );
-    }
-
     if (forgotClose) {
         forgotClose.addEventListener('click', closeForgotModal);
     }
@@ -635,6 +624,28 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     if (backToLoginBtn) {
         backToLoginBtn.addEventListener('click', closeForgotModal);
+    }
+
+    // Автооткрытие модалки восстановления, если пришли сюда с reset-password.html
+    // после протухшей ссылки (см. кнопку "Запросить новую ссылку", ?forgot=1).
+    // Выполняется ПОСЛЕ attachModalA11y, чтобы сработал MutationObserver (focus trap + Escape).
+    if (new URLSearchParams(window.location.search).get('forgot') === '1') {
+        const returnFocusTarget = (forgotLink && forgotLink.offsetParent !== null)
+            ? forgotLink
+            : ((emailInput && emailInput.offsetParent !== null)
+                ? emailInput
+                : document.querySelector('#login-form input:not([type="hidden"]), #login-form button[type="submit"]'));
+        returnFocusTarget?.focus({ preventScroll: true });
+        openForgotModal();
+        // Убираем только параметр forgot, сохраняя остальные (например, redirect)
+        const nextParams = new URLSearchParams(window.location.search);
+        nextParams.delete('forgot');
+        const nextQuery = nextParams.toString();
+        window.history.replaceState(
+            {},
+            '',
+            window.location.pathname + (nextQuery ? `?${nextQuery}` : '') + window.location.hash
+        );
     }
 
     if (forgotForm) {
@@ -678,8 +689,13 @@ document.addEventListener('DOMContentLoaded', async () => {
 
                 const isLocalHost = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
                 const resetPath = isLocalHost ? '/reset-password.html' : '/reset-password';
+                const resetUrl = new URL(`${window.location.origin}${resetPath}`);
+                const safeResetRedirect = sanitizeInternalRedirect(new URLSearchParams(window.location.search).get('redirect'));
+                if (safeResetRedirect) {
+                    resetUrl.searchParams.set('redirect', safeResetRedirect);
+                }
                 const { error } = await supabase.auth.resetPasswordForEmail(email, {
-                    redirectTo: `${window.location.origin}${resetPath}`,
+                    redirectTo: resetUrl.toString(),
                     captchaToken
                 });
 

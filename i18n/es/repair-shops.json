@@ -190,5 +190,9 @@
   "rs_form_err_type": "Formato no admitido. Sube JPG, PNG, WebP, PDF, CSV o Excel.",
   "rs_form_err_rate": "Demasiadas solicitudes — inténtalo de nuevo en una hora.",
   "rs_form_err_generic": "No se pudo enviar la solicitud. Inténtalo de nuevo o escribe a support@valuon.online.",
-  "rs_footer_wp_plugin": "Plugin WooCommerce"
+  "rs_footer_wp_plugin": "Plugin WooCommerce",
+  "rs_form_stage_upload": "Subiendo lista de precios…",
+  "rs_form_stage_saving": "Guardando y enviando solicitud…",
+  "rs_form_stage_done": "¡Enviado!",
+  "rs_calc_footnote": "Estimación basada en los planes básicos publicados de RepairDesk / RepairShopr (~79 €/mes) y ~100 recibos por rollo térmico."
 }

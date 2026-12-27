@@ -190,5 +190,9 @@
   "rs_form_err_type": "Nicht unterstütztes Format. Bitte JPG, PNG, WebP, PDF, CSV oder Excel hochladen.",
   "rs_form_err_rate": "Zu viele Anfragen — bitte versuchen Sie es in einer Stunde erneut.",
   "rs_form_err_generic": "Anfrage konnte nicht gesendet werden. Bitte erneut versuchen oder an support@valuon.online schreiben.",
-  "rs_footer_wp_plugin": "WooCommerce-Plugin"
+  "rs_footer_wp_plugin": "WooCommerce-Plugin",
+  "rs_form_stage_upload": "Preisliste wird hochgeladen…",
+  "rs_form_stage_saving": "Anfrage wird gespeichert & gesendet…",
+  "rs_form_stage_done": "Gesendet!",
+  "rs_calc_footnote": "Schätzung basierend auf veröffentlichten Einstiegstarifen von RepairDesk / RepairShopr (~79 €/Monat) und ~100 Belegen pro Thermorolle."
 }

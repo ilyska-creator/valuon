@@ -1008,19 +1008,37 @@ tabs.forEach(tab => {
     });
 });
 
+const SHORT_LINK_PATH_RE = /^\/(?:(et|de|fr|es|ru)\/)?r\/([A-Za-z0-9]{8,20})\/?$/i;
+
+function getCleanVerifyPath(pathname = window.location.pathname) {
+    const raw = String(pathname || '');
+    const match = raw.match(SHORT_LINK_PATH_RE);
+    if (!match) return raw || '/verify';
+    const pathLang = match[1] ? match[1].toLowerCase() : '';
+    const activeLang = pathLang || String(window.getValuonLang ? window.getValuonLang() : 'en').trim().toLowerCase().split(/[-_]/)[0];
+    if (activeLang && activeLang !== 'en' && /^(et|de|fr|es|ru)$/.test(activeLang)) {
+        return `/${activeLang}/verify`;
+    }
+    return '/verify';
+}
+
 function resetAll() {
     stopCamera();
     setHashLoading(false);
+    document.documentElement.classList.remove('verify-auto-hash');
     verifyTabsWrap?.classList.remove('is-hidden');
     activeDemoMode = null;
     if (verifyDemoBar) verifyDemoBar.style.display = 'none';
     delete document.body.dataset.verifyAmbient;
     try {
         const cleanParams = new URLSearchParams(window.location.search);
-        if (cleanParams.has('demo')) {
-            cleanParams.delete('demo');
-            const nextSearch = cleanParams.toString();
-            window.history.replaceState(null, '', window.location.pathname + (nextSearch ? `?${nextSearch}` : ''));
+        ['demo', 'r', 'sig', 'seg', 'signature', 'hash', 'claim', 'c', 'autoclaim', 'open_dash'].forEach((k) => cleanParams.delete(k));
+        const nextPath = getCleanVerifyPath(window.location.pathname);
+        const nextSearch = cleanParams.toString();
+        const nextUrl = nextPath + (nextSearch ? `?${nextSearch}` : '');
+        const currentUrl = window.location.pathname + window.location.search + window.location.hash;
+        if (nextUrl !== currentUrl) {
+            window.history.replaceState(null, '', nextUrl);
         }
     } catch (_) { /* ignore */ }
     lastResultState = null;
@@ -2196,8 +2214,10 @@ function openDemoReceipt(mode = 'active', { updateUrl = true } = {}) {
     if (updateUrl) {
         try {
             const url = new URL(window.location.href);
+            ['r', 'sig', 'seg', 'signature', 'hash', 'claim', 'c', 'autoclaim', 'open_dash'].forEach((k) => url.searchParams.delete(k));
             url.searchParams.set('demo', normalized);
-            window.history.replaceState(null, '', url.pathname + url.search);
+            const nextPath = getCleanVerifyPath(url.pathname);
+            window.history.replaceState(null, '', nextPath + url.search);
         } catch (_) { /* ignore */ }
     }
     const segWrap = document.getElementById('verify-demo-segmented');
@@ -3031,15 +3051,21 @@ document.addEventListener('visibilitychange', () => {
 
 const backBtn = document.getElementById('verify-back-btn');
 if (backBtn) {
-    const allowedRoots = new Set(['/dashboard', '/business', '/receipts', '/index', '/']);
+    const allowedRoots = new Set(['/dashboard', '/business', '/receipts', '/repair-shops', '/index', '/']);
     const resolveSafeBackPath = (rawUrl) => {
         try {
             const parsed = new URL(rawUrl, window.location.origin);
             if (parsed.origin !== window.location.origin) return null;
             const trimmed = parsed.pathname.replace(/\/+$/, '') || '/';
-            const canonical = trimmed === '/' ? '/' : trimmed.replace(/\.html$/i, '');
+            const langMatch = trimmed.match(/^\/(et|de|fr|es|ru)(\/.*)?$/i);
+            const langPrefix = langMatch ? `/${langMatch[1].toLowerCase()}` : '';
+            const unprefixed = langMatch ? (langMatch[2] || '/') : trimmed;
+            const canonical = unprefixed === '/' ? '/' : unprefixed.replace(/\.html$/i, '');
             if (!allowedRoots.has(canonical)) return null;
-            return trimmed === '/' ? 'index.html' : trimmed;
+            if (canonical === '/' || canonical === '/index') {
+                return langPrefix ? `${langPrefix}/` : '/';
+            }
+            return `${langPrefix}${canonical}`;
         } catch (_) {
             return null;
         }
@@ -3053,6 +3079,19 @@ if (backBtn) {
 
     if (safePath) {
         backBtn.href = safePath;
+    } else {
+        const backLabelEl = backBtn.querySelector('[data-i18n]');
+        if (backLabelEl) {
+            backLabelEl.setAttribute('data-i18n', 'back_home');
+            const applyHomeLabel = () => {
+                const trHome = typeof window.t === 'function' ? window.t('back_home') : '';
+                if (trHome && trHome !== 'back_home') {
+                    backLabelEl.textContent = trHome;
+                }
+            };
+            applyHomeLabel();
+            window.i18n?.ready?.then(applyHomeLabel).catch(() => {});
+        }
     }
 }
 
@@ -3184,8 +3223,8 @@ async function verifyReceiptByHash(fiscalHash, opts = {}) {
 
 (() => {
     const rawPath = window.location.pathname || '';
-    const pathShortMatch = rawPath.match(/^\/r\/([A-Za-z0-9]{8,20})\/?$/i);
-    const pathShort = pathShortMatch ? pathShortMatch[1].trim() : '';
+    const pathShortMatch = rawPath.match(SHORT_LINK_PATH_RE);
+    const pathShort = pathShortMatch ? pathShortMatch[2].trim() : '';
 
     const rawSearch = window.location.search || '';
     const queryShortMatch = rawSearch.match(/[?&]r=([A-Za-z0-9]{8,20})(?:&|$)/i);

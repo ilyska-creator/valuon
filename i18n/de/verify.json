@@ -208,5 +208,6 @@
   "claim_wrong_email_btn": "Falsche E-Mail? Ändern",
   "claim_correction_expired": "Zeitfenster zur E-Mail-Änderung abgelaufen.",
   "timeline_pass_verified": "Vom Käufer bestätigt (Valuon Pass)",
-  "timeline_pass_verified_legacy": "Valuon Pass für diesen Beleg verwendet (Vorgang nicht angegeben)"
+  "timeline_pass_verified_legacy": "Valuon Pass für diesen Beleg verwendet (Vorgang nicht angegeben)",
+  "back_home": "Startseite"
 }

@@ -7,6 +7,7 @@
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 import { buildCorsHeaders } from "../_shared/cors.ts";
+import { extractClientIp } from "../_shared/ip.ts";
 import {
   buildSignaturePayloadV1,
   buildSignaturePayloadV2,
@@ -150,17 +151,7 @@ Deno.serve(async (req: Request) => {
   });
 
   // --- Rate limit по доверенному IP (fail-closed) -----------------------
-  // Принимаем cf-connecting-ip только при наличии cf-ray (маркер Cloudflare),
-  // затем x-real-ip, затем правый (добавленный шлюзом) IP из x-forwarded-for.
-  const hasCfRay = Boolean((req.headers.get("cf-ray") || "").trim());
-  const cfIp = hasCfRay ? (req.headers.get("cf-connecting-ip") || "").trim() : "";
-  const realIp = (req.headers.get("x-real-ip") || "").trim();
-  const xffParts = (req.headers.get("x-forwarded-for") || "")
-    .split(",")
-    .map((p) => p.trim())
-    .filter(Boolean);
-  const xffTrusted = xffParts.length > 0 ? xffParts[xffParts.length - 1] : "";
-  const ip = cfIp || realIp || xffTrusted || "unknown";
+  const ip = extractClientIp(req) || "unknown";
   const ipSalt = (Deno.env.get("VERIFY_IP_SALT") || "").trim() || SERVICE_ROLE_KEY;
   const ipHash = await sha256Hex(`${ipSalt}:${ip}`);
 

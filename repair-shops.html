@@ -1192,6 +1192,102 @@
             margin-top: 6px;
         }
         .rs-lead-actions .btn { flex: 1; min-width: 190px; }
+        #rs-lead-form.is-submitting .rs-lead-grid,
+        #rs-lead-form.is-submitting > .rs-lead-field {
+            opacity: 0.52;
+            pointer-events: none;
+            transition: opacity 0.2s ease;
+        }
+        .rs-lead-progress {
+            display: none;
+            margin: 10px 0 12px;
+            padding: 11px 13px;
+            border-radius: 12px;
+            background: rgba(37, 99, 235, 0.06);
+            border: 1px solid rgba(37, 99, 235, 0.16);
+        }
+        [data-theme="dark"] .rs-lead-progress {
+            background: rgba(96, 165, 250, 0.08);
+            border-color: rgba(96, 165, 250, 0.2);
+        }
+        .rs-lead-progress.is-visible {
+            display: block;
+            animation: rsLeadProgIn 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+        }
+        @keyframes rsLeadProgIn {
+            from { opacity: 0; transform: translateY(4px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .rs-lead-progress-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            margin-bottom: 8px;
+            font-size: 0.82rem;
+            font-weight: 600;
+            color: var(--text-main);
+        }
+        .rs-lead-progress-pct {
+            font-variant-numeric: tabular-nums;
+            color: var(--primary);
+            font-weight: 700;
+        }
+        .rs-lead-progress-track {
+            position: relative;
+            height: 6px;
+            border-radius: 999px;
+            background: rgba(148, 163, 184, 0.22);
+            overflow: hidden;
+        }
+        .rs-lead-progress-fill {
+            position: relative;
+            height: 100%;
+            width: 0%;
+            border-radius: 999px;
+            background: linear-gradient(90deg, var(--primary) 0%, #60a5fa 100%);
+            transition: width 0.28s cubic-bezier(0.22, 1, 0.36, 1), background 0.25s ease;
+            overflow: hidden;
+        }
+        .rs-lead-progress-fill::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.42) 50%, transparent 100%);
+            transform: translateX(-100%);
+            animation: rsLeadSheen 1.25s ease-in-out infinite;
+        }
+        .rs-lead-progress.is-done .rs-lead-progress-fill {
+            background: linear-gradient(90deg, #10b981 0%, #34d399 100%);
+        }
+        .rs-lead-progress.is-done .rs-lead-progress-fill::after {
+            animation: none;
+            opacity: 0;
+        }
+        .rs-lead-progress.is-done .rs-lead-progress-pct {
+            color: #10b981;
+        }
+        @keyframes rsLeadSheen {
+            100% { transform: translateX(100%); }
+        }
+        .rs-btn-spinner {
+            width: 15px;
+            height: 15px;
+            border-radius: 50%;
+            border: 2px solid currentColor;
+            border-right-color: transparent;
+            display: inline-block;
+            flex-shrink: 0;
+            animation: rsLeadSpin 0.65s linear infinite;
+        }
+        @keyframes rsLeadSpin {
+            to { transform: rotate(360deg); }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .rs-lead-progress.is-visible,
+            .rs-lead-progress-fill::after,
+            .rs-btn-spinner { animation: none !important; }
+        }
         .rs-lead-success {
             display: none;
             text-align: center;
@@ -1339,7 +1435,7 @@
                             <span data-i18n="rs_hero_cta_primary">Create Your Free Shop (60-sec setup)</span>
                             <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
                         </a>
-                        <a href="/verify?demo=active" target="_blank" rel="noopener noreferrer" class="btn btn-outline large">
+                        <a href="/verify?demo=active&from=%2Frepair-shops" target="_blank" rel="noopener noreferrer" class="btn btn-outline large">
                             <span data-i18n="rs_hero_cta_secondary">View a Live Sample Receipt</span>
                             <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>
                         </a>
@@ -1616,7 +1712,7 @@
                             <div class="rs-calc-sub" id="rs-calc-paper">Plus ~18 thermal paper rolls saved</div>
                         </div>
                     </div>
-                    <p class="rs-calc-footnote">Estimate based on published RepairDesk / RepairShopr entry plans (~£79/mo) and ~100 receipts per thermal roll.</p>
+                    <p class="rs-calc-footnote" data-i18n="rs_calc_footnote">Estimate based on published RepairDesk / RepairShopr entry plans (~£79/mo) and ~100 receipts per thermal roll.</p>
                 </div>
 
                 <div class="comparison-table-wrap" data-animate>
@@ -1902,6 +1998,16 @@
                 </div>
 
                 <p class="rs-lead-err" id="rs-lead-err" role="alert"></p>
+
+                <div class="rs-lead-progress" id="rs-lead-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-live="polite">
+                    <div class="rs-lead-progress-head">
+                        <span class="rs-lead-progress-label" id="rs-lead-progress-label">Sending…</span>
+                        <span class="rs-lead-progress-pct" id="rs-lead-progress-pct">0%</span>
+                    </div>
+                    <div class="rs-lead-progress-track">
+                        <div class="rs-lead-progress-fill" id="rs-lead-progress-fill"></div>
+                    </div>
+                </div>
 
                 <div class="rs-lead-actions">
                     <button type="submit" id="rs-lead-submit" class="btn btn-primary large">
@@ -2367,18 +2473,86 @@
                     fd.set('source', 'repair-shops');
 
                     var origHtml = leadSubmitBtn ? leadSubmitBtn.innerHTML : '';
+                    var progressEl = document.getElementById('rs-lead-progress');
+                    var progressLabelEl = document.getElementById('rs-lead-progress-label');
+                    var progressPctEl = document.getElementById('rs-lead-progress-pct');
+                    var progressFillEl = document.getElementById('rs-lead-progress-fill');
+                    var hasFile = Boolean(leadFileInput && leadFileInput.files && leadFileInput.files[0] && leadFileInput.files[0].size > 0);
+                    var currentPct = 0;
+                    var pulseTimer = null;
+
+                    function setProgress(pct, label, done) {
+                        currentPct = Math.max(0, Math.min(100, Math.round(pct)));
+                        if (progressEl) {
+                            progressEl.classList.add('is-visible');
+                            progressEl.classList.toggle('is-done', Boolean(done));
+                            progressEl.setAttribute('aria-valuenow', String(currentPct));
+                        }
+                        if (progressFillEl) progressFillEl.style.width = currentPct + '%';
+                        if (progressPctEl) progressPctEl.textContent = currentPct + '%';
+                        if (progressLabelEl && label) progressLabelEl.textContent = label;
+                    }
+                    function hideProgress() {
+                        if (pulseTimer) { clearInterval(pulseTimer); pulseTimer = null; }
+                        if (progressEl) {
+                            progressEl.classList.remove('is-visible', 'is-done');
+                            progressEl.setAttribute('aria-valuenow', '0');
+                        }
+                        if (progressFillEl) progressFillEl.style.width = '0%';
+                    }
+
+                    leadForm.classList.add('is-submitting');
                     if (leadSubmitBtn) {
                         leadSubmitBtn.disabled = true;
-                        leadSubmitBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i> <span>' + tr('rs_form_sending', 'Sending…') + '</span>';
+                        leadSubmitBtn.innerHTML = '<span class="rs-btn-spinner" aria-hidden="true"></span><span>' + tr('rs_form_sending', 'Sending…') + '</span>';
                     }
+                    setProgress(
+                        hasFile ? 8 : 24,
+                        hasFile ? tr('rs_form_stage_upload', 'Uploading price list…') : tr('rs_form_stage_saving', 'Saving request & notifying team…'),
+                        false
+                    );
+                    if (!hasFile) {
+                        pulseTimer = setInterval(function () {
+                            if (currentPct < 88) setProgress(currentPct + Math.max(2, Math.round((90 - currentPct) * 0.25)), null, false);
+                        }, 320);
+                    }
+
                     try {
-                        var resp = await fetch('https://qjnzawjivqvgupbgxdao.supabase.co/functions/v1/submit-shop-lead', {
-                            method: 'POST',
-                            body: fd
+                        var result = await new Promise(function (resolve, reject) {
+                            var xhr = new XMLHttpRequest();
+                            xhr.open('POST', 'https://qjnzawjivqvgupbgxdao.supabase.co/functions/v1/submit-shop-lead');
+                            xhr.timeout = 30000;
+                            if (hasFile && xhr.upload) {
+                                xhr.upload.onprogress = function (ev) {
+                                    if (!ev.lengthComputable || !ev.total) return;
+                                    var ratio = ev.loaded / ev.total;
+                                    var mapped = Math.max(10, Math.min(82, Math.round(10 + ratio * 72)));
+                                    setProgress(mapped, tr('rs_form_stage_upload', 'Uploading price list…'), false);
+                                };
+                                xhr.upload.onload = function () {
+                                    setProgress(86, tr('rs_form_stage_saving', 'Saving request & notifying team…'), false);
+                                    if (!pulseTimer) {
+                                        pulseTimer = setInterval(function () {
+                                            if (currentPct < 95) setProgress(currentPct + 2, null, false);
+                                        }, 450);
+                                    }
+                                };
+                            }
+                            xhr.onload = function () {
+                                var parsed = {};
+                                try { parsed = JSON.parse(xhr.responseText || '{}'); } catch (_) {}
+                                resolve({ ok: xhr.status >= 200 && xhr.status < 300, status: xhr.status, payload: parsed });
+                            };
+                            xhr.onerror = function () { reject(new Error('network_error')); };
+                            xhr.ontimeout = function () { reject(new Error('timeout')); };
+                            xhr.send(fd);
                         });
-                        var payload = await resp.json().catch(function () { return {}; });
-                        if (!resp.ok || !payload.ok) {
-                            if (resp.status === 429) {
+
+                        if (pulseTimer) { clearInterval(pulseTimer); pulseTimer = null; }
+                        var payload = result.payload || {};
+                        if (!result.ok || !payload.ok) {
+                            hideProgress();
+                            if (result.status === 429) {
                                 showLeadError(tr('rs_form_err_rate', 'Too many requests — please try again in an hour.'));
                             } else if (payload.error === 'unsupported_file_type' || payload.error === 'invalid_file_content') {
                                 showLeadError(tr('rs_form_err_type', 'Unsupported file format. Please upload JPG, PNG, WebP, PDF, CSV, or Excel.'));
@@ -2387,14 +2561,19 @@
                             }
                             return;
                         }
+
+                        setProgress(100, tr('rs_form_stage_done', 'Sent!'), true);
+                        await new Promise(function (r) { setTimeout(r, 320); });
                         leadForm.style.display = 'none';
                         if (leadRegCta) {
                             leadRegCta.href = '/register?redirect=/business&email=' + encodeURIComponent(email);
                         }
                         if (leadSuccessEl) leadSuccessEl.classList.add('is-visible');
                     } catch (_) {
+                        hideProgress();
                         showLeadError(tr('rs_form_err_generic', 'Could not send request. Please try again or email support@valuon.online.'));
                     } finally {
+                        leadForm.classList.remove('is-submitting');
                         if (leadSubmitBtn) {
                             leadSubmitBtn.disabled = false;
                             leadSubmitBtn.innerHTML = origHtml;

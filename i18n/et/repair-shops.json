@@ -190,5 +190,9 @@
   "rs_form_err_type": "Toetamata failivorming. Laadi üles JPG, PNG, WebP, PDF, CSV või Excel.",
   "rs_form_err_rate": "Liiga palju päringuid — proovi tunni pärast uuesti.",
   "rs_form_err_generic": "Päringut ei õnnestunud saata. Proovi uuesti või kirjuta support@valuon.online.",
-  "rs_footer_wp_plugin": "WooCommerce plugin"
+  "rs_footer_wp_plugin": "WooCommerce plugin",
+  "rs_form_stage_upload": "Hinnakirja üleslaadimine…",
+  "rs_form_stage_saving": "Päringu salvestamine ja saatmine…",
+  "rs_form_stage_done": "Saadetud!",
+  "rs_calc_footnote": "Hinnang põhineb RepairDesk / RepairShopr avalikel baaspakettidel (~79 €/kuu) ja ~100 tšekil ühe termorulli kohta."
 }

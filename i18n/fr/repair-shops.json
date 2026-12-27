@@ -190,5 +190,9 @@
   "rs_form_err_type": "Format non pris en charge. Veuillez joindre un JPG, PNG, WebP, PDF, CSV ou Excel.",
   "rs_form_err_rate": "Trop de demandes — veuillez réessayer dans une heure.",
   "rs_form_err_generic": "Impossible d'envoyer la demande. Réessayez ou écrivez à support@valuon.online.",
-  "rs_footer_wp_plugin": "Plugin WooCommerce"
+  "rs_footer_wp_plugin": "Plugin WooCommerce",
+  "rs_form_stage_upload": "Téléversement de la grille tarifaire…",
+  "rs_form_stage_saving": "Enregistrement et envoi de la demande…",
+  "rs_form_stage_done": "Envoyé !",
+  "rs_calc_footnote": "Estimation basée sur les tarifs d'entrée publiés de RepairDesk / RepairShopr (~79 €/mois) et ~100 reçus par rouleau thermique."
 }

@@ -192,7 +192,7 @@ function parseShopifyOrder(
 
   const rawItems = Array.isArray(payload.line_items) ? payload.line_items : [];
   const items: NormalizedLineItem[] = [];
-  for (const rawIt of rawItems.slice(0, 100)) {
+  for (const rawIt of rawItems.slice(0, 200)) {
     const it = (rawIt && typeof rawIt === "object") ? (rawIt as Record<string, unknown>) : null;
     if (!it) continue;
     const title = String(it.name || it.title || "Item").trim().slice(0, 200);
@@ -273,7 +273,7 @@ function parseWooCommerceOrder(
 
   const rawItems = Array.isArray(payload.line_items) ? payload.line_items : [];
   const items: NormalizedLineItem[] = [];
-  for (const rawIt of rawItems.slice(0, 100)) {
+  for (const rawIt of rawItems.slice(0, 200)) {
     const it = (rawIt && typeof rawIt === "object") ? (rawIt as Record<string, unknown>) : null;
     if (!it) continue;
     const title = String(it.name || "Item").trim().slice(0, 200);

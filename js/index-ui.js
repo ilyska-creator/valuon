@@ -267,16 +267,20 @@
 
     function setHomeAuthUI(isLoggedIn) {
         const navCta = document.querySelector('.nav-list .controls a.btn');
-        if (navCta) {
+        const navKey = navCta?.getAttribute('data-i18n') || '';
+        if (navCta && (!navKey || navKey === 'nav_login' || navKey === 'nav_dashboard')) {
             navCta.href = isLoggedIn ? '/dashboard' : '/login';
             navCta.setAttribute('data-i18n', isLoggedIn ? 'nav_dashboard' : 'nav_login');
         }
 
         const heroPrimary = document.querySelector('.hero-actions a.btn-primary');
         if (heroPrimary) {
-            heroPrimary.href = isLoggedIn ? '/dashboard' : '/register';
             const labelEl = heroPrimary.querySelector('[data-i18n]') || heroPrimary;
-            labelEl.setAttribute('data-i18n', isLoggedIn ? 'hero_btn_dashboard' : 'hero_btn_start');
+            const heroKey = labelEl.getAttribute('data-i18n') || '';
+            if (!heroKey || heroKey === 'hero_btn_start' || heroKey === 'hero_btn_dashboard') {
+                heroPrimary.href = isLoggedIn ? '/dashboard' : '/register';
+                labelEl.setAttribute('data-i18n', isLoggedIn ? 'hero_btn_dashboard' : 'hero_btn_start');
+            }
         }
 
         document.querySelectorAll('.hero-actions a[href="/login"], .hero-actions a[href="login.html"]').forEach((link) => {
