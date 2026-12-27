@@ -780,5 +780,7 @@
     "lifecycle_pass_err_mismatch": "¡Este Valuon Pass pertenece a otra cuenta, no al titular del recibo!",
     "lifecycle_pass_err_rate_limit": "Demasiados intentos. Espera un minuto y vuelve a intentarlo.",
     "lifecycle_pass_err_required": "Verifica al titular del recibo con su código Valuon Pass antes de reembolsar.",
-    "lifecycle_pass_err_expired": "La verificación de Valuon Pass caducó — introduce un nuevo código de 6 dígitos."
+    "lifecycle_pass_err_expired": "La verificación de Valuon Pass caducó — introduce un nuevo código de 6 dígitos.",
+    "lifecycle_pass_verify_confirm_btn": "Verificar y confirmar",
+    "lifecycle_pass_skip_btn": "Continuar sin código"
 }

@@ -780,5 +780,7 @@
     "lifecycle_pass_err_mismatch": "This Valuon Pass belongs to another account, not the receipt owner!",
     "lifecycle_pass_err_rate_limit": "Too many attempts. Please wait a minute and try again.",
     "lifecycle_pass_err_required": "Verify the receipt owner with their Valuon Pass code before refunding.",
-    "lifecycle_pass_err_expired": "Valuon Pass verification expired — enter a fresh 6-digit code from the buyer."
+    "lifecycle_pass_err_expired": "Valuon Pass verification expired — enter a fresh 6-digit code from the buyer.",
+    "lifecycle_pass_verify_confirm_btn": "Verify & Confirm",
+    "lifecycle_pass_skip_btn": "Continue without code"
 }

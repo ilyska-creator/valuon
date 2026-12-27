@@ -780,5 +780,7 @@
     "lifecycle_pass_err_mismatch": "Ce Valuon Pass appartient à un autre compte, pas au titulaire du reçu !",
     "lifecycle_pass_err_rate_limit": "Trop de tentatives. Veuillez patienter une minute.",
     "lifecycle_pass_err_required": "Vérifiez le titulaire du reçu avec son code Valuon Pass avant le remboursement.",
-    "lifecycle_pass_err_expired": "La vérification Valuon Pass a expiré — saisissez un nouveau code à 6 chiffres."
+    "lifecycle_pass_err_expired": "La vérification Valuon Pass a expiré — saisissez un nouveau code à 6 chiffres.",
+    "lifecycle_pass_verify_confirm_btn": "Vérifier et confirmer",
+    "lifecycle_pass_skip_btn": "Continuer sans code"
 }

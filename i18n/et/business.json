@@ -780,5 +780,7 @@
     "lifecycle_pass_err_mismatch": "See Valuon Pass kuulub teisele kontole, mitte tšeki omanikule!",
     "lifecycle_pass_err_rate_limit": "Liiga palju katseid. Palun oota minut ja proovi uuesti.",
     "lifecycle_pass_err_required": "Kinnita tšeki omanik enne tagastust tema Valuon Passi koodiga.",
-    "lifecycle_pass_err_expired": "Valuon Passi kinnitus aegus — sisesta uus 6-kohaline kood."
+    "lifecycle_pass_err_expired": "Valuon Passi kinnitus aegus — sisesta uus 6-kohaline kood.",
+    "lifecycle_pass_verify_confirm_btn": "Kontrolli ja kinnita",
+    "lifecycle_pass_skip_btn": "Jätka ilma koodita"
 }

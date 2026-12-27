@@ -12717,125 +12717,87 @@ mark.search-hit {
     cursor: pointer;
 }
 
-.lifecycle-pass-box {
-    padding: 12px 14px;
-    border-radius: 12px;
-    border: 1px solid var(--border);
-    background: rgba(16, 185, 129, 0.04);
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    transition: border-color 0.2s ease, background-color 0.2s ease;
+.lifecycle-pass-modal-overlay {
+    z-index: calc(var(--z-modal-overlay, 1000) + 20);
 }
 
-.lifecycle-pass-box.is-hidden {
-    display: none;
+.lifecycle-pass-modal-card {
+    max-width: 420px;
 }
 
-.lifecycle-pass-box.is-verified {
-    border-color: rgba(16, 185, 129, 0.42);
-    background: rgba(16, 185, 129, 0.08);
-}
-
-.lifecycle-pass-head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-}
-
-.lifecycle-pass-title {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    font-size: 0.84rem;
-    font-weight: 700;
-    color: var(--text-main);
-}
-
-.lifecycle-pass-title i {
+.lifecycle-pass-heading-icon {
+    background: rgba(16, 185, 129, 0.14);
     color: var(--success, #10b981);
 }
 
-.lifecycle-pass-badge {
-    font-size: 0.7rem;
-    font-weight: 700;
-    padding: 2px 8px;
-    border-radius: 999px;
-    background: rgba(148, 163, 184, 0.14);
-    color: var(--text-muted);
-}
-
-.lifecycle-pass-badge.is-required {
-    background: rgba(37, 99, 235, 0.14);
+#lifecycle-pass-modal-sub.is-required {
     color: var(--primary);
+    font-weight: 600;
 }
 
-[data-theme="dark"] .lifecycle-pass-badge.is-required {
-    color: #93c5fd;
+.lifecycle-pass-modal-body {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding-top: 4px;
 }
 
 .lifecycle-pass-desc {
     margin: 0;
-    font-size: 0.76rem;
-    line-height: 1.4;
+    font-size: 0.84rem;
+    line-height: 1.5;
     color: var(--text-muted);
 }
 
-.lifecycle-pass-input-row {
-    display: flex;
-    align-items: stretch;
-    gap: 8px;
-}
-
-.lifecycle-pass-input-row.is-hidden {
-    display: none;
-}
-
 .lifecycle-pass-input {
-    flex: 1;
-    min-width: 0;
+    width: 100%;
     font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-    font-size: 16px;
-    font-weight: 700;
-    letter-spacing: 0.24em;
+    font-size: 22px;
+    font-weight: 800;
+    letter-spacing: 0.28em;
     text-align: center;
-    padding: 8px 12px;
-    border-radius: 10px;
-    border: 1px solid var(--border);
+    padding: 13px 16px;
+    border-radius: 12px;
+    border: 1.5px solid var(--border);
     background: var(--card-bg, #fff);
     color: var(--text-main);
+    box-sizing: border-box;
+    transition: border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.lifecycle-pass-input:focus {
+    outline: none;
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.18);
 }
 
 [data-theme="dark"] .lifecycle-pass-input {
     background: #141417;
 }
 
-.lifecycle-pass-verify-btn {
-    flex-shrink: 0;
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
+.lifecycle-pass-error {
+    display: block;
+    min-height: 0;
+    margin: 0;
+    font-size: 0.8rem;
+    line-height: 1.45;
+    white-space: normal;
+    overflow: visible;
 }
 
-.lifecycle-pass-verified-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-}
-
-.lifecycle-pass-verified-row.is-hidden {
+.lifecycle-pass-error:empty {
     display: none;
 }
 
-.lifecycle-pass-verified-pill {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    font-size: 0.82rem;
-    font-weight: 700;
-    color: var(--success, #10b981);
+.lifecycle-pass-modal-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 4px;
+}
+
+.lifecycle-pass-modal-actions .is-hidden {
+    display: none;
 }
 
 /* ================================================================

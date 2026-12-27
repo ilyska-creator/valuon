@@ -1,5 +1,5 @@
-import { haptic, openQrFullscreen } from './ui-effects.js?v=202612271655';
-import { attachModalA11y } from './modal-a11y.js?v=202612271655';
+import { haptic, openQrFullscreen } from './ui-effects.js?v=202612271701';
+import { attachModalA11y } from './modal-a11y.js?v=202612271701';
 
 const t = (key, fallback = '') => {
     const val = window.t?.('vp_' + key);
@@ -145,6 +145,7 @@ function wallet(beforeClose) {
         setTone(tone);
         shopEl.textContent = title;
         amountSlot.replaceChildren();
+        amountSlot.hidden = !value;
         if (value) {
             if (copyValue) {
                 const btn = document.createElement('button');
@@ -257,18 +258,29 @@ function countdown(parent, data, expired, tone = 'verified') {
 
 const PASS_CACHE_KEY = 'valuon-active-pass-v1';
 
+function getPassStorage() {
+    try {
+        if (typeof localStorage !== 'undefined') return localStorage;
+    } catch { /* ignore */ }
+    try {
+        if (typeof sessionStorage !== 'undefined') return sessionStorage;
+    } catch { /* ignore */ }
+    return null;
+}
+
 function readCachedPass(userId) {
     if (!userId) return null;
     try {
-        const raw = sessionStorage.getItem(PASS_CACHE_KEY);
+        const storage = getPassStorage();
+        const raw = storage?.getItem(PASS_CACHE_KEY) || sessionStorage?.getItem?.(PASS_CACHE_KEY);
         if (!raw) return null;
         const parsed = JSON.parse(raw);
         if (!parsed || parsed.userId !== userId || !parsed.id || !parsed.code || !parsed.token || !parsed.expires) {
-            sessionStorage.removeItem(PASS_CACHE_KEY);
+            clearCachedPass();
             return null;
         }
         if (Date.parse(parsed.expires) <= Date.now() + 4000) {
-            sessionStorage.removeItem(PASS_CACHE_KEY);
+            clearCachedPass();
             return null;
         }
         return parsed;
@@ -280,18 +292,20 @@ function readCachedPass(userId) {
 function writeCachedPass(userId, data, qrSrc = '') {
     if (!userId || !data?.id || !data?.code || !data?.token || !data?.expires) return;
     try {
-        sessionStorage.setItem(PASS_CACHE_KEY, JSON.stringify({
+        const payload = JSON.stringify({
             userId,
             id: data.id,
             code: data.code,
             token: data.token,
             expires: data.expires,
             qrSrc: qrSrc || '',
-        }));
+        });
+        getPassStorage()?.setItem(PASS_CACHE_KEY, payload);
     } catch { /* ignore */ }
 }
 
 function clearCachedPass() {
+    try { localStorage.removeItem(PASS_CACHE_KEY); } catch { /* ignore */ }
     try { sessionStorage.removeItem(PASS_CACHE_KEY); } catch { /* ignore */ }
 }
 
@@ -399,7 +413,7 @@ export async function showBuyerPass(client) {
             update();
         }, 'verified');
         if (!hasInstantQr) {
-            import('./receipt-generator.js?v=202612271655').then(async qr => {
+            import('./receipt-generator.js?v=202612271701').then(async qr => {
                 await qr.ensureQrLibLoaded();
                 if (!image.isConnected) return;
                 const src = qr.generateQRDataURL('valuon:u:' + data.token, 280);
@@ -529,7 +543,7 @@ export async function showBuyerPass(client) {
                         open.setAttribute('aria-busy', 'true');
                         body.querySelector('[role="alert"]')?.remove();
                         try {
-                            const receipts = await (window.__valuonLoadReceipts?.() ?? import('./receipts.js?v=202612271655'));
+                            const receipts = await (window.__valuonLoadReceipts?.() ?? import('./receipts.js?v=202612271701'));
                             if (!await receipts.openPassReceipt(data.receipt, signal)) throw new Error('Receipt unavailable');
                             dialog.close();
                         } catch {

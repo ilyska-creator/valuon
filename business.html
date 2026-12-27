@@ -7,7 +7,7 @@
     <meta name="robots" content="noindex, nofollow">
     <script defer src="https://telegram.org/js/telegram-web-app.js"></script>
     <script>(function(){var L=["en","et","de","fr","es","ru"];function n(v){var c=String(v||"").toLowerCase().split(/[-_]/)[0];return L.indexOf(c)!==-1?c:"";}function d(){try{var a=(navigator.languages&&navigator.languages.length)?navigator.languages:[navigator.language||""];for(var i=0;i<a.length;i++){var m=n(a[i]);if(m)return m;}}catch(_){}return"en";}function g(){try{var s=n(localStorage.getItem("valuon-lang"));if(s)return s;}catch(_){}return d();}window.getValuonLang=g;try{document.documentElement.lang=g();}catch(_){}})();</script>
-    <script defer src="js/i18n.js?v=202612271655" data-i18n-ns="business"></script>
+    <script defer src="js/i18n.js?v=202612271701" data-i18n-ns="business"></script>
     <title>Valuon — Business Panel</title>
     <meta name="description" content="Valuon — Seller dashboard for issuing cryptographically signed digital receipts.">
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -17,16 +17,16 @@
     <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.111.0/+esm">
     <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800&family=Manrope:wght@400;500;600;700;800&display=swap">
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800&family=Manrope:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800&family=Manrope:wght@400;500;600;700;800&display=swap"></noscript>
-    <link rel="stylesheet" href="css/icons-subset.css?v=202612271655" media="print" onload="this.media='all'">
-    <noscript><link rel="stylesheet" href="css/icons-subset.css?v=202612271655"></noscript>
+    <link rel="stylesheet" href="css/icons-subset.css?v=202612271701" media="print" onload="this.media='all'">
+    <noscript><link rel="stylesheet" href="css/icons-subset.css?v=202612271701"></noscript>
     <link rel="icon" href="/favicon.ico?v=2" sizes="any">
     <link rel="icon" type="image/png" sizes="48x48" href="/assets/icons/favicon-48.png?v=2">
     <link rel="icon" type="image/png" sizes="192x192" href="/assets/icons/icon-192.png?v=2">
-    <link rel="stylesheet" href="css/style.css?v=202612271655">
-    <link rel="stylesheet" href="css/business.css?v=202612271655">
-    <link rel="stylesheet" href="css/toast.css?v=202612271655">
-    <link rel="stylesheet" href="css/custom-select.css?v=202612271655">
-    <link rel="stylesheet" href="css/custom-datepicker.css?v=202612271655">
+    <link rel="stylesheet" href="css/style.css?v=202612271701">
+    <link rel="stylesheet" href="css/business.css?v=202612271701">
+    <link rel="stylesheet" href="css/toast.css?v=202612271701">
+    <link rel="stylesheet" href="css/custom-select.css?v=202612271701">
+    <link rel="stylesheet" href="css/custom-datepicker.css?v=202612271701">
     <script>
         (function () {
             let savedTheme = null; try { savedTheme = localStorage.getItem('valuon-theme'); } catch (_) {}
@@ -42,8 +42,8 @@
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="apple-mobile-web-app-title" content="Valuon">
-    <script defer src="js/icons.js?v=202612271655"></script>
-    <link rel="stylesheet" href="css/buyer-pass.css?v=202612271655">
+    <script defer src="js/icons.js?v=202612271701"></script>
+    <link rel="stylesheet" href="css/buyer-pass.css?v=202612271701">
 </head>
 
 <body class="business-body">
@@ -1314,33 +1314,6 @@
                         </div>
                     </div>
 
-                    <div id="lifecycle-pass-box" class="lifecycle-pass-box is-hidden" aria-hidden="true">
-                        <div class="lifecycle-pass-head">
-                            <span class="lifecycle-pass-title">
-                                <i class="fa-solid fa-shield-halved" aria-hidden="true"></i>
-                                <span data-i18n="lifecycle_pass_title">Buyer Verification (Valuon Pass)</span>
-                            </span>
-                            <span id="lifecycle-pass-mode-badge" class="lifecycle-pass-badge" data-i18n="lifecycle_pass_optional">Optional</span>
-                        </div>
-                        <p class="lifecycle-pass-desc" data-i18n="lifecycle_pass_desc">Ask the customer for their 6-digit Valuon Pass code to confirm they own this receipt.</p>
-                        <div id="lifecycle-pass-input-row" class="lifecycle-pass-input-row">
-                            <input type="text" id="lifecycle-pass-code" class="lifecycle-pass-input" inputmode="numeric"
-                                autocomplete="one-time-code" maxlength="6" placeholder="000 000" aria-label="6-digit Valuon Pass code">
-                            <button type="button" id="lifecycle-pass-verify-btn" class="btn btn-outline btn-sm lifecycle-pass-verify-btn">
-                                <i class="fa-solid fa-check" aria-hidden="true"></i>
-                                <span data-i18n="lifecycle_pass_verify_btn">Verify</span>
-                            </button>
-                        </div>
-                        <div id="lifecycle-pass-verified-row" class="lifecycle-pass-verified-row is-hidden">
-                            <span class="lifecycle-pass-verified-pill">
-                                <i class="fa-solid fa-circle-check" aria-hidden="true"></i>
-                                <span id="lifecycle-pass-verified-text">Owner verified</span>
-                            </span>
-                            <button type="button" id="lifecycle-pass-clear-btn" class="lifecycle-text-btn" data-i18n="lifecycle_pass_change">Change</button>
-                        </div>
-                        <small class="field-error" id="lifecycle-pass-error" role="alert"></small>
-                    </div>
-
                     <div class="input-group lifecycle-reason-group">
                         <label for="lifecycle-reason-input" data-i18n="lifecycle_reason_label">Reason</label>
                         <div id="lifecycle-reason-presets" class="lifecycle-reason-presets"></div>
@@ -1367,6 +1340,35 @@
                         </button>
                     </div>
                 </form>
+            </div>
+        </div>
+
+        <div id="lifecycle-pass-modal" class="modal-overlay is-hidden lifecycle-pass-modal-overlay" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="lifecycle-pass-modal-title">
+            <div class="modal-backdrop"></div>
+            <div class="modal-content modal-sm lifecycle-pass-modal-card">
+                <div class="modal-header">
+                    <div class="modal-heading">
+                        <span class="modal-heading-icon lifecycle-pass-heading-icon"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i></span>
+                        <div class="modal-heading-text">
+                            <h2 id="lifecycle-pass-modal-title" data-i18n="lifecycle_pass_title">Buyer Verification (Valuon Pass)</h2>
+                            <p id="lifecycle-pass-modal-sub" data-i18n="lifecycle_pass_optional">Optional</p>
+                        </div>
+                    </div>
+                    <button type="button" id="close-lifecycle-pass-modal" class="btn-close" aria-label="Close"><i class="fa-solid fa-xmark"></i></button>
+                </div>
+                <div class="lifecycle-pass-modal-body">
+                    <p class="lifecycle-pass-desc" data-i18n="lifecycle_pass_desc">Ask the customer for their 6-digit Valuon Pass code to confirm they own this receipt.</p>
+                    <input type="text" id="lifecycle-pass-code" class="lifecycle-pass-input" inputmode="numeric"
+                        autocomplete="one-time-code" maxlength="6" placeholder="000 000" aria-label="6-digit Valuon Pass code">
+                    <small class="field-error lifecycle-pass-error" id="lifecycle-pass-error" role="alert"></small>
+                    <div class="lifecycle-pass-modal-actions">
+                        <button type="button" id="lifecycle-pass-verify-btn" class="btn btn-primary w-full">
+                            <i class="fa-solid fa-shield-halved" aria-hidden="true"></i>
+                            <span data-i18n="lifecycle_pass_verify_confirm_btn">Verify &amp; Confirm</span>
+                        </button>
+                        <button type="button" id="lifecycle-pass-skip-btn" class="btn btn-outline w-full" data-i18n="lifecycle_pass_skip_btn">Continue without code</button>
+                    </div>
+                </div>
             </div>
         </div>
 
@@ -2219,17 +2221,17 @@
 
     <div id="toast-container" class="toast-container"></div>
 
-    <script defer src="js/rotating-loader.js?v=202612271655"></script>
-    <script defer src="js/toast.js?v=202612271655"></script>
-    <script defer src="js/custom-select.js?v=202612271655"></script>
-    <script defer src="js/devices.js?v=202612271655"></script>
-    <script defer src="js/countries.js?v=202612271655"></script>
-    <script defer src="js/currencies.js?v=202612271655"></script>
-    <script defer src="js/custom-datepicker.js?v=202612271655"></script>
-    <script type="module" src="js/business-panel.js?v=202612271655"></script>
-    <script type="module" src="js/dashboard-notifications.js?v=202612271655"></script>
-    <script defer src="js/theme.js?v=202612271655"></script>
-    <script defer src="js/animations.js?v=202612271655"></script>
+    <script defer src="js/rotating-loader.js?v=202612271701"></script>
+    <script defer src="js/toast.js?v=202612271701"></script>
+    <script defer src="js/custom-select.js?v=202612271701"></script>
+    <script defer src="js/devices.js?v=202612271701"></script>
+    <script defer src="js/countries.js?v=202612271701"></script>
+    <script defer src="js/currencies.js?v=202612271701"></script>
+    <script defer src="js/custom-datepicker.js?v=202612271701"></script>
+    <script type="module" src="js/business-panel.js?v=202612271701"></script>
+    <script type="module" src="js/dashboard-notifications.js?v=202612271701"></script>
+    <script defer src="js/theme.js?v=202612271701"></script>
+    <script defer src="js/animations.js?v=202612271701"></script>
     <script>
         document.addEventListener('DOMContentLoaded', () => {
             const el = document.getElementById('business-loader');
@@ -2333,11 +2335,11 @@
         <div id="inspector-foot" class="biz-inspector-foot"></div>
     </aside>
 
-    <script defer src="js/cookie-banner.js?v=202612271655"></script>
+    <script defer src="js/cookie-banner.js?v=202612271701"></script>
     <script>  window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
     </script>
     <script defer src="/_vercel/insights/script.js"></script>
-    <script defer src="js/pwa.js?v=202612271655"></script>
+    <script defer src="js/pwa.js?v=202612271701"></script>
 </body>
 
 </html>

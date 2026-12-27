@@ -780,5 +780,7 @@
     "lifecycle_pass_err_mismatch": "Этот Valuon Pass принадлежит другому аккаунту, а не владельцу чека!",
     "lifecycle_pass_err_rate_limit": "Слишком много попыток. Подождите минуту и попробуйте снова.",
     "lifecycle_pass_err_required": "Подтвердите владельца чека 6-значным кодом Valuon Pass перед возвратом.",
-    "lifecycle_pass_err_expired": "Подтверждение Valuon Pass истекло — введите новый 6-значный код покупателя."
+    "lifecycle_pass_err_expired": "Подтверждение Valuon Pass истекло — введите новый 6-значный код покупателя.",
+    "lifecycle_pass_verify_confirm_btn": "Проверить и подтвердить",
+    "lifecycle_pass_skip_btn": "Продолжить без кода"
 }

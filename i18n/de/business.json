@@ -780,5 +780,7 @@
     "lifecycle_pass_err_mismatch": "Dieser Valuon Pass gehört zu einem anderen Konto, nicht dem Beleginhaber!",
     "lifecycle_pass_err_rate_limit": "Zu viele Versuche. Bitte warten Sie eine Minute.",
     "lifecycle_pass_err_required": "Bitte bestätigen Sie den Beleginhaber vor der Rückerstattung per Valuon Pass.",
-    "lifecycle_pass_err_expired": "Valuon Pass-Bestätigung abgelaufen — bitte neuen 6-stelligen Code eingeben."
+    "lifecycle_pass_err_expired": "Valuon Pass-Bestätigung abgelaufen — bitte neuen 6-stelligen Code eingeben.",
+    "lifecycle_pass_verify_confirm_btn": "Prüfen & bestätigen",
+    "lifecycle_pass_skip_btn": "Ohne Code fortfahren"
 }
