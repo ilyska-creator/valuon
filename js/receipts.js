@@ -1,13 +1,13 @@
-import { readPages, readCursorPrefix } from './read-pages.js?v=202612271723';
-import { requireAuth, setupLogout, getCurrentProfile } from './dashboard-auth.js?v=202612271723';
-import { escapeHtml, logError, pluralRu, copyTextToClipboard } from './security.js?v=202612271723';
-import { attachModalA11y } from './modal-a11y.js?v=202612271723';
-import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612271723';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612271723';
-import { parseLocalDate } from './warranty-utils.js?v=202612271723';
-import { collapseAndRemove, haptic, morphCopyButton, pulseHighlight, openQrFullscreen, attachWindowFileDrop, attachSheetSwipeToDismiss, animateInspectorDrum, cancelInspectorDrum } from './ui-effects.js?v=202612271723';
-import { isTelegramMiniApp, downloadFileInMiniApp } from './telegram-miniapp.js?v=202612271723';
-import { saveOfflineSnapshot, loadOfflineSnapshot, showSnapshotStatus } from './offline-cache.js?v=202612271723';
+import { readPages, readCursorPrefix } from './read-pages.js?v=202612271728';
+import { requireAuth, setupLogout, getCurrentProfile } from './dashboard-auth.js?v=202612271728';
+import { escapeHtml, logError, pluralRu, copyTextToClipboard } from './security.js?v=202612271728';
+import { attachModalA11y } from './modal-a11y.js?v=202612271728';
+import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612271728';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612271728';
+import { parseLocalDate } from './warranty-utils.js?v=202612271728';
+import { collapseAndRemove, haptic, morphCopyButton, pulseHighlight, openQrFullscreen, attachWindowFileDrop, attachSheetSwipeToDismiss, animateInspectorDrum, cancelInspectorDrum } from './ui-effects.js?v=202612271728';
+import { isTelegramMiniApp, downloadFileInMiniApp } from './telegram-miniapp.js?v=202612271728';
+import { invalidatePersonalReceipt, saveOfflineSnapshot, loadOfflineSnapshot, showSnapshotStatus } from './offline-cache.js?v=202612271728';
 
 let pendingDeleteId = null;
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
@@ -221,9 +221,9 @@ function initBuyerQrModal() {
 
     document.getElementById('buyer-qr-pass-btn')?.addEventListener('click', async () => {
         try {
-            const { showBuyerPass } = await import('./buyer-pass.js?v=202612271723');
+            const { showBuyerPass } = await import('./buyer-pass.js?v=202612271728');
             if (!document.getElementById('buyer-pass-modal')) {
-                const client = currentClient || (await import('./supabase-client.js?v=202612271723')).supabase;
+                const client = currentClient || (await import('./supabase-client.js?v=202612271728')).supabase;
                 showBuyerPass(client);
             }
         } catch (err) {
@@ -601,7 +601,7 @@ async function verifyReceiptMagicBytes(file) {
     }
 }
 
-const loadReceiptGenerator = () => import('./receipt-generator.js?v=202612271723');
+const loadReceiptGenerator = () => import('./receipt-generator.js?v=202612271728');
 
 function bindReceiptLibraryPreload(button, prepare) {
     const preload = () => loadReceiptGenerator().then(prepare).catch(() => {});
@@ -1388,6 +1388,14 @@ async function requestReceiptPage(client, kind, signal, cursor = null) {
         ? { missing: tail.missing, price: tail.price, stamp: tail.stamp, id: tail.id }
         : null;
     return { ...meta, next, records: rows.map(row => kind === 'business' ? row.receipt : normalizePersonalReceipt(row.receipt)) };
+}
+
+async function invalidateSavedReceipt(userId, receiptId) {
+    // Don't let a read started before the mutation overwrite the cache after it.
+    ++loadReceiptsSeq;
+    receiptRequest?.abort();
+    receiptQueryPending = false;
+    await invalidatePersonalReceipt(userId, receiptId);
 }
 
 function cacheReceiptPages(userId) {
@@ -3764,6 +3772,7 @@ function setupDeleteModal(client, userId) {
                 .eq('user_id', userId);
 
             if (dbError) throw dbError;
+            await invalidateSavedReceipt(userId, deletedId);
 
             const pathsToRemove = new Set();
             if (delReceipt?.file_path) pathsToRemove.add(delReceipt.file_path);
@@ -4044,7 +4053,118 @@ function createUploadModal(client, userId) {
         }
     }
 
+    // Keep the baseline tied to the form, even when the feed refreshes underneath it.
+    const review = document.getElementById('receipt-edit-review') || document.createElement('div');
+    if (!review.isConnected) {
+        // A PWA can still have the previous dashboard shell during an update.
+        review.id = 'receipt-edit-review';
+        review.setAttribute('role', 'status');
+        review.tabIndex = -1;
+        review.hidden = true;
+        form.prepend(review);
+    }
+    const editFields = [
+        [receiptNameInput, 'label_receipt_name'], [storeInput, 'label_store_name'],
+        [amountInput, 'label_amount'], [dateInput, 'label_purchase_date'],
+        [currencySelect, 'label_receipt_currency'],
+    ];
+    let editBase = null;
+    let editBlocked = false;
+
+    function resetEditReview() {
+        editBase = null;
+        editBlocked = false;
+        modalSubmitBtn.disabled = false;
+        review.replaceChildren();
+        review.hidden = true;
+    }
+
+    function reviewLine(text, action) {
+        const el = document.createElement(action ? 'button' : 'p');
+        el.textContent = text;
+        if (action) {
+            el.type = 'button';
+            el.className = 'btn btn-outline';
+            el.addEventListener('click', action);
+        }
+        review.append(el);
+        return el;
+    }
+
+    function blockEdit(message, retry = true) {
+        editBlocked = true;
+        modalSubmitBtn.disabled = true;
+        review.hidden = false;
+        review.replaceChildren();
+        if (message === 'receipt_edit_conflict') {
+            const heading = document.createElement('h3');
+            const icon = document.createElement('i');
+            icon.className = 'fa-solid fa-triangle-exclamation';
+            icon.setAttribute('aria-hidden', 'true');
+            heading.append(icon, window.t('receipt_edit_conflict_title'));
+            review.append(heading);
+        }
+        reviewLine(window.t(message));
+        if (retry) reviewLine(window.t('receipt_edit_reload'), reloadEdit);
+        review.focus();
+    }
+
+    async function reloadEdit(event) {
+        const seq = editOpenSeq;
+        const button = event.currentTarget;
+        button.disabled = true;
+        try {
+            const { data, error } = await fetchSingleReceipt(client, userId, null, editingReceiptId, 'personal');
+            if (seq !== editOpenSeq) return;
+            if (error) throw error;
+            if (!data) return blockEdit('receipt_edit_missing', false);
+            if (!data.revision) return blockEdit('receipt_edit_unversioned');
+
+            // Only offer the user's own changes. Never copy a removed server path or
+            // reinstate a deleted item when switching to the new revision.
+            const changes = editFields.flatMap(([input, label], i) =>
+                input.value === editBase.fields[i] ? [] : [{ input, label, value: input.value }]);
+            const files = selectedFiles.filter(f => f.kind === 'new').map(f => f.file);
+            const draftLinks = selectedLinkedItemIds.map(id => availableLinkItemsById.get(id)?.name || '#' + id);
+            const linksChanged = selectedLinkedItemIds.join() !== editBase.ids.join();
+            const fileNames = selectedFiles.map(f => f.file?.name || f.name);
+            const filesChanged = files.length || pendingRemovalPaths.size ||
+                selectedFiles.some((f, i) => f.path !== editBase.paths[i]);
+            openEdit(data);
+            review.hidden = false;
+            reviewLine(window.t('receipt_edit_review'));
+            for (const { input, label, value } of changes) {
+                if (value === input.value) continue;
+                const line = reviewLine(window.t('receipt_edit_apply') + ' · ' + window.t(label) +
+                    ' (' + (input.value || '—') + ' → ' + (value || '—') + ')', () => {
+                    input.value = value;
+                    input._cdp?.syncDisplay();
+                    input._cs?.refresh();
+                    input.dispatchEvent(new Event('input', { bubbles: true }));
+                    input.dispatchEvent(new Event('change', { bubbles: true }));
+                    line.disabled = true;
+                });
+            }
+            if (linksChanged) reviewLine(window.t('label_linked_items') + ' · ' + (draftLinks.join(', ') || '—'));
+            if (filesChanged) reviewLine(window.t('label_receipt_file') + ' · ' + (fileNames.join(', ') || '—'));
+            for (const file of files) {
+                const line = reviewLine(window.t('receipt_edit_apply') + ' · ' + file.name, async () => {
+                    line.disabled = true;
+                    if (!await addFiles([file])) line.disabled = false;
+                });
+            }
+            review.focus();
+        } catch (error) {
+            if (seq !== editOpenSeq) return;
+            logError('receipts:reloadEdit', error);
+            button.disabled = false;
+            showToast(window.t('receipt_page_error'), 'error');
+        }
+    }
+
     function open() {
+        if (isSubmitting) return;
+        resetEditReview();
         editOpenSeq++;
         editingReceiptId = null;
         userEditedFields.clear();
@@ -4082,7 +4202,8 @@ function createUploadModal(client, userId) {
     }
 
     function openEdit(rec) {
-        if (!rec) return;
+        if (!rec || isSubmitting) return;
+        resetEditReview();
         const openSeq = ++editOpenSeq;
         editingReceiptId = rec.id;
         if (modal._closeTimer) {
@@ -4131,7 +4252,17 @@ function createUploadModal(client, userId) {
         updateAmountSuffix();
 
         const initialLinkedIds = getLinkedItemIds(rec);
+        // Direct reads of receipt_item_links have no guaranteed row order.
+        const primaryIndex = initialLinkedIds.indexOf(String(rec.item_id));
+        if (primaryIndex > 0) initialLinkedIds.unshift(...initialLinkedIds.splice(primaryIndex, 1));
         selectedLinkedItemIds = initialLinkedIds.slice();
+        editBase = {
+            revision: rec.revision,
+            ids: initialLinkedIds,
+            fields: editFields.map(([input]) => input.value),
+            paths: selectedFiles.map(entry => entry.path),
+        };
+        if (!rec.revision) blockEdit('receipt_edit_unversioned');
         getLinkedItemsArray(rec).forEach((it) => {
             if (it?.id != null && !availableLinkItemsById.has(String(it.id))) {
                 availableLinkItemsById.set(String(it.id), it);
@@ -4168,6 +4299,7 @@ function createUploadModal(client, userId) {
             selectedLinkedItemIds = [];
             renderLinkedItemChips();
             editingReceiptId = null;
+            resetEditReview();
             setUploadModalMode(false);
             form.reset();
             if (dateInput?._cdp) dateInput._cdp.syncDisplay();
@@ -4425,7 +4557,7 @@ function createUploadModal(client, userId) {
         );
 
         try {
-            const ocrMod = await import('./receipt-ocr.js?v=202612271723');
+            const ocrMod = await import('./receipt-ocr.js?v=202612271728');
             ocrModRef = ocrMod;
             const { scanReceiptFile } = ocrMod;
             if (signal.aborted) return;
@@ -4588,6 +4720,7 @@ function createUploadModal(client, userId) {
     }
 
     async function addFiles(rawList) {
+        const seq = editOpenSeq;
         const incoming = Array.from(rawList || []);
         if (!incoming.length) return false;
         const lang = getLang();
@@ -4603,6 +4736,7 @@ function createUploadModal(client, userId) {
                 break;
             }
             const file = await normalizeReceiptPhoto(rawFile);
+            if (seq !== editOpenSeq || selectedFiles.length >= MAX_RECEIPT_ATTACHMENTS) return addedAny;
             const stillHeic = file && (
                 file.type === 'image/heic' ||
                 file.type === 'image/heif' ||
@@ -4672,8 +4806,8 @@ function createUploadModal(client, userId) {
         return results.map(result => result.value);
     }
 
-    closeBtn?.addEventListener('click', close);
-    cancelBtn?.addEventListener('click', close);
+    closeBtn?.addEventListener('click', () => close());
+    cancelBtn?.addEventListener('click', () => close());
     modal.addEventListener('click', (e) => { if (e.target === modal) close(); });
     miniDropZone?.addEventListener('click', () => {
         if (selectedFiles.length < MAX_RECEIPT_ATTACHMENTS) fileInput?.click();
@@ -4820,7 +4954,7 @@ function createUploadModal(client, userId) {
     form.addEventListener('submit', async (e) => {
         e.preventDefault();
 
-        if (isSubmitting) return;
+        if (isSubmitting || editBlocked || modal.classList.contains('closing')) return;
 
         const btn = form.querySelector('button[type="submit"]');
         const originalHTML = btn.innerHTML;
@@ -4835,6 +4969,7 @@ function createUploadModal(client, userId) {
         }
 
         const receiptId = editingReceiptId;
+        const baseline = editBase;
         const uploadedPaths = [];
         let saveState = 'uploading';
         async function persistReceipt(payload, ids) {
@@ -4842,7 +4977,11 @@ function createUploadModal(client, userId) {
             saveState = 'unknown';
             const { data, error } = await client.rpc('save_personal_receipt', {
                 p_receipt_id: receiptId || null,
-                p_receipt: payload,
+                p_receipt: receiptId ? {
+                    ...payload,
+                    expected_revision: baseline.revision,
+                    expected_item_ids: baseline.ids,
+                } : payload,
                 p_item_ids: ids
             });
             if (error) {
@@ -4851,10 +4990,11 @@ function createUploadModal(client, userId) {
             }
             if (!data || (receiptId && data !== receiptId)) throw new Error('Unconfirmed receipt save');
             saveState = 'saved';
+            if (receiptId) await invalidateSavedReceipt(userId, receiptId);
         }
 
         async function handleSaveFailure(err) {
-            logError('receipts:save:' + saveState, err);
+            if (err?.message !== 'RECEIPT_VERSION_CONFLICT') logError('receipts:save:' + saveState, err);
             if (saveState === 'saved') {
                 showToast(window.t('receipt_msg_refresh'), 'warning');
                 return;
@@ -4868,6 +5008,12 @@ function createUploadModal(client, userId) {
                     const { error } = await client.storage.from('receipts').remove(uploadedPaths);
                     if (error) logError('receipts:cleanup', error);
                 } catch (cleanupError) { logError('receipts:cleanup', cleanupError); }
+            }
+            if (receiptId && err?.message === 'RECEIPT_NOT_AVAILABLE') {
+                return blockEdit('receipt_edit_missing', false);
+            }
+            if (receiptId && ['RECEIPT_VERSION_CONFLICT', 'RECEIPT_VERSION_REQUIRED'].includes(err?.message)) {
+                return blockEdit('receipt_edit_conflict');
             }
             showToast(window.t('receipt_msg_save'), 'error');
         }
@@ -4915,6 +5061,17 @@ function createUploadModal(client, userId) {
                     }
                 }
 
+                // Avoid sending large uploads for an already stale form. The RPC
+                // still checks under lock if another writer commits during upload.
+                if (newEntries.length) {
+                    const { data, error } = await fetchSingleReceipt(client, userId, null, receiptId, 'personal');
+                    if (error) throw error;
+                    if (!data) return blockEdit('receipt_edit_missing', false);
+                    const ids = getLinkedItemIds(data);
+                    if (data.revision !== baseline.revision || ids.length !== baseline.ids.length ||
+                        ids.some(id => !baseline.ids.includes(id))) return blockEdit('receipt_edit_conflict');
+                }
+
                 if (linkedIdsSnapshot.length > 0) {
                     const numericIds = linkedIdsSnapshot.map(Number).filter(Number.isFinite);
                     const { data: existingLinks } = await client
@@ -4925,6 +5082,9 @@ function createUploadModal(client, userId) {
                         .neq('receipt_id', receiptId)
                         .limit(1);
                     if (existingLinks && existingLinks.length > 0) {
+                        if (baseline.ids.includes(String(existingLinks[0].item_id))) {
+                            return blockEdit('receipt_edit_conflict');
+                        }
                         showToast(
                             window.t('receipt_msg_linked'),
                             'warning'
@@ -4966,6 +5126,7 @@ function createUploadModal(client, userId) {
                     updatePayload.file_url = primary.url;
                 }
                 await persistReceipt(updatePayload, linkedIdsSnapshot);
+                window.dispatchEvent(new CustomEvent('valuon:items-receipt-link-changed', { detail: { receiptId } }));
 
                 const finalPathSet = new Set(finalAttachments.map(a => a.path).filter(Boolean));
                 const pathsToDelete = removedPaths.filter(p => p && !finalPathSet.has(p));
@@ -4982,13 +5143,12 @@ function createUploadModal(client, userId) {
                 close(true);
                 await loadAllReceipts(currentUserEmail, userId, client, { silent: true });
                 await populateItemSelect(userId, client);
-                window.dispatchEvent(new CustomEvent('valuon:items-receipt-link-changed'));
             } catch (err) {
                 await handleSaveFailure(err);
             } finally {
                 isSubmitting = false;
                 btn.innerHTML = originalHTML;
-                btn.disabled = false;
+                btn.disabled = editBlocked;
             }
             return;
         }

@@ -30,7 +30,7 @@ try {
     stage = 'buyer-pass-edge';
     await testBuyerPass(db);
     console.log('PASS',stage);
-    for (stage of ['receipt-atomic', 'receipt-lifecycle', 'buyer-pass', 'manual-refund', 'receipt-pages', 'buyer-pages', 'account-cleanup']) {
+    for (stage of ['receipt-revision', 'receipt-atomic', 'receipt-lifecycle', 'buyer-pass', 'manual-refund', 'receipt-pages', 'buyer-pages', 'account-cleanup']) {
         await db.exec(readFileSync('tests/' + stage + '.sql', 'utf8'));
         console.log('PASS', stage + '.sql');
     }

@@ -1,12 +1,12 @@
-import { readPages } from './read-pages.js?v=202612271723';
-import { requireAuth, setupLogout, getCurrentProfile } from './dashboard-auth.js?v=202612271723';
-import { escapeHtml, logError, copyTextToClipboard } from './security.js?v=202612271723';
-import { lazyPanel } from './lazy-panel.js?v=202612271723';
-import { calculateDaysLeft, isNoWarranty, parseLocalDate, getWarrantyTotalDays } from './warranty-utils.js?v=202612271723';
-import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612271723';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612271723';
-import { haptic, morphCopyButton, pulseHighlight, attachSheetSwipeToDismiss, animateInspectorDrum, cancelInspectorDrum } from './ui-effects.js?v=202612271723';
-import { saveOfflineSnapshot, loadOfflineSnapshot, removeOfflineSnapshot, showSnapshotStatus } from './offline-cache.js?v=202612271723';
+import { readPages } from './read-pages.js?v=202612271728';
+import { requireAuth, setupLogout, getCurrentProfile } from './dashboard-auth.js?v=202612271728';
+import { escapeHtml, logError, copyTextToClipboard } from './security.js?v=202612271728';
+import { lazyPanel } from './lazy-panel.js?v=202612271728';
+import { calculateDaysLeft, isNoWarranty, parseLocalDate, getWarrantyTotalDays } from './warranty-utils.js?v=202612271728';
+import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612271728';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612271728';
+import { haptic, morphCopyButton, pulseHighlight, attachSheetSwipeToDismiss, animateInspectorDrum, cancelInspectorDrum } from './ui-effects.js?v=202612271728';
+import { saveOfflineSnapshot, loadOfflineSnapshot, removeOfflineSnapshot, showSnapshotStatus } from './offline-cache.js?v=202612271728';
 
 let currentClient = null;
 let currentUserId = null;
@@ -271,7 +271,13 @@ async function initDashboardItems() {
             loadVerifiedItems(auth.user.email, auth.client, { silent: true });
         }, 250);
     });
-    window.addEventListener('valuon:items-receipt-link-changed', async () => {
+    window.addEventListener('valuon:items-receipt-link-changed', async event => {
+        const receiptId = event.detail?.receiptId;
+        if (receiptId) {
+            for (const [id, link] of linkedReceiptsByItemId) {
+                if (link.id === receiptId) linkedReceiptsByItemId.set(id, { id: receiptId, detailsPending: true });
+            }
+        }
         await invalidateMineSnapshot(auth.user.id);
         loadItems(auth.user.id, auth.client, { silent: true });
     });
@@ -772,12 +778,12 @@ const state = {
 };
 
 const itemForms = lazyPanel(
-    () => import('./dashboard-item-forms.js?v=202612271723'),
+    () => import('./dashboard-item-forms.js?v=202612271728'),
     () => ({ currentClient, currentUserId, currentUserObj, state, findItemCard, loadItems, invalidateMineSnapshot, activateItemsTab }),
     'load_error'
 );
 const itemInspector = lazyPanel(
-    () => import('./dashboard-item-inspector.js?v=202612271723'),
+    () => import('./dashboard-item-inspector.js?v=202612271728'),
     () => ({
         currentClient, state, shopPublicInfoCache, formatProgressLabel, formatCardDate, getStatusInfo,
         getPassSheetEls, updateItemPassInspectorPosition, openEditModal,
@@ -786,7 +792,7 @@ const itemInspector = lazyPanel(
     'load_error'
 );
 const itemDocuments = lazyPanel(
-    () => import('./dashboard-item-documents.js?v=202612271723'),
+    () => import('./dashboard-item-documents.js?v=202612271728'),
     () => ({ currentClient, currentUserId, currentUserEmail, state, verifiedReceiptPdfCache }),
     'load_error'
 );
@@ -1367,7 +1373,7 @@ function renderItems(items, opts = {}) {
                 return;
             }
             try {
-                const { downloadICS } = await import('./calendar-export.js?v=202612271723');
+                const { downloadICS } = await import('./calendar-export.js?v=202612271728');
                 downloadICS(item);
             } catch (err) {
                 logError('items:calendarImport', err);
@@ -1650,7 +1656,7 @@ function renderVerifiedItems(receipts, t, opts = {}) {
                 return;
             }
             try {
-                const { downloadICS } = await import('./calendar-export.js?v=202612271723');
+                const { downloadICS } = await import('./calendar-export.js?v=202612271728');
                 downloadICS(item);
             } catch (err) {
                 logError('items:calendarImport', err);
@@ -2313,7 +2319,7 @@ async function persistCalendarPromoDismissed({ showHintToast = false } = {}) {
         if (active.length === 0) return 0;
         let exported = 0;
         try {
-            const { downloadAllICS } = await import('./calendar-export.js?v=202612271723');
+            const { downloadAllICS } = await import('./calendar-export.js?v=202612271728');
             exported = downloadAllICS(active);
         } catch (err) {
             logError('items:calendarAllImport', err);

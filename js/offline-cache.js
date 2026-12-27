@@ -119,3 +119,29 @@ export function showSnapshotStatus(root, snapshot, template) {
     notice.textContent = (template || t.snapshot_status || 'Saved data may be incomplete. Last synced {time}').replace('{time}', when);
     root.before(notice);
 }
+
+// A filtered refresh may never replace the cached first page. Remove just this
+// receipt and its outdated totals, without racing a separate IndexedDB read/write.
+export async function invalidatePersonalReceipt(userId, receiptId) {
+    if (!userId || !receiptId) return false;
+    try {
+        const db = await openOfflineDb();
+        if (!db) return false;
+        return await new Promise(resolve => {
+            const tx = db.transaction(STORE_NAME, 'readwrite');
+            const store = tx.objectStore(STORE_NAME);
+            const req = store.get(`${userId}:receipts_split`);
+            req.onsuccess = () => {
+                const row = req.result;
+                if (!Array.isArray(row?.payload?.personalReceipts)) return;
+                row.payload.personalReceipts = row.payload.personalReceipts.filter(r => r.id !== receiptId);
+                row.payload.personalSummary = null;
+                store.put(row);
+            };
+            tx.oncomplete = () => resolve(true);
+            tx.onerror = tx.onabort = () => resolve(false);
+        });
+    } catch (_) {
+        return false;
+    }
+}

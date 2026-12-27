@@ -565,14 +565,12 @@
 @keyframes vp-reveal { from { opacity:0; transform:translateY(6px) scale(.98) } }
 .buyer-qr-pass-btn {
     width: 100%;
-    margin-top: 10px;
+    margin-top: 0;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 8px;
-    font-size: 0.86rem;
-    font-weight: 600;
+    gap: 0.45rem;
 }
 .buyer-qr-pass-btn i {
-    color: var(--success, #10b981);
+    color: #10b981;
 }

@@ -11924,3 +11924,68 @@ html:not([data-theme="dark"]) .buyer-wallet-pass .buyer-qr-box {
     border: 1px solid rgba(16, 185, 129, 0.24);
     width: fit-content;
 }
+
+#receipt-edit-review:not([hidden]) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    flex: none;
+    margin-bottom: 1rem;
+    gap: var(--space-2);
+    padding: var(--space-4);
+    background: var(--bg-subtle);
+    border-radius: var(--radius-lg);
+    color: var(--text-secondary);
+    font-size: .875rem;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+    scroll-margin: 1rem;
+}
+
+#receipt-edit-review:not([hidden]):has(h3) {
+    background: rgba(245, 158, 11, .11);
+}
+
+#receipt-edit-review h3 {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    color: var(--text-heading);
+    font-size: .95rem;
+    font-weight: 650;
+    line-height: 1.3;
+    margin: 0;
+}
+
+#receipt-edit-review h3 > :first-child {
+    color: var(--warning);
+    font-size: 1.15rem;
+    flex: none;
+}
+
+#receipt-edit-review p {
+    margin: 0;
+}
+
+#receipt-edit-review:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: -2px;
+}
+
+#receipt-edit-review h3 ~ .btn {
+    margin-top: var(--space-1);
+    background: var(--card-bg);
+    color: var(--text-primary);
+    border-color: var(--border);
+}
+
+#receipt-edit-review h3 ~ .btn:hover {
+    background: var(--bg-subtle);
+    border-color: var(--border-strong);
+}
+
+#receipt-edit-review .btn {
+    min-height: 44px;
+    height: auto;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
