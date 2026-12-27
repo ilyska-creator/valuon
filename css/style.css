@@ -5817,7 +5817,7 @@ main#main-content:focus {
 @media (min-width: 901px) and (min-height: 680px) {
     #process.process-section {
         position: relative;
-        min-height: 240vh;
+        min-height: 190vh;
         padding: 0;
     }
 
@@ -5833,17 +5833,6 @@ main#main-content:focus {
 
     #process .section-header {
         margin-bottom: 36px;
-    }
-
-    #process.process-section.is-journey-done {
-        min-height: auto;
-        padding: 0;
-    }
-
-    #process.process-section.is-journey-done .process-sticky-pin {
-        position: static;
-        min-height: 100vh;
-        padding: 88px 0 48px;
     }
 }
 

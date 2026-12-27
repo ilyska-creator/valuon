@@ -604,10 +604,20 @@
                                 b.setAttribute('aria-selected', String(on));
                         });
                         movePill(instant);
+                        let visIdx = 0;
                         cards.forEach((c) => {
                                 const match = valid === 'all' || getCardGroup(c) === valid;
                                 c.classList.toggle('is-filtered-out', !match);
-                                if (match) c.classList.add('is-visible');
+                                c.classList.remove('rm-card-enter');
+                                if (match) {
+                                        c.classList.add('is-visible');
+                                        if (!instant) {
+                                                c.style.setProperty('--rm-delay', (visIdx * 35) + 'ms');
+                                                void c.offsetWidth;
+                                                c.classList.add('rm-card-enter');
+                                        }
+                                        visIdx++;
+                                }
                         });
                         if (syncUrl && window.history && window.history.replaceState) {
                                 const url = new URL(window.location.href);

@@ -48,44 +48,11 @@ if (document.querySelector('.hero-actions')) {
     let userPaused = false;
     let isInView = false;
     let rafId = null;
-    let journeyDone = false;
 
     const reducedMq = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
     const stickyMq = window.matchMedia ? window.matchMedia('(min-width: 901px) and (min-height: 680px)') : null;
 
-    const isStickyMode = () => Boolean(!journeyDone && stickyMq && stickyMq.matches && !(reducedMq && reducedMq.matches));
-
-    const completeJourney = (compensateScroll = true) => {
-        if (journeyDone) return;
-        const beforeHeight = section.offsetHeight;
-        journeyDone = true;
-        section.classList.add('is-journey-done');
-        root.classList.remove('is-scroll-driven');
-        const afterHeight = section.offsetHeight;
-        const delta = beforeHeight - afterHeight;
-        if (compensateScroll && delta > 0) {
-            const html = document.documentElement;
-            const prevBehavior = html.style.scrollBehavior;
-            html.style.scrollBehavior = 'auto';
-            window.scrollTo(0, Math.max(0, window.scrollY - delta));
-            html.style.scrollBehavior = prevBehavior;
-        }
-        setStep(steps.length - 1, 1);
-    };
-
-    // Pre-collapse sticky runway before anchor smooth-scroll to any section below #process
-    document.addEventListener('click', (e) => {
-        if (journeyDone) return;
-        const link = e.target && e.target.closest ? e.target.closest('a[href^="#"]') : null;
-        if (!link) return;
-        const href = link.getAttribute('href');
-        if (!href || href === '#') return;
-        const target = document.querySelector(href);
-        if (!target || target === section || section.contains(target)) return;
-        if (target.getBoundingClientRect().top > section.getBoundingClientRect().top) {
-            completeJourney(false);
-        }
-    }, { capture: true });
+    const isStickyMode = () => Boolean(stickyMq && stickyMq.matches && !(reducedMq && reducedMq.matches));
 
     const setStep = (idx, stepProgress = 1) => {
         const nextIdx = Math.max(0, Math.min(steps.length - 1, idx));
@@ -111,7 +78,7 @@ if (document.querySelector('.hero-actions')) {
     };
 
     const startAuto = () => {
-        if (journeyDone || isStickyMode() || (reducedMq && reducedMq.matches) || userPaused || !isInView || timer) return;
+        if (isStickyMode() || (reducedMq && reducedMq.matches) || userPaused || !isInView || timer) return;
         timer = setInterval(() => setStep((activeIdx + 1) % steps.length, 1), 3600);
     };
 
@@ -119,10 +86,6 @@ if (document.querySelector('.hero-actions')) {
         rafId = null;
         if (!isStickyMode()) return;
         const rect = section.getBoundingClientRect();
-        if (rect.bottom <= window.innerHeight + 4) {
-            completeJourney();
-            return;
-        }
         const travel = Math.max(1, section.offsetHeight - window.innerHeight);
         const progress = Math.max(0, Math.min(1, -rect.top / travel));
         const scaled = progress * steps.length;
