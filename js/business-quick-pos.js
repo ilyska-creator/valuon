@@ -1,10 +1,10 @@
-import { escapeHtml, logError } from './security.js?v=202612281325';
-import { haptic } from './ui-effects.js?v=202612281325';
+import { escapeHtml, logError } from './security.js?v=202612281328';
+import { haptic } from './ui-effects.js?v=202612281328';
 
 export function createPanel({
     panelState, client, bizLang, bizT, fmtMoney, isPricesInclVat, getCategoryIconClass,
     buildReceiptVerifyUrl, buildReceiptSharePayload, loadReceiptGenerator,
-    downloadReceiptWithState, renderView, views, refreshAfterIssue,
+    downloadReceiptWithState, renderView, views, refreshAfterIssue, loadShopProducts,
 }) {
     const viewEl = document.getElementById('quick-pos-view');
     const exitBtn = document.getElementById('qpos-exit-btn');
@@ -232,7 +232,10 @@ export function createPanel({
         tilesGridEl.innerHTML = filtered.map((p) => {
             const qtyInCart = getCartQtyForProduct(p.id);
             const iconCls = typeof getCategoryIconClass === 'function' ? getCategoryIconClass(p.category) : 'fa-box';
-            const price = Number(p.unit_price ?? p.price ?? 0);
+            const rawPrice = Number(p.unit_price ?? p.price ?? 0);
+            const vatRate = Number.isFinite(Number(p.vat_rate)) ? Number(p.vat_rate) : getDefaultVatRate();
+            const inclVat = typeof p.price_incl_vat === 'boolean' ? p.price_incl_vat : Boolean(isPricesInclVat());
+            const displayPrice = inclVat ? rawPrice : rawPrice * (1 + vatRate / 100);
             const warrantyTxt = formatWarrantyShort(p.warranty_months, p.warranty_days);
             return `
                 <button type="button" class="qpos-tile${qtyInCart > 0 ? ' is-in-cart' : ''}" data-product-id="${escapeHtml(p.id)}">
@@ -240,7 +243,7 @@ export function createPanel({
                     <div class="qpos-tile-icon"><i class="fa-solid ${escapeHtml(iconCls)}" aria-hidden="true"></i></div>
                     <div class="qpos-tile-name" title="${escapeHtml(p.name || '')}">${escapeHtml(p.name || '')}</div>
                     <div class="qpos-tile-meta">
-                        <strong class="qpos-tile-price">${escapeHtml(fmtMoney(price))}</strong>
+                        <strong class="qpos-tile-price">${escapeHtml(fmtMoney(displayPrice))}</strong>
                         <span class="qpos-tile-warranty">${escapeHtml(warrantyTxt)}</span>
                     </div>
                 </button>`;
@@ -263,7 +266,7 @@ export function createPanel({
         if (existing) {
             existing.qty += 1;
         } else {
-            const inclVat = Boolean(isPricesInclVat());
+            const inclVat = typeof prod.price_incl_vat === 'boolean' ? prod.price_incl_vat : Boolean(isPricesInclVat());
             const rawPrice = Number(prod.unit_price ?? prod.price ?? 0);
             const vatRate = Number.isFinite(Number(prod.vat_rate)) ? Number(prod.vat_rate) : getDefaultVatRate();
             cart.push({
@@ -459,16 +462,18 @@ export function createPanel({
         }
 
         const locId = getEffectiveLocationId();
+        const selectedLoc = (panelState.currentLocations || []).find((l) => String(l.id) === String(locId)) || null;
         const selectedPosId = posSelect && !posWrap?.classList.contains('is-hidden') ? posSelect.value : null;
         const posTerm = selectedPosId
             ? (panelState.currentTerminals || []).find((x) => String(x.id) === String(selectedPosId) && x.is_active !== false) || null
             : null;
+        const purchaseIso = new Date().toISOString();
 
         const invokeBody = {
             shop_id: panelState.currentShop.id,
             ...(locId ? { location_id: locId } : {}),
             lang: bizLang(),
-            purchase_date: new Date().toISOString(),
+            purchase_date: purchaseIso,
             payment_method: paymentMethod,
             pos_terminal_id: posTerm ? posTerm.id : null,
             items: cart.map((it) => ({
@@ -502,15 +507,53 @@ export function createPanel({
 
         try {
             const { data, error } = await client.functions.invoke('issue-receipt', { body: invokeBody });
-            if (error || !data?.receipt) {
-                const errMsg = data?.error || error?.message || tr('qpos_issue_failed', 'Не удалось выписать чек', 'Failed to issue receipt');
+            if (error || !data?.id) {
+                const code = String(data?.error || error?.message || '');
+                const errMsg = code.includes('location_archived')
+                    ? tr('qpos_err_loc_archived', 'Выбранная точка архивирована', 'Selected location is archived')
+                    : code.includes('location_access_revoked')
+                        ? tr('qpos_err_access_revoked', 'Доступ к этой точке отозван', 'Access to this location has been revoked')
+                        : (data?.error || error?.message || tr('qpos_issue_failed', 'Не удалось выписать чек', 'Failed to issue receipt'));
                 window.showToast(errMsg, 'error');
                 return;
             }
             haptic('success');
+            const builtItems = cart.map((it, idx) => {
+                const gross = Math.round(calcItemGross(it) * 100) / 100;
+                const vat = Math.max(0, Number(it.vatRate) || 0);
+                const net = vat > 0 ? Math.round((gross / (1 + vat / 100)) * 100) / 100 : gross;
+                const vatAmt = Math.round((gross - net) * 100) / 100;
+                const unitNet = it.priceInclVat && vat > 0
+                    ? Math.round((it.unitPrice / (1 + vat / 100)) * 10000) / 10000
+                    : it.unitPrice;
+                return {
+                    item_name: it.itemName,
+                    item_kind: it.itemKind || 'product',
+                    serial_number: it.serialNumber?.trim() || null,
+                    qty: it.qty,
+                    unit_price: unitNet,
+                    vat_rate: vat,
+                    warranty_months: it.warrantyDays > 0 ? 0 : it.warrantyMonths,
+                    warranty_days: it.warrantyDays,
+                    discount_rate: 0,
+                    category: it.category || 'other',
+                    net_total: net,
+                    vat_amount: vatAmt,
+                    gross_total: gross,
+                    sort_order: idx,
+                };
+            });
             const fullReceipt = {
-                ...data.receipt,
-                receipt_items: Array.isArray(data.items) ? data.items : data.receipt.receipt_items,
+                ...data,
+                shop_id: panelState.currentShop.id,
+                shop_name: panelState.currentShop.shop_name,
+                currency: panelState.currentShop.currency || 'EUR',
+                purchase_date: purchaseIso,
+                payment_method: paymentMethod,
+                address: selectedLoc?.address || panelState.currentShop.address || null,
+                location_phone: selectedLoc?.contact_phone || panelState.currentShop.contact_phone || null,
+                location_email: selectedLoc?.contact_email || panelState.currentShop.contact_email || null,
+                receipt_items: builtItems,
             };
             await showSuccessScreen(fullReceipt);
             if (typeof refreshAfterIssue === 'function') {
@@ -629,7 +672,15 @@ export function createPanel({
         resetForNextCustomer();
     });
 
-    function open() {
+    document.addEventListener('keydown', (e) => {
+        if (e.key !== 'Escape' || issuing) return;
+        if (!viewEl?.classList.contains('is-active')) return;
+        const tag = String(document.activeElement?.tagName || '').toLowerCase();
+        if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+        close();
+    });
+
+    async function open() {
         if (!viewEl || !panelState.currentShop) return;
         issuedAnyInSession = false;
         syncTopBar();
@@ -640,6 +691,11 @@ export function createPanel({
         renderCart();
         renderView(viewEl);
         window.scrollTo({ top: 0, behavior: 'instant' });
+        if (!panelState.catalogLoadedOnce && typeof loadShopProducts === 'function') {
+            await loadShopProducts(panelState.currentShop.id);
+            renderCategoryChips();
+            renderTiles();
+        }
     }
 
     function close() {

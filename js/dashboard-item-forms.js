@@ -1,7 +1,7 @@
-import { escapeHtml, logError, setButtonSuccess, clearButtonSuccess } from './security.js?v=202612281325';
-import { refreshNotifBadge } from './dashboard-notifications.js?v=202612281325';
-import { attachModalA11y } from './modal-a11y.js?v=202612281325';
-import { collapseAndRemove, haptic } from './ui-effects.js?v=202612281325';
+import { escapeHtml, logError, setButtonSuccess, clearButtonSuccess } from './security.js?v=202612281328';
+import { refreshNotifBadge } from './dashboard-notifications.js?v=202612281328';
+import { attachModalA11y } from './modal-a11y.js?v=202612281328';
+import { collapseAndRemove, haptic } from './ui-effects.js?v=202612281328';
 
 export function createPanel({
     currentClient, currentUserId, currentUserObj, state, findItemCard, loadItems, invalidateMineSnapshot, activateItemsTab,
