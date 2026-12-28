@@ -10,7 +10,7 @@
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
-import { buildSignaturePayloadV3, normalizeWarrantyTerms } from "../_shared/receipt-signature.ts";
+import { buildSignaturePayloadV3, buildSignaturePayloadV4, hashSellerSnapshot, normalizeWarrantyTerms } from "../_shared/receipt-signature.ts";
 import { extractClientIp } from "../_shared/ip.ts";
 import { sendReceiptEmailWithQuota } from "../_shared/receipt-email.ts";
 import { round2 } from "../_shared/receipt-money.ts";
@@ -443,32 +443,64 @@ async function issueReceiptForOrder(
     return { ok: false, error: "allocate_number_failed" };
   }
 
+  const { data: resolvedProfile, error: profErr } = await admin.rpc(
+    "resolve_shop_receipt_profile",
+    { p_shop_id: shop.id, p_location_id: null },
+  );
+  if (profErr || !resolvedProfile?.seller_snapshot) {
+    return { ok: false, error: "resolve_profile_failed" };
+  }
+  const sellerSnapshot = resolvedProfile.seller_snapshot as Record<string, unknown>;
+  const resolvedReplyTo: string | null = typeof resolvedProfile.public_email === "string" && resolvedProfile.public_email.trim()
+    ? resolvedProfile.public_email.trim()
+    : null;
+  const resolvedPublicPhone: string | null = typeof resolvedProfile.public_phone === "string" && resolvedProfile.public_phone.trim()
+    ? resolvedProfile.public_phone.trim()
+    : null;
+  const targetSigVersion: 3 | 4 = Deno.env.get("RECEIPT_SIG_VERSION") === "3" ? 3 : 4;
+
   const snapshotWarrantyTerms = normalizeWarrantyTerms(shop.warranty_terms);
   const privateKey = await importPrivateKey(String(shop.private_key));
-  const signData = buildSignaturePayloadV3({
-    taxId: shop.tax_id,
-    receiptNumber,
-    currency: order.currency,
-    posSerial: null,
-    paymentMethod: "online",
-    purchaseDate: order.purchase_date,
-    items: computedItems.map((it) => ({
-      itemName: it.item_name,
-      itemKind: it.item_kind,
-      qty: it.qty,
-      unitPrice: it.unit_price,
-      discountRate: it.discount_rate,
-      vatRate: it.vat_rate,
-      warrantyMonths: it.warranty_months,
-      warrantyDays: it.warranty_days,
-      netTotal: it.net_total,
-      vatAmount: it.vat_amount,
-    })),
-    netTotal,
-    vatAmount,
-    grossTotal,
-    warrantyTerms: snapshotWarrantyTerms,
-  });
+  const sigItems = computedItems.map((it) => ({
+    itemName: it.item_name,
+    itemKind: it.item_kind,
+    qty: it.qty,
+    unitPrice: it.unit_price,
+    discountRate: it.discount_rate,
+    vatRate: it.vat_rate,
+    warrantyMonths: it.warranty_months,
+    warrantyDays: it.warranty_days,
+    netTotal: it.net_total,
+    vatAmount: it.vat_amount,
+  }));
+  const signData = targetSigVersion === 4
+    ? buildSignaturePayloadV4({
+        taxId: shop.tax_id ?? null,
+        receiptNumber,
+        currency: order.currency,
+        posSerial: null,
+        paymentMethod: "online",
+        purchaseDate: order.purchase_date,
+        items: sigItems,
+        netTotal,
+        vatAmount,
+        grossTotal,
+        warrantyTerms: snapshotWarrantyTerms,
+        sellerSnapshotHash: await hashSellerSnapshot(sellerSnapshot),
+      })
+    : buildSignaturePayloadV3({
+        taxId: shop.tax_id,
+        receiptNumber,
+        currency: order.currency,
+        posSerial: null,
+        paymentMethod: "online",
+        purchaseDate: order.purchase_date,
+        items: sigItems,
+        netTotal,
+        vatAmount,
+        grossTotal,
+        warrantyTerms: snapshotWarrantyTerms,
+      });
   const fiscalSignature = await signPayload(signData, privateKey);
 
   let shortCode = generateShortCode(10);
@@ -485,16 +517,16 @@ async function issueReceiptForOrder(
     p_status: status,
     p_fiscal_hash: fiscalSignature,
     p_shop_name: shop.shop_name,
-    p_tax_id: shop.tax_id,
-    p_address: shop.address,
+    p_tax_id: shop.tax_id ?? null,
+    p_address: (resolvedProfile.address as string | null) ?? shop.address,
     p_logo_path: shop.logo_path,
-    p_country: shop.country,
+    p_country: (resolvedProfile.country as string | null) ?? shop.country,
     p_currency: order.currency,
     p_pos_terminal_id: null,
     p_pos_serial: null,
     p_items: computedItems,
     p_receipt_number: receiptNumber,
-    p_sig_version: 3,
+    p_sig_version: targetSigVersion,
     p_idempotency_key: order.idempotency_key,
     p_customer_phone: resolvedPhone,
     p_customer_user_id: customerUserId,
@@ -502,9 +534,13 @@ async function issueReceiptForOrder(
     p_claim_token: claimToken,
     p_external_order_id: order.external_order_id,
     p_warranty_terms: snapshotWarrantyTerms,
+    p_location_id: (resolvedProfile.location_id as string | null) ?? null,
     p_issued_by_user_id: null,
     p_issued_by_name: provider === "shopify" ? "Shopify" : (provider === "woocommerce" ? "WooCommerce" : "Webhook"),
     p_issued_by_role: "webhook",
+    p_location_phone: resolvedPublicPhone,
+    p_location_email: resolvedReplyTo,
+    p_seller_snapshot: targetSigVersion === 4 ? sellerSnapshot : null,
   };
 
   let { data: result, error: rpcError } = await admin.rpc("issue_business_receipt", issueParams);
@@ -539,7 +575,7 @@ async function issueReceiptForOrder(
       shopLogoPath: shop.logo_path ? String(shop.logo_path) : null,
       dailyEmailLimit: typeof shop.daily_email_limit === "number" ? shop.daily_email_limit : null,
       warrantyTerms: snapshotWarrantyTerms,
-      replyTo: shop.contact_email ? String(shop.contact_email) : null,
+      replyTo: resolvedReplyTo,
       toEmail: resolvedEmail,
       receiptNumber: finalReceiptNumber,
       currency: order.currency,

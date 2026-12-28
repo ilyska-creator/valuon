@@ -5,7 +5,8 @@
 // are in different trust domains (a shop's item/store name ends up
 // rendered in a *buyer's* browser when they download their receipt).
 
-import { getCustomerContactLines, formatPhoneDisplay } from './phone-utils.js?v=202612281758';
+import { getCustomerContactLines, formatPhoneDisplay } from './phone-utils.js?v=202612282144';
+import { resolveReceiptSellerDisplay } from './seller-display.js?v=202612282144';
 
 const FONTS_LINK_ID = 'valuon-receipt-fonts';
 const CARD_WIDTH = 800; // css px — the layout units below assume this width
@@ -462,23 +463,23 @@ function buildHeader(receipt, shop, opts, lang, dict) {
     }
     left.appendChild(avatar);
 
+    const seller = resolveReceiptSellerDisplay(receipt, shop, { lang });
     const info = el('div', { minWidth: '0', flex: '1 1 auto' });
-    const shopName = shop.shop_name || dict.unnamedStore;
+    const shopName = seller.businessName || dict.unnamedStore;
     info.appendChild(el('h1', {
         fontFamily: FONT_SANS, fontWeight: '700', fontSize: titleFontSizeFor(shopName),
         letterSpacing: '-0.025em', margin: '0 0 6px', lineHeight: '1.15',
         color: COLORS.text, overflowWrap: 'break-word',
     }, { text: shopName }));
 
-    const branchName = String(receipt.location_name || '').trim();
-    if (branchName && branchName.toLowerCase() !== String(shopName).trim().toLowerCase()) {
+    if (seller.showBranchName && seller.branchName) {
         info.appendChild(el('p', {
             margin: '0 0 3px', fontSize: '12.5px', fontWeight: '600', color: COLORS.text, lineHeight: '1.4', overflowWrap: 'break-word',
-        }, { text: branchName }));
+        }, { text: seller.branchName }));
     }
 
-    const countryName = typeof window.countryName === 'function' ? window.countryName(shop.country, lang) : shop.country;
-    const locationLine = [receipt.address || shop.address, countryName].filter(Boolean).join(', ');
+    const countryName = typeof window.countryName === 'function' ? window.countryName(seller.country, lang) : seller.country;
+    const locationLine = [seller.address, countryName].filter(Boolean).join(', ');
     if (locationLine) {
         info.appendChild(el('p', {
             margin: '0 0 3px', fontSize: '12.5px', color: COLORS.secondary, lineHeight: '1.5', overflowWrap: 'break-word',
@@ -486,14 +487,12 @@ function buildHeader(receipt, shop, opts, lang, dict) {
     }
 
     const shopContactParts = [];
-    const effectivePhone = receipt.location_phone || shop.contact_phone;
-    const effectiveEmail = receipt.location_email || shop.contact_email;
-    if (effectivePhone) {
-        const formattedShopPhone = formatPhoneDisplay(effectivePhone) || effectivePhone;
+    if (seller.phone) {
+        const formattedShopPhone = formatPhoneDisplay(seller.phone) || seller.phone;
         shopContactParts.push(formattedShopPhone);
     }
-    if (effectiveEmail) {
-        shopContactParts.push(String(effectiveEmail).trim());
+    if (seller.email) {
+        shopContactParts.push(String(seller.email).trim());
     }
     if (shopContactParts.length) {
         info.appendChild(el('p', {
@@ -502,7 +501,7 @@ function buildHeader(receipt, shop, opts, lang, dict) {
     }
 
     const idLine = [];
-    if (shop.tax_id) idLine.push(`${dict.taxId} ${shop.tax_id}`);
+    if (seller.legacyTaxId) idLine.push(`${dict.taxId} ${seller.legacyTaxId}`);
     if (receipt.pos_serial) idLine.push(`${dict.regSn} ${receipt.pos_serial}`);
     if (idLine.length) {
         info.appendChild(el('p', {
@@ -884,6 +883,18 @@ function buildWarrantyTermsBlock(terms, dict) {
     return block;
 }
 
+function buildLegalFooterBlock(legalLines) {
+    if (!Array.isArray(legalLines) || legalLines.length === 0) return null;
+    const block = atomic(el('div', {
+        marginTop: '14px', paddingTop: '12px', borderTop: `1px solid ${COLORS.dividerLight}`,
+        fontSize: '11px', color: COLORS.secondary, lineHeight: '1.55',
+    }));
+    legalLines.forEach((line) => {
+        block.appendChild(el('div', { overflowWrap: 'break-word' }, { text: line }));
+    });
+    return block;
+}
+
 function buildFooter(dict) {
     const block = atomic(el('div', {
         marginTop: '22px', paddingTop: '14px', borderTop: `1px solid ${COLORS.dividerLight}`,
@@ -937,7 +948,10 @@ export function buildReceiptCard(receipt, shop, opts = {}) {
         : (receipt?.warranty_terms ?? safeShop.warranty_terms ?? '');
     const warrantyTermsBlock = buildWarrantyTermsBlock(resolvedWarrantyTerms, dict);
     if (warrantyTermsBlock) content.appendChild(warrantyTermsBlock);
+    const sellerForFooter = resolveReceiptSellerDisplay(receipt, safeShop, { lang });
+    const legalFooterBlock = buildLegalFooterBlock(sellerForFooter.legalLines);
     content.appendChild(buildVerifyBlock(receipt, opts.qrDataUrl, dict));
+    if (legalFooterBlock) content.appendChild(legalFooterBlock);
     content.appendChild(buildFooter(dict));
     card.appendChild(content);
 

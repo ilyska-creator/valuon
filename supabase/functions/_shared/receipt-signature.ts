@@ -5,6 +5,7 @@
 // v2: hardened format including receipt_number, currency, pos_serial,
 //     payment_method, item_kind, and discount_rate.
 // v3: extends v2 with immutable receipt-time warranty_terms snapshot.
+// v4: extends v3 with SHA-256 hash of canonically serialized seller_snapshot.
 
 export const canonicalAmount = (value: unknown): string => {
   const num = typeof value === "number" ? value : parseFloat(String(value));
@@ -190,5 +191,64 @@ export function buildSignaturePayloadV3(params: {
     canonicalAmount(params.grossTotal),
     canonicalDate(params.purchaseDate),
     canonicalWarrantyTerms(params.warrantyTerms),
+  ].join("|");
+}
+
+/**
+ * Deterministic canonical JSON serialization for cryptographic hashing (RFC-style key sort).
+ * Produces identical output regardless of JS/Postgres JSONB key ordering.
+ */
+export function canonicalizeJson(value: unknown): string {
+  if (value === null || typeof value !== "object") {
+    return JSON.stringify(value);
+  }
+  if (Array.isArray(value)) {
+    return "[" + value.map((item) => (item === undefined ? "null" : canonicalizeJson(item))).join(",") + "]";
+  }
+  const obj = value as Record<string, unknown>;
+  const keys = Object.keys(obj).filter((k) => obj[k] !== undefined).sort();
+  return "{" + keys.map((k) => JSON.stringify(k) + ":" + canonicalizeJson(obj[k])).join(",") + "}";
+}
+
+export async function hashSellerSnapshot(snapshot: unknown): Promise<string> {
+  if (!snapshot || typeof snapshot !== "object" || Array.isArray(snapshot)) {
+    throw new Error("INVALID_SELLER_SNAPSHOT");
+  }
+  const canonical = canonicalizeJson(snapshot);
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(canonical));
+  return Array.from(new Uint8Array(digest))
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
+}
+
+export function buildSignaturePayloadV4(params: {
+  taxId: unknown;
+  receiptNumber: unknown;
+  currency: unknown;
+  posSerial: unknown;
+  paymentMethod: unknown;
+  purchaseDate: unknown;
+  items: CanonicalItemV2[];
+  netTotal: unknown;
+  vatAmount: unknown;
+  grossTotal: unknown;
+  warrantyTerms?: unknown;
+  sellerSnapshotHash: string;
+}): string {
+  const itemsPart = (params.items || []).map(canonicalItemLineV2).join(";");
+  return [
+    "v4",
+    canonicalText(params.taxId),
+    String(params.receiptNumber ?? ""),
+    canonicalCurrency(params.currency),
+    canonicalPosSerial(params.posSerial),
+    canonicalPaymentMethod(params.paymentMethod),
+    itemsPart,
+    canonicalAmount(params.netTotal),
+    canonicalAmount(params.vatAmount),
+    canonicalAmount(params.grossTotal),
+    canonicalDate(params.purchaseDate),
+    canonicalWarrantyTerms(params.warrantyTerms),
+    String(params.sellerSnapshotHash || "").trim().toLowerCase(),
   ].join("|");
 }

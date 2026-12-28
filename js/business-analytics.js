@@ -1,5 +1,5 @@
-import { escapeHtml, logError } from './security.js?v=202612281758';
-import { haptic } from './ui-effects.js?v=202612281758';
+import { escapeHtml, logError } from './security.js?v=202612282144';
+import { haptic } from './ui-effects.js?v=202612282144';
 
 export function createPanel({
     panelState, getAnalyticsRefDate, activeAnalytics, getActiveAnalyticsReceipts, isReceiptClosed,

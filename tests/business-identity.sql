@@ -115,6 +115,19 @@ BEGIN
   END;
   ASSERT v_err IS NOT NULL, 'Direct UPDATE on shop_legal_profiles should be denied for authenticated';
 
+  -- 2b-2. Direct UPDATE on public.shops sensitive columns MUST be denied (only logo_path & onboarding_state allowed)
+  v_err := NULL;
+  BEGIN
+    UPDATE public.shops SET country = 'DE', currency = '12345', tax_id = 'HACKED' WHERE id = v_shop;
+  EXCEPTION WHEN OTHERS THEN
+    v_err := SQLERRM;
+  END;
+  ASSERT v_err IS NOT NULL, 'Direct UPDATE on public.shops (country/currency/tax_id) should be denied for authenticated';
+
+  -- Direct UPDATE of logo_path remains allowed for owner
+  UPDATE public.shops SET logo_path = 'test/logo.png' WHERE id = v_shop;
+  UPDATE public.shops SET logo_path = NULL WHERE id = v_shop;
+
   -- 2c. Business profile update + partial patch preserves omitted fields + timezone validation
   PERFORM public.update_shop_business_profile(v_shop, jsonb_build_object(
     'shop_name', 'iFix',
@@ -196,6 +209,13 @@ BEGIN
   -- Re-confirm with original name
   v_legal := public.update_shop_legal_profile(v_shop, jsonb_build_object('legal_name', 'iFix Repairs Ltd'), true);
   ASSERT (v_legal->>'legal_status') = 'confirmed';
+
+  -- No-op call to update_shop_legal_profile (p_confirm = NULL) MUST NOT spam shop_audit_log
+  SELECT count(*) INTO v_cnt FROM public.shop_audit_log WHERE shop_id = v_shop;
+  PERFORM public.update_shop_legal_profile(v_shop, '{}'::jsonb, NULL);
+  PERFORM public.update_shop_legal_profile(v_shop, jsonb_build_object('legal_name', 'iFix Repairs Ltd'), true);
+  ASSERT (SELECT count(*) FROM public.shop_audit_log WHERE shop_id = v_shop) = v_cnt,
+    'No-op update_shop_legal_profile must not add duplicate audit log rows';
 
   -- Verify granular audit events were recorded without raw private legal contacts
   ASSERT EXISTS (SELECT 1 FROM public.shop_audit_log WHERE shop_id = v_shop AND action = 'legal_name_updated');
@@ -383,7 +403,150 @@ BEGIN
   ASSERT v_err IS NOT NULL AND v_err LIKE '%CURRENCY_LOCKED_AFTER_RECEIPTS%',
     'Expected CURRENCY_LOCKED_AFTER_RECEIPTS, got: ' || COALESCE(v_err, '<no error>');
 
-  -- 9. Verify single canonical overloads for all Business Identity RPCs
+  -- Verify has_receipts is true in get_my_business_context after first receipt
+  v_ctx := public.get_my_business_context();
+  ASSERT (v_ctx->'memberships'->0->'shop'->>'has_receipts')::boolean IS TRUE,
+    'get_my_business_context must report has_receipts=true after receipt issuance';
+
+  -- 8b. Verify business_receipts_v4_integrity_chk rejects v4 without seller_snapshot
+  RESET ROLE;
+  v_err := NULL;
+  BEGIN
+    INSERT INTO public.business_receipts (
+      shop_id, net_total, vat_amount, gross_total, purchase_date, payment_method, status,
+      fiscal_hash, shop_name, tax_id, address, country, currency, sig_version, location_id,
+      seller_snapshot
+    ) VALUES (
+      v_shop, 10, 2, 12, now(), 'card', 'pending',
+      'hash-v4-missing-snap', 'iFix', NULL, '15 Briggate, Leeds', 'GB', 'GBP', 4, v_loc_lee,
+      NULL
+    );
+  EXCEPTION WHEN OTHERS THEN
+    v_err := SQLERRM;
+  END;
+  ASSERT v_err IS NOT NULL AND v_err LIKE '%business_receipts_v4_integrity_chk%',
+    'v4 receipt without seller_snapshot must fail integrity check, got: ' || COALESCE(v_err, '<no error>');
+
+  -- 8c. Verify issue_business_receipt has strictly 1 canonical overload & preserves hidden phone_mode + seller_snapshot
+  SELECT count(*) INTO v_cnt
+  FROM pg_proc
+  WHERE pronamespace = 'public'::regnamespace
+    AND proname = 'issue_business_receipt';
+  ASSERT v_cnt = 1, 'Expected exactly 1 canonical issue_business_receipt overload, got: ' || v_cnt;
+
+  DECLARE
+    v_issued jsonb;
+    v_issued_id uuid;
+    v_verify_row record;
+  BEGIN
+    v_issued := public.issue_business_receipt(
+      p_shop_id := v_shop,
+      p_customer_email := NULL::text,
+      p_net_total := 50::numeric,
+      p_vat_amount := 10::numeric,
+      p_gross_total := 60::numeric,
+      p_purchase_date := now(),
+      p_payment_method := 'card'::text,
+      p_status := 'pending'::text,
+      p_fiscal_hash := 'hash-v4-rpc-test'::text,
+      p_shop_name := 'iFix'::text,
+      p_tax_id := NULL::text,
+      p_address := '15 Briggate, Leeds'::text,
+      p_logo_path := NULL::text,
+      p_country := 'GB'::text,
+      p_currency := 'GBP'::text,
+      p_pos_terminal_id := NULL::uuid,
+      p_pos_serial := NULL::text,
+      p_items := '[{"item_name":"Screen","item_kind":"service","qty":1,"unit_price":50,"vat_rate":20,"discount_rate":0,"net_total":50,"vat_amount":10,"gross_total":60,"sort_order":0}]'::jsonb,
+      p_receipt_number := 999888::bigint,
+      p_sig_version := 4::smallint,
+      p_location_id := v_loc_lee,
+      p_location_phone := '+44 999 000 000'::text,
+      p_seller_snapshot := (public.resolve_shop_receipt_profile(v_shop, v_loc_lee)->'seller_snapshot')
+    );
+    v_issued_id := (v_issued->>'id')::uuid;
+    ASSERT v_issued_id IS NOT NULL;
+    ASSERT EXISTS (
+      SELECT 1 FROM public.business_receipts
+      WHERE id = v_issued_id
+        AND sig_version = 4
+        AND location_phone IS NULL
+        AND seller_snapshot IS NOT NULL
+        AND seller_snapshot->'location'->>'phone' IS NULL
+    ), 'issue_business_receipt must keep location_phone NULL when phone_mode=hidden and persist seller_snapshot';
+
+    SELECT * INTO v_verify_row FROM public.verify_get_receipt(p_fiscal_hash := 'hash-v4-rpc-test') LIMIT 1;
+    ASSERT v_verify_row.found IS TRUE
+      AND v_verify_row.receipt->'seller_snapshot' IS NOT NULL
+      AND v_verify_row.receipt->'seller_snapshot'->'business'->>'name' = 'iFix',
+      'verify_get_receipt must return seller_snapshot for v4 receipt';
+  END;
+
+  -- 8d. Verify Stage 5.7: explicit p_confirm=false clears confirmed_at & update_shop_settings_atomic rolls back both on error
+  DECLARE
+    v_lp jsonb;
+  BEGIN
+    SET LOCAL ROLE authenticated;
+    PERFORM set_config('request.jwt.claim.sub', v_owner::text, true);
+    PERFORM set_config('request.jwt.claims', json_build_object('sub', v_owner, 'role', 'authenticated', 'email', 'owner-bi@test.local')::text, true);
+
+    v_lp := public.update_shop_legal_profile(v_shop, '{}'::jsonb, true);
+    ASSERT (v_lp->>'confirmed_at') IS NOT NULL, 'Expected legal profile to be confirmed';
+
+    -- Explicitly unconfirm without changing any fields
+    v_lp := public.update_shop_legal_profile(v_shop, '{}'::jsonb, false);
+    ASSERT (v_lp->>'confirmed_at') IS NULL, 'p_confirm=false must explicitly clear confirmed_at';
+  END;
+
+  -- Atomic settings rollback: valid business_patch + invalid legal_patch must roll back business_patch too
+  v_err := NULL;
+  BEGIN
+    PERFORM public.update_shop_settings_atomic(
+      v_shop,
+      jsonb_build_object('shop_name', 'Should Rollback'),
+      jsonb_build_object('email_mode', 'custom', 'contact_email', 'not-an-email'),
+      NULL
+    );
+  EXCEPTION WHEN OTHERS THEN
+    v_err := SQLERRM;
+  END;
+  ASSERT v_err IS NOT NULL AND v_err LIKE '%INVALID_CONTACT_EMAIL%',
+    'Expected INVALID_CONTACT_EMAIL from update_shop_settings_atomic, got: ' || COALESCE(v_err, '<no error>');
+  ASSERT EXISTS (SELECT 1 FROM public.shops WHERE id = v_shop AND shop_name = 'iFix'),
+    'update_shop_settings_atomic must roll back business_patch when legal_patch fails';
+
+  -- Re-confirm and test create_shop_atomic (service_role) + placeholder ISO rejection
+  RESET ROLE;
+  v_err := NULL;
+  BEGIN
+    PERFORM public.create_shop_atomic(
+      v_owner,
+      jsonb_build_object('shop_name', 'Bad ISO', 'address', '1 St', 'country', 'ZZ', 'currency', 'GBP', 'public_key', 'pk', 'private_key', 'sk'),
+      NULL
+    );
+  EXCEPTION WHEN OTHERS THEN
+    v_err := SQLERRM;
+  END;
+  ASSERT v_err IS NOT NULL AND v_err LIKE '%INVALID_COUNTRY%',
+    'create_shop_atomic must reject placeholder ISO country ZZ';
+
+  DECLARE
+    v_atomic_created jsonb;
+  BEGIN
+    v_atomic_created := public.create_shop_atomic(
+      v_cashier,
+      jsonb_build_object('shop_name', 'Atomic Shop', 'address', '9 High St', 'country', 'GB', 'currency', 'GBP', 'public_key', 'pk2', 'private_key', 'sk2'),
+      jsonb_build_object('legal_name', 'Atomic Shop Ltd', 'registered_address', '9 High St')
+    );
+    ASSERT (v_atomic_created->'shop'->>'id') IS NOT NULL
+      AND (v_atomic_created->'default_location'->>'id') IS NOT NULL;
+    ASSERT EXISTS (
+      SELECT 1 FROM public.shop_legal_profiles
+      WHERE shop_id = (v_atomic_created->'shop'->>'id')::uuid AND legal_name = 'Atomic Shop Ltd'
+    );
+  END;
+
+  -- 9. Verify single canonical overloads for all Business Identity RPCs (including atomic RPCs)
   RESET ROLE;
   SELECT count(*) INTO v_cnt
   FROM pg_proc
@@ -393,22 +556,34 @@ BEGIN
       'get_shop_legal_profile',
       'update_shop_business_profile',
       'update_shop_legal_profile',
+      'update_shop_settings_atomic',
+      'create_shop_atomic',
       'create_shop_location',
       'update_shop_location',
+      'patch_shop_location',
       'get_shop_team_and_locations',
       'get_my_business_context'
     );
-  ASSERT v_cnt = 8, 'Expected exactly 8 canonical Business Identity RPCs (1 overload each), got: ' || v_cnt;
+  ASSERT v_cnt = 11, 'Expected exactly 11 canonical Business Identity RPCs (1 overload each), got: ' || v_cnt;
 
-  -- 10. GDPR deletion of owner with receipts scrubs private legal contacts while keeping legal entity name
+  -- 10. GDPR deletion of owner with receipts scrubs private legal contacts, branch PII, and shops.website
   PERFORM public.gdpr_prepare_account_deletion(v_owner);
   ASSERT EXISTS (
     SELECT 1 FROM public.shop_legal_profiles
     WHERE shop_id = v_shop
       AND contact_phone IS NULL
       AND contact_email IS NULL
+      AND phone_mode = 'inherit'
+      AND email_mode = 'inherit'
       AND legal_name = 'iFix Repairs Ltd'
-  ), 'GDPR anonymization must scrub private legal contacts while preserving legal_name';
+  ), 'GDPR anonymization must scrub private legal contacts & reset modes while preserving legal_name';
+  ASSERT EXISTS (
+    SELECT 1 FROM public.shops WHERE id = v_shop AND website IS NULL AND contact_phone IS NULL AND contact_email IS NULL
+  ), 'GDPR anonymization must scrub shops.website and contacts';
+  ASSERT NOT EXISTS (
+    SELECT 1 FROM public.shop_locations
+    WHERE shop_id = v_shop AND (contact_phone IS NOT NULL OR contact_email IS NOT NULL)
+  ), 'GDPR anonymization must scrub shop_locations PII';
 END $$;
 
 ROLLBACK;

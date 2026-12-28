@@ -24,11 +24,23 @@ function arrayBufferToBase64(buffer: ArrayBuffer): string {
   return btoa(binary);
 }
 
-function cleanStr(val: unknown, maxLen: number): string | null {
-  if (typeof val !== "string") return null;
+// Strict optional string parser: returns { ok: false } instead of silently dropping overlong/non-string inputs
+function parseOptStr(val: unknown, maxLen: number): { ok: true; value: string | null } | { ok: false } {
+  if (val === undefined || val === null) return { ok: true, value: null };
+  if (typeof val !== "string") return { ok: false };
   const trimmed = val.trim();
-  if (!trimmed) return null;
-  return trimmed.length <= maxLen ? trimmed : null;
+  if (!trimmed) return { ok: true, value: null };
+  if (trimmed.length > maxLen) return { ok: false };
+  return { ok: true, value: trimmed };
+}
+
+function isValidIanaTimezone(tz: string): boolean {
+  try {
+    Intl.DateTimeFormat("en-US", { timeZone: tz });
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 function json(body: unknown, status: number, corsHeaders: Record<string, string>): Response {
@@ -70,9 +82,7 @@ Deno.serve(async (req: Request) => {
   }
 
   const shopName = typeof body.shop_name === "string" ? body.shop_name.trim() : "";
-  // Legacy tax_id is now optional (NULL for new shops unless explicitly supplied)
-  const rawTaxId = typeof body.tax_id === "string" ? body.tax_id.trim() : "";
-  const taxId = rawTaxId ? rawTaxId : null;
+  const taxIdP = parseOptStr(body.tax_id, 64);
   const address = typeof body.address === "string" ? body.address.trim() : "";
   const country = typeof body.country === "string" && body.country.trim()
     ? body.country.trim().toUpperCase()
@@ -92,21 +102,30 @@ Deno.serve(async (req: Request) => {
     ? rawDpaVersion
     : CURRENT_DPA_VERSION;
 
-  const contactPhone = cleanStr(body.contact_phone, 60);
-  const rawContactEmail = cleanStr(body.contact_email, 255);
-  const contactEmail = rawContactEmail ? rawContactEmail.toLowerCase() : null;
-  const website = cleanStr(body.website, 255);
-  const timezone = cleanStr(body.timezone, 80);
+  const phoneP = parseOptStr(body.contact_phone, 60);
+  const emailP = parseOptStr(body.contact_email, 255);
+  const websiteP = parseOptStr(body.website, 255);
+  const tzP = parseOptStr(body.timezone, 80);
+
+  if (!taxIdP.ok || !phoneP.ok || !emailP.ok || !websiteP.ok || !tzP.ok) {
+    return json({ error: "validation_failed" }, 400, corsHeaders);
+  }
+
+  const taxId = taxIdP.value;
+  const contactPhone = phoneP.value;
+  const contactEmail = emailP.value ? emailP.value.toLowerCase() : null;
+  const website = websiteP.value;
+  const timezone = tzP.value;
 
   if (
     !shopName || shopName.length > 120 ||
-    (taxId !== null && taxId.length > 64) ||
     !address || address.length > 300 ||
     !country || !/^[A-Z]{2}$/.test(country) ||
     !/^[A-Z]{3}$/.test(rawCurrency) ||
     !Number.isFinite(defaultVatRate) || defaultVatRate < 0 || defaultVatRate > 100 ||
     (contactEmail !== null && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contactEmail)) ||
-    (website !== null && !/^https?:\/\/[^\s/$.?#][^\s]*$/i.test(website))
+    (website !== null && !/^https?:\/\/[^\s/$.?#][^\s]*$/i.test(website)) ||
+    (timezone !== null && !isValidIanaTimezone(timezone))
   ) {
     return json({ error: "validation_failed" }, 400, corsHeaders);
   }
@@ -115,28 +134,48 @@ Deno.serve(async (req: Request) => {
     return json({ error: "dpa_not_accepted" }, 400, corsHeaders);
   }
 
-  // Optional legal profile fields (never auto-mixed into shops.tax_id)
-  const legalObj = (body.legal && typeof body.legal === "object" && !Array.isArray(body.legal))
+  // Optional legal profile fields (strict length/type checks; never mixed into shops.tax_id)
+  if (body.legal !== undefined && body.legal !== null && (typeof body.legal !== "object" || Array.isArray(body.legal))) {
+    return json({ error: "validation_failed" }, 400, corsHeaders);
+  }
+  const legalObj = (body.legal && typeof body.legal === "object")
     ? (body.legal as Record<string, unknown>)
     : {};
-  const rawBusinessType = cleanStr(legalObj.business_type ?? body.business_type, 40)?.toLowerCase() ?? null;
+
+  const bTypeP = parseOptStr(legalObj.business_type ?? body.business_type, 40);
+  const legalNameP = parseOptStr(legalObj.legal_name, 200);
+  const regNoP = parseOptStr(legalObj.registration_number, 80);
+  const vatNoP = parseOptStr(legalObj.vat_number, 80);
+  const legalTaxIdP = parseOptStr(legalObj.tax_id, 80);
+  const regCountryP = parseOptStr(legalObj.registration_country, 10);
+  const regAddrP = parseOptStr(legalObj.registered_address, 400);
+
+  if (!bTypeP.ok || !legalNameP.ok || !regNoP.ok || !vatNoP.ok || !legalTaxIdP.ok || !regCountryP.ok || !regAddrP.ok) {
+    return json({ error: "validation_failed" }, 400, corsHeaders);
+  }
+
+  const rawBusinessType = bTypeP.value ? bTypeP.value.toLowerCase() : null;
   if (rawBusinessType !== null && !ALLOWED_BUSINESS_TYPES.has(rawBusinessType)) {
     return json({ error: "validation_failed" }, 400, corsHeaders);
   }
-  const legalName = cleanStr(legalObj.legal_name, 200);
-  const registrationNumber = cleanStr(legalObj.registration_number, 80);
-  const vatNumber = cleanStr(legalObj.vat_number, 80);
-  const legalTaxId = cleanStr(legalObj.tax_id, 80);
-  const registeredAddress = cleanStr(legalObj.registered_address, 400);
+  const regCountry = regCountryP.value ? regCountryP.value.toUpperCase() : null;
+  if (regCountry !== null && !/^[A-Z]{2}$/.test(regCountry)) {
+    return json({ error: "validation_failed" }, 400, corsHeaders);
+  }
+
+  const legalName = legalNameP.value;
+  const registrationNumber = regNoP.value;
+  const vatNumber = vatNoP.value;
+  const legalTaxId = legalTaxIdP.value;
+  const registeredAddress = regAddrP.value;
   const hasLegalUpdates = Boolean(
-    rawBusinessType || legalName || registrationNumber || vatNumber || legalTaxId || registeredAddress,
+    rawBusinessType || legalName || registrationNumber || vatNumber || legalTaxId || registeredAddress || regCountry,
   );
 
   const serviceClient = createClient(SUPABASE_URL, SERVICE_ROLE_KEY, {
     auth: { persistSession: false, autoRefreshToken: false },
   });
 
-  // Prevent spam shop creation / unbounded Ed25519 keygen
   const MAX_SHOPS_PER_USER = 10;
   const { count: existingShopCount, error: countErr } = await serviceClient
     .from("shops")
@@ -172,12 +211,9 @@ Deno.serve(async (req: Request) => {
 
   const dpaAcceptedAt = new Date().toISOString();
 
-  // Single atomic insert including Ed25519 keypair; DB trigger trg_shops_provision_defaults
-  // atomically provisions shop_legal_profiles, default shop_locations (inheriting contacts/tz), and owner shop_members.
-  const { data: shop, error: insertError } = await serviceClient
-    .from("shops")
-    .insert([{
-      owner_id: userData.user.id,
+  const { data: created, error: createErr } = await serviceClient.rpc("create_shop_atomic", {
+    p_owner_id: userData.user.id,
+    p_shop: {
       shop_name: shopName,
       tax_id: taxId,
       address,
@@ -192,60 +228,35 @@ Deno.serve(async (req: Request) => {
       dpa_version: dpaVersion,
       public_key: publicKeyBase64,
       private_key: privateKeyBase64,
-    }])
-    .select("id, owner_id, shop_name, tax_id, address, country, currency, contact_phone, contact_email, website, timezone, default_vat_rate, logo_path, dpa_accepted_at, dpa_version, public_key, created_at")
-    .single();
-
-  if (insertError || !shop) {
-    if (String(insertError?.message || "").includes("SHOP_LIMIT_REACHED")) {
-      return json({ error: "shop_limit_reached", max_shops: MAX_SHOPS_PER_USER }, 429, corsHeaders);
-    }
-    console.error("[create-shop] insert failed:", insertError);
-    return json({ error: "insert_failed", code: insertError?.code || null }, 500, corsHeaders);
-  }
-
-  if (hasLegalUpdates) {
-    const { error: legalErr } = await serviceClient
-      .from("shop_legal_profiles")
-      .update({
-        business_type: rawBusinessType,
-        legal_name: legalName,
-        registration_number: registrationNumber,
-        vat_number: vatNumber,
-        tax_id: legalTaxId,
-        registration_country: country,
-        registered_address: registeredAddress,
-      })
-      .eq("shop_id", shop.id);
-    if (legalErr) {
-      console.error("[create-shop] legal profile update failed:", legalErr);
-    }
-  }
-
-  const { data: defaultLocation, error: locErr } = await serviceClient
-    .from("shop_locations")
-    .select("id, name, address, country, timezone, contact_phone, contact_email, phone_mode, email_mode, receipt_prefix, is_default")
-    .eq("shop_id", shop.id)
-    .eq("is_default", true)
-    .maybeSingle();
-
-  if (locErr || !defaultLocation) {
-    console.error("[create-shop] default location lookup failed after atomic insert:", locErr);
-    return json({ error: "default_location_missing" }, 500, corsHeaders);
-  }
-
-  await serviceClient.from("shop_audit_log").insert([{
-    shop_id: shop.id,
-    actor_id: userData.user.id,
-    actor_name: "Owner",
-    actor_role: "owner",
-    action: "shop_created",
-    target_type: "shop",
-    target_id: shop.id,
-    details: { shop_name: shop.shop_name, country: shop.country, currency: shop.currency },
-  }]).then(({ error: auditErr }) => {
-    if (auditErr) console.error("[create-shop] audit log failed:", auditErr);
+    },
+    p_legal: hasLegalUpdates
+      ? {
+          business_type: rawBusinessType,
+          legal_name: legalName,
+          registration_number: registrationNumber,
+          vat_number: vatNumber,
+          tax_id: legalTaxId,
+          registration_country: regCountry ?? country,
+          registered_address: registeredAddress,
+        }
+      : null,
   });
 
-  return json({ shop, default_location: defaultLocation }, 200, corsHeaders);
+  if (createErr || !created?.shop || !created?.default_location) {
+    const msg = String(createErr?.message || "");
+    if (msg.includes("SHOP_LIMIT_REACHED")) {
+      return json({ error: "shop_limit_reached", max_shops: MAX_SHOPS_PER_USER }, 429, corsHeaders);
+    }
+    if (msg.includes("INVALID_COUNTRY") || msg.includes("INVALID_CURRENCY") || msg.includes("INVALID_REGISTRATION_COUNTRY")) {
+      return json({ error: "validation_failed" }, 400, corsHeaders);
+    }
+    if (msg.includes("DEFAULT_LOCATION_MISSING")) {
+      console.error("[create-shop] default location missing in atomic RPC:", createErr);
+      return json({ error: "default_location_missing" }, 500, corsHeaders);
+    }
+    console.error("[create-shop] create_shop_atomic failed:", createErr);
+    return json({ error: "insert_failed", code: createErr?.code || null }, 500, corsHeaders);
+  }
+
+  return json({ shop: created.shop, default_location: created.default_location }, 200, corsHeaders);
 });

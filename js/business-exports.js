@@ -1,5 +1,5 @@
-import { logError } from './security.js?v=202612281758';
-import { formatPhoneDisplay } from './phone-utils.js?v=202612281758';
+import { logError } from './security.js?v=202612282144';
+import { formatPhoneDisplay } from './phone-utils.js?v=202612282144';
 
 export function createPanel({
     panelState, formatPaymentMethodLabel, getLifecycleStatus, getNetReceiptRevenue,
@@ -158,6 +158,10 @@ export function createPanel({
 
                     itemRows.push([
                         receiptNum,
+                        r.location_receipt_code || '',
+                        r.location_name || '',
+                        r.issued_by_name || '',
+                        r.issued_by_role || '',
                         dateIso,
                         emailExport,
                         phoneExport,

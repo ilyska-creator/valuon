@@ -1,10 +1,11 @@
-import { supabase, SUPABASE_URL } from './supabase-client.js?v=202612281758';
-import { logError, copyTextToClipboard, executeTurnstileOnDemand, clearTurnstileOnDemand, preloadTurnstileScript } from './security.js?v=202612281758';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612281758';
-import { morphCopyButton, haptic, attachWindowFileDrop } from './ui-effects.js?v=202612281758';
-import { mountGoogleGsi } from './google-gsi.js?v=202612281758';
-import { attachModalA11y } from './modal-a11y.js?v=202612281758';
-import './telegram-miniapp.js?v=202612281758';
+import { supabase, SUPABASE_URL } from './supabase-client.js?v=202612282144';
+import { logError, copyTextToClipboard, executeTurnstileOnDemand, clearTurnstileOnDemand, preloadTurnstileScript } from './security.js?v=202612282144';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612282144';
+import { morphCopyButton, haptic, attachWindowFileDrop } from './ui-effects.js?v=202612282144';
+import { mountGoogleGsi } from './google-gsi.js?v=202612282144';
+import { attachModalA11y } from './modal-a11y.js?v=202612282144';
+import { resolveReceiptSellerDisplay } from './seller-display.js?v=202612282144';
+import './telegram-miniapp.js?v=202612282144';
 
 const verifyTabsWrap = document.querySelector('.verify-tabs');
 const verifyTabIndicatorEl = document.getElementById('verify-tab-indicator');
@@ -1547,6 +1548,7 @@ function buildViewDataFromVerified(receipt, shop) {
         ? window.formatCurrency(val, currencyCode, locale)
         : `${Number(val).toFixed(2)} ${currencyCode}`);
 
+    const sellerDisplay = resolveReceiptSellerDisplay(receipt || {}, shop || {}, { lang: (window.getValuonLang ? window.getValuonLang() : 'en') });
     return {
         receiptNumber: receiptNum || '—',
         items,
@@ -1558,10 +1560,15 @@ function buildViewDataFromVerified(receipt, shop) {
         netTotalFormatted: hasVatBreakdown ? fmtMoneyLocal(netNum) : null,
         vatAmountFormatted: hasVatBreakdown ? fmtMoneyLocal(vatNum) : null,
         hasVatBreakdown,
-        store: shop?.shopName || '—',
-        shopTaxId: shop?.taxId || null,
-        shopAddress: shop?.address || null,
-        shopCountry: shop?.country || null,
+        store: sellerDisplay.showBranchName
+            ? `${sellerDisplay.businessName} · ${sellerDisplay.branchName}`
+            : (sellerDisplay.businessName || shop?.shopName || '—'),
+        shopTaxId: sellerDisplay.legacyTaxId || null,
+        shopAddress: sellerDisplay.address || shop?.address || null,
+        shopCountry: sellerDisplay.country || shop?.country || null,
+        shopPhone: sellerDisplay.phone || null,
+        shopEmail: sellerDisplay.email || null,
+        legalLines: sellerDisplay.legalLines || [],
         sigFingerprint: receipt?.sigFingerprint || null,
         sellerStatus,
         shopLogo: shopLogoUrl,
@@ -1770,6 +1777,11 @@ function showResult(status, data, { isRerender = false, retryable = false, error
             }
             const locParts = [view.shopAddress, view.shopCountry].filter(Boolean);
             if (locParts.length > 0) metaParts.push(locParts.join(', '));
+            const contactParts = [view.shopPhone, view.shopEmail].filter(Boolean);
+            if (contactParts.length > 0) metaParts.push(contactParts.join(' · '));
+            if (Array.isArray(view.legalLines) && view.legalLines.length > 0) {
+                metaParts.push(...view.legalLines);
+            }
             if (metaParts.length > 0) {
                 shopMetaEl.textContent = metaParts.join(' · ');
                 shopMetaEl.style.display = '';

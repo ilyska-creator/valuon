@@ -1,6 +1,6 @@
-import { logError } from './security.js?v=202612281758';
-import { attachModalA11y } from './modal-a11y.js?v=202612281758';
-import { normalizePhone, splitPhone, getDefaultPhoneCountry, populateDialCodeSelect, wirePhoneInputPair } from './phone-utils.js?v=202612281758';
+import { logError } from './security.js?v=202612282144';
+import { attachModalA11y } from './modal-a11y.js?v=202612282144';
+import { normalizePhone, splitPhone, getDefaultPhoneCountry, populateDialCodeSelect, wirePhoneInputPair } from './phone-utils.js?v=202612282144';
 
 export function createPanel({
     panelState, syncBodyModalLock, client, bizLang, bizT, updateShopInfo, wireClearButton,
@@ -163,12 +163,24 @@ export function createPanel({
         const st = status || 'empty';
         const labels = {
             empty: t.legal_status_empty || (lang === 'ru' ? 'Не заполнено' : 'Empty'),
-            incomplete: t.legal_status_incomplete || (lang === 'ru' ? 'Заполнено частично' : 'Incomplete'),
-            complete: t.legal_status_complete || (lang === 'ru' ? 'Готово к подтверждению' : 'Complete'),
-            confirmed: t.legal_status_confirmed || (lang === 'ru' ? 'Подтверждено владельцем' : 'Details confirmed by owner'),
+            incomplete: t.legal_status_incomplete || (lang === 'ru' ? 'Частично' : 'Incomplete'),
+            complete: t.legal_status_complete || (lang === 'ru' ? 'Требуется подтверждение' : 'Needs confirmation'),
+            needs_confirmation: t.legal_status_needs_confirmation || (lang === 'ru' ? 'Требуется подтверждение' : 'Re-confirmation needed'),
+            confirmed: t.legal_status_confirmed || (lang === 'ru' ? 'Подтверждено' : 'Confirmed'),
         };
         legalStatusBadge.textContent = labels[st] || labels.empty;
-        legalStatusBadge.className = `settings-legal-badge is-${st}`;
+        legalStatusBadge.className = `settings-legal-badge is-${st === 'needs_confirmation' ? 'incomplete' : st}`;
+    }
+
+    function computeLiveLegalStatus() {
+        const cur = readCurrentLegalForm();
+        const hasAny = Boolean(cur.legal_name || cur.registration_number || cur.vat_number || cur.tax_id || cur.registered_address);
+        if (!hasAny) return 'empty';
+        const isComplete = Boolean(cur.legal_name && cur.registered_address);
+        if (!isComplete) return 'incomplete';
+        if (editLegalConfirmCheck?.checked && !editLegalConfirmCheck?.disabled) return 'confirmed';
+        if (loadedLegalProfile?.confirmed_at) return 'needs_confirmation';
+        return 'complete';
     }
 
     function syncLegalConfirmAvailability() {
@@ -316,6 +328,53 @@ export function createPanel({
         editShopPhonePair = wirePhoneInputPair(editShopPhoneCountry, editShopPhoneInput);
     }
 
+    let initialLegalSnapshot = null;
+    let legalUserEdited = false;
+    let legalLoadFailed = false;
+
+    function readCurrentLegalForm() {
+        return {
+            business_type: String(editLegalTypeSelect?.value || '').trim() || null,
+            legal_name: String(editLegalNameInput?.value || '').trim() || null,
+            registration_number: String(editLegalRegNoInput?.value || '').trim() || null,
+            vat_number: String(editLegalVatNoInput?.value || '').trim() || null,
+            tax_id: String(editLegalTaxIdInput?.value || '').trim() || null,
+            registration_country: String(editLegalRegCountryInput?.value || '').trim().toUpperCase() || null,
+            registered_address: String(editLegalAddrInput?.value || '').trim() || null,
+            phone_mode: editLegalPhoneInherit?.checked ? 'inherit' : 'custom',
+            contact_phone: editLegalPhoneInherit?.checked ? null : (String(editLegalPhoneInput?.value || '').trim() || null),
+            email_mode: editLegalEmailInherit?.checked ? 'inherit' : 'custom',
+            contact_email: editLegalEmailInherit?.checked ? null : (String(editLegalEmailInput?.value || '').trim().toLowerCase() || null),
+        };
+    }
+
+    function markLegalMaterialEdited() {
+        legalUserEdited = true;
+        // Require explicit re-confirmation whenever material legal details are edited
+        if (editLegalConfirmCheck && editLegalConfirmCheck.checked) {
+            editLegalConfirmCheck.checked = false;
+        }
+        syncLegalConfirmAvailability();
+        renderLegalStatusBadge(computeLiveLegalStatus());
+    }
+
+    [editLegalTypeSelect, editLegalNameInput, editLegalRegNoInput, editLegalVatNoInput, editLegalTaxIdInput, editLegalRegCountryInput, editLegalAddrInput]
+        .forEach((el) => {
+            if (!el) return;
+            el.addEventListener('input', markLegalMaterialEdited);
+            el.addEventListener('change', markLegalMaterialEdited);
+        });
+    [editLegalPhoneInherit, editLegalPhoneInput, editLegalEmailInherit, editLegalEmailInput]
+        .forEach((el) => {
+            if (!el) return;
+            el.addEventListener('input', () => { legalUserEdited = true; });
+            el.addEventListener('change', () => { legalUserEdited = true; });
+        });
+    editLegalConfirmCheck?.addEventListener('change', () => {
+        legalUserEdited = true;
+        renderLegalStatusBadge(computeLiveLegalStatus());
+    });
+
     function clearErrors() {
         [editShopNameErr, editShopEmailErr, editShopPhoneErr, editShopWebsiteErr, editShopTzErr, editShopVatErr, editLegalErr]
             .forEach((el) => { if (el) el.textContent = ''; });
@@ -330,7 +389,10 @@ export function createPanel({
         if (editLegalRegNoInput) editLegalRegNoInput.value = lp?.registration_number || '';
         if (editLegalVatNoInput) editLegalVatNoInput.value = lp?.vat_number || '';
         if (editLegalTaxIdInput) editLegalTaxIdInput.value = lp?.tax_id || '';
-        if (editLegalRegCountryInput) editLegalRegCountryInput.value = lp?.registration_country || panelState.currentShop?.country || '';
+        if (editLegalRegCountryInput) {
+            editLegalRegCountryInput.value = lp?.registration_country || '';
+            editLegalRegCountryInput.placeholder = (panelState.currentShop?.country || 'GB').toUpperCase();
+        }
         if (editLegalAddrInput) editLegalAddrInput.value = lp?.registered_address || '';
         if (editLegalPhoneInherit) editLegalPhoneInherit.checked = (lp?.phone_mode || 'inherit') !== 'custom';
         if (editLegalPhoneInput) editLegalPhoneInput.value = lp?.contact_phone || '';
@@ -342,22 +404,77 @@ export function createPanel({
         renderLegalStatusBadge(lp?.legal_status || 'empty');
     }
 
+    const legalFieldsList = [
+        editLegalTypeSelect, editLegalNameInput, editLegalRegNoInput, editLegalVatNoInput,
+        editLegalTaxIdInput, editLegalRegCountryInput, editLegalAddrInput,
+        editLegalPhoneInherit, editLegalPhoneInput, editLegalEmailInherit, editLegalEmailInput,
+        editLegalConfirmCheck,
+    ];
+
+    function setLegalLoadingState(state, shopId) {
+        const legalPane = tabPanels.legal;
+        if (!legalPane) return;
+        const isLocked = state === 'loading' || state === 'error';
+        legalPane.classList.toggle('is-legal-loading', state === 'loading');
+        legalFieldsList.forEach((el) => {
+            if (!el) return;
+            el.disabled = isLocked;
+        });
+        if (editLegalTypeSelect?._cs) editLegalTypeSelect._cs.refresh();
+
+        let banner = legalPane.querySelector('#legal-load-state-banner');
+        if (state === 'ready') {
+            banner?.remove();
+            syncLegalConfirmAvailability();
+            return;
+        }
+        if (!banner) {
+            banner = document.createElement('div');
+            banner.id = 'legal-load-state-banner';
+            banner.className = 'legal-load-banner';
+            legalPane.prepend(banner);
+        }
+        const lang = bizLang();
+        if (state === 'loading') {
+            banner.classList.remove('is-error');
+            banner.innerHTML = `<div class="legal-skeleton-bar"></div><div class="legal-skeleton-bar is-short"></div>`;
+        } else {
+            banner.classList.add('is-error');
+            const msg = lang === 'ru' ? 'Не удалось загрузить юридический профиль.' : 'Failed to load legal profile.';
+            const retryLabel = lang === 'ru' ? 'Повторить' : 'Retry';
+            banner.innerHTML = `<span>${msg}</span><button type="button" class="btn-secondary legal-retry-btn">${retryLabel}</button>`;
+            banner.querySelector('.legal-retry-btn')?.addEventListener('click', () => loadLegalProfile(shopId));
+        }
+    }
+
     async function loadLegalProfile(shopId) {
         const seq = ++legalLoadSeq;
         loadedLegalProfile = null;
         loadedLegalShopId = null;
+        initialLegalSnapshot = null;
+        legalUserEdited = false;
+        legalLoadFailed = false;
         populateLegalFields(null);
+        setLegalLoadingState('loading', shopId);
         try {
             const { data, error } = await client.rpc('get_shop_legal_profile', { p_shop_id: shopId });
             if (seq !== legalLoadSeq || panelState.currentShop?.id !== shopId) return;
             if (error) {
+                legalLoadFailed = true;
+                setLegalLoadingState('error', shopId);
                 logError('biz:getShopLegalProfile', error);
                 return;
             }
             loadedLegalProfile = data || null;
             loadedLegalShopId = shopId;
+            setLegalLoadingState('ready', shopId);
             populateLegalFields(loadedLegalProfile);
+            initialLegalSnapshot = readCurrentLegalForm();
+            legalUserEdited = false;
         } catch (err) {
+            if (seq !== legalLoadSeq || panelState.currentShop?.id !== shopId) return;
+            legalLoadFailed = true;
+            setLegalLoadingState('error', shopId);
             logError('biz:getShopLegalProfileEx', err);
         }
     }
@@ -375,7 +492,9 @@ export function createPanel({
         if (editShopCurrencyInput) editShopCurrencyInput.value = (shop.currency || 'EUR').toUpperCase();
         if (editShopTzInput) editShopTzInput.value = shop.timezone || '';
 
-        const hasReceipts = Array.isArray(panelState.allReceipts) && panelState.allReceipts.length > 0;
+        const hasReceipts = Boolean(shop.has_receipts)
+            || Number(panelState.receiptsAllCount || 0) > 0
+            || (Array.isArray(panelState.currentReceiptsList) && panelState.currentReceiptsList.length > 0);
         if (editShopCountryInput) editShopCountryInput.disabled = hasReceipts;
         if (editShopCurrencyInput) editShopCurrencyInput.disabled = hasReceipts;
         settingsRegionLockHint?.classList.toggle('is-hidden', !hasReceipts);
@@ -522,17 +641,28 @@ export function createPanel({
         const requirePassForRefund = Boolean(editShopRequirePassRefundInput?.checked);
 
         try {
-            // 1. Build Business Profile JSONB patch (only valid, typed fields)
-            const bizPatch = {
-                shop_name: rawName,
-                contact_email: rawEmail || null,
-                contact_phone: normalizedPhone || null,
-                website: rawWebsite || null,
-                timezone: rawTz || null,
-                default_vat_rate: normalizedDefaultVat,
-                warranty_terms: normalizedWarrantyTerms,
-                require_pass_for_refund: requirePassForRefund,
-            };
+            // 0. Guard against silent loss of Legal edits if Legal profile failed to load or is still loading
+            const legalAttempted = activeTab === 'legal' || legalUserEdited;
+            if (legalAttempted && loadedLegalShopId !== shop.id) {
+                if (editLegalErr) {
+                    editLegalErr.textContent = legalLoadFailed
+                        ? (lang === 'ru' ? 'Не удалось загрузить юридический профиль. Переоткройте настройки.' : 'Failed to load legal profile. Please reopen settings.')
+                        : (lang === 'ru' ? 'Юридический профиль ещё загружается, подождите секунду.' : 'Legal profile is still loading, please wait a moment.');
+                }
+                switchSettingsTab('legal');
+                return;
+            }
+
+            // 1. Build Business Profile & Legal Profile patches and save atomically in ONE transaction
+            const bizPatch = {};
+            if (rawName !== (shop.shop_name || '')) bizPatch.shop_name = rawName;
+            if ((rawEmail || null) !== (shop.contact_email || null)) bizPatch.contact_email = rawEmail || null;
+            if ((normalizedPhone || null) !== (shop.contact_phone || null)) bizPatch.contact_phone = normalizedPhone || null;
+            if ((rawWebsite || null) !== (shop.website || null)) bizPatch.website = rawWebsite || null;
+            if ((rawTz || null) !== (shop.timezone || null)) bizPatch.timezone = rawTz || null;
+            if (normalizedDefaultVat !== Number(shop.default_vat_rate ?? 0)) bizPatch.default_vat_rate = normalizedDefaultVat;
+            if (normalizedWarrantyTerms !== (shop.warranty_terms || null)) bizPatch.warranty_terms = normalizedWarrantyTerms;
+            if (requirePassForRefund !== Boolean(shop.require_pass_for_refund)) bizPatch.require_pass_for_refund = requirePassForRefund;
             if (!editShopCountryInput?.disabled && rawCountry && rawCountry !== (shop.country || '').toUpperCase()) {
                 bizPatch.country = rawCountry;
             }
@@ -540,35 +670,48 @@ export function createPanel({
                 bizPatch.currency = rawCurrency;
             }
 
-            const { data: updatedBiz, error: bizErr } = await client.rpc('update_shop_business_profile', {
-                p_shop_id: shop.id,
-                p_patch: bizPatch,
-            });
-            if (bizErr) throw bizErr;
+            let legalPatch = null;
+            let confirmLegalParam = null;
+            if (loadedLegalShopId === shop.id && initialLegalSnapshot) {
+                const curLegal = readCurrentLegalForm();
+                const diff = {};
+                for (const key of Object.keys(curLegal)) {
+                    if (curLegal[key] !== initialLegalSnapshot[key]) {
+                        diff[key] = curLegal[key];
+                    }
+                }
+                const wasConfirmed = Boolean(loadedLegalProfile?.confirmed_at);
+                const confirmChecked = Boolean(editLegalConfirmCheck?.checked && !editLegalConfirmCheck?.disabled);
+                const confirmChanged = confirmChecked !== wasConfirmed;
 
-            // 2. Save Legal Profile via JSONB patch if loaded for this shop
-            if (loadedLegalShopId === shop.id) {
-                const legalPatch = {
-                    business_type: String(editLegalTypeSelect?.value || '').trim() || null,
-                    legal_name: String(editLegalNameInput?.value || '').trim() || null,
-                    registration_number: String(editLegalRegNoInput?.value || '').trim() || null,
-                    vat_number: String(editLegalVatNoInput?.value || '').trim() || null,
-                    tax_id: String(editLegalTaxIdInput?.value || '').trim() || null,
-                    registration_country: String(editLegalRegCountryInput?.value || '').trim().toUpperCase() || null,
-                    registered_address: String(editLegalAddrInput?.value || '').trim() || null,
-                    phone_mode: editLegalPhoneInherit?.checked ? 'inherit' : 'custom',
-                    contact_phone: editLegalPhoneInherit?.checked ? null : (String(editLegalPhoneInput?.value || '').trim() || null),
-                    email_mode: editLegalEmailInherit?.checked ? 'inherit' : 'custom',
-                    contact_email: editLegalEmailInherit?.checked ? null : (String(editLegalEmailInput?.value || '').trim().toLowerCase() || null),
-                };
-                const confirmLegal = Boolean(editLegalConfirmCheck?.checked && !editLegalConfirmCheck?.disabled);
-                const { data: updatedLegal, error: legalErr } = await client.rpc('update_shop_legal_profile', {
+                if (Object.keys(diff).length > 0 || confirmChanged) {
+                    legalPatch = diff;
+                    // 3-way semantics: true = confirm, false = explicitly unconfirm, null = preserve unless material change
+                    confirmLegalParam = confirmChanged ? confirmChecked : (confirmChecked ? true : null);
+                }
+            }
+
+            const hasBizChanges = Object.keys(bizPatch).length > 0;
+            const hasLegalChanges = legalPatch !== null || confirmLegalParam !== null;
+
+            let updatedBiz = null;
+            if (hasBizChanges || hasLegalChanges) {
+                const { data: atomicRes, error: atomicErr } = await client.rpc('update_shop_settings_atomic', {
                     p_shop_id: shop.id,
-                    p_patch: legalPatch,
-                    p_confirm: confirmLegal,
+                    p_business_patch: hasBizChanges ? bizPatch : null,
+                    p_legal_patch: legalPatch,
+                    p_confirm_legal: confirmLegalParam,
                 });
-                if (legalErr) throw legalErr;
-                loadedLegalProfile = updatedLegal || loadedLegalProfile;
+                if (atomicErr) throw atomicErr;
+                if (atomicRes?.shop) {
+                    updatedBiz = atomicRes.shop;
+                    panelState.currentShop = { ...panelState.currentShop, ...updatedBiz };
+                }
+                if (atomicRes?.legal_profile) {
+                    loadedLegalProfile = atomicRes.legal_profile;
+                    initialLegalSnapshot = readCurrentLegalForm();
+                    legalUserEdited = false;
+                }
             }
 
             // 3. Handle logo upload / removal if changed

@@ -12,6 +12,8 @@ import {
   buildSignaturePayloadV1,
   buildSignaturePayloadV2,
   buildSignaturePayloadV3,
+  buildSignaturePayloadV4,
+  hashSellerSnapshot,
   normalizeWarrantyTerms,
   type CanonicalItemV1,
   type CanonicalItemV2,
@@ -217,7 +219,7 @@ Deno.serve(async (req: Request) => {
     const sigVersion = Number(receipt.sig_version ?? 1);
 
     let signData: string;
-    if (sigVersion === 3 || sigVersion === 2) {
+    if (sigVersion === 4 || sigVersion === 3 || sigVersion === 2) {
       const itemsV2: CanonicalItemV2[] = receipt.items.map((it: Record<string, unknown>) => ({
         itemName: it.item_name,
         itemKind: it.item_kind,
@@ -232,32 +234,54 @@ Deno.serve(async (req: Request) => {
         vatAmount: it.vat_amount,
       }));
 
-      signData = sigVersion === 3
-        ? buildSignaturePayloadV3({
-            taxId: receipt.tax_id ?? shop.tax_id,
-            receiptNumber: receipt.receipt_number,
-            currency: receipt.currency,
-            posSerial: receipt.pos_serial ?? null,
-            paymentMethod: receipt.payment_method,
-            purchaseDate: receipt.purchase_date,
-            items: itemsV2,
-            netTotal: receipt.net_total,
-            vatAmount: receipt.vat_amount,
-            grossTotal: receipt.gross_total,
-            warrantyTerms: receipt.warranty_terms ?? null,
-          })
-        : buildSignaturePayloadV2({
-            taxId: receipt.tax_id ?? shop.tax_id,
-            receiptNumber: receipt.receipt_number,
-            currency: receipt.currency,
-            posSerial: receipt.pos_serial ?? null,
-            paymentMethod: receipt.payment_method,
-            purchaseDate: receipt.purchase_date,
-            items: itemsV2,
-            netTotal: receipt.net_total,
-            vatAmount: receipt.vat_amount,
-            grossTotal: receipt.gross_total,
-          });
+      if (sigVersion === 4) {
+        if (!receipt.seller_snapshot || typeof receipt.seller_snapshot !== "object" || Array.isArray(receipt.seller_snapshot)) {
+          await safeMark(supabase, ipHash, false);
+          return json({ valid: false, error: "seller_snapshot_missing" }, 200, corsHeaders);
+        }
+        const sellerSnapshotHash = await hashSellerSnapshot(receipt.seller_snapshot);
+        signData = buildSignaturePayloadV4({
+          taxId: receipt.tax_id ?? null,
+          receiptNumber: receipt.receipt_number,
+          currency: receipt.currency,
+          posSerial: receipt.pos_serial ?? null,
+          paymentMethod: receipt.payment_method,
+          purchaseDate: receipt.purchase_date,
+          items: itemsV2,
+          netTotal: receipt.net_total,
+          vatAmount: receipt.vat_amount,
+          grossTotal: receipt.gross_total,
+          warrantyTerms: receipt.warranty_terms ?? null,
+          sellerSnapshotHash,
+        });
+      } else {
+        signData = sigVersion === 3
+          ? buildSignaturePayloadV3({
+              taxId: receipt.tax_id ?? shop.tax_id,
+              receiptNumber: receipt.receipt_number,
+              currency: receipt.currency,
+              posSerial: receipt.pos_serial ?? null,
+              paymentMethod: receipt.payment_method,
+              purchaseDate: receipt.purchase_date,
+              items: itemsV2,
+              netTotal: receipt.net_total,
+              vatAmount: receipt.vat_amount,
+              grossTotal: receipt.gross_total,
+              warrantyTerms: receipt.warranty_terms ?? null,
+            })
+          : buildSignaturePayloadV2({
+              taxId: receipt.tax_id ?? shop.tax_id,
+              receiptNumber: receipt.receipt_number,
+              currency: receipt.currency,
+              posSerial: receipt.pos_serial ?? null,
+              paymentMethod: receipt.payment_method,
+              purchaseDate: receipt.purchase_date,
+              items: itemsV2,
+              netTotal: receipt.net_total,
+              vatAmount: receipt.vat_amount,
+              grossTotal: receipt.gross_total,
+            });
+      }
     } else if (sigVersion === 1) {
       const itemsV1: CanonicalItemV1[] = receipt.items.map((it: Record<string, unknown>) => ({
         itemName: it.item_name,
@@ -327,13 +351,29 @@ Deno.serve(async (req: Request) => {
       }
     }
 
-    let shopTaxId: string | null = receipt.tax_id ?? shop.tax_id ?? null;
-    const shopAddress: string | null = typeof receipt.address === "string" && receipt.address.trim()
+    const snap = (receipt.seller_snapshot && typeof receipt.seller_snapshot === "object" && !Array.isArray(receipt.seller_snapshot))
+      ? (receipt.seller_snapshot as Record<string, Record<string, unknown>>)
+      : null;
+
+    let shopTaxId: string | null = sigVersion >= 4
+      ? (receipt.tax_id ?? null)
+      : (receipt.tax_id ?? shop.tax_id ?? null);
+    const snapShopName = typeof snap?.business?.name === "string" && snap.business.name.trim()
+      ? snap.business.name.trim()
+      : null;
+    const snapAddress = typeof snap?.location?.address === "string" && snap.location.address.trim()
+      ? snap.location.address.trim()
+      : null;
+    const snapCountry = typeof snap?.location?.country === "string" && snap.location.country.trim()
+      ? snap.location.country.trim()
+      : (typeof snap?.business?.country === "string" && snap.business.country.trim() ? snap.business.country.trim() : null);
+
+    const shopAddress: string | null = snapAddress ?? (typeof receipt.address === "string" && receipt.address.trim()
       ? receipt.address.trim()
-      : null;
-    const shopCountry: string | null = typeof receipt.country === "string" && receipt.country.trim()
+      : null);
+    const shopCountry: string | null = snapCountry ?? (typeof receipt.country === "string" && receipt.country.trim()
       ? receipt.country.trim()
-      : null;
+      : null);
 
     if (!resolvedShortCode && typeof receipt.short_code === "string") {
       resolvedShortCode = receipt.short_code;
@@ -440,10 +480,12 @@ Deno.serve(async (req: Request) => {
       alreadyClaimed,
       receipt: {
         receiptNumber: receipt.receipt_number,
-        locationName: receipt.location_name ?? null,
-        locationPhone: receipt.location_phone ?? null,
-        locationEmail: receipt.location_email ?? null,
+        locationName: snap?.location?.name ?? receipt.location_name ?? null,
+        locationPhone: snap ? (snap.location?.phone ?? null) : (receipt.location_phone ?? null),
+        locationEmail: snap ? (snap.location?.email ?? null) : (receipt.location_email ?? null),
         locationReceiptCode: receipt.location_receipt_code ?? null,
+        issuedByName: receipt.issued_by_name ?? null,
+        sellerSnapshot: snap ?? null,
         shortCode: resolvedShortCode,
         sigFingerprint,
         sigVersion,
@@ -465,7 +507,7 @@ Deno.serve(async (req: Request) => {
         items: responseItems,
       },
       shop: {
-        shopName: shop.shop_name,
+        shopName: snapShopName ?? receipt.shop_name ?? shop.shop_name,
         logoPath: shop.logo_path ?? null,
         taxId: shopTaxId,
         address: shopAddress,

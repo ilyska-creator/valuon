@@ -11,7 +11,12 @@
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
-import { buildSignaturePayloadV3, normalizeWarrantyTerms } from "../_shared/receipt-signature.ts";
+import {
+  buildSignaturePayloadV3,
+  buildSignaturePayloadV4,
+  hashSellerSnapshot,
+  normalizeWarrantyTerms,
+} from "../_shared/receipt-signature.ts";
 import { extractClientIp } from "../_shared/ip.ts";
 import { sendReceiptEmailWithQuota } from "../_shared/receipt-email.ts";
 import { round2 } from "../_shared/receipt-money.ts";
@@ -693,34 +698,92 @@ Deno.serve(async (req: Request) => {
 
   const snapshotWarrantyTerms = normalizeWarrantyTerms(auth.shop.warranty_terms);
 
+  // Stage 8: Resolve unified seller_snapshot & strict branch contacts (never leaks hidden/legal contacts)
+  let resolvedProfile: Record<string, unknown> | null = null;
+  let sellerSnapshot: Record<string, unknown> | null = null;
+  {
+    const { data: profData, error: profErr } = await serviceClient.rpc("resolve_shop_receipt_profile", {
+      p_shop_id: auth.shopId,
+      p_location_id: locationId ?? null,
+    });
+    if (profErr || !profData || typeof profData !== "object") {
+      console.error("[v1-receipts] resolve_shop_receipt_profile failed:", profErr);
+      return json({ error: "db_error" }, 500);
+    }
+    resolvedProfile = profData as Record<string, unknown>;
+    if (resolvedProfile.seller_snapshot && typeof resolvedProfile.seller_snapshot === "object") {
+      sellerSnapshot = resolvedProfile.seller_snapshot as Record<string, unknown>;
+    }
+  }
+
+  const configuredSigVersion = Number(Deno.env.get("RECEIPT_SIG_VERSION") || "4");
+  const sigVersion = configuredSigVersion === 3 ? 3 : 4;
+  if (sigVersion === 4 && !sellerSnapshot) {
+    console.error("[v1-receipts] seller_snapshot missing for v4 receipt");
+    return json({ error: "db_error" }, 500);
+  }
+
+  const resolvedLocationId = (resolvedProfile?.location_id as string | null) ?? locationId ?? null;
+  const resolvedLocationName = (resolvedProfile?.location_name as string | null) ?? null;
+  const resolvedLocationAddress = (typeof resolvedProfile?.address === "string" && resolvedProfile.address.trim())
+    ? resolvedProfile.address.trim()
+    : (auth.shop.address ?? null);
+  const resolvedLocationPhone = (typeof resolvedProfile?.public_phone === "string" && resolvedProfile.public_phone.trim())
+    ? resolvedProfile.public_phone.trim()
+    : null;
+  const resolvedLocationEmail = (typeof resolvedProfile?.public_email === "string" && resolvedProfile.public_email.trim())
+    ? resolvedProfile.public_email.trim()
+    : null;
+  const resolvedReplyTo = resolvedLocationEmail;
+
   let fiscalSignature: string;
   try {
     const privateKey = await importPrivateKey(auth.shop.private_key);
-    const signData = buildSignaturePayloadV3({
-      taxId: auth.shop.tax_id,
-      receiptNumber,
-      currency: shopCurrency,
-      posSerial,
-      paymentMethod,
-      purchaseDate,
-      items: computedItems.map((it) => ({
-        itemName: it.item_name,
-        itemKind: it.item_kind,
-        serialNumber: it.serial_number,
-        qty: it.qty,
-        unitPrice: it.unit_price,
-        discountRate: it.discount_rate,
-        vatRate: it.vat_rate,
-        warrantyMonths: it.warranty_months,
-        warrantyDays: it.warranty_days,
-        netTotal: it.net_total,
-        vatAmount: it.vat_amount,
-      })),
-      netTotal,
-      vatAmount,
-      grossTotal,
-      warrantyTerms: snapshotWarrantyTerms,
-    });
+    const sigItems = computedItems.map((it) => ({
+      itemName: it.item_name,
+      itemKind: it.item_kind,
+      serialNumber: it.serial_number,
+      qty: it.qty,
+      unitPrice: it.unit_price,
+      discountRate: it.discount_rate,
+      vatRate: it.vat_rate,
+      warrantyMonths: it.warranty_months,
+      warrantyDays: it.warranty_days,
+      netTotal: it.net_total,
+      vatAmount: it.vat_amount,
+    }));
+    let signData: string;
+    if (sigVersion === 4 && sellerSnapshot) {
+      const sellerSnapshotHash = await hashSellerSnapshot(sellerSnapshot);
+      signData = buildSignaturePayloadV4({
+        taxId: auth.shop.tax_id ?? null,
+        sellerSnapshotHash,
+        receiptNumber,
+        currency: shopCurrency,
+        posSerial,
+        paymentMethod,
+        purchaseDate,
+        items: sigItems,
+        netTotal,
+        vatAmount,
+        grossTotal,
+        warrantyTerms: snapshotWarrantyTerms,
+      });
+    } else {
+      signData = buildSignaturePayloadV3({
+        taxId: auth.shop.tax_id,
+        receiptNumber,
+        currency: shopCurrency,
+        posSerial,
+        paymentMethod,
+        purchaseDate,
+        items: sigItems,
+        netTotal,
+        vatAmount,
+        grossTotal,
+        warrantyTerms: snapshotWarrantyTerms,
+      });
+    }
     fiscalSignature = await signPayload(signData, privateKey);
   } catch (err) {
     console.error("[v1-receipts] signing failed:", err);
@@ -742,16 +805,16 @@ Deno.serve(async (req: Request) => {
     p_status: status,
     p_fiscal_hash: fiscalSignature,
     p_shop_name: auth.shop.shop_name,
-    p_tax_id: auth.shop.tax_id,
-    p_address: auth.shop.address,
+    p_tax_id: auth.shop.tax_id ?? null,
+    p_address: resolvedLocationAddress,
     p_logo_path: auth.shop.logo_path,
-    p_country: auth.shop.country,
+    p_country: (resolvedProfile?.country as string | null) ?? auth.shop.country,
     p_currency: shopCurrency,
     p_pos_terminal_id: validatedPosTerminalId,
     p_pos_serial: posSerial,
     p_items: computedItems,
     p_receipt_number: receiptNumber,
-    p_sig_version: 3,
+    p_sig_version: sigVersion,
     p_idempotency_key: idempotencyKey,
     p_customer_phone: resolvedPhone,
     p_customer_user_id: customerUserId,
@@ -759,10 +822,14 @@ Deno.serve(async (req: Request) => {
     p_claim_token: claimToken,
     p_external_order_id: externalOrderId || null,
     p_warranty_terms: snapshotWarrantyTerms,
-    p_location_id: locationId,
+    p_location_id: resolvedLocationId,
+    p_location_name: resolvedLocationName,
+    p_location_phone: resolvedLocationPhone,
+    p_location_email: resolvedLocationEmail,
     p_issued_by_user_id: null,
     p_issued_by_name: "API",
     p_issued_by_role: "api",
+    p_seller_snapshot: sigVersion === 4 ? sellerSnapshot : null,
   };
 
   let { data: result, error: rpcError } = await serviceClient.rpc("issue_business_receipt", issueParams);
@@ -811,7 +878,7 @@ Deno.serve(async (req: Request) => {
         shopLogoPath: auth.shop.logo_path,
         dailyEmailLimit: auth.shop.daily_email_limit,
         warrantyTerms: snapshotWarrantyTerms,
-        replyTo: auth.shop.contact_email,
+        replyTo: resolvedReplyTo,
         lang: typeof body.lang === "string" ? body.lang : null,
         toEmail: resolvedEmail,
         receiptNumber: Number(result.receipt_number ?? receiptNumber),

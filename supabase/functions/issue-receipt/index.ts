@@ -5,7 +5,7 @@
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 import { buildCorsHeaders } from "../_shared/cors.ts";
-import { buildSignaturePayloadV3, normalizeWarrantyTerms } from "../_shared/receipt-signature.ts";
+import { buildSignaturePayloadV3, buildSignaturePayloadV4, hashSellerSnapshot, normalizeWarrantyTerms } from "../_shared/receipt-signature.ts";
 import { sendReceiptEmailWithQuota } from "../_shared/receipt-email.ts";
 import { digest, passAction, uuid } from "../_shared/buyer-pass.ts";
 import { round2 } from "../_shared/receipt-money.ts";
@@ -642,34 +642,73 @@ Deno.serve(async (req: Request) => {
     return json({ error: "db_error" }, 500, corsHeaders);
   }
 
+  // Resolve canonical public seller profile & snapshot (strictly respects hidden contacts; never leaks private legal contacts)
+  const { data: resolvedProfile, error: profErr } = await serviceClient.rpc(
+    "resolve_shop_receipt_profile",
+    { p_shop_id: shopId, p_location_id: targetLocation.id },
+  );
+  if (profErr || !resolvedProfile?.seller_snapshot) {
+    console.error("[issue-receipt] resolve_shop_receipt_profile failed:", profErr);
+    return json({ error: "db_error" }, 500, corsHeaders);
+  }
+  const sellerSnapshot = resolvedProfile.seller_snapshot as Record<string, unknown>;
+  const resolvedLocationAddress = (typeof resolvedProfile.address === "string" && resolvedProfile.address.trim())
+    ? resolvedProfile.address.trim()
+    : (targetLocation.address || shop.address);
+  // Strictly respect hidden mode (null stays null, never falls back to shop.contact_phone/contact_email)
+  const resolvedLocationPhone: string | null = typeof resolvedProfile.public_phone === "string" && resolvedProfile.public_phone.trim()
+    ? resolvedProfile.public_phone.trim()
+    : null;
+  const resolvedLocationEmail: string | null = typeof resolvedProfile.public_email === "string" && resolvedProfile.public_email.trim()
+    ? resolvedProfile.public_email.trim()
+    : null;
+
+  const targetSigVersion: 3 | 4 = Deno.env.get("RECEIPT_SIG_VERSION") === "3" ? 3 : 4;
+
   let fiscalSignature: string;
   try {
     const privateKey = await importPrivateKey(keyRow.private_key);
-    const signData = buildSignaturePayloadV3({
-      taxId: shop.tax_id,
-      receiptNumber,
-      currency: shopCurrency,
-      posSerial,
-      paymentMethod,
-      purchaseDate,
-      items: computedItems.map((it) => ({
-        itemName: it.item_name,
-        itemKind: it.item_kind,
-        serialNumber: it.serial_number,
-        qty: it.qty,
-        unitPrice: it.unit_price,
-        discountRate: it.discount_rate,
-        vatRate: it.vat_rate,
-        warrantyMonths: it.warranty_months,
-        warrantyDays: it.warranty_days,
-        netTotal: it.net_total,
-        vatAmount: it.vat_amount,
-      })),
-      netTotal,
-      vatAmount,
-      grossTotal,
-      warrantyTerms: snapshotWarrantyTerms,
-    });
+    const sigItems = computedItems.map((it) => ({
+      itemName: it.item_name,
+      itemKind: it.item_kind,
+      serialNumber: it.serial_number,
+      qty: it.qty,
+      unitPrice: it.unit_price,
+      discountRate: it.discount_rate,
+      vatRate: it.vat_rate,
+      warrantyMonths: it.warranty_months,
+      warrantyDays: it.warranty_days,
+      netTotal: it.net_total,
+      vatAmount: it.vat_amount,
+    }));
+    const signData = targetSigVersion === 4
+      ? buildSignaturePayloadV4({
+          taxId: shop.tax_id ?? null,
+          receiptNumber,
+          currency: shopCurrency,
+          posSerial,
+          paymentMethod,
+          purchaseDate,
+          items: sigItems,
+          netTotal,
+          vatAmount,
+          grossTotal,
+          warrantyTerms: snapshotWarrantyTerms,
+          sellerSnapshotHash: await hashSellerSnapshot(sellerSnapshot),
+        })
+      : buildSignaturePayloadV3({
+          taxId: shop.tax_id,
+          receiptNumber,
+          currency: shopCurrency,
+          posSerial,
+          paymentMethod,
+          purchaseDate,
+          items: sigItems,
+          netTotal,
+          vatAmount,
+          grossTotal,
+          warrantyTerms: snapshotWarrantyTerms,
+        });
     fiscalSignature = await signPayload(signData, privateKey);
   } catch (err) {
     console.error("[issue-receipt] signing failed:", err);
@@ -678,10 +717,6 @@ Deno.serve(async (req: Request) => {
 
   let shortCode: string | null = generateShortCode(10);
   const claimToken: string | null = isWalkIn ? generateClaimToken(24) : null;
-
-  const resolvedLocationAddress = targetLocation.address || shop.address;
-  const resolvedLocationPhone = targetLocation.contact_phone || shop.contact_phone || null;
-  const resolvedLocationEmail = targetLocation.contact_email || shop.contact_email || null;
 
   const rpcParams = {
     p_shop_id: shopId,
@@ -694,16 +729,16 @@ Deno.serve(async (req: Request) => {
     p_status: status,
     p_fiscal_hash: fiscalSignature,
     p_shop_name: shop.shop_name,
-    p_tax_id: shop.tax_id,
+    p_tax_id: shop.tax_id ?? null,
     p_address: resolvedLocationAddress,
     p_logo_path: shop.logo_path,
-    p_country: shop.country,
+    p_country: (resolvedProfile.country as string | null) ?? shop.country,
     p_currency: shopCurrency,
     p_pos_terminal_id: validatedPosTerminalId,
     p_pos_serial: posSerial,
     p_items: computedItems,
     p_receipt_number: receiptNumber,
-    p_sig_version: 3,
+    p_sig_version: targetSigVersion,
     p_idempotency_key: idempotencyKey,
     p_customer_phone: resolvedPhone,
     p_customer_user_id: customerUserId,
@@ -719,6 +754,7 @@ Deno.serve(async (req: Request) => {
     p_issued_by_role: actorRole,
     p_location_phone: resolvedLocationPhone,
     p_location_email: resolvedLocationEmail,
+    p_seller_snapshot: targetSigVersion === 4 ? sellerSnapshot : null,
   };
 
   const writeReceipt = () => pass
@@ -831,7 +867,8 @@ Deno.serve(async (req: Request) => {
     location_receipt_code: result.location_receipt_code ?? null,
     issued_by_name: result.issued_by_name ?? actorName,
     issued_by_role: result.issued_by_role ?? actorRole,
-    sig_version: 3,
+    sig_version: targetSigVersion,
+    seller_snapshot: result.seller_snapshot ?? (targetSigVersion === 4 ? sellerSnapshot : null),
     warranty_terms: snapshotWarrantyTerms,
     status,
     customer_email: resolvedEmail,

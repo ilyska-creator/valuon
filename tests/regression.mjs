@@ -15,7 +15,7 @@ function run(file, tz = 'UTC') {
 }
 
 for (const tz of ['UTC', 'Europe/Tallinn', 'America/Los_Angeles']) run('warranty-days.mjs', tz);
-for (const file of ['business-loader.mjs', 'business-receipt-snapshot.mjs', 'business-team-smoke.mjs', 'receipt-prefix.mjs', 'receipt-motion.mjs', 'pass-receipt.mjs', 'pwa-offline.mjs', 'account-cleanup.mjs']) run(file);
+for (const file of ['business-loader.mjs', 'business-receipt-snapshot.mjs', 'business-team-smoke.mjs', 'business-polish-guards.mjs', 'signature-v4.mjs', 'receipt-prefix.mjs', 'receipt-motion.mjs', 'pass-receipt.mjs', 'pwa-offline.mjs', 'account-cleanup.mjs']) run(file);
 
 // PostgreSQL supplies gen_random_uuid. Cron and outbound http are not used in this fixture.
 const schema = execFileSync('python3', ['supabase/bootstrap/build.py'], {encoding: 'utf8'})

@@ -1,8 +1,8 @@
-import { requireAuth, getCurrentProfile } from './dashboard-auth.js?v=202612281758';
-import { escapeHtml, logError } from './security.js?v=202612281758';
-import { calculateDaysLeft, parseLocalDate } from './warranty-utils.js?v=202612281758';
-import { collapseAndRemove, haptic, pulseHighlight, ringNotificationBell } from './ui-effects.js?v=202612281758';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612281758';
+import { requireAuth, getCurrentProfile } from './dashboard-auth.js?v=202612282144';
+import { escapeHtml, logError } from './security.js?v=202612282144';
+import { calculateDaysLeft, parseLocalDate } from './warranty-utils.js?v=202612282144';
+import { collapseAndRemove, haptic, pulseHighlight, ringNotificationBell } from './ui-effects.js?v=202612282144';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612282144';
 
 function getNotifLang() {
     return (window.getValuonLang ? window.getValuonLang() : 'en');
@@ -217,6 +217,26 @@ function formatDbNotification(row, t) {
                 .replace('{amount}', () => amountStr)
                 .replace('{reason}', () => reasonPart),
             date: formatDate(p.status_changed_at || row.created_at)
+        };
+    }
+
+    if (type === 'shop_invite') {
+        const lang = getNotifLang();
+        const shopName = escapeHtml(p.shop_name || (lang === 'ru' ? 'Магазин' : 'Shop'));
+        const roleKey = String(p.role || 'cashier').toLowerCase();
+        const roleLabel = roleKey === 'manager'
+            ? (t.role_manager || (lang === 'ru' ? 'Менеджер' : 'Manager'))
+            : (t.role_cashier || (lang === 'ru' ? 'Кассир' : 'Cashier'));
+        return {
+            id: row.id,
+            isUnread,
+            cardClass: 'info',
+            icon: 'fa-user-plus',
+            title: (t.notif_shop_invite_title || (lang === 'ru' ? 'Приглашение в команду «{shop}»' : 'Team invitation from "{shop}"'))
+                .replace('{shop}', () => shopName),
+            text: (t.notif_shop_invite_text || (lang === 'ru' ? 'Вас пригласили на роль «{role}». Откройте бизнес-панель, чтобы принять приглашение.' : 'You were invited as {role}. Open Business Panel to accept.'))
+                .replace('{role}', () => escapeHtml(roleLabel)),
+            date: formatDate(row.created_at)
         };
     }
 
@@ -839,7 +859,7 @@ function bindNotificationActions(container) {
             haptic(10);
             markOneRead(id);
             try {
-                const { downloadICS } = await import('./calendar-export.js?v=202612281758');
+                const { downloadICS } = await import('./calendar-export.js?v=202612282144');
                 downloadICS({
                     name: row.payload.item_name || 'Item',
                     warranty_end_date: row.payload.warranty_end_date,
@@ -860,7 +880,7 @@ function bindNotificationActions(container) {
                 receiptsNav.click();
                 const loadMod = typeof window.__valuonLoadReceipts === 'function'
                     ? window.__valuonLoadReceipts()
-                    : import('./receipts.js?v=202612281758');
+                    : import('./receipts.js?v=202612282144');
                 loadMod
                     .then((m) => m.highlightReceiptCard(receiptId))
                     .catch((err) => logError('notif:openReceipt', err));
@@ -928,7 +948,7 @@ function bindNotificationActions(container) {
                 ? Notification.requestPermission()
                 : Promise.resolve('denied');
             if (btnEl) btnEl.disabled = true;
-            import('./push-helper.js?v=202612281758')
+            import('./push-helper.js?v=202612282144')
                 .then(({ subscribeWebPush }) => subscribeWebPush(cachedClient, cachedUserId, lang, { permissionPromise: permPromise }))
                 .then((res) => {
                     if (res?.ok) {
@@ -1013,7 +1033,7 @@ function bindNotificationActions(container) {
 
             if (id) markOneRead(id);
 
-            if (notifType === 'receipt_claimed') {
+            if (notifType === 'receipt_claimed' || notifType === 'shop_invite') {
                 window.location.href = '/business';
                 return;
             }

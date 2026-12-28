@@ -1,16 +1,16 @@
-import { supabase, setSessionOnly } from './supabase-client.js?v=202612281758';
-import { mountGoogleGsi } from './google-gsi.js?v=202612281758';
-import { checkLoginRateLimit, resetLoginRateLimit, checkPasswordResetRateLimit, clearPasswordResetEmailCooldown, setLoadingButton, resetLoadingButton, isValidEmail, logError, mountTurnstile, executeTurnstileOnDemand, clearTurnstileOnDemand, getResendCooldownLeft, setResendCooldown } from './security.js?v=202612281758';
-import { populateDialCodeSelect, wirePhoneInputPair, getDefaultPhoneCountry } from './phone-utils.js?v=202612281758';
-import { createSegmentedIndicator, prefersReducedMotion } from './segmented-indicator.js?v=202612281758';
-import { attachModalA11y } from './modal-a11y.js?v=202612281758';
+import { supabase, setSessionOnly } from './supabase-client.js?v=202612282144';
+import { mountGoogleGsi } from './google-gsi.js?v=202612282144';
+import { checkLoginRateLimit, resetLoginRateLimit, checkPasswordResetRateLimit, clearPasswordResetEmailCooldown, setLoadingButton, resetLoadingButton, isValidEmail, logError, mountTurnstile, executeTurnstileOnDemand, clearTurnstileOnDemand, getResendCooldownLeft, setResendCooldown } from './security.js?v=202612282144';
+import { populateDialCodeSelect, wirePhoneInputPair, getDefaultPhoneCountry } from './phone-utils.js?v=202612282144';
+import { createSegmentedIndicator, prefersReducedMotion } from './segmented-indicator.js?v=202612282144';
+import { attachModalA11y } from './modal-a11y.js?v=202612282144';
 import {
     isTelegramMiniApp,
     linkTelegramInMiniApp,
     startTelegramWebLogin,
     pollTelegramWebLogin,
     renderTelegramLoginQr,
-} from './telegram-miniapp.js?v=202612281758';
+} from './telegram-miniapp.js?v=202612282144';
 
 function tr(key, fallback, params) {
     const res = typeof window.t === 'function' ? window.t(key, params) : key;
@@ -194,25 +194,32 @@ document.addEventListener('DOMContentLoaded', async () => {
         });
     });
 
-    // Restore remembered login (supports both new unified JSON key and legacy email key)
+    // Restore remembered login (supports both new unified JSON key and legacy email key),
+    // but NEVER override an explicit ?email= query param (e.g. from a staff invitation link).
     let restored = false;
-    try {
-        const rawSaved = localStorage.getItem('valuon-remember-login');
-        if (rawSaved) {
-            const parsed = JSON.parse(rawSaved);
-            if (parsed?.mode === 'phone' && parsed?.value && phonePair) {
-                setLoginMode('phone', { focus: false, instant: true });
-                phonePair.setFromE164(parsed.value);
-                if (rememberCheckbox) rememberCheckbox.checked = true;
-                restored = true;
-            } else if (parsed?.mode === 'email' && parsed?.value && emailInput) {
-                setLoginMode('email', { focus: false, instant: true });
-                emailInput.value = parsed.value;
-                if (rememberCheckbox) rememberCheckbox.checked = true;
-                restored = true;
+    if (prefillEmailParam) {
+        setLoginMode('email', { focus: false, instant: true });
+        if (emailInput) emailInput.value = prefillEmailParam;
+        restored = true;
+    } else {
+        try {
+            const rawSaved = localStorage.getItem('valuon-remember-login');
+            if (rawSaved) {
+                const parsed = JSON.parse(rawSaved);
+                if (parsed?.mode === 'phone' && parsed?.value && phonePair) {
+                    setLoginMode('phone', { focus: false, instant: true });
+                    phonePair.setFromE164(parsed.value);
+                    if (rememberCheckbox) rememberCheckbox.checked = true;
+                    restored = true;
+                } else if (parsed?.mode === 'email' && parsed?.value && emailInput) {
+                    setLoginMode('email', { focus: false, instant: true });
+                    emailInput.value = parsed.value;
+                    if (rememberCheckbox) rememberCheckbox.checked = true;
+                    restored = true;
+                }
             }
-        }
-    } catch (_) { /* ignore malformed storage */ }
+        } catch (_) { /* ignore malformed storage */ }
+    }
 
     if (!restored) {
         modeIndicator.update(true);
