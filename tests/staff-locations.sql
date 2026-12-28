@@ -251,6 +251,7 @@ BEGIN
 
   INSERT INTO public.pos_terminals (shop_id, name, serial_number, is_active, location_id)
   VALUES (v_shop, 'Leeds POS', 'LEE-POS-1', true, v_loc_lee);
+  v_err := NULL;
   BEGIN
     PERFORM public.issue_business_receipt(
       p_shop_id => v_shop, p_customer_email => 'mismatch@test.local',
@@ -263,10 +264,11 @@ BEGIN
       p_idempotency_key => 'idem-mismatch-1', p_short_code => 'MISMATCH01',
       p_location_id => v_loc_lon, p_issued_by_name => 'API', p_issued_by_role => 'api'
     );
-    RAISE EXCEPTION 'Expected INVALID_POS_TERMINAL_LOCATION';
   EXCEPTION WHEN OTHERS THEN
-    ASSERT SQLERRM LIKE '%INVALID_POS_TERMINAL_LOCATION%', 'Unexpected error: ' || SQLERRM;
+    v_err := SQLERRM;
   END;
+  ASSERT v_err IS NOT NULL AND v_err LIKE '%INVALID_POS_TERMINAL_LOCATION%',
+    'Expected INVALID_POS_TERMINAL_LOCATION, got: ' || COALESCE(v_err, '<no error>');
 
   UPDATE public.shop_locations SET address = '10 Oxford St' WHERE id = v_loc_lon;
   v_rec := public.issue_business_receipt(
@@ -295,12 +297,14 @@ BEGIN
 
   PERFORM set_config('request.jwt.claim.sub', v_mgr_lon::text, true);
   PERFORM set_config('request.jwt.claims', json_build_object('sub', v_mgr_lon, 'role', 'authenticated', 'email', 'mgr-lon@test.local')::text, true);
+  v_err := NULL;
   BEGIN
     PERFORM public.update_shop_member(v_cashier_lon_mid, NULL, NULL, NULL, NULL, 'active');
-    RAISE EXCEPTION 'Expected OWNER_ONLY_RESTORE';
   EXCEPTION WHEN OTHERS THEN
-    ASSERT SQLERRM LIKE '%OWNER_ONLY_RESTORE%', 'Unexpected error: ' || SQLERRM;
+    v_err := SQLERRM;
   END;
+  ASSERT v_err IS NOT NULL AND v_err LIKE '%OWNER_ONLY_RESTORE%',
+    'Expected OWNER_ONLY_RESTORE, got: ' || COALESCE(v_err, '<no error>');
 
   PERFORM set_config('request.jwt.claim.sub', v_owner::text, true);
   PERFORM set_config('request.jwt.claims', json_build_object('sub', v_owner, 'role', 'authenticated', 'email', 'owner@test.local')::text, true);

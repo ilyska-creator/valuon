@@ -17141,6 +17141,9 @@ html.qpos-sheet-lock {
 }
 
 /* Global utility: ensure role- and state-hidden elements cannot be overridden by component display rules */
-.is-hidden {
+.is-hidden,
+#shop-team-modal .team-role-option.is-hidden,
+.team-role-grid .team-role-option.is-hidden,
+.team-role-option.is-hidden {
     display: none !important;
 }

@@ -1,9 +1,9 @@
 // js/business-team.js
 // Team, Locations, Email Invites & Audit Log modal for Valuon Business Dashboard.
 
-import { attachModalA11y } from './modal-a11y.js?v=202612281628';
-import { attachHoldToConfirm } from './ui-effects.js?v=202612281628';
-import { normalizePhone, splitPhone, getDefaultPhoneCountry, populateDialCodeSelect, wirePhoneInputPair } from './phone-utils.js?v=202612281628';
+import { attachModalA11y } from './modal-a11y.js?v=202612281645';
+import { attachHoldToConfirm } from './ui-effects.js?v=202612281645';
+import { normalizePhone, splitPhone, getDefaultPhoneCountry, populateDialCodeSelect, wirePhoneInputPair } from './phone-utils.js?v=202612281645';
 
 export function createPanel({
     panelState,
@@ -193,7 +193,12 @@ export function createPanel({
         if (msg.includes('INVALID_LOCATIONS') || msg.includes('AT_LEAST_ONE_LOCATION_REQUIRED')) {
             return tr('Выберите хотя бы одну активную точку', 'Select at least one active location');
         }
-        if (msg.includes('STAFF_LIMIT_REACHED')) return tr('Достигнут лимит активных сотрудников (25)', 'Active staff limit reached (25)');
+        if (msg.includes('STAFF_LIMIT_REACHED') || msg.includes('MAX_MEMBERS_REACHED')) {
+            return tr('Достигнут лимит активных сотрудников (25)', 'Your shop has reached the limit of 25 active team members');
+        }
+        if (msg.includes('OWNER_ONLY_RESTORE')) {
+            return tr('Восстановить доступ сотрудника может только владелец магазина', "Only the shop owner can restore this employee's access");
+        }
         if (msg.includes('LOCATION_LIMIT_REACHED')) return tr('Достигнут лимит активных точек (10)', 'Active locations limit reached (10)');
         if (msg.includes('INVALID_LOCATION_ADDRESS')) return tr('Укажите адрес точки', 'Enter location address');
         if (msg.includes('idx_shop_locations_unique_prefix') || msg.includes('23505')) {
@@ -289,7 +294,13 @@ export function createPanel({
         if (!inviteAllLocsWrap || !inviteLocsList) return;
         const isOwner = state.role === 'owner';
         const mgrOpt = inviteRoleGroup?.querySelector('[data-role-opt="manager"]');
-        if (mgrOpt) mgrOpt.classList.toggle('is-hidden', !isOwner);
+        if (mgrOpt) {
+            mgrOpt.classList.toggle('is-hidden', !isOwner);
+            mgrOpt.hidden = !isOwner;
+        }
+        inviteRoleRadios.forEach((r) => {
+            if (r.value === 'manager') r.disabled = !isOwner;
+        });
         if (!isOwner && getSelectedInviteRole() === 'manager') {
             setSelectedInviteRole('cashier');
         }
@@ -431,7 +442,7 @@ export function createPanel({
                         <label class="team-editor-field">
                             <span>${escapeHtml(tr('Статус', 'Status'))}</span>
                             <select class="team-edit-status">
-                                <option value="active" ${m.status === 'active' ? 'selected' : ''}>${escapeHtml(tr('Активен', 'Active'))}</option>
+                                <option value="active" ${m.status === 'active' ? 'selected' : ''} ${(!isOwner && m.status !== 'active') ? 'disabled' : ''}>${escapeHtml(tr('Активен', 'Active'))}</option>
                                 <option value="suspended" ${m.status === 'suspended' ? 'selected' : ''}>${escapeHtml(tr('На паузе', 'Paused'))}</option>
                                 <option value="revoked" ${m.status === 'revoked' ? 'selected' : ''}>${escapeHtml(tr('Отозвать доступ', 'Revoked'))}</option>
                             </select>
@@ -753,7 +764,7 @@ export function createPanel({
         ++loadTeamSeq;
         loadedShopId = null;
         editingMemberId = null;
-        resetLocForm();
+        resetLocationForm();
         resetInviteFormState();
         state = {
             role: panelState.currentRole || 'owner',
@@ -776,7 +787,7 @@ export function createPanel({
         const isShopChange = String(loadedShopId || '') !== String(shopId);
         if (isShopChange) {
             editingMemberId = null;
-            resetLocForm();
+            resetLocationForm();
             resetInviteFormState();
             state = {
                 role: panelState.currentRole || 'owner',
