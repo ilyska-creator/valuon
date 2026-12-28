@@ -1173,6 +1173,7 @@ async function initBusinessPanel() {
 
     function setContactMode(mode, { focus = false, instant = false } = {}) {
         contactMode = (mode === 'phone' || mode === 'qr' || mode === 'pass') ? mode : 'email';
+        if (emailGroup) emailGroup.dataset.contactMode = contactMode;
         const isPass = contactMode === 'pass';
         const passWrap = document.getElementById('customer-pass-wrap');
         passWrap.classList.toggle('is-active', isPass);

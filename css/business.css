@@ -6210,6 +6210,22 @@ mark.search-hit {
     border-color: rgba(96, 165, 250, 0.72);
 }
 
+.contact-mode-label-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.contact-mode-label-row .email-quota-pill {
+    margin-top: 0;
+}
+
+#customer-email-group:not([data-contact-mode="email"]) #receipt-email-quota-pill {
+    display: none;
+}
+
 .email-quota-pill {
     margin-top: 0.4rem;
     display: inline-flex;

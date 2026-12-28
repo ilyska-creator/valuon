@@ -783,8 +783,11 @@
                                 <div class="receipt-layout">
                                     <div class="input-group" id="customer-email-group">
                                         <div class="contact-mode-header">
-                                            <label for="customer-email" id="customer-contact-label"
-                                                data-i18n="customer_email_label">Customer Email</label>
+                                            <div class="contact-mode-label-row">
+                                                <label for="customer-email" id="customer-contact-label"
+                                                    data-i18n="customer_email_label">Customer Email</label>
+                                                <div class="email-quota-pill is-hidden" id="receipt-email-quota-pill" aria-live="polite"></div>
+                                            </div>
                                             <div class="contact-mode-switch" role="tablist"
                                                 aria-label="Customer contact">
                                                 <span class="segmented-indicator contact-mode-indicator"
@@ -833,7 +836,6 @@
                                                         id="customer-autocomplete" role="listbox"
                                                         aria-label="Customers"></ul>
                                                 </span>
-                                                <div class="email-quota-pill is-hidden" id="receipt-email-quota-pill" aria-live="polite"></div>
                                             </div>
                                             <div id="customer-phone-wrap" class="biz-contact-panel" aria-hidden="true"
                                                 inert>
