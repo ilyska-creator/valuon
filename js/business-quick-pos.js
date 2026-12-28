@@ -1,6 +1,6 @@
-import { escapeHtml, logError } from './security.js?v=202612281619';
-import { haptic } from './ui-effects.js?v=202612281619';
-import { attachModalA11y } from './modal-a11y.js?v=202612281619';
+import { escapeHtml, logError } from './security.js?v=202612281628';
+import { haptic } from './ui-effects.js?v=202612281628';
+import { attachModalA11y } from './modal-a11y.js?v=202612281628';
 
 export function createPanel({
     panelState, client, bizLang, bizT, fmtMoney, isPricesInclVat, getCategoryIconClass,
@@ -1238,5 +1238,5 @@ export function createPanel({
         }
     }
 
-    return { open, close, syncTopBar, resetForShopSwitch, resetForLocationSwitch };
+    return { open, close, syncTopBar, resetForShopSwitch, resetForLocationSwitch, hasCartItems: () => cart.length > 0 };
 }

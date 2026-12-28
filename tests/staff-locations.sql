@@ -287,6 +287,25 @@ BEGIN
   ASSERT (v_rec->>'claim_expires_at')::timestamptz BETWEEN now() + interval '6 days' AND now() + interval '8 days',
     'claim_expires_at should remain 7 days';
 
+  -- 7d. Manager must NOT be able to restore a suspended/revoked cashier (OWNER_ONLY_RESTORE)
+  SET LOCAL ROLE authenticated;
+  PERFORM set_config('request.jwt.claim.sub', v_owner::text, true);
+  PERFORM set_config('request.jwt.claims', json_build_object('sub', v_owner, 'role', 'authenticated', 'email', 'owner@test.local')::text, true);
+  PERFORM public.update_shop_member(v_cashier_lon_mid, NULL, NULL, NULL, NULL, 'suspended');
+
+  PERFORM set_config('request.jwt.claim.sub', v_mgr_lon::text, true);
+  PERFORM set_config('request.jwt.claims', json_build_object('sub', v_mgr_lon, 'role', 'authenticated', 'email', 'mgr-lon@test.local')::text, true);
+  BEGIN
+    PERFORM public.update_shop_member(v_cashier_lon_mid, NULL, NULL, NULL, NULL, 'active');
+    RAISE EXCEPTION 'Expected OWNER_ONLY_RESTORE';
+  EXCEPTION WHEN OTHERS THEN
+    ASSERT SQLERRM LIKE '%OWNER_ONLY_RESTORE%', 'Unexpected error: ' || SQLERRM;
+  END;
+
+  PERFORM set_config('request.jwt.claim.sub', v_owner::text, true);
+  PERFORM set_config('request.jwt.claims', json_build_object('sub', v_owner, 'role', 'authenticated', 'email', 'owner@test.local')::text, true);
+  PERFORM public.update_shop_member(v_cashier_lon_mid, NULL, NULL, NULL, NULL, 'active');
+
   -- 8. GDPR deletion of inviting manager revokes their open invites and succeeds cleanly
   RESET ROLE;
   PERFORM public.gdpr_prepare_account_deletion(v_mgr_lon);

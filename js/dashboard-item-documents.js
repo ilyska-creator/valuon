@@ -1,5 +1,5 @@
-import { logError } from './security.js?v=202612281619';
-import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612281619';
+import { logError } from './security.js?v=202612281628';
+import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612281628';
 
 export function createPanel({
     currentClient, currentUserId, currentUserEmail, state, verifiedReceiptPdfCache,
@@ -30,7 +30,7 @@ export function createPanel({
                 state.links.set(String(itemId), data);
                 if (!stillCurrent()) return;
             }
-            const { openPersonalReceiptViewer } = await import('./receipts.js?v=202612281619');
+            const { openPersonalReceiptViewer } = await import('./receipts.js?v=202612281628');
             if (!stillCurrent()) return;
             await openPersonalReceiptViewer(receipt, currentClient);
         } catch (e) {
@@ -52,7 +52,7 @@ export function createPanel({
         iconSlot.innerHTML = '<i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i>';
 
         try {
-            const { ensurePdfLibsLoaded, downloadReceiptPDF } = await import('./receipt-generator.js?v=202612281619');
+            const { ensurePdfLibsLoaded, downloadReceiptPDF } = await import('./receipt-generator.js?v=202612281628');
             await ensurePdfLibsLoaded();
             let receipt = verifiedReceiptPdfCache.get(String(receiptId));
 

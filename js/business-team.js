@@ -1,9 +1,9 @@
 // js/business-team.js
 // Team, Locations, Email Invites & Audit Log modal for Valuon Business Dashboard.
 
-import { attachModalA11y } from './modal-a11y.js?v=202612281619';
-import { attachHoldToConfirm } from './ui-effects.js?v=202612281619';
-import { normalizePhone, splitPhone, getDefaultPhoneCountry, populateDialCodeSelect, wirePhoneInputPair } from './phone-utils.js?v=202612281619';
+import { attachModalA11y } from './modal-a11y.js?v=202612281628';
+import { attachHoldToConfirm } from './ui-effects.js?v=202612281628';
+import { normalizePhone, splitPhone, getDefaultPhoneCountry, populateDialCodeSelect, wirePhoneInputPair } from './phone-utils.js?v=202612281628';
 
 export function createPanel({
     panelState,
@@ -575,7 +575,7 @@ export function createPanel({
 
     function countEmployeesForLocation(locId) {
         return (state.members || []).filter((m) => {
-            if (m.status === 'disabled') return false;
+            if (m.status !== 'active') return false;
             if (m.role === 'owner' || m.all_locations) return true;
             return Array.isArray(m.location_ids) && m.location_ids.some((id) => String(id) === String(locId));
         }).length;
@@ -738,11 +738,23 @@ export function createPanel({
     let loadedShopId = null;
     let loadTeamSeq = 0;
 
+    function resetInviteFormState() {
+        inviteForm?.reset();
+        if (inviteEmailInput) inviteEmailInput.value = '';
+        if (inviteNameInput) inviteNameInput.value = '';
+        inviteRoleRadios.forEach((r) => { r.checked = r.value === 'cashier'; });
+        if (inviteAllLocsCb) inviteAllLocsCb.checked = false;
+        if (inviteLocsList) inviteLocsList.innerHTML = '';
+        inviteLinkBox?.classList.add('is-hidden');
+        if (inviteLinkInput) inviteLinkInput.value = '';
+    }
+
     function resetForShopSwitch() {
         ++loadTeamSeq;
         loadedShopId = null;
         editingMemberId = null;
-        editingLocationId = null;
+        resetLocForm();
+        resetInviteFormState();
         state = {
             role: panelState.currentRole || 'owner',
             locations: [],
@@ -764,7 +776,8 @@ export function createPanel({
         const isShopChange = String(loadedShopId || '') !== String(shopId);
         if (isShopChange) {
             editingMemberId = null;
-            editingLocationId = null;
+            resetLocForm();
+            resetInviteFormState();
             state = {
                 role: panelState.currentRole || 'owner',
                 locations: [],

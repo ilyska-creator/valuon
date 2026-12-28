@@ -1,5 +1,5 @@
-import { logError } from './security.js?v=202612281619';
-import { formatPhoneDisplay } from './phone-utils.js?v=202612281619';
+import { logError } from './security.js?v=202612281628';
+import { formatPhoneDisplay } from './phone-utils.js?v=202612281628';
 
 export function createPanel({
     panelState, formatPaymentMethodLabel, getLifecycleStatus, getNetReceiptRevenue,
@@ -70,6 +70,7 @@ export function createPanel({
 
     async function exportFilteredReceiptsXlsx() {
         setExportMenuOpen(false);
+        if (!panelState.isManagerOrOwner) return;
         if (panelState.isExportingReceipts || !hasCurrentReceiptPage()) return;
         panelState.isExportingReceipts = true;
         updateExportMenuState();
@@ -254,6 +255,7 @@ export function createPanel({
 
     async function exportFilteredReceiptsCsv() {
         setExportMenuOpen(false);
+        if (!panelState.isManagerOrOwner) return;
         if (panelState.isExportingReceipts || !hasCurrentReceiptPage()) return;
         panelState.isExportingReceipts = true;
         updateExportMenuState();

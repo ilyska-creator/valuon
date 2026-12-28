@@ -4681,6 +4681,23 @@ html:not([data-theme="dark"]) .bottom-nav {
     max-width: 100%;
 }
 
+.receipts-toolbar-controls .receipt-search-input {
+    height: 42px;
+    box-sizing: border-box;
+}
+
+.receipts-toolbar-controls .receipt-filter-bar {
+    height: 42px;
+    box-sizing: border-box;
+    align-items: center;
+}
+
+.receipts-toolbar-controls .receipt-filter-btn {
+    height: 100%;
+    padding-top: 0;
+    padding-bottom: 0;
+}
+
 .receipt-search-box {
     position: relative;
     display: flex;
@@ -8866,9 +8883,10 @@ mark.search-hit {
     display: inline-flex;
     align-items: center;
     gap: 0.45rem;
-    height: 38px;
+    height: 42px;
+    box-sizing: border-box;
     padding: 0 0.85rem;
-    border-radius: 10px;
+    border-radius: 12px;
     border: 1px solid var(--border);
     background: var(--card-bg);
     color: var(--text);
@@ -17120,4 +17138,9 @@ html.qpos-sheet-lock {
     .qpos-sheet-backdrop {
         transition: none !important;
     }
+}
+
+/* Global utility: ensure role- and state-hidden elements cannot be overridden by component display rules */
+.is-hidden {
+    display: none !important;
 }
