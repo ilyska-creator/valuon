@@ -1,6 +1,8 @@
 // js/business-team.js
 // Team, Locations, Email Invites & Audit Log modal for Valuon Business Dashboard.
 
+import { attachModalA11y } from './modal-a11y.js?v=202612272132';
+
 export function createPanel({
     panelState,
     syncBodyModalLock,
@@ -11,6 +13,8 @@ export function createPanel({
     const modal = document.getElementById('shop-team-modal');
     const closeBtn = document.getElementById('close-shop-team-modal');
     const backdrop = modal?.querySelector('.modal-backdrop');
+    const tabsWrap = document.getElementById('team-modal-tabs');
+    const tabIndicator = document.getElementById('team-tab-indicator');
     const tabBtns = modal ? Array.from(modal.querySelectorAll('[data-team-tab]')) : [];
     const panels = {
         staff: document.getElementById('team-tab-staff'),
@@ -119,9 +123,34 @@ export function createPanel({
         return tr('Не удалось выполнить операцию', 'Operation failed');
     };
 
-    function setTab(nextTab) {
+    function updateTabIndicator(instant = false) {
+        if (!tabsWrap || !tabIndicator) return;
+        const activeBtn = tabBtns.find((b) => b.dataset.teamTab === activeTab && !b.classList.contains('is-hidden'));
+        if (!activeBtn) {
+            tabIndicator.style.opacity = '0';
+            return;
+        }
+        const wrapRect = tabsWrap.getBoundingClientRect();
+        const btnRect = activeBtn.getBoundingClientRect();
+        if (!btnRect.width) return;
+        if (instant) tabIndicator.style.transition = 'none';
+        tabIndicator.style.width = `${btnRect.width}px`;
+        tabIndicator.style.transform = `translateX(${btnRect.left - wrapRect.left - 4}px)`;
+        tabIndicator.style.opacity = '1';
+        if (instant) {
+            void tabIndicator.offsetWidth;
+            tabIndicator.style.transition = '';
+        }
+    }
+
+    function setTab(nextTab, { instant = false } = {}) {
         if (state.role !== 'owner' && nextTab !== 'staff') nextTab = 'staff';
         activeTab = nextTab;
+        const visibleCount = state.role === 'owner' ? 3 : 1;
+        if (tabsWrap) {
+            tabsWrap.style.gridTemplateColumns = `repeat(${visibleCount}, minmax(0, 1fr))`;
+            tabsWrap.classList.toggle('is-hidden', visibleCount <= 1);
+        }
         tabBtns.forEach((btn) => {
             const tab = btn.dataset.teamTab;
             const visible = state.role === 'owner' || tab === 'staff';
@@ -132,8 +161,11 @@ export function createPanel({
         });
         Object.entries(panels).forEach(([key, el]) => {
             if (!el) return;
-            el.classList.toggle('is-hidden', key !== activeTab);
+            const isCurrent = key === activeTab;
+            el.classList.toggle('is-hidden', !isCurrent);
+            el.classList.toggle('is-active', isCurrent);
         });
+        requestAnimationFrame(() => updateTabIndicator(instant));
     }
 
     function activeLocations() {
@@ -698,8 +730,30 @@ export function createPanel({
         modal.classList.remove('is-hidden');
         modal.setAttribute('aria-hidden', 'false');
         syncBodyModalLock();
+        if (typeof CustomSelect !== 'undefined') {
+            if (inviteRoleSelect?._cs) inviteRoleSelect._cs.refresh();
+            else if (inviteForm) CustomSelect.init(inviteForm);
+        }
+        setTab(activeTab, { instant: true });
         await loadTeamData();
+        requestAnimationFrame(() => updateTabIndicator(true));
     }
+
+    if (modal) {
+        attachModalA11y(modal, { onClose: close });
+    }
+    window.addEventListener('resize', () => {
+        if (modal && !modal.classList.contains('is-hidden')) updateTabIndicator(true);
+    });
+    window.addEventListener('business-lang-changed', () => {
+        if (!modal || modal.classList.contains('is-hidden')) return;
+        syncInviteFormControls();
+        renderInvites();
+        renderMembers();
+        renderLocations();
+        renderAuditLog();
+        requestAnimationFrame(() => updateTabIndicator(true));
+    });
 
     closeBtn?.addEventListener('click', close);
     backdrop?.addEventListener('click', close);

@@ -14249,7 +14249,8 @@ mark.search-hit {
 /* Team & Locations modal + Pending Invites banner */
 .biz-invites-banner.is-hidden,
 .team-tab-panel.is-hidden,
-.team-tab-btn.is-hidden,
+.team-modal-tabs.is-hidden,
+.shop-api-tab.is-hidden,
 .team-all-locs-toggle.is-hidden,
 .team-loc-chips.is-hidden,
 .team-invite-link-box.is-hidden,
@@ -14257,6 +14258,48 @@ mark.search-hit {
 #team-loc-cancel-edit-btn.is-hidden,
 #open-team-btn.is-hidden {
     display: none !important;
+}
+
+.team-tab-panel.is-active {
+    animation: teamTabFadeIn 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes teamTabFadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(4px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.shop-team-modal-content .team-modal-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    padding: 18px 24px 28px;
+}
+
+@media (max-width: 900px) {
+    #shop-team-modal.modal-overlay {
+        align-items: flex-end;
+        padding: 0;
+    }
+    #shop-team-modal .shop-team-modal-content {
+        margin: 0;
+        width: 100%;
+        max-width: 100%;
+        height: 88dvh;
+        max-height: calc(100dvh - env(safe-area-inset-top, 12px));
+        border-radius: 22px 22px 0 0;
+        padding-bottom: env(safe-area-inset-bottom, 12px);
+    }
+    #shop-team-modal .team-modal-body {
+        padding: 16px 16px calc(24px + env(safe-area-inset-bottom, 0px));
+    }
 }
 
 .biz-invites-banner {
