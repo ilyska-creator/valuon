@@ -1,7 +1,7 @@
 // js/business-team.js
 // Team, Locations, Email Invites & Audit Log modal for Valuon Business Dashboard.
 
-import { attachModalA11y } from './modal-a11y.js?v=202612272132';
+import { attachModalA11y } from './modal-a11y.js?v=202612280200';
 
 export function createPanel({
     panelState,
@@ -143,8 +143,14 @@ export function createPanel({
         }
     }
 
+    const TAB_ORDER = { staff: 0, locations: 1, audit: 2 };
+
     function setTab(nextTab, { instant = false } = {}) {
         if (state.role !== 'owner' && nextTab !== 'staff') nextTab = 'staff';
+        const prevTab = activeTab;
+        const dirClass = !instant && prevTab !== nextTab
+            ? ((TAB_ORDER[nextTab] ?? 0) < (TAB_ORDER[prevTab] ?? 0) ? 'is-dir-left' : 'is-dir-right')
+            : '';
         activeTab = nextTab;
         const visibleCount = state.role === 'owner' ? 3 : 1;
         if (tabsWrap) {
@@ -162,8 +168,13 @@ export function createPanel({
         Object.entries(panels).forEach(([key, el]) => {
             if (!el) return;
             const isCurrent = key === activeTab;
+            el.classList.remove('is-dir-left', 'is-dir-right');
             el.classList.toggle('is-hidden', !isCurrent);
             el.classList.toggle('is-active', isCurrent);
+            if (isCurrent && dirClass) {
+                void el.offsetWidth;
+                el.classList.add(dirClass);
+            }
         });
         requestAnimationFrame(() => updateTabIndicator(instant));
     }
@@ -714,11 +725,15 @@ export function createPanel({
     });
 
     function close() {
-        if (!modal) return;
-        modal.classList.add('is-hidden');
-        modal.setAttribute('aria-hidden', 'true');
-        editingMemberId = null;
-        syncBodyModalLock();
+        if (!modal || modal.classList.contains('is-hidden') || modal.classList.contains('closing')) return;
+        modal.classList.add('closing');
+        setTimeout(() => {
+            modal.classList.add('is-hidden');
+            modal.classList.remove('closing');
+            modal.setAttribute('aria-hidden', 'true');
+            editingMemberId = null;
+            syncBodyModalLock();
+        }, 200);
     }
 
     async function open(initialTab = 'staff') {
@@ -727,8 +742,9 @@ export function createPanel({
         inviteLinkBox?.classList.add('is-hidden');
         locOrphanAlert?.classList.add('is-hidden');
         resetLocationForm();
-        modal.classList.remove('is-hidden');
+        modal.classList.remove('closing', 'is-hidden');
         modal.setAttribute('aria-hidden', 'false');
+        document.documentElement.classList.add('modal-open');
         syncBodyModalLock();
         if (typeof CustomSelect !== 'undefined') {
             if (inviteRoleSelect?._cs) inviteRoleSelect._cs.refresh();
@@ -740,7 +756,7 @@ export function createPanel({
     }
 
     if (modal) {
-        attachModalA11y(modal, { onClose: close });
+        attachModalA11y(modal, { mode: 'hidden', onClose: close });
     }
     window.addEventListener('resize', () => {
         if (modal && !modal.classList.contains('is-hidden')) updateTabIndicator(true);
