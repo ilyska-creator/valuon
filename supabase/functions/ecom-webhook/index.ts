@@ -475,7 +475,7 @@ async function issueReceiptForOrder(
   }));
   const signData = targetSigVersion === 4
     ? buildSignaturePayloadV4({
-        taxId: shop.tax_id ?? null,
+        taxId: null,
         receiptNumber,
         currency: order.currency,
         posSerial: null,
@@ -517,7 +517,7 @@ async function issueReceiptForOrder(
     p_status: status,
     p_fiscal_hash: fiscalSignature,
     p_shop_name: shop.shop_name,
-    p_tax_id: shop.tax_id ?? null,
+    p_tax_id: targetSigVersion === 4 ? null : (shop.tax_id ?? null),
     p_address: (resolvedProfile.address as string | null) ?? shop.address,
     p_logo_path: shop.logo_path,
     p_country: (resolvedProfile.country as string | null) ?? shop.country,

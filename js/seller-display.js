@@ -71,7 +71,7 @@ export function resolveReceiptSellerDisplay(receipt = {}, shop = {}, opts = {}) 
             phone,
             email,
             website,
-            legacyTaxId: cleanStr(receipt.tax_id) || null,
+            legacyTaxId: null,
             legalLines,
         };
     }

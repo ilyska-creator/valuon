@@ -1,0 +1,108 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { resolveReceiptSellerDisplay } from '../js/seller-display.js';
+
+const liveShop = {
+    shop_name: 'City Repairs',
+    contact_phone: '+447700900111',
+    contact_email: 'live@cityrepairs.test',
+    address: '99 Live Address, London',
+    tax_id: 'LIVE-TAX-999',
+};
+
+// 1. v4 receipt with Hidden contacts must NEVER leak live shop contacts or live tax_id
+const hiddenV4Receipt = {
+    sig_version: 4,
+    shop_name: 'City Repairs',
+    location_name: 'Oxford Street',
+    address: '10 Oxford St, London',
+    seller_snapshot: {
+        version: 1,
+        business: { name: 'City Repairs', country: 'GB', website: 'https://cityrepairs.test' },
+        location: {
+            name: 'Oxford Street',
+            address: '10 Oxford St, London',
+            country: 'GB',
+            phone_mode: 'hidden',
+            email_mode: 'hidden',
+            phone: null,
+            email: null,
+        },
+        legal: {
+            name: 'Legal Repairs Ltd',
+            registration_number: '12345678',
+            vat_number: 'GB123456789',
+            registered_address: '25 Business Road, London',
+        },
+    },
+};
+
+const hiddenDisplay = resolveReceiptSellerDisplay(hiddenV4Receipt, liveShop, { lang: 'en' });
+assert.equal(hiddenDisplay.hasSnapshot, true);
+assert.equal(hiddenDisplay.phone, null, 'Hidden phone must remain null even when live shop has contact_phone');
+assert.equal(hiddenDisplay.email, null, 'Hidden email must remain null even when live shop has contact_email');
+assert.equal(hiddenDisplay.address, '10 Oxford St, London');
+assert.equal(hiddenDisplay.showBranchName, true);
+assert.ok(hiddenDisplay.legalLines.some((l) => l.includes('Legal Repairs Ltd')), 'Legal name must appear in legalLines');
+assert.ok(hiddenDisplay.legalLines.some((l) => l.includes('GB123456789')), 'VAT number must appear in legalLines');
+
+// 2. v4 receipt with public/custom contacts shows snapshot contacts, not live shop contacts
+const customV4Receipt = {
+    ...hiddenV4Receipt,
+    seller_snapshot: {
+        ...hiddenV4Receipt.seller_snapshot,
+        location: {
+            ...hiddenV4Receipt.seller_snapshot.location,
+            phone_mode: 'custom',
+            email_mode: 'custom',
+            phone: '+44111222333',
+            email: 'oxford@cityrepairs.test',
+        },
+    },
+};
+const customDisplay = resolveReceiptSellerDisplay(customV4Receipt, liveShop, { lang: 'en' });
+assert.equal(customDisplay.phone, '+44111222333');
+assert.equal(customDisplay.email, 'oxford@cityrepairs.test');
+
+// 2b. v4 receipt with unconfirmed legal (seller_snapshot.legal = null) must NEVER leak legacy receipt.tax_id or shop.tax_id
+const unconfirmedV4Receipt = {
+    sig_version: 4,
+    shop_name: 'City Repairs',
+    tax_id: 'OLD-LEGACY-TAX-123',
+    address: '10 Oxford St, London',
+    seller_snapshot: {
+        version: 1,
+        business: { name: 'City Repairs', country: 'GB', website: null },
+        location: { name: 'City Repairs', address: '10 Oxford St, London', country: 'GB', phone_mode: 'inherit', email_mode: 'inherit', phone: null, email: null },
+        legal: null,
+    },
+};
+const unconfirmedDisplay = resolveReceiptSellerDisplay(unconfirmedV4Receipt, liveShop, { lang: 'en' });
+assert.equal(unconfirmedDisplay.hasSnapshot, true);
+assert.equal(unconfirmedDisplay.legacyTaxId, null, 'v4 receipt must never leak legacy tax_id');
+assert.deepEqual(unconfirmedDisplay.legalLines, [], 'Unconfirmed v4 receipt must have no legalLines');
+
+// 3. Legacy v1-v3 receipt without seller_snapshot preserves live shop contact fallback
+const legacyReceipt = {
+    sig_version: 3,
+    shop_name: 'City Repairs',
+    address: '10 Oxford St, London',
+};
+const legacyDisplay = resolveReceiptSellerDisplay(legacyReceipt, liveShop, { lang: 'en' });
+assert.equal(legacyDisplay.hasSnapshot, false);
+assert.equal(legacyDisplay.phone, '+447700900111');
+assert.equal(legacyDisplay.email, 'live@cityrepairs.test');
+
+// 4. Wiring guards across regular cashier, Buyer Dashboard, and issue-receipt replay
+const cashierSrc = readFileSync('js/business-cashier.js', 'utf8');
+assert.match(cashierSrc, /seller_snapshot:\s*hasSnapshot\s*\?\s*issued\.seller_snapshot\s*:\s*null/, 'business-cashier.js must pass issued.seller_snapshot to showSuccessScreen');
+
+const receiptsSrc = readFileSync('js/receipts.js', 'utf8');
+assert.match(receiptsSrc, /resolveReceiptSellerDisplay\(r,\s*info \|\| null\)/, 'receipts.js must resolve Buyer Dashboard contacts via resolveReceiptSellerDisplay');
+assert.match(receiptsSrc, /\[sellerDisplay\.phone,\s*sellerDisplay\.email\]/, 'receipts.js must read sellerDisplay.phone and sellerDisplay.email');
+
+const issueSrc = readFileSync('supabase/functions/issue-receipt/index.ts', 'utf8');
+assert.match(issueSrc, /sig_version,\s*seller_snapshot,\s*warranty_terms/, 'findExistingIdempotentReceipt must select seller_snapshot');
+assert.ok((issueSrc.match(/seller_snapshot:\s*existing\.seller_snapshot\s*\?\?\s*null/g) || []).length >= 2, 'Both idempotent_replay branches in issue-receipt must return seller_snapshot');
+
+console.log('PASS seller-display-channels.mjs');

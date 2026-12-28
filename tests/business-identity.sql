@@ -492,10 +492,16 @@ BEGIN
 
     v_lp := public.update_shop_legal_profile(v_shop, '{}'::jsonb, true);
     ASSERT (v_lp->>'confirmed_at') IS NOT NULL, 'Expected legal profile to be confirmed';
+    ASSERT (public.resolve_shop_receipt_profile(v_shop, v_loc_lee)->'seller_snapshot'->'legal'->>'name') = 'iFix Repairs Ltd',
+      'Confirmed legal profile MUST be included in seller_snapshot.legal';
 
-    -- Explicitly unconfirm without changing any fields
+    -- Explicitly unconfirm without changing any fields -> seller_snapshot.legal MUST become NULL
     v_lp := public.update_shop_legal_profile(v_shop, '{}'::jsonb, false);
     ASSERT (v_lp->>'confirmed_at') IS NULL, 'p_confirm=false must explicitly clear confirmed_at';
+    ASSERT (public.resolve_shop_receipt_profile(v_shop, v_loc_lee)->'seller_snapshot'->'legal') IS NULL
+        OR jsonb_typeof(public.resolve_shop_receipt_profile(v_shop, v_loc_lee)->'seller_snapshot'->'legal') = 'null',
+      'Unconfirmed legal profile MUST NOT be included in seller_snapshot.legal';
+    ASSERT (public.resolve_shop_receipt_profile(v_shop, v_loc_lee)->>'legal_confirmed')::boolean IS FALSE;
   END;
 
   -- Atomic settings rollback: valid business_patch + invalid legal_patch must roll back business_patch too
@@ -544,6 +550,29 @@ BEGIN
       SELECT 1 FROM public.shop_legal_profiles
       WHERE shop_id = (v_atomic_created->'shop'->>'id')::uuid AND legal_name = 'Atomic Shop Ltd'
     );
+
+    -- Verify update_shop_business_profile also rejects placeholder ISO codes (ZZ / ZZZ) before first receipt
+    SET LOCAL ROLE authenticated;
+    PERFORM set_config('request.jwt.claim.sub', v_cashier::text, true);
+    PERFORM set_config('request.jwt.claims', json_build_object('sub', v_cashier, 'role', 'authenticated', 'email', 'cashier-bi@test.local')::text, true);
+
+    v_err := NULL;
+    BEGIN
+      PERFORM public.update_shop_business_profile((v_atomic_created->'shop'->>'id')::uuid, jsonb_build_object('country', 'ZZ'));
+    EXCEPTION WHEN OTHERS THEN
+      v_err := SQLERRM;
+    END;
+    ASSERT v_err IS NOT NULL AND v_err LIKE '%INVALID_COUNTRY%',
+      'update_shop_business_profile must reject placeholder country ZZ';
+
+    v_err := NULL;
+    BEGIN
+      PERFORM public.update_shop_business_profile((v_atomic_created->'shop'->>'id')::uuid, jsonb_build_object('currency', 'ZZZ'));
+    EXCEPTION WHEN OTHERS THEN
+      v_err := SQLERRM;
+    END;
+    ASSERT v_err IS NOT NULL AND v_err LIKE '%INVALID_CURRENCY%',
+      'update_shop_business_profile must reject placeholder currency ZZZ';
   END;
 
   -- 9. Verify single canonical overloads for all Business Identity RPCs (including atomic RPCs)

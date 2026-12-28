@@ -1,13 +1,14 @@
-import { readPages, readCursorPrefix } from './read-pages.js?v=202612282144';
-import { requireAuth, setupLogout, getCurrentProfile } from './dashboard-auth.js?v=202612282144';
-import { escapeHtml, logError, pluralRu, copyTextToClipboard } from './security.js?v=202612282144';
-import { attachModalA11y } from './modal-a11y.js?v=202612282144';
-import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612282144';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612282144';
-import { parseLocalDate } from './warranty-utils.js?v=202612282144';
-import { collapseAndRemove, haptic, morphCopyButton, pulseHighlight, openQrFullscreen, attachWindowFileDrop, attachSheetSwipeToDismiss, animateInspectorDrum, cancelInspectorDrum } from './ui-effects.js?v=202612282144';
-import { isTelegramMiniApp, downloadFileInMiniApp } from './telegram-miniapp.js?v=202612282144';
-import { invalidatePersonalReceipt, saveOfflineSnapshot, loadOfflineSnapshot, showSnapshotStatus } from './offline-cache.js?v=202612282144';
+import { readPages, readCursorPrefix } from './read-pages.js?v=202612282211';
+import { requireAuth, setupLogout, getCurrentProfile } from './dashboard-auth.js?v=202612282211';
+import { escapeHtml, logError, pluralRu, copyTextToClipboard } from './security.js?v=202612282211';
+import { attachModalA11y } from './modal-a11y.js?v=202612282211';
+import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612282211';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612282211';
+import { parseLocalDate } from './warranty-utils.js?v=202612282211';
+import { collapseAndRemove, haptic, morphCopyButton, pulseHighlight, openQrFullscreen, attachWindowFileDrop, attachSheetSwipeToDismiss, animateInspectorDrum, cancelInspectorDrum } from './ui-effects.js?v=202612282211';
+import { isTelegramMiniApp, downloadFileInMiniApp } from './telegram-miniapp.js?v=202612282211';
+import { invalidatePersonalReceipt, saveOfflineSnapshot, loadOfflineSnapshot, showSnapshotStatus } from './offline-cache.js?v=202612282211';
+import { resolveReceiptSellerDisplay } from './seller-display.js?v=202612282211';
 
 let pendingDeleteId = null;
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
@@ -221,9 +222,9 @@ function initBuyerQrModal() {
 
     document.getElementById('buyer-qr-pass-btn')?.addEventListener('click', async () => {
         try {
-            const { showBuyerPass } = await import('./buyer-pass.js?v=202612282144');
+            const { showBuyerPass } = await import('./buyer-pass.js?v=202612282211');
             if (!document.getElementById('buyer-pass-modal')) {
-                const client = currentClient || (await import('./supabase-client.js?v=202612282144')).supabase;
+                const client = currentClient || (await import('./supabase-client.js?v=202612282211')).supabase;
                 showBuyerPass(client);
             }
         } catch (err) {
@@ -602,7 +603,7 @@ async function verifyReceiptMagicBytes(file) {
     }
 }
 
-const loadReceiptGenerator = () => import('./receipt-generator.js?v=202612282144');
+const loadReceiptGenerator = () => import('./receipt-generator.js?v=202612282211');
 
 function bindReceiptLibraryPreload(button, prepare) {
     const preload = () => loadReceiptGenerator().then(prepare).catch(() => {});
@@ -3387,7 +3388,8 @@ function restoreListeners(client, userId) {
                 : (r.warranty_terms ?? info?.warranty_terms);
             const terms = typeof rawTerms === 'string' ? rawTerms.trim() : '';
             if (!terms) return '';
-            const contacts = info ? [info.contact_phone, info.contact_email].filter(Boolean).join(', ') : '';
+            const sellerDisplay = resolveReceiptSellerDisplay(r, info || null);
+            const contacts = [sellerDisplay.phone, sellerDisplay.email].filter(Boolean).join(', ');
             return `
                 <div class="pass-terms-box">
                     <div class="pass-terms-title">
@@ -5008,7 +5010,7 @@ function createUploadModal(client, userId) {
         );
 
         try {
-            const ocrMod = await import('./receipt-ocr.js?v=202612282144');
+            const ocrMod = await import('./receipt-ocr.js?v=202612282211');
             ocrModRef = ocrMod;
             const { scanReceiptFile } = ocrMod;
             if (signal.aborted) return;

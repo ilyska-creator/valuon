@@ -1,8 +1,8 @@
-import { requireAuth, getCurrentProfile } from './dashboard-auth.js?v=202612282144';
-import { escapeHtml, logError } from './security.js?v=202612282144';
-import { calculateDaysLeft, parseLocalDate } from './warranty-utils.js?v=202612282144';
-import { collapseAndRemove, haptic, pulseHighlight, ringNotificationBell } from './ui-effects.js?v=202612282144';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612282144';
+import { requireAuth, getCurrentProfile } from './dashboard-auth.js?v=202612282211';
+import { escapeHtml, logError } from './security.js?v=202612282211';
+import { calculateDaysLeft, parseLocalDate } from './warranty-utils.js?v=202612282211';
+import { collapseAndRemove, haptic, pulseHighlight, ringNotificationBell } from './ui-effects.js?v=202612282211';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612282211';
 
 function getNotifLang() {
     return (window.getValuonLang ? window.getValuonLang() : 'en');
@@ -859,7 +859,7 @@ function bindNotificationActions(container) {
             haptic(10);
             markOneRead(id);
             try {
-                const { downloadICS } = await import('./calendar-export.js?v=202612282144');
+                const { downloadICS } = await import('./calendar-export.js?v=202612282211');
                 downloadICS({
                     name: row.payload.item_name || 'Item',
                     warranty_end_date: row.payload.warranty_end_date,
@@ -880,7 +880,7 @@ function bindNotificationActions(container) {
                 receiptsNav.click();
                 const loadMod = typeof window.__valuonLoadReceipts === 'function'
                     ? window.__valuonLoadReceipts()
-                    : import('./receipts.js?v=202612282144');
+                    : import('./receipts.js?v=202612282211');
                 loadMod
                     .then((m) => m.highlightReceiptCard(receiptId))
                     .catch((err) => logError('notif:openReceipt', err));
@@ -948,7 +948,7 @@ function bindNotificationActions(container) {
                 ? Notification.requestPermission()
                 : Promise.resolve('denied');
             if (btnEl) btnEl.disabled = true;
-            import('./push-helper.js?v=202612282144')
+            import('./push-helper.js?v=202612282211')
                 .then(({ subscribeWebPush }) => subscribeWebPush(cachedClient, cachedUserId, lang, { permissionPromise: permPromise }))
                 .then((res) => {
                     if (res?.ok) {
@@ -1427,20 +1427,21 @@ function renderDashboardShopInvites() {
 
     const lang = getNotifLang();
     const isRu = lang === 'ru';
-    const roleLabels = isRu
-        ? { owner: 'Владелец', manager: 'Менеджер', cashier: 'Кассир' }
-        : { owner: 'Owner', manager: 'Manager', cashier: 'Cashier' };
+    const t = (typeof window.getTranslations === 'function' ? window.getTranslations(lang) : null) || {};
+    const roleLabels = {
+        owner: t.role_owner || (isRu ? 'Владелец' : 'Owner'),
+        manager: t.role_manager || (isRu ? 'Менеджер' : 'Manager'),
+        cashier: t.role_cashier || (isRu ? 'Кассир' : 'Cashier'),
+    };
 
     banner.innerHTML = cachedPendingShopInvites.map((inv) => {
         const shopName = escapeHtml(inv.shop_name || (isRu ? 'Магазин' : 'Shop'));
         const roleTxt = escapeHtml(roleLabels[inv.role] || inv.role || '');
-        const title = isRu
-            ? `Вас пригласили в команду «${shopName}»`
-            : `You've been invited to join "${shopName}"`;
-        const sub = isRu
-            ? `Роль: ${roleTxt} · Нажмите «Принять», чтобы открыть рабочую панель`
-            : `Role: ${roleTxt} · Accept to open the business dashboard`;
-        const btnTxt = isRu ? 'Принять и открыть' : 'Accept & Open';
+        const title = (t.dash_invite_banner_title || (isRu ? 'Вас пригласили в команду «{shop}»' : 'You\'ve been invited to join "{shop}"'))
+            .replace('{shop}', () => shopName);
+        const sub = (t.dash_invite_banner_sub || (isRu ? 'Роль: {role} · Нажмите «Принять», чтобы открыть рабочую панель' : 'Role: {role} · Accept to open the business dashboard'))
+            .replace('{role}', () => roleTxt);
+        const btnTxt = t.dash_invite_accept_btn || (isRu ? 'Принять и открыть' : 'Accept & Open');
         return `
             <div class="dash-invite-card">
                 <div class="dash-invite-info">
@@ -1470,16 +1471,23 @@ function renderDashboardShopInvites() {
                 if (error) {
                     const msg = String(error.message || '');
                     const errTxt = msg.includes('EMAIL_NOT_CONFIRMED')
-                        ? (isRu ? 'Сначала подтвердите email аккаунта' : 'Please confirm your email first')
+                        ? (t.dash_invite_err_email_unconfirmed || (isRu ? 'Сначала подтвердите email аккаунта' : 'Please confirm your email first'))
                         : msg.includes('MEMBER_SUSPENDED')
-                            ? (isRu ? 'Доступ к этому магазину приостановлен' : 'Access to this shop is suspended')
-                            : (isRu ? 'Не удалось принять приглашение' : 'Could not accept invitation');
+                            ? (t.dash_invite_err_suspended || (isRu ? 'Доступ к этому магазину приостановлен' : 'Access to this shop is suspended'))
+                            : (msg.includes('INVITE_EXPIRED') || msg.includes('INVITE_REVOKED') || msg.includes('INVITE_NOT_FOUND'))
+                                ? (t.dash_invite_err_expired || (isRu ? 'Приглашение устарело или отозвано. Попросите владельца отправить новое.' : 'This invitation has expired or been revoked. Ask the shop owner for a new one.'))
+                                : (t.dash_invite_err_generic || (isRu ? 'Не удалось принять приглашение' : 'Could not accept invitation'));
                     window.showToast?.(errTxt, 'error');
-                    btn.disabled = false;
+                    if (msg.includes('INVITE_EXPIRED') || msg.includes('INVITE_REVOKED') || msg.includes('INVITE_NOT_FOUND')) {
+                        cachedPendingShopInvites = cachedPendingShopInvites.filter((x) => String(x.id) !== String(inviteId));
+                        renderDashboardShopInvites();
+                    } else {
+                        btn.disabled = false;
+                    }
                     return;
                 }
                 haptic('success');
-                window.showToast?.(isRu ? 'Приглашение принято!' : 'Invitation accepted!', 'success');
+                window.showToast?.(t.dash_invite_accepted || (isRu ? 'Приглашение принято!' : 'Invitation accepted!'), 'success');
                 window.location.href = '/business.html';
             } catch (err) {
                 logError('dash:acceptShopInvite', err);

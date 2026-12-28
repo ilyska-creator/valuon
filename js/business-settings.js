@@ -1,6 +1,6 @@
-import { logError } from './security.js?v=202612282144';
-import { attachModalA11y } from './modal-a11y.js?v=202612282144';
-import { normalizePhone, splitPhone, getDefaultPhoneCountry, populateDialCodeSelect, wirePhoneInputPair } from './phone-utils.js?v=202612282144';
+import { logError } from './security.js?v=202612282211';
+import { attachModalA11y } from './modal-a11y.js?v=202612282211';
+import { normalizePhone, splitPhone, getDefaultPhoneCountry, populateDialCodeSelect, wirePhoneInputPair } from './phone-utils.js?v=202612282211';
 
 export function createPanel({
     panelState, syncBodyModalLock, client, bizLang, bizT, updateShopInfo, wireClearButton,
@@ -778,6 +778,34 @@ export function createPanel({
             } else if (msg.includes('COUNTRY_LOCKED_AFTER_RECEIPTS') || msg.includes('CURRENCY_LOCKED_AFTER_RECEIPTS')) {
                 window.showToast(lang === 'ru' ? 'Страну и валюту нельзя изменить после выпуска чеков' : 'Country and currency cannot be changed after issuing receipts', 'warning');
                 switchSettingsTab('profile');
+            } else if (msg.includes('INVALID_COUNTRY')) {
+                window.showToast(lang === 'ru' ? 'Укажите корректный 2-буквенный ISO-код страны (напр. GB, DE)' : 'Enter a valid 2-letter ISO country code (e.g. GB, DE)', 'error');
+                switchSettingsTab('profile');
+            } else if (msg.includes('INVALID_CURRENCY')) {
+                window.showToast(lang === 'ru' ? 'Укажите корректный 3-буквенный ISO-код валюты (напр. GBP, EUR)' : 'Enter a valid 3-letter ISO currency code (e.g. GBP, EUR)', 'error');
+                switchSettingsTab('profile');
+            } else if (msg.includes('INVALID_CONTACT_EMAIL')) {
+                if (activeTab === 'legal' || !editShopEmailErr) {
+                    if (editLegalErr) editLegalErr.textContent = lang === 'ru' ? 'Введите корректный контактный email' : 'Enter a valid contact email address';
+                    switchSettingsTab('legal');
+                } else {
+                    editShopEmailErr.textContent = lang === 'ru' ? 'Введите корректный email' : 'Enter a valid email address';
+                    switchSettingsTab('profile');
+                }
+            } else if (msg.includes('INVALID_CONTACT_PHONE')) {
+                if (activeTab === 'legal' || !editShopPhoneErr) {
+                    if (editLegalErr) editLegalErr.textContent = lang === 'ru' ? 'Введите корректный номер телефона' : 'Enter a valid contact phone number';
+                    switchSettingsTab('legal');
+                } else {
+                    editShopPhoneErr.textContent = lang === 'ru' ? 'Введите корректный номер телефона' : 'Enter a valid phone number';
+                    switchSettingsTab('profile');
+                }
+            } else if (msg.includes('INVALID_REGISTRATION_COUNTRY')) {
+                if (editLegalErr) editLegalErr.textContent = lang === 'ru' ? 'Укажите корректный 2-буквенный код страны регистрации (напр. GB)' : 'Enter a valid 2-letter registration country code (e.g. GB)';
+                switchSettingsTab('legal');
+            } else if (msg.includes('INVALID_REGISTRATION_NUMBER') || msg.includes('INVALID_VAT_NUMBER') || msg.includes('INVALID_TAX_ID')) {
+                if (editLegalErr) editLegalErr.textContent = lang === 'ru' ? 'Проверьте регистрационный или налоговый номер (до 80 символов)' : 'Check registration, VAT, or tax ID (max 80 characters)';
+                switchSettingsTab('legal');
             } else if (msg.includes('LEGAL_PROFILE_INCOMPLETE') || msg.includes('LEGAL_PROFILE_EMPTY')) {
                 if (editLegalErr) editLegalErr.textContent = lang === 'ru' ? 'Для подтверждения заполните юридическое название и адрес' : 'Enter legal name and registered address to confirm';
                 switchSettingsTab('legal');

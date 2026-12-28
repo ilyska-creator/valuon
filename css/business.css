@@ -17428,8 +17428,9 @@ html.qpos-sheet-lock {
 }
 
 @media (max-width: 640px) {
-    #shop-register-section {
-        padding-bottom: calc(6.5rem + env(safe-area-inset-bottom, 0px));
+    #shop-register-section,
+    #register-shop-view {
+        padding-bottom: calc(9.5rem + env(safe-area-inset-bottom, 0px));
     }
 }
 
@@ -17444,9 +17445,10 @@ html.qpos-sheet-lock {
     .qpos-dock,
     .qpos-cart-row,
     .is-field-error,
-    .legal-skeleton-bar {
+    .legal-skeleton-bar,
+    .team-collapse {
         animation: none !important;
-        transition-duration: 0.01ms !important;
+        transition: none !important;
     }
 
     .team-loc-form-collapse,

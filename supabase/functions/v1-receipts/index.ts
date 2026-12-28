@@ -756,7 +756,7 @@ Deno.serve(async (req: Request) => {
     if (sigVersion === 4 && sellerSnapshot) {
       const sellerSnapshotHash = await hashSellerSnapshot(sellerSnapshot);
       signData = buildSignaturePayloadV4({
-        taxId: auth.shop.tax_id ?? null,
+        taxId: null,
         sellerSnapshotHash,
         receiptNumber,
         currency: shopCurrency,
@@ -805,7 +805,7 @@ Deno.serve(async (req: Request) => {
     p_status: status,
     p_fiscal_hash: fiscalSignature,
     p_shop_name: auth.shop.shop_name,
-    p_tax_id: auth.shop.tax_id ?? null,
+    p_tax_id: sigVersion === 4 ? null : (auth.shop.tax_id ?? null),
     p_address: resolvedLocationAddress,
     p_logo_path: auth.shop.logo_path,
     p_country: (resolvedProfile?.country as string | null) ?? auth.shop.country,

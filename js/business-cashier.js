@@ -1,7 +1,7 @@
-import { escapeHtml, logError, pluralRu } from './security.js?v=202612282144';
-import { attachModalA11y } from './modal-a11y.js?v=202612282144';
-import { normalizePhone, getCustomerContactLines } from './phone-utils.js?v=202612282144';
-import { haptic, morphCopyButton, openQrFullscreen } from './ui-effects.js?v=202612282144';
+import { escapeHtml, logError, pluralRu } from './security.js?v=202612282211';
+import { attachModalA11y } from './modal-a11y.js?v=202612282211';
+import { normalizePhone, getCustomerContactLines } from './phone-utils.js?v=202612282211';
+import { haptic, morphCopyButton, openQrFullscreen } from './ui-effects.js?v=202612282211';
 
 export function createPanel({
     panelState, syncBodyModalLock, formatPaymentMethodLabel, client, forms, modal, itemsList, guardEl,
@@ -1179,6 +1179,22 @@ export function createPanel({
                     const resolvedLoc = resolvedLocId
                         ? (panelState.currentLocations || []).find((l) => String(l.id) === String(resolvedLocId)) || null
                         : null;
+                    const hasSnapshot = Boolean(issued.seller_snapshot && typeof issued.seller_snapshot === 'object');
+                    const snapLoc = hasSnapshot ? (issued.seller_snapshot.location || {}) : null;
+                    const resolvedPhoneForSuccess = hasSnapshot
+                        ? (snapLoc?.phone ?? null)
+                        : ('location_phone' in issued
+                            ? (issued.location_phone ?? null)
+                            : (resolvedLoc?.phone_mode === 'hidden'
+                                ? null
+                                : (resolvedLoc?.effective_phone ?? resolvedLoc?.contact_phone ?? panelState.currentShop.contact_phone ?? null)));
+                    const resolvedEmailForSuccess = hasSnapshot
+                        ? (snapLoc?.email ?? null)
+                        : ('location_email' in issued
+                            ? (issued.location_email ?? null)
+                            : (resolvedLoc?.email_mode === 'hidden'
+                                ? null
+                                : (resolvedLoc?.effective_email ?? resolvedLoc?.contact_email ?? panelState.currentShop.contact_email ?? null)));
                     showSuccessScreen({
                         id: issued.id,
                         delivery_channel: issued.delivery_channel,
@@ -1186,12 +1202,13 @@ export function createPanel({
                         location_id: resolvedLocId,
                         location_name: issued.location_name || resolvedLoc?.name || null,
                         location_receipt_code: issued.location_receipt_code || null,
-                        location_phone: resolvedLoc?.contact_phone || panelState.currentShop.contact_phone || null,
-                        location_email: resolvedLoc?.contact_email || panelState.currentShop.contact_email || null,
-                        address: resolvedLoc?.address || panelState.currentShop.address || null,
+                        location_phone: resolvedPhoneForSuccess,
+                        location_email: resolvedEmailForSuccess,
+                        address: snapLoc?.address || resolvedLoc?.address || panelState.currentShop.address || null,
                         issued_by_name: issued.issued_by_name || null,
                         issued_by_role: issued.issued_by_role || null,
-                        sig_version: issued.sig_version ?? 3,
+                        sig_version: issued.sig_version ?? (hasSnapshot ? 4 : 3),
+                        seller_snapshot: hasSnapshot ? issued.seller_snapshot : null,
                         warranty_terms: issued.warranty_terms ?? null,
                         short_code: issued.short_code || null,
                         customer_email: resolvedEmail,
@@ -1234,7 +1251,7 @@ export function createPanel({
 
                 if (!retryIssue && panelState.contactMode === 'pass') {
                     saveDraft();
-                    const { reviewPass } = await import('./buyer-pass.js?v=202612282144');
+                    const { reviewPass } = await import('./buyer-pass.js?v=202612282211');
                     const payment = formatPaymentMethodLabel(invokeBody.payment_method, bizT(), bizLang());
                     const outcome = await reviewPass(client, invokeBody, items, fmtMoney, payment, async (binding) => {
                         if (panelState.currentShop?.id !== invokeBody.shop_id) return { ok: false };

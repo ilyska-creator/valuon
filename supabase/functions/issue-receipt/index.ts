@@ -171,7 +171,7 @@ async function findExistingIdempotentReceipt(
   const { data, error } = await serviceClient
     .from("business_receipts")
     .select(
-      "id, delivery_channel, receipt_number, purchase_date, location_id, location_name, location_phone, location_email, location_receipt_code, issued_by_name, issued_by_role, sig_version, warranty_terms, status, customer_email, customer_phone, customer_user_id, fiscal_hash, net_total, vat_amount, gross_total, pos_serial, short_code, claim_token, claim_expires_at",
+      "id, delivery_channel, receipt_number, purchase_date, location_id, location_name, location_phone, location_email, location_receipt_code, issued_by_name, issued_by_role, sig_version, seller_snapshot, warranty_terms, status, customer_email, customer_phone, customer_user_id, fiscal_hash, net_total, vat_amount, gross_total, pos_serial, short_code, claim_token, claim_expires_at",
     )
     .eq("shop_id", shopId)
     .eq("idempotency_key", idempotencyKey)
@@ -430,10 +430,13 @@ Deno.serve(async (req: Request) => {
         purchase_date: existing.purchase_date ?? null,
         location_id: existing.location_id ?? null,
         location_name: existing.location_name ?? null,
+        location_phone: existing.location_phone ?? null,
+        location_email: existing.location_email ?? null,
         location_receipt_code: existing.location_receipt_code ?? null,
         issued_by_name: existing.issued_by_name ?? null,
         issued_by_role: existing.issued_by_role ?? null,
         sig_version: Number(existing.sig_version ?? 2),
+        seller_snapshot: existing.seller_snapshot ?? null,
         warranty_terms: existing.warranty_terms ?? null,
         status: existing.status,
         customer_email: existing.customer_email ?? null,
@@ -683,7 +686,7 @@ Deno.serve(async (req: Request) => {
     }));
     const signData = targetSigVersion === 4
       ? buildSignaturePayloadV4({
-          taxId: shop.tax_id ?? null,
+          taxId: null,
           receiptNumber,
           currency: shopCurrency,
           posSerial,
@@ -729,7 +732,7 @@ Deno.serve(async (req: Request) => {
     p_status: status,
     p_fiscal_hash: fiscalSignature,
     p_shop_name: shop.shop_name,
-    p_tax_id: shop.tax_id ?? null,
+    p_tax_id: targetSigVersion === 4 ? null : (shop.tax_id ?? null),
     p_address: resolvedLocationAddress,
     p_logo_path: shop.logo_path,
     p_country: (resolvedProfile.country as string | null) ?? shop.country,
@@ -794,10 +797,13 @@ Deno.serve(async (req: Request) => {
         purchase_date: existing.purchase_date ?? null,
         location_id: existing.location_id ?? null,
         location_name: existing.location_name ?? null,
+        location_phone: existing.location_phone ?? null,
+        location_email: existing.location_email ?? null,
         location_receipt_code: existing.location_receipt_code ?? null,
         issued_by_name: existing.issued_by_name ?? null,
         issued_by_role: existing.issued_by_role ?? null,
         sig_version: Number(existing.sig_version ?? 2),
+        seller_snapshot: existing.seller_snapshot ?? null,
         warranty_terms: existing.warranty_terms ?? null,
         status: existing.status,
         customer_email: existing.customer_email ?? resolvedEmail,
@@ -864,6 +870,8 @@ Deno.serve(async (req: Request) => {
     purchase_date: result.purchase_date ?? purchaseDate,
     location_id: result.location_id ?? targetLocation.id,
     location_name: result.location_name ?? targetLocation.name,
+    location_phone: resolvedLocationPhone,
+    location_email: resolvedLocationEmail,
     location_receipt_code: result.location_receipt_code ?? null,
     issued_by_name: result.issued_by_name ?? actorName,
     issued_by_role: result.issued_by_role ?? actorRole,
