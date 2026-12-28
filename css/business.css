@@ -2475,7 +2475,7 @@ html:not([data-theme="dark"]) .warranty-chip {
 }
 
 .modal-heading-icon.wave {
-    animation: iconWave 0.5s ease;
+    animation: none;
 }
 
 #receipt-total-preview-value.pop {
@@ -14145,6 +14145,13 @@ mark.search-hit {
 
 
 /* Multi-shop & multi-location context switchers + staff role badge */
+.biz-role-badge.is-hidden,
+.biz-context-switchers.is-hidden,
+.biz-switcher-pill.is-hidden,
+#receipt-location-group.is-hidden {
+    display: none !important;
+}
+
 .shop-name-row {
     display: flex;
     align-items: center;
