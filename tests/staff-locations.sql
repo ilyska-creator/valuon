@@ -196,6 +196,41 @@ BEGIN
     NULL;
   END;
 
+  -- 7b. Multi-branch cashier (London + Leeds) + shared London+Leeds invite:
+  --     London-only manager must see ONLY 1 assignment (London) via RLS & RPC, can_manage=false,
+  --     and must NOT see the shared London+Leeds invite via RLS or RPC.
+  PERFORM set_config('request.jwt.claim.sub', v_owner::text, true);
+  PERFORM set_config('request.jwt.claims', json_build_object('sub', v_owner, 'role', 'authenticated', 'email', 'owner@test.local')::text, true);
+  PERFORM public.update_shop_member(v_cashier_lon_mid, NULL, NULL, ARRAY[v_loc_lon, v_loc_lee], false, 'active');
+  v_inv := public.create_shop_invite(v_shop, 'cashier', 'Shared Cashier', ARRAY[v_loc_lon, v_loc_lee], false, 'shared@test.local');
+
+  PERFORM set_config('request.jwt.claim.sub', v_mgr_lon::text, true);
+  PERFORM set_config('request.jwt.claims', json_build_object('sub', v_mgr_lon, 'role', 'authenticated', 'email', 'mgr-lon@test.local')::text, true);
+  ASSERT (SELECT count(*) FROM public.shop_member_locations WHERE member_id = v_cashier_lon_mid) = 1,
+    'London manager RLS should see only 1 assignment (London) for multi-branch cashier';
+  ASSERT (SELECT count(*) FROM public.shop_invites WHERE id = (v_inv->>'id')::uuid) = 0,
+    'London manager RLS must not see shared London+Leeds invite';
+  v_team := public.get_shop_team_and_locations(v_shop);
+  ASSERT (
+    SELECT jsonb_array_length(elem->'location_ids')
+    FROM jsonb_array_elements(v_team->'members') elem
+    WHERE (elem->>'id')::uuid = v_cashier_lon_mid
+  ) = 1, 'London manager RPC should see only 1 location_id for multi-branch cashier';
+  ASSERT (
+    SELECT (elem->>'can_manage')::boolean
+    FROM jsonb_array_elements(v_team->'members') elem
+    WHERE (elem->>'id')::uuid = v_cashier_lon_mid
+  ) IS FALSE, 'London manager RPC should mark multi-branch cashier can_manage=false';
+  ASSERT NOT EXISTS (
+    SELECT 1 FROM jsonb_array_elements(v_team->'invites') elem
+    WHERE (elem->>'id')::uuid = (v_inv->>'id')::uuid
+  ), 'London manager RPC must not return shared London+Leeds invite';
+
+  PERFORM set_config('request.jwt.claim.sub', v_owner::text, true);
+  PERFORM set_config('request.jwt.claims', json_build_object('sub', v_owner, 'role', 'authenticated', 'email', 'owner@test.local')::text, true);
+  PERFORM public.revoke_shop_invite((v_inv->>'id')::uuid);
+  PERFORM public.update_shop_member(v_cashier_lon_mid, NULL, NULL, ARRAY[v_loc_lon], false, 'active');
+
   -- 8. GDPR deletion of inviting manager revokes their open invites and succeeds cleanly
   RESET ROLE;
   PERFORM public.gdpr_prepare_account_deletion(v_mgr_lon);

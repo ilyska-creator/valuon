@@ -16202,35 +16202,46 @@ html.qpos-sheet-lock {
 
 /* Inline IMEI / Serial input */
 .qpos-imei-wrap {
-    position: relative;
     display: flex;
     align-items: center;
+    gap: 0.5rem;
+    height: 34px;
+    padding: 0 0.7rem;
+    border-radius: 9px;
+    border: 1px solid var(--border);
+    background: var(--card-bg);
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
-.qpos-imei-wrap > i {
-    position: absolute;
-    left: 0.62rem;
-    font-size: 0.72rem;
+.qpos-imei-wrap:focus-within {
+    border-color: var(--border-strong);
+}
+
+.qpos-imei-wrap > i,
+.qpos-imei-wrap > svg {
+    font-size: 0.78rem;
+    width: 14px;
+    height: 14px;
     color: var(--text-tertiary);
+    flex: none;
     pointer-events: none;
 }
 
 .qpos-imei-input {
     width: 100%;
-    height: 32px;
-    padding: 0 0.65rem 0 1.85rem;
-    border-radius: 9px;
-    border: 1px solid var(--border);
-    background: var(--card-bg);
+    flex: 1 1 auto;
+    min-width: 0;
+    height: 100%;
+    padding: 0;
+    border: none;
+    background: transparent;
     color: var(--text-main);
-    font-size: 0.78rem;
+    font-size: 0.79rem;
     font-family: var(--font-mono);
-    transition: border-color 0.15s ease;
 }
 
 .qpos-imei-input:focus {
     outline: none;
-    border-color: var(--border-strong);
 }
 
 .qpos-imei-input::placeholder {
@@ -16559,162 +16570,6 @@ html.qpos-sheet-lock {
 
 .qpos-preview-actions .btn-outline {
     padding: 0 1.05rem;
-}
-
-/* Issued Receipt Pass Modal (Apple Wallet Style) */
-#qpos-success-modal.modal-overlay {
-    z-index: calc(var(--z-modal-overlay, 10000) + 10);
-}
-
-.qpos-success-modal-content {
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    text-align: center;
-    gap: 1rem;
-    width: min(400px, calc(100vw - 24px));
-    max-width: 400px;
-    padding: 1.5rem 1.35rem 1.35rem;
-    border-radius: 24px;
-    border: 1px solid var(--border);
-    background: var(--card-bg);
-    box-shadow: var(--shadow-xl), var(--surface-specular);
-    overflow: hidden;
-}
-
-.qpos-success-close {
-    position: absolute;
-    top: 14px;
-    right: 14px;
-    z-index: 2;
-}
-
-.qpos-success-head {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 0.4rem;
-    width: 100%;
-}
-
-.qpos-success-icon {
-    width: 44px;
-    height: 44px;
-    border-radius: 999px;
-    background: rgba(16, 185, 129, 0.14);
-    border: 1px solid rgba(16, 185, 129, 0.28);
-    color: #10b981;
-    font-size: 1.15rem;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-}
-
-.qpos-success-head h3 {
-    margin: 0.1rem 0 0;
-    font-size: 1rem;
-    font-weight: 700;
-    color: var(--text-main);
-}
-
-.qpos-success-total {
-    font-size: 1.75rem;
-    font-weight: 800;
-    letter-spacing: -0.03em;
-    color: var(--text-main);
-    font-variant-numeric: tabular-nums;
-    line-height: 1.1;
-}
-
-.qpos-success-codes {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    flex-wrap: wrap;
-    gap: 0.4rem;
-    margin-top: 0.15rem;
-}
-
-.qpos-code-pill {
-    font-size: 0.78rem;
-    font-weight: 600;
-    color: var(--text-secondary);
-    background: var(--bg-subtle);
-    border: 1px solid var(--border);
-    padding: 0.18rem 0.55rem;
-    border-radius: 999px;
-}
-
-/* Perforated Apple Wallet Pass Divider */
-.qpos-pass-divider {
-    position: relative;
-    width: calc(100% + 2.7rem);
-    margin: 0 -1.35rem;
-    height: 1px;
-    border-top: 1px dashed var(--border-strong);
-}
-
-.qpos-pass-divider::before,
-.qpos-pass-divider::after {
-    content: "";
-    position: absolute;
-    top: -9px;
-    width: 18px;
-    height: 18px;
-    border-radius: 999px;
-    background: var(--bg-body);
-    border: 1px solid var(--border);
-}
-
-.qpos-pass-divider::before {
-    left: -10px;
-}
-
-.qpos-pass-divider::after {
-    right: -10px;
-}
-
-.qpos-qr-box {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 0.6rem;
-    padding: 0.95rem 1rem 0.8rem;
-    border-radius: 16px;
-    background: #ffffff;
-    border: 1px solid rgba(15, 23, 42, 0.08);
-    box-shadow: 0 4px 16px rgba(15, 23, 42, 0.08);
-}
-
-.qpos-qr-img {
-    width: 204px;
-    height: 204px;
-    display: block;
-    image-rendering: pixelated;
-}
-
-.qpos-qr-hint {
-    margin: 0;
-    font-size: 0.76rem;
-    font-weight: 600;
-    color: #475569;
-}
-
-.qpos-success-actions {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 0.5rem;
-    width: 100%;
-}
-
-.qpos-success-actions .btn {
-    justify-content: center;
-    height: 38px;
-    padding: 0 0.5rem;
-    border-radius: 10px;
-    font-size: 0.8rem;
-    font-weight: 600;
 }
 
 @media (max-width: 960px) {

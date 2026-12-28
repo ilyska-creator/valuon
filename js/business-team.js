@@ -1,9 +1,9 @@
 // js/business-team.js
 // Team, Locations, Email Invites & Audit Log modal for Valuon Business Dashboard.
 
-import { attachModalA11y } from './modal-a11y.js?v=202612281525';
-import { attachHoldToConfirm } from './ui-effects.js?v=202612281525';
-import { normalizePhone, splitPhone, getDefaultPhoneCountry, populateDialCodeSelect, wirePhoneInputPair } from './phone-utils.js?v=202612281525';
+import { attachModalA11y } from './modal-a11y.js?v=202612281539';
+import { attachHoldToConfirm } from './ui-effects.js?v=202612281539';
+import { normalizePhone, splitPhone, getDefaultPhoneCountry, populateDialCodeSelect, wirePhoneInputPair } from './phone-utils.js?v=202612281539';
 
 export function createPanel({
     panelState,
@@ -378,7 +378,7 @@ export function createPanel({
                 : (Array.isArray(m.location_ids) && m.location_ids.length
                     ? m.location_ids.map(locationNameById).join(', ')
                     : tr('Нет точек', 'No locations'));
-            const canEdit = m.role !== 'owner' && (isOwner || m.role === 'cashier');
+            const canEdit = m.role !== 'owner' && m.can_manage !== false && (isOwner || m.role === 'cashier');
             const isEditing = editingMemberId && String(editingMemberId) === String(m.id);
             const statusClass = m.status === 'active' ? 'is-active' : (m.status === 'suspended' ? 'is-paused' : 'is-revoked');
 

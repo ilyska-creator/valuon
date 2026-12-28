@@ -1,11 +1,11 @@
-import { escapeHtml, logError } from './security.js?v=202612281525';
-import { haptic } from './ui-effects.js?v=202612281525';
-import { attachModalA11y } from './modal-a11y.js?v=202612281525';
+import { escapeHtml, logError } from './security.js?v=202612281539';
+import { haptic } from './ui-effects.js?v=202612281539';
+import { attachModalA11y } from './modal-a11y.js?v=202612281539';
 
 export function createPanel({
     panelState, client, bizLang, bizT, fmtMoney, isPricesInclVat, getCategoryIconClass,
-    buildReceiptVerifyUrl, buildReceiptSharePayload, loadReceiptGenerator,
-    downloadReceiptWithState, renderView, views, refreshAfterIssue, loadShopProducts,
+    openShareReceiptQrModal,
+    renderView, views, refreshAfterIssue, loadShopProducts,
 }) {
     const viewEl = document.getElementById('quick-pos-view');
     const exitBtn = document.getElementById('qpos-exit-btn');
@@ -69,18 +69,6 @@ export function createPanel({
     const previewBackLabel = document.getElementById('qpos-preview-back-label');
     const previewConfirmBtn = document.getElementById('qpos-preview-confirm-btn');
     const previewConfirmLabel = document.getElementById('qpos-preview-confirm-label');
-
-    const successModal = document.getElementById('qpos-success-modal');
-    const successBackdrop = document.getElementById('qpos-success-backdrop');
-    const successCloseBtn = document.getElementById('qpos-success-close-btn');
-    const successTotalEl = document.getElementById('qpos-success-total');
-    const successNumEl = document.getElementById('qpos-success-num');
-    const successLocCodeEl = document.getElementById('qpos-success-loc-code');
-    const successQrImg = document.getElementById('qpos-success-qr');
-    const successWhatsappBtn = document.getElementById('qpos-success-whatsapp');
-    const successCopyBtn = document.getElementById('qpos-success-copy');
-    const successPdfBtn = document.getElementById('qpos-success-pdf');
-    const nextCustomerBtn = document.getElementById('qpos-next-customer-btn');
 
     let selectedCategory = 'all';
     let selectedLocationId = null;
@@ -624,21 +612,6 @@ export function createPanel({
         document.documentElement.classList.toggle('qpos-sheet-lock', open);
     }
 
-    function closeSuccessModal({ reset = true } = {}) {
-        if (!successModal || successModal.classList.contains('is-hidden') || successModal.classList.contains('closing')) {
-            if (reset) resetForNextCustomer();
-            return;
-        }
-        successModal.classList.add('closing');
-        setTimeout(() => {
-            successModal.classList.add('is-hidden');
-            successModal.classList.remove('closing');
-            successModal.setAttribute('aria-hidden', 'true');
-            document.documentElement.classList.remove('modal-open');
-            if (reset) resetForNextCustomer();
-        }, 200);
-    }
-
     function resetForNextCustomer() {
         cart = [];
         lastIssued = null;
@@ -651,60 +624,6 @@ export function createPanel({
         setMobileSheetOpen(false);
         renderTiles();
         renderCart();
-    }
-
-    async function showSuccessScreen(receipt) {
-        lastIssued = receipt;
-        issuedAnyInSession = true;
-        setMobileSheetOpen(false);
-
-        if (successTotalEl) {
-            const grossTotal = Array.isArray(receipt.receipt_items)
-                ? receipt.receipt_items.reduce((s, it) => s + (Number(it.gross_total) || 0), 0)
-                : calcCartTotal();
-            successTotalEl.textContent = fmtMoney(grossTotal);
-        }
-
-        if (successNumEl) {
-            successNumEl.textContent = receipt.receipt_number ? `#RCP-${receipt.receipt_number}` : '#RCP';
-        }
-        if (successLocCodeEl) {
-            if (receipt.location_receipt_code) {
-                successLocCodeEl.textContent = receipt.location_receipt_code;
-                successLocCodeEl.classList.remove('is-hidden');
-            } else {
-                successLocCodeEl.textContent = '';
-                successLocCodeEl.classList.add('is-hidden');
-            }
-        }
-
-        if (successModal) {
-            successModal.classList.remove('closing', 'is-hidden');
-            successModal.setAttribute('aria-hidden', 'false');
-            document.documentElement.classList.add('modal-open');
-        }
-
-        const verifyUrl = buildReceiptVerifyUrl(receipt, { includeClaim: true });
-        if (successQrImg) {
-            successQrImg.removeAttribute('src');
-            try {
-                const rg = await loadReceiptGenerator();
-                if (typeof window.qrcode === 'undefined' && typeof rg.ensureQrLibLoaded === 'function') {
-                    await rg.ensureQrLibLoaded();
-                }
-                const qrData = rg.buildQrPayload?.({
-                    ...receipt,
-                    tax_id: panelState.currentShop?.tax_id,
-                    shop_id: receipt.shop_id || panelState.currentShop?.id,
-                })?.data || verifyUrl;
-                if (qrData) {
-                    const dataUrl = rg.generateQRDataURL(qrData, 240);
-                    if (dataUrl) successQrImg.src = dataUrl;
-                }
-            } catch (e) {
-                logError('qpos:qr', e);
-            }
-        }
     }
 
     function closePreviewModal({ instant = false } = {}) {
@@ -941,6 +860,9 @@ export function createPanel({
                     sort_order: idx,
                 };
             });
+            const grossTotal = Math.round(builtItems.reduce((s, it) => s + (Number(it.gross_total) || 0), 0) * 100) / 100;
+            const netTotal = Math.round(builtItems.reduce((s, it) => s + (Number(it.net_total) || 0), 0) * 100) / 100;
+            const vatTotal = Math.round(builtItems.reduce((s, it) => s + (Number(it.vat_amount) || 0), 0) * 100) / 100;
             const fullReceipt = {
                 ...data,
                 shop_id: panelState.currentShop.id,
@@ -948,13 +870,22 @@ export function createPanel({
                 currency: panelState.currentShop.currency || 'EUR',
                 purchase_date: purchaseIso,
                 payment_method: paymentMethod,
+                gross_total: data.gross_total ?? grossTotal,
+                net_total: data.net_total ?? netTotal,
+                vat_amount: data.vat_amount ?? vatTotal,
+                customer_email: email || data.customer_email || null,
+                walk_in: !email,
                 address: selectedLoc?.address || panelState.currentShop.address || null,
                 location_phone: selectedLoc?.contact_phone || panelState.currentShop.contact_phone || null,
                 location_email: selectedLoc?.contact_email || panelState.currentShop.contact_email || null,
                 receipt_items: builtItems,
             };
+            issuedAnyInSession = true;
             closePreviewModal({ instant: true });
-            await showSuccessScreen(fullReceipt);
+            resetForNextCustomer();
+            if (typeof openShareReceiptQrModal === 'function') {
+                openShareReceiptQrModal(fullReceipt);
+            }
             if (typeof refreshAfterIssue === 'function') {
                 void refreshAfterIssue();
             }
@@ -1064,47 +995,6 @@ export function createPanel({
         attachModalA11y(previewModal, { mode: 'hidden', onClose: () => { if (!issuing) closePreviewModal(); } });
     }
 
-    successWhatsappBtn?.addEventListener('click', () => {
-        if (!lastIssued) return;
-        const payload = buildReceiptSharePayload(lastIssued);
-        const text = `${payload.text || ''}\n${payload.url || ''}`.trim();
-        window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener');
-    });
-
-    successCopyBtn?.addEventListener('click', async () => {
-        if (!lastIssued) return;
-        const url = buildReceiptVerifyUrl(lastIssued, { includeClaim: true });
-        if (!url) return;
-        try {
-            await navigator.clipboard.writeText(url);
-            window.showToast(tr('team_invite_copied', 'Ссылка скопирована', 'Link copied'), 'success');
-        } catch (_) {
-            window.showToast(url, 'info');
-        }
-    });
-
-    successPdfBtn?.addEventListener('click', () => {
-        if (!lastIssued || !panelState.currentShop) return;
-        void downloadReceiptWithState(successPdfBtn, lastIssued, panelState.currentShop);
-    });
-
-    nextCustomerBtn?.addEventListener('click', () => {
-        haptic('light');
-        closeSuccessModal({ reset: true });
-    });
-
-    successCloseBtn?.addEventListener('click', () => {
-        closeSuccessModal({ reset: true });
-    });
-
-    successBackdrop?.addEventListener('click', () => {
-        closeSuccessModal({ reset: true });
-    });
-
-    if (successModal) {
-        attachModalA11y(successModal, { mode: 'hidden', onClose: () => closeSuccessModal({ reset: true }) });
-    }
-
     mobileCartBar?.addEventListener('click', () => {
         haptic('light');
         setMobileSheetOpen(true);
@@ -1116,7 +1006,8 @@ export function createPanel({
     document.addEventListener('keydown', (e) => {
         if (e.key !== 'Escape' || issuing) return;
         if (previewModal && !previewModal.classList.contains('is-hidden')) return;
-        if (successModal && !successModal.classList.contains('is-hidden')) return;
+        const shareModal = document.getElementById('share-receipt-qr-modal');
+        if (shareModal && !shareModal.classList.contains('is-hidden')) return;
         if (checkoutPane?.classList.contains('is-sheet-open')) {
             setMobileSheetOpen(false);
             return;
