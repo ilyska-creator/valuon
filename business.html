@@ -259,7 +259,20 @@
                         <i class="fa-solid fa-store" id="shop-logo-placeholder"></i>
                     </div>
                     <div class="shop-details">
-                        <h3 class="shop-name" id="display-shop-name">Loading...</h3>
+                        <div class="shop-name-row">
+                            <h3 class="shop-name" id="display-shop-name">Loading...</h3>
+                            <span id="biz-role-badge" class="biz-role-badge is-hidden"></span>
+                        </div>
+                        <div class="biz-context-switchers is-hidden" id="biz-context-switchers">
+                            <div class="biz-switcher-pill is-hidden" id="biz-shop-switcher-wrap">
+                                <i class="fa-solid fa-building" aria-hidden="true"></i>
+                                <select id="biz-shop-switcher" class="biz-context-select" aria-label="Switch business"></select>
+                            </div>
+                            <div class="biz-switcher-pill is-hidden" id="biz-location-switcher-wrap">
+                                <i class="fa-solid fa-location-dot" aria-hidden="true"></i>
+                                <select id="biz-location-switcher" class="biz-context-select" aria-label="Switch location"></select>
+                            </div>
+                        </div>
                     </div>
                     <div class="shop-header-actions">
                         <button type="button" class="btn-edit-shop-contacts" id="edit-shop-contacts-btn">
@@ -857,6 +870,10 @@
                                         <small class="field-error" id="customer-email-error" role="alert"></small>
                                     </div>
                                     <div class="receipt-meta-col">
+                                        <div class="input-group is-hidden" id="receipt-location-group">
+                                            <label for="receipt-location-select" data-i18n="location_select_label">Location</label>
+                                            <select name="location_id" class="custom-select" id="receipt-location-select"></select>
+                                        </div>
                                         <div class="input-group" id="receipt-pos-group">
                                             <label for="receipt-pos-select" data-i18n="pos_select_label">Cash Register</label>
                                             <select name="pos_terminal_id" class="custom-select"

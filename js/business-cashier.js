@@ -966,8 +966,10 @@ export function createPanel({
             ? rawPurchaseDate
             : new Date(rawPurchaseDate).toISOString();
 
+        const fdLocationId = String(fd.get('location_id') || '').trim() || panelState.issuingLocationId || null;
         const invokeBody = {
             shop_id: panelState.currentShop.id,
+            ...(fdLocationId ? { location_id: fdLocationId } : {}),
             lang: bizLang(),
             purchase_date: isoPurchaseDate,
             payment_method: fd.get('payment_method'),
@@ -1106,6 +1108,9 @@ export function createPanel({
                             pass_disabled: { key: 'vp_error', type: 'warning' },
                             unauthorized: { key: 'issue_unauthorized', type: 'error' },
                             forbidden: { key: 'issue_forbidden', type: 'error' },
+                            staff_access_revoked: { key: 'issue_forbidden', type: 'error' },
+                            location_access_revoked: { key: 'issue_forbidden', type: 'error' },
+                            location_archived: { key: 'issue_validation_failed', type: 'warning' },
                             shop_not_found: { key: 'issue_shop_not_found', type: 'error' },
                             invalid_purchase_date: { key: 'issue_invalid_purchase_date', type: 'warning' },
                             invalid_payment_method: { key: 'issue_invalid_payment_method', type: 'warning' },

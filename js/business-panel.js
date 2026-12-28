@@ -775,19 +775,68 @@ async function initBusinessPanel() {
     const { user, client } = auth;
     currentClient = client;
 
-    const cachedShop = sessionStorage.getItem('current_shop');
-    if (cachedShop) {
+    let businessMemberships = [];
+    let pendingInvites = [];
+    let currentMembership = null;
+    let currentRole = 'owner';
+    let currentLocations = [];
+    let activeLocationId = null;
+
+    const BIZ_SHOP_STORAGE_KEY = `valuon-biz-shop:${user.id}`;
+    const BIZ_LOC_STORAGE_PREFIX = 'valuon-biz-loc:';
+
+    function isOwnerRole() { return currentRole === 'owner'; }
+    function isManagerOrOwner() { return currentRole === 'owner' || currentRole === 'manager'; }
+    function isCashierRole() { return currentRole === 'cashier'; }
+
+    function getActiveLocation() {
+        if (!activeLocationId || !currentLocations.length) return null;
+        return currentLocations.find((l) => String(l.id) === String(activeLocationId)) || null;
+    }
+
+    function getIssuingLocationId() {
+        const issueSelect = document.getElementById('receipt-location-select');
+        if (issueSelect && !issueSelect.closest('.is-hidden') && issueSelect.value) {
+            return issueSelect.value;
+        }
+        if (activeLocationId) return activeLocationId;
+        const def = currentLocations.find((l) => l.is_default) || currentLocations[0];
+        return def?.id || null;
+    }
+
+    const cachedCtx = sessionStorage.getItem('current_shop_ctx');
+    if (cachedCtx) {
         try {
-            const parsedShop = JSON.parse(cachedShop);
-            if (parsedShop && parsedShop.owner_id === user.id) {
-                currentShop = parsedShop;
+            const parsed = JSON.parse(cachedCtx);
+            if (parsed && parsed.user_id === user.id && parsed.shop?.id) {
+                currentShop = parsed.shop;
+                currentRole = parsed.role || 'owner';
+                currentLocations = Array.isArray(parsed.locations) ? parsed.locations : [];
+                activeLocationId = parsed.activeLocationId || (currentLocations.length === 1 ? currentLocations[0].id : null);
+                currentMembership = parsed;
             } else {
-                sessionStorage.removeItem('current_shop');
-                currentShop = null;
+                sessionStorage.removeItem('current_shop_ctx');
             }
         } catch (e) {
-            logError('biz:parseCachedShop', e);
-            currentShop = null;
+            logError('biz:parseCachedCtx', e);
+        }
+    }
+    if (!currentShop) {
+        const cachedShop = sessionStorage.getItem('current_shop');
+        if (cachedShop) {
+            try {
+                const parsedShop = JSON.parse(cachedShop);
+                if (parsedShop && parsedShop.owner_id === user.id) {
+                    currentShop = parsedShop;
+                    currentRole = 'owner';
+                } else {
+                    sessionStorage.removeItem('current_shop');
+                    currentShop = null;
+                }
+            } catch (e) {
+                logError('biz:parseCachedShop', e);
+                currentShop = null;
+            }
         }
     }
 
@@ -799,6 +848,15 @@ async function initBusinessPanel() {
         get chartPeriodOffset() { return chartPeriodOffset; },
         get currentShop() { return currentShop; },
         set currentShop(value) { currentShop = value; },
+        get currentRole() { return currentRole; },
+        get currentLocations() { return currentLocations; },
+        get activeLocationId() { return activeLocationId; },
+        get issuingLocationId() { return getIssuingLocationId(); },
+        get pendingInvites() { return pendingInvites; },
+        get businessMemberships() { return businessMemberships; },
+        get isOwnerRole() { return isOwnerRole(); },
+        get isManagerOrOwner() { return isManagerOrOwner(); },
+        get isCashierRole() { return isCashierRole(); },
         get currentShopProducts() { return currentShopProducts; },
         set currentShopProducts(value) {
             ++catalogLoadSeq;
@@ -1041,7 +1099,9 @@ async function initBusinessPanel() {
         activeClass: 'active'
     });
 
-    const DRAFT_KEY = `biz-receipt-draft:${user.id}`;
+    function getDraftKey() {
+        return `biz-receipt-draft:${user.id}:${currentShop?.id || 'none'}:${getIssuingLocationId() || 'default'}`;
+    }
     const CONTACT_MODE_STORAGE_PREFIX = 'valuon-biz-contact-mode:';
     let issuingClose = false;
     let guardVisible = false;
@@ -1272,7 +1332,7 @@ async function initBusinessPanel() {
 
     function readDraft() {
         try {
-            const raw = sessionStorage.getItem(DRAFT_KEY);
+            const raw = sessionStorage.getItem(getDraftKey());
             return raw ? JSON.parse(raw) : null;
         } catch (e) {
             return null;
@@ -1288,7 +1348,7 @@ async function initBusinessPanel() {
     function clearDraft() {
         loadedDraftBaseline = null;
         resumedDraft = false;
-        try { sessionStorage.removeItem(DRAFT_KEY); } catch (e) { }
+        try { sessionStorage.removeItem(getDraftKey()); } catch (e) { }
         syncDraftButton();
         expandClientSection();
     }
@@ -1301,7 +1361,7 @@ async function initBusinessPanel() {
             if (pendingIssueIdempotencyKey) {
                 d.pendingIssue = { key: pendingIssueIdempotencyKey, fingerprint: pendingIssueFingerprint };
             }
-            sessionStorage.setItem(DRAFT_KEY, JSON.stringify(d));
+            sessionStorage.setItem(getDraftKey(), JSON.stringify(d));
             syncDraftButton();
             return 'saved';
         } catch (e) {
@@ -2784,16 +2844,211 @@ async function initBusinessPanel() {
         empty: document.getElementById('no-receipts-msg')
     };
 
+    function applyRoleVisibility() {
+        const isOwner = isOwnerRole();
+        const isCashier = isCashierRole();
+        const settingsBtn = document.getElementById('edit-shop-contacts-btn');
+        const apiBtn = document.getElementById('open-shop-api-btn');
+        const exportWrap = document.getElementById('shop-export-wrap');
+        const analyticsSection = document.querySelector('.biz-unified-analytics');
+        const terminalsBtn = document.getElementById('open-terminals-btn');
+        const onboardingEl = document.getElementById('shop-onboarding-card');
+
+        settingsBtn?.classList.toggle('is-hidden', !isOwner);
+        apiBtn?.classList.toggle('is-hidden', !isOwner);
+        exportWrap?.classList.toggle('is-hidden', isCashier);
+        analyticsSection?.classList.toggle('is-hidden', isCashier);
+        terminalsBtn?.classList.toggle('is-hidden', isCashier);
+        if (!isOwner && onboardingEl) onboardingEl.classList.add('is-hidden');
+    }
+
+    function renderContextSwitchers() {
+        const roleBadge = document.getElementById('biz-role-badge');
+        const switchersWrap = document.getElementById('biz-context-switchers');
+        const shopWrap = document.getElementById('biz-shop-switcher-wrap');
+        const shopSel = document.getElementById('biz-shop-switcher');
+        const locWrap = document.getElementById('biz-location-switcher-wrap');
+        const locSel = document.getElementById('biz-location-switcher');
+        const isRu = bizLang() === 'ru';
+
+        if (roleBadge) {
+            if (currentRole && currentRole !== 'owner') {
+                const roleLabels = isRu
+                    ? { manager: 'Менеджер', cashier: 'Кассир' }
+                    : { manager: 'Manager', cashier: 'Cashier' };
+                roleBadge.textContent = roleLabels[currentRole] || currentRole;
+                roleBadge.classList.remove('is-hidden');
+            } else {
+                roleBadge.textContent = '';
+                roleBadge.classList.add('is-hidden');
+            }
+        }
+
+        const showShops = businessMemberships.length >= 2;
+        if (shopWrap && shopSel) {
+            shopWrap.classList.toggle('is-hidden', !showShops);
+            if (showShops) {
+                shopSel.replaceChildren();
+                for (const m of businessMemberships) {
+                    if (!m?.shop?.id) continue;
+                    const opt = new Option(m.shop.shop_name || 'Shop', m.shop.id);
+                    shopSel.appendChild(opt);
+                }
+                if (currentShop?.id) shopSel.value = currentShop.id;
+            }
+        }
+
+        const showLocations = currentLocations.length >= 2;
+        if (locWrap && locSel) {
+            locWrap.classList.toggle('is-hidden', !showLocations);
+            if (showLocations) {
+                locSel.replaceChildren();
+                if (isManagerOrOwner()) {
+                    const allLabel = isRu ? 'Все точки' : 'All locations';
+                    locSel.appendChild(new Option(allLabel, ''));
+                }
+                for (const loc of currentLocations) {
+                    locSel.appendChild(new Option(loc.name || 'Location', loc.id));
+                }
+                locSel.value = activeLocationId || '';
+            }
+        }
+
+        if (switchersWrap) {
+            switchersWrap.classList.toggle('is-hidden', !showShops && !showLocations);
+        }
+    }
+
+    function renderReceiptLocationSelect() {
+        const group = document.getElementById('receipt-location-group');
+        const sel = document.getElementById('receipt-location-select');
+        if (!group || !sel) return;
+        if (currentLocations.length < 2) {
+            group.classList.add('is-hidden');
+            sel.replaceChildren();
+            if (currentLocations[0]?.id) {
+                sel.appendChild(new Option(currentLocations[0].name || 'Main', currentLocations[0].id));
+                sel.value = currentLocations[0].id;
+            }
+            return;
+        }
+        group.classList.remove('is-hidden');
+        const preferred = activeLocationId || (currentLocations.find((l) => l.is_default)?.id || currentLocations[0]?.id || '');
+        sel.replaceChildren();
+        for (const loc of currentLocations) {
+            sel.appendChild(new Option(loc.name || 'Location', loc.id));
+        }
+        if (preferred) sel.value = preferred;
+        if (typeof CustomSelect !== 'undefined') {
+            if (sel._cs) sel._cs.refresh();
+            else CustomSelect.init(group);
+        }
+    }
+
+    function persistCurrentContext() {
+        if (!currentShop?.id) {
+            sessionStorage.removeItem('current_shop_ctx');
+            sessionStorage.removeItem('current_shop');
+            return;
+        }
+        try {
+            sessionStorage.setItem('current_shop', JSON.stringify(currentShop));
+            sessionStorage.setItem('current_shop_ctx', JSON.stringify({
+                user_id: user.id,
+                shop: currentShop,
+                role: currentRole,
+                display_name: currentMembership?.display_name || null,
+                all_locations: Boolean(currentMembership?.all_locations),
+                locations: currentLocations,
+                activeLocationId,
+            }));
+        } catch (_) { /* ignore storage quota */ }
+    }
+
+    function selectMembership(membership) {
+        currentMembership = membership || null;
+        currentShop = membership?.shop || null;
+        currentRole = membership?.role || 'owner';
+        currentLocations = Array.isArray(membership?.locations) ? membership.locations : [];
+        if (currentShop?.id) {
+            try { localStorage.setItem(BIZ_SHOP_STORAGE_KEY, currentShop.id); } catch (_) { }
+            let savedLoc = null;
+            try { savedLoc = localStorage.getItem(`${BIZ_LOC_STORAGE_PREFIX}${currentShop.id}`); } catch (_) { }
+            if (currentLocations.length === 1) {
+                activeLocationId = currentLocations[0].id;
+            } else if (savedLoc && currentLocations.some((l) => String(l.id) === String(savedLoc))) {
+                activeLocationId = savedLoc;
+            } else if (savedLoc === '' && isManagerOrOwner() && currentLocations.length >= 2) {
+                activeLocationId = null;
+            } else if (isCashierRole() && currentLocations.length > 0) {
+                activeLocationId = currentLocations[0].id;
+            } else {
+                activeLocationId = currentLocations.length === 1 ? currentLocations[0].id : null;
+            }
+        } else {
+            activeLocationId = null;
+        }
+        persistCurrentContext();
+        applyRoleVisibility();
+        renderContextSwitchers();
+        renderReceiptLocationSelect();
+    }
+
+    async function switchActiveLocation(nextLocId) {
+        if (!currentShop?.id) return;
+        const normalized = nextLocId ? String(nextLocId) : null;
+        if (normalized && !currentLocations.some((l) => String(l.id) === normalized)) return;
+        activeLocationId = normalized;
+        try {
+            localStorage.setItem(`${BIZ_LOC_STORAGE_PREFIX}${currentShop.id}`, normalized || '');
+        } catch (_) { }
+        persistCurrentContext();
+        updateShopInfo(currentShop);
+        renderContextSwitchers();
+        renderReceiptLocationSelect();
+        renderTerminalsWidget();
+        renderPosSelect();
+        renderPosFilterSelect();
+        syncDraftButton();
+        await refreshDashboard(client, currentShop.id, stats, list, { warm: false });
+    }
+
+    async function switchActiveShop(nextShopId) {
+        const target = businessMemberships.find((m) => String(m?.shop?.id) === String(nextShopId));
+        if (!target || target.shop.id === currentShop?.id) return;
+        selectMembership(target);
+        updateShopInfo(currentShop);
+        ensureBizPhoneSelect(getDefaultBizCountry());
+        syncDraftButton();
+        await Promise.all([
+            loadInitialCashierTerminals(currentShop.id),
+            loadShopProducts(currentShop.id),
+            refreshDashboard(client, currentShop.id, stats, list, { warm: false }),
+        ]);
+    }
+
+    document.getElementById('biz-shop-switcher')?.addEventListener('change', (e) => {
+        void switchActiveShop(e.target.value);
+    });
+    document.getElementById('biz-location-switcher')?.addEventListener('change', (e) => {
+        void switchActiveLocation(e.target.value);
+    });
+    document.getElementById('receipt-location-select')?.addEventListener('change', () => {
+        renderPosSelect();
+        syncCashierSubmitState();
+    });
+
     function updateShopInfo(shop) {
         const nameEl = document.getElementById('display-shop-name');
         const vatEl = document.getElementById('display-tax-id');
         const addrEl = document.getElementById('display-address');
         const countryEl = document.getElementById('display-country');
         const uiLang = (window.getValuonLang ? window.getValuonLang() : 'en');
+        const activeLoc = getActiveLocation();
 
         if (nameEl) nameEl.textContent = shop.shop_name || 'Без названия';
         if (vatEl) vatEl.textContent = shop.tax_id || '—';
-        if (addrEl) addrEl.textContent = shop.address || '—';
+        if (addrEl) addrEl.textContent = (activeLoc?.address || shop.address) || '—';
         if (countryEl) {
             const cName = typeof window.countryName === 'function' ? window.countryName(shop.country, uiLang) : (shop.country || '—');
             countryEl.textContent = shop.country ? cName : '—';
@@ -2807,7 +3062,7 @@ async function initBusinessPanel() {
         const phoneWrap = document.getElementById('display-contact-phone-wrap');
         const phoneEl = document.getElementById('display-contact-phone');
         if (phoneWrap && phoneEl) {
-            const rawPhone = String(shop.contact_phone || '').trim();
+            const rawPhone = String(activeLoc?.contact_phone || shop.contact_phone || '').trim();
             if (rawPhone) {
                 phoneEl.textContent = formatPhoneDisplay(rawPhone) || rawPhone;
                 phoneWrap.classList.remove('is-hidden');
@@ -2819,7 +3074,7 @@ async function initBusinessPanel() {
         const emailWrap = document.getElementById('display-contact-email-wrap');
         const emailEl = document.getElementById('display-contact-email');
         if (emailWrap && emailEl) {
-            const rawEmail = String(shop.contact_email || '').trim();
+            const rawEmail = String(activeLoc?.contact_email || shop.contact_email || '').trim();
             if (rawEmail) {
                 emailEl.textContent = rawEmail;
                 emailWrap.classList.remove('is-hidden');
@@ -2891,13 +3146,19 @@ async function initBusinessPanel() {
         return (t['terminals_count_' + form] || '{n} кассовых аппаратов').replace('{n}', String(n));
     }
 
+    function getVisibleTerminals(locationIdOverride) {
+        const locId = locationIdOverride !== undefined ? locationIdOverride : activeLocationId;
+        if (!locId) return currentTerminals;
+        return currentTerminals.filter((term) => !term.location_id || String(term.location_id) === String(locId));
+    }
+
     async function loadTerminals(shopId, preferredId) {
         if (!shopId) return false;
         let ok = false;
         try {
             const { data, error } = await client
                 .from('pos_terminals')
-                .select('id, name, serial_number, model, location, is_active, created_at')
+                .select('id, name, serial_number, model, location, location_id, is_active, created_at')
                 .eq('shop_id', shopId)
                 .order('created_at', { ascending: true });
             if (error) throw error;
@@ -2962,20 +3223,21 @@ async function initBusinessPanel() {
         allOpt.setAttribute('data-i18n', 'filter_pos_all');
         allOpt.textContent = t.filter_pos_all || (bizLang() !== 'ru' ? 'All registers' : 'Все кассы');
         posSelect.appendChild(allOpt);
-        for (const term of currentTerminals) {
+        const visibleTerms = getVisibleTerminals();
+        for (const term of visibleTerms) {
             const opt = document.createElement('option');
             opt.value = term.id;
             opt.textContent = term.serial_number ? `${term.name} (${term.serial_number})` : term.name;
             posSelect.appendChild(opt);
         }
-        if (prevVal && currentTerminals.some((x) => x.id === prevVal)) {
+        if (prevVal && visibleTerms.some((x) => x.id === prevVal)) {
             posSelect.value = prevVal;
         } else {
             posSelect.value = '';
             receiptPosFilter = '';
         }
         if (posGroup) {
-            posGroup.style.display = currentTerminals.length > 0 ? '' : 'none';
+            posGroup.style.display = visibleTerms.length > 0 ? '' : 'none';
         }
         if (typeof CustomSelect !== 'undefined') {
             if (posSelect._cs) posSelect._cs.refresh();
@@ -2985,7 +3247,7 @@ async function initBusinessPanel() {
 
     function renderTerminalsWidget() {
         if (!terminalsCountLabel) return;
-        const activeCount = currentTerminals.filter((t) => t.is_active !== false).length;
+        const activeCount = getVisibleTerminals().filter((t) => t.is_active !== false).length;
         terminalsCountLabel.textContent = terminalCountText(activeCount);
     }
 
@@ -3124,7 +3386,7 @@ async function initBusinessPanel() {
             posSelect._cs?.refresh();
             return;
         }
-        const active = currentTerminals.filter((term) => term.is_active);
+        const active = getVisibleTerminals(getIssuingLocationId()).filter((term) => term.is_active);
         if (preferredId !== undefined) {
             const pref = String(preferredId || '');
             if (pref && !active.some((term) => String(term.id) === pref)) {
@@ -3326,12 +3588,13 @@ async function initBusinessPanel() {
                 .from('pos_terminals')
                 .insert([{
                     shop_id: currentShop.id,
+                    location_id: getIssuingLocationId() || null,
                     name: String(fd.get('name') || '').trim(),
                     serial_number: String(fd.get('serial_number') || '').trim(),
                     model: String(fd.get('model') || '').trim() || null,
                     location: String(fd.get('location') || '').trim() || null
                 }])
-                .select('id, name, serial_number, model, location, is_active, created_at')
+                .select('id, name, serial_number, model, location, location_id, is_active, created_at')
                 .single();
 
             if (error) {
@@ -4866,7 +5129,7 @@ async function initBusinessPanel() {
     }
 
     async function updateShopOnboardingState(patch) {
-        if (!currentShop?.id || !patch || typeof patch !== 'object') return;
+        if (!currentShop?.id || !isOwnerRole() || !patch || typeof patch !== 'object') return;
         const prev = getShopOnboardingState();
         const next = { ...prev, ...patch };
         currentShop = { ...currentShop, onboarding_state: next };
@@ -4886,7 +5149,7 @@ async function initBusinessPanel() {
     }
 
     function markOnboardingStep(stepKey) {
-        if (!currentShop?.id) return;
+        if (!currentShop?.id || !isOwnerRole()) return;
         const state = getShopOnboardingState();
         if (state.dismissed === true) return;
         const latest = getLatestReceiptForOnboarding();
@@ -4913,7 +5176,7 @@ async function initBusinessPanel() {
 
     function renderShopOnboarding() {
         if (!onboardingCard) return;
-        if (!currentShop?.id) {
+        if (!currentShop?.id || !isOwnerRole()) {
             onboardingCard.classList.add('is-hidden');
             return;
         }
@@ -5303,19 +5566,41 @@ async function initBusinessPanel() {
     const initialShopTask = (async () => {
         if (currentShop?.id && allowsBackgroundPanelPreload()) cashierPanel.preload();
         try {
-            const { data: shopsList, error } = await client
-                .from('shops')
-                .select('id, shop_name, tax_id, address, country, currency, default_vat_rate, logo_path, public_key, owner_id, contact_email, contact_phone, warranty_terms, require_pass_for_refund, onboarding_state')
-                .eq('owner_id', user.id)
-                .order('created_at', { ascending: true })
-                .limit(1);
-            if (!businessSessionActive) return;
-            const shop = Array.isArray(shopsList) ? (shopsList[0] || null) : null;
+            let memberships = [];
+            let invites = [];
+            let ctxError = null;
 
-            if (error && error.code !== 'PGRST116') {
+            const ctxRes = await client.rpc('get_my_business_context');
+            if (!businessSessionActive) return;
+
+            if (ctxRes.error && (ctxRes.error.code === '42883' || ctxRes.error.code === 'PGRST202')) {
+                // Defensive fallback if RPC is unavailable
+                const { data: shopsList, error } = await client
+                    .from('shops')
+                    .select('id, shop_name, tax_id, address, country, currency, default_vat_rate, logo_path, public_key, owner_id, contact_email, contact_phone, warranty_terms, require_pass_for_refund, onboarding_state')
+                    .eq('owner_id', user.id)
+                    .order('created_at', { ascending: true })
+                    .limit(1);
+                if (!businessSessionActive) return;
+                ctxError = error;
+                const legacyShop = Array.isArray(shopsList) ? (shopsList[0] || null) : null;
+                if (legacyShop) {
+                    memberships = [{ shop: legacyShop, role: 'owner', display_name: 'Owner', all_locations: true, locations: [] }];
+                }
+            } else if (ctxRes.error) {
+                ctxError = ctxRes.error;
+            } else if (ctxRes.data) {
+                memberships = Array.isArray(ctxRes.data.memberships) ? ctxRes.data.memberships : [];
+                invites = Array.isArray(ctxRes.data.pending_invites) ? ctxRes.data.pending_invites : [];
+            }
+
+            if (ctxError && ctxError.code !== 'PGRST116') {
                 window.showToast(window.t('ui_failed_to_load_shop_data_check'), 'error');
 
                 if (currentShop) {
+                    applyRoleVisibility();
+                    renderContextSwitchers();
+                    renderReceiptLocationSelect();
                     updateShopInfo(currentShop);
                     ensureBizPhoneSelect(getDefaultBizCountry());
                     renderView(views.dashboard);
@@ -5324,25 +5609,30 @@ async function initBusinessPanel() {
                     renderView(views.shop);
                 }
             } else {
-                currentShop = shop;
+                businessMemberships = memberships;
+                pendingInvites = invites;
 
-                if (shop) {
-                    sessionStorage.setItem('current_shop', JSON.stringify(shop));
-                } else {
-                    sessionStorage.removeItem('current_shop');
+                let chosen = null;
+                if (memberships.length > 0) {
+                    let savedShopId = null;
+                    try { savedShopId = localStorage.getItem(BIZ_SHOP_STORAGE_KEY); } catch (_) { }
+                    chosen = (savedShopId && memberships.find((m) => String(m?.shop?.id) === String(savedShopId)))
+                        || memberships[0];
                 }
 
-                if (!shop && views.shop) {
+                selectMembership(chosen);
+
+                if (!currentShop && views.shop) {
                     renderView(views.shop);
-                } else if (shop) {
-                    updateShopInfo(shop);
+                } else if (currentShop) {
+                    updateShopInfo(currentShop);
                     ensureBizPhoneSelect(getDefaultBizCountry());
-                    const terminalsTask = loadInitialCashierTerminals(shop.id);
+                    const terminalsTask = loadInitialCashierTerminals(currentShop.id);
                     renderView(views.dashboard);
                     await Promise.all([
                         terminalsTask,
-                        loadShopProducts(shop.id),
-                        refreshDashboard(client, shop.id, stats, list, { warm: true })
+                        loadShopProducts(currentShop.id),
+                        refreshDashboard(client, currentShop.id, stats, list, { warm: true })
                     ]);
                 } else {
                     renderView(views.dashboard);
@@ -5352,6 +5642,9 @@ async function initBusinessPanel() {
             if (!businessSessionActive) return;
             logError('biz:loadShop', e);
             if (currentShop) {
+                applyRoleVisibility();
+                renderContextSwitchers();
+                renderReceiptLocationSelect();
                 updateShopInfo(currentShop);
                 await Promise.all([loadTerminals(currentShop.id), loadShopProducts(currentShop.id)]);
                 renderView(views.dashboard);
@@ -5402,10 +5695,14 @@ async function initBusinessPanel() {
         if (remainingPanelsScheduled) return;
         remainingPanelsScheduled = true;
         schedulePanelPreload(() => {
-            settingsPanel.preload();
-            integrationsPanel.preload();
+            if (isOwnerRole()) {
+                settingsPanel.preload();
+                integrationsPanel.preload();
+            }
             refundsPanel.preload();
-            preloadExportModules();
+            if (isManagerOrOwner()) {
+                preloadExportModules();
+            }
         });
     }
 
@@ -5417,7 +5714,7 @@ async function initBusinessPanel() {
         if (targetView === views.dashboard && currentShop?.id) {
             syncDraftButton();
             if (allowsBackgroundPanelPreload()) cashierPanel.preload();
-            analyticsPanel.prepare();
+            if (isManagerOrOwner()) analyticsPanel.prepare();
             preloadCatalogPanel();
         }
     }
@@ -5753,8 +6050,15 @@ async function initBusinessPanel() {
                     window.showToast(window.t('ui_store_created_with_cryptographic_signature'), 'success');
                 }
 
-                currentShop = newShop;
-                sessionStorage.setItem('current_shop', JSON.stringify(newShop));
+                const newMembership = {
+                    shop: newShop,
+                    role: 'owner',
+                    display_name: 'Owner',
+                    all_locations: true,
+                    locations: created.default_location ? [created.default_location] : [],
+                };
+                businessMemberships = [newMembership, ...businessMemberships.filter((m) => m?.shop?.id !== newShop.id)];
+                selectMembership(newMembership);
                 updateShopInfo(newShop);
                 ensureBizPhoneSelect(getDefaultBizCountry());
                 await Promise.all([loadTerminals(newShop.id), loadShopProducts(newShop.id)]);
@@ -7014,7 +7318,8 @@ async function initBusinessPanel() {
         dateFrom = receiptDateFrom,
         dateTo = receiptDateTo,
         paymentMethod = receiptPaymentFilter,
-        posTerminalId = receiptPosFilter
+        posTerminalId = receiptPosFilter,
+        locationId = activeLocationId
     } = {}) {
         const trimmedSearch = String(search || '').trim();
         const { fromIso, toIso } = buildFilterDateBounds(dateFrom, dateTo);
@@ -7029,6 +7334,7 @@ async function initBusinessPanel() {
                 p_date_to: toIso,
                 p_payment_method: paymentMethod || null,
                 p_pos_terminal_id: posTerminalId || null,
+                p_location_id: locationId || null,
                 p_limit: limit,
                 p_offset: offset,
             }).abortSignal(signal);
@@ -7156,6 +7462,7 @@ async function initBusinessPanel() {
     function getReceiptsCacheKey(shopId) {
         return [
             shopId || '',
+            activeLocationId || '',
             receiptFilter || 'all',
             String(receiptSearchQuery || '').trim(),
             receiptDateFrom || '',
@@ -7341,6 +7648,7 @@ async function initBusinessPanel() {
             filter: receiptFilter, search: receiptSearchQuery,
             dateFrom: receiptDateFrom, dateTo: receiptDateTo,
             paymentMethod: receiptPaymentFilter, posTerminalId: receiptPosFilter,
+            locationId: activeLocationId || null,
         };
     }
 
@@ -7569,7 +7877,8 @@ async function initBusinessPanel() {
             : RECEIPTS_PAGE_SIZE;
         const snapshotKey = businessReceiptSnapshotKey(shopId);
         const openingReceiptLink = new URLSearchParams(window.location.search).has('receipt');
-        const saved = warm && !hasAnyReceiptFilter() && !openingReceiptLink
+        const isLocationScoped = Boolean(activeLocationId && currentLocations.length > 1);
+        const saved = warm && !hasAnyReceiptFilter() && !openingReceiptLink && !isLocationScoped
             ? loadOfflineSnapshot(user.id, snapshotKey)
             : null;
         if (!warm) {
@@ -7607,12 +7916,14 @@ async function initBusinessPanel() {
 
         // Searching replaces only the list request. Statistics belong to the shop refresh.
         const generation = serverAnalyticsByPeriod;
-        const statsTask = fetchShopAnalytics(client, shopId, chartPeriod, chartPeriodOffset).then(analytics => {
-            if (generation !== serverAnalyticsByPeriod || currentShop?.id !== shopId) return;
-            applyShopAnalyticsSummary(analytics, statsEl);
-            updateChart();
-            renderShopOnboarding();
-        }).catch(error => logError('biz:dashboardStats', error));
+        const statsTask = isCashierRole()
+            ? Promise.resolve()
+            : fetchShopAnalytics(client, shopId, chartPeriod, chartPeriodOffset).then(analytics => {
+                if (generation !== serverAnalyticsByPeriod || currentShop?.id !== shopId) return;
+                applyShopAnalyticsSummary(analytics, statsEl);
+                updateChart();
+                renderShopOnboarding();
+            }).catch(error => logError('biz:dashboardStats', error));
 
         try {
             if (warm && navigator.onLine === false) throw new Error('Offline');

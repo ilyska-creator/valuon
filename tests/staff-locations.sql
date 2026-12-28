@@ -1,0 +1,216 @@
+-- Permanent regression tests for multi-location, staff RBAC, email invites, archiving, and GDPR.
+-- Run via tests/regression.mjs (PGlite).
+BEGIN;
+
+DO $$
+DECLARE
+  v_owner uuid := 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa';
+  v_mgr_lon uuid := '11111111-1111-1111-1111-111111111111';
+  v_cashier_lon uuid := '22222222-2222-2222-2222-222222222222';
+  v_cashier_lee uuid := '33333333-3333-3333-3333-333333333333';
+  v_new_hire uuid := '44444444-4444-4444-4444-444444444444';
+  v_shop uuid;
+  v_loc_lon uuid;
+  v_loc_lee uuid;
+  v_mgr_lon_mid uuid;
+  v_cashier_lon_mid uuid;
+  v_cashier_lee_mid uuid;
+  v_inv jsonb;
+  v_inv_lee jsonb;
+  v_inv_mgr jsonb;
+  v_ctx jsonb;
+  v_team jsonb;
+  v_rec jsonb;
+  v_code1 text;
+  v_code2 text;
+  v_err text;
+  v_detail text;
+  v_cnt int;
+  v_lines jsonb := '[{"item_name":"Screen Repair","item_kind":"service","qty":1,"unit_price":100,"discount_rate":0,"vat_rate":20,"net_total":100,"vat_amount":20,"gross_total":120,"sort_order":0,"warranty_days":90}]';
+BEGIN
+  -- Provision confirmed test users
+  ALTER TABLE auth.users DISABLE TRIGGER on_auth_user_created;
+  UPDATE auth.users SET email = 'owner@test.local', email_confirmed_at = now() WHERE id = v_owner;
+  INSERT INTO auth.users (id, email, email_confirmed_at) VALUES
+    (v_mgr_lon, 'mgr-lon@test.local', now()),
+    (v_cashier_lon, 'cashier-lon@test.local', now()),
+    (v_cashier_lee, 'cashier-lee@test.local', now()),
+    (v_new_hire, 'newhire@test.local', now());
+  ALTER TABLE auth.users ENABLE TRIGGER on_auth_user_created;
+
+  -- 1. Atomic shop creation trigger provisions default location & owner membership
+  INSERT INTO public.shops (owner_id, shop_name, tax_id, address)
+  VALUES (v_owner, 'London Repairs', 'GB123456', '10 Oxford St')
+  RETURNING id INTO v_shop;
+
+  SELECT id INTO STRICT v_loc_lon FROM public.shop_locations WHERE shop_id = v_shop AND is_default IS TRUE;
+  ASSERT EXISTS (
+    SELECT 1 FROM public.shop_members
+    WHERE shop_id = v_shop AND user_id = v_owner AND role = 'owner' AND status = 'active'
+  );
+
+  -- 2. Location receipt numbering after 9999 (LN-9999 -> LN-10000)
+  UPDATE public.shop_locations SET receipt_prefix = 'LN', next_receipt_seq = 9999 WHERE id = v_loc_lon;
+  v_code1 := public.allocate_location_receipt_code(v_loc_lon);
+  v_code2 := public.allocate_location_receipt_code(v_loc_lon);
+  ASSERT v_code1 = 'LN-9999', 'Expected LN-9999, got ' || COALESCE(v_code1, '<null>');
+  ASSERT v_code2 = 'LN-10000', 'Expected LN-10000, got ' || COALESCE(v_code2, '<null>');
+
+  -- Owner creates second location (Leeds)
+  PERFORM set_config('request.jwt.claim.sub', v_owner::text, true);
+  PERFORM set_config('request.jwt.claims', json_build_object('sub', v_owner, 'role', 'authenticated', 'email', 'owner@test.local')::text, true);
+  SET LOCAL ROLE authenticated;
+
+  v_loc_lee := (public.create_shop_location(v_shop, 'Leeds', '5 Briggate', NULL, NULL, 'LD')->>'id')::uuid;
+
+  -- 3. Email invite flow: Owner invites London Manager, London Cashier, Leeds Cashier
+  v_inv := public.create_shop_invite(v_shop, 'manager', 'Sarah', ARRAY[v_loc_lon], false, 'mgr-lon@test.local');
+  PERFORM set_config('request.jwt.claim.sub', v_mgr_lon::text, true);
+  PERFORM set_config('request.jwt.claims', json_build_object('sub', v_mgr_lon, 'role', 'authenticated', 'email', 'mgr-lon@test.local')::text, true);
+  v_ctx := public.get_my_business_context();
+  ASSERT jsonb_array_length(v_ctx->'pending_invites') = 1;
+  v_mgr_lon_mid := (public.accept_shop_invite_by_id((v_inv->>'id')::uuid)->>'member_id')::uuid;
+
+  -- London Manager invites London Cashier
+  v_inv := public.create_shop_invite(v_shop, 'cashier', 'James', ARRAY[v_loc_lon], false, 'cashier-lon@test.local');
+  PERFORM set_config('request.jwt.claim.sub', v_cashier_lon::text, true);
+  PERFORM set_config('request.jwt.claims', json_build_object('sub', v_cashier_lon, 'role', 'authenticated', 'email', 'cashier-lon@test.local')::text, true);
+  v_cashier_lon_mid := (public.accept_shop_invite_by_id((v_inv->>'id')::uuid)->>'member_id')::uuid;
+
+  -- Owner invites Leeds Cashier + leaves an open Leeds invite
+  PERFORM set_config('request.jwt.claim.sub', v_owner::text, true);
+  PERFORM set_config('request.jwt.claims', json_build_object('sub', v_owner, 'role', 'authenticated', 'email', 'owner@test.local')::text, true);
+  v_inv := public.create_shop_invite(v_shop, 'cashier', 'Emma', ARRAY[v_loc_lee], false, 'cashier-lee@test.local');
+  v_inv_lee := public.create_shop_invite(v_shop, 'cashier', 'Leeds Pending', ARRAY[v_loc_lee], false, 'leeds-pending@test.local');
+
+  PERFORM set_config('request.jwt.claim.sub', v_cashier_lee::text, true);
+  PERFORM set_config('request.jwt.claims', json_build_object('sub', v_cashier_lee, 'role', 'authenticated', 'email', 'cashier-lee@test.local')::text, true);
+  v_cashier_lee_mid := (public.accept_shop_invite_by_id((v_inv->>'id')::uuid)->>'member_id')::uuid;
+
+  -- 4. Archive guard: archiving London fails while Sarah & James have no other active location
+  PERFORM set_config('request.jwt.claim.sub', v_owner::text, true);
+  PERFORM set_config('request.jwt.claims', json_build_object('sub', v_owner, 'role', 'authenticated', 'email', 'owner@test.local')::text, true);
+  BEGIN
+    PERFORM public.archive_shop_location(v_loc_lon);
+    RAISE EXCEPTION 'Archive should have failed with orphaned staff';
+  EXCEPTION WHEN OTHERS THEN
+    GET STACKED DIAGNOSTICS v_err = MESSAGE_TEXT, v_detail = PG_EXCEPTION_DETAIL;
+    ASSERT v_err = 'LOCATION_HAS_ORPHANED_STAFF', 'Unexpected archive error: ' || v_err;
+    ASSERT jsonb_array_length(v_detail::jsonb) = 2, 'Expected 2 orphaned staff in DETAIL, got ' || v_detail;
+  END;
+
+  -- 5. Manager isolation: London Manager sees only London in RPC AND direct RLS
+  PERFORM set_config('request.jwt.claim.sub', v_mgr_lon::text, true);
+  PERFORM set_config('request.jwt.claims', json_build_object('sub', v_mgr_lon, 'role', 'authenticated', 'email', 'mgr-lon@test.local')::text, true);
+  v_team := public.get_shop_team_and_locations(v_shop);
+  ASSERT jsonb_array_length(v_team->'locations') = 1;
+  ASSERT jsonb_array_length(v_team->'members') = 2; -- Sarah + James only
+  ASSERT jsonb_array_length(v_team->'invites') = 0; -- Leeds invite hidden
+
+  SELECT count(*) INTO v_cnt FROM public.shop_members WHERE shop_id = v_shop;
+  ASSERT v_cnt = 2, 'RLS shop_members leaked cross-location rows: ' || v_cnt;
+  SELECT count(*) INTO v_cnt FROM public.shop_member_locations WHERE shop_id = v_shop;
+  ASSERT v_cnt = 2, 'RLS shop_member_locations leaked cross-location rows: ' || v_cnt;
+  SELECT count(*) INTO v_cnt FROM public.shop_invites WHERE shop_id = v_shop;
+  ASSERT v_cnt = 1, 'RLS shop_invites should only expose London accepted invite (1), got ' || v_cnt;
+
+  -- London Manager cannot edit Leeds Cashier or revoke Leeds Invite
+  BEGIN
+    PERFORM public.update_shop_member(v_cashier_lee_mid, NULL, 'Hacked', NULL, NULL, NULL);
+    RAISE EXCEPTION 'Cross-location member edit allowed';
+  EXCEPTION WHEN OTHERS THEN
+    GET STACKED DIAGNOSTICS v_err = MESSAGE_TEXT;
+    ASSERT v_err = 'FORBIDDEN_CROSS_LOCATION_MEMBER', 'Unexpected error: ' || v_err;
+  END;
+
+  BEGIN
+    PERFORM public.revoke_shop_invite((v_inv_lee->>'id')::uuid);
+    RAISE EXCEPTION 'Cross-location invite revoke allowed';
+  EXCEPTION WHEN OTHERS THEN
+    GET STACKED DIAGNOSTICS v_err = MESSAGE_TEXT;
+    ASSERT v_err = 'FORBIDDEN_CROSS_LOCATION_INVITE', 'Unexpected error: ' || v_err;
+  END;
+
+  -- 6. Cannot leave active cashier with 0 locations
+  BEGIN
+    PERFORM public.update_shop_member(v_cashier_lon_mid, NULL, NULL, ARRAY[]::uuid[], false, 'active');
+    RAISE EXCEPTION 'Zero-location active cashier allowed';
+  EXCEPTION WHEN OTHERS THEN
+    GET STACKED DIAGNOSTICS v_err = MESSAGE_TEXT;
+    ASSERT v_err = 'AT_LEAST_ONE_LOCATION_REQUIRED', 'Unexpected error: ' || v_err;
+  END;
+
+  -- 7. Suspended / Revoked guards + inviter auto-revoke
+  v_inv_mgr := public.create_shop_invite(v_shop, 'cashier', 'New Hire', ARRAY[v_loc_lon], false, 'newhire@test.local');
+
+  PERFORM set_config('request.jwt.claim.sub', v_owner::text, true);
+  PERFORM set_config('request.jwt.claims', json_build_object('sub', v_owner, 'role', 'authenticated', 'email', 'owner@test.local')::text, true);
+  PERFORM public.update_shop_member(v_cashier_lon_mid, NULL, NULL, NULL, NULL, 'suspended');
+  v_inv := public.create_shop_invite(v_shop, 'cashier', 'James', ARRAY[v_loc_lon], false, 'cashier-lon@test.local');
+
+  PERFORM set_config('request.jwt.claim.sub', v_cashier_lon::text, true);
+  PERFORM set_config('request.jwt.claims', json_build_object('sub', v_cashier_lon, 'role', 'authenticated', 'email', 'cashier-lon@test.local')::text, true);
+  BEGIN
+    PERFORM public.accept_shop_invite_by_id((v_inv->>'id')::uuid);
+    RAISE EXCEPTION 'Suspended member accepted invite';
+  EXCEPTION WHEN OTHERS THEN
+    GET STACKED DIAGNOSTICS v_err = MESSAGE_TEXT;
+    ASSERT v_err = 'MEMBER_SUSPENDED', 'Unexpected error: ' || v_err;
+  END;
+
+  -- Reactivate James & test cashier receipt issue, refund, and analytics block
+  PERFORM set_config('request.jwt.claim.sub', v_owner::text, true);
+  PERFORM set_config('request.jwt.claims', json_build_object('sub', v_owner, 'role', 'authenticated', 'email', 'owner@test.local')::text, true);
+  PERFORM public.update_shop_member(v_cashier_lon_mid, NULL, NULL, NULL, NULL, 'active');
+
+  PERFORM set_config('request.jwt.claim.sub', v_cashier_lon::text, true);
+  SET LOCAL ROLE service_role;
+  v_rec := public.issue_business_receipt(
+    p_shop_id => v_shop, p_customer_email => NULL, p_net_total => 100,
+    p_vat_amount => 20, p_gross_total => 120, p_purchase_date => now(),
+    p_payment_method => 'card', p_status => 'pending', p_fiscal_hash => 'sig',
+    p_shop_name => 'London Repairs', p_tax_id => 'GB123456', p_address => '10 Oxford St',
+    p_logo_path => NULL, p_country => 'GB', p_currency => 'GBP',
+    p_pos_terminal_id => NULL, p_pos_serial => NULL, p_items => v_lines,
+    p_receipt_number => NULL, p_sig_version => 3::smallint,
+    p_idempotency_key => 'cashier-test-op-1', p_location_id => v_loc_lon,
+    p_location_name => 'London Repairs', p_issued_by_user_id => v_cashier_lon,
+    p_issued_by_name => 'James', p_issued_by_role => 'cashier'
+  );
+  ASSERT v_rec->>'location_receipt_code' = 'LN-10001',
+    'Expected LN-10001, got ' || COALESCE(v_rec->>'location_receipt_code', '<null>');
+
+  SET LOCAL ROLE authenticated;
+  PERFORM set_config('request.jwt.claim.sub', v_cashier_lon::text, true);
+  PERFORM set_config('request.jwt.claims', json_build_object('sub', v_cashier_lon, 'role', 'authenticated', 'email', 'cashier-lon@test.local')::text, true);
+  PERFORM public.change_receipt_lifecycle((v_rec->>'id')::uuid, 'void', 'Test void by cashier');
+  ASSERT EXISTS (
+    SELECT 1 FROM public.receipt_events
+    WHERE receipt_id = (v_rec->>'id')::uuid AND actor_role = 'cashier' AND actor_name = 'James'
+  );
+
+  BEGIN
+    PERFORM public.get_shop_analytics(v_shop, 'month', 'UTC');
+    RAISE EXCEPTION 'Cashier accessed analytics';
+  EXCEPTION WHEN insufficient_privilege THEN
+    NULL;
+  END;
+
+  -- 8. GDPR deletion of inviting manager revokes their open invites and succeeds cleanly
+  RESET ROLE;
+  PERFORM public.gdpr_prepare_account_deletion(v_mgr_lon);
+  ASSERT EXISTS (
+    SELECT 1 FROM public.shop_invites
+    WHERE id = (v_inv_mgr->>'id')::uuid AND revoked_at IS NOT NULL
+  );
+
+  -- 9. Reassign James to Leeds -> archiving London now succeeds
+  SET LOCAL ROLE authenticated;
+  PERFORM set_config('request.jwt.claim.sub', v_owner::text, true);
+  PERFORM set_config('request.jwt.claims', json_build_object('sub', v_owner, 'role', 'authenticated', 'email', 'owner@test.local')::text, true);
+  PERFORM public.update_shop_member(v_cashier_lon_mid, NULL, NULL, ARRAY[v_loc_lee], false, 'active');
+  PERFORM public.archive_shop_location(v_loc_lon);
+  ASSERT (SELECT is_default FROM public.shop_locations WHERE id = v_loc_lee) IS TRUE;
+END $$;
+
+ROLLBACK;
