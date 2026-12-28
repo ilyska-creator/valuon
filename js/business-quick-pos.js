@@ -1,6 +1,6 @@
-import { escapeHtml, logError } from './security.js?v=202612281519';
-import { haptic } from './ui-effects.js?v=202612281519';
-import { attachModalA11y } from './modal-a11y.js?v=202612281519';
+import { escapeHtml, logError } from './security.js?v=202612281525';
+import { haptic } from './ui-effects.js?v=202612281525';
+import { attachModalA11y } from './modal-a11y.js?v=202612281525';
 
 export function createPanel({
     panelState, client, bizLang, bizT, fmtMoney, isPricesInclVat, getCategoryIconClass,
@@ -1145,6 +1145,7 @@ export function createPanel({
         renderTiles();
         renderCart();
         renderView(viewEl);
+        document.documentElement.classList.add('qpos-active');
         window.scrollTo({ top: 0, behavior: 'instant' });
         if (!panelState.catalogLoadedOnce && typeof loadShopProducts === 'function') {
             await loadShopProducts(panelState.currentShop.id);
@@ -1155,6 +1156,7 @@ export function createPanel({
 
     function close() {
         setMobileSheetOpen(false);
+        document.documentElement.classList.remove('qpos-active');
         renderView(views.dashboard);
         if (issuedAnyInSession && typeof refreshAfterIssue === 'function') {
             issuedAnyInSession = false;

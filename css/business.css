@@ -15355,18 +15355,27 @@ mark.search-hit {
 
 .quick-pos-view.is-active {
     display: flex;
-    animation: qposViewIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation: qposViewIn 0.24s ease both;
 }
 
 @keyframes qposViewIn {
     from {
         opacity: 0;
-        transform: translateY(8px);
     }
     to {
         opacity: 1;
-        transform: translateY(0);
     }
+}
+
+/* Smoothly slide mobile bottom-nav out of view while in Quick POS */
+.bottom-nav {
+    transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease;
+}
+
+html.qpos-active .bottom-nav {
+    transform: translateY(calc(100% + 40px));
+    opacity: 0;
+    pointer-events: none;
 }
 
 /* Smooth grid-row collapse helper */
@@ -15407,6 +15416,13 @@ mark.search-hit {
     align-items: center;
     gap: 0.65rem;
     flex-wrap: wrap;
+    min-width: 0;
+}
+
+.qpos-topbar-primary {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.65rem;
     min-width: 0;
 }
 
@@ -16703,7 +16719,7 @@ html.qpos-sheet-lock {
 
 @media (max-width: 960px) {
     .quick-pos-view {
-        padding-bottom: 10.5rem;
+        padding-bottom: 6.5rem;
     }
 
     .qpos-workspace {
@@ -16719,7 +16735,7 @@ html.qpos-sheet-lock {
         grid-column: 1 / -1;
     }
 
-    /* Mobile Floating Cart Bar above bottom-nav */
+    /* Mobile Floating Cart Bar pinned cleanly at bottom of screen */
     .qpos-mobile-cart-bar {
         display: flex;
         align-items: center;
@@ -16728,17 +16744,29 @@ html.qpos-sheet-lock {
         position: fixed;
         left: 14px;
         right: 14px;
-        bottom: calc(82px + max(0px, env(safe-area-inset-bottom, 0px) - 18px));
-        z-index: calc(var(--z-bottom-nav, 1500) + 5);
-        height: 54px;
+        bottom: max(14px, env(safe-area-inset-bottom, 0px));
+        z-index: calc(var(--z-bottom-nav, 1500) + 10);
+        height: 56px;
         padding: 0 1rem;
-        border-radius: 16px;
+        border-radius: 18px;
         border: 1px solid var(--border-strong);
         background: var(--card-bg);
         color: var(--text-main);
-        box-shadow: var(--shadow-lg), var(--surface-specular);
+        box-shadow: var(--shadow-xl), var(--surface-specular);
         cursor: pointer;
+        animation: qposDockIn 0.3s cubic-bezier(0.22, 1, 0.36, 1) both;
         transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.2s ease, border-color 0.2s ease;
+    }
+
+    @keyframes qposDockIn {
+        from {
+            opacity: 0;
+            transform: translateY(28px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
     }
 
     .qpos-mobile-cart-bar.has-items {
@@ -16883,14 +16911,51 @@ html.qpos-sheet-lock {
 
 @media (max-width: 640px) {
     .qpos-topbar {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        align-items: center;
         padding: 0.65rem 0.75rem;
-        border-radius: 14px;
-        gap: 0.55rem;
+        border-radius: 16px;
+        gap: 0.55rem 0.5rem;
     }
 
     .qpos-topbar-left {
-        width: 100%;
-        gap: 0.5rem;
+        display: contents;
+    }
+
+    .qpos-topbar-primary {
+        grid-column: 1;
+        grid-row: 1;
+        gap: 0.45rem;
+    }
+
+    .qpos-staff-badge {
+        grid-column: 2;
+        grid-row: 1;
+        height: 30px;
+        padding: 0 0.62rem;
+        font-size: 0.75rem;
+        max-width: 128px;
+        overflow: hidden;
+    }
+
+    .qpos-staff-badge span {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .qpos-exit-btn {
+        height: 32px;
+        padding: 0 0.68rem;
+        font-size: 0.78rem;
+        border-radius: 999px;
+    }
+
+    .qpos-brand-pill {
+        height: 30px;
+        padding: 0 0.6rem;
+        font-size: 0.75rem;
     }
 
     .qpos-topbar-sep {
@@ -16898,21 +16963,28 @@ html.qpos-sheet-lock {
     }
 
     .qpos-title-group {
+        grid-column: 1 / -1;
+        grid-row: 2;
         width: 100%;
         gap: 0.45rem;
+        padding-top: 0.45rem;
+        border-top: 1px solid var(--border);
     }
 
-    .qpos-ctx-pill .custom-select-trigger {
-        max-width: calc(100vw - 110px);
+    .qpos-title-group .biz-switcher-trigger,
+    .qpos-title-group .qpos-ctx-pill {
+        height: 30px;
+        font-size: 0.76rem;
     }
 
     .qpos-search-bar {
-        flex-wrap: wrap;
+        flex-wrap: nowrap;
     }
 
     .qpos-custom-btn {
-        width: 100%;
-        justify-content: center;
+        width: auto;
+        padding: 0 0.8rem;
+        font-size: 0.82rem;
     }
 
     .qpos-tiles-grid {
