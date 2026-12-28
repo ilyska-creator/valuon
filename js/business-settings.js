@@ -1,6 +1,6 @@
-import { logError } from './security.js?v=202612280231';
-import { attachModalA11y } from './modal-a11y.js?v=202612280231';
-import { normalizePhone, splitPhone, getDefaultPhoneCountry, populateDialCodeSelect, wirePhoneInputPair } from './phone-utils.js?v=202612280231';
+import { logError } from './security.js?v=202612280234';
+import { attachModalA11y } from './modal-a11y.js?v=202612280234';
+import { normalizePhone, splitPhone, getDefaultPhoneCountry, populateDialCodeSelect, wirePhoneInputPair } from './phone-utils.js?v=202612280234';
 
 export function createPanel({
     panelState, syncBodyModalLock, client, bizLang, bizT, updateShopInfo, wireClearButton,
@@ -368,6 +368,7 @@ export function createPanel({
             };
             sessionStorage.setItem('current_shop', JSON.stringify(panelState.currentShop));
             updateShopInfo(panelState.currentShop);
+            window.dispatchEvent(new CustomEvent('business-shop-updated'));
             closeShopContactsModal();
             window.showToast(t.shop_contacts_saved || (lang !== 'ru' ? 'Shop settings saved' : 'Настройки магазина сохранены'), 'success');
         } catch (err) {

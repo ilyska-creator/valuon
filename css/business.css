@@ -12702,6 +12702,10 @@ mark.search-hit {
     }
 }
 
+#shop-contacts-modal.modal-overlay {
+    z-index: calc(var(--z-modal-overlay, 10000) + 5);
+}
+
 #shop-contacts-modal .shop-toggle-card {
     display: flex !important;
     flex-direction: row;

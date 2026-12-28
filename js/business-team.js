@@ -1,9 +1,9 @@
 // js/business-team.js
 // Team, Locations, Email Invites & Audit Log modal for Valuon Business Dashboard.
 
-import { attachModalA11y } from './modal-a11y.js?v=202612280231';
-import { attachHoldToConfirm } from './ui-effects.js?v=202612280231';
-import { normalizePhone, splitPhone, getDefaultPhoneCountry, populateDialCodeSelect, wirePhoneInputPair } from './phone-utils.js?v=202612280231';
+import { attachModalA11y } from './modal-a11y.js?v=202612280234';
+import { attachHoldToConfirm } from './ui-effects.js?v=202612280234';
+import { normalizePhone, splitPhone, getDefaultPhoneCountry, populateDialCodeSelect, wirePhoneInputPair } from './phone-utils.js?v=202612280234';
 
 export function createPanel({
     panelState,
@@ -203,6 +203,7 @@ export function createPanel({
 
     function setTab(nextTab, { instant = false } = {}) {
         if (state.role !== 'owner' && nextTab !== 'staff') nextTab = 'staff';
+        if (!instant && nextTab === activeTab) return;
         const prevTab = activeTab;
         const dirClass = !instant && prevTab !== nextTab
             ? ((TAB_ORDER[nextTab] ?? 0) < (TAB_ORDER[prevTab] ?? 0) ? 'is-dir-left' : 'is-dir-right')
@@ -585,10 +586,7 @@ export function createPanel({
                 const loc = locs.find((l) => String(l.id) === String(btn.dataset.id));
                 if (!loc) return;
                 if (loc.is_default) {
-                    close();
-                    setTimeout(() => {
-                        document.getElementById('edit-shop-contacts-btn')?.click();
-                    }, 220);
+                    document.getElementById('edit-shop-contacts-btn')?.click();
                     return;
                 }
                 if (locIdInput) locIdInput.value = loc.id;
@@ -847,6 +845,12 @@ export function createPanel({
                     focusFieldQuietly(locNameInput);
                     return false;
                 }
+                const address = String(locAddrInput?.value || '').trim();
+                if (!address) {
+                    window.showToast(tr('Укажите адрес точки', 'Enter location address'), 'warning');
+                    focusFieldQuietly(locAddrInput);
+                    return false;
+                }
                 const rawPhone = String(locPhoneInput?.value || '').trim();
                 if (rawPhone) {
                     const normPhone = normalizePhone(locPhoneCountry?.value, rawPhone);
@@ -882,6 +886,11 @@ export function createPanel({
         if (!name) {
             window.showToast(tr('Укажите название точки', 'Enter location name'), 'warning');
             focusFieldQuietly(locNameInput);
+            return;
+        }
+        if (!address) {
+            window.showToast(tr('Укажите адрес точки', 'Enter location address'), 'warning');
+            focusFieldQuietly(locAddrInput);
             return;
         }
         locSubmitBtn.disabled = true;
@@ -969,6 +978,10 @@ export function createPanel({
         renderLocations();
         renderAuditLog();
         requestAnimationFrame(() => updateTabIndicator(true));
+    });
+    window.addEventListener('business-shop-updated', () => {
+        if (!modal || modal.classList.contains('is-hidden')) return;
+        void loadTeamData();
     });
 
     closeBtn?.addEventListener('click', close);
