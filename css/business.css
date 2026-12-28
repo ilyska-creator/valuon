@@ -16000,13 +16000,16 @@ html.qpos-sheet-lock {
     display: flex;
     flex-direction: column;
     gap: 0.55rem;
+    min-height: 148px;
     max-height: 40vh;
     overflow-y: auto;
     padding-right: 2px;
 }
 
 .qpos-cart-empty {
-    padding: 2.2rem 1rem;
+    min-height: 148px;
+    justify-content: center;
+    padding: 1.5rem 1rem;
     text-align: center;
     color: var(--text-muted);
     font-size: 0.84rem;
@@ -16017,6 +16020,43 @@ html.qpos-sheet-lock {
     border-radius: 14px;
     border: 1px dashed var(--border);
     background: var(--bg-subtle);
+}
+
+.qpos-cart-empty.is-entering {
+    animation: qposItemIn 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.qpos-cart-item.is-entering {
+    animation: qposItemIn 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.qpos-cart-item.is-pulsing .qpos-step-val,
+.qpos-cart-item.is-pulsing .qpos-cart-item-price {
+    animation: qposQtyPop 0.26s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes qposItemIn {
+    from {
+        opacity: 0;
+        transform: translateY(7px) scale(0.98);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+@keyframes qposQtyPop {
+    0% {
+        transform: scale(1);
+    }
+    45% {
+        transform: scale(1.14);
+        color: #10b981;
+    }
+    100% {
+        transform: scale(1);
+    }
 }
 
 .qpos-cart-empty span:last-child {
@@ -16218,16 +16258,45 @@ html.qpos-sheet-lock {
 }
 
 .qpos-seg-track {
+    position: relative;
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 4px;
+    gap: 0;
     padding: 4px;
     border-radius: 12px;
     background: var(--bg-subtle);
     border: 1px solid var(--border);
 }
 
+.qpos-seg-thumb {
+    position: absolute;
+    top: 4px;
+    left: 4px;
+    width: calc(50% - 4px);
+    height: calc(100% - 8px);
+    border-radius: 9px;
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+    transform: translateX(0);
+    transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    pointer-events: none;
+    z-index: 0;
+}
+
+[data-theme="dark"] .qpos-seg-thumb {
+    background: var(--surface-elevated);
+    border-color: rgba(255, 255, 255, 0.1);
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+}
+
+.qpos-seg-track.is-second .qpos-seg-thumb {
+    transform: translateX(100%);
+}
+
 .qpos-seg-btn {
+    position: relative;
+    z-index: 1;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -16235,13 +16304,13 @@ html.qpos-sheet-lock {
     height: 36px;
     padding: 0 0.7rem;
     border-radius: 9px;
-    border: 1px solid transparent;
+    border: none;
     background: transparent;
     color: var(--text-secondary);
     font-size: 0.83rem;
     font-weight: 600;
     cursor: pointer;
-    transition: background-color 0.18s cubic-bezier(0.22, 1, 0.36, 1), color 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+    transition: color 0.2s ease;
 }
 
 .qpos-seg-btn:hover:not(.is-active) {
@@ -16249,16 +16318,7 @@ html.qpos-sheet-lock {
 }
 
 .qpos-seg-btn.is-active {
-    background: var(--card-bg);
     color: var(--text-main);
-    border-color: var(--border);
-    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
-}
-
-[data-theme="dark"] .qpos-seg-btn.is-active {
-    background: var(--surface-elevated);
-    border-color: rgba(255, 255, 255, 0.1);
-    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
 }
 
 .qpos-email-wrap {

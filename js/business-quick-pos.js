@@ -1,6 +1,6 @@
-import { escapeHtml, logError } from './security.js?v=202612281505';
-import { haptic } from './ui-effects.js?v=202612281505';
-import { attachModalA11y } from './modal-a11y.js?v=202612281505';
+import { escapeHtml, logError } from './security.js?v=202612281519';
+import { haptic } from './ui-effects.js?v=202612281519';
+import { attachModalA11y } from './modal-a11y.js?v=202612281519';
 
 export function createPanel({
     panelState, client, bizLang, bizT, fmtMoney, isPricesInclVat, getCategoryIconClass,
@@ -9,10 +9,18 @@ export function createPanel({
 }) {
     const viewEl = document.getElementById('quick-pos-view');
     const exitBtn = document.getElementById('qpos-exit-btn');
-    const locSelect = document.getElementById('qpos-location-select');
+    const locStaticPill = document.getElementById('qpos-loc-static-pill');
     const locBadge = document.getElementById('qpos-location-badge');
-    const posSelect = document.getElementById('qpos-terminal-select');
+    const locSwitcherWrap = document.getElementById('qpos-loc-switcher-wrap');
+    const locSwitcherBtn = document.getElementById('qpos-loc-switcher-btn');
+    const locSwitcherLabel = document.getElementById('qpos-loc-switcher-label');
+    const locSwitcherMenu = document.getElementById('qpos-loc-switcher-menu');
+    const posStaticPill = document.getElementById('qpos-terminal-static-pill');
+    const posBadge = document.getElementById('qpos-terminal-badge');
     const posWrap = document.getElementById('qpos-terminal-wrap');
+    const posBtn = document.getElementById('qpos-terminal-btn');
+    const posLabel = document.getElementById('qpos-terminal-label');
+    const posMenu = document.getElementById('qpos-terminal-menu');
     const staffBadge = document.getElementById('qpos-staff-badge');
 
     const searchInput = document.getElementById('qpos-search-input');
@@ -39,7 +47,9 @@ export function createPanel({
     const clearCartBtn = document.getElementById('qpos-clear-cart-btn');
     const totalsCollapse = document.getElementById('qpos-totals-collapse');
     const totalAmountEl = document.getElementById('qpos-total-amount');
+    const payTrack = document.getElementById('qpos-pay-track');
     const payBtns = document.querySelectorAll('.qpos-pay-btn');
+    const deliveryTrack = document.getElementById('qpos-delivery-track');
     const deliveryBtns = document.querySelectorAll('.qpos-delivery-btn');
     const emailCollapse = document.getElementById('qpos-email-collapse');
     const emailInput = document.getElementById('qpos-email-input');
@@ -73,6 +83,8 @@ export function createPanel({
     const nextCustomerBtn = document.getElementById('qpos-next-customer-btn');
 
     let selectedCategory = 'all';
+    let selectedLocationId = null;
+    let selectedTerminalId = null;
     let searchQuery = '';
     let cart = [];
     let paymentMethod = 'card';
@@ -102,10 +114,69 @@ export function createPanel({
     }
 
     function getEffectiveLocationId() {
-        if (locSelect && !locSelect.classList.contains('is-hidden') && locSelect.value) {
-            return locSelect.value;
+        const locs = Array.isArray(panelState.currentLocations) ? panelState.currentLocations : [];
+        if (selectedLocationId && locs.some((l) => String(l.id) === String(selectedLocationId))) {
+            return selectedLocationId;
         }
-        return panelState.issuingLocationId || panelState.activeLocationId || panelState.currentLocations?.[0]?.id || null;
+        return panelState.issuingLocationId || panelState.activeLocationId || locs.find((l) => l.is_default)?.id || locs[0]?.id || null;
+    }
+
+    function getEffectiveTerminalId(locId) {
+        const terms = getVisibleTerminalsForLocation(locId);
+        if (terms.length === 0) return null;
+        if (selectedTerminalId && terms.some((t) => String(t.id) === String(selectedTerminalId))) {
+            return selectedTerminalId;
+        }
+        return terms[0]?.id || null;
+    }
+
+    function closeQposSwitchers() {
+        [locSwitcherMenu, posMenu].forEach((menu) => {
+            if (!menu) return;
+            menu.classList.add('is-hidden');
+            const wrap = menu.parentElement;
+            wrap?.classList.remove('is-open');
+            wrap?.querySelector('.biz-switcher-trigger')?.setAttribute('aria-expanded', 'false');
+        });
+    }
+
+    function bindQposSwitcher(btn, menu) {
+        if (!btn || !menu || btn.dataset.qposBound) return;
+        btn.dataset.qposBound = '1';
+        btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const willOpen = menu.classList.contains('is-hidden');
+            closeQposSwitchers();
+            if (willOpen) {
+                menu.classList.remove('is-hidden');
+                btn.setAttribute('aria-expanded', 'true');
+                btn.parentElement?.classList.add('is-open');
+            }
+        });
+    }
+
+    function renderQposSwitcherMenu({ labelEl, menu, items, activeValue, onSelect }) {
+        if (!labelEl || !menu) return;
+        const active = items.find((it) => String(it.value) === String(activeValue)) || items[0];
+        labelEl.textContent = active ? active.label : '—';
+        menu.replaceChildren();
+        for (const it of items) {
+            const isSelected = String(it.value) === String(activeValue);
+            const optBtn = document.createElement('button');
+            optBtn.type = 'button';
+            optBtn.className = 'biz-switcher-option' + (isSelected ? ' is-selected' : '');
+            optBtn.setAttribute('role', 'option');
+            optBtn.setAttribute('aria-selected', String(isSelected));
+            optBtn.innerHTML = `<span class="biz-switcher-option-text">${escapeHtml(it.label)}</span>`
+                + (it.meta ? `<span class="biz-switcher-option-meta">${escapeHtml(it.meta)}</span>` : '')
+                + `<span class="biz-switcher-option-check" aria-hidden="true">${isSelected ? '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>' : ''}</span>`;
+            optBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                closeQposSwitchers();
+                if (!isSelected) onSelect(it.value);
+            });
+            menu.appendChild(optBtn);
+        }
     }
 
     function getVisibleTerminalsForLocation(locId) {
@@ -131,60 +202,67 @@ export function createPanel({
     }
 
     function syncTopBar() {
+        bindQposSwitcher(locSwitcherBtn, locSwitcherMenu);
+        bindQposSwitcher(posBtn, posMenu);
+
         const locs = Array.isArray(panelState.currentLocations) ? panelState.currentLocations : [];
-        if (locSelect && locBadge) {
-            if (locs.length >= 2) {
-                const prev = locSelect.value;
-                locSelect.innerHTML = '';
-                locs.forEach((loc) => {
-                    const opt = document.createElement('option');
-                    opt.value = loc.id;
-                    opt.textContent = loc.name || 'Main';
-                    locSelect.appendChild(opt);
-                });
-                const preferred = (prev && locs.some((l) => String(l.id) === String(prev)))
-                    ? prev
-                    : (panelState.activeLocationId || locs.find((l) => l.is_default)?.id || locs[0]?.id || '');
-                if (preferred) locSelect.value = preferred;
-                locSelect.classList.remove('is-hidden');
-                if (locSelect._cs?.wrapper) locSelect._cs.wrapper.classList.remove('is-hidden');
-                locBadge.classList.add('is-hidden');
-                if (typeof CustomSelect !== 'undefined') {
-                    if (locSelect._cs) locSelect._cs.refresh();
-                    else CustomSelect.init(locSelect.parentElement);
-                }
-            } else {
-                locSelect.classList.add('is-hidden');
-                if (locSelect._cs?.wrapper) locSelect._cs.wrapper.classList.add('is-hidden');
-                locBadge.classList.remove('is-hidden');
-                locBadge.textContent = locs[0]?.name || panelState.currentShop?.shop_name || 'Main';
-            }
+        const effLocId = getEffectiveLocationId();
+        selectedLocationId = effLocId;
+
+        if (locs.length >= 2 && locSwitcherWrap && locSwitcherLabel && locSwitcherMenu) {
+            locStaticPill?.classList.add('is-hidden');
+            locSwitcherWrap.classList.remove('is-hidden');
+            const items = locs.map((loc) => ({
+                value: loc.id,
+                label: loc.name || 'Main',
+                meta: loc.receipt_prefix || '',
+            }));
+            renderQposSwitcherMenu({
+                labelEl: locSwitcherLabel,
+                menu: locSwitcherMenu,
+                items,
+                activeValue: effLocId || '',
+                onSelect: (val) => {
+                    selectedLocationId = val;
+                    syncTopBar();
+                },
+            });
+        } else {
+            locSwitcherWrap?.classList.add('is-hidden');
+            locStaticPill?.classList.remove('is-hidden');
+            if (locBadge) locBadge.textContent = locs[0]?.name || panelState.currentShop?.shop_name || 'Main';
         }
 
-        const activeLocId = getEffectiveLocationId();
-        const terms = getVisibleTerminalsForLocation(activeLocId);
-        if (posWrap && posSelect) {
-            if (terms.length > 0) {
-                const prev = posSelect.value;
-                posSelect.innerHTML = '';
-                terms.forEach((term) => {
-                    const opt = document.createElement('option');
-                    opt.value = term.id;
-                    opt.textContent = term.name ? `${term.name} (${term.serial_number})` : term.serial_number;
-                    posSelect.appendChild(opt);
-                });
-                if (prev && terms.some((t) => String(t.id) === String(prev))) {
-                    posSelect.value = prev;
-                }
-                posWrap.classList.remove('is-hidden');
-                if (typeof CustomSelect !== 'undefined') {
-                    if (posSelect._cs) posSelect._cs.refresh();
-                    else CustomSelect.init(posWrap);
-                }
-            } else {
-                posSelect.innerHTML = '';
-                posWrap.classList.add('is-hidden');
-            }
+        const terms = getVisibleTerminalsForLocation(effLocId);
+        const effTermId = getEffectiveTerminalId(effLocId);
+        selectedTerminalId = effTermId;
+
+        if (terms.length >= 2 && posWrap && posLabel && posMenu) {
+            posStaticPill?.classList.add('is-hidden');
+            posWrap.classList.remove('is-hidden');
+            const items = terms.map((term) => ({
+                value: term.id,
+                label: term.name || term.serial_number,
+                meta: term.name ? term.serial_number : '',
+            }));
+            renderQposSwitcherMenu({
+                labelEl: posLabel,
+                menu: posMenu,
+                items,
+                activeValue: effTermId || '',
+                onSelect: (val) => {
+                    selectedTerminalId = val;
+                    syncTopBar();
+                },
+            });
+        } else if (terms.length === 1 && posStaticPill && posBadge) {
+            posWrap?.classList.add('is-hidden');
+            posStaticPill.classList.remove('is-hidden');
+            const t = terms[0];
+            posBadge.textContent = t.name ? `${t.name} (${t.serial_number})` : t.serial_number;
+        } else {
+            posWrap?.classList.add('is-hidden');
+            posStaticPill?.classList.add('is-hidden');
         }
 
         if (staffBadge) {
@@ -322,14 +400,17 @@ export function createPanel({
     function addProductToCart(prod) {
         if (lastIssued) resetForNextCustomer();
         const existing = cart.find((it) => it.productId && String(it.productId) === String(prod.id) && !it.serialNumber);
+        let animHint = {};
         if (existing) {
             existing.qty += 1;
+            animHint = { pulsedKey: existing.key };
         } else {
             const inclVat = typeof prod.price_incl_vat === 'boolean' ? prod.price_incl_vat : Boolean(isPricesInclVat());
             const rawPrice = Number(prod.unit_price ?? prod.price ?? 0);
             const vatRate = Number.isFinite(Number(prod.vat_rate)) ? Number(prod.vat_rate) : getDefaultVatRate();
+            const newKey = `p_${prod.id}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
             cart.push({
-                key: `p_${prod.id}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+                key: newKey,
                 productId: prod.id,
                 itemName: String(prod.name || '').trim(),
                 itemKind: prod.item_kind === 'service' ? 'service' : 'product',
@@ -343,16 +424,18 @@ export function createPanel({
                 qty: 1,
                 serialNumber: '',
             });
+            animHint = { addedKey: newKey };
         }
         renderTiles();
-        renderCart();
+        renderCart(animHint);
     }
 
     function addCustomItemToCart(name, price, warrantyMonths) {
         if (lastIssued) resetForNextCustomer();
         const inclVat = Boolean(isPricesInclVat());
+        const newKey = `c_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
         cart.push({
-            key: `c_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+            key: newKey,
             productId: null,
             itemName: name,
             itemKind: 'product',
@@ -366,10 +449,44 @@ export function createPanel({
             qty: 1,
             serialNumber: '',
         });
-        renderCart();
+        renderCart({ addedKey: newKey });
     }
 
-    function renderCart() {
+    let cartHeightTimer = null;
+    function animateCartContainerHeight(mutateDom) {
+        if (!cartItemsEl) {
+            mutateDom();
+            return;
+        }
+        const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+        const startH = cartItemsEl.getBoundingClientRect().height;
+        if (reduced || startH <= 0) {
+            mutateDom();
+            return;
+        }
+        clearTimeout(cartHeightTimer);
+        cartItemsEl.style.height = `${startH}px`;
+        cartItemsEl.style.overflow = 'hidden';
+        mutateDom();
+        cartItemsEl.style.height = 'auto';
+        const endH = Math.min(cartItemsEl.scrollHeight, window.innerHeight * 0.4);
+        if (Math.abs(endH - startH) < 2) {
+            cartItemsEl.style.height = '';
+            cartItemsEl.style.overflow = '';
+            return;
+        }
+        cartItemsEl.style.height = `${startH}px`;
+        void cartItemsEl.offsetHeight;
+        cartItemsEl.style.transition = 'height 0.26s cubic-bezier(0.22, 1, 0.36, 1)';
+        cartItemsEl.style.height = `${endH}px`;
+        cartHeightTimer = setTimeout(() => {
+            cartItemsEl.style.height = '';
+            cartItemsEl.style.overflow = '';
+            cartItemsEl.style.transition = '';
+        }, 280);
+    }
+
+    function renderCart(animHint = {}) {
         const totalQty = cart.reduce((s, it) => s + (Number(it.qty) || 1), 0);
         const totalGross = calcCartTotal();
 
@@ -380,72 +497,84 @@ export function createPanel({
         if (clearCartBtn) clearCartBtn.classList.toggle('is-hidden', cart.length === 0);
 
         if (cartItemsEl) {
-            if (cart.length === 0) {
-                cartItemsEl.innerHTML = `
-                    <div class="qpos-cart-empty">
-                        <span class="qpos-empty-icon"><i class="fa-solid fa-receipt" aria-hidden="true"></i></span>
-                        <span>${escapeHtml(tr('qpos_cart_empty', 'Нажмите на товар слева, чтобы добавить в чек', 'Tap an item on the left to add it to the receipt'))}</span>
-                    </div>`;
-            } else {
-                const imeiPh = tr('qpos_imei_placeholder', 'IMEI / Серийный номер (необяз.)', 'IMEI / Serial (optional)');
-                cartItemsEl.innerHTML = cart.map((it) => `
-                    <div class="qpos-cart-item" data-key="${escapeHtml(it.key)}">
-                        <div class="qpos-cart-item-top">
-                            <div class="qpos-cart-item-info">
-                                <div class="qpos-cart-item-name">${escapeHtml(it.itemName)}</div>
-                                <div class="qpos-cart-item-sub">
-                                    <span class="qpos-cart-item-price">${escapeHtml(fmtMoney(calcItemGross(it)))}</span>
-                                    <span class="qpos-cart-item-dot" aria-hidden="true">·</span>
-                                    <span>${escapeHtml(formatWarrantyShort(it.warrantyMonths, it.warrantyDays))}</span>
+            const hadItems = cartItemsEl.querySelector('.qpos-cart-item') !== null;
+            animateCartContainerHeight(() => {
+                if (cart.length === 0) {
+                    cartItemsEl.innerHTML = `
+                        <div class="qpos-cart-empty${hadItems ? ' is-entering' : ''}">
+                            <span class="qpos-empty-icon"><i class="fa-solid fa-receipt" aria-hidden="true"></i></span>
+                            <span>${escapeHtml(tr('qpos_cart_empty', 'Нажмите на товар слева, чтобы добавить в чек', 'Tap an item on the left to add it to the receipt'))}</span>
+                        </div>`;
+                } else {
+                    const imeiPh = tr('qpos_imei_placeholder', 'IMEI / Серийный номер (необяз.)', 'IMEI / Serial (optional)');
+                    cartItemsEl.innerHTML = cart.map((it) => {
+                        const cls = it.key === animHint.addedKey
+                            ? ' is-entering'
+                            : (it.key === animHint.pulsedKey ? ' is-pulsing' : '');
+                        return `
+                        <div class="qpos-cart-item${cls}" data-key="${escapeHtml(it.key)}">
+                            <div class="qpos-cart-item-top">
+                                <div class="qpos-cart-item-info">
+                                    <div class="qpos-cart-item-name">${escapeHtml(it.itemName)}</div>
+                                    <div class="qpos-cart-item-sub">
+                                        <span class="qpos-cart-item-price">${escapeHtml(fmtMoney(calcItemGross(it)))}</span>
+                                        <span class="qpos-cart-item-dot" aria-hidden="true">·</span>
+                                        <span>${escapeHtml(formatWarrantyShort(it.warrantyMonths, it.warrantyDays))}</span>
+                                    </div>
+                                </div>
+                                <div class="qpos-stepper-wrap">
+                                    <div class="qpos-stepper">
+                                        <button type="button" class="qpos-step-btn" data-act="dec" aria-label="−">−</button>
+                                        <span class="qpos-step-val">${it.qty}</span>
+                                        <button type="button" class="qpos-step-btn" data-act="inc" aria-label="+">+</button>
+                                    </div>
+                                    <button type="button" class="qpos-remove-btn" data-act="rem" aria-label="Remove">
+                                        <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+                                    </button>
                                 </div>
                             </div>
-                            <div class="qpos-stepper-wrap">
-                                <div class="qpos-stepper">
-                                    <button type="button" class="qpos-step-btn" data-act="dec" aria-label="−">−</button>
-                                    <span class="qpos-step-val">${it.qty}</span>
-                                    <button type="button" class="qpos-step-btn" data-act="inc" aria-label="+">+</button>
-                                </div>
-                                <button type="button" class="qpos-remove-btn" data-act="rem" aria-label="Remove">
-                                    <i class="fa-solid fa-xmark" aria-hidden="true"></i>
-                                </button>
+                            <div class="qpos-imei-wrap">
+                                <i class="fa-solid fa-barcode" aria-hidden="true"></i>
+                                <input type="text" class="qpos-imei-input" data-act="serial" value="${escapeHtml(it.serialNumber || '')}" placeholder="${escapeHtml(imeiPh)}" maxlength="120" autocomplete="off" spellcheck="false">
                             </div>
-                        </div>
-                        <div class="qpos-imei-wrap">
-                            <i class="fa-solid fa-barcode" aria-hidden="true"></i>
-                            <input type="text" class="qpos-imei-input" data-act="serial" value="${escapeHtml(it.serialNumber || '')}" placeholder="${escapeHtml(imeiPh)}" maxlength="120" autocomplete="off" spellcheck="false">
-                        </div>
-                    </div>
-                `).join('');
+                        </div>`;
+                    }).join('');
 
-                cartItemsEl.querySelectorAll('.qpos-cart-item').forEach((row) => {
-                    const key = row.dataset.key;
-                    const item = cart.find((x) => x.key === key);
-                    if (!item) return;
+                    cartItemsEl.querySelectorAll('.qpos-cart-item').forEach((row) => {
+                        const key = row.dataset.key;
+                        const item = cart.find((x) => x.key === key);
+                        if (!item) return;
 
-                    row.querySelector('[data-act="dec"]')?.addEventListener('click', () => {
-                        haptic('light');
-                        if (item.qty > 1) item.qty -= 1;
-                        else cart = cart.filter((x) => x.key !== key);
-                        renderTiles();
-                        renderCart();
+                        row.querySelector('[data-act="dec"]')?.addEventListener('click', () => {
+                            haptic('light');
+                            if (item.qty > 1) {
+                                item.qty -= 1;
+                                renderTiles();
+                                renderCart({ pulsedKey: key });
+                            } else {
+                                cart = cart.filter((x) => x.key !== key);
+                                renderTiles();
+                                renderCart();
+                            }
+                        });
+                        row.querySelector('[data-act="inc"]')?.addEventListener('click', () => {
+                            haptic('light');
+                            item.qty += 1;
+                            renderTiles();
+                            renderCart({ pulsedKey: key });
+                        });
+                        row.querySelector('[data-act="rem"]')?.addEventListener('click', () => {
+                            haptic('light');
+                            cart = cart.filter((x) => x.key !== key);
+                            renderTiles();
+                            renderCart();
+                        });
+                        row.querySelector('[data-act="serial"]')?.addEventListener('input', (e) => {
+                            item.serialNumber = String(e.target.value || '');
+                        });
                     });
-                    row.querySelector('[data-act="inc"]')?.addEventListener('click', () => {
-                        haptic('light');
-                        item.qty += 1;
-                        renderTiles();
-                        renderCart();
-                    });
-                    row.querySelector('[data-act="rem"]')?.addEventListener('click', () => {
-                        haptic('light');
-                        cart = cart.filter((x) => x.key !== key);
-                        renderTiles();
-                        renderCart();
-                    });
-                    row.querySelector('[data-act="serial"]')?.addEventListener('input', (e) => {
-                        item.serialNumber = String(e.target.value || '');
-                    });
-                });
-            }
+                }
+            });
         }
 
         if (totalsCollapse && totalAmountEl) {
@@ -470,6 +599,7 @@ export function createPanel({
             b.classList.toggle('is-active', active);
             b.setAttribute('aria-pressed', active ? 'true' : 'false');
         });
+        payTrack?.classList.toggle('is-second', paymentMethod === 'cash');
     }
 
     function syncDeliveryUI() {
@@ -478,6 +608,7 @@ export function createPanel({
             b.classList.toggle('is-active', active);
             b.setAttribute('aria-pressed', active ? 'true' : 'false');
         });
+        deliveryTrack?.classList.toggle('is-second', deliveryMode === 'email');
         if (emailCollapse) {
             const isEmail = deliveryMode === 'email';
             emailCollapse.classList.toggle('is-collapsed', !isEmail);
@@ -611,7 +742,7 @@ export function createPanel({
 
         const locId = getEffectiveLocationId();
         const selectedLoc = (panelState.currentLocations || []).find((l) => String(l.id) === String(locId)) || null;
-        const selectedPosId = posSelect && !posWrap?.classList.contains('is-hidden') ? posSelect.value : null;
+        const selectedPosId = getEffectiveTerminalId(locId);
         const posTerm = selectedPosId
             ? (panelState.currentTerminals || []).find((x) => String(x.id) === String(selectedPosId) && x.is_active !== false) || null
             : null;
@@ -726,7 +857,7 @@ export function createPanel({
 
         const locId = getEffectiveLocationId();
         const selectedLoc = (panelState.currentLocations || []).find((l) => String(l.id) === String(locId)) || null;
-        const selectedPosId = posSelect && !posWrap?.classList.contains('is-hidden') ? posSelect.value : null;
+        const selectedPosId = getEffectiveTerminalId(locId);
         const posTerm = selectedPosId
             ? (panelState.currentTerminals || []).find((x) => String(x.id) === String(selectedPosId) && x.is_active !== false) || null
             : null;
@@ -845,10 +976,6 @@ export function createPanel({
 
     // Wire events
     exitBtn?.addEventListener('click', () => close());
-
-    locSelect?.addEventListener('change', () => {
-        syncTopBar();
-    });
 
     searchInput?.addEventListener('input', () => {
         searchQuery = searchInput.value || '';

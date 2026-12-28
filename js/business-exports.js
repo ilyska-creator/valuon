@@ -1,5 +1,5 @@
-import { logError } from './security.js?v=202612281505';
-import { formatPhoneDisplay } from './phone-utils.js?v=202612281505';
+import { logError } from './security.js?v=202612281519';
+import { formatPhoneDisplay } from './phone-utils.js?v=202612281519';
 
 export function createPanel({
     panelState, formatPaymentMethodLabel, getLifecycleStatus, getNetReceiptRevenue,
