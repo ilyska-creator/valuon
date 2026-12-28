@@ -157,44 +157,18 @@ Deno.serve(async (req: Request) => {
     return json({ error: "insert_failed", code: insertError?.code || null }, 500, corsHeaders);
   }
 
-  // Provision default location and owner membership automatically so multi-location & RBAC work from day 1
-  const { data: profileRow } = await serviceClient
-    .from("profiles")
-    .select("first_name, last_name, email")
-    .eq("id", userData.user.id)
+  // Default location & owner membership are provisioned atomically inside DB trigger trg_shops_provision_defaults.
+  const { data: defaultLocation, error: locErr } = await serviceClient
+    .from("shop_locations")
+    .select("id, name, address, contact_phone, contact_email, receipt_prefix, is_default")
+    .eq("shop_id", shop.id)
+    .eq("is_default", true)
     .maybeSingle();
 
-  const ownerDisplayName = (
-    [profileRow?.first_name, profileRow?.last_name].filter(Boolean).join(" ").trim() ||
-    String(profileRow?.email || userData.user.email || "").split("@")[0].trim() ||
-    "Owner"
-  ).slice(0, 120);
+  if (locErr || !defaultLocation) {
+    console.error("[create-shop] default location lookup failed after atomic insert:", locErr);
+    return json({ error: "default_location_missing" }, 500, corsHeaders);
+  }
 
-  const [{ data: defaultLocation, error: locErr }, { error: memErr }] = await Promise.all([
-    serviceClient
-      .from("shop_locations")
-      .insert([{
-        shop_id: shop.id,
-        name: shopName.slice(0, 120),
-        address,
-        is_default: true,
-      }])
-      .select("id, name, address, contact_phone, contact_email, receipt_prefix, is_default")
-      .single(),
-    serviceClient
-      .from("shop_members")
-      .upsert([{
-        shop_id: shop.id,
-        user_id: userData.user.id,
-        role: "owner",
-        display_name: ownerDisplayName,
-        all_locations: true,
-        status: "active",
-      }], { onConflict: "shop_id,user_id" }),
-  ]);
-
-  if (locErr) console.error("[create-shop] default location insert failed:", locErr);
-  if (memErr) console.error("[create-shop] owner membership insert failed:", memErr);
-
-  return json({ shop, default_location: defaultLocation ?? null }, 200, corsHeaders);
+  return json({ shop, default_location: defaultLocation }, 200, corsHeaders);
 });

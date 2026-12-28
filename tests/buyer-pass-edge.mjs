@@ -21,11 +21,21 @@ export async function testBuyerPass(db) {
                 return {
                     select() { return this; },
                     eq(key, value) { filters[key] = value; return this; },
+                    is(key, value) { filters[key] = value; return this; },
+                    order() { return this; },
+                    limit() { return this; },
                     async single() {
                         assert.equal(table,'shops');
                         return {data:{id:shop,owner_id:owner,shop_name:'Test',tax_id:'TEST',address:'Test',currency:'EUR',private_key:privateKey}};
                     },
                     async maybeSingle() {
+                        if (table === 'shop_locations') {
+                            const {rows} = await db.query(
+                                'SELECT id, name, address, contact_phone, contact_email, archived_at FROM public.shop_locations WHERE shop_id=$1 AND archived_at IS NULL ORDER BY is_default DESC, created_at ASC LIMIT 1',
+                                [filters.shop_id]
+                            );
+                            return {data:rows[0] ?? null};
+                        }
                         assert.equal(table,'business_receipts');
                         const {rows} = await db.query('SELECT * FROM public.business_receipts WHERE shop_id=$1 AND idempotency_key=$2',
                             [filters.shop_id,filters.idempotency_key]);
@@ -35,6 +45,10 @@ export async function testBuyerPass(db) {
             },
             async rpc(name, args = {}) {
                 const params = Object.keys(args).map((key,i) => key + ' => $' + (i+1));
+                if (name === 'resolve_shop_actor_info') {
+                    const {rows} = await db.query('SELECT * FROM public.' + name + '(' + params.join(',') + ')', Object.values(args));
+                    return {data:rows};
+                }
                 const {rows} = await db.query('SELECT public.' + name + '(' + params.join(',') + ') AS value', Object.values(args));
                 return {data:rows[0].value};
             }

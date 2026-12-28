@@ -50,13 +50,8 @@ BEGIN
 
     SET LOCAL ROLE service_role;
     sale := pg_temp.issue_test_receipt(shop,'first',lines);
-    BEGIN
-        PERFORM pg_temp.issue_test_receipt(shop,'first',lines);
-        RAISE EXCEPTION 'Duplicate sale accepted';
-    EXCEPTION WHEN unique_violation THEN
-        GET STACKED DIAGNOSTICS failed_constraint = CONSTRAINT_NAME;
-        ASSERT failed_constraint = 'business_receipts_shop_idempotency_uidx';
-    END;
+    -- Idempotent replay with the same key returns the existing receipt without duplicating
+    ASSERT pg_temp.issue_test_receipt(shop,'first',lines) = sale;
     SET LOCAL ROLE authenticated;
     ASSERT (SELECT count(*) FROM public.business_receipts WHERE shop_id=shop)=1;
     ASSERT (SELECT count(*) FROM public.receipt_items WHERE receipt_id=sale)=2;
