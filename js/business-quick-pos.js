@@ -1,5 +1,6 @@
-import { escapeHtml, logError } from './security.js?v=202612281348';
-import { haptic } from './ui-effects.js?v=202612281348';
+import { escapeHtml, logError } from './security.js?v=202612281503';
+import { haptic } from './ui-effects.js?v=202612281503';
+import { attachModalA11y } from './modal-a11y.js?v=202612281503';
 
 export function createPanel({
     panelState, client, bizLang, bizT, fmtMoney, isPricesInclVat, getCategoryIconClass,
@@ -25,6 +26,13 @@ export function createPanel({
     const customPriceInput = document.getElementById('qpos-custom-price');
     const customWarrantyInput = document.getElementById('qpos-custom-warranty');
 
+    const checkoutPane = document.getElementById('qpos-checkout-pane');
+    const checkoutBackdrop = document.getElementById('qpos-checkout-backdrop');
+    const closeSheetBtn = document.getElementById('qpos-close-sheet-btn');
+    const mobileCartBar = document.getElementById('qpos-mobile-cart-bar');
+    const mobileCartCountEl = document.getElementById('qpos-mobile-cart-count');
+    const mobileCartTotalEl = document.getElementById('qpos-mobile-cart-total');
+
     const checkoutCard = document.getElementById('qpos-checkout-card');
     const cartItemsEl = document.getElementById('qpos-cart-items');
     const cartCountEl = document.getElementById('qpos-cart-count');
@@ -39,7 +47,22 @@ export function createPanel({
     const issueBtn = document.getElementById('qpos-issue-btn');
     const issueBtnLabel = document.getElementById('qpos-issue-btn-label');
 
-    const successCard = document.getElementById('qpos-success-card');
+    const previewModal = document.getElementById('qpos-preview-modal');
+    const previewBackdrop = document.getElementById('qpos-preview-backdrop');
+    const previewCloseBtn = document.getElementById('qpos-preview-close-btn');
+    const previewTitleEl = document.getElementById('qpos-preview-title');
+    const previewShopEl = document.getElementById('qpos-preview-shop');
+    const previewMetaEl = document.getElementById('qpos-preview-meta');
+    const previewItemsEl = document.getElementById('qpos-preview-items');
+    const previewTotalsEl = document.getElementById('qpos-preview-totals');
+    const previewBackBtn = document.getElementById('qpos-preview-back-btn');
+    const previewBackLabel = document.getElementById('qpos-preview-back-label');
+    const previewConfirmBtn = document.getElementById('qpos-preview-confirm-btn');
+    const previewConfirmLabel = document.getElementById('qpos-preview-confirm-label');
+
+    const successModal = document.getElementById('qpos-success-modal');
+    const successBackdrop = document.getElementById('qpos-success-backdrop');
+    const successCloseBtn = document.getElementById('qpos-success-close-btn');
     const successTotalEl = document.getElementById('qpos-success-total');
     const successNumEl = document.getElementById('qpos-success-num');
     const successLocCodeEl = document.getElementById('qpos-success-loc-code');
@@ -194,6 +217,14 @@ export function createPanel({
         return cart.reduce((sum, it) => sum + calcItemGross(it), 0);
     }
 
+    function formatCategoryLabel(cat) {
+        if (!cat) return '';
+        if (typeof window.getDeviceTypeLabel === 'function') {
+            return window.getDeviceTypeLabel(cat, bizLang());
+        }
+        return cat;
+    }
+
     function renderCategoryChips() {
         if (!catChipsEl) return;
         const products = Array.isArray(panelState.currentShopProducts) ? panelState.currentShopProducts : [];
@@ -206,7 +237,7 @@ export function createPanel({
         }
         catChipsEl.classList.remove('is-hidden');
         const allLabel = tr('qpos_all_categories', 'Все', 'All');
-        const chips = [{ key: 'all', label: allLabel }, ...cats.map((c) => ({ key: c, label: c }))];
+        const chips = [{ key: 'all', label: allLabel }, ...cats.map((c) => ({ key: c, label: formatCategoryLabel(c) }))];
         catChipsEl.innerHTML = chips.map((c) => `
             <button type="button" class="qpos-cat-chip${selectedCategory === c.key ? ' is-active' : ''}" data-cat="${escapeHtml(c.key)}">
                 ${escapeHtml(c.label)}
@@ -234,7 +265,7 @@ export function createPanel({
         const filtered = products.filter((p) => {
             if (selectedCategory !== 'all' && String(p.category || '').trim() !== selectedCategory) return false;
             if (!q) return true;
-            const hay = `${p.name || ''} ${p.sku || ''} ${p.category || ''}`.toLowerCase();
+            const hay = `${p.name || ''} ${p.sku || ''} ${p.category || ''} ${formatCategoryLabel(p.category)}`.toLowerCase();
             return hay.includes(q);
         });
 
@@ -343,6 +374,9 @@ export function createPanel({
         const totalGross = calcCartTotal();
 
         if (cartCountEl) cartCountEl.textContent = String(totalQty);
+        if (mobileCartCountEl) mobileCartCountEl.textContent = String(totalQty);
+        if (mobileCartTotalEl) mobileCartTotalEl.textContent = totalQty > 0 ? fmtMoney(totalGross) : '';
+        mobileCartBar?.classList.toggle('has-items', totalQty > 0);
         if (clearCartBtn) clearCartBtn.classList.toggle('is-hidden', cart.length === 0);
 
         if (cartItemsEl) {
@@ -452,6 +486,28 @@ export function createPanel({
         syncEmailClear();
     }
 
+    function setMobileSheetOpen(open) {
+        if (!checkoutPane) return;
+        checkoutPane.classList.toggle('is-sheet-open', open);
+        mobileCartBar?.setAttribute('aria-expanded', open ? 'true' : 'false');
+        document.documentElement.classList.toggle('qpos-sheet-lock', open);
+    }
+
+    function closeSuccessModal({ reset = true } = {}) {
+        if (!successModal || successModal.classList.contains('is-hidden') || successModal.classList.contains('closing')) {
+            if (reset) resetForNextCustomer();
+            return;
+        }
+        successModal.classList.add('closing');
+        setTimeout(() => {
+            successModal.classList.add('is-hidden');
+            successModal.classList.remove('closing');
+            successModal.setAttribute('aria-hidden', 'true');
+            document.documentElement.classList.remove('modal-open');
+            if (reset) resetForNextCustomer();
+        }, 200);
+    }
+
     function resetForNextCustomer() {
         cart = [];
         lastIssued = null;
@@ -461,8 +517,7 @@ export function createPanel({
         syncEmailClear();
         deliveryMode = 'qr';
         syncDeliveryUI();
-        successCard?.classList.add('is-hidden');
-        checkoutCard?.classList.remove('is-hidden');
+        setMobileSheetOpen(false);
         renderTiles();
         renderCart();
     }
@@ -470,8 +525,7 @@ export function createPanel({
     async function showSuccessScreen(receipt) {
         lastIssued = receipt;
         issuedAnyInSession = true;
-        checkoutCard?.classList.add('is-hidden');
-        successCard?.classList.remove('is-hidden');
+        setMobileSheetOpen(false);
 
         if (successTotalEl) {
             const grossTotal = Array.isArray(receipt.receipt_items)
@@ -493,6 +547,12 @@ export function createPanel({
             }
         }
 
+        if (successModal) {
+            successModal.classList.remove('closing', 'is-hidden');
+            successModal.setAttribute('aria-hidden', 'false');
+            document.documentElement.classList.add('modal-open');
+        }
+
         const verifyUrl = buildReceiptVerifyUrl(receipt, { includeClaim: true });
         if (successQrImg && verifyUrl) {
             try {
@@ -503,6 +563,141 @@ export function createPanel({
                 logError('qpos:qr', e);
             }
         }
+    }
+
+    function closePreviewModal({ instant = false } = {}) {
+        if (!previewModal || previewModal.classList.contains('is-hidden')) return;
+        if (instant) {
+            previewModal.classList.add('is-hidden');
+            previewModal.classList.remove('closing');
+            previewModal.setAttribute('aria-hidden', 'true');
+            return;
+        }
+        if (previewModal.classList.contains('closing')) return;
+        previewModal.classList.add('closing');
+        setTimeout(() => {
+            previewModal.classList.add('is-hidden');
+            previewModal.classList.remove('closing');
+            previewModal.setAttribute('aria-hidden', 'true');
+            document.documentElement.classList.remove('modal-open');
+        }, 200);
+    }
+
+    function openPreviewModal() {
+        if (issuing || cart.length === 0 || !panelState.currentShop || !previewModal) return;
+
+        let email = null;
+        if (deliveryMode === 'email') {
+            email = String(emailInput?.value || '').trim().toLowerCase();
+            if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+                window.showToast(window.t('ui_enter_a_valid_customer_email'), 'warning');
+                emailInput?.focus();
+                return;
+            }
+        }
+
+        setMobileSheetOpen(false);
+
+        const locId = getEffectiveLocationId();
+        const selectedLoc = (panelState.currentLocations || []).find((l) => String(l.id) === String(locId)) || null;
+        const selectedPosId = posSelect && !posWrap?.classList.contains('is-hidden') ? posSelect.value : null;
+        const posTerm = selectedPosId
+            ? (panelState.currentTerminals || []).find((x) => String(x.id) === String(selectedPosId) && x.is_active !== false) || null
+            : null;
+
+        if (previewTitleEl) previewTitleEl.textContent = tr('qpos_preview_title', 'Проверьте чек', 'Review receipt');
+        if (previewShopEl) {
+            const locPart = selectedLoc?.name && selectedLoc.name !== panelState.currentShop.shop_name
+                ? ` · ${selectedLoc.name}`
+                : '';
+            previewShopEl.textContent = `${panelState.currentShop.shop_name || ''}${locPart}`;
+        }
+
+        if (previewMetaEl) {
+            const payLabel = paymentMethod === 'cash'
+                ? tr('pay_cash', 'Наличные', 'Cash')
+                : tr('pay_card', 'Карта', 'Card');
+            const payIcon = paymentMethod === 'cash' ? 'fa-money-bill-wave' : 'fa-credit-card';
+            const delivLabel = email ? email : tr('qpos_delivery_qr', 'Walk-in QR', 'Walk-in QR');
+            const delivIcon = email ? 'fa-envelope' : 'fa-qrcode';
+            const pills = [
+                `<span class="qpos-preview-pill"><i class="fa-solid ${payIcon}" aria-hidden="true"></i>${escapeHtml(payLabel)}</span>`,
+                `<span class="qpos-preview-pill"><i class="fa-solid ${delivIcon}" aria-hidden="true"></i>${escapeHtml(delivLabel)}</span>`,
+            ];
+            if (posTerm) {
+                const posLabel = posTerm.name || posTerm.serial_number;
+                pills.push(`<span class="qpos-preview-pill"><i class="fa-solid fa-cash-register" aria-hidden="true"></i>${escapeHtml(posLabel)}</span>`);
+            }
+            previewMetaEl.innerHTML = pills.join('');
+        }
+
+        let netSum = 0;
+        let vatSum = 0;
+        let grossSum = 0;
+
+        if (previewItemsEl) {
+            previewItemsEl.innerHTML = cart.map((it) => {
+                const gross = Math.round(calcItemGross(it) * 100) / 100;
+                const vat = Math.max(0, Number(it.vatRate) || 0);
+                const net = vat > 0 ? Math.round((gross / (1 + vat / 100)) * 100) / 100 : gross;
+                const vatAmt = Math.round((gross - net) * 100) / 100;
+                netSum += net;
+                vatSum += vatAmt;
+                grossSum += gross;
+                const unitGross = it.qty > 0 ? gross / it.qty : gross;
+                const qtyText = it.qty > 1 ? `${it.qty} × ${fmtMoney(unitGross)}` : '';
+                const warrantyTxt = formatWarrantyShort(it.warrantyMonths, it.warrantyDays);
+                const serial = (it.serialNumber || '').trim();
+                return `
+                    <div class="qpos-preview-row">
+                        <div class="qpos-preview-row-main">
+                            <div class="qpos-preview-row-name">${escapeHtml(it.itemName)}</div>
+                            <div class="qpos-preview-row-sub">
+                                ${qtyText ? `<span>${escapeHtml(qtyText)}</span><span>·</span>` : ''}
+                                <span>${escapeHtml(warrantyTxt)}</span>
+                                ${serial ? `<span class="qpos-preview-serial">${escapeHtml(serial)}</span>` : ''}
+                            </div>
+                        </div>
+                        <div class="qpos-preview-row-price">${escapeHtml(fmtMoney(gross))}</div>
+                    </div>`;
+            }).join('');
+        }
+
+        if (previewTotalsEl) {
+            const hasVat = vatSum > 0.004;
+            const totalLabel = tr('total_label', 'Итого:', 'Total:').replace(/:$/, '');
+            const subtotalLabel = tr('qpos_subtotal', 'Без НДС', 'Subtotal');
+            const vatLabel = tr('qpos_vat', 'НДС', 'VAT');
+            previewTotalsEl.innerHTML = `
+                ${hasVat ? `
+                    <div class="qpos-preview-total-line is-sub">
+                        <span>${escapeHtml(subtotalLabel)}</span>
+                        <span>${escapeHtml(fmtMoney(netSum))}</span>
+                    </div>
+                    <div class="qpos-preview-total-line is-sub">
+                        <span>${escapeHtml(vatLabel)}</span>
+                        <span>${escapeHtml(fmtMoney(vatSum))}</span>
+                    </div>
+                ` : ''}
+                <div class="qpos-preview-total-line is-grand">
+                    <span>${escapeHtml(totalLabel)}</span>
+                    <span>${escapeHtml(fmtMoney(grossSum))}</span>
+                </div>`;
+        }
+
+        if (previewBackLabel) previewBackLabel.textContent = tr('qpos_preview_back', 'Изменить', 'Edit');
+        if (previewConfirmLabel) {
+            const confirmTxt = tr('qpos_preview_confirm', 'Подтвердить и выписать', 'Confirm & Issue');
+            previewConfirmLabel.textContent = `${confirmTxt} · ${fmtMoney(grossSum)}`;
+        }
+        if (previewConfirmBtn) {
+            previewConfirmBtn.disabled = false;
+            previewConfirmBtn.classList.remove('is-loading');
+        }
+
+        previewModal.classList.remove('closing', 'is-hidden');
+        previewModal.setAttribute('aria-hidden', 'false');
+        document.documentElement.classList.add('modal-open');
     }
 
     async function handleIssue() {
@@ -561,6 +756,10 @@ export function createPanel({
             issueBtn.disabled = true;
             issueBtn.classList.add('is-loading');
         }
+        if (previewConfirmBtn) {
+            previewConfirmBtn.disabled = true;
+            previewConfirmBtn.classList.add('is-loading');
+        }
 
         try {
             const { data, error } = await client.functions.invoke('issue-receipt', { body: invokeBody });
@@ -612,6 +811,7 @@ export function createPanel({
                 location_email: selectedLoc?.contact_email || panelState.currentShop.contact_email || null,
                 receipt_items: builtItems,
             };
+            closePreviewModal({ instant: true });
             await showSuccessScreen(fullReceipt);
             if (typeof refreshAfterIssue === 'function') {
                 void refreshAfterIssue();
@@ -624,6 +824,10 @@ export function createPanel({
             if (issueBtn) {
                 issueBtn.classList.remove('is-loading');
                 issueBtn.disabled = cart.length === 0;
+            }
+            if (previewConfirmBtn) {
+                previewConfirmBtn.classList.remove('is-loading');
+                previewConfirmBtn.disabled = false;
             }
         }
     }
@@ -704,8 +908,23 @@ export function createPanel({
     });
 
     issueBtn?.addEventListener('click', () => {
+        haptic('light');
+        openPreviewModal();
+    });
+
+    previewConfirmBtn?.addEventListener('click', () => {
         void handleIssue();
     });
+
+    previewBackBtn?.addEventListener('click', () => closePreviewModal());
+    previewCloseBtn?.addEventListener('click', () => closePreviewModal());
+    previewBackdrop?.addEventListener('click', () => {
+        if (!issuing) closePreviewModal();
+    });
+
+    if (previewModal) {
+        attachModalA11y(previewModal, { mode: 'hidden', onClose: () => { if (!issuing) closePreviewModal(); } });
+    }
 
     successWhatsappBtn?.addEventListener('click', () => {
         if (!lastIssued) return;
@@ -733,11 +952,37 @@ export function createPanel({
 
     nextCustomerBtn?.addEventListener('click', () => {
         haptic('light');
-        resetForNextCustomer();
+        closeSuccessModal({ reset: true });
     });
+
+    successCloseBtn?.addEventListener('click', () => {
+        closeSuccessModal({ reset: true });
+    });
+
+    successBackdrop?.addEventListener('click', () => {
+        closeSuccessModal({ reset: true });
+    });
+
+    if (successModal) {
+        attachModalA11y(successModal, { mode: 'hidden', onClose: () => closeSuccessModal({ reset: true }) });
+    }
+
+    mobileCartBar?.addEventListener('click', () => {
+        haptic('light');
+        setMobileSheetOpen(true);
+    });
+
+    closeSheetBtn?.addEventListener('click', () => setMobileSheetOpen(false));
+    checkoutBackdrop?.addEventListener('click', () => setMobileSheetOpen(false));
 
     document.addEventListener('keydown', (e) => {
         if (e.key !== 'Escape' || issuing) return;
+        if (previewModal && !previewModal.classList.contains('is-hidden')) return;
+        if (successModal && !successModal.classList.contains('is-hidden')) return;
+        if (checkoutPane?.classList.contains('is-sheet-open')) {
+            setMobileSheetOpen(false);
+            return;
+        }
         if (!viewEl?.classList.contains('is-active')) return;
         const tag = String(document.activeElement?.tagName || '').toLowerCase();
         if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
@@ -771,6 +1016,7 @@ export function createPanel({
     }
 
     function close() {
+        setMobileSheetOpen(false);
         renderView(views.dashboard);
         if (issuedAnyInSession && typeof refreshAfterIssue === 'function') {
             issuedAnyInSession = false;
