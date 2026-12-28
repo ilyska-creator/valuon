@@ -722,6 +722,12 @@ Deno.serve(async (req: Request) => {
   // Generate claim_token for unclaimed receipts (walk-in or pending) so merchant can embed a 1-click claim link in order emails
   const claimToken: string | null = status === "pending" ? generateClaimToken(24) : null;
 
+  const rawLocationId = typeof body.location_id === "string" ? body.location_id.trim() : "";
+  if (rawLocationId && !UUID_REGEX.test(rawLocationId)) {
+    return json({ error: "invalid_location_id" }, 400);
+  }
+  const locationId: string | null = rawLocationId || null;
+
   const issueParams = {
     p_shop_id: auth.shopId,
     p_customer_email: resolvedEmail,
@@ -750,6 +756,10 @@ Deno.serve(async (req: Request) => {
     p_claim_token: claimToken,
     p_external_order_id: externalOrderId || null,
     p_warranty_terms: snapshotWarrantyTerms,
+    p_location_id: locationId,
+    p_issued_by_user_id: null,
+    p_issued_by_name: "API",
+    p_issued_by_role: "api",
   };
 
   let { data: result, error: rpcError } = await serviceClient.rpc("issue_business_receipt", issueParams);
@@ -776,6 +786,9 @@ Deno.serve(async (req: Request) => {
   }
 
   if (rpcError || !result?.id) {
+    if (String(rpcError?.message || "").includes("LOCATION_ARCHIVED_OR_INVALID")) {
+      return json({ error: "invalid_location_id" }, 400);
+    }
     console.error("[v1-receipts] issue_business_receipt failed:", rpcError);
     return json({ error: "db_error" }, 500);
   }

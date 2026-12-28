@@ -341,7 +341,12 @@ async function logWebhookEvent(admin: any, params: {
 }
 
 // deno-lint-ignore no-explicit-any
-async function issueReceiptForOrder(admin: any, shop: Record<string, unknown>, order: NormalizedOrder) {
+async function issueReceiptForOrder(
+  admin: any,
+  shop: Record<string, unknown>,
+  order: NormalizedOrder,
+  provider: "shopify" | "woocommerce",
+) {
   // Fast-path idempotency check
   const { data: existing } = await admin
     .from("business_receipts")
@@ -497,6 +502,9 @@ async function issueReceiptForOrder(admin: any, shop: Record<string, unknown>, o
     p_claim_token: claimToken,
     p_external_order_id: order.external_order_id,
     p_warranty_terms: snapshotWarrantyTerms,
+    p_issued_by_user_id: null,
+    p_issued_by_name: provider === "shopify" ? "Shopify" : (provider === "woocommerce" ? "WooCommerce" : "Webhook"),
+    p_issued_by_role: "webhook",
   };
 
   let { data: result, error: rpcError } = await admin.rpc("issue_business_receipt", issueParams);
@@ -877,7 +885,7 @@ Deno.serve(async (req: Request) => {
           });
           return json({ ok: true, ignored: true }, 200);
         }
-        const res = await issueReceiptForOrder(admin, shop, order);
+        const res = await issueReceiptForOrder(admin, shop, order, "shopify");
         if (!res.ok) {
           await logWebhookEvent(admin, {
             shopId: shop.id,
@@ -976,7 +984,7 @@ Deno.serve(async (req: Request) => {
         });
         return json({ ok: true, ignored: true }, 200);
       }
-      const res = await issueReceiptForOrder(admin, shop, order);
+      const res = await issueReceiptForOrder(admin, shop, order, "woocommerce");
       if (!res.ok) {
         await logWebhookEvent(admin, {
           shopId: shop.id,

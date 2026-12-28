@@ -83,6 +83,7 @@ interface IssuePayload {
   draft?: string;
   pass_binding_id?: string;
   shop_id: string;
+  location_id?: string | null;
   idempotency_key?: string | null;
   customer_email?: string | null;
   customer_phone?: string | null;
@@ -170,7 +171,7 @@ async function findExistingIdempotentReceipt(
   const { data, error } = await serviceClient
     .from("business_receipts")
     .select(
-      "id, delivery_channel, receipt_number, sig_version, warranty_terms, status, customer_email, customer_phone, customer_user_id, fiscal_hash, net_total, vat_amount, gross_total, pos_serial, short_code, claim_token, claim_expires_at",
+      "id, delivery_channel, receipt_number, location_id, location_name, location_phone, location_email, location_receipt_code, issued_by_name, issued_by_role, sig_version, warranty_terms, status, customer_email, customer_phone, customer_user_id, fiscal_hash, net_total, vat_amount, gross_total, pos_serial, short_code, claim_token, claim_expires_at",
     )
     .eq("shop_id", shopId)
     .eq("idempotency_key", idempotencyKey)
@@ -314,7 +315,7 @@ Deno.serve(async (req: Request) => {
 
   const { data: shop, error: shopError } = await userClient
     .from("shops")
-    .select("id, shop_name, tax_id, address, country, currency, logo_path, contact_email, daily_email_limit, warranty_terms, owner_id")
+    .select("id, shop_name, tax_id, address, country, currency, logo_path, contact_email, contact_phone, daily_email_limit, warranty_terms, owner_id")
     .eq("id", shopId)
     .single();
 
@@ -322,9 +323,81 @@ Deno.serve(async (req: Request) => {
     return json({ error: "shop_not_found" }, 404, corsHeaders);
   }
 
-  if (shop.owner_id !== callerUserId) {
+  // Authorize caller: owner OR active staff member (manager / cashier)
+  const { data: actorRows, error: actorErr } = await serviceClient.rpc("resolve_shop_actor_info", {
+    p_shop_id: shopId,
+    p_user_id: callerUserId,
+  });
+  const actorRow = Array.isArray(actorRows) ? actorRows[0] : actorRows;
+  const actorRole: string | null = actorRow?.actor_role ?? (shop.owner_id === callerUserId ? "owner" : null);
+  const actorName: string = String(actorRow?.actor_name || "Owner").trim().slice(0, 120);
+
+  if (actorErr || !actorRole || !["owner", "manager", "cashier"].includes(actorRole)) {
     console.warn("[issue-receipt] forbidden shop access:", { shopId, callerUserId });
-    return json({ error: "forbidden" }, 403, corsHeaders);
+    return json({ error: "staff_access_revoked" }, 403, corsHeaders);
+  }
+
+  // Resolve target location (explicit location_id or caller's default/first active location)
+  const requestedLocationId = typeof body.location_id === "string" && body.location_id.trim()
+    ? body.location_id.trim()
+    : null;
+
+  let targetLocation: {
+    id: string;
+    name: string;
+    address: string;
+    contact_phone: string | null;
+    contact_email: string | null;
+    archived_at: string | null;
+  } | null = null;
+
+  if (requestedLocationId) {
+    const { data: locRow } = await serviceClient
+      .from("shop_locations")
+      .select("id, name, address, contact_phone, contact_email, archived_at")
+      .eq("id", requestedLocationId)
+      .eq("shop_id", shopId)
+      .maybeSingle();
+    if (!locRow || locRow.archived_at) {
+      return json({ error: "location_archived" }, 400, corsHeaders);
+    }
+    targetLocation = locRow;
+  } else if (actorRole === "owner") {
+    const { data: defLoc } = await serviceClient
+      .from("shop_locations")
+      .select("id, name, address, contact_phone, contact_email, archived_at")
+      .eq("shop_id", shopId)
+      .is("archived_at", null)
+      .order("is_default", { ascending: false })
+      .order("created_at", { ascending: true })
+      .limit(1)
+      .maybeSingle();
+    targetLocation = defLoc ?? null;
+  } else {
+    const { data: allowedLocs } = await userClient
+      .from("shop_locations")
+      .select("id, name, address, contact_phone, contact_email, archived_at")
+      .eq("shop_id", shopId)
+      .is("archived_at", null)
+      .order("is_default", { ascending: false })
+      .order("created_at", { ascending: true })
+      .limit(1);
+    targetLocation = Array.isArray(allowedLocs) ? (allowedLocs[0] ?? null) : null;
+  }
+
+  if (!targetLocation) {
+    return json({ error: "location_access_revoked" }, 403, corsHeaders);
+  }
+
+  const { data: canUseLoc } = await serviceClient.rpc("user_can_access_location", {
+    p_shop_id: shopId,
+    p_location_id: targetLocation.id,
+    p_user_id: callerUserId,
+    p_roles: ["owner", "manager", "cashier"],
+  });
+  if (canUseLoc !== true) {
+    console.warn("[issue-receipt] forbidden location access:", { shopId, locationId: targetLocation.id, callerUserId });
+    return json({ error: "location_access_revoked" }, 403, corsHeaders);
   }
 
   if (cancelPendingIssue) {
@@ -354,6 +427,11 @@ Deno.serve(async (req: Request) => {
       return json({
         id: existing.id,
         receipt_number: existing.receipt_number,
+        location_id: existing.location_id ?? null,
+        location_name: existing.location_name ?? null,
+        location_receipt_code: existing.location_receipt_code ?? null,
+        issued_by_name: existing.issued_by_name ?? null,
+        issued_by_role: existing.issued_by_role ?? null,
         sig_version: Number(existing.sig_version ?? 2),
         warranty_terms: existing.warranty_terms ?? null,
         status: existing.status,
@@ -385,7 +463,7 @@ Deno.serve(async (req: Request) => {
   if (rawPosTerminalId) {
     const { data: term, error: terminalError } = await userClient
       .from("pos_terminals")
-      .select("id, serial_number, is_active")
+      .select("id, serial_number, is_active, location_id")
       .eq("id", rawPosTerminalId)
       .eq("shop_id", shopId)
       .maybeSingle();
@@ -393,7 +471,7 @@ Deno.serve(async (req: Request) => {
       console.error("[issue-receipt] terminal lookup failed:", terminalError);
       return json({ error: "terminal_lookup_failed" }, 503, corsHeaders);
     }
-    if (!term?.is_active) {
+    if (!term?.is_active || (term.location_id && term.location_id !== targetLocation.id)) {
       return json({ error: "invalid_pos_terminal" }, 400, corsHeaders);
     }
     validatedPosTerminalId = term.id;
@@ -541,12 +619,11 @@ Deno.serve(async (req: Request) => {
     ? null
     : ((matchedProfile?.phone || (hasPhone ? customerPhone : "")).trim() || null);
 
-  // Defense in depth: re-check owner_id when fetching private_key via service_role
+  // Fetch shop Ed25519 private_key via service_role AFTER active membership & location verification
   const { data: keyRow, error: keyError } = await serviceClient
     .from("shops")
     .select("private_key")
     .eq("id", shopId)
-    .eq("owner_id", callerUserId)
     .single();
 
   if (keyError || !keyRow?.private_key) {
@@ -601,6 +678,10 @@ Deno.serve(async (req: Request) => {
   let shortCode: string | null = generateShortCode(10);
   const claimToken: string | null = isWalkIn ? generateClaimToken(24) : null;
 
+  const resolvedLocationAddress = targetLocation.address || shop.address;
+  const resolvedLocationPhone = targetLocation.contact_phone || shop.contact_phone || null;
+  const resolvedLocationEmail = targetLocation.contact_email || shop.contact_email || null;
+
   const rpcParams = {
     p_shop_id: shopId,
     p_customer_email: resolvedEmail,
@@ -613,7 +694,7 @@ Deno.serve(async (req: Request) => {
     p_fiscal_hash: fiscalSignature,
     p_shop_name: shop.shop_name,
     p_tax_id: shop.tax_id,
-    p_address: shop.address,
+    p_address: resolvedLocationAddress,
     p_logo_path: shop.logo_path,
     p_country: shop.country,
     p_currency: shopCurrency,
@@ -629,6 +710,14 @@ Deno.serve(async (req: Request) => {
     p_claim_token: claimToken,
     p_external_order_id: null,
     p_warranty_terms: snapshotWarrantyTerms,
+    p_location_id: targetLocation.id,
+    p_location_name: targetLocation.name,
+    p_location_receipt_code: null,
+    p_issued_by_user_id: callerUserId,
+    p_issued_by_name: actorName,
+    p_issued_by_role: actorRole,
+    p_location_phone: resolvedLocationPhone,
+    p_location_email: resolvedLocationEmail,
   };
 
   const writeReceipt = () => pass
@@ -665,6 +754,11 @@ Deno.serve(async (req: Request) => {
       return json({
         id: existing.id,
         receipt_number: existing.receipt_number,
+        location_id: existing.location_id ?? null,
+        location_name: existing.location_name ?? null,
+        location_receipt_code: existing.location_receipt_code ?? null,
+        issued_by_name: existing.issued_by_name ?? null,
+        issued_by_role: existing.issued_by_role ?? null,
         sig_version: Number(existing.sig_version ?? 2),
         warranty_terms: existing.warranty_terms ?? null,
         status: existing.status,
@@ -685,8 +779,15 @@ Deno.serve(async (req: Request) => {
   }
 
   if (rpcError || !result?.id) {
-    if (rpcError?.message === "receipt_issue_cancelled") {
+    const errMsg = String(rpcError?.message || "");
+    if (errMsg === "receipt_issue_cancelled") {
       return json({ error: "receipt_issue_cancelled" }, 409, corsHeaders);
+    }
+    if (errMsg.includes("LOCATION_ARCHIVED_OR_INVALID")) {
+      return json({ error: "location_archived" }, 400, corsHeaders);
+    }
+    if (errMsg.includes("STAFF_LOCATION_FORBIDDEN") || errMsg.includes("STAFF_FORBIDDEN")) {
+      return json({ error: "location_access_revoked" }, 403, corsHeaders);
     }
     console.error("[issue-receipt] db write failed:", rpcError);
     return json({ error: "db_error" }, 500, corsHeaders);
@@ -703,7 +804,7 @@ Deno.serve(async (req: Request) => {
         shopLogoPath: shop.logo_path,
         dailyEmailLimit: shop.daily_email_limit,
         warrantyTerms: snapshotWarrantyTerms,
-        replyTo: shop.contact_email,
+        replyTo: resolvedLocationEmail,
         lang: typeof body.lang === "string" ? body.lang : null,
         toEmail: resolvedEmail,
         receiptNumber: Number(result.receipt_number ?? receiptNumber),
@@ -719,6 +820,11 @@ Deno.serve(async (req: Request) => {
   return json({
     id: result.id,
     receipt_number: result.receipt_number,
+    location_id: result.location_id ?? targetLocation.id,
+    location_name: result.location_name ?? targetLocation.name,
+    location_receipt_code: result.location_receipt_code ?? null,
+    issued_by_name: result.issued_by_name ?? actorName,
+    issued_by_role: result.issued_by_role ?? actorRole,
     sig_version: 3,
     warranty_terms: snapshotWarrantyTerms,
     status,

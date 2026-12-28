@@ -368,23 +368,35 @@ Deno.serve(async (req: Request) => {
     }
 
     let isShopOwner = false;
+    let isShopStaff = false;
     if (receipt.id && callerUserId) {
       try {
         const { data: recShop } = await supabase
           .from("business_receipts")
-          .select("shop_id, shops!inner(owner_id)")
+          .select("shop_id, location_id, shops!inner(owner_id)")
           .eq("id", receipt.id)
           .maybeSingle();
-        const shopRow = (recShop as { shops?: { owner_id?: string } } | null)?.shops;
-        if (shopRow?.owner_id && String(shopRow.owner_id) === callerUserId) {
+        const shopRow = (recShop as { shop_id?: string; location_id?: string | null; shops?: { owner_id?: string } } | null);
+        if (shopRow?.shops?.owner_id && String(shopRow.shops.owner_id) === callerUserId) {
           isShopOwner = true;
+        } else if (shopRow?.shop_id) {
+          const { data: canAccess } = await supabase.rpc("user_can_access_location", {
+            p_shop_id: shopRow.shop_id,
+            p_location_id: shopRow.location_id ?? null,
+            p_user_id: callerUserId,
+            p_roles: ["manager", "cashier"],
+          });
+          if (canAccess === true) {
+            isShopStaff = true;
+          }
         }
       } catch (_) { /* ignore */ }
     }
 
-    // Only authenticated receipt owner or issuing shop owner can view full IMEI / serial numbers.
-    // Public /verify responses return a masked serial (e.g. •••••••••••4217) to prevent IMEI harvesting.
-    const canViewFullSerial = isOwner || isShopOwner;
+    // Only authenticated receipt owner or authorized shop staff (owner/manager/cashier of location)
+    // can view full IMEI / serial numbers. Public /verify responses return a masked serial.
+    const canManageShopReceipt = isShopOwner || isShopStaff;
+    const canViewFullSerial = isOwner || canManageShopReceipt;
     const responseItems = receipt.items.map((it: Record<string, unknown>) => {
       const rawSerial = typeof it.serial_number === "string" && it.serial_number.trim()
         ? it.serial_number.trim()
@@ -421,12 +433,17 @@ Deno.serve(async (req: Request) => {
     return json({
       valid: true,
       isOwner,
-      isShopOwner,
-      ownerReceiptId: isShopOwner ? receipt.id : null,
+      isShopOwner: canManageShopReceipt,
+      isShopStaff,
+      ownerReceiptId: canManageShopReceipt ? receipt.id : null,
       claimable,
       alreadyClaimed,
       receipt: {
         receiptNumber: receipt.receipt_number,
+        locationName: receipt.location_name ?? null,
+        locationPhone: receipt.location_phone ?? null,
+        locationEmail: receipt.location_email ?? null,
+        locationReceiptCode: receipt.location_receipt_code ?? null,
         shortCode: resolvedShortCode,
         sigFingerprint,
         sigVersion,
