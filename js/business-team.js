@@ -1,9 +1,9 @@
 // js/business-team.js
 // Team, Locations, Email Invites & Audit Log modal for Valuon Business Dashboard.
 
-import { attachModalA11y } from './modal-a11y.js?v=202612280221';
-import { attachHoldToConfirm } from './ui-effects.js?v=202612280221';
-import { normalizePhone, splitPhone, getDefaultPhoneCountry, populateDialCodeSelect, wirePhoneInputPair } from './phone-utils.js?v=202612280221';
+import { attachModalA11y } from './modal-a11y.js?v=202612280231';
+import { attachHoldToConfirm } from './ui-effects.js?v=202612280231';
+import { normalizePhone, splitPhone, getDefaultPhoneCountry, populateDialCodeSelect, wirePhoneInputPair } from './phone-utils.js?v=202612280231';
 
 export function createPanel({
     panelState,
@@ -30,8 +30,10 @@ export function createPanel({
     const inviteNameInput = document.getElementById('team-invite-name');
     const inviteRoleGroup = document.getElementById('team-invite-role-group');
     const inviteRoleRadios = inviteRoleGroup ? Array.from(inviteRoleGroup.querySelectorAll('input[name="team-invite-role"]')) : [];
+    const inviteAllLocsCollapse = document.getElementById('team-invite-all-locs-collapse');
     const inviteAllLocsWrap = document.getElementById('team-invite-all-locs-wrap');
     const inviteAllLocsCb = document.getElementById('team-invite-all-locs');
+    const inviteLocsCollapse = document.getElementById('team-invite-locs-collapse');
     const inviteLocsList = document.getElementById('team-invite-locs-list');
     const inviteSubmitBtn = document.getElementById('team-invite-submit-btn');
     const inviteSubmitLabel = document.getElementById('team-invite-submit-label');
@@ -48,7 +50,9 @@ export function createPanel({
     const locAddrInput = document.getElementById('team-loc-address');
     const locPhoneCountry = document.getElementById('team-loc-phone-country');
     const locPhoneInput = document.getElementById('team-loc-phone');
+    const locPhoneClearBtn = document.getElementById('clear-team-loc-phone');
     const locEmailInput = document.getElementById('team-loc-email');
+    const locEmailClearBtn = document.getElementById('clear-team-loc-email');
     const locPrefixInput = document.getElementById('team-loc-prefix');
     const locSubmitBtn = document.getElementById('team-loc-submit-btn');
     const locSubmitLabel = document.getElementById('team-loc-submit-label');
@@ -58,8 +62,29 @@ export function createPanel({
 
     const auditListEl = document.getElementById('team-audit-list');
 
+    function wireLocalClearBtn(inputEl, btnEl) {
+        if (!inputEl || !btnEl) return { sync: () => {} };
+        const sync = () => {
+            btnEl.classList.toggle('is-hidden', !String(inputEl.value || '').trim());
+        };
+        inputEl.addEventListener('input', sync);
+        btnEl.addEventListener('click', () => {
+            inputEl.value = '';
+            inputEl.dispatchEvent(new Event('input', { bubbles: true }));
+            inputEl.focus({ preventScroll: true });
+            sync();
+        });
+        sync();
+        return { sync };
+    }
+
+    const locPhoneClear = wireLocalClearBtn(locPhoneInput, locPhoneClearBtn);
+    const locEmailClear = wireLocalClearBtn(locEmailInput, locEmailClearBtn);
+
+    let locPhonePair = null;
     if (locPhoneCountry && locPhoneInput) {
-        wirePhoneInputPair(locPhoneCountry, locPhoneInput);
+        populateDialCodeSelect(locPhoneCountry, bizLang(), getDefaultPhoneCountry(null, bizLang()));
+        locPhonePair = wirePhoneInputPair(locPhoneCountry, locPhoneInput);
     }
 
     let state = {
@@ -142,7 +167,11 @@ export function createPanel({
         }
         if (msg.includes('STAFF_LIMIT_REACHED')) return tr('Достигнут лимит активных сотрудников (25)', 'Active staff limit reached (25)');
         if (msg.includes('LOCATION_LIMIT_REACHED')) return tr('Достигнут лимит активных точек (10)', 'Active locations limit reached (10)');
-        if (msg.includes('INVALID_PREFIX')) return tr('Префикс: 2–6 латинских букв/цифр (напр. MAN)', 'Prefix must be 2–6 letters/digits (e.g. MAN)');
+        if (msg.includes('INVALID_LOCATION_ADDRESS')) return tr('Укажите адрес точки', 'Enter location address');
+        if (msg.includes('idx_shop_locations_unique_prefix') || msg.includes('23505')) {
+            return tr('Этот префикс чеков уже используется другой точкой (в т.ч. в архиве)', 'This receipt prefix is already used by another location (including archived)');
+        }
+        if (msg.includes('INVALID_PREFIX') || msg.includes('INVALID_RECEIPT_PREFIX')) return tr('Префикс: 2–6 латинских букв/цифр (напр. MAN)', 'Prefix must be 2–6 letters/digits (e.g. MAN)');
         if (msg.includes('CANNOT_ARCHIVE_LAST_LOCATION')) return tr('Нельзя архивировать последнюю активную точку', 'Cannot archive the last active location');
         if (msg.includes('FORBIDDEN_CROSS_LOCATION_MEMBER')) return tr('Этот кассир работает и в других точках — управлять им может только владелец', 'This cashier works in other locations — only the owner can modify them');
         if (msg.includes('FORBIDDEN_CROSS_LOCATION_INVITE')) return tr('Нет прав на отзыв этого приглашения', 'Not allowed to revoke this invite');
@@ -237,12 +266,18 @@ export function createPanel({
         }
         const selectedRole = getSelectedInviteRole();
         const canAllLocs = isOwner && selectedRole === 'manager';
-        inviteAllLocsWrap.classList.toggle('is-hidden', !canAllLocs);
+        if (inviteAllLocsCollapse) {
+            inviteAllLocsCollapse.classList.toggle('is-collapsed', !canAllLocs);
+            inviteAllLocsCollapse.inert = !canAllLocs;
+        }
         if (!canAllLocs && inviteAllLocsCb) inviteAllLocsCb.checked = false;
 
         const locs = activeLocations();
         const checkedAll = Boolean(canAllLocs && inviteAllLocsCb?.checked);
-        inviteLocsList.classList.toggle('is-hidden', checkedAll);
+        if (inviteLocsCollapse) {
+            inviteLocsCollapse.classList.toggle('is-collapsed', checkedAll);
+            inviteLocsCollapse.inert = checkedAll;
+        }
 
         const prevChecked = new Set(
             Array.from(inviteLocsList.querySelectorAll('input[type="checkbox"]:checked')).map((el) => el.value)
@@ -474,15 +509,24 @@ export function createPanel({
     function applyLocationPhone(rawPhone) {
         if (!locPhoneCountry || !locPhoneInput) return;
         const shop = panelState.currentShop;
-        const defCountry = getDefaultPhoneCountry(shop?.country, bizLang());
-        const split = splitPhone(rawPhone || '', defCountry);
-        populateDialCodeSelect(locPhoneCountry, split.country);
+        const fallbackCountry = getDefaultPhoneCountry(shop?.country, bizLang());
+        if (rawPhone) {
+            const parsed = splitPhone(rawPhone, fallbackCountry);
+            const code = parsed?.code || fallbackCountry;
+            populateDialCodeSelect(locPhoneCountry, bizLang(), code);
+            locPhoneCountry.value = code;
+            locPhoneInput.value = parsed?.local || '';
+            locPhonePair?.formatCurrent();
+        } else {
+            populateDialCodeSelect(locPhoneCountry, bizLang(), fallbackCountry);
+            locPhoneCountry.value = fallbackCountry;
+            locPhoneInput.value = '';
+        }
         if (typeof CustomSelect !== 'undefined') {
             if (locPhoneCountry._cs) locPhoneCountry._cs.refresh();
             else if (locForm) CustomSelect.init(locForm);
         }
-        locPhoneInput.value = split.local || '';
-        locPhoneInput.dispatchEvent(new Event('input', { bubbles: true }));
+        locPhoneClear.sync();
     }
 
     function resetLocationForm() {
@@ -491,6 +535,7 @@ export function createPanel({
         if (locIdInput) locIdInput.value = '';
         const shop = panelState.currentShop;
         if (locEmailInput) locEmailInput.value = shop?.contact_email || '';
+        locEmailClear.sync();
         applyLocationPhone(shop?.contact_phone || '');
         if (locSubmitLabel) locSubmitLabel.textContent = tr('Добавить точку', 'Add Location');
         locCancelEditBtn?.classList.add('is-hidden');
@@ -539,11 +584,19 @@ export function createPanel({
             btn.addEventListener('click', () => {
                 const loc = locs.find((l) => String(l.id) === String(btn.dataset.id));
                 if (!loc) return;
+                if (loc.is_default) {
+                    close();
+                    setTimeout(() => {
+                        document.getElementById('edit-shop-contacts-btn')?.click();
+                    }, 220);
+                    return;
+                }
                 if (locIdInput) locIdInput.value = loc.id;
                 if (locNameInput) locNameInput.value = loc.name || '';
                 if (locAddrInput) locAddrInput.value = loc.address || '';
                 applyLocationPhone(loc.contact_phone || '');
                 if (locEmailInput) locEmailInput.value = loc.contact_email || '';
+                locEmailClear.sync();
                 if (locPrefixInput) locPrefixInput.value = loc.receipt_prefix || '';
                 if (locSubmitLabel) locSubmitLabel.textContent = tr('Сохранить точку', 'Save Location');
                 locCancelEditBtn?.classList.remove('is-hidden');
@@ -796,7 +849,7 @@ export function createPanel({
                 }
                 const rawPhone = String(locPhoneInput?.value || '').trim();
                 if (rawPhone) {
-                    const normPhone = normalizePhone(rawPhone, locPhoneCountry?.value);
+                    const normPhone = normalizePhone(locPhoneCountry?.value, rawPhone);
                     if (!normPhone) {
                         window.showToast(tr('Введите корректный номер телефона', 'Enter a valid phone number'), 'warning');
                         focusFieldQuietly(locPhoneInput);
@@ -822,7 +875,7 @@ export function createPanel({
         const name = String(locNameInput?.value || '').trim();
         const address = String(locAddrInput?.value || '').trim();
         const rawPhone = String(locPhoneInput?.value || '').trim();
-        const phone = rawPhone ? (normalizePhone(rawPhone, locPhoneCountry?.value) || rawPhone) : null;
+        const phone = rawPhone ? (normalizePhone(locPhoneCountry?.value, rawPhone) || rawPhone) : null;
         const email = String(locEmailInput?.value || '').trim() || null;
         const prefix = String(locPrefixInput?.value || '').trim().toUpperCase() || null;
 
