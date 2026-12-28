@@ -7,7 +7,7 @@
     <meta name="robots" content="noindex, nofollow">
     <script defer src="https://telegram.org/js/telegram-web-app.js"></script>
     <script>(function(){var L=["en","et","de","fr","es","ru"];function n(v){var c=String(v||"").toLowerCase().split(/[-_]/)[0];return L.indexOf(c)!==-1?c:"";}function d(){try{var a=(navigator.languages&&navigator.languages.length)?navigator.languages:[navigator.language||""];for(var i=0;i<a.length;i++){var m=n(a[i]);if(m)return m;}}catch(_){}return"en";}function g(){try{var s=n(localStorage.getItem("valuon-lang"));if(s)return s;}catch(_){}return d();}window.getValuonLang=g;try{document.documentElement.lang=g();}catch(_){}})();</script>
-    <script defer src="js/i18n.js?v=202612281645" data-i18n-ns="business"></script>
+    <script defer src="js/i18n.js?v=202612281753" data-i18n-ns="business"></script>
     <title>Valuon — Business Panel</title>
     <meta name="description" content="Valuon — Seller dashboard for issuing cryptographically signed digital receipts.">
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -17,16 +17,16 @@
     <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.111.0/+esm">
     <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800&family=Manrope:wght@400;500;600;700;800&display=swap">
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800&family=Manrope:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800&family=Manrope:wght@400;500;600;700;800&display=swap"></noscript>
-    <link rel="stylesheet" href="css/icons-subset.css?v=202612281645" media="print" onload="this.media='all'">
-    <noscript><link rel="stylesheet" href="css/icons-subset.css?v=202612281645"></noscript>
+    <link rel="stylesheet" href="css/icons-subset.css?v=202612281753" media="print" onload="this.media='all'">
+    <noscript><link rel="stylesheet" href="css/icons-subset.css?v=202612281753"></noscript>
     <link rel="icon" href="/favicon.ico?v=2" sizes="any">
     <link rel="icon" type="image/png" sizes="48x48" href="/assets/icons/favicon-48.png?v=2">
     <link rel="icon" type="image/png" sizes="192x192" href="/assets/icons/icon-192.png?v=2">
-    <link rel="stylesheet" href="css/style.css?v=202612281645">
-    <link rel="stylesheet" href="css/business.css?v=202612281645">
-    <link rel="stylesheet" href="css/toast.css?v=202612281645">
-    <link rel="stylesheet" href="css/custom-select.css?v=202612281645">
-    <link rel="stylesheet" href="css/custom-datepicker.css?v=202612281645">
+    <link rel="stylesheet" href="css/style.css?v=202612281753">
+    <link rel="stylesheet" href="css/business.css?v=202612281753">
+    <link rel="stylesheet" href="css/toast.css?v=202612281753">
+    <link rel="stylesheet" href="css/custom-select.css?v=202612281753">
+    <link rel="stylesheet" href="css/custom-datepicker.css?v=202612281753">
     <script>
         (function () {
             let savedTheme = null; try { savedTheme = localStorage.getItem('valuon-theme'); } catch (_) {}
@@ -42,8 +42,8 @@
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="apple-mobile-web-app-title" content="Valuon">
-    <script defer src="js/icons.js?v=202612281645"></script>
-    <link rel="stylesheet" href="css/buyer-pass.css?v=202612281645">
+    <script defer src="js/icons.js?v=202612281753"></script>
+    <link rel="stylesheet" href="css/buyer-pass.css?v=202612281753">
 </head>
 
 <body class="business-body">
@@ -101,12 +101,6 @@
                         </div>
 
                         <div class="input-group">
-                            <label data-i18n="tax_id_label" for="tax_id">Tax ID / VAT ID</label>
-                            <input type="text" id="tax_id" name="tax_id" required placeholder="1234567890"
-                                autocomplete="off" data-i18n-placeholder="tax_id_placeholder">
-                        </div>
-
-                        <div class="input-group">
                             <label data-i18n="country_label" for="shop-country">Country</label>
                             <select id="shop-country" name="country" class="custom-select" data-searchable required
                                 data-placeholder-i18n="country_placeholder"
@@ -127,10 +121,23 @@
                         </div>
 
                         <div class="input-group">
-                            <label data-i18n="address_label" for="address">Legal Address</label>
+                            <label data-i18n="store_address_label" for="address">Store Address</label>
                             <textarea id="address" name="address" rows="3" required
-                                placeholder="Example Street, Building 1, Suite 101" autocomplete="street-address"
+                                placeholder="100 Oxford Street, London" autocomplete="street-address"
                                 data-i18n-placeholder="address_placeholder"></textarea>
+                        </div>
+
+                        <div class="input-group">
+                            <label for="shop-business-type"><span data-i18n="business_type_label">Business Type</span> <span class="label-optional" data-i18n="optional_badge">(optional)</span></label>
+                            <select id="shop-business-type" name="business_type" class="custom-select">
+                                <option value="" data-i18n="business_type_select">Select business type</option>
+                                <option value="sole_trader" data-i18n="btype_sole_trader">Sole trader</option>
+                                <option value="limited_company" data-i18n="btype_limited_company">Limited company</option>
+                                <option value="partnership" data-i18n="btype_partnership">Partnership</option>
+                                <option value="llp" data-i18n="btype_llp">LLP</option>
+                                <option value="corporation" data-i18n="btype_corporation">Corporation</option>
+                                <option value="other" data-i18n="btype_other">Other</option>
+                            </select>
                         </div>
 
                         <div class="input-group shop-dpa-group">
@@ -227,6 +234,52 @@
                                 </div>
                             </div>
                         </div>
+
+                        <div class="input-group">
+                            <label for="shop-website"><span data-i18n="website_label">Website</span> <span class="label-optional" data-i18n="optional_badge">(optional)</span></label>
+                            <input type="url" id="shop-website" name="website" placeholder="https://ifix.example" autocomplete="url">
+                        </div>
+
+                        <div class="input-group">
+                            <label for="shop-timezone"><span data-i18n="timezone_label">Time zone</span> <span class="label-optional" data-i18n="optional_badge">(optional)</span></label>
+                            <input type="text" id="shop-timezone" name="timezone" list="valuon-timezone-list" placeholder="Europe/London" autocomplete="off">
+                        </div>
+
+                        <details class="shop-reg-legal-details" id="shop-reg-legal-details">
+                            <summary>
+                                <span data-i18n="reg_legal_optional_title">Legal details</span>
+                                <span class="label-optional" data-i18n="optional_badge">(optional)</span>
+                            </summary>
+                            <div class="shop-reg-legal-body">
+                                <label class="shop-reg-check" for="reg-legal-name-same">
+                                    <input type="checkbox" id="reg-legal-name-same" checked>
+                                    <span data-i18n="legal_name_matches_business">Legal name matches business name</span>
+                                </label>
+                                <div class="input-group is-hidden" id="reg-legal-name-group">
+                                    <label for="reg-legal-name" data-i18n="legal_name_label">Registered company name</label>
+                                    <input type="text" id="reg-legal-name" name="legal_name" maxlength="200" placeholder="iFix Repairs Ltd">
+                                </div>
+
+                                <label class="shop-reg-check" for="reg-legal-addr-same">
+                                    <input type="checkbox" id="reg-legal-addr-same" checked>
+                                    <span data-i18n="legal_addr_matches_store">Registered address matches store address</span>
+                                </label>
+                                <div class="input-group is-hidden" id="reg-legal-addr-group">
+                                    <label for="reg-legal-address" data-i18n="registered_address_label">Registered address</label>
+                                    <textarea id="reg-legal-address" name="registered_address" rows="2" maxlength="400" placeholder="25 Business Road, London"></textarea>
+                                </div>
+
+                                <div class="input-group">
+                                    <label for="reg-company-number"><span data-i18n="registration_number_label">Company registration number</span> <span class="label-optional" data-i18n="optional_badge">(optional)</span></label>
+                                    <input type="text" id="reg-company-number" name="registration_number" maxlength="80" placeholder="12345678">
+                                </div>
+
+                                <div class="input-group">
+                                    <label for="reg-vat-number"><span data-i18n="vat_number_label">VAT number</span> <span class="label-optional" data-i18n="optional_badge">(optional)</span></label>
+                                    <input type="text" id="reg-vat-number" name="vat_number" maxlength="80" placeholder="GB123456789">
+                                </div>
+                            </div>
+                        </details>
 
                         <button type="submit" class="btn btn-primary w-full mt-4 btn-lg">
                             <i class="fa-solid fa-check-circle" aria-hidden="true"></i> <span data-i18n="register_shop_btn">Register Shop</span>
@@ -1618,6 +1671,10 @@
                                 </div>
                                 <strong id="lifecycle-refund-total">€0.00</strong>
                             </div>
+                            <p class="lifecycle-payment-note">
+                                <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
+                                <span data-i18n="lifecycle_refund_payment_note">Records the refund on the receipt and warranty only. Return the funds separately via your payment terminal or provider.</span>
+                            </p>
                         </div>
                     </div>
 
@@ -2152,132 +2209,291 @@
             </div>
         </div>
 
+        <datalist id="valuon-timezone-list">
+            <option value="Europe/London"></option>
+            <option value="Europe/Dublin"></option>
+            <option value="Europe/Berlin"></option>
+            <option value="Europe/Paris"></option>
+            <option value="Europe/Madrid"></option>
+            <option value="Europe/Rome"></option>
+            <option value="Europe/Amsterdam"></option>
+            <option value="Europe/Warsaw"></option>
+            <option value="Europe/Tallinn"></option>
+            <option value="Europe/Helsinki"></option>
+            <option value="Europe/Bucharest"></option>
+            <option value="Europe/Zurich"></option>
+            <option value="Europe/Vienna"></option>
+            <option value="Europe/Stockholm"></option>
+            <option value="America/New_York"></option>
+            <option value="America/Chicago"></option>
+            <option value="America/Denver"></option>
+            <option value="America/Los_Angeles"></option>
+            <option value="America/Toronto"></option>
+            <option value="Asia/Dubai"></option>
+            <option value="Asia/Singapore"></option>
+            <option value="Asia/Tokyo"></option>
+            <option value="Australia/Sydney"></option>
+            <option value="UTC"></option>
+        </datalist>
+
         <div id="shop-contacts-modal" class="modal-overlay is-hidden" aria-hidden="true">
             <div class="modal-backdrop"></div>
-            <div class="modal-content max-w-md">
-                <div class="modal-header">
-                    <div class="modal-heading">
-                        <span class="modal-heading-icon"><i class="fa-solid fa-sliders"></i></span>
-                        <div class="modal-heading-text">
-                            <h2 data-i18n="shop_contacts_modal_title">Shop Settings</h2>
-                            <p data-i18n="shop_contacts_modal_subtitle">Contacts on receipts and default VAT rate
-                            </p>
+            <div class="modal-content max-w-md shop-settings-modal-content">
+                <div class="modal-header shop-api-modal-header">
+                    <div class="shop-api-header-top">
+                        <div class="modal-heading">
+                            <span class="modal-heading-icon"><i class="fa-solid fa-sliders"></i></span>
+                            <div class="modal-heading-text">
+                                <h2 data-i18n="shop_contacts_modal_title">Business Settings</h2>
+                                <p data-i18n="shop_contacts_modal_subtitle">Profile, legal details, and receipt preferences</p>
+                            </div>
                         </div>
+                        <button type="button" id="close-shop-contacts-modal" class="btn-close" aria-label="Close"><i
+                                class="fa-solid fa-xmark"></i></button>
                     </div>
-                    <button type="button" id="close-shop-contacts-modal" class="btn-close" aria-label="Close"><i
-                            class="fa-solid fa-xmark"></i></button>
+                    <div class="shop-api-tabs settings-modal-tabs" id="settings-modal-tabs" role="tablist">
+                        <button type="button" class="shop-api-tab active" role="tab" aria-selected="true" data-settings-tab="profile">
+                            <i class="fa-solid fa-store" aria-hidden="true"></i>
+                            <span data-i18n="settings_tab_profile">Profile</span>
+                        </button>
+                        <button type="button" class="shop-api-tab" role="tab" aria-selected="false" data-settings-tab="legal">
+                            <i class="fa-solid fa-scale-balanced" aria-hidden="true"></i>
+                            <span data-i18n="settings_tab_legal">Legal</span>
+                        </button>
+                        <button type="button" class="shop-api-tab" role="tab" aria-selected="false" data-settings-tab="receipts">
+                            <i class="fa-solid fa-receipt" aria-hidden="true"></i>
+                            <span data-i18n="settings_tab_receipts">Receipts</span>
+                        </button>
+                    </div>
                 </div>
 
-                <form id="shop-contacts-form" class="modal-form" action="#" novalidate>
-                    <div class="input-group">
-                        <label for="edit-shop-contact-email"><span data-i18n="shop_contact_email_label">Shop Contact
-                                Email</span> <span class="label-optional"
-                                data-i18n="optional_badge">(optional)</span></label>
-                        <div class="input-clear-wrap">
-                            <input type="email" id="edit-shop-contact-email" name="contact_email"
-                                data-i18n-placeholder="shop_contact_email_placeholder" placeholder="support@store.com"
-                                autocomplete="email">
-                            <button type="button" id="clear-edit-shop-contact-email" class="input-clear-btn is-hidden"
-                                data-i18n-title="clear_field_title" title="Clear field" aria-label="Clear email">
-                                <i class="fa-solid fa-xmark"></i>
-                            </button>
+                <form id="shop-contacts-form" class="modal-form settings-modal-form" action="#" novalidate>
+                    <div id="settings-tab-profile" class="settings-tab-panel is-active">
+                        <div class="input-group">
+                            <label for="edit-shop-logo-input"><span data-i18n="logo_label">Logo</span> <span class="label-optional"
+                                    data-i18n="optional_badge">(optional)</span></label>
+                            <div class="logo-drop-zone shop-logo-uploader" id="edit-shop-logo-drop-zone">
+                                <input type="file" id="edit-shop-logo-input" name="logo" accept="image/png,image/jpeg,image/webp" aria-label="Shop logo" hidden>
+                                <div class="logo-drop-content shop-logo-empty" id="edit-shop-logo-content">
+                                    <div class="shop-logo-empty-icon"><i class="fa-solid fa-cloud-arrow-up" aria-hidden="true"></i></div>
+                                    <div class="shop-logo-empty-copy">
+                                        <span class="logo-drop-text" data-i18n="logo_drop">Click to select a logo</span>
+                                        <span class="logo-drop-hint" data-i18n="logo_hint">PNG, JPG or WebP, up to 2 MB</span>
+                                    </div>
+                                    <span class="shop-logo-pick-pill" data-i18n="logo_upload_btn">Upload</span>
+                                </div>
+                                <div class="logo-drop-preview shop-logo-filled" id="edit-shop-logo-preview" style="display:none">
+                                    <div class="shop-logo-thumb-wrap">
+                                        <img alt="Logo preview">
+                                    </div>
+                                    <div class="shop-logo-meta">
+                                        <span class="shop-logo-name" id="edit-shop-logo-name" data-i18n="logo_current_title">Shop logo</span>
+                                        <span class="shop-logo-sub" id="edit-shop-logo-sub" data-i18n="logo_hint">PNG, JPG or WebP, up to 2 MB</span>
+                                    </div>
+                                    <div class="shop-logo-actions">
+                                        <button type="button" class="shop-logo-action-btn" id="edit-shop-logo-replace">
+                                            <i class="fa-solid fa-arrow-up-from-bracket" aria-hidden="true"></i>
+                                            <span data-i18n="logo_replace_btn">Replace</span>
+                                        </button>
+                                        <button type="button" class="shop-logo-action-btn is-danger" id="edit-shop-logo-remove"
+                                            data-i18n-title="logo_remove_title" title="Remove" aria-label="Remove logo">
+                                            <i class="fa-regular fa-trash-can" aria-hidden="true"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
                         </div>
-                        <small class="field-error" id="shop-contacts-email-error" role="alert"></small>
-                    </div>
 
-                    <div class="input-group">
-                        <label for="edit-shop-contact-phone"><span data-i18n="shop_contact_phone_label">Shop Contact
-                                Phone</span> <span class="label-optional"
-                                data-i18n="optional_badge">(optional)</span></label>
-                        <div class="shop-phone-pair">
-                            <select id="edit-shop-phone-country" class="custom-select phone-country-select"
-                                data-searchable data-dropdown-min-width="260"
-                                data-search-placeholder="phone_country_search" data-search-empty="country_search_empty"
-                                aria-label="Country code"></select>
+                        <div class="input-group">
+                            <label for="edit-shop-name" data-i18n="shop_name_label">Business Name</label>
+                            <input type="text" id="edit-shop-name" name="shop_name" maxlength="120" required
+                                data-i18n-placeholder="shop_name_placeholder" placeholder="My Awesome Store">
+                            <small class="field-error" id="shop-settings-name-error" role="alert"></small>
+                        </div>
+
+                        <div class="input-group">
+                            <label for="edit-shop-contact-email"><span data-i18n="shop_contact_email_label">Customer Support Email</span> <span class="label-optional"
+                                    data-i18n="optional_badge">(optional)</span></label>
                             <div class="input-clear-wrap">
-                                <input type="tel" id="edit-shop-contact-phone" name="contact_phone" inputmode="tel"
-                                    placeholder="5555 1234" autocomplete="tel-national">
-                                <button type="button" id="clear-edit-shop-contact-phone"
-                                    class="input-clear-btn is-hidden" data-i18n-title="clear_field_title"
-                                    title="Clear field" aria-label="Clear phone">
+                                <input type="email" id="edit-shop-contact-email" name="contact_email"
+                                    data-i18n-placeholder="shop_contact_email_placeholder" placeholder="support@store.com"
+                                    autocomplete="email">
+                                <button type="button" id="clear-edit-shop-contact-email" class="input-clear-btn is-hidden"
+                                    data-i18n-title="clear_field_title" title="Clear field" aria-label="Clear email">
                                     <i class="fa-solid fa-xmark"></i>
                                 </button>
                             </div>
+                            <small class="field-error" id="shop-contacts-email-error" role="alert"></small>
                         </div>
-                        <small class="field-error" id="shop-contacts-phone-error" role="alert"></small>
-                    </div>
 
-                    <div class="input-group">
-                        <label for="edit-shop-default-vat" data-i18n="default_vat_label">Default VAT (%)</label>
-                        <input type="number" id="edit-shop-default-vat" name="default_vat_rate" min="0" max="100"
-                            step="0.1" inputmode="decimal" placeholder="0">
-                        <div class="vat-preset-chips" id="edit-shop-vat-chips"></div>
-                        <small class="field-error" id="shop-contacts-vat-error" role="alert"></small>
-                    </div>
-
-                    <div class="input-group">
-                        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
-                            <label for="edit-shop-warranty-terms" style="margin-bottom:0;"><span data-i18n="warranty_terms_label">Warranty Terms</span> <span class="label-optional" data-i18n="optional_badge">(optional)</span></label>
-                            <small id="edit-shop-warranty-counter" style="font-size:0.74rem;color:var(--text-muted);font-variant-numeric:tabular-nums;">0 / 350</small>
-                        </div>
-                        <textarea id="edit-shop-warranty-terms" name="warranty_terms" rows="3" maxlength="350"
-                            style="resize:vertical;min-height:74px;font-size:16px;"
-                            data-i18n-placeholder="warranty_terms_placeholder"
-                            placeholder="e.g. Warranty covers replaced parts and labor only. Excludes drops, screen cracks, and liquid damage."></textarea>
-                        <div class="vat-preset-chips" id="edit-shop-warranty-presets">
-                            <button type="button" class="vat-preset-chip" data-warranty-preset="repair" data-i18n="warranty_preset_repair_btn">Tech Repair</button>
-                            <button type="button" class="vat-preset-chip" data-warranty-preset="retail" data-i18n="warranty_preset_retail_btn">Retail Store</button>
-                        </div>
-                    </div>
-
-                    <div class="input-group">
-                        <label class="shop-toggle-card" for="edit-shop-require-pass-refund">
-                            <div class="shop-toggle-copy">
-                                <span class="shop-toggle-title">
-                                    <i class="fa-solid fa-shield-halved" aria-hidden="true"></i>
-                                    <span data-i18n="require_pass_refund_label">Require Valuon Pass for refunds</span>
-                                </span>
-                                <span class="shop-toggle-desc" data-i18n="require_pass_refund_desc">For receipts linked to a Valuon account, require the buyer’s 6-digit Valuon Pass code on manual refunds. Does not affect guest receipts or WooCommerce/Shopify.</span>
+                        <div class="input-group">
+                            <label for="edit-shop-contact-phone"><span data-i18n="shop_contact_phone_label">Customer Support Phone</span> <span class="label-optional"
+                                    data-i18n="optional_badge">(optional)</span></label>
+                            <div class="shop-phone-pair">
+                                <select id="edit-shop-phone-country" class="custom-select phone-country-select"
+                                    data-searchable data-dropdown-min-width="260"
+                                    data-search-placeholder="phone_country_search" data-search-empty="country_search_empty"
+                                    aria-label="Country code"></select>
+                                <div class="input-clear-wrap">
+                                    <input type="tel" id="edit-shop-contact-phone" name="contact_phone" inputmode="tel"
+                                        placeholder="5555 1234" autocomplete="tel-national">
+                                    <button type="button" id="clear-edit-shop-contact-phone"
+                                        class="input-clear-btn is-hidden" data-i18n-title="clear_field_title"
+                                        title="Clear field" aria-label="Clear phone">
+                                        <i class="fa-solid fa-xmark"></i>
+                                    </button>
+                                </div>
                             </div>
-                            <span class="shop-toggle-control">
-                                <input type="checkbox" id="edit-shop-require-pass-refund" name="require_pass_for_refund" class="shop-toggle-input">
-                                <span class="shop-toggle-track" aria-hidden="true"></span>
-                            </span>
+                            <small class="field-error" id="shop-contacts-phone-error" role="alert"></small>
+                        </div>
+
+                        <div class="input-group">
+                            <label for="edit-shop-website"><span data-i18n="website_label">Website</span> <span class="label-optional"
+                                    data-i18n="optional_badge">(optional)</span></label>
+                            <input type="url" id="edit-shop-website" name="website" maxlength="255" placeholder="https://ifix.example" autocomplete="url">
+                            <small class="field-error" id="shop-settings-website-error" role="alert"></small>
+                        </div>
+
+                        <div class="settings-two-col">
+                            <div class="input-group">
+                                <label for="edit-shop-country" data-i18n="country_label">Country</label>
+                                <input type="text" id="edit-shop-country" name="country" maxlength="2" placeholder="GB" style="text-transform:uppercase;">
+                            </div>
+                            <div class="input-group">
+                                <label for="edit-shop-currency" data-i18n="currency_label">Currency</label>
+                                <input type="text" id="edit-shop-currency" name="currency" maxlength="3" placeholder="GBP" style="text-transform:uppercase;">
+                            </div>
+                        </div>
+                        <small id="settings-region-lock-hint" class="field-hint is-hidden" data-i18n="settings_region_locked_hint">Country and currency are locked after issuing receipts.</small>
+
+                        <div class="input-group">
+                            <label for="edit-shop-timezone"><span data-i18n="timezone_label">Time zone</span> <span class="label-optional"
+                                    data-i18n="optional_badge">(optional)</span></label>
+                            <input type="text" id="edit-shop-timezone" name="timezone" list="valuon-timezone-list" maxlength="80" placeholder="Europe/London" autocomplete="off">
+                            <small class="field-error" id="shop-settings-tz-error" role="alert"></small>
+                        </div>
+                    </div>
+
+                    <div id="settings-tab-legal" class="settings-tab-panel is-hidden">
+                        <div class="settings-legal-status-bar">
+                            <span class="settings-legal-status-label" data-i18n="legal_status_label">Legal profile status</span>
+                            <span id="settings-legal-status-badge" class="settings-legal-badge is-empty" data-i18n="legal_status_empty">Empty</span>
+                        </div>
+
+                        <div class="input-group">
+                            <label for="edit-legal-business-type" data-i18n="business_type_label">Business Type</label>
+                            <select id="edit-legal-business-type" name="business_type" class="custom-select">
+                                <option value="" data-i18n="business_type_select">Select business type</option>
+                                <option value="sole_trader" data-i18n="btype_sole_trader">Sole trader</option>
+                                <option value="limited_company" data-i18n="btype_limited_company">Limited company</option>
+                                <option value="partnership" data-i18n="btype_partnership">Partnership</option>
+                                <option value="llp" data-i18n="btype_llp">LLP</option>
+                                <option value="corporation" data-i18n="btype_corporation">Corporation</option>
+                                <option value="other" data-i18n="btype_other">Other</option>
+                            </select>
+                        </div>
+
+                        <div class="input-group">
+                            <label for="edit-legal-name" data-i18n="legal_name_label">Registered company name</label>
+                            <input type="text" id="edit-legal-name" name="legal_name" maxlength="200" placeholder="iFix Repairs Ltd">
+                        </div>
+
+                        <div class="settings-two-col">
+                            <div class="input-group">
+                                <label for="edit-legal-reg-number" data-i18n="registration_number_label">Registration No.</label>
+                                <input type="text" id="edit-legal-reg-number" name="registration_number" maxlength="80" placeholder="12345678">
+                            </div>
+                            <div class="input-group">
+                                <label for="edit-legal-vat-number" data-i18n="vat_number_label">VAT Number</label>
+                                <input type="text" id="edit-legal-vat-number" name="vat_number" maxlength="80" placeholder="GB123456789">
+                            </div>
+                        </div>
+
+                        <div class="settings-two-col">
+                            <div class="input-group">
+                                <label for="edit-legal-tax-id" data-i18n="legal_tax_id_label">Tax ID (optional)</label>
+                                <input type="text" id="edit-legal-tax-id" name="legal_tax_id" maxlength="80" placeholder="">
+                            </div>
+                            <div class="input-group">
+                                <label for="edit-legal-reg-country" data-i18n="reg_country_label">Reg. country</label>
+                                <input type="text" id="edit-legal-reg-country" name="registration_country" maxlength="2" placeholder="GB" style="text-transform:uppercase;">
+                            </div>
+                        </div>
+
+                        <div class="input-group">
+                            <label for="edit-legal-address" data-i18n="registered_address_label">Registered address</label>
+                            <textarea id="edit-legal-address" name="registered_address" rows="2" maxlength="400" placeholder="25 Business Road, London"></textarea>
+                        </div>
+
+                        <div class="settings-legal-contacts-box">
+                            <div class="settings-legal-contacts-title" data-i18n="legal_contacts_heading">Legal contacts</div>
+                            <label class="shop-reg-check" for="edit-legal-phone-inherit">
+                                <input type="checkbox" id="edit-legal-phone-inherit" checked>
+                                <span data-i18n="legal_use_business_phone">Use business phone</span>
+                            </label>
+                            <div class="input-group is-hidden" id="edit-legal-phone-wrap">
+                                <input type="tel" id="edit-legal-phone" name="legal_contact_phone" maxlength="60" placeholder="+44 20 0000 0000">
+                            </div>
+
+                            <label class="shop-reg-check" for="edit-legal-email-inherit">
+                                <input type="checkbox" id="edit-legal-email-inherit" checked>
+                                <span data-i18n="legal_use_business_email">Use business email</span>
+                            </label>
+                            <div class="input-group is-hidden" id="edit-legal-email-wrap">
+                                <input type="email" id="edit-legal-email" name="legal_contact_email" maxlength="255" placeholder="legal@ifix.example">
+                            </div>
+
+                            <small class="settings-private-note">
+                                <i class="fa-solid fa-lock" aria-hidden="true"></i>
+                                <span data-i18n="legal_contacts_private_note">Legal contacts are private and never appear on receipts or public pages.</span>
+                            </small>
+                        </div>
+
+                        <label class="shop-reg-check settings-confirm-legal-check" for="edit-legal-confirm-check">
+                            <input type="checkbox" id="edit-legal-confirm-check">
+                            <span data-i18n="legal_confirm_checkbox">I confirm these legal details are accurate</span>
                         </label>
+                        <small class="field-error" id="shop-settings-legal-error" role="alert"></small>
                     </div>
 
-                    <div class="input-group">
-                        <label for="edit-shop-logo-input"><span data-i18n="logo_label">Logo</span> <span class="label-optional"
-                                data-i18n="optional_badge">(optional)</span></label>
-                        <div class="logo-drop-zone shop-logo-uploader" id="edit-shop-logo-drop-zone">
-                            <input type="file" id="edit-shop-logo-input" name="logo" accept="image/png,image/jpeg,image/webp" aria-label="Shop logo" hidden>
-                            <div class="logo-drop-content shop-logo-empty" id="edit-shop-logo-content">
-                                <div class="shop-logo-empty-icon"><i class="fa-solid fa-cloud-arrow-up" aria-hidden="true"></i></div>
-                                <div class="shop-logo-empty-copy">
-                                    <span class="logo-drop-text" data-i18n="logo_drop">Click to select a logo</span>
-                                    <span class="logo-drop-hint" data-i18n="logo_hint">PNG, JPG or WebP, up to 2 MB</span>
-                                </div>
-                                <span class="shop-logo-pick-pill" data-i18n="logo_upload_btn">Upload</span>
+                    <div id="settings-tab-receipts" class="settings-tab-panel is-hidden">
+                        <div class="input-group">
+                            <label for="edit-shop-default-vat" data-i18n="default_vat_label">Default VAT (%)</label>
+                            <input type="number" id="edit-shop-default-vat" name="default_vat_rate" min="0" max="100"
+                                step="0.1" inputmode="decimal" placeholder="0">
+                            <div class="vat-preset-chips" id="edit-shop-vat-chips"></div>
+                            <small class="field-error" id="shop-contacts-vat-error" role="alert"></small>
+                        </div>
+
+                        <div class="input-group">
+                            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+                                <label for="edit-shop-warranty-terms" style="margin-bottom:0;"><span data-i18n="warranty_terms_label">Warranty Terms</span> <span class="label-optional" data-i18n="optional_badge">(optional)</span></label>
+                                <small id="edit-shop-warranty-counter" style="font-size:0.74rem;color:var(--text-muted);font-variant-numeric:tabular-nums;">0 / 350</small>
                             </div>
-                            <div class="logo-drop-preview shop-logo-filled" id="edit-shop-logo-preview" style="display:none">
-                                <div class="shop-logo-thumb-wrap">
-                                    <img alt="Logo preview">
-                                </div>
-                                <div class="shop-logo-meta">
-                                    <span class="shop-logo-name" id="edit-shop-logo-name" data-i18n="logo_current_title">Shop logo</span>
-                                    <span class="shop-logo-sub" id="edit-shop-logo-sub" data-i18n="logo_hint">PNG, JPG or WebP, up to 2 MB</span>
-                                </div>
-                                <div class="shop-logo-actions">
-                                    <button type="button" class="shop-logo-action-btn" id="edit-shop-logo-replace">
-                                        <i class="fa-solid fa-arrow-up-from-bracket" aria-hidden="true"></i>
-                                        <span data-i18n="logo_replace_btn">Replace</span>
-                                    </button>
-                                    <button type="button" class="shop-logo-action-btn is-danger" id="edit-shop-logo-remove"
-                                        data-i18n-title="logo_remove_title" title="Remove" aria-label="Remove logo">
-                                        <i class="fa-regular fa-trash-can" aria-hidden="true"></i>
-                                    </button>
-                                </div>
+                            <textarea id="edit-shop-warranty-terms" name="warranty_terms" rows="3" maxlength="350"
+                                style="resize:vertical;min-height:74px;font-size:16px;"
+                                data-i18n-placeholder="warranty_terms_placeholder"
+                                placeholder="e.g. Warranty covers replaced parts and labor only. Excludes drops, screen cracks, and liquid damage."></textarea>
+                            <div class="vat-preset-chips" id="edit-shop-warranty-presets">
+                                <button type="button" class="vat-preset-chip" data-warranty-preset="repair" data-i18n="warranty_preset_repair_btn">Tech Repair</button>
+                                <button type="button" class="vat-preset-chip" data-warranty-preset="retail" data-i18n="warranty_preset_retail_btn">Retail Store</button>
                             </div>
+                        </div>
+
+                        <div class="input-group">
+                            <label class="shop-toggle-card" for="edit-shop-require-pass-refund">
+                                <div class="shop-toggle-copy">
+                                    <span class="shop-toggle-title">
+                                        <i class="fa-solid fa-shield-halved" aria-hidden="true"></i>
+                                        <span data-i18n="require_pass_refund_label">Require Valuon Pass for refunds</span>
+                                    </span>
+                                    <span class="shop-toggle-desc" data-i18n="require_pass_refund_desc">For receipts linked to a Valuon account, require the buyer’s 6-digit Valuon Pass code on manual refunds. Does not affect guest receipts or WooCommerce/Shopify.</span>
+                                </div>
+                                <span class="shop-toggle-control">
+                                    <input type="checkbox" id="edit-shop-require-pass-refund" name="require_pass_for_refund" class="shop-toggle-input">
+                                    <span class="shop-toggle-track" aria-hidden="true"></span>
+                                </span>
+                            </label>
                         </div>
                     </div>
 
@@ -2685,8 +2901,25 @@
                                             <input type="text" id="team-loc-address" required maxlength="300" placeholder="12 Market St, Manchester">
                                         </div>
                                         <div class="input-group team-field team-field-wide">
-                                            <label for="team-loc-phone" data-i18n="team_loc_phone_label">Phone (optional)</label>
-                                            <div class="shop-phone-pair">
+                                            <label for="team-loc-timezone"><span data-i18n="timezone_label">Time zone</span> <span class="label-optional" data-i18n="optional_badge">(optional)</span></label>
+                                            <input type="text" id="team-loc-timezone" list="valuon-timezone-list" maxlength="80" placeholder="Inherit from business" data-i18n-placeholder="loc_tz_inherit_placeholder" autocomplete="off">
+                                        </div>
+                                        <div class="input-group team-field team-field-wide">
+                                            <div class="loc-mode-header">
+                                                <label for="team-loc-phone" data-i18n="team_loc_phone_label">Customer phone</label>
+                                                <div class="loc-mode-pills" id="team-loc-phone-mode-group" role="radiogroup" aria-label="Phone mode">
+                                                    <label class="loc-mode-pill">
+                                                        <input type="radio" name="team-loc-phone-mode" value="inherit" checked>
+                                                        <span data-i18n="loc_mode_business">Business</span>
+                                                    </label>
+                                                    <label class="loc-mode-pill">
+                                                        <input type="radio" name="team-loc-phone-mode" value="custom">
+                                                        <span data-i18n="loc_mode_custom">Custom</span>
+                                                    </label>
+                                                </div>
+                                            </div>
+                                            <div id="team-loc-phone-inherit-preview" class="loc-inherit-preview"></div>
+                                            <div id="team-loc-phone-custom-wrap" class="shop-phone-pair is-hidden">
                                                 <select id="team-loc-phone-country" class="custom-select phone-country-select" data-searchable
                                                     data-dropdown-min-width="260" data-search-placeholder="phone_country_search"
                                                     data-search-empty="country_search_empty" aria-label="Country code"></select>
@@ -2700,14 +2933,33 @@
                                             </div>
                                         </div>
                                         <div class="input-group team-field team-field-wide">
-                                            <label for="team-loc-email" data-i18n="team_loc_email_label">Email (optional)</label>
-                                            <div class="input-clear-wrap">
+                                            <div class="loc-mode-header">
+                                                <label for="team-loc-email" data-i18n="team_loc_email_label">Customer email</label>
+                                                <div class="loc-mode-pills" id="team-loc-email-mode-group" role="radiogroup" aria-label="Email mode">
+                                                    <label class="loc-mode-pill">
+                                                        <input type="radio" name="team-loc-email-mode" value="inherit" checked>
+                                                        <span data-i18n="loc_mode_business">Business</span>
+                                                    </label>
+                                                    <label class="loc-mode-pill">
+                                                        <input type="radio" name="team-loc-email-mode" value="custom">
+                                                        <span data-i18n="loc_mode_custom">Custom</span>
+                                                    </label>
+                                                </div>
+                                            </div>
+                                            <div id="team-loc-email-inherit-preview" class="loc-inherit-preview"></div>
+                                            <div id="team-loc-email-custom-wrap" class="input-clear-wrap is-hidden">
                                                 <input type="email" id="team-loc-email" maxlength="254" placeholder="manchester@shop.com">
                                                 <button type="button" id="clear-team-loc-email" class="input-clear-btn is-hidden"
                                                     data-i18n-title="clear_field_title" title="Clear field" aria-label="Clear email">
                                                     <i class="fa-solid fa-xmark" aria-hidden="true"></i>
                                                 </button>
                                             </div>
+                                        </div>
+                                        <div class="input-group team-field team-field-wide is-hidden" id="team-loc-default-wrap">
+                                            <label class="shop-reg-check" for="team-loc-set-default">
+                                                <input type="checkbox" id="team-loc-set-default">
+                                                <span data-i18n="loc_set_default_label">Set as default location</span>
+                                            </label>
                                         </div>
                                     </div>
                                     <div class="team-form-actions team-form-actions-stack">
@@ -2721,6 +2973,13 @@
                             </div>
                         </div>
 
+                        <div id="team-loc-legal-addr-prompt" class="team-legal-addr-prompt is-hidden" role="status">
+                            <p data-i18n="loc_legal_addr_prompt_text">Your registered address matches the previous store address. Would you like to update it in Business Settings → Legal?</p>
+                            <div class="team-legal-addr-actions">
+                                <button type="button" id="team-loc-open-legal-btn" class="btn btn-primary btn-sm" data-i18n="loc_open_legal_btn">Review Legal Settings</button>
+                                <button type="button" id="team-loc-dismiss-legal-btn" class="btn btn-outline btn-sm" data-i18n="dismiss_btn">Dismiss</button>
+                            </div>
+                        </div>
                         <div id="team-loc-orphan-alert" class="team-orphan-alert is-hidden" role="alert"></div>
                         <div id="team-locations-list" class="team-rows-stack"></div>
                     </div>
@@ -2758,17 +3017,17 @@
 
     <div id="toast-container" class="toast-container"></div>
 
-    <script defer src="js/rotating-loader.js?v=202612281645"></script>
-    <script defer src="js/toast.js?v=202612281645"></script>
-    <script defer src="js/custom-select.js?v=202612281645"></script>
-    <script defer src="js/devices.js?v=202612281645"></script>
-    <script defer src="js/countries.js?v=202612281645"></script>
-    <script defer src="js/currencies.js?v=202612281645"></script>
-    <script defer src="js/custom-datepicker.js?v=202612281645"></script>
-    <script type="module" src="js/business-panel.js?v=202612281645"></script>
-    <script type="module" src="js/dashboard-notifications.js?v=202612281645"></script>
-    <script defer src="js/theme.js?v=202612281645"></script>
-    <script defer src="js/animations.js?v=202612281645"></script>
+    <script defer src="js/rotating-loader.js?v=202612281753"></script>
+    <script defer src="js/toast.js?v=202612281753"></script>
+    <script defer src="js/custom-select.js?v=202612281753"></script>
+    <script defer src="js/devices.js?v=202612281753"></script>
+    <script defer src="js/countries.js?v=202612281753"></script>
+    <script defer src="js/currencies.js?v=202612281753"></script>
+    <script defer src="js/custom-datepicker.js?v=202612281753"></script>
+    <script type="module" src="js/business-panel.js?v=202612281753"></script>
+    <script type="module" src="js/dashboard-notifications.js?v=202612281753"></script>
+    <script defer src="js/theme.js?v=202612281753"></script>
+    <script defer src="js/animations.js?v=202612281753"></script>
     <script>
         document.addEventListener('DOMContentLoaded', () => {
             const el = document.getElementById('business-loader');
@@ -2872,11 +3131,11 @@
         <div id="inspector-foot" class="biz-inspector-foot"></div>
     </aside>
 
-    <script defer src="js/cookie-banner.js?v=202612281645"></script>
+    <script defer src="js/cookie-banner.js?v=202612281753"></script>
     <script>  window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
     </script>
     <script defer src="/_vercel/insights/script.js"></script>
-    <script defer src="js/pwa.js?v=202612281645"></script>
+    <script defer src="js/pwa.js?v=202612281753"></script>
 </body>
 
 </html>

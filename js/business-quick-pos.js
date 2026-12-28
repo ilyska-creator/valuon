@@ -1,6 +1,6 @@
-import { escapeHtml, logError } from './security.js?v=202612281645';
-import { haptic } from './ui-effects.js?v=202612281645';
-import { attachModalA11y } from './modal-a11y.js?v=202612281645';
+import { escapeHtml, logError } from './security.js?v=202612281753';
+import { haptic } from './ui-effects.js?v=202612281753';
+import { attachModalA11y } from './modal-a11y.js?v=202612281753';
 
 export function createPanel({
     panelState, client, bizLang, bizT, fmtMoney, isPricesInclVat, getCategoryIconClass,
@@ -966,17 +966,23 @@ export function createPanel({
                 return;
             }
             haptic('success');
-            if (snapshotEmail && data.email_sent === false) {
-                const emailFailMsg = data.email_reason === 'quota_exceeded'
-                    ? tr(
-                        'qpos_email_quota_warn',
-                        'Чек создан, но дневной лимит писем исчерпан — покажите QR-код или поделитесь ссылкой.',
-                        'Receipt created, but daily email limit was reached — show the QR code or share the link.'
-                    )
+            if (snapshotEmail && data.email_sent !== true) {
+                const emailFailMsg = data.email_sent === false
+                    ? (data.email_reason === 'quota_exceeded'
+                        ? tr(
+                            'qpos_email_quota_warn',
+                            'Чек создан, но дневной лимит писем исчерпан — покажите QR-код или поделитесь ссылкой.',
+                            'Receipt created, but daily email limit was reached — show the QR code or share the link.'
+                        )
+                        : tr(
+                            'qpos_email_failed_warn',
+                            'Чек создан, но письмо не доставлено — покажите QR-код или поделитесь ссылкой.',
+                            'Receipt created, but email delivery failed — show the QR code or share manually.'
+                        ))
                     : tr(
-                        'qpos_email_failed_warn',
-                        'Чек создан, но письмо не доставлено — покажите QR-код или поделитесь ссылкой.',
-                        'Receipt created, but email delivery failed — show the QR code or share manually.'
+                        'qpos_email_unknown_warn',
+                        'Чек создан, но статус отправки письма не подтверждён — покажите QR-код или поделитесь ссылкой.',
+                        "Receipt created. Email delivery couldn't be confirmed. Share the QR code or receipt link."
                     );
                 window.showToast(emailFailMsg, 'warning');
             }

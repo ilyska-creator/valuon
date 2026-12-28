@@ -18,6 +18,7 @@ DECLARE
   v_inv jsonb;
   v_inv_lee jsonb;
   v_inv_mgr jsonb;
+  v_inv_rehire jsonb;
   v_ctx jsonb;
   v_team jsonb;
   v_rec jsonb;
@@ -309,6 +310,34 @@ BEGIN
   PERFORM set_config('request.jwt.claim.sub', v_owner::text, true);
   PERFORM set_config('request.jwt.claims', json_build_object('sub', v_owner, 'role', 'authenticated', 'email', 'owner@test.local')::text, true);
   PERFORM public.update_shop_member(v_cashier_lon_mid, NULL, NULL, NULL, NULL, 'active');
+
+  -- 7e. Manager must NOT be able to rehire a revoked cashier via a new invite (OWNER_ONLY_RESTORE)
+  PERFORM public.update_shop_member(v_cashier_lon_mid, NULL, NULL, NULL, NULL, 'revoked');
+  RESET ROLE;
+  UPDATE public.shop_members SET revoked_at = now() - interval '1 minute' WHERE id = v_cashier_lon_mid;
+  SET LOCAL ROLE authenticated;
+
+  PERFORM set_config('request.jwt.claim.sub', v_mgr_lon::text, true);
+  PERFORM set_config('request.jwt.claims', json_build_object('sub', v_mgr_lon, 'role', 'authenticated', 'email', 'mgr-lon@test.local')::text, true);
+  v_err := NULL;
+  BEGIN
+    PERFORM public.create_shop_invite(v_shop, 'cashier', 'James Rehire', ARRAY[v_loc_lon], false, 'cashier-lon@test.local', 7);
+  EXCEPTION WHEN OTHERS THEN
+    v_err := SQLERRM;
+  END;
+  ASSERT v_err IS NOT NULL AND v_err LIKE '%OWNER_ONLY_RESTORE%',
+    'Expected OWNER_ONLY_RESTORE when manager invites revoked cashier, got: ' || COALESCE(v_err, '<no error>');
+
+  -- Owner CAN rehire a revoked cashier via a new invite
+  PERFORM set_config('request.jwt.claim.sub', v_owner::text, true);
+  PERFORM set_config('request.jwt.claims', json_build_object('sub', v_owner, 'role', 'authenticated', 'email', 'owner@test.local')::text, true);
+  v_inv_rehire := public.create_shop_invite(v_shop, 'cashier', 'James', ARRAY[v_loc_lon], false, 'cashier-lon@test.local', 7);
+
+  PERFORM set_config('request.jwt.claim.sub', v_cashier_lon::text, true);
+  PERFORM set_config('request.jwt.claims', json_build_object('sub', v_cashier_lon, 'role', 'authenticated', 'email', 'cashier-lon@test.local')::text, true);
+  PERFORM public.accept_shop_invite_by_id((v_inv_rehire->>'id')::uuid);
+  ASSERT (SELECT status FROM public.shop_members WHERE id = v_cashier_lon_mid) = 'active',
+    'Owner rehire invite should reactivate revoked cashier';
 
   -- 8. GDPR deletion of inviting manager revokes their open invites and succeeds cleanly
   RESET ROLE;

@@ -1,7 +1,7 @@
-import { escapeHtml, logError, pluralRu } from './security.js?v=202612281645';
-import { attachModalA11y } from './modal-a11y.js?v=202612281645';
-import { normalizePhone, getCustomerContactLines } from './phone-utils.js?v=202612281645';
-import { haptic, morphCopyButton, openQrFullscreen } from './ui-effects.js?v=202612281645';
+import { escapeHtml, logError, pluralRu } from './security.js?v=202612281753';
+import { attachModalA11y } from './modal-a11y.js?v=202612281753';
+import { normalizePhone, getCustomerContactLines } from './phone-utils.js?v=202612281753';
+import { haptic, morphCopyButton, openQrFullscreen } from './ui-effects.js?v=202612281753';
 
 export function createPanel({
     panelState, syncBodyModalLock, formatPaymentMethodLabel, client, forms, modal, itemsList, guardEl,
@@ -12,7 +12,7 @@ export function createPanel({
     resetItemRows, readItemRows, updateTotalPreview, bizLang, bizT, validateCustomerContactField,
     validateAllItemRows, clearAllValidationState, loadCustomerHistory, hideAutocomplete,
     cleanupWalkinClaimChannel, watchWalkinClaim, buildReceiptVerifyUrl, buildReceiptSharePayload,
-    shareReceiptViaSystemOrCopy, handleDownloadBizPdf, stats, list, posSelect, renderPosSelect, loadTerminals,
+    shareReceiptViaSystemOrCopy, handleDownloadBizPdf, stats, list, posSelect, renderPosSelect, renderReceiptLocationSelect, loadTerminals,
     syncCashierSubmitState, catalogPickerModal, closeCatalogPickerModal, triggerOnboardingCelebrationIfPending,
     markOnboardingStep, renderShopOnboarding, generateIssueIdempotencyKey, resetPendingIssueKey,
     refreshDashboard, loadReceiptGenerator,
@@ -557,6 +557,7 @@ export function createPanel({
                     clearDraft();
                     clearAllValidationState();
                     forms.receipt?.reset();
+                    renderReceiptLocationSelect?.();
                     renderPosSelect();
                     resetItemRows();
                     if (phoneInput) phoneInput.value = '';
@@ -671,6 +672,8 @@ export function createPanel({
             syncBodyModalLock();
             panelState.baselineDate = '';
             forms.receipt?.reset();
+            renderReceiptLocationSelect?.();
+            renderPosSelect();
             resetItemRows();
             if (phoneInput) phoneInput.value = '';
             setContactMode(getSavedShopContactMode(), { instant: true });
@@ -780,6 +783,7 @@ export function createPanel({
                 applyDraft(draft);
             } else {
                 forms.receipt?.reset();
+                renderReceiptLocationSelect?.();
                 resetItemRows();
                 if (phoneInput) phoneInput.value = '';
                 ensureBizPhoneSelect(getDefaultBizCountry());
@@ -1230,7 +1234,7 @@ export function createPanel({
 
                 if (!retryIssue && panelState.contactMode === 'pass') {
                     saveDraft();
-                    const { reviewPass } = await import('./buyer-pass.js?v=202612281645');
+                    const { reviewPass } = await import('./buyer-pass.js?v=202612281753');
                     const payment = formatPaymentMethodLabel(invokeBody.payment_method, bizT(), bizLang());
                     const outcome = await reviewPass(client, invokeBody, items, fmtMoney, payment, async (binding) => {
                         if (panelState.currentShop?.id !== invokeBody.shop_id) return { ok: false };

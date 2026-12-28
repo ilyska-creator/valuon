@@ -5440,6 +5440,24 @@ html:not([data-theme="dark"]) .bottom-nav {
     flex-shrink: 0;
 }
 
+.lifecycle-payment-note {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.45rem;
+    margin: 0.5rem 0 0;
+    padding: 0 0.15rem;
+    color: var(--text-muted);
+    font-size: 0.75rem;
+    line-height: 1.4;
+}
+
+.lifecycle-payment-note i {
+    color: var(--text-muted);
+    margin-top: 2px;
+    flex-shrink: 0;
+    opacity: 0.85;
+}
+
 /* ==== POS Receipt Ledger Table ==== */
 
 .receipts-ledger {
@@ -17146,4 +17164,230 @@ html.qpos-sheet-lock {
 .team-role-grid .team-role-option.is-hidden,
 .team-role-option.is-hidden {
     display: none !important;
+}
+
+/* ==== Business Identity & Locations (Stages 3-5) ==== */
+.shop-reg-legal-details {
+    margin: 0.75rem 0 0.25rem;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--bg-soft, rgba(255, 255, 255, 0.02));
+    padding: 0.65rem 0.85rem;
+}
+
+.shop-reg-legal-details > summary {
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 0.9rem;
+    list-style: none;
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+}
+
+.shop-reg-legal-details > summary::-webkit-details-marker {
+    display: none;
+}
+
+.shop-reg-legal-body {
+    margin-top: 0.75rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+}
+
+.shop-reg-check {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.85rem;
+    color: var(--text-main);
+    cursor: pointer;
+}
+
+.shop-reg-check input[type="checkbox"] {
+    width: 16px;
+    height: 16px;
+    accent-color: var(--primary);
+    flex-shrink: 0;
+}
+
+.settings-modal-tabs {
+    margin-top: 0.75rem;
+}
+
+.settings-modal-form {
+    padding-top: 0.75rem;
+}
+
+.settings-two-col {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.75rem;
+}
+
+@media (max-width: 520px) {
+    .settings-two-col {
+        grid-template-columns: 1fr;
+    }
+}
+
+.settings-legal-status-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.65rem 0.85rem;
+    margin-bottom: 0.85rem;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    background: var(--bg-soft, rgba(255, 255, 255, 0.025));
+}
+
+.settings-legal-status-label {
+    font-size: 0.82rem;
+    color: var(--text-muted);
+    font-weight: 500;
+}
+
+.settings-legal-badge {
+    font-size: 0.76rem;
+    font-weight: 600;
+    padding: 0.22rem 0.6rem;
+    border-radius: 999px;
+}
+
+.settings-legal-badge.is-empty {
+    background: rgba(148, 163, 184, 0.14);
+    color: var(--text-muted);
+}
+
+.settings-legal-badge.is-incomplete {
+    background: rgba(245, 158, 11, 0.14);
+    color: #f59e0b;
+}
+
+.settings-legal-badge.is-complete {
+    background: rgba(59, 130, 246, 0.14);
+    color: #60a5fa;
+}
+
+.settings-legal-badge.is-confirmed {
+    background: rgba(16, 185, 129, 0.15);
+    color: #10b981;
+}
+
+.settings-legal-contacts-box {
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+    padding: 0.75rem 0.85rem;
+    margin: 0.5rem 0 0.75rem;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    background: var(--bg-soft, rgba(255, 255, 255, 0.02));
+}
+
+.settings-legal-contacts-title {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+.settings-private-note {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.4rem;
+    font-size: 0.75rem;
+    color: var(--text-muted);
+    line-height: 1.35;
+}
+
+.settings-confirm-legal-check {
+    margin: 0.35rem 0 0.5rem;
+}
+
+.loc-mode-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin-bottom: 0.35rem;
+}
+
+.loc-mode-header label {
+    margin-bottom: 0;
+}
+
+.loc-mode-pills {
+    display: inline-flex;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 2px;
+    gap: 2px;
+    background: var(--bg-soft, rgba(255, 255, 255, 0.03));
+}
+
+.loc-mode-pill {
+    position: relative;
+    cursor: pointer;
+    margin: 0;
+}
+
+.loc-mode-pill input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.loc-mode-pill span {
+    display: inline-block;
+    padding: 0.22rem 0.58rem;
+    border-radius: 7px;
+    font-size: 0.76rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    transition: background 0.15s ease, color 0.15s ease;
+}
+
+.loc-mode-pill input:checked + span {
+    background: var(--primary);
+    color: #fff;
+}
+
+.loc-inherit-preview {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    padding: 0.5rem 0.7rem;
+    border-radius: 10px;
+    border: 1px dashed var(--border);
+}
+
+.loc-inherited-tag {
+    font-style: normal;
+    font-size: 0.7rem;
+    color: var(--text-muted);
+    opacity: 0.85;
+}
+
+.team-legal-addr-prompt {
+    margin: 0 0 0.85rem;
+    padding: 0.75rem 0.9rem;
+    border-radius: 12px;
+    border: 1px solid rgba(59, 130, 246, 0.3);
+    background: rgba(59, 130, 246, 0.08);
+    font-size: 0.82rem;
+    line-height: 1.4;
+}
+
+.team-legal-addr-prompt p {
+    margin: 0 0 0.6rem;
+}
+
+.team-legal-addr-actions {
+    display: flex;
+    gap: 0.5rem;
+    flex-wrap: wrap;
 }

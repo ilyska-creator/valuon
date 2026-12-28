@@ -1,9 +1,9 @@
 // js/business-team.js
 // Team, Locations, Email Invites & Audit Log modal for Valuon Business Dashboard.
 
-import { attachModalA11y } from './modal-a11y.js?v=202612281645';
-import { attachHoldToConfirm } from './ui-effects.js?v=202612281645';
-import { normalizePhone, splitPhone, getDefaultPhoneCountry, populateDialCodeSelect, wirePhoneInputPair } from './phone-utils.js?v=202612281645';
+import { attachModalA11y } from './modal-a11y.js?v=202612281753';
+import { attachHoldToConfirm } from './ui-effects.js?v=202612281753';
+import { normalizePhone, splitPhone, getDefaultPhoneCountry, populateDialCodeSelect, wirePhoneInputPair } from './phone-utils.js?v=202612281753';
 
 export function createPanel({
     panelState,
@@ -571,14 +571,77 @@ export function createPanel({
         locPhoneClear.sync();
     }
 
+    const locTzInput = document.getElementById('team-loc-timezone');
+    const locPhoneModeGroup = document.getElementById('team-loc-phone-mode-group');
+    const locPhoneInheritPreview = document.getElementById('team-loc-phone-inherit-preview');
+    const locPhoneCustomWrap = document.getElementById('team-loc-phone-custom-wrap');
+    const locEmailModeGroup = document.getElementById('team-loc-email-mode-group');
+    const locEmailInheritPreview = document.getElementById('team-loc-email-inherit-preview');
+    const locEmailCustomWrap = document.getElementById('team-loc-email-custom-wrap');
+    const locDefaultWrap = document.getElementById('team-loc-default-wrap');
+    const locSetDefaultCb = document.getElementById('team-loc-set-default');
+    const locLegalAddrPrompt = document.getElementById('team-loc-legal-addr-prompt');
+
+    document.getElementById('team-loc-dismiss-legal-btn')?.addEventListener('click', () => {
+        locLegalAddrPrompt?.classList.add('is-hidden');
+    });
+    document.getElementById('team-loc-open-legal-btn')?.addEventListener('click', () => {
+        locLegalAddrPrompt?.classList.add('is-hidden');
+        close();
+        setTimeout(() => {
+            document.getElementById('edit-shop-contacts-btn')?.click();
+            setTimeout(() => {
+                document.querySelector('#settings-modal-tabs [data-settings-tab="legal"]')?.click();
+            }, 80);
+        }, 220);
+    });
+
+    function getSelectedLocMode(groupEl) {
+        return groupEl?.querySelector('input[type="radio"]:checked')?.value || 'inherit';
+    }
+
+    function setSelectedLocMode(groupEl, mode) {
+        const target = mode === 'custom' ? 'custom' : 'inherit';
+        const radio = groupEl?.querySelector(`input[type="radio"][value="${target}"]`);
+        if (radio) radio.checked = true;
+    }
+
+    function syncLocationContactModes() {
+        const shop = panelState.currentShop;
+        const pMode = getSelectedLocMode(locPhoneModeGroup);
+        const eMode = getSelectedLocMode(locEmailModeGroup);
+        locPhoneCustomWrap?.classList.toggle('is-hidden', pMode !== 'custom');
+        locPhoneInheritPreview?.classList.toggle('is-hidden', pMode === 'custom');
+        if (locPhoneInheritPreview) {
+            locPhoneInheritPreview.textContent = shop?.contact_phone
+                ? `${shop.contact_phone} · ${tr('Наследуется от бизнеса', 'Using business phone')}`
+                : tr('Телефон бизнеса не указан', 'No business phone set');
+        }
+        locEmailCustomWrap?.classList.toggle('is-hidden', eMode !== 'custom');
+        locEmailInheritPreview?.classList.toggle('is-hidden', eMode === 'custom');
+        if (locEmailInheritPreview) {
+            locEmailInheritPreview.textContent = shop?.contact_email
+                ? `${shop.contact_email} · ${tr('Наследуется от бизнеса', 'Using business email')}`
+                : tr('Email бизнеса не указан', 'No business email set');
+        }
+    }
+
+    locPhoneModeGroup?.addEventListener('change', syncLocationContactModes);
+    locEmailModeGroup?.addEventListener('change', syncLocationContactModes);
+
     function resetLocationForm() {
         if (!locForm) return;
         locForm.reset();
         if (locIdInput) locIdInput.value = '';
-        const shop = panelState.currentShop;
-        if (locEmailInput) locEmailInput.value = shop?.contact_email || '';
+        if (locTzInput) locTzInput.value = '';
+        if (locEmailInput) locEmailInput.value = '';
         locEmailClear.sync();
-        applyLocationPhone(shop?.contact_phone || '');
+        applyLocationPhone('');
+        setSelectedLocMode(locPhoneModeGroup, 'inherit');
+        setSelectedLocMode(locEmailModeGroup, 'inherit');
+        if (locSetDefaultCb) locSetDefaultCb.checked = false;
+        locDefaultWrap?.classList.add('is-hidden');
+        syncLocationContactModes();
         if (locSubmitLabel) locSubmitLabel.textContent = tr('Добавить точку', 'Add Location');
         locCancelEditBtn?.classList.add('is-hidden');
         locOrphanAlert?.classList.add('is-hidden');
@@ -610,6 +673,10 @@ export function createPanel({
             const empText = empCount > 0
                 ? (bizLang() === 'ru' ? `${empCount} сотр.` : `${empCount} ${empCount === 1 ? 'employee' : 'employees'}`)
                 : '';
+            const effPhone = loc.effective_phone ?? loc.contact_phone;
+            const effEmail = loc.effective_email ?? loc.contact_email;
+            const phoneInherited = (loc.phone_mode === 'inherit') && effPhone;
+            const emailInherited = (loc.email_mode === 'inherit') && effEmail;
             return `<div class="team-row-card ${isArchived ? 'is-archived' : ''}" data-loc-id="${escapeHtml(loc.id)}">
                 <div class="team-row-main">
                     <div class="team-row-title-line">
@@ -621,8 +688,8 @@ export function createPanel({
                     <div class="team-row-meta">
                         ${loc.address ? `<span><i class="fa-solid fa-location-dot"></i> ${escapeHtml(loc.address)}</span>` : ''}
                         ${empText ? `<span><i class="fa-regular fa-user"></i> ${escapeHtml(empText)}</span>` : ''}
-                        ${loc.contact_phone ? `<span><i class="fa-solid fa-phone"></i> ${escapeHtml(loc.contact_phone)}</span>` : ''}
-                        ${loc.contact_email ? `<span><i class="fa-regular fa-envelope"></i> ${escapeHtml(loc.contact_email)}</span>` : ''}
+                        ${effPhone ? `<span><i class="fa-solid fa-phone"></i> ${escapeHtml(effPhone)}${phoneInherited ? ` <em class="loc-inherited-tag">${escapeHtml(tr('общий', 'inherited'))}</em>` : ''}</span>` : ''}
+                        ${effEmail ? `<span><i class="fa-regular fa-envelope"></i> ${escapeHtml(effEmail)}${emailInherited ? ` <em class="loc-inherited-tag">${escapeHtml(tr('общий', 'inherited'))}</em>` : ''}</span>` : ''}
                     </div>
                 </div>
                 ${!isArchived ? `<div class="team-row-actions">
@@ -640,20 +707,23 @@ export function createPanel({
             btn.addEventListener('click', () => {
                 const loc = locs.find((l) => String(l.id) === String(btn.dataset.id));
                 if (!loc) return;
-                if (loc.is_default) {
-                    document.getElementById('edit-shop-contacts-btn')?.click();
-                    return;
-                }
                 if (locIdInput) locIdInput.value = loc.id;
                 if (locNameInput) locNameInput.value = loc.name || '';
                 if (locAddrInput) locAddrInput.value = loc.address || '';
-                applyLocationPhone(loc.contact_phone || '');
-                if (locEmailInput) locEmailInput.value = loc.contact_email || '';
+                if (locTzInput) locTzInput.value = loc.timezone || '';
+                setSelectedLocMode(locPhoneModeGroup, loc.phone_mode === 'custom' ? 'custom' : 'inherit');
+                setSelectedLocMode(locEmailModeGroup, loc.email_mode === 'custom' ? 'custom' : 'inherit');
+                applyLocationPhone(loc.phone_mode === 'custom' ? (loc.contact_phone || '') : '');
+                if (locEmailInput) locEmailInput.value = loc.email_mode === 'custom' ? (loc.contact_email || '') : '';
                 locEmailClear.sync();
+                syncLocationContactModes();
                 if (locPrefixInput) locPrefixInput.value = loc.receipt_prefix || '';
+                if (locSetDefaultCb) locSetDefaultCb.checked = false;
+                locDefaultWrap?.classList.toggle('is-hidden', Boolean(loc.is_default));
                 if (locSubmitLabel) locSubmitLabel.textContent = tr('Сохранить точку', 'Save Location');
                 locCancelEditBtn?.classList.remove('is-hidden');
                 locOrphanAlert?.classList.add('is-hidden');
+                locLegalAddrPrompt?.classList.add('is-hidden');
                 setLocFormOpen(true);
                 setTimeout(() => focusFieldQuietly(locNameInput), 80);
             });
@@ -1004,14 +1074,22 @@ export function createPanel({
                     focusFieldQuietly(locAddrInput);
                     return false;
                 }
+                const pMode = getSelectedLocMode(locPhoneModeGroup);
+                const eMode = getSelectedLocMode(locEmailModeGroup);
                 const rawPhone = String(locPhoneInput?.value || '').trim();
-                if (rawPhone) {
-                    const normPhone = normalizePhone(locPhoneCountry?.value, rawPhone);
+                if (pMode === 'custom') {
+                    const normPhone = rawPhone ? normalizePhone(locPhoneCountry?.value, rawPhone) : null;
                     if (!normPhone) {
                         window.showToast(tr('Введите корректный номер телефона', 'Enter a valid phone number'), 'warning');
                         focusFieldQuietly(locPhoneInput);
                         return false;
                     }
+                }
+                const rawEmail = String(locEmailInput?.value || '').trim();
+                if (eMode === 'custom' && (!rawEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(rawEmail))) {
+                    window.showToast(tr('Введите корректный email точки', 'Enter a valid location email'), 'warning');
+                    focusFieldQuietly(locEmailInput);
+                    return false;
                 }
                 return true;
             },
@@ -1031,10 +1109,14 @@ export function createPanel({
         const editId = String(locIdInput?.value || '').trim();
         const name = String(locNameInput?.value || '').trim();
         const address = String(locAddrInput?.value || '').trim();
+        const phoneMode = getSelectedLocMode(locPhoneModeGroup);
+        const emailMode = getSelectedLocMode(locEmailModeGroup);
         const rawPhone = String(locPhoneInput?.value || '').trim();
-        const phone = rawPhone ? (normalizePhone(locPhoneCountry?.value, rawPhone) || rawPhone) : null;
-        const email = String(locEmailInput?.value || '').trim() || null;
+        const phone = phoneMode === 'custom' && rawPhone ? (normalizePhone(locPhoneCountry?.value, rawPhone) || rawPhone) : null;
+        const email = emailMode === 'custom' ? (String(locEmailInput?.value || '').trim().toLowerCase() || null) : null;
         const prefix = String(locPrefixInput?.value || '').trim().toUpperCase() || null;
+        const tz = String(locTzInput?.value || '').trim() || null;
+        const setDefault = Boolean(locSetDefaultCb?.checked && !locDefaultWrap?.classList.contains('is-hidden'));
 
         if (!name) {
             window.showToast(tr('Укажите название точки', 'Enter location name'), 'warning');
@@ -1046,19 +1128,38 @@ export function createPanel({
             focusFieldQuietly(locAddrInput);
             return;
         }
+        if (phoneMode === 'custom' && !phone) {
+            window.showToast(tr('Укажите телефон точки или выберите «Бизнес»', 'Enter a custom phone or select Business'), 'warning');
+            focusFieldQuietly(locPhoneInput);
+            return;
+        }
+        if (emailMode === 'custom' && (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))) {
+            window.showToast(tr('Укажите корректный email точки или выберите «Бизнес»', 'Enter a valid custom email or select Business'), 'warning');
+            focusFieldQuietly(locEmailInput);
+            return;
+        }
         locSubmitBtn.disabled = true;
         try {
             if (editId) {
-                const { error } = await client.rpc('update_shop_location', {
+                const { data: patched, error } = await client.rpc('patch_shop_location', {
                     p_location_id: editId,
-                    p_name: name,
-                    p_address: address,
-                    p_contact_phone: phone,
-                    p_contact_email: email,
-                    p_receipt_prefix: prefix,
+                    p_patch: {
+                        name,
+                        address,
+                        phone_mode: phoneMode,
+                        contact_phone: phone,
+                        email_mode: emailMode,
+                        contact_email: email,
+                        receipt_prefix: prefix,
+                        timezone: tz,
+                        ...(setDefault ? { set_default: true } : {}),
+                    },
                 });
                 if (error) throw error;
                 window.showToast(tr('Точка обновлена', 'Location updated'), 'success');
+                if (patched?.registered_address_matched_previous) {
+                    locLegalAddrPrompt?.classList.remove('is-hidden');
+                }
             } else {
                 const { error } = await client.rpc('create_shop_location', {
                     p_shop_id: shopId,
@@ -1067,6 +1168,9 @@ export function createPanel({
                     p_contact_phone: phone,
                     p_contact_email: email,
                     p_receipt_prefix: prefix,
+                    p_phone_mode: phoneMode,
+                    p_email_mode: emailMode,
+                    p_timezone: tz,
                 });
                 if (error) throw error;
                 window.showToast(tr('Точка добавлена', 'Location created'), 'success');

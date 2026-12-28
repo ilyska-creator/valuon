@@ -1,6 +1,6 @@
-import { logError } from './security.js?v=202612281645';
-import { attachModalA11y } from './modal-a11y.js?v=202612281645';
-import { normalizePhone, splitPhone, getDefaultPhoneCountry, populateDialCodeSelect, wirePhoneInputPair } from './phone-utils.js?v=202612281645';
+import { logError } from './security.js?v=202612281753';
+import { attachModalA11y } from './modal-a11y.js?v=202612281753';
+import { normalizePhone, splitPhone, getDefaultPhoneCountry, populateDialCodeSelect, wirePhoneInputPair } from './phone-utils.js?v=202612281753';
 
 export function createPanel({
     panelState, syncBodyModalLock, client, bizLang, bizT, updateShopInfo, wireClearButton,
@@ -8,18 +8,57 @@ export function createPanel({
 }) {
     const shopContactsModal = document.getElementById('shop-contacts-modal');
     const shopContactsForm = document.getElementById('shop-contacts-form');
+    const settingsTabsBar = document.getElementById('settings-modal-tabs');
+    const tabPanels = {
+        profile: document.getElementById('settings-tab-profile'),
+        legal: document.getElementById('settings-tab-legal'),
+        receipts: document.getElementById('settings-tab-receipts'),
+    };
+
+    // Profile fields
+    const editShopNameInput = document.getElementById('edit-shop-name');
+    const editShopNameErr = document.getElementById('shop-settings-name-error');
     const editShopEmailInput = document.getElementById('edit-shop-contact-email');
     const editShopPhoneCountry = document.getElementById('edit-shop-phone-country');
     const editShopPhoneInput = document.getElementById('edit-shop-contact-phone');
-    const editShopDefaultVatInput = document.getElementById('edit-shop-default-vat');
-    const editShopVatChipsEl = document.getElementById('edit-shop-vat-chips');
+    const editShopWebsiteInput = document.getElementById('edit-shop-website');
+    const editShopWebsiteErr = document.getElementById('shop-settings-website-error');
+    const editShopCountryInput = document.getElementById('edit-shop-country');
+    const editShopCurrencyInput = document.getElementById('edit-shop-currency');
+    const settingsRegionLockHint = document.getElementById('settings-region-lock-hint');
+    const editShopTzInput = document.getElementById('edit-shop-timezone');
+    const editShopTzErr = document.getElementById('shop-settings-tz-error');
     const editShopEmailErr = document.getElementById('shop-contacts-email-error');
     const editShopPhoneErr = document.getElementById('shop-contacts-phone-error');
+
+    // Legal fields
+    const legalStatusBadge = document.getElementById('settings-legal-status-badge');
+    const editLegalTypeSelect = document.getElementById('edit-legal-business-type');
+    const editLegalNameInput = document.getElementById('edit-legal-name');
+    const editLegalRegNoInput = document.getElementById('edit-legal-reg-number');
+    const editLegalVatNoInput = document.getElementById('edit-legal-vat-number');
+    const editLegalTaxIdInput = document.getElementById('edit-legal-tax-id');
+    const editLegalRegCountryInput = document.getElementById('edit-legal-reg-country');
+    const editLegalAddrInput = document.getElementById('edit-legal-address');
+    const editLegalPhoneInherit = document.getElementById('edit-legal-phone-inherit');
+    const editLegalPhoneWrap = document.getElementById('edit-legal-phone-wrap');
+    const editLegalPhoneInput = document.getElementById('edit-legal-phone');
+    const editLegalEmailInherit = document.getElementById('edit-legal-email-inherit');
+    const editLegalEmailWrap = document.getElementById('edit-legal-email-wrap');
+    const editLegalEmailInput = document.getElementById('edit-legal-email');
+    const editLegalConfirmCheck = document.getElementById('edit-legal-confirm-check');
+    const editLegalErr = document.getElementById('shop-settings-legal-error');
+
+    // Receipts fields
+    const editShopDefaultVatInput = document.getElementById('edit-shop-default-vat');
+    const editShopVatChipsEl = document.getElementById('edit-shop-vat-chips');
     const editShopVatErr = document.getElementById('shop-contacts-vat-error');
     const editShopWarrantyInput = document.getElementById('edit-shop-warranty-terms');
     const editShopRequirePassRefundInput = document.getElementById('edit-shop-require-pass-refund');
     const editShopWarrantyCounter = document.getElementById('edit-shop-warranty-counter');
     const editShopWarrantyPresets = document.getElementById('edit-shop-warranty-presets');
+
+    // Logo fields
     const editShopLogoDropZone = document.getElementById('edit-shop-logo-drop-zone');
     const editShopLogoInput = document.getElementById('edit-shop-logo-input');
     const editShopLogoContent = document.getElementById('edit-shop-logo-content');
@@ -37,6 +76,67 @@ export function createPanel({
     let pendingLogoFile = null;
     let pendingLogoRemoved = false;
     let pendingLogoBlobUrl = null;
+    let loadedLegalProfile = null;
+    let loadedLegalShopId = null;
+    let activeTab = 'profile';
+    let legalLoadSeq = 0;
+
+    function switchSettingsTab(tab) {
+        const next = tabPanels[tab] ? tab : 'profile';
+        activeTab = next;
+        settingsTabsBar?.querySelectorAll('[data-settings-tab]').forEach((btn) => {
+            const isMatch = btn.getAttribute('data-settings-tab') === next;
+            btn.classList.toggle('active', isMatch);
+            btn.setAttribute('aria-selected', isMatch ? 'true' : 'false');
+        });
+        Object.entries(tabPanels).forEach(([key, el]) => {
+            if (!el) return;
+            el.classList.toggle('is-active', key === next);
+            el.classList.toggle('is-hidden', key !== next);
+        });
+    }
+
+    settingsTabsBar?.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-settings-tab]');
+        if (!btn) return;
+        switchSettingsTab(btn.getAttribute('data-settings-tab'));
+    });
+
+    function syncLegalContactVisibility() {
+        editLegalPhoneWrap?.classList.toggle('is-hidden', Boolean(editLegalPhoneInherit?.checked));
+        editLegalEmailWrap?.classList.toggle('is-hidden', Boolean(editLegalEmailInherit?.checked));
+    }
+
+    editLegalPhoneInherit?.addEventListener('change', syncLegalContactVisibility);
+    editLegalEmailInherit?.addEventListener('change', syncLegalContactVisibility);
+
+    function renderLegalStatusBadge(status) {
+        if (!legalStatusBadge) return;
+        const t = bizT();
+        const lang = bizLang();
+        const st = status || 'empty';
+        const labels = {
+            empty: t.legal_status_empty || (lang === 'ru' ? 'Не заполнено' : 'Empty'),
+            incomplete: t.legal_status_incomplete || (lang === 'ru' ? 'Заполнено частично' : 'Incomplete'),
+            complete: t.legal_status_complete || (lang === 'ru' ? 'Готово к подтверждению' : 'Complete'),
+            confirmed: t.legal_status_confirmed || (lang === 'ru' ? 'Подтверждено владельцем' : 'Details confirmed by owner'),
+        };
+        legalStatusBadge.textContent = labels[st] || labels.empty;
+        legalStatusBadge.className = `settings-legal-badge is-${st}`;
+    }
+
+    function syncLegalConfirmAvailability() {
+        if (!editLegalConfirmCheck) return;
+        const hasMin = Boolean(
+            String(editLegalNameInput?.value || '').trim() &&
+            String(editLegalAddrInput?.value || '').trim()
+        );
+        editLegalConfirmCheck.disabled = !hasMin;
+        if (!hasMin) editLegalConfirmCheck.checked = false;
+    }
+
+    editLegalNameInput?.addEventListener('input', syncLegalConfirmAvailability);
+    editLegalAddrInput?.addEventListener('input', syncLegalConfirmAvailability);
 
     function revokePendingLogoBlob() {
         if (pendingLogoBlobUrl) {
@@ -107,33 +207,27 @@ export function createPanel({
         if (e.target.closest('#edit-shop-logo-remove') || e.target.closest('#edit-shop-logo-replace')) return;
         editShopLogoInput?.click();
     });
-
     editShopLogoReplaceBtn?.addEventListener('click', (e) => {
         e.stopPropagation();
         editShopLogoInput?.click();
     });
-
     editShopLogoDropZone?.addEventListener('dragover', (e) => {
         e.preventDefault();
         editShopLogoDropZone.classList.add('drag-over');
     });
-
     editShopLogoDropZone?.addEventListener('dragleave', () => {
         editShopLogoDropZone.classList.remove('drag-over');
     });
-
     editShopLogoDropZone?.addEventListener('drop', (e) => {
         e.preventDefault();
         editShopLogoDropZone.classList.remove('drag-over');
         const file = e.dataTransfer?.files?.[0];
         if (file) applySelectedEditLogo(file);
     });
-
     editShopLogoInput?.addEventListener('change', () => {
         const file = editShopLogoInput.files?.[0];
         if (file) applySelectedEditLogo(file);
     });
-
     editShopLogoRemoveBtn?.addEventListener('click', (e) => {
         e.stopPropagation();
         revokePendingLogoBlob();
@@ -161,6 +255,7 @@ export function createPanel({
         syncWarrantyCounter();
         editShopWarrantyInput.focus();
     });
+
     const editEmailClear = wireClearButton(editShopEmailInput, document.getElementById('clear-edit-shop-contact-email'), () => {
         if (editShopEmailErr) editShopEmailErr.textContent = '';
     });
@@ -175,29 +270,87 @@ export function createPanel({
         editShopPhonePair = wirePhoneInputPair(editShopPhoneCountry, editShopPhoneInput);
     }
 
-    function openShopContactsModal() {
+    function clearErrors() {
+        [editShopNameErr, editShopEmailErr, editShopPhoneErr, editShopWebsiteErr, editShopTzErr, editShopVatErr, editLegalErr]
+            .forEach((el) => { if (el) el.textContent = ''; });
+    }
+
+    function populateLegalFields(lp) {
+        if (editLegalTypeSelect) {
+            editLegalTypeSelect.value = lp?.business_type || '';
+            if (editLegalTypeSelect._cs) editLegalTypeSelect._cs.refresh();
+        }
+        if (editLegalNameInput) editLegalNameInput.value = lp?.legal_name || '';
+        if (editLegalRegNoInput) editLegalRegNoInput.value = lp?.registration_number || '';
+        if (editLegalVatNoInput) editLegalVatNoInput.value = lp?.vat_number || '';
+        if (editLegalTaxIdInput) editLegalTaxIdInput.value = lp?.tax_id || '';
+        if (editLegalRegCountryInput) editLegalRegCountryInput.value = lp?.registration_country || panelState.currentShop?.country || '';
+        if (editLegalAddrInput) editLegalAddrInput.value = lp?.registered_address || '';
+        if (editLegalPhoneInherit) editLegalPhoneInherit.checked = (lp?.phone_mode || 'inherit') !== 'custom';
+        if (editLegalPhoneInput) editLegalPhoneInput.value = lp?.contact_phone || '';
+        if (editLegalEmailInherit) editLegalEmailInherit.checked = (lp?.email_mode || 'inherit') !== 'custom';
+        if (editLegalEmailInput) editLegalEmailInput.value = lp?.contact_email || '';
+        if (editLegalConfirmCheck) editLegalConfirmCheck.checked = Boolean(lp?.confirmed_at);
+        syncLegalContactVisibility();
+        syncLegalConfirmAvailability();
+        renderLegalStatusBadge(lp?.legal_status || 'empty');
+    }
+
+    async function loadLegalProfile(shopId) {
+        const seq = ++legalLoadSeq;
+        loadedLegalProfile = null;
+        loadedLegalShopId = null;
+        populateLegalFields(null);
+        try {
+            const { data, error } = await client.rpc('get_shop_legal_profile', { p_shop_id: shopId });
+            if (seq !== legalLoadSeq || panelState.currentShop?.id !== shopId) return;
+            if (error) {
+                logError('biz:getShopLegalProfile', error);
+                return;
+            }
+            loadedLegalProfile = data || null;
+            loadedLegalShopId = shopId;
+            populateLegalFields(loadedLegalProfile);
+        } catch (err) {
+            logError('biz:getShopLegalProfileEx', err);
+        }
+    }
+
+    function openShopContactsModal(initialTab = 'profile') {
         if (!shopContactsModal || !panelState.currentShop) return;
-        if (editShopEmailErr) editShopEmailErr.textContent = '';
-        if (editShopPhoneErr) editShopPhoneErr.textContent = '';
-        if (editShopVatErr) editShopVatErr.textContent = '';
-        if (editShopEmailInput) editShopEmailInput.value = panelState.currentShop.contact_email || '';
+        const shop = panelState.currentShop;
+        clearErrors();
+        switchSettingsTab(typeof initialTab === 'string' ? initialTab : 'profile');
+
+        if (editShopNameInput) editShopNameInput.value = shop.shop_name || '';
+        if (editShopEmailInput) editShopEmailInput.value = shop.contact_email || '';
+        if (editShopWebsiteInput) editShopWebsiteInput.value = shop.website || '';
+        if (editShopCountryInput) editShopCountryInput.value = (shop.country || '').toUpperCase();
+        if (editShopCurrencyInput) editShopCurrencyInput.value = (shop.currency || 'EUR').toUpperCase();
+        if (editShopTzInput) editShopTzInput.value = shop.timezone || '';
+
+        const hasReceipts = Array.isArray(panelState.allReceipts) && panelState.allReceipts.length > 0;
+        if (editShopCountryInput) editShopCountryInput.disabled = hasReceipts;
+        if (editShopCurrencyInput) editShopCurrencyInput.disabled = hasReceipts;
+        settingsRegionLockHint?.classList.toggle('is-hidden', !hasReceipts);
+
         if (editShopDefaultVatInput) {
-            const curDefVat = Number(panelState.currentShop.default_vat_rate);
+            const curDefVat = Number(shop.default_vat_rate);
             editShopDefaultVatInput.value = Number.isFinite(curDefVat) ? String(curDefVat) : '0';
-            renderVatPresetChips(editShopVatChipsEl, editShopDefaultVatInput, panelState.currentShop.country);
+            renderVatPresetChips(editShopVatChipsEl, editShopDefaultVatInput, shop.country);
         }
         if (editShopWarrantyInput) {
-            editShopWarrantyInput.value = panelState.currentShop.warranty_terms || '';
+            editShopWarrantyInput.value = shop.warranty_terms || '';
             syncWarrantyCounter();
         }
         if (editShopRequirePassRefundInput) {
-            editShopRequirePassRefundInput.checked = Boolean(panelState.currentShop.require_pass_for_refund);
+            editShopRequirePassRefundInput.checked = Boolean(shop.require_pass_for_refund);
         }
 
-        const fallbackCountry = getDefaultPhoneCountry(panelState.currentShop.country, bizLang());
+        const fallbackCountry = getDefaultPhoneCountry(shop.country, bizLang());
         if (editShopPhoneCountry && editShopPhoneInput) {
-            if (panelState.currentShop.contact_phone) {
-                const parsed = splitPhone(panelState.currentShop.contact_phone, fallbackCountry);
+            if (shop.contact_phone) {
+                const parsed = splitPhone(shop.contact_phone, fallbackCountry);
                 const code = parsed?.code || fallbackCountry;
                 populateDialCodeSelect(editShopPhoneCountry, bizLang(), code);
                 editShopPhoneCountry.value = code;
@@ -218,12 +371,15 @@ export function createPanel({
         pendingLogoFile = null;
         pendingLogoRemoved = false;
         if (editShopLogoInput) editShopLogoInput.value = '';
-        if (panelState.currentShop.logo_path) {
-            const { data: pubData } = client.storage.from('shop-logos').getPublicUrl(panelState.currentShop.logo_path);
+        if (shop.logo_path) {
+            const { data: pubData } = client.storage.from('shop-logos').getPublicUrl(shop.logo_path);
             setEditLogoPreview(pubData?.publicUrl ? `${pubData.publicUrl}?t=${Date.now()}` : null);
         } else {
             setEditLogoPreview(null);
         }
+
+        loadLegalProfile(shop.id);
+
         shopContactsModal.classList.remove('is-hidden');
         shopContactsModal.setAttribute('aria-hidden', 'false');
         document.documentElement.classList.add('modal-open');
@@ -254,17 +410,34 @@ export function createPanel({
     shopContactsForm?.addEventListener('submit', async (e) => {
         e.preventDefault();
         if (shopContactsSaving || !panelState.currentShop) return;
+        const shop = panelState.currentShop;
         const t = bizT();
         const lang = bizLang();
+        clearErrors();
+
+        const rawName = String(editShopNameInput?.value || '').trim();
         const rawEmail = String(editShopEmailInput?.value || '').trim().toLowerCase();
         const rawLocalPhone = String(editShopPhoneInput?.value || '').trim();
+        const rawWebsite = String(editShopWebsiteInput?.value || '').trim();
+        const rawCountry = String(editShopCountryInput?.value || shop.country || '').trim().toUpperCase();
+        const rawCurrency = String(editShopCurrencyInput?.value || shop.currency || 'EUR').trim().toUpperCase();
+        const rawTz = String(editShopTzInput?.value || '').trim();
 
         let valid = true;
+        if (!rawName || rawName.length > 120) {
+            if (editShopNameErr) editShopNameErr.textContent = lang === 'ru' ? 'Укажите название бизнеса' : 'Enter a business name';
+            switchSettingsTab('profile');
+            valid = false;
+        }
         if (rawEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(rawEmail)) {
             if (editShopEmailErr) editShopEmailErr.textContent = t.shop_contacts_err_email || (lang !== 'ru' ? 'Enter a valid email address' : 'Введите корректный email');
+            switchSettingsTab('profile');
             valid = false;
-        } else if (editShopEmailErr) {
-            editShopEmailErr.textContent = '';
+        }
+        if (rawWebsite && !/^https?:\/\/[^\s/$.?#][^\s]*$/i.test(rawWebsite)) {
+            if (editShopWebsiteErr) editShopWebsiteErr.textContent = t.ui_invalid_website_url || (lang !== 'ru' ? 'Website must start with http:// or https://' : 'Сайт должен начинаться с http:// или https://');
+            switchSettingsTab('profile');
+            valid = false;
         }
 
         let normalizedPhone = '';
@@ -272,13 +445,11 @@ export function createPanel({
             const e164 = normalizePhone(editShopPhoneCountry?.value, rawLocalPhone);
             if (!e164) {
                 if (editShopPhoneErr) editShopPhoneErr.textContent = t.shop_contacts_err_phone || (lang !== 'ru' ? 'Enter a valid phone number' : 'Введите корректный номер телефона');
+                switchSettingsTab('profile');
                 valid = false;
             } else {
                 normalizedPhone = e164;
-                if (editShopPhoneErr) editShopPhoneErr.textContent = '';
             }
-        } else if (editShopPhoneErr) {
-            editShopPhoneErr.textContent = '';
         }
 
         const rawVatStr = String(editShopDefaultVatInput?.value ?? '').trim().replace(',', '.');
@@ -287,9 +458,8 @@ export function createPanel({
             if (editShopVatErr) {
                 editShopVatErr.textContent = t.default_vat_err || (lang !== 'ru' ? 'Enter a VAT rate between 0 and 100%' : 'Укажите ставку НДС от 0 до 100%');
             }
+            switchSettingsTab('receipts');
             valid = false;
-        } else if (editShopVatErr) {
-            editShopVatErr.textContent = '';
         }
         const normalizedDefaultVat = Number.isFinite(parsedDefaultVat)
             ? Math.round(parsedDefaultVat * 100) / 100
@@ -302,23 +472,73 @@ export function createPanel({
         if (saveBtn) saveBtn.disabled = true;
 
         const normalizedWarrantyTerms = String(editShopWarrantyInput?.value || '').trim().slice(0, 350) || null;
+        const requirePassForRefund = Boolean(editShopRequirePassRefundInput?.checked);
 
         try {
-            let nextLogoPath = panelState.currentShop.logo_path || null;
-            const oldLogoPath = panelState.currentShop.logo_path || null;
+            // 1. Build Business Profile JSONB patch (only valid, typed fields)
+            const bizPatch = {
+                shop_name: rawName,
+                contact_email: rawEmail || null,
+                contact_phone: normalizedPhone || null,
+                website: rawWebsite || null,
+                timezone: rawTz || null,
+                default_vat_rate: normalizedDefaultVat,
+                warranty_terms: normalizedWarrantyTerms,
+                require_pass_for_refund: requirePassForRefund,
+            };
+            if (!editShopCountryInput?.disabled && rawCountry && rawCountry !== (shop.country || '').toUpperCase()) {
+                bizPatch.country = rawCountry;
+            }
+            if (!editShopCurrencyInput?.disabled && rawCurrency && rawCurrency !== (shop.currency || '').toUpperCase()) {
+                bizPatch.currency = rawCurrency;
+            }
 
+            const { data: updatedBiz, error: bizErr } = await client.rpc('update_shop_business_profile', {
+                p_shop_id: shop.id,
+                p_patch: bizPatch,
+            });
+            if (bizErr) throw bizErr;
+
+            // 2. Save Legal Profile via JSONB patch if loaded for this shop
+            if (loadedLegalShopId === shop.id) {
+                const legalPatch = {
+                    business_type: String(editLegalTypeSelect?.value || '').trim() || null,
+                    legal_name: String(editLegalNameInput?.value || '').trim() || null,
+                    registration_number: String(editLegalRegNoInput?.value || '').trim() || null,
+                    vat_number: String(editLegalVatNoInput?.value || '').trim() || null,
+                    tax_id: String(editLegalTaxIdInput?.value || '').trim() || null,
+                    registration_country: String(editLegalRegCountryInput?.value || '').trim().toUpperCase() || null,
+                    registered_address: String(editLegalAddrInput?.value || '').trim() || null,
+                    phone_mode: editLegalPhoneInherit?.checked ? 'inherit' : 'custom',
+                    contact_phone: editLegalPhoneInherit?.checked ? null : (String(editLegalPhoneInput?.value || '').trim() || null),
+                    email_mode: editLegalEmailInherit?.checked ? 'inherit' : 'custom',
+                    contact_email: editLegalEmailInherit?.checked ? null : (String(editLegalEmailInput?.value || '').trim().toLowerCase() || null),
+                };
+                const confirmLegal = Boolean(editLegalConfirmCheck?.checked && !editLegalConfirmCheck?.disabled);
+                const { data: updatedLegal, error: legalErr } = await client.rpc('update_shop_legal_profile', {
+                    p_shop_id: shop.id,
+                    p_patch: legalPatch,
+                    p_confirm: confirmLegal,
+                });
+                if (legalErr) throw legalErr;
+                loadedLegalProfile = updatedLegal || loadedLegalProfile;
+            }
+
+            // 3. Handle logo upload / removal if changed
+            let nextLogoPath = shop.logo_path || null;
+            const oldLogoPath = shop.logo_path || null;
             const removeOldLogoIfUnused = async (pathToClean) => {
                 if (!pathToClean) return;
                 try {
                     const { count, error: cntErr } = await client
                         .from('business_receipts')
                         .select('id', { count: 'exact', head: true })
-                        .eq('shop_id', panelState.currentShop.id)
+                        .eq('shop_id', shop.id)
                         .eq('logo_path', pathToClean);
                     if (!cntErr && (count || 0) === 0) {
                         await client.storage.from('shop-logos').remove([pathToClean]).catch(() => {});
                     }
-                } catch (_) { /* non-fatal: keep file rather than risk breaking old receipts */ }
+                } catch (_) { /* non-fatal */ }
             };
 
             if (pendingLogoFile) {
@@ -327,8 +547,7 @@ export function createPanel({
                     window.showToast(window.t('ui_only_png_and_jpg_are_allowed'), 'error');
                     return;
                 }
-                // Versioned filename avoids browser/CDN cache staleness and preserves old logos referenced by issued receipts
-                const filePath = `${panelState.currentShop.id}/logo-${Date.now()}.${ext}`;
+                const filePath = `${shop.id}/logo-${Date.now()}.${ext}`;
                 const { error: upErr } = await client.storage
                     .from('shop-logos')
                     .upload(filePath, pendingLogoFile, { upsert: false, contentType: pendingLogoFile.type });
@@ -338,47 +557,55 @@ export function createPanel({
                 nextLogoPath = null;
             }
 
-            const requirePassForRefund = Boolean(editShopRequirePassRefundInput?.checked);
-
-            const { error } = await client
-                .from('shops')
-                .update({
-                    contact_email: rawEmail,
-                    contact_phone: normalizedPhone,
-                    default_vat_rate: normalizedDefaultVat,
-                    warranty_terms: normalizedWarrantyTerms,
-                    require_pass_for_refund: requirePassForRefund,
-                    logo_path: nextLogoPath,
-                })
-                .eq('id', panelState.currentShop.id);
-            if (error) throw error;
-
-            if (oldLogoPath && oldLogoPath !== nextLogoPath) {
-                await removeOldLogoIfUnused(oldLogoPath);
+            if (nextLogoPath !== oldLogoPath) {
+                const { error: logoDbErr } = await client
+                    .from('shops')
+                    .update({ logo_path: nextLogoPath })
+                    .eq('id', shop.id);
+                if (logoDbErr) throw logoDbErr;
+                if (oldLogoPath) await removeOldLogoIfUnused(oldLogoPath);
             }
 
             panelState.currentShop = {
                 ...panelState.currentShop,
-                contact_email: rawEmail,
-                contact_phone: normalizedPhone,
-                default_vat_rate: normalizedDefaultVat,
-                warranty_terms: normalizedWarrantyTerms,
-                require_pass_for_refund: requirePassForRefund,
+                ...(updatedBiz || {}),
                 logo_path: nextLogoPath,
             };
             sessionStorage.setItem('current_shop', JSON.stringify(panelState.currentShop));
             updateShopInfo(panelState.currentShop);
             window.dispatchEvent(new CustomEvent('business-shop-updated'));
             closeShopContactsModal();
-            window.showToast(t.shop_contacts_saved || (lang !== 'ru' ? 'Shop settings saved' : 'Настройки магазина сохранены'), 'success');
+            window.showToast(t.shop_contacts_saved || (lang !== 'ru' ? 'Business settings saved' : 'Настройки бизнеса сохранены'), 'success');
         } catch (err) {
             logError('biz:saveShopContacts', err);
-            window.showToast(window.t('toast_failed_to_save_settings'), 'error');
+            const msg = String(err?.message || '');
+            if (msg.includes('INVALID_TIMEZONE')) {
+                if (editShopTzErr) editShopTzErr.textContent = lang === 'ru' ? 'Некорректный часовой пояс (напр. Europe/London)' : 'Invalid time zone (e.g. Europe/London)';
+                switchSettingsTab('profile');
+            } else if (msg.includes('INVALID_WEBSITE')) {
+                if (editShopWebsiteErr) editShopWebsiteErr.textContent = lang === 'ru' ? 'Сайт должен начинаться с http:// или https://' : 'Website must start with http:// or https://';
+                switchSettingsTab('profile');
+            } else if (msg.includes('COUNTRY_LOCKED_AFTER_RECEIPTS') || msg.includes('CURRENCY_LOCKED_AFTER_RECEIPTS')) {
+                window.showToast(lang === 'ru' ? 'Страну и валюту нельзя изменить после выпуска чеков' : 'Country and currency cannot be changed after issuing receipts', 'warning');
+                switchSettingsTab('profile');
+            } else if (msg.includes('LEGAL_PROFILE_INCOMPLETE') || msg.includes('LEGAL_PROFILE_EMPTY')) {
+                if (editLegalErr) editLegalErr.textContent = lang === 'ru' ? 'Для подтверждения заполните юридическое название и адрес' : 'Enter legal name and registered address to confirm';
+                switchSettingsTab('legal');
+            } else {
+                window.showToast(window.t('toast_failed_to_save_settings'), 'error');
+            }
         } finally {
             shopContactsSaving = false;
             if (saveBtn) saveBtn.disabled = false;
         }
     });
 
-    return { open: openShopContactsModal };
+    function reset() {
+        loadedLegalProfile = null;
+        loadedLegalShopId = null;
+        legalLoadSeq += 1;
+        clearErrors();
+    }
+
+    return { open: openShopContactsModal, reset };
 }

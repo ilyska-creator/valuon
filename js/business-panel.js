@@ -1,21 +1,21 @@
-import { lazyPanel } from './lazy-panel.js?v=202612281645';
-import { requireAuth } from './dashboard-auth.js?v=202612281645';
-import { loadOfflineSnapshot, removeOfflineSnapshot, saveOfflineSnapshot, showSnapshotStatus } from './offline-cache.js?v=202612281645';
-import { buildBusinessReceiptSnapshot } from './business-receipt-snapshot.js?v=202612281645';
+import { lazyPanel } from './lazy-panel.js?v=202612281753';
+import { requireAuth } from './dashboard-auth.js?v=202612281753';
+import { loadOfflineSnapshot, removeOfflineSnapshot, saveOfflineSnapshot, showSnapshotStatus } from './offline-cache.js?v=202612281753';
+import { buildBusinessReceiptSnapshot } from './business-receipt-snapshot.js?v=202612281753';
 let _receiptGenMod = null;
 let _receiptGenPromise = null;
 function loadReceiptGenerator() {
     if (_receiptGenMod) return Promise.resolve(_receiptGenMod);
     if (!_receiptGenPromise) {
-        _receiptGenPromise = import('./receipt-generator.js?v=202612281645').then((mod) => {
+        _receiptGenPromise = import('./receipt-generator.js?v=202612281753').then((mod) => {
             _receiptGenMod = mod;
             return mod;
         });
     }
     return _receiptGenPromise;
 }
-import { escapeHtml, logError, pluralRu, copyTextToClipboard } from './security.js?v=202612281645';
-import { attachModalA11y } from './modal-a11y.js?v=202612281645';
+import { escapeHtml, logError, pluralRu, copyTextToClipboard } from './security.js?v=202612281753';
+import { attachModalA11y } from './modal-a11y.js?v=202612281753';
 import {
     normalizePhone,
     splitPhone,
@@ -27,10 +27,10 @@ import {
     escapeIlikePattern,
     quotePostgrestLiteral,
     fetchCurrentUserPhone
-} from './phone-utils.js?v=202612281645';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612281645';
-import { parseLocalDate } from './warranty-utils.js?v=202612281645';
-import { haptic, morphCopyButton, openQrFullscreen, attachSheetSwipeToDismiss, animateInspectorDrum } from './ui-effects.js?v=202612281645';
+} from './phone-utils.js?v=202612281753';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612281753';
+import { parseLocalDate } from './warranty-utils.js?v=202612281753';
+import { haptic, morphCopyButton, openQrFullscreen, attachSheetSwipeToDismiss, animateInspectorDrum } from './ui-effects.js?v=202612281753';
 
 const round2 = (value) => {
     const cents = value * 100;
@@ -916,7 +916,7 @@ async function initBusinessPanel() {
     };
 
     const analyticsPanel = lazyPanel(
-        () => import('./business-analytics.js?v=202612281645'),
+        () => import('./business-analytics.js?v=202612281753'),
         () => ({
             panelState, getAnalyticsRefDate, activeAnalytics, getActiveAnalyticsReceipts,
             isReceiptClosed, getNetReceiptRevenue, calcLineRefundAmount, bizLang, bizT, navigateAnalyticsOffset,
@@ -925,7 +925,7 @@ async function initBusinessPanel() {
     );
 
     const settingsPanel = lazyPanel(
-        () => import('./business-settings.js?v=202612281645'),
+        () => import('./business-settings.js?v=202612281753'),
         () => ({
             panelState, syncBodyModalLock, client, bizLang, bizT, updateShopInfo, wireClearButton,
             renderVatPresetChips,
@@ -933,14 +933,14 @@ async function initBusinessPanel() {
     );
 
     const integrationsPanel = lazyPanel(
-        () => import('./business-integrations.js?v=202612281645'),
+        () => import('./business-integrations.js?v=202612281753'),
         () => ({
             panelState, syncBodyModalLock, client, bizLang,
         })
     );
 
     const catalogPanel = lazyPanel(
-        () => import('./business-catalog.js?v=202612281645'),
+        () => import('./business-catalog.js?v=202612281753'),
         () => ({
             panelState, syncBodyModalLock, fmtMoney, renderItemCategoryOptions, isPricesInclVat,
             bizLang, bizT, catalogPickerModal, getCategoryIconClass, renderCatalogWidget,
@@ -950,7 +950,7 @@ async function initBusinessPanel() {
     );
 
     const refundsPanel = lazyPanel(
-        () => import('./business-refunds.js?v=202612281645'),
+        () => import('./business-refunds.js?v=202612281753'),
         () => ({
             panelState, syncBodyModalLock, getLifecycleStatus, isReceiptClosed, getVoidRemainingHours,
             calcLineRefundAmount, user, client, stats, list, generateIssueIdempotencyKey,
@@ -958,9 +958,9 @@ async function initBusinessPanel() {
         })
     );
 
-    const loadXlsxExport = () => import('./xlsx-export.js?v=202612281645');
+    const loadXlsxExport = () => import('./xlsx-export.js?v=202612281753');
     const exportsPanel = lazyPanel(
-        () => import('./business-exports.js?v=202612281645'),
+        () => import('./business-exports.js?v=202612281753'),
         () => ({
             panelState, formatPaymentMethodLabel, getLifecycleStatus, getNetReceiptRevenue,
             updateExportMenuState, setExportMenuOpen, fetchReceiptsPage, currentReceiptPageFilters,
@@ -970,7 +970,7 @@ async function initBusinessPanel() {
     );
 
     const cashierPanel = lazyPanel(
-        () => import('./business-cashier.js?v=202612281645'),
+        () => import('./business-cashier.js?v=202612281753'),
         () => ({
             panelState, syncBodyModalLock, formatPaymentMethodLabel, client, forms, modal, itemsList,
             guardEl, emailInput, emailGroup, phoneCountrySelect, phoneInput, modalBody, successScreen,
@@ -981,7 +981,8 @@ async function initBusinessPanel() {
             validateCustomerContactField, validateAllItemRows, clearAllValidationState,
             loadCustomerHistory, hideAutocomplete, cleanupWalkinClaimChannel, watchWalkinClaim,
             buildReceiptVerifyUrl, buildReceiptSharePayload, shareReceiptViaSystemOrCopy,
-            handleDownloadBizPdf, stats, list, posSelect, renderPosSelect: renderCashierPosSelect, loadTerminals,
+            handleDownloadBizPdf, stats, list, posSelect, renderPosSelect: renderCashierPosSelect,
+            renderReceiptLocationSelect, loadTerminals,
             syncCashierSubmitState, catalogPickerModal,
             closeCatalogPickerModal, triggerOnboardingCelebrationIfPending, markOnboardingStep,
             renderShopOnboarding, generateIssueIdempotencyKey, resetPendingIssueKey, refreshDashboard,
@@ -990,14 +991,14 @@ async function initBusinessPanel() {
     );
 
     const teamPanel = lazyPanel(
-        () => import('./business-team.js?v=202612281645'),
+        () => import('./business-team.js?v=202612281753'),
         () => ({
             panelState, syncBodyModalLock, client, bizLang, refreshBusinessContext,
         })
     );
 
     const quickPosPanel = lazyPanel(
-        () => import('./business-quick-pos.js?v=202612281645'),
+        () => import('./business-quick-pos.js?v=202612281753'),
         () => ({
             panelState, client, bizLang, bizT, fmtMoney, isPricesInclVat, getCategoryIconClass,
             buildReceiptVerifyUrl, buildReceiptSharePayload, loadReceiptGenerator,
@@ -1334,6 +1335,7 @@ async function initBusinessPanel() {
             phone_local: contactMode === 'phone' ? (phoneInput?.value.trim() || '') : '',
             payment: fd.querySelector('[name="payment_method"]').value || 'card',
             purchase_date: fd.querySelector('[name="purchase_date"]').value || '',
+            location_id: fd.querySelector('[name="location_id"]')?.value || getIssuingLocationId() || '',
             pos_terminal_id: (cashierTerminalsReady || (terminalsLoadFailed && !allowIssueWithoutTerminal))
                 ? (cashierPosPreference ?? getSavedPosTerminalId())
                 : (unavailableDraftTerminalId && !allowIssueWithoutTerminal
@@ -1346,6 +1348,7 @@ async function initBusinessPanel() {
 
     let loadedDraftBaseline = null;
     let resumedDraft = false;
+    let activeDraftStorageKey = null;
 
     function normalizeDraftForDirtyCheck(state) {
         if (!state) return state;
@@ -1383,7 +1386,14 @@ async function initBusinessPanel() {
     function clearDraft() {
         loadedDraftBaseline = null;
         resumedDraft = false;
-        try { sessionStorage.removeItem(getDraftKey()); } catch (e) { }
+        const currentKey = getDraftKey();
+        try {
+            sessionStorage.removeItem(currentKey);
+            if (activeDraftStorageKey && activeDraftStorageKey !== currentKey) {
+                sessionStorage.removeItem(activeDraftStorageKey);
+            }
+        } catch (e) { }
+        activeDraftStorageKey = null;
         syncDraftButton();
         expandClientSection();
     }
@@ -1396,7 +1406,9 @@ async function initBusinessPanel() {
             if (pendingIssueIdempotencyKey) {
                 d.pendingIssue = { key: pendingIssueIdempotencyKey, fingerprint: pendingIssueFingerprint };
             }
-            sessionStorage.setItem(getDraftKey(), JSON.stringify(d));
+            const key = getDraftKey();
+            activeDraftStorageKey = key;
+            sessionStorage.setItem(key, JSON.stringify(d));
             syncDraftButton();
             return 'saved';
         } catch (e) {
@@ -1424,7 +1436,10 @@ async function initBusinessPanel() {
 
     function applyDraft(d) {
         if (!forms.receipt || !d) return;
+        activeDraftStorageKey = getDraftKey();
         loadSavedVatMode();
+        renderReceiptLocationSelect(d.location_id || null);
+        renderPosSelect();
         const mode = (d.contact_mode === 'phone' || d.contact_mode === 'qr' || d.contact_mode === 'pass') ? d.contact_mode : 'email';
         if (d.phone_country) ensureBizPhoneSelect(d.phone_country);
         else ensureBizPhoneSelect(getDefaultBizCountry());
@@ -3158,7 +3173,7 @@ async function initBusinessPanel() {
         }
     }
 
-    function renderReceiptLocationSelect() {
+    function renderReceiptLocationSelect(overrideLocationId = null) {
         const group = document.getElementById('receipt-location-group');
         const sel = document.getElementById('receipt-location-select');
         if (!group || !sel) return;
@@ -3172,7 +3187,12 @@ async function initBusinessPanel() {
             return;
         }
         group.classList.remove('is-hidden');
-        const preferred = activeLocationId || (currentLocations.find((l) => l.is_default)?.id || currentLocations[0]?.id || '');
+        const validOverride = overrideLocationId && currentLocations.some((l) => String(l.id) === String(overrideLocationId))
+            ? String(overrideLocationId)
+            : null;
+        const preferred = validOverride
+            || activeLocationId
+            || (currentLocations.find((l) => l.is_default)?.id || currentLocations[0]?.id || '');
         sel.replaceChildren();
         for (const loc of currentLocations) {
             sel.appendChild(new Option(loc.name || 'Location', loc.id));
@@ -3288,6 +3308,7 @@ async function initBusinessPanel() {
         renderPosFilterSelect();
         quickPosPanel.current?.resetForShopSwitch?.();
         teamPanel.current?.resetForShopSwitch?.();
+        settingsPanel.current?.reset?.();
     }
 
     async function switchActiveShop(nextShopId) {
@@ -6149,20 +6170,10 @@ async function initBusinessPanel() {
             const rawAddress = String(fd.get('address') || '').trim();
             const rawCountry = String(fd.get('country') || '').trim();
             const rawCurrency = String(fd.get('currency') || '').trim();
-            const rawTaxId = String(fd.get('tax_id') || '').trim().replace(/\s+/g, '').toUpperCase();
-            const taxDigitsCount = (rawTaxId.match(/\d/g) || []).length;
 
             if (!rawShopName) {
                 window.showToast(window.t('ui_please_enter_your_store_name'), 'warning');
                 forms.shop.querySelector('[name="shop_name"]')?.focus();
-                return false;
-            }
-            if (!/^[A-Z0-9][A-Z0-9-]{3,18}[A-Z0-9]$/.test(rawTaxId) || taxDigitsCount < 4) {
-                window.showToast(
-                    window.t('ui_invalid_tax_id_use_5_20'),
-                    'warning'
-                );
-                document.getElementById('tax_id')?.focus();
                 return false;
             }
             if (!rawCountry) {
@@ -6191,6 +6202,25 @@ async function initBusinessPanel() {
             }
             return true;
         }
+
+        // Prefill browser timezone & wire optional legal checkboxes on registration step 2
+        const regTzInput = document.getElementById('shop-timezone');
+        if (regTzInput && !regTzInput.value) {
+            try {
+                const detectedTz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+                if (detectedTz) regTzInput.value = detectedTz;
+            } catch (_) { /* ignore */ }
+        }
+        const regLegalNameSame = document.getElementById('reg-legal-name-same');
+        const regLegalNameGroup = document.getElementById('reg-legal-name-group');
+        const regLegalAddrSame = document.getElementById('reg-legal-addr-same');
+        const regLegalAddrGroup = document.getElementById('reg-legal-addr-group');
+        regLegalNameSame?.addEventListener('change', () => {
+            regLegalNameGroup?.classList.toggle('is-hidden', regLegalNameSame.checked);
+        });
+        regLegalAddrSame?.addEventListener('change', () => {
+            regLegalAddrGroup?.classList.toggle('is-hidden', regLegalAddrSame.checked);
+        });
 
         shopRegNextBtn?.addEventListener('click', () => {
             if (validateShopStep1()) setShopRegStep(2);
@@ -6257,18 +6287,34 @@ async function initBusinessPanel() {
                     return;
                 }
 
-                const rawTaxId = String(fd.get('tax_id') || '').trim().replace(/\s+/g, '').toUpperCase();
-                const taxDigitsCount = (rawTaxId.match(/\d/g) || []).length;
-                if (!/^[A-Z0-9][A-Z0-9-]{3,18}[A-Z0-9]$/.test(rawTaxId) || taxDigitsCount < 4) {
-                    window.showToast(
-                        window.t('ui_invalid_tax_id_use_5_20'),
-                        'warning'
-                    );
-                    document.getElementById('tax_id')?.focus();
+                const rawWebsite = String(fd.get('website') || '').trim();
+                if (rawWebsite && !/^https?:\/\/[^\s/$.?#][^\s]*$/i.test(rawWebsite)) {
+                    window.showToast(window.t('ui_invalid_website_url') || 'Website must start with http:// or https://', 'warning');
+                    document.getElementById('shop-website')?.focus();
                     btn.disabled = false;
                     btn.innerHTML = originalHTML;
                     return;
                 }
+                const rawTimezone = String(fd.get('timezone') || '').trim();
+                const rawBusinessType = String(fd.get('business_type') || '').trim();
+                const regLegalOpen = document.getElementById('shop-reg-legal-details')?.open;
+                const rawRegNumber = String(fd.get('registration_number') || '').trim();
+                const rawVatNumber = String(fd.get('vat_number') || '').trim();
+                const legalNameSame = document.getElementById('reg-legal-name-same')?.checked !== false;
+                const legalAddrSame = document.getElementById('reg-legal-addr-same')?.checked !== false;
+                const rawCustomLegalName = String(fd.get('legal_name') || '').trim();
+                const rawCustomLegalAddr = String(fd.get('registered_address') || '').trim();
+                const includeLegalCopy = Boolean(
+                    regLegalOpen || rawBusinessType || rawRegNumber || rawVatNumber ||
+                    (!legalNameSame && rawCustomLegalName) || (!legalAddrSame && rawCustomLegalAddr)
+                );
+                const legalPayload = includeLegalCopy ? {
+                    business_type: rawBusinessType || null,
+                    legal_name: legalNameSame ? rawShopName : (rawCustomLegalName || null),
+                    registered_address: legalAddrSame ? rawAddress : (rawCustomLegalAddr || null),
+                    registration_number: rawRegNumber || null,
+                    vat_number: rawVatNumber || null,
+                } : undefined;
 
                 // Validate logo up front (uploaded after the shop exists, since
                 // the storage path is keyed by shop id)
@@ -6341,14 +6387,18 @@ async function initBusinessPanel() {
                 // or sent to, the browser — not even once.
                 const { data: created, error: createError } = await client.functions.invoke('create-shop', {
                     body: {
-                        shop_name: String(fd.get('shop_name') || '').trim(),
-                        tax_id: rawTaxId,
-                        address: String(fd.get('address') || '').trim(),
-                        country: fd.get('country') || null,
-                        currency: fd.get('currency') || 'EUR',
+                        shop_name: rawShopName,
+                        address: rawAddress,
+                        country: rawCountry || null,
+                        currency: rawCurrency || 'EUR',
+                        contact_phone: normalizedShopPhone || null,
+                        contact_email: rawContactEmail || null,
+                        website: rawWebsite || null,
+                        timezone: rawTimezone || null,
                         default_vat_rate: Math.round(createDefaultVat * 100) / 100,
                         dpa_accepted: true,
                         dpa_version: '2026-12',
+                        ...(legalPayload ? { legal: legalPayload } : {}),
                     },
                 });
 
@@ -6368,29 +6418,6 @@ async function initBusinessPanel() {
                 }
 
                 let newShop = created.shop;
-
-                if (rawContactEmail || normalizedShopPhone) {
-                    try {
-                        const { error: contactErr } = await client
-                            .from('shops')
-                            .update({
-                                contact_email: rawContactEmail || null,
-                                contact_phone: normalizedShopPhone || null,
-                            })
-                            .eq('id', newShop.id);
-                        if (!contactErr) {
-                            newShop = {
-                                ...newShop,
-                                contact_email: rawContactEmail || null,
-                                contact_phone: normalizedShopPhone || null,
-                            };
-                        } else {
-                            logError('biz:shopContactsUpdateErr', contactErr);
-                        }
-                    } catch (contactEx) {
-                        logError('biz:shopContactsUpdate', contactEx);
-                    }
-                }
 
                 // Upload logo now that the shop exists
                 let logoUploadFailed = false;
