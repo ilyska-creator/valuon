@@ -1,6 +1,6 @@
-import { logError } from './security.js?v=202612281753';
-import { attachModalA11y } from './modal-a11y.js?v=202612281753';
-import { normalizePhone, splitPhone, getDefaultPhoneCountry, populateDialCodeSelect, wirePhoneInputPair } from './phone-utils.js?v=202612281753';
+import { logError } from './security.js?v=202612281758';
+import { attachModalA11y } from './modal-a11y.js?v=202612281758';
+import { normalizePhone, splitPhone, getDefaultPhoneCountry, populateDialCodeSelect, wirePhoneInputPair } from './phone-utils.js?v=202612281758';
 
 export function createPanel({
     panelState, syncBodyModalLock, client, bizLang, bizT, updateShopInfo, wireClearButton,
@@ -9,6 +9,7 @@ export function createPanel({
     const shopContactsModal = document.getElementById('shop-contacts-modal');
     const shopContactsForm = document.getElementById('shop-contacts-form');
     const settingsTabsBar = document.getElementById('settings-modal-tabs');
+    const settingsTabIndicator = document.getElementById('settings-tab-indicator');
     const tabPanels = {
         profile: document.getElementById('settings-tab-profile'),
         legal: document.getElementById('settings-tab-legal'),
@@ -81,8 +82,35 @@ export function createPanel({
     let activeTab = 'profile';
     let legalLoadSeq = 0;
 
-    function switchSettingsTab(tab) {
+    const SETTINGS_TAB_ORDER = { profile: 0, legal: 1, receipts: 2 };
+
+    function updateSettingsTabIndicator(instant = false) {
+        if (!settingsTabsBar || !settingsTabIndicator) return;
+        const activeBtn = settingsTabsBar.querySelector(`[data-settings-tab="${activeTab}"]`);
+        if (!activeBtn) {
+            settingsTabIndicator.style.opacity = '0';
+            return;
+        }
+        const wrapRect = settingsTabsBar.getBoundingClientRect();
+        const btnRect = activeBtn.getBoundingClientRect();
+        if (!btnRect.width) return;
+        if (instant) settingsTabIndicator.style.transition = 'none';
+        settingsTabIndicator.style.width = `${btnRect.width}px`;
+        settingsTabIndicator.style.transform = `translateX(${btnRect.left - wrapRect.left - 4}px)`;
+        settingsTabIndicator.style.opacity = '1';
+        if (instant) {
+            void settingsTabIndicator.offsetWidth;
+            settingsTabIndicator.style.transition = '';
+        }
+    }
+
+    function switchSettingsTab(tab, { instant = false } = {}) {
         const next = tabPanels[tab] ? tab : 'profile';
+        if (!instant && next === activeTab) return;
+        const prev = activeTab;
+        const dirClass = !instant && prev !== next
+            ? ((SETTINGS_TAB_ORDER[next] ?? 0) < (SETTINGS_TAB_ORDER[prev] ?? 0) ? 'is-dir-left' : 'is-dir-right')
+            : '';
         activeTab = next;
         settingsTabsBar?.querySelectorAll('[data-settings-tab]').forEach((btn) => {
             const isMatch = btn.getAttribute('data-settings-tab') === next;
@@ -91,15 +119,33 @@ export function createPanel({
         });
         Object.entries(tabPanels).forEach(([key, el]) => {
             if (!el) return;
-            el.classList.toggle('is-active', key === next);
-            el.classList.toggle('is-hidden', key !== next);
+            const isCurrent = key === next;
+            el.classList.remove('is-dir-left', 'is-dir-right');
+            el.classList.toggle('is-active', isCurrent);
+            el.classList.toggle('is-hidden', !isCurrent);
+            if (isCurrent && dirClass) {
+                void el.offsetWidth;
+                el.classList.add(dirClass);
+            }
         });
+        requestAnimationFrame(() => updateSettingsTabIndicator(instant));
     }
 
     settingsTabsBar?.addEventListener('click', (e) => {
         const btn = e.target.closest('[data-settings-tab]');
         if (!btn) return;
         switchSettingsTab(btn.getAttribute('data-settings-tab'));
+    });
+
+    window.addEventListener('resize', () => {
+        if (shopContactsModal && !shopContactsModal.classList.contains('is-hidden')) {
+            updateSettingsTabIndicator(true);
+        }
+    });
+    window.addEventListener('business-lang-changed', () => {
+        if (shopContactsModal && !shopContactsModal.classList.contains('is-hidden')) {
+            requestAnimationFrame(() => updateSettingsTabIndicator(true));
+        }
     });
 
     function syncLegalContactVisibility() {
@@ -320,7 +366,7 @@ export function createPanel({
         if (!shopContactsModal || !panelState.currentShop) return;
         const shop = panelState.currentShop;
         clearErrors();
-        switchSettingsTab(typeof initialTab === 'string' ? initialTab : 'profile');
+        switchSettingsTab(typeof initialTab === 'string' ? initialTab : 'profile', { instant: true });
 
         if (editShopNameInput) editShopNameInput.value = shop.shop_name || '';
         if (editShopEmailInput) editShopEmailInput.value = shop.contact_email || '';
@@ -383,6 +429,7 @@ export function createPanel({
         shopContactsModal.classList.remove('is-hidden');
         shopContactsModal.setAttribute('aria-hidden', 'false');
         document.documentElement.classList.add('modal-open');
+        requestAnimationFrame(() => updateSettingsTabIndicator(true));
     }
 
     function closeShopContactsModal() {

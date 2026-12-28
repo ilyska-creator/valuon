@@ -17166,58 +17166,164 @@ html.qpos-sheet-lock {
     display: none !important;
 }
 
-/* ==== Business Identity & Locations (Stages 3-5) ==== */
+/* ==== Business Identity & Locations (Apple / Apple Wallet / Stripe Style) ==== */
+
+/* Registration Step 2: Legal Details Disclosure Card */
 .shop-reg-legal-details {
-    margin: 0.75rem 0 0.25rem;
+    margin: 0.85rem 0 0.35rem;
     border: 1px solid var(--border);
-    border-radius: 12px;
-    background: var(--bg-soft, rgba(255, 255, 255, 0.02));
-    padding: 0.65rem 0.85rem;
+    border-radius: 14px;
+    background: var(--bg-subtle);
+    padding: 0;
+    overflow: hidden;
+    transition: border-color 0.16s ease, background-color 0.16s ease;
+}
+
+.shop-reg-legal-details:hover {
+    border-color: var(--border-strong);
 }
 
 .shop-reg-legal-details > summary {
     cursor: pointer;
     font-weight: 600;
-    font-size: 0.9rem;
+    font-size: 0.88rem;
+    color: var(--text-main);
     list-style: none;
     display: flex;
     align-items: center;
-    gap: 0.4rem;
+    justify-content: space-between;
+    gap: 0.6rem;
+    padding: 0.8rem 0.95rem;
+    user-select: none;
 }
 
 .shop-reg-legal-details > summary::-webkit-details-marker {
     display: none;
 }
 
-.shop-reg-legal-body {
-    margin-top: 0.75rem;
-    display: flex;
-    flex-direction: column;
-    gap: 0.55rem;
-}
-
-.shop-reg-check {
-    display: flex;
+.shop-reg-legal-summary-text {
+    display: inline-flex;
     align-items: center;
     gap: 0.5rem;
+}
+
+.shop-reg-legal-summary-text > i,
+.shop-reg-legal-summary-text > svg {
     font-size: 0.85rem;
+    color: var(--text-muted);
+}
+
+.shop-reg-legal-chev {
+    font-size: 0.72rem;
+    color: var(--text-tertiary);
+    transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    flex: none;
+}
+
+.shop-reg-legal-details[open] .shop-reg-legal-chev {
+    transform: rotate(180deg);
+}
+
+.shop-reg-legal-body {
+    padding: 0.85rem 0.95rem 0.95rem;
+    border-top: 1px solid var(--border);
+    background: var(--card-bg);
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+}
+
+/* Monochrome Apple/Stripe Custom Checkbox */
+.shop-reg-check {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    font-size: 0.85rem;
+    font-weight: 500;
     color: var(--text-main);
     cursor: pointer;
+    user-select: none;
+    line-height: 1.35;
 }
 
 .shop-reg-check input[type="checkbox"] {
-    width: 16px;
-    height: 16px;
-    accent-color: var(--primary);
-    flex-shrink: 0;
+    position: absolute;
+    opacity: 0;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+    pointer-events: none;
+}
+
+.shop-reg-check:hover .team-custom-check {
+    border-color: var(--border-strong);
+}
+
+.shop-reg-check input[type="checkbox"]:focus-visible + .team-custom-check {
+    box-shadow: 0 0 0 3px rgba(15, 23, 42, 0.12);
+}
+
+[data-theme="dark"] .shop-reg-check input[type="checkbox"]:focus-visible + .team-custom-check {
+    box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.16);
+}
+
+.shop-reg-check input[type="checkbox"]:checked + .team-custom-check {
+    background: var(--cta-bg);
+    border-color: var(--cta-bg);
+    color: var(--cta-text);
+}
+
+.shop-reg-check input[type="checkbox"]:checked + .team-custom-check::after {
+    opacity: 1;
+    transform: scale(1) rotate(45deg);
+}
+
+.shop-reg-check input[type="checkbox"]:disabled ~ * {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+/* Business Settings Modal (3-Tab Apple/Stripe Layout) */
+.shop-settings-modal-content {
+    max-width: 540px !important;
+    width: min(540px, calc(100vw - 24px));
+    padding: 0 !important;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    max-height: min(88dvh, 780px);
+}
+
+.shop-settings-modal-content .shop-api-modal-header {
+    padding: 1.25rem 1.35rem 0.9rem;
+    margin-bottom: 0;
+    border-bottom: 1px solid var(--border);
+    flex: none;
 }
 
 .settings-modal-tabs {
-    margin-top: 0.75rem;
+    margin-top: 0.9rem;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
 .settings-modal-form {
-    padding-top: 0.75rem;
+    padding: 1.15rem 1.35rem 1.3rem !important;
+    overflow-y: auto;
+    flex: 1 1 auto;
+    min-height: 0;
+}
+
+.settings-tab-panel.is-hidden {
+    display: none !important;
+}
+
+.settings-tab-panel.is-dir-right {
+    animation: teamTabSlideRight 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.settings-tab-panel.is-dir-left {
+    animation: teamTabSlideLeft 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .settings-two-col {
@@ -17226,95 +17332,184 @@ html.qpos-sheet-lock {
     gap: 0.75rem;
 }
 
+.settings-iso-input {
+    text-transform: uppercase;
+    font-family: var(--font-mono);
+    font-weight: 600;
+    letter-spacing: 0.06em;
+}
+
+.settings-iso-input:disabled {
+    opacity: 0.62;
+    cursor: not-allowed;
+    background: var(--bg-subtle);
+}
+
 @media (max-width: 520px) {
     .settings-two-col {
         grid-template-columns: 1fr;
     }
+
+    .shop-settings-modal-content .shop-api-modal-header {
+        padding: 1rem 1rem 0.8rem;
+    }
+
+    .settings-modal-form {
+        padding: 1rem !important;
+    }
 }
 
+/* Legal Status Bar */
 .settings-legal-status-bar {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 0.75rem;
-    padding: 0.65rem 0.85rem;
-    margin-bottom: 0.85rem;
-    border-radius: 12px;
+    padding: 0.72rem 0.95rem;
+    margin-bottom: 1rem;
+    border-radius: 14px;
     border: 1px solid var(--border);
-    background: var(--bg-soft, rgba(255, 255, 255, 0.025));
+    background: var(--bg-subtle);
 }
 
 .settings-legal-status-label {
     font-size: 0.82rem;
-    color: var(--text-muted);
-    font-weight: 500;
+    color: var(--text-secondary);
+    font-weight: 600;
 }
 
 .settings-legal-badge {
-    font-size: 0.76rem;
-    font-weight: 600;
-    padding: 0.22rem 0.6rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 0.75rem;
+    font-weight: 700;
+    padding: 0.26rem 0.68rem;
     border-radius: 999px;
+    border: 1px solid transparent;
+    white-space: nowrap;
+}
+
+.settings-legal-badge::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border-radius: 999px;
+    background: currentColor;
+    flex: none;
 }
 
 .settings-legal-badge.is-empty {
-    background: rgba(148, 163, 184, 0.14);
+    background: var(--card-bg);
+    border-color: var(--border);
     color: var(--text-muted);
 }
 
 .settings-legal-badge.is-incomplete {
-    background: rgba(245, 158, 11, 0.14);
-    color: #f59e0b;
+    background: rgba(245, 158, 11, 0.12);
+    border-color: rgba(245, 158, 11, 0.24);
+    color: #d97706;
+}
+
+[data-theme="dark"] .settings-legal-badge.is-incomplete {
+    color: #fbbf24;
 }
 
 .settings-legal-badge.is-complete {
-    background: rgba(59, 130, 246, 0.14);
+    background: rgba(59, 130, 246, 0.12);
+    border-color: rgba(59, 130, 246, 0.24);
+    color: #2563eb;
+}
+
+[data-theme="dark"] .settings-legal-badge.is-complete {
     color: #60a5fa;
 }
 
 .settings-legal-badge.is-confirmed {
-    background: rgba(16, 185, 129, 0.15);
-    color: #10b981;
+    background: rgba(16, 185, 129, 0.12);
+    border-color: rgba(16, 185, 129, 0.26);
+    color: #059669;
 }
 
+[data-theme="dark"] .settings-legal-badge.is-confirmed {
+    color: #34d399;
+}
+
+/* Legal Contacts Grouped Card */
 .settings-legal-contacts-box {
     display: flex;
     flex-direction: column;
-    gap: 0.55rem;
-    padding: 0.75rem 0.85rem;
-    margin: 0.5rem 0 0.75rem;
-    border-radius: 12px;
+    gap: 0.65rem;
+    padding: 0.9rem 1rem;
+    margin: 0.65rem 0 0.9rem;
+    border-radius: 14px;
     border: 1px solid var(--border);
-    background: var(--bg-soft, rgba(255, 255, 255, 0.02));
+    background: var(--bg-subtle);
+}
+
+.settings-legal-contacts-box .input-group {
+    margin-bottom: 0;
+}
+
+.settings-legal-contacts-box .input-group.is-hidden {
+    display: none;
 }
 
 .settings-legal-contacts-title {
-    font-size: 0.8rem;
-    font-weight: 600;
+    font-size: 0.72rem;
+    font-weight: 700;
     color: var(--text-muted);
     text-transform: uppercase;
-    letter-spacing: 0.04em;
+    letter-spacing: 0.06em;
 }
 
 .settings-private-note {
     display: flex;
     align-items: flex-start;
-    gap: 0.4rem;
+    gap: 0.45rem;
+    padding-top: 0.55rem;
+    border-top: 1px solid var(--border);
     font-size: 0.75rem;
     color: var(--text-muted);
-    line-height: 1.35;
+    line-height: 1.4;
 }
 
+.settings-private-note i,
+.settings-private-note svg {
+    margin-top: 2px;
+    font-size: 0.72rem;
+    color: var(--text-tertiary);
+    flex: none;
+}
+
+/* Legal Confirmation Card */
 .settings-confirm-legal-check {
-    margin: 0.35rem 0 0.5rem;
+    display: flex;
+    width: 100%;
+    padding: 0.78rem 0.95rem;
+    margin: 0.45rem 0 0.6rem;
+    border-radius: 13px;
+    border: 1px solid var(--border);
+    background: var(--bg-subtle);
+    transition: border-color 0.16s ease, background-color 0.16s ease;
 }
 
+.settings-confirm-legal-check:has(input:checked) {
+    border-color: rgba(16, 185, 129, 0.35);
+    background: rgba(16, 185, 129, 0.07);
+}
+
+.settings-confirm-legal-check:has(input:disabled) {
+    cursor: not-allowed;
+}
+
+/* Location Inherit/Custom Mini iOS Segmented Control */
 .loc-mode-header {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 0.5rem;
-    margin-bottom: 0.35rem;
+    margin-bottom: 0.4rem;
 }
 
 .loc-mode-header label {
@@ -17323,11 +17518,12 @@ html.qpos-sheet-lock {
 
 .loc-mode-pills {
     display: inline-flex;
+    align-items: center;
     border: 1px solid var(--border);
     border-radius: 9px;
     padding: 2px;
     gap: 2px;
-    background: var(--bg-soft, rgba(255, 255, 255, 0.03));
+    background: var(--bg-subtle);
 }
 
 .loc-mode-pill {
@@ -17343,51 +17539,84 @@ html.qpos-sheet-lock {
 }
 
 .loc-mode-pill span {
-    display: inline-block;
-    padding: 0.22rem 0.58rem;
+    display: inline-flex;
+    align-items: center;
+    height: 24px;
+    padding: 0 0.6rem;
     border-radius: 7px;
-    font-size: 0.76rem;
+    border: 1px solid transparent;
+    font-size: 0.74rem;
     font-weight: 600;
     color: var(--text-muted);
-    transition: background 0.15s ease, color 0.15s ease;
+    transition: background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.loc-mode-pill:hover span {
+    color: var(--text-main);
 }
 
 .loc-mode-pill input:checked + span {
-    background: var(--primary);
-    color: #fff;
+    background: var(--card-bg);
+    color: var(--text-main);
+    border-color: var(--border);
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+}
+
+[data-theme="dark"] .loc-mode-pill input:checked + span {
+    background: var(--surface-elevated);
+    border-color: rgba(255, 255, 255, 0.1);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
 }
 
 .loc-inherit-preview {
-    font-size: 0.8rem;
-    color: var(--text-muted);
-    padding: 0.5rem 0.7rem;
+    font-size: 0.82rem;
+    font-weight: 500;
+    color: var(--text-secondary);
+    padding: 0.58rem 0.78rem;
     border-radius: 10px;
-    border: 1px dashed var(--border);
+    border: 1px solid var(--border);
+    background: var(--bg-subtle);
+    font-variant-numeric: tabular-nums;
 }
 
 .loc-inherited-tag {
     font-style: normal;
-    font-size: 0.7rem;
-    color: var(--text-muted);
-    opacity: 0.85;
+    font-size: 0.71rem;
+    font-weight: 600;
+    color: var(--text-tertiary);
+    background: var(--bg-subtle);
+    padding: 0.08rem 0.42rem;
+    border-radius: 999px;
+    margin-left: 4px;
 }
 
+/* Legal Address Sync Prompt Callout */
 .team-legal-addr-prompt {
-    margin: 0 0 0.85rem;
-    padding: 0.75rem 0.9rem;
-    border-radius: 12px;
-    border: 1px solid rgba(59, 130, 246, 0.3);
-    background: rgba(59, 130, 246, 0.08);
+    margin: 0 0 0.9rem;
+    padding: 0.85rem 1rem;
+    border-radius: 14px;
+    border: 1px solid var(--border-strong);
+    background: var(--bg-subtle);
     font-size: 0.82rem;
-    line-height: 1.4;
+    line-height: 1.45;
+    color: var(--text-main);
+    box-shadow: var(--shadow-sm);
 }
 
 .team-legal-addr-prompt p {
-    margin: 0 0 0.6rem;
+    margin: 0 0 0.7rem;
+    color: var(--text-secondary);
 }
 
 .team-legal-addr-actions {
     display: flex;
     gap: 0.5rem;
     flex-wrap: wrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .settings-tab-panel.is-dir-left,
+    .settings-tab-panel.is-dir-right {
+        animation: none !important;
+    }
 }

@@ -1,6 +1,6 @@
-import { escapeHtml, logError } from './security.js?v=202612281753';
-import { haptic } from './ui-effects.js?v=202612281753';
-import { attachModalA11y } from './modal-a11y.js?v=202612281753';
+import { escapeHtml, logError } from './security.js?v=202612281758';
+import { haptic } from './ui-effects.js?v=202612281758';
+import { attachModalA11y } from './modal-a11y.js?v=202612281758';
 
 export function createPanel({
     panelState, client, bizLang, bizT, fmtMoney, isPricesInclVat, getCategoryIconClass,
