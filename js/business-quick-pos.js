@@ -1,6 +1,6 @@
-import { escapeHtml, logError } from './security.js?v=202612281503';
-import { haptic } from './ui-effects.js?v=202612281503';
-import { attachModalA11y } from './modal-a11y.js?v=202612281503';
+import { escapeHtml, logError } from './security.js?v=202612281505';
+import { haptic } from './ui-effects.js?v=202612281505';
+import { attachModalA11y } from './modal-a11y.js?v=202612281505';
 
 export function createPanel({
     panelState, client, bizLang, bizT, fmtMoney, isPricesInclVat, getCategoryIconClass,
@@ -554,11 +554,22 @@ export function createPanel({
         }
 
         const verifyUrl = buildReceiptVerifyUrl(receipt, { includeClaim: true });
-        if (successQrImg && verifyUrl) {
+        if (successQrImg) {
+            successQrImg.removeAttribute('src');
             try {
                 const rg = await loadReceiptGenerator();
-                const dataUrl = rg.generateQRDataURL(verifyUrl, 240);
-                if (dataUrl) successQrImg.src = dataUrl;
+                if (typeof window.qrcode === 'undefined' && typeof rg.ensureQrLibLoaded === 'function') {
+                    await rg.ensureQrLibLoaded();
+                }
+                const qrData = rg.buildQrPayload?.({
+                    ...receipt,
+                    tax_id: panelState.currentShop?.tax_id,
+                    shop_id: receipt.shop_id || panelState.currentShop?.id,
+                })?.data || verifyUrl;
+                if (qrData) {
+                    const dataUrl = rg.generateQRDataURL(qrData, 240);
+                    if (dataUrl) successQrImg.src = dataUrl;
+                }
             } catch (e) {
                 logError('qpos:qr', e);
             }
