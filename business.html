@@ -70,6 +70,7 @@
         <div id="app-loader" class="app-loader">
             <div class="rotating-loader" id="business-loader"></div>
         </div>
+        <section id="biz-pending-invites-banner" class="biz-invites-banner is-hidden" aria-live="polite"></section>
         <section id="create-shop-view" class="view">
             <div class="card max-w-md shop-reg-card" data-animate="zoom">
                 <div class="shop-setup-header">
@@ -444,6 +445,16 @@
                     <span class="terminals-widget-info">
                         <span class="terminals-widget-title" data-i18n="catalog_widget_title">Product Catalog</span>
                         <span class="terminals-widget-count" id="catalog-count-label">—</span>
+                    </span>
+                    <span class="terminals-widget-arrow"><i class="fa-solid fa-chevron-right"></i></span>
+                </button>
+
+                <button type="button" class="terminals-widget team-widget" id="open-team-btn">
+                    <span class="terminals-widget-icon team-widget-icon"><i
+                            class="fa-solid fa-users"></i></span>
+                    <span class="terminals-widget-info">
+                        <span class="terminals-widget-title" id="team-widget-title" data-i18n="team_widget_title">Team &amp; Locations</span>
+                        <span class="terminals-widget-count" id="team-count-label">—</span>
                     </span>
                     <span class="terminals-widget-arrow"><i class="fa-solid fa-chevron-right"></i></span>
                 </button>
@@ -2228,6 +2239,124 @@
                         </button>
                         <button type="button" class="btn btn-primary w-full" id="share-modal-done-btn"
                             data-i18n="success_done_btn">Done</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="shop-team-modal" class="modal-overlay is-hidden" role="dialog" aria-modal="true"
+            aria-labelledby="shop-team-modal-title" aria-hidden="true">
+            <div class="modal-backdrop"></div>
+            <div class="modal-content max-w-2xl shop-team-modal-content">
+                <div class="modal-header">
+                    <div class="modal-heading">
+                        <span class="modal-heading-icon"><i class="fa-solid fa-users"></i></span>
+                        <div class="modal-heading-text">
+                            <h2 id="shop-team-modal-title" data-i18n="team_modal_title">Team &amp; Locations</h2>
+                            <p data-i18n="team_modal_subtitle">Manage staff roles, branches, and invitations</p>
+                        </div>
+                    </div>
+                    <button type="button" id="close-shop-team-modal" class="close-modal-btn" aria-label="Close">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+
+                <div class="team-modal-tabs" role="tablist">
+                    <button type="button" class="team-tab-btn active" role="tab" aria-selected="true" data-team-tab="staff" data-i18n="team_tab_staff">Staff &amp; Invites</button>
+                    <button type="button" class="team-tab-btn" role="tab" aria-selected="false" data-team-tab="locations" data-i18n="team_tab_locations">Locations</button>
+                    <button type="button" class="team-tab-btn" role="tab" aria-selected="false" data-team-tab="audit" data-i18n="team_tab_audit">Audit Log</button>
+                </div>
+
+                <div class="modal-body team-modal-body">
+                    <div id="team-tab-staff" class="team-tab-panel">
+                        <form id="team-invite-form" class="team-card-form" novalidate>
+                            <h3 class="team-section-heading" data-i18n="team_invite_heading">Invite Employee</h3>
+                            <div class="team-form-grid">
+                                <label class="team-field">
+                                    <span data-i18n="team_invite_email_label">Email *</span>
+                                    <input type="email" id="team-invite-email" required placeholder="cashier@example.com" autocomplete="off">
+                                </label>
+                                <label class="team-field">
+                                    <span data-i18n="team_invite_name_label">Display name (on receipts) *</span>
+                                    <input type="text" id="team-invite-name" required maxlength="120" placeholder="James">
+                                </label>
+                                <label class="team-field">
+                                    <span data-i18n="team_invite_role_label">Role</span>
+                                    <select id="team-invite-role">
+                                        <option value="cashier" data-i18n="role_cashier">Cashier</option>
+                                        <option value="manager" data-i18n="role_manager">Manager</option>
+                                    </select>
+                                </label>
+                            </div>
+                            <label class="team-all-locs-toggle is-hidden" id="team-invite-all-locs-wrap">
+                                <input type="checkbox" id="team-invite-all-locs">
+                                <span data-i18n="team_all_locations">Access to all locations</span>
+                            </label>
+                            <div class="team-loc-chips" id="team-invite-locs-list"></div>
+                            <div class="team-form-actions">
+                                <button type="submit" id="team-invite-submit-btn" class="btn btn-primary btn-sm">
+                                    <i class="fa-solid fa-paper-plane"></i> <span data-i18n="team_invite_submit">Create Invite</span>
+                                </button>
+                            </div>
+                            <div id="team-invite-link-box" class="team-invite-link-box is-hidden">
+                                <span class="team-invite-link-hint" data-i18n="team_invite_link_hint">Send this link to your employee — their email will be prefilled:</span>
+                                <div class="team-invite-link-row">
+                                    <input type="text" id="team-invite-link-input" readonly>
+                                    <button type="button" id="team-invite-link-copy-btn" class="btn btn-outline btn-sm">
+                                        <i class="fa-regular fa-copy"></i> <span data-i18n="copy_btn">Copy</span>
+                                    </button>
+                                </div>
+                            </div>
+                        </form>
+
+                        <h3 class="team-section-heading mt-4" data-i18n="team_pending_invites_heading">Pending Invitations</h3>
+                        <div id="team-invites-list" class="team-rows-stack"></div>
+
+                        <h3 class="team-section-heading mt-4" data-i18n="team_members_heading">Employees</h3>
+                        <div id="team-members-list" class="team-rows-stack"></div>
+                    </div>
+
+                    <div id="team-tab-locations" class="team-tab-panel is-hidden">
+                        <form id="team-location-form" class="team-card-form" novalidate>
+                            <input type="hidden" id="team-loc-id">
+                            <h3 class="team-section-heading" data-i18n="team_loc_form_heading">Add / Edit Location</h3>
+                            <div class="team-form-grid">
+                                <label class="team-field">
+                                    <span data-i18n="team_loc_name_label">Branch Name *</span>
+                                    <input type="text" id="team-loc-name" required maxlength="120" placeholder="Manchester">
+                                </label>
+                                <label class="team-field">
+                                    <span data-i18n="team_loc_prefix_label">Receipt Prefix (optional)</span>
+                                    <input type="text" id="team-loc-prefix" maxlength="6" placeholder="MAN">
+                                </label>
+                                <label class="team-field team-field-wide">
+                                    <span data-i18n="team_loc_address_label">Address</span>
+                                    <input type="text" id="team-loc-address" maxlength="300" placeholder="12 Market St, Manchester">
+                                </label>
+                                <label class="team-field">
+                                    <span data-i18n="team_loc_phone_label">Phone (optional)</span>
+                                    <input type="tel" id="team-loc-phone" maxlength="40" placeholder="+44 161 000 0000">
+                                </label>
+                                <label class="team-field">
+                                    <span data-i18n="team_loc_email_label">Email (optional)</span>
+                                    <input type="email" id="team-loc-email" maxlength="254" placeholder="manchester@shop.com">
+                                </label>
+                            </div>
+                            <div class="team-form-actions">
+                                <button type="submit" id="team-loc-submit-btn" class="btn btn-primary btn-sm" data-i18n="team_loc_add_btn">Add Location</button>
+                                <button type="button" id="team-loc-cancel-edit-btn" class="btn btn-outline btn-sm is-hidden" data-i18n="cancel_btn">Cancel</button>
+                            </div>
+                        </form>
+
+                        <div id="team-loc-orphan-alert" class="team-orphan-alert is-hidden" role="alert"></div>
+
+                        <h3 class="team-section-heading mt-4" data-i18n="team_locations_list_heading">Locations</h3>
+                        <div id="team-locations-list" class="team-rows-stack"></div>
+                    </div>
+
+                    <div id="team-tab-audit" class="team-tab-panel is-hidden">
+                        <h3 class="team-section-heading" data-i18n="team_audit_heading">Recent Activity</h3>
+                        <div id="team-audit-list" class="team-rows-stack"></div>
                     </div>
                 </div>
             </div>

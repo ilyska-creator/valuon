@@ -101,13 +101,16 @@ let registerWidgetId = null;
 document.addEventListener('DOMContentLoaded', async () => {
     const searchParams = new URLSearchParams(window.location.search);
     const rawRedirectParam = (searchParams.get('redirect') || '').trim();
-    if (rawRedirectParam) {
+    const prefillEmail = (searchParams.get('email') || '').trim();
+    if (rawRedirectParam || prefillEmail) {
         const loginLink = document.querySelector('.auth-footer a[href="/login"], .auth-footer a[href="login.html"]');
         if (loginLink) {
-            loginLink.href = `/login?redirect=${encodeURIComponent(rawRedirectParam)}`;
+            const lp = new URLSearchParams();
+            if (rawRedirectParam) lp.set('redirect', rawRedirectParam);
+            if (prefillEmail) lp.set('email', prefillEmail);
+            loginLink.href = `/login?${lp.toString()}`;
         }
     }
-    const prefillEmail = (searchParams.get('email') || '').trim();
     if (prefillEmail && /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(prefillEmail)) {
         const emailInput = document.getElementById('email');
         if (emailInput && !emailInput.value) emailInput.value = prefillEmail;

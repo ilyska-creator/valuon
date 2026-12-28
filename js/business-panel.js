@@ -976,6 +976,13 @@ async function initBusinessPanel() {
         })
     );
 
+    const teamPanel = lazyPanel(
+        () => import('./business-team.js?v=2026122801'),
+        () => ({
+            panelState, syncBodyModalLock, client, bizLang, refreshBusinessContext,
+        })
+    );
+
     let catalogPreloadScheduled = false;
     let remainingPanelsScheduled = false;
     let panelOpenRequest = 0;
@@ -2853,6 +2860,8 @@ async function initBusinessPanel() {
         const exportWrap = document.getElementById('shop-export-wrap');
         const analyticsSection = document.querySelector('.biz-unified-analytics');
         const terminalsBtn = document.getElementById('open-terminals-btn');
+        const teamBtn = document.getElementById('open-team-btn');
+        const teamTitleEl = document.getElementById('team-widget-title');
         const onboardingEl = document.getElementById('shop-onboarding-card');
 
         settingsBtn?.classList.toggle('is-hidden', !isOwner);
@@ -2860,6 +2869,13 @@ async function initBusinessPanel() {
         exportWrap?.classList.toggle('is-hidden', isCashier);
         analyticsSection?.classList.toggle('is-hidden', isCashier);
         terminalsBtn?.classList.toggle('is-hidden', isCashier);
+        teamBtn?.classList.toggle('is-hidden', isCashier);
+        if (teamTitleEl) {
+            const isRu = bizLang() === 'ru';
+            teamTitleEl.textContent = isOwner
+                ? (isRu ? 'Команда и точки' : 'Team & Locations')
+                : (isRu ? 'Команда' : 'Team');
+        }
         if (!isOwner && onboardingEl) onboardingEl.classList.add('is-hidden');
     }
 
@@ -2917,6 +2933,109 @@ async function initBusinessPanel() {
 
         if (switchersWrap) {
             switchersWrap.classList.toggle('is-hidden', !showShops && !showLocations);
+        }
+
+        const teamCountEl = document.getElementById('team-count-label');
+        if (teamCountEl) {
+            const nLocs = currentLocations.length;
+            teamCountEl.textContent = isRu
+                ? `${nLocs} ${nLocs === 1 ? 'точка' : (nLocs >= 2 && nLocs <= 4 ? 'точки' : 'точек')}`
+                : `${nLocs} ${nLocs === 1 ? 'location' : 'locations'}`;
+        }
+    }
+
+    function renderPendingInvitesBanner() {
+        const banner = document.getElementById('biz-pending-invites-banner');
+        if (!banner) return;
+        if (!Array.isArray(pendingInvites) || pendingInvites.length === 0) {
+            banner.innerHTML = '';
+            banner.classList.add('is-hidden');
+            return;
+        }
+        const isRu = bizLang() === 'ru';
+        const roleName = (r) => r === 'manager'
+            ? (isRu ? 'Менеджер' : 'Manager')
+            : (isRu ? 'Кассир' : 'Cashier');
+
+        banner.innerHTML = pendingInvites.map((inv) => {
+            const locs = inv.all_locations
+                ? (isRu ? 'Все точки' : 'All locations')
+                : (Array.isArray(inv.location_names) && inv.location_names.length ? inv.location_names.join(', ') : '');
+            const title = isRu
+                ? `Вас пригласили в ${escapeHtml(inv.shop_name)} как ${escapeHtml(roleName(inv.role))}`
+                : `You've been invited to ${escapeHtml(inv.shop_name)} as ${escapeHtml(roleName(inv.role))}`;
+            const meta = [
+                locs ? (isRu ? `Точка: ${locs}` : `Location: ${locs}`) : '',
+                inv.display_name ? (isRu ? `Имя на чеках: ${inv.display_name}` : `Name on receipts: ${inv.display_name}`) : '',
+            ].filter(Boolean).join(' · ');
+            return `<div class="biz-invite-card" data-pending-invite-id="${escapeHtml(inv.id)}">
+                <div class="biz-invite-card-copy">
+                    <div class="biz-invite-card-title">${title}</div>
+                    ${meta ? `<div class="biz-invite-card-meta">${escapeHtml(meta)}</div>` : ''}
+                </div>
+                <button type="button" class="btn btn-primary btn-sm biz-accept-invite-btn" data-invite-id="${escapeHtml(inv.id)}" data-shop-id="${escapeHtml(inv.shop_id)}">
+                    ${escapeHtml(isRu ? 'Принять приглашение' : 'Accept Invite')}
+                </button>
+            </div>`;
+        }).join('');
+        banner.classList.remove('is-hidden');
+
+        banner.querySelectorAll('.biz-accept-invite-btn').forEach((btn) => {
+            btn.addEventListener('click', async () => {
+                const inviteId = btn.dataset.inviteId;
+                const targetShopId = btn.dataset.shopId;
+                btn.disabled = true;
+                try {
+                    const { error } = await client.rpc('accept_shop_invite_by_id', { p_invite_id: inviteId });
+                    if (error) throw error;
+                    window.showToast(isRu ? 'Приглашение принято!' : 'Invitation accepted!', 'success');
+                    await refreshBusinessContext(targetShopId);
+                } catch (err) {
+                    const msg = String(err?.message || '');
+                    const friendly = msg.includes('EMAIL_NOT_CONFIRMED')
+                        ? (isRu ? 'Сначала подтвердите ваш email' : 'Please confirm your email first')
+                        : msg.includes('MEMBER_SUSPENDED')
+                            ? (isRu ? 'Ваш доступ приостановлен владельцем' : 'Your access is suspended by the owner')
+                            : msg.includes('INVITE_EXPIRED') || msg.includes('INVITE_REVOKED') || msg.includes('INVITER_NO_LONGER_AUTHORIZED')
+                                ? (isRu ? 'Приглашение больше недействительно' : 'This invitation is no longer valid')
+                                : (isRu ? 'Не удалось принять приглашение' : 'Could not accept invitation');
+                    window.showToast(friendly, 'error');
+                    btn.disabled = false;
+                }
+            });
+        });
+    }
+
+    async function refreshBusinessContext(preferShopId = null) {
+        try {
+            const { data, error } = await client.rpc('get_my_business_context');
+            if (error || !data) return;
+            businessMemberships = Array.isArray(data.memberships) ? data.memberships : [];
+            pendingInvites = Array.isArray(data.pending_invites) ? data.pending_invites : [];
+            renderPendingInvitesBanner();
+
+            const targetId = preferShopId || currentShop?.id || null;
+            const chosen = (targetId && businessMemberships.find((m) => String(m?.shop?.id) === String(targetId)))
+                || businessMemberships[0]
+                || null;
+
+            const shopChanged = String(chosen?.shop?.id || '') !== String(currentShop?.id || '');
+            selectMembership(chosen);
+
+            if (currentShop) {
+                updateShopInfo(currentShop);
+                ensureBizPhoneSelect(getDefaultBizCountry());
+                if (shopChanged || !views.dashboard?.classList.contains('is-active')) {
+                    renderView(views.dashboard);
+                }
+                await Promise.all([
+                    loadInitialCashierTerminals(currentShop.id),
+                    loadShopProducts(currentShop.id),
+                    refreshDashboard(client, currentShop.id, stats, list, { warm: false }),
+                ]);
+            }
+        } catch (e) {
+            logError('biz:refreshBusinessContext', e);
         }
     }
 
@@ -4945,6 +5064,10 @@ async function initBusinessPanel() {
     bindPanelPreload(shopApiBtn, integrationsPanel);
     shopApiBtn?.addEventListener('click', () => openBusinessPanel(integrationsPanel, panel => panel.open()));
 
+    const openTeamBtn = document.getElementById('open-team-btn');
+    bindPanelPreload(openTeamBtn, teamPanel);
+    openTeamBtn?.addEventListener('click', () => openBusinessPanel(teamPanel, panel => panel.open('staff')));
+
     // === Seller Quick-Start Onboarding Checklist & Share QR Modal ===
     const onboardingCard = document.getElementById('shop-onboarding-card');
     const onboardingBadge = document.getElementById('onboarding-progress-badge');
@@ -5612,6 +5735,7 @@ async function initBusinessPanel() {
             } else {
                 businessMemberships = memberships;
                 pendingInvites = invites;
+                renderPendingInvitesBanner();
 
                 let chosen = null;
                 if (memberships.length > 0) {

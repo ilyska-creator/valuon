@@ -1,0 +1,708 @@
+// js/business-team.js
+// Team, Locations, Email Invites & Audit Log modal for Valuon Business Dashboard.
+
+export function initBusinessTeam({
+    panelState,
+    syncBodyModalLock,
+    client,
+    bizLang,
+    refreshBusinessContext,
+}) {
+    const modal = document.getElementById('shop-team-modal');
+    const closeBtn = document.getElementById('close-shop-team-modal');
+    const backdrop = modal?.querySelector('.modal-backdrop');
+    const tabBtns = modal ? Array.from(modal.querySelectorAll('[data-team-tab]')) : [];
+    const panels = {
+        staff: document.getElementById('team-tab-staff'),
+        locations: document.getElementById('team-tab-locations'),
+        audit: document.getElementById('team-tab-audit'),
+    };
+
+    const inviteForm = document.getElementById('team-invite-form');
+    const inviteEmailInput = document.getElementById('team-invite-email');
+    const inviteNameInput = document.getElementById('team-invite-name');
+    const inviteRoleSelect = document.getElementById('team-invite-role');
+    const inviteAllLocsWrap = document.getElementById('team-invite-all-locs-wrap');
+    const inviteAllLocsCb = document.getElementById('team-invite-all-locs');
+    const inviteLocsList = document.getElementById('team-invite-locs-list');
+    const inviteSubmitBtn = document.getElementById('team-invite-submit-btn');
+    const inviteLinkBox = document.getElementById('team-invite-link-box');
+    const inviteLinkInput = document.getElementById('team-invite-link-input');
+    const inviteLinkCopyBtn = document.getElementById('team-invite-link-copy-btn');
+
+    const invitesListEl = document.getElementById('team-invites-list');
+    const membersListEl = document.getElementById('team-members-list');
+
+    const locForm = document.getElementById('team-location-form');
+    const locIdInput = document.getElementById('team-loc-id');
+    const locNameInput = document.getElementById('team-loc-name');
+    const locAddrInput = document.getElementById('team-loc-address');
+    const locPhoneInput = document.getElementById('team-loc-phone');
+    const locEmailInput = document.getElementById('team-loc-email');
+    const locPrefixInput = document.getElementById('team-loc-prefix');
+    const locSubmitBtn = document.getElementById('team-loc-submit-btn');
+    const locCancelEditBtn = document.getElementById('team-loc-cancel-edit-btn');
+    const locOrphanAlert = document.getElementById('team-loc-orphan-alert');
+    const locationsListEl = document.getElementById('team-locations-list');
+
+    const auditListEl = document.getElementById('team-audit-list');
+
+    let state = {
+        role: 'owner',
+        locations: [],
+        members: [],
+        invites: [],
+        audit_log: [],
+    };
+    let activeTab = 'staff';
+    let editingMemberId = null;
+
+    const isRu = () => bizLang() === 'ru';
+    const tr = (ru, en) => (isRu() ? ru : en);
+
+    const escapeHtml = (v) => String(v ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+
+    const roleLabel = (role) => {
+        if (role === 'owner') return tr('Владелец', 'Owner');
+        if (role === 'manager') return tr('Менеджер', 'Manager');
+        return tr('Кассир', 'Cashier');
+    };
+
+    const statusLabel = (status) => {
+        if (status === 'active') return tr('Активен', 'Active');
+        if (status === 'suspended') return tr('На паузе', 'Paused');
+        return tr('Отозван', 'Revoked');
+    };
+
+    const buildInviteUrl = (email) => {
+        const qs = new URLSearchParams({
+            email: String(email || '').trim().toLowerCase(),
+            redirect: '/business.html',
+        });
+        return `${window.location.origin}/register.html?${qs.toString()}`;
+    };
+
+    const formatDateTime = (iso) => {
+        if (!iso) return '';
+        try {
+            return new Date(iso).toLocaleString(isRu() ? 'ru-RU' : 'en-GB', {
+                day: '2-digit',
+                month: 'short',
+                year: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit',
+            });
+        } catch (_) {
+            return String(iso).slice(0, 16);
+        }
+    };
+
+    const translateRpcError = (err) => {
+        const msg = String(err?.message || err || '');
+        if (msg.includes('INVALID_EMAIL')) return tr('Введите корректный email', 'Enter a valid email address');
+        if (msg.includes('INVALID_DISPLAY_NAME')) return tr('Укажите имя сотрудника', 'Enter employee display name');
+        if (msg.includes('INVALID_LOCATIONS') || msg.includes('AT_LEAST_ONE_LOCATION_REQUIRED')) {
+            return tr('Выберите хотя бы одну активную точку', 'Select at least one active location');
+        }
+        if (msg.includes('STAFF_LIMIT_REACHED')) return tr('Достигнут лимит активных сотрудников (25)', 'Active staff limit reached (25)');
+        if (msg.includes('LOCATION_LIMIT_REACHED')) return tr('Достигнут лимит активных точек (10)', 'Active locations limit reached (10)');
+        if (msg.includes('INVALID_PREFIX')) return tr('Префикс: 2–6 латинских букв/цифр (напр. MAN)', 'Prefix must be 2–6 letters/digits (e.g. MAN)');
+        if (msg.includes('CANNOT_ARCHIVE_LAST_LOCATION')) return tr('Нельзя архивировать последнюю активную точку', 'Cannot archive the last active location');
+        if (msg.includes('FORBIDDEN_CROSS_LOCATION_MEMBER')) return tr('Этот кассир работает и в других точках — управлять им может только владелец', 'This cashier works in other locations — only the owner can modify them');
+        if (msg.includes('FORBIDDEN_CROSS_LOCATION_INVITE')) return tr('Нет прав на отзыв этого приглашения', 'Not allowed to revoke this invite');
+        if (msg.includes('FORBIDDEN')) return tr('Недостаточно прав для этого действия', 'You do not have permission for this action');
+        return tr('Не удалось выполнить операцию', 'Operation failed');
+    };
+
+    function setTab(nextTab) {
+        if (state.role !== 'owner' && nextTab !== 'staff') nextTab = 'staff';
+        activeTab = nextTab;
+        tabBtns.forEach((btn) => {
+            const tab = btn.dataset.teamTab;
+            const visible = state.role === 'owner' || tab === 'staff';
+            btn.classList.toggle('is-hidden', !visible);
+            const active = tab === activeTab;
+            btn.classList.toggle('active', active);
+            btn.setAttribute('aria-selected', String(active));
+        });
+        Object.entries(panels).forEach(([key, el]) => {
+            if (!el) return;
+            el.classList.toggle('is-hidden', key !== activeTab);
+        });
+    }
+
+    function activeLocations() {
+        return (state.locations || []).filter((l) => !l.archived_at);
+    }
+
+    function locationNameById(id) {
+        const found = (state.locations || []).find((l) => String(l.id) === String(id));
+        return found ? found.name : '—';
+    }
+
+    function syncInviteFormControls() {
+        if (!inviteRoleSelect || !inviteAllLocsWrap || !inviteLocsList) return;
+        const isOwner = state.role === 'owner';
+        const mgrOpt = inviteRoleSelect.querySelector('option[value="manager"]');
+        if (mgrOpt) mgrOpt.hidden = !isOwner;
+        if (!isOwner && inviteRoleSelect.value === 'manager') {
+            inviteRoleSelect.value = 'cashier';
+        }
+        const canAllLocs = isOwner && inviteRoleSelect.value === 'manager';
+        inviteAllLocsWrap.classList.toggle('is-hidden', !canAllLocs);
+        if (!canAllLocs && inviteAllLocsCb) inviteAllLocsCb.checked = false;
+
+        const locs = activeLocations();
+        const checkedAll = Boolean(canAllLocs && inviteAllLocsCb?.checked);
+        inviteLocsList.classList.toggle('is-hidden', checkedAll);
+
+        const prevChecked = new Set(
+            Array.from(inviteLocsList.querySelectorAll('input[type="checkbox"]:checked')).map((el) => el.value)
+        );
+        inviteLocsList.innerHTML = locs.map((loc, idx) => {
+            const checked = prevChecked.size > 0 ? prevChecked.has(String(loc.id)) : (locs.length === 1 || idx === 0);
+            return `<label class="team-loc-chip">
+                <input type="checkbox" value="${escapeHtml(loc.id)}" ${checked ? 'checked' : ''}>
+                <span>${escapeHtml(loc.name)}</span>
+            </label>`;
+        }).join('');
+    }
+
+    function renderInvites() {
+        if (!invitesListEl) return;
+        const invites = state.invites || [];
+        if (invites.length === 0) {
+            invitesListEl.innerHTML = `<div class="team-empty-note">${escapeHtml(tr('Нет активных приглашений', 'No pending invitations'))}</div>`;
+            return;
+        }
+        invitesListEl.innerHTML = invites.map((inv) => {
+            const locText = inv.all_locations
+                ? tr('Все точки', 'All locations')
+                : (Array.isArray(inv.location_ids) && inv.location_ids.length
+                    ? inv.location_ids.map(locationNameById).join(', ')
+                    : '—');
+            return `<div class="team-row-card" data-invite-id="${escapeHtml(inv.id)}">
+                <div class="team-row-main">
+                    <div class="team-row-title-line">
+                        <strong>${escapeHtml(inv.display_name || inv.email)}</strong>
+                        <span class="team-pill is-role">${escapeHtml(roleLabel(inv.role))}</span>
+                        <span class="team-pill is-pending">${escapeHtml(tr('Ожидает', 'Pending'))}</span>
+                    </div>
+                    <div class="team-row-meta">
+                        <span><i class="fa-regular fa-envelope"></i> ${escapeHtml(inv.email)}</span>
+                        <span><i class="fa-solid fa-location-dot"></i> ${escapeHtml(locText)}</span>
+                        <span><i class="fa-regular fa-clock"></i> ${escapeHtml(tr('до', 'until'))} ${escapeHtml(formatDateTime(inv.expires_at))}</span>
+                    </div>
+                </div>
+                <div class="team-row-actions">
+                    <button type="button" class="btn btn-outline btn-sm team-copy-invite-btn" data-email="${escapeHtml(inv.email)}">
+                        <i class="fa-regular fa-copy"></i> ${escapeHtml(tr('Ссылка', 'Copy link'))}
+                    </button>
+                    <button type="button" class="btn btn-outline btn-sm is-danger team-revoke-invite-btn" data-id="${escapeHtml(inv.id)}">
+                        ${escapeHtml(tr('Отозвать', 'Revoke'))}
+                    </button>
+                </div>
+            </div>`;
+        }).join('');
+
+        invitesListEl.querySelectorAll('.team-copy-invite-btn').forEach((btn) => {
+            btn.addEventListener('click', async () => {
+                const url = buildInviteUrl(btn.dataset.email);
+                try {
+                    await navigator.clipboard.writeText(url);
+                    window.showToast(tr('Ссылка скопирована', 'Invite link copied'), 'success');
+                } catch (_) {
+                    if (inviteLinkBox && inviteLinkInput) {
+                        inviteLinkInput.value = url;
+                        inviteLinkBox.classList.remove('is-hidden');
+                    }
+                }
+            });
+        });
+
+        invitesListEl.querySelectorAll('.team-revoke-invite-btn').forEach((btn) => {
+            btn.addEventListener('click', async () => {
+                btn.disabled = true;
+                try {
+                    const { error } = await client.rpc('revoke_shop_invite', { p_invite_id: btn.dataset.id });
+                    if (error) throw error;
+                    window.showToast(tr('Приглашение отозвано', 'Invitation revoked'), 'success');
+                    await loadTeamData();
+                } catch (err) {
+                    window.showToast(translateRpcError(err), 'error');
+                    btn.disabled = false;
+                }
+            });
+        });
+    }
+
+    function renderMembers() {
+        if (!membersListEl) return;
+        const members = state.members || [];
+        const locs = activeLocations();
+        const isOwner = state.role === 'owner';
+
+        if (members.length === 0) {
+            membersListEl.innerHTML = `<div class="team-empty-note">${escapeHtml(tr('Сотрудников пока нет', 'No team members yet'))}</div>`;
+            return;
+        }
+
+        membersListEl.innerHTML = members.map((m) => {
+            const locText = m.role === 'owner' || m.all_locations
+                ? tr('Все точки', 'All locations')
+                : (Array.isArray(m.location_ids) && m.location_ids.length
+                    ? m.location_ids.map(locationNameById).join(', ')
+                    : tr('Нет точек', 'No locations'));
+            const canEdit = m.role !== 'owner' && (isOwner || m.role === 'cashier');
+            const isEditing = editingMemberId && String(editingMemberId) === String(m.id);
+            const statusClass = m.status === 'active' ? 'is-active' : (m.status === 'suspended' ? 'is-paused' : 'is-revoked');
+
+            let editBlock = '';
+            if (isEditing && canEdit) {
+                const memberLocSet = new Set((m.location_ids || []).map(String));
+                editBlock = `<div class="team-inline-editor" data-edit-member-id="${escapeHtml(m.id)}">
+                    <div class="team-editor-grid">
+                        <label class="team-editor-field">
+                            <span>${escapeHtml(tr('Имя на чеках', 'Display name'))}</span>
+                            <input type="text" class="team-edit-name" value="${escapeHtml(m.display_name || '')}" maxlength="120">
+                        </label>
+                        ${isOwner ? `<label class="team-editor-field">
+                            <span>${escapeHtml(tr('Роль', 'Role'))}</span>
+                            <select class="team-edit-role">
+                                <option value="cashier" ${m.role === 'cashier' ? 'selected' : ''}>${escapeHtml(tr('Кассир', 'Cashier'))}</option>
+                                <option value="manager" ${m.role === 'manager' ? 'selected' : ''}>${escapeHtml(tr('Менеджер', 'Manager'))}</option>
+                            </select>
+                        </label>` : ''}
+                        <label class="team-editor-field">
+                            <span>${escapeHtml(tr('Статус', 'Status'))}</span>
+                            <select class="team-edit-status">
+                                <option value="active" ${m.status === 'active' ? 'selected' : ''}>${escapeHtml(tr('Активен', 'Active'))}</option>
+                                <option value="suspended" ${m.status === 'suspended' ? 'selected' : ''}>${escapeHtml(tr('На паузе', 'Paused'))}</option>
+                                <option value="revoked" ${m.status === 'revoked' ? 'selected' : ''}>${escapeHtml(tr('Отозвать доступ', 'Revoked'))}</option>
+                            </select>
+                        </label>
+                    </div>
+                    ${isOwner ? `<label class="team-all-locs-toggle ${m.role === 'manager' ? '' : 'is-hidden'}">
+                        <input type="checkbox" class="team-edit-all-locs" ${m.all_locations ? 'checked' : ''}>
+                        <span>${escapeHtml(tr('Доступ ко всем точкам', 'Access to all locations'))}</span>
+                    </label>` : ''}
+                    <div class="team-loc-chips team-edit-locs ${m.all_locations && m.role === 'manager' ? 'is-hidden' : ''}">
+                        ${locs.map((loc) => `<label class="team-loc-chip">
+                            <input type="checkbox" value="${escapeHtml(loc.id)}" ${memberLocSet.has(String(loc.id)) ? 'checked' : ''}>
+                            <span>${escapeHtml(loc.name)}</span>
+                        </label>`).join('')}
+                    </div>
+                    <div class="team-editor-actions">
+                        <button type="button" class="btn btn-primary btn-sm team-save-member-btn">${escapeHtml(tr('Сохранить', 'Save'))}</button>
+                        <button type="button" class="btn btn-outline btn-sm team-cancel-member-btn">${escapeHtml(tr('Отмена', 'Cancel'))}</button>
+                    </div>
+                </div>`;
+            }
+
+            return `<div class="team-row-card" data-member-id="${escapeHtml(m.id)}">
+                <div class="team-row-main">
+                    <div class="team-row-title-line">
+                        <strong>${escapeHtml(m.display_name || m.email || 'User')}</strong>
+                        <span class="team-pill is-role">${escapeHtml(roleLabel(m.role))}</span>
+                        <span class="team-pill ${statusClass}">${escapeHtml(statusLabel(m.status))}</span>
+                    </div>
+                    <div class="team-row-meta">
+                        ${m.email ? `<span><i class="fa-regular fa-envelope"></i> ${escapeHtml(m.email)}</span>` : ''}
+                        <span><i class="fa-solid fa-location-dot"></i> ${escapeHtml(locText)}</span>
+                    </div>
+                    ${editBlock}
+                </div>
+                ${canEdit && !isEditing ? `<div class="team-row-actions">
+                    <button type="button" class="btn btn-outline btn-sm team-edit-member-btn" data-id="${escapeHtml(m.id)}">
+                        <i class="fa-solid fa-pen"></i> ${escapeHtml(tr('Изменить', 'Edit'))}
+                    </button>
+                </div>` : ''}
+            </div>`;
+        }).join('');
+
+        membersListEl.querySelectorAll('.team-edit-member-btn').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                editingMemberId = btn.dataset.id;
+                renderMembers();
+            });
+        });
+
+        membersListEl.querySelectorAll('.team-inline-editor').forEach((editor) => {
+            const memberId = editor.dataset.editMemberId;
+            const roleSel = editor.querySelector('.team-edit-role');
+            const allLocsWrap = editor.querySelector('.team-all-locs-toggle');
+            const allLocsCb = editor.querySelector('.team-edit-all-locs');
+            const locsBox = editor.querySelector('.team-edit-locs');
+
+            const syncEditLocs = () => {
+                const isMgr = roleSel ? roleSel.value === 'manager' : false;
+                if (allLocsWrap) allLocsWrap.classList.toggle('is-hidden', !isMgr);
+                if (!isMgr && allLocsCb) allLocsCb.checked = false;
+                if (locsBox) locsBox.classList.toggle('is-hidden', Boolean(isMgr && allLocsCb?.checked));
+            };
+            roleSel?.addEventListener('change', syncEditLocs);
+            allLocsCb?.addEventListener('change', syncEditLocs);
+
+            editor.querySelector('.team-cancel-member-btn')?.addEventListener('click', () => {
+                editingMemberId = null;
+                renderMembers();
+            });
+
+            editor.querySelector('.team-save-member-btn')?.addEventListener('click', async (e) => {
+                const saveBtn = e.currentTarget;
+                const displayName = editor.querySelector('.team-edit-name')?.value?.trim() || '';
+                const newRole = roleSel ? roleSel.value : null;
+                const newStatus = editor.querySelector('.team-edit-status')?.value || 'active';
+                const allLocs = Boolean(allLocsCb?.checked && newRole === 'manager');
+                const locIds = allLocs
+                    ? []
+                    : Array.from(editor.querySelectorAll('.team-edit-locs input[type="checkbox"]:checked')).map((el) => el.value);
+
+                saveBtn.disabled = true;
+                try {
+                    const { error } = await client.rpc('update_shop_member', {
+                        p_member_id: memberId,
+                        p_role: newRole,
+                        p_display_name: displayName || null,
+                        p_location_ids: allLocs ? [] : locIds,
+                        p_all_locations: allLocs,
+                        p_status: newStatus,
+                    });
+                    if (error) throw error;
+                    editingMemberId = null;
+                    window.showToast(tr('Сотрудник обновлён', 'Employee updated'), 'success');
+                    await loadTeamData();
+                } catch (err) {
+                    window.showToast(translateRpcError(err), 'error');
+                    saveBtn.disabled = false;
+                }
+            });
+        });
+    }
+
+    function resetLocationForm() {
+        if (!locForm) return;
+        locForm.reset();
+        if (locIdInput) locIdInput.value = '';
+        if (locSubmitBtn) locSubmitBtn.textContent = tr('Добавить точку', 'Add Location');
+        locCancelEditBtn?.classList.add('is-hidden');
+        locOrphanAlert?.classList.add('is-hidden');
+    }
+
+    function renderLocations() {
+        if (!locationsListEl) return;
+        const locs = state.locations || [];
+        const activeCount = locs.filter((l) => !l.archived_at).length;
+
+        if (locs.length === 0) {
+            locationsListEl.innerHTML = `<div class="team-empty-note">${escapeHtml(tr('Точек пока нет', 'No locations yet'))}</div>`;
+            return;
+        }
+
+        locationsListEl.innerHTML = locs.map((loc) => {
+            const isArchived = Boolean(loc.archived_at);
+            const prefixSample = loc.receipt_prefix ? `${loc.receipt_prefix}-${String(loc.next_receipt_seq || 1).padStart(4, '0')}` : '';
+            return `<div class="team-row-card ${isArchived ? 'is-archived' : ''}" data-loc-id="${escapeHtml(loc.id)}">
+                <div class="team-row-main">
+                    <div class="team-row-title-line">
+                        <strong>${escapeHtml(loc.name)}</strong>
+                        ${loc.is_default ? `<span class="team-pill is-active">${escapeHtml(tr('Основная', 'Default'))}</span>` : ''}
+                        ${prefixSample ? `<span class="team-pill is-role">${escapeHtml(prefixSample)}</span>` : ''}
+                        ${isArchived ? `<span class="team-pill is-revoked">${escapeHtml(tr('Архив', 'Archived'))}</span>` : ''}
+                    </div>
+                    <div class="team-row-meta">
+                        ${loc.address ? `<span><i class="fa-solid fa-location-dot"></i> ${escapeHtml(loc.address)}</span>` : ''}
+                        ${loc.contact_phone ? `<span><i class="fa-solid fa-phone"></i> ${escapeHtml(loc.contact_phone)}</span>` : ''}
+                        ${loc.contact_email ? `<span><i class="fa-regular fa-envelope"></i> ${escapeHtml(loc.contact_email)}</span>` : ''}
+                    </div>
+                </div>
+                ${!isArchived ? `<div class="team-row-actions">
+                    <button type="button" class="btn btn-outline btn-sm team-edit-loc-btn" data-id="${escapeHtml(loc.id)}">
+                        <i class="fa-solid fa-pen"></i>
+                    </button>
+                    ${activeCount > 1 ? `<button type="button" class="btn btn-outline btn-sm is-danger team-archive-loc-btn" data-id="${escapeHtml(loc.id)}">
+                        ${escapeHtml(tr('В архив', 'Archive'))}
+                    </button>` : ''}
+                </div>` : ''}
+            </div>`;
+        }).join('');
+
+        locationsListEl.querySelectorAll('.team-edit-loc-btn').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                const loc = locs.find((l) => String(l.id) === String(btn.dataset.id));
+                if (!loc) return;
+                if (locIdInput) locIdInput.value = loc.id;
+                if (locNameInput) locNameInput.value = loc.name || '';
+                if (locAddrInput) locAddrInput.value = loc.address || '';
+                if (locPhoneInput) locPhoneInput.value = loc.contact_phone || '';
+                if (locEmailInput) locEmailInput.value = loc.contact_email || '';
+                if (locPrefixInput) locPrefixInput.value = loc.receipt_prefix || '';
+                if (locSubmitBtn) locSubmitBtn.textContent = tr('Сохранить точку', 'Save Location');
+                locCancelEditBtn?.classList.remove('is-hidden');
+                locOrphanAlert?.classList.add('is-hidden');
+                locNameInput?.focus();
+            });
+        });
+
+        locationsListEl.querySelectorAll('.team-archive-loc-btn').forEach((btn) => {
+            btn.addEventListener('click', async () => {
+                locOrphanAlert?.classList.add('is-hidden');
+                btn.disabled = true;
+                try {
+                    const { error } = await client.rpc('archive_shop_location', { p_location_id: btn.dataset.id });
+                    if (error) {
+                        if (String(error.message || '').includes('LOCATION_HAS_ORPHANED_STAFF')) {
+                            let orphans = [];
+                            try { orphans = JSON.parse(error.details || '[]'); } catch (_) { }
+                            if (locOrphanAlert) {
+                                const listHtml = orphans.map((o) => `<li><strong>${escapeHtml(o.display_name)}</strong> — ${escapeHtml(roleLabel(o.role))}</li>`).join('');
+                                locOrphanAlert.innerHTML = `<div class="team-orphan-title">
+                                        <i class="fa-solid fa-triangle-exclamation"></i>
+                                        ${escapeHtml(tr(
+                                            `Нельзя архивировать: ${orphans.length} сотр. останутся без точки`,
+                                            `Cannot archive: ${orphans.length} employee(s) would lose access`
+                                        ))}
+                                    </div>
+                                    ${listHtml ? `<ul>${listHtml}</ul>` : ''}
+                                    <p>${escapeHtml(tr(
+                                        'Сначала переведите этих сотрудников в другую точку во вкладке «Сотрудники».',
+                                        'Please reassign these employees to another location in the Staff tab first.'
+                                    ))}</p>`;
+                                locOrphanAlert.classList.remove('is-hidden');
+                            }
+                            btn.disabled = false;
+                            return;
+                        }
+                        throw error;
+                    }
+                    window.showToast(tr('Точка архивирована (история чеков сохранена)', 'Location archived (receipt history preserved)'), 'success');
+                    await loadTeamData();
+                    await refreshBusinessContext();
+                } catch (err) {
+                    window.showToast(translateRpcError(err), 'error');
+                    btn.disabled = false;
+                }
+            });
+        });
+    }
+
+    function renderAuditLog() {
+        if (!auditListEl) return;
+        const rows = state.audit_log || [];
+        if (rows.length === 0) {
+            auditListEl.innerHTML = `<div class="team-empty-note">${escapeHtml(tr('Записей в журнале пока нет', 'No audit events yet'))}</div>`;
+            return;
+        }
+        const actionLabels = isRu()
+            ? {
+                location_created: 'Создана точка',
+                location_updated: 'Обновлена точка',
+                location_archived: 'Архивирована точка',
+                invite_created: 'Отправлено приглашение',
+                invite_accepted: 'Принято приглашение',
+                invite_revoked: 'Отозвано приглашение',
+                member_updated: 'Обновлён сотрудник',
+                member_revoked: 'Отозван доступ сотрудника',
+            }
+            : {
+                location_created: 'Location created',
+                location_updated: 'Location updated',
+                location_archived: 'Location archived',
+                invite_created: 'Invite created',
+                invite_accepted: 'Invite accepted',
+                invite_revoked: 'Invite revoked',
+                member_updated: 'Employee updated',
+                member_revoked: 'Employee revoked',
+            };
+
+        auditListEl.innerHTML = rows.map((row) => {
+            const label = actionLabels[row.action] || row.action;
+            const detailName = row.details?.name || row.details?.display_name || row.details?.email || '';
+            return `<div class="team-audit-row">
+                <div class="team-audit-main">
+                    <strong>${escapeHtml(label)}</strong>
+                    ${detailName ? `<span class="team-audit-detail">· ${escapeHtml(detailName)}</span>` : ''}
+                </div>
+                <div class="team-audit-meta">
+                    <span>${escapeHtml(row.actor_name || 'Owner')} (${escapeHtml(roleLabel(row.actor_role))})</span>
+                    <span>${escapeHtml(formatDateTime(row.created_at))}</span>
+                </div>
+            </div>`;
+        }).join('');
+    }
+
+    async function loadTeamData() {
+        const shopId = panelState.currentShop?.id;
+        if (!shopId) return;
+        const { data, error } = await client.rpc('get_shop_team_and_locations', { p_shop_id: shopId });
+        if (error) {
+            window.showToast(translateRpcError(error), 'error');
+            return;
+        }
+        state = {
+            role: data?.role || panelState.currentRole || 'owner',
+            locations: Array.isArray(data?.locations) ? data.locations : [],
+            members: Array.isArray(data?.members) ? data.members : [],
+            invites: Array.isArray(data?.invites) ? data.invites : [],
+            audit_log: Array.isArray(data?.audit_log) ? data.audit_log : [],
+        };
+        setTab(activeTab);
+        syncInviteFormControls();
+        renderInvites();
+        renderMembers();
+        renderLocations();
+        renderAuditLog();
+    }
+
+    inviteRoleSelect?.addEventListener('change', syncInviteFormControls);
+    inviteAllLocsCb?.addEventListener('change', syncInviteFormControls);
+
+    inviteLinkCopyBtn?.addEventListener('click', async () => {
+        if (!inviteLinkInput?.value) return;
+        try {
+            await navigator.clipboard.writeText(inviteLinkInput.value);
+            window.showToast(tr('Ссылка скопирована', 'Invite link copied'), 'success');
+        } catch (_) {
+            inviteLinkInput.select();
+        }
+    });
+
+    inviteForm?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const shopId = panelState.currentShop?.id;
+        if (!shopId || !inviteSubmitBtn || inviteSubmitBtn.disabled) return;
+        const email = String(inviteEmailInput?.value || '').trim().toLowerCase();
+        const displayName = String(inviteNameInput?.value || '').trim();
+        const role = inviteRoleSelect?.value || 'cashier';
+        const allLocs = Boolean(state.role === 'owner' && role === 'manager' && inviteAllLocsCb?.checked);
+        const locationIds = allLocs
+            ? []
+            : Array.from(inviteLocsList?.querySelectorAll('input[type="checkbox"]:checked') || []).map((el) => el.value);
+
+        if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
+            window.showToast(tr('Введите корректный email', 'Enter a valid email address'), 'warning');
+            return;
+        }
+        if (!displayName) {
+            window.showToast(tr('Укажите имя сотрудника', 'Enter employee display name'), 'warning');
+            return;
+        }
+        if (!allLocs && locationIds.length === 0) {
+            window.showToast(tr('Выберите хотя бы одну точку', 'Select at least one location'), 'warning');
+            return;
+        }
+
+        inviteSubmitBtn.disabled = true;
+        try {
+            const { error } = await client.rpc('create_shop_invite', {
+                p_shop_id: shopId,
+                p_role: role,
+                p_display_name: displayName,
+                p_location_ids: locationIds,
+                p_all_locations: allLocs,
+                p_email: email,
+                p_expires_days: 7,
+            });
+            if (error) throw error;
+            const link = buildInviteUrl(email);
+            if (inviteLinkInput && inviteLinkBox) {
+                inviteLinkInput.value = link;
+                inviteLinkBox.classList.remove('is-hidden');
+            }
+            if (inviteEmailInput) inviteEmailInput.value = '';
+            if (inviteNameInput) inviteNameInput.value = '';
+            window.showToast(tr('Приглашение создано! Отправьте ссылку сотруднику.', 'Invite created! Share the link with your employee.'), 'success');
+            await loadTeamData();
+        } catch (err) {
+            window.showToast(translateRpcError(err), 'error');
+        } finally {
+            inviteSubmitBtn.disabled = false;
+        }
+    });
+
+    locCancelEditBtn?.addEventListener('click', resetLocationForm);
+
+    locForm?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const shopId = panelState.currentShop?.id;
+        if (!shopId || !locSubmitBtn || locSubmitBtn.disabled) return;
+        const editId = String(locIdInput?.value || '').trim();
+        const name = String(locNameInput?.value || '').trim();
+        const address = String(locAddrInput?.value || '').trim();
+        const phone = String(locPhoneInput?.value || '').trim() || null;
+        const email = String(locEmailInput?.value || '').trim() || null;
+        const prefix = String(locPrefixInput?.value || '').trim().toUpperCase() || null;
+
+        if (!name) {
+            window.showToast(tr('Укажите название точки', 'Enter location name'), 'warning');
+            return;
+        }
+        locSubmitBtn.disabled = true;
+        try {
+            if (editId) {
+                const { error } = await client.rpc('update_shop_location', {
+                    p_location_id: editId,
+                    p_name: name,
+                    p_address: address,
+                    p_contact_phone: phone,
+                    p_contact_email: email,
+                    p_receipt_prefix: prefix,
+                });
+                if (error) throw error;
+                window.showToast(tr('Точка обновлена', 'Location updated'), 'success');
+            } else {
+                const { error } = await client.rpc('create_shop_location', {
+                    p_shop_id: shopId,
+                    p_name: name,
+                    p_address: address,
+                    p_contact_phone: phone,
+                    p_contact_email: email,
+                    p_receipt_prefix: prefix,
+                });
+                if (error) throw error;
+                window.showToast(tr('Точка добавлена', 'Location created'), 'success');
+            }
+            resetLocationForm();
+            await loadTeamData();
+            await refreshBusinessContext();
+        } catch (err) {
+            window.showToast(translateRpcError(err), 'error');
+        } finally {
+            locSubmitBtn.disabled = false;
+        }
+    });
+
+    tabBtns.forEach((btn) => {
+        btn.addEventListener('click', () => setTab(btn.dataset.teamTab));
+    });
+
+    function close() {
+        if (!modal) return;
+        modal.classList.add('is-hidden');
+        modal.setAttribute('aria-hidden', 'true');
+        editingMemberId = null;
+        syncBodyModalLock();
+    }
+
+    async function open(initialTab = 'staff') {
+        if (!modal || !panelState.currentShop?.id) return;
+        activeTab = initialTab;
+        inviteLinkBox?.classList.add('is-hidden');
+        locOrphanAlert?.classList.add('is-hidden');
+        resetLocationForm();
+        modal.classList.remove('is-hidden');
+        modal.setAttribute('aria-hidden', 'false');
+        syncBodyModalLock();
+        await loadTeamData();
+    }
+
+    closeBtn?.addEventListener('click', close);
+    backdrop?.addEventListener('click', close);
+
+    return { open, close, reload: loadTeamData };
+}

@@ -37,15 +37,19 @@ document.addEventListener('DOMContentLoaded', async () => {
         sanitizeInternalRedirect(new URLSearchParams(window.location.search).get('redirect')) || '/dashboard'
     );
 
-    const rawRedirectParam = (new URLSearchParams(window.location.search).get('redirect') || '').trim();
-    if (rawRedirectParam) {
+    const loginQs = new URLSearchParams(window.location.search);
+    const rawRedirectParam = (loginQs.get('redirect') || '').trim();
+    const prefillEmailParam = (loginQs.get('email') || '').trim();
+    if (rawRedirectParam || prefillEmailParam) {
         const regLink = document.querySelector('.auth-footer a[href="/register"], .auth-footer a[href="register.html"]');
         if (regLink) {
-            regLink.href = `/register?redirect=${encodeURIComponent(rawRedirectParam)}`;
+            const rp = new URLSearchParams();
+            if (rawRedirectParam) rp.set('redirect', rawRedirectParam);
+            if (prefillEmailParam) rp.set('email', prefillEmailParam);
+            regLink.href = `/register?${rp.toString()}`;
         }
     }
 
-    const prefillEmailParam = (new URLSearchParams(window.location.search).get('email') || '').trim();
     if (prefillEmailParam) {
         const loginEmailEl = document.getElementById('email');
         if (loginEmailEl && !loginEmailEl.value) {
