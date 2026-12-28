@@ -568,17 +568,26 @@ Deno.serve(async (req: Request) => {
     }
   }
 
+  const rawLocationId = typeof body.location_id === "string" ? body.location_id.trim() : "";
+  if (rawLocationId && !UUID_REGEX.test(rawLocationId)) {
+    return json({ error: "invalid_location_id" }, 400);
+  }
+  const locationId: string | null = rawLocationId || null;
+
   let posSerial: string | null = null;
   let validatedPosTerminalId: string | null = null;
   const rawPosTerminalId = typeof body.pos_terminal_id === "string" ? body.pos_terminal_id.trim() : "";
   if (rawPosTerminalId) {
     const { data: term } = await serviceClient
       .from("pos_terminals")
-      .select("id, serial_number, is_active")
+      .select("id, serial_number, is_active, location_id")
       .eq("id", rawPosTerminalId)
       .eq("shop_id", auth.shopId)
       .maybeSingle();
     if (!term?.is_active) {
+      return json({ error: "invalid_pos_terminal" }, 400);
+    }
+    if (term.location_id && locationId && String(term.location_id) !== locationId) {
       return json({ error: "invalid_pos_terminal" }, 400);
     }
     validatedPosTerminalId = String(term.id);
@@ -722,12 +731,6 @@ Deno.serve(async (req: Request) => {
   // Generate claim_token for unclaimed receipts (walk-in or pending) so merchant can embed a 1-click claim link in order emails
   const claimToken: string | null = status === "pending" ? generateClaimToken(24) : null;
 
-  const rawLocationId = typeof body.location_id === "string" ? body.location_id.trim() : "";
-  if (rawLocationId && !UUID_REGEX.test(rawLocationId)) {
-    return json({ error: "invalid_location_id" }, 400);
-  }
-  const locationId: string | null = rawLocationId || null;
-
   const issueParams = {
     p_shop_id: auth.shopId,
     p_customer_email: resolvedEmail,
@@ -786,8 +789,12 @@ Deno.serve(async (req: Request) => {
   }
 
   if (rpcError || !result?.id) {
-    if (String(rpcError?.message || "").includes("LOCATION_ARCHIVED_OR_INVALID")) {
+    const rpcErrMsg = String(rpcError?.message || "");
+    if (rpcErrMsg.includes("LOCATION_ARCHIVED_OR_INVALID")) {
       return json({ error: "invalid_location_id" }, 400);
+    }
+    if (rpcErrMsg.includes("INVALID_POS_TERMINAL_LOCATION")) {
+      return json({ error: "invalid_pos_terminal" }, 400);
     }
     console.error("[v1-receipts] issue_business_receipt failed:", rpcError);
     return json({ error: "db_error" }, 500);

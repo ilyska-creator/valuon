@@ -1,6 +1,6 @@
-import { escapeHtml, logError } from './security.js?v=202612281539';
-import { haptic } from './ui-effects.js?v=202612281539';
-import { attachModalA11y } from './modal-a11y.js?v=202612281539';
+import { escapeHtml, logError } from './security.js?v=202612281553';
+import { haptic } from './ui-effects.js?v=202612281553';
+import { attachModalA11y } from './modal-a11y.js?v=202612281553';
 
 export function createPanel({
     panelState, client, bizLang, bizT, fmtMoney, isPricesInclVat, getCategoryIconClass,
@@ -70,6 +70,7 @@ export function createPanel({
     const previewConfirmBtn = document.getElementById('qpos-preview-confirm-btn');
     const previewConfirmLabel = document.getElementById('qpos-preview-confirm-label');
 
+    let activeShopId = null;
     let selectedCategory = 'all';
     let selectedLocationId = null;
     let selectedTerminalId = null;
@@ -80,6 +81,7 @@ export function createPanel({
     let issuing = false;
     let idempotencyKey = null;
     let idempotencyFingerprint = null;
+    let idempotencyPurchaseIso = null;
     let lastIssued = null;
     let issuedAnyInSession = false;
 
@@ -386,6 +388,7 @@ export function createPanel({
     }
 
     function addProductToCart(prod) {
+        if (issuing) return;
         if (lastIssued) resetForNextCustomer();
         const existing = cart.find((it) => it.productId && String(it.productId) === String(prod.id) && !it.serialNumber);
         let animHint = {};
@@ -419,6 +422,7 @@ export function createPanel({
     }
 
     function addCustomItemToCart(name, price, warrantyMonths) {
+        if (issuing) return;
         if (lastIssued) resetForNextCustomer();
         const inclVat = Boolean(isPricesInclVat());
         const newKey = `c_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
@@ -617,6 +621,7 @@ export function createPanel({
         lastIssued = null;
         idempotencyKey = null;
         idempotencyFingerprint = null;
+        idempotencyPurchaseIso = null;
         if (emailInput) emailInput.value = '';
         syncEmailClear();
         deliveryMode = 'qr';
@@ -761,6 +766,36 @@ export function createPanel({
         document.documentElement.classList.add('modal-open');
     }
 
+    function resetForShopSwitch() {
+        activeShopId = panelState.currentShop?.id ? String(panelState.currentShop.id) : null;
+        selectedCategory = 'all';
+        selectedLocationId = null;
+        selectedTerminalId = null;
+        searchQuery = '';
+        if (searchInput) searchInput.value = '';
+        if (searchClearBtn) searchClearBtn.style.display = 'none';
+        paymentMethod = 'card';
+        deliveryMode = 'qr';
+        cart = [];
+        lastIssued = null;
+        idempotencyKey = null;
+        idempotencyFingerprint = null;
+        idempotencyPurchaseIso = null;
+        if (emailInput) emailInput.value = '';
+        syncEmailClear();
+        closePreviewModal({ instant: true });
+        setMobileSheetOpen(false);
+        setCustomFormOpen(false);
+        syncPaymentUI();
+        syncDeliveryUI();
+        if (viewEl?.classList.contains('is-active')) {
+            syncTopBar();
+            renderCategoryChips();
+            renderTiles();
+            renderCart();
+        }
+    }
+
     async function handleIssue() {
         if (issuing || cart.length === 0 || !panelState.currentShop) return;
 
@@ -774,22 +809,26 @@ export function createPanel({
             }
         }
 
+        // Freeze immutable snapshots before the async request so mid-flight UI edits can never diverge from server state.
+        const snapshotShop = { ...panelState.currentShop };
+        const cartSnapshot = cart.map((it) => ({ ...it }));
+        const snapshotPayment = paymentMethod;
+        const snapshotEmail = email;
         const locId = getEffectiveLocationId();
         const selectedLoc = (panelState.currentLocations || []).find((l) => String(l.id) === String(locId)) || null;
+        const snapshotLoc = selectedLoc ? { ...selectedLoc } : null;
         const selectedPosId = getEffectiveTerminalId(locId);
         const posTerm = selectedPosId
             ? (panelState.currentTerminals || []).find((x) => String(x.id) === String(selectedPosId) && x.is_active !== false) || null
             : null;
-        const purchaseIso = new Date().toISOString();
 
         const invokeBody = {
-            shop_id: panelState.currentShop.id,
+            shop_id: snapshotShop.id,
             ...(locId ? { location_id: locId } : {}),
             lang: bizLang(),
-            purchase_date: purchaseIso,
-            payment_method: paymentMethod,
+            payment_method: snapshotPayment,
             pos_terminal_id: posTerm ? posTerm.id : null,
-            items: cart.map((it) => ({
+            items: cartSnapshot.map((it) => ({
                 item_name: it.itemName,
                 item_kind: it.itemKind || 'product',
                 ...(it.serialNumber && it.serialNumber.trim() ? { serial_number: it.serialNumber.trim() } : {}),
@@ -802,17 +841,21 @@ export function createPanel({
                 discount: 0,
                 category: it.category || 'other',
             })),
-            ...(email ? { customer_email: email } : { walk_in: true }),
+            ...(snapshotEmail ? { customer_email: snapshotEmail } : { walk_in: true }),
         };
 
-        const fp = JSON.stringify({ ...invokeBody, purchase_date: undefined, lang: undefined });
+        const fp = JSON.stringify({ ...invokeBody, lang: undefined });
         if (!idempotencyKey || idempotencyFingerprint !== fp) {
             idempotencyKey = genIdempotencyKey();
             idempotencyFingerprint = fp;
+            idempotencyPurchaseIso = new Date().toISOString();
         }
+        const purchaseIso = idempotencyPurchaseIso || new Date().toISOString();
+        invokeBody.purchase_date = purchaseIso;
         invokeBody.idempotency_key = idempotencyKey;
 
         issuing = true;
+        if (viewEl) viewEl.inert = true;
         if (issueBtn) {
             issueBtn.disabled = true;
             issueBtn.classList.add('is-loading');
@@ -821,6 +864,8 @@ export function createPanel({
             previewConfirmBtn.disabled = true;
             previewConfirmBtn.classList.add('is-loading');
         }
+        if (previewBackBtn) previewBackBtn.disabled = true;
+        if (previewCloseBtn) previewCloseBtn.disabled = true;
 
         try {
             const { data, error } = await client.functions.invoke('issue-receipt', { body: invokeBody });
@@ -835,7 +880,21 @@ export function createPanel({
                 return;
             }
             haptic('success');
-            const builtItems = cart.map((it, idx) => {
+            if (snapshotEmail && data.email_sent === false) {
+                const emailFailMsg = data.email_reason === 'quota_exceeded'
+                    ? tr(
+                        'qpos_email_quota_warn',
+                        'Чек создан, но дневной лимит писем исчерпан — покажите QR-код или поделитесь ссылкой.',
+                        'Receipt created, but daily email limit was reached — show the QR code or share the link.'
+                    )
+                    : tr(
+                        'qpos_email_failed_warn',
+                        'Чек создан, но письмо не доставлено — покажите QR-код или поделитесь ссылкой.',
+                        'Receipt created, but email delivery failed — show the QR code or share manually.'
+                    );
+                window.showToast(emailFailMsg, 'warning');
+            }
+            const builtItems = cartSnapshot.map((it, idx) => {
                 const gross = Math.round(calcItemGross(it) * 100) / 100;
                 const vat = Math.max(0, Number(it.vatRate) || 0);
                 const net = vat > 0 ? Math.round((gross / (1 + vat / 100)) * 100) / 100 : gross;
@@ -865,19 +924,19 @@ export function createPanel({
             const vatTotal = Math.round(builtItems.reduce((s, it) => s + (Number(it.vat_amount) || 0), 0) * 100) / 100;
             const fullReceipt = {
                 ...data,
-                shop_id: panelState.currentShop.id,
-                shop_name: panelState.currentShop.shop_name,
-                currency: panelState.currentShop.currency || 'EUR',
-                purchase_date: purchaseIso,
-                payment_method: paymentMethod,
+                shop_id: snapshotShop.id,
+                shop_name: snapshotShop.shop_name,
+                currency: snapshotShop.currency || 'EUR',
+                purchase_date: data.purchase_date || purchaseIso,
+                payment_method: snapshotPayment,
                 gross_total: data.gross_total ?? grossTotal,
                 net_total: data.net_total ?? netTotal,
                 vat_amount: data.vat_amount ?? vatTotal,
-                customer_email: email || data.customer_email || null,
-                walk_in: !email,
-                address: selectedLoc?.address || panelState.currentShop.address || null,
-                location_phone: selectedLoc?.contact_phone || panelState.currentShop.contact_phone || null,
-                location_email: selectedLoc?.contact_email || panelState.currentShop.contact_email || null,
+                customer_email: snapshotEmail || data.customer_email || null,
+                walk_in: !snapshotEmail,
+                address: snapshotLoc?.address || snapshotShop.address || null,
+                location_phone: snapshotLoc?.contact_phone || snapshotShop.contact_phone || null,
+                location_email: snapshotLoc?.contact_email || snapshotShop.contact_email || null,
                 receipt_items: builtItems,
             };
             issuedAnyInSession = true;
@@ -894,6 +953,7 @@ export function createPanel({
             window.showToast(tr('qpos_issue_failed', 'Не удалось выписать чек', 'Failed to issue receipt'), 'error');
         } finally {
             issuing = false;
+            if (viewEl) viewEl.inert = false;
             if (issueBtn) {
                 issueBtn.classList.remove('is-loading');
                 issueBtn.disabled = cart.length === 0;
@@ -902,6 +962,8 @@ export function createPanel({
                 previewConfirmBtn.classList.remove('is-loading');
                 previewConfirmBtn.disabled = false;
             }
+            if (previewBackBtn) previewBackBtn.disabled = false;
+            if (previewCloseBtn) previewCloseBtn.disabled = false;
         }
     }
 
@@ -1028,6 +1090,14 @@ export function createPanel({
 
     async function open() {
         if (!viewEl || !panelState.currentShop) return;
+        const nextShopId = String(panelState.currentShop.id);
+        if (activeShopId && activeShopId !== nextShopId) {
+            resetForShopSwitch();
+        }
+        activeShopId = nextShopId;
+        // Always sync Quick POS location & terminal from current dashboard context on open
+        selectedLocationId = null;
+        selectedTerminalId = null;
         issuedAnyInSession = false;
         syncTopBar();
         syncPaymentUI();
@@ -1040,12 +1110,15 @@ export function createPanel({
         window.scrollTo({ top: 0, behavior: 'instant' });
         if (!panelState.catalogLoadedOnce && typeof loadShopProducts === 'function') {
             await loadShopProducts(panelState.currentShop.id);
-            renderCategoryChips();
-            renderTiles();
+            if (String(panelState.currentShop?.id || '') === nextShopId) {
+                renderCategoryChips();
+                renderTiles();
+            }
         }
     }
 
     function close() {
+        if (issuing) return;
         setMobileSheetOpen(false);
         document.documentElement.classList.remove('qpos-active');
         renderView(views.dashboard);
@@ -1055,5 +1128,5 @@ export function createPanel({
         }
     }
 
-    return { open, close, syncTopBar };
+    return { open, close, syncTopBar, resetForShopSwitch };
 }

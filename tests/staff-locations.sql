@@ -231,6 +231,36 @@ BEGIN
   PERFORM public.revoke_shop_invite((v_inv->>'id')::uuid);
   PERFORM public.update_shop_member(v_cashier_lon_mid, NULL, NULL, ARRAY[v_loc_lon], false, 'active');
 
+  -- 7c. Terminal-location mismatch must be rejected inside issue_business_receipt,
+  --     and branch address must win over head-office p_address fallback.
+  RESET ROLE;
+  INSERT INTO public.pos_terminals (shop_id, name, serial_number, is_active, location_id)
+  VALUES (v_shop, 'Leeds POS', 'LEE-POS-1', true, v_loc_lee);
+  BEGIN
+    PERFORM public.issue_business_receipt(
+      v_shop, 'mismatch@test.local', 100, 20, 120, now(), 'card', 'pending',
+      'hash-mismatch', 'Test Shop', 'TAX1', 'Head Office Addr', NULL, 'GB', 'GBP',
+      (SELECT id FROM public.pos_terminals WHERE shop_id = v_shop AND serial_number = 'LEE-POS-1' LIMIT 1),
+      'LEE-POS-1', v_lines, NULL, 3, 'idem-mismatch-1', NULL, NULL, 'MISMATCH01', NULL, NULL, NULL,
+      v_loc_lon, NULL, 'API', 'api'
+    );
+    RAISE EXCEPTION 'Expected INVALID_POS_TERMINAL_LOCATION';
+  EXCEPTION WHEN OTHERS THEN
+    ASSERT SQLERRM LIKE '%INVALID_POS_TERMINAL_LOCATION%', 'Unexpected error: ' || SQLERRM;
+  END;
+
+  UPDATE public.shop_locations SET address = '10 Oxford St' WHERE id = v_loc_lon;
+  v_rec := public.issue_business_receipt(
+    v_shop, 'addr@test.local', 100, 20, 120, now(), 'card', 'pending',
+    'hash-addr', 'Test Shop', 'TAX1', 'Head Office Addr', NULL, 'GB', 'GBP',
+    NULL, NULL, v_lines, NULL, 3, 'idem-addr-1', NULL, NULL, 'ADDR000001', NULL, NULL, NULL,
+    v_loc_lon, NULL, 'API', 'api'
+  );
+  ASSERT (SELECT address FROM public.business_receipts WHERE id = (v_rec->>'id')::uuid) = '10 Oxford St',
+    'Branch address should take priority over head-office p_address';
+  ASSERT (v_rec->>'purchase_date') IS NOT NULL,
+    'issue_business_receipt should return purchase_date';
+
   -- 8. GDPR deletion of inviting manager revokes their open invites and succeeds cleanly
   RESET ROLE;
   PERFORM public.gdpr_prepare_account_deletion(v_mgr_lon);

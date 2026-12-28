@@ -171,7 +171,7 @@ async function findExistingIdempotentReceipt(
   const { data, error } = await serviceClient
     .from("business_receipts")
     .select(
-      "id, delivery_channel, receipt_number, location_id, location_name, location_phone, location_email, location_receipt_code, issued_by_name, issued_by_role, sig_version, warranty_terms, status, customer_email, customer_phone, customer_user_id, fiscal_hash, net_total, vat_amount, gross_total, pos_serial, short_code, claim_token, claim_expires_at",
+      "id, delivery_channel, receipt_number, purchase_date, location_id, location_name, location_phone, location_email, location_receipt_code, issued_by_name, issued_by_role, sig_version, warranty_terms, status, customer_email, customer_phone, customer_user_id, fiscal_hash, net_total, vat_amount, gross_total, pos_serial, short_code, claim_token, claim_expires_at",
     )
     .eq("shop_id", shopId)
     .eq("idempotency_key", idempotencyKey)
@@ -427,6 +427,7 @@ Deno.serve(async (req: Request) => {
       return json({
         id: existing.id,
         receipt_number: existing.receipt_number,
+        purchase_date: existing.purchase_date ?? null,
         location_id: existing.location_id ?? null,
         location_name: existing.location_name ?? null,
         location_receipt_code: existing.location_receipt_code ?? null,
@@ -754,6 +755,7 @@ Deno.serve(async (req: Request) => {
       return json({
         id: existing.id,
         receipt_number: existing.receipt_number,
+        purchase_date: existing.purchase_date ?? null,
         location_id: existing.location_id ?? null,
         location_name: existing.location_name ?? null,
         location_receipt_code: existing.location_receipt_code ?? null,
@@ -785,6 +787,9 @@ Deno.serve(async (req: Request) => {
     }
     if (errMsg.includes("LOCATION_ARCHIVED_OR_INVALID")) {
       return json({ error: "location_archived" }, 400, corsHeaders);
+    }
+    if (errMsg.includes("INVALID_POS_TERMINAL_LOCATION")) {
+      return json({ error: "invalid_pos_terminal" }, 400, corsHeaders);
     }
     if (errMsg.includes("STAFF_LOCATION_FORBIDDEN") || errMsg.includes("STAFF_FORBIDDEN")) {
       return json({ error: "location_access_revoked" }, 403, corsHeaders);
@@ -820,6 +825,7 @@ Deno.serve(async (req: Request) => {
   return json({
     id: result.id,
     receipt_number: result.receipt_number,
+    purchase_date: result.purchase_date ?? purchaseDate,
     location_id: result.location_id ?? targetLocation.id,
     location_name: result.location_name ?? targetLocation.name,
     location_receipt_code: result.location_receipt_code ?? null,

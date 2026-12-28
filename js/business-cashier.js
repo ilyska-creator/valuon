@@ -1,7 +1,7 @@
-import { escapeHtml, logError, pluralRu } from './security.js?v=202612281539';
-import { attachModalA11y } from './modal-a11y.js?v=202612281539';
-import { normalizePhone, getCustomerContactLines } from './phone-utils.js?v=202612281539';
-import { haptic, morphCopyButton, openQrFullscreen } from './ui-effects.js?v=202612281539';
+import { escapeHtml, logError, pluralRu } from './security.js?v=202612281553';
+import { attachModalA11y } from './modal-a11y.js?v=202612281553';
+import { normalizePhone, getCustomerContactLines } from './phone-utils.js?v=202612281553';
+import { haptic, morphCopyButton, openQrFullscreen } from './ui-effects.js?v=202612281553';
 
 export function createPanel({
     panelState, syncBodyModalLock, formatPaymentMethodLabel, client, forms, modal, itemsList, guardEl,
@@ -1171,10 +1171,22 @@ export function createPanel({
                     if (issued.email_quota && typeof issued.email_quota.limit === 'number') {
                         renderEmailQuotaPill(issued.email_quota);
                     }
+                    const resolvedLocId = issued.location_id || reqBody.location_id || null;
+                    const resolvedLoc = resolvedLocId
+                        ? (panelState.currentLocations || []).find((l) => String(l.id) === String(resolvedLocId)) || null
+                        : null;
                     showSuccessScreen({
                         id: issued.id,
                         delivery_channel: issued.delivery_channel,
                         receipt_number: issued.receipt_number,
+                        location_id: resolvedLocId,
+                        location_name: issued.location_name || resolvedLoc?.name || null,
+                        location_receipt_code: issued.location_receipt_code || null,
+                        location_phone: resolvedLoc?.contact_phone || panelState.currentShop.contact_phone || null,
+                        location_email: resolvedLoc?.contact_email || panelState.currentShop.contact_email || null,
+                        address: resolvedLoc?.address || panelState.currentShop.address || null,
+                        issued_by_name: issued.issued_by_name || null,
+                        issued_by_role: issued.issued_by_role || null,
                         sig_version: issued.sig_version ?? 3,
                         warranty_terms: issued.warranty_terms ?? null,
                         short_code: issued.short_code || null,
@@ -1218,7 +1230,7 @@ export function createPanel({
 
                 if (!retryIssue && panelState.contactMode === 'pass') {
                     saveDraft();
-                    const { reviewPass } = await import('./buyer-pass.js?v=202612281539');
+                    const { reviewPass } = await import('./buyer-pass.js?v=202612281553');
                     const payment = formatPaymentMethodLabel(invokeBody.payment_method, bizT(), bizLang());
                     const outcome = await reviewPass(client, invokeBody, items, fmtMoney, payment, async (binding) => {
                         if (panelState.currentShop?.id !== invokeBody.shop_id) return { ok: false };
