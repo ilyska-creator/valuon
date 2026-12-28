@@ -1,5 +1,5 @@
-import { escapeHtml, logError } from './security.js?v=202612281343';
-import { haptic } from './ui-effects.js?v=202612281343';
+import { escapeHtml, logError } from './security.js?v=202612281348';
+import { haptic } from './ui-effects.js?v=202612281348';
 
 export function createPanel({
     panelState, client, bizLang, bizT, fmtMoney, isPricesInclVat, getCategoryIconClass,
@@ -19,6 +19,7 @@ export function createPanel({
     const catChipsEl = document.getElementById('qpos-category-chips');
     const tilesGridEl = document.getElementById('qpos-tiles-grid');
     const toggleCustomBtn = document.getElementById('qpos-toggle-custom-btn');
+    const customCollapse = document.getElementById('qpos-custom-collapse');
     const customForm = document.getElementById('qpos-custom-form');
     const customNameInput = document.getElementById('qpos-custom-name');
     const customPriceInput = document.getElementById('qpos-custom-price');
@@ -28,14 +29,18 @@ export function createPanel({
     const cartItemsEl = document.getElementById('qpos-cart-items');
     const cartCountEl = document.getElementById('qpos-cart-count');
     const clearCartBtn = document.getElementById('qpos-clear-cart-btn');
+    const totalsCollapse = document.getElementById('qpos-totals-collapse');
+    const totalAmountEl = document.getElementById('qpos-total-amount');
     const payBtns = document.querySelectorAll('.qpos-pay-btn');
     const deliveryBtns = document.querySelectorAll('.qpos-delivery-btn');
-    const emailWrap = document.getElementById('qpos-email-wrap');
+    const emailCollapse = document.getElementById('qpos-email-collapse');
     const emailInput = document.getElementById('qpos-email-input');
+    const emailClearBtn = document.getElementById('qpos-email-clear');
     const issueBtn = document.getElementById('qpos-issue-btn');
     const issueBtnLabel = document.getElementById('qpos-issue-btn-label');
 
     const successCard = document.getElementById('qpos-success-card');
+    const successTotalEl = document.getElementById('qpos-success-total');
     const successNumEl = document.getElementById('qpos-success-num');
     const successLocCodeEl = document.getElementById('qpos-success-loc-code');
     const successQrImg = document.getElementById('qpos-success-qr');
@@ -89,6 +94,19 @@ export function createPanel({
         });
     }
 
+    function setCustomFormOpen(open) {
+        if (!customCollapse) return;
+        customCollapse.classList.toggle('is-collapsed', !open);
+        customCollapse.inert = !open;
+        toggleCustomBtn?.classList.toggle('is-active', open);
+        toggleCustomBtn?.setAttribute('aria-expanded', open ? 'true' : 'false');
+    }
+
+    function syncEmailClear() {
+        if (!emailClearBtn || !emailInput) return;
+        emailClearBtn.classList.toggle('is-hidden', !emailInput.value);
+    }
+
     function syncTopBar() {
         const locs = Array.isArray(panelState.currentLocations) ? panelState.currentLocations : [];
         if (locSelect && locBadge) {
@@ -106,9 +124,15 @@ export function createPanel({
                     : (panelState.activeLocationId || locs.find((l) => l.is_default)?.id || locs[0]?.id || '');
                 if (preferred) locSelect.value = preferred;
                 locSelect.classList.remove('is-hidden');
+                if (locSelect._cs?.wrapper) locSelect._cs.wrapper.classList.remove('is-hidden');
                 locBadge.classList.add('is-hidden');
+                if (typeof CustomSelect !== 'undefined') {
+                    if (locSelect._cs) locSelect._cs.refresh();
+                    else CustomSelect.init(locSelect.parentElement);
+                }
             } else {
                 locSelect.classList.add('is-hidden');
+                if (locSelect._cs?.wrapper) locSelect._cs.wrapper.classList.add('is-hidden');
                 locBadge.classList.remove('is-hidden');
                 locBadge.textContent = locs[0]?.name || panelState.currentShop?.shop_name || 'Main';
             }
@@ -130,6 +154,10 @@ export function createPanel({
                     posSelect.value = prev;
                 }
                 posWrap.classList.remove('is-hidden');
+                if (typeof CustomSelect !== 'undefined') {
+                    if (posSelect._cs) posSelect._cs.refresh();
+                    else CustomSelect.init(posWrap);
+                }
             } else {
                 posSelect.innerHTML = '';
                 posWrap.classList.add('is-hidden');
@@ -140,7 +168,7 @@ export function createPanel({
             const roleKey = `team_role_${panelState.currentRole || 'owner'}`;
             const roleLabel = bizT()[roleKey] || panelState.currentRole || 'owner';
             const displayName = panelState.currentMembership?.display_name || roleLabel;
-            staffBadge.textContent = displayName;
+            staffBadge.innerHTML = `<i class="fa-regular fa-user" aria-hidden="true"></i><span>${escapeHtml(displayName)}</span>`;
         }
     }
 
@@ -213,17 +241,17 @@ export function createPanel({
         if (products.length === 0) {
             tilesGridEl.innerHTML = `
                 <div class="qpos-empty-tiles">
-                    <i class="fa-solid fa-boxes-stacked" aria-hidden="true"></i>
+                    <span class="qpos-empty-icon"><i class="fa-solid fa-boxes-stacked" aria-hidden="true"></i></span>
                     <p>${escapeHtml(tr('qpos_empty_catalog', 'Каталог пока пуст — добавьте произвольную позицию выше или заполните каталог товаров.', 'Catalog is empty — add a custom item above or add products to your catalog.'))}</p>
                 </div>`;
-            customForm?.classList.remove('is-hidden');
+            setCustomFormOpen(true);
             return;
         }
 
         if (filtered.length === 0) {
             tilesGridEl.innerHTML = `
                 <div class="qpos-empty-tiles">
-                    <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+                    <span class="qpos-empty-icon"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i></span>
                     <p>${escapeHtml(tr('qpos_no_matches', 'Ничего не найдено по запросу.', 'No matching items found.'))}</p>
                 </div>`;
             return;
@@ -321,7 +349,7 @@ export function createPanel({
             if (cart.length === 0) {
                 cartItemsEl.innerHTML = `
                     <div class="qpos-cart-empty">
-                        <i class="fa-solid fa-receipt" aria-hidden="true"></i>
+                        <span class="qpos-empty-icon"><i class="fa-solid fa-receipt" aria-hidden="true"></i></span>
                         <span>${escapeHtml(tr('qpos_cart_empty', 'Нажмите на товар слева, чтобы добавить в чек', 'Tap an item on the left to add it to the receipt'))}</span>
                     </div>`;
             } else {
@@ -331,18 +359,27 @@ export function createPanel({
                         <div class="qpos-cart-item-top">
                             <div class="qpos-cart-item-info">
                                 <div class="qpos-cart-item-name">${escapeHtml(it.itemName)}</div>
-                                <div class="qpos-cart-item-sub">${escapeHtml(fmtMoney(calcItemGross(it)))} · ${escapeHtml(formatWarrantyShort(it.warrantyMonths, it.warrantyDays))}</div>
+                                <div class="qpos-cart-item-sub">
+                                    <span class="qpos-cart-item-price">${escapeHtml(fmtMoney(calcItemGross(it)))}</span>
+                                    <span class="qpos-cart-item-dot" aria-hidden="true">·</span>
+                                    <span>${escapeHtml(formatWarrantyShort(it.warrantyMonths, it.warrantyDays))}</span>
+                                </div>
                             </div>
-                            <div class="qpos-stepper">
-                                <button type="button" class="qpos-step-btn" data-act="dec" aria-label="−">−</button>
-                                <span class="qpos-step-val">${it.qty}</span>
-                                <button type="button" class="qpos-step-btn" data-act="inc" aria-label="+">+</button>
+                            <div class="qpos-stepper-wrap">
+                                <div class="qpos-stepper">
+                                    <button type="button" class="qpos-step-btn" data-act="dec" aria-label="−">−</button>
+                                    <span class="qpos-step-val">${it.qty}</span>
+                                    <button type="button" class="qpos-step-btn" data-act="inc" aria-label="+">+</button>
+                                </div>
                                 <button type="button" class="qpos-remove-btn" data-act="rem" aria-label="Remove">
                                     <i class="fa-solid fa-xmark" aria-hidden="true"></i>
                                 </button>
                             </div>
                         </div>
-                        <input type="text" class="qpos-imei-input" data-act="serial" value="${escapeHtml(it.serialNumber || '')}" placeholder="${escapeHtml(imeiPh)}" maxlength="120" autocomplete="off" spellcheck="false">
+                        <div class="qpos-imei-wrap">
+                            <i class="fa-solid fa-barcode" aria-hidden="true"></i>
+                            <input type="text" class="qpos-imei-input" data-act="serial" value="${escapeHtml(it.serialNumber || '')}" placeholder="${escapeHtml(imeiPh)}" maxlength="120" autocomplete="off" spellcheck="false">
+                        </div>
                     </div>
                 `).join('');
 
@@ -377,6 +414,13 @@ export function createPanel({
             }
         }
 
+        if (totalsCollapse && totalAmountEl) {
+            const hasItems = cart.length > 0;
+            totalsCollapse.classList.toggle('is-collapsed', !hasItems);
+            totalsCollapse.inert = !hasItems;
+            totalAmountEl.textContent = fmtMoney(totalGross);
+        }
+
         if (issueBtn && issueBtnLabel) {
             const baseLabel = tr('qpos_issue_btn', 'Выписать чек', 'Issue Receipt');
             issueBtnLabel.textContent = cart.length > 0
@@ -400,7 +444,12 @@ export function createPanel({
             b.classList.toggle('is-active', active);
             b.setAttribute('aria-pressed', active ? 'true' : 'false');
         });
-        emailWrap?.classList.toggle('is-hidden', deliveryMode !== 'email');
+        if (emailCollapse) {
+            const isEmail = deliveryMode === 'email';
+            emailCollapse.classList.toggle('is-collapsed', !isEmail);
+            emailCollapse.inert = !isEmail;
+        }
+        syncEmailClear();
     }
 
     function resetForNextCustomer() {
@@ -409,6 +458,7 @@ export function createPanel({
         idempotencyKey = null;
         idempotencyFingerprint = null;
         if (emailInput) emailInput.value = '';
+        syncEmailClear();
         deliveryMode = 'qr';
         syncDeliveryUI();
         successCard?.classList.add('is-hidden');
@@ -422,6 +472,13 @@ export function createPanel({
         issuedAnyInSession = true;
         checkoutCard?.classList.add('is-hidden');
         successCard?.classList.remove('is-hidden');
+
+        if (successTotalEl) {
+            const grossTotal = Array.isArray(receipt.receipt_items)
+                ? receipt.receipt_items.reduce((s, it) => s + (Number(it.gross_total) || 0), 0)
+                : calcCartTotal();
+            successTotalEl.textContent = fmtMoney(grossTotal);
+        }
 
         if (successNumEl) {
             successNumEl.textContent = receipt.receipt_number ? `#RCP-${receipt.receipt_number}` : '#RCP';
@@ -593,9 +650,16 @@ export function createPanel({
     });
 
     toggleCustomBtn?.addEventListener('click', () => {
-        const willOpen = customForm?.classList.contains('is-hidden');
-        customForm?.classList.toggle('is-hidden');
-        if (willOpen) customNameInput?.focus();
+        const willOpen = customCollapse?.classList.contains('is-collapsed');
+        setCustomFormOpen(Boolean(willOpen));
+        if (willOpen) setTimeout(() => customNameInput?.focus(), 60);
+    });
+
+    emailInput?.addEventListener('input', syncEmailClear);
+    emailClearBtn?.addEventListener('click', () => {
+        if (emailInput) emailInput.value = '';
+        syncEmailClear();
+        emailInput?.focus();
     });
 
     customForm?.addEventListener('submit', (e) => {
@@ -612,7 +676,7 @@ export function createPanel({
         if (customNameInput) customNameInput.value = '';
         if (customPriceInput) customPriceInput.value = '';
         if (customWarrantyInput) customWarrantyInput.value = '12';
-        customForm.classList.add('is-hidden');
+        setCustomFormOpen(false);
     });
 
     clearCartBtn?.addEventListener('click', () => {
@@ -678,6 +742,14 @@ export function createPanel({
         const tag = String(document.activeElement?.tagName || '').toLowerCase();
         if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
         close();
+    });
+
+    window.addEventListener('business-lang-changed', () => {
+        if (!viewEl?.classList.contains('is-active')) return;
+        syncTopBar();
+        renderCategoryChips();
+        renderTiles();
+        renderCart();
     });
 
     async function open() {

@@ -15345,83 +15345,160 @@ mark.search-hit {
     vertical-align: middle;
 }
 
-/* === Quick POS Mode (Optional Fast Checkout) === */
+/* === Quick POS Mode (Apple Wallet / Stripe Terminal Style) === */
 .quick-pos-view {
     display: none;
     flex-direction: column;
-    gap: 1rem;
-    padding-bottom: 2.5rem;
+    gap: 1.15rem;
+    padding-bottom: 3rem;
 }
 
 .quick-pos-view.is-active {
     display: flex;
+    animation: qposViewIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
+@keyframes qposViewIn {
+    from {
+        opacity: 0;
+        transform: translateY(8px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* Smooth grid-row collapse helper */
+.qpos-collapse {
+    display: grid;
+    grid-template-rows: 1fr;
+    opacity: 1;
+    transition: grid-template-rows 0.26s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+}
+
+.qpos-collapse.is-collapsed {
+    grid-template-rows: 0fr;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.qpos-collapse-inner {
+    overflow: hidden;
+    min-height: 0;
+}
+
+/* Topbar */
 .qpos-topbar {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 0.75rem;
     flex-wrap: wrap;
-    padding: 0.75rem 1rem;
-    border-radius: 14px;
+    padding: 0.65rem 0.9rem;
+    border-radius: 16px;
     border: 1px solid var(--border);
-    background: var(--bg-card);
+    background: var(--card-bg);
+    box-shadow: var(--shadow-sm), var(--surface-specular);
 }
 
 .qpos-topbar-left {
     display: flex;
     align-items: center;
-    gap: 0.75rem;
+    gap: 0.65rem;
     flex-wrap: wrap;
+    min-width: 0;
 }
 
 .qpos-exit-btn {
-    padding: 0.45rem 0.85rem;
-    font-size: 0.84rem;
+    padding: 0.44rem 0.8rem;
+    font-size: 0.83rem;
+    font-weight: 600;
+    border-radius: 10px;
+    height: 36px;
+}
+
+.qpos-topbar-sep {
+    width: 1px;
+    height: 20px;
+    background: var(--border-strong);
+    flex: none;
 }
 
 .qpos-title-group {
     display: flex;
     align-items: center;
-    gap: 0.65rem;
+    gap: 0.5rem;
     flex-wrap: wrap;
+    min-width: 0;
 }
 
 .qpos-brand-pill {
     display: inline-flex;
     align-items: center;
-    gap: 0.35rem;
-    padding: 0.25rem 0.65rem;
+    gap: 0.45rem;
+    height: 32px;
+    padding: 0 0.72rem;
     border-radius: 999px;
-    font-size: 0.78rem;
+    font-size: 0.8rem;
     font-weight: 700;
-    background: rgba(16, 185, 129, 0.14);
-    color: #10b981;
+    letter-spacing: -0.01em;
+    background: var(--bg-subtle);
+    color: var(--text-main);
+    border: 1px solid var(--border);
 }
 
-.qpos-loc-wrap {
+.qpos-live-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 999px;
+    background: #10b981;
+    box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.18);
+    flex: none;
+}
+
+.qpos-ctx-pill {
     display: inline-flex;
     align-items: center;
-    gap: 0.35rem;
-    font-size: 0.84rem;
+    gap: 0.4rem;
+    height: 32px;
+    padding: 0 0.65rem;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--bg-subtle);
+    font-size: 0.8rem;
     color: var(--text-secondary);
 }
 
-.qpos-loc-wrap.is-hidden {
+.qpos-ctx-pill > i {
+    font-size: 0.74rem;
+    color: var(--text-tertiary);
+    flex: none;
+}
+
+.qpos-ctx-pill.is-hidden {
     display: none;
 }
 
-.qpos-topbar-select {
-    padding: 0.3rem 0.55rem;
-    border-radius: 8px;
-    border: 1px solid var(--border);
-    background: var(--bg-body);
-    color: var(--text-primary);
-    font-size: 0.82rem;
-    font-weight: 500;
+.qpos-ctx-pill .cs-wrapper {
+    width: auto;
+    min-width: 0;
 }
 
+.qpos-ctx-pill .cs-trigger {
+    height: 28px;
+    min-height: 28px;
+    padding: 0 0.35rem 0 0.1rem;
+    border: none !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--text-main);
+    gap: 0.35rem;
+}
+
+.qpos-ctx-pill .cs-wrapper.is-hidden,
 .qpos-topbar-select.is-hidden,
 .qpos-loc-badge.is-hidden {
     display: none;
@@ -15429,35 +15506,49 @@ mark.search-hit {
 
 .qpos-loc-badge {
     font-weight: 600;
-    color: var(--text-primary);
+    color: var(--text-main);
+    white-space: nowrap;
 }
 
 .qpos-staff-badge {
-    font-size: 0.82rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.42rem;
+    height: 32px;
+    padding: 0 0.75rem;
+    border-radius: 999px;
+    font-size: 0.8rem;
     font-weight: 600;
     color: var(--text-secondary);
-    padding: 0.25rem 0.65rem;
-    border-radius: 999px;
-    background: rgba(148, 163, 184, 0.12);
+    background: var(--bg-subtle);
+    border: 1px solid var(--border);
+    white-space: nowrap;
 }
 
+.qpos-staff-badge i {
+    font-size: 0.74rem;
+    color: var(--text-tertiary);
+}
+
+/* Main Split Workspace */
 .qpos-workspace {
     display: grid;
-    grid-template-columns: minmax(0, 1.45fr) minmax(320px, 1fr);
-    gap: 1rem;
+    grid-template-columns: minmax(0, 1.48fr) minmax(340px, 1fr);
+    gap: 1.15rem;
     align-items: start;
 }
 
 .qpos-catalog-pane {
     display: flex;
     flex-direction: column;
-    gap: 0.75rem;
+    gap: 0.85rem;
     min-width: 0;
 }
 
+/* Search & Custom Item Bar */
 .qpos-search-bar {
     display: flex;
-    align-items: center;
+    align-items: stretch;
     gap: 0.6rem;
 }
 
@@ -15466,46 +15557,113 @@ mark.search-hit {
     min-width: 0;
 }
 
+.qpos-search-box .receipt-search-input {
+    height: 44px;
+    border-radius: 12px;
+    background: var(--card-bg);
+    border-color: var(--border);
+    box-shadow: var(--shadow-sm);
+}
+
 .qpos-custom-btn {
     flex: none;
+    height: 44px;
+    padding: 0 0.95rem;
+    border-radius: 12px;
+    font-size: 0.85rem;
+    font-weight: 600;
     white-space: nowrap;
+    background: var(--card-bg);
+    box-shadow: var(--shadow-sm);
+    transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease, transform 0.12s ease;
 }
 
+.qpos-custom-btn.is-active {
+    background: var(--cta-bg);
+    color: var(--cta-text);
+    border-color: var(--cta-bg);
+}
+
+.qpos-custom-btn.is-active i {
+    transform: rotate(45deg);
+}
+
+.qpos-custom-btn i {
+    transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Custom Item Form */
 .qpos-custom-form {
     display: grid;
-    grid-template-columns: minmax(0, 1.8fr) minmax(85px, 0.8fr) minmax(85px, 0.8fr) auto;
-    gap: 0.5rem;
-    padding: 0.75rem;
-    border-radius: 12px;
+    grid-template-columns: minmax(0, 1.85fr) minmax(96px, 0.75fr) minmax(96px, 0.75fr) auto;
+    gap: 0.6rem;
+    align-items: end;
+    padding: 0.9rem;
+    border-radius: 14px;
     border: 1px solid var(--border);
-    background: var(--bg-card);
+    background: var(--card-bg);
+    box-shadow: var(--shadow-sm), var(--surface-specular);
 }
 
-.qpos-custom-form.is-hidden {
-    display: none;
+.qpos-custom-field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.32rem;
+    min-width: 0;
+}
+
+.qpos-custom-field label {
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    letter-spacing: 0.01em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 .qpos-custom-input {
     width: 100%;
-    padding: 0.55rem 0.75rem;
+    height: 40px;
+    padding: 0 0.78rem;
     border-radius: 10px;
     border: 1px solid var(--border);
-    background: var(--bg-body);
-    color: var(--text-primary);
+    background: var(--input-bg);
+    color: var(--text-main);
     font-size: 0.86rem;
     min-width: 0;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.qpos-custom-input:focus {
+    outline: none;
+    border-color: var(--border-strong);
+    box-shadow: 0 0 0 3px rgba(15, 23, 42, 0.07);
+}
+
+[data-theme="dark"] .qpos-custom-input:focus {
+    box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.09);
+}
+
+.qpos-custom-num {
+    font-variant-numeric: tabular-nums;
 }
 
 .qpos-custom-add-btn {
-    padding: 0.55rem 0.9rem;
+    height: 40px;
+    padding: 0 1rem;
+    border-radius: 10px;
+    font-size: 0.84rem;
+    font-weight: 600;
     white-space: nowrap;
 }
 
+/* Category Chips */
 .qpos-category-chips {
     display: flex;
-    gap: 0.4rem;
+    gap: 0.42rem;
     overflow-x: auto;
-    padding-bottom: 2px;
+    padding: 2px 0;
     scrollbar-width: none;
 }
 
@@ -15519,27 +15677,38 @@ mark.search-hit {
 
 .qpos-cat-chip {
     flex: none;
-    padding: 0.35rem 0.75rem;
+    height: 32px;
+    padding: 0 0.85rem;
     border-radius: 999px;
     border: 1px solid var(--border);
-    background: var(--bg-card);
+    background: var(--card-bg);
     color: var(--text-secondary);
     font-size: 0.8rem;
     font-weight: 600;
     cursor: pointer;
-    transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    transition: background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease, transform 0.12s ease;
+}
+
+.qpos-cat-chip:hover {
+    border-color: var(--border-strong);
+    color: var(--text-main);
+}
+
+.qpos-cat-chip:active {
+    transform: scale(0.97);
 }
 
 .qpos-cat-chip.is-active {
-    background: var(--text-primary);
-    color: var(--bg-body);
-    border-color: var(--text-primary);
+    background: var(--cta-bg);
+    color: var(--cta-text);
+    border-color: var(--cta-bg);
 }
 
+/* Product Tiles Grid */
 .qpos-tiles-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(156px, 1fr));
-    gap: 0.7rem;
+    grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
+    gap: 0.75rem;
 }
 
 .qpos-tile {
@@ -15547,63 +15716,99 @@ mark.search-hit {
     display: flex;
     flex-direction: column;
     align-items: flex-start;
-    gap: 0.45rem;
-    padding: 0.9rem;
-    border-radius: 14px;
+    gap: 0.55rem;
+    min-height: 126px;
+    padding: 0.95rem;
+    border-radius: 16px;
     border: 1px solid var(--border);
-    background: var(--bg-card);
-    color: var(--text-primary);
+    background: var(--card-bg);
+    box-shadow: var(--shadow-sm), var(--surface-specular);
+    color: var(--text-main);
     text-align: left;
     cursor: pointer;
-    transition: transform 0.12s ease, border-color 0.15s ease, background-color 0.15s ease;
+    transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.16s ease, box-shadow 0.16s ease, background-color 0.16s ease;
 }
 
 .qpos-tile:hover {
-    border-color: rgba(16, 185, 129, 0.55);
+    border-color: var(--border-strong);
+    box-shadow: var(--shadow-md), var(--surface-specular);
+    transform: translateY(-1px);
 }
 
 .qpos-tile:active {
-    transform: scale(0.98);
+    transform: scale(0.975);
 }
 
 .qpos-tile.is-in-cart {
-    border-color: #10b981;
-    background: rgba(16, 185, 129, 0.06);
+    border-color: rgba(16, 185, 129, 0.55);
+    box-shadow: 0 0 0 1px rgba(16, 185, 129, 0.25), var(--shadow-sm);
+}
+
+[data-theme="dark"] .qpos-tile.is-in-cart {
+    background: linear-gradient(180deg, rgba(16, 185, 129, 0.08) 0%, var(--card-bg) 100%);
 }
 
 .qpos-tile-badge {
     position: absolute;
-    top: 8px;
-    right: 8px;
-    min-width: 22px;
-    height: 22px;
-    padding: 0 6px;
+    top: 10px;
+    right: 10px;
+    min-width: 24px;
+    height: 24px;
+    padding: 0 7px;
     border-radius: 999px;
     background: #10b981;
-    color: #fff;
-    font-size: 0.74rem;
+    color: #ffffff;
+    font-size: 0.75rem;
     font-weight: 700;
+    font-variant-numeric: tabular-nums;
     display: inline-flex;
     align-items: center;
     justify-content: center;
+    box-shadow: 0 2px 8px rgba(16, 185, 129, 0.35);
+    animation: qposBadgePop 0.2s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes qposBadgePop {
+    from {
+        opacity: 0;
+        transform: scale(0.65);
+    }
+    to {
+        opacity: 1;
+        transform: scale(1);
+    }
 }
 
 .qpos-tile-icon {
-    width: 34px;
-    height: 34px;
+    width: 36px;
+    height: 36px;
     border-radius: 10px;
-    background: rgba(148, 163, 184, 0.12);
+    background: var(--bg-subtle);
+    border: 1px solid var(--border);
     color: var(--text-secondary);
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    font-size: 0.95rem;
+    font-size: 0.92rem;
+    transition: background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+}
+
+.qpos-tile:hover .qpos-tile-icon {
+    color: var(--text-main);
+}
+
+.qpos-tile.is-in-cart .qpos-tile-icon {
+    background: rgba(16, 185, 129, 0.12);
+    border-color: rgba(16, 185, 129, 0.28);
+    color: #10b981;
 }
 
 .qpos-tile-name {
     font-size: 0.88rem;
     font-weight: 600;
-    line-height: 1.25;
+    line-height: 1.3;
+    letter-spacing: -0.01em;
+    color: var(--text-main);
     display: -webkit-box;
     -webkit-line-clamp: 2;
     -webkit-box-orient: vertical;
@@ -15613,39 +15818,69 @@ mark.search-hit {
 
 .qpos-tile-meta {
     display: flex;
-    align-items: baseline;
+    align-items: center;
     justify-content: space-between;
-    gap: 0.4rem;
+    gap: 0.45rem;
     width: 100%;
     margin-top: auto;
-    padding-top: 0.25rem;
+    padding-top: 0.35rem;
+    border-top: 1px solid var(--border);
 }
 
 .qpos-tile-price {
-    font-size: 0.92rem;
+    font-size: 0.95rem;
+    font-weight: 700;
+    letter-spacing: -0.015em;
+    color: var(--text-main);
     font-variant-numeric: tabular-nums;
 }
 
 .qpos-tile-warranty {
-    font-size: 0.72rem;
+    font-size: 0.7rem;
+    font-weight: 600;
     color: var(--text-muted);
+    background: var(--bg-subtle);
+    padding: 0.16rem 0.48rem;
+    border-radius: 999px;
     white-space: nowrap;
+}
+
+/* Empty States (Monochrome Apple / Stripe) */
+.qpos-empty-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    background: var(--bg-subtle);
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.05rem;
 }
 
 .qpos-empty-tiles {
     grid-column: 1 / -1;
-    padding: 2.2rem 1rem;
+    padding: 2.75rem 1.25rem;
     text-align: center;
-    border-radius: 14px;
-    border: 1px dashed var(--border);
+    border-radius: 16px;
+    border: 1px dashed var(--border-strong);
+    background: var(--card-bg);
     color: var(--text-muted);
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 0.55rem;
+    gap: 0.7rem;
     font-size: 0.86rem;
 }
 
+.qpos-empty-tiles p {
+    margin: 0;
+    max-width: 340px;
+    line-height: 1.45;
+}
+
+/* Checkout Pane (Sticky Receipt Slip) */
 .qpos-checkout-pane {
     position: sticky;
     top: 1rem;
@@ -15655,11 +15890,12 @@ mark.search-hit {
 .qpos-card {
     display: flex;
     flex-direction: column;
-    gap: 0.85rem;
-    padding: 1rem 1.1rem;
-    border-radius: 16px;
+    gap: 0.9rem;
+    padding: 1.15rem 1.2rem;
+    border-radius: 20px;
     border: 1px solid var(--border);
-    background: var(--bg-card);
+    background: var(--card-bg);
+    box-shadow: var(--shadow-md), var(--surface-specular);
 }
 
 .qpos-card.is-hidden {
@@ -15676,19 +15912,24 @@ mark.search-hit {
 .qpos-card-title {
     display: inline-flex;
     align-items: center;
-    gap: 0.45rem;
-    font-size: 0.95rem;
+    gap: 0.5rem;
+    font-size: 0.96rem;
     font-weight: 700;
+    letter-spacing: -0.015em;
+    color: var(--text-main);
 }
 
 .qpos-count-pill {
-    min-width: 22px;
+    min-width: 24px;
     height: 22px;
     padding: 0 7px;
     border-radius: 999px;
-    background: rgba(148, 163, 184, 0.16);
-    font-size: 0.76rem;
+    background: var(--bg-subtle);
+    border: 1px solid var(--border);
+    color: var(--text-secondary);
+    font-size: 0.75rem;
     font-weight: 700;
+    font-variant-numeric: tabular-nums;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -15701,56 +15942,72 @@ mark.search-hit {
     border: none;
     background: transparent;
     color: var(--text-muted);
-    font-size: 0.8rem;
+    font-size: 0.78rem;
     font-weight: 600;
     cursor: pointer;
-    padding: 0.25rem 0.45rem;
+    padding: 0.28rem 0.52rem;
     border-radius: 8px;
+    transition: color 0.15s ease, background-color 0.15s ease;
 }
 
 .qpos-clear-btn:hover {
     color: #ef4444;
-    background: rgba(239, 68, 68, 0.08);
+    background: rgba(239, 68, 68, 0.1);
 }
 
 .qpos-clear-btn.is-hidden {
     display: none;
 }
 
+/* Cart Items */
 .qpos-cart-items {
     display: flex;
     flex-direction: column;
-    gap: 0.6rem;
-    max-height: 44vh;
+    gap: 0.55rem;
+    max-height: 40vh;
     overflow-y: auto;
+    padding-right: 2px;
 }
 
 .qpos-cart-empty {
-    padding: 2rem 1rem;
+    padding: 2.2rem 1rem;
     text-align: center;
     color: var(--text-muted);
     font-size: 0.84rem;
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 0.45rem;
+    gap: 0.65rem;
+    border-radius: 14px;
+    border: 1px dashed var(--border);
+    background: var(--bg-subtle);
+}
+
+.qpos-cart-empty span:last-child {
+    max-width: 230px;
+    line-height: 1.4;
 }
 
 .qpos-cart-item {
     display: flex;
     flex-direction: column;
-    gap: 0.45rem;
-    padding: 0.65rem 0.75rem;
-    border-radius: 12px;
+    gap: 0.5rem;
+    padding: 0.72rem 0.8rem;
+    border-radius: 14px;
     border: 1px solid var(--border);
-    background: var(--bg-body);
+    background: var(--bg-subtle);
+    transition: border-color 0.15s ease;
+}
+
+.qpos-cart-item:focus-within {
+    border-color: var(--border-strong);
 }
 
 .qpos-cart-item-top {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 0.5rem;
+    gap: 0.55rem;
 }
 
 .qpos-cart-item-info {
@@ -15761,168 +16018,351 @@ mark.search-hit {
 .qpos-cart-item-name {
     font-size: 0.86rem;
     font-weight: 600;
+    color: var(--text-main);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
 }
 
 .qpos-cart-item-sub {
-    font-size: 0.76rem;
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    margin-top: 2px;
+    font-size: 0.77rem;
     color: var(--text-muted);
     font-variant-numeric: tabular-nums;
+}
+
+.qpos-cart-item-price {
+    font-weight: 700;
+    color: var(--text-main);
+}
+
+.qpos-cart-item-dot {
+    opacity: 0.5;
+}
+
+.qpos-stepper-wrap {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    flex: none;
 }
 
 .qpos-stepper {
     display: inline-flex;
     align-items: center;
-    gap: 0.25rem;
-    flex: none;
+    padding: 2px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--card-bg);
 }
 
-.qpos-step-btn,
-.qpos-remove-btn {
-    width: 28px;
-    height: 28px;
-    border-radius: 8px;
-    border: 1px solid var(--border);
-    background: var(--bg-card);
-    color: var(--text-primary);
-    font-size: 0.9rem;
+.qpos-step-btn {
+    width: 26px;
+    height: 26px;
+    border-radius: 7px;
+    border: none;
+    background: transparent;
+    color: var(--text-main);
+    font-size: 0.92rem;
     font-weight: 600;
     cursor: pointer;
     display: inline-flex;
     align-items: center;
     justify-content: center;
+    transition: background-color 0.14s ease;
 }
 
-.qpos-remove-btn {
-    border-color: transparent;
-    background: transparent;
-    color: var(--text-muted);
-}
-
-.qpos-remove-btn:hover {
-    color: #ef4444;
+.qpos-step-btn:hover {
+    background: var(--bg-subtle);
 }
 
 .qpos-step-val {
     min-width: 22px;
     text-align: center;
-    font-size: 0.84rem;
+    font-size: 0.82rem;
     font-weight: 700;
+    color: var(--text-main);
     font-variant-numeric: tabular-nums;
+}
+
+.qpos-remove-btn {
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    border: none;
+    background: transparent;
+    color: var(--text-tertiary);
+    font-size: 0.85rem;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: color 0.14s ease, background-color 0.14s ease;
+}
+
+.qpos-remove-btn:hover {
+    color: #ef4444;
+    background: rgba(239, 68, 68, 0.1);
+}
+
+/* Inline IMEI / Serial input */
+.qpos-imei-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+.qpos-imei-wrap > i {
+    position: absolute;
+    left: 0.62rem;
+    font-size: 0.72rem;
+    color: var(--text-tertiary);
+    pointer-events: none;
 }
 
 .qpos-imei-input {
     width: 100%;
-    padding: 0.42rem 0.65rem;
-    border-radius: 8px;
+    height: 32px;
+    padding: 0 0.65rem 0 1.85rem;
+    border-radius: 9px;
     border: 1px solid var(--border);
-    background: var(--bg-card);
-    color: var(--text-primary);
-    font-size: 0.8rem;
-    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    background: var(--card-bg);
+    color: var(--text-main);
+    font-size: 0.78rem;
+    font-family: var(--font-mono);
+    transition: border-color 0.15s ease;
 }
 
+.qpos-imei-input:focus {
+    outline: none;
+    border-color: var(--border-strong);
+}
+
+.qpos-imei-input::placeholder {
+    font-family: var(--font-main);
+    color: var(--text-tertiary);
+}
+
+/* Totals Summary Bar */
+.qpos-totals-bar {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.7rem 0.15rem 0.2rem;
+    border-top: 1px solid var(--border);
+}
+
+.qpos-totals-label {
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+.qpos-totals-amount {
+    font-size: 1.45rem;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    color: var(--text-main);
+    font-variant-numeric: tabular-nums;
+}
+
+/* Checkout Controls + Apple Segmented Tracks */
 .qpos-checkout-controls {
     display: flex;
     flex-direction: column;
     gap: 0.6rem;
-    padding-top: 0.5rem;
+    padding-top: 0.65rem;
     border-top: 1px solid var(--border);
 }
 
-.qpos-seg-row {
+.qpos-seg-track {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.45rem;
+    gap: 4px;
+    padding: 4px;
+    border-radius: 12px;
+    background: var(--bg-subtle);
+    border: 1px solid var(--border);
 }
 
 .qpos-seg-btn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 0.4rem;
-    padding: 0.55rem 0.7rem;
-    border-radius: 10px;
-    border: 1px solid var(--border);
-    background: var(--bg-body);
+    gap: 0.42rem;
+    height: 36px;
+    padding: 0 0.7rem;
+    border-radius: 9px;
+    border: 1px solid transparent;
+    background: transparent;
     color: var(--text-secondary);
-    font-size: 0.84rem;
+    font-size: 0.83rem;
     font-weight: 600;
     cursor: pointer;
-    transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+    transition: background-color 0.18s cubic-bezier(0.22, 1, 0.36, 1), color 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+}
+
+.qpos-seg-btn:hover:not(.is-active) {
+    color: var(--text-main);
 }
 
 .qpos-seg-btn.is-active {
-    border-color: var(--text-primary);
-    background: var(--text-primary);
-    color: var(--bg-body);
+    background: var(--card-bg);
+    color: var(--text-main);
+    border-color: var(--border);
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
 }
 
-.qpos-email-wrap.is-hidden {
-    display: none;
+[data-theme="dark"] .qpos-seg-btn.is-active {
+    background: var(--surface-elevated);
+    border-color: rgba(255, 255, 255, 0.1);
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+}
+
+.qpos-email-wrap {
+    padding-top: 2px;
+}
+
+.qpos-email-wrap .qpos-custom-input {
+    padding-right: 2.3rem;
 }
 
 .qpos-issue-btn {
     width: 100%;
-    padding: 0.85rem 1rem;
-    font-size: 0.96rem;
+    height: 48px;
+    padding: 0 1.1rem;
+    border-radius: 13px;
+    font-size: 0.94rem;
     font-weight: 700;
+    letter-spacing: -0.01em;
+    font-variant-numeric: tabular-nums;
     justify-content: center;
+    margin-top: 0.15rem;
 }
 
+/* Issued Receipt Pass Card (Apple Wallet Style) */
 .qpos-success-card {
+    position: relative;
     align-items: center;
     text-align: center;
+    gap: 1rem;
+    overflow: hidden;
+    animation: qposViewIn 0.26s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .qpos-success-head {
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 0.3rem;
+    gap: 0.4rem;
+    width: 100%;
 }
 
 .qpos-success-icon {
-    font-size: 2rem;
+    width: 44px;
+    height: 44px;
+    border-radius: 999px;
+    background: rgba(16, 185, 129, 0.14);
+    border: 1px solid rgba(16, 185, 129, 0.28);
     color: #10b981;
+    font-size: 1.15rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
 }
 
 .qpos-success-head h3 {
-    margin: 0;
-    font-size: 1.1rem;
+    margin: 0.1rem 0 0;
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--text-main);
+}
+
+.qpos-success-total {
+    font-size: 1.75rem;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    color: var(--text-main);
+    font-variant-numeric: tabular-nums;
+    line-height: 1.1;
 }
 
 .qpos-success-codes {
     display: inline-flex;
     align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
     gap: 0.4rem;
-    font-size: 0.86rem;
+    margin-top: 0.15rem;
+}
+
+.qpos-code-pill {
+    font-size: 0.78rem;
+    font-weight: 600;
     color: var(--text-secondary);
+    background: var(--bg-subtle);
+    border: 1px solid var(--border);
+    padding: 0.18rem 0.55rem;
+    border-radius: 999px;
+}
+
+/* Perforated Apple Wallet Pass Divider */
+.qpos-pass-divider {
+    position: relative;
+    width: calc(100% + 2.4rem);
+    margin: 0 -1.2rem;
+    height: 1px;
+    border-top: 1px dashed var(--border-strong);
+}
+
+.qpos-pass-divider::before,
+.qpos-pass-divider::after {
+    content: "";
+    position: absolute;
+    top: -9px;
+    width: 18px;
+    height: 18px;
+    border-radius: 999px;
+    background: var(--bg-body);
+    border: 1px solid var(--border);
+}
+
+.qpos-pass-divider::before {
+    left: -10px;
+}
+
+.qpos-pass-divider::after {
+    right: -10px;
 }
 
 .qpos-qr-box {
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 0.55rem;
-    padding: 0.85rem;
-    border-radius: 14px;
+    gap: 0.6rem;
+    padding: 0.95rem 1rem 0.8rem;
+    border-radius: 16px;
     background: #ffffff;
-    border: 1px solid var(--border);
+    border: 1px solid rgba(15, 23, 42, 0.08);
+    box-shadow: 0 4px 16px rgba(15, 23, 42, 0.08);
 }
 
 .qpos-qr-img {
-    width: 210px;
-    height: 210px;
+    width: 204px;
+    height: 204px;
     display: block;
     image-rendering: pixelated;
 }
 
 .qpos-qr-hint {
     margin: 0;
-    font-size: 0.78rem;
+    font-size: 0.76rem;
     font-weight: 600;
     color: #475569;
 }
@@ -15930,17 +16370,20 @@ mark.search-hit {
 .qpos-success-actions {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 0.45rem;
+    gap: 0.5rem;
     width: 100%;
 }
 
 .qpos-success-actions .btn {
     justify-content: center;
-    padding: 0.55rem 0.5rem;
+    height: 38px;
+    padding: 0 0.5rem;
+    border-radius: 10px;
     font-size: 0.8rem;
+    font-weight: 600;
 }
 
-@media (max-width: 900px) {
+@media (max-width: 960px) {
     .qpos-workspace {
         grid-template-columns: 1fr;
     }
@@ -15953,8 +16396,61 @@ mark.search-hit {
         grid-template-columns: 1fr 1fr;
     }
 
-    .qpos-custom-form #qpos-custom-name,
+    .qpos-custom-field-name,
     .qpos-custom-form .qpos-custom-add-btn {
         grid-column: 1 / -1;
+    }
+}
+
+@media (max-width: 640px) {
+    .qpos-topbar {
+        padding: 0.6rem 0.75rem;
+        border-radius: 14px;
+    }
+
+    .qpos-topbar-sep {
+        display: none;
+    }
+
+    .qpos-search-bar {
+        flex-wrap: wrap;
+    }
+
+    .qpos-custom-btn {
+        width: 100%;
+        justify-content: center;
+    }
+
+    .qpos-tiles-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.6rem;
+    }
+
+    .qpos-tile {
+        min-height: 118px;
+        padding: 0.8rem;
+        border-radius: 14px;
+    }
+
+    .qpos-card {
+        padding: 1rem;
+        border-radius: 18px;
+    }
+
+    .qpos-pass-divider {
+        width: calc(100% + 2rem);
+        margin: 0 -1rem;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .quick-pos-view.is-active,
+    .qpos-tile-badge,
+    .qpos-success-card {
+        animation: none !important;
+    }
+
+    .qpos-collapse {
+        transition: none !important;
     }
 }
