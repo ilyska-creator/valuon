@@ -12123,3 +12123,77 @@ html:not([data-theme="dark"]) .buyer-wallet-pass .buyer-qr-box {
     white-space: normal;
     overflow-wrap: anywhere;
 }
+
+/* Pending Business Team Invitations Banner on Personal Dashboard */
+.dash-invites-banner {
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+    margin-bottom: 1.15rem;
+}
+
+.dash-invites-banner.is-hidden {
+    display: none;
+}
+
+.dash-invite-card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.9rem;
+    flex-wrap: wrap;
+    padding: 0.9rem 1.1rem;
+    border-radius: 14px;
+    border: 1px solid rgba(16, 185, 129, 0.35);
+    background: rgba(16, 185, 129, 0.08);
+}
+
+.dash-invite-info {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-width: 0;
+}
+
+.dash-invite-icon {
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    background: rgba(16, 185, 129, 0.16);
+    color: #10b981;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+}
+
+.dash-invite-title {
+    font-size: 0.92rem;
+    font-weight: 700;
+    color: var(--text-primary);
+}
+
+.dash-invite-sub {
+    font-size: 0.8rem;
+    color: var(--text-secondary);
+    margin-top: 2px;
+}
+
+.dash-invite-accept-btn {
+    flex: none;
+    white-space: nowrap;
+}
+
+.nav-item.has-pending-invite {
+    position: relative;
+}
+
+.nav-item.has-pending-invite::after {
+    content: '';
+    width: 8px;
+    height: 8px;
+    border-radius: 999px;
+    background: #10b981;
+    margin-left: auto;
+    flex: none;
+}

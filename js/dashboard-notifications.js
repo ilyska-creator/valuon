@@ -1,8 +1,8 @@
-import { requireAuth, getCurrentProfile } from './dashboard-auth.js?v=202612281328';
-import { escapeHtml, logError } from './security.js?v=202612281328';
-import { calculateDaysLeft, parseLocalDate } from './warranty-utils.js?v=202612281328';
-import { collapseAndRemove, haptic, pulseHighlight, ringNotificationBell } from './ui-effects.js?v=202612281328';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612281328';
+import { requireAuth, getCurrentProfile } from './dashboard-auth.js?v=202612281338';
+import { escapeHtml, logError } from './security.js?v=202612281338';
+import { calculateDaysLeft, parseLocalDate } from './warranty-utils.js?v=202612281338';
+import { collapseAndRemove, haptic, pulseHighlight, ringNotificationBell } from './ui-effects.js?v=202612281338';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612281338';
 
 function getNotifLang() {
     return (window.getValuonLang ? window.getValuonLang() : 'en');
@@ -839,7 +839,7 @@ function bindNotificationActions(container) {
             haptic(10);
             markOneRead(id);
             try {
-                const { downloadICS } = await import('./calendar-export.js?v=202612281328');
+                const { downloadICS } = await import('./calendar-export.js?v=202612281338');
                 downloadICS({
                     name: row.payload.item_name || 'Item',
                     warranty_end_date: row.payload.warranty_end_date,
@@ -860,7 +860,7 @@ function bindNotificationActions(container) {
                 receiptsNav.click();
                 const loadMod = typeof window.__valuonLoadReceipts === 'function'
                     ? window.__valuonLoadReceipts()
-                    : import('./receipts.js?v=202612281328');
+                    : import('./receipts.js?v=202612281338');
                 loadMod
                     .then((m) => m.highlightReceiptCard(receiptId))
                     .catch((err) => logError('notif:openReceipt', err));
@@ -928,7 +928,7 @@ function bindNotificationActions(container) {
                 ? Notification.requestPermission()
                 : Promise.resolve('denied');
             if (btnEl) btnEl.disabled = true;
-            import('./push-helper.js?v=202612281328')
+            import('./push-helper.js?v=202612281338')
                 .then(({ subscribeWebPush }) => subscribeWebPush(cachedClient, cachedUserId, lang, { permissionPromise: permPromise }))
                 .then((res) => {
                     if (res?.ok) {
@@ -1365,6 +1365,7 @@ window.addEventListener('lang-changed', () => {
         const container = document.getElementById('notifications-container');
         if (container) renderNotificationsList(container);
     }
+    if (cachedPendingShopInvites.length > 0) renderDashboardShopInvites();
 });
 
 window.addEventListener('phone-changed', async () => {
@@ -1390,6 +1391,94 @@ window.addEventListener('valuon:pwa-prompt-changed', () => {
     }
 });
 
+let cachedPendingShopInvites = [];
+
+function renderDashboardShopInvites() {
+    const banner = document.getElementById('dash-pending-invites-banner');
+    const bizLinks = document.querySelectorAll('a[href="business.html"], a[href="/business.html"], a[href="/business"]');
+    if (!banner) return;
+
+    if (!Array.isArray(cachedPendingShopInvites) || cachedPendingShopInvites.length === 0) {
+        banner.classList.add('is-hidden');
+        banner.innerHTML = '';
+        bizLinks.forEach((a) => a.classList.remove('has-pending-invite'));
+        return;
+    }
+
+    const lang = getNotifLang();
+    const isRu = lang === 'ru';
+    const roleLabels = isRu
+        ? { owner: 'Владелец', manager: 'Менеджер', cashier: 'Кассир' }
+        : { owner: 'Owner', manager: 'Manager', cashier: 'Cashier' };
+
+    banner.innerHTML = cachedPendingShopInvites.map((inv) => {
+        const shopName = escapeHtml(inv.shop_name || (isRu ? 'Магазин' : 'Shop'));
+        const roleTxt = escapeHtml(roleLabels[inv.role] || inv.role || '');
+        const title = isRu
+            ? `Вас пригласили в команду «${shopName}»`
+            : `You've been invited to join "${shopName}"`;
+        const sub = isRu
+            ? `Роль: ${roleTxt} · Нажмите «Принять», чтобы открыть рабочую панель`
+            : `Role: ${roleTxt} · Accept to open the business dashboard`;
+        const btnTxt = isRu ? 'Принять и открыть' : 'Accept & Open';
+        return `
+            <div class="dash-invite-card">
+                <div class="dash-invite-info">
+                    <span class="dash-invite-icon"><i class="fa-solid fa-user-plus" aria-hidden="true"></i></span>
+                    <div>
+                        <div class="dash-invite-title">${title}</div>
+                        <div class="dash-invite-sub">${sub}</div>
+                    </div>
+                </div>
+                <button type="button" class="btn btn-primary dash-invite-accept-btn" data-invite-id="${escapeHtml(inv.id)}">
+                    ${escapeHtml(btnTxt)}
+                </button>
+            </div>`;
+    }).join('');
+
+    banner.classList.remove('is-hidden');
+    bizLinks.forEach((a) => a.classList.add('has-pending-invite'));
+
+    banner.querySelectorAll('.dash-invite-accept-btn').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+            if (!cachedClient) return;
+            const inviteId = btn.dataset.inviteId;
+            if (!inviteId) return;
+            btn.disabled = true;
+            try {
+                const { error } = await cachedClient.rpc('accept_shop_invite_by_id', { p_invite_id: inviteId });
+                if (error) {
+                    const msg = String(error.message || '');
+                    const errTxt = msg.includes('EMAIL_NOT_CONFIRMED')
+                        ? (isRu ? 'Сначала подтвердите email аккаунта' : 'Please confirm your email first')
+                        : msg.includes('MEMBER_SUSPENDED')
+                            ? (isRu ? 'Доступ к этому магазину приостановлен' : 'Access to this shop is suspended')
+                            : (isRu ? 'Не удалось принять приглашение' : 'Could not accept invitation');
+                    window.showToast?.(errTxt, 'error');
+                    btn.disabled = false;
+                    return;
+                }
+                haptic('success');
+                window.showToast?.(isRu ? 'Приглашение принято!' : 'Invitation accepted!', 'success');
+                window.location.href = '/business.html';
+            } catch (err) {
+                logError('dash:acceptShopInvite', err);
+                btn.disabled = false;
+            }
+        });
+    });
+}
+
+async function loadDashboardShopInvites(sbClient) {
+    if (!sbClient || navigator.onLine === false) return;
+    try {
+        const { data, error } = await sbClient.rpc('get_my_business_context');
+        if (error || !data) return;
+        cachedPendingShopInvites = Array.isArray(data.pending_invites) ? data.pending_invites : [];
+        renderDashboardShopInvites();
+    } catch (_) { /* ignore non-critical invite check */ }
+}
+
 if (!startsOnNotifView) {
     (async function initNotifBadge() {
         try {
@@ -1402,8 +1491,17 @@ if (!startsOnNotifView) {
             const counts = await computeActiveAlertsCount(auth.user.id, auth.client);
             updateNotifBadge(counts.total, counts.dbUnread);
             subscribeRealtimeNotifications(auth.user.id, auth.client);
+            void loadDashboardShopInvites(auth.client);
         } catch (e) {
             logError('notif:badgeInit', e);
         }
     })();
+} else {
+    requireAuth().then((auth) => {
+        if (!auth) return;
+        cachedUserId = auth.user.id;
+        cachedUser = auth.user;
+        cachedClient = auth.client;
+        void loadDashboardShopInvites(auth.client);
+    }).catch(() => {});
 }
