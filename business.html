@@ -7,7 +7,7 @@
     <meta name="robots" content="noindex, nofollow">
     <script defer src="https://telegram.org/js/telegram-web-app.js"></script>
     <script>(function(){var L=["en","et","de","fr","es","ru"];function n(v){var c=String(v||"").toLowerCase().split(/[-_]/)[0];return L.indexOf(c)!==-1?c:"";}function d(){try{var a=(navigator.languages&&navigator.languages.length)?navigator.languages:[navigator.language||""];for(var i=0;i<a.length;i++){var m=n(a[i]);if(m)return m;}}catch(_){}return"en";}function g(){try{var s=n(localStorage.getItem("valuon-lang"));if(s)return s;}catch(_){}return d();}window.getValuonLang=g;try{document.documentElement.lang=g();}catch(_){}})();</script>
-    <script defer src="js/i18n.js?v=202612281553" data-i18n-ns="business"></script>
+    <script defer src="js/i18n.js?v=202612281619" data-i18n-ns="business"></script>
     <title>Valuon — Business Panel</title>
     <meta name="description" content="Valuon — Seller dashboard for issuing cryptographically signed digital receipts.">
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -17,16 +17,16 @@
     <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.111.0/+esm">
     <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800&family=Manrope:wght@400;500;600;700;800&display=swap">
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800&family=Manrope:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800&family=Manrope:wght@400;500;600;700;800&display=swap"></noscript>
-    <link rel="stylesheet" href="css/icons-subset.css?v=202612281553" media="print" onload="this.media='all'">
-    <noscript><link rel="stylesheet" href="css/icons-subset.css?v=202612281553"></noscript>
+    <link rel="stylesheet" href="css/icons-subset.css?v=202612281619" media="print" onload="this.media='all'">
+    <noscript><link rel="stylesheet" href="css/icons-subset.css?v=202612281619"></noscript>
     <link rel="icon" href="/favicon.ico?v=2" sizes="any">
     <link rel="icon" type="image/png" sizes="48x48" href="/assets/icons/favicon-48.png?v=2">
     <link rel="icon" type="image/png" sizes="192x192" href="/assets/icons/icon-192.png?v=2">
-    <link rel="stylesheet" href="css/style.css?v=202612281553">
-    <link rel="stylesheet" href="css/business.css?v=202612281553">
-    <link rel="stylesheet" href="css/toast.css?v=202612281553">
-    <link rel="stylesheet" href="css/custom-select.css?v=202612281553">
-    <link rel="stylesheet" href="css/custom-datepicker.css?v=202612281553">
+    <link rel="stylesheet" href="css/style.css?v=202612281619">
+    <link rel="stylesheet" href="css/business.css?v=202612281619">
+    <link rel="stylesheet" href="css/toast.css?v=202612281619">
+    <link rel="stylesheet" href="css/custom-select.css?v=202612281619">
+    <link rel="stylesheet" href="css/custom-datepicker.css?v=202612281619">
     <script>
         (function () {
             let savedTheme = null; try { savedTheme = localStorage.getItem('valuon-theme'); } catch (_) {}
@@ -42,8 +42,8 @@
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="apple-mobile-web-app-title" content="Valuon">
-    <script defer src="js/icons.js?v=202612281553"></script>
-    <link rel="stylesheet" href="css/buyer-pass.css?v=202612281553">
+    <script defer src="js/icons.js?v=202612281619"></script>
+    <link rel="stylesheet" href="css/buyer-pass.css?v=202612281619">
 </head>
 
 <body class="business-body">
@@ -860,6 +860,7 @@
                             <input type="search" id="qpos-search-input" class="receipt-search-input"
                                 data-i18n-placeholder="qpos_search_placeholder"
                                 placeholder="Search product, repair or SKU..." autocomplete="off" spellcheck="false">
+                            <kbd class="kbd-hint qpos-search-kbd" id="qpos-search-kbd" aria-hidden="true">⌘K</kbd>
                             <button type="button" id="qpos-search-clear" class="receipt-search-clear" style="display:none;" aria-label="Clear">
                                 <i class="fa-solid fa-xmark" aria-hidden="true"></i>
                             </button>
@@ -998,12 +999,13 @@
                 <div class="qpos-preview-head">
                     <div class="qpos-preview-head-left">
                         <span class="qpos-preview-icon"><i class="fa-solid fa-receipt" aria-hidden="true"></i></span>
-                        <div>
+                        <div class="qpos-preview-head-copy">
                             <h3 id="qpos-preview-title">Review receipt</h3>
                             <p id="qpos-preview-shop" class="qpos-preview-shop"></p>
+                            <p id="qpos-preview-branch" class="qpos-preview-branch is-hidden"></p>
                         </div>
                     </div>
-                    <button type="button" id="qpos-preview-close-btn" class="btn-close" aria-label="Close">
+                    <button type="button" id="qpos-preview-close-btn" class="btn-close qpos-preview-close" aria-label="Close">
                         <i class="fa-solid fa-xmark" aria-hidden="true"></i>
                     </button>
                 </div>
@@ -2540,7 +2542,7 @@
                         <span class="segmented-indicator shop-api-tab-indicator" id="team-tab-indicator" aria-hidden="true"></span>
                         <button type="button" class="shop-api-tab active" role="tab" aria-selected="true" data-team-tab="staff">
                             <i class="fa-solid fa-user-plus" aria-hidden="true"></i>
-                            <span data-i18n="team_tab_staff">Staff &amp; Invites</span>
+                            <span data-i18n="team_tab_staff">Staff</span>
                         </button>
                         <button type="button" class="shop-api-tab" role="tab" aria-selected="false" data-team-tab="locations">
                             <i class="fa-solid fa-location-dot" aria-hidden="true"></i>
@@ -2548,148 +2550,178 @@
                         </button>
                         <button type="button" class="shop-api-tab" role="tab" aria-selected="false" data-team-tab="audit">
                             <i class="fa-regular fa-clock" aria-hidden="true"></i>
-                            <span data-i18n="team_tab_audit">Audit Log</span>
+                            <span data-i18n="team_tab_audit">Activity</span>
                         </button>
                     </div>
                 </div>
 
                 <div class="modal-body shop-api-body team-modal-body">
                     <div id="team-tab-staff" class="team-tab-panel is-active">
-                        <form id="team-invite-form" class="team-card-form" novalidate>
-                            <h3 class="team-section-heading" data-i18n="team_invite_heading">Invite Employee</h3>
-                            <div class="team-form-grid">
-                                <div class="input-group team-field team-field-wide">
-                                    <label for="team-invite-email" data-i18n="team_invite_email_label">Email</label>
-                                    <div class="team-input-action-wrap">
-                                        <input type="email" id="team-invite-email" required placeholder="cashier@example.com" autocomplete="off">
-                                        <button type="button" id="team-invite-email-paste" class="team-input-paste-btn"
-                                            data-i18n-title="team_paste_email_title" title="Paste from clipboard" aria-label="Paste from clipboard">
-                                            <i class="fa-regular fa-paste" aria-hidden="true"></i>
+                        <div class="team-section-bar">
+                            <h3 class="team-section-heading">
+                                <span data-i18n="team_members_heading">Employees</span>
+                                <span id="team-members-count" class="team-heading-count"></span>
+                            </h3>
+                            <button type="button" id="team-toggle-invite-btn" class="btn btn-outline btn-sm team-toggle-form-btn" aria-expanded="false" aria-controls="team-invite-collapse">
+                                <i class="fa-solid fa-plus" aria-hidden="true"></i>
+                                <span id="team-toggle-invite-label">Invite</span>
+                            </button>
+                        </div>
+
+                        <div class="team-collapse is-collapsed" id="team-invite-collapse" inert>
+                            <div class="team-collapse-inner">
+                                <form id="team-invite-form" class="team-card-form team-card-form-spaced" novalidate>
+                                    <h3 class="team-section-heading" data-i18n="team_invite_heading">Invite Employee</h3>
+                                    <div class="team-form-grid">
+                                        <div class="input-group team-field team-field-wide">
+                                            <label for="team-invite-email" data-i18n="team_invite_email_label">Email</label>
+                                            <div class="team-input-action-wrap">
+                                                <input type="email" id="team-invite-email" required placeholder="cashier@example.com" autocomplete="off">
+                                                <button type="button" id="team-invite-email-paste" class="team-input-paste-btn"
+                                                    data-i18n-title="team_paste_email_title" title="Paste from clipboard" aria-label="Paste from clipboard">
+                                                    <i class="fa-regular fa-paste" aria-hidden="true"></i>
+                                                </button>
+                                            </div>
+                                        </div>
+                                        <div class="input-group team-field team-field-wide">
+                                            <label for="team-invite-name" data-i18n="team_invite_name_label">Display name (on receipts)</label>
+                                            <input type="text" id="team-invite-name" required maxlength="120" placeholder="James">
+                                        </div>
+                                        <div class="input-group team-field team-field-wide">
+                                            <label data-i18n="team_invite_role_label">Role</label>
+                                            <div class="team-role-radios" id="team-invite-role-group" role="radiogroup" aria-label="Role">
+                                                <label class="team-role-option" data-role-opt="cashier">
+                                                    <input type="radio" name="team-invite-role" value="cashier" checked>
+                                                    <span class="team-radio-dot" aria-hidden="true"></span>
+                                                    <span class="team-role-copy">
+                                                        <strong data-i18n="role_cashier">Cashier</strong>
+                                                        <small data-i18n="role_cashier_desc">Issue receipts &amp; refunds</small>
+                                                    </span>
+                                                </label>
+                                                <label class="team-role-option" data-role-opt="manager">
+                                                    <input type="radio" name="team-invite-role" value="manager">
+                                                    <span class="team-radio-dot" aria-hidden="true"></span>
+                                                    <span class="team-role-copy">
+                                                        <strong data-i18n="role_manager">Manager</strong>
+                                                        <small data-i18n="role_manager_desc">Locations, staff &amp; analytics</small>
+                                                    </span>
+                                                </label>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="team-locs-section" id="team-invite-locs-section">
+                                        <div class="team-sublabel" data-i18n="team_locations_access_label">Location access</div>
+                                        <div class="team-collapse is-collapsed" id="team-invite-all-locs-collapse">
+                                            <div class="team-collapse-inner">
+                                                <label class="team-all-locs-toggle" id="team-invite-all-locs-wrap">
+                                                    <input type="checkbox" id="team-invite-all-locs">
+                                                    <span class="team-custom-check" aria-hidden="true"></span>
+                                                    <span data-i18n="team_all_locations">Access to all locations</span>
+                                                </label>
+                                            </div>
+                                        </div>
+                                        <div class="team-collapse" id="team-invite-locs-collapse">
+                                            <div class="team-collapse-inner">
+                                                <div class="team-loc-chips" id="team-invite-locs-list"></div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="team-form-actions">
+                                        <button type="submit" id="team-invite-submit-btn" class="btn btn-primary team-full-btn">
+                                            <i class="fa-solid fa-paper-plane" aria-hidden="true"></i>
+                                            <span id="team-invite-submit-label" data-i18n="team_invite_submit">Create Invite</span>
                                         </button>
                                     </div>
-                                </div>
-                                <div class="input-group team-field team-field-wide">
-                                    <label for="team-invite-name" data-i18n="team_invite_name_label">Display name (on receipts)</label>
-                                    <input type="text" id="team-invite-name" required maxlength="120" placeholder="James">
-                                </div>
-                                <div class="input-group team-field team-field-wide">
-                                    <label data-i18n="team_invite_role_label">Role</label>
-                                    <div class="team-role-radios" id="team-invite-role-group" role="radiogroup" aria-label="Role">
-                                        <label class="team-role-option" data-role-opt="cashier">
-                                            <input type="radio" name="team-invite-role" value="cashier" checked>
-                                            <span class="team-radio-dot" aria-hidden="true"></span>
-                                            <span class="team-role-copy">
-                                                <strong data-i18n="role_cashier">Cashier</strong>
-                                                <small data-i18n="role_cashier_desc">Issue receipts &amp; refunds</small>
-                                            </span>
-                                        </label>
-                                        <label class="team-role-option" data-role-opt="manager">
-                                            <input type="radio" name="team-invite-role" value="manager">
-                                            <span class="team-radio-dot" aria-hidden="true"></span>
-                                            <span class="team-role-copy">
-                                                <strong data-i18n="role_manager">Manager</strong>
-                                                <small data-i18n="role_manager_desc">Locations, staff &amp; analytics</small>
-                                            </span>
-                                        </label>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="team-locs-section" id="team-invite-locs-section">
-                                <div class="team-sublabel" data-i18n="team_locations_access_label">Location access</div>
-                                <div class="team-collapse is-collapsed" id="team-invite-all-locs-collapse">
-                                    <div class="team-collapse-inner">
-                                        <label class="team-all-locs-toggle" id="team-invite-all-locs-wrap">
-                                            <input type="checkbox" id="team-invite-all-locs">
-                                            <span class="team-custom-check" aria-hidden="true"></span>
-                                            <span data-i18n="team_all_locations">Access to all locations</span>
-                                        </label>
-                                    </div>
-                                </div>
-                                <div class="team-collapse" id="team-invite-locs-collapse">
-                                    <div class="team-collapse-inner">
-                                        <div class="team-loc-chips" id="team-invite-locs-list"></div>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="team-form-actions">
-                                <button type="submit" id="team-invite-submit-btn" class="btn btn-primary team-full-btn">
-                                    <i class="fa-solid fa-paper-plane" aria-hidden="true"></i>
-                                    <span id="team-invite-submit-label" data-i18n="team_invite_submit">Create Invite</span>
-                                </button>
-                            </div>
-                            <div id="team-invite-link-box" class="team-invite-link-box is-hidden">
-                                <span class="team-invite-link-hint" data-i18n="team_invite_link_hint">Send this link to your employee — their email will be prefilled:</span>
-                                <div class="team-invite-link-row">
-                                    <input type="text" id="team-invite-link-input" readonly>
-                                    <button type="button" id="team-invite-link-copy-btn" class="btn btn-outline btn-sm">
-                                        <i class="fa-regular fa-copy"></i> <span data-i18n="copy_btn">Copy</span>
-                                    </button>
-                                </div>
-                            </div>
-                        </form>
-
-                        <h3 class="team-section-heading mt-4" data-i18n="team_pending_invites_heading">Pending Invitations</h3>
-                        <div id="team-invites-list" class="team-rows-stack"></div>
-
-                        <h3 class="team-section-heading mt-4" data-i18n="team_members_heading">Employees</h3>
-                        <div id="team-members-list" class="team-rows-stack"></div>
-                    </div>
-
-                    <div id="team-tab-locations" class="team-tab-panel is-hidden">
-                        <form id="team-location-form" class="team-card-form" novalidate>
-                            <input type="hidden" id="team-loc-id">
-                            <h3 class="team-section-heading" data-i18n="team_loc_form_heading">Add / Edit Location</h3>
-                            <div class="team-form-grid">
-                                <div class="input-group team-field">
-                                    <label for="team-loc-name" data-i18n="team_loc_name_label">Branch Name</label>
-                                    <input type="text" id="team-loc-name" required maxlength="120" placeholder="Manchester">
-                                </div>
-                                <div class="input-group team-field">
-                                    <label for="team-loc-prefix" data-i18n="team_loc_prefix_label">Receipt Prefix (optional)</label>
-                                    <input type="text" id="team-loc-prefix" maxlength="6" placeholder="MAN">
-                                </div>
-                                <div class="input-group team-field team-field-wide">
-                                    <label for="team-loc-address" data-i18n="team_loc_address_label">Address</label>
-                                    <input type="text" id="team-loc-address" required maxlength="300" placeholder="12 Market St, Manchester">
-                                </div>
-                                <div class="input-group team-field team-field-wide">
-                                    <label for="team-loc-phone" data-i18n="team_loc_phone_label">Phone (optional)</label>
-                                    <div class="shop-phone-pair">
-                                        <select id="team-loc-phone-country" class="custom-select phone-country-select" data-searchable
-                                            data-dropdown-min-width="260" data-search-placeholder="phone_country_search"
-                                            data-search-empty="country_search_empty" aria-label="Country code"></select>
-                                        <div class="input-clear-wrap">
-                                            <input type="tel" id="team-loc-phone" inputmode="tel" maxlength="40" placeholder="5555 1234" autocomplete="tel-national">
-                                            <button type="button" id="clear-team-loc-phone" class="input-clear-btn is-hidden"
-                                                data-i18n-title="clear_field_title" title="Clear field" aria-label="Clear phone">
-                                                <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+                                    <div id="team-invite-link-box" class="team-invite-link-box is-hidden">
+                                        <span class="team-invite-link-hint" data-i18n="team_invite_link_hint">Send this link to your employee — their email will be prefilled:</span>
+                                        <div class="team-invite-link-row">
+                                            <input type="text" id="team-invite-link-input" readonly>
+                                            <button type="button" id="team-invite-link-copy-btn" class="btn btn-outline btn-sm">
+                                                <i class="fa-regular fa-copy"></i> <span data-i18n="copy_btn">Copy</span>
                                             </button>
                                         </div>
                                     </div>
-                                </div>
-                                <div class="input-group team-field team-field-wide">
-                                    <label for="team-loc-email" data-i18n="team_loc_email_label">Email (optional)</label>
-                                    <div class="input-clear-wrap">
-                                        <input type="email" id="team-loc-email" maxlength="254" placeholder="manchester@shop.com">
-                                        <button type="button" id="clear-team-loc-email" class="input-clear-btn is-hidden"
-                                            data-i18n-title="clear_field_title" title="Clear field" aria-label="Clear email">
-                                            <i class="fa-solid fa-xmark" aria-hidden="true"></i>
-                                        </button>
+                                </form>
+                            </div>
+                        </div>
+
+                        <div id="team-members-list" class="team-rows-stack"></div>
+
+                        <h3 class="team-section-heading mt-4">
+                            <span data-i18n="team_pending_invites_heading">Pending Invitations</span>
+                            <span id="team-invites-count" class="team-heading-count"></span>
+                        </h3>
+                        <div id="team-invites-list" class="team-rows-stack"></div>
+                    </div>
+
+                    <div id="team-tab-locations" class="team-tab-panel is-hidden">
+                        <div class="team-section-bar">
+                            <h3 class="team-section-heading">
+                                <span data-i18n="team_locations_list_heading">Locations</span>
+                                <span id="team-locations-count" class="team-heading-count"></span>
+                            </h3>
+                            <button type="button" id="team-toggle-loc-btn" class="btn btn-outline btn-sm team-toggle-form-btn" aria-expanded="false" aria-controls="team-loc-collapse">
+                                <i class="fa-solid fa-plus" aria-hidden="true"></i>
+                                <span id="team-toggle-loc-label">Add</span>
+                            </button>
+                        </div>
+
+                        <div class="team-collapse is-collapsed" id="team-loc-collapse" inert>
+                            <div class="team-collapse-inner">
+                                <form id="team-location-form" class="team-card-form team-card-form-spaced" novalidate>
+                                    <input type="hidden" id="team-loc-id">
+                                    <h3 class="team-section-heading" data-i18n="team_loc_form_heading">Add / Edit Location</h3>
+                                    <div class="team-form-grid">
+                                        <div class="input-group team-field">
+                                            <label for="team-loc-name" data-i18n="team_loc_name_label">Branch Name</label>
+                                            <input type="text" id="team-loc-name" required maxlength="120" placeholder="Manchester">
+                                        </div>
+                                        <div class="input-group team-field">
+                                            <label for="team-loc-prefix" data-i18n="team_loc_prefix_label">Receipt Prefix (optional)</label>
+                                            <input type="text" id="team-loc-prefix" maxlength="6" placeholder="MAN">
+                                        </div>
+                                        <div class="input-group team-field team-field-wide">
+                                            <label for="team-loc-address" data-i18n="team_loc_address_label">Address</label>
+                                            <input type="text" id="team-loc-address" required maxlength="300" placeholder="12 Market St, Manchester">
+                                        </div>
+                                        <div class="input-group team-field team-field-wide">
+                                            <label for="team-loc-phone" data-i18n="team_loc_phone_label">Phone (optional)</label>
+                                            <div class="shop-phone-pair">
+                                                <select id="team-loc-phone-country" class="custom-select phone-country-select" data-searchable
+                                                    data-dropdown-min-width="260" data-search-placeholder="phone_country_search"
+                                                    data-search-empty="country_search_empty" aria-label="Country code"></select>
+                                                <div class="input-clear-wrap">
+                                                    <input type="tel" id="team-loc-phone" inputmode="tel" maxlength="40" placeholder="5555 1234" autocomplete="tel-national">
+                                                    <button type="button" id="clear-team-loc-phone" class="input-clear-btn is-hidden"
+                                                        data-i18n-title="clear_field_title" title="Clear field" aria-label="Clear phone">
+                                                        <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="input-group team-field team-field-wide">
+                                            <label for="team-loc-email" data-i18n="team_loc_email_label">Email (optional)</label>
+                                            <div class="input-clear-wrap">
+                                                <input type="email" id="team-loc-email" maxlength="254" placeholder="manchester@shop.com">
+                                                <button type="button" id="clear-team-loc-email" class="input-clear-btn is-hidden"
+                                                    data-i18n-title="clear_field_title" title="Clear field" aria-label="Clear email">
+                                                    <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+                                                </button>
+                                            </div>
+                                        </div>
                                     </div>
-                                </div>
+                                    <div class="team-form-actions team-form-actions-stack">
+                                        <button type="submit" id="team-loc-submit-btn" class="btn btn-primary team-full-btn">
+                                            <i class="fa-solid fa-location-dot" aria-hidden="true"></i>
+                                            <span id="team-loc-submit-label" data-i18n="team_loc_add_btn">Add Location</span>
+                                        </button>
+                                        <button type="button" id="team-loc-cancel-edit-btn" class="btn btn-outline team-full-btn is-hidden" data-i18n="cancel_btn">Cancel</button>
+                                    </div>
+                                </form>
                             </div>
-                            <div class="team-form-actions team-form-actions-stack">
-                                <button type="submit" id="team-loc-submit-btn" class="btn btn-primary team-full-btn">
-                                    <i class="fa-solid fa-location-dot" aria-hidden="true"></i>
-                                    <span id="team-loc-submit-label" data-i18n="team_loc_add_btn">Add Location</span>
-                                </button>
-                                <button type="button" id="team-loc-cancel-edit-btn" class="btn btn-outline team-full-btn is-hidden" data-i18n="cancel_btn">Cancel</button>
-                            </div>
-                        </form>
+                        </div>
 
                         <div id="team-loc-orphan-alert" class="team-orphan-alert is-hidden" role="alert"></div>
-
-                        <h3 class="team-section-heading mt-4" data-i18n="team_locations_list_heading">Locations</h3>
                         <div id="team-locations-list" class="team-rows-stack"></div>
                     </div>
 
@@ -2726,17 +2758,17 @@
 
     <div id="toast-container" class="toast-container"></div>
 
-    <script defer src="js/rotating-loader.js?v=202612281553"></script>
-    <script defer src="js/toast.js?v=202612281553"></script>
-    <script defer src="js/custom-select.js?v=202612281553"></script>
-    <script defer src="js/devices.js?v=202612281553"></script>
-    <script defer src="js/countries.js?v=202612281553"></script>
-    <script defer src="js/currencies.js?v=202612281553"></script>
-    <script defer src="js/custom-datepicker.js?v=202612281553"></script>
-    <script type="module" src="js/business-panel.js?v=202612281553"></script>
-    <script type="module" src="js/dashboard-notifications.js?v=202612281553"></script>
-    <script defer src="js/theme.js?v=202612281553"></script>
-    <script defer src="js/animations.js?v=202612281553"></script>
+    <script defer src="js/rotating-loader.js?v=202612281619"></script>
+    <script defer src="js/toast.js?v=202612281619"></script>
+    <script defer src="js/custom-select.js?v=202612281619"></script>
+    <script defer src="js/devices.js?v=202612281619"></script>
+    <script defer src="js/countries.js?v=202612281619"></script>
+    <script defer src="js/currencies.js?v=202612281619"></script>
+    <script defer src="js/custom-datepicker.js?v=202612281619"></script>
+    <script type="module" src="js/business-panel.js?v=202612281619"></script>
+    <script type="module" src="js/dashboard-notifications.js?v=202612281619"></script>
+    <script defer src="js/theme.js?v=202612281619"></script>
+    <script defer src="js/animations.js?v=202612281619"></script>
     <script>
         document.addEventListener('DOMContentLoaded', () => {
             const el = document.getElementById('business-loader');
@@ -2840,11 +2872,11 @@
         <div id="inspector-foot" class="biz-inspector-foot"></div>
     </aside>
 
-    <script defer src="js/cookie-banner.js?v=202612281553"></script>
+    <script defer src="js/cookie-banner.js?v=202612281619"></script>
     <script>  window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
     </script>
     <script defer src="/_vercel/insights/script.js"></script>
-    <script defer src="js/pwa.js?v=202612281553"></script>
+    <script defer src="js/pwa.js?v=202612281619"></script>
 </body>
 
 </html>

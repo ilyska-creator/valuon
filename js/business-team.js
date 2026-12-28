@@ -1,9 +1,9 @@
 // js/business-team.js
 // Team, Locations, Email Invites & Audit Log modal for Valuon Business Dashboard.
 
-import { attachModalA11y } from './modal-a11y.js?v=202612281553';
-import { attachHoldToConfirm } from './ui-effects.js?v=202612281553';
-import { normalizePhone, splitPhone, getDefaultPhoneCountry, populateDialCodeSelect, wirePhoneInputPair } from './phone-utils.js?v=202612281553';
+import { attachModalA11y } from './modal-a11y.js?v=202612281619';
+import { attachHoldToConfirm } from './ui-effects.js?v=202612281619';
+import { normalizePhone, splitPhone, getDefaultPhoneCountry, populateDialCodeSelect, wirePhoneInputPair } from './phone-utils.js?v=202612281619';
 
 export function createPanel({
     panelState,
@@ -24,6 +24,11 @@ export function createPanel({
         audit: document.getElementById('team-tab-audit'),
     };
 
+    const inviteCollapse = document.getElementById('team-invite-collapse');
+    const toggleInviteBtn = document.getElementById('team-toggle-invite-btn');
+    const toggleInviteLabel = document.getElementById('team-toggle-invite-label');
+    const membersCountEl = document.getElementById('team-members-count');
+    const invitesCountEl = document.getElementById('team-invites-count');
     const inviteForm = document.getElementById('team-invite-form');
     const inviteEmailInput = document.getElementById('team-invite-email');
     const inviteEmailPasteBtn = document.getElementById('team-invite-email-paste');
@@ -44,6 +49,10 @@ export function createPanel({
     const invitesListEl = document.getElementById('team-invites-list');
     const membersListEl = document.getElementById('team-members-list');
 
+    const locCollapse = document.getElementById('team-loc-collapse');
+    const toggleLocBtn = document.getElementById('team-toggle-loc-btn');
+    const toggleLocLabel = document.getElementById('team-toggle-loc-label');
+    const locationsCountEl = document.getElementById('team-locations-count');
     const locForm = document.getElementById('team-location-form');
     const locIdInput = document.getElementById('team-loc-id');
     const locNameInput = document.getElementById('team-loc-name');
@@ -97,6 +106,25 @@ export function createPanel({
     let activeTab = 'staff';
     let editingMemberId = null;
     let needsContextRefresh = false;
+    let initialCollapseSynced = false;
+
+    function setInviteFormOpen(open) {
+        if (!inviteCollapse) return;
+        inviteCollapse.classList.toggle('is-collapsed', !open);
+        inviteCollapse.inert = !open;
+        toggleInviteBtn?.classList.toggle('is-active', open);
+        toggleInviteBtn?.setAttribute('aria-expanded', open ? 'true' : 'false');
+        if (toggleInviteLabel) toggleInviteLabel.textContent = tr('Пригласить', 'Invite');
+    }
+
+    function setLocFormOpen(open) {
+        if (!locCollapse) return;
+        locCollapse.classList.toggle('is-collapsed', !open);
+        locCollapse.inert = !open;
+        toggleLocBtn?.classList.toggle('is-active', open);
+        toggleLocBtn?.setAttribute('aria-expanded', open ? 'true' : 'false');
+        if (toggleLocLabel) toggleLocLabel.textContent = tr('Добавить', 'Add');
+    }
 
     const isRu = () => bizLang() === 'ru';
     const tr = (ru, en) => (isRu() ? ru : en);
@@ -296,6 +324,7 @@ export function createPanel({
     function renderInvites() {
         if (!invitesListEl) return;
         const invites = state.invites || [];
+        if (invitesCountEl) invitesCountEl.textContent = invites.length > 0 ? `(${invites.length})` : '';
         if (invites.length === 0) {
             invitesListEl.innerHTML = `<div class="team-empty-note">${escapeHtml(tr('Нет активных приглашений', 'No pending invitations'))}</div>`;
             return;
@@ -364,6 +393,7 @@ export function createPanel({
     function renderMembers() {
         if (!membersListEl) return;
         const members = state.members || [];
+        if (membersCountEl) membersCountEl.textContent = members.length > 0 ? `(${members.length})` : '';
         const locs = activeLocations();
         const isOwner = state.role === 'owner';
 
@@ -543,10 +573,19 @@ export function createPanel({
         locOrphanAlert?.classList.add('is-hidden');
     }
 
+    function countEmployeesForLocation(locId) {
+        return (state.members || []).filter((m) => {
+            if (m.status === 'disabled') return false;
+            if (m.role === 'owner' || m.all_locations) return true;
+            return Array.isArray(m.location_ids) && m.location_ids.some((id) => String(id) === String(locId));
+        }).length;
+    }
+
     function renderLocations() {
         if (!locationsListEl) return;
         const locs = state.locations || [];
         const activeCount = locs.filter((l) => !l.archived_at).length;
+        if (locationsCountEl) locationsCountEl.textContent = activeCount > 0 ? `(${activeCount})` : '';
 
         if (locs.length === 0) {
             locationsListEl.innerHTML = `<div class="team-empty-note">${escapeHtml(tr('Точек пока нет', 'No locations yet'))}</div>`;
@@ -556,6 +595,10 @@ export function createPanel({
         locationsListEl.innerHTML = locs.map((loc) => {
             const isArchived = Boolean(loc.archived_at);
             const prefixSample = loc.receipt_prefix ? `${loc.receipt_prefix}-${String(loc.next_receipt_seq || 1).padStart(4, '0')}` : '';
+            const empCount = !isArchived ? countEmployeesForLocation(loc.id) : 0;
+            const empText = empCount > 0
+                ? (bizLang() === 'ru' ? `${empCount} сотр.` : `${empCount} ${empCount === 1 ? 'employee' : 'employees'}`)
+                : '';
             return `<div class="team-row-card ${isArchived ? 'is-archived' : ''}" data-loc-id="${escapeHtml(loc.id)}">
                 <div class="team-row-main">
                     <div class="team-row-title-line">
@@ -566,6 +609,7 @@ export function createPanel({
                     </div>
                     <div class="team-row-meta">
                         ${loc.address ? `<span><i class="fa-solid fa-location-dot"></i> ${escapeHtml(loc.address)}</span>` : ''}
+                        ${empText ? `<span><i class="fa-regular fa-user"></i> ${escapeHtml(empText)}</span>` : ''}
                         ${loc.contact_phone ? `<span><i class="fa-solid fa-phone"></i> ${escapeHtml(loc.contact_phone)}</span>` : ''}
                         ${loc.contact_email ? `<span><i class="fa-regular fa-envelope"></i> ${escapeHtml(loc.contact_email)}</span>` : ''}
                     </div>
@@ -599,7 +643,8 @@ export function createPanel({
                 if (locSubmitLabel) locSubmitLabel.textContent = tr('Сохранить точку', 'Save Location');
                 locCancelEditBtn?.classList.remove('is-hidden');
                 locOrphanAlert?.classList.add('is-hidden');
-                focusFieldQuietly(locNameInput);
+                setLocFormOpen(true);
+                setTimeout(() => focusFieldQuietly(locNameInput), 80);
             });
         });
 
@@ -690,14 +735,76 @@ export function createPanel({
         }).join('');
     }
 
+    let loadedShopId = null;
+    let loadTeamSeq = 0;
+
+    function resetForShopSwitch() {
+        ++loadTeamSeq;
+        loadedShopId = null;
+        editingMemberId = null;
+        editingLocationId = null;
+        state = {
+            role: panelState.currentRole || 'owner',
+            locations: [],
+            members: [],
+            invites: [],
+            audit_log: [],
+        };
+        if (membersListEl) membersListEl.innerHTML = '';
+        if (invitesListEl) invitesListEl.innerHTML = '';
+        if (locationsListEl) locationsListEl.innerHTML = '';
+        if (auditListEl) auditListEl.innerHTML = '';
+        locOrphanAlert?.classList.add('is-hidden');
+    }
+
     async function loadTeamData() {
         const shopId = panelState.currentShop?.id;
         if (!shopId) return;
+        const seq = ++loadTeamSeq;
+        const isShopChange = String(loadedShopId || '') !== String(shopId);
+        if (isShopChange) {
+            editingMemberId = null;
+            editingLocationId = null;
+            state = {
+                role: panelState.currentRole || 'owner',
+                locations: [],
+                members: [],
+                invites: [],
+                audit_log: [],
+            };
+            const loadingHtml = `<div class="team-empty-note">${escapeHtml(tr('Загрузка...', 'Loading...'))}</div>`;
+            if (membersListEl) membersListEl.innerHTML = loadingHtml;
+            if (invitesListEl) invitesListEl.innerHTML = '';
+            if (locationsListEl) locationsListEl.innerHTML = loadingHtml;
+            if (auditListEl) auditListEl.innerHTML = loadingHtml;
+            locOrphanAlert?.classList.add('is-hidden');
+            if (inviteForm) inviteForm.inert = true;
+            if (locForm) locForm.inert = true;
+        }
+
         const { data, error } = await client.rpc('get_shop_team_and_locations', { p_shop_id: shopId });
-        if (error) {
-            window.showToast(translateRpcError(error), 'error');
+        if (seq !== loadTeamSeq || String(panelState.currentShop?.id || '') !== String(shopId)) {
             return;
         }
+        if (error) {
+            const errMsg = translateRpcError(error);
+            window.showToast(errMsg, 'error');
+            if (isShopChange) {
+                const retryHtml = `<div class="team-empty-note">
+                    <p>${escapeHtml(errMsg)}</p>
+                    <button type="button" class="btn btn-outline team-retry-load-btn">${escapeHtml(tr('Повторить', 'Retry'))}</button>
+                </div>`;
+                [membersListEl, locationsListEl, auditListEl].forEach((el) => {
+                    if (!el) return;
+                    el.innerHTML = retryHtml;
+                    el.querySelector('.team-retry-load-btn')?.addEventListener('click', () => { void loadTeamData(); });
+                });
+            }
+            return;
+        }
+        loadedShopId = String(shopId);
+        if (inviteForm) inviteForm.inert = false;
+        if (locForm) locForm.inert = false;
         state = {
             role: data?.role || panelState.currentRole || 'owner',
             locations: Array.isArray(data?.locations) ? data.locations : [],
@@ -711,7 +818,26 @@ export function createPanel({
         renderMembers();
         renderLocations();
         renderAuditLog();
+        if (!initialCollapseSynced) {
+            initialCollapseSynced = true;
+            const hasTeamOrInvites = state.members.length > 1 || state.invites.length > 0;
+            setInviteFormOpen(!hasTeamOrInvites);
+            setLocFormOpen(state.locations.length === 0);
+        }
     }
+
+    toggleInviteBtn?.addEventListener('click', () => {
+        const willOpen = inviteCollapse?.classList.contains('is-collapsed');
+        setInviteFormOpen(Boolean(willOpen));
+        if (willOpen) setTimeout(() => inviteEmailInput?.focus({ preventScroll: true }), 80);
+    });
+
+    toggleLocBtn?.addEventListener('click', () => {
+        const willOpen = locCollapse?.classList.contains('is-collapsed');
+        if (willOpen) resetLocationForm();
+        setLocFormOpen(Boolean(willOpen));
+        if (willOpen) setTimeout(() => locNameInput?.focus({ preventScroll: true }), 80);
+    });
 
     inviteRoleRadios.forEach((r) => r.addEventListener('change', syncInviteFormControls));
     inviteAllLocsCb?.addEventListener('change', syncInviteFormControls);
@@ -829,7 +955,10 @@ export function createPanel({
         }
     });
 
-    locCancelEditBtn?.addEventListener('click', resetLocationForm);
+    locCancelEditBtn?.addEventListener('click', () => {
+        resetLocationForm();
+        setLocFormOpen(false);
+    });
 
     let locHoldApproved = false;
     if (locSubmitBtn && locForm) {
@@ -920,6 +1049,7 @@ export function createPanel({
             }
             needsContextRefresh = true;
             resetLocationForm();
+            setLocFormOpen(false);
             await loadTeamData();
         } catch (err) {
             window.showToast(translateRpcError(err), 'error');
@@ -952,9 +1082,12 @@ export function createPanel({
     async function open(initialTab = 'staff') {
         if (!modal || !panelState.currentShop?.id) return;
         activeTab = initialTab;
+        initialCollapseSynced = false;
         inviteLinkBox?.classList.add('is-hidden');
         locOrphanAlert?.classList.add('is-hidden');
         resetLocationForm();
+        setInviteFormOpen(false);
+        setLocFormOpen(false);
         modal.classList.remove('closing', 'is-hidden');
         modal.setAttribute('aria-hidden', 'false');
         document.documentElement.classList.add('modal-open');
@@ -987,5 +1120,5 @@ export function createPanel({
     closeBtn?.addEventListener('click', close);
     backdrop?.addEventListener('click', close);
 
-    return { open, close, reload: loadTeamData };
+    return { open, close, reload: loadTeamData, resetForShopSwitch };
 }

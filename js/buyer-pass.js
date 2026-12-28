@@ -1,5 +1,5 @@
-import { haptic, openQrFullscreen } from './ui-effects.js?v=202612281553';
-import { attachModalA11y } from './modal-a11y.js?v=202612281553';
+import { haptic, openQrFullscreen } from './ui-effects.js?v=202612281619';
+import { attachModalA11y } from './modal-a11y.js?v=202612281619';
 
 const t = (key, fallback = '') => {
     const val = window.t?.('vp_' + key);
@@ -413,7 +413,7 @@ export async function showBuyerPass(client) {
             update();
         }, 'verified');
         if (!hasInstantQr) {
-            import('./receipt-generator.js?v=202612281553').then(async qr => {
+            import('./receipt-generator.js?v=202612281619').then(async qr => {
                 await qr.ensureQrLibLoaded();
                 if (!image.isConnected) return;
                 const src = qr.generateQRDataURL('valuon:u:' + data.token, 280);
@@ -543,7 +543,7 @@ export async function showBuyerPass(client) {
                         open.setAttribute('aria-busy', 'true');
                         body.querySelector('[role="alert"]')?.remove();
                         try {
-                            const receipts = await (window.__valuonLoadReceipts?.() ?? import('./receipts.js?v=202612281553'));
+                            const receipts = await (window.__valuonLoadReceipts?.() ?? import('./receipts.js?v=202612281619'));
                             if (!await receipts.openPassReceipt(data.receipt, signal)) throw new Error('Receipt unavailable');
                             dialog.close();
                         } catch {

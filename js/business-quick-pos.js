@@ -1,6 +1,6 @@
-import { escapeHtml, logError } from './security.js?v=202612281553';
-import { haptic } from './ui-effects.js?v=202612281553';
-import { attachModalA11y } from './modal-a11y.js?v=202612281553';
+import { escapeHtml, logError } from './security.js?v=202612281619';
+import { haptic } from './ui-effects.js?v=202612281619';
+import { attachModalA11y } from './modal-a11y.js?v=202612281619';
 
 export function createPanel({
     panelState, client, bizLang, bizT, fmtMoney, isPricesInclVat, getCategoryIconClass,
@@ -24,6 +24,7 @@ export function createPanel({
     const staffBadge = document.getElementById('qpos-staff-badge');
 
     const searchInput = document.getElementById('qpos-search-input');
+    const searchKbd = document.getElementById('qpos-search-kbd');
     const searchClearBtn = document.getElementById('qpos-search-clear');
     const catChipsEl = document.getElementById('qpos-category-chips');
     const tilesGridEl = document.getElementById('qpos-tiles-grid');
@@ -62,6 +63,7 @@ export function createPanel({
     const previewCloseBtn = document.getElementById('qpos-preview-close-btn');
     const previewTitleEl = document.getElementById('qpos-preview-title');
     const previewShopEl = document.getElementById('qpos-preview-shop');
+    const previewBranchEl = document.getElementById('qpos-preview-branch');
     const previewMetaEl = document.getElementById('qpos-preview-meta');
     const previewItemsEl = document.getElementById('qpos-preview-items');
     const previewTotalsEl = document.getElementById('qpos-preview-totals');
@@ -71,6 +73,7 @@ export function createPanel({
     const previewConfirmLabel = document.getElementById('qpos-preview-confirm-label');
 
     let activeShopId = null;
+    let cartLocationId = null;
     let selectedCategory = 'all';
     let selectedLocationId = null;
     let selectedTerminalId = null;
@@ -213,7 +216,18 @@ export function createPanel({
                 items,
                 activeValue: effLocId || '',
                 onSelect: (val) => {
+                    if (issuing) return;
+                    if (cart.length > 0 && String(val) !== String(selectedLocationId || '')) {
+                        const prevLoc = locs.find((l) => String(l.id) === String(selectedLocationId || ''));
+                        const prevName = prevLoc?.name || tr('qpos_current_loc', 'текущей точке', 'current location');
+                        const msg = bizLang() === 'ru'
+                            ? `У вас есть незавершённый чек в «${prevName}». Переключение точки очистит корзину.`
+                            : `You have an unfinished receipt at "${prevName}". Switching locations will clear it.`;
+                        if (!window.confirm(msg)) return;
+                        resetForNextCustomer();
+                    }
                     selectedLocationId = val;
+                    cartLocationId = val;
                     syncTopBar();
                 },
             });
@@ -256,8 +270,12 @@ export function createPanel({
         }
 
         if (staffBadge) {
-            const roleKey = `team_role_${panelState.currentRole || 'owner'}`;
-            const roleLabel = bizT()[roleKey] || panelState.currentRole || 'owner';
+            const rawRole = String(panelState.currentRole || 'owner').toLowerCase();
+            const roleKey = `team_role_${rawRole}`;
+            const defaultRoleLabels = bizLang() === 'ru'
+                ? { owner: 'Владелец', manager: 'Менеджер', cashier: 'Кассир' }
+                : { owner: 'Owner', manager: 'Manager', cashier: 'Cashier' };
+            const roleLabel = bizT()[roleKey] || defaultRoleLabels[rawRole] || (rawRole.charAt(0).toUpperCase() + rawRole.slice(1));
             const displayName = panelState.currentMembership?.display_name || roleLabel;
             staffBadge.innerHTML = `<i class="fa-regular fa-user" aria-hidden="true"></i><span>${escapeHtml(displayName)}</span>`;
         }
@@ -356,18 +374,26 @@ export function createPanel({
             return;
         }
 
+        const serviceBadgeLabel = tr('kind_service', 'Услуга', 'Service');
         tilesGridEl.innerHTML = filtered.map((p) => {
             const qtyInCart = getCartQtyForProduct(p.id);
-            const iconCls = typeof getCategoryIconClass === 'function' ? getCategoryIconClass(p.category) : 'fa-box';
+            const isService = p.item_kind === 'service' || String(p.category || '').startsWith('svc_');
+            const rawIconCls = typeof getCategoryIconClass === 'function' ? getCategoryIconClass(p.category) : 'fa-box';
+            const iconCls = isService && (rawIconCls === 'fa-box' || rawIconCls === 'fa-box-open')
+                ? 'fa-screwdriver-wrench'
+                : rawIconCls;
             const rawPrice = Number(p.unit_price ?? p.price ?? 0);
             const vatRate = Number.isFinite(Number(p.vat_rate)) ? Number(p.vat_rate) : getDefaultVatRate();
             const inclVat = typeof p.price_incl_vat === 'boolean' ? p.price_incl_vat : Boolean(isPricesInclVat());
             const displayPrice = inclVat ? rawPrice : rawPrice * (1 + vatRate / 100);
             const warrantyTxt = formatWarrantyShort(p.warranty_months, p.warranty_days);
             return `
-                <button type="button" class="qpos-tile${qtyInCart > 0 ? ' is-in-cart' : ''}" data-product-id="${escapeHtml(p.id)}">
+                <button type="button" class="qpos-tile${isService ? ' is-service' : ''}${qtyInCart > 0 ? ' is-in-cart' : ''}" data-product-id="${escapeHtml(p.id)}">
                     ${qtyInCart > 0 ? `<span class="qpos-tile-badge">${qtyInCart}</span>` : ''}
-                    <div class="qpos-tile-icon"><i class="fa-solid ${escapeHtml(iconCls)}" aria-hidden="true"></i></div>
+                    <div class="qpos-tile-head">
+                        <div class="qpos-tile-icon"><i class="fa-solid ${escapeHtml(iconCls)}" aria-hidden="true"></i></div>
+                        ${isService ? `<span class="qpos-tile-kind">${escapeHtml(serviceBadgeLabel)}</span>` : ''}
+                    </div>
                     <div class="qpos-tile-name" title="${escapeHtml(p.name || '')}">${escapeHtml(p.name || '')}</div>
                     <div class="qpos-tile-meta">
                         <strong class="qpos-tile-price">${escapeHtml(fmtMoney(displayPrice))}</strong>
@@ -384,6 +410,30 @@ export function createPanel({
                 haptic('light');
                 addProductToCart(prod);
             });
+        });
+    }
+
+    function syncTileBadges(animatedProductId = null) {
+        if (!tilesGridEl) return;
+        tilesGridEl.querySelectorAll('.qpos-tile').forEach((btn) => {
+            const pid = btn.dataset.productId;
+            const qtyInCart = getCartQtyForProduct(pid);
+            btn.classList.toggle('is-in-cart', qtyInCart > 0);
+            let badge = btn.querySelector('.qpos-tile-badge');
+            if (qtyInCart > 0) {
+                if (!badge) {
+                    badge = document.createElement('span');
+                    badge.className = 'qpos-tile-badge is-popping';
+                    btn.prepend(badge);
+                } else if (animatedProductId !== null && String(pid) === String(animatedProductId)) {
+                    badge.classList.remove('is-popping');
+                    void badge.offsetWidth;
+                    badge.classList.add('is-popping');
+                }
+                badge.textContent = String(qtyInCart);
+            } else if (badge) {
+                badge.remove();
+            }
         });
     }
 
@@ -417,7 +467,7 @@ export function createPanel({
             });
             animHint = { addedKey: newKey };
         }
-        renderTiles();
+        syncTileBadges(prod.id);
         renderCart(animHint);
     }
 
@@ -518,7 +568,7 @@ export function createPanel({
                                     <div class="qpos-stepper">
                                         <button type="button" class="qpos-step-btn" data-act="dec" aria-label="−">−</button>
                                         <span class="qpos-step-val">${it.qty}</span>
-                                        <button type="button" class="qpos-step-btn" data-act="inc" aria-label="+">+</button>
+                                        <button type="button" class="qpos-step-btn" data-act="inc" aria-label="+"${(it.serialNumber && it.serialNumber.trim()) ? ' disabled' : ''}>+</button>
                                     </div>
                                     <button type="button" class="qpos-remove-btn" data-act="rem" aria-label="Remove">
                                         <i class="fa-solid fa-xmark" aria-hidden="true"></i>
@@ -527,7 +577,7 @@ export function createPanel({
                             </div>
                             <div class="qpos-imei-wrap">
                                 <i class="fa-solid fa-barcode" aria-hidden="true"></i>
-                                <input type="text" class="qpos-imei-input" data-act="serial" value="${escapeHtml(it.serialNumber || '')}" placeholder="${escapeHtml(imeiPh)}" maxlength="120" autocomplete="off" spellcheck="false">
+                                <input type="text" class="qpos-imei-input" data-act="serial" value="${escapeHtml(it.serialNumber || '')}" placeholder="${escapeHtml(imeiPh)}" maxlength="80" autocomplete="off" spellcheck="false">
                             </div>
                         </div>`;
                     }).join('');
@@ -541,28 +591,60 @@ export function createPanel({
                             haptic('light');
                             if (item.qty > 1) {
                                 item.qty -= 1;
-                                renderTiles();
+                                syncTileBadges(item.productId);
                                 renderCart({ pulsedKey: key });
                             } else {
                                 cart = cart.filter((x) => x.key !== key);
-                                renderTiles();
+                                syncTileBadges(item.productId);
                                 renderCart();
                             }
                         });
                         row.querySelector('[data-act="inc"]')?.addEventListener('click', () => {
+                            if (issuing) return;
+                            if (item.serialNumber && item.serialNumber.trim()) return;
                             haptic('light');
                             item.qty += 1;
-                            renderTiles();
+                            syncTileBadges(item.productId);
                             renderCart({ pulsedKey: key });
                         });
                         row.querySelector('[data-act="rem"]')?.addEventListener('click', () => {
+                            if (issuing) return;
                             haptic('light');
                             cart = cart.filter((x) => x.key !== key);
-                            renderTiles();
+                            syncTileBadges(item.productId);
                             renderCart();
                         });
                         row.querySelector('[data-act="serial"]')?.addEventListener('input', (e) => {
-                            item.serialNumber = String(e.target.value || '');
+                            const val = String(e.target.value || '').slice(0, 80);
+                            if (e.target.value !== val) e.target.value = val;
+                            const hadSerial = Boolean(item.serialNumber && item.serialNumber.trim());
+                            const hasSerial = Boolean(val.trim());
+                            item.serialNumber = val;
+                            // A serialized device must have qty = 1; split remaining units into a sibling row.
+                            if (hasSerial && item.qty > 1) {
+                                const remainderQty = item.qty - 1;
+                                item.qty = 1;
+                                const idx = cart.findIndex((x) => x.key === key);
+                                const clone = {
+                                    ...item,
+                                    key: `${item.productId ? `p_${item.productId}` : 'c'}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+                                    qty: remainderQty,
+                                    serialNumber: '',
+                                };
+                                cart.splice(idx + 1, 0, clone);
+                                renderTiles();
+                                renderCart();
+                                const restoredInput = cartItemsEl?.querySelector(`.qpos-cart-item[data-key="${CSS.escape(key)}"] [data-act="serial"]`);
+                                if (restoredInput) {
+                                    restoredInput.focus();
+                                    restoredInput.setSelectionRange(val.length, val.length);
+                                }
+                                return;
+                            }
+                            if (hadSerial !== hasSerial) {
+                                const incBtn = row.querySelector('[data-act="inc"]');
+                                if (incBtn) incBtn.disabled = hasSerial;
+                            }
                         });
                     });
                 }
@@ -627,7 +709,7 @@ export function createPanel({
         deliveryMode = 'qr';
         syncDeliveryUI();
         setMobileSheetOpen(false);
-        renderTiles();
+        syncTileBadges();
         renderCart();
     }
 
@@ -673,10 +755,14 @@ export function createPanel({
 
         if (previewTitleEl) previewTitleEl.textContent = tr('qpos_preview_title', 'Проверьте чек', 'Review receipt');
         if (previewShopEl) {
-            const locPart = selectedLoc?.name && selectedLoc.name !== panelState.currentShop.shop_name
-                ? ` · ${selectedLoc.name}`
+            previewShopEl.textContent = panelState.currentShop.shop_name || '';
+        }
+        if (previewBranchEl) {
+            const branchName = selectedLoc?.name && selectedLoc.name !== panelState.currentShop.shop_name
+                ? selectedLoc.name
                 : '';
-            previewShopEl.textContent = `${panelState.currentShop.shop_name || ''}${locPart}`;
+            previewBranchEl.textContent = branchName;
+            previewBranchEl.classList.toggle('is-hidden', !branchName);
         }
 
         if (previewMetaEl) {
@@ -973,6 +1059,7 @@ export function createPanel({
     searchInput?.addEventListener('input', () => {
         searchQuery = searchInput.value || '';
         if (searchClearBtn) searchClearBtn.style.display = searchQuery ? '' : 'none';
+        if (searchKbd) searchKbd.classList.toggle('is-hidden', Boolean(searchQuery));
         renderTiles();
     });
 
@@ -980,6 +1067,7 @@ export function createPanel({
         if (searchInput) searchInput.value = '';
         searchQuery = '';
         searchClearBtn.style.display = 'none';
+        searchKbd?.classList.remove('is-hidden');
         renderTiles();
         searchInput?.focus();
     });
@@ -1017,7 +1105,7 @@ export function createPanel({
     clearCartBtn?.addEventListener('click', () => {
         haptic('light');
         cart = [];
-        renderTiles();
+        syncTileBadges();
         renderCart();
     });
 
@@ -1066,6 +1154,16 @@ export function createPanel({
     checkoutBackdrop?.addEventListener('click', () => setMobileSheetOpen(false));
 
     document.addEventListener('keydown', (e) => {
+        if (!viewEl?.classList.contains('is-active')) return;
+        if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+            if (previewModal && !previewModal.classList.contains('is-hidden')) return;
+            const shareModal = document.getElementById('share-receipt-qr-modal');
+            if (shareModal && !shareModal.classList.contains('is-hidden')) return;
+            e.preventDefault();
+            searchInput?.focus();
+            searchInput?.select();
+            return;
+        }
         if (e.key !== 'Escape' || issuing) return;
         if (previewModal && !previewModal.classList.contains('is-hidden')) return;
         const shareModal = document.getElementById('share-receipt-qr-modal');
@@ -1074,7 +1172,6 @@ export function createPanel({
             setMobileSheetOpen(false);
             return;
         }
-        if (!viewEl?.classList.contains('is-active')) return;
         const tag = String(document.activeElement?.tagName || '').toLowerCase();
         if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
         close();
@@ -1088,6 +1185,13 @@ export function createPanel({
         renderCart();
     });
 
+    function resetForLocationSwitch() {
+        selectedLocationId = null;
+        selectedTerminalId = null;
+        cartLocationId = null;
+        resetForNextCustomer();
+    }
+
     async function open() {
         if (!viewEl || !panelState.currentShop) return;
         const nextShopId = String(panelState.currentShop.id);
@@ -1095,9 +1199,15 @@ export function createPanel({
             resetForShopSwitch();
         }
         activeShopId = nextShopId;
-        // Always sync Quick POS location & terminal from current dashboard context on open
+        // Always sync Quick POS location & terminal from current dashboard context on open.
+        // If dashboard location changed while cart had items from another branch, clear the cart.
         selectedLocationId = null;
         selectedTerminalId = null;
+        const nextLocId = getEffectiveLocationId();
+        if (cart.length > 0 && cartLocationId && nextLocId && String(cartLocationId) !== String(nextLocId)) {
+            resetForNextCustomer();
+        }
+        cartLocationId = nextLocId || null;
         issuedAnyInSession = false;
         syncTopBar();
         syncPaymentUI();
@@ -1128,5 +1238,5 @@ export function createPanel({
         }
     }
 
-    return { open, close, syncTopBar, resetForShopSwitch };
+    return { open, close, syncTopBar, resetForShopSwitch, resetForLocationSwitch };
 }

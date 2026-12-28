@@ -231,18 +231,37 @@ BEGIN
   PERFORM public.revoke_shop_invite((v_inv->>'id')::uuid);
   PERFORM public.update_shop_member(v_cashier_lon_mid, NULL, NULL, ARRAY[v_loc_lon], false, 'active');
 
-  -- 7c. Terminal-location mismatch must be rejected inside issue_business_receipt,
-  --     and branch address must win over head-office p_address fallback.
+  -- 7c. Verify single canonical issue_business_receipt overload with restricted privileges,
+  --     terminal-location mismatch rejection, branch address priority, and 7-day claim expiry.
   RESET ROLE;
+  ASSERT (
+    SELECT count(*) FROM pg_proc
+    WHERE pronamespace = 'public'::regnamespace AND proname = 'issue_business_receipt'
+  ) = 1, 'Expected exactly 1 issue_business_receipt overload';
+  ASSERT NOT has_function_privilege(
+    'anon',
+    (SELECT oid FROM pg_proc WHERE pronamespace = 'public'::regnamespace AND proname = 'issue_business_receipt' LIMIT 1),
+    'EXECUTE'
+  ), 'anon must NOT have EXECUTE on issue_business_receipt';
+  ASSERT NOT has_function_privilege(
+    'authenticated',
+    (SELECT oid FROM pg_proc WHERE pronamespace = 'public'::regnamespace AND proname = 'issue_business_receipt' LIMIT 1),
+    'EXECUTE'
+  ), 'authenticated must NOT have EXECUTE on issue_business_receipt';
+
   INSERT INTO public.pos_terminals (shop_id, name, serial_number, is_active, location_id)
   VALUES (v_shop, 'Leeds POS', 'LEE-POS-1', true, v_loc_lee);
   BEGIN
     PERFORM public.issue_business_receipt(
-      v_shop, 'mismatch@test.local', 100, 20, 120, now(), 'card', 'pending',
-      'hash-mismatch', 'Test Shop', 'TAX1', 'Head Office Addr', NULL, 'GB', 'GBP',
-      (SELECT id FROM public.pos_terminals WHERE shop_id = v_shop AND serial_number = 'LEE-POS-1' LIMIT 1),
-      'LEE-POS-1', v_lines, NULL, 3, 'idem-mismatch-1', NULL, NULL, 'MISMATCH01', NULL, NULL, NULL,
-      v_loc_lon, NULL, 'API', 'api'
+      p_shop_id => v_shop, p_customer_email => 'mismatch@test.local',
+      p_net_total => 100, p_vat_amount => 20, p_gross_total => 120,
+      p_purchase_date => now(), p_payment_method => 'card', p_status => 'pending',
+      p_fiscal_hash => 'hash-mismatch', p_shop_name => 'Test Shop', p_tax_id => 'TAX1',
+      p_address => 'Head Office Addr', p_logo_path => NULL, p_country => 'GB', p_currency => 'GBP',
+      p_pos_terminal_id => (SELECT id FROM public.pos_terminals WHERE shop_id = v_shop AND serial_number = 'LEE-POS-1' LIMIT 1),
+      p_pos_serial => 'LEE-POS-1', p_items => v_lines, p_receipt_number => NULL, p_sig_version => 3::smallint,
+      p_idempotency_key => 'idem-mismatch-1', p_short_code => 'MISMATCH01',
+      p_location_id => v_loc_lon, p_issued_by_name => 'API', p_issued_by_role => 'api'
     );
     RAISE EXCEPTION 'Expected INVALID_POS_TERMINAL_LOCATION';
   EXCEPTION WHEN OTHERS THEN
@@ -251,15 +270,22 @@ BEGIN
 
   UPDATE public.shop_locations SET address = '10 Oxford St' WHERE id = v_loc_lon;
   v_rec := public.issue_business_receipt(
-    v_shop, 'addr@test.local', 100, 20, 120, now(), 'card', 'pending',
-    'hash-addr', 'Test Shop', 'TAX1', 'Head Office Addr', NULL, 'GB', 'GBP',
-    NULL, NULL, v_lines, NULL, 3, 'idem-addr-1', NULL, NULL, 'ADDR000001', NULL, NULL, NULL,
-    v_loc_lon, NULL, 'API', 'api'
+    p_shop_id => v_shop, p_customer_email => 'addr@test.local',
+    p_net_total => 100, p_vat_amount => 20, p_gross_total => 120,
+    p_purchase_date => now(), p_payment_method => 'card', p_status => 'pending',
+    p_fiscal_hash => 'hash-addr', p_shop_name => 'Test Shop', p_tax_id => 'TAX1',
+    p_address => 'Head Office Addr', p_logo_path => NULL, p_country => 'GB', p_currency => 'GBP',
+    p_pos_terminal_id => NULL, p_pos_serial => NULL, p_items => v_lines,
+    p_receipt_number => NULL, p_sig_version => 3::smallint,
+    p_idempotency_key => 'idem-addr-1', p_short_code => 'ADDR000001', p_claim_token => 'claim-7d-test',
+    p_location_id => v_loc_lon, p_issued_by_name => 'API', p_issued_by_role => 'api'
   );
   ASSERT (SELECT address FROM public.business_receipts WHERE id = (v_rec->>'id')::uuid) = '10 Oxford St',
     'Branch address should take priority over head-office p_address';
   ASSERT (v_rec->>'purchase_date') IS NOT NULL,
     'issue_business_receipt should return purchase_date';
+  ASSERT (v_rec->>'claim_expires_at')::timestamptz BETWEEN now() + interval '6 days' AND now() + interval '8 days',
+    'claim_expires_at should remain 7 days';
 
   -- 8. GDPR deletion of inviting manager revokes their open invites and succeeds cleanly
   RESET ROLE;
