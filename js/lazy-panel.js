@@ -1,4 +1,4 @@
-import { logError } from './security.js?v=202612280208';
+import { logError } from './security.js?v=202612280221';
 
 // One instance per dashboard. While loading, only the most recent click or redraw matters.
 export function lazyPanel(load, dependencies, errorKey = 'ui_failed_to_update_data_try_again') {

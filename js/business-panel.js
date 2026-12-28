@@ -1,21 +1,21 @@
-import { lazyPanel } from './lazy-panel.js?v=202612280208';
-import { requireAuth } from './dashboard-auth.js?v=202612280208';
-import { loadOfflineSnapshot, removeOfflineSnapshot, saveOfflineSnapshot, showSnapshotStatus } from './offline-cache.js?v=202612280208';
-import { buildBusinessReceiptSnapshot } from './business-receipt-snapshot.js?v=202612280208';
+import { lazyPanel } from './lazy-panel.js?v=202612280221';
+import { requireAuth } from './dashboard-auth.js?v=202612280221';
+import { loadOfflineSnapshot, removeOfflineSnapshot, saveOfflineSnapshot, showSnapshotStatus } from './offline-cache.js?v=202612280221';
+import { buildBusinessReceiptSnapshot } from './business-receipt-snapshot.js?v=202612280221';
 let _receiptGenMod = null;
 let _receiptGenPromise = null;
 function loadReceiptGenerator() {
     if (_receiptGenMod) return Promise.resolve(_receiptGenMod);
     if (!_receiptGenPromise) {
-        _receiptGenPromise = import('./receipt-generator.js?v=202612280208').then((mod) => {
+        _receiptGenPromise = import('./receipt-generator.js?v=202612280221').then((mod) => {
             _receiptGenMod = mod;
             return mod;
         });
     }
     return _receiptGenPromise;
 }
-import { escapeHtml, logError, pluralRu, copyTextToClipboard } from './security.js?v=202612280208';
-import { attachModalA11y } from './modal-a11y.js?v=202612280208';
+import { escapeHtml, logError, pluralRu, copyTextToClipboard } from './security.js?v=202612280221';
+import { attachModalA11y } from './modal-a11y.js?v=202612280221';
 import {
     normalizePhone,
     splitPhone,
@@ -27,10 +27,10 @@ import {
     escapeIlikePattern,
     quotePostgrestLiteral,
     fetchCurrentUserPhone
-} from './phone-utils.js?v=202612280208';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612280208';
-import { parseLocalDate } from './warranty-utils.js?v=202612280208';
-import { haptic, morphCopyButton, openQrFullscreen, attachSheetSwipeToDismiss, animateInspectorDrum } from './ui-effects.js?v=202612280208';
+} from './phone-utils.js?v=202612280221';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612280221';
+import { parseLocalDate } from './warranty-utils.js?v=202612280221';
+import { haptic, morphCopyButton, openQrFullscreen, attachSheetSwipeToDismiss, animateInspectorDrum } from './ui-effects.js?v=202612280221';
 
 const round2 = (value) => {
     const cents = value * 100;
@@ -130,7 +130,7 @@ async function initBusinessPanel() {
 
     function analyticsCacheKey(shopId, period, offset) {
         const ref = getAnalyticsRefDate(period, offset);
-        return `${shopId || ''}:${period}:${ref.toDateString()}`;
+        return `${shopId || ''}:${activeLocationId || 'all'}:${period}:${ref.toDateString()}`;
     }
 
     function activeAnalytics(period) {
@@ -904,7 +904,7 @@ async function initBusinessPanel() {
     };
 
     const analyticsPanel = lazyPanel(
-        () => import('./business-analytics.js?v=202612280208'),
+        () => import('./business-analytics.js?v=202612280221'),
         () => ({
             panelState, getAnalyticsRefDate, activeAnalytics, getActiveAnalyticsReceipts,
             isReceiptClosed, getNetReceiptRevenue, calcLineRefundAmount, bizLang, bizT, navigateAnalyticsOffset,
@@ -912,7 +912,7 @@ async function initBusinessPanel() {
     );
 
     const settingsPanel = lazyPanel(
-        () => import('./business-settings.js?v=202612280208'),
+        () => import('./business-settings.js?v=202612280221'),
         () => ({
             panelState, syncBodyModalLock, client, bizLang, bizT, updateShopInfo, wireClearButton,
             renderVatPresetChips,
@@ -920,14 +920,14 @@ async function initBusinessPanel() {
     );
 
     const integrationsPanel = lazyPanel(
-        () => import('./business-integrations.js?v=202612280208'),
+        () => import('./business-integrations.js?v=202612280221'),
         () => ({
             panelState, syncBodyModalLock, client, bizLang,
         })
     );
 
     const catalogPanel = lazyPanel(
-        () => import('./business-catalog.js?v=202612280208'),
+        () => import('./business-catalog.js?v=202612280221'),
         () => ({
             panelState, syncBodyModalLock, fmtMoney, renderItemCategoryOptions, isPricesInclVat,
             bizLang, bizT, catalogPickerModal, getCategoryIconClass, renderCatalogWidget,
@@ -937,7 +937,7 @@ async function initBusinessPanel() {
     );
 
     const refundsPanel = lazyPanel(
-        () => import('./business-refunds.js?v=202612280208'),
+        () => import('./business-refunds.js?v=202612280221'),
         () => ({
             panelState, syncBodyModalLock, getLifecycleStatus, isReceiptClosed, getVoidRemainingHours,
             calcLineRefundAmount, user, client, stats, list, generateIssueIdempotencyKey,
@@ -945,9 +945,9 @@ async function initBusinessPanel() {
         })
     );
 
-    const loadXlsxExport = () => import('./xlsx-export.js?v=202612280208');
+    const loadXlsxExport = () => import('./xlsx-export.js?v=202612280221');
     const exportsPanel = lazyPanel(
-        () => import('./business-exports.js?v=202612280208'),
+        () => import('./business-exports.js?v=202612280221'),
         () => ({
             panelState, formatPaymentMethodLabel, getLifecycleStatus, getNetReceiptRevenue,
             updateExportMenuState, setExportMenuOpen, fetchReceiptsPage, currentReceiptPageFilters,
@@ -957,7 +957,7 @@ async function initBusinessPanel() {
     );
 
     const cashierPanel = lazyPanel(
-        () => import('./business-cashier.js?v=202612280208'),
+        () => import('./business-cashier.js?v=202612280221'),
         () => ({
             panelState, syncBodyModalLock, formatPaymentMethodLabel, client, forms, modal, itemsList,
             guardEl, emailInput, emailGroup, phoneCountrySelect, phoneInput, modalBody, successScreen,
@@ -977,7 +977,7 @@ async function initBusinessPanel() {
     );
 
     const teamPanel = lazyPanel(
-        () => import('./business-team.js?v=202612280208'),
+        () => import('./business-team.js?v=202612280221'),
         () => ({
             panelState, syncBodyModalLock, client, bizLang, refreshBusinessContext,
         })
@@ -2879,14 +2879,81 @@ async function initBusinessPanel() {
         if (!isOwner && onboardingEl) onboardingEl.classList.add('is-hidden');
     }
 
+    function closeAllContextSwitchers() {
+        document.querySelectorAll('.biz-switcher-menu:not(.is-hidden)').forEach((menu) => {
+            menu.classList.add('is-hidden');
+            const btn = menu.parentElement?.querySelector('.biz-switcher-trigger');
+            if (btn) btn.setAttribute('aria-expanded', 'false');
+            menu.parentElement?.classList.remove('is-open');
+        });
+    }
+
+    function populateCustomSwitcher({ wrap, btn, labelEl, menu, items, activeValue, onSelect }) {
+        if (!wrap || !btn || !labelEl || !menu) return;
+        const activeItem = items.find((it) => String(it.value) === String(activeValue)) || items[0];
+        labelEl.textContent = activeItem ? activeItem.label : '—';
+        menu.replaceChildren();
+        for (const it of items) {
+            const isSelected = String(it.value) === String(activeValue);
+            const optBtn = document.createElement('button');
+            optBtn.type = 'button';
+            optBtn.className = 'biz-switcher-option' + (isSelected ? ' is-selected' : '');
+            optBtn.setAttribute('role', 'option');
+            optBtn.setAttribute('aria-selected', String(isSelected));
+            optBtn.innerHTML = `<span class="biz-switcher-option-text">${escapeHtml(it.label)}</span>`
+                + (it.meta ? `<span class="biz-switcher-option-meta">${escapeHtml(it.meta)}</span>` : '')
+                + `<span class="biz-switcher-option-check" aria-hidden="true">${isSelected ? '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>' : ''}</span>`;
+            optBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                closeAllContextSwitchers();
+                if (!isSelected) onSelect(it.value);
+            });
+            menu.appendChild(optBtn);
+        }
+    }
+
+    function bindCustomSwitcherToggle(btnId, menuId) {
+        const btn = document.getElementById(btnId);
+        const menu = document.getElementById(menuId);
+        if (!btn || !menu || btn.dataset.switcherBound) return;
+        btn.dataset.switcherBound = '1';
+        btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const willOpen = menu.classList.contains('is-hidden');
+            closeAllContextSwitchers();
+            if (willOpen) {
+                menu.classList.remove('is-hidden');
+                btn.setAttribute('aria-expanded', 'true');
+                btn.parentElement?.classList.add('is-open');
+            }
+        });
+    }
+
+    if (!window.__valuonBizSwitcherDocBound) {
+        window.__valuonBizSwitcherDocBound = true;
+        document.addEventListener('click', (e) => {
+            if (!e.target.closest?.('.biz-switcher-pill')) closeAllContextSwitchers();
+        });
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') closeAllContextSwitchers();
+        });
+    }
+
     function renderContextSwitchers() {
         const roleBadge = document.getElementById('biz-role-badge');
         const switchersWrap = document.getElementById('biz-context-switchers');
         const shopWrap = document.getElementById('biz-shop-switcher-wrap');
-        const shopSel = document.getElementById('biz-shop-switcher');
+        const shopBtn = document.getElementById('biz-shop-switcher-btn');
+        const shopLabel = document.getElementById('biz-shop-switcher-label');
+        const shopMenu = document.getElementById('biz-shop-switcher-menu');
         const locWrap = document.getElementById('biz-location-switcher-wrap');
-        const locSel = document.getElementById('biz-location-switcher');
+        const locBtn = document.getElementById('biz-location-switcher-btn');
+        const locLabel = document.getElementById('biz-location-switcher-label');
+        const locMenu = document.getElementById('biz-location-switcher-menu');
         const isRu = bizLang() === 'ru';
+
+        bindCustomSwitcherToggle('biz-shop-switcher-btn', 'biz-shop-switcher-menu');
+        bindCustomSwitcherToggle('biz-location-switcher-btn', 'biz-location-switcher-menu');
 
         if (roleBadge) {
             if (currentRole && currentRole !== 'owner') {
@@ -2902,32 +2969,48 @@ async function initBusinessPanel() {
         }
 
         const showShops = businessMemberships.length >= 2;
-        if (shopWrap && shopSel) {
+        if (shopWrap) {
             shopWrap.classList.toggle('is-hidden', !showShops);
             if (showShops) {
-                shopSel.replaceChildren();
-                for (const m of businessMemberships) {
-                    if (!m?.shop?.id) continue;
-                    const opt = new Option(m.shop.shop_name || 'Shop', m.shop.id);
-                    shopSel.appendChild(opt);
-                }
-                if (currentShop?.id) shopSel.value = currentShop.id;
+                const items = businessMemberships
+                    .filter((m) => m?.shop?.id)
+                    .map((m) => ({ value: m.shop.id, label: m.shop.shop_name || 'Shop' }));
+                populateCustomSwitcher({
+                    wrap: shopWrap,
+                    btn: shopBtn,
+                    labelEl: shopLabel,
+                    menu: shopMenu,
+                    items,
+                    activeValue: currentShop?.id || '',
+                    onSelect: (val) => { void switchActiveShop(val); },
+                });
             }
         }
 
         const showLocations = currentLocations.length >= 2;
-        if (locWrap && locSel) {
+        if (locWrap) {
             locWrap.classList.toggle('is-hidden', !showLocations);
             if (showLocations) {
-                locSel.replaceChildren();
+                const items = [];
                 if (isManagerOrOwner()) {
-                    const allLabel = isRu ? 'Все точки' : 'All locations';
-                    locSel.appendChild(new Option(allLabel, ''));
+                    items.push({ value: '', label: isRu ? 'Все точки' : 'All locations' });
                 }
                 for (const loc of currentLocations) {
-                    locSel.appendChild(new Option(loc.name || 'Location', loc.id));
+                    items.push({
+                        value: loc.id,
+                        label: loc.name || 'Location',
+                        meta: loc.receipt_prefix ? String(loc.receipt_prefix) : '',
+                    });
                 }
-                locSel.value = activeLocationId || '';
+                populateCustomSwitcher({
+                    wrap: locWrap,
+                    btn: locBtn,
+                    labelEl: locLabel,
+                    menu: locMenu,
+                    items,
+                    activeValue: activeLocationId || '',
+                    onSelect: (val) => { void switchActiveLocation(val); },
+                });
             }
         }
 
@@ -3123,6 +3206,10 @@ async function initBusinessPanel() {
             localStorage.setItem(`${BIZ_LOC_STORAGE_PREFIX}${currentShop.id}`, normalized || '');
         } catch (_) { }
         persistCurrentContext();
+        serverAnalyticsByPeriod = {};
+        historicalAnalytics.clear();
+        chartPeriodOffset = 0;
+        receiptsPageCache.clear();
         updateShopInfo(currentShop);
         renderContextSwitchers();
         renderReceiptLocationSelect();
@@ -7341,6 +7428,7 @@ async function initBusinessPanel() {
                 p_shop_id: shopId,
                 p_period: period || 'week',
                 p_tz: getBrowserTimeZone(),
+                p_location_id: activeLocationId || null,
             });
             if (error || !data?.buckets || !data?.prev_buckets || !data?.insights) return null;
             if (generation !== serverAnalyticsByPeriod) return null;
@@ -7750,16 +7838,48 @@ async function initBusinessPanel() {
         }
 
         const emptyMsg = document.getElementById('no-receipts-msg');
+        const locEmptyMsg = document.getElementById('no-location-receipts-msg');
         const hasSearchOrAdvFilter = receiptSearchQuery.trim().length > 0 || getActiveAdvancedFilterCount() > 0;
         if (receiptsAllCount === 0 && currentReceiptsList.length === 0 && !hasSearchOrAdvFilter) {
             list.grid.innerHTML = '';
             list.grid.style.display = 'none';
-            if (emptyMsg) emptyMsg.style.display = 'block';
+            const activeLoc = getActiveLocation();
+            const isLocationEmpty = Boolean(activeLoc && currentLocations.length >= 2);
+            if (isLocationEmpty && locEmptyMsg) {
+                const isRu = bizLang() === 'ru';
+                const titleEl = document.getElementById('loc-empty-title');
+                const descEl = document.getElementById('loc-empty-desc');
+                const allBtn = document.getElementById('loc-empty-all-locs-btn');
+                const allLabel = document.getElementById('loc-empty-all-locs-label');
+                const locName = activeLoc.name || (isRu ? 'этой точке' : 'this location');
+                if (titleEl) {
+                    titleEl.textContent = isRu
+                        ? `В точке «${locName}» пока нет чеков`
+                        : `No receipts in "${locName}" yet`;
+                }
+                if (descEl) {
+                    descEl.textContent = isRu
+                        ? 'Выпишите первый чек в этой точке или переключитесь на все точки.'
+                        : 'Issue the first receipt at this location, or switch to all locations.';
+                }
+                if (allLabel) {
+                    allLabel.textContent = isRu ? 'Показать все точки' : 'Show all locations';
+                }
+                if (allBtn) {
+                    allBtn.style.display = isManagerOrOwner() ? '' : 'none';
+                }
+                if (emptyMsg) emptyMsg.style.display = 'none';
+                locEmptyMsg.style.display = 'flex';
+            } else {
+                if (locEmptyMsg) locEmptyMsg.style.display = 'none';
+                if (emptyMsg) emptyMsg.style.display = 'block';
+            }
             updateLoadMoreUI();
             updateExportMenuState();
             return;
         }
         if (emptyMsg) emptyMsg.style.display = 'none';
+        if (locEmptyMsg) locEmptyMsg.style.display = 'none';
 
         // Rows already use the active locale. A page-wide translation emits
         // business-lang-changed and rebuilds the charts on every search.
@@ -8218,14 +8338,37 @@ async function initBusinessPanel() {
         });
     });
 
+    document.getElementById('loc-empty-create-btn')?.addEventListener('click', () => {
+        document.getElementById('open-create-receipt-btn')?.click();
+    });
+    document.getElementById('loc-empty-all-locs-btn')?.addEventListener('click', () => {
+        void switchActiveLocation('');
+    });
+
     window.addEventListener('business-lang-changed', () => {
         refreshItemCategorySelects();
         if (!currentShop) return;
         updateShopInfo(currentShop);
+        applyRoleVisibility();
+        renderContextSwitchers();
+        renderReceiptLocationSelect();
         renderTerminalsWidget();
         renderPosSelect();
         renderCatalogWidget();
         catalogPanel.current?.translate();
+        const locEmptyMsg = document.getElementById('no-location-receipts-msg');
+        if (locEmptyMsg && locEmptyMsg.style.display !== 'none') {
+            const activeLoc = getActiveLocation();
+            if (activeLoc) {
+                const isRu = bizLang() === 'ru';
+                const titleEl = document.getElementById('loc-empty-title');
+                const descEl = document.getElementById('loc-empty-desc');
+                const allLabel = document.getElementById('loc-empty-all-locs-label');
+                if (titleEl) titleEl.textContent = isRu ? `В точке «${activeLoc.name}» пока нет чеков` : `No receipts in "${activeLoc.name}" yet`;
+                if (descEl) descEl.textContent = isRu ? 'Выпишите первый чек в этой точке или переключитесь на все точки.' : 'Issue the first receipt at this location, or switch to all locations.';
+                if (allLabel) allLabel.textContent = isRu ? 'Показать все точки' : 'Show all locations';
+            }
+        }
         if (terminalsModal && !terminalsModal.classList.contains('is-hidden')) {
             renderTerminalsList();
         }

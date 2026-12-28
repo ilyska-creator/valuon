@@ -1,8 +1,9 @@
 // js/business-team.js
 // Team, Locations, Email Invites & Audit Log modal for Valuon Business Dashboard.
 
-import { attachModalA11y } from './modal-a11y.js?v=202612280208';
-import { attachHoldToConfirm } from './ui-effects.js?v=202612280208';
+import { attachModalA11y } from './modal-a11y.js?v=202612280221';
+import { attachHoldToConfirm } from './ui-effects.js?v=202612280221';
+import { normalizePhone, splitPhone, getDefaultPhoneCountry, populateDialCodeSelect, wirePhoneInputPair } from './phone-utils.js?v=202612280221';
 
 export function createPanel({
     panelState,
@@ -45,6 +46,7 @@ export function createPanel({
     const locIdInput = document.getElementById('team-loc-id');
     const locNameInput = document.getElementById('team-loc-name');
     const locAddrInput = document.getElementById('team-loc-address');
+    const locPhoneCountry = document.getElementById('team-loc-phone-country');
     const locPhoneInput = document.getElementById('team-loc-phone');
     const locEmailInput = document.getElementById('team-loc-email');
     const locPrefixInput = document.getElementById('team-loc-prefix');
@@ -56,6 +58,10 @@ export function createPanel({
 
     const auditListEl = document.getElementById('team-audit-list');
 
+    if (locPhoneCountry && locPhoneInput) {
+        wirePhoneInputPair(locPhoneCountry, locPhoneInput);
+    }
+
     let state = {
         role: 'owner',
         locations: [],
@@ -65,6 +71,7 @@ export function createPanel({
     };
     let activeTab = 'staff';
     let editingMemberId = null;
+    let needsContextRefresh = false;
 
     const isRu = () => bizLang() === 'ru';
     const tr = (ru, en) => (isRu() ? ru : en);
@@ -105,11 +112,26 @@ export function createPanel({
                 year: 'numeric',
                 hour: '2-digit',
                 minute: '2-digit',
+                second: '2-digit',
             });
         } catch (_) {
-            return String(iso).slice(0, 16);
+            return String(iso).slice(0, 19);
         }
     };
+
+    function focusFieldQuietly(el) {
+        if (!el) return;
+        el.classList.remove('is-field-error');
+        void el.offsetWidth;
+        el.classList.add('is-field-error');
+        setTimeout(() => el.classList.remove('is-field-error'), 1600);
+        try {
+            el.focus({ preventScroll: true });
+        } catch (_) { /* ignore */ }
+        try {
+            el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        } catch (_) { /* ignore */ }
+    }
 
     const translateRpcError = (err) => {
         const msg = String(err?.message || err || '');
@@ -449,10 +471,27 @@ export function createPanel({
         });
     }
 
+    function applyLocationPhone(rawPhone) {
+        if (!locPhoneCountry || !locPhoneInput) return;
+        const shop = panelState.currentShop;
+        const defCountry = getDefaultPhoneCountry(shop?.country, bizLang());
+        const split = splitPhone(rawPhone || '', defCountry);
+        populateDialCodeSelect(locPhoneCountry, split.country);
+        if (typeof CustomSelect !== 'undefined') {
+            if (locPhoneCountry._cs) locPhoneCountry._cs.refresh();
+            else if (locForm) CustomSelect.init(locForm);
+        }
+        locPhoneInput.value = split.local || '';
+        locPhoneInput.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+
     function resetLocationForm() {
         if (!locForm) return;
         locForm.reset();
         if (locIdInput) locIdInput.value = '';
+        const shop = panelState.currentShop;
+        if (locEmailInput) locEmailInput.value = shop?.contact_email || '';
+        applyLocationPhone(shop?.contact_phone || '');
         if (locSubmitLabel) locSubmitLabel.textContent = tr('Добавить точку', 'Add Location');
         locCancelEditBtn?.classList.add('is-hidden');
         locOrphanAlert?.classList.add('is-hidden');
@@ -503,13 +542,13 @@ export function createPanel({
                 if (locIdInput) locIdInput.value = loc.id;
                 if (locNameInput) locNameInput.value = loc.name || '';
                 if (locAddrInput) locAddrInput.value = loc.address || '';
-                if (locPhoneInput) locPhoneInput.value = loc.contact_phone || '';
+                applyLocationPhone(loc.contact_phone || '');
                 if (locEmailInput) locEmailInput.value = loc.contact_email || '';
                 if (locPrefixInput) locPrefixInput.value = loc.receipt_prefix || '';
                 if (locSubmitLabel) locSubmitLabel.textContent = tr('Сохранить точку', 'Save Location');
                 locCancelEditBtn?.classList.remove('is-hidden');
                 locOrphanAlert?.classList.add('is-hidden');
-                locNameInput?.focus();
+                focusFieldQuietly(locNameInput);
             });
         });
 
@@ -544,9 +583,9 @@ export function createPanel({
                         }
                         throw error;
                     }
+                    needsContextRefresh = true;
                     window.showToast(tr('Точка архивирована (история чеков сохранена)', 'Location archived (receipt history preserved)'), 'success');
                     await loadTeamData();
-                    await refreshBusinessContext();
                 } catch (err) {
                     window.showToast(translateRpcError(err), 'error');
                     btn.disabled = false;
@@ -669,12 +708,12 @@ export function createPanel({
 
         if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
             window.showToast(tr('Введите корректный email', 'Enter a valid email address'), 'warning');
-            inviteEmailInput?.focus();
+            focusFieldQuietly(inviteEmailInput);
             return null;
         }
         if (!displayName) {
             window.showToast(tr('Укажите имя сотрудника', 'Enter employee display name'), 'warning');
-            inviteNameInput?.focus();
+            focusFieldQuietly(inviteNameInput);
             return null;
         }
         if (!allLocs && locationIds.length === 0) {
@@ -752,8 +791,17 @@ export function createPanel({
                 const name = String(locNameInput?.value || '').trim();
                 if (!name) {
                     window.showToast(tr('Укажите название точки', 'Enter location name'), 'warning');
-                    locNameInput?.focus();
+                    focusFieldQuietly(locNameInput);
                     return false;
+                }
+                const rawPhone = String(locPhoneInput?.value || '').trim();
+                if (rawPhone) {
+                    const normPhone = normalizePhone(rawPhone, locPhoneCountry?.value);
+                    if (!normPhone) {
+                        window.showToast(tr('Введите корректный номер телефона', 'Enter a valid phone number'), 'warning');
+                        focusFieldQuietly(locPhoneInput);
+                        return false;
+                    }
                 }
                 return true;
             },
@@ -773,12 +821,14 @@ export function createPanel({
         const editId = String(locIdInput?.value || '').trim();
         const name = String(locNameInput?.value || '').trim();
         const address = String(locAddrInput?.value || '').trim();
-        const phone = String(locPhoneInput?.value || '').trim() || null;
+        const rawPhone = String(locPhoneInput?.value || '').trim();
+        const phone = rawPhone ? (normalizePhone(rawPhone, locPhoneCountry?.value) || rawPhone) : null;
         const email = String(locEmailInput?.value || '').trim() || null;
         const prefix = String(locPrefixInput?.value || '').trim().toUpperCase() || null;
 
         if (!name) {
             window.showToast(tr('Укажите название точки', 'Enter location name'), 'warning');
+            focusFieldQuietly(locNameInput);
             return;
         }
         locSubmitBtn.disabled = true;
@@ -806,9 +856,9 @@ export function createPanel({
                 if (error) throw error;
                 window.showToast(tr('Точка добавлена', 'Location created'), 'success');
             }
+            needsContextRefresh = true;
             resetLocationForm();
             await loadTeamData();
-            await refreshBusinessContext();
         } catch (err) {
             window.showToast(translateRpcError(err), 'error');
         } finally {
@@ -822,6 +872,8 @@ export function createPanel({
 
     function close() {
         if (!modal || modal.classList.contains('is-hidden') || modal.classList.contains('closing')) return;
+        const shouldRefresh = needsContextRefresh;
+        needsContextRefresh = false;
         modal.classList.add('closing');
         setTimeout(() => {
             modal.classList.add('is-hidden');
@@ -829,6 +881,9 @@ export function createPanel({
             modal.setAttribute('aria-hidden', 'true');
             editingMemberId = null;
             syncBodyModalLock();
+            if (shouldRefresh) {
+                void refreshBusinessContext();
+            }
         }, 200);
     }
 
