@@ -1,7 +1,7 @@
 // js/business-team.js
 // Team, Locations, Email Invites & Audit Log modal for Valuon Business Dashboard.
 
-export function initBusinessTeam({
+export function createPanel({
     panelState,
     syncBodyModalLock,
     client,
