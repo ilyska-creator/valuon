@@ -14257,6 +14257,7 @@ mark.search-hit {
 .shop-api-tab.is-hidden,
 .team-all-locs-toggle.is-hidden,
 .team-loc-chips.is-hidden,
+.team-role-option.is-hidden,
 .team-invite-link-box.is-hidden,
 .team-orphan-alert.is-hidden,
 #team-loc-cancel-edit-btn.is-hidden,
@@ -14474,11 +14475,248 @@ mark.search-hit {
     }
 }
 
+.team-input-action-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+.team-input-action-wrap input {
+    padding-right: 42px;
+}
+
+.team-input-paste-btn {
+    position: absolute;
+    right: 6px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--text-muted, #64748b);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    padding: 0;
+    transition: background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease, transform 0.12s ease;
+}
+
+.team-input-paste-btn:hover {
+    background: rgba(15, 23, 42, 0.06);
+    color: var(--text-main, #0f172a);
+}
+
+[data-theme="dark"] .team-input-paste-btn:hover {
+    background: rgba(255, 255, 255, 0.08);
+    color: #f8fafc;
+}
+
+.team-input-paste-btn:active {
+    transform: translateY(-50%) scale(0.92);
+}
+
+.team-input-paste-btn.is-pasted {
+    color: #10b981;
+}
+
+.team-role-radios {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+}
+
+@media (max-width: 520px) {
+    .team-role-radios {
+        grid-template-columns: 1fr;
+    }
+}
+
+.team-role-option {
+    position: relative;
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 11px 13px;
+    border-radius: 12px;
+    border: 1px solid var(--border, rgba(15, 23, 42, 0.12));
+    background: var(--card-bg, #ffffff);
+    cursor: pointer;
+    user-select: none;
+    transition: border-color 0.18s ease, background-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.team-role-option input[type="radio"] {
+    position: absolute;
+    opacity: 0;
+    width: 1px;
+    height: 1px;
+    pointer-events: none;
+}
+
+.team-radio-dot {
+    width: 18px;
+    height: 18px;
+    margin-top: 1px;
+    border-radius: 50%;
+    border: 1.5px solid var(--border-strong, rgba(15, 23, 42, 0.28));
+    background: transparent;
+    flex-shrink: 0;
+    position: relative;
+    transition: border-color 0.18s ease, background-color 0.18s ease;
+}
+
+.team-radio-dot::after {
+    content: '';
+    position: absolute;
+    inset: 3.5px;
+    border-radius: 50%;
+    background: #ffffff;
+    transform: scale(0);
+    transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.team-role-option:has(input:checked) {
+    border-color: var(--text-main, #0f172a);
+    background: rgba(15, 23, 42, 0.035);
+}
+
+.team-role-option:has(input:checked) .team-radio-dot {
+    border-color: var(--text-main, #0f172a);
+    background: var(--text-main, #0f172a);
+}
+
+.team-role-option:has(input:checked) .team-radio-dot::after {
+    transform: scale(1);
+}
+
+[data-theme="dark"] .team-role-option {
+    background: #14171c;
+    border-color: rgba(255, 255, 255, 0.11);
+}
+
+[data-theme="dark"] .team-radio-dot {
+    border-color: rgba(255, 255, 255, 0.28);
+}
+
+[data-theme="dark"] .team-role-option:has(input:checked) {
+    border-color: rgba(255, 255, 255, 0.42);
+    background: rgba(255, 255, 255, 0.06);
+}
+
+[data-theme="dark"] .team-role-option:has(input:checked) .team-radio-dot {
+    border-color: #f5f5f7;
+    background: #f5f5f7;
+}
+
+[data-theme="dark"] .team-role-option:has(input:checked) .team-radio-dot::after {
+    background: #0b0d10;
+}
+
+.team-role-copy {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.team-role-copy strong {
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--text-main, #0f172a);
+    line-height: 1.25;
+}
+
+.team-role-copy small {
+    font-size: 11.5px;
+    color: var(--text-muted, #64748b);
+    line-height: 1.35;
+}
+
+.team-locs-section {
+    margin-top: 14px;
+    padding-top: 12px;
+    border-top: 1px solid var(--border, rgba(15, 23, 42, 0.08));
+}
+
+.team-sublabel {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-muted, #64748b);
+    margin-bottom: 8px;
+}
+
+.team-all-locs-toggle,
+.team-loc-chip {
+    position: relative;
+}
+
+.team-all-locs-toggle input[type="checkbox"],
+.team-loc-chip input[type="checkbox"] {
+    position: absolute;
+    opacity: 0;
+    width: 1px;
+    height: 1px;
+    pointer-events: none;
+}
+
+.team-custom-check {
+    width: 17px;
+    height: 17px;
+    border-radius: 5px;
+    border: 1.5px solid var(--border-strong, rgba(15, 23, 42, 0.28));
+    background: transparent;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    position: relative;
+    transition: background-color 0.16s ease, border-color 0.16s ease, transform 0.14s ease;
+}
+
+.team-custom-check::after {
+    content: '';
+    width: 9px;
+    height: 5px;
+    border-left: 2px solid #ffffff;
+    border-bottom: 2px solid #ffffff;
+    transform: rotate(-45deg) scale(0) translate(1px, -1px);
+    transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.team-all-locs-toggle:has(input:checked) .team-custom-check,
+.team-loc-chip:has(input:checked) .team-custom-check {
+    background: var(--text-main, #0f172a);
+    border-color: var(--text-main, #0f172a);
+}
+
+.team-all-locs-toggle:has(input:checked) .team-custom-check::after,
+.team-loc-chip:has(input:checked) .team-custom-check::after {
+    transform: rotate(-45deg) scale(1) translate(1px, -1px);
+}
+
+[data-theme="dark"] .team-custom-check {
+    border-color: rgba(255, 255, 255, 0.28);
+}
+
+[data-theme="dark"] .team-all-locs-toggle:has(input:checked) .team-custom-check,
+[data-theme="dark"] .team-loc-chip:has(input:checked) .team-custom-check {
+    background: #f5f5f7;
+    border-color: #f5f5f7;
+}
+
+[data-theme="dark"] .team-custom-check::after {
+    border-left-color: #0b0d10;
+    border-bottom-color: #0b0d10;
+}
+
 .team-all-locs-toggle {
     display: inline-flex;
     align-items: center;
     gap: 8px;
-    margin-top: 12px;
+    margin-bottom: 8px;
     font-size: 13px;
     font-weight: 500;
     color: var(--text-main, #0f172a);
@@ -14490,37 +14728,37 @@ mark.search-hit {
     display: flex;
     flex-wrap: wrap;
     gap: 8px;
-    margin-top: 10px;
 }
 
 .team-loc-chip {
     display: inline-flex;
     align-items: center;
-    gap: 6px;
-    padding: 6px 11px;
-    border-radius: 999px;
+    gap: 8px;
+    padding: 7px 12px;
+    border-radius: 10px;
     border: 1px solid var(--border, rgba(15, 23, 42, 0.12));
     background: var(--card-bg, #ffffff);
     color: var(--text-main, #0f172a);
-    font-size: 12.5px;
+    font-size: 13px;
     font-weight: 500;
     cursor: pointer;
+    user-select: none;
     transition: border-color 0.16s ease, background-color 0.16s ease;
 }
 
 .team-loc-chip:has(input:checked) {
     border-color: var(--text-main, #0f172a);
-    background: rgba(15, 23, 42, 0.06);
+    background: rgba(15, 23, 42, 0.045);
 }
 
 [data-theme="dark"] .team-loc-chip {
     background: #14171c;
-    border-color: rgba(255, 255, 255, 0.12);
+    border-color: rgba(255, 255, 255, 0.11);
 }
 
 [data-theme="dark"] .team-loc-chip:has(input:checked) {
-    border-color: rgba(255, 255, 255, 0.35);
-    background: rgba(255, 255, 255, 0.08);
+    border-color: rgba(255, 255, 255, 0.36);
+    background: rgba(255, 255, 255, 0.06);
 }
 
 .team-form-actions,
@@ -14528,15 +14766,20 @@ mark.search-hit {
     display: flex;
     flex-wrap: wrap;
     gap: 8px;
-    margin-top: 14px;
+    margin-top: 16px;
 }
 
-@media (max-width: 640px) {
-    .team-form-actions .btn {
-        flex: 1 1 auto;
-        justify-content: center;
-        min-height: 40px;
-    }
+.team-form-actions-stack {
+    flex-direction: column;
+}
+
+.team-full-btn {
+    width: 100%;
+    min-height: 44px;
+    justify-content: center;
+    border-radius: 12px;
+    font-size: 0.9rem;
+    font-weight: 600;
 }
 
 .team-invite-link-box {

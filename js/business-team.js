@@ -1,7 +1,8 @@
 // js/business-team.js
 // Team, Locations, Email Invites & Audit Log modal for Valuon Business Dashboard.
 
-import { attachModalA11y } from './modal-a11y.js?v=202612280200';
+import { attachModalA11y } from './modal-a11y.js?v=202612280208';
+import { attachHoldToConfirm } from './ui-effects.js?v=202612280208';
 
 export function createPanel({
     panelState,
@@ -24,12 +25,15 @@ export function createPanel({
 
     const inviteForm = document.getElementById('team-invite-form');
     const inviteEmailInput = document.getElementById('team-invite-email');
+    const inviteEmailPasteBtn = document.getElementById('team-invite-email-paste');
     const inviteNameInput = document.getElementById('team-invite-name');
-    const inviteRoleSelect = document.getElementById('team-invite-role');
+    const inviteRoleGroup = document.getElementById('team-invite-role-group');
+    const inviteRoleRadios = inviteRoleGroup ? Array.from(inviteRoleGroup.querySelectorAll('input[name="team-invite-role"]')) : [];
     const inviteAllLocsWrap = document.getElementById('team-invite-all-locs-wrap');
     const inviteAllLocsCb = document.getElementById('team-invite-all-locs');
     const inviteLocsList = document.getElementById('team-invite-locs-list');
     const inviteSubmitBtn = document.getElementById('team-invite-submit-btn');
+    const inviteSubmitLabel = document.getElementById('team-invite-submit-label');
     const inviteLinkBox = document.getElementById('team-invite-link-box');
     const inviteLinkInput = document.getElementById('team-invite-link-input');
     const inviteLinkCopyBtn = document.getElementById('team-invite-link-copy-btn');
@@ -45,6 +49,7 @@ export function createPanel({
     const locEmailInput = document.getElementById('team-loc-email');
     const locPrefixInput = document.getElementById('team-loc-prefix');
     const locSubmitBtn = document.getElementById('team-loc-submit-btn');
+    const locSubmitLabel = document.getElementById('team-loc-submit-label');
     const locCancelEditBtn = document.getElementById('team-loc-cancel-edit-btn');
     const locOrphanAlert = document.getElementById('team-loc-orphan-alert');
     const locationsListEl = document.getElementById('team-locations-list');
@@ -188,15 +193,28 @@ export function createPanel({
         return found ? found.name : '—';
     }
 
+    function getSelectedInviteRole() {
+        const checked = inviteRoleRadios.find((r) => r.checked);
+        return checked?.value === 'manager' ? 'manager' : 'cashier';
+    }
+
+    function setSelectedInviteRole(role) {
+        const target = role === 'manager' ? 'manager' : 'cashier';
+        inviteRoleRadios.forEach((r) => {
+            r.checked = r.value === target;
+        });
+    }
+
     function syncInviteFormControls() {
-        if (!inviteRoleSelect || !inviteAllLocsWrap || !inviteLocsList) return;
+        if (!inviteAllLocsWrap || !inviteLocsList) return;
         const isOwner = state.role === 'owner';
-        const mgrOpt = inviteRoleSelect.querySelector('option[value="manager"]');
-        if (mgrOpt) mgrOpt.hidden = !isOwner;
-        if (!isOwner && inviteRoleSelect.value === 'manager') {
-            inviteRoleSelect.value = 'cashier';
+        const mgrOpt = inviteRoleGroup?.querySelector('[data-role-opt="manager"]');
+        if (mgrOpt) mgrOpt.classList.toggle('is-hidden', !isOwner);
+        if (!isOwner && getSelectedInviteRole() === 'manager') {
+            setSelectedInviteRole('cashier');
         }
-        const canAllLocs = isOwner && inviteRoleSelect.value === 'manager';
+        const selectedRole = getSelectedInviteRole();
+        const canAllLocs = isOwner && selectedRole === 'manager';
         inviteAllLocsWrap.classList.toggle('is-hidden', !canAllLocs);
         if (!canAllLocs && inviteAllLocsCb) inviteAllLocsCb.checked = false;
 
@@ -211,6 +229,7 @@ export function createPanel({
             const checked = prevChecked.size > 0 ? prevChecked.has(String(loc.id)) : (locs.length === 1 || idx === 0);
             return `<label class="team-loc-chip">
                 <input type="checkbox" value="${escapeHtml(loc.id)}" ${checked ? 'checked' : ''}>
+                <span class="team-custom-check" aria-hidden="true"></span>
                 <span>${escapeHtml(loc.name)}</span>
             </label>`;
         }).join('');
@@ -332,11 +351,13 @@ export function createPanel({
                     </div>
                     ${isOwner ? `<label class="team-all-locs-toggle ${m.role === 'manager' ? '' : 'is-hidden'}">
                         <input type="checkbox" class="team-edit-all-locs" ${m.all_locations ? 'checked' : ''}>
+                        <span class="team-custom-check" aria-hidden="true"></span>
                         <span>${escapeHtml(tr('Доступ ко всем точкам', 'Access to all locations'))}</span>
                     </label>` : ''}
                     <div class="team-loc-chips team-edit-locs ${m.all_locations && m.role === 'manager' ? 'is-hidden' : ''}">
                         ${locs.map((loc) => `<label class="team-loc-chip">
                             <input type="checkbox" value="${escapeHtml(loc.id)}" ${memberLocSet.has(String(loc.id)) ? 'checked' : ''}>
+                            <span class="team-custom-check" aria-hidden="true"></span>
                             <span>${escapeHtml(loc.name)}</span>
                         </label>`).join('')}
                     </div>
@@ -432,7 +453,7 @@ export function createPanel({
         if (!locForm) return;
         locForm.reset();
         if (locIdInput) locIdInput.value = '';
-        if (locSubmitBtn) locSubmitBtn.textContent = tr('Добавить точку', 'Add Location');
+        if (locSubmitLabel) locSubmitLabel.textContent = tr('Добавить точку', 'Add Location');
         locCancelEditBtn?.classList.add('is-hidden');
         locOrphanAlert?.classList.add('is-hidden');
     }
@@ -485,7 +506,7 @@ export function createPanel({
                 if (locPhoneInput) locPhoneInput.value = loc.contact_phone || '';
                 if (locEmailInput) locEmailInput.value = loc.contact_email || '';
                 if (locPrefixInput) locPrefixInput.value = loc.receipt_prefix || '';
-                if (locSubmitBtn) locSubmitBtn.textContent = tr('Сохранить точку', 'Save Location');
+                if (locSubmitLabel) locSubmitLabel.textContent = tr('Сохранить точку', 'Save Location');
                 locCancelEditBtn?.classList.remove('is-hidden');
                 locOrphanAlert?.classList.add('is-hidden');
                 locNameInput?.focus();
@@ -602,8 +623,30 @@ export function createPanel({
         renderAuditLog();
     }
 
-    inviteRoleSelect?.addEventListener('change', syncInviteFormControls);
+    inviteRoleRadios.forEach((r) => r.addEventListener('change', syncInviteFormControls));
     inviteAllLocsCb?.addEventListener('change', syncInviteFormControls);
+
+    inviteEmailPasteBtn?.addEventListener('click', async () => {
+        if (!inviteEmailInput) return;
+        try {
+            if (!navigator.clipboard || typeof navigator.clipboard.readText !== 'function') {
+                throw new Error('clipboard_unavailable');
+            }
+            const raw = (await navigator.clipboard.readText() || '').trim();
+            if (!raw) {
+                window.showToast(tr('Буфер обмена пуст', 'Clipboard is empty'), 'info');
+                return;
+            }
+            const emailMatch = raw.match(/[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]{2,}/);
+            inviteEmailInput.value = (emailMatch ? emailMatch[0] : raw).trim();
+            inviteEmailInput.focus();
+            inviteEmailPasteBtn.classList.add('is-pasted');
+            setTimeout(() => inviteEmailPasteBtn.classList.remove('is-pasted'), 1200);
+        } catch (_) {
+            inviteEmailInput.focus();
+            window.showToast(tr('Вставьте email вручную (Ctrl+V / ⌘V)', 'Paste email manually (Ctrl+V / ⌘V)'), 'info');
+        }
+    });
 
     inviteLinkCopyBtn?.addEventListener('click', async () => {
         if (!inviteLinkInput?.value) return;
@@ -615,13 +658,10 @@ export function createPanel({
         }
     });
 
-    inviteForm?.addEventListener('submit', async (e) => {
-        e.preventDefault();
-        const shopId = panelState.currentShop?.id;
-        if (!shopId || !inviteSubmitBtn || inviteSubmitBtn.disabled) return;
+    function validateInviteForm() {
         const email = String(inviteEmailInput?.value || '').trim().toLowerCase();
         const displayName = String(inviteNameInput?.value || '').trim();
-        const role = inviteRoleSelect?.value || 'cashier';
+        const role = getSelectedInviteRole();
         const allLocs = Boolean(state.role === 'owner' && role === 'manager' && inviteAllLocsCb?.checked);
         const locationIds = allLocs
             ? []
@@ -629,16 +669,47 @@ export function createPanel({
 
         if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
             window.showToast(tr('Введите корректный email', 'Enter a valid email address'), 'warning');
-            return;
+            inviteEmailInput?.focus();
+            return null;
         }
         if (!displayName) {
             window.showToast(tr('Укажите имя сотрудника', 'Enter employee display name'), 'warning');
-            return;
+            inviteNameInput?.focus();
+            return null;
         }
         if (!allLocs && locationIds.length === 0) {
             window.showToast(tr('Выберите хотя бы одну точку', 'Select at least one location'), 'warning');
-            return;
+            return null;
         }
+        return { email, displayName, role, allLocs, locationIds };
+    }
+
+    let inviteHoldApproved = false;
+    if (inviteSubmitBtn && inviteForm) {
+        attachHoldToConfirm(inviteSubmitBtn, {
+            duration: 1200,
+            labelEl: inviteSubmitLabel,
+            getHintText: () => tr('Удерживайте 1.2с', 'Hold 1.2s'),
+            canStart: () => {
+                if (!panelState.currentShop?.id || inviteSubmitBtn.disabled) return false;
+                return Boolean(validateInviteForm());
+            },
+            onConfirm: () => {
+                inviteHoldApproved = true;
+                inviteForm.requestSubmit();
+            },
+        });
+    }
+
+    inviteForm?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (!inviteHoldApproved) return;
+        inviteHoldApproved = false;
+        const shopId = panelState.currentShop?.id;
+        if (!shopId || !inviteSubmitBtn || inviteSubmitBtn.disabled) return;
+        const validated = validateInviteForm();
+        if (!validated) return;
+        const { email, displayName, role, allLocs, locationIds } = validated;
 
         inviteSubmitBtn.disabled = true;
         try {
@@ -670,8 +741,33 @@ export function createPanel({
 
     locCancelEditBtn?.addEventListener('click', resetLocationForm);
 
+    let locHoldApproved = false;
+    if (locSubmitBtn && locForm) {
+        attachHoldToConfirm(locSubmitBtn, {
+            duration: 1200,
+            labelEl: locSubmitLabel,
+            getHintText: () => tr('Удерживайте 1.2с', 'Hold 1.2s'),
+            canStart: () => {
+                if (!panelState.currentShop?.id || locSubmitBtn.disabled) return false;
+                const name = String(locNameInput?.value || '').trim();
+                if (!name) {
+                    window.showToast(tr('Укажите название точки', 'Enter location name'), 'warning');
+                    locNameInput?.focus();
+                    return false;
+                }
+                return true;
+            },
+            onConfirm: () => {
+                locHoldApproved = true;
+                locForm.requestSubmit();
+            },
+        });
+    }
+
     locForm?.addEventListener('submit', async (e) => {
         e.preventDefault();
+        if (!locHoldApproved) return;
+        locHoldApproved = false;
         const shopId = panelState.currentShop?.id;
         if (!shopId || !locSubmitBtn || locSubmitBtn.disabled) return;
         const editId = String(locIdInput?.value || '').trim();
@@ -746,10 +842,6 @@ export function createPanel({
         modal.setAttribute('aria-hidden', 'false');
         document.documentElement.classList.add('modal-open');
         syncBodyModalLock();
-        if (typeof CustomSelect !== 'undefined') {
-            if (inviteRoleSelect?._cs) inviteRoleSelect._cs.refresh();
-            else if (inviteForm) CustomSelect.init(inviteForm);
-        }
         setTab(activeTab, { instant: true });
         await loadTeamData();
         requestAnimationFrame(() => updateTabIndicator(true));
