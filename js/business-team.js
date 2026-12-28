@@ -1,9 +1,9 @@
 // js/business-team.js
 // Team, Locations, Email Invites & Audit Log modal for Valuon Business Dashboard.
 
-import { attachModalA11y } from './modal-a11y.js?v=202612282256';
-import { attachHoldToConfirm } from './ui-effects.js?v=202612282256';
-import { normalizePhone, splitPhone, getDefaultPhoneCountry, populateDialCodeSelect, wirePhoneInputPair } from './phone-utils.js?v=202612282256';
+import { attachModalA11y } from './modal-a11y.js?v=202612282306';
+import { attachHoldToConfirm } from './ui-effects.js?v=202612282306';
+import { normalizePhone, splitPhone, getDefaultPhoneCountry, populateDialCodeSelect, wirePhoneInputPair } from './phone-utils.js?v=202612282306';
 
 export function createPanel({
     panelState,
@@ -69,7 +69,25 @@ export function createPanel({
     const locOrphanAlert = document.getElementById('team-loc-orphan-alert');
     const locationsListEl = document.getElementById('team-locations-list');
 
+    const cashierActivityListEl = document.getElementById('team-cashier-activity-list');
     const auditListEl = document.getElementById('team-audit-list');
+    const auditSubtabBtns = modal ? Array.from(modal.querySelectorAll('[data-audit-subtab]')) : [];
+    let activeAuditSubtab = 'cashier';
+
+    function setAuditSubtab(subtab) {
+        activeAuditSubtab = subtab === 'admin' ? 'admin' : 'cashier';
+        auditSubtabBtns.forEach((btn) => {
+            const on = btn.dataset.auditSubtab === activeAuditSubtab;
+            btn.classList.toggle('is-active', on);
+            btn.setAttribute('aria-selected', String(on));
+        });
+        cashierActivityListEl?.classList.toggle('is-hidden', activeAuditSubtab !== 'cashier');
+        auditListEl?.classList.toggle('is-hidden', activeAuditSubtab !== 'admin');
+    }
+
+    auditSubtabBtns.forEach((btn) => {
+        btn.addEventListener('click', () => setAuditSubtab(btn.dataset.auditSubtab));
+    });
 
     function wireLocalClearBtn(inputEl, btnEl) {
         if (!inputEl || !btnEl) return { sync: () => {} };
@@ -906,6 +924,82 @@ export function createPanel({
         }).join('');
     }
 
+    function formatActivityAmount(amount, currency, eventType) {
+        const num = Number(amount);
+        if (!Number.isFinite(num)) return '';
+        const absVal = Math.abs(num);
+        const cur = String(currency || panelState.currentShop?.currency || 'EUR').toUpperCase();
+        let formatted;
+        try {
+            formatted = new Intl.NumberFormat(isRu() ? 'ru-RU' : 'en-GB', {
+                style: 'currency',
+                currency: cur,
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2,
+            }).format(absVal);
+        } catch (_) {
+            formatted = `${absVal.toFixed(2)} ${cur}`;
+        }
+        if (eventType === 'partially_refunded' || eventType === 'refunded' || num < 0) {
+            return `−${formatted}`;
+        }
+        return formatted;
+    }
+
+    function renderCashierActivity() {
+        if (!cashierActivityListEl) return;
+        const rows = Array.isArray(state.staff_activity) ? state.staff_activity : [];
+        if (rows.length === 0) {
+            const emptyMsg = (typeof window.t === 'function' && window.t('team_activity_empty') !== 'team_activity_empty')
+                ? window.t('team_activity_empty')
+                : tr('Операций по чекам пока нет', 'No receipt activity yet');
+            cashierActivityListEl.innerHTML = `<div class="team-empty-note">${escapeHtml(emptyMsg)}</div>`;
+            return;
+        }
+        const eventLabels = isRu()
+            ? {
+                receipt_issued: 'Выдан чек',
+                partially_refunded: 'Частичный возврат',
+                refunded: 'Возврат чека',
+                voided: 'Аннулирован чек',
+            }
+            : {
+                receipt_issued: 'Receipt issued',
+                partially_refunded: 'Partial refund',
+                refunded: 'Receipt refunded',
+                voided: 'Receipt voided',
+            };
+
+        cashierActivityListEl.innerHTML = rows.map((row) => {
+            const baseLabel = eventLabels[row.event_type] || row.event_type;
+            const refCode = row.location_receipt_code
+                ? row.location_receipt_code
+                : (row.receipt_number ? `#${row.receipt_number}` : '');
+            const actionText = refCode ? `${baseLabel} ${refCode}` : baseLabel;
+            const actorBase = row.actor_name || 'Owner';
+            const actorText = row.actor_role ? `${actorBase} (${roleLabel(row.actor_role)})` : actorBase;
+            const metaParts = [actorText];
+            if (row.location_name) metaParts.push(row.location_name);
+            if (row.pos_serial) metaParts.push(`S/N ${row.pos_serial}`);
+            const amountText = formatActivityAmount(row.amount, row.currency, row.event_type);
+            const amountCls = row.event_type === 'voided'
+                ? ' is-void'
+                : (row.event_type === 'refunded' || row.event_type === 'partially_refunded' ? ' is-refund' : '');
+            return `<div class="team-audit-row team-activity-row">
+                <div class="team-activity-left">
+                    <div class="team-audit-main">
+                        <strong>${escapeHtml(actionText)}</strong>
+                    </div>
+                    <div class="team-audit-meta">
+                        <span>${escapeHtml(metaParts.join(' · '))}</span>
+                        <span>${escapeHtml(formatDateTime(row.created_at))}</span>
+                    </div>
+                </div>
+                ${amountText ? `<div class="team-activity-amount${amountCls}">${escapeHtml(amountText)}</div>` : ''}
+            </div>`;
+        }).join('');
+    }
+
     let loadedShopId = null;
     let loadTeamSeq = 0;
 
@@ -932,11 +1026,13 @@ export function createPanel({
             members: [],
             invites: [],
             audit_log: [],
+            staff_activity: [],
         };
         if (membersListEl) membersListEl.innerHTML = '';
         if (invitesListEl) invitesListEl.innerHTML = '';
         if (locationsListEl) locationsListEl.innerHTML = '';
         if (auditListEl) auditListEl.innerHTML = '';
+        if (cashierActivityListEl) cashierActivityListEl.innerHTML = '';
         locOrphanAlert?.classList.add('is-hidden');
     }
 
@@ -955,18 +1051,26 @@ export function createPanel({
                 members: [],
                 invites: [],
                 audit_log: [],
-            };
+            staff_activity: [],
+        };
             const loadingHtml = `<div class="team-empty-note">${escapeHtml(tr('Загрузка...', 'Loading...'))}</div>`;
             if (membersListEl) membersListEl.innerHTML = loadingHtml;
             if (invitesListEl) invitesListEl.innerHTML = '';
             if (locationsListEl) locationsListEl.innerHTML = loadingHtml;
             if (auditListEl) auditListEl.innerHTML = loadingHtml;
+            if (cashierActivityListEl) cashierActivityListEl.innerHTML = loadingHtml;
             locOrphanAlert?.classList.add('is-hidden');
             if (inviteForm) inviteForm.inert = true;
             if (locForm) locForm.inert = true;
         }
 
-        const { data, error } = await client.rpc('get_shop_team_and_locations', { p_shop_id: shopId });
+        const [teamRes, activityRes] = await Promise.all([
+            client.rpc('get_shop_team_and_locations', { p_shop_id: shopId }),
+            client.rpc('get_shop_staff_activity', { p_shop_id: shopId, p_location_id: null, p_limit: 50 })
+                .then((res) => res)
+                .catch(() => ({ data: [], error: null })),
+        ]);
+        const { data, error } = teamRes;
         if (seq !== loadTeamSeq || String(panelState.currentShop?.id || '') !== String(shopId)) {
             return;
         }
@@ -978,7 +1082,7 @@ export function createPanel({
                     <p>${escapeHtml(errMsg)}</p>
                     <button type="button" class="btn btn-outline team-retry-load-btn">${escapeHtml(tr('Повторить', 'Retry'))}</button>
                 </div>`;
-                [membersListEl, locationsListEl, auditListEl].forEach((el) => {
+                [membersListEl, locationsListEl, auditListEl, cashierActivityListEl].forEach((el) => {
                     if (!el) return;
                     el.innerHTML = retryHtml;
                     el.querySelector('.team-retry-load-btn')?.addEventListener('click', () => { void loadTeamData(); });
@@ -995,12 +1099,15 @@ export function createPanel({
             members: Array.isArray(data?.members) ? data.members : [],
             invites: Array.isArray(data?.invites) ? data.invites : [],
             audit_log: Array.isArray(data?.audit_log) ? data.audit_log : [],
+            staff_activity: Array.isArray(activityRes?.data) ? activityRes.data : [],
         };
         setTab(activeTab);
+        setAuditSubtab(activeAuditSubtab);
         syncInviteFormControls();
         renderInvites();
         renderMembers();
         renderLocations();
+        renderCashierActivity();
         renderAuditLog();
         if (!initialCollapseSynced) {
             initialCollapseSynced = true;

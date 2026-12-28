@@ -917,5 +917,8 @@
   "terminal_actions_menu": "Kassenaktionen",
   "terminal_archived_locations_group": "Archivierte Standorte",
   "terminal_archived_branch_option": "Archivierter Standort (beibehalten)",
-  "team_add_loc_short": "Hinzufügen"
+  "team_add_loc_short": "Hinzufügen",
+  "team_activity_tab_cashier": "Kassenaktivität",
+  "team_activity_tab_admin": "Admin-Protokoll",
+  "team_activity_empty": "Noch keine Belegaktivitäten"
 }

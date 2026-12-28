@@ -443,6 +443,27 @@ BEGIN
       ASSERT (SELECT location_id FROM public.pos_terminals WHERE id = v_term_arch) = v_loc_new,
         'Terminal of archived location must preserve historical location_id';
     END;
+
+    -- 11. Stage 8.7: get_shop_staff_activity returns receipt + refund events for owner, blocks cashier
+    DECLARE
+      v_act jsonb;
+    BEGIN
+      v_act := public.get_shop_staff_activity(v_shop, NULL, 20);
+      ASSERT jsonb_typeof(v_act) = 'array' AND jsonb_array_length(v_act) >= 1,
+        'Owner should receive staff activity rows';
+      ASSERT (v_act->0->>'event_type') IN ('receipt_issued', 'partially_refunded', 'refunded', 'voided');
+
+      PERFORM set_config('request.jwt.claim.sub', v_cashier_lon::text, true);
+      PERFORM set_config('request.jwt.claims', json_build_object('sub', v_cashier_lon, 'role', 'authenticated', 'email', 'cashier-lon@test.local')::text, true);
+      v_err := NULL;
+      BEGIN
+        PERFORM public.get_shop_staff_activity(v_shop, NULL, 20);
+      EXCEPTION WHEN OTHERS THEN
+        v_err := SQLERRM;
+      END;
+      ASSERT v_err IS NOT NULL AND v_err LIKE '%STAFF_ACTIVITY_FORBIDDEN%',
+        'Cashier must be blocked from get_shop_staff_activity, got: ' || COALESCE(v_err, '<no error>');
+    END;
   END;
 END $$;
 

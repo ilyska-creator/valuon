@@ -917,5 +917,8 @@
   "terminal_actions_menu": "Register actions",
   "terminal_archived_locations_group": "Archived locations",
   "terminal_archived_branch_option": "Archived location (keep current)",
-  "team_add_loc_short": "Add"
+  "team_add_loc_short": "Add",
+  "team_activity_tab_cashier": "Cashier activity",
+  "team_activity_tab_admin": "Admin log",
+  "team_activity_empty": "No receipt activity yet"
 }

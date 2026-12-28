@@ -917,5 +917,8 @@
   "terminal_actions_menu": "Kassa toimingud",
   "terminal_archived_locations_group": "Arhiveeritud asukohad",
   "terminal_archived_branch_option": "Arhiveeritud asukoht (jäta praegune)",
-  "team_add_loc_short": "Lisa"
+  "team_add_loc_short": "Lisa",
+  "team_activity_tab_cashier": "Kassapidajate tegevus",
+  "team_activity_tab_admin": "Halduslogi",
+  "team_activity_empty": "Kviitungite tegevust veel pole"
 }

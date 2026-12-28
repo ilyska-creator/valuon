@@ -917,5 +917,8 @@
   "terminal_actions_menu": "Действия с кассой",
   "terminal_archived_locations_group": "Архивные точки",
   "terminal_archived_branch_option": "Архивная точка (оставить текущую)",
-  "team_add_loc_short": "Добавить"
+  "team_add_loc_short": "Добавить",
+  "team_activity_tab_cashier": "Активность кассиров",
+  "team_activity_tab_admin": "Журнал изменений",
+  "team_activity_empty": "Операций по чекам пока нет"
 }

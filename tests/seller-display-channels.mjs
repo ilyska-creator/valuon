@@ -145,4 +145,11 @@ assert.match(qposSrc, /panelState\.savePosTerminalId/, 'Quick POS must persist s
 assert.match(receiptsSrc, /buyerShopInfoInflight/, 'Buyer Dashboard must await in-flight shop prefetch to hydrate legacy receipt contacts');
 assert.match(receiptTplSrc, /digitallySigned:\s*'Подписано ЭЦП'/, 'Russian PDF must localize Digitally signed badge');
 
+// 8. Stage 8.7 guards: public verify-receipt hides issuedByName from non-staff; Cashier Activity feed wired
+const verifyEdgeSrc = readFileSync('supabase/functions/verify-receipt/index.ts', 'utf8');
+assert.match(verifyEdgeSrc, /issuedByName:\s*canManageShopReceipt\s*\?\s*\(receipt\.issued_by_name \?\? null\)\s*:\s*null/, 'verify-receipt must not expose issuedByName to public callers');
+
+const teamSrc = readFileSync('js/business-team.js', 'utf8');
+assert.match(teamSrc, /get_shop_staff_activity/, 'business-team.js must load get_shop_staff_activity feed');
+
 console.log('PASS seller-display-channels.mjs');

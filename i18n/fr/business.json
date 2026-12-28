@@ -917,5 +917,8 @@
   "terminal_actions_menu": "Actions de la caisse",
   "terminal_archived_locations_group": "Points de vente archivés",
   "terminal_archived_branch_option": "Point de vente archivé (conserver)",
-  "team_add_loc_short": "Ajouter"
+  "team_add_loc_short": "Ajouter",
+  "team_activity_tab_cashier": "Activité caissiers",
+  "team_activity_tab_admin": "Journal admin",
+  "team_activity_empty": "Aucune activité de reçu pour le moment"
 }

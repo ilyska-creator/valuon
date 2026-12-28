@@ -484,7 +484,7 @@ Deno.serve(async (req: Request) => {
         locationPhone: snap ? (snap.location?.phone ?? null) : (receipt.location_phone ?? null),
         locationEmail: snap ? (snap.location?.email ?? null) : (receipt.location_email ?? null),
         locationReceiptCode: receipt.location_receipt_code ?? null,
-        issuedByName: receipt.issued_by_name ?? null,
+        issuedByName: canManageShopReceipt ? (receipt.issued_by_name ?? null) : null,
         sellerSnapshot: snap ?? null,
         shortCode: resolvedShortCode,
         sigFingerprint,

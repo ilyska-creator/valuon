@@ -917,5 +917,8 @@
   "terminal_actions_menu": "Acciones de caja",
   "terminal_archived_locations_group": "Sucursales archivadas",
   "terminal_archived_branch_option": "Sucursal archivada (mantener actual)",
-  "team_add_loc_short": "Añadir"
+  "team_add_loc_short": "Añadir",
+  "team_activity_tab_cashier": "Actividad de caja",
+  "team_activity_tab_admin": "Registro admin",
+  "team_activity_empty": "Aún no hay actividad de recibos"
 }

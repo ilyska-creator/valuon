@@ -9906,6 +9906,10 @@ mark.search-hit {
     font-size: 0.88rem;
 }
 
+.ecom-secret-input {
+    -webkit-text-security: disc;
+}
+
 @media (max-width: 560px) {
     .ecom-settings-grid {
         grid-template-columns: 1fr 1fr;
@@ -14838,6 +14842,78 @@ mark.search-hit {
     letter-spacing: 0.06em;
     color: var(--text-muted, #64748b);
     margin: 0 0 10px;
+}
+
+.team-audit-head-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 12px;
+}
+
+.team-audit-head-row .team-section-heading {
+    margin: 0;
+}
+
+.team-audit-subtabs {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px;
+    border-radius: 10px;
+    background: var(--bg-subtle, rgba(15, 23, 42, 0.05));
+    border: 1px solid var(--border, rgba(15, 23, 42, 0.08));
+}
+
+.team-audit-subtab {
+    border: none;
+    background: transparent;
+    color: var(--text-muted, #64748b);
+    font-size: 12px;
+    font-weight: 600;
+    padding: 5px 10px;
+    border-radius: 7px;
+    cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease;
+    white-space: nowrap;
+}
+
+.team-audit-subtab.is-active {
+    background: var(--bg-card, #ffffff);
+    color: var(--text-main, #0f172a);
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+}
+
+.team-activity-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.team-activity-left {
+    min-width: 0;
+    flex: 1;
+}
+
+.team-activity-amount {
+    font-family: "SF Mono", "Menlo", "Consolas", monospace;
+    font-size: 0.88rem;
+    font-weight: 700;
+    color: var(--text-main);
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+
+.team-activity-amount.is-refund {
+    color: #dc2626;
+}
+
+.team-activity-amount.is-void {
+    color: var(--text-muted, #64748b);
+    text-decoration: line-through;
 }
 
 .team-section-heading.mt-4 {
