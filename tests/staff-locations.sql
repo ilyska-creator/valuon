@@ -402,6 +402,47 @@ BEGIN
       SELECT 1 FROM public.shop_audit_log
       WHERE shop_id = v_shop AND action = 'pos_terminal_deactivated' AND target_id = v_term_used::text
     ), 'Archiving a POS terminal must write pos_terminal_deactivated audit event';
+
+    -- 10b. Stage 8.6: Direct DELETE on pos_terminals is revoked for authenticated AND trigger blocks deleting used terminal
+    v_err := NULL;
+    BEGIN
+      DELETE FROM public.pos_terminals WHERE id = v_term_used;
+    EXCEPTION WHEN OTHERS THEN
+      v_err := SQLERRM;
+    END;
+    ASSERT v_err IS NOT NULL, 'Authenticated direct DELETE on pos_terminals must fail';
+
+    RESET ROLE;
+    v_err := NULL;
+    BEGIN
+      DELETE FROM public.pos_terminals WHERE id = v_term_used;
+    EXCEPTION WHEN OTHERS THEN
+      v_err := SQLERRM;
+    END;
+    ASSERT v_err IS NOT NULL AND v_err LIKE '%TERMINAL_IN_USE_CANNOT_DELETE%',
+      'Trigger must block physical delete of terminal used by receipts, got: ' || COALESCE(v_err, '<no error>');
+
+    -- 10c. Stage 8.6: Archiving a location auto-deactivates its active terminals while preserving location_id
+    SET LOCAL ROLE authenticated;
+    PERFORM set_config('request.jwt.claim.sub', v_owner::text, true);
+    PERFORM set_config('request.jwt.claims', json_build_object('sub', v_owner, 'role', 'authenticated', 'email', 'owner@test.local')::text, true);
+    DECLARE
+      v_loc_new uuid;
+      v_term_arch uuid;
+      v_arch_res jsonb;
+    BEGIN
+      v_loc_new := (public.create_shop_location(v_shop, 'Bristol', '1 King St', NULL, NULL, 'BRI')->>'id')::uuid;
+      INSERT INTO public.pos_terminals (shop_id, location_id, name, serial_number)
+      VALUES (v_shop, v_loc_new, 'Bristol Reg #1', 'BRI-001')
+      RETURNING id INTO v_term_arch;
+
+      v_arch_res := public.archive_shop_location(v_loc_new);
+      ASSERT (v_arch_res->>'deactivated_terminals_count')::int = 1, 'archive_shop_location must report 1 deactivated terminal';
+      ASSERT (SELECT is_active FROM public.pos_terminals WHERE id = v_term_arch) IS FALSE,
+        'Terminal of archived location must be auto-deactivated';
+      ASSERT (SELECT location_id FROM public.pos_terminals WHERE id = v_term_arch) = v_loc_new,
+        'Terminal of archived location must preserve historical location_id';
+    END;
   END;
 END $$;
 

@@ -424,7 +424,7 @@
   "terminal_delete_error": "Fehler beim Löschen der Kasse",
   "terminal_in_use_deactivated": "Die Kasse wird in Belegen verwendet — sie wurde deaktiviert",
   "delete_terminal_title": "Kasse löschen?",
-  "delete_terminal_desc": "Bereits über diese Kasse ausgestellte Belege bleiben erhalten. Das Gerät selbst wird aus dem System entfernt.",
+  "delete_terminal_desc": "Unbenutzte Kassen werden entfernt. Bereits auf Belegen verwendete Kassen werden deaktiviert, damit die Historie erhalten bleibt.",
   "terminal_saved": "Kasse hinzugefügt",
   "terminal_deleted": "Kasse gelöscht",
   "pos_select_label": "Kasse",
@@ -886,7 +886,7 @@
   "legal_status_complete": "Bestätigung ausstehend",
   "legal_status_confirmed": "Bestätigt — auf Belegen",
   "legal_status_needs_confirmation": "Erneute Bestätigung nötig",
-  "shop_contact_email_public_hint": "Diese E-Mail ist für Kunden auf Belegen sichtbar.",
+  "shop_contact_email_public_hint": "Diese E-Mail-Adresse erscheint auf Kundenbelegen. Sie können sie später ändern oder ausblenden.",
   "legal_contacts_heading": "Rechtliche Kontakte",
   "legal_use_business_phone": "Geschäftstelefon verwenden",
   "legal_use_business_email": "Geschäfts-E-Mail verwenden",
@@ -913,5 +913,9 @@
   "terminal_deactivated": "Kasse deaktiviert",
   "terminal_toggle_activate": "Aktivieren",
   "terminal_toggle_deactivate": "Deaktivieren",
-  "terminal_unassigned_branch": "Alle Standorte"
+  "terminal_unassigned_branch": "Alle Standorte",
+  "terminal_actions_menu": "Kassenaktionen",
+  "terminal_archived_locations_group": "Archivierte Standorte",
+  "terminal_archived_branch_option": "Archivierter Standort (beibehalten)",
+  "team_add_loc_short": "Hinzufügen"
 }

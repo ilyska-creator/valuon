@@ -1,14 +1,14 @@
-import { readPages, readCursorPrefix } from './read-pages.js?v=202612282229';
-import { requireAuth, setupLogout, getCurrentProfile } from './dashboard-auth.js?v=202612282229';
-import { escapeHtml, logError, pluralRu, copyTextToClipboard } from './security.js?v=202612282229';
-import { attachModalA11y } from './modal-a11y.js?v=202612282229';
-import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612282229';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612282229';
-import { parseLocalDate } from './warranty-utils.js?v=202612282229';
-import { collapseAndRemove, haptic, morphCopyButton, pulseHighlight, openQrFullscreen, attachWindowFileDrop, attachSheetSwipeToDismiss, animateInspectorDrum, cancelInspectorDrum } from './ui-effects.js?v=202612282229';
-import { isTelegramMiniApp, downloadFileInMiniApp } from './telegram-miniapp.js?v=202612282229';
-import { invalidatePersonalReceipt, saveOfflineSnapshot, loadOfflineSnapshot, showSnapshotStatus } from './offline-cache.js?v=202612282229';
-import { resolveReceiptSellerDisplay } from './seller-display.js?v=202612282229';
+import { readPages, readCursorPrefix } from './read-pages.js?v=202612282256';
+import { requireAuth, setupLogout, getCurrentProfile } from './dashboard-auth.js?v=202612282256';
+import { escapeHtml, logError, pluralRu, copyTextToClipboard } from './security.js?v=202612282256';
+import { attachModalA11y } from './modal-a11y.js?v=202612282256';
+import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612282256';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612282256';
+import { parseLocalDate } from './warranty-utils.js?v=202612282256';
+import { collapseAndRemove, haptic, morphCopyButton, pulseHighlight, openQrFullscreen, attachWindowFileDrop, attachSheetSwipeToDismiss, animateInspectorDrum, cancelInspectorDrum } from './ui-effects.js?v=202612282256';
+import { isTelegramMiniApp, downloadFileInMiniApp } from './telegram-miniapp.js?v=202612282256';
+import { invalidatePersonalReceipt, saveOfflineSnapshot, loadOfflineSnapshot, showSnapshotStatus } from './offline-cache.js?v=202612282256';
+import { resolveReceiptSellerDisplay } from './seller-display.js?v=202612282256';
 
 let pendingDeleteId = null;
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
@@ -25,6 +25,7 @@ let refreshOpenReceipt = null;
 let openReceiptRefreshSeq = 0;
 let renderedInspectorLang = null;
 const buyerShopInfoCache = window.__valuonShopPublicInfoCache || (window.__valuonShopPublicInfoCache = new Map());
+const buyerShopInfoInflight = window.__valuonShopPublicInfoInflight || (window.__valuonShopPublicInfoInflight = new Map());
 let buyerReceiptInspectorBound = false;
 
 function buildShopLogoUrl(logoPath, client) {
@@ -58,6 +59,35 @@ function hydrateShopLogoAvatars(shopId, logoUrl) {
     });
 }
 
+function fetchBuyerShopInfo(client, shopId) {
+    const key = String(shopId || '');
+    if (!client || !key) return Promise.resolve(null);
+    if (buyerShopInfoCache.has(key) && buyerShopInfoCache.get(key) !== undefined) {
+        return Promise.resolve(buyerShopInfoCache.get(key));
+    }
+    if (buyerShopInfoInflight.has(key)) {
+        return buyerShopInfoInflight.get(key);
+    }
+    buyerShopInfoCache.set(key, undefined);
+    const req = client.rpc('get_shop_public_info', { p_shop_id: key }).then(({ data: sData }) => {
+        const row = Array.isArray(sData) ? sData[0] : sData;
+        const resolved = row || null;
+        buyerShopInfoCache.set(key, resolved);
+        if (resolved?.logo_path) {
+            const url = buildShopLogoUrl(resolved.logo_path, client);
+            if (url) hydrateShopLogoAvatars(key, url);
+        }
+        return resolved;
+    }).catch(() => {
+        buyerShopInfoCache.delete(key);
+        return null;
+    }).finally(() => {
+        buyerShopInfoInflight.delete(key);
+    });
+    buyerShopInfoInflight.set(key, req);
+    return req;
+}
+
 function prefetchBuyerShopInfo(client, receipts) {
     if (!client || !Array.isArray(receipts) || !receipts.length) return;
     const uniqueIds = Array.from(new Set(receipts.map((r) => r?.shop_id).filter(Boolean).map(String)));
@@ -70,17 +100,7 @@ function prefetchBuyerShopInfo(client, receipts) {
             }
             return;
         }
-        buyerShopInfoCache.set(shopId, undefined);
-        client.rpc('get_shop_public_info', { p_shop_id: shopId }).then(({ data: sData }) => {
-            const row = Array.isArray(sData) ? sData[0] : sData;
-            buyerShopInfoCache.set(shopId, row || null);
-            if (row?.logo_path) {
-                const url = buildShopLogoUrl(row.logo_path, client);
-                if (url) hydrateShopLogoAvatars(shopId, url);
-            }
-        }).catch(() => {
-            buyerShopInfoCache.delete(shopId);
-        });
+        void fetchBuyerShopInfo(client, shopId);
     });
 }
 let lastPersonalReceipts = [];
@@ -222,9 +242,9 @@ function initBuyerQrModal() {
 
     document.getElementById('buyer-qr-pass-btn')?.addEventListener('click', async () => {
         try {
-            const { showBuyerPass } = await import('./buyer-pass.js?v=202612282229');
+            const { showBuyerPass } = await import('./buyer-pass.js?v=202612282256');
             if (!document.getElementById('buyer-pass-modal')) {
-                const client = currentClient || (await import('./supabase-client.js?v=202612282229')).supabase;
+                const client = currentClient || (await import('./supabase-client.js?v=202612282256')).supabase;
                 showBuyerPass(client);
             }
         } catch (err) {
@@ -603,7 +623,7 @@ async function verifyReceiptMagicBytes(file) {
     }
 }
 
-const loadReceiptGenerator = () => import('./receipt-generator.js?v=202612282229');
+const loadReceiptGenerator = () => import('./receipt-generator.js?v=202612282256');
 
 function bindReceiptLibraryPreload(button, prepare) {
     const preload = () => loadReceiptGenerator().then(prepare).catch(() => {});
@@ -3534,18 +3554,13 @@ function restoreListeners(client, userId) {
             });
         });
 
-        if (r.shop_id && currentClient && !buyerShopInfoCache.has(String(r.shop_id))) {
+        if (r.shop_id && currentClient && (!buyerShopInfoCache.has(String(r.shop_id)) || buyerShopInfoCache.get(String(r.shop_id)) === undefined)) {
             const targetId = String(r.id);
             const sKey = String(r.shop_id);
-            buyerShopInfoCache.set(sKey, undefined);
-            currentClient.rpc('get_shop_public_info', { p_shop_id: r.shop_id }).then(({ data: sData }) => {
-                const row = Array.isArray(sData) ? sData[0] : sData;
-                buyerShopInfoCache.set(sKey, row || null);
+            fetchBuyerShopInfo(currentClient, sKey).then((row) => {
                 if (!activeBuyerReceiptInspector || activeBuyerReceiptInspector.kind !== 'business' || String(activeBuyerReceiptInspector.id) !== targetId) return;
                 const slot = document.getElementById('br-warranty-terms-slot');
                 if (slot) slot.innerHTML = buildBrTermsHtml(row || null);
-            }).catch(() => {
-                buyerShopInfoCache.delete(sKey);
             });
         }
 
@@ -5010,7 +5025,7 @@ function createUploadModal(client, userId) {
         );
 
         try {
-            const ocrMod = await import('./receipt-ocr.js?v=202612282229');
+            const ocrMod = await import('./receipt-ocr.js?v=202612282256');
             ocrModRef = ocrMod;
             const { scanReceiptFile } = ocrMod;
             if (signal.aborted) return;

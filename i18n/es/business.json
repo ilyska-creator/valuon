@@ -424,7 +424,7 @@
   "terminal_delete_error": "Error al eliminar la caja",
   "terminal_in_use_deactivated": "La caja se usa en recibos — ha sido desactivada",
   "delete_terminal_title": "¿Eliminar caja registradora?",
-  "delete_terminal_desc": "Los recibos ya emitidos desde esta caja se conservarán. El dispositivo se eliminará del sistema.",
+  "delete_terminal_desc": "Las cajas sin usar se eliminarán. Las ya usadas en recibos se desactivarán para conservar el historial.",
   "terminal_saved": "Caja registradora añadida",
   "terminal_deleted": "Caja registradora eliminada",
   "pos_select_label": "Caja registradora",
@@ -886,7 +886,7 @@
   "legal_status_complete": "Pendiente de confirmación",
   "legal_status_confirmed": "Confirmado — en recibos",
   "legal_status_needs_confirmation": "Requiere confirmación",
-  "shop_contact_email_public_hint": "Este correo será visible para los clientes en los recibos.",
+  "shop_contact_email_public_hint": "Este correo aparecerá en los recibos de los clientes. Puedes cambiarlo u ocultarlo más tarde.",
   "legal_contacts_heading": "Contactos legales",
   "legal_use_business_phone": "Usar teléfono del negocio",
   "legal_use_business_email": "Usar correo del negocio",
@@ -913,5 +913,9 @@
   "terminal_deactivated": "Caja registradora desactivada",
   "terminal_toggle_activate": "Activar",
   "terminal_toggle_deactivate": "Desactivar",
-  "terminal_unassigned_branch": "Todas las sucursales"
+  "terminal_unassigned_branch": "Todas las sucursales",
+  "terminal_actions_menu": "Acciones de caja",
+  "terminal_archived_locations_group": "Sucursales archivadas",
+  "terminal_archived_branch_option": "Sucursal archivada (mantener actual)",
+  "team_add_loc_short": "Añadir"
 }

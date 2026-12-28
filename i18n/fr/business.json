@@ -424,7 +424,7 @@
   "terminal_delete_error": "Erreur lors de la suppression de la caisse",
   "terminal_in_use_deactivated": "Cette caisse est utilisée dans des reçus — elle a été désactivée",
   "delete_terminal_title": "Supprimer la caisse ?",
-  "delete_terminal_desc": "Les reçus déjà émis depuis cette caisse seront conservés. L'appareil lui-même sera retiré du système.",
+  "delete_terminal_desc": "Les caisses inutilisées seront supprimées. Celles déjà utilisées sur des reçus seront désactivées afin de préserver l’historique.",
   "terminal_saved": "Caisse ajoutée",
   "terminal_deleted": "Caisse supprimée",
   "pos_select_label": "Caisse enregistreuse",
@@ -886,7 +886,7 @@
   "legal_status_complete": "En attente de confirmation",
   "legal_status_confirmed": "Confirmé — sur les reçus",
   "legal_status_needs_confirmation": "Reconfirmation requise",
-  "shop_contact_email_public_hint": "Cet e-mail sera visible par les clients sur les reçus.",
+  "shop_contact_email_public_hint": "Cet e-mail apparaîtra sur les reçus clients. Vous pourrez le modifier ou le masquer plus tard.",
   "legal_contacts_heading": "Contacts légaux",
   "legal_use_business_phone": "Utiliser le téléphone professionnel",
   "legal_use_business_email": "Utiliser l’e-mail professionnel",
@@ -913,5 +913,9 @@
   "terminal_deactivated": "Caisse désactivée",
   "terminal_toggle_activate": "Activer",
   "terminal_toggle_deactivate": "Désactiver",
-  "terminal_unassigned_branch": "Tous les points de vente"
+  "terminal_unassigned_branch": "Tous les points de vente",
+  "terminal_actions_menu": "Actions de la caisse",
+  "terminal_archived_locations_group": "Points de vente archivés",
+  "terminal_archived_branch_option": "Point de vente archivé (conserver)",
+  "team_add_loc_short": "Ajouter"
 }

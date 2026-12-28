@@ -1,21 +1,21 @@
-import { lazyPanel } from './lazy-panel.js?v=202612282229';
-import { requireAuth } from './dashboard-auth.js?v=202612282229';
-import { loadOfflineSnapshot, removeOfflineSnapshot, saveOfflineSnapshot, showSnapshotStatus } from './offline-cache.js?v=202612282229';
-import { buildBusinessReceiptSnapshot } from './business-receipt-snapshot.js?v=202612282229';
+import { lazyPanel } from './lazy-panel.js?v=202612282256';
+import { requireAuth } from './dashboard-auth.js?v=202612282256';
+import { loadOfflineSnapshot, removeOfflineSnapshot, saveOfflineSnapshot, showSnapshotStatus } from './offline-cache.js?v=202612282256';
+import { buildBusinessReceiptSnapshot } from './business-receipt-snapshot.js?v=202612282256';
 let _receiptGenMod = null;
 let _receiptGenPromise = null;
 function loadReceiptGenerator() {
     if (_receiptGenMod) return Promise.resolve(_receiptGenMod);
     if (!_receiptGenPromise) {
-        _receiptGenPromise = import('./receipt-generator.js?v=202612282229').then((mod) => {
+        _receiptGenPromise = import('./receipt-generator.js?v=202612282256').then((mod) => {
             _receiptGenMod = mod;
             return mod;
         });
     }
     return _receiptGenPromise;
 }
-import { escapeHtml, logError, pluralRu, copyTextToClipboard } from './security.js?v=202612282229';
-import { attachModalA11y } from './modal-a11y.js?v=202612282229';
+import { escapeHtml, logError, pluralRu, copyTextToClipboard } from './security.js?v=202612282256';
+import { attachModalA11y } from './modal-a11y.js?v=202612282256';
 import {
     normalizePhone,
     splitPhone,
@@ -27,10 +27,10 @@ import {
     escapeIlikePattern,
     quotePostgrestLiteral,
     fetchCurrentUserPhone
-} from './phone-utils.js?v=202612282229';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612282229';
-import { parseLocalDate } from './warranty-utils.js?v=202612282229';
-import { haptic, morphCopyButton, openQrFullscreen, attachSheetSwipeToDismiss, animateInspectorDrum } from './ui-effects.js?v=202612282229';
+} from './phone-utils.js?v=202612282256';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612282256';
+import { parseLocalDate } from './warranty-utils.js?v=202612282256';
+import { haptic, morphCopyButton, openQrFullscreen, attachSheetSwipeToDismiss, animateInspectorDrum } from './ui-effects.js?v=202612282256';
 
 const round2 = (value) => {
     const cents = value * 100;
@@ -903,6 +903,14 @@ async function initBusinessPanel() {
         set lastIssuedReceipt(value) { lastIssuedReceipt = value; },
         get customerHistory() { return customerHistory; },
         get currentTerminals() { return currentTerminals; },
+        getSavedPosTerminalId: (locId) => getSavedPosTerminalId(locId),
+        savePosTerminalId: (id, locId) => savePosTerminalId(id, locId),
+        posExplicitNone: '__none__',
+        syncPosSelect: () => {
+            renderTerminalsWidget();
+            renderPosSelect();
+            renderPosFilterSelect();
+        },
         get terminalsLoadFailed() { return terminalsLoadFailed; },
         get allowIssueWithoutTerminal() { return allowIssueWithoutTerminal; },
         get unavailableDraftTerminalId() { return unavailableDraftTerminalId; },
@@ -922,7 +930,7 @@ async function initBusinessPanel() {
     };
 
     const analyticsPanel = lazyPanel(
-        () => import('./business-analytics.js?v=202612282229'),
+        () => import('./business-analytics.js?v=202612282256'),
         () => ({
             panelState, getAnalyticsRefDate, activeAnalytics, getActiveAnalyticsReceipts,
             isReceiptClosed, getNetReceiptRevenue, calcLineRefundAmount, bizLang, bizT, navigateAnalyticsOffset,
@@ -931,7 +939,7 @@ async function initBusinessPanel() {
     );
 
     const settingsPanel = lazyPanel(
-        () => import('./business-settings.js?v=202612282229'),
+        () => import('./business-settings.js?v=202612282256'),
         () => ({
             panelState, syncBodyModalLock, client, bizLang, bizT, updateShopInfo, wireClearButton,
             renderVatPresetChips,
@@ -939,14 +947,14 @@ async function initBusinessPanel() {
     );
 
     const integrationsPanel = lazyPanel(
-        () => import('./business-integrations.js?v=202612282229'),
+        () => import('./business-integrations.js?v=202612282256'),
         () => ({
             panelState, syncBodyModalLock, client, bizLang,
         })
     );
 
     const catalogPanel = lazyPanel(
-        () => import('./business-catalog.js?v=202612282229'),
+        () => import('./business-catalog.js?v=202612282256'),
         () => ({
             panelState, syncBodyModalLock, fmtMoney, renderItemCategoryOptions, isPricesInclVat,
             bizLang, bizT, catalogPickerModal, getCategoryIconClass, renderCatalogWidget,
@@ -956,7 +964,7 @@ async function initBusinessPanel() {
     );
 
     const refundsPanel = lazyPanel(
-        () => import('./business-refunds.js?v=202612282229'),
+        () => import('./business-refunds.js?v=202612282256'),
         () => ({
             panelState, syncBodyModalLock, getLifecycleStatus, isReceiptClosed, getVoidRemainingHours,
             calcLineRefundAmount, user, client, stats, list, generateIssueIdempotencyKey,
@@ -964,9 +972,9 @@ async function initBusinessPanel() {
         })
     );
 
-    const loadXlsxExport = () => import('./xlsx-export.js?v=202612282229');
+    const loadXlsxExport = () => import('./xlsx-export.js?v=202612282256');
     const exportsPanel = lazyPanel(
-        () => import('./business-exports.js?v=202612282229'),
+        () => import('./business-exports.js?v=202612282256'),
         () => ({
             panelState, formatPaymentMethodLabel, getLifecycleStatus, getNetReceiptRevenue,
             updateExportMenuState, setExportMenuOpen, fetchReceiptsPage, currentReceiptPageFilters,
@@ -976,7 +984,7 @@ async function initBusinessPanel() {
     );
 
     const cashierPanel = lazyPanel(
-        () => import('./business-cashier.js?v=202612282229'),
+        () => import('./business-cashier.js?v=202612282256'),
         () => ({
             panelState, syncBodyModalLock, formatPaymentMethodLabel, client, forms, modal, itemsList,
             guardEl, emailInput, emailGroup, phoneCountrySelect, phoneInput, modalBody, successScreen,
@@ -997,14 +1005,14 @@ async function initBusinessPanel() {
     );
 
     const teamPanel = lazyPanel(
-        () => import('./business-team.js?v=202612282229'),
+        () => import('./business-team.js?v=202612282256'),
         () => ({
             panelState, syncBodyModalLock, client, bizLang, refreshBusinessContext,
         })
     );
 
     const quickPosPanel = lazyPanel(
-        () => import('./business-quick-pos.js?v=202612282229'),
+        () => import('./business-quick-pos.js?v=202612282256'),
         () => ({
             panelState, client, bizLang, bizT, fmtMoney, isPricesInclVat, getCategoryIconClass,
             buildReceiptVerifyUrl, buildReceiptSharePayload, loadReceiptGenerator,
@@ -3655,6 +3663,18 @@ async function initBusinessPanel() {
         terminalsCountLabel.textContent = terminalCountText(activeCount);
     }
 
+    function closeAllTerminalMenus() {
+        terminalsListEl?.querySelectorAll('.terminal-actions-menu:not(.is-hidden)').forEach((menu) => {
+            menu.classList.add('is-hidden');
+            menu.closest('.terminal-menu-wrap')?.classList.remove('is-open');
+            menu.closest('.terminal-menu-wrap')?.querySelector('.btn-terminal-menu')?.setAttribute('aria-expanded', 'false');
+        });
+    }
+
+    document.addEventListener('click', (e) => {
+        if (!e.target?.closest?.('.terminal-menu-wrap')) closeAllTerminalMenus();
+    });
+
     function renderTerminalCardHtml(term, t, canManage) {
         const metaParts = [];
         if (term.model) metaParts.push(term.model);
@@ -3666,7 +3686,9 @@ async function initBusinessPanel() {
             ? (t.terminal_toggle_deactivate || (bizLang() !== 'ru' ? 'Deactivate' : 'Деактивировать'))
             : (t.terminal_toggle_activate || (bizLang() !== 'ru' ? 'Activate' : 'Активировать'));
         const editTitle = t.terminal_edit_btn || (bizLang() !== 'ru' ? 'Edit' : 'Редактировать');
-        const canDeleteOrArchive = canManage && (currentRole === 'owner' || term.is_active !== false);
+        const deleteTitle = t.delete_terminal_title || (bizLang() !== 'ru' ? 'Delete register' : 'Удалить кассу');
+        const menuLabel = t.terminal_actions_menu || (bizLang() !== 'ru' ? 'Register actions' : 'Действия с кассой');
+        const isOwner = currentRole === 'owner';
         return `
             <div class="terminal-card${term.is_active ? '' : ' is-inactive'}">
                 <div class="terminal-card-icon"><i class="fa-solid fa-cash-register"></i></div>
@@ -3678,17 +3700,22 @@ async function initBusinessPanel() {
                     <span class="terminal-card-serial">S/N: ${escapeHtml(term.serial_number)}</span>
                     ${metaParts.length ? `<span class="terminal-card-meta">${escapeHtml(metaParts.join(', '))}</span>` : ''}
                 </div>
-                ${canManage ? `<div class="terminal-card-actions">
-                    <button type="button" class="btn-action btn-edit-terminal" data-id="${escapeHtml(term.id)}" title="${escapeHtml(editTitle)}" aria-label="${escapeHtml(editTitle)}">
-                        <i class="fa-solid fa-pen"></i>
+                ${canManage ? `<div class="terminal-menu-wrap">
+                    <button type="button" class="btn-terminal-menu" aria-haspopup="menu" aria-expanded="false" aria-label="${escapeHtml(menuLabel)}" title="${escapeHtml(menuLabel)}">
+                        <i class="fa-solid fa-ellipsis"></i>
                     </button>
-                    <button type="button" class="btn-action btn-toggle-terminal" data-id="${escapeHtml(term.id)}" title="${escapeHtml(toggleTitle)}" aria-label="${escapeHtml(toggleTitle)}">
-                        <i class="fa-solid fa-power-off"></i>
-                    </button>
-                    ${canDeleteOrArchive ? `<button type="button" class="btn-action delete btn-delete-terminal" data-id="${escapeHtml(term.id)}"
-                        data-i18n-title="delete_terminal_title" title="${escapeHtml(t.delete_terminal_title || 'Delete Cash Register')}">
-                        <i class="fa-solid fa-trash"></i>
-                    </button>` : ''}
+                    <div class="terminal-actions-menu is-hidden" role="menu">
+                        <button type="button" class="terminal-menu-item btn-edit-terminal" role="menuitem" data-id="${escapeHtml(term.id)}">
+                            <i class="fa-solid fa-pen"></i><span>${escapeHtml(editTitle)}</span>
+                        </button>
+                        <button type="button" class="terminal-menu-item btn-toggle-terminal" role="menuitem" data-id="${escapeHtml(term.id)}">
+                            <i class="fa-solid fa-power-off"></i><span>${escapeHtml(toggleTitle)}</span>
+                        </button>
+                        ${isOwner ? `<div class="terminal-menu-sep" role="separator"></div>
+                        <button type="button" class="terminal-menu-item is-danger btn-delete-terminal" role="menuitem" data-id="${escapeHtml(term.id)}">
+                            <i class="fa-solid fa-trash"></i><span>${escapeHtml(deleteTitle)}</span>
+                        </button>` : ''}
+                    </div>
                 </div>` : ''}
             </div>`;
     }
@@ -3737,23 +3764,28 @@ async function initBusinessPanel() {
         if (noTerminalsMsg) noTerminalsMsg.style.display = 'none';
 
         const canManage = currentRole === 'owner' || currentRole === 'manager';
-        const multiLoc = Array.isArray(currentLocations) && currentLocations.length > 1;
+        const locList = Array.isArray(currentLocations) ? currentLocations : [];
+        const locMap = new Map(locList.map((loc) => [String(loc.id), loc.name || 'Main']));
+        const hasArchivedTerminals = currentTerminals.some((term) => term.location_id && !locMap.has(String(term.location_id)));
+        const showGroups = locList.length > 1 || hasArchivedTerminals;
 
-        if (!multiLoc) {
+        if (!showGroups) {
             terminalsListEl.innerHTML = currentTerminals.map((term) => renderTerminalCardHtml(term, t, canManage)).join('');
         } else {
-            const locMap = new Map(currentLocations.map((loc) => [String(loc.id), loc.name || 'Main']));
             const grouped = new Map();
-            for (const loc of currentLocations) {
+            for (const loc of locList) {
                 grouped.set(String(loc.id), []);
             }
+            const archived = [];
             const unassigned = [];
             for (const term of currentTerminals) {
                 const key = term.location_id ? String(term.location_id) : '';
-                if (key && grouped.has(key)) {
+                if (!key) {
+                    unassigned.push(term);
+                } else if (grouped.has(key)) {
                     grouped.get(key).push(term);
                 } else {
-                    unassigned.push(term);
+                    archived.push(term);
                 }
             }
             const chunks = [];
@@ -3768,20 +3800,46 @@ async function initBusinessPanel() {
                 chunks.push(`<div class="terminal-location-group-head"><span><i class="fa-solid fa-store"></i>${escapeHtml(unassignedLabel)}</span><span>${unassigned.length}</span></div>`);
                 chunks.push(unassigned.map((term) => renderTerminalCardHtml(term, t, canManage)).join(''));
             }
+            if (archived.length > 0) {
+                const archivedLabel = t.terminal_archived_locations_group || (bizLang() !== 'ru' ? 'Archived locations' : 'Архивные точки');
+                chunks.push(`<div class="terminal-location-group-head is-archived"><span><i class="fa-solid fa-box-archive"></i>${escapeHtml(archivedLabel)}</span><span>${archived.length}</span></div>`);
+                chunks.push(archived.map((term) => renderTerminalCardHtml(term, t, canManage)).join(''));
+            }
             terminalsListEl.innerHTML = chunks.join('');
         }
 
+        terminalsListEl.querySelectorAll('.btn-terminal-menu').forEach((btn) => {
+            btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const wrap = btn.closest('.terminal-menu-wrap');
+                const menu = wrap?.querySelector('.terminal-actions-menu');
+                const willOpen = Boolean(menu?.classList.contains('is-hidden'));
+                closeAllTerminalMenus();
+                if (willOpen && menu) {
+                    menu.classList.remove('is-hidden');
+                    wrap?.classList.add('is-open');
+                    btn.setAttribute('aria-expanded', 'true');
+                }
+            });
+        });
         terminalsListEl.querySelectorAll('.btn-edit-terminal').forEach((btn) => {
             btn.addEventListener('click', () => {
+                closeAllTerminalMenus();
                 const term = currentTerminals.find((x) => String(x.id) === String(btn.dataset.id));
                 if (term) openTerminalForm(term);
             });
         });
         terminalsListEl.querySelectorAll('.btn-toggle-terminal').forEach((btn) => {
-            btn.addEventListener('click', () => toggleTerminalActive(btn.dataset.id));
+            btn.addEventListener('click', () => {
+                closeAllTerminalMenus();
+                toggleTerminalActive(btn.dataset.id);
+            });
         });
         terminalsListEl.querySelectorAll('.btn-delete-terminal').forEach((btn) => {
-            btn.addEventListener('click', () => openDeleteTerminalModal(btn.dataset.id));
+            btn.addEventListener('click', () => {
+                closeAllTerminalMenus();
+                openDeleteTerminalModal(btn.dataset.id);
+            });
         });
     }
 
@@ -3791,7 +3849,8 @@ async function initBusinessPanel() {
     function getPosStorageKey(locId) {
         if (!currentShop?.id) return '';
         const effLoc = locId !== undefined ? locId : getIssuingLocationId();
-        return `${POS_STORAGE_PREFIX}${currentShop.id}:${effLoc || 'default'}`;
+        const uid = user?.id ? `${user.id}:` : '';
+        return `${POS_STORAGE_PREFIX}${uid}${currentShop.id}:${effLoc || 'default'}`;
     }
 
     function getSavedPosTerminalId(locId) {
@@ -3800,6 +3859,9 @@ async function initBusinessPanel() {
             const scopedKey = getPosStorageKey(locId);
             const scopedVal = scopedKey ? localStorage.getItem(scopedKey) : null;
             if (scopedVal !== null) return scopedVal;
+            const effLoc = locId !== undefined ? locId : getIssuingLocationId();
+            const legacyScoped = localStorage.getItem(`${POS_STORAGE_PREFIX}${currentShop.id}:${effLoc || 'default'}`);
+            if (legacyScoped !== null) return legacyScoped;
             return localStorage.getItem(`${POS_STORAGE_PREFIX}${currentShop.id}`) || '';
         } catch (_) {
             return '';
@@ -4049,15 +4111,24 @@ async function initBusinessPanel() {
         const branchGroup = document.getElementById('terminal-branch-group');
         const branchSelect = document.getElementById('terminal-branch-select');
         const locs = Array.isArray(currentLocations) ? currentLocations : [];
+        const termIsArchivedBranch = Boolean(
+            term && term.location_id && !locs.some((l) => String(l.id) === String(term.location_id))
+        );
 
         if (branchSelect) {
             branchSelect.innerHTML = '';
-            if (locs.length > 1) {
+            if (locs.length > 1 || termIsArchivedBranch) {
                 if (!term && !activeLocationId) {
                     const ph = document.createElement('option');
                     ph.value = '';
                     ph.textContent = t.terminal_branch_placeholder || (bizLang() !== 'ru' ? 'Select location...' : 'Выберите точку...');
                     branchSelect.appendChild(ph);
+                }
+                if (termIsArchivedBranch) {
+                    const archOpt = document.createElement('option');
+                    archOpt.value = String(term.location_id);
+                    archOpt.textContent = t.terminal_archived_branch_option || (bizLang() !== 'ru' ? 'Archived location (keep current)' : 'Архивная точка (оставить текущую)');
+                    branchSelect.appendChild(archOpt);
                 }
                 for (const loc of locs) {
                     const opt = document.createElement('option');
@@ -4066,9 +4137,13 @@ async function initBusinessPanel() {
                     branchSelect.appendChild(opt);
                 }
                 if (term) {
-                    branchSelect.value = term.location_id && locs.some((l) => String(l.id) === String(term.location_id))
-                        ? String(term.location_id)
-                        : (locs[0]?.id || '');
+                    if (termIsArchivedBranch) {
+                        branchSelect.value = String(term.location_id);
+                    } else if (term.location_id && locs.some((l) => String(l.id) === String(term.location_id))) {
+                        branchSelect.value = String(term.location_id);
+                    } else {
+                        branchSelect.value = '';
+                    }
                 } else if (activeLocationId && locs.some((l) => String(l.id) === String(activeLocationId))) {
                     branchSelect.value = String(activeLocationId);
                 } else {
@@ -4200,7 +4275,12 @@ async function initBusinessPanel() {
             let error = null;
 
             if (editId) {
-                if (selectedLocationId && currentRole === 'owner') {
+                const existingTerm = currentTerminals.find((x) => String(x.id) === String(editId));
+                if (
+                    selectedLocationId
+                    && currentRole === 'owner'
+                    && String(selectedLocationId) !== String(existingTerm?.location_id || '')
+                ) {
                     payload.location_id = selectedLocationId;
                 }
                 const res = await client
@@ -5549,13 +5629,34 @@ async function initBusinessPanel() {
         syncActive();
     }
 
+    const COUNTRY_DEFAULT_TIMEZONE = {
+        GB: 'Europe/London', UK: 'Europe/London', IE: 'Europe/Dublin',
+        DE: 'Europe/Berlin', FR: 'Europe/Paris', ES: 'Europe/Madrid',
+        IT: 'Europe/Rome', NL: 'Europe/Amsterdam', BE: 'Europe/Brussels',
+        AT: 'Europe/Vienna', CH: 'Europe/Zurich', PT: 'Europe/Lisbon',
+        PL: 'Europe/Warsaw', CZ: 'Europe/Prague', SE: 'Europe/Stockholm',
+        NO: 'Europe/Oslo', DK: 'Europe/Copenhagen', FI: 'Europe/Helsinki',
+        EE: 'Europe/Tallinn', LV: 'Europe/Riga', LT: 'Europe/Vilnius',
+        UA: 'Europe/Kyiv', US: 'America/New_York', CA: 'America/Toronto',
+        AU: 'Australia/Sydney', AE: 'Asia/Dubai',
+    };
+    const getCountryDefaultTimezone = (countryCode) => {
+        const key = String(countryCode || '').trim().toUpperCase();
+        return COUNTRY_DEFAULT_TIMEZONE[key] || null;
+    };
+
     const createShopCountrySelect = document.getElementById('shop-country');
     const createShopDefaultVatInput = document.getElementById('shop-default-vat');
     const createShopVatChipsEl = document.getElementById('create-shop-vat-chips');
+    const createShopTzInput = document.getElementById('shop-timezone');
     let createVatManuallyEdited = false;
+    let createTzManuallyEdited = false;
 
     createShopDefaultVatInput?.addEventListener('input', () => {
         createVatManuallyEdited = true;
+    });
+    createShopTzInput?.addEventListener('input', () => {
+        createTzManuallyEdited = true;
     });
 
     if (createShopCountrySelect && createShopDefaultVatInput) {
@@ -5564,6 +5665,10 @@ async function initBusinessPanel() {
             const suggested = getCountryDefaultVat(createShopCountrySelect.value);
             if (!createVatManuallyEdited && suggested !== null) {
                 createShopDefaultVatInput.value = String(suggested);
+            }
+            const suggestedTz = getCountryDefaultTimezone(createShopCountrySelect.value);
+            if (createShopTzInput && !createTzManuallyEdited && suggestedTz) {
+                createShopTzInput.value = suggestedTz;
             }
             renderVatPresetChips(createShopVatChipsEl, createShopDefaultVatInput, createShopCountrySelect.value);
         });
@@ -6471,13 +6576,18 @@ async function initBusinessPanel() {
             return true;
         }
 
-        // Prefill browser timezone & wire optional legal checkboxes on registration step 2
+        // Prefill timezone (prefer selected business country default, fallback to browser timezone)
         const regTzInput = document.getElementById('shop-timezone');
         if (regTzInput && !regTzInput.value) {
-            try {
-                const detectedTz = Intl.DateTimeFormat().resolvedOptions().timeZone;
-                if (detectedTz) regTzInput.value = detectedTz;
-            } catch (_) { /* ignore */ }
+            const countryTz = getCountryDefaultTimezone(createShopCountrySelect?.value);
+            if (countryTz) {
+                regTzInput.value = countryTz;
+            } else {
+                try {
+                    const detectedTz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+                    if (detectedTz) regTzInput.value = detectedTz;
+                } catch (_) { /* ignore */ }
+            }
         }
         const regLegalNameSame = document.getElementById('reg-legal-name-same');
         const regLegalNameGroup = document.getElementById('reg-legal-name-group');

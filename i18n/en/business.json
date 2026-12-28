@@ -424,7 +424,7 @@
   "terminal_delete_error": "Error deleting register",
   "terminal_in_use_deactivated": "Register is used in receipts — it has been deactivated",
   "delete_terminal_title": "Delete Cash Register?",
-  "delete_terminal_desc": "Receipts already issued from this register will remain. The device itself will be removed from the system.",
+  "delete_terminal_desc": "Unused registers will be removed. Registers already used on receipts will be deactivated so receipt history remains intact.",
   "terminal_saved": "Cash register added",
   "terminal_deleted": "Cash register deleted",
   "pos_select_label": "Cash Register",
@@ -886,7 +886,7 @@
   "legal_status_complete": "Awaiting confirmation",
   "legal_status_confirmed": "Confirmed — on receipts",
   "legal_status_needs_confirmation": "Re-confirmation needed",
-  "shop_contact_email_public_hint": "This email will be visible to customers on receipts.",
+  "shop_contact_email_public_hint": "This email will appear on customer receipts. You can change or hide it later.",
   "legal_contacts_heading": "Legal contacts",
   "legal_use_business_phone": "Use business phone",
   "legal_use_business_email": "Use business email",
@@ -913,5 +913,9 @@
   "terminal_deactivated": "Cash register deactivated",
   "terminal_toggle_activate": "Activate",
   "terminal_toggle_deactivate": "Deactivate",
-  "terminal_unassigned_branch": "All locations"
+  "terminal_unassigned_branch": "All locations",
+  "terminal_actions_menu": "Register actions",
+  "terminal_archived_locations_group": "Archived locations",
+  "terminal_archived_branch_option": "Archived location (keep current)",
+  "team_add_loc_short": "Add"
 }

@@ -1,6 +1,6 @@
-import { escapeHtml, logError } from './security.js?v=202612282229';
-import { haptic } from './ui-effects.js?v=202612282229';
-import { attachModalA11y } from './modal-a11y.js?v=202612282229';
+import { escapeHtml, logError } from './security.js?v=202612282256';
+import { haptic } from './ui-effects.js?v=202612282256';
+import { attachModalA11y } from './modal-a11y.js?v=202612282256';
 
 export function createPanel({
     panelState, client, bizLang, bizT, fmtMoney, isPricesInclVat, getCategoryIconClass,
@@ -119,6 +119,12 @@ export function createPanel({
         if (terms.length === 0) return null;
         if (selectedTerminalId && terms.some((t) => String(t.id) === String(selectedTerminalId))) {
             return selectedTerminalId;
+        }
+        const savedRaw = typeof panelState.getSavedPosTerminalId === 'function'
+            ? panelState.getSavedPosTerminalId(locId)
+            : '';
+        if (savedRaw && savedRaw !== panelState.posExplicitNone && terms.some((t) => String(t.id) === String(savedRaw))) {
+            return String(savedRaw);
         }
         return terms[0]?.id || null;
     }
@@ -256,6 +262,9 @@ export function createPanel({
                 activeValue: effTermId || '',
                 onSelect: (val) => {
                     selectedTerminalId = val;
+                    if (typeof panelState.savePosTerminalId === 'function') {
+                        panelState.savePosTerminalId(val, effLocId);
+                    }
                     syncTopBar();
                 },
             });
@@ -1238,6 +1247,9 @@ export function createPanel({
         setMobileSheetOpen(false);
         document.documentElement.classList.remove('qpos-active');
         renderView(views.dashboard);
+        if (typeof panelState.syncPosSelect === 'function') {
+            panelState.syncPosSelect();
+        }
         if (issuedAnyInSession && typeof refreshAfterIssue === 'function') {
             issuedAnyInSession = false;
             void refreshAfterIssue();

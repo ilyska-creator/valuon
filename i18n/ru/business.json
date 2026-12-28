@@ -424,7 +424,7 @@
   "terminal_delete_error": "Ошибка при удалении аппарата",
   "terminal_in_use_deactivated": "Касса используется в чеках — она деактивирована",
   "delete_terminal_title": "Удалить кассовый аппарат?",
-  "delete_terminal_desc": "Чеки, уже выписанные с этого аппарата, сохранятся. Само устройство будет удалено из системы.",
+  "delete_terminal_desc": "Неиспользованная касса будет удалена. Касса, по которой уже выдавались чеки, будет деактивирована с сохранением истории.",
   "terminal_saved": "Кассовый аппарат добавлен",
   "terminal_deleted": "Кассовый аппарат удалён",
   "pos_select_label": "Касса",
@@ -886,7 +886,7 @@
   "legal_status_complete": "Ожидает подтверждения",
   "legal_status_confirmed": "Подтверждено — в чеках",
   "legal_status_needs_confirmation": "Требуется подтверждение",
-  "shop_contact_email_public_hint": "Этот email будет виден покупателям в чеках.",
+  "shop_contact_email_public_hint": "Этот email будет отображаться на чеках клиентов. Вы сможете изменить или скрыть его позже.",
   "legal_contacts_heading": "Юридические контакты",
   "legal_use_business_phone": "Использовать телефон бизнеса",
   "legal_use_business_email": "Использовать email бизнеса",
@@ -913,5 +913,9 @@
   "terminal_deactivated": "Касса деактивирована",
   "terminal_toggle_activate": "Активировать",
   "terminal_toggle_deactivate": "Деактивировать",
-  "terminal_unassigned_branch": "Все точки"
+  "terminal_unassigned_branch": "Все точки",
+  "terminal_actions_menu": "Действия с кассой",
+  "terminal_archived_locations_group": "Архивные точки",
+  "terminal_archived_branch_option": "Архивная точка (оставить текущую)",
+  "team_add_loc_short": "Добавить"
 }

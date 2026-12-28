@@ -5,8 +5,8 @@
 // are in different trust domains (a shop's item/store name ends up
 // rendered in a *buyer's* browser when they download their receipt).
 
-import { getCustomerContactLines, formatPhoneDisplay } from './phone-utils.js?v=202612282229';
-import { resolveReceiptSellerDisplay } from './seller-display.js?v=202612282229';
+import { getCustomerContactLines, formatPhoneDisplay } from './phone-utils.js?v=202612282256';
+import { resolveReceiptSellerDisplay } from './seller-display.js?v=202612282256';
 
 const FONTS_LINK_ID = 'valuon-receipt-fonts';
 const CARD_WIDTH = 800; // css px — the layout units below assume this width
@@ -134,6 +134,7 @@ const RECEIPT_I18N = {
         scanToVerify: 'Scan to verify',
         scanDesc: 'Cryptographic proof of the total, tax, seller identity and timestamp on this receipt.',
         pending: 'PENDING',
+        digitallySigned: 'Digitally signed',
         statusVoided: 'VOIDED',
         statusRefunded: 'REFUNDED',
         statusPartial: 'PARTIAL REFUND',
@@ -182,6 +183,7 @@ const RECEIPT_I18N = {
         scanToVerify: 'Сканируйте для проверки',
         scanDesc: 'Криптографическое подтверждение суммы, налога, продавца и времени выдачи чека.',
         pending: 'ОЖИДАНИЕ',
+        digitallySigned: 'Подписано ЭЦП',
         statusVoided: 'АННУЛИРОВАН',
         statusRefunded: 'ВОЗВРАТ',
         statusPartial: 'ЧАСТИЧНЫЙ ВОЗВРАТ',
@@ -220,6 +222,7 @@ const RECEIPT_I18N = {
         scanToVerify: 'Skaneeri kontrollimiseks',
         scanDesc: 'Krüptograafiline kinnitus tšeki summa, maksu, müüja ja aja kohta.',
         pending: 'OOTEL',
+        digitallySigned: 'Digiallkirjastatud',
         statusVoided: 'TÜHISTATUD',
         statusRefunded: 'TAGASTATUD',
         statusPartial: 'OSALINE TAGASTUS',
@@ -258,6 +261,7 @@ const RECEIPT_I18N = {
         scanToVerify: 'Zur Prüfung scannen',
         scanDesc: 'Kryptografischer Nachweis für Betrag, Steuer, Händler und Zeitstempel dieses Belegs.',
         pending: 'AUSSTEHEND',
+        digitallySigned: 'Digital signiert',
         statusVoided: 'STORNIERT',
         statusRefunded: 'ERSTATTET',
         statusPartial: 'TEILERSTATTUNG',
@@ -296,6 +300,7 @@ const RECEIPT_I18N = {
         scanToVerify: 'Scanner pour vérifier',
         scanDesc: 'Preuve cryptographique du montant, de la taxe, du vendeur et de l\'horodatage de ce reçu.',
         pending: 'EN ATTENTE',
+        digitallySigned: 'Signé numériquement',
         statusVoided: 'ANNULÉ',
         statusRefunded: 'REMBOURSÉ',
         statusPartial: 'REMB. PARTIEL',
@@ -334,6 +339,7 @@ const RECEIPT_I18N = {
         scanToVerify: 'Escanear para verificar',
         scanDesc: 'Prueba criptográfica del total, impuestos, vendedor y fecha de emisión de este recibo.',
         pending: 'PENDIENTE',
+        digitallySigned: 'Firmado digitalmente',
         statusVoided: 'ANULADO',
         statusRefunded: 'REEMBOLSADO',
         statusPartial: 'REEMB. PARCIAL',
@@ -436,7 +442,7 @@ function buildStatusBadge(receipt, dict) {
         color: signed ? COLORS.accent : COLORS.secondary,
         fontFamily: FONT_MONO, fontSize: '10.5px', fontWeight: '600',
         letterSpacing: '0.04em', textTransform: 'uppercase', whiteSpace: 'nowrap',
-    }, { text: signed ? 'Digitally signed' : dict.pending });
+    }, { text: signed ? (dict.digitallySigned || 'Digitally signed') : dict.pending });
 }
 
 function buildHeader(receipt, shop, opts, lang, dict) {

@@ -132,4 +132,17 @@ const bizPanelSrc = readFileSync('js/business-panel.js', 'utf8');
 assert.match(bizPanelSrc, /manage_pos_terminal_delete_or_archive/, 'business-panel.js must call manage_pos_terminal_delete_or_archive RPC');
 assert.match(bizPanelSrc, /POS_EXPLICIT_NONE/, 'business-panel.js must track per-location explicit No register choice');
 
+// 7. Stage 8.6 guards: archived locations group, no silent move, 3-dot menu, Quick POS shared memory, buyer inflight shop refresh
+assert.match(bizPanelSrc, /terminal_archived_locations_group/, 'business-panel.js must render separate Archived locations group');
+assert.match(bizPanelSrc, /termIsArchivedBranch/, 'openTerminalForm must preserve archived location_id instead of moving to first active branch');
+assert.match(bizPanelSrc, /btn-terminal-menu/, 'POS terminal cards must use accessible 3-dot actions menu');
+assert.match(bizPanelSrc, /COUNTRY_DEFAULT_TIMEZONE/, 'Registration must map country to default timezone');
+
+const qposSrc = readFileSync('js/business-quick-pos.js', 'utf8');
+assert.match(qposSrc, /panelState\.getSavedPosTerminalId/, 'Quick POS must read shared per-location saved terminal');
+assert.match(qposSrc, /panelState\.savePosTerminalId/, 'Quick POS must persist selected terminal to shared storage');
+
+assert.match(receiptsSrc, /buyerShopInfoInflight/, 'Buyer Dashboard must await in-flight shop prefetch to hydrate legacy receipt contacts');
+assert.match(receiptTplSrc, /digitallySigned:\s*'Подписано ЭЦП'/, 'Russian PDF must localize Digitally signed badge');
+
 console.log('PASS seller-display-channels.mjs');

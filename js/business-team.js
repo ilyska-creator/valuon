@@ -1,9 +1,9 @@
 // js/business-team.js
 // Team, Locations, Email Invites & Audit Log modal for Valuon Business Dashboard.
 
-import { attachModalA11y } from './modal-a11y.js?v=202612282229';
-import { attachHoldToConfirm } from './ui-effects.js?v=202612282229';
-import { normalizePhone, splitPhone, getDefaultPhoneCountry, populateDialCodeSelect, wirePhoneInputPair } from './phone-utils.js?v=202612282229';
+import { attachModalA11y } from './modal-a11y.js?v=202612282256';
+import { attachHoldToConfirm } from './ui-effects.js?v=202612282256';
+import { normalizePhone, splitPhone, getDefaultPhoneCountry, populateDialCodeSelect, wirePhoneInputPair } from './phone-utils.js?v=202612282256';
 
 export function createPanel({
     panelState,
@@ -123,7 +123,11 @@ export function createPanel({
         locCollapse.inert = !open;
         toggleLocBtn?.classList.toggle('is-active', open);
         toggleLocBtn?.setAttribute('aria-expanded', open ? 'true' : 'false');
-        if (toggleLocLabel) toggleLocLabel.textContent = tr('Добавить', 'Add');
+        if (toggleLocLabel) {
+            toggleLocLabel.textContent = (typeof window.t === 'function' && window.t('team_add_loc_short') !== 'team_add_loc_short')
+                ? window.t('team_add_loc_short')
+                : tr('Добавить', 'Add');
+        }
     }
 
     const isRu = () => bizLang() === 'ru';
@@ -761,9 +765,21 @@ export function createPanel({
         locationsListEl.querySelectorAll('.team-archive-loc-btn').forEach((btn) => {
             btn.addEventListener('click', async () => {
                 locOrphanAlert?.classList.add('is-hidden');
+                const locId = btn.dataset.id;
+                const activeTermsInLoc = (Array.isArray(panelState.currentTerminals) ? panelState.currentTerminals : [])
+                    .filter((t) => t.is_active !== false && String(t.location_id || '') === String(locId || ''));
+                if (activeTermsInLoc.length > 0) {
+                    const count = activeTermsInLoc.length;
+                    const confirmMsg = isRu()
+                        ? `Архивация этой точки также деактивирует ${count} касс(ы). Выданные чеки останутся без изменений. Продолжить?`
+                        : `Archiving this location will also deactivate its ${count} register(s). Existing receipts will remain unchanged. Continue?`;
+                    if (typeof window.confirm === 'function' && !window.confirm(confirmMsg)) {
+                        return;
+                    }
+                }
                 btn.disabled = true;
                 try {
-                    const { error } = await client.rpc('archive_shop_location', { p_location_id: btn.dataset.id });
+                    const { error } = await client.rpc('archive_shop_location', { p_location_id: locId });
                     if (error) {
                         if (String(error.message || '').includes('LOCATION_HAS_ORPHANED_STAFF')) {
                             let orphans = [];
@@ -788,6 +804,15 @@ export function createPanel({
                             return;
                         }
                         throw error;
+                    }
+                    // Immediately reflect deactivated registers in local panel state
+                    if (Array.isArray(panelState.currentTerminals)) {
+                        panelState.currentTerminals.forEach((t) => {
+                            if (String(t.location_id || '') === String(locId || '')) {
+                                t.is_active = false;
+                            }
+                        });
+                        panelState.syncPosSelect?.();
                     }
                     needsContextRefresh = true;
                     window.showToast(tr('Точка архивирована (история чеков сохранена)', 'Location archived (receipt history preserved)'), 'success');
