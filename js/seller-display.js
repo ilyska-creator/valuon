@@ -12,8 +12,10 @@ function cleanStr(val) {
 }
 
 export function resolveReceiptSellerDisplay(receipt = {}, shop = {}, opts = {}) {
-    const lang = opts.lang === 'ru' ? 'ru' : 'en';
-    const snap = receipt?.seller_snapshot || receipt?.sellerSnapshot || null;
+    const rec = receipt && typeof receipt === 'object' ? receipt : {};
+    const sh = shop && typeof shop === 'object' ? shop : {};
+    const lang = opts?.lang === 'ru' ? 'ru' : 'en';
+    const snap = rec.seller_snapshot || rec.sellerSnapshot || null;
     const hasSnap = Boolean(snap && typeof snap === 'object' && !Array.isArray(snap));
 
     if (hasSnap) {
@@ -21,12 +23,12 @@ export function resolveReceiptSellerDisplay(receipt = {}, shop = {}, opts = {}) 
         const loc = snap.location || {};
         const legal = snap.legal || {};
 
-        const businessName = cleanStr(biz.name) || cleanStr(receipt.shop_name) || cleanStr(shop.shop_name) || cleanStr(shop.shopName) || '';
-        const branchName = cleanStr(loc.name) || cleanStr(receipt.location_name) || cleanStr(receipt.locationName) || null;
+        const businessName = cleanStr(biz.name) || cleanStr(rec.shop_name) || cleanStr(sh.shop_name) || cleanStr(sh.shopName) || '';
+        const branchName = cleanStr(loc.name) || cleanStr(rec.location_name) || cleanStr(rec.locationName) || null;
         const showBranchName = Boolean(branchName && branchName.toLowerCase() !== businessName.toLowerCase());
 
-        const address = cleanStr(loc.address) || cleanStr(receipt.address) || null;
-        const country = cleanStr(loc.country) || cleanStr(biz.country) || cleanStr(receipt.country) || null;
+        const address = cleanStr(loc.address) || cleanStr(rec.address) || null;
+        const country = cleanStr(loc.country) || cleanStr(biz.country) || cleanStr(rec.country) || null;
         const phone = loc.phone_mode === 'hidden' ? null : cleanStr(loc.phone);
         const email = loc.email_mode === 'hidden' ? null : cleanStr(loc.email);
         const website = cleanStr(biz.website) || null;
@@ -76,14 +78,14 @@ export function resolveReceiptSellerDisplay(receipt = {}, shop = {}, opts = {}) 
         };
     }
 
-    // Legacy v1-v3 fallback (unchanged behavior)
-    const businessName = cleanStr(receipt.shop_name) || cleanStr(shop.shop_name) || cleanStr(shop.shopName) || '';
-    const branchName = cleanStr(receipt.location_name) || cleanStr(receipt.locationName) || null;
+    // Legacy v1-v3 fallback (unchanged behavior; safe when shop is null/undefined during slow load)
+    const businessName = cleanStr(rec.shop_name) || cleanStr(sh.shop_name) || cleanStr(sh.shopName) || '';
+    const branchName = cleanStr(rec.location_name) || cleanStr(rec.locationName) || null;
     const showBranchName = Boolean(branchName && branchName.toLowerCase() !== businessName.toLowerCase());
-    const address = cleanStr(receipt.address) || cleanStr(shop.address) || null;
-    const country = cleanStr(receipt.country) || cleanStr(shop.country) || null;
-    const phone = cleanStr(receipt.location_phone) || cleanStr(receipt.locationPhone) || cleanStr(shop.contact_phone) || null;
-    const email = cleanStr(receipt.location_email) || cleanStr(receipt.locationEmail) || cleanStr(shop.contact_email) || null;
+    const address = cleanStr(rec.address) || cleanStr(sh.address) || null;
+    const country = cleanStr(rec.country) || cleanStr(sh.country) || null;
+    const phone = cleanStr(rec.location_phone) || cleanStr(rec.locationPhone) || cleanStr(sh.contact_phone) || null;
+    const email = cleanStr(rec.location_email) || cleanStr(rec.locationEmail) || cleanStr(sh.contact_email) || null;
 
     return {
         hasSnapshot: false,
@@ -94,8 +96,8 @@ export function resolveReceiptSellerDisplay(receipt = {}, shop = {}, opts = {}) 
         country,
         phone,
         email,
-        website: cleanStr(shop.website) || null,
-        legacyTaxId: cleanStr(receipt.tax_id) || cleanStr(shop.tax_id) || cleanStr(shop.taxId) || null,
+        website: cleanStr(sh.website) || null,
+        legacyTaxId: cleanStr(rec.tax_id) || cleanStr(sh.tax_id) || cleanStr(sh.taxId) || null,
         legalLines: [],
     };
 }

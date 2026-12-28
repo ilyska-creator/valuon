@@ -354,6 +354,55 @@ BEGIN
   PERFORM public.update_shop_member(v_cashier_lon_mid, NULL, NULL, ARRAY[v_loc_lee], false, 'active');
   PERFORM public.archive_shop_location(v_loc_lon);
   ASSERT (SELECT is_default FROM public.shop_locations WHERE id = v_loc_lee) IS TRUE;
+
+  -- 10. Stage 8.5: POS Terminals safe delete/archive, audit log, and manager branch-transfer guard
+  DECLARE
+    v_term_unused uuid;
+    v_term_used uuid;
+    v_del_res jsonb;
+  BEGIN
+    INSERT INTO public.pos_terminals (shop_id, location_id, name, serial_number)
+    VALUES (v_shop, v_loc_lee, 'Leeds Reg #1', 'LDS-001')
+    RETURNING id INTO v_term_unused;
+
+    INSERT INTO public.pos_terminals (shop_id, location_id, name, serial_number)
+    VALUES (v_shop, v_loc_lee, 'Leeds Reg #2', 'LDS-002')
+    RETURNING id INTO v_term_used;
+
+    ASSERT EXISTS (
+      SELECT 1 FROM public.shop_audit_log
+      WHERE shop_id = v_shop AND action = 'pos_terminal_created' AND target_id = v_term_unused::text
+    ), 'Creating a POS terminal must write pos_terminal_created audit event';
+
+    -- Unused terminal deleted cleanly by owner
+    v_del_res := public.manage_pos_terminal_delete_or_archive(v_term_unused);
+    ASSERT v_del_res->>'action' = 'deleted', 'Unused terminal should be deleted by owner';
+    ASSERT NOT EXISTS (SELECT 1 FROM public.pos_terminals WHERE id = v_term_unused);
+    ASSERT EXISTS (
+      SELECT 1 FROM public.shop_audit_log
+      WHERE shop_id = v_shop AND action = 'pos_terminal_deleted' AND target_id = v_term_unused::text
+    ), 'Deleting a POS terminal must write pos_terminal_deleted audit event';
+
+    -- Attach a receipt to v_term_used -> delete must archive instead of physically deleting
+    RESET ROLE;
+    INSERT INTO public.business_receipts (
+      shop_id, location_id, pos_terminal_id, net_total, vat_amount, gross_total, purchase_date
+    ) VALUES (
+      v_shop, v_loc_lee, v_term_used, 10, 0, 10, now()
+    );
+
+    SET LOCAL ROLE authenticated;
+    PERFORM set_config('request.jwt.claim.sub', v_owner::text, true);
+    PERFORM set_config('request.jwt.claims', json_build_object('sub', v_owner, 'role', 'authenticated', 'email', 'owner@test.local')::text, true);
+
+    v_del_res := public.manage_pos_terminal_delete_or_archive(v_term_used);
+    ASSERT v_del_res->>'action' = 'archived', 'Used terminal must be archived, not physically deleted';
+    ASSERT (SELECT is_active FROM public.pos_terminals WHERE id = v_term_used) IS FALSE;
+    ASSERT EXISTS (
+      SELECT 1 FROM public.shop_audit_log
+      WHERE shop_id = v_shop AND action = 'pos_terminal_deactivated' AND target_id = v_term_used::text
+    ), 'Archiving a POS terminal must write pos_terminal_deactivated audit event';
+  END;
 END $$;
 
 ROLLBACK;

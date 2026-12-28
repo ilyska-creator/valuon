@@ -1,21 +1,21 @@
-import { lazyPanel } from './lazy-panel.js?v=202612282211';
-import { requireAuth } from './dashboard-auth.js?v=202612282211';
-import { loadOfflineSnapshot, removeOfflineSnapshot, saveOfflineSnapshot, showSnapshotStatus } from './offline-cache.js?v=202612282211';
-import { buildBusinessReceiptSnapshot } from './business-receipt-snapshot.js?v=202612282211';
+import { lazyPanel } from './lazy-panel.js?v=202612282229';
+import { requireAuth } from './dashboard-auth.js?v=202612282229';
+import { loadOfflineSnapshot, removeOfflineSnapshot, saveOfflineSnapshot, showSnapshotStatus } from './offline-cache.js?v=202612282229';
+import { buildBusinessReceiptSnapshot } from './business-receipt-snapshot.js?v=202612282229';
 let _receiptGenMod = null;
 let _receiptGenPromise = null;
 function loadReceiptGenerator() {
     if (_receiptGenMod) return Promise.resolve(_receiptGenMod);
     if (!_receiptGenPromise) {
-        _receiptGenPromise = import('./receipt-generator.js?v=202612282211').then((mod) => {
+        _receiptGenPromise = import('./receipt-generator.js?v=202612282229').then((mod) => {
             _receiptGenMod = mod;
             return mod;
         });
     }
     return _receiptGenPromise;
 }
-import { escapeHtml, logError, pluralRu, copyTextToClipboard } from './security.js?v=202612282211';
-import { attachModalA11y } from './modal-a11y.js?v=202612282211';
+import { escapeHtml, logError, pluralRu, copyTextToClipboard } from './security.js?v=202612282229';
+import { attachModalA11y } from './modal-a11y.js?v=202612282229';
 import {
     normalizePhone,
     splitPhone,
@@ -27,10 +27,10 @@ import {
     escapeIlikePattern,
     quotePostgrestLiteral,
     fetchCurrentUserPhone
-} from './phone-utils.js?v=202612282211';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612282211';
-import { parseLocalDate } from './warranty-utils.js?v=202612282211';
-import { haptic, morphCopyButton, openQrFullscreen, attachSheetSwipeToDismiss, animateInspectorDrum } from './ui-effects.js?v=202612282211';
+} from './phone-utils.js?v=202612282229';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612282229';
+import { parseLocalDate } from './warranty-utils.js?v=202612282229';
+import { haptic, morphCopyButton, openQrFullscreen, attachSheetSwipeToDismiss, animateInspectorDrum } from './ui-effects.js?v=202612282229';
 
 const round2 = (value) => {
     const cents = value * 100;
@@ -922,7 +922,7 @@ async function initBusinessPanel() {
     };
 
     const analyticsPanel = lazyPanel(
-        () => import('./business-analytics.js?v=202612282211'),
+        () => import('./business-analytics.js?v=202612282229'),
         () => ({
             panelState, getAnalyticsRefDate, activeAnalytics, getActiveAnalyticsReceipts,
             isReceiptClosed, getNetReceiptRevenue, calcLineRefundAmount, bizLang, bizT, navigateAnalyticsOffset,
@@ -931,7 +931,7 @@ async function initBusinessPanel() {
     );
 
     const settingsPanel = lazyPanel(
-        () => import('./business-settings.js?v=202612282211'),
+        () => import('./business-settings.js?v=202612282229'),
         () => ({
             panelState, syncBodyModalLock, client, bizLang, bizT, updateShopInfo, wireClearButton,
             renderVatPresetChips,
@@ -939,14 +939,14 @@ async function initBusinessPanel() {
     );
 
     const integrationsPanel = lazyPanel(
-        () => import('./business-integrations.js?v=202612282211'),
+        () => import('./business-integrations.js?v=202612282229'),
         () => ({
             panelState, syncBodyModalLock, client, bizLang,
         })
     );
 
     const catalogPanel = lazyPanel(
-        () => import('./business-catalog.js?v=202612282211'),
+        () => import('./business-catalog.js?v=202612282229'),
         () => ({
             panelState, syncBodyModalLock, fmtMoney, renderItemCategoryOptions, isPricesInclVat,
             bizLang, bizT, catalogPickerModal, getCategoryIconClass, renderCatalogWidget,
@@ -956,7 +956,7 @@ async function initBusinessPanel() {
     );
 
     const refundsPanel = lazyPanel(
-        () => import('./business-refunds.js?v=202612282211'),
+        () => import('./business-refunds.js?v=202612282229'),
         () => ({
             panelState, syncBodyModalLock, getLifecycleStatus, isReceiptClosed, getVoidRemainingHours,
             calcLineRefundAmount, user, client, stats, list, generateIssueIdempotencyKey,
@@ -964,9 +964,9 @@ async function initBusinessPanel() {
         })
     );
 
-    const loadXlsxExport = () => import('./xlsx-export.js?v=202612282211');
+    const loadXlsxExport = () => import('./xlsx-export.js?v=202612282229');
     const exportsPanel = lazyPanel(
-        () => import('./business-exports.js?v=202612282211'),
+        () => import('./business-exports.js?v=202612282229'),
         () => ({
             panelState, formatPaymentMethodLabel, getLifecycleStatus, getNetReceiptRevenue,
             updateExportMenuState, setExportMenuOpen, fetchReceiptsPage, currentReceiptPageFilters,
@@ -976,7 +976,7 @@ async function initBusinessPanel() {
     );
 
     const cashierPanel = lazyPanel(
-        () => import('./business-cashier.js?v=202612282211'),
+        () => import('./business-cashier.js?v=202612282229'),
         () => ({
             panelState, syncBodyModalLock, formatPaymentMethodLabel, client, forms, modal, itemsList,
             guardEl, emailInput, emailGroup, phoneCountrySelect, phoneInput, modalBody, successScreen,
@@ -997,14 +997,14 @@ async function initBusinessPanel() {
     );
 
     const teamPanel = lazyPanel(
-        () => import('./business-team.js?v=202612282211'),
+        () => import('./business-team.js?v=202612282229'),
         () => ({
             panelState, syncBodyModalLock, client, bizLang, refreshBusinessContext,
         })
     );
 
     const quickPosPanel = lazyPanel(
-        () => import('./business-quick-pos.js?v=202612282211'),
+        () => import('./business-quick-pos.js?v=202612282229'),
         () => ({
             panelState, client, bizLang, bizT, fmtMoney, isPricesInclVat, getCategoryIconClass,
             buildReceiptVerifyUrl, buildReceiptSharePayload, loadReceiptGenerator,
@@ -3655,6 +3655,77 @@ async function initBusinessPanel() {
         terminalsCountLabel.textContent = terminalCountText(activeCount);
     }
 
+    function renderTerminalCardHtml(term, t, canManage) {
+        const metaParts = [];
+        if (term.model) metaParts.push(term.model);
+        if (term.location) metaParts.push(term.location);
+        const statusText = term.is_active
+            ? (t.terminal_active || 'Active')
+            : (t.terminal_inactive || 'Deactivated');
+        const toggleTitle = term.is_active
+            ? (t.terminal_toggle_deactivate || (bizLang() !== 'ru' ? 'Deactivate' : 'Деактивировать'))
+            : (t.terminal_toggle_activate || (bizLang() !== 'ru' ? 'Activate' : 'Активировать'));
+        const editTitle = t.terminal_edit_btn || (bizLang() !== 'ru' ? 'Edit' : 'Редактировать');
+        const canDeleteOrArchive = canManage && (currentRole === 'owner' || term.is_active !== false);
+        return `
+            <div class="terminal-card${term.is_active ? '' : ' is-inactive'}">
+                <div class="terminal-card-icon"><i class="fa-solid fa-cash-register"></i></div>
+                <div class="terminal-card-info">
+                    <div class="terminal-card-top">
+                        <strong class="terminal-card-name">${escapeHtml(term.name)}</strong>
+                        <span class="terminal-badge ${term.is_active ? 'is-active' : 'is-inactive'}">${escapeHtml(statusText)}</span>
+                    </div>
+                    <span class="terminal-card-serial">S/N: ${escapeHtml(term.serial_number)}</span>
+                    ${metaParts.length ? `<span class="terminal-card-meta">${escapeHtml(metaParts.join(', '))}</span>` : ''}
+                </div>
+                ${canManage ? `<div class="terminal-card-actions">
+                    <button type="button" class="btn-action btn-edit-terminal" data-id="${escapeHtml(term.id)}" title="${escapeHtml(editTitle)}" aria-label="${escapeHtml(editTitle)}">
+                        <i class="fa-solid fa-pen"></i>
+                    </button>
+                    <button type="button" class="btn-action btn-toggle-terminal" data-id="${escapeHtml(term.id)}" title="${escapeHtml(toggleTitle)}" aria-label="${escapeHtml(toggleTitle)}">
+                        <i class="fa-solid fa-power-off"></i>
+                    </button>
+                    ${canDeleteOrArchive ? `<button type="button" class="btn-action delete btn-delete-terminal" data-id="${escapeHtml(term.id)}"
+                        data-i18n-title="delete_terminal_title" title="${escapeHtml(t.delete_terminal_title || 'Delete Cash Register')}">
+                        <i class="fa-solid fa-trash"></i>
+                    </button>` : ''}
+                </div>` : ''}
+            </div>`;
+    }
+
+    async function toggleTerminalActive(terminalId) {
+        if (!currentShop) return;
+        const term = currentTerminals.find((x) => String(x.id) === String(terminalId));
+        if (!term) return;
+        const t = bizT();
+        const nextActive = !term.is_active;
+        try {
+            const { error } = await client
+                .from('pos_terminals')
+                .update({ is_active: nextActive })
+                .eq('id', term.id)
+                .eq('shop_id', currentShop.id);
+            if (error) throw error;
+            term.is_active = nextActive;
+            renderTerminalsWidget();
+            renderTerminalsList();
+            renderPosSelect();
+            renderPosFilterSelect();
+            window.showToast(
+                nextActive
+                    ? (t.terminal_activated || (bizLang() !== 'ru' ? 'Cash register activated' : 'Касса активирована'))
+                    : (t.terminal_deactivated || (bizLang() !== 'ru' ? 'Cash register deactivated' : 'Касса деактивирована')),
+                'success'
+            );
+        } catch (err) {
+            logError('biz:toggleTerminalActive', err);
+            window.showToast(
+                t.terminal_save_error || (bizLang() !== 'ru' ? 'Failed to update cash register' : 'Не удалось обновить кассу'),
+                'error'
+            );
+        }
+    }
+
     function renderTerminalsList() {
         if (!terminalsListEl) return;
         const t = bizT();
@@ -3665,68 +3736,100 @@ async function initBusinessPanel() {
         }
         if (noTerminalsMsg) noTerminalsMsg.style.display = 'none';
 
-        terminalsListEl.innerHTML = currentTerminals.map((term) => {
-            const metaParts = [];
-            if (term.model) metaParts.push(term.model);
-            if (term.location) metaParts.push(term.location);
-            const statusText = term.is_active
-                ? (t.terminal_active || 'Активна')
-                : (t.terminal_inactive || 'Деактивирована');
-            return `
-                <div class="terminal-card${term.is_active ? '' : ' is-inactive'}">
-                    <div class="terminal-card-icon"><i class="fa-solid fa-cash-register"></i></div>
-                    <div class="terminal-card-info">
-                        <div class="terminal-card-top">
-                            <strong class="terminal-card-name">${escapeHtml(term.name)}</strong>
-                            <span class="terminal-badge ${term.is_active ? 'is-active' : 'is-inactive'}">${escapeHtml(statusText)}</span>
-                        </div>
-                        <span class="terminal-card-serial">S/N: ${escapeHtml(term.serial_number)}</span>
-                        ${metaParts.length ? `<span class="terminal-card-meta">${escapeHtml(metaParts.join(', '))}</span>` : ''}
-                    </div>
-                    ${term.is_active !== false ? `<button type="button" class="btn-action delete btn-delete-terminal" data-id="${escapeHtml(term.id)}"
-                        data-i18n-title="delete_terminal_title" title="${escapeHtml(t.delete_terminal_title || 'Удалить аппарат')}">
-                        <i class="fa-solid fa-trash"></i>
-                    </button>` : ''}
-                </div>`;
-        }).join('');
+        const canManage = currentRole === 'owner' || currentRole === 'manager';
+        const multiLoc = Array.isArray(currentLocations) && currentLocations.length > 1;
 
+        if (!multiLoc) {
+            terminalsListEl.innerHTML = currentTerminals.map((term) => renderTerminalCardHtml(term, t, canManage)).join('');
+        } else {
+            const locMap = new Map(currentLocations.map((loc) => [String(loc.id), loc.name || 'Main']));
+            const grouped = new Map();
+            for (const loc of currentLocations) {
+                grouped.set(String(loc.id), []);
+            }
+            const unassigned = [];
+            for (const term of currentTerminals) {
+                const key = term.location_id ? String(term.location_id) : '';
+                if (key && grouped.has(key)) {
+                    grouped.get(key).push(term);
+                } else {
+                    unassigned.push(term);
+                }
+            }
+            const chunks = [];
+            for (const [locId, terms] of grouped.entries()) {
+                if (terms.length === 0) continue;
+                const locName = locMap.get(locId) || 'Location';
+                chunks.push(`<div class="terminal-location-group-head"><span><i class="fa-solid fa-location-dot"></i>${escapeHtml(locName)}</span><span>${terms.length}</span></div>`);
+                chunks.push(terms.map((term) => renderTerminalCardHtml(term, t, canManage)).join(''));
+            }
+            if (unassigned.length > 0) {
+                const unassignedLabel = t.terminal_unassigned_branch || (bizLang() !== 'ru' ? 'All locations' : 'Все точки');
+                chunks.push(`<div class="terminal-location-group-head"><span><i class="fa-solid fa-store"></i>${escapeHtml(unassignedLabel)}</span><span>${unassigned.length}</span></div>`);
+                chunks.push(unassigned.map((term) => renderTerminalCardHtml(term, t, canManage)).join(''));
+            }
+            terminalsListEl.innerHTML = chunks.join('');
+        }
+
+        terminalsListEl.querySelectorAll('.btn-edit-terminal').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                const term = currentTerminals.find((x) => String(x.id) === String(btn.dataset.id));
+                if (term) openTerminalForm(term);
+            });
+        });
+        terminalsListEl.querySelectorAll('.btn-toggle-terminal').forEach((btn) => {
+            btn.addEventListener('click', () => toggleTerminalActive(btn.dataset.id));
+        });
         terminalsListEl.querySelectorAll('.btn-delete-terminal').forEach((btn) => {
             btn.addEventListener('click', () => openDeleteTerminalModal(btn.dataset.id));
         });
     }
 
     const POS_STORAGE_PREFIX = 'valuon-biz-pos:';
+    const POS_EXPLICIT_NONE = '__none__';
 
-    function getSavedPosTerminalId() {
+    function getPosStorageKey(locId) {
+        if (!currentShop?.id) return '';
+        const effLoc = locId !== undefined ? locId : getIssuingLocationId();
+        return `${POS_STORAGE_PREFIX}${currentShop.id}:${effLoc || 'default'}`;
+    }
+
+    function getSavedPosTerminalId(locId) {
         if (!currentShop?.id) return '';
         try {
+            const scopedKey = getPosStorageKey(locId);
+            const scopedVal = scopedKey ? localStorage.getItem(scopedKey) : null;
+            if (scopedVal !== null) return scopedVal;
             return localStorage.getItem(`${POS_STORAGE_PREFIX}${currentShop.id}`) || '';
         } catch (_) {
             return '';
         }
     }
 
-    function savePosTerminalId(id) {
+    function savePosTerminalId(id, locId) {
         if (!currentShop?.id) return;
         try {
-            if (id) localStorage.setItem(`${POS_STORAGE_PREFIX}${currentShop.id}`, String(id));
-            else localStorage.removeItem(`${POS_STORAGE_PREFIX}${currentShop.id}`);
+            const scopedKey = getPosStorageKey(locId);
+            if (!scopedKey) return;
+            if (id) localStorage.setItem(scopedKey, String(id));
+            else localStorage.setItem(scopedKey, POS_EXPLICIT_NONE);
         } catch (_) { /* ignore storage restrictions */ }
     }
 
     if (posSelect) {
         posSelect.addEventListener('change', () => {
             if (cashierTerminalsReady || terminalsLoadFailed) return;
+            const locId = getIssuingLocationId();
             if (unavailableDraftTerminalId && posSelect.value !== unavailableDraftTerminalId) {
                 const chosen = posSelect.value;
                 unavailableDraftTerminalId = null;
                 allowIssueWithoutTerminal = false;
-                savePosTerminalId(chosen);
+                savePosTerminalId(chosen, locId);
                 renderPosSelect(chosen);
                 syncCashierSubmitState();
                 return;
             }
-            savePosTerminalId(posSelect.value);
+            savePosTerminalId(posSelect.value, locId);
         });
     }
 
@@ -3858,15 +3961,25 @@ async function initBusinessPanel() {
         if (posSelectRetryBtn) posSelectRetryBtn.style.display = '';
         if (posAllowWithoutCb) posAllowWithoutCb.checked = false;
         posSelect.disabled = false;
-        const savedId = getSavedPosTerminalId();
+        const issuingLocId = getIssuingLocationId();
+        const savedRaw = getSavedPosTerminalId(issuingLocId);
+        const savedId = savedRaw === POS_EXPLICIT_NONE ? '' : savedRaw;
         let targetValue;
         if (preferredId !== undefined) {
             targetValue = String(preferredId || '');
         } else {
             const currentVal = posSelect.value;
-            targetValue = (currentVal && active.some((term) => String(term.id) === currentVal))
-                ? currentVal
-                : savedId;
+            if (currentVal && active.some((term) => String(term.id) === currentVal)) {
+                targetValue = currentVal;
+            } else if (savedRaw === POS_EXPLICIT_NONE) {
+                targetValue = '';
+            } else if (savedId && active.some((term) => String(term.id) === savedId)) {
+                targetValue = savedId;
+            } else if (active.length === 1) {
+                targetValue = String(active[0].id);
+            } else {
+                targetValue = '';
+            }
         }
         posSelect.innerHTML = '';
 
@@ -3915,11 +4028,84 @@ async function initBusinessPanel() {
         }, 250);
     }
 
-    function openTerminalForm() {
+    function openTerminalForm(editTerm = null) {
         if (!terminalFormModal) return;
+        const term = (editTerm && typeof editTerm === 'object' && editTerm.id) ? editTerm : null;
+        const t = bizT();
         terminalForm?.reset();
         terminalFormModal.querySelectorAll('.input-group').forEach((grp) => grp.classList.remove('is-invalid'));
         terminalFormModal.querySelectorAll('[data-terminal-error]').forEach((el) => { el.textContent = ''; });
+
+        const headingEl = document.getElementById('terminal-form-heading');
+        if (headingEl) {
+            headingEl.textContent = term
+                ? (t.terminal_edit_title || (bizLang() !== 'ru' ? 'Edit Cash Register' : 'Редактировать кассу'))
+                : (t.terminal_form_title || (bizLang() !== 'ru' ? 'New Cash Register' : 'Новый кассовый аппарат'));
+        }
+
+        const editIdEl = document.getElementById('terminal-edit-id');
+        if (editIdEl) editIdEl.value = term ? String(term.id) : '';
+
+        const branchGroup = document.getElementById('terminal-branch-group');
+        const branchSelect = document.getElementById('terminal-branch-select');
+        const locs = Array.isArray(currentLocations) ? currentLocations : [];
+
+        if (branchSelect) {
+            branchSelect.innerHTML = '';
+            if (locs.length > 1) {
+                if (!term && !activeLocationId) {
+                    const ph = document.createElement('option');
+                    ph.value = '';
+                    ph.textContent = t.terminal_branch_placeholder || (bizLang() !== 'ru' ? 'Select location...' : 'Выберите точку...');
+                    branchSelect.appendChild(ph);
+                }
+                for (const loc of locs) {
+                    const opt = document.createElement('option');
+                    opt.value = loc.id;
+                    opt.textContent = loc.name || 'Main';
+                    branchSelect.appendChild(opt);
+                }
+                if (term) {
+                    branchSelect.value = term.location_id && locs.some((l) => String(l.id) === String(term.location_id))
+                        ? String(term.location_id)
+                        : (locs[0]?.id || '');
+                } else if (activeLocationId && locs.some((l) => String(l.id) === String(activeLocationId))) {
+                    branchSelect.value = String(activeLocationId);
+                } else {
+                    branchSelect.value = '';
+                }
+                // Only Owner may transfer an existing terminal between branches
+                branchSelect.disabled = Boolean(term && currentRole !== 'owner');
+                branchGroup?.classList.remove('is-hidden');
+            } else {
+                const onlyLoc = locs[0] || null;
+                if (onlyLoc) {
+                    const opt = document.createElement('option');
+                    opt.value = onlyLoc.id;
+                    opt.textContent = onlyLoc.name || 'Main';
+                    branchSelect.appendChild(opt);
+                    branchSelect.value = onlyLoc.id;
+                }
+                branchSelect.disabled = false;
+                branchGroup?.classList.add('is-hidden');
+            }
+            if (typeof CustomSelect !== 'undefined') {
+                if (branchSelect._cs) branchSelect._cs.refresh();
+                else if (branchGroup) CustomSelect.init(branchGroup);
+            }
+        }
+
+        if (term && terminalForm) {
+            const nameEl = terminalForm.querySelector('[name="name"]');
+            const serialEl = terminalForm.querySelector('[name="serial_number"]');
+            const modelEl = terminalForm.querySelector('[name="model"]');
+            const locEl = terminalForm.querySelector('[name="location"]');
+            if (nameEl) nameEl.value = term.name || '';
+            if (serialEl) serialEl.value = term.serial_number || '';
+            if (modelEl) modelEl.value = term.model || '';
+            if (locEl) locEl.value = term.location || '';
+        }
+
         terminalsModal?.querySelector('.modal-content')?.classList.add('is-stacked-behind');
         terminalFormModal.classList.remove('is-hidden');
         terminalFormModal.setAttribute('aria-hidden', 'false');
@@ -3950,11 +4136,21 @@ async function initBusinessPanel() {
 
     function validateTerminalForm() {
         const t = bizT();
+        const branchEl = terminalForm?.querySelector('[name="location_id"]');
         const nameEl = terminalForm?.querySelector('[name="name"]');
         const serialEl = terminalForm?.querySelector('[name="serial_number"]');
+        const errBranch = terminalForm?.querySelector('[data-terminal-error="location_id"]');
         const errName = terminalForm?.querySelector('[data-terminal-error="name"]');
         const errSerial = terminalForm?.querySelector('[data-terminal-error="serial"]');
         let ok = true;
+
+        if (Array.isArray(currentLocations) && currentLocations.length > 0 && branchEl && !branchEl.disabled && !branchEl.value) {
+            setFieldError(branchEl.closest('.input-group'), errBranch,
+                t.terminal_required_branch || (bizLang() !== 'ru' ? 'Select a location' : 'Выберите точку'));
+            ok = false;
+        } else if (branchEl) {
+            setFieldError(branchEl.closest('.input-group'), errBranch, '');
+        }
 
         if (!nameEl?.value.trim()) {
             setFieldError(nameEl?.closest('.input-group'), errName,
@@ -3988,18 +4184,47 @@ async function initBusinessPanel() {
 
         try {
             const fd = new FormData(terminalForm);
-            const { data, error } = await client
-                .from('pos_terminals')
-                .insert([{
-                    shop_id: currentShop.id,
-                    location_id: getIssuingLocationId() || null,
-                    name: String(fd.get('name') || '').trim(),
-                    serial_number: String(fd.get('serial_number') || '').trim(),
-                    model: String(fd.get('model') || '').trim() || null,
-                    location: String(fd.get('location') || '').trim() || null
-                }])
-                .select('id, name, serial_number, model, location, location_id, is_active, created_at')
-                .single();
+            const editId = String(fd.get('id') || '').trim();
+            const branchSelect = document.getElementById('terminal-branch-select');
+            const selectedLocationId = branchSelect && !branchSelect.disabled
+                ? (String(branchSelect.value || '').trim() || null)
+                : null;
+            const payload = {
+                name: String(fd.get('name') || '').trim(),
+                serial_number: String(fd.get('serial_number') || '').trim(),
+                model: String(fd.get('model') || '').trim() || null,
+                location: String(fd.get('location') || '').trim() || null
+            };
+
+            let data = null;
+            let error = null;
+
+            if (editId) {
+                if (selectedLocationId && currentRole === 'owner') {
+                    payload.location_id = selectedLocationId;
+                }
+                const res = await client
+                    .from('pos_terminals')
+                    .update(payload)
+                    .eq('id', editId)
+                    .eq('shop_id', currentShop.id)
+                    .select('id, name, serial_number, model, location, location_id, is_active, created_at')
+                    .single();
+                data = res.data;
+                error = res.error;
+            } else {
+                const res = await client
+                    .from('pos_terminals')
+                    .insert([{
+                        shop_id: currentShop.id,
+                        location_id: selectedLocationId || currentLocations[0]?.id || null,
+                        ...payload
+                    }])
+                    .select('id, name, serial_number, model, location, location_id, is_active, created_at')
+                    .single();
+                data = res.data;
+                error = res.error;
+            }
 
             if (error) {
                 if (error.code === '23505') {
@@ -4009,25 +4234,37 @@ async function initBusinessPanel() {
                     setFieldError(grp, errEl,
                         t.terminal_duplicate_serial || 'Аппарат с таким серийным номером уже существует');
                 } else {
-                    logError('biz:createTerminal', error);
+                    logError(editId ? 'biz:updateTerminal' : 'biz:createTerminal', error);
                     window.showToast(
-                        t.terminal_save_error || (bizLang() !== 'ru' ? 'Failed to add cash register' : 'Ошибка добавления кассового аппарата'),
+                        t.terminal_save_error || (bizLang() !== 'ru' ? 'Failed to save cash register' : 'Ошибка сохранения кассового аппарата'),
                         'error'
                     );
                 }
                 return;
             }
 
-            currentTerminals.push(data);
+            if (editId) {
+                const idx = currentTerminals.findIndex((x) => String(x.id) === String(editId));
+                if (idx >= 0) currentTerminals[idx] = data;
+                else currentTerminals.push(data);
+            } else {
+                currentTerminals.push(data);
+            }
             renderTerminalsWidget();
             renderTerminalsList();
             renderPosSelect();
+            renderPosFilterSelect();
             closeTerminalForm();
-            window.showToast(t.terminal_saved || 'Кассовый аппарат добавлен', 'success');
-        } catch (err) {
-            logError('biz:createTerminalCatch', err);
             window.showToast(
-                t.terminal_save_error || (bizLang() !== 'ru' ? 'Failed to add cash register' : 'Ошибка добавления кассового аппарата'),
+                editId
+                    ? (t.terminal_updated || (bizLang() !== 'ru' ? 'Cash register updated' : 'Кассовый аппарат обновлён'))
+                    : (t.terminal_saved || 'Кассовый аппарат добавлен'),
+                'success'
+            );
+        } catch (err) {
+            logError('biz:saveTerminalCatch', err);
+            window.showToast(
+                t.terminal_save_error || (bizLang() !== 'ru' ? 'Failed to save cash register' : 'Ошибка сохранения кассового аппарата'),
                 'error'
             );
         } finally {
@@ -4054,37 +4291,27 @@ async function initBusinessPanel() {
             confirmBtn.disabled = true;
             confirmBtn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i>';
             try {
-                const { error } = await client
-                    .from('pos_terminals')
-                    .delete()
-                    .eq('id', terminalId)
-                    .eq('shop_id', currentShop.id);
+                const { data, error } = await client.rpc('manage_pos_terminal_delete_or_archive', {
+                    p_terminal_id: terminalId
+                });
+                if (error) throw error;
 
-                if (error) {
-                    if (error.code === '23503') {
-                        const { error: deactErr } = await client
-                            .from('pos_terminals')
-                            .update({ is_active: false })
-                            .eq('id', terminalId)
-                            .eq('shop_id', currentShop.id);
-                        if (deactErr) throw deactErr;
-                        const term = currentTerminals.find((x) => x.id === terminalId);
-                        if (term) term.is_active = false;
-                        window.showToast(
-                            t.terminal_in_use_deactivated || 'Касса используется в чеках — она деактивирована',
-                            'warning'
-                        );
-                    } else {
-                        throw error;
-                    }
+                if (data?.action === 'archived') {
+                    const term = currentTerminals.find((x) => String(x.id) === String(terminalId));
+                    if (term) term.is_active = false;
+                    window.showToast(
+                        t.terminal_in_use_deactivated || 'Касса используется в чеках — она деактивирована',
+                        'warning'
+                    );
                 } else {
-                    currentTerminals = currentTerminals.filter((x) => x.id !== terminalId);
+                    currentTerminals = currentTerminals.filter((x) => String(x.id) !== String(terminalId));
                     window.showToast(t.terminal_deleted || 'Кассовый аппарат удалён', 'success');
                 }
 
                 renderTerminalsWidget();
                 renderTerminalsList();
                 renderPosSelect();
+                renderPosFilterSelect();
                 handleCancel();
             } catch (e) {
                 logError('biz:deleteTerminal', e);
@@ -4128,7 +4355,7 @@ async function initBusinessPanel() {
 
     document.getElementById('open-terminals-btn')?.addEventListener('click', openTerminalsModal);
     document.getElementById('close-terminals-modal')?.addEventListener('click', closeTerminalsModal);
-    document.getElementById('add-terminal-btn')?.addEventListener('click', openTerminalForm);
+    document.getElementById('add-terminal-btn')?.addEventListener('click', () => openTerminalForm(null));
     document.getElementById('close-terminal-form')?.addEventListener('click', closeTerminalForm);
     document.getElementById('cancel-terminal-form')?.addEventListener('click', closeTerminalForm);
     terminalsModal?.addEventListener('click', (e) => {

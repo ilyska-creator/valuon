@@ -4658,6 +4658,36 @@ html:not([data-theme="dark"]) .bottom-nav {
     flex-shrink: 0;
 }
 
+.terminal-card-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    flex-shrink: 0;
+}
+
+.terminal-location-group-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    font-size: 0.74rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    padding: 0.35rem 0.25rem 0.1rem;
+    margin-top: 0.25rem;
+}
+
+.terminal-location-group-head:first-child {
+    margin-top: 0;
+}
+
+.terminal-location-group-head i {
+    margin-right: 0.35rem;
+    opacity: 0.75;
+}
+
 /* ==== Receipt Lifecycle (Refund / Void) ==== */
 
 .receipts-section-header {
@@ -17428,9 +17458,8 @@ html.qpos-sheet-lock {
 }
 
 @media (max-width: 640px) {
-    #shop-register-section,
-    #register-shop-view {
-        padding-bottom: calc(9.5rem + env(safe-area-inset-bottom, 0px));
+    #create-shop-view {
+        padding-bottom: calc(10rem + env(safe-area-inset-bottom, 0px));
     }
 }
 
@@ -17596,6 +17625,29 @@ html.qpos-sheet-lock {
     justify-content: space-between;
     gap: 0.5rem;
     margin-bottom: 0.4rem;
+}
+
+@media (max-width: 520px) {
+    .loc-mode-header {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 0.42rem;
+    }
+
+    .loc-mode-pills {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        width: 100%;
+    }
+
+    .loc-mode-pill span {
+        justify-content: center;
+        width: 100%;
+        padding: 0 0.35rem;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
 }
 
 .loc-mode-header label {

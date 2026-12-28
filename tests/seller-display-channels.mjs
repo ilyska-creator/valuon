@@ -105,4 +105,31 @@ const issueSrc = readFileSync('supabase/functions/issue-receipt/index.ts', 'utf8
 assert.match(issueSrc, /sig_version,\s*seller_snapshot,\s*warranty_terms/, 'findExistingIdempotentReceipt must select seller_snapshot');
 assert.ok((issueSrc.match(/seller_snapshot:\s*existing\.seller_snapshot\s*\?\?\s*null/g) || []).length >= 2, 'Both idempotent_replay branches in issue-receipt must return seller_snapshot');
 
+// 5. Stage 8.4 guards: legacy receipt with shop=null never throws; PDF badge; mobile CSS; dashboard i18n
+const legacyNullShopDisplay = resolveReceiptSellerDisplay(legacyReceipt, null, { lang: 'en' });
+assert.equal(legacyNullShopDisplay.hasSnapshot, false);
+assert.equal(legacyNullShopDisplay.businessName, 'City Repairs');
+assert.equal(legacyNullShopDisplay.address, '10 Oxford St, London');
+assert.equal(legacyNullShopDisplay.phone, null);
+assert.equal(legacyNullShopDisplay.email, null);
+
+const receiptTplSrc = readFileSync('js/receipt-template.js', 'utf8');
+assert.match(receiptTplSrc, /'Digitally signed'/, 'PDF receipt badge must use Digitally signed wording');
+
+const bizCssSrc = readFileSync('css/business.css', 'utf8');
+assert.match(bizCssSrc, /#create-shop-view\s*\{/, 'Mobile cookie-banner clearance must target #create-shop-view');
+assert.match(bizCssSrc, /\.loc-mode-header\s*\{[\s\S]*flex-direction:\s*column/, 'Mobile CSS must stack .loc-mode-header vertically on narrow screens');
+
+const dashNotifSrc = readFileSync('js/dashboard-notifications.js', 'utf8');
+assert.doesNotMatch(dashNotifSrc, /window\.getTranslations/, 'dashboard-notifications.js must not call nonexistent window.getTranslations');
+
+// 6. Stage 8.5 guards: explicit location selector, safe archive/delete RPC, per-location POS memory
+const bizHtmlSrc = readFileSync('business.html', 'utf8');
+assert.match(bizHtmlSrc, /id="terminal-branch-select"/, 'business.html must include explicit #terminal-branch-select');
+assert.match(bizHtmlSrc, /id="terminal-edit-id"/, 'business.html must include #terminal-edit-id for editing registers');
+
+const bizPanelSrc = readFileSync('js/business-panel.js', 'utf8');
+assert.match(bizPanelSrc, /manage_pos_terminal_delete_or_archive/, 'business-panel.js must call manage_pos_terminal_delete_or_archive RPC');
+assert.match(bizPanelSrc, /POS_EXPLICIT_NONE/, 'business-panel.js must track per-location explicit No register choice');
+
 console.log('PASS seller-display-channels.mjs');

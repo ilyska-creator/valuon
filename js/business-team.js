@@ -1,9 +1,9 @@
 // js/business-team.js
 // Team, Locations, Email Invites & Audit Log modal for Valuon Business Dashboard.
 
-import { attachModalA11y } from './modal-a11y.js?v=202612282211';
-import { attachHoldToConfirm } from './ui-effects.js?v=202612282211';
-import { normalizePhone, splitPhone, getDefaultPhoneCountry, populateDialCodeSelect, wirePhoneInputPair } from './phone-utils.js?v=202612282211';
+import { attachModalA11y } from './modal-a11y.js?v=202612282229';
+import { attachHoldToConfirm } from './ui-effects.js?v=202612282229';
+import { normalizePhone, splitPhone, getDefaultPhoneCountry, populateDialCodeSelect, wirePhoneInputPair } from './phone-utils.js?v=202612282229';
 
 export function createPanel({
     panelState,
@@ -617,7 +617,9 @@ export function createPanel({
         locPhoneInheritPreview?.classList.toggle('is-hidden', pMode === 'custom');
         if (locPhoneInheritPreview) {
             if (pMode === 'hidden') {
-                locPhoneInheritPreview.textContent = tr('Телефон скрыт и не будет отображаться на новых чеках', 'Hidden — phone will not appear on new receipts');
+                locPhoneInheritPreview.textContent = (typeof window.t === 'function' && window.t('loc_phone_hidden_hint') !== 'loc_phone_hidden_hint')
+                    ? window.t('loc_phone_hidden_hint')
+                    : tr('Телефон скрыт и не будет отображаться на новых чеках', 'Hidden — phone will not appear on new receipts');
             } else {
                 locPhoneInheritPreview.textContent = shop?.contact_phone
                     ? `${shop.contact_phone} · ${tr('Наследуется от бизнеса', 'Using business phone')}`
@@ -628,7 +630,9 @@ export function createPanel({
         locEmailInheritPreview?.classList.toggle('is-hidden', eMode === 'custom');
         if (locEmailInheritPreview) {
             if (eMode === 'hidden') {
-                locEmailInheritPreview.textContent = tr('Email скрыт и не будет отображаться на новых чеках', 'Hidden — email will not appear on new receipts');
+                locEmailInheritPreview.textContent = (typeof window.t === 'function' && window.t('loc_email_hidden_hint') !== 'loc_email_hidden_hint')
+                    ? window.t('loc_email_hidden_hint')
+                    : tr('Email скрыт и не будет отображаться на новых чеках', 'Hidden — email will not appear on new receipts');
             } else {
                 locEmailInheritPreview.textContent = shop?.contact_email
                     ? `${shop.contact_email} · ${tr('Наследуется от бизнеса', 'Using business email')}`
@@ -825,6 +829,11 @@ export function createPanel({
                 invite_revoked: 'Отозвано приглашение',
                 member_updated: 'Обновлён сотрудник',
                 member_revoked: 'Отозван доступ сотрудника',
+                pos_terminal_created: 'Добавлена касса',
+                pos_terminal_updated: 'Обновлена касса',
+                pos_terminal_deactivated: 'Деактивирована касса',
+                pos_terminal_activated: 'Активирована касса',
+                pos_terminal_deleted: 'Удалена касса',
             }
             : {
                 shop_created: 'Business created',
@@ -847,6 +856,11 @@ export function createPanel({
                 invite_revoked: 'Invite revoked',
                 member_updated: 'Employee updated',
                 member_revoked: 'Employee revoked',
+                pos_terminal_created: 'Cash register added',
+                pos_terminal_updated: 'Cash register updated',
+                pos_terminal_deactivated: 'Cash register deactivated',
+                pos_terminal_activated: 'Cash register activated',
+                pos_terminal_deleted: 'Cash register deleted',
             };
 
         auditListEl.innerHTML = rows.map((row) => {

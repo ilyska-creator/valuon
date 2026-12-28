@@ -5,8 +5,8 @@
 // are in different trust domains (a shop's item/store name ends up
 // rendered in a *buyer's* browser when they download their receipt).
 
-import { getCustomerContactLines, formatPhoneDisplay } from './phone-utils.js?v=202612282211';
-import { resolveReceiptSellerDisplay } from './seller-display.js?v=202612282211';
+import { getCustomerContactLines, formatPhoneDisplay } from './phone-utils.js?v=202612282229';
+import { resolveReceiptSellerDisplay } from './seller-display.js?v=202612282229';
 
 const FONTS_LINK_ID = 'valuon-receipt-fonts';
 const CARD_WIDTH = 800; // css px — the layout units below assume this width
@@ -436,7 +436,7 @@ function buildStatusBadge(receipt, dict) {
         color: signed ? COLORS.accent : COLORS.secondary,
         fontFamily: FONT_MONO, fontSize: '10.5px', fontWeight: '600',
         letterSpacing: '0.04em', textTransform: 'uppercase', whiteSpace: 'nowrap',
-    }, { text: signed ? '✓ Verified · Ed25519' : dict.pending });
+    }, { text: signed ? 'Digitally signed' : dict.pending });
 }
 
 function buildHeader(receipt, shop, opts, lang, dict) {
