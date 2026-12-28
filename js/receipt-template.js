@@ -5,7 +5,7 @@
 // are in different trust domains (a shop's item/store name ends up
 // rendered in a *buyer's* browser when they download their receipt).
 
-import { getCustomerContactLines, formatPhoneDisplay } from './phone-utils.js?v=202612280234';
+import { getCustomerContactLines, formatPhoneDisplay } from './phone-utils.js?v=202612281325';
 
 const FONTS_LINK_ID = 'valuon-receipt-fonts';
 const CARD_WIDTH = 800; // css px — the layout units below assume this width
@@ -478,7 +478,7 @@ function buildHeader(receipt, shop, opts, lang, dict) {
     }
 
     const countryName = typeof window.countryName === 'function' ? window.countryName(shop.country, lang) : shop.country;
-    const locationLine = [shop.address, countryName].filter(Boolean).join(', ');
+    const locationLine = [receipt.address || shop.address, countryName].filter(Boolean).join(', ');
     if (locationLine) {
         info.appendChild(el('p', {
             margin: '0 0 3px', fontSize: '12.5px', color: COLORS.secondary, lineHeight: '1.5', overflowWrap: 'break-word',

@@ -1,9 +1,10 @@
-import { escapeHtml, logError } from './security.js?v=202612280234';
-import { haptic } from './ui-effects.js?v=202612280234';
+import { escapeHtml, logError } from './security.js?v=202612281325';
+import { haptic } from './ui-effects.js?v=202612281325';
 
 export function createPanel({
     panelState, getAnalyticsRefDate, activeAnalytics, getActiveAnalyticsReceipts, isReceiptClosed,
     getNetReceiptRevenue, calcLineRefundAmount, bizLang, bizT, navigateAnalyticsOffset,
+    switchActiveLocation, filterReceiptsByStaff,
 }) {
     let receiptsChartInstance = null;
     let revenueChartInstance = null;
@@ -1031,6 +1032,8 @@ export function createPanel({
         let topItems = [];
         let payRows = [];
         let regRows = [];
+        let locRows = [];
+        let staffRows = [];
         let totalActiveRev = 0;
 
         if (serverInsights && typeof serverInsights === 'object') {
@@ -1070,6 +1073,31 @@ export function createPanel({
                     count: Number(r.count) || 0,
                 }))
                 .filter((r) => r.revenue > 0);
+
+            locRows = (Array.isArray(serverInsights.locations) ? serverInsights.locations : [])
+                .map((l) => ({
+                    location_id: l.location_id || null,
+                    name: String(l.name || '').trim() || (lang === 'ru' ? 'Основная' : 'Main'),
+                    revenue: Number(l.revenue) || 0,
+                    count: Number(l.count) || 0,
+                    total_count: Number(l.total_count) || 0,
+                    refunded_total: Number(l.refunded_total) || 0,
+                    refunded_count: (Number(l.refunded_count) || 0) + (Number(l.voided_count) || 0),
+                }))
+                .filter((l) => l.total_count > 0 || l.revenue > 0);
+
+            staffRows = (Array.isArray(serverInsights.staff) ? serverInsights.staff : [])
+                .map((s) => ({
+                    user_id: s.user_id || null,
+                    name: String(s.name || '').trim() || (t.team_role_owner || (lang === 'ru' ? 'Владелец' : 'Owner')),
+                    role: String(s.role || 'owner').toLowerCase(),
+                    revenue: Number(s.revenue) || 0,
+                    count: Number(s.count) || 0,
+                    total_count: Number(s.total_count) || 0,
+                    refunded_total: Number(s.refunded_total) || 0,
+                    refunded_count: (Number(s.refunded_count) || 0) + (Number(s.voided_count) || 0),
+                }))
+                .filter((s) => s.total_count > 0 || s.revenue > 0);
         } else {
             const { currentStart, currentEnd } = getCalendarPeriod(period, getAnalyticsRefDate(period, panelState.chartPeriodOffset));
             const startTs = currentStart.getTime();
@@ -1207,10 +1235,10 @@ export function createPanel({
         }
 
         // 4. Revenue by Register (pos_serial)
+        const rcptShort = escapeHtml(t.insight_receipts_short || (lang === 'ru' ? 'чек.' : 'rcpt'));
         if (regRows.length === 0) {
             regBody.innerHTML = emptyHtml;
         } else {
-            const rcptShort = escapeHtml(t.insight_receipts_short || (lang === 'ru' ? 'чек.' : 'rcpt'));
             regBody.innerHTML = regRows.map((row) => {
                 const share = totalActiveRev > 0 ? Math.round((row.revenue / totalActiveRev) * 100) : 0;
                 const barWidth = Math.max(4, share);
@@ -1227,12 +1255,118 @@ export function createPanel({
                     </div>`;
             }).join('');
         }
+
+        // 5. Revenue by Location & Sales by Employee (owner / manager only)
+        const teamGrid = document.getElementById('analytics-team-insights-grid');
+        const locCard = document.getElementById('insight-locations-card');
+        const locBody = document.getElementById('insight-locations-body');
+        const staffCard = document.getElementById('insight-staff-card');
+        const staffBody = document.getElementById('insight-staff-body');
+
+        if (teamGrid) {
+            const canSeeTeam = Boolean(panelState.isManagerOrOwner);
+            const knownLocs = Array.isArray(panelState.currentLocations) ? panelState.currentLocations : [];
+            const showLocations = canSeeTeam && (knownLocs.length > 1 || locRows.length > 1);
+            const showStaff = canSeeTeam && staffRows.length > 0;
+
+            teamGrid.classList.toggle('is-hidden', !showLocations && !showStaff);
+            teamGrid.classList.toggle('is-single-col', showLocations !== showStaff);
+            if (locCard) locCard.classList.toggle('is-hidden', !showLocations);
+            if (staffCard) staffCard.classList.toggle('is-hidden', !showStaff);
+
+            if (showLocations && locBody) {
+                if (locRows.length === 0) {
+                    locBody.innerHTML = emptyHtml;
+                } else {
+                    const maxLocRev = Math.max(locRows[0].revenue, 0.01);
+                    const activeLocId = String(panelState.activeLocationId || '');
+                    const canSwitchLoc = typeof switchActiveLocation === 'function' && knownLocs.length > 1;
+                    locBody.innerHTML = locRows.map((row) => {
+                        const pct = row.revenue > 0 ? Math.max(4, Math.round((row.revenue / maxLocRev) * 100)) : 0;
+                        const isSelected = Boolean(activeLocId && row.location_id && activeLocId === String(row.location_id));
+                        const clickable = Boolean(canSwitchLoc && row.location_id && knownLocs.some((l) => String(l.id) === String(row.location_id)));
+                        const refHtml = row.refunded_count > 0
+                            ? `<span class="insight-refund-mini">−${escapeHtml(fmtMoney(row.refunded_total))}</span>`
+                            : '';
+                        const tag = clickable ? 'button' : 'div';
+                        const extraAttr = clickable
+                            ? ` type="button" data-loc-id="${escapeHtml(row.location_id)}" aria-pressed="${isSelected ? 'true' : 'false'}"`
+                            : '';
+                        return `
+                            <${tag} class="insight-bar-row${clickable ? ' is-clickable' : ''}${isSelected ? ' is-active' : ''}"${extraAttr}>
+                                <div class="insight-bar-top">
+                                    <span class="insight-bar-label" title="${escapeHtml(row.name)}">${escapeHtml(row.name)}</span>
+                                    <span class="insight-bar-val">
+                                        <span class="insight-bar-sub">${row.total_count} ${rcptShort}</span>
+                                        ${refHtml}
+                                        <strong>${escapeHtml(fmtMoney(row.revenue))}</strong>
+                                    </span>
+                                </div>
+                                <div class="insight-bar-track"><div class="insight-bar-fill is-primary" style="width:${pct}%"></div></div>
+                            </${tag}>`;
+                    }).join('');
+
+                    locBody.querySelectorAll('button[data-loc-id]').forEach((btn) => {
+                        btn.addEventListener('click', () => {
+                            const locId = btn.dataset.locId;
+                            if (!locId || typeof switchActiveLocation !== 'function') return;
+                            haptic('light');
+                            const nextId = String(panelState.activeLocationId || '') === locId ? null : locId;
+                            void switchActiveLocation(nextId);
+                        });
+                    });
+                }
+            }
+
+            if (showStaff && staffBody) {
+                const maxStaffRev = Math.max(staffRows[0]?.revenue || 0, 0.01);
+                const activeStaffId = String(panelState.receiptIssuedByFilter || '');
+                const canFilterStaff = typeof filterReceiptsByStaff === 'function';
+                staffBody.innerHTML = staffRows.map((row) => {
+                    const pct = row.revenue > 0 ? Math.max(4, Math.round((row.revenue / maxStaffRev) * 100)) : 0;
+                    const roleTxt = t[`team_role_${row.role}`] || row.role;
+                    const isSelected = Boolean(activeStaffId && row.user_id && activeStaffId === String(row.user_id));
+                    const clickable = Boolean(canFilterStaff && row.user_id);
+                    const refHtml = row.refunded_count > 0
+                        ? `<span class="insight-refund-mini">−${escapeHtml(fmtMoney(row.refunded_total))}</span>`
+                        : '';
+                    const tag = clickable ? 'button' : 'div';
+                    const extraAttr = clickable
+                        ? ` type="button" data-staff-id="${escapeHtml(row.user_id)}" aria-pressed="${isSelected ? 'true' : 'false'}"`
+                        : '';
+                    return `
+                        <${tag} class="insight-bar-row${clickable ? ' is-clickable' : ''}${isSelected ? ' is-active' : ''}"${extraAttr}>
+                            <div class="insight-bar-top">
+                                <span class="insight-bar-label" title="${escapeHtml(row.name)}">
+                                    ${escapeHtml(row.name)}<span class="insight-role-pill">${escapeHtml(roleTxt)}</span>
+                                </span>
+                                <span class="insight-bar-val">
+                                    <span class="insight-bar-sub">${row.total_count} ${rcptShort}</span>
+                                    ${refHtml}
+                                    <strong>${escapeHtml(fmtMoney(row.revenue))}</strong>
+                                </span>
+                            </div>
+                            <div class="insight-bar-track"><div class="insight-bar-fill is-emerald" style="width:${pct}%"></div></div>
+                        </${tag}>`;
+                }).join('');
+
+                staffBody.querySelectorAll('button[data-staff-id]').forEach((btn) => {
+                    btn.addEventListener('click', () => {
+                        const uid = btn.dataset.staffId;
+                        if (!uid || typeof filterReceiptsByStaff !== 'function') return;
+                        haptic('light');
+                        filterReceiptsByStaff(uid);
+                    });
+                });
+            }
+        }
     }
 
     function syncAnalyticsZeroState() {
         const zeroEl = document.getElementById('analytics-zero-state');
         const gridEl = document.getElementById('analytics-chart-grid');
         const insightsEl = document.getElementById('analytics-insights-grid');
+        const teamInsightsEl = document.getElementById('analytics-team-insights-grid');
         const controlsEl = document.querySelector('.chart-controls');
         if (!zeroEl) return false;
 
@@ -1243,6 +1377,7 @@ export function createPanel({
         zeroEl.classList.toggle('is-hidden', hasAnyReceipts);
         if (gridEl) gridEl.style.display = hasAnyReceipts ? '' : 'none';
         if (insightsEl) insightsEl.style.display = hasAnyReceipts ? '' : 'none';
+        if (teamInsightsEl && !hasAnyReceipts) teamInsightsEl.classList.add('is-hidden');
         const navEl = document.getElementById('analytics-period-nav');
         if (navEl) navEl.style.display = hasAnyReceipts ? '' : 'none';
         if (controlsEl) controlsEl.style.display = hasAnyReceipts ? '' : 'none';
@@ -1268,7 +1403,7 @@ export function createPanel({
         document.getElementById('analytics-retry')?.remove();
         if (!activeAnalytics(panelState.chartPeriod)) {
             const grid = document.getElementById('analytics-chart-grid');
-            for (const id of ['analytics-zero-state', 'analytics-chart-grid', 'analytics-insights-grid']) {
+            for (const id of ['analytics-zero-state', 'analytics-chart-grid', 'analytics-insights-grid', 'analytics-team-insights-grid']) {
                 const el = document.getElementById(id);
                 if (el) el.style.display = 'none';
             }
@@ -1282,6 +1417,7 @@ export function createPanel({
             return;
         }
         document.getElementById('analytics-zero-state')?.style.removeProperty('display');
+        document.getElementById('analytics-team-insights-grid')?.style.removeProperty('display');
         if (syncAnalyticsZeroState()) return;
         renderAnalyticsInsights(panelState.chartPeriod);
         if (!window.Chart) {

@@ -1,0 +1,654 @@
+import { escapeHtml, logError } from './security.js?v=202612281325';
+import { haptic } from './ui-effects.js?v=202612281325';
+
+export function createPanel({
+    panelState, client, bizLang, bizT, fmtMoney, isPricesInclVat, getCategoryIconClass,
+    buildReceiptVerifyUrl, buildReceiptSharePayload, loadReceiptGenerator,
+    downloadReceiptWithState, renderView, views, refreshAfterIssue,
+}) {
+    const viewEl = document.getElementById('quick-pos-view');
+    const exitBtn = document.getElementById('qpos-exit-btn');
+    const locSelect = document.getElementById('qpos-location-select');
+    const locBadge = document.getElementById('qpos-location-badge');
+    const posSelect = document.getElementById('qpos-terminal-select');
+    const posWrap = document.getElementById('qpos-terminal-wrap');
+    const staffBadge = document.getElementById('qpos-staff-badge');
+
+    const searchInput = document.getElementById('qpos-search-input');
+    const searchClearBtn = document.getElementById('qpos-search-clear');
+    const catChipsEl = document.getElementById('qpos-category-chips');
+    const tilesGridEl = document.getElementById('qpos-tiles-grid');
+    const toggleCustomBtn = document.getElementById('qpos-toggle-custom-btn');
+    const customForm = document.getElementById('qpos-custom-form');
+    const customNameInput = document.getElementById('qpos-custom-name');
+    const customPriceInput = document.getElementById('qpos-custom-price');
+    const customWarrantyInput = document.getElementById('qpos-custom-warranty');
+
+    const checkoutCard = document.getElementById('qpos-checkout-card');
+    const cartItemsEl = document.getElementById('qpos-cart-items');
+    const cartCountEl = document.getElementById('qpos-cart-count');
+    const clearCartBtn = document.getElementById('qpos-clear-cart-btn');
+    const payBtns = document.querySelectorAll('.qpos-pay-btn');
+    const deliveryBtns = document.querySelectorAll('.qpos-delivery-btn');
+    const emailWrap = document.getElementById('qpos-email-wrap');
+    const emailInput = document.getElementById('qpos-email-input');
+    const issueBtn = document.getElementById('qpos-issue-btn');
+    const issueBtnLabel = document.getElementById('qpos-issue-btn-label');
+
+    const successCard = document.getElementById('qpos-success-card');
+    const successNumEl = document.getElementById('qpos-success-num');
+    const successLocCodeEl = document.getElementById('qpos-success-loc-code');
+    const successQrImg = document.getElementById('qpos-success-qr');
+    const successWhatsappBtn = document.getElementById('qpos-success-whatsapp');
+    const successCopyBtn = document.getElementById('qpos-success-copy');
+    const successPdfBtn = document.getElementById('qpos-success-pdf');
+    const nextCustomerBtn = document.getElementById('qpos-next-customer-btn');
+
+    let selectedCategory = 'all';
+    let searchQuery = '';
+    let cart = [];
+    let paymentMethod = 'card';
+    let deliveryMode = 'qr';
+    let issuing = false;
+    let idempotencyKey = null;
+    let idempotencyFingerprint = null;
+    let lastIssued = null;
+    let issuedAnyInSession = false;
+
+    const tr = (key, fallbackRu, fallbackEn) => {
+        const t = bizT();
+        if (t && t[key]) return t[key];
+        return bizLang() === 'ru' ? fallbackRu : fallbackEn;
+    };
+
+    function genIdempotencyKey() {
+        if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+            return crypto.randomUUID();
+        }
+        return `qpos_${Date.now()}_${Math.random().toString(36).slice(2, 12)}`;
+    }
+
+    function getDefaultVatRate() {
+        const raw = Number(panelState.currentShop?.default_vat_rate);
+        return Number.isFinite(raw) && raw >= 0 ? raw : 0;
+    }
+
+    function getEffectiveLocationId() {
+        if (locSelect && !locSelect.classList.contains('is-hidden') && locSelect.value) {
+            return locSelect.value;
+        }
+        return panelState.issuingLocationId || panelState.activeLocationId || panelState.currentLocations?.[0]?.id || null;
+    }
+
+    function getVisibleTerminalsForLocation(locId) {
+        const terms = Array.isArray(panelState.currentTerminals) ? panelState.currentTerminals : [];
+        return terms.filter((t) => {
+            if (t.is_active === false) return false;
+            if (!locId) return true;
+            return !t.location_id || String(t.location_id) === String(locId);
+        });
+    }
+
+    function syncTopBar() {
+        const locs = Array.isArray(panelState.currentLocations) ? panelState.currentLocations : [];
+        if (locSelect && locBadge) {
+            if (locs.length >= 2) {
+                const prev = locSelect.value;
+                locSelect.innerHTML = '';
+                locs.forEach((loc) => {
+                    const opt = document.createElement('option');
+                    opt.value = loc.id;
+                    opt.textContent = loc.name || 'Main';
+                    locSelect.appendChild(opt);
+                });
+                const preferred = (prev && locs.some((l) => String(l.id) === String(prev)))
+                    ? prev
+                    : (panelState.activeLocationId || locs.find((l) => l.is_default)?.id || locs[0]?.id || '');
+                if (preferred) locSelect.value = preferred;
+                locSelect.classList.remove('is-hidden');
+                locBadge.classList.add('is-hidden');
+            } else {
+                locSelect.classList.add('is-hidden');
+                locBadge.classList.remove('is-hidden');
+                locBadge.textContent = locs[0]?.name || panelState.currentShop?.shop_name || 'Main';
+            }
+        }
+
+        const activeLocId = getEffectiveLocationId();
+        const terms = getVisibleTerminalsForLocation(activeLocId);
+        if (posWrap && posSelect) {
+            if (terms.length > 0) {
+                const prev = posSelect.value;
+                posSelect.innerHTML = '';
+                terms.forEach((term) => {
+                    const opt = document.createElement('option');
+                    opt.value = term.id;
+                    opt.textContent = term.name ? `${term.name} (${term.serial_number})` : term.serial_number;
+                    posSelect.appendChild(opt);
+                });
+                if (prev && terms.some((t) => String(t.id) === String(prev))) {
+                    posSelect.value = prev;
+                }
+                posWrap.classList.remove('is-hidden');
+            } else {
+                posSelect.innerHTML = '';
+                posWrap.classList.add('is-hidden');
+            }
+        }
+
+        if (staffBadge) {
+            const roleKey = `team_role_${panelState.currentRole || 'owner'}`;
+            const roleLabel = bizT()[roleKey] || panelState.currentRole || 'owner';
+            const displayName = panelState.currentMembership?.display_name || roleLabel;
+            staffBadge.textContent = displayName;
+        }
+    }
+
+    function formatWarrantyShort(months, days) {
+        const d = Number(days) || 0;
+        const m = Number(months) || 0;
+        if (d > 0) return bizLang() === 'ru' ? `${d} дн.` : `${d}d`;
+        if (m > 0) return bizLang() === 'ru' ? `${m} мес.` : `${m}m`;
+        return tr('ledger_no_warranty', 'Без гарантии', 'No warranty');
+    }
+
+    function calcItemGross(item) {
+        const qty = Math.max(1, Number(item.qty) || 1);
+        const price = Math.max(0, Number(item.unitPrice) || 0);
+        const vat = Math.max(0, Number(item.vatRate) || 0);
+        if (item.priceInclVat) {
+            return price * qty;
+        }
+        return price * qty * (1 + vat / 100);
+    }
+
+    function calcCartTotal() {
+        return cart.reduce((sum, it) => sum + calcItemGross(it), 0);
+    }
+
+    function renderCategoryChips() {
+        if (!catChipsEl) return;
+        const products = Array.isArray(panelState.currentShopProducts) ? panelState.currentShopProducts : [];
+        const cats = Array.from(new Set(products.map((p) => String(p.category || '').trim()).filter(Boolean)));
+        if (cats.length < 2) {
+            catChipsEl.classList.add('is-hidden');
+            catChipsEl.innerHTML = '';
+            selectedCategory = 'all';
+            return;
+        }
+        catChipsEl.classList.remove('is-hidden');
+        const allLabel = tr('qpos_all_categories', 'Все', 'All');
+        const chips = [{ key: 'all', label: allLabel }, ...cats.map((c) => ({ key: c, label: c }))];
+        catChipsEl.innerHTML = chips.map((c) => `
+            <button type="button" class="qpos-cat-chip${selectedCategory === c.key ? ' is-active' : ''}" data-cat="${escapeHtml(c.key)}">
+                ${escapeHtml(c.label)}
+            </button>
+        `).join('');
+        catChipsEl.querySelectorAll('.qpos-cat-chip').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                selectedCategory = btn.dataset.cat || 'all';
+                renderCategoryChips();
+                renderTiles();
+            });
+        });
+    }
+
+    function getCartQtyForProduct(productId) {
+        return cart
+            .filter((it) => it.productId && String(it.productId) === String(productId))
+            .reduce((s, it) => s + (Number(it.qty) || 1), 0);
+    }
+
+    function renderTiles() {
+        if (!tilesGridEl) return;
+        const products = Array.isArray(panelState.currentShopProducts) ? panelState.currentShopProducts : [];
+        const q = searchQuery.trim().toLowerCase();
+        const filtered = products.filter((p) => {
+            if (selectedCategory !== 'all' && String(p.category || '').trim() !== selectedCategory) return false;
+            if (!q) return true;
+            const hay = `${p.name || ''} ${p.sku || ''} ${p.category || ''}`.toLowerCase();
+            return hay.includes(q);
+        });
+
+        if (products.length === 0) {
+            tilesGridEl.innerHTML = `
+                <div class="qpos-empty-tiles">
+                    <i class="fa-solid fa-boxes-stacked" aria-hidden="true"></i>
+                    <p>${escapeHtml(tr('qpos_empty_catalog', 'Каталог пока пуст — добавьте произвольную позицию выше или заполните каталог товаров.', 'Catalog is empty — add a custom item above or add products to your catalog.'))}</p>
+                </div>`;
+            customForm?.classList.remove('is-hidden');
+            return;
+        }
+
+        if (filtered.length === 0) {
+            tilesGridEl.innerHTML = `
+                <div class="qpos-empty-tiles">
+                    <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+                    <p>${escapeHtml(tr('qpos_no_matches', 'Ничего не найдено по запросу.', 'No matching items found.'))}</p>
+                </div>`;
+            return;
+        }
+
+        tilesGridEl.innerHTML = filtered.map((p) => {
+            const qtyInCart = getCartQtyForProduct(p.id);
+            const iconCls = typeof getCategoryIconClass === 'function' ? getCategoryIconClass(p.category) : 'fa-box';
+            const price = Number(p.unit_price ?? p.price ?? 0);
+            const warrantyTxt = formatWarrantyShort(p.warranty_months, p.warranty_days);
+            return `
+                <button type="button" class="qpos-tile${qtyInCart > 0 ? ' is-in-cart' : ''}" data-product-id="${escapeHtml(p.id)}">
+                    ${qtyInCart > 0 ? `<span class="qpos-tile-badge">${qtyInCart}</span>` : ''}
+                    <div class="qpos-tile-icon"><i class="fa-solid ${escapeHtml(iconCls)}" aria-hidden="true"></i></div>
+                    <div class="qpos-tile-name" title="${escapeHtml(p.name || '')}">${escapeHtml(p.name || '')}</div>
+                    <div class="qpos-tile-meta">
+                        <strong class="qpos-tile-price">${escapeHtml(fmtMoney(price))}</strong>
+                        <span class="qpos-tile-warranty">${escapeHtml(warrantyTxt)}</span>
+                    </div>
+                </button>`;
+        }).join('');
+
+        tilesGridEl.querySelectorAll('.qpos-tile').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                const pid = btn.dataset.productId;
+                const prod = products.find((p) => String(p.id) === String(pid));
+                if (!prod) return;
+                haptic('light');
+                addProductToCart(prod);
+            });
+        });
+    }
+
+    function addProductToCart(prod) {
+        if (lastIssued) resetForNextCustomer();
+        const existing = cart.find((it) => it.productId && String(it.productId) === String(prod.id) && !it.serialNumber);
+        if (existing) {
+            existing.qty += 1;
+        } else {
+            const inclVat = Boolean(isPricesInclVat());
+            const rawPrice = Number(prod.unit_price ?? prod.price ?? 0);
+            const vatRate = Number.isFinite(Number(prod.vat_rate)) ? Number(prod.vat_rate) : getDefaultVatRate();
+            cart.push({
+                key: `p_${prod.id}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+                productId: prod.id,
+                itemName: String(prod.name || '').trim(),
+                itemKind: prod.item_kind === 'service' ? 'service' : 'product',
+                unitPrice: rawPrice,
+                enteredPrice: rawPrice,
+                priceInclVat: inclVat,
+                vatRate,
+                warrantyMonths: Number(prod.warranty_months) || 0,
+                warrantyDays: Number(prod.warranty_days) || 0,
+                category: prod.category || 'other',
+                qty: 1,
+                serialNumber: '',
+            });
+        }
+        renderTiles();
+        renderCart();
+    }
+
+    function addCustomItemToCart(name, price, warrantyMonths) {
+        if (lastIssued) resetForNextCustomer();
+        const inclVat = Boolean(isPricesInclVat());
+        cart.push({
+            key: `c_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+            productId: null,
+            itemName: name,
+            itemKind: 'product',
+            unitPrice: price,
+            enteredPrice: price,
+            priceInclVat: inclVat,
+            vatRate: getDefaultVatRate(),
+            warrantyMonths: Math.max(0, warrantyMonths),
+            warrantyDays: 0,
+            category: 'other',
+            qty: 1,
+            serialNumber: '',
+        });
+        renderCart();
+    }
+
+    function renderCart() {
+        const totalQty = cart.reduce((s, it) => s + (Number(it.qty) || 1), 0);
+        const totalGross = calcCartTotal();
+
+        if (cartCountEl) cartCountEl.textContent = String(totalQty);
+        if (clearCartBtn) clearCartBtn.classList.toggle('is-hidden', cart.length === 0);
+
+        if (cartItemsEl) {
+            if (cart.length === 0) {
+                cartItemsEl.innerHTML = `
+                    <div class="qpos-cart-empty">
+                        <i class="fa-solid fa-receipt" aria-hidden="true"></i>
+                        <span>${escapeHtml(tr('qpos_cart_empty', 'Нажмите на товар слева, чтобы добавить в чек', 'Tap an item on the left to add it to the receipt'))}</span>
+                    </div>`;
+            } else {
+                const imeiPh = tr('qpos_imei_placeholder', 'IMEI / Серийный номер (необяз.)', 'IMEI / Serial (optional)');
+                cartItemsEl.innerHTML = cart.map((it) => `
+                    <div class="qpos-cart-item" data-key="${escapeHtml(it.key)}">
+                        <div class="qpos-cart-item-top">
+                            <div class="qpos-cart-item-info">
+                                <div class="qpos-cart-item-name">${escapeHtml(it.itemName)}</div>
+                                <div class="qpos-cart-item-sub">${escapeHtml(fmtMoney(calcItemGross(it)))} · ${escapeHtml(formatWarrantyShort(it.warrantyMonths, it.warrantyDays))}</div>
+                            </div>
+                            <div class="qpos-stepper">
+                                <button type="button" class="qpos-step-btn" data-act="dec" aria-label="−">−</button>
+                                <span class="qpos-step-val">${it.qty}</span>
+                                <button type="button" class="qpos-step-btn" data-act="inc" aria-label="+">+</button>
+                                <button type="button" class="qpos-remove-btn" data-act="rem" aria-label="Remove">
+                                    <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <input type="text" class="qpos-imei-input" data-act="serial" value="${escapeHtml(it.serialNumber || '')}" placeholder="${escapeHtml(imeiPh)}" maxlength="120" autocomplete="off" spellcheck="false">
+                    </div>
+                `).join('');
+
+                cartItemsEl.querySelectorAll('.qpos-cart-item').forEach((row) => {
+                    const key = row.dataset.key;
+                    const item = cart.find((x) => x.key === key);
+                    if (!item) return;
+
+                    row.querySelector('[data-act="dec"]')?.addEventListener('click', () => {
+                        haptic('light');
+                        if (item.qty > 1) item.qty -= 1;
+                        else cart = cart.filter((x) => x.key !== key);
+                        renderTiles();
+                        renderCart();
+                    });
+                    row.querySelector('[data-act="inc"]')?.addEventListener('click', () => {
+                        haptic('light');
+                        item.qty += 1;
+                        renderTiles();
+                        renderCart();
+                    });
+                    row.querySelector('[data-act="rem"]')?.addEventListener('click', () => {
+                        haptic('light');
+                        cart = cart.filter((x) => x.key !== key);
+                        renderTiles();
+                        renderCart();
+                    });
+                    row.querySelector('[data-act="serial"]')?.addEventListener('input', (e) => {
+                        item.serialNumber = String(e.target.value || '');
+                    });
+                });
+            }
+        }
+
+        if (issueBtn && issueBtnLabel) {
+            const baseLabel = tr('qpos_issue_btn', 'Выписать чек', 'Issue Receipt');
+            issueBtnLabel.textContent = cart.length > 0
+                ? `${baseLabel} · ${fmtMoney(totalGross)}`
+                : baseLabel;
+            issueBtn.disabled = issuing || cart.length === 0;
+        }
+    }
+
+    function syncPaymentUI() {
+        payBtns.forEach((b) => {
+            const active = b.dataset.pay === paymentMethod;
+            b.classList.toggle('is-active', active);
+            b.setAttribute('aria-pressed', active ? 'true' : 'false');
+        });
+    }
+
+    function syncDeliveryUI() {
+        deliveryBtns.forEach((b) => {
+            const active = b.dataset.delivery === deliveryMode;
+            b.classList.toggle('is-active', active);
+            b.setAttribute('aria-pressed', active ? 'true' : 'false');
+        });
+        emailWrap?.classList.toggle('is-hidden', deliveryMode !== 'email');
+    }
+
+    function resetForNextCustomer() {
+        cart = [];
+        lastIssued = null;
+        idempotencyKey = null;
+        idempotencyFingerprint = null;
+        if (emailInput) emailInput.value = '';
+        deliveryMode = 'qr';
+        syncDeliveryUI();
+        successCard?.classList.add('is-hidden');
+        checkoutCard?.classList.remove('is-hidden');
+        renderTiles();
+        renderCart();
+    }
+
+    async function showSuccessScreen(receipt) {
+        lastIssued = receipt;
+        issuedAnyInSession = true;
+        checkoutCard?.classList.add('is-hidden');
+        successCard?.classList.remove('is-hidden');
+
+        if (successNumEl) {
+            successNumEl.textContent = receipt.receipt_number ? `#RCP-${receipt.receipt_number}` : '#RCP';
+        }
+        if (successLocCodeEl) {
+            if (receipt.location_receipt_code) {
+                successLocCodeEl.textContent = receipt.location_receipt_code;
+                successLocCodeEl.classList.remove('is-hidden');
+            } else {
+                successLocCodeEl.textContent = '';
+                successLocCodeEl.classList.add('is-hidden');
+            }
+        }
+
+        const verifyUrl = buildReceiptVerifyUrl(receipt, { includeClaim: true });
+        if (successQrImg && verifyUrl) {
+            try {
+                const rg = await loadReceiptGenerator();
+                const dataUrl = rg.generateQRDataURL(verifyUrl, 240);
+                if (dataUrl) successQrImg.src = dataUrl;
+            } catch (e) {
+                logError('qpos:qr', e);
+            }
+        }
+    }
+
+    async function handleIssue() {
+        if (issuing || cart.length === 0 || !panelState.currentShop) return;
+
+        let email = null;
+        if (deliveryMode === 'email') {
+            email = String(emailInput?.value || '').trim().toLowerCase();
+            if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+                window.showToast(window.t('ui_enter_a_valid_customer_email'), 'warning');
+                emailInput?.focus();
+                return;
+            }
+        }
+
+        const locId = getEffectiveLocationId();
+        const selectedPosId = posSelect && !posWrap?.classList.contains('is-hidden') ? posSelect.value : null;
+        const posTerm = selectedPosId
+            ? (panelState.currentTerminals || []).find((x) => String(x.id) === String(selectedPosId) && x.is_active !== false) || null
+            : null;
+
+        const invokeBody = {
+            shop_id: panelState.currentShop.id,
+            ...(locId ? { location_id: locId } : {}),
+            lang: bizLang(),
+            purchase_date: new Date().toISOString(),
+            payment_method: paymentMethod,
+            pos_terminal_id: posTerm ? posTerm.id : null,
+            items: cart.map((it) => ({
+                item_name: it.itemName,
+                item_kind: it.itemKind || 'product',
+                ...(it.serialNumber && it.serialNumber.trim() ? { serial_number: it.serialNumber.trim() } : {}),
+                qty: it.qty,
+                unit_price: it.unitPrice,
+                ...(it.priceInclVat ? { price_incl_vat: true, entered_price: it.enteredPrice } : {}),
+                vat_rate: it.vatRate,
+                warranty_months: it.warrantyMonths,
+                warranty_days: it.warrantyDays,
+                discount: 0,
+                category: it.category || 'other',
+            })),
+            ...(email ? { customer_email: email } : { walk_in: true }),
+        };
+
+        const fp = JSON.stringify({ ...invokeBody, purchase_date: undefined, lang: undefined });
+        if (!idempotencyKey || idempotencyFingerprint !== fp) {
+            idempotencyKey = genIdempotencyKey();
+            idempotencyFingerprint = fp;
+        }
+        invokeBody.idempotency_key = idempotencyKey;
+
+        issuing = true;
+        if (issueBtn) {
+            issueBtn.disabled = true;
+            issueBtn.classList.add('is-loading');
+        }
+
+        try {
+            const { data, error } = await client.functions.invoke('issue-receipt', { body: invokeBody });
+            if (error || !data?.receipt) {
+                const errMsg = data?.error || error?.message || tr('qpos_issue_failed', 'Не удалось выписать чек', 'Failed to issue receipt');
+                window.showToast(errMsg, 'error');
+                return;
+            }
+            haptic('success');
+            const fullReceipt = {
+                ...data.receipt,
+                receipt_items: Array.isArray(data.items) ? data.items : data.receipt.receipt_items,
+            };
+            await showSuccessScreen(fullReceipt);
+            if (typeof refreshAfterIssue === 'function') {
+                void refreshAfterIssue();
+            }
+        } catch (err) {
+            logError('qpos:issue', err);
+            window.showToast(tr('qpos_issue_failed', 'Не удалось выписать чек', 'Failed to issue receipt'), 'error');
+        } finally {
+            issuing = false;
+            if (issueBtn) {
+                issueBtn.classList.remove('is-loading');
+                issueBtn.disabled = cart.length === 0;
+            }
+        }
+    }
+
+    // Wire events
+    exitBtn?.addEventListener('click', () => close());
+
+    locSelect?.addEventListener('change', () => {
+        syncTopBar();
+    });
+
+    searchInput?.addEventListener('input', () => {
+        searchQuery = searchInput.value || '';
+        if (searchClearBtn) searchClearBtn.style.display = searchQuery ? '' : 'none';
+        renderTiles();
+    });
+
+    searchClearBtn?.addEventListener('click', () => {
+        if (searchInput) searchInput.value = '';
+        searchQuery = '';
+        searchClearBtn.style.display = 'none';
+        renderTiles();
+        searchInput?.focus();
+    });
+
+    toggleCustomBtn?.addEventListener('click', () => {
+        const willOpen = customForm?.classList.contains('is-hidden');
+        customForm?.classList.toggle('is-hidden');
+        if (willOpen) customNameInput?.focus();
+    });
+
+    customForm?.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const name = String(customNameInput?.value || '').trim();
+        const price = Number(String(customPriceInput?.value || '').replace(',', '.'));
+        const warranty = parseInt(customWarrantyInput?.value || '0', 10) || 0;
+        if (!name || !Number.isFinite(price) || price < 0) {
+            window.showToast(tr('qpos_custom_invalid', 'Укажите название и цену', 'Enter item name and price'), 'warning');
+            return;
+        }
+        haptic('light');
+        addCustomItemToCart(name, price, warranty);
+        if (customNameInput) customNameInput.value = '';
+        if (customPriceInput) customPriceInput.value = '';
+        if (customWarrantyInput) customWarrantyInput.value = '12';
+        customForm.classList.add('is-hidden');
+    });
+
+    clearCartBtn?.addEventListener('click', () => {
+        haptic('light');
+        cart = [];
+        renderTiles();
+        renderCart();
+    });
+
+    payBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+            haptic('light');
+            paymentMethod = btn.dataset.pay || 'card';
+            syncPaymentUI();
+        });
+    });
+
+    deliveryBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+            haptic('light');
+            deliveryMode = btn.dataset.delivery || 'qr';
+            syncDeliveryUI();
+            if (deliveryMode === 'email') emailInput?.focus();
+        });
+    });
+
+    issueBtn?.addEventListener('click', () => {
+        void handleIssue();
+    });
+
+    successWhatsappBtn?.addEventListener('click', () => {
+        if (!lastIssued) return;
+        const payload = buildReceiptSharePayload(lastIssued);
+        const text = `${payload.text || ''}\n${payload.url || ''}`.trim();
+        window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener');
+    });
+
+    successCopyBtn?.addEventListener('click', async () => {
+        if (!lastIssued) return;
+        const url = buildReceiptVerifyUrl(lastIssued, { includeClaim: true });
+        if (!url) return;
+        try {
+            await navigator.clipboard.writeText(url);
+            window.showToast(tr('team_invite_copied', 'Ссылка скопирована', 'Link copied'), 'success');
+        } catch (_) {
+            window.showToast(url, 'info');
+        }
+    });
+
+    successPdfBtn?.addEventListener('click', () => {
+        if (!lastIssued || !panelState.currentShop) return;
+        void downloadReceiptWithState(successPdfBtn, lastIssued, panelState.currentShop);
+    });
+
+    nextCustomerBtn?.addEventListener('click', () => {
+        haptic('light');
+        resetForNextCustomer();
+    });
+
+    function open() {
+        if (!viewEl || !panelState.currentShop) return;
+        issuedAnyInSession = false;
+        syncTopBar();
+        syncPaymentUI();
+        syncDeliveryUI();
+        renderCategoryChips();
+        renderTiles();
+        renderCart();
+        renderView(viewEl);
+        window.scrollTo({ top: 0, behavior: 'instant' });
+    }
+
+    function close() {
+        renderView(views.dashboard);
+        if (issuedAnyInSession && typeof refreshAfterIssue === 'function') {
+            issuedAnyInSession = false;
+            void refreshAfterIssue();
+        }
+    }
+
+    return { open, close, syncTopBar };
+}
