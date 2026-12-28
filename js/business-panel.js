@@ -92,7 +92,7 @@ async function initBusinessPanel() {
         document.documentElement.classList.toggle('modal-open', hasModal || hasDrawer);
     }
     const RECEIPTS_PAGE_SIZE = 25;
-    const RECEIPTS_SELECT_FULL = 'id, delivery_channel, receipt_number, sig_version, warranty_terms, short_code, status, lifecycle_status, status_changed_at, status_reason, refunded_amount, refund_pass_verified, purchase_date, customer_email, customer_phone, customer_user_id, claim_token, claim_expires_at, claimed_at, gross_total, net_total, vat_amount, currency, fiscal_hash, shop_id, created_at, shop_name, payment_method, pos_terminal_id, pos_serial, receipt_items(id, item_name, item_kind, serial_number, qty, unit_price, vat_rate, warranty_months, warranty_days, discount_rate, category, net_total, vat_amount, gross_total, sort_order, refunded_qty), receipt_events(id, event_type, reason, amount_delta, pass_verified, created_at)';
+    const RECEIPTS_SELECT_FULL = 'id, delivery_channel, receipt_number, sig_version, warranty_terms, short_code, status, lifecycle_status, status_changed_at, status_reason, refunded_amount, refund_pass_verified, purchase_date, customer_email, customer_phone, customer_user_id, claim_token, claim_expires_at, claimed_at, gross_total, net_total, vat_amount, currency, fiscal_hash, shop_id, created_at, shop_name, payment_method, pos_terminal_id, pos_serial, location_id, location_name, location_phone, location_email, location_receipt_code, issued_by_user_id, issued_by_name, issued_by_role, receipt_items(id, item_name, item_kind, serial_number, qty, unit_price, vat_rate, warranty_months, warranty_days, discount_rate, category, net_total, vat_amount, gross_total, sort_order, refunded_qty), receipt_events(id, event_type, reason, amount_delta, pass_verified, actor_name, actor_role, created_at)';
     const RECEIPTS_SELECT_NOPHONE = 'id, receipt_number, status, lifecycle_status, status_changed_at, status_reason, refunded_amount, purchase_date, customer_email, gross_total, net_total, vat_amount, currency, fiscal_hash, shop_id, created_at, shop_name, payment_method, pos_terminal_id, pos_serial, receipt_items(id, item_name, item_kind, serial_number, qty, unit_price, vat_rate, warranty_months, net_total, vat_amount, gross_total, sort_order, refunded_qty)';
     const RECEIPTS_SELECT_LEGACY = 'id, receipt_number, status, purchase_date, customer_email, gross_total, net_total, vat_amount, currency, fiscal_hash, shop_id, created_at, shop_name, payment_method, receipt_items(id, item_name, qty, unit_price, vat_rate, warranty_months, net_total, vat_amount, gross_total, sort_order)';
     let receiptsTotalMatched = 0;
@@ -149,6 +149,8 @@ async function initBusinessPanel() {
     let receiptDateTo = '';
     let receiptPaymentFilter = '';
     let receiptPosFilter = '';
+    let receiptIssuedByFilter = '';
+    let shopStaffOptions = [];
     const expandedReceiptIds = new Set();
 
     function getActiveAdvancedFilterCount() {
@@ -156,6 +158,7 @@ async function initBusinessPanel() {
         if (receiptDateFrom || receiptDateTo) n += 1;
         if (receiptPaymentFilter) n += 1;
         if (receiptPosFilter) n += 1;
+        if (receiptIssuedByFilter) n += 1;
         return n;
     }
 
@@ -487,9 +490,15 @@ async function initBusinessPanel() {
                 statusHtml = `<span class="ledger-status-badge is-voided">${escapeHtml(t.lifecycle_voided || 'Аннулирован')}</span>`;
             }
 
-            // Meta cell (date + payment · register)
+            // Meta cell (date + payment · register · location · staff)
             const subMetaParts = [escapeHtml(payMethod)];
             if (r.pos_serial) subMetaParts.push(highlightMatch(r.pos_serial, searchQueryTrimmed));
+            if (r.location_name && (currentLocations.length > 1 || String(r.location_name).trim().toLowerCase() !== String(r.shop_name || '').trim().toLowerCase())) {
+                subMetaParts.push(escapeHtml(r.location_name));
+            }
+            if (r.issued_by_name) {
+                subMetaParts.push(escapeHtml(r.issued_by_name));
+            }
             const subMetaHtml = subMetaParts.join(' <span class="ledger-dot" aria-hidden="true">·</span> ');
 
             // Amount cell
@@ -723,7 +732,7 @@ async function initBusinessPanel() {
                     <div class="ledger-col-receipt" role="button" tabindex="0" aria-expanded="${isExpanded ? 'true' : 'false'}" aria-label="${escapeHtml(receiptNum)} — ${escapeHtml(t.ledger_expand_label || 'Показать детали чека')}">
                         <span class="ledger-chevron" aria-hidden="true"><i class="fa-solid fa-chevron-right"></i></span>
                         <div class="ledger-receipt-text">
-                            <span class="ledger-receipt-num" title="${escapeHtml(receiptNum)}">${highlightMatch(receiptNum, searchQueryTrimmed)}</span>
+                            <span class="ledger-receipt-num" title="${escapeHtml(receiptNum)}">${highlightMatch(receiptNum, searchQueryTrimmed)}${r.location_receipt_code ? ` <span class="ledger-loc-code">${escapeHtml(r.location_receipt_code)}</span>` : ''}</span>
                             ${customerContactHtml}
                         </div>
                     </div>
@@ -947,7 +956,7 @@ async function initBusinessPanel() {
 
     const loadXlsxExport = () => import('./xlsx-export.js?v=202612280234');
     const exportsPanel = lazyPanel(
-        () => import('./business-exports.js?v=202612280234'),
+        () => import('./business-exports.js?v=2026122805'),
         () => ({
             panelState, formatPaymentMethodLabel, getLifecycleStatus, getNetReceiptRevenue,
             updateExportMenuState, setExportMenuOpen, fetchReceiptsPage, currentReceiptPageFilters,
@@ -3111,9 +3120,11 @@ async function initBusinessPanel() {
                 if (shopChanged || !views.dashboard?.classList.contains('is-active')) {
                     renderView(views.dashboard);
                 }
+                if (shopChanged) receiptIssuedByFilter = 'all';
                 await Promise.all([
                     loadInitialCashierTerminals(currentShop.id),
                     loadShopProducts(currentShop.id),
+                    loadShopStaffFilterOptions(currentShop.id),
                     refreshDashboard(client, currentShop.id, stats, list, { warm: false }),
                 ]);
             }
@@ -3226,10 +3237,12 @@ async function initBusinessPanel() {
         selectMembership(target);
         updateShopInfo(currentShop);
         ensureBizPhoneSelect(getDefaultBizCountry());
+        receiptIssuedByFilter = 'all';
         syncDraftButton();
         await Promise.all([
             loadInitialCashierTerminals(currentShop.id),
             loadShopProducts(currentShop.id),
+            loadShopStaffFilterOptions(currentShop.id),
             refreshDashboard(client, currentShop.id, stats, list, { warm: false }),
         ]);
     }
@@ -3451,6 +3464,66 @@ async function initBusinessPanel() {
             else if (posGroup) CustomSelect.init(posGroup);
         }
     }
+
+    async function loadShopStaffFilterOptions(shopId) {
+        if (!shopId || !isManagerOrOwner()) {
+            shopStaffOptions = [];
+            renderStaffFilterSelect();
+            return;
+        }
+        try {
+            const { data, error } = await client
+                .from('shop_members')
+                .select('user_id, display_name, role, status')
+                .eq('shop_id', shopId)
+                .order('created_at', { ascending: true });
+            if (error || currentShop?.id !== shopId) return;
+            shopStaffOptions = (data || []).filter((m) => m.user_id);
+        } catch (_) {
+            shopStaffOptions = [];
+        }
+        renderStaffFilterSelect();
+    }
+
+    function renderStaffFilterSelect() {
+        const staffGroup = document.getElementById('filter-staff-group');
+        const staffSel = document.getElementById('filter-staff-select');
+        if (!staffSel) return;
+        const t = bizT();
+        const prevVal = receiptIssuedByFilter || staffSel.value || '';
+        staffSel.innerHTML = '';
+        const allOpt = document.createElement('option');
+        allOpt.value = '';
+        allOpt.setAttribute('data-i18n', 'filter_staff_all');
+        allOpt.textContent = t.filter_staff_all || (bizLang() !== 'ru' ? 'All employees' : 'Все сотрудники');
+        staffSel.appendChild(allOpt);
+        const show = isManagerOrOwner() && shopStaffOptions.length > 1;
+        if (show) {
+            for (const m of shopStaffOptions) {
+                const opt = document.createElement('option');
+                opt.value = m.user_id;
+                opt.textContent = m.display_name || m.role || 'Staff';
+                staffSel.appendChild(opt);
+            }
+        }
+        if (prevVal && show && shopStaffOptions.some((x) => String(x.user_id) === String(prevVal))) {
+            staffSel.value = prevVal;
+        } else {
+            staffSel.value = '';
+            receiptIssuedByFilter = '';
+        }
+        if (staffGroup) staffGroup.style.display = show ? '' : 'none';
+        if (typeof CustomSelect !== 'undefined') {
+            if (staffSel._cs) staffSel._cs.refresh();
+            else if (staffGroup) CustomSelect.init(staffGroup);
+        }
+    }
+
+    document.getElementById('filter-staff-select')?.addEventListener('change', (e) => {
+        receiptIssuedByFilter = String(e.target.value || '');
+        updateAdvancedFiltersBadge();
+        loadReceiptsPage({ append: false, animateRows: true });
+    });
 
     function renderTerminalsWidget() {
         if (!terminalsCountLabel) return;
@@ -5844,6 +5917,7 @@ async function initBusinessPanel() {
                     await Promise.all([
                         terminalsTask,
                         loadShopProducts(currentShop.id),
+                        loadShopStaffFilterOptions(currentShop.id),
                         refreshDashboard(client, currentShop.id, stats, list, { warm: true })
                     ]);
                 } else {
@@ -6433,6 +6507,13 @@ async function initBusinessPanel() {
             chips.push({ key: 'pos', label: `${t.pos_select_label || 'Register'}: ${posLabel}` });
         }
 
+        if (receiptIssuedByFilter) {
+            const staffSel = document.getElementById('filter-staff-select');
+            const opt = staffSel?.querySelector(`option[value="${CSS.escape(receiptIssuedByFilter)}"]`);
+            const staffLabel = opt?.textContent?.trim() || receiptIssuedByFilter;
+            chips.push({ key: 'staff', label: `${t.filter_staff_label || (bizLang() === 'ru' ? 'Сотрудник' : 'Employee')}: ${staffLabel}` });
+        }
+
         if (chips.length === 0) {
             activeFilterChipsEl.classList.add('is-hidden');
             activeFilterChipsEl.innerHTML = '';
@@ -6485,6 +6566,14 @@ async function initBusinessPanel() {
                 filterPosSelect._cs?.refresh();
             }
             updateAdvancedFiltersBadge();
+        } else if (key === 'staff') {
+            receiptIssuedByFilter = '';
+            const staffSel = document.getElementById('filter-staff-select');
+            if (staffSel) {
+                staffSel.value = '';
+                staffSel._cs?.refresh();
+            }
+            updateAdvancedFiltersBadge();
         }
         loadReceiptsPage({ append: false, animateRows: true });
     });
@@ -6521,6 +6610,12 @@ async function initBusinessPanel() {
         receiptDateTo = '';
         receiptPaymentFilter = '';
         receiptPosFilter = '';
+        receiptIssuedByFilter = '';
+        const staffSelReset = document.getElementById('filter-staff-select');
+        if (staffSelReset) {
+            staffSelReset.value = '';
+            staffSelReset._cs?.refresh();
+        }
         if (filterDateFromInput) {
             filterDateFromInput.value = '';
             filterDateFromInput._cdp?.syncDisplay();
@@ -6797,6 +6892,8 @@ async function initBusinessPanel() {
                 reason: typeof ev.reason === 'string' ? ev.reason : '',
                 amount_delta: Number(ev.amount_delta) || 0,
                 pass_verified: Boolean(ev.pass_verified),
+                actor_name: typeof ev.actor_name === 'string' ? ev.actor_name : '',
+                actor_role: typeof ev.actor_role === 'string' ? ev.actor_role : '',
                 created_at: ev.created_at || null,
             }))
             .filter((ev) => ev.event_type === 'partially_refunded' || ev.event_type === 'refunded' || ev.event_type === 'voided')
@@ -7002,11 +7099,14 @@ async function initBusinessPanel() {
                             ? (t.lifecycle_partially_refunded || (isRu ? 'Частичный возврат' : 'Partial Refund'))
                             : (t.lifecycle_refunded || (isRu ? 'Возврат' : 'Refunded')));
                     const evExtra = ev.amount_delta > 0 ? ` (−${fmtCur(ev.amount_delta)})` : '';
+                    const actorTag = ev.actor_name
+                        ? (ev.actor_role ? `${ev.actor_name} (${ev.actor_role})` : ev.actor_name)
+                        : '';
                     const isLegacyNode = idx === 0 && bizPassSummary.mode === 'legacy';
                     events.push({
                         dot: ev.event_type === 'voided' || ev.event_type === 'refunded' ? 'is-error' : 'is-warning',
                         title: `${evLabel}${evExtra}`,
-                        meta: [evTime, ev.reason].filter(Boolean).join(' — ') || '—',
+                        meta: [evTime, actorTag, ev.reason].filter(Boolean).join(' — ') || '—',
                         badge: ev.pass_verified ? passVerifiedLabel : (isLegacyNode ? passLegacyLabel : ''),
                         badgeTone: (!ev.pass_verified && isLegacyNode) ? 'is-legacy' : '',
                     });
@@ -7047,10 +7147,13 @@ async function initBusinessPanel() {
                 meta: `${purchaseStr} (${String(r.fiscal_hash).slice(0, 14)}…)`,
             });
         }
+        const issuerTag = r.issued_by_name
+            ? (r.issued_by_role ? `${r.issued_by_name} (${r.issued_by_role})` : r.issued_by_name)
+            : '';
         events.push({
             dot: '',
             title: window.t('ui_receipt_issued'),
-            meta: [purchaseStr, r.pos_serial ? `POS ${r.pos_serial}` : ''].filter(Boolean).join(', '),
+            meta: [purchaseStr, issuerTag, r.location_name || '', r.pos_serial ? `POS ${r.pos_serial}` : ''].filter(Boolean).join(' · '),
         });
 
         const timelineHtml = `
@@ -7088,6 +7191,14 @@ async function initBusinessPanel() {
                             <div class="biz-inspector-meta-label">${escapeHtml(t.ledger_details_date || (isRu ? 'Дата' : 'Date'))}</div>
                             <div class="biz-inspector-meta-val is-mono">${escapeHtml(purchaseStr)}</div>
                         </div>
+                        ${r.location_name ? `<div class="biz-inspector-meta-item">
+                            <div class="biz-inspector-meta-label">${escapeHtml(t.ledger_details_location || (isRu ? 'Точка' : 'Location'))}</div>
+                            <div class="biz-inspector-meta-val">${escapeHtml(r.location_name)}${r.location_receipt_code ? ` <span class="is-mono">(${escapeHtml(r.location_receipt_code)})</span>` : ''}</div>
+                        </div>` : ''}
+                        ${r.issued_by_name ? `<div class="biz-inspector-meta-item">
+                            <div class="biz-inspector-meta-label">${escapeHtml(t.ledger_details_issued_by || (isRu ? 'Выписал' : 'Issued by'))}</div>
+                            <div class="biz-inspector-meta-val">${escapeHtml(r.issued_by_name)}${r.issued_by_role ? ` · ${escapeHtml(r.issued_by_role)}` : ''}</div>
+                        </div>` : ''}
                         ${savedBusinessReceiptPage ? '' : `<div class="biz-inspector-meta-item">
                             <div class="biz-inspector-meta-label">${escapeHtml(window.t('ui_signature'))}</div>
                             <div class="biz-inspector-meta-val is-mono${r.fiscal_hash ? ' is-verified' : ''}">${escapeHtml(sigLabel)}</div>
@@ -7532,7 +7643,8 @@ async function initBusinessPanel() {
         dateTo = receiptDateTo,
         paymentMethod = receiptPaymentFilter,
         posTerminalId = receiptPosFilter,
-        locationId = activeLocationId
+        locationId = activeLocationId,
+        issuedBy = receiptIssuedByFilter
     } = {}) {
         const trimmedSearch = String(search || '').trim();
         const { fromIso, toIso } = buildFilterDateBounds(dateFrom, dateTo);
@@ -7548,6 +7660,7 @@ async function initBusinessPanel() {
                 p_payment_method: paymentMethod || null,
                 p_pos_terminal_id: posTerminalId || null,
                 p_location_id: locationId || null,
+                p_issued_by: issuedBy || null,
                 p_limit: limit,
                 p_offset: offset,
             }).abortSignal(signal);
@@ -7676,6 +7789,7 @@ async function initBusinessPanel() {
         return [
             shopId || '',
             activeLocationId || '',
+            receiptIssuedByFilter || '',
             receiptFilter || 'all',
             String(receiptSearchQuery || '').trim(),
             receiptDateFrom || '',
@@ -7894,6 +8008,7 @@ async function initBusinessPanel() {
             dateFrom: receiptDateFrom, dateTo: receiptDateTo,
             paymentMethod: receiptPaymentFilter, posTerminalId: receiptPosFilter,
             locationId: activeLocationId || null,
+            issuedBy: receiptIssuedByFilter || null,
         };
     }
 
@@ -8499,7 +8614,7 @@ async function initBusinessPanel() {
                 try {
                     const { data: rec } = await client
                         .from('business_receipts')
-                        .select('*, receipt_items(*), receipt_events(id, event_type, reason, amount_delta, pass_verified, created_at)')
+                        .select('*, receipt_items(*), receipt_events(id, event_type, reason, amount_delta, pass_verified, actor_name, actor_role, created_at)')
                         .eq('id', receiptParam)
                         .eq('shop_id', currentShop.id)
                         .maybeSingle();

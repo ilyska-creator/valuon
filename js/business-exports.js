@@ -110,6 +110,10 @@ export function createPanel({
                     : '';
                 receiptRows.push([
                     receiptNum,
+                    r.location_receipt_code || '',
+                    r.location_name || '',
+                    r.issued_by_name || '',
+                    r.issued_by_role || '',
                     dateIso,
                     emailExport,
                     phoneExport,
@@ -181,6 +185,10 @@ export function createPanel({
                     name: t.export_sheet_receipts || (currentLang !== 'ru' ? 'Receipts' : 'Чеки'),
                     columns: [
                         { header: t.csv_col_number || 'Receipt #', minWidth: 16 },
+                        { header: t.csv_col_location_code || (currentLang !== 'ru' ? 'Location Code' : 'Код точки'), minWidth: 14 },
+                        { header: t.csv_col_location || (currentLang !== 'ru' ? 'Location' : 'Точка'), minWidth: 18 },
+                        { header: t.csv_col_issued_by || (currentLang !== 'ru' ? 'Issued By' : 'Выписал'), minWidth: 18 },
+                        { header: t.csv_col_issued_by_role || (currentLang !== 'ru' ? 'Role' : 'Роль'), minWidth: 12 },
                         { header: t.csv_col_date || 'Date', minWidth: 13 },
                         { header: t.csv_col_email || 'Customer Email', minWidth: 24 },
                         { header: t.csv_col_phone || 'Customer Phone', minWidth: 18 },
@@ -203,6 +211,10 @@ export function createPanel({
                     name: t.export_sheet_items || (currentLang !== 'ru' ? 'Line Items' : 'Позиции'),
                     columns: [
                         { header: t.csv_col_number || 'Receipt #', minWidth: 16 },
+                        { header: t.csv_col_location_code || (currentLang !== 'ru' ? 'Location Code' : 'Код точки'), minWidth: 14 },
+                        { header: t.csv_col_location || (currentLang !== 'ru' ? 'Location' : 'Точка'), minWidth: 18 },
+                        { header: t.csv_col_issued_by || (currentLang !== 'ru' ? 'Issued By' : 'Выписал'), minWidth: 18 },
+                        { header: t.csv_col_issued_by_role || (currentLang !== 'ru' ? 'Role' : 'Роль'), minWidth: 12 },
                         { header: t.csv_col_date || 'Date', minWidth: 13 },
                         { header: t.csv_col_email || 'Customer Email', minWidth: 24 },
                         { header: t.csv_col_phone || 'Customer Phone', minWidth: 18 },
@@ -255,6 +267,10 @@ export function createPanel({
 
             const headers = [
                 t.csv_col_number || 'Receipt #',
+                t.csv_col_location_code || (currentLang !== 'ru' ? 'Location Code' : 'Код точки'),
+                t.csv_col_location || (currentLang !== 'ru' ? 'Location' : 'Точка'),
+                t.csv_col_issued_by || (currentLang !== 'ru' ? 'Issued By' : 'Выписал'),
+                t.csv_col_issued_by_role || (currentLang !== 'ru' ? 'Role' : 'Роль'),
                 t.csv_col_date || 'Date',
                 t.csv_col_email || 'Customer Email',
                 t.csv_col_phone || 'Customer Phone',
@@ -308,6 +324,10 @@ export function createPanel({
 
                 return [
                     receiptNum,
+                    r.location_receipt_code || '',
+                    r.location_name || '',
+                    r.issued_by_name || '',
+                    r.issued_by_role || '',
                     dateIso,
                     emailExport,
                     phoneExport,

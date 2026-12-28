@@ -819,5 +819,13 @@
   "team_loc_email_label": "Correo (opcional)",
   "team_loc_add_btn": "Añadir sucursal",
   "team_locations_list_heading": "Sucursales",
-  "team_audit_heading": "Actividad reciente"
+  "team_audit_heading": "Actividad reciente",
+  "filter_staff_label": "Empleado",
+  "filter_staff_all": "Todos los empleados",
+  "ledger_details_location": "Sucursal",
+  "ledger_details_issued_by": "Emitido por",
+  "csv_col_location": "Sucursal",
+  "csv_col_location_code": "Código sucursal",
+  "csv_col_issued_by": "Emitido por",
+  "csv_col_issued_by_role": "Rol"
 }

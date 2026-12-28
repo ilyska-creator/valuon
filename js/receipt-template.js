@@ -470,6 +470,13 @@ function buildHeader(receipt, shop, opts, lang, dict) {
         color: COLORS.text, overflowWrap: 'break-word',
     }, { text: shopName }));
 
+    const branchName = String(receipt.location_name || '').trim();
+    if (branchName && branchName.toLowerCase() !== String(shopName).trim().toLowerCase()) {
+        info.appendChild(el('p', {
+            margin: '0 0 3px', fontSize: '12.5px', fontWeight: '600', color: COLORS.text, lineHeight: '1.4', overflowWrap: 'break-word',
+        }, { text: branchName }));
+    }
+
     const countryName = typeof window.countryName === 'function' ? window.countryName(shop.country, lang) : shop.country;
     const locationLine = [shop.address, countryName].filter(Boolean).join(', ');
     if (locationLine) {
@@ -479,12 +486,14 @@ function buildHeader(receipt, shop, opts, lang, dict) {
     }
 
     const shopContactParts = [];
-    if (shop.contact_phone) {
-        const formattedShopPhone = formatPhoneDisplay(shop.contact_phone) || shop.contact_phone;
+    const effectivePhone = receipt.location_phone || shop.contact_phone;
+    const effectiveEmail = receipt.location_email || shop.contact_email;
+    if (effectivePhone) {
+        const formattedShopPhone = formatPhoneDisplay(effectivePhone) || effectivePhone;
         shopContactParts.push(formattedShopPhone);
     }
-    if (shop.contact_email) {
-        shopContactParts.push(String(shop.contact_email).trim());
+    if (effectiveEmail) {
+        shopContactParts.push(String(effectiveEmail).trim());
     }
     if (shopContactParts.length) {
         info.appendChild(el('p', {
@@ -515,6 +524,12 @@ function buildHeader(receipt, shop, opts, lang, dict) {
         marginTop: '6px', color: COLORS.text, fontVariantNumeric: 'tabular-nums',
         overflowWrap: 'break-word', maxWidth: '220px',
     }, { text: serial }));
+    if (receipt.location_receipt_code) {
+        right.appendChild(el('div', {
+            fontFamily: FONT_MONO, fontSize: '11.5px', fontWeight: '500',
+            color: COLORS.secondary, marginTop: '2px',
+        }, { text: String(receipt.location_receipt_code) }));
+    }
     wrap.appendChild(right);
 
     return wrap;

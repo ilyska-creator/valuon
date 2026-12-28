@@ -819,5 +819,13 @@
   "team_loc_email_label": "E-post (valikuline)",
   "team_loc_add_btn": "Lisa asukoht",
   "team_locations_list_heading": "Asukohad",
-  "team_audit_heading": "Viimased tegevused"
+  "team_audit_heading": "Viimased tegevused",
+  "filter_staff_label": "Töötaja",
+  "filter_staff_all": "Kõik töötajad",
+  "ledger_details_location": "Asukoht",
+  "ledger_details_issued_by": "Väljastas",
+  "csv_col_location": "Asukoht",
+  "csv_col_location_code": "Asukoha kood",
+  "csv_col_issued_by": "Väljastas",
+  "csv_col_issued_by_role": "Roll"
 }

@@ -819,5 +819,13 @@
   "team_loc_email_label": "E-Mail (optional)",
   "team_loc_add_btn": "Standort hinzufügen",
   "team_locations_list_heading": "Standorte",
-  "team_audit_heading": "Letzte Aktivitäten"
+  "team_audit_heading": "Letzte Aktivitäten",
+  "filter_staff_label": "Mitarbeiter",
+  "filter_staff_all": "Alle Mitarbeiter",
+  "ledger_details_location": "Standort",
+  "ledger_details_issued_by": "Ausgestellt von",
+  "csv_col_location": "Standort",
+  "csv_col_location_code": "Standortcode",
+  "csv_col_issued_by": "Ausgestellt von",
+  "csv_col_issued_by_role": "Rolle"
 }

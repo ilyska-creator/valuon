@@ -819,5 +819,13 @@
   "team_loc_email_label": "Email (необяз.)",
   "team_loc_add_btn": "Добавить точку",
   "team_locations_list_heading": "Точки",
-  "team_audit_heading": "Журнал действий"
+  "team_audit_heading": "Журнал действий",
+  "filter_staff_label": "Сотрудник",
+  "filter_staff_all": "Все сотрудники",
+  "ledger_details_location": "Точка",
+  "ledger_details_issued_by": "Выписал",
+  "csv_col_location": "Точка",
+  "csv_col_location_code": "Код точки",
+  "csv_col_issued_by": "Выписал",
+  "csv_col_issued_by_role": "Роль"
 }

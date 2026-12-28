@@ -819,5 +819,13 @@
   "team_loc_email_label": "E-mail (optionnel)",
   "team_loc_add_btn": "Ajouter",
   "team_locations_list_heading": "Points de vente",
-  "team_audit_heading": "Activité récente"
+  "team_audit_heading": "Activité récente",
+  "filter_staff_label": "Employé",
+  "filter_staff_all": "Tous les employés",
+  "ledger_details_location": "Point de vente",
+  "ledger_details_issued_by": "Émis par",
+  "csv_col_location": "Point de vente",
+  "csv_col_location_code": "Code point de vente",
+  "csv_col_issued_by": "Émis par",
+  "csv_col_issued_by_role": "Rôle"
 }
