@@ -944,5 +944,7 @@
   "kbd_shortcut_verify": "Verificar recibo",
   "kbd_shortcut_search": "Buscar recibos",
   "kbd_shortcut_issue": "Emitir recibo",
-  "kbd_shortcut_close": "Cerrar / Atrás"
+  "kbd_shortcut_close": "Cerrar / Atrás",
+  "tz_search_placeholder": "Buscar ciudad o zona horaria...",
+  "tz_search_empty": "No se encontraron zonas horarias"
 }

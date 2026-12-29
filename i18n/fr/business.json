@@ -944,5 +944,7 @@
   "kbd_shortcut_verify": "Vérifier un reçu",
   "kbd_shortcut_search": "Rechercher des reçus",
   "kbd_shortcut_issue": "Émettre le reçu",
-  "kbd_shortcut_close": "Fermer / Retour"
+  "kbd_shortcut_close": "Fermer / Retour",
+  "tz_search_placeholder": "Rechercher une ville ou un fuseau...",
+  "tz_search_empty": "Aucun fuseau horaire trouvé"
 }

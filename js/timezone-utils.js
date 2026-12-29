@@ -68,6 +68,21 @@ export function getAllTimezones() {
     return cachedAllTimezones;
 }
 
+function formatTimezoneLabel(tz) {
+    if (!tz || tz === 'UTC') return 'UTC (UTC+0)';
+    try {
+        const parts = new Intl.DateTimeFormat('en-US', {
+            timeZone: tz,
+            timeZoneName: 'shortOffset',
+        }).formatToParts(new Date());
+        const offset = parts.find((p) => p.type === 'timeZoneName')?.value || '';
+        const cleanOffset = offset.replace('GMT', 'UTC') || 'UTC';
+        return `${tz.replace(/_/g, ' ')} (${cleanOffset})`;
+    } catch (_) {
+        return tz.replace(/_/g, ' ');
+    }
+}
+
 export function populateTimezoneSelect(selectEl, { currentValue = '', emptyLabel = '', container = null } = {}) {
     if (!selectEl) return;
     const val = String(currentValue || '').trim();
@@ -82,24 +97,26 @@ export function populateTimezoneSelect(selectEl, { currentValue = '', emptyLabel
     if (val && !zones.includes(val)) {
         const curOpt = document.createElement('option');
         curOpt.value = val;
-        curOpt.textContent = val;
+        curOpt.textContent = formatTimezoneLabel(val);
         selectEl.appendChild(curOpt);
     }
 
     for (const tz of zones) {
         const opt = document.createElement('option');
         opt.value = tz;
-        opt.textContent = tz;
+        opt.textContent = formatTimezoneLabel(tz);
         selectEl.appendChild(opt);
     }
 
     selectEl.value = val;
 
-    if (typeof window !== 'undefined' && typeof window.CustomSelect !== 'undefined') {
+    // Note: CustomSelect is a global lexical class (not on window.*), so check typeof CustomSelect directly.
+    /* global CustomSelect */
+    if (typeof CustomSelect !== 'undefined') {
         if (selectEl._cs) {
             selectEl._cs.refresh();
         } else {
-            window.CustomSelect.init(container || selectEl.parentElement || document);
+            CustomSelect.init(container || selectEl.parentElement || document);
         }
     }
 }

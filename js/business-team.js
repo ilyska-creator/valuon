@@ -1,10 +1,10 @@
 // js/business-team.js
 // Team, Locations, Email Invites & Audit Log modal for Valuon Business Dashboard.
 
-import { attachModalA11y } from './modal-a11y.js?v=202612291158';
-import { attachHoldToConfirm } from './ui-effects.js?v=202612291158';
-import { normalizePhone, splitPhone, getDefaultPhoneCountry, populateDialCodeSelect, wirePhoneInputPair } from './phone-utils.js?v=202612291158';
-import { populateTimezoneSelect } from './timezone-utils.js?v=202612291158';
+import { attachModalA11y } from './modal-a11y.js?v=202612291208';
+import { attachHoldToConfirm } from './ui-effects.js?v=202612291208';
+import { normalizePhone, splitPhone, getDefaultPhoneCountry, populateDialCodeSelect, wirePhoneInputPair } from './phone-utils.js?v=202612291208';
+import { populateTimezoneSelect } from './timezone-utils.js?v=202612291208';
 
 export function createPanel({
     panelState,
@@ -25,6 +25,9 @@ export function createPanel({
         audit: document.getElementById('team-tab-audit'),
     };
 
+    const inviteModal = document.getElementById('team-invite-modal');
+    const closeInviteModalBtn = document.getElementById('close-team-invite-modal');
+    const cancelInviteBtn = document.getElementById('cancel-team-invite-btn');
     const inviteCollapse = document.getElementById('team-invite-collapse');
     const toggleInviteBtn = document.getElementById('team-toggle-invite-btn');
     const toggleInviteLabel = document.getElementById('team-toggle-invite-label');
@@ -47,9 +50,29 @@ export function createPanel({
     const inviteLinkInput = document.getElementById('team-invite-link-input');
     const inviteLinkCopyBtn = document.getElementById('team-invite-link-copy-btn');
 
+    const memberModal = document.getElementById('team-member-modal');
+    const memberModalTitle = document.getElementById('team-member-modal-title');
+    const memberModalSubtitle = document.getElementById('team-member-modal-subtitle');
+    const closeMemberModalBtn = document.getElementById('close-team-member-modal');
+    const cancelMemberBtn = document.getElementById('cancel-team-member-btn');
+    const memberForm = document.getElementById('team-member-form');
+    const memberEditIdInput = document.getElementById('team-member-edit-id');
+    const memberEditNameInput = document.getElementById('team-member-edit-name');
+    const memberRoleWrap = document.getElementById('team-member-role-wrap');
+    const memberEditRoleSelect = document.getElementById('team-member-edit-role');
+    const memberEditStatusSelect = document.getElementById('team-member-edit-status');
+    const memberAllLocsWrap = document.getElementById('team-member-all-locs-wrap');
+    const memberEditAllLocsCb = document.getElementById('team-member-edit-all-locs');
+    const memberEditLocsBox = document.getElementById('team-member-edit-locs');
+    const memberSaveBtn = document.getElementById('save-team-member-btn');
+
     const invitesListEl = document.getElementById('team-invites-list');
     const membersListEl = document.getElementById('team-members-list');
 
+    const locModal = document.getElementById('team-location-modal');
+    const locModalTitle = document.getElementById('team-loc-modal-title');
+    const locModalIcon = document.getElementById('team-loc-modal-icon');
+    const closeLocModalBtn = document.getElementById('close-team-loc-modal');
     const locCollapse = document.getElementById('team-loc-collapse');
     const toggleLocBtn = document.getElementById('team-toggle-loc-btn');
     const toggleLocLabel = document.getElementById('team-toggle-loc-label');
@@ -144,19 +167,63 @@ export function createPanel({
     let initialCollapseSynced = false;
 
     function setInviteFormOpen(open) {
-        if (!inviteCollapse) return;
-        inviteCollapse.classList.toggle('is-collapsed', !open);
-        inviteCollapse.inert = !open;
-        toggleInviteBtn?.classList.toggle('is-active', open);
+        if (inviteModal) {
+            if (open) {
+                modal?.querySelector('.modal-content')?.classList.add('is-stacked-behind');
+                if (modal) modal.inert = true;
+                inviteModal.classList.remove('closing', 'is-hidden');
+                inviteModal.setAttribute('aria-hidden', 'false');
+            } else if (!inviteModal.classList.contains('is-hidden')) {
+                inviteModal.classList.add('closing');
+                modal?.querySelector('.modal-content')?.classList.remove('is-stacked-behind');
+                if (modal) modal.inert = false;
+                setTimeout(() => {
+                    inviteModal.classList.add('is-hidden');
+                    inviteModal.classList.remove('closing');
+                    inviteModal.setAttribute('aria-hidden', 'true');
+                }, 200);
+            }
+        } else if (inviteCollapse) {
+            inviteCollapse.classList.toggle('is-collapsed', !open);
+            inviteCollapse.inert = !open;
+        }
+        toggleInviteBtn?.classList.toggle('is-active', Boolean(open));
         toggleInviteBtn?.setAttribute('aria-expanded', open ? 'true' : 'false');
         if (toggleInviteLabel) toggleInviteLabel.textContent = tr('Пригласить', 'Invite');
     }
 
-    function setLocFormOpen(open) {
-        if (!locCollapse) return;
-        locCollapse.classList.toggle('is-collapsed', !open);
-        locCollapse.inert = !open;
-        toggleLocBtn?.classList.toggle('is-active', open);
+    function setLocFormOpen(open, { isEdit = false } = {}) {
+        if (locModal) {
+            if (open) {
+                if (locModalTitle) {
+                    locModalTitle.textContent = isEdit
+                        ? tr('Редактировать точку', 'Edit Location')
+                        : tr('Новая точка', 'New Location');
+                }
+                if (locModalIcon) {
+                    locModalIcon.innerHTML = isEdit
+                        ? '<i class="fa-solid fa-pen"></i>'
+                        : '<i class="fa-solid fa-location-dot"></i>';
+                }
+                modal?.querySelector('.modal-content')?.classList.add('is-stacked-behind');
+                if (modal) modal.inert = true;
+                locModal.classList.remove('closing', 'is-hidden');
+                locModal.setAttribute('aria-hidden', 'false');
+            } else if (!locModal.classList.contains('is-hidden')) {
+                locModal.classList.add('closing');
+                modal?.querySelector('.modal-content')?.classList.remove('is-stacked-behind');
+                if (modal) modal.inert = false;
+                setTimeout(() => {
+                    locModal.classList.add('is-hidden');
+                    locModal.classList.remove('closing');
+                    locModal.setAttribute('aria-hidden', 'true');
+                }, 200);
+            }
+        } else if (locCollapse) {
+            locCollapse.classList.toggle('is-collapsed', !open);
+            locCollapse.inert = !open;
+        }
+        toggleLocBtn?.classList.toggle('is-active', Boolean(open));
         toggleLocBtn?.setAttribute('aria-expanded', open ? 'true' : 'false');
         if (toggleLocLabel) {
             toggleLocLabel.textContent = (typeof window.t === 'function' && window.t('team_add_loc_short') !== 'team_add_loc_short')
@@ -264,12 +331,11 @@ export function createPanel({
             tabIndicator.style.opacity = '0';
             return;
         }
-        const wrapRect = tabsWrap.getBoundingClientRect();
-        const btnRect = activeBtn.getBoundingClientRect();
-        if (!btnRect.width) return;
+        const width = activeBtn.offsetWidth;
+        if (!width) return;
         if (instant) tabIndicator.style.transition = 'none';
-        tabIndicator.style.width = `${btnRect.width}px`;
-        tabIndicator.style.transform = `translateX(${btnRect.left - wrapRect.left - 4}px)`;
+        tabIndicator.style.width = `${width}px`;
+        tabIndicator.style.transform = `translate3d(${activeBtn.offsetLeft - 4}px, 0, 0)`;
         tabIndicator.style.opacity = '1';
         if (instant) {
             void tabIndicator.offsetWidth;
@@ -450,11 +516,134 @@ export function createPanel({
         });
     }
 
+    function closeMemberModal() {
+        if (!memberModal || memberModal.classList.contains('is-hidden')) return;
+        editingMemberId = null;
+        memberModal.classList.add('closing');
+        modal?.querySelector('.modal-content')?.classList.remove('is-stacked-behind');
+        if (modal) modal.inert = false;
+        setTimeout(() => {
+            memberModal.classList.add('is-hidden');
+            memberModal.classList.remove('closing');
+            memberModal.setAttribute('aria-hidden', 'true');
+        }, 200);
+    }
+
+    function syncMemberModalLocsVisibility() {
+        const isOwner = state.role === 'owner';
+        const isMgr = isOwner && memberEditRoleSelect?.value === 'manager';
+        memberAllLocsWrap?.classList.toggle('is-hidden', !isMgr);
+        if (!isMgr && memberEditAllLocsCb) memberEditAllLocsCb.checked = false;
+        memberEditLocsBox?.classList.toggle('is-hidden', Boolean(isMgr && memberEditAllLocsCb?.checked));
+    }
+
+    function openMemberEditModal(member) {
+        if (!memberModal || !member) return;
+        const isOwner = state.role === 'owner';
+        const locs = activeLocations();
+        editingMemberId = String(member.id);
+
+        if (memberModalTitle) memberModalTitle.textContent = tr('Редактировать сотрудника', 'Edit Employee');
+        if (memberModalSubtitle) memberModalSubtitle.textContent = member.email || '';
+        const nameLbl = document.getElementById('team-member-name-label');
+        const roleLbl = document.getElementById('team-member-role-label');
+        const statusLbl = document.getElementById('team-member-status-label');
+        if (nameLbl) nameLbl.textContent = tr('Имя на чеках', 'Display name');
+        if (roleLbl) roleLbl.textContent = tr('Роль', 'Role');
+        if (statusLbl) statusLbl.textContent = tr('Статус', 'Status');
+
+        if (memberEditIdInput) memberEditIdInput.value = String(member.id);
+        if (memberEditNameInput) memberEditNameInput.value = member.display_name || '';
+
+        if (memberRoleWrap) memberRoleWrap.classList.toggle('is-hidden', !isOwner);
+        if (memberEditRoleSelect && isOwner) {
+            memberEditRoleSelect.innerHTML = `
+                <option value="cashier">${escapeHtml(tr('Кассир', 'Cashier'))}</option>
+                <option value="manager">${escapeHtml(tr('Менеджер', 'Manager'))}</option>`;
+            memberEditRoleSelect.value = member.role === 'manager' ? 'manager' : 'cashier';
+        }
+        if (memberEditStatusSelect) {
+            const disableActive = !isOwner && member.status !== 'active';
+            memberEditStatusSelect.innerHTML = `
+                <option value="active"${disableActive ? ' disabled' : ''}>${escapeHtml(tr('Активен', 'Active'))}</option>
+                <option value="suspended">${escapeHtml(tr('На паузе', 'Paused'))}</option>
+                <option value="revoked">${escapeHtml(tr('Отозвать доступ', 'Revoked'))}</option>`;
+            memberEditStatusSelect.value = member.status || 'active';
+        }
+
+        /* global CustomSelect */
+        if (typeof CustomSelect !== 'undefined') {
+            [memberEditRoleSelect, memberEditStatusSelect].forEach((sel) => {
+                if (!sel) return;
+                if (sel._cs) sel._cs.refresh();
+                else CustomSelect.init(sel.parentElement || memberModal);
+            });
+        }
+
+        if (memberEditAllLocsCb) memberEditAllLocsCb.checked = Boolean(member.all_locations && member.role === 'manager');
+        const memberLocSet = new Set((member.location_ids || []).map(String));
+        if (memberEditLocsBox) {
+            memberEditLocsBox.innerHTML = locs.map((loc) => `<label class="team-loc-chip">
+                <input type="checkbox" value="${escapeHtml(loc.id)}" ${memberLocSet.has(String(loc.id)) ? 'checked' : ''}>
+                <span class="team-custom-check" aria-hidden="true"></span>
+                <span>${escapeHtml(loc.name)}</span>
+            </label>`).join('');
+        }
+        syncMemberModalLocsVisibility();
+
+        if (memberSaveBtn) memberSaveBtn.disabled = false;
+        modal?.querySelector('.modal-content')?.classList.add('is-stacked-behind');
+        if (modal) modal.inert = true;
+        memberModal.classList.remove('closing', 'is-hidden');
+        memberModal.setAttribute('aria-hidden', 'false');
+        setTimeout(() => memberEditNameInput?.focus({ preventScroll: true }), 80);
+    }
+
+    memberEditRoleSelect?.addEventListener('change', syncMemberModalLocsVisibility);
+    memberEditAllLocsCb?.addEventListener('change', syncMemberModalLocsVisibility);
+    closeMemberModalBtn?.addEventListener('click', closeMemberModal);
+    cancelMemberBtn?.addEventListener('click', closeMemberModal);
+    memberModal?.addEventListener('click', (e) => {
+        if (e.target === memberModal || e.target.classList.contains('modal-backdrop')) closeMemberModal();
+    });
+
+    memberForm?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const memberId = String(memberEditIdInput?.value || '').trim();
+        if (!memberId || !memberSaveBtn || memberSaveBtn.disabled) return;
+        const isOwner = state.role === 'owner';
+        const displayName = memberEditNameInput?.value?.trim() || '';
+        const newRole = isOwner ? (memberEditRoleSelect?.value || null) : null;
+        const newStatus = memberEditStatusSelect?.value || 'active';
+        const allLocs = Boolean(isOwner && memberEditAllLocsCb?.checked && newRole === 'manager');
+        const locIds = allLocs
+            ? []
+            : Array.from(memberEditLocsBox?.querySelectorAll('input[type="checkbox"]:checked') || []).map((el) => el.value);
+
+        memberSaveBtn.disabled = true;
+        try {
+            const { error } = await client.rpc('update_shop_member', {
+                p_member_id: memberId,
+                p_role: newRole,
+                p_display_name: displayName || null,
+                p_location_ids: allLocs ? [] : locIds,
+                p_all_locations: allLocs,
+                p_status: newStatus,
+            });
+            if (error) throw error;
+            closeMemberModal();
+            window.showToast(tr('Сотрудник обновлён', 'Employee updated'), 'success');
+            await loadTeamData();
+        } catch (err) {
+            window.showToast(translateRpcError(err), 'error');
+            memberSaveBtn.disabled = false;
+        }
+    });
+
     function renderMembers() {
         if (!membersListEl) return;
         const members = state.members || [];
         if (membersCountEl) membersCountEl.textContent = members.length > 0 ? `(${members.length})` : '';
-        const locs = activeLocations();
         const isOwner = state.role === 'owner';
 
         if (members.length === 0) {
@@ -469,53 +658,7 @@ export function createPanel({
                     ? m.location_ids.map(locationNameById).join(', ')
                     : tr('Нет точек', 'No locations'));
             const canEdit = m.role !== 'owner' && m.can_manage !== false && (isOwner || m.role === 'cashier');
-            const isEditing = editingMemberId && String(editingMemberId) === String(m.id);
             const statusClass = m.status === 'active' ? 'is-active' : (m.status === 'suspended' ? 'is-paused' : 'is-revoked');
-
-            let editBlock = '';
-            if (isEditing && canEdit) {
-                const memberLocSet = new Set((m.location_ids || []).map(String));
-                editBlock = `<div class="team-inline-editor" data-edit-member-id="${escapeHtml(m.id)}">
-                    <div class="team-editor-grid">
-                        <label class="team-editor-field">
-                            <span>${escapeHtml(tr('Имя на чеках', 'Display name'))}</span>
-                            <input type="text" class="team-edit-name" value="${escapeHtml(m.display_name || '')}" maxlength="120">
-                        </label>
-                        ${isOwner ? `<label class="team-editor-field">
-                            <span>${escapeHtml(tr('Роль', 'Role'))}</span>
-                            <select class="team-edit-role">
-                                <option value="cashier" ${m.role === 'cashier' ? 'selected' : ''}>${escapeHtml(tr('Кассир', 'Cashier'))}</option>
-                                <option value="manager" ${m.role === 'manager' ? 'selected' : ''}>${escapeHtml(tr('Менеджер', 'Manager'))}</option>
-                            </select>
-                        </label>` : ''}
-                        <label class="team-editor-field">
-                            <span>${escapeHtml(tr('Статус', 'Status'))}</span>
-                            <select class="team-edit-status">
-                                <option value="active" ${m.status === 'active' ? 'selected' : ''} ${(!isOwner && m.status !== 'active') ? 'disabled' : ''}>${escapeHtml(tr('Активен', 'Active'))}</option>
-                                <option value="suspended" ${m.status === 'suspended' ? 'selected' : ''}>${escapeHtml(tr('На паузе', 'Paused'))}</option>
-                                <option value="revoked" ${m.status === 'revoked' ? 'selected' : ''}>${escapeHtml(tr('Отозвать доступ', 'Revoked'))}</option>
-                            </select>
-                        </label>
-                    </div>
-                    ${isOwner ? `<label class="team-all-locs-toggle ${m.role === 'manager' ? '' : 'is-hidden'}">
-                        <input type="checkbox" class="team-edit-all-locs" ${m.all_locations ? 'checked' : ''}>
-                        <span class="team-custom-check" aria-hidden="true"></span>
-                        <span>${escapeHtml(tr('Доступ ко всем точкам', 'Access to all locations'))}</span>
-                    </label>` : ''}
-                    <div class="team-loc-chips team-edit-locs ${m.all_locations && m.role === 'manager' ? 'is-hidden' : ''}">
-                        ${locs.map((loc) => `<label class="team-loc-chip">
-                            <input type="checkbox" value="${escapeHtml(loc.id)}" ${memberLocSet.has(String(loc.id)) ? 'checked' : ''}>
-                            <span class="team-custom-check" aria-hidden="true"></span>
-                            <span>${escapeHtml(loc.name)}</span>
-                        </label>`).join('')}
-                    </div>
-                    <div class="team-editor-actions">
-                        <button type="button" class="btn btn-primary btn-sm team-save-member-btn">${escapeHtml(tr('Сохранить', 'Save'))}</button>
-                        <button type="button" class="btn btn-outline btn-sm team-cancel-member-btn">${escapeHtml(tr('Отмена', 'Cancel'))}</button>
-                    </div>
-                </div>`;
-            }
-
             const memberDisplayName = m.display_name || m.email || 'User';
             const initials = String(memberDisplayName)
                 .trim()
@@ -538,9 +681,8 @@ export function createPanel({
                         <span class="team-member-role-loc">${escapeHtml(metaRoleLoc)}</span>
                         ${m.email ? `<span class="team-member-email">${escapeHtml(m.email)}</span>` : ''}
                     </div>
-                    ${editBlock}
                 </div>
-                ${canEdit && !isEditing ? `<div class="team-row-actions">
+                ${canEdit ? `<div class="team-row-actions">
                     <button type="button" class="btn btn-outline btn-sm team-edit-member-btn" data-id="${escapeHtml(m.id)}">
                         <i class="fa-solid fa-pen"></i> ${escapeHtml(tr('Изменить', 'Edit'))}
                     </button>
@@ -550,60 +692,8 @@ export function createPanel({
 
         membersListEl.querySelectorAll('.team-edit-member-btn').forEach((btn) => {
             btn.addEventListener('click', () => {
-                editingMemberId = btn.dataset.id;
-                renderMembers();
-            });
-        });
-
-        membersListEl.querySelectorAll('.team-inline-editor').forEach((editor) => {
-            const memberId = editor.dataset.editMemberId;
-            const roleSel = editor.querySelector('.team-edit-role');
-            const allLocsWrap = editor.querySelector('.team-all-locs-toggle');
-            const allLocsCb = editor.querySelector('.team-edit-all-locs');
-            const locsBox = editor.querySelector('.team-edit-locs');
-
-            const syncEditLocs = () => {
-                const isMgr = roleSel ? roleSel.value === 'manager' : false;
-                if (allLocsWrap) allLocsWrap.classList.toggle('is-hidden', !isMgr);
-                if (!isMgr && allLocsCb) allLocsCb.checked = false;
-                if (locsBox) locsBox.classList.toggle('is-hidden', Boolean(isMgr && allLocsCb?.checked));
-            };
-            roleSel?.addEventListener('change', syncEditLocs);
-            allLocsCb?.addEventListener('change', syncEditLocs);
-
-            editor.querySelector('.team-cancel-member-btn')?.addEventListener('click', () => {
-                editingMemberId = null;
-                renderMembers();
-            });
-
-            editor.querySelector('.team-save-member-btn')?.addEventListener('click', async (e) => {
-                const saveBtn = e.currentTarget;
-                const displayName = editor.querySelector('.team-edit-name')?.value?.trim() || '';
-                const newRole = roleSel ? roleSel.value : null;
-                const newStatus = editor.querySelector('.team-edit-status')?.value || 'active';
-                const allLocs = Boolean(allLocsCb?.checked && newRole === 'manager');
-                const locIds = allLocs
-                    ? []
-                    : Array.from(editor.querySelectorAll('.team-edit-locs input[type="checkbox"]:checked')).map((el) => el.value);
-
-                saveBtn.disabled = true;
-                try {
-                    const { error } = await client.rpc('update_shop_member', {
-                        p_member_id: memberId,
-                        p_role: newRole,
-                        p_display_name: displayName || null,
-                        p_location_ids: allLocs ? [] : locIds,
-                        p_all_locations: allLocs,
-                        p_status: newStatus,
-                    });
-                    if (error) throw error;
-                    editingMemberId = null;
-                    window.showToast(tr('Сотрудник обновлён', 'Employee updated'), 'success');
-                    await loadTeamData();
-                } catch (err) {
-                    window.showToast(translateRpcError(err), 'error');
-                    saveBtn.disabled = false;
-                }
+                const member = (state.members || []).find((x) => String(x.id) === String(btn.dataset.id));
+                if (member) openMemberEditModal(member);
             });
         });
     }
@@ -984,7 +1074,7 @@ export function createPanel({
         locDefaultWrap?.classList.add('is-hidden');
         syncLocationContactModes();
         if (locSubmitLabel) locSubmitLabel.textContent = tr('Добавить точку', 'Add Location');
-        locCancelEditBtn?.classList.add('is-hidden');
+        if (!locModal) locCancelEditBtn?.classList.add('is-hidden');
         locOrphanAlert?.classList.add('is-hidden');
     }
 
@@ -1137,10 +1227,9 @@ export function createPanel({
                 if (locSetDefaultCb) locSetDefaultCb.checked = false;
                 locDefaultWrap?.classList.toggle('is-hidden', Boolean(loc.is_default));
                 if (locSubmitLabel) locSubmitLabel.textContent = tr('Сохранить точку', 'Save Location');
-                locCancelEditBtn?.classList.remove('is-hidden');
                 locOrphanAlert?.classList.add('is-hidden');
                 locLegalAddrPrompt?.classList.add('is-hidden');
-                setLocFormOpen(true);
+                setLocFormOpen(true, { isEdit: true });
                 setTimeout(() => { locNameInput?.focus?.(); }, 80);
             });
         });
@@ -1519,7 +1608,7 @@ export function createPanel({
             audit_log: Array.isArray(data?.audit_log) ? data.audit_log : [],
             staff_activity: Array.isArray(activityRes?.data) ? activityRes.data : [],
         };
-        setTab(activeTab);
+        setTab(activeTab, { instant: true });
         setAuditSubtab(activeAuditSubtab);
         syncInviteFormControls();
         renderInvites();
@@ -1527,25 +1616,49 @@ export function createPanel({
         renderLocations();
         renderCashierActivity();
         renderAuditLog();
-        if (!initialCollapseSynced) {
-            initialCollapseSynced = true;
-            const hasTeamOrInvites = state.members.length > 1 || state.invites.length > 0;
-            setInviteFormOpen(!hasTeamOrInvites);
-            setLocFormOpen(state.locations.length === 0);
-        }
+        initialCollapseSynced = true;
     }
 
     toggleInviteBtn?.addEventListener('click', () => {
+        if (inviteModal) {
+            inviteLinkBox?.classList.add('is-hidden');
+            setInviteFormOpen(true);
+            setTimeout(() => inviteEmailInput?.focus({ preventScroll: true }), 80);
+            return;
+        }
         const willOpen = inviteCollapse?.classList.contains('is-collapsed');
         setInviteFormOpen(Boolean(willOpen));
         if (willOpen) setTimeout(() => inviteEmailInput?.focus({ preventScroll: true }), 80);
     });
 
+    closeInviteModalBtn?.addEventListener('click', () => setInviteFormOpen(false));
+    cancelInviteBtn?.addEventListener('click', () => setInviteFormOpen(false));
+    inviteModal?.addEventListener('click', (e) => {
+        if (e.target === inviteModal || e.target.classList.contains('modal-backdrop')) setInviteFormOpen(false);
+    });
+
     toggleLocBtn?.addEventListener('click', () => {
+        if (locModal) {
+            resetLocationForm();
+            setLocFormOpen(true, { isEdit: false });
+            setTimeout(() => locNameInput?.focus({ preventScroll: true }), 80);
+            return;
+        }
         const willOpen = locCollapse?.classList.contains('is-collapsed');
         if (willOpen) resetLocationForm();
         setLocFormOpen(Boolean(willOpen));
         if (willOpen) setTimeout(() => locNameInput?.focus({ preventScroll: true }), 80);
+    });
+
+    closeLocModalBtn?.addEventListener('click', () => {
+        resetLocationForm();
+        setLocFormOpen(false);
+    });
+    locModal?.addEventListener('click', (e) => {
+        if (e.target === locModal || e.target.classList.contains('modal-backdrop')) {
+            resetLocationForm();
+            setLocFormOpen(false);
+        }
     });
 
     inviteRoleRadios.forEach((r) => r.addEventListener('change', syncInviteFormControls));
@@ -1830,6 +1943,15 @@ export function createPanel({
 
     if (modal) {
         attachModalA11y(modal, { mode: 'hidden', onClose: close });
+    }
+    if (inviteModal) {
+        attachModalA11y(inviteModal, { mode: 'hidden', onClose: () => setInviteFormOpen(false) });
+    }
+    if (locModal) {
+        attachModalA11y(locModal, { mode: 'hidden', onClose: () => { resetLocationForm(); setLocFormOpen(false); } });
+    }
+    if (memberModal) {
+        attachModalA11y(memberModal, { mode: 'hidden', onClose: closeMemberModal });
     }
     if (restoreLocModal) {
         attachModalA11y(restoreLocModal, { mode: 'hidden', onClose: closeRestoreLocationModal });

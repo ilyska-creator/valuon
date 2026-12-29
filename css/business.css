@@ -4138,6 +4138,9 @@ html:not([data-theme="dark"]) .bottom-nav {
     #share-receipt-qr-modal.modal-overlay,
     #shop-api-modal.modal-overlay,
     #shop-team-modal.modal-overlay,
+    #team-invite-modal.modal-overlay,
+    #team-location-modal.modal-overlay,
+    #team-member-modal.modal-overlay,
     #restore-location-modal.modal-overlay,
     #qpos-preview-modal.modal-overlay {
         padding: 0;
@@ -4158,6 +4161,9 @@ html:not([data-theme="dark"]) .bottom-nav {
     #share-receipt-qr-modal .modal-content,
     #shop-api-modal .modal-content,
     #shop-team-modal .modal-content,
+    #team-invite-modal .modal-content,
+    #team-location-modal .modal-content,
+    #team-member-modal .modal-content,
     #restore-location-modal .modal-content,
     #qpos-preview-modal .modal-content {
         width: 100%;
@@ -4252,6 +4258,12 @@ html:not([data-theme="dark"]) .bottom-nav {
     #shop-api-modal.modal-overlay.closing .modal-content,
     #shop-team-modal.modal-overlay.is-hidden .modal-content,
     #shop-team-modal.modal-overlay.closing .modal-content,
+    #team-invite-modal.modal-overlay.is-hidden .modal-content,
+    #team-invite-modal.modal-overlay.closing .modal-content,
+    #team-location-modal.modal-overlay.is-hidden .modal-content,
+    #team-location-modal.modal-overlay.closing .modal-content,
+    #team-member-modal.modal-overlay.is-hidden .modal-content,
+    #team-member-modal.modal-overlay.closing .modal-content,
     #restore-location-modal.modal-overlay.is-hidden .modal-content,
     #restore-location-modal.modal-overlay.closing .modal-content,
     #qpos-preview-modal.modal-overlay.is-hidden .modal-content,
@@ -18455,6 +18467,20 @@ html.qpos-sheet-lock {
     }
 }
 
+.team-submodal-card {
+    max-width: 500px !important;
+}
+
+.team-submodal-card .modal-form .input-group {
+    margin-bottom: 0.9rem;
+}
+
+.team-submodal-card .modal-actions {
+    margin-top: 1.1rem;
+    padding-top: 0.9rem;
+    border-top: 1px solid var(--border);
+}
+
 /* Global utility: ensure role- and state-hidden elements cannot be overridden by component display rules,
    while preserving smooth visibility/opacity/transform transitions on .modal-overlay dialogs */
 .is-hidden:not(.modal-overlay),
@@ -18621,7 +18647,32 @@ html.qpos-sheet-lock {
     overflow-y: auto;
     overscroll-behavior: contain;
     -webkit-overflow-scrolling: touch;
-    padding: 1.15rem 1.35rem 1.25rem;
+    padding: 1rem 1.35rem 1.15rem;
+}
+
+#shop-contacts-modal .settings-tab-panel .input-group {
+    margin-bottom: 0.9rem;
+}
+
+#shop-contacts-modal .settings-tab-panel .input-group:last-child {
+    margin-bottom: 0;
+}
+
+#shop-contacts-modal .settings-two-col {
+    margin-bottom: 0.9rem;
+}
+
+#shop-contacts-modal .settings-two-col .input-group {
+    margin-bottom: 0;
+}
+
+#shop-contacts-modal .settings-two-col:has(+ #settings-region-lock-hint:not(.is-hidden)) {
+    margin-bottom: 0.35rem;
+}
+
+#settings-region-lock-hint {
+    margin: 0 0 0.9rem;
+    line-height: 1.35;
 }
 
 #shop-contacts-modal .modal-actions {

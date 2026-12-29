@@ -944,5 +944,7 @@
   "kbd_shortcut_verify": "Kontrolli kviitungit",
   "kbd_shortcut_search": "Otsi kviitungeid",
   "kbd_shortcut_issue": "Väljasta kviitung",
-  "kbd_shortcut_close": "Sulge / Tagasi"
+  "kbd_shortcut_close": "Sulge / Tagasi",
+  "tz_search_placeholder": "Otsi linna või ajavööndit...",
+  "tz_search_empty": "Ajavööndit ei leitud"
 }

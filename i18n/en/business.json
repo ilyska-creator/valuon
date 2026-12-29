@@ -944,5 +944,7 @@
   "kbd_shortcut_verify": "Verify receipt",
   "kbd_shortcut_search": "Search receipts",
   "kbd_shortcut_issue": "Issue receipt",
-  "kbd_shortcut_close": "Close / Back"
+  "kbd_shortcut_close": "Close / Back",
+  "tz_search_placeholder": "Search city or time zone...",
+  "tz_search_empty": "No time zones found"
 }

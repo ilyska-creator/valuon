@@ -944,5 +944,7 @@
   "kbd_shortcut_verify": "Проверить чек",
   "kbd_shortcut_search": "Поиск чеков",
   "kbd_shortcut_issue": "Выписать чек",
-  "kbd_shortcut_close": "Закрыть / Назад"
+  "kbd_shortcut_close": "Закрыть / Назад",
+  "tz_search_placeholder": "Поиск города или часового пояса...",
+  "tz_search_empty": "Часовой пояс не найден"
 }
