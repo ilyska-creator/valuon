@@ -1,11 +1,11 @@
-import { supabase, SUPABASE_URL } from './supabase-client.js?v=202612291414';
-import { logError, copyTextToClipboard, executeTurnstileOnDemand, clearTurnstileOnDemand, preloadTurnstileScript } from './security.js?v=202612291414';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612291414';
-import { morphCopyButton, haptic, attachWindowFileDrop } from './ui-effects.js?v=202612291414';
-import { mountGoogleGsi } from './google-gsi.js?v=202612291414';
-import { attachModalA11y } from './modal-a11y.js?v=202612291414';
-import { resolveReceiptSellerDisplay } from './seller-display.js?v=202612291414';
-import './telegram-miniapp.js?v=202612291414';
+import { supabase, SUPABASE_URL } from './supabase-client.js?v=202612291420';
+import { logError, copyTextToClipboard, executeTurnstileOnDemand, clearTurnstileOnDemand, preloadTurnstileScript } from './security.js?v=202612291420';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612291420';
+import { morphCopyButton, haptic, attachWindowFileDrop } from './ui-effects.js?v=202612291420';
+import { mountGoogleGsi } from './google-gsi.js?v=202612291420';
+import { attachModalA11y } from './modal-a11y.js?v=202612291420';
+import { resolveReceiptSellerDisplay } from './seller-display.js?v=202612291420';
+import './telegram-miniapp.js?v=202612291420';
 
 const verifyTabsWrap = document.querySelector('.verify-tabs');
 const verifyTabIndicatorEl = document.getElementById('verify-tab-indicator');
