@@ -1,9 +1,10 @@
 // js/business-team.js
 // Team, Locations, Email Invites & Audit Log modal for Valuon Business Dashboard.
 
-import { attachModalA11y } from './modal-a11y.js?v=202612291144';
-import { attachHoldToConfirm } from './ui-effects.js?v=202612291144';
-import { normalizePhone, splitPhone, getDefaultPhoneCountry, populateDialCodeSelect, wirePhoneInputPair } from './phone-utils.js?v=202612291144';
+import { attachModalA11y } from './modal-a11y.js?v=202612291158';
+import { attachHoldToConfirm } from './ui-effects.js?v=202612291158';
+import { normalizePhone, splitPhone, getDefaultPhoneCountry, populateDialCodeSelect, wirePhoneInputPair } from './phone-utils.js?v=202612291158';
+import { populateTimezoneSelect } from './timezone-utils.js?v=202612291158';
 
 export function createPanel({
     panelState,
@@ -960,7 +961,13 @@ export function createPanel({
         if (!locForm) return;
         locForm.reset();
         if (locIdInput) locIdInput.value = '';
-        if (locTzInput) locTzInput.value = '';
+        if (locTzInput) {
+            populateTimezoneSelect(locTzInput, {
+                currentValue: '',
+                emptyLabel: tr('Наследовать от бизнеса', 'Inherit from business'),
+                container: locForm,
+            });
+        }
         if (locEmailInput) locEmailInput.value = '';
         if (locPrefixInput) locPrefixInput.disabled = false;
         locPrefixLockedHint?.classList.add('is-hidden');
@@ -1103,7 +1110,13 @@ export function createPanel({
                 if (locIdInput) locIdInput.value = loc.id;
                 if (locNameInput) locNameInput.value = loc.name || '';
                 if (locAddrInput) locAddrInput.value = loc.address || '';
-                if (locTzInput) locTzInput.value = loc.timezone || '';
+                if (locTzInput) {
+                    populateTimezoneSelect(locTzInput, {
+                        currentValue: loc.timezone || '',
+                        emptyLabel: tr('Наследовать от бизнеса', 'Inherit from business'),
+                        container: locForm,
+                    });
+                }
                 editingLocOriginalPhoneMode = loc.phone_mode || 'inherit';
                 editingLocOriginalEmailMode = loc.email_mode || 'inherit';
                 locPhoneModeTouched = false;
@@ -1749,7 +1762,7 @@ export function createPanel({
                     const chooseBtnText = tr('Выбрать другой префикс', 'Choose another prefix');
                     locPrefixConflictEl.innerHTML = `
                         <div class="team-orphan-title">
-                            <i class="fa-solid fa-box-archive"></i>
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0"><rect x="2" y="4" width="20" height="5" rx="1.5"/><path d="M4 9v9a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9"/><path d="M10 13h4"/></svg>
                             ${escapeHtml(titleText)}
                         </div>
                         <p>${escapeHtml(bodyText)}</p>

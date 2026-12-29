@@ -188,9 +188,16 @@ html:not([data-theme="dark"]) .business-top-bar.scrolled {
 .input-group input:focus,
 .input-group textarea:focus,
 .input-group select:focus {
-    border-color: var(--primary);
-    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
+    border-color: var(--cta-bg, #0f172a);
+    box-shadow: 0 0 0 3px rgba(15, 23, 42, 0.1);
     background: var(--card-bg);
+}
+
+[data-theme="dark"] .input-group input:focus,
+[data-theme="dark"] .input-group textarea:focus,
+[data-theme="dark"] .input-group select:focus {
+    border-color: rgba(255, 255, 255, 0.42);
+    box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.1);
 }
 
 .input-group textarea {
@@ -4601,8 +4608,9 @@ html:not([data-theme="dark"]) .bottom-nav {
     width: 40px;
     height: 40px;
     border-radius: 12px;
-    background: rgba(59, 130, 246, 0.1);
-    color: var(--primary);
+    background: var(--bg-subtle);
+    border: 1px solid var(--border);
+    color: var(--text-main);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -4797,9 +4805,18 @@ html:not([data-theme="dark"]) .bottom-nav {
     margin-top: 0;
 }
 
-.terminal-location-group-head i {
-    margin-right: 0.35rem;
-    opacity: 0.75;
+.terminal-location-group-head > span:first-child {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+}
+
+.terminal-location-group-head i,
+.terminal-location-group-head svg {
+    margin-right: 0;
+    opacity: 0.78;
+    flex-shrink: 0;
 }
 
 /* ==== Receipt Lifecycle (Refund / Void) ==== */
@@ -4886,12 +4903,12 @@ html:not([data-theme="dark"]) .bottom-nav {
 
 .receipt-search-input:focus {
     outline: none;
-    border-color: var(--primary);
-    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
+    border-color: var(--cta-bg, #0f172a);
+    box-shadow: 0 0 0 3px rgba(15, 23, 42, 0.1);
 }
 
 .receipt-search-box:focus-within .receipt-search-icon {
-    color: var(--primary);
+    color: var(--text-main);
 }
 
 [data-theme="dark"] .receipt-search-input {
@@ -4901,8 +4918,8 @@ html:not([data-theme="dark"]) .bottom-nav {
 
 [data-theme="dark"] .receipt-search-input:focus {
     background: rgba(255, 255, 255, 0.06);
-    border-color: var(--primary);
-    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2);
+    border-color: rgba(255, 255, 255, 0.42);
+    box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.1);
 }
 
 .receipt-search-clear {
@@ -18573,6 +18590,7 @@ html.qpos-sheet-lock {
     overflow: hidden;
     display: flex;
     flex-direction: column;
+    height: min(86dvh, 720px);
     max-height: min(88dvh, 780px);
 }
 
@@ -18589,10 +18607,31 @@ html.qpos-sheet-lock {
 }
 
 .settings-modal-form {
-    padding: 1.15rem 1.35rem 1.3rem !important;
-    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    padding: 0 !important;
+    overflow: hidden;
     flex: 1 1 auto;
     min-height: 0;
+}
+
+.settings-tab-panel {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+    padding: 1.15rem 1.35rem 1.25rem;
+}
+
+#shop-contacts-modal .modal-actions {
+    position: static;
+    flex: none;
+    margin: 0;
+    padding: 0.9rem 1.35rem 1rem;
+    background: var(--card-bg);
+    border-top: 1px solid var(--border);
+    z-index: 6;
 }
 
 .settings-tab-panel.is-hidden {
@@ -18626,17 +18665,32 @@ html.qpos-sheet-lock {
     background: var(--bg-subtle);
 }
 
+@media (max-width: 768px) {
+    #shop-contacts-modal .shop-settings-modal-content {
+        width: 100%;
+        max-width: 100% !important;
+        height: 88dvh;
+        max-height: 88dvh;
+        padding: 0 !important;
+    }
+
+    #shop-contacts-modal .shop-api-modal-header {
+        padding: 1rem 1.1rem 0.85rem;
+    }
+
+    #shop-contacts-modal .settings-tab-panel {
+        padding: 1rem 1.1rem 1.15rem;
+    }
+
+    #shop-contacts-modal .modal-actions {
+        position: static;
+        padding: 0.75rem 1.1rem calc(0.85rem + env(safe-area-inset-bottom, 0px));
+    }
+}
+
 @media (max-width: 520px) {
     .settings-two-col {
         grid-template-columns: 1fr;
-    }
-
-    .shop-settings-modal-content .shop-api-modal-header {
-        padding: 1rem 1rem 0.8rem;
-    }
-
-    .settings-modal-form {
-        padding: 1rem !important;
     }
 }
 
@@ -18720,6 +18774,29 @@ html.qpos-sheet-lock {
 
 .legal-skeleton-bar.is-short {
     width: 58%;
+}
+
+/* Shop logo shimmer skeleton while loading */
+.shop-logo-thumb-wrap {
+    position: relative;
+    overflow: hidden;
+}
+
+.shop-logo-thumb-wrap img {
+    transition: opacity 0.2s ease;
+}
+
+.shop-logo-thumb-wrap.is-loading img {
+    opacity: 0;
+}
+
+.shop-logo-thumb-wrap.is-loading::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, var(--bg-subtle) 25%, var(--border) 50%, var(--bg-subtle) 75%);
+    background-size: 200% 100%;
+    animation: legalShimmer 1.2s ease-in-out infinite;
 }
 
 @keyframes legalShimmer {

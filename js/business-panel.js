@@ -1,21 +1,22 @@
-import { lazyPanel } from './lazy-panel.js?v=202612291144';
-import { requireAuth } from './dashboard-auth.js?v=202612291144';
-import { loadOfflineSnapshot, removeOfflineSnapshot, saveOfflineSnapshot, showSnapshotStatus } from './offline-cache.js?v=202612291144';
-import { buildBusinessReceiptSnapshot } from './business-receipt-snapshot.js?v=202612291144';
+import { lazyPanel } from './lazy-panel.js?v=202612291158';
+import { requireAuth } from './dashboard-auth.js?v=202612291158';
+import { loadOfflineSnapshot, removeOfflineSnapshot, saveOfflineSnapshot, showSnapshotStatus } from './offline-cache.js?v=202612291158';
+import { buildBusinessReceiptSnapshot } from './business-receipt-snapshot.js?v=202612291158';
 let _receiptGenMod = null;
 let _receiptGenPromise = null;
 function loadReceiptGenerator() {
     if (_receiptGenMod) return Promise.resolve(_receiptGenMod);
     if (!_receiptGenPromise) {
-        _receiptGenPromise = import('./receipt-generator.js?v=202612291144').then((mod) => {
+        _receiptGenPromise = import('./receipt-generator.js?v=202612291158').then((mod) => {
             _receiptGenMod = mod;
             return mod;
         });
     }
     return _receiptGenPromise;
 }
-import { escapeHtml, logError, pluralRu, copyTextToClipboard } from './security.js?v=202612291144';
-import { attachModalA11y } from './modal-a11y.js?v=202612291144';
+import { escapeHtml, logError, pluralRu, copyTextToClipboard } from './security.js?v=202612291158';
+import { attachModalA11y } from './modal-a11y.js?v=202612291158';
+import { populateTimezoneSelect } from './timezone-utils.js?v=202612291158';
 import {
     normalizePhone,
     splitPhone,
@@ -27,11 +28,11 @@ import {
     escapeIlikePattern,
     quotePostgrestLiteral,
     fetchCurrentUserPhone
-} from './phone-utils.js?v=202612291144';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612291144';
-import { parseLocalDate, WARRANTY_LIMITS } from './warranty-utils.js?v=202612291144';
-import { POS_STORAGE_PREFIX, POS_EXPLICIT_NONE, buildPosStorageKey } from './pos-terminal-utils.js?v=202612291144';
-import { haptic, morphCopyButton, openQrFullscreen, attachSheetSwipeToDismiss, animateInspectorDrum } from './ui-effects.js?v=202612291144';
+} from './phone-utils.js?v=202612291158';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612291158';
+import { parseLocalDate, WARRANTY_LIMITS } from './warranty-utils.js?v=202612291158';
+import { POS_STORAGE_PREFIX, POS_EXPLICIT_NONE, buildPosStorageKey } from './pos-terminal-utils.js?v=202612291158';
+import { haptic, morphCopyButton, openQrFullscreen, attachSheetSwipeToDismiss, animateInspectorDrum } from './ui-effects.js?v=202612291158';
 
 const round2 = (value) => {
     const cents = value * 100;
@@ -934,7 +935,7 @@ async function initBusinessPanel() {
     };
 
     const analyticsPanel = lazyPanel(
-        () => import('./business-analytics.js?v=202612291144'),
+        () => import('./business-analytics.js?v=202612291158'),
         () => ({
             panelState, getAnalyticsRefDate, activeAnalytics, getActiveAnalyticsReceipts,
             isReceiptClosed, getNetReceiptRevenue, calcLineRefundAmount, bizLang, bizT, navigateAnalyticsOffset,
@@ -943,7 +944,7 @@ async function initBusinessPanel() {
     );
 
     const settingsPanel = lazyPanel(
-        () => import('./business-settings.js?v=202612291144'),
+        () => import('./business-settings.js?v=202612291158'),
         () => ({
             panelState, syncBodyModalLock, client, bizLang, bizT, updateShopInfo, wireClearButton,
             renderVatPresetChips,
@@ -951,14 +952,14 @@ async function initBusinessPanel() {
     );
 
     const integrationsPanel = lazyPanel(
-        () => import('./business-integrations.js?v=202612291144'),
+        () => import('./business-integrations.js?v=202612291158'),
         () => ({
             panelState, syncBodyModalLock, client, bizLang,
         })
     );
 
     const catalogPanel = lazyPanel(
-        () => import('./business-catalog.js?v=202612291144'),
+        () => import('./business-catalog.js?v=202612291158'),
         () => ({
             panelState, syncBodyModalLock, fmtMoney, renderItemCategoryOptions, isPricesInclVat,
             bizLang, bizT, catalogPickerModal, getCategoryIconClass, renderCatalogWidget,
@@ -968,7 +969,7 @@ async function initBusinessPanel() {
     );
 
     const refundsPanel = lazyPanel(
-        () => import('./business-refunds.js?v=202612291144'),
+        () => import('./business-refunds.js?v=202612291158'),
         () => ({
             panelState, syncBodyModalLock, getLifecycleStatus, isReceiptClosed, getVoidRemainingHours,
             calcLineRefundAmount, user, client, stats, list, generateIssueIdempotencyKey,
@@ -976,9 +977,9 @@ async function initBusinessPanel() {
         })
     );
 
-    const loadXlsxExport = () => import('./xlsx-export.js?v=202612291144');
+    const loadXlsxExport = () => import('./xlsx-export.js?v=202612291158');
     const exportsPanel = lazyPanel(
-        () => import('./business-exports.js?v=202612291144'),
+        () => import('./business-exports.js?v=202612291158'),
         () => ({
             panelState, formatPaymentMethodLabel, getLifecycleStatus, getNetReceiptRevenue,
             updateExportMenuState, setExportMenuOpen, fetchReceiptsPage, currentReceiptPageFilters,
@@ -988,7 +989,7 @@ async function initBusinessPanel() {
     );
 
     const cashierPanel = lazyPanel(
-        () => import('./business-cashier.js?v=202612291144'),
+        () => import('./business-cashier.js?v=202612291158'),
         () => ({
             panelState, syncBodyModalLock, formatPaymentMethodLabel, client, forms, modal, itemsList,
             guardEl, emailInput, emailGroup, phoneCountrySelect, phoneInput, modalBody, successScreen,
@@ -1009,14 +1010,14 @@ async function initBusinessPanel() {
     );
 
     const teamPanel = lazyPanel(
-        () => import('./business-team.js?v=202612291144'),
+        () => import('./business-team.js?v=202612291158'),
         () => ({
             panelState, syncBodyModalLock, client, bizLang, refreshBusinessContext,
         })
     );
 
     const quickPosPanel = lazyPanel(
-        () => import('./business-quick-pos.js?v=202612291144'),
+        () => import('./business-quick-pos.js?v=202612291158'),
         () => ({
             panelState, client, bizLang, bizT, fmtMoney, isPricesInclVat, getCategoryIconClass,
             buildReceiptVerifyUrl, buildReceiptSharePayload, loadReceiptGenerator,
@@ -3046,8 +3047,7 @@ async function initBusinessPanel() {
                 + (it.archived ? ' is-archived' : '');
             optBtn.setAttribute('role', 'option');
             optBtn.setAttribute('aria-selected', String(isSelected));
-            optBtn.innerHTML = (it.archived ? '<i class="fa-solid fa-box-archive biz-switcher-arch-ico" aria-hidden="true"></i>' : '')
-                + `<span class="biz-switcher-option-text">${escapeHtml(it.label)}</span>`
+            optBtn.innerHTML = `<span class="biz-switcher-option-text">${escapeHtml(it.label)}</span>`
                 + (it.badge ? `<span class="biz-switcher-arch-badge">${escapeHtml(it.badge)}</span>` : '')
                 + (it.meta ? `<span class="biz-switcher-option-meta">${escapeHtml(it.meta)}</span>` : '')
                 + `<span class="biz-switcher-option-check" aria-hidden="true">${isSelected ? '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>' : ''}</span>`;
@@ -3220,7 +3220,7 @@ async function initBusinessPanel() {
                         const restoreBtnHtml = currentRole === 'owner'
                             ? `<button type="button" class="biz-archived-restore-btn" data-restore-loc-id="${escapeHtml(selectedArchived.id)}">${escapeHtml(restoreLabel)}</button>`
                             : '';
-                        archBanner.innerHTML = `<i class="fa-solid fa-box-archive" aria-hidden="true"></i><span>${escapeHtml(
+                        archBanner.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0"><rect x="2" y="4" width="20" height="5" rx="1.5"/><path d="M4 9v9a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9"/><path d="M10 13h4"/></svg><span>${escapeHtml(
                             isRu
                                 ? 'Архивная точка · Только история чеков и возвраты'
                                 : 'Archived location · Receipt history and refunds only'
@@ -4020,7 +4020,7 @@ async function initBusinessPanel() {
             }
             if (archived.length > 0) {
                 const archivedLabel = t.terminal_archived_locations_group || (bizLang() !== 'ru' ? 'Archived locations' : 'Архивные точки');
-                chunks.push(`<div class="terminal-location-group-head is-archived"><span><i class="fa-solid fa-box-archive"></i>${escapeHtml(archivedLabel)}</span><span>${archived.length}</span></div>`);
+                chunks.push(`<div class="terminal-location-group-head is-archived"><span><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="5" rx="1.5"/><path d="M4 9v9a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9"/><path d="M10 13h4"/></svg>${escapeHtml(archivedLabel)}</span><span>${archived.length}</span></div>`);
                 chunks.push(archived.map((term) => renderTerminalCardHtml(term, t, canManage)).join(''));
             }
             terminalsListEl.innerHTML = chunks.join('');
@@ -5884,7 +5884,7 @@ async function initBusinessPanel() {
     createShopDefaultVatInput?.addEventListener('input', () => {
         createVatManuallyEdited = true;
     });
-    createShopTzInput?.addEventListener('input', () => {
+    createShopTzInput?.addEventListener('change', () => {
         createTzManuallyEdited = true;
     });
 
@@ -5897,7 +5897,11 @@ async function initBusinessPanel() {
             }
             const suggestedTz = getCountryDefaultTimezone(createShopCountrySelect.value);
             if (createShopTzInput && !createTzManuallyEdited && suggestedTz) {
-                createShopTzInput.value = suggestedTz;
+                populateTimezoneSelect(createShopTzInput, {
+                    currentValue: suggestedTz,
+                    emptyLabel: bizLang() === 'ru' ? 'Не указан' : 'Not set',
+                    container: createShopTzInput.parentElement,
+                });
             }
             renderVatPresetChips(createShopVatChipsEl, createShopDefaultVatInput, createShopCountrySelect.value);
         });
@@ -6844,16 +6848,18 @@ async function initBusinessPanel() {
 
         // Prefill timezone (prefer selected business country default, fallback to browser timezone)
         const regTzInput = document.getElementById('shop-timezone');
-        if (regTzInput && !regTzInput.value) {
-            const countryTz = getCountryDefaultTimezone(createShopCountrySelect?.value);
-            if (countryTz) {
-                regTzInput.value = countryTz;
-            } else {
+        if (regTzInput) {
+            let initialTz = regTzInput.value || getCountryDefaultTimezone(createShopCountrySelect?.value) || '';
+            if (!initialTz) {
                 try {
-                    const detectedTz = Intl.DateTimeFormat().resolvedOptions().timeZone;
-                    if (detectedTz) regTzInput.value = detectedTz;
+                    initialTz = Intl.DateTimeFormat().resolvedOptions().timeZone || '';
                 } catch (_) { /* ignore */ }
             }
+            populateTimezoneSelect(regTzInput, {
+                currentValue: initialTz,
+                emptyLabel: bizLang() === 'ru' ? 'Не указан' : 'Not set',
+                container: regTzInput.parentElement,
+            });
         }
         const regLegalNameSame = document.getElementById('reg-legal-name-same');
         const regLegalNameGroup = document.getElementById('reg-legal-name-group');

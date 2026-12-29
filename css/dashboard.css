@@ -4013,8 +4013,8 @@ html:not([data-theme="dark"]) .mobile-top-bar.scrolled {
 
 .receipt-search-input:focus {
     outline: none;
-    border-color: var(--primary);
-    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
+    border-color: var(--cta-bg, #0f172a);
+    box-shadow: 0 0 0 3px rgba(15, 23, 42, 0.1);
 }
 
 @media (max-width: 768px), (pointer: coarse) {
@@ -4031,7 +4031,7 @@ html:not([data-theme="dark"]) .mobile-top-bar.scrolled {
 }
 
 .receipt-search-box:focus-within .receipt-search-icon {
-    color: var(--primary);
+    color: var(--text-main);
 }
 
 [data-theme="dark"] .receipt-search-input {
@@ -4041,8 +4041,8 @@ html:not([data-theme="dark"]) .mobile-top-bar.scrolled {
 
 [data-theme="dark"] .receipt-search-input:focus {
     background: rgba(255, 255, 255, 0.06);
-    border-color: var(--primary);
-    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2);
+    border-color: rgba(255, 255, 255, 0.42);
+    box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.1);
 }
 
 .receipt-search-clear {

@@ -1,6 +1,7 @@
-import { logError } from './security.js?v=202612291144';
-import { attachModalA11y } from './modal-a11y.js?v=202612291144';
-import { normalizePhone, splitPhone, getDefaultPhoneCountry, populateDialCodeSelect, wirePhoneInputPair } from './phone-utils.js?v=202612291144';
+import { logError } from './security.js?v=202612291158';
+import { attachModalA11y } from './modal-a11y.js?v=202612291158';
+import { normalizePhone, splitPhone, getDefaultPhoneCountry, populateDialCodeSelect, wirePhoneInputPair } from './phone-utils.js?v=202612291158';
+import { populateTimezoneSelect } from './timezone-utils.js?v=202612291158';
 
 export function createPanel({
     panelState, syncBodyModalLock, client, bizLang, bizT, updateShopInfo, wireClearButton,
@@ -206,16 +207,25 @@ export function createPanel({
     function setEditLogoPreview(src, fileMeta = null) {
         if (!editShopLogoPreview || !editShopLogoContent) return;
         const img = editShopLogoPreview.querySelector('img');
+        const thumbWrap = editShopLogoPreview.querySelector('.shop-logo-thumb-wrap');
         const t = bizT();
         if (src) {
             if (img) {
+                thumbWrap?.classList.add('is-loading');
+                img.onload = () => {
+                    thumbWrap?.classList.remove('is-loading');
+                };
                 img.onerror = () => {
+                    thumbWrap?.classList.remove('is-loading');
                     img.removeAttribute('src');
                     editShopLogoPreview.style.display = 'none';
                     editShopLogoContent.style.display = 'flex';
                     editShopLogoDropZone?.classList.remove('has-image');
                 };
                 img.src = src;
+                if (img.complete && img.naturalWidth > 0) {
+                    thumbWrap?.classList.remove('is-loading');
+                }
             }
             if (editShopLogoNameEl) {
                 editShopLogoNameEl.textContent = fileMeta?.name || t.logo_current_title || 'Shop logo';
@@ -232,7 +242,9 @@ export function createPanel({
             editShopLogoContent.style.display = 'none';
             editShopLogoDropZone?.classList.add('has-image');
         } else {
+            thumbWrap?.classList.remove('is-loading');
             if (img) {
+                img.onload = null;
                 img.onerror = null;
                 img.removeAttribute('src');
             }
@@ -259,6 +271,7 @@ export function createPanel({
         pendingLogoRemoved = false;
         pendingLogoBlobUrl = URL.createObjectURL(file);
         setEditLogoPreview(pendingLogoBlobUrl, { name: file.name, size: file.size });
+        syncSaveBtnDirtyState();
     }
 
     editShopLogoDropZone?.addEventListener('click', (e) => {
@@ -293,6 +306,7 @@ export function createPanel({
         pendingLogoRemoved = true;
         if (editShopLogoInput) editShopLogoInput.value = '';
         setEditLogoPreview(null);
+        syncSaveBtnDirtyState();
     });
 
     function syncWarrantyCounter() {
@@ -311,17 +325,60 @@ export function createPanel({
             : (t.warranty_preset_repair_text || 'Warranty covers replaced parts and labor only. Excludes drops, screen cracks, liquid damage, and unauthorized repairs.');
         editShopWarrantyInput.value = text.slice(0, 350);
         syncWarrantyCounter();
+        syncSaveBtnDirtyState();
         editShopWarrantyInput.focus();
     });
 
+    editShopVatChipsEl?.addEventListener('click', () => {
+        setTimeout(syncSaveBtnDirtyState, 0);
+    });
+    shopContactsForm?.addEventListener('input', syncSaveBtnDirtyState);
+    shopContactsForm?.addEventListener('change', syncSaveBtnDirtyState);
+
     const editEmailClear = wireClearButton(editShopEmailInput, document.getElementById('clear-edit-shop-contact-email'), () => {
         if (editShopEmailErr) editShopEmailErr.textContent = '';
+        syncSaveBtnDirtyState();
     });
     const editPhoneClear = wireClearButton(editShopPhoneInput, document.getElementById('clear-edit-shop-contact-phone'), () => {
         if (editShopPhoneErr) editShopPhoneErr.textContent = '';
+        syncSaveBtnDirtyState();
     });
     let editShopPhonePair = null;
     let shopContactsSaving = false;
+    let initialNonLegalSnapshot = null;
+
+    function readNonLegalSnapshot() {
+        return JSON.stringify({
+            name: String(editShopNameInput?.value || '').trim(),
+            email: String(editShopEmailInput?.value || '').trim().toLowerCase(),
+            phoneCountry: String(editShopPhoneCountry?.value || ''),
+            phone: String(editShopPhoneInput?.value || '').trim(),
+            website: String(editShopWebsiteInput?.value || '').trim(),
+            country: String(editShopCountryInput?.value || '').trim().toUpperCase(),
+            currency: String(editShopCurrencyInput?.value || '').trim().toUpperCase(),
+            timezone: String(editShopTzInput?.value || '').trim(),
+            logoState: pendingLogoFile ? 'new' : (pendingLogoRemoved ? 'removed' : 'same'),
+            defaultVat: String(editShopDefaultVatInput?.value || '').trim(),
+            warranty: String(editShopWarrantyInput?.value || ''),
+            requirePass: Boolean(editShopRequirePassRefundInput?.checked),
+        });
+    }
+
+    function isSettingsDirty() {
+        const nonLegalChanged = initialNonLegalSnapshot !== null && readNonLegalSnapshot() !== initialNonLegalSnapshot;
+        const legalChanged = Boolean(legalUserEdited) && (
+            !initialLegalSnapshot
+            || JSON.stringify(readCurrentLegalForm()) !== JSON.stringify(initialLegalSnapshot)
+            || Boolean(editLegalConfirmCheck?.checked) !== Boolean(loadedLegalProfile?.confirmed_at)
+        );
+        return nonLegalChanged || legalChanged;
+    }
+
+    function syncSaveBtnDirtyState() {
+        const saveBtn = document.getElementById('save-shop-contacts-btn');
+        if (!saveBtn) return;
+        saveBtn.disabled = shopContactsSaving || !isSettingsDirty();
+    }
 
     if (editShopPhoneCountry && editShopPhoneInput) {
         populateDialCodeSelect(editShopPhoneCountry, bizLang(), getDefaultPhoneCountry(null, bizLang()));
@@ -471,6 +528,7 @@ export function createPanel({
             populateLegalFields(loadedLegalProfile);
             initialLegalSnapshot = readCurrentLegalForm();
             legalUserEdited = false;
+            syncSaveBtnDirtyState();
         } catch (err) {
             if (seq !== legalLoadSeq || panelState.currentShop?.id !== shopId) return;
             legalLoadFailed = true;
@@ -490,7 +548,13 @@ export function createPanel({
         if (editShopWebsiteInput) editShopWebsiteInput.value = shop.website || '';
         if (editShopCountryInput) editShopCountryInput.value = (shop.country || '').toUpperCase();
         if (editShopCurrencyInput) editShopCurrencyInput.value = (shop.currency || 'EUR').toUpperCase();
-        if (editShopTzInput) editShopTzInput.value = shop.timezone || '';
+        if (editShopTzInput) {
+            populateTimezoneSelect(editShopTzInput, {
+                currentValue: shop.timezone || '',
+                emptyLabel: bizLang() === 'ru' ? 'Не указан' : 'Not set',
+                container: shopContactsModal,
+            });
+        }
 
         const hasReceipts = Boolean(shop.has_receipts)
             || Number(panelState.receiptsAllCount || 0) > 0
@@ -538,12 +602,15 @@ export function createPanel({
         if (editShopLogoInput) editShopLogoInput.value = '';
         if (shop.logo_path) {
             const { data: pubData } = client.storage.from('shop-logos').getPublicUrl(shop.logo_path);
-            setEditLogoPreview(pubData?.publicUrl ? `${pubData.publicUrl}?t=${Date.now()}` : null);
+            const cacheVer = shop.updated_at ? `?v=${encodeURIComponent(shop.updated_at)}` : '';
+            setEditLogoPreview(pubData?.publicUrl ? `${pubData.publicUrl}${cacheVer}` : null);
         } else {
             setEditLogoPreview(null);
         }
 
         loadLegalProfile(shop.id);
+        initialNonLegalSnapshot = readNonLegalSnapshot();
+        syncSaveBtnDirtyState();
 
         shopContactsModal.classList.remove('is-hidden');
         shopContactsModal.setAttribute('aria-hidden', 'false');
@@ -814,7 +881,7 @@ export function createPanel({
             }
         } finally {
             shopContactsSaving = false;
-            if (saveBtn) saveBtn.disabled = false;
+            syncSaveBtnDirtyState();
         }
     });
 
