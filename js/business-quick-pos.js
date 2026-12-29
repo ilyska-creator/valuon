@@ -1,8 +1,8 @@
-import { escapeHtml, logError } from './security.js?v=202612290947';
-import { haptic } from './ui-effects.js?v=202612290947';
-import { attachModalA11y } from './modal-a11y.js?v=202612290947';
-import { WARRANTY_LIMITS, validateWarrantyInput } from './warranty-utils.js?v=202612290947';
-import { getVisibleTerminalsForLocation as filterLocationTerminals, resolveEffectiveTerminalId } from './pos-terminal-utils.js?v=202612290947';
+import { escapeHtml, logError } from './security.js?v=202612291001';
+import { haptic } from './ui-effects.js?v=202612291001';
+import { attachModalA11y } from './modal-a11y.js?v=202612291001';
+import { WARRANTY_LIMITS, validateWarrantyInput } from './warranty-utils.js?v=202612291001';
+import { getVisibleTerminalsForLocation as filterLocationTerminals, resolveEffectiveTerminalId } from './pos-terminal-utils.js?v=202612291001';
 
 export function createPanel({
     panelState, client, bizLang, bizT, fmtMoney, isPricesInclVat, getCategoryIconClass,
@@ -1319,17 +1319,16 @@ export function createPanel({
             document.documentElement.classList.add('qpos-active');
             window.scrollTo({ top: 0, behavior: 'instant' });
         } else {
-            // Pin outgoing dashboard at its exact coordinates inside .business-main,
-            // switch active view to Quick POS in the same frame, and cross-slide simultaneously.
+            // Scroll before animating so the browser does not force a mid-animation repaint.
             pinOutgoingInPlace(views.dashboard);
+            window.scrollTo({ top: 0, behavior: 'instant' });
             document.documentElement.classList.add('qpos-transitioning', 'qpos-active');
             renderView(viewEl);
             views.dashboard?.classList.add('biz-dash-leave');
             viewEl.classList.add('qpos-enter');
-            window.scrollTo({ top: 0, behavior: 'instant' });
             viewTransitionTimer = setTimeout(() => {
                 clearViewTransitionClasses();
-            }, 440);
+            }, 410);
         }
 
         if (!panelState.catalogLoadedOnce && typeof loadShopProducts === 'function') {
@@ -1344,11 +1343,21 @@ export function createPanel({
     function finishCloseToDashboard(instant) {
         const reduced = Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
         const qposWasActive = Boolean(viewEl?.classList.contains('is-active'));
+        const runPostCloseWork = () => {
+            if (typeof panelState.syncPosSelect === 'function') {
+                panelState.syncPosSelect();
+            }
+            if (issuedAnyInSession && typeof refreshAfterIssue === 'function') {
+                issuedAnyInSession = false;
+                void refreshAfterIssue();
+            }
+        };
 
         if (instant || reduced || !qposWasActive) {
             clearViewTransitionClasses();
             document.documentElement.classList.remove('qpos-active');
             renderView(views.dashboard);
+            runPostCloseWork();
         } else {
             clearViewTransitionClasses();
             pinOutgoingInPlace(viewEl);
@@ -1357,17 +1366,11 @@ export function createPanel({
             renderView(views.dashboard);
             viewEl?.classList.add('qpos-leave');
             views.dashboard?.classList.add('biz-dash-enter');
+            // Defer heavy dashboard refresh until the slide finishes so the main thread stays at 60-120fps.
             viewTransitionTimer = setTimeout(() => {
                 clearViewTransitionClasses();
-            }, 440);
-        }
-
-        if (typeof panelState.syncPosSelect === 'function') {
-            panelState.syncPosSelect();
-        }
-        if (issuedAnyInSession && typeof refreshAfterIssue === 'function') {
-            issuedAnyInSession = false;
-            void refreshAfterIssue();
+                runPostCloseWork();
+            }, 360);
         }
     }
 

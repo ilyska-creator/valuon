@@ -15978,6 +15978,11 @@ html.qpos-transitioning .business-main {
     overflow-x: clip;
 }
 
+html.qpos-transitioning .business-view,
+html.qpos-transitioning .quick-pos-view {
+    contain: layout style;
+}
+
 .quick-pos-view {
     display: none;
     flex-direction: column;
@@ -15996,14 +16001,16 @@ html.qpos-transitioning .business-main {
    Never transform #quick-pos-view itself so position:fixed .qpos-mobile-cart-bar stays pinned to viewport! */
 .quick-pos-view.qpos-enter .qpos-topbar,
 .quick-pos-view.qpos-enter .qpos-catalog-pane {
-    animation: qposPaneInRight 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation: qposPaneInRight 0.3s cubic-bezier(0.22, 1, 0.36, 1) both;
     will-change: transform, opacity;
+    backface-visibility: hidden;
 }
 
 @media (min-width: 961px) {
     .quick-pos-view.qpos-enter .qpos-checkout-pane {
-        animation: qposPaneInRight 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+        animation: qposPaneInRight 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
         will-change: transform, opacity;
+        backface-visibility: hidden;
     }
 }
 
@@ -16017,12 +16024,14 @@ html.qpos-transitioning .business-main {
 .quick-pos-view.qpos-leave .qpos-catalog-pane {
     animation: qposPaneOutRight 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
     will-change: transform, opacity;
+    backface-visibility: hidden;
 }
 
 @media (min-width: 961px) {
     .quick-pos-view.qpos-leave .qpos-checkout-pane {
         animation: qposPaneOutRight 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
         will-change: transform, opacity;
+        backface-visibility: hidden;
     }
 }
 
@@ -16037,17 +16046,19 @@ html.qpos-transitioning .business-main {
     z-index: 15;
     animation: bizDashOutLeft 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
     will-change: transform, opacity;
+    backface-visibility: hidden;
 }
 
 .biz-dash-enter {
-    animation: bizDashInLeft 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation: bizDashInLeft 0.3s cubic-bezier(0.22, 1, 0.36, 1) both;
     will-change: transform, opacity;
+    backface-visibility: hidden;
 }
 
 @keyframes qposPaneInRight {
     from {
         opacity: 0;
-        transform: translate3d(96px, 0, 0);
+        transform: translate3d(110px, 0, 0);
     }
     to {
         opacity: 1;
@@ -16062,7 +16073,7 @@ html.qpos-transitioning .business-main {
     }
     to {
         opacity: 0;
-        transform: translate3d(96px, 0, 0);
+        transform: translate3d(120px, 0, 0);
     }
 }
 
@@ -16073,14 +16084,14 @@ html.qpos-transitioning .business-main {
     }
     to {
         opacity: 0;
-        transform: translate3d(-96px, 0, 0);
+        transform: translate3d(-110px, 0, 0);
     }
 }
 
 @keyframes bizDashInLeft {
     from {
         opacity: 0;
-        transform: translate3d(-96px, 0, 0);
+        transform: translate3d(-110px, 0, 0);
     }
     to {
         opacity: 1;
@@ -16095,29 +16106,30 @@ html.qpos-transitioning .business-main {
     }
     to {
         opacity: 0;
-        transform: translate3d(0, calc(100% + 36px), 0);
+        transform: translate3d(0, calc(100% + 40px), 0);
     }
 }
 
 @keyframes qposPaneInRightMobile {
     from {
-        opacity: 0.7;
-        transform: translate3d(100%, 0, 0);
+        transform: translate3d(calc(100% + 24px), 0, 0);
     }
     to {
-        opacity: 1;
         transform: translate3d(0, 0, 0);
     }
 }
 
 @keyframes qposPaneOutRightMobile {
-    from {
+    0% {
         opacity: 1;
         transform: translate3d(0, 0, 0);
     }
-    to {
-        opacity: 0.5;
-        transform: translate3d(100%, 0, 0);
+    85% {
+        opacity: 1;
+    }
+    100% {
+        opacity: 0;
+        transform: translate3d(calc(100% + 28px), 0, 0);
     }
 }
 
@@ -16128,14 +16140,14 @@ html.qpos-transitioning .business-main {
     }
     to {
         opacity: 0;
-        transform: translate3d(-35%, 0, 0);
+        transform: translate3d(-32%, 0, 0);
     }
 }
 
 @keyframes bizDashInLeftMobile {
     from {
         opacity: 0;
-        transform: translate3d(-35%, 0, 0);
+        transform: translate3d(-32%, 0, 0);
     }
     to {
         opacity: 1;
@@ -16146,7 +16158,7 @@ html.qpos-transitioning .business-main {
 @media (max-width: 768px) {
     .quick-pos-view.qpos-enter .qpos-topbar,
     .quick-pos-view.qpos-enter .qpos-catalog-pane {
-        animation: qposPaneInRightMobile 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+        animation: qposPaneInRightMobile 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
     }
 
     .quick-pos-view.qpos-leave .qpos-topbar,
@@ -16155,15 +16167,15 @@ html.qpos-transitioning .business-main {
     }
 
     .biz-dash-leave {
-        animation: bizDashOutLeftMobile 0.3s cubic-bezier(0.22, 1, 0.36, 1) both;
+        animation: bizDashOutLeftMobile 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
     }
 
     .biz-dash-enter {
-        animation: bizDashInLeftMobile 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
+        animation: bizDashInLeftMobile 0.3s cubic-bezier(0.22, 1, 0.36, 1) both;
     }
 
     .quick-pos-view.qpos-enter .qpos-mobile-cart-bar {
-        animation: qposDockIn 0.34s cubic-bezier(0.22, 1, 0.36, 1) 0.08s both;
+        animation: qposDockIn 0.32s cubic-bezier(0.22, 1, 0.36, 1) 0.06s both;
     }
 }
 
