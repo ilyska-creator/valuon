@@ -966,5 +966,7 @@
   "pick_active_loc_title": "Seleccionar ubicación activa",
   "toast_webhook_enabled": "Webhook activado",
   "toast_webhook_disabled": "Webhook desactivado",
-  "file_import_window_drop_title": "Suelta el archivo del catálogo aquí"
+  "file_import_window_drop_title": "Suelta el archivo del catálogo aquí",
+  "catalog_preview_show_next": "{rem} más · Mostrar siguientes {step}",
+  "catalog_preview_show_remaining": "Mostrar los {rem} restantes"
 }

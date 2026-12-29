@@ -1,9 +1,9 @@
 // Lazy-loaded CSV / Excel product catalog importer for Business Panel
 
-import { escapeHtml } from './security.js?v=202612291615';
-import { attachModalA11y } from './modal-a11y.js?v=202612291615';
-import { attachWindowFileDrop, haptic } from './ui-effects.js?v=202612291615';
-import { buildXlsxBlob } from './xlsx-export.js?v=202612291615';
+import { escapeHtml } from './security.js?v=202612291624';
+import { attachModalA11y } from './modal-a11y.js?v=202612291624';
+import { attachWindowFileDrop, haptic } from './ui-effects.js?v=202612291624';
+import { buildXlsxBlob } from './xlsx-export.js?v=202612291624';
 
 const MAX_FILE_BYTES = 5 * 1024 * 1024; // 5 MB
 const MAX_ROWS = 2000;
@@ -770,6 +770,7 @@ function createController(modal) {
     let currentCtx = null;
     let parsedState = null; // { newItems, duplicateItems, rowErrors }
     let duplicateMode = 'skip'; // 'skip' | 'update'
+    let previewShownCount = 50;
     let isImporting = false;
     let fileReadSeq = 0;
 
@@ -815,6 +816,7 @@ function createController(modal) {
         ++fileReadSeq;
         parsedState = null;
         duplicateMode = 'skip';
+        previewShownCount = 50;
         if (fileInput) fileInput.value = '';
         [fileChip, progressWrap, errorBanner, summaryEl, dupModeWrap, previewWrap, errorsWrap].forEach((el) => {
             el?.classList.remove('cfi-is-leaving', 'cfi-reveal', 'is-entering');
@@ -924,10 +926,10 @@ function createController(modal) {
         const previewRows = duplicateMode === 'update'
             ? [...newItems, ...duplicateItems]
             : newItems;
+        previewShownCount = Math.min(50, previewRows.length);
 
         if (previewWrap && previewBody) {
             if (previewRows.length > 0) {
-                const slice = previewRows.slice(0, 50);
                 const fieldLabelMap = {
                     sku: window.t('catalog_field_sku') || 'SKU',
                     category: window.t('catalog_field_category') || 'Category',
@@ -937,7 +939,7 @@ function createController(modal) {
                 const kindLabel = (k) => (k === 'service'
                     ? (window.t('kind_service') || 'Service')
                     : (window.t('kind_product') || 'Product'));
-                previewBody.innerHTML = slice.map((it) => {
+                const renderRowHtml = (it) => {
                     const isUpd = Boolean(it.existingId);
                     const isSvc = it.item_kind === 'service';
                     const badge = isUpd
@@ -968,9 +970,34 @@ function createController(modal) {
                         <td class="cfi-td-num">${it.vat_rate > 0 ? `${it.vat_rate}%` : '—'}</td>
                         <td class="cfi-td-num">${it.warranty_days > 0 ? `${it.warranty_days}${window.t('unit_d')}` : (it.warranty_months > 0 ? `${it.warranty_months}${window.t('unit_m')}` : '—')}</td>
                     </tr>`;
-                }).join('') + (previewRows.length > 50
-                    ? `<tr><td colspan="4" class="cfi-td-more">${escapeHtml(window.t('catalog_msg_more', { n: previewRows.length - 50 }))}</td></tr>`
-                    : '');
+                };
+                const renderMoreRowHtml = (remaining) => {
+                    if (remaining <= 0) return '';
+                    const step = Math.min(100, remaining);
+                    const isRu = lang === 'ru';
+                    const label = remaining > 100
+                        ? (window.t('catalog_preview_show_next', { rem: remaining, step })
+                            || (isRu ? `Ещё ${remaining} · Показать следующие ${step}` : `${remaining} more · Show next ${step}`))
+                        : (window.t('catalog_preview_show_remaining', { rem: remaining })
+                            || (isRu ? `Показать оставшиеся ${remaining}` : `Show remaining ${remaining}`));
+                    return `<tr class="cfi-more-row"><td colspan="4" class="cfi-td-more"><button type="button" class="cfi-load-more-btn"><span>${escapeHtml(label)}</span><i class="fa-solid fa-chevron-down" aria-hidden="true"></i></button></td></tr>`;
+                };
+                const bindMoreBtn = () => {
+                    const btn = previewBody.querySelector('.cfi-load-more-btn');
+                    btn?.addEventListener('click', () => {
+                        haptic('light');
+                        previewBody.querySelector('.cfi-more-row')?.remove();
+                        const nextSlice = previewRows.slice(previewShownCount, previewShownCount + 100);
+                        previewShownCount += nextSlice.length;
+                        const remaining = previewRows.length - previewShownCount;
+                        previewBody.insertAdjacentHTML('beforeend', nextSlice.map(renderRowHtml).join('') + renderMoreRowHtml(remaining));
+                        bindMoreBtn();
+                    }, { once: true });
+                };
+                const initialSlice = previewRows.slice(0, previewShownCount);
+                const initialRemaining = previewRows.length - previewShownCount;
+                previewBody.innerHTML = initialSlice.map(renderRowHtml).join('') + renderMoreRowHtml(initialRemaining);
+                bindMoreBtn();
                 previewWrap.classList.remove('is-hidden');
             } else {
                 previewWrap.classList.add('is-hidden');

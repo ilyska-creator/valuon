@@ -966,5 +966,7 @@
   "pick_active_loc_title": "Выберите активную точку",
   "toast_webhook_enabled": "Вебхук включён",
   "toast_webhook_disabled": "Вебхук отключён",
-  "file_import_window_drop_title": "Отпустите файл каталога здесь"
+  "file_import_window_drop_title": "Отпустите файл каталога здесь",
+  "catalog_preview_show_next": "Ещё {rem} · Показать следующие {step}",
+  "catalog_preview_show_remaining": "Показать оставшиеся {rem}"
 }

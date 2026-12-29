@@ -7400,9 +7400,9 @@ mark.search-hit {
 
 .catalog-widget-icon,
 .catalog-heading-icon {
-    color: #10b981 !important;
-    background: linear-gradient(135deg, rgba(16, 185, 129, 0.16), rgba(16, 185, 129, 0.05)) !important;
-    border-color: rgba(16, 185, 129, 0.26) !important;
+    color: var(--text-main) !important;
+    background: var(--bg-subtle) !important;
+    border-color: var(--border) !important;
 }
 
 @media (max-width: 640px) {
@@ -7876,9 +7876,9 @@ mark.search-hit {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    background: var(--card-bg);
+    background: var(--bg-subtle);
     border: 1px solid var(--border);
-    color: var(--primary);
+    color: var(--text-main);
     font-size: 0.95rem;
     flex-shrink: 0;
 }
@@ -8712,9 +8712,46 @@ mark.search-hit {
 }
 
 .cfi-td-more {
+    padding: 0 !important;
     text-align: center;
+}
+
+.cfi-load-more-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.45rem;
+    width: 100%;
+    padding: 0.65rem 0.9rem;
+    border: none;
+    background: transparent;
     color: var(--text-muted);
-    font-style: italic;
+    font-family: var(--font-main);
+    font-size: 0.8rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+    transition: background-color 0.16s ease, color 0.16s ease;
+}
+
+.cfi-load-more-btn:hover {
+    background: var(--bg-soft, rgba(128, 128, 128, 0.08));
+    color: var(--text-main);
+}
+
+.cfi-load-more-btn:active {
+    background: var(--bg-soft, rgba(128, 128, 128, 0.13));
+}
+
+.cfi-load-more-btn i {
+    font-size: 0.7rem;
+    opacity: 0.75;
+    transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.cfi-load-more-btn:hover i {
+    transform: translateY(2px);
+    opacity: 1;
 }
 
 .cfi-errors-wrap {
@@ -18842,6 +18879,67 @@ html.qpos-sheet-lock {
 
 .qpos-email-wrap .qpos-custom-input {
     padding-right: 2.3rem;
+}
+
+.qpos-terminals-warning {
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+    padding: 0.65rem 0.78rem;
+    border-radius: 11px;
+    border: 1px solid rgba(245, 158, 11, 0.34);
+    background: rgba(245, 158, 11, 0.08);
+    color: var(--text-main);
+    font-size: 0.8rem;
+}
+
+.qpos-terminals-warning-text {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    font-weight: 600;
+}
+
+.qpos-terminals-warning-text i {
+    color: #f59e0b;
+    flex-shrink: 0;
+}
+
+.qpos-terminals-warning-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+}
+
+.qpos-warn-btn {
+    padding: 0.32rem 0.65rem;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--card-bg);
+    color: var(--text-main);
+    font-family: var(--font-main);
+    font-size: 0.76rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: border-color 0.15s ease, background-color 0.15s ease, opacity 0.15s ease;
+}
+
+.qpos-warn-btn:hover {
+    border-color: var(--text-main);
+}
+
+.qpos-warn-btn:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+.qpos-warn-btn.is-muted {
+    background: transparent;
+    color: var(--text-muted);
+}
+
+.qpos-warn-btn.is-muted:hover {
+    color: var(--text-main);
 }
 
 .qpos-issue-btn {

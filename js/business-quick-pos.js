@@ -1,8 +1,8 @@
-import { escapeHtml, logError } from './security.js?v=202612291615';
-import { haptic } from './ui-effects.js?v=202612291615';
-import { attachModalA11y } from './modal-a11y.js?v=202612291615';
-import { WARRANTY_LIMITS, validateWarrantyInput } from './warranty-utils.js?v=202612291615';
-import { getVisibleTerminalsForLocation as filterLocationTerminals, resolveEffectiveTerminalId } from './pos-terminal-utils.js?v=202612291615';
+import { escapeHtml, logError } from './security.js?v=202612291624';
+import { haptic } from './ui-effects.js?v=202612291624';
+import { attachModalA11y } from './modal-a11y.js?v=202612291624';
+import { WARRANTY_LIMITS, validateWarrantyInput } from './warranty-utils.js?v=202612291624';
+import { getVisibleTerminalsForLocation as filterLocationTerminals, resolveEffectiveTerminalId } from './pos-terminal-utils.js?v=202612291624';
 
 export function createPanel({
     panelState, client, bizLang, bizT, fmtMoney, isPricesInclVat, getCategoryIconClass,
@@ -23,6 +23,10 @@ export function createPanel({
     const posBtn = document.getElementById('qpos-terminal-btn');
     const posLabel = document.getElementById('qpos-terminal-label');
     const posMenu = document.getElementById('qpos-terminal-menu');
+    const terminalsWarnEl = document.getElementById('qpos-terminals-warning');
+    const terminalsWarnMsgEl = document.getElementById('qpos-terminals-warning-msg');
+    const retryTerminalsBtn = document.getElementById('qpos-retry-terminals-btn');
+    const allowNoTerminalBtn = document.getElementById('qpos-allow-no-terminal-btn');
     const staffBadge = document.getElementById('qpos-staff-badge');
 
     const searchInput = document.getElementById('qpos-search-input');
@@ -178,6 +182,43 @@ export function createPanel({
             menu.appendChild(optBtn);
         }
     }
+
+    function isTerminalsBlocked() {
+        return Boolean(panelState.terminalsLoading)
+            || (Boolean(panelState.terminalsLoadFailed) && !Boolean(panelState.allowIssueWithoutTerminal));
+    }
+
+    function syncTerminalsGuardUI() {
+        if (!terminalsWarnEl) return;
+        const showWarn = Boolean(panelState.terminalsLoadFailed) && !Boolean(panelState.allowIssueWithoutTerminal);
+        terminalsWarnEl.classList.toggle('is-hidden', !showWarn);
+        if (!showWarn) return;
+        const isRu = bizLang() === 'ru';
+        if (terminalsWarnMsgEl) {
+            terminalsWarnMsgEl.textContent = isRu ? 'Не удалось загрузить кассы' : 'Failed to load cash registers';
+        }
+        if (retryTerminalsBtn) {
+            retryTerminalsBtn.textContent = isRu ? 'Повторить' : 'Retry';
+            retryTerminalsBtn.disabled = Boolean(panelState.terminalsLoading);
+        }
+        if (allowNoTerminalBtn) {
+            allowNoTerminalBtn.textContent = isRu ? 'Продолжить без кассы' : 'Continue without register';
+        }
+    }
+
+    retryTerminalsBtn?.addEventListener('click', async () => {
+        if (typeof panelState.reloadTerminals !== 'function') return;
+        retryTerminalsBtn.disabled = true;
+        await panelState.reloadTerminals();
+        syncTopBar();
+        renderCart();
+    });
+
+    allowNoTerminalBtn?.addEventListener('click', () => {
+        panelState.allowIssueWithoutTerminal = true;
+        syncTerminalsGuardUI();
+        renderCart();
+    });
 
     function getVisibleTerminalsForLocation(locId) {
         return filterLocationTerminals(panelState.currentTerminals, locId);
@@ -681,12 +722,13 @@ export function createPanel({
             totalAmountEl.textContent = fmtMoney(totalGross);
         }
 
+        syncTerminalsGuardUI();
         if (issueBtn && issueBtnLabel) {
             const baseLabel = tr('qpos_issue_btn', 'Выписать чек', 'Issue Receipt');
             issueBtnLabel.textContent = cart.length > 0
                 ? `${baseLabel} · ${fmtMoney(totalGross)}`
                 : baseLabel;
-            issueBtn.disabled = issuing || cart.length === 0;
+            issueBtn.disabled = issuing || cart.length === 0 || isTerminalsBlocked();
         }
     }
 
@@ -756,6 +798,16 @@ export function createPanel({
 
     function openPreviewModal() {
         if (issuing || cart.length === 0 || !panelState.currentShop || !previewModal) return;
+        if (isTerminalsBlocked()) {
+            syncTerminalsGuardUI();
+            window.showToast(
+                bizLang() === 'ru'
+                    ? 'Сначала загрузите кассы или выберите «Продолжить без кассы»'
+                    : 'Reload cash registers or choose "Continue without register" first',
+                'warning'
+            );
+            return;
+        }
 
         let email = null;
         if (deliveryMode === 'email') {
@@ -916,6 +968,17 @@ export function createPanel({
                 emailInput?.focus();
                 return;
             }
+        }
+
+        if (isTerminalsBlocked()) {
+            syncTerminalsGuardUI();
+            window.showToast(
+                bizLang() === 'ru'
+                    ? 'Сначала загрузите кассы или выберите «Продолжить без кассы»'
+                    : 'Reload cash registers or choose "Continue without register" first',
+                'warning'
+            );
+            return;
         }
 
         // Freeze immutable snapshots before the async request so mid-flight UI edits can never diverge from server state.
@@ -1480,5 +1543,11 @@ export function createPanel({
         return true;
     }
 
-    return { open, close, syncTopBar, resetForShopSwitch, resetForLocationSwitch, hasCartItems: () => cart.length > 0 };
+    function refresh() {
+        if (!viewEl?.classList.contains('is-active')) return;
+        syncTopBar();
+        renderCart();
+    }
+
+    return { open, close, refresh, syncTopBar, resetForShopSwitch, resetForLocationSwitch, hasCartItems: () => cart.length > 0 };
 }

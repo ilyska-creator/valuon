@@ -1,18 +1,18 @@
-import { readPages } from './read-pages.js?v=202612291615';
-import { requireAuth, invalidateProfileCache, markExplicitLogout, resolveAppRoute } from './dashboard-auth.js?v=202612291615';
-import { isValidEmail, logError, copyTextToClipboard, setButtonSuccess, clearButtonSuccess } from './security.js?v=202612291615';
-import { refreshNotifBadge } from './dashboard-notifications.js?v=202612291615';
+import { readPages } from './read-pages.js?v=202612291624';
+import { requireAuth, invalidateProfileCache, markExplicitLogout, resolveAppRoute } from './dashboard-auth.js?v=202612291624';
+import { isValidEmail, logError, copyTextToClipboard, setButtonSuccess, clearButtonSuccess } from './security.js?v=202612291624';
+import { refreshNotifBadge } from './dashboard-notifications.js?v=202612291624';
 import {
     checkPasswordStrength,
     initPasswordStrength,
     initPasswordMatch
-} from './password-strength.js?v=202612291615';
-import { formatPhoneDisplay, buildBuyerReceiptOrFilter } from './phone-utils.js?v=202612291615';
-import { attachModalA11y } from './modal-a11y.js?v=202612291615';
-import { subscribeWebPush } from './push-helper.js?v=202612291615';
-import { isNoWarranty, calculateDaysLeft } from './warranty-utils.js?v=202612291615';
-import { isTelegramMiniApp } from './telegram-miniapp.js?v=202612291615';
-import { attachHoldToConfirm, morphCopyButton } from './ui-effects.js?v=202612291615';
+} from './password-strength.js?v=202612291624';
+import { formatPhoneDisplay, buildBuyerReceiptOrFilter } from './phone-utils.js?v=202612291624';
+import { attachModalA11y } from './modal-a11y.js?v=202612291624';
+import { subscribeWebPush } from './push-helper.js?v=202612291624';
+import { isNoWarranty, calculateDaysLeft } from './warranty-utils.js?v=202612291624';
+import { isTelegramMiniApp } from './telegram-miniapp.js?v=202612291624';
+import { attachHoldToConfirm, morphCopyButton } from './ui-effects.js?v=202612291624';
 
 function getSettingsLang() {
     return (window.getValuonLang ? window.getValuonLang() : 'en');
@@ -1548,7 +1548,7 @@ async function initSettings() {
                     window.showToast(t.export_data_success_json || (isRu ? 'Данные экспортированы в JSON' : 'Data exported to JSON'), 'success');
                 }
             } else {
-                const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612291615');
+                const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612291624');
                 const p = payload.profile || {};
                 const sheets = [
                     {
