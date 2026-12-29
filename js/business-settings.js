@@ -1,7 +1,7 @@
-import { logError } from './security.js?v=202612291350';
-import { attachModalA11y } from './modal-a11y.js?v=202612291350';
-import { normalizePhone, splitPhone, getDefaultPhoneCountry, populateDialCodeSelect, wirePhoneInputPair } from './phone-utils.js?v=202612291350';
-import { populateTimezoneSelect } from './timezone-utils.js?v=202612291350';
+import { logError } from './security.js?v=202612291355';
+import { attachModalA11y } from './modal-a11y.js?v=202612291355';
+import { normalizePhone, splitPhone, getDefaultPhoneCountry, populateDialCodeSelect, wirePhoneInputPair } from './phone-utils.js?v=202612291355';
+import { populateTimezoneSelect } from './timezone-utils.js?v=202612291355';
 
 export function createPanel({
     panelState, syncBodyModalLock, client, bizLang, bizT, updateShopInfo, wireClearButton,
@@ -725,6 +725,42 @@ export function createPanel({
         const normalizedDefaultVat = Number.isFinite(parsedDefaultVat)
             ? Math.round(parsedDefaultVat * 100) / 100
             : 0;
+
+        if (valid && loadedLegalShopId === shop.id) {
+            const customLegalPhone = !editLegalPhoneInherit?.checked;
+            const legalPhoneVal = String(editLegalPhoneInput?.value || '').trim();
+            const customLegalEmail = !editLegalEmailInherit?.checked;
+            const legalEmailVal = String(editLegalEmailInput?.value || '').trim();
+
+            if (customLegalPhone && !legalPhoneVal) {
+                if (editLegalErr) {
+                    editLegalErr.textContent = lang === 'ru'
+                        ? 'Укажите юридический телефон или включите «Использовать телефон бизнеса»'
+                        : 'Enter a legal contact phone or enable "Use business phone"';
+                }
+                switchSettingsTab('legal');
+                editLegalPhoneInput?.focus();
+                valid = false;
+            } else if (customLegalEmail && !legalEmailVal) {
+                if (editLegalErr) {
+                    editLegalErr.textContent = lang === 'ru'
+                        ? 'Укажите юридический email или включите «Использовать email бизнеса»'
+                        : 'Enter a legal contact email or enable "Use business email"';
+                }
+                switchSettingsTab('legal');
+                editLegalEmailInput?.focus();
+                valid = false;
+            } else if (customLegalEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(legalEmailVal)) {
+                if (editLegalErr) {
+                    editLegalErr.textContent = lang === 'ru'
+                        ? 'Введите корректный юридический email'
+                        : 'Enter a valid legal contact email address';
+                }
+                switchSettingsTab('legal');
+                editLegalEmailInput?.focus();
+                valid = false;
+            }
+        }
 
         if (!valid) return;
 

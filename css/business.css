@@ -9426,14 +9426,15 @@ mark.search-hit {
 }
 
 .vat-preset-chip:hover {
-    border-color: rgba(37, 99, 235, 0.45);
-    color: var(--primary);
+    border-color: var(--border-strong);
+    color: var(--text-main);
+    background: var(--bg-subtle);
 }
 
 .vat-preset-chip.is-active {
-    border-color: var(--primary);
-    background: rgba(37, 99, 235, 0.1);
-    color: var(--primary);
+    border-color: var(--cta-bg, #0f172a);
+    background: var(--cta-bg, #0f172a);
+    color: var(--cta-text, #ffffff);
 }
 
 @media print {
