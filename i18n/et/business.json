@@ -946,5 +946,6 @@
   "kbd_shortcut_issue": "Väljasta kviitung",
   "kbd_shortcut_close": "Sulge / Tagasi",
   "tz_search_placeholder": "Otsi linna või ajavööndit...",
-  "tz_search_empty": "Ajavööndit ei leitud"
+  "tz_search_empty": "Ajavööndit ei leitud",
+  "legal_confirm_req_hint": "Kinnitamiseks sisestage ülalpool juriidiline nimi ja aadress."
 }

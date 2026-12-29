@@ -946,5 +946,6 @@
   "kbd_shortcut_issue": "Emitir recibo",
   "kbd_shortcut_close": "Cerrar / Atrás",
   "tz_search_placeholder": "Buscar ciudad o zona horaria...",
-  "tz_search_empty": "No se encontraron zonas horarias"
+  "tz_search_empty": "No se encontraron zonas horarias",
+  "legal_confirm_req_hint": "Introduce el nombre fiscal y la dirección arriba para confirmar."
 }

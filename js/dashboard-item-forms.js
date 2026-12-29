@@ -1,8 +1,8 @@
-import { escapeHtml, logError, setButtonSuccess, clearButtonSuccess } from './security.js?v=202612291330';
-import { refreshNotifBadge } from './dashboard-notifications.js?v=202612291330';
-import { attachModalA11y } from './modal-a11y.js?v=202612291330';
-import { collapseAndRemove, haptic } from './ui-effects.js?v=202612291330';
-import { WARRANTY_LIMITS, validateWarrantyInput } from './warranty-utils.js?v=202612291330';
+import { escapeHtml, logError, setButtonSuccess, clearButtonSuccess } from './security.js?v=202612291350';
+import { refreshNotifBadge } from './dashboard-notifications.js?v=202612291350';
+import { attachModalA11y } from './modal-a11y.js?v=202612291350';
+import { collapseAndRemove, haptic } from './ui-effects.js?v=202612291350';
+import { WARRANTY_LIMITS, validateWarrantyInput } from './warranty-utils.js?v=202612291350';
 
 export function createPanel({
     currentClient, currentUserId, currentUserObj, state, findItemCard, loadItems, invalidateMineSnapshot, activateItemsTab,

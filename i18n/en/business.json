@@ -946,5 +946,6 @@
   "kbd_shortcut_issue": "Issue receipt",
   "kbd_shortcut_close": "Close / Back",
   "tz_search_placeholder": "Search city or time zone...",
-  "tz_search_empty": "No time zones found"
+  "tz_search_empty": "No time zones found",
+  "legal_confirm_req_hint": "Enter registered company name and address above to confirm."
 }

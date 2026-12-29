@@ -538,6 +538,16 @@ function restoreHintIfActive(btn, labelEl) {
     btn.classList.remove('is-hold-short');
 }
 
+export function resetHoldToConfirm(btn) {
+    if (!btn) return;
+    if (btn._holdHintTimer) {
+        clearTimeout(btn._holdHintTimer);
+        btn._holdHintTimer = null;
+    }
+    delete btn._holdOrigText;
+    btn.classList.remove('is-hold-short', 'is-holding', 'is-hold-confirmed');
+}
+
 export function attachHoldToConfirm(btn, {
     duration = 1200,
     canStart = () => true,

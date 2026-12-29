@@ -1,7 +1,7 @@
-import { logError } from './security.js?v=202612291330';
-import { attachModalA11y } from './modal-a11y.js?v=202612291330';
-import { normalizePhone, splitPhone, getDefaultPhoneCountry, populateDialCodeSelect, wirePhoneInputPair } from './phone-utils.js?v=202612291330';
-import { populateTimezoneSelect } from './timezone-utils.js?v=202612291330';
+import { logError } from './security.js?v=202612291350';
+import { attachModalA11y } from './modal-a11y.js?v=202612291350';
+import { normalizePhone, splitPhone, getDefaultPhoneCountry, populateDialCodeSelect, wirePhoneInputPair } from './phone-utils.js?v=202612291350';
+import { populateTimezoneSelect } from './timezone-utils.js?v=202612291350';
 
 export function createPanel({
     panelState, syncBodyModalLock, client, bizLang, bizT, updateShopInfo, wireClearButton,
@@ -150,8 +150,16 @@ export function createPanel({
     });
 
     function syncLegalContactVisibility() {
-        editLegalPhoneWrap?.classList.toggle('is-hidden', Boolean(editLegalPhoneInherit?.checked));
-        editLegalEmailWrap?.classList.toggle('is-hidden', Boolean(editLegalEmailInherit?.checked));
+        const hidePhone = Boolean(editLegalPhoneInherit?.checked);
+        const hideEmail = Boolean(editLegalEmailInherit?.checked);
+        if (editLegalPhoneWrap) {
+            editLegalPhoneWrap.classList.toggle('is-collapsed', hidePhone);
+            editLegalPhoneWrap.inert = hidePhone;
+        }
+        if (editLegalEmailWrap) {
+            editLegalEmailWrap.classList.toggle('is-collapsed', hideEmail);
+            editLegalEmailWrap.inert = hideEmail;
+        }
     }
 
     editLegalPhoneInherit?.addEventListener('change', syncLegalContactVisibility);
@@ -184,6 +192,7 @@ export function createPanel({
         return 'complete';
     }
 
+    const editLegalConfirmHint = document.getElementById('edit-legal-confirm-hint');
     function syncLegalConfirmAvailability() {
         if (!editLegalConfirmCheck) return;
         const hasMin = Boolean(
@@ -192,6 +201,7 @@ export function createPanel({
         );
         editLegalConfirmCheck.disabled = !hasMin;
         if (!hasMin) editLegalConfirmCheck.checked = false;
+        editLegalConfirmHint?.classList.toggle('is-hidden', hasMin);
     }
 
     editLegalNameInput?.addEventListener('input', syncLegalConfirmAvailability);
@@ -204,7 +214,7 @@ export function createPanel({
         }
     }
 
-    function setEditLogoPreview(src, fileMeta = null) {
+    function setEditLogoPreview(src, fileMeta = null, { animate = false } = {}) {
         if (!editShopLogoPreview || !editShopLogoContent) return;
         const img = editShopLogoPreview.querySelector('img');
         const thumbWrap = editShopLogoPreview.querySelector('.shop-logo-thumb-wrap');
@@ -238,11 +248,24 @@ export function createPanel({
                     editShopLogoSubEl.textContent = t.logo_hint || 'PNG, JPG or WebP, up to 2 MB';
                 }
             }
+            const wasEmpty = editShopLogoPreview.style.display === 'none';
             editShopLogoPreview.style.display = 'flex';
             editShopLogoContent.style.display = 'none';
             editShopLogoDropZone?.classList.add('has-image');
+            if (animate) {
+                if (wasEmpty) {
+                    editShopLogoPreview.classList.remove('is-revealing');
+                    void editShopLogoPreview.offsetWidth;
+                    editShopLogoPreview.classList.add('is-revealing');
+                }
+                if (thumbWrap) {
+                    thumbWrap.classList.remove('is-swapping');
+                    void thumbWrap.offsetWidth;
+                    thumbWrap.classList.add('is-swapping');
+                }
+            }
         } else {
-            thumbWrap?.classList.remove('is-loading');
+            thumbWrap?.classList.remove('is-loading', 'is-swapping');
             if (img) {
                 img.onload = null;
                 img.onerror = null;
@@ -251,6 +274,11 @@ export function createPanel({
             editShopLogoPreview.style.display = 'none';
             editShopLogoContent.style.display = 'flex';
             editShopLogoDropZone?.classList.remove('has-image');
+            if (animate) {
+                editShopLogoContent.classList.remove('is-revealing');
+                void editShopLogoContent.offsetWidth;
+                editShopLogoContent.classList.add('is-revealing');
+            }
         }
     }
 
@@ -270,7 +298,7 @@ export function createPanel({
         pendingLogoFile = file;
         pendingLogoRemoved = false;
         pendingLogoBlobUrl = URL.createObjectURL(file);
-        setEditLogoPreview(pendingLogoBlobUrl, { name: file.name, size: file.size });
+        setEditLogoPreview(pendingLogoBlobUrl, { name: file.name, size: file.size }, { animate: true });
         syncSaveBtnDirtyState();
     }
 
@@ -305,7 +333,7 @@ export function createPanel({
         pendingLogoFile = null;
         pendingLogoRemoved = true;
         if (editShopLogoInput) editShopLogoInput.value = '';
-        setEditLogoPreview(null);
+        setEditLogoPreview(null, null, { animate: true });
         syncSaveBtnDirtyState();
     });
 

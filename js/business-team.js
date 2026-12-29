@@ -1,10 +1,10 @@
 // js/business-team.js
 // Team, Locations, Email Invites & Audit Log modal for Valuon Business Dashboard.
 
-import { attachModalA11y } from './modal-a11y.js?v=202612291330';
-import { attachHoldToConfirm } from './ui-effects.js?v=202612291330';
-import { normalizePhone, splitPhone, getDefaultPhoneCountry, populateDialCodeSelect, wirePhoneInputPair } from './phone-utils.js?v=202612291330';
-import { populateTimezoneSelect } from './timezone-utils.js?v=202612291330';
+import { attachModalA11y } from './modal-a11y.js?v=202612291350';
+import { attachHoldToConfirm } from './ui-effects.js?v=202612291350';
+import { normalizePhone, splitPhone, getDefaultPhoneCountry, populateDialCodeSelect, wirePhoneInputPair } from './phone-utils.js?v=202612291350';
+import { populateTimezoneSelect } from './timezone-utils.js?v=202612291350';
 
 export function createPanel({
     panelState,
@@ -1238,30 +1238,34 @@ export function createPanel({
             btn.addEventListener('click', async () => {
                 locOrphanAlert?.classList.add('is-hidden');
                 const locId = btn.dataset.id;
+                const targetLoc = (state.locations || []).find((l) => String(l.id) === String(locId || ''));
+                const locName = targetLoc?.name || tr('эту точку', 'this location');
                 const activeTermsInLoc = (Array.isArray(panelState.currentTerminals) ? panelState.currentTerminals : [])
                     .filter((t) => t.is_active !== false && String(t.location_id || '') === String(locId || ''));
-                if (activeTermsInLoc.length > 0) {
-                    const count = activeTermsInLoc.length;
-                    const ruRegAcc = (n) => {
-                        const m10 = n % 10;
-                        const m100 = n % 100;
-                        if (m10 === 1 && m100 !== 11) return `${n} кассу`;
-                        if (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) return `${n} кассы`;
-                        return `${n} касс`;
-                    };
-                    const confirmMsg = isRu()
-                        ? `Архивация этой точки также деактивирует ${ruRegAcc(count)}. Выданные чеки останутся без изменений.`
-                        : `Archiving this location will also deactivate its ${count === 1 ? '1 register' : `${count} registers`}. Existing receipts will remain unchanged.`;
-                    const confirmed = typeof window.valuonConfirm === 'function'
-                        ? await window.valuonConfirm({
-                            title: tr('Архивировать точку?', 'Archive location?'),
-                            message: confirmMsg,
-                            confirmLabel: tr('Архивировать', 'Archive'),
-                            danger: true,
-                        })
-                        : (typeof window.confirm === 'function' ? window.confirm(confirmMsg) : true);
-                    if (!confirmed) return;
-                }
+                const count = activeTermsInLoc.length;
+                const ruRegAcc = (n) => {
+                    const m10 = n % 10;
+                    const m100 = n % 100;
+                    if (m10 === 1 && m100 !== 11) return `${n} кассу`;
+                    if (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) return `${n} кассы`;
+                    return `${n} касс`;
+                };
+                const confirmMsg = count > 0
+                    ? (isRu()
+                        ? `Архивация точки «${locName}» деактивирует ${ruRegAcc(count)}. История чеков сохранится, а точку можно будет восстановить позже.`
+                        : `Archiving "${locName}" will also deactivate its ${count === 1 ? '1 register' : `${count} registers`}. Receipt history stays intact and you can restore the location later.`)
+                    : (isRu()
+                        ? `Архивировать точку «${locName}»? Новые чеки в ней нельзя будет выписывать, но история чеков сохранится и точку можно будет восстановить позже.`
+                        : `Archive "${locName}"? New receipts cannot be issued here, but receipt history stays intact and you can restore the location later.`);
+                const confirmed = typeof window.valuonConfirm === 'function'
+                    ? await window.valuonConfirm({
+                        title: tr('Архивировать точку?', 'Archive location?'),
+                        message: confirmMsg,
+                        confirmLabel: tr('Архивировать', 'Archive'),
+                        danger: true,
+                    })
+                    : (typeof window.confirm === 'function' ? window.confirm(confirmMsg) : true);
+                if (!confirmed) return;
                 btn.disabled = true;
                 try {
                     const { error } = await client.rpc('archive_shop_location', { p_location_id: locId });

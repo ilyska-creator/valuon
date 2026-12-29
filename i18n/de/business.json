@@ -946,5 +946,6 @@
   "kbd_shortcut_issue": "Beleg ausstellen",
   "kbd_shortcut_close": "Schließen / Zurück",
   "tz_search_placeholder": "Stadt oder Zeitzone suchen...",
-  "tz_search_empty": "Keine Zeitzone gefunden"
+  "tz_search_empty": "Keine Zeitzone gefunden",
+  "legal_confirm_req_hint": "Geben Sie oben den eingetragenen Firmennamen und die Adresse ein, um zu bestätigen."
 }

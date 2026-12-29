@@ -1,14 +1,14 @@
-import { readPages, readCursorPrefix } from './read-pages.js?v=202612291330';
-import { requireAuth, setupLogout, getCurrentProfile } from './dashboard-auth.js?v=202612291330';
-import { escapeHtml, logError, pluralRu, copyTextToClipboard } from './security.js?v=202612291330';
-import { attachModalA11y } from './modal-a11y.js?v=202612291330';
-import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612291330';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612291330';
-import { parseLocalDate } from './warranty-utils.js?v=202612291330';
-import { collapseAndRemove, haptic, morphCopyButton, pulseHighlight, openQrFullscreen, attachWindowFileDrop, attachSheetSwipeToDismiss, animateInspectorDrum, cancelInspectorDrum } from './ui-effects.js?v=202612291330';
-import { isTelegramMiniApp, downloadFileInMiniApp } from './telegram-miniapp.js?v=202612291330';
-import { invalidatePersonalReceipt, saveOfflineSnapshot, loadOfflineSnapshot, showSnapshotStatus } from './offline-cache.js?v=202612291330';
-import { resolveReceiptSellerDisplay } from './seller-display.js?v=202612291330';
+import { readPages, readCursorPrefix } from './read-pages.js?v=202612291350';
+import { requireAuth, setupLogout, getCurrentProfile } from './dashboard-auth.js?v=202612291350';
+import { escapeHtml, logError, pluralRu, copyTextToClipboard } from './security.js?v=202612291350';
+import { attachModalA11y } from './modal-a11y.js?v=202612291350';
+import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612291350';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612291350';
+import { parseLocalDate } from './warranty-utils.js?v=202612291350';
+import { collapseAndRemove, haptic, morphCopyButton, pulseHighlight, openQrFullscreen, attachWindowFileDrop, attachSheetSwipeToDismiss, animateInspectorDrum, cancelInspectorDrum } from './ui-effects.js?v=202612291350';
+import { isTelegramMiniApp, downloadFileInMiniApp } from './telegram-miniapp.js?v=202612291350';
+import { invalidatePersonalReceipt, saveOfflineSnapshot, loadOfflineSnapshot, showSnapshotStatus } from './offline-cache.js?v=202612291350';
+import { resolveReceiptSellerDisplay } from './seller-display.js?v=202612291350';
 
 let pendingDeleteId = null;
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
@@ -242,9 +242,9 @@ function initBuyerQrModal() {
 
     document.getElementById('buyer-qr-pass-btn')?.addEventListener('click', async () => {
         try {
-            const { showBuyerPass } = await import('./buyer-pass.js?v=202612291330');
+            const { showBuyerPass } = await import('./buyer-pass.js?v=202612291350');
             if (!document.getElementById('buyer-pass-modal')) {
-                const client = currentClient || (await import('./supabase-client.js?v=202612291330')).supabase;
+                const client = currentClient || (await import('./supabase-client.js?v=202612291350')).supabase;
                 showBuyerPass(client);
             }
         } catch (err) {
@@ -623,7 +623,7 @@ async function verifyReceiptMagicBytes(file) {
     }
 }
 
-const loadReceiptGenerator = () => import('./receipt-generator.js?v=202612291330');
+const loadReceiptGenerator = () => import('./receipt-generator.js?v=202612291350');
 
 function bindReceiptLibraryPreload(button, prepare) {
     const preload = () => loadReceiptGenerator().then(prepare).catch(() => {});
@@ -5025,7 +5025,7 @@ function createUploadModal(client, userId) {
         );
 
         try {
-            const ocrMod = await import('./receipt-ocr.js?v=202612291330');
+            const ocrMod = await import('./receipt-ocr.js?v=202612291350');
             ocrModRef = ocrMod;
             const { scanReceiptFile } = ocrMod;
             if (signal.aborted) return;

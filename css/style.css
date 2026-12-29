@@ -2017,16 +2017,17 @@ select:-webkit-autofill:focus {
 .input-group textarea:focus,
 .input-group select:focus {
     outline: none;
-    border-color: var(--primary);
-    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
+    border-color: var(--cta-bg, #0f172a);
+    box-shadow: 0 0 0 3px rgba(15, 23, 42, 0.1);
     background: var(--card-bg);
 }
 
 .input-group input:focus-visible,
 .input-group textarea:focus-visible,
 .input-group select:focus-visible {
-    outline: 2px solid var(--primary);
-    outline-offset: 2px;
+    outline: none;
+    border-color: var(--cta-bg, #0f172a);
+    box-shadow: 0 0 0 3px rgba(15, 23, 42, 0.14);
 }
 
 [data-theme="dark"] .input-group input,
@@ -2039,14 +2040,17 @@ select:-webkit-autofill:focus {
 [data-theme="dark"] .input-group input:focus,
 [data-theme="dark"] .input-group textarea:focus,
 [data-theme="dark"] .input-group select:focus {
-    background: rgba(255, 255, 255, 0.1);
-    border-color: var(--primary);
+    background: rgba(255, 255, 255, 0.09);
+    border-color: rgba(255, 255, 255, 0.45);
+    box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.1);
 }
 
 [data-theme="dark"] .input-group input:focus-visible,
 [data-theme="dark"] .input-group textarea:focus-visible,
 [data-theme="dark"] .input-group select:focus-visible {
-    outline-color: #60a5fa;
+    outline: none;
+    border-color: rgba(255, 255, 255, 0.55);
+    box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.14);
 }
 
 .input-row {

@@ -946,5 +946,6 @@
   "kbd_shortcut_issue": "Выписать чек",
   "kbd_shortcut_close": "Закрыть / Назад",
   "tz_search_placeholder": "Поиск города или часового пояса...",
-  "tz_search_empty": "Часовой пояс не найден"
+  "tz_search_empty": "Часовой пояс не найден",
+  "legal_confirm_req_hint": "Заполните юридическое название и адрес выше, чтобы подтвердить."
 }
