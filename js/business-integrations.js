@@ -1,6 +1,6 @@
-import { escapeHtml, logError, copyTextToClipboard } from './security.js?v=202612291451';
-import { attachModalA11y } from './modal-a11y.js?v=202612291451';
-import { haptic, morphCopyButton, bindDelegatedHoldToConfirm } from './ui-effects.js?v=202612291451';
+import { escapeHtml, logError, copyTextToClipboard } from './security.js?v=202612291457';
+import { attachModalA11y } from './modal-a11y.js?v=202612291457';
+import { haptic, morphCopyButton, bindDelegatedHoldToConfirm } from './ui-effects.js?v=202612291457';
 
 export function createPanel({
     panelState, syncBodyModalLock, client, bizLang,

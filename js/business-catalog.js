@@ -1,5 +1,5 @@
-import { escapeHtml, logError } from './security.js?v=202612291451';
-import { attachModalA11y } from './modal-a11y.js?v=202612291451';
+import { escapeHtml, logError } from './security.js?v=202612291457';
+import { attachModalA11y } from './modal-a11y.js?v=202612291457';
 
 export function createPanel({
     panelState, syncBodyModalLock, fmtMoney, renderItemCategoryOptions, isPricesInclVat, bizLang, bizT,
@@ -249,14 +249,13 @@ export function createPanel({
         const t = bizT();
         const lang = bizLang();
         const svcLabel = t.kind_service || (lang !== 'ru' ? 'Service' : 'Услуга');
-        catalogListEl.innerHTML = filtered.map((p, idx) => {
+        catalogListEl.innerHTML = filtered.map((p) => {
             const isSvc = p.item_kind === 'service';
             const meta = buildProductMetaText(p);
             const iconCls = p.category ? getCategoryIconClass(p.category) : (isSvc ? 'fa-screwdriver-wrench' : 'fa-box');
             const svcBadge = isSvc ? ` <span class="service-kind-badge">${escapeHtml(svcLabel)}</span>` : '';
-            const animAttr = animate ? ` style="animation-delay:${Math.min(idx, 10) * 24}ms"` : '';
             return `
-                <div class="catalog-item-card is-clickable${animate ? ' is-entering' : ''}"${animAttr} data-product-id="${escapeHtml(p.id)}" role="button" tabindex="0" aria-label="${escapeHtml((t.edit_btn || 'Edit') + (p.name ? ': ' + p.name : ''))}">
+                <div class="catalog-item-card is-clickable" data-product-id="${escapeHtml(p.id)}" role="button" tabindex="0" aria-label="${escapeHtml((t.edit_btn || 'Edit') + (p.name ? ': ' + p.name : ''))}">
                     <div class="catalog-item-left">
                         <span class="catalog-item-icon"><i class="fa-solid ${iconCls}" aria-hidden="true"></i></span>
                         <div class="catalog-item-info">
@@ -274,12 +273,12 @@ export function createPanel({
                 </div>`;
         }).join('');
         if (animate) {
-            setTimeout(() => {
-                catalogListEl.querySelectorAll('.catalog-item-card.is-entering').forEach(el => {
-                    el.classList.remove('is-entering');
-                    el.style.animationDelay = '';
-                });
-            }, 420);
+            catalogListEl.classList.remove('is-tab-entering');
+            void catalogListEl.offsetWidth;
+            catalogListEl.classList.add('is-tab-entering');
+            catalogListEl.addEventListener('animationend', () => {
+                catalogListEl.classList.remove('is-tab-entering');
+            }, { once: true });
         }
     }
 
@@ -786,7 +785,7 @@ export function createPanel({
     document.getElementById('open-file-import-catalog-btn')?.addEventListener('click', async () => {
         if (!panelState.currentShop || !panelState.currentClient) return;
         try {
-            const { openCatalogFileImportModal } = await import('./catalog-import.js?v=202612291451');
+            const { openCatalogFileImportModal } = await import('./catalog-import.js?v=202612291457');
             openCatalogFileImportModal({
                 getShop: () => panelState.currentShop,
                 getClient: () => panelState.currentClient,
