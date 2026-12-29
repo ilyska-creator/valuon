@@ -9533,23 +9533,35 @@ mark.search-hit {
 }
 
 .shop-api-footer-note i {
-    color: var(--primary, #2563eb);
+    color: var(--text-muted);
 }
 
 .shop-api-footer-docs-link {
     display: inline-flex;
     align-items: center;
-    gap: 0.4rem;
+    gap: 5px;
     font-size: 0.82rem;
-    font-weight: 700;
-    color: var(--primary, #2563eb);
+    font-weight: 600;
+    color: var(--text-main);
     text-decoration: none;
     white-space: nowrap;
-    transition: gap 0.18s ease, color 0.18s ease;
+    border-bottom: 1px solid var(--border-strong);
+    padding-bottom: 1px;
+    transition: border-color 0.16s ease, opacity 0.16s ease;
+}
+
+.shop-api-footer-docs-link i {
+    font-size: 0.76rem;
+    transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .shop-api-footer-docs-link:hover {
-    gap: 0.6rem;
+    border-bottom-color: var(--text-main);
+    opacity: 0.85;
+}
+
+.shop-api-footer-docs-link:hover i {
+    transform: translateX(3px);
 }
 
 @media (max-width: 640px) {
@@ -9973,10 +9985,70 @@ mark.search-hit {
 .ecom-toggle-label {
     display: inline-flex;
     align-items: center;
-    gap: 0.5rem;
+    gap: 0.6rem;
     font-size: 0.88rem;
     font-weight: 600;
+    color: var(--text-main);
     cursor: pointer;
+    user-select: none;
+}
+
+.btn-icon-sm {
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--text-muted);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.78rem;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: color 0.16s ease, border-color 0.16s ease, background-color 0.16s ease, transform 0.12s ease;
+}
+
+.btn-icon-sm i {
+    transition: transform 0.24s cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.btn-icon-sm:hover {
+    color: var(--text-main);
+    border-color: var(--border-strong);
+    background: var(--bg-subtle);
+}
+
+.btn-icon-sm:active {
+    transform: scale(0.92);
+}
+
+.btn-icon-sm:focus-visible {
+    outline: none;
+    border-color: var(--cta-bg, #0f172a);
+    box-shadow: 0 0 0 3px rgba(15, 23, 42, 0.12);
+}
+
+#regen-ecom-url-btn:hover i {
+    transform: rotate(90deg);
+}
+
+[data-theme="dark"] .btn-icon-sm {
+    border-color: rgba(255, 255, 255, 0.1);
+    background: rgba(255, 255, 255, 0.04);
+    color: var(--text-muted);
+}
+
+[data-theme="dark"] .btn-icon-sm:hover {
+    color: #ffffff;
+    border-color: rgba(255, 255, 255, 0.2);
+    background: rgba(255, 255, 255, 0.1);
+}
+
+[data-theme="dark"] .btn-icon-sm:focus-visible {
+    border-color: rgba(255, 255, 255, 0.45);
+    box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.1);
 }
 
 .ecom-field-group {
@@ -10167,6 +10239,29 @@ mark.search-hit {
     background: var(--input-bg, transparent);
     color: var(--text-primary, inherit);
     font-size: 0.9rem;
+    transition: border-color 0.16s ease, box-shadow 0.16s ease, background-color 0.16s ease;
+}
+
+#shop-api-modal input:focus,
+#shop-api-modal input:focus-visible,
+#shop-api-modal textarea:focus,
+#shop-api-modal textarea:focus-visible,
+#shop-api-modal select:focus,
+#shop-api-modal select:focus-visible {
+    outline: none;
+    border-color: var(--cta-bg, #0f172a);
+    box-shadow: 0 0 0 3px rgba(15, 23, 42, 0.1);
+}
+
+[data-theme="dark"] #shop-api-modal input:focus,
+[data-theme="dark"] #shop-api-modal input:focus-visible,
+[data-theme="dark"] #shop-api-modal textarea:focus,
+[data-theme="dark"] #shop-api-modal textarea:focus-visible,
+[data-theme="dark"] #shop-api-modal select:focus,
+[data-theme="dark"] #shop-api-modal select:focus-visible {
+    outline: none;
+    border-color: rgba(255, 255, 255, 0.45);
+    box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.1);
 }
 
 .shop-api-create-row .btn {
@@ -10428,14 +10523,20 @@ mark.search-hit {
 }
 
 .shop-api-copy-key-btn:hover {
-    color: var(--text-primary, #0f172a);
-    border-color: rgba(59, 130, 246, 0.45);
-    background: rgba(59, 130, 246, 0.1);
+    color: var(--text-main);
+    border-color: var(--border-strong);
+    background: var(--bg-subtle);
 }
 
 .shop-api-copy-key-btn:focus-visible {
-    outline: 2px solid var(--primary, #2563eb);
-    outline-offset: 2px;
+    outline: none;
+    border-color: var(--cta-bg, #0f172a);
+    box-shadow: 0 0 0 3px rgba(15, 23, 42, 0.12);
+}
+
+[data-theme="dark"] .shop-api-copy-key-btn:focus-visible {
+    border-color: rgba(255, 255, 255, 0.45);
+    box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.1);
 }
 
 .shop-api-copy-key-btn.is-copied {
