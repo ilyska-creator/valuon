@@ -15996,19 +15996,20 @@ html.qpos-transitioning .quick-pos-view {
     filter: none;
 }
 
-/* Simultaneous cross-slide: outgoing view is pinned at its exact offsetTop/offsetLeft/offsetWidth
-   inside .business-main while incoming panes slide in at the exact same frame (zero flicker).
-   Never transform #quick-pos-view itself so position:fixed .qpos-mobile-cart-bar stays pinned to viewport! */
+/* Simultaneous cross-slide (Apple Wallet / Stripe Terminal style):
+   outgoing view is pinned at its exact offsetTop/offsetLeft/offsetWidth inside .business-main,
+   dashboard recedes with subtle depth (scale 0.985), and Quick POS slides in as one unified sheet
+   using iOS critically-damped curve cubic-bezier(0.32, 0.72, 0, 1) — zero overshoot, zero flicker. */
 .quick-pos-view.qpos-enter .qpos-topbar,
 .quick-pos-view.qpos-enter .qpos-catalog-pane {
-    animation: qposPaneInRight 0.3s cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation: qposPaneInRight 0.34s cubic-bezier(0.32, 0.72, 0, 1) both;
     will-change: transform, opacity;
     backface-visibility: hidden;
 }
 
 @media (min-width: 961px) {
     .quick-pos-view.qpos-enter .qpos-checkout-pane {
-        animation: qposPaneInRight 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
+        animation: qposPaneInRight 0.34s cubic-bezier(0.32, 0.72, 0, 1) both;
         will-change: transform, opacity;
         backface-visibility: hidden;
     }
@@ -16022,21 +16023,21 @@ html.qpos-transitioning .quick-pos-view {
 
 .quick-pos-view.qpos-leave .qpos-topbar,
 .quick-pos-view.qpos-leave .qpos-catalog-pane {
-    animation: qposPaneOutRight 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation: qposPaneOutRight 0.3s cubic-bezier(0.32, 0.72, 0, 1) both;
     will-change: transform, opacity;
     backface-visibility: hidden;
 }
 
 @media (min-width: 961px) {
     .quick-pos-view.qpos-leave .qpos-checkout-pane {
-        animation: qposPaneOutRight 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+        animation: qposPaneOutRight 0.3s cubic-bezier(0.32, 0.72, 0, 1) both;
         will-change: transform, opacity;
         backface-visibility: hidden;
     }
 }
 
 .quick-pos-view.qpos-leave .qpos-mobile-cart-bar {
-    animation: qposDockOut 0.24s cubic-bezier(0.32, 0.72, 0, 1) both !important;
+    animation: qposDockOut 0.26s cubic-bezier(0.32, 0.72, 0, 1) both !important;
     pointer-events: none;
 }
 
@@ -16044,13 +16045,15 @@ html.qpos-transitioning .quick-pos-view {
     display: block !important;
     pointer-events: none;
     z-index: 15;
-    animation: bizDashOutLeft 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+    transform-origin: center top;
+    animation: bizDashOutLeft 0.3s cubic-bezier(0.32, 0.72, 0, 1) both;
     will-change: transform, opacity;
     backface-visibility: hidden;
 }
 
 .biz-dash-enter {
-    animation: bizDashInLeft 0.3s cubic-bezier(0.22, 1, 0.36, 1) both;
+    transform-origin: center top;
+    animation: bizDashInLeft 0.34s cubic-bezier(0.32, 0.72, 0, 1) both;
     will-change: transform, opacity;
     backface-visibility: hidden;
 }
@@ -16080,22 +16083,22 @@ html.qpos-transitioning .quick-pos-view {
 @keyframes bizDashOutLeft {
     from {
         opacity: 1;
-        transform: translate3d(0, 0, 0);
+        transform: translate3d(0, 0, 0) scale(1);
     }
     to {
         opacity: 0;
-        transform: translate3d(-110px, 0, 0);
+        transform: translate3d(-100px, 0, 0) scale(0.985);
     }
 }
 
 @keyframes bizDashInLeft {
     from {
         opacity: 0;
-        transform: translate3d(-110px, 0, 0);
+        transform: translate3d(-100px, 0, 0) scale(0.985);
     }
     to {
         opacity: 1;
-        transform: translate3d(0, 0, 0);
+        transform: translate3d(0, 0, 0) scale(1);
     }
 }
 
@@ -16106,7 +16109,7 @@ html.qpos-transitioning .quick-pos-view {
     }
     to {
         opacity: 0;
-        transform: translate3d(0, calc(100% + 40px), 0);
+        transform: translate3d(0, calc(100% + 44px), 0);
     }
 }
 
@@ -16136,42 +16139,42 @@ html.qpos-transitioning .quick-pos-view {
 @keyframes bizDashOutLeftMobile {
     from {
         opacity: 1;
-        transform: translate3d(0, 0, 0);
+        transform: translate3d(0, 0, 0) scale(1);
     }
     to {
         opacity: 0;
-        transform: translate3d(-32%, 0, 0);
+        transform: translate3d(-30%, 0, 0) scale(0.985);
     }
 }
 
 @keyframes bizDashInLeftMobile {
     from {
         opacity: 0;
-        transform: translate3d(-32%, 0, 0);
+        transform: translate3d(-30%, 0, 0) scale(0.985);
     }
     to {
         opacity: 1;
-        transform: translate3d(0, 0, 0);
+        transform: translate3d(0, 0, 0) scale(1);
     }
 }
 
 @media (max-width: 768px) {
     .quick-pos-view.qpos-enter .qpos-topbar,
     .quick-pos-view.qpos-enter .qpos-catalog-pane {
-        animation: qposPaneInRightMobile 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
+        animation: qposPaneInRightMobile 0.34s cubic-bezier(0.32, 0.72, 0, 1) both;
     }
 
     .quick-pos-view.qpos-leave .qpos-topbar,
     .quick-pos-view.qpos-leave .qpos-catalog-pane {
-        animation: qposPaneOutRightMobile 0.3s cubic-bezier(0.22, 1, 0.36, 1) both;
+        animation: qposPaneOutRightMobile 0.3s cubic-bezier(0.32, 0.72, 0, 1) both;
     }
 
     .biz-dash-leave {
-        animation: bizDashOutLeftMobile 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+        animation: bizDashOutLeftMobile 0.3s cubic-bezier(0.32, 0.72, 0, 1) both;
     }
 
     .biz-dash-enter {
-        animation: bizDashInLeftMobile 0.3s cubic-bezier(0.22, 1, 0.36, 1) both;
+        animation: bizDashInLeftMobile 0.34s cubic-bezier(0.32, 0.72, 0, 1) both;
     }
 }
 
@@ -17567,7 +17570,7 @@ html.qpos-sheet-lock {
     }
 
     .quick-pos-view.qpos-enter .qpos-mobile-cart-bar {
-        animation: qposDockIn 0.36s cubic-bezier(0.22, 1, 0.36, 1) 0.08s both;
+        animation: qposDockIn 0.34s cubic-bezier(0.32, 0.72, 0, 1) 0.06s both;
     }
 
     .quick-pos-view.qpos-leave .qpos-mobile-cart-bar {

@@ -1,8 +1,8 @@
-import { escapeHtml, logError } from './security.js?v=202612291008';
-import { haptic } from './ui-effects.js?v=202612291008';
-import { attachModalA11y } from './modal-a11y.js?v=202612291008';
-import { WARRANTY_LIMITS, validateWarrantyInput } from './warranty-utils.js?v=202612291008';
-import { getVisibleTerminalsForLocation as filterLocationTerminals, resolveEffectiveTerminalId } from './pos-terminal-utils.js?v=202612291008';
+import { escapeHtml, logError } from './security.js?v=202612291019';
+import { haptic } from './ui-effects.js?v=202612291019';
+import { attachModalA11y } from './modal-a11y.js?v=202612291019';
+import { WARRANTY_LIMITS, validateWarrantyInput } from './warranty-utils.js?v=202612291019';
+import { getVisibleTerminalsForLocation as filterLocationTerminals, resolveEffectiveTerminalId } from './pos-terminal-utils.js?v=202612291019';
 
 export function createPanel({
     panelState, client, bizLang, bizT, fmtMoney, isPricesInclVat, getCategoryIconClass,
@@ -1320,6 +1320,7 @@ export function createPanel({
             window.scrollTo({ top: 0, behavior: 'instant' });
         } else {
             // Scroll before animating so the browser does not force a mid-animation repaint.
+            haptic('light');
             pinOutgoingInPlace(views.dashboard);
             window.scrollTo({ top: 0, behavior: 'instant' });
             document.documentElement.classList.add('qpos-transitioning', 'qpos-active');
@@ -1328,7 +1329,7 @@ export function createPanel({
             viewEl.classList.add('qpos-enter');
             viewTransitionTimer = setTimeout(() => {
                 clearViewTransitionClasses();
-            }, 470);
+            }, 430);
         }
 
         if (!panelState.catalogLoadedOnce && typeof loadShopProducts === 'function') {
@@ -1360,6 +1361,7 @@ export function createPanel({
             runPostCloseWork();
         } else {
             clearViewTransitionClasses();
+            haptic('light');
             pinOutgoingInPlace(viewEl);
             document.documentElement.classList.add('qpos-transitioning');
             document.documentElement.classList.remove('qpos-active');
@@ -1370,7 +1372,7 @@ export function createPanel({
             viewTransitionTimer = setTimeout(() => {
                 clearViewTransitionClasses();
                 runPostCloseWork();
-            }, 360);
+            }, 370);
         }
     }
 
