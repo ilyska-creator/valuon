@@ -16726,8 +16726,8 @@ mark.search-hit {
     align-items: center;
     justify-content: space-between;
     gap: 0.75rem;
-    min-height: 44px;
-    padding: 0.55rem 0.85rem;
+    min-height: 40px;
+    padding: 0.45rem 0.8rem;
     border-bottom: 1px solid var(--border);
     background: transparent;
     color: var(--text-main);
@@ -19934,16 +19934,53 @@ html.qpos-sheet-lock {
 }
 
 .team-submodal-card {
-    max-width: 500px !important;
+    max-width: 480px !important;
+    padding: 1.15rem 1.25rem !important;
+}
+
+.team-submodal-card .modal-header {
+    margin-bottom: 0.85rem;
+}
+
+.team-submodal-card .team-form-grid {
+    gap: 0.65rem;
 }
 
 .team-submodal-card .modal-form .input-group {
-    margin-bottom: 0.9rem;
+    margin-bottom: 0.68rem;
+}
+
+.team-submodal-card .team-form-grid .input-group {
+    margin-bottom: 0;
+}
+
+.team-submodal-card .modal-form .input-group label {
+    font-size: 0.78rem;
+    margin-bottom: 0.3rem;
+}
+
+.team-submodal-card .modal-form .input-group input {
+    height: 38px;
+    padding: 0 0.8rem;
+    font-size: 0.88rem;
+}
+
+.team-submodal-card .team-role-option {
+    padding: 0.58rem 0.72rem;
+}
+
+.team-submodal-card .team-locs-section {
+    margin-top: 0.72rem;
+    padding-top: 0.7rem;
+}
+
+.team-submodal-card .team-sublabel {
+    margin-bottom: 0.4rem;
 }
 
 .team-submodal-card .modal-actions {
-    margin-top: 1.1rem;
-    padding-top: 0.9rem;
+    margin-top: 0.85rem;
+    padding-top: 0.75rem;
     border-top: 1px solid var(--border);
 }
 
