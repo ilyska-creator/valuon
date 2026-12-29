@@ -10072,12 +10072,23 @@ mark.search-hit {
 
 .ecom-settings-grid input {
     width: 100%;
-    padding: 0.6rem 0.78rem;
+    height: 40px;
+    padding: 0 0.78rem;
     border-radius: 10px;
     border: 1px solid var(--border-color, rgba(148, 163, 184, 0.26));
     background: var(--input-bg, transparent);
     color: var(--text-primary, inherit);
     font-size: 0.88rem;
+    box-sizing: border-box;
+}
+
+.ecom-settings-grid .btn {
+    height: 40px;
+    padding: 0 1rem;
+    border-radius: 10px;
+    font-size: 0.86rem;
+    box-sizing: border-box;
+    white-space: nowrap;
 }
 
 .ecom-secret-input {
