@@ -1,10 +1,10 @@
 // js/business-team.js
 // Team, Locations, Email Invites & Audit Log modal for Valuon Business Dashboard.
 
-import { attachModalA11y } from './modal-a11y.js?v=202612291729';
-import { attachHoldToConfirm } from './ui-effects.js?v=202612291729';
-import { normalizePhone, splitPhone, getDefaultPhoneCountry, populateDialCodeSelect, wirePhoneInputPair } from './phone-utils.js?v=202612291729';
-import { populateTimezoneSelect } from './timezone-utils.js?v=202612291729';
+import { attachModalA11y } from './modal-a11y.js?v=202612291744';
+import { attachHoldToConfirm } from './ui-effects.js?v=202612291744';
+import { normalizePhone, splitPhone, getDefaultPhoneCountry, populateDialCodeSelect, wirePhoneInputPair } from './phone-utils.js?v=202612291744';
+import { populateTimezoneSelect } from './timezone-utils.js?v=202612291744';
 
 export function createPanel({
     panelState,
@@ -33,6 +33,11 @@ export function createPanel({
     const toggleInviteLabel = document.getElementById('team-toggle-invite-label');
     const membersCountEl = document.getElementById('team-members-count');
     const invitesCountEl = document.getElementById('team-invites-count');
+    const staffSubtabsWrap = document.getElementById('team-staff-subtabs');
+    const staffSubtabBtns = modal ? Array.from(modal.querySelectorAll('[data-staff-subtab]')) : [];
+    const staffActiveCountEl = document.getElementById('team-staff-active-count');
+    const staffPendingCountEl = document.getElementById('team-staff-pending-count');
+    let activeStaffSubtab = 'active';
     const inviteForm = document.getElementById('team-invite-form');
     const inviteEmailInput = document.getElementById('team-invite-email');
     const inviteEmailPasteBtn = document.getElementById('team-invite-email-paste');
@@ -118,16 +123,29 @@ export function createPanel({
         });
     }
 
-    function setAuditSubtab(subtab) {
-        activeAuditSubtab = subtab === 'admin' ? 'admin' : 'cashier';
+    function setAuditSubtab(subtab, { instant = false } = {}) {
+        const next = subtab === 'admin' ? 'admin' : 'cashier';
+        const prev = activeAuditSubtab;
+        const dirClass = !instant && prev !== next ? (next === 'admin' ? 'is-dir-right' : 'is-dir-left') : '';
+        activeAuditSubtab = next;
         auditSubtabBtns.forEach((btn) => {
             const on = btn.dataset.auditSubtab === activeAuditSubtab;
             btn.classList.toggle('is-active', on);
             btn.setAttribute('aria-selected', String(on));
         });
-        cashierActivityListEl?.classList.toggle('is-hidden', activeAuditSubtab !== 'cashier');
-        auditListEl?.classList.toggle('is-hidden', activeAuditSubtab !== 'admin');
+        const showCashier = activeAuditSubtab === 'cashier';
+        cashierActivityListEl?.classList.toggle('is-hidden', !showCashier);
+        auditListEl?.classList.toggle('is-hidden', showCashier);
         positionSubtabThumb(auditSubtabsWrap);
+        const shownEl = showCashier ? cashierActivityListEl : auditListEl;
+        if (dirClass && shownEl) {
+            shownEl.classList.remove('is-dir-left', 'is-dir-right');
+            void shownEl.offsetWidth;
+            shownEl.classList.add(dirClass);
+            shownEl.addEventListener('animationend', () => {
+                shownEl.classList.remove('is-dir-left', 'is-dir-right');
+            }, { once: true });
+        }
     }
 
     auditSubtabBtns.forEach((btn) => {
@@ -384,10 +402,40 @@ export function createPanel({
         });
         requestAnimationFrame(() => {
             updateTabIndicator(instant);
+            if (activeTab === 'staff') positionSubtabThumb(staffSubtabsWrap);
             if (activeTab === 'locations') positionSubtabThumb(locSubtabsWrap);
             if (activeTab === 'audit') positionSubtabThumb(auditSubtabsWrap);
         });
     }
+
+    function setStaffSubtab(subtab, { instant = false } = {}) {
+        const next = subtab === 'pending' ? 'pending' : 'active';
+        const prev = activeStaffSubtab;
+        const dirClass = !instant && prev !== next ? (next === 'pending' ? 'is-dir-right' : 'is-dir-left') : '';
+        activeStaffSubtab = next;
+        staffSubtabBtns.forEach((btn) => {
+            const on = btn.dataset.staffSubtab === activeStaffSubtab;
+            btn.classList.toggle('is-active', on);
+            btn.setAttribute('aria-selected', String(on));
+        });
+        positionSubtabThumb(staffSubtabsWrap);
+        const showMembers = activeStaffSubtab === 'active';
+        membersListEl?.classList.toggle('is-hidden', !showMembers);
+        invitesListEl?.classList.toggle('is-hidden', showMembers);
+        const shownEl = showMembers ? membersListEl : invitesListEl;
+        if (dirClass && shownEl) {
+            shownEl.classList.remove('is-dir-left', 'is-dir-right');
+            void shownEl.offsetWidth;
+            shownEl.classList.add(dirClass);
+            shownEl.addEventListener('animationend', () => {
+                shownEl.classList.remove('is-dir-left', 'is-dir-right');
+            }, { once: true });
+        }
+    }
+
+    staffSubtabBtns.forEach((btn) => {
+        btn.addEventListener('click', () => setStaffSubtab(btn.dataset.staffSubtab));
+    });
 
     function activeLocations() {
         return (state.locations || []).filter((l) => !l.archived_at);
@@ -487,7 +535,9 @@ export function createPanel({
     function renderInvites() {
         if (!invitesListEl) return;
         const invites = state.invites || [];
-        if (invitesCountEl) invitesCountEl.textContent = invites.length > 0 ? `(${invites.length})` : '';
+        if (invitesCountEl) invitesCountEl.textContent = invites.length > 0 ? `: ${invites.length}` : '';
+        if (staffPendingCountEl) staffPendingCountEl.textContent = `(${invites.length})`;
+        positionSubtabThumb(staffSubtabsWrap);
         if (invites.length === 0) {
             invitesListEl.innerHTML = `<div class="team-empty-note">${escapeHtml(tr('Нет активных приглашений', 'No pending invitations'))}</div>`;
             return;
@@ -765,7 +815,9 @@ export function createPanel({
     function renderMembers() {
         if (!membersListEl) return;
         const members = state.members || [];
-        if (membersCountEl) membersCountEl.textContent = members.length > 0 ? `(${members.length})` : '';
+        if (membersCountEl) membersCountEl.textContent = members.length > 0 ? `: ${members.length}` : '';
+        if (staffActiveCountEl) staffActiveCountEl.textContent = `(${members.length})`;
+        positionSubtabThumb(staffSubtabsWrap);
         const isOwner = state.role === 'owner';
 
         if (members.length === 0) {
@@ -1290,7 +1342,7 @@ export function createPanel({
         const activeLocs = locs.filter((l) => !l.archived_at);
         const archivedLocs = locs.filter((l) => Boolean(l.archived_at));
         const activeCount = activeLocs.length;
-        if (locationsCountEl) locationsCountEl.textContent = activeCount > 0 ? `(${activeCount})` : '';
+        if (locationsCountEl) locationsCountEl.textContent = activeCount > 0 ? `: ${activeCount}` : '';
 
         if (locActiveCountEl) locActiveCountEl.textContent = `(${activeCount})`;
         if (locArchivedCountEl) locArchivedCountEl.textContent = `(${archivedLocs.length})`;
@@ -1811,7 +1863,7 @@ export function createPanel({
             staff_activity: Array.isArray(activityRes?.data) ? activityRes.data : [],
         };
         setTab(activeTab, { instant: true });
-        setAuditSubtab(activeAuditSubtab);
+        setAuditSubtab(activeAuditSubtab, { instant: true });
         syncInviteFormControls();
         renderInvites();
         renderMembers();

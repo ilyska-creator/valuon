@@ -16342,22 +16342,22 @@ mark.search-hit {
 @keyframes teamTabSlideRight {
     from {
         opacity: 0;
-        transform: translateX(14px);
+        transform: translateX(18px) scale(0.992);
     }
     to {
         opacity: 1;
-        transform: translateX(0);
+        transform: translateX(0) scale(1);
     }
 }
 
 @keyframes teamTabSlideLeft {
     from {
         opacity: 0;
-        transform: translateX(-14px);
+        transform: translateX(-18px) scale(0.992);
     }
     to {
         opacity: 1;
-        transform: translateX(0);
+        transform: translateX(0) scale(1);
     }
 }
 
@@ -16429,8 +16429,8 @@ mark.search-hit {
 
 .team-heading-count {
     font-weight: 600;
-    color: var(--text-tertiary);
-    margin-left: 4px;
+    color: var(--text-muted);
+    margin-left: 0;
     font-variant-numeric: tabular-nums;
 }
 
@@ -16490,12 +16490,14 @@ mark.search-hit {
 }
 
 .team-section-heading {
-    font-size: 11px;
+    font-size: 0.95rem;
     font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-    color: var(--text-muted, #64748b);
+    text-transform: none;
+    letter-spacing: -0.015em;
+    color: var(--text-main);
     margin: 0 0 10px;
+    display: inline-flex;
+    align-items: baseline;
 }
 
 .team-audit-head-row {
@@ -16546,12 +16548,14 @@ mark.search-hit {
     box-shadow: 0 2px 10px rgba(0, 0, 0, 0.28);
 }
 
-.team-list.is-dir-right {
-    animation: teamTabSlideRight 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+.team-list.is-dir-right,
+.team-rows-stack.is-dir-right {
+    animation: teamTabSlideRight 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-.team-list.is-dir-left {
-    animation: teamTabSlideLeft 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+.team-list.is-dir-left,
+.team-rows-stack.is-dir-left {
+    animation: teamTabSlideLeft 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .team-audit-subtab {
@@ -20022,12 +20026,18 @@ html.qpos-sheet-lock {
     gap: 0.85rem 0.7rem;
 }
 
-#team-location-modal .custom-select-trigger {
+#team-location-modal .custom-select-trigger,
+#team-location-modal .team-submodal-fields input[type="text"],
+#team-location-modal .team-submodal-fields input[type="tel"],
+#team-location-modal .team-submodal-fields input[type="email"] {
     height: 38px !important;
     min-height: 38px !important;
-    padding: 0 0.8rem !important;
     font-size: 0.88rem !important;
     border-radius: 10px;
+}
+
+#team-location-modal .custom-select-trigger {
+    padding: 0 0.8rem !important;
 }
 
 #team-location-modal .loc-mode-header {
@@ -20111,6 +20121,15 @@ html.qpos-sheet-lock {
     background: transparent !important;
     border: none !important;
     box-shadow: none !important;
+}
+
+#team-location-modal .loc-mode-pill span,
+#team-location-modal .loc-mode-pill input:checked + span {
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    color: inherit !important;
 }
 
 #team-location-modal .loc-mode-pill input[type="radio"] {

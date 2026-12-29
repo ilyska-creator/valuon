@@ -968,5 +968,7 @@
   "toast_webhook_disabled": "Вебхук отключён",
   "file_import_window_drop_title": "Отпустите файл каталога здесь",
   "catalog_preview_show_next": "Ещё {rem} · Показать следующие {step}",
-  "catalog_preview_show_remaining": "Показать оставшиеся {rem}"
+  "catalog_preview_show_remaining": "Показать оставшиеся {rem}",
+  "staff_tab_active": "Активные",
+  "staff_tab_pending": "Ожидают"
 }

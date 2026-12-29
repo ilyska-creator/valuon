@@ -968,5 +968,7 @@
   "toast_webhook_disabled": "Webhook keelatud",
   "file_import_window_drop_title": "Lohista kataloogifail siia",
   "catalog_preview_show_next": "Veel {rem} · Näita järgmised {step}",
-  "catalog_preview_show_remaining": "Näita ülejäänud {rem}"
+  "catalog_preview_show_remaining": "Näita ülejäänud {rem}",
+  "staff_tab_active": "Aktiivsed",
+  "staff_tab_pending": "Ootel"
 }

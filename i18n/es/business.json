@@ -968,5 +968,7 @@
   "toast_webhook_disabled": "Webhook desactivado",
   "file_import_window_drop_title": "Suelta el archivo del catálogo aquí",
   "catalog_preview_show_next": "{rem} más · Mostrar siguientes {step}",
-  "catalog_preview_show_remaining": "Mostrar los {rem} restantes"
+  "catalog_preview_show_remaining": "Mostrar los {rem} restantes",
+  "staff_tab_active": "Activos",
+  "staff_tab_pending": "Pendientes"
 }
