@@ -15987,6 +15987,8 @@ html.qpos-transitioning .business-main {
 
 .quick-pos-view.is-active {
     display: flex;
+    animation: none;
+    filter: none;
 }
 
 /* Simultaneous cross-slide: outgoing view is pinned at its exact offsetTop/offsetLeft/offsetWidth
