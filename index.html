@@ -776,13 +776,19 @@
                         <div class="pj-stage-chrome">
                             <div class="pj-stage-status" aria-live="polite">
                                 <span class="pj-stage-dot" aria-hidden="true"></span>
-                                <span class="pj-stage-label" data-pj-status-label="0">01 · Business POS</span>
-                                <span class="pj-stage-label" data-pj-status-label="1">02 · Ed25519 Signed</span>
-                                <span class="pj-stage-label" data-pj-status-label="2">03 · Valuon Wallet</span>
+                                <span class="pj-stage-status-track">
+                                    <span class="pj-stage-label" data-pj-status-label="0">01 · Business POS</span>
+                                    <span class="pj-stage-label" data-pj-status-label="1">02 · Ed25519 Signed</span>
+                                    <span class="pj-stage-label" data-pj-status-label="2">03 · Valuon Wallet</span>
+                                </span>
                             </div>
                             <button type="button" class="pj-playback-btn" id="pj-playback-btn" aria-label="Pause animation" aria-pressed="false" title="Pause / Replay">
-                                <svg class="pj-icon-pause" width="11" height="11" viewBox="0 0 12 12" fill="currentColor" aria-hidden="true"><rect x="2" y="1.5" width="3" height="9" rx="1"/><rect x="7" y="1.5" width="3" height="9" rx="1"/></svg>
-                                <svg class="pj-icon-play" width="11" height="11" viewBox="0 0 12 12" fill="currentColor" aria-hidden="true"><path d="M3 1.8a.6.6 0 0 1 .9-.52l6.6 4.2a.6.6 0 0 1 0 1.04l-6.6 4.2A.6.6 0 0 1 3 10.2V1.8Z"/></svg>
+                                <svg class="pj-playback-ring" viewBox="0 0 36 36" aria-hidden="true">
+                                    <circle class="pj-ring-track" cx="18" cy="18" r="16.25"/>
+                                    <circle class="pj-ring-fill" cx="18" cy="18" r="16.25"/>
+                                </svg>
+                                <svg class="pj-icon-pause" width="10" height="10" viewBox="0 0 12 12" fill="currentColor" aria-hidden="true"><rect x="2" y="1.5" width="3" height="9" rx="1"/><rect x="7" y="1.5" width="3" height="9" rx="1"/></svg>
+                                <svg class="pj-icon-play" width="10" height="10" viewBox="0 0 12 12" fill="currentColor" aria-hidden="true"><path d="M3 1.8a.6.6 0 0 1 .9-.52l6.6 4.2a.6.6 0 0 1 0 1.04l-6.6 4.2A.6.6 0 0 1 3 10.2V1.8Z"/></svg>
                                 <svg class="pj-icon-replay" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.2 7.5A4.8 4.8 0 1 1 4.6 11"/><path d="M3.2 3.8v3.7h3.7"/></svg>
                             </button>
                         </div>
@@ -791,7 +797,8 @@
                             <div class="pj-pass-ghost pj-pass-ghost-back"></div>
                             <div class="pj-pass-ghost pj-pass-ghost-mid"></div>
 
-                            <div class="pj-pass-card">
+                            <div class="pj-pass-card" id="pj-pass-card">
+                                <div class="pj-pass-glare"></div>
                                 <div class="pj-pass-sheen"></div>
                                 <div class="pj-pass-scanline"></div>
 

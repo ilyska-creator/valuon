@@ -513,14 +513,12 @@
         [data-theme="dark"] .rs-pos-ambient {
             background: radial-gradient(ellipse at 50% 35%, rgba(255, 255, 255, 0.07) 0%, transparent 68%);
         }
-        .rs-flow-grid[data-rs-active="2"] .rs-pos-ambient,
         .rs-flow-grid[data-rs-active="3"] .rs-pos-ambient {
-            background: radial-gradient(ellipse at 50% 35%, rgba(16, 185, 129, 0.14) 0%, transparent 70%);
+            background: radial-gradient(ellipse at 50% 35%, rgba(16, 185, 129, 0.16) 0%, transparent 70%);
             transform: translateY(10px) scale(1.06);
         }
-        [data-theme="dark"] .rs-flow-grid[data-rs-active="2"] .rs-pos-ambient,
         [data-theme="dark"] .rs-flow-grid[data-rs-active="3"] .rs-pos-ambient {
-            background: radial-gradient(ellipse at 50% 35%, rgba(16, 185, 129, 0.2) 0%, transparent 70%);
+            background: radial-gradient(ellipse at 50% 35%, rgba(16, 185, 129, 0.22) 0%, transparent 70%);
         }
         .rs-pos-chrome {
             position: relative;
@@ -557,22 +555,35 @@
             box-shadow: 0 0 0 3px rgba(100, 116, 139, 0.16);
             transition: background-color 0.3s ease, box-shadow 0.3s ease;
         }
-        .rs-flow-grid[data-rs-active="2"] .rs-pos-dot,
         .rs-flow-grid[data-rs-active="3"] .rs-pos-dot {
             background: #10b981;
             box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.2);
         }
-        .rs-pos-status-label { display: none; }
+        .rs-pos-status-track {
+            display: inline-grid;
+            align-items: center;
+            overflow: hidden;
+            height: 16px;
+        }
+        .rs-pos-status-label {
+            grid-area: 1 / 1;
+            opacity: 0;
+            transform: translateY(7px);
+            transition: opacity 0.26s ease, transform 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+            white-space: nowrap;
+        }
         .rs-flow-grid[data-rs-active="1"] .rs-pos-status-label[data-rs-status="1"],
         .rs-flow-grid[data-rs-active="2"] .rs-pos-status-label[data-rs-status="2"],
         .rs-flow-grid[data-rs-active="3"] .rs-pos-status-label[data-rs-status="3"] {
-            display: inline;
+            opacity: 1;
+            transform: translateY(0);
         }
         .rs-playback-btn {
-            width: 32px;
-            height: 32px;
+            position: relative;
+            width: 34px;
+            height: 34px;
             border-radius: 999px;
-            border: 1px solid var(--border);
+            border: none;
             background: var(--card-bg);
             color: var(--text-muted);
             display: inline-flex;
@@ -580,21 +591,46 @@
             justify-content: center;
             font-size: 11px;
             cursor: pointer;
-            transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease, transform 0.18s ease;
+            transition: background-color 0.18s ease, color 0.18s ease, transform 0.18s ease;
         }
         .rs-playback-btn:hover {
-            border-color: var(--border-strong);
             color: var(--text-main);
         }
         [data-theme="dark"] .rs-playback-btn {
             background: rgba(255, 255, 255, 0.05);
-            border-color: rgba(255, 255, 255, 0.12);
             color: #cbd5e1;
         }
         [data-theme="dark"] .rs-playback-btn:hover {
             background: rgba(255, 255, 255, 0.11);
-            border-color: rgba(255, 255, 255, 0.24);
             color: #ffffff;
+        }
+        .rs-playback-ring {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            transform: rotate(-90deg);
+            pointer-events: none;
+        }
+        .rs-ring-track {
+            fill: none;
+            stroke: var(--border-strong);
+            stroke-width: 1.5;
+        }
+        [data-theme="dark"] .rs-ring-track {
+            stroke: rgba(255, 255, 255, 0.14);
+        }
+        .rs-ring-fill {
+            fill: none;
+            stroke: var(--cta-bg);
+            stroke-width: 1.5;
+            stroke-linecap: round;
+            stroke-dasharray: 102.1;
+            stroke-dashoffset: calc(102.1 * (1 - var(--rs-total, 0)));
+            transition: stroke 0.3s ease;
+        }
+        .rs-playback-btn.is-ended .rs-ring-fill {
+            stroke: #10b981;
         }
         .rs-playback-btn:active { transform: scale(0.92); }
         .rs-playback-btn .rs-icon-play { display: none; margin-left: 1px; }
@@ -640,7 +676,29 @@
             border-radius: 20px;
             padding: 20px 22px 22px;
             box-shadow: var(--surface-specular), var(--shadow-lg);
+            --rs-lift: 0px;
+            transform: perspective(1000px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateY(var(--rs-lift));
+            transform-style: preserve-3d;
+            will-change: transform;
             transition: border-color 0.45s ease, box-shadow 0.45s ease, transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .rs-pos-mock.is-tilting {
+            transition: border-color 0.45s ease, box-shadow 0.45s ease, transform 0.08s linear;
+        }
+        .rs-pos-glare {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            z-index: 2;
+            opacity: 0;
+            background: radial-gradient(280px circle at var(--gx, 50%) var(--gy, 50%), rgba(15, 23, 42, 0.055), transparent 64%);
+            transition: opacity 0.35s ease;
+        }
+        [data-theme="dark"] .rs-pos-glare {
+            background: radial-gradient(280px circle at var(--gx, 50%) var(--gy, 50%), rgba(255, 255, 255, 0.1), transparent 64%);
+        }
+        .rs-pos-mock.is-tilting .rs-pos-glare {
+            opacity: 1;
         }
         [data-theme="dark"] .rs-pos-mock {
             background: linear-gradient(155deg, rgba(28, 33, 44, 0.96) 0%, rgba(16, 19, 26, 0.98) 60%, rgba(12, 15, 20, 0.99) 100%);
@@ -649,8 +707,78 @@
         }
         .rs-flow-grid[data-rs-active="3"] .rs-pos-mock {
             border-color: rgba(16, 185, 129, 0.42);
-            transform: translateY(-2px);
+            --rs-lift: -2px;
             box-shadow: var(--surface-specular), 0 22px 48px -18px rgba(16, 185, 129, 0.22);
+        }
+        .rs-pos-seal-row {
+            position: relative;
+            z-index: 1;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin: 12px 0 4px;
+        }
+        .rs-pos-seal-row::before,
+        .rs-pos-seal-row::after {
+            content: '';
+            position: absolute;
+            top: 50%;
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            background: var(--bg-subtle);
+            border: 1px solid var(--border);
+            transform: translateY(-50%);
+            pointer-events: none;
+            transition: border-color 0.4s ease;
+        }
+        [data-theme="dark"] .rs-pos-seal-row::before,
+        [data-theme="dark"] .rs-pos-seal-row::after {
+            background: #0b0d12;
+            border-color: rgba(255, 255, 255, 0.12);
+        }
+        .rs-pos-seal-row::before { left: -30px; }
+        .rs-pos-seal-row::after { right: -30px; }
+        .rs-flow-grid[data-rs-active="3"] .rs-pos-seal-row::before,
+        .rs-flow-grid[data-rs-active="3"] .rs-pos-seal-row::after {
+            border-color: rgba(16, 185, 129, 0.36);
+        }
+        .rs-pos-seal-line {
+            flex: 1;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, var(--border-strong), transparent);
+            transition: background 0.35s ease;
+        }
+        .rs-flow-grid[data-rs-active="3"] .rs-pos-seal-line {
+            background: linear-gradient(90deg, transparent, rgba(16, 185, 129, 0.4), transparent);
+        }
+        .rs-pos-crypto-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 11px;
+            border-radius: 999px;
+            border: 1px solid var(--border);
+            background: var(--bg-subtle);
+            font-family: var(--font-mono, ui-monospace, SFMono-Regular, monospace);
+            font-size: 11px;
+            color: var(--text-muted);
+            transition: border-color 0.35s ease, color 0.35s ease, background-color 0.35s ease, transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.35s ease;
+        }
+        [data-theme="dark"] .rs-pos-crypto-pill {
+            background: rgba(9, 11, 16, 0.85);
+            border-color: rgba(255, 255, 255, 0.11);
+            color: #94a3b8;
+        }
+        .rs-flow-grid[data-rs-active="3"] .rs-pos-crypto-pill {
+            border-color: rgba(16, 185, 129, 0.48);
+            background: rgba(16, 185, 129, 0.12);
+            color: #059669;
+            transform: scale(1.03);
+            box-shadow: 0 0 20px -4px rgba(16, 185, 129, 0.35);
+        }
+        [data-theme="dark"] .rs-flow-grid[data-rs-active="3"] .rs-pos-crypto-pill {
+            color: #34d399;
         }
         .rs-pos-sheen {
             position: absolute;
@@ -660,7 +788,6 @@
             pointer-events: none;
             opacity: 0;
         }
-        .rs-flow-grid[data-rs-active="2"] .rs-pos-sheen,
         .rs-flow-grid[data-rs-active="3"] .rs-pos-sheen {
             animation: rsSheenSweep 0.85s cubic-bezier(0.22, 1, 0.36, 1) forwards;
         }
@@ -669,25 +796,27 @@
             20% { opacity: 1; }
             100% { transform: translateX(420%) skewX(-16deg); opacity: 0; }
         }
-        .rs-pos-scanline {
-            position: absolute;
-            left: 0;
-            right: 0;
-            top: 0;
-            height: 2px;
-            background: linear-gradient(90deg, transparent 0%, rgba(16, 185, 129, 0.88) 50%, transparent 100%);
-            box-shadow: 0 0 16px 2px rgba(16, 185, 129, 0.45);
+        .rs-imei-val {
+            font-family: var(--font-mono, ui-monospace, SFMono-Regular, monospace);
+            font-variant-numeric: tabular-nums;
+            letter-spacing: 0.02em;
+        }
+        .rs-imei-caret {
+            display: inline-block;
+            width: 1.5px;
+            height: 0.95em;
+            margin-left: 2px;
+            vertical-align: -0.1em;
+            background: var(--cta-bg);
             opacity: 0;
-            pointer-events: none;
         }
-        .rs-flow-grid[data-rs-active="2"] .rs-pos-scanline {
-            animation: rsScanSweep 0.92s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        .rs-pos-field.is-typing .rs-imei-caret {
+            opacity: 1;
+            animation: rsCaretBlink 0.65s steps(1) infinite;
         }
-        @keyframes rsScanSweep {
-            0% { opacity: 0; transform: translateY(0); }
-            15% { opacity: 0.95; }
-            85% { opacity: 0.7; }
-            100% { opacity: 0; transform: translateY(250px); }
+        @keyframes rsCaretBlink {
+            0%, 49% { opacity: 1; }
+            50%, 100% { opacity: 0; }
         }
         .rs-pos-bar {
             position: relative;
@@ -757,19 +886,24 @@
             border: 1px solid transparent;
             margin-bottom: 8px;
             font-size: 0.86rem;
-            opacity: 0.56;
+            opacity: 0.42;
             transition: border-color 0.28s ease, background-color 0.28s ease, opacity 0.28s ease, box-shadow 0.28s ease, transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .rs-pos-field.is-done {
+            opacity: 0.88;
+            background: var(--bg-subtle);
+            border-color: var(--border);
         }
         .rs-pos-field.is-active {
             opacity: 1;
             background: #ffffff;
-            border-color: rgba(15, 23, 42, 0.22);
+            border-color: rgba(15, 23, 42, 0.26);
             box-shadow: 0 6px 18px -6px rgba(15, 23, 42, 0.12);
             transform: translateY(-1px);
         }
         [data-theme="dark"] .rs-pos-field.is-active {
             background: rgba(255, 255, 255, 0.085);
-            border-color: rgba(255, 255, 255, 0.28);
+            border-color: rgba(255, 255, 255, 0.3);
             box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
         }
         .rs-pos-field span { color: var(--text-muted); font-size: 0.78rem; }
@@ -824,7 +958,7 @@
         }
         @media (prefers-reduced-motion: reduce) {
             .rs-pos-sheen,
-            .rs-pos-scanline {
+            .rs-imei-caret {
                 animation: none !important;
                 display: none;
             }
@@ -1771,26 +1905,32 @@
                     </div>
 
                     <div class="rs-flow-grid" id="rs-flow-grid" data-rs-active="1" data-animate>
-                        <div class="rs-pos-stage">
+                        <div class="rs-pos-stage" id="rs-pos-stage">
                             <div class="rs-pos-ambient" aria-hidden="true"></div>
                             <div class="rs-pos-chrome">
                                 <div class="rs-pos-status" aria-live="polite">
                                     <span class="rs-pos-dot" aria-hidden="true"></span>
-                                    <span class="rs-pos-status-label" data-rs-status="1">01 · Catalog Preset</span>
-                                    <span class="rs-pos-status-label" data-rs-status="2">02 · IMEI &amp; Ed25519</span>
-                                    <span class="rs-pos-status-label" data-rs-status="3">03 · Signed Receipt</span>
+                                    <span class="rs-pos-status-track">
+                                        <span class="rs-pos-status-label" data-rs-status="1">01 · Catalog Preset</span>
+                                        <span class="rs-pos-status-label" data-rs-status="2">02 · IMEI &amp; Warranty</span>
+                                        <span class="rs-pos-status-label" data-rs-status="3">03 · Signed Receipt</span>
+                                    </span>
                                 </div>
                                 <button type="button" class="rs-playback-btn" id="rs-flow-playback-btn" aria-label="Pause animation" aria-pressed="false" title="Pause / Replay">
-                                    <svg class="rs-icon-pause" width="11" height="11" viewBox="0 0 12 12" fill="currentColor" aria-hidden="true"><rect x="2" y="1.5" width="3" height="9" rx="1"/><rect x="7" y="1.5" width="3" height="9" rx="1"/></svg>
-                                    <svg class="rs-icon-play" width="11" height="11" viewBox="0 0 12 12" fill="currentColor" aria-hidden="true"><path d="M3 1.8a.6.6 0 0 1 .9-.52l6.6 4.2a.6.6 0 0 1 0 1.04l-6.6 4.2A.6.6 0 0 1 3 10.2V1.8Z"/></svg>
+                                    <svg class="rs-playback-ring" viewBox="0 0 36 36" aria-hidden="true">
+                                        <circle class="rs-ring-track" cx="18" cy="18" r="16.25"/>
+                                        <circle class="rs-ring-fill" cx="18" cy="18" r="16.25"/>
+                                    </svg>
+                                    <svg class="rs-icon-pause" width="10" height="10" viewBox="0 0 12 12" fill="currentColor" aria-hidden="true"><rect x="2" y="1.5" width="3" height="9" rx="1"/><rect x="7" y="1.5" width="3" height="9" rx="1"/></svg>
+                                    <svg class="rs-icon-play" width="10" height="10" viewBox="0 0 12 12" fill="currentColor" aria-hidden="true"><path d="M3 1.8a.6.6 0 0 1 .9-.52l6.6 4.2a.6.6 0 0 1 0 1.04l-6.6 4.2A.6.6 0 0 1 3 10.2V1.8Z"/></svg>
                                     <svg class="rs-icon-replay" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.2 7.5A4.8 4.8 0 1 1 4.6 11"/><path d="M3.2 3.8v3.7h3.7"/></svg>
                                 </button>
                             </div>
                             <div class="rs-pos-deck">
                                 <div class="rs-pos-ghost" aria-hidden="true"></div>
-                                <div class="rs-pos-mock" aria-label="Browser counter preview">
+                                <div class="rs-pos-mock" id="rs-pos-mock" aria-label="Browser counter preview">
+                                    <div class="rs-pos-glare" aria-hidden="true"></div>
                                     <div class="rs-pos-sheen" aria-hidden="true"></div>
-                                    <div class="rs-pos-scanline" aria-hidden="true"></div>
                                     <div class="rs-pos-bar">
                                         <span><i class="fa-solid fa-cash-register" aria-hidden="true"></i> <span data-i18n="rs_pos_title">Valuon veebikassa</span></span>
                                         <span class="rs-pos-bar-right">
@@ -1802,9 +1942,9 @@
                                         <span data-i18n="rs_pos_f1_label">Teenus (kataloogist)</span>
                                         <strong data-i18n="rs_pos_f1_val">iPhone 15 Pro OLED ekraan, €219</strong>
                                     </div>
-                                    <div class="rs-pos-field" data-pos-step="2">
+                                    <div class="rs-pos-field" data-pos-step="2" id="rs-pos-imei-field">
                                         <span data-i18n="rs_pos_f2_label">IMEI / Seerianumber</span>
-                                        <strong>358921094812345</strong>
+                                        <strong class="rs-imei-val"><span id="rs-imei-digits">358921094812345</span><span class="rs-imei-caret" aria-hidden="true"></span></strong>
                                     </div>
                                     <div class="rs-pos-field" data-pos-step="2">
                                         <span data-i18n="rs_pos_f3_label">Garantii</span>
@@ -1813,6 +1953,14 @@
                                     <div class="rs-pos-field" data-pos-step="3">
                                         <span data-i18n="rs_pos_f4_label">Kohaletoimetamine</span>
                                         <strong data-i18n="rs_pos_f4_val">Auto-e-post + leti QR / WhatsApp</strong>
+                                    </div>
+                                    <div class="rs-pos-seal-row" aria-hidden="true">
+                                        <span class="rs-pos-seal-line"></span>
+                                        <span class="rs-pos-crypto-pill">
+                                            <i class="fa-solid fa-shield-halved" aria-hidden="true"></i>
+                                            <span id="rs-pos-crypto-text">Ed25519 8f3a…c91e</span>
+                                        </span>
+                                        <span class="rs-pos-seal-line"></span>
                                     </div>
                                     <a href="/register?redirect=/business" class="btn btn-primary large rs-pos-cta-btn" id="rs-pos-cta-btn">
                                         <i class="fa-solid fa-check" aria-hidden="true"></i>
@@ -2392,20 +2540,37 @@
                 var posFields = Array.prototype.slice.call(flowGrid.querySelectorAll('[data-pos-step]'));
                 var posCta = document.getElementById('rs-pos-cta-btn');
                 var playbackBtn = document.getElementById('rs-flow-playback-btn');
+                var stageEl = document.getElementById('rs-pos-stage');
+                var passCard = document.getElementById('rs-pos-mock');
+                var cryptoTextEl = document.getElementById('rs-pos-crypto-text');
+                var imeiFieldEl = document.getElementById('rs-pos-imei-field');
+                var imeiDigitsEl = document.getElementById('rs-imei-digits');
                 if (!stepItems.length) return;
 
                 var STEP_DURATION_MS = 3500;
+                var FINAL_HASH = 'Ed25519 8f3a…c91e';
+                var FULL_IMEI = '358921094812345';
+                var HEX = '0123456789abcdef';
                 var reducedMq = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+                var finePointerMq = window.matchMedia ? window.matchMedia('(hover: hover) and (pointer: fine)') : null;
                 var currentStep = 1;
                 var elapsedMs = 0;
                 var lastTick = 0;
                 var rafId = 0;
+                var scrambleTimer = 0;
+                var imeiTimer = 0;
                 var isVisible = false;
                 var isEnded = Boolean(reducedMq && reducedMq.matches);
                 var userPaused = false;
 
                 function isReduced() {
                     return Boolean(reducedMq && reducedMq.matches);
+                }
+
+                function syncTotalRing(stepRatio) {
+                    if (!playbackBtn) return;
+                    var total = isEnded ? 1 : Math.max(0, Math.min(1, (currentStep - 1 + stepRatio) / stepItems.length));
+                    playbackBtn.style.setProperty('--rs-total', total.toFixed(4));
                 }
 
                 function syncPlaybackBtn() {
@@ -2416,12 +2581,64 @@
                     playbackBtn.classList.toggle('is-paused', paused);
                     playbackBtn.setAttribute('aria-pressed', String(paused));
                     playbackBtn.setAttribute('aria-label', ended ? 'Replay animation' : (paused ? 'Play animation' : 'Pause animation'));
+                    if (ended) syncTotalRing(1);
                 }
 
                 function setStepProgress(ratio) {
+                    var clamped = Math.max(0, Math.min(1, ratio));
                     var activeEl = stepItems[currentStep - 1];
-                    if (!activeEl) return;
-                    activeEl.style.setProperty('--rs-progress', String(Math.max(0, Math.min(1, ratio))));
+                    if (activeEl) activeEl.style.setProperty('--rs-progress', String(clamped));
+                    syncTotalRing(clamped);
+                }
+
+                function runHashScramble() {
+                    if (!cryptoTextEl) return;
+                    if (scrambleTimer) { clearInterval(scrambleTimer); scrambleTimer = 0; }
+                    if (isReduced()) { cryptoTextEl.textContent = FINAL_HASH; return; }
+                    var ticks = 0;
+                    function randHex(n) {
+                        var s = '';
+                        for (var i = 0; i < n; i++) s += HEX[Math.floor(Math.random() * 16)];
+                        return s;
+                    }
+                    scrambleTimer = setInterval(function () {
+                        ticks += 1;
+                        if (ticks >= 6) {
+                            clearInterval(scrambleTimer);
+                            scrambleTimer = 0;
+                            cryptoTextEl.textContent = FINAL_HASH;
+                        } else {
+                            cryptoTextEl.textContent = 'Ed25519 ' + randHex(4) + '…' + randHex(4);
+                        }
+                    }, 52);
+                }
+
+                function stopImeiTyping() {
+                    if (imeiTimer) { clearInterval(imeiTimer); imeiTimer = 0; }
+                    if (imeiFieldEl) imeiFieldEl.classList.remove('is-typing');
+                    if (imeiDigitsEl) imeiDigitsEl.textContent = FULL_IMEI;
+                }
+
+                function runImeiTyping() {
+                    if (!imeiDigitsEl || !imeiFieldEl) return;
+                    stopImeiTyping();
+                    if (isReduced()) return;
+                    var len = 0;
+                    imeiDigitsEl.textContent = '';
+                    imeiFieldEl.classList.add('is-typing');
+                    imeiTimer = setInterval(function () {
+                        len += 2;
+                        if (len >= FULL_IMEI.length) {
+                            imeiDigitsEl.textContent = FULL_IMEI;
+                            clearInterval(imeiTimer);
+                            imeiTimer = 0;
+                            setTimeout(function () {
+                                if (imeiFieldEl) imeiFieldEl.classList.remove('is-typing');
+                            }, 320);
+                        } else {
+                            imeiDigitsEl.textContent = FULL_IMEI.slice(0, len);
+                        }
+                    }, 58);
                 }
 
                 function setStep(stepNum, resetElapsed) {
@@ -2429,18 +2646,26 @@
                     currentStep = ((stepNum - 1 + stepItems.length) % stepItems.length) + 1;
                     if (resetElapsed !== false) elapsedMs = 0;
                     flowGrid.setAttribute('data-rs-active', String(currentStep));
+                    var ratio = (isEnded || userPaused || isReduced()) ? 1 : (elapsedMs / STEP_DURATION_MS);
                     stepItems.forEach(function (el) {
                         var on = Number(el.getAttribute('data-flow-step')) === currentStep;
                         el.classList.toggle('is-active', on);
-                        if (on) {
-                            el.style.setProperty('--rs-progress', (isEnded || userPaused || isReduced()) ? '1' : String(elapsedMs / STEP_DURATION_MS));
-                        } else {
-                            el.style.removeProperty('--rs-progress');
-                        }
+                        if (on) el.style.setProperty('--rs-progress', String(ratio));
+                        else el.style.removeProperty('--rs-progress');
                     });
+                    syncTotalRing(ratio);
                     posFields.forEach(function (el) {
-                        el.classList.toggle('is-active', Number(el.getAttribute('data-pos-step')) === currentStep);
+                        var fieldStep = Number(el.getAttribute('data-pos-step'));
+                        el.classList.toggle('is-active', fieldStep === currentStep);
+                        el.classList.toggle('is-done', fieldStep < currentStep);
                     });
+                    if (currentStep === 2) runImeiTyping();
+                    else stopImeiTyping();
+                    if (currentStep === 3) runHashScramble();
+                    else if (cryptoTextEl) {
+                        if (scrambleTimer) { clearInterval(scrambleTimer); scrambleTimer = 0; }
+                        cryptoTextEl.textContent = FINAL_HASH;
+                    }
                     if (posCta && prevStep !== currentStep) {
                         posCta.classList.remove('is-pulse');
                         if (currentStep === 3 && !isReduced()) {
@@ -2527,6 +2752,26 @@
                         } else {
                             startLoop();
                         }
+                    });
+                }
+
+                if (stageEl && passCard) {
+                    stageEl.addEventListener('pointermove', function (e) {
+                        if (isReduced() || (finePointerMq && !finePointerMq.matches)) return;
+                        var rect = passCard.getBoundingClientRect();
+                        if (!rect.width || !rect.height) return;
+                        var nx = Math.max(-0.5, Math.min(0.5, (e.clientX - rect.left) / rect.width - 0.5));
+                        var ny = Math.max(-0.5, Math.min(0.5, (e.clientY - rect.top) / rect.height - 0.5));
+                        passCard.classList.add('is-tilting');
+                        passCard.style.setProperty('--rx', (-ny * 6).toFixed(2) + 'deg');
+                        passCard.style.setProperty('--ry', (nx * 6).toFixed(2) + 'deg');
+                        passCard.style.setProperty('--gx', ((nx + 0.5) * 100).toFixed(1) + '%');
+                        passCard.style.setProperty('--gy', ((ny + 0.5) * 100).toFixed(1) + '%');
+                    }, { passive: true });
+                    stageEl.addEventListener('pointerleave', function () {
+                        passCard.classList.remove('is-tilting');
+                        passCard.style.setProperty('--rx', '0deg');
+                        passCard.style.setProperty('--ry', '0deg');
                     });
                 }
 

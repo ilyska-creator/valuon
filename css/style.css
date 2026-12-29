@@ -5924,21 +5924,34 @@ main#main-content:focus {
     box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.2);
 }
 
+.pj-stage-status-track {
+    display: inline-grid;
+    align-items: center;
+    overflow: hidden;
+    height: 16px;
+}
+
 .pj-stage-label {
-    display: none;
+    grid-area: 1 / 1;
+    opacity: 0;
+    transform: translateY(7px);
+    transition: opacity 0.26s ease, transform 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+    white-space: nowrap;
 }
 
 .process-journey[data-pj-active="0"] .pj-stage-label[data-pj-status-label="0"],
 .process-journey[data-pj-active="1"] .pj-stage-label[data-pj-status-label="1"],
 .process-journey[data-pj-active="2"] .pj-stage-label[data-pj-status-label="2"] {
-    display: inline;
+    opacity: 1;
+    transform: translateY(0);
 }
 
 .pj-playback-btn {
-    width: 32px;
-    height: 32px;
+    position: relative;
+    width: 34px;
+    height: 34px;
     border-radius: 999px;
-    border: 1px solid rgba(255, 255, 255, 0.12);
+    border: none;
     background: rgba(255, 255, 255, 0.05);
     color: #cbd5e1;
     display: inline-flex;
@@ -5946,13 +5959,41 @@ main#main-content:focus {
     justify-content: center;
     font-size: 11px;
     cursor: pointer;
-    transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease, transform 0.18s ease;
+    transition: background-color 0.18s ease, color 0.18s ease, transform 0.18s ease;
 }
 
 .pj-playback-btn:hover {
     background: rgba(255, 255, 255, 0.11);
-    border-color: rgba(255, 255, 255, 0.24);
     color: #ffffff;
+}
+
+.pj-playback-ring {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    transform: rotate(-90deg);
+    pointer-events: none;
+}
+
+.pj-ring-track {
+    fill: none;
+    stroke: rgba(255, 255, 255, 0.13);
+    stroke-width: 1.5;
+}
+
+.pj-ring-fill {
+    fill: none;
+    stroke: rgba(255, 255, 255, 0.85);
+    stroke-width: 1.5;
+    stroke-linecap: round;
+    stroke-dasharray: 102.1;
+    stroke-dashoffset: calc(102.1 * (1 - var(--pj-total, 0)));
+    transition: stroke 0.3s ease;
+}
+
+.pj-playback-btn.is-ended .pj-ring-fill {
+    stroke: #34d399;
 }
 
 .pj-playback-btn:active {
@@ -6051,7 +6092,29 @@ main#main-content:focus {
     box-shadow:
         inset 0 1px 0 rgba(255, 255, 255, 0.16),
         0 24px 52px -18px rgba(0, 0, 0, 0.85);
-    transition: border-color 0.45s ease, box-shadow 0.5s ease, transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+    --pj-lift: 0px;
+    transform: perspective(1000px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateY(var(--pj-lift));
+    transform-style: preserve-3d;
+    will-change: transform;
+    transition: border-color 0.45s ease, box-shadow 0.5s ease, transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.pj-pass-card.is-tilting {
+    transition: border-color 0.45s ease, box-shadow 0.5s ease, transform 0.08s linear;
+}
+
+.pj-pass-glare {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 2;
+    opacity: 0;
+    background: radial-gradient(280px circle at var(--gx, 50%) var(--gy, 50%), rgba(255, 255, 255, 0.11), transparent 64%);
+    transition: opacity 0.35s ease;
+}
+
+.pj-pass-card.is-tilting .pj-pass-glare {
+    opacity: 1;
 }
 
 .process-journey[data-pj-active="1"] .pj-pass-card {
@@ -6068,7 +6131,7 @@ main#main-content:focus {
         inset 0 1px 0 rgba(255, 255, 255, 0.2),
         0 26px 64px -18px rgba(16, 185, 129, 0.28),
         0 18px 44px -16px rgba(0, 0, 0, 0.88);
-    transform: translateY(-2px);
+    --pj-lift: -2px;
 }
 
 /* Specular sheen sweep & crypto scanline */
@@ -6276,6 +6339,37 @@ main#main-content:focus {
     display: flex;
     align-items: center;
     gap: 10px;
+}
+
+/* Apple Wallet Pass Ticket Notches */
+.pj-pass-seal-row::before,
+.pj-pass-seal-row::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: #0b0d12;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    transform: translateY(-50%);
+    pointer-events: none;
+    transition: border-color 0.4s ease;
+}
+
+.pj-pass-seal-row::before {
+    left: -30px;
+}
+
+.pj-pass-seal-row::after {
+    right: -30px;
+}
+
+.process-journey[data-pj-active="1"] .pj-pass-seal-row::before,
+.process-journey[data-pj-active="1"] .pj-pass-seal-row::after,
+.process-journey[data-pj-active="2"] .pj-pass-seal-row::before,
+.process-journey[data-pj-active="2"] .pj-pass-seal-row::after {
+    border-color: rgba(16, 185, 129, 0.36);
 }
 
 .pj-pass-seal-line {

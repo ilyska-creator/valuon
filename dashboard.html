@@ -226,8 +226,13 @@
                     <div class="section-toolbar-controls">
                         <div class="items-tabs" id="items-tabs" role="tablist">
                             <span class="items-tab-indicator" id="items-tab-indicator" aria-hidden="true"></span>
-                            <button type="button" class="items-tab active" data-items-tab="verified" role="tab"
+                            <button type="button" class="items-tab active" data-items-tab="all" role="tab"
                                 aria-selected="true">
+                                <span data-i18n="receipts_tab_all">All</span>
+                                <span class="items-tab-count" id="items-count-all">0</span>
+                            </button>
+                            <button type="button" class="items-tab" data-items-tab="verified" role="tab"
+                                aria-selected="false">
                                 <span data-i18n="items_tab_verified">Confirmed Items</span>
                                 <span class="items-tab-count" id="items-count-verified">0</span>
                             </button>
@@ -264,8 +269,9 @@
                         </div>
                     </div>
                 </div>
+                <div class="items-grid" id="items-grid-all"></div>
                 <div class="items-grid hidden" id="items-grid-mine"></div>
-                <div class="items-grid" id="items-grid-verified"></div>
+                <div class="items-grid hidden" id="items-grid-verified"></div>
             </section>
         </section>
 
@@ -332,6 +338,21 @@
                 <div class="apple-feed-root" id="receipts-feed-root"></div>
             </section>
         </section>
+        <script>
+            (function () {
+                try {
+                    if (!window.matchMedia || !window.matchMedia('(max-width: 768px)').matches) return;
+                    [
+                        ['header-search-box', '#view-items .section-toolbar-controls'],
+                        ['receipts-header-search-box', '#view-receipts .section-toolbar-controls']
+                    ].forEach(function (pair) {
+                        var box = document.getElementById(pair[0]);
+                        var tb = document.querySelector(pair[1]);
+                        if (box && tb && box.parentElement !== tb) tb.prepend(box);
+                    });
+                } catch (_) {}
+            })();
+        </script>
 
         <section id="view-notifications" class="dashboard-view" aria-hidden="true">
             <header class="content-header notif-header">

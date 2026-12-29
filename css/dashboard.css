@@ -7992,6 +7992,9 @@ html.tg-miniapp .bottom-nav {
         flex-direction: column;
         gap: 8px;
     }
+    .content-header-actions > .header-search-box {
+        display: none;
+    }
     .header-search-box,
     .header-search-box:focus-within {
         width: 100%;
@@ -8512,6 +8515,7 @@ html.tg-miniapp .bottom-nav {
 
 /* 5. Linear List View Mode (.items-grid.is-list-view) */
 @media (min-width: 769px) {
+    #items-grid-all.is-list-view,
     #items-grid-mine.is-list-view,
     #items-grid-verified.is-list-view {
         grid-template-columns: 1fr;
@@ -11316,6 +11320,14 @@ html:not([data-theme="dark"]) .buyer-wallet-pass .buyer-qr-box {
    ============================================================ */
 .items-grid.is-list-view .wallet-card-date {
     display: none;
+}
+
+.items-grid:not(.is-list-view):not(:has(> .empty-state, > .rotating-loader, > .list-load-more-wrap)) {
+    grid-auto-rows: 1fr;
+}
+
+.items-grid:not(.is-list-view) .mine-progress {
+    margin-top: auto;
 }
 
 .items-grid:not(.is-list-view) .mine-item-card {

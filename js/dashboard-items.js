@@ -110,10 +110,13 @@ window.addEventListener('lang-changed', () => {
         if (langActuallyChanged) {
             const t = window.dashboardTranslations?.[lang] || window.dashboardTranslations?.en || {};
             if (Array.isArray(lastMineItems) && document.getElementById('items-grid-mine')) {
-                renderItems(lastMineItems, { animateCount: false, skipLangApply: true });
+                renderItems(lastMineItems, { animateCount: false, skipLangApply: true, skipAllSync: true });
             }
             if (Array.isArray(lastVerifiedReceipts) && document.getElementById('items-grid-verified')) {
-                renderVerifiedItems(lastVerifiedReceipts, t, { animateCount: false, skipLangApply: true });
+                renderVerifiedItems(lastVerifiedReceipts, t, { animateCount: false, skipLangApply: true, skipAllSync: true });
+            }
+            if (document.getElementById('items-grid-all')) {
+                renderAllItems({ animateCount: false, skipLangApply: true });
             }
         }
     } finally {
@@ -130,17 +133,20 @@ window.addEventListener('currency-changed', (e) => {
 });
 
 function applySavedItemsTab() {
-    let saved = 'verified';
-    try { saved = localStorage.getItem('valuon-items-tab') || 'verified'; } catch (_) { }
-    if (saved === 'verified') return;
+    let saved = 'all';
+    try { saved = localStorage.getItem('valuon-items-tab') || 'all'; } catch (_) { }
+    if (!['all', 'verified', 'mine'].includes(saved)) saved = 'all';
+    if (saved === 'all') return;
 
-    document.querySelector('#items-tabs .items-tab[data-items-tab="verified"]')?.classList.remove('active');
-    document.querySelector('#items-tabs .items-tab[data-items-tab="verified"]')?.setAttribute('aria-selected', 'false');
-    document.querySelector('#items-tabs .items-tab[data-items-tab="mine"]')?.classList.add('active');
-    document.querySelector('#items-tabs .items-tab[data-items-tab="mine"]')?.setAttribute('aria-selected', 'true');
+    document.querySelectorAll('#items-tabs .items-tab').forEach((btn) => {
+        const isTarget = btn.dataset.itemsTab === saved;
+        btn.classList.toggle('active', isTarget);
+        btn.setAttribute('aria-selected', isTarget ? 'true' : 'false');
+    });
 
-    document.getElementById('items-grid-verified')?.classList.add('hidden');
-    document.getElementById('items-grid-mine')?.classList.remove('hidden');
+    document.getElementById('items-grid-all')?.classList.toggle('hidden', saved !== 'all');
+    document.getElementById('items-grid-verified')?.classList.toggle('hidden', saved !== 'verified');
+    document.getElementById('items-grid-mine')?.classList.toggle('hidden', saved !== 'mine');
 }
 
 async function initDashboardItems() {
@@ -286,8 +292,10 @@ async function initDashboardItems() {
 const VALID_ITEMS_SORTS = new Set(['newest', 'warranty_asc', 'price_desc', 'price_asc']);
 let currentItemsSearch = '';
 const ITEMS_PAGE_SIZE = 12;
+let visibleAllItemsLimit = ITEMS_PAGE_SIZE;
 let visibleMineItemsLimit = ITEMS_PAGE_SIZE;
 let visibleVerifiedItemsLimit = ITEMS_PAGE_SIZE;
+let lastAllVerifiedItems = [];
 
 function buildItemsLoadMoreHtml(shown, total, kind, t, lang) {
     const remaining = Math.max(0, total - shown);
@@ -306,24 +314,32 @@ function buildItemsLoadMoreHtml(shown, total, kind, t, lang) {
             <span class="list-load-more-meta">${metaText}</span>
         </div>`;
 }
-const dirtySearchTabs = { mine: false, verified: false };
+const dirtySearchTabs = { all: false, mine: false, verified: false };
 
 function getActiveItemsTab() {
     const active = document.querySelector('#items-tabs .items-tab.active');
-    return active?.dataset?.itemsTab === 'mine' ? 'mine' : 'verified';
+    const tab = active?.dataset?.itemsTab;
+    return (tab === 'mine' || tab === 'verified') ? tab : 'all';
 }
 
 function renderActiveItemsTabForSearch() {
     const lang = (window.getValuonLang ? window.getValuonLang() : 'en');
     const t = window.dashboardTranslations?.[lang] || window.dashboardTranslations?.en || {};
     const activeTab = getActiveItemsTab();
-    if (activeTab === 'mine') {
-        renderItems(lastMineItems, { animateCount: false });
+    if (activeTab === 'all') {
+        renderAllItems({ animateCount: false });
+        dirtySearchTabs.all = false;
+        dirtySearchTabs.mine = true;
+        dirtySearchTabs.verified = true;
+    } else if (activeTab === 'mine') {
+        renderItems(lastMineItems, { animateCount: false, skipAllSync: true });
         dirtySearchTabs.mine = false;
+        dirtySearchTabs.all = true;
         dirtySearchTabs.verified = true;
     } else {
-        renderVerifiedItems(lastVerifiedReceipts, t, { animateCount: false });
+        renderVerifiedItems(lastVerifiedReceipts, t, { animateCount: false, skipAllSync: true });
         dirtySearchTabs.verified = false;
+        dirtySearchTabs.all = true;
         dirtySearchTabs.mine = true;
     }
 }
@@ -337,6 +353,7 @@ function setupItemsSearch() {
 
     const applySearch = (val) => {
         currentItemsSearch = String(val || '').trim().toLowerCase();
+        visibleAllItemsLimit = ITEMS_PAGE_SIZE;
         visibleMineItemsLimit = ITEMS_PAGE_SIZE;
         visibleVerifiedItemsLimit = ITEMS_PAGE_SIZE;
         if (clearBtn) clearBtn.style.display = currentItemsSearch ? '' : 'none';
@@ -389,6 +406,10 @@ function findItemCard(itemId, gridSelector) {
 function focusAndHighlightItemCard(itemId) {
     if (!itemId) return false;
     const locate = () => {
+        if (getActiveItemsTab() === 'all') {
+            const allCard = findItemCard(itemId, '#items-grid-all');
+            if (allCard) return { card: allCard, tab: 'all' };
+        }
         const mineCard = findItemCard(itemId, '#items-grid-mine');
         if (mineCard) return { card: mineCard, tab: 'mine' };
         const verifiedCard = findItemCard(itemId, '#items-grid-verified');
@@ -457,14 +478,16 @@ function setKpiStatusFilter(nextFilter) {
     if (resolved === currentStatusFilter) return;
 
     currentStatusFilter = resolved;
+    visibleAllItemsLimit = ITEMS_PAGE_SIZE;
     visibleMineItemsLimit = ITEMS_PAGE_SIZE;
     visibleVerifiedItemsLimit = ITEMS_PAGE_SIZE;
     updateKpiFilterUI();
 
     const lang = (window.getValuonLang ? window.getValuonLang() : 'en');
     const t = window.dashboardTranslations?.[lang] || window.dashboardTranslations?.en || {};
-    renderItems(lastMineItems, { animateCount: false, skipLangApply: true });
-    renderVerifiedItems(lastVerifiedReceipts, t, { animateCount: false });
+    renderItems(lastMineItems, { animateCount: false, skipLangApply: true, skipAllSync: true });
+    renderVerifiedItems(lastVerifiedReceipts, t, { animateCount: false, skipAllSync: true });
+    renderAllItems({ animateCount: false });
 }
 
 function setupKpiStatusFilters() {
@@ -481,6 +504,7 @@ function setupKpiStatusFilters() {
 
 function animateGridViewSwitch() {
     const grids = [
+        document.getElementById('items-grid-all'),
         document.getElementById('items-grid-mine'),
         document.getElementById('items-grid-verified')
     ].filter(Boolean);
@@ -505,6 +529,7 @@ function applyItemsViewMode(mode, { animate = false } = {}) {
     const changed = nextMode !== currentItemsViewMode;
     currentItemsViewMode = nextMode;
     const isList = currentItemsViewMode === 'list';
+    document.getElementById('items-grid-all')?.classList.toggle('is-list-view', isList);
     document.getElementById('items-grid-mine')?.classList.toggle('is-list-view', isList);
     document.getElementById('items-grid-verified')?.classList.toggle('is-list-view', isList);
     document.querySelectorAll('#items-view-toggle .items-view-btn').forEach((btn) => {
@@ -661,13 +686,15 @@ function setupItemsSort() {
     select.addEventListener('change', () => {
         const nextSort = VALID_ITEMS_SORTS.has(select.value) ? select.value : 'newest';
         currentItemsSort = nextSort;
+        visibleAllItemsLimit = ITEMS_PAGE_SIZE;
         visibleMineItemsLimit = ITEMS_PAGE_SIZE;
         visibleVerifiedItemsLimit = ITEMS_PAGE_SIZE;
         sessionStorage.setItem('valuon-items-sort', nextSort);
         const lang = (window.getValuonLang ? window.getValuonLang() : 'en');
         const t = window.dashboardTranslations?.[lang] || window.dashboardTranslations?.en || {};
-        renderItems(lastMineItems, { animateCount: false });
-        renderVerifiedItems(lastVerifiedReceipts, t, { animateCount: false });
+        renderItems(lastMineItems, { animateCount: false, skipAllSync: true });
+        renderVerifiedItems(lastVerifiedReceipts, t, { animateCount: false, skipAllSync: true });
+        renderAllItems({ animateCount: false });
     });
 }
 
@@ -719,7 +746,8 @@ function formatCardDate(isoStr, lang) {
 function sortDashboardItems(items, mode, isVerified) {
     const copy = [...(items || [])];
     const getPrice = (it) => {
-        const val = parseFloat(isVerified ? it.gross_total : it.price);
+        const verified = isVerified === 'mixed' ? Boolean(it._isVerified) : Boolean(isVerified);
+        const val = parseFloat(verified ? it.gross_total : it.price);
         if (!Number.isFinite(val) || val <= 0) return null;
         const cur = String(it.currency || 'EUR').trim().toUpperCase();
         const rate = APPROX_EUR_RATES[cur] || 1;
@@ -771,6 +799,7 @@ const state = {
         }
         const mineCountEl = document.getElementById('items-count-mine');
         if (mineCountEl) window.animateCount(mineCountEl, lastMineItems.length);
+        renderAllItems({ animateCount: true });
         updateStats(lastMineItems);
     },
     get currency() { return userDefaultCurrency; },
@@ -863,10 +892,7 @@ function refreshItemGrid(grid, render) {
 }
 
 function maybeSelectMineDefault() {
-    if (mineRenderKey === null || verifiedRenderKey === null || lastVerifiedReceipts.length || !lastMineItems.length) return;
-    let saved = false;
-    try { saved = Boolean(localStorage.getItem('valuon-items-tab')); } catch (_) { }
-    if (!saved) activateItemsTab('mine', { instant: true });
+    // 'all' tab is now the default and already displays both confirmed and personal items
 }
 
 function applyMineItems(grid, items, links) {
@@ -905,17 +931,23 @@ async function loadItems(userId, client, { silent = false, warm = false } = {}) 
     const { signal } = loadItemsRequest;
 
     if (!silent && mineRenderKey === null) {
-        grid.innerHTML = '<div class="rotating-loader"></div>';
-        const loaderEl = grid.querySelector('.rotating-loader');
-        if (loaderEl && typeof RotatingTextLoader !== 'undefined') {
-            const lang = (window.getValuonLang ? window.getValuonLang() : 'en');
-            const t = window.dashboardTranslations?.[lang] || window.dashboardTranslations?.en || {};
-            new RotatingTextLoader(loaderEl, [
-                t.loading_items || 'Загружаем покупки…',
-                t.loading_items_check || 'Проверяем данные…',
-                t.loading_items_update || 'Обновляем статусы…'
-            ], { interval: 800 });
-        }
+        const allGrid = document.querySelector('#items-grid-all');
+        const targetGrids = (allGrid && verifiedRenderKey === null && !allGrid.querySelector('.mine-item-card'))
+            ? [grid, allGrid]
+            : [grid];
+        const lang = (window.getValuonLang ? window.getValuonLang() : 'en');
+        const t = window.dashboardTranslations?.[lang] || window.dashboardTranslations?.en || {};
+        targetGrids.forEach((g) => {
+            g.innerHTML = '<div class="rotating-loader"></div>';
+            const loaderEl = g.querySelector('.rotating-loader');
+            if (loaderEl && typeof RotatingTextLoader !== 'undefined') {
+                new RotatingTextLoader(loaderEl, [
+                    t.loading_items || 'Загружаем покупки…',
+                    t.loading_items_check || 'Проверяем данные…',
+                    t.loading_items_update || 'Обновляем статусы…'
+                ], { interval: 800 });
+            }
+        });
     }
 
     let itemsRes;
@@ -1157,65 +1189,7 @@ function renderNewUserOnboarding(grid, t, lang) {
     });
 }
 
-function renderItems(items, opts = {}) {
-    const grid = document.querySelector('#items-grid-mine');
-    if (!grid) return;
-
-    const lang = (window.getValuonLang ? window.getValuonLang() : 'en');
-    const t = window.dashboardTranslations?.[lang] || window.dashboardTranslations?.en || {};
-
-    const countEl = document.getElementById('items-count-mine');
-    if (countEl && opts.animateCount !== false) window.animateCount(countEl, items.length);
-
-    if (items.length === 0) {
-        if (lastVerifiedItems.length === 0) {
-            renderNewUserOnboarding(grid, t, lang);
-            return;
-        }
-        const previewLabel = escapeHtml(t.ghost_preview_badge || (lang === 'ru' ? 'Пример' : 'Example'));
-        grid.innerHTML = `
-            <div class="empty-state empty-state-ghost" data-animate="zoom">
-                <button type="button" class="ghost-preview-card is-clickable" id="ghost-add-item-card" aria-label="${escapeHtml(t.empty_state_cta || 'Add item')}">
-                    <div class="ghost-preview-top">
-                        <span class="ghost-preview-brand"><i class="fa-solid fa-mobile-screen-button"></i> Apple</span>
-                        <span class="ghost-preview-pill" data-i18n="ghost_preview_badge">${previewLabel}</span>
-                    </div>
-                    <div class="ghost-preview-main">
-                        <span class="ghost-preview-title">iPhone 15 Pro 256GB</span>
-                        <strong class="ghost-preview-price">£999.00</strong>
-                    </div>
-                    <div class="ghost-preview-bar"><span style="width: 78%;"></span></div>
-                    <div class="ghost-preview-foot">
-                        <span class="ghost-chip ghost-chip-ok"><i class="fa-solid fa-shield-halved"></i> 365d</span>
-                        <span class="ghost-chip ghost-chip-mono">S/N: F2L9…8X4K</span>
-                    </div>
-                </button>
-                <h3 data-i18n="empty_state_title">${escapeHtml(t.empty_state_title || 'Пока нет добавленных вещей')}</h3>
-                <p data-i18n="empty_state">${escapeHtml(t.empty_state || 'Добавьте первую покупку — чек, гарантию, серийный номер.')}</p>
-                <button type="button" class="btn btn-outline empty-state-cta" id="empty-add-item-btn">
-                    <i class="fa-solid fa-plus"></i> <span data-i18n="empty_state_cta">${escapeHtml(t.empty_state_cta || 'Добавить вещь')}</span>
-                </button>
-            </div>`;
-
-        const triggerAdd = () => document.getElementById('add-item-btn')?.click();
-        document.getElementById('empty-add-item-btn')?.addEventListener('click', triggerAdd);
-        document.getElementById('ghost-add-item-card')?.addEventListener('click', triggerAdd);
-        return;
-    }
-
-    const filteredItems = items.filter(it =>
-        (!currentItemsSearch || matchesItemSearch(it, false)) && matchesStatusFilter(it)
-    );
-
-    if (filteredItems.length === 0) {
-        renderItemsSearchEmpty(grid, t);
-        return;
-    }
-
-    const sortedItems = sortDashboardItems(filteredItems, currentItemsSort, false);
-    const visibleItems = sortedItems.slice(0, visibleMineItemsLimit);
-
-    grid.innerHTML = visibleItems.map(item => {
+function buildMineItemCardHtml(item, t, lang) {
         const iconClass = (item.type && Object.prototype.hasOwnProperty.call(window.DEVICE_ICONS, item.type))
             ? window.DEVICE_ICONS[item.type]
             : window.DEVICE_ICONS.other;
@@ -1271,23 +1245,6 @@ function renderItems(items, opts = {}) {
                             </div>
                         </div>`).join('');
 
-        const btnEditText = escapeHtml(t.btn_edit || (lang === 'ru' ? 'Изменить' : 'Edit'));
-        const btnDeleteText = escapeHtml(t.btn_delete || (lang === 'ru' ? 'Удалить' : 'Delete'));
-        const btnCalendarText = escapeHtml(t.add_to_calendar || (lang === 'ru' ? 'В календарь' : 'Add to calendar'));
-        const btnOpenReceiptText = escapeHtml(t.btn_open_receipt || (lang === 'ru' ? 'Открыть чек' : 'Open receipt'));
-        const hasLinkedReceipt = linkedReceiptsByItemId.has(String(item.id));
-        const linkedReceiptButtonHtml = hasLinkedReceipt ? `
-                        <button type="button" class="btn-action btn-open-linked-receipt" data-item-id="${escapeHtml(item.id)}"
-                                title="${btnOpenReceiptText}" aria-label="${btnOpenReceiptText}">
-                            <i class="fa-solid fa-receipt"></i>
-                        </button>` : '';
-        const calendarButtonHtml = !noWarranty && item.warranty_end_date && daysLeft !== null && daysLeft >= 0 ? `
-                        <button type="button" class="btn-action btn-add-calendar btn-calendar-wide" data-id="${escapeHtml(item.id)}"
-                                title="${btnCalendarText}" aria-label="${btnCalendarText}">
-                            <i class="fa-solid fa-calendar-plus" aria-hidden="true"></i>
-                            <span data-i18n="add_to_calendar">${btnCalendarText}</span>
-                        </button>` : '';
-
         let progressSectionHtml;
         if (noWarranty) {
             progressSectionHtml = `
@@ -1317,7 +1274,7 @@ function renderItems(items, opts = {}) {
         }
 
         return `
-            <div class="mine-item-card is-${statusClass}" data-item-id="${escapeHtml(item.id)}">
+            <div class="mine-item-card is-${statusClass}" data-item-id="${escapeHtml(item.id)}" data-item-kind="mine">
                 <div class="mine-item-header">
                     <div class="mine-item-icon"><i class="fa-solid ${iconClass}"></i></div>
                     <div class="mine-item-heading">
@@ -1334,39 +1291,9 @@ function renderItems(items, opts = {}) {
                 </div>
             </div>
         `;
-    }).join('') + buildItemsLoadMoreHtml(visibleItems.length, sortedItems.length, 'mine', t, lang);
+}
 
-    const prevMineCount = Number(opts.prevVisibleCount) || 0;
-    if (prevMineCount > 0 || opts.settledIds?.size) {
-        grid.querySelectorAll('.mine-item-card').forEach((card, idx) => {
-            if (idx < prevMineCount || opts.settledIds?.has(card.dataset.itemId)) {
-                card.classList.add('is-settled');
-                card.querySelectorAll('.mine-progress-fill[data-progress]').forEach((el) => {
-                    el.style.width = `${parseFloat(el.dataset.progress)}%`;
-                    el.removeAttribute('data-progress');
-                });
-            } else {
-                card.style.animationDelay = `${Math.min(idx - prevMineCount, 8) * 35}ms`;
-            }
-        });
-    }
-
-    grid.querySelector('[data-load-more-items="mine"]')?.addEventListener('click', () => {
-        const prevCount = visibleItems.length;
-        visibleMineItemsLimit += ITEMS_PAGE_SIZE;
-        renderItems(items, { animateCount: false, prevVisibleCount: prevCount });
-    });
-
-    requestAnimationFrame(() => {
-        requestAnimationFrame(() => {
-            grid.querySelectorAll('.mine-progress-fill[data-progress]').forEach(el => {
-                const progress = parseFloat(el.dataset.progress);
-                el.style.width = `${progress}%`;
-                el.removeAttribute('data-progress');
-            });
-        });
-    });
-
+function wireMineGridHandlers(grid, t) {
     grid.querySelectorAll('.btn-edit-item').forEach(btn => {
         btn.addEventListener('click', () => {
             openEditModal(btn.dataset.id);
@@ -1394,7 +1321,7 @@ function renderItems(items, opts = {}) {
         });
     });
 
-    grid.querySelectorAll('.btn-add-calendar').forEach(btn => {
+    grid.querySelectorAll('.mine-item-card:not(.verified) .btn-add-calendar').forEach(btn => {
         btn.addEventListener('click', async () => {
             const item = lastMineItems.find(it => String(it.id) === btn.dataset.id);
             if (!item) {
@@ -1417,10 +1344,108 @@ function renderItems(items, opts = {}) {
             openLinkedPersonalReceipt(btn.dataset.itemId, btn);
         });
     });
+}
+
+function renderItems(items, opts = {}) {
+    const grid = document.querySelector('#items-grid-mine');
+    if (!grid) return;
+
+    const lang = (window.getValuonLang ? window.getValuonLang() : 'en');
+    const t = window.dashboardTranslations?.[lang] || window.dashboardTranslations?.en || {};
+
+    const countEl = document.getElementById('items-count-mine');
+    if (countEl && opts.animateCount !== false) window.animateCount(countEl, items.length);
+
+    if (items.length === 0) {
+        if (lastAllVerifiedItems.length === 0) {
+            renderNewUserOnboarding(grid, t, lang);
+        } else {
+            const previewLabel = escapeHtml(t.ghost_preview_badge || (lang === 'ru' ? 'Пример' : 'Example'));
+            grid.innerHTML = `
+                <div class="empty-state empty-state-ghost" data-animate="zoom">
+                    <button type="button" class="ghost-preview-card is-clickable" id="ghost-add-item-card" aria-label="${escapeHtml(t.empty_state_cta || 'Add item')}">
+                        <div class="ghost-preview-top">
+                            <span class="ghost-preview-brand"><i class="fa-solid fa-mobile-screen-button"></i> Apple</span>
+                            <span class="ghost-preview-pill" data-i18n="ghost_preview_badge">${previewLabel}</span>
+                        </div>
+                        <div class="ghost-preview-main">
+                            <span class="ghost-preview-title">iPhone 15 Pro 256GB</span>
+                            <strong class="ghost-preview-price">£999.00</strong>
+                        </div>
+                        <div class="ghost-preview-bar"><span style="width: 78%;"></span></div>
+                        <div class="ghost-preview-foot">
+                            <span class="ghost-chip ghost-chip-ok"><i class="fa-solid fa-shield-halved"></i> 365d</span>
+                            <span class="ghost-chip ghost-chip-mono">S/N: F2L9…8X4K</span>
+                        </div>
+                    </button>
+                    <h3 data-i18n="empty_state_title">${escapeHtml(t.empty_state_title || 'Пока нет добавленных вещей')}</h3>
+                    <p data-i18n="empty_state">${escapeHtml(t.empty_state || 'Добавьте первую покупку — чек, гарантию, серийный номер.')}</p>
+                    <button type="button" class="btn btn-outline empty-state-cta" id="empty-add-item-btn">
+                        <i class="fa-solid fa-plus"></i> <span data-i18n="empty_state_cta">${escapeHtml(t.empty_state_cta || 'Добавить вещь')}</span>
+                    </button>
+                </div>`;
+
+            const triggerAdd = () => document.getElementById('add-item-btn')?.click();
+            document.getElementById('empty-add-item-btn')?.addEventListener('click', triggerAdd);
+            document.getElementById('ghost-add-item-card')?.addEventListener('click', triggerAdd);
+        }
+        if (!opts.skipAllSync) renderAllItems({ animateCount: opts.animateCount, skipLangApply: opts.skipLangApply });
+        return;
+    }
+
+    const filteredItems = items.filter(it =>
+        (!currentItemsSearch || matchesItemSearch(it, false)) && matchesStatusFilter(it)
+    );
+
+    if (filteredItems.length === 0) {
+        renderItemsSearchEmpty(grid, t);
+        if (!opts.skipAllSync) renderAllItems({ animateCount: opts.animateCount, skipLangApply: opts.skipLangApply });
+        return;
+    }
+
+    const sortedItems = sortDashboardItems(filteredItems, currentItemsSort, false);
+    const visibleItems = sortedItems.slice(0, visibleMineItemsLimit);
+
+    grid.innerHTML = visibleItems.map(item => buildMineItemCardHtml(item, t, lang)).join('')
+        + buildItemsLoadMoreHtml(visibleItems.length, sortedItems.length, 'mine', t, lang);
+
+    const prevMineCount = Number(opts.prevVisibleCount) || 0;
+    if (prevMineCount > 0 || opts.settledIds?.size) {
+        grid.querySelectorAll('.mine-item-card').forEach((card, idx) => {
+            if (idx < prevMineCount || opts.settledIds?.has(card.dataset.itemId)) {
+                card.classList.add('is-settled');
+                card.querySelectorAll('.mine-progress-fill[data-progress]').forEach((el) => {
+                    el.style.width = `${parseFloat(el.dataset.progress)}%`;
+                    el.removeAttribute('data-progress');
+                });
+            } else {
+                card.style.animationDelay = `${Math.min(idx - prevMineCount, 8) * 35}ms`;
+            }
+        });
+    }
+
+    grid.querySelector('[data-load-more-items="mine"]')?.addEventListener('click', () => {
+        const prevCount = visibleItems.length;
+        visibleMineItemsLimit += ITEMS_PAGE_SIZE;
+        renderItems(items, { animateCount: false, prevVisibleCount: prevCount, skipAllSync: true });
+    });
+
+    requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+            grid.querySelectorAll('.mine-progress-fill[data-progress]').forEach(el => {
+                const progress = parseFloat(el.dataset.progress);
+                el.style.width = `${progress}%`;
+                el.removeAttribute('data-progress');
+            });
+        });
+    });
+
+    wireMineGridHandlers(grid, t);
 
     if (!opts.skipLangApply && typeof window.applyDashboardLang === 'function') {
         window.applyDashboardLang(lang);
     }
+    if (!opts.skipAllSync) renderAllItems({ animateCount: opts.animateCount, skipLangApply: opts.skipLangApply });
     syncItemPassInspectorAfterRender();
 }
 
@@ -1487,48 +1512,7 @@ function extractActiveVerifiedItems(receipts) {
     return activeItems;
 }
 
-function renderVerifiedItems(receipts, t, opts = {}) {
-    const grid = document.querySelector('#items-grid-verified');
-    if (!grid) return;
-
-    const lang = (window.getValuonLang ? window.getValuonLang() : 'en');
-    const allItems = opts.activeItems || extractActiveVerifiedItems(receipts);
-
-    const countEl = document.getElementById('items-count-verified');
-    if (countEl && opts.animateCount !== false) window.animateCount(countEl, allItems.length);
-
-    if (allItems.length === 0) {
-        lastVerifiedItems = [];
-        syncItemPassInspectorAfterRender();
-        if (lastMineItems.length === 0) {
-            renderNewUserOnboarding(grid, t, lang);
-            return;
-        }
-        grid.innerHTML = `
-            <div class="empty-state" data-animate="zoom">
-                <div class="empty-icon"><i class="fa-solid fa-shield-halved"></i></div>
-                <h3 data-i18n="verified_empty_title">${escapeHtml(t.verified_empty_title || 'Пока нет подтвержденных товаров')}</h3>
-                <p data-i18n="verified_empty_text">${escapeHtml(t.verified_empty_text || 'Товары из чеков от партнёров появятся здесь автоматически.')}</p>
-            </div>`;
-        return;
-    }
-
-    const filteredVerified = allItems.filter(it =>
-        (!currentItemsSearch || matchesItemSearch(it, true)) && matchesStatusFilter(it)
-    );
-
-    if (filteredVerified.length === 0) {
-        lastVerifiedItems = [];
-        syncItemPassInspectorAfterRender();
-        renderItemsSearchEmpty(grid, t);
-        return;
-    }
-
-    const sortedItems = sortDashboardItems(filteredVerified, currentItemsSort, true);
-    lastVerifiedItems = sortedItems;
-    const visibleItems = sortedItems.slice(0, visibleVerifiedItemsLimit);
-
-    grid.innerHTML = visibleItems.map(item => {
+function buildVerifiedItemCardHtml(item, t, lang) {
         const iconClass = (item.category && Object.prototype.hasOwnProperty.call(window.DEVICE_ICONS, item.category))
             ? window.DEVICE_ICONS[item.category]
             : (item.item_kind === 'service' ? 'fa-screwdriver-wrench' : window.DEVICE_ICONS.other);
@@ -1566,21 +1550,6 @@ function renderVerifiedItems(receipts, t, opts = {}) {
                                 <div class="mine-stat-value" title="${s.value}">${s.value}</div>
                             </div>
                         </div>`).join('');
-
-        const btnCalendarText = escapeHtml(t.add_to_calendar || (lang === 'ru' ? 'В календарь' : 'Add to calendar'));
-        const btnReceiptPdfText = escapeHtml(t.btn_receipt_pdf || (lang === 'ru' ? 'Чек PDF' : 'PDF Receipt'));
-        const calendarButtonHtml = !noWarranty && item.warranty_end_date && daysLeft !== null && daysLeft >= 0 ? `
-                        <button type="button" class="btn-action btn-add-calendar btn-calendar-wide" data-id="${escapeHtml(item.id)}"
-                                title="${btnCalendarText}" aria-label="${btnCalendarText}">
-                            <i class="fa-solid fa-calendar-plus" aria-hidden="true"></i>
-                            <span data-i18n="add_to_calendar">${btnCalendarText}</span>
-                        </button>` : '';
-        const receiptButtonHtml = item.receipt_id ? `
-                        <button type="button" class="btn-action btn-download-item-receipt" data-receipt-id="${escapeHtml(item.receipt_id)}"
-                                title="${btnReceiptPdfText}">
-                            <i class="fa-solid fa-file-arrow-down"></i>
-                            <span data-i18n="btn_receipt_pdf">${btnReceiptPdfText}</span>
-                        </button>` : '';
 
         let progressSectionHtml;
         if (noWarranty) {
@@ -1629,7 +1598,7 @@ function renderVerifiedItems(receipts, t, opts = {}) {
                     </div>` : '';
 
         return `
-            <div class="mine-item-card verified is-${statusClass}${item.item_kind === 'service' ? ' is-service-card' : ''}" data-item-id="${escapeHtml(item.id)}">
+            <div class="mine-item-card verified is-${statusClass}${item.item_kind === 'service' ? ' is-service-card' : ''}" data-item-id="${escapeHtml(item.id)}" data-item-kind="verified">
                 <div class="mine-item-header">
                     <div class="mine-item-icon">
                         <i class="fa-solid ${iconClass}"></i>
@@ -1654,36 +1623,13 @@ function renderVerifiedItems(receipts, t, opts = {}) {
                     ${qrQuickButtonHtml}
                 </div>
             </div>`;
-    }).join('');
+}
 
-    const prevVerCount = Number(opts.prevVisibleCount) || 0;
-    if (prevVerCount > 0 || opts.settledIds?.size) {
-        grid.querySelectorAll('.mine-item-card').forEach((card, idx) => {
-            if (idx < prevVerCount || opts.settledIds?.has(card.dataset.itemId)) {
-                card.classList.add('is-settled');
-                card.querySelectorAll('.mine-progress-fill[data-progress]').forEach((el) => {
-                    el.style.width = `${parseFloat(el.dataset.progress)}%`;
-                    el.removeAttribute('data-progress');
-                });
-            } else {
-                card.style.animationDelay = `${Math.min(idx - prevVerCount, 8) * 35}ms`;
-            }
-        });
-    }
-
-    requestAnimationFrame(() => {
-        requestAnimationFrame(() => {
-            grid.querySelectorAll('.mine-progress-fill[data-progress]').forEach(el => {
-                const progress = parseFloat(el.dataset.progress);
-                el.style.width = `${progress}%`;
-                el.removeAttribute('data-progress');
-            });
-        });
-    });
-
-    grid.querySelectorAll('.btn-add-calendar').forEach(btn => {
+function wireVerifiedGridHandlers(grid, t) {
+    grid.querySelectorAll('.mine-item-card.verified .btn-add-calendar').forEach(btn => {
         btn.addEventListener('click', async () => {
-            const item = lastVerifiedItems.find(it => String(it.id) === btn.dataset.id);
+            const item = lastVerifiedItems.find(it => String(it.id) === btn.dataset.id)
+                || lastAllVerifiedItems.find(it => String(it.id) === btn.dataset.id);
             if (!item) {
                 logError('items:calendar', new Error('Item not found'));
                 showToast(t.msg_calendar_error || 'Не удалось создать событие календаря', 'error');
@@ -1710,20 +1656,182 @@ function renderVerifiedItems(receipts, t, opts = {}) {
             openVerifiedQrPassFromBtn(btn, btn.dataset.receiptId);
         });
     });
+}
+
+function renderVerifiedItems(receipts, t, opts = {}) {
+    const grid = document.querySelector('#items-grid-verified');
+    if (!grid) return;
+
+    const lang = (window.getValuonLang ? window.getValuonLang() : 'en');
+    const allItems = opts.activeItems || extractActiveVerifiedItems(receipts);
+    lastAllVerifiedItems = allItems;
+
+    const countEl = document.getElementById('items-count-verified');
+    if (countEl && opts.animateCount !== false) window.animateCount(countEl, allItems.length);
+
+    if (allItems.length === 0) {
+        lastVerifiedItems = [];
+        syncItemPassInspectorAfterRender();
+        if (lastMineItems.length === 0) {
+            renderNewUserOnboarding(grid, t, lang);
+        } else {
+            grid.innerHTML = `
+                <div class="empty-state" data-animate="zoom">
+                    <div class="empty-icon"><i class="fa-solid fa-shield-halved"></i></div>
+                    <h3 data-i18n="verified_empty_title">${escapeHtml(t.verified_empty_title || 'Пока нет подтвержденных товаров')}</h3>
+                    <p data-i18n="verified_empty_text">${escapeHtml(t.verified_empty_text || 'Товары из чеков от партнёров появятся здесь автоматически.')}</p>
+                </div>`;
+        }
+        if (!opts.skipAllSync) renderAllItems({ animateCount: opts.animateCount, skipLangApply: opts.skipLangApply });
+        return;
+    }
+
+    const filteredVerified = allItems.filter(it =>
+        (!currentItemsSearch || matchesItemSearch(it, true)) && matchesStatusFilter(it)
+    );
+
+    if (filteredVerified.length === 0) {
+        lastVerifiedItems = [];
+        syncItemPassInspectorAfterRender();
+        renderItemsSearchEmpty(grid, t);
+        if (!opts.skipAllSync) renderAllItems({ animateCount: opts.animateCount, skipLangApply: opts.skipLangApply });
+        return;
+    }
+
+    const sortedItems = sortDashboardItems(filteredVerified, currentItemsSort, true);
+    lastVerifiedItems = sortedItems;
+    const visibleItems = sortedItems.slice(0, visibleVerifiedItemsLimit);
+
+    grid.innerHTML = visibleItems.map(item => buildVerifiedItemCardHtml(item, t, lang)).join('');
+
+    const prevVerCount = Number(opts.prevVisibleCount) || 0;
+    if (prevVerCount > 0 || opts.settledIds?.size) {
+        grid.querySelectorAll('.mine-item-card').forEach((card, idx) => {
+            if (idx < prevVerCount || opts.settledIds?.has(card.dataset.itemId)) {
+                card.classList.add('is-settled');
+                card.querySelectorAll('.mine-progress-fill[data-progress]').forEach((el) => {
+                    el.style.width = `${parseFloat(el.dataset.progress)}%`;
+                    el.removeAttribute('data-progress');
+                });
+            } else {
+                card.style.animationDelay = `${Math.min(idx - prevVerCount, 8) * 35}ms`;
+            }
+        });
+    }
+
+    requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+            grid.querySelectorAll('.mine-progress-fill[data-progress]').forEach(el => {
+                const progress = parseFloat(el.dataset.progress);
+                el.style.width = `${progress}%`;
+                el.removeAttribute('data-progress');
+            });
+        });
+    });
+
+    wireVerifiedGridHandlers(grid, t);
 
     if (sortedItems.length > visibleItems.length) {
         grid.insertAdjacentHTML('beforeend', buildItemsLoadMoreHtml(visibleItems.length, sortedItems.length, 'verified', t, lang));
         grid.querySelector('[data-load-more-items="verified"]')?.addEventListener('click', () => {
             const prevCount = visibleItems.length;
             visibleVerifiedItemsLimit += ITEMS_PAGE_SIZE;
-            renderVerifiedItems(receipts, t, { animateCount: false, prevVisibleCount: prevCount });
+            renderVerifiedItems(receipts, t, { animateCount: false, prevVisibleCount: prevCount, skipAllSync: true });
         });
     }
 
     if (!opts.skipLangApply && typeof window.applyDashboardLang === 'function') {
         window.applyDashboardLang(lang);
     }
+    if (!opts.skipAllSync) renderAllItems({ animateCount: opts.animateCount, skipLangApply: opts.skipLangApply });
     syncItemPassInspectorAfterRender();
+}
+
+function renderAllItems(opts = {}) {
+    const grid = document.querySelector('#items-grid-all');
+    if (!grid) return;
+
+    const lang = (window.getValuonLang ? window.getValuonLang() : 'en');
+    const t = window.dashboardTranslations?.[lang] || window.dashboardTranslations?.en || {};
+
+    const mineSrc = Array.isArray(lastMineItems) ? lastMineItems : [];
+    const verifiedSrc = Array.isArray(lastAllVerifiedItems) ? lastAllVerifiedItems : [];
+    const totalCount = mineSrc.length + verifiedSrc.length;
+
+    const countEl = document.getElementById('items-count-all');
+    if (countEl) {
+        if (opts.animateCount !== false) window.animateCount(countEl, totalCount);
+        else countEl.textContent = String(totalCount);
+    }
+
+    if (totalCount === 0) {
+        if (mineRenderKey === null && verifiedRenderKey === null) return;
+        renderNewUserOnboarding(grid, t, lang);
+        return;
+    }
+
+    const combined = [
+        ...verifiedSrc
+            .filter(it => (!currentItemsSearch || matchesItemSearch(it, true)) && matchesStatusFilter(it))
+            .map(it => ({ ...it, _isVerified: true })),
+        ...mineSrc
+            .filter(it => (!currentItemsSearch || matchesItemSearch(it, false)) && matchesStatusFilter(it))
+            .map(it => ({ ...it, _isVerified: false })),
+    ];
+
+    if (combined.length === 0) {
+        renderItemsSearchEmpty(grid, t);
+        return;
+    }
+
+    const sortedItems = sortDashboardItems(combined, currentItemsSort, 'mixed');
+    const visibleItems = sortedItems.slice(0, visibleAllItemsLimit);
+
+    grid.innerHTML = visibleItems.map(item =>
+        item._isVerified ? buildVerifiedItemCardHtml(item, t, lang) : buildMineItemCardHtml(item, t, lang)
+    ).join('');
+
+    const prevCount = Number(opts.prevVisibleCount) || 0;
+    if (prevCount > 0 || opts.settledIds?.size) {
+        grid.querySelectorAll('.mine-item-card').forEach((card, idx) => {
+            if (idx < prevCount || opts.settledIds?.has(card.dataset.itemId)) {
+                card.classList.add('is-settled');
+                card.querySelectorAll('.mine-progress-fill[data-progress]').forEach((el) => {
+                    el.style.width = `${parseFloat(el.dataset.progress)}%`;
+                    el.removeAttribute('data-progress');
+                });
+            } else {
+                card.style.animationDelay = `${Math.min(idx - prevCount, 8) * 35}ms`;
+            }
+        });
+    }
+
+    requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+            grid.querySelectorAll('.mine-progress-fill[data-progress]').forEach(el => {
+                const progress = parseFloat(el.dataset.progress);
+                el.style.width = `${progress}%`;
+                el.removeAttribute('data-progress');
+            });
+        });
+    });
+
+    wireMineGridHandlers(grid, t);
+    wireVerifiedGridHandlers(grid, t);
+
+    if (sortedItems.length > visibleItems.length) {
+        grid.insertAdjacentHTML('beforeend', buildItemsLoadMoreHtml(visibleItems.length, sortedItems.length, 'all', t, lang));
+        grid.querySelector('[data-load-more-items="all"]')?.addEventListener('click', () => {
+            const prev = visibleItems.length;
+            visibleAllItemsLimit += ITEMS_PAGE_SIZE;
+            renderAllItems({ animateCount: false, prevVisibleCount: prev });
+        });
+    }
+
+    if (!opts.skipLangApply && typeof window.applyDashboardLang === 'function') {
+        window.applyDashboardLang(lang);
+    }
+    syncPassInspectorCardHighlight();
 }
 
 async function openVerifiedQrPassFromBtn(btn, receiptId) {
@@ -1788,9 +1896,12 @@ function getPassSheetEls() {
 function syncPassInspectorCardHighlight() {
     document.querySelectorAll('.mine-item-card.is-inspector-selected').forEach((c) => c.classList.remove('is-inspector-selected'));
     if (!activePassInspector) return;
+    const escapedId = CSS.escape(String(activePassInspector.id));
     const gridId = activePassInspector.kind === 'verified' ? 'items-grid-verified' : 'items-grid-mine';
-    const card = document.querySelector(`#${gridId} .mine-item-card[data-item-id="${CSS.escape(String(activePassInspector.id))}"]`);
+    const card = document.querySelector(`#${gridId} .mine-item-card[data-item-id="${escapedId}"]`);
     if (card) card.classList.add('is-inspector-selected');
+    const allCard = document.querySelector(`#items-grid-all .mine-item-card[data-item-id="${escapedId}"][data-item-kind="${activePassInspector.kind}"]`);
+    if (allCard) allCard.classList.add('is-inspector-selected');
 }
 
 
@@ -1904,13 +2015,16 @@ function setupItemPassInspector() {
     const els = getPassSheetEls();
     if (!els.drawer) return;
 
-    const bindGridClick = (gridId, kind) => {
+    const bindGridClick = (gridId, fixedKind) => {
         const grid = document.getElementById(gridId);
         if (!grid) return;
         grid.addEventListener('click', (e) => {
             if (e.target.closest('button:not(.mine-item-open), a, input, .mine-stat-copyable')) return;
             const card = e.target.closest('.mine-item-card[data-item-id]');
             if (!card) return;
+            const kind = fixedKind === 'all'
+                ? (card.classList.contains('verified') ? 'verified' : 'mine')
+                : fixedKind;
             const itemId = card.dataset.itemId;
             if (activePassInspector && activePassInspector.kind === kind && String(activePassInspector.id) === String(itemId)) {
                 closeItemPassInspector();
@@ -1929,6 +2043,7 @@ function setupItemPassInspector() {
         });
     };
 
+    bindGridClick('items-grid-all', 'all');
     bindGridClick('items-grid-mine', 'mine');
     bindGridClick('items-grid-verified', 'verified');
 
@@ -2154,28 +2269,34 @@ function activateItemsTab(target, { instant = false } = {}) {
     if (_itemsTabsIndicator) _itemsTabsIndicator.update(instant);
 
     try { localStorage.setItem('valuon-items-tab', target); } catch (_) { }
-    if (target === 'mine' && dirtySearchTabs.mine) {
-        renderItems(lastMineItems, { animateCount: false });
+    if (target === 'all' && dirtySearchTabs.all) {
+        renderAllItems({ animateCount: false });
+        dirtySearchTabs.all = false;
+    } else if (target === 'mine' && dirtySearchTabs.mine) {
+        renderItems(lastMineItems, { animateCount: false, skipAllSync: true });
         dirtySearchTabs.mine = false;
     } else if (target === 'verified' && dirtySearchTabs.verified) {
         const lang = (window.getValuonLang ? window.getValuonLang() : 'en');
         const t = window.dashboardTranslations?.[lang] || window.dashboardTranslations?.en || {};
-        renderVerifiedItems(lastVerifiedReceipts, t, { animateCount: false });
+        renderVerifiedItems(lastVerifiedReceipts, t, { animateCount: false, skipAllSync: true });
         dirtySearchTabs.verified = false;
     }
-    const mineGrid = document.querySelector('#items-grid-mine');
-    const verifiedGrid = document.querySelector('#items-grid-verified');
+    const grids = {
+        all: document.querySelector('#items-grid-all'),
+        mine: document.querySelector('#items-grid-mine'),
+        verified: document.querySelector('#items-grid-verified'),
+    };
+    const newGrid = grids[target] || grids.all;
+    const oldGrid = Object.values(grids).find(g => g && g !== newGrid && !g.classList.contains('hidden')) || null;
     if (instant) {
-        if (target === 'mine') {
-            verifiedGrid?.classList.add('hidden');
-            mineGrid?.classList.remove('hidden');
-        } else {
-            mineGrid?.classList.add('hidden');
-            verifiedGrid?.classList.remove('hidden');
-        }
+        Object.values(grids).forEach(g => {
+            if (!g) return;
+            g.classList.toggle('hidden', g !== newGrid);
+        });
     } else {
-        const oldGrid = target === 'mine' ? verifiedGrid : mineGrid;
-        const newGrid = target === 'mine' ? mineGrid : verifiedGrid;
+        Object.values(grids).forEach(g => {
+            if (g && g !== oldGrid && g !== newGrid) g.classList.add('hidden');
+        });
         switchGridTab(oldGrid, newGrid);
     }
 }
@@ -2409,7 +2530,8 @@ const itemsInitPromise = initDashboardItems().catch(e => {
     const lang = (window.getValuonLang ? window.getValuonLang() : 'en');
     const t = window.dashboardTranslations?.[lang] || window.dashboardTranslations?.en || {};
     const msg = t.load_error || (lang === 'ru' ? 'Ошибка загрузки. Обновите страницу.' : 'Load error. Please refresh.');
-    const el = document.querySelector('#items-grid-verified:not(.hidden), #items-grid-mine:not(.hidden)')
+    const el = document.querySelector('#items-grid-all:not(.hidden), #items-grid-verified:not(.hidden), #items-grid-mine:not(.hidden)')
+        || document.querySelector('#items-grid-all')
         || document.querySelector('#items-grid-verified')
         || document.querySelector('#items-grid-mine');
     if (el) {
@@ -2441,11 +2563,11 @@ if (typeof window !== 'undefined') {
         currentClient = currentUserId = currentUserEmail = currentUserObj = null;
         mineSnapshotInvalidated = true;
         mineRenderKey = verifiedRenderKey = null;
-        lastMineItems = lastVerifiedReceipts = lastVerifiedItems = [];
+        lastMineItems = lastVerifiedReceipts = lastVerifiedItems = lastAllVerifiedItems = [];
         linkedReceiptsByItemId.clear();
         verifiedReceiptPdfCache.clear();
         closeItemPassInspector();
-        for (const id of ['items-grid-mine', 'items-grid-verified']) {
+        for (const id of ['items-grid-all', 'items-grid-mine', 'items-grid-verified']) {
             const grid = document.getElementById(id);
             if (grid) {
                 showSnapshotStatus(grid, null);
@@ -2453,7 +2575,7 @@ if (typeof window !== 'undefined') {
             }
         }
         for (const id of ['pass-sheet-title', 'pass-sheet-sub', 'pass-sheet-body', 'pass-sheet-foot',
-            'items-count-mine', 'items-count-verified', 'stat-total', 'stat-active', 'stat-expiring', 'stat-expired']) {
+            'items-count-all', 'items-count-mine', 'items-count-verified', 'stat-total', 'stat-active', 'stat-expiring', 'stat-expired']) {
             document.getElementById(id)?.replaceChildren();
         }
         for (const id of ['add-modal', 'edit-modal', 'delete-item-modal']) {
