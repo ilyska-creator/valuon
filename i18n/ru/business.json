@@ -937,5 +937,12 @@
   "loc_restored_toast": "Точка восстановлена. Кассы остаются деактивированными до вашего решения.",
   "loc_prefix_locked_hint": "Префикс нельзя изменить после выдачи чеков.",
   "loc_restore_modal_title": "Восстановить точку?",
-  "loc_restore_confirm_btn": "Восстановить точку"
+  "loc_restore_confirm_btn": "Восстановить точку",
+  "kbd_shortcuts_title": "Горячие клавиши",
+  "kbd_shortcut_create": "Создать чек",
+  "kbd_shortcut_qpos": "Quick POS",
+  "kbd_shortcut_verify": "Проверить чек",
+  "kbd_shortcut_search": "Поиск чеков",
+  "kbd_shortcut_issue": "Выписать чек",
+  "kbd_shortcut_close": "Закрыть / Назад"
 }

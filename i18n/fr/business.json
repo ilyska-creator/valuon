@@ -937,5 +937,12 @@
   "loc_restored_toast": "Point de vente restauré. Les caisses restent désactivées jusqu’à votre activation.",
   "loc_prefix_locked_hint": "Le préfixe ne peut plus être modifié après l’émission de reçus.",
   "loc_restore_modal_title": "Restaurer le point de vente ?",
-  "loc_restore_confirm_btn": "Restaurer le point de vente"
+  "loc_restore_confirm_btn": "Restaurer le point de vente",
+  "kbd_shortcuts_title": "Raccourcis clavier",
+  "kbd_shortcut_create": "Créer un reçu",
+  "kbd_shortcut_qpos": "Quick POS",
+  "kbd_shortcut_verify": "Vérifier un reçu",
+  "kbd_shortcut_search": "Rechercher des reçus",
+  "kbd_shortcut_issue": "Émettre le reçu",
+  "kbd_shortcut_close": "Fermer / Retour"
 }

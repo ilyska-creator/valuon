@@ -937,5 +937,12 @@
   "loc_restored_toast": "Location restored. Registers stay deactivated until you enable them.",
   "loc_prefix_locked_hint": "Prefix cannot be changed after receipts have been issued.",
   "loc_restore_modal_title": "Restore location?",
-  "loc_restore_confirm_btn": "Restore location"
+  "loc_restore_confirm_btn": "Restore location",
+  "kbd_shortcuts_title": "Keyboard shortcuts",
+  "kbd_shortcut_create": "Create receipt",
+  "kbd_shortcut_qpos": "Quick POS",
+  "kbd_shortcut_verify": "Verify receipt",
+  "kbd_shortcut_search": "Search receipts",
+  "kbd_shortcut_issue": "Issue receipt",
+  "kbd_shortcut_close": "Close / Back"
 }

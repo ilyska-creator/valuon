@@ -937,5 +937,12 @@
   "loc_restored_toast": "Asukoht taastatud. Kassad jäävad deaktiveerituks, kuni need lubate.",
   "loc_prefix_locked_hint": "Eesliidet ei saa pärast kviitungite väljastamist muuta.",
   "loc_restore_modal_title": "Taasta asukoht?",
-  "loc_restore_confirm_btn": "Taasta asukoht"
+  "loc_restore_confirm_btn": "Taasta asukoht",
+  "kbd_shortcuts_title": "Kiirklahvid",
+  "kbd_shortcut_create": "Loo kviitung",
+  "kbd_shortcut_qpos": "Quick POS",
+  "kbd_shortcut_verify": "Kontrolli kviitungit",
+  "kbd_shortcut_search": "Otsi kviitungeid",
+  "kbd_shortcut_issue": "Väljasta kviitung",
+  "kbd_shortcut_close": "Sulge / Tagasi"
 }

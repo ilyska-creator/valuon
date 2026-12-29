@@ -937,5 +937,12 @@
   "loc_restored_toast": "Standort wiederhergestellt. Kassen bleiben bis zur Aktivierung deaktiviert.",
   "loc_prefix_locked_hint": "Präfix kann nach Ausstellung von Belegen nicht mehr geändert werden.",
   "loc_restore_modal_title": "Standort wiederherstellen?",
-  "loc_restore_confirm_btn": "Standort wiederherstellen"
+  "loc_restore_confirm_btn": "Standort wiederherstellen",
+  "kbd_shortcuts_title": "Tastenkürzel",
+  "kbd_shortcut_create": "Beleg erstellen",
+  "kbd_shortcut_qpos": "Quick POS",
+  "kbd_shortcut_verify": "Beleg prüfen",
+  "kbd_shortcut_search": "Belege suchen",
+  "kbd_shortcut_issue": "Beleg ausstellen",
+  "kbd_shortcut_close": "Schließen / Zurück"
 }

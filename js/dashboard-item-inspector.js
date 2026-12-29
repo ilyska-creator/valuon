@@ -1,6 +1,6 @@
-import { escapeHtml, logError, copyTextToClipboard } from './security.js?v=202612291037';
-import { calculateDaysLeft, isNoWarranty, getWarrantyTotalDays } from './warranty-utils.js?v=202612291037';
-import { morphCopyButton } from './ui-effects.js?v=202612291037';
+import { escapeHtml, logError, copyTextToClipboard } from './security.js?v=202612291106';
+import { calculateDaysLeft, isNoWarranty, getWarrantyTotalDays } from './warranty-utils.js?v=202612291106';
+import { morphCopyButton } from './ui-effects.js?v=202612291106';
 
 export function createPanel({
     currentClient, state, shopPublicInfoCache, formatProgressLabel, formatCardDate, getStatusInfo,
@@ -261,7 +261,7 @@ export function createPanel({
 
         els.body?.querySelector('#pass-cal-btn')?.addEventListener('click', async () => {
             try {
-                const { downloadICS } = await import('./calendar-export.js?v=202612291037');
+                const { downloadICS } = await import('./calendar-export.js?v=202612291106');
                 downloadICS(item);
             } catch (err) {
                 logError('pass:calendarImport', err);

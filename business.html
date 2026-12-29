@@ -7,7 +7,7 @@
     <meta name="robots" content="noindex, nofollow">
     <script defer src="https://telegram.org/js/telegram-web-app.js"></script>
     <script>(function(){var L=["en","et","de","fr","es","ru"];function n(v){var c=String(v||"").toLowerCase().split(/[-_]/)[0];return L.indexOf(c)!==-1?c:"";}function d(){try{var a=(navigator.languages&&navigator.languages.length)?navigator.languages:[navigator.language||""];for(var i=0;i<a.length;i++){var m=n(a[i]);if(m)return m;}}catch(_){}return"en";}function g(){try{var s=n(localStorage.getItem("valuon-lang"));if(s)return s;}catch(_){}return d();}window.getValuonLang=g;try{document.documentElement.lang=g();}catch(_){}})();</script>
-    <script defer src="js/i18n.js?v=202612291037" data-i18n-ns="business"></script>
+    <script defer src="js/i18n.js?v=202612291106" data-i18n-ns="business"></script>
     <title>Valuon — Business Panel</title>
     <meta name="description" content="Valuon — Seller dashboard for issuing cryptographically signed digital receipts.">
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -17,16 +17,16 @@
     <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.111.0/+esm">
     <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800&family=Manrope:wght@400;500;600;700;800&display=swap">
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800&family=Manrope:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800&family=Manrope:wght@400;500;600;700;800&display=swap"></noscript>
-    <link rel="stylesheet" href="css/icons-subset.css?v=202612291037" media="print" onload="this.media='all'">
-    <noscript><link rel="stylesheet" href="css/icons-subset.css?v=202612291037"></noscript>
+    <link rel="stylesheet" href="css/icons-subset.css?v=202612291106" media="print" onload="this.media='all'">
+    <noscript><link rel="stylesheet" href="css/icons-subset.css?v=202612291106"></noscript>
     <link rel="icon" href="/favicon.ico?v=2" sizes="any">
     <link rel="icon" type="image/png" sizes="48x48" href="/assets/icons/favicon-48.png?v=2">
     <link rel="icon" type="image/png" sizes="192x192" href="/assets/icons/icon-192.png?v=2">
-    <link rel="stylesheet" href="css/style.css?v=202612291037">
-    <link rel="stylesheet" href="css/business.css?v=202612291037">
-    <link rel="stylesheet" href="css/toast.css?v=202612291037">
-    <link rel="stylesheet" href="css/custom-select.css?v=202612291037">
-    <link rel="stylesheet" href="css/custom-datepicker.css?v=202612291037">
+    <link rel="stylesheet" href="css/style.css?v=202612291106">
+    <link rel="stylesheet" href="css/business.css?v=202612291106">
+    <link rel="stylesheet" href="css/toast.css?v=202612291106">
+    <link rel="stylesheet" href="css/custom-select.css?v=202612291106">
+    <link rel="stylesheet" href="css/custom-datepicker.css?v=202612291106">
     <script>
         (function () {
             let savedTheme = null; try { savedTheme = localStorage.getItem('valuon-theme'); } catch (_) {}
@@ -42,8 +42,8 @@
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="apple-mobile-web-app-title" content="Valuon">
-    <script defer src="js/icons.js?v=202612291037"></script>
-    <link rel="stylesheet" href="css/buyer-pass.css?v=202612291037">
+    <script defer src="js/icons.js?v=202612291106"></script>
+    <link rel="stylesheet" href="css/buyer-pass.css?v=202612291106">
 </head>
 
 <body class="business-body">
@@ -305,13 +305,15 @@
                     <button type="button" id="open-quick-pos-btn" class="btn btn-outline quick-pos-toggle-btn">
                         <i class="fa-solid fa-bolt" aria-hidden="true"></i>
                         <span data-i18n="qpos_open_btn">Quick POS</span>
+                        <kbd class="kbd-hint biz-btn-kbd" aria-hidden="true">Q</kbd>
                     </button>
                     <button type="button" id="open-create-receipt-btn" class="btn btn-primary">
                         <i class="fa-solid fa-plus" aria-hidden="true"></i> <span data-i18n="create_receipt_btn">Create Receipt</span>
                         <kbd class="kbd-hint biz-btn-kbd" aria-hidden="true">N</kbd>
                     </button>
-                    <a href="verify.html?from=business.html" class="btn btn-outline verify-btn">
-                        <i class="fa-solid fa-qrcode"></i> <span data-i18n="verify_btn">Verify Receipt</span>
+                    <a href="verify.html?from=business.html" id="open-verify-receipt-btn" class="btn btn-outline verify-btn">
+                        <i class="fa-solid fa-qrcode" aria-hidden="true"></i> <span data-i18n="verify_btn">Verify Receipt</span>
+                        <kbd class="kbd-hint biz-btn-kbd" aria-hidden="true">V</kbd>
                     </a>
                 </div>
             </div>
@@ -3102,17 +3104,17 @@
 
     <div id="toast-container" class="toast-container"></div>
 
-    <script defer src="js/rotating-loader.js?v=202612291037"></script>
-    <script defer src="js/toast.js?v=202612291037"></script>
-    <script defer src="js/custom-select.js?v=202612291037"></script>
-    <script defer src="js/devices.js?v=202612291037"></script>
-    <script defer src="js/countries.js?v=202612291037"></script>
-    <script defer src="js/currencies.js?v=202612291037"></script>
-    <script defer src="js/custom-datepicker.js?v=202612291037"></script>
-    <script type="module" src="js/business-panel.js?v=202612291037"></script>
-    <script type="module" src="js/dashboard-notifications.js?v=202612291037"></script>
-    <script defer src="js/theme.js?v=202612291037"></script>
-    <script defer src="js/animations.js?v=202612291037"></script>
+    <script defer src="js/rotating-loader.js?v=202612291106"></script>
+    <script defer src="js/toast.js?v=202612291106"></script>
+    <script defer src="js/custom-select.js?v=202612291106"></script>
+    <script defer src="js/devices.js?v=202612291106"></script>
+    <script defer src="js/countries.js?v=202612291106"></script>
+    <script defer src="js/currencies.js?v=202612291106"></script>
+    <script defer src="js/custom-datepicker.js?v=202612291106"></script>
+    <script type="module" src="js/business-panel.js?v=202612291106"></script>
+    <script type="module" src="js/dashboard-notifications.js?v=202612291106"></script>
+    <script defer src="js/theme.js?v=202612291106"></script>
+    <script defer src="js/animations.js?v=202612291106"></script>
     <script>
         document.addEventListener('DOMContentLoaded', () => {
             const el = document.getElementById('business-loader');
@@ -3216,11 +3218,54 @@
         <div id="inspector-foot" class="biz-inspector-foot"></div>
     </aside>
 
-    <script defer src="js/cookie-banner.js?v=202612291037"></script>
+    <!-- Desktop-only Keyboard Shortcuts Hint (bottom-right) -->
+    <div id="biz-shortcuts-dock" class="biz-shortcuts-dock" aria-label="Keyboard shortcuts">
+        <div id="biz-shortcuts-popover" class="biz-shortcuts-popover is-hidden" role="dialog" aria-labelledby="biz-shortcuts-title" aria-hidden="true">
+            <div class="biz-shortcuts-head">
+                <span id="biz-shortcuts-title" data-i18n="kbd_shortcuts_title">Keyboard shortcuts</span>
+                <kbd class="biz-shortcut-key">?</kbd>
+            </div>
+            <ul class="biz-shortcuts-list">
+                <li>
+                    <span data-i18n="kbd_shortcut_create">Create receipt</span>
+                    <kbd class="biz-shortcut-key">N</kbd>
+                </li>
+                <li>
+                    <span data-i18n="kbd_shortcut_qpos">Quick POS</span>
+                    <kbd class="biz-shortcut-key">Q</kbd>
+                </li>
+                <li>
+                    <span data-i18n="kbd_shortcut_verify">Verify receipt</span>
+                    <kbd class="biz-shortcut-key">V</kbd>
+                </li>
+                <li>
+                    <span data-i18n="kbd_shortcut_search">Search receipts</span>
+                    <span class="biz-shortcut-combo"><kbd class="biz-shortcut-key" data-mod-key>⌘</kbd><kbd class="biz-shortcut-key">K</kbd></span>
+                </li>
+                <li>
+                    <span data-i18n="kbd_shortcut_issue">Issue receipt</span>
+                    <span class="biz-shortcut-combo"><kbd class="biz-shortcut-key" data-mod-key>⌘</kbd><kbd class="biz-shortcut-key">↵</kbd></span>
+                </li>
+                <li>
+                    <span data-i18n="kbd_shortcut_close">Close / Back</span>
+                    <kbd class="biz-shortcut-key">Esc</kbd>
+                </li>
+            </ul>
+        </div>
+        <button type="button" id="biz-shortcuts-trigger" class="biz-shortcuts-trigger" aria-haspopup="dialog" aria-expanded="false" aria-controls="biz-shortcuts-popover" title="Keyboard shortcuts (?)">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="2" y="5" width="20" height="14" rx="3" />
+                <path d="M6 9h.01M10 9h.01M14 9h.01M18 9h.01M6 13h.01M10 13h.01M14 13h.01M18 13h.01M8 16h8" />
+            </svg>
+            <kbd class="biz-shortcuts-trigger-kbd" aria-hidden="true">?</kbd>
+        </button>
+    </div>
+
+    <script defer src="js/cookie-banner.js?v=202612291106"></script>
     <script>  window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
     </script>
     <script defer src="/_vercel/insights/script.js"></script>
-    <script defer src="js/pwa.js?v=202612291037"></script>
+    <script defer src="js/pwa.js?v=202612291106"></script>
 </body>
 
 </html>

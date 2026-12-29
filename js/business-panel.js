@@ -1,21 +1,21 @@
-import { lazyPanel } from './lazy-panel.js?v=202612291037';
-import { requireAuth } from './dashboard-auth.js?v=202612291037';
-import { loadOfflineSnapshot, removeOfflineSnapshot, saveOfflineSnapshot, showSnapshotStatus } from './offline-cache.js?v=202612291037';
-import { buildBusinessReceiptSnapshot } from './business-receipt-snapshot.js?v=202612291037';
+import { lazyPanel } from './lazy-panel.js?v=202612291106';
+import { requireAuth } from './dashboard-auth.js?v=202612291106';
+import { loadOfflineSnapshot, removeOfflineSnapshot, saveOfflineSnapshot, showSnapshotStatus } from './offline-cache.js?v=202612291106';
+import { buildBusinessReceiptSnapshot } from './business-receipt-snapshot.js?v=202612291106';
 let _receiptGenMod = null;
 let _receiptGenPromise = null;
 function loadReceiptGenerator() {
     if (_receiptGenMod) return Promise.resolve(_receiptGenMod);
     if (!_receiptGenPromise) {
-        _receiptGenPromise = import('./receipt-generator.js?v=202612291037').then((mod) => {
+        _receiptGenPromise = import('./receipt-generator.js?v=202612291106').then((mod) => {
             _receiptGenMod = mod;
             return mod;
         });
     }
     return _receiptGenPromise;
 }
-import { escapeHtml, logError, pluralRu, copyTextToClipboard } from './security.js?v=202612291037';
-import { attachModalA11y } from './modal-a11y.js?v=202612291037';
+import { escapeHtml, logError, pluralRu, copyTextToClipboard } from './security.js?v=202612291106';
+import { attachModalA11y } from './modal-a11y.js?v=202612291106';
 import {
     normalizePhone,
     splitPhone,
@@ -27,11 +27,11 @@ import {
     escapeIlikePattern,
     quotePostgrestLiteral,
     fetchCurrentUserPhone
-} from './phone-utils.js?v=202612291037';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612291037';
-import { parseLocalDate, WARRANTY_LIMITS } from './warranty-utils.js?v=202612291037';
-import { POS_STORAGE_PREFIX, POS_EXPLICIT_NONE, buildPosStorageKey } from './pos-terminal-utils.js?v=202612291037';
-import { haptic, morphCopyButton, openQrFullscreen, attachSheetSwipeToDismiss, animateInspectorDrum } from './ui-effects.js?v=202612291037';
+} from './phone-utils.js?v=202612291106';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612291106';
+import { parseLocalDate, WARRANTY_LIMITS } from './warranty-utils.js?v=202612291106';
+import { POS_STORAGE_PREFIX, POS_EXPLICIT_NONE, buildPosStorageKey } from './pos-terminal-utils.js?v=202612291106';
+import { haptic, morphCopyButton, openQrFullscreen, attachSheetSwipeToDismiss, animateInspectorDrum } from './ui-effects.js?v=202612291106';
 
 const round2 = (value) => {
     const cents = value * 100;
@@ -934,7 +934,7 @@ async function initBusinessPanel() {
     };
 
     const analyticsPanel = lazyPanel(
-        () => import('./business-analytics.js?v=202612291037'),
+        () => import('./business-analytics.js?v=202612291106'),
         () => ({
             panelState, getAnalyticsRefDate, activeAnalytics, getActiveAnalyticsReceipts,
             isReceiptClosed, getNetReceiptRevenue, calcLineRefundAmount, bizLang, bizT, navigateAnalyticsOffset,
@@ -943,7 +943,7 @@ async function initBusinessPanel() {
     );
 
     const settingsPanel = lazyPanel(
-        () => import('./business-settings.js?v=202612291037'),
+        () => import('./business-settings.js?v=202612291106'),
         () => ({
             panelState, syncBodyModalLock, client, bizLang, bizT, updateShopInfo, wireClearButton,
             renderVatPresetChips,
@@ -951,14 +951,14 @@ async function initBusinessPanel() {
     );
 
     const integrationsPanel = lazyPanel(
-        () => import('./business-integrations.js?v=202612291037'),
+        () => import('./business-integrations.js?v=202612291106'),
         () => ({
             panelState, syncBodyModalLock, client, bizLang,
         })
     );
 
     const catalogPanel = lazyPanel(
-        () => import('./business-catalog.js?v=202612291037'),
+        () => import('./business-catalog.js?v=202612291106'),
         () => ({
             panelState, syncBodyModalLock, fmtMoney, renderItemCategoryOptions, isPricesInclVat,
             bizLang, bizT, catalogPickerModal, getCategoryIconClass, renderCatalogWidget,
@@ -968,7 +968,7 @@ async function initBusinessPanel() {
     );
 
     const refundsPanel = lazyPanel(
-        () => import('./business-refunds.js?v=202612291037'),
+        () => import('./business-refunds.js?v=202612291106'),
         () => ({
             panelState, syncBodyModalLock, getLifecycleStatus, isReceiptClosed, getVoidRemainingHours,
             calcLineRefundAmount, user, client, stats, list, generateIssueIdempotencyKey,
@@ -976,9 +976,9 @@ async function initBusinessPanel() {
         })
     );
 
-    const loadXlsxExport = () => import('./xlsx-export.js?v=202612291037');
+    const loadXlsxExport = () => import('./xlsx-export.js?v=202612291106');
     const exportsPanel = lazyPanel(
-        () => import('./business-exports.js?v=202612291037'),
+        () => import('./business-exports.js?v=202612291106'),
         () => ({
             panelState, formatPaymentMethodLabel, getLifecycleStatus, getNetReceiptRevenue,
             updateExportMenuState, setExportMenuOpen, fetchReceiptsPage, currentReceiptPageFilters,
@@ -988,7 +988,7 @@ async function initBusinessPanel() {
     );
 
     const cashierPanel = lazyPanel(
-        () => import('./business-cashier.js?v=202612291037'),
+        () => import('./business-cashier.js?v=202612291106'),
         () => ({
             panelState, syncBodyModalLock, formatPaymentMethodLabel, client, forms, modal, itemsList,
             guardEl, emailInput, emailGroup, phoneCountrySelect, phoneInput, modalBody, successScreen,
@@ -1009,14 +1009,14 @@ async function initBusinessPanel() {
     );
 
     const teamPanel = lazyPanel(
-        () => import('./business-team.js?v=202612291037'),
+        () => import('./business-team.js?v=202612291106'),
         () => ({
             panelState, syncBodyModalLock, client, bizLang, refreshBusinessContext,
         })
     );
 
     const quickPosPanel = lazyPanel(
-        () => import('./business-quick-pos.js?v=202612291037'),
+        () => import('./business-quick-pos.js?v=202612291106'),
         () => ({
             panelState, client, bizLang, bizT, fmtMoney, isPricesInclVat, getCategoryIconClass,
             buildReceiptVerifyUrl, buildReceiptSharePayload, loadReceiptGenerator,
@@ -2033,23 +2033,70 @@ async function initBusinessPanel() {
             btn.addEventListener('click', () => setTimeout(() => updateTotalPreview(), 0));
         });
 
-        // Global shortcuts: Cmd/Ctrl+K -> search receipts; N -> open Create Receipt modal (works on EN & RU layouts)
+        // Global shortcuts: Cmd/Ctrl+K -> search receipts; N -> Create Receipt; Q -> Quick POS; V -> Verify Receipt; ? -> Shortcuts popover (EN & RU layouts)
         const isAnyModalVisible = () => Array.from(document.querySelectorAll('.modal-overlay')).some((el) => {
             if (el.classList.contains('is-hidden')) return false;
             const st = window.getComputedStyle(el);
             return st.display !== 'none' && st.visibility !== 'hidden' && parseFloat(st.opacity || '1') > 0;
         });
 
+        const shortcutsDock = document.getElementById('biz-shortcuts-dock');
+        const shortcutsTrigger = document.getElementById('biz-shortcuts-trigger');
+        const shortcutsPopover = document.getElementById('biz-shortcuts-popover');
+        if (shortcutsPopover) {
+            const isMac = /Mac|iPhone|iPad|iPod/i.test(navigator.platform || navigator.userAgent || '');
+            shortcutsPopover.querySelectorAll('[data-mod-key]').forEach((el) => {
+                el.textContent = isMac ? '⌘' : 'Ctrl';
+            });
+        }
+
+        const setShortcutsOpen = (open) => {
+            if (!shortcutsPopover || !shortcutsTrigger) return;
+            const next = Boolean(open);
+            shortcutsPopover.classList.toggle('is-hidden', !next);
+            shortcutsPopover.setAttribute('aria-hidden', next ? 'false' : 'true');
+            shortcutsTrigger.setAttribute('aria-expanded', next ? 'true' : 'false');
+            shortcutsDock?.classList.toggle('is-open', next);
+        };
+
+        shortcutsTrigger?.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const isOpen = shortcutsPopover && !shortcutsPopover.classList.contains('is-hidden');
+            setShortcutsOpen(!isOpen);
+        });
+
+        document.addEventListener('click', (e) => {
+            if (!shortcutsPopover || shortcutsPopover.classList.contains('is-hidden')) return;
+            if (shortcutsDock && shortcutsDock.contains(e.target)) return;
+            setShortcutsOpen(false);
+        });
+
         document.addEventListener('keydown', (e) => {
             const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
             const isTyping = tag === 'input' || tag === 'textarea' || tag === 'select' || e.target?.isContentEditable;
             const modalOpen = isAnyModalVisible();
+            const quickPosActive = Boolean(document.getElementById('quick-pos-view')?.classList.contains('is-active'));
+
+            if (e.key === 'Escape' && shortcutsPopover && !shortcutsPopover.classList.contains('is-hidden')) {
+                e.preventDefault();
+                setShortcutsOpen(false);
+                return;
+            }
+
+            if (!isTyping && !modalOpen && !e.metaKey && !e.ctrlKey && !e.altKey && (e.key === '?' || (e.shiftKey && e.code === 'Slash'))) {
+                if (shortcutsPopover && shortcutsDock && window.getComputedStyle(shortcutsDock).display !== 'none') {
+                    e.preventDefault();
+                    setShortcutsOpen(shortcutsPopover.classList.contains('is-hidden'));
+                }
+                return;
+            }
 
             if ((e.metaKey || e.ctrlKey) && (e.code === 'KeyK' || String(e.key).toLowerCase() === 'k')) {
-                if (modalOpen) return;
+                if (modalOpen || quickPosActive) return;
                 const searchInput = document.getElementById('receipt-search-input');
                 if (!searchInput) return;
                 e.preventDefault();
+                setShortcutsOpen(false);
                 const rect = searchInput.getBoundingClientRect();
                 if (rect.top < 0 || rect.bottom > window.innerHeight) {
                     searchInput.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
@@ -2059,11 +2106,34 @@ async function initBusinessPanel() {
                 return;
             }
 
-            if (!isTyping && !modalOpen && !e.metaKey && !e.ctrlKey && !e.altKey && (e.code === 'KeyN' || String(e.key).toLowerCase() === 'n')) {
+            if (isTyping || modalOpen || quickPosActive || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return;
+
+            if (e.code === 'KeyN' || String(e.key).toLowerCase() === 'n') {
                 const openBtn = document.getElementById('open-create-receipt-btn');
                 if (openBtn && !openBtn.disabled && openBtn.offsetParent !== null) {
                     e.preventDefault();
+                    setShortcutsOpen(false);
                     openBtn.click();
+                }
+                return;
+            }
+
+            if (e.code === 'KeyQ' || String(e.key).toLowerCase() === 'q') {
+                const qposBtn = document.getElementById('open-quick-pos-btn');
+                if (qposBtn && !qposBtn.disabled && qposBtn.offsetParent !== null) {
+                    e.preventDefault();
+                    setShortcutsOpen(false);
+                    qposBtn.click();
+                }
+                return;
+            }
+
+            if (e.code === 'KeyV' || String(e.key).toLowerCase() === 'v') {
+                const verifyBtn = document.getElementById('open-verify-receipt-btn') || document.querySelector('#shop-dashboard-view .verify-btn');
+                if (verifyBtn && verifyBtn.offsetParent !== null) {
+                    e.preventDefault();
+                    setShortcutsOpen(false);
+                    verifyBtn.click();
                 }
             }
         });

@@ -937,5 +937,12 @@
   "loc_restored_toast": "Sucursal restaurada. Las cajas permanecen desactivadas hasta que las actives.",
   "loc_prefix_locked_hint": "El prefijo no se puede cambiar tras emitir recibos.",
   "loc_restore_modal_title": "¿Restaurar sucursal?",
-  "loc_restore_confirm_btn": "Restaurar sucursal"
+  "loc_restore_confirm_btn": "Restaurar sucursal",
+  "kbd_shortcuts_title": "Atajos de teclado",
+  "kbd_shortcut_create": "Crear recibo",
+  "kbd_shortcut_qpos": "Quick POS",
+  "kbd_shortcut_verify": "Verificar recibo",
+  "kbd_shortcut_search": "Buscar recibos",
+  "kbd_shortcut_issue": "Emitir recibo",
+  "kbd_shortcut_close": "Cerrar / Atrás"
 }

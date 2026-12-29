@@ -14339,6 +14339,186 @@ mark.search-hit {
     }
 }
 
+/* Desktop-only Keyboard Shortcuts Dock (bottom-right, Apple/Linear style) */
+.biz-shortcuts-dock {
+    position: fixed;
+    right: 20px;
+    bottom: 20px;
+    z-index: 90;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+}
+
+.biz-shortcuts-trigger {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 34px;
+    padding: 0 11px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: color-mix(in srgb, var(--card-bg) 86%, transparent);
+    -webkit-backdrop-filter: blur(14px) saturate(160%);
+    backdrop-filter: blur(14px) saturate(160%);
+    color: var(--text-muted);
+    font-size: 0.78rem;
+    font-weight: 600;
+    cursor: pointer;
+    box-shadow: 0 4px 16px -4px rgba(15, 23, 42, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.4);
+    transition: color 0.16s ease, border-color 0.16s ease, background-color 0.16s ease, transform 0.12s ease, box-shadow 0.16s ease;
+}
+
+.biz-shortcuts-trigger:hover,
+.biz-shortcuts-dock.is-open .biz-shortcuts-trigger {
+    color: var(--text-main);
+    border-color: var(--border-strong);
+    background: var(--card-bg);
+}
+
+.biz-shortcuts-trigger:active {
+    transform: scale(0.96);
+}
+
+.biz-shortcuts-trigger i {
+    font-size: 0.8rem;
+    opacity: 0.85;
+}
+
+.biz-shortcuts-trigger-kbd {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    font-weight: 600;
+    line-height: 1;
+    padding: 2px 5px;
+    border-radius: 5px;
+    border: 1px solid var(--border);
+    background: var(--bg-subtle);
+    color: var(--text-main);
+}
+
+.biz-shortcuts-popover {
+    position: absolute;
+    right: 0;
+    bottom: calc(100% + 10px);
+    width: 248px;
+    padding: 12px 14px;
+    border-radius: 14px;
+    border: 1px solid var(--border);
+    background: color-mix(in srgb, var(--card-bg) 94%, transparent);
+    -webkit-backdrop-filter: blur(18px) saturate(180%);
+    backdrop-filter: blur(18px) saturate(180%);
+    box-shadow: 0 14px 36px -8px rgba(15, 23, 42, 0.18), 0 2px 6px rgba(15, 23, 42, 0.06);
+    transform-origin: bottom right;
+    animation: bizShortcutsPop 180ms cubic-bezier(0.32, 0.72, 0, 1) both;
+}
+
+.biz-shortcuts-popover.is-hidden {
+    display: none;
+}
+
+@keyframes bizShortcutsPop {
+    from {
+        opacity: 0;
+        transform: translate3d(0, 6px, 0) scale(0.96);
+    }
+    to {
+        opacity: 1;
+        transform: translate3d(0, 0, 0) scale(1);
+    }
+}
+
+.biz-shortcuts-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding-bottom: 9px;
+    margin-bottom: 8px;
+    border-bottom: 1px solid var(--border);
+    font-size: 0.76rem;
+    font-weight: 700;
+    letter-spacing: 0.01em;
+    color: var(--text-main);
+}
+
+.biz-shortcuts-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+}
+
+.biz-shortcuts-list li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    font-size: 0.79rem;
+    color: var(--text-muted);
+    line-height: 1.25;
+}
+
+.biz-shortcut-combo {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    flex-shrink: 0;
+}
+
+.biz-shortcut-key {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 22px;
+    height: 21px;
+    padding: 0 5px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: var(--bg-subtle);
+    color: var(--text-main);
+    font-family: var(--font-mono);
+    font-size: 0.69rem;
+    font-weight: 600;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+    box-shadow: 0 1px 0 var(--border);
+}
+
+[data-theme="dark"] .biz-shortcuts-trigger {
+    background: rgba(24, 27, 32, 0.78);
+    border-color: rgba(255, 255, 255, 0.1);
+    box-shadow: 0 8px 24px -6px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+[data-theme="dark"] .biz-shortcuts-trigger:hover,
+[data-theme="dark"] .biz-shortcuts-dock.is-open .biz-shortcuts-trigger {
+    background: rgba(30, 34, 41, 0.94);
+    border-color: rgba(255, 255, 255, 0.18);
+    color: #ffffff;
+}
+
+[data-theme="dark"] .biz-shortcuts-popover {
+    background: rgba(22, 25, 30, 0.92);
+    border-color: rgba(255, 255, 255, 0.11);
+    box-shadow: 0 18px 44px -8px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+[data-theme="dark"] .biz-shortcut-key,
+[data-theme="dark"] .biz-shortcuts-trigger-kbd {
+    background: rgba(255, 255, 255, 0.06);
+    border-color: rgba(255, 255, 255, 0.12);
+    box-shadow: 0 1px 0 rgba(0, 0, 0, 0.45);
+}
+
+@media (max-width: 1024px), (hover: none) {
+    .biz-shortcuts-dock {
+        display: none;
+    }
+}
+
 #shop-dashboard-view .mb-6 {
     margin-bottom: 1rem;
 }
