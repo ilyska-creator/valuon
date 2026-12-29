@@ -8186,7 +8186,38 @@ mark.search-hit {
 }
 
 .cfi-template-hint {
-    line-height: 1.35;
+    line-height: 1.4;
+}
+
+.cfi-template-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0 0 1px;
+    border: none;
+    border-bottom: 1px solid var(--border-strong);
+    background: transparent;
+    color: var(--text-main);
+    font-family: var(--font-main);
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: border-color 0.16s ease, opacity 0.16s ease;
+}
+
+.cfi-template-link i {
+    font-size: 0.76rem;
+    transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.cfi-template-link:hover {
+    border-bottom-color: var(--text-main);
+    opacity: 0.85;
+}
+
+.cfi-template-link:hover i {
+    transform: translateY(2px);
 }
 
 .cfi-dropzone {
@@ -8207,14 +8238,15 @@ mark.search-hit {
 .cfi-dropzone:hover,
 .cfi-dropzone:focus-visible,
 .cfi-dropzone.is-dragover {
-    border-color: var(--primary);
-    background: rgba(59, 130, 246, 0.07);
+    border-color: var(--text-main);
+    background: var(--bg-soft, rgba(128, 128, 128, 0.07));
     outline: none;
 }
 
 .cfi-dropzone-icon {
     font-size: 1.65rem;
-    color: var(--primary);
+    color: var(--text-main);
+    opacity: 0.82;
     margin-bottom: 0.15rem;
 }
 

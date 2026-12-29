@@ -1,7 +1,7 @@
 // Lazy-loaded CSV / Excel product catalog importer for Business Panel
 
-import { escapeHtml } from './security.js?v=202612291457';
-import { attachModalA11y } from './modal-a11y.js?v=202612291457';
+import { escapeHtml } from './security.js?v=202612291504';
+import { attachModalA11y } from './modal-a11y.js?v=202612291504';
 
 const MAX_FILE_BYTES = 5 * 1024 * 1024; // 5 MB
 const MAX_ROWS = 2000;
@@ -127,7 +127,7 @@ const HEADER_ALIASES = {
         'цена', 'стоимость', 'цена за шт', 'цена, ед.',
     ],
     price_incl_vat: [
-        'price_incl_vat', 'incl_vat', 'with_vat', 'vat_included', 'gross', 'gross_price',
+        'price_incl_vat', 'incl_vat', 'incl. vat', 'incl vat', 'with_vat', 'vat_included', 'gross', 'gross_price',
         'с ндс', 'цена с ндс', 'включая ндс', 'ндс включён', 'ндс включен',
     ],
     vat_rate: [
@@ -533,18 +533,18 @@ function downloadCsvTemplate(lang) {
     const isRu = lang === 'ru';
     const sep = isRu ? ';' : ',';
     const headers = isRu
-        ? ['Название', 'Тип', 'SKU', 'Цена', 'НДС %', 'Гарантия мес.', 'Категория']
-        : ['Name', 'Type', 'SKU', 'Price', 'VAT %', 'Warranty months', 'Category'];
+        ? ['Название', 'Тип', 'SKU', 'Цена', 'Цена с НДС', 'НДС %', 'Гарантия мес.', 'Гарантия дн.', 'Категория']
+        : ['Name', 'Type', 'SKU', 'Price', 'Incl. VAT', 'VAT %', 'Warranty months', 'Warranty days', 'Category'];
     const samples = isRu
         ? [
-            ['iPhone 16 Pro 256GB', 'Товар', 'APL-16P-256', '1199.00', '20', '12', 'Смартфон'],
-            ['AirPods Pro 2', 'Товар', 'APL-APP2', '249.50', '20', '12', 'Наушники'],
-            ['Замена экрана iPhone 15 Pro', 'Услуга', 'SVC-SCR-15P', '240.00', '20', '6', 'Ремонт техники'],
+            ['iPhone 16 Pro 256GB', 'Товар', 'APL-16P-256', '1199.00', 'Да', '20', '12', '0', 'Смартфон'],
+            ['AirPods Pro 2', 'Товар', 'APL-APP2', '249.50', 'Да', '20', '12', '0', 'Наушники'],
+            ['Замена экрана iPhone 15 Pro', 'Услуга', 'SVC-SCR-15P', '240.00', 'Да', '20', '0', '30', 'Ремонт техники'],
         ]
         : [
-            ['iPhone 16 Pro 256GB', 'Product', 'APL-16P-256', '1199.00', '20', '12', 'Phone'],
-            ['AirPods Pro 2', 'Product', 'APL-APP2', '249.50', '20', '12', 'Headphones'],
-            ['iPhone 15 Pro Screen Replacement', 'Service', 'SVC-SCR-15P', '240.00', '20', '6', 'Tech Repair'],
+            ['iPhone 16 Pro 256GB', 'Product', 'APL-16P-256', '1199.00', 'Yes', '20', '12', '0', 'Phone'],
+            ['AirPods Pro 2', 'Product', 'APL-APP2', '249.50', 'Yes', '20', '12', '0', 'Headphones'],
+            ['iPhone 15 Pro Screen Replacement', 'Service', 'SVC-SCR-15P', '240.00', 'Yes', '20', '0', '30', 'Tech Repair'],
         ];
 
     const escapeCell = (v) => {
