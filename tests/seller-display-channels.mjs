@@ -184,6 +184,11 @@ assert.doesNotMatch(bizCssSrc, /--bg-card/, 'business.css must use --card-bg (ne
 const refundsSrc = readFileSync('js/business-refunds.js', 'utf8');
 assert.match(refundsSrc, /lifecycle-item-serial/, 'Partial refund modal must display item IMEI/serial number when present');
 
+// 14. Quick POS #quick-pos hash routing & slide transition guards
+assert.match(bizPanelSrc, /isQuickPosHash/, 'business-panel.js must detect #quick-pos hash on load and hashchange');
+assert.match(qposSrc, /#quick-pos/, 'business-quick-pos.js must sync #quick-pos URL hash on open/close');
+assert.match(bizCssSrc, /qposSlideInRightMobile/, 'business.css must include mobile slide transition for Quick POS');
+
 // 11. Stage 8.10 guards: Quick POS location switch resets terminal, warranty limits synced, 16px mobile inputs, no duplicate prefix catch
 assert.match(qposSrc, /selectedLocationId = val;\s*selectedTerminalId = null;/, 'Switching location in Quick POS must reset selectedTerminalId so new branch loads its own saved register');
 assert.match(qposSrc, /MAX_WARRANTY_DAYS = WARRANTY_LIMITS\.days/, 'Quick POS must use shared WARRANTY_LIMITS.days');
