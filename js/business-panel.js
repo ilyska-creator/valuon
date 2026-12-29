@@ -1,21 +1,21 @@
-import { lazyPanel } from './lazy-panel.js?v=202612291106';
-import { requireAuth } from './dashboard-auth.js?v=202612291106';
-import { loadOfflineSnapshot, removeOfflineSnapshot, saveOfflineSnapshot, showSnapshotStatus } from './offline-cache.js?v=202612291106';
-import { buildBusinessReceiptSnapshot } from './business-receipt-snapshot.js?v=202612291106';
+import { lazyPanel } from './lazy-panel.js?v=202612291114';
+import { requireAuth } from './dashboard-auth.js?v=202612291114';
+import { loadOfflineSnapshot, removeOfflineSnapshot, saveOfflineSnapshot, showSnapshotStatus } from './offline-cache.js?v=202612291114';
+import { buildBusinessReceiptSnapshot } from './business-receipt-snapshot.js?v=202612291114';
 let _receiptGenMod = null;
 let _receiptGenPromise = null;
 function loadReceiptGenerator() {
     if (_receiptGenMod) return Promise.resolve(_receiptGenMod);
     if (!_receiptGenPromise) {
-        _receiptGenPromise = import('./receipt-generator.js?v=202612291106').then((mod) => {
+        _receiptGenPromise = import('./receipt-generator.js?v=202612291114').then((mod) => {
             _receiptGenMod = mod;
             return mod;
         });
     }
     return _receiptGenPromise;
 }
-import { escapeHtml, logError, pluralRu, copyTextToClipboard } from './security.js?v=202612291106';
-import { attachModalA11y } from './modal-a11y.js?v=202612291106';
+import { escapeHtml, logError, pluralRu, copyTextToClipboard } from './security.js?v=202612291114';
+import { attachModalA11y } from './modal-a11y.js?v=202612291114';
 import {
     normalizePhone,
     splitPhone,
@@ -27,11 +27,11 @@ import {
     escapeIlikePattern,
     quotePostgrestLiteral,
     fetchCurrentUserPhone
-} from './phone-utils.js?v=202612291106';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612291106';
-import { parseLocalDate, WARRANTY_LIMITS } from './warranty-utils.js?v=202612291106';
-import { POS_STORAGE_PREFIX, POS_EXPLICIT_NONE, buildPosStorageKey } from './pos-terminal-utils.js?v=202612291106';
-import { haptic, morphCopyButton, openQrFullscreen, attachSheetSwipeToDismiss, animateInspectorDrum } from './ui-effects.js?v=202612291106';
+} from './phone-utils.js?v=202612291114';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612291114';
+import { parseLocalDate, WARRANTY_LIMITS } from './warranty-utils.js?v=202612291114';
+import { POS_STORAGE_PREFIX, POS_EXPLICIT_NONE, buildPosStorageKey } from './pos-terminal-utils.js?v=202612291114';
+import { haptic, morphCopyButton, openQrFullscreen, attachSheetSwipeToDismiss, animateInspectorDrum } from './ui-effects.js?v=202612291114';
 
 const round2 = (value) => {
     const cents = value * 100;
@@ -934,7 +934,7 @@ async function initBusinessPanel() {
     };
 
     const analyticsPanel = lazyPanel(
-        () => import('./business-analytics.js?v=202612291106'),
+        () => import('./business-analytics.js?v=202612291114'),
         () => ({
             panelState, getAnalyticsRefDate, activeAnalytics, getActiveAnalyticsReceipts,
             isReceiptClosed, getNetReceiptRevenue, calcLineRefundAmount, bizLang, bizT, navigateAnalyticsOffset,
@@ -943,7 +943,7 @@ async function initBusinessPanel() {
     );
 
     const settingsPanel = lazyPanel(
-        () => import('./business-settings.js?v=202612291106'),
+        () => import('./business-settings.js?v=202612291114'),
         () => ({
             panelState, syncBodyModalLock, client, bizLang, bizT, updateShopInfo, wireClearButton,
             renderVatPresetChips,
@@ -951,14 +951,14 @@ async function initBusinessPanel() {
     );
 
     const integrationsPanel = lazyPanel(
-        () => import('./business-integrations.js?v=202612291106'),
+        () => import('./business-integrations.js?v=202612291114'),
         () => ({
             panelState, syncBodyModalLock, client, bizLang,
         })
     );
 
     const catalogPanel = lazyPanel(
-        () => import('./business-catalog.js?v=202612291106'),
+        () => import('./business-catalog.js?v=202612291114'),
         () => ({
             panelState, syncBodyModalLock, fmtMoney, renderItemCategoryOptions, isPricesInclVat,
             bizLang, bizT, catalogPickerModal, getCategoryIconClass, renderCatalogWidget,
@@ -968,7 +968,7 @@ async function initBusinessPanel() {
     );
 
     const refundsPanel = lazyPanel(
-        () => import('./business-refunds.js?v=202612291106'),
+        () => import('./business-refunds.js?v=202612291114'),
         () => ({
             panelState, syncBodyModalLock, getLifecycleStatus, isReceiptClosed, getVoidRemainingHours,
             calcLineRefundAmount, user, client, stats, list, generateIssueIdempotencyKey,
@@ -976,9 +976,9 @@ async function initBusinessPanel() {
         })
     );
 
-    const loadXlsxExport = () => import('./xlsx-export.js?v=202612291106');
+    const loadXlsxExport = () => import('./xlsx-export.js?v=202612291114');
     const exportsPanel = lazyPanel(
-        () => import('./business-exports.js?v=202612291106'),
+        () => import('./business-exports.js?v=202612291114'),
         () => ({
             panelState, formatPaymentMethodLabel, getLifecycleStatus, getNetReceiptRevenue,
             updateExportMenuState, setExportMenuOpen, fetchReceiptsPage, currentReceiptPageFilters,
@@ -988,7 +988,7 @@ async function initBusinessPanel() {
     );
 
     const cashierPanel = lazyPanel(
-        () => import('./business-cashier.js?v=202612291106'),
+        () => import('./business-cashier.js?v=202612291114'),
         () => ({
             panelState, syncBodyModalLock, formatPaymentMethodLabel, client, forms, modal, itemsList,
             guardEl, emailInput, emailGroup, phoneCountrySelect, phoneInput, modalBody, successScreen,
@@ -1009,14 +1009,14 @@ async function initBusinessPanel() {
     );
 
     const teamPanel = lazyPanel(
-        () => import('./business-team.js?v=202612291106'),
+        () => import('./business-team.js?v=202612291114'),
         () => ({
             panelState, syncBodyModalLock, client, bizLang, refreshBusinessContext,
         })
     );
 
     const quickPosPanel = lazyPanel(
-        () => import('./business-quick-pos.js?v=202612291106'),
+        () => import('./business-quick-pos.js?v=202612291114'),
         () => ({
             panelState, client, bizLang, bizT, fmtMoney, isPricesInclVat, getCategoryIconClass,
             buildReceiptVerifyUrl, buildReceiptSharePayload, loadReceiptGenerator,
@@ -3193,11 +3193,21 @@ async function initBusinessPanel() {
                         switchersWrap.after(archBanner);
                     }
                     if (archBanner) {
+                        const restoreLabel = isRu ? 'Восстановить' : 'Restore';
+                        const restoreBtnHtml = currentRole === 'owner'
+                            ? `<button type="button" class="biz-archived-restore-btn" data-restore-loc-id="${escapeHtml(selectedArchived.id)}">${escapeHtml(restoreLabel)}</button>`
+                            : '';
                         archBanner.innerHTML = `<i class="fa-solid fa-box-archive" aria-hidden="true"></i><span>${escapeHtml(
                             isRu
                                 ? 'Архивная точка · Только история чеков и возвраты'
                                 : 'Archived location · Receipt history and refunds only'
-                        )}</span>`;
+                        )}</span>${restoreBtnHtml}`;
+                        const restoreBtn = archBanner.querySelector('.biz-archived-restore-btn');
+                        restoreBtn?.addEventListener('click', () => {
+                            const locId = restoreBtn.dataset.restoreLocId;
+                            if (!locId) return;
+                            openBusinessPanel(teamPanel, (t) => t.openForRestore(locId), { button: restoreBtn });
+                        });
                         archBanner.classList.remove('is-hidden');
                     }
                 } else if (archBanner) {
@@ -6732,6 +6742,9 @@ async function initBusinessPanel() {
         function setShopRegStep(step) {
             if (!shopRegStep1 || !shopRegStep2) return;
             const isStep2 = step === 2;
+            shopRegStep1.classList.remove('is-dir-back');
+            shopRegStep2.classList.remove('is-dir-back');
+            if (!isStep2) shopRegStep1.classList.add('is-dir-back');
             shopRegStep1.classList.toggle('is-active', !isStep2);
             shopRegStep1.classList.toggle('is-hidden', isStep2);
             shopRegStep1.hidden = isStep2;

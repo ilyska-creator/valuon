@@ -1,9 +1,9 @@
 // js/business-team.js
 // Team, Locations, Email Invites & Audit Log modal for Valuon Business Dashboard.
 
-import { attachModalA11y } from './modal-a11y.js?v=202612291106';
-import { attachHoldToConfirm } from './ui-effects.js?v=202612291106';
-import { normalizePhone, splitPhone, getDefaultPhoneCountry, populateDialCodeSelect, wirePhoneInputPair } from './phone-utils.js?v=202612291106';
+import { attachModalA11y } from './modal-a11y.js?v=202612291114';
+import { attachHoldToConfirm } from './ui-effects.js?v=202612291114';
+import { normalizePhone, splitPhone, getDefaultPhoneCountry, populateDialCodeSelect, wirePhoneInputPair } from './phone-utils.js?v=202612291114';
 
 export function createPanel({
     panelState,
@@ -71,8 +71,23 @@ export function createPanel({
 
     const cashierActivityListEl = document.getElementById('team-cashier-activity-list');
     const auditListEl = document.getElementById('team-audit-list');
+    const auditSubtabsWrap = document.getElementById('team-audit-subtabs');
     const auditSubtabBtns = modal ? Array.from(modal.querySelectorAll('[data-audit-subtab]')) : [];
     let activeAuditSubtab = 'cashier';
+
+    function positionSubtabThumb(wrap) {
+        if (!wrap || wrap.classList.contains('is-hidden')) return;
+        const thumb = wrap.querySelector('.team-subtab-thumb');
+        const activeBtn = wrap.querySelector('.team-audit-subtab.is-active');
+        if (!thumb || !activeBtn) return;
+        requestAnimationFrame(() => {
+            const w = activeBtn.offsetWidth;
+            if (!w) return;
+            thumb.style.width = `${w}px`;
+            thumb.style.transform = `translate3d(${activeBtn.offsetLeft - 3}px, 0, 0)`;
+            thumb.classList.add('is-ready');
+        });
+    }
 
     function setAuditSubtab(subtab) {
         activeAuditSubtab = subtab === 'admin' ? 'admin' : 'cashier';
@@ -83,6 +98,7 @@ export function createPanel({
         });
         cashierActivityListEl?.classList.toggle('is-hidden', activeAuditSubtab !== 'cashier');
         auditListEl?.classList.toggle('is-hidden', activeAuditSubtab !== 'admin');
+        positionSubtabThumb(auditSubtabsWrap);
     }
 
     auditSubtabBtns.forEach((btn) => {
@@ -294,7 +310,11 @@ export function createPanel({
                 el.classList.add(dirClass);
             }
         });
-        requestAnimationFrame(() => updateTabIndicator(instant));
+        requestAnimationFrame(() => {
+            updateTabIndicator(instant);
+            if (activeTab === 'locations') positionSubtabThumb(locSubtabsWrap);
+            if (activeTab === 'audit') positionSubtabThumb(auditSubtabsWrap);
+        });
     }
 
     function activeLocations() {
@@ -495,16 +515,27 @@ export function createPanel({
                 </div>`;
             }
 
-            return `<div class="team-row-card" data-member-id="${escapeHtml(m.id)}">
+            const memberDisplayName = m.display_name || m.email || 'User';
+            const initials = String(memberDisplayName)
+                .trim()
+                .split(/[\s@._-]+/)
+                .filter(Boolean)
+                .slice(0, 2)
+                .map((part) => part[0])
+                .join('')
+                .toUpperCase() || '?';
+            const metaRoleLoc = `${roleLabel(m.role)} · ${locText}`;
+
+            return `<div class="team-row-card team-member-card" data-member-id="${escapeHtml(m.id)}">
+                <div class="team-member-avatar${m.role === 'owner' ? ' is-owner' : ''}" aria-hidden="true">${escapeHtml(initials)}</div>
                 <div class="team-row-main">
                     <div class="team-row-title-line">
-                        <strong>${escapeHtml(m.display_name || m.email || 'User')}</strong>
-                        <span class="team-pill is-role">${escapeHtml(roleLabel(m.role))}</span>
+                        <strong>${escapeHtml(memberDisplayName)}</strong>
                         <span class="team-pill ${statusClass}">${escapeHtml(statusLabel(m.status))}</span>
                     </div>
                     <div class="team-row-meta">
-                        ${m.email ? `<span><i class="fa-regular fa-envelope"></i> ${escapeHtml(m.email)}</span>` : ''}
-                        <span><i class="fa-solid fa-location-dot"></i> ${escapeHtml(locText)}</span>
+                        <span class="team-member-role-loc">${escapeHtml(metaRoleLoc)}</span>
+                        ${m.email ? `<span class="team-member-email">${escapeHtml(m.email)}</span>` : ''}
                     </div>
                     ${editBlock}
                 </div>
@@ -690,6 +721,7 @@ export function createPanel({
             btn.classList.toggle('is-active', on);
             btn.setAttribute('aria-selected', String(on));
         });
+        positionSubtabThumb(locSubtabsWrap);
         renderLocations();
     }
 
@@ -993,6 +1025,7 @@ export function createPanel({
             btn.classList.toggle('is-active', on);
             btn.setAttribute('aria-selected', String(on));
         });
+        positionSubtabThumb(locSubtabsWrap);
 
         const visibleLocs = activeLocSubtab === 'archived' ? archivedLocs : activeLocs;
 
@@ -1291,32 +1324,83 @@ export function createPanel({
                 voided: 'Receipt voided',
             };
 
-        cashierActivityListEl.innerHTML = rows.map((row) => {
-            const baseLabel = eventLabels[row.event_type] || row.event_type;
-            const refCode = row.location_receipt_code
-                ? row.location_receipt_code
-                : (row.receipt_number ? `#${row.receipt_number}` : '');
-            const actionText = refCode ? `${baseLabel} ${refCode}` : baseLabel;
-            const actorBase = row.actor_name || 'Owner';
-            const actorText = row.actor_role ? `${actorBase} (${roleLabel(row.actor_role)})` : actorBase;
-            const metaParts = [actorText];
-            if (row.location_name) metaParts.push(row.location_name);
-            if (row.pos_serial) metaParts.push(`S/N ${row.pos_serial}`);
-            const amountText = formatActivityAmount(row.amount, row.currency, row.event_type);
-            const amountCls = row.event_type === 'voided'
-                ? ' is-void'
-                : (row.event_type === 'refunded' || row.event_type === 'partially_refunded' ? ' is-refund' : '');
-            return `<div class="team-audit-row team-activity-row">
-                <div class="team-activity-left">
-                    <div class="team-audit-main">
-                        <strong>${escapeHtml(actionText)}</strong>
+        const formatDayHeader = (iso) => {
+            const d = new Date(iso);
+            if (Number.isNaN(d.getTime())) return '';
+            const now = new Date();
+            const startOfDay = (dt) => new Date(dt.getFullYear(), dt.getMonth(), dt.getDate()).getTime();
+            const diffDays = Math.round((startOfDay(now) - startOfDay(d)) / 86400000);
+            if (diffDays === 0) return tr('Сегодня', 'Today');
+            if (diffDays === 1) return tr('Вчера', 'Yesterday');
+            try {
+                return new Intl.DateTimeFormat(isRu() ? 'ru-RU' : 'en-GB', {
+                    day: 'numeric',
+                    month: 'short',
+                    ...(d.getFullYear() !== now.getFullYear() ? { year: 'numeric' } : {}),
+                }).format(d);
+            } catch (_) {
+                return d.toLocaleDateString();
+            }
+        };
+
+        const formatTimeOnly = (iso) => {
+            const d = new Date(iso);
+            if (Number.isNaN(d.getTime())) return '';
+            try {
+                return new Intl.DateTimeFormat(isRu() ? 'ru-RU' : 'en-GB', {
+                    hour: '2-digit',
+                    minute: '2-digit',
+                }).format(d);
+            } catch (_) {
+                return '';
+            }
+        };
+
+        const groups = [];
+        const groupMap = new Map();
+        rows.forEach((row) => {
+            const d = new Date(row.created_at);
+            const dayKey = Number.isNaN(d.getTime())
+                ? 'other'
+                : `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+            if (!groupMap.has(dayKey)) {
+                const entry = { label: formatDayHeader(row.created_at), items: [] };
+                groupMap.set(dayKey, entry);
+                groups.push(entry);
+            }
+            groupMap.get(dayKey).items.push(row);
+        });
+
+        cashierActivityListEl.innerHTML = groups.map((grp) => {
+            const rowsHtml = grp.items.map((row) => {
+                const baseLabel = eventLabels[row.event_type] || row.event_type;
+                const refCode = row.location_receipt_code
+                    ? row.location_receipt_code
+                    : (row.receipt_number ? `#${row.receipt_number}` : '');
+                const actionText = refCode ? `${baseLabel} ${refCode}` : baseLabel;
+                const actorBase = row.actor_name || 'Owner';
+                const timeText = formatTimeOnly(row.created_at);
+                const metaParts = [];
+                if (timeText) metaParts.push(timeText);
+                metaParts.push(actorBase);
+                if (row.location_name) metaParts.push(row.location_name);
+                if (row.pos_serial) metaParts.push(row.pos_serial);
+                const amountText = formatActivityAmount(row.amount, row.currency, row.event_type);
+                const amountCls = row.event_type === 'voided'
+                    ? ' is-void'
+                    : (row.event_type === 'refunded' || row.event_type === 'partially_refunded' ? ' is-refund' : '');
+                return `<div class="team-wallet-tx">
+                    <div class="team-wallet-tx-main">
+                        <div class="team-wallet-tx-title">${escapeHtml(actionText)}</div>
+                        <div class="team-wallet-tx-sub">${escapeHtml(metaParts.join(' · '))}</div>
                     </div>
-                    <div class="team-audit-meta">
-                        <span>${escapeHtml(metaParts.join(' · '))}</span>
-                        <span>${escapeHtml(formatDateTime(row.created_at))}</span>
-                    </div>
-                </div>
-                ${amountText ? `<div class="team-activity-amount${amountCls}">${escapeHtml(amountText)}</div>` : ''}
+                    ${amountText ? `<div class="team-activity-amount${amountCls}">${escapeHtml(amountText)}</div>` : ''}
+                </div>`;
+            }).join('');
+
+            return `<div class="team-activity-day-group">
+                ${grp.label ? `<div class="team-activity-day-label">${escapeHtml(grp.label)}</div>` : ''}
+                <div class="team-wallet-card">${rowsHtml}</div>
             </div>`;
         }).join('');
     }
@@ -1757,5 +1841,16 @@ export function createPanel({
     closeBtn?.addEventListener('click', close);
     backdrop?.addEventListener('click', close);
 
-    return { open, close, reload: loadTeamData, resetForShopSwitch };
+    async function openForRestore(locationId) {
+        activeTab = 'locations';
+        activeLocSubtab = 'archived';
+        await open();
+        setTab('locations', { instant: true });
+        setLocSubtab('archived');
+        if (locationId) {
+            await handleRestoreLocation(locationId);
+        }
+    }
+
+    return { open, openForRestore, close, reload: loadTeamData, resetForShopSwitch };
 }

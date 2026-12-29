@@ -4698,14 +4698,24 @@ html:not([data-theme="dark"]) .bottom-nav {
     right: 0;
     min-width: 188px;
     padding: 0.35rem;
-    background: var(--card-bg);
+    background: color-mix(in srgb, var(--card-bg) 94%, transparent);
+    -webkit-backdrop-filter: blur(16px) saturate(180%);
+    backdrop-filter: blur(16px) saturate(180%);
     border: 1px solid var(--border);
     border-radius: 14px;
-    box-shadow: 0 14px 36px rgba(15, 23, 42, 0.24);
+    box-shadow: 0 16px 38px -8px rgba(15, 23, 42, 0.22), 0 2px 6px rgba(15, 23, 42, 0.06);
     z-index: 60;
     display: flex;
     flex-direction: column;
     gap: 0.15rem;
+    transform-origin: top right;
+    animation: bizSwitcherPop 0.18s cubic-bezier(0.32, 0.72, 0, 1) both;
+}
+
+[data-theme="dark"] .terminal-actions-menu {
+    background: rgba(24, 27, 32, 0.94);
+    border-color: rgba(255, 255, 255, 0.12);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 20px 44px -8px rgba(0, 0, 0, 0.68);
 }
 
 .terminal-menu-item {
@@ -4737,7 +4747,20 @@ html:not([data-theme="dark"]) .bottom-nav {
 }
 
 .terminal-menu-item.is-danger {
+    position: relative;
+    margin-top: 6px;
     color: #ef4444;
+}
+
+.terminal-menu-item.is-danger::before {
+    content: "";
+    position: absolute;
+    left: 8px;
+    right: 8px;
+    top: -4px;
+    height: 1px;
+    background: var(--border);
+    pointer-events: none;
 }
 
 .terminal-menu-item.is-danger:hover {
@@ -10820,17 +10843,32 @@ mark.search-hit {
 
 .shop-reg-step.is-active {
     display: block;
-    animation: shopStepIn 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation: shopStepForward 0.28s cubic-bezier(0.32, 0.72, 0, 1) both;
 }
 
-@keyframes shopStepIn {
+.shop-reg-step.is-active.is-dir-back {
+    animation-name: shopStepBack;
+}
+
+@keyframes shopStepForward {
     from {
         opacity: 0;
-        transform: translateY(6px);
+        transform: translate3d(22px, 0, 0);
     }
     to {
         opacity: 1;
-        transform: translateY(0);
+        transform: translate3d(0, 0, 0);
+    }
+}
+
+@keyframes shopStepBack {
+    from {
+        opacity: 0;
+        transform: translate3d(-22px, 0, 0);
+    }
+    to {
+        opacity: 1;
+        transform: translate3d(0, 0, 0);
     }
 }
 
@@ -14838,7 +14876,30 @@ mark.search-hit {
     flex-direction: column;
     gap: 2px;
     transform-origin: top left;
-    animation: bizSwitcherPop 0.18s cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation: bizSwitcherPop 0.18s cubic-bezier(0.32, 0.72, 0, 1) both;
+}
+
+.biz-archived-restore-btn {
+    margin-left: auto;
+    height: 26px;
+    padding: 0 10px;
+    border-radius: 7px;
+    border: 1px solid var(--border-strong);
+    background: var(--card-bg);
+    color: var(--text-main);
+    font-size: 0.74rem;
+    font-weight: 600;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: background-color 0.15s ease, transform 0.12s ease;
+}
+
+.biz-archived-restore-btn:hover {
+    background: var(--bg-subtle);
+}
+
+.biz-archived-restore-btn:active {
+    transform: scale(0.96);
 }
 
 .biz-switcher-menu.is-hidden {
@@ -15201,33 +15262,225 @@ mark.search-hit {
 }
 
 .team-audit-subtabs {
+    position: relative;
     display: inline-flex;
     align-items: center;
-    gap: 4px;
+    gap: 2px;
     padding: 3px;
     border-radius: 10px;
     background: var(--bg-subtle, rgba(15, 23, 42, 0.05));
     border: 1px solid var(--border, rgba(15, 23, 42, 0.08));
 }
 
+.team-subtab-thumb {
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    height: calc(100% - 6px);
+    border-radius: 8px;
+    background: var(--card-bg, #ffffff);
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.12);
+    pointer-events: none;
+    z-index: 0;
+    opacity: 0;
+    transition: transform 0.26s cubic-bezier(0.32, 0.72, 0, 1), width 0.26s cubic-bezier(0.32, 0.72, 0, 1), opacity 0.15s ease;
+}
+
+.team-subtab-thumb.is-ready {
+    opacity: 1;
+}
+
+[data-theme="dark"] .team-subtab-thumb {
+    background: var(--surface-elevated, #22262e);
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
 .team-audit-subtab {
+    position: relative;
+    z-index: 1;
     border: none;
     background: transparent;
     color: var(--text-muted, #64748b);
     font-size: 12.5px;
     font-weight: 600;
-    min-height: 36px;
+    min-height: 34px;
     padding: 6px 12px;
     border-radius: 8px;
     cursor: pointer;
-    transition: background-color 0.15s ease, color 0.15s ease;
+    transition: color 0.18s ease;
     white-space: nowrap;
 }
 
 .team-audit-subtab.is-active {
-    background: var(--card-bg, #ffffff);
     color: var(--text-main, #0f172a);
+}
+
+.team-audit-subtabs:not(:has(.team-subtab-thumb.is-ready)) .team-audit-subtab.is-active {
+    background: var(--card-bg, #ffffff);
     box-shadow: 0 1px 3px rgba(15, 23, 42, 0.12);
+}
+
+/* Employee monochrome circular avatar (Apple Contacts / Stripe style) */
+.team-member-card {
+    align-items: center;
+    gap: 12px;
+}
+
+.team-member-avatar {
+    width: 36px;
+    height: 36px;
+    border-radius: 999px;
+    background: var(--bg-subtle);
+    border: 1px solid var(--border);
+    color: var(--text-main);
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.team-member-avatar.is-owner {
+    background: var(--cta-bg);
+    color: var(--cta-text);
+    border-color: transparent;
+}
+
+.team-member-role-loc {
+    color: var(--text-secondary, var(--text-main));
+    font-weight: 500;
+}
+
+.team-member-email {
+    color: var(--text-muted);
+    font-size: 0.78rem;
+}
+
+/* Apple Wallet grouped Cashier Activity feed */
+.team-activity-day-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.team-activity-day-label {
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--text-muted);
+    padding: 4px 2px 0;
+}
+
+.team-wallet-card {
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    background: var(--card-bg);
+    overflow: hidden;
+}
+
+.team-wallet-tx {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 11px 14px;
+}
+
+.team-wallet-tx + .team-wallet-tx {
+    border-top: 1px solid var(--border);
+}
+
+.team-wallet-tx-main {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.team-wallet-tx-title {
+    font-size: 0.86rem;
+    font-weight: 600;
+    color: var(--text-main);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.team-wallet-tx-sub {
+    font-size: 0.76rem;
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* Quick POS tactile count pop + Apple Wallet Pass fresh-issue checkmark */
+.qpos-count-pill.is-popping,
+.qpos-mobile-cart-count.is-popping {
+    animation: qposCountPop 240ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+@keyframes qposCountPop {
+    0% { transform: scale(1); }
+    45% { transform: scale(1.22); }
+    100% { transform: scale(1); }
+}
+
+.qpos-tile:active {
+    transform: scale(0.975);
+}
+
+.terminals-widget:active {
+    transform: scale(0.985);
+}
+
+.share-qr-issued-check {
+    display: none;
+    justify-content: center;
+    margin-bottom: 6px;
+    color: #10b981;
+}
+
+#share-receipt-qr-modal.is-fresh-issue .share-qr-issued-check {
+    display: flex;
+}
+
+#share-receipt-qr-modal.is-fresh-issue .share-qr-card {
+    animation: qposPassReveal 360ms cubic-bezier(0.32, 0.72, 0, 1) both;
+}
+
+#share-receipt-qr-modal.is-fresh-issue .share-qr-check-circle {
+    stroke-dasharray: 107;
+    stroke-dashoffset: 107;
+    animation: qposCheckStroke 420ms cubic-bezier(0.32, 0.72, 0, 1) 60ms forwards;
+}
+
+#share-receipt-qr-modal.is-fresh-issue .share-qr-check-path {
+    stroke-dasharray: 28;
+    stroke-dashoffset: 28;
+    animation: qposCheckStroke 280ms cubic-bezier(0.32, 0.72, 0, 1) 240ms forwards;
+}
+
+@keyframes qposPassReveal {
+    from {
+        opacity: 0;
+        transform: translate3d(0, 14px, 0) scale(0.97);
+    }
+    to {
+        opacity: 1;
+        transform: translate3d(0, 0, 0) scale(1);
+    }
+}
+
+@keyframes qposCheckStroke {
+    to {
+        stroke-dashoffset: 0;
+    }
 }
 
 .team-row-card.is-archived .team-row-main {
@@ -17488,7 +17741,7 @@ html.qpos-sheet-lock {
     border: 1px solid var(--border);
     box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
     transform: translateX(0);
-    transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    transition: transform 0.28s cubic-bezier(0.32, 0.72, 0, 1);
     pointer-events: none;
     z-index: 0;
 }
@@ -17809,7 +18062,7 @@ html.qpos-sheet-lock {
         grid-column: 1 / -1;
     }
 
-    /* Mobile Floating Cart Bar pinned cleanly at bottom of screen */
+    /* Mobile Floating Cart Bar pinned cleanly at bottom of screen — Apple Wallet glass */
     .qpos-mobile-cart-bar {
         display: flex;
         align-items: center;
@@ -17824,12 +18077,14 @@ html.qpos-sheet-lock {
         padding: 0 1rem;
         border-radius: 18px;
         border: 1px solid var(--border-strong);
-        background: var(--card-bg);
+        background: color-mix(in srgb, var(--card-bg) 82%, transparent);
+        -webkit-backdrop-filter: blur(18px) saturate(180%);
+        backdrop-filter: blur(18px) saturate(180%);
         color: var(--text-main);
-        box-shadow: var(--shadow-xl), var(--surface-specular);
+        box-shadow: var(--shadow-xl), inset 0 1px 0 rgba(255, 255, 255, 0.14);
         cursor: pointer;
         will-change: transform, opacity;
-        transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.2s ease, border-color 0.2s ease;
+        transition: transform 0.16s cubic-bezier(0.32, 0.72, 0, 1), background-color 0.22s ease, border-color 0.22s ease;
     }
 
     .quick-pos-view.qpos-enter .qpos-mobile-cart-bar {
@@ -17842,9 +18097,10 @@ html.qpos-sheet-lock {
     }
 
     .qpos-mobile-cart-bar.has-items {
-        background: var(--cta-bg);
+        background: color-mix(in srgb, var(--cta-bg) 90%, transparent);
         color: var(--cta-text);
-        border-color: transparent;
+        border-color: rgba(255, 255, 255, 0.12);
+        box-shadow: 0 14px 32px -6px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.18);
     }
 
     .qpos-mobile-cart-bar:active {
@@ -17960,6 +18216,11 @@ html.qpos-sheet-lock {
 
     .qpos-checkout-pane.is-sheet-open .qpos-card {
         transform: translateY(0);
+    }
+
+    .qpos-checkout-pane.is-dragging .qpos-card,
+    .qpos-checkout-pane.is-dragging .qpos-sheet-backdrop {
+        transition: none !important;
     }
 
     .qpos-sheet-handle {
@@ -18339,6 +18600,38 @@ html.qpos-sheet-lock {
     border-radius: 14px;
     border: 1px solid var(--border);
     background: var(--bg-subtle);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+
+.settings-ios-toggle-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 6px 0;
+    cursor: pointer;
+    user-select: none;
+}
+
+.settings-ios-toggle-label {
+    font-size: 0.85rem;
+    font-weight: 500;
+    color: var(--text-main);
+}
+
+.settings-reveal-field:not(.is-hidden) {
+    animation: settingsFieldReveal 200ms cubic-bezier(0.32, 0.72, 0, 1) both;
+}
+
+@keyframes settingsFieldReveal {
+    from {
+        opacity: 0;
+        transform: translate3d(0, -4px, 0);
+    }
+    to {
+        opacity: 1;
+        transform: translate3d(0, 0, 0);
+    }
 }
 
 .legal-load-banner {
@@ -18593,11 +18886,12 @@ html.qpos-sheet-lock {
 }
 
 .loc-mode-pills {
-    display: inline-flex;
+    display: inline-grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     align-items: center;
     border: 1px solid var(--border);
-    border-radius: 9px;
-    padding: 2px;
+    border-radius: 10px;
+    padding: 3px;
     gap: 2px;
     background: var(--bg-subtle);
 }
@@ -18617,14 +18911,16 @@ html.qpos-sheet-lock {
 .loc-mode-pill span {
     display: inline-flex;
     align-items: center;
-    height: 24px;
-    padding: 0 0.6rem;
+    justify-content: center;
+    width: 100%;
+    height: 26px;
+    padding: 0 0.65rem;
     border-radius: 7px;
     border: 1px solid transparent;
-    font-size: 0.74rem;
+    font-size: 0.75rem;
     font-weight: 600;
     color: var(--text-muted);
-    transition: background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+    transition: background-color 0.2s cubic-bezier(0.32, 0.72, 0, 1), color 0.16s ease, border-color 0.16s ease, box-shadow 0.2s ease;
 }
 
 .loc-mode-pill:hover span {

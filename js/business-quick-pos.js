@@ -1,8 +1,8 @@
-import { escapeHtml, logError } from './security.js?v=202612291106';
-import { haptic } from './ui-effects.js?v=202612291106';
-import { attachModalA11y } from './modal-a11y.js?v=202612291106';
-import { WARRANTY_LIMITS, validateWarrantyInput } from './warranty-utils.js?v=202612291106';
-import { getVisibleTerminalsForLocation as filterLocationTerminals, resolveEffectiveTerminalId } from './pos-terminal-utils.js?v=202612291106';
+import { escapeHtml, logError } from './security.js?v=202612291114';
+import { haptic } from './ui-effects.js?v=202612291114';
+import { attachModalA11y } from './modal-a11y.js?v=202612291114';
+import { WARRANTY_LIMITS, validateWarrantyInput } from './warranty-utils.js?v=202612291114';
+import { getVisibleTerminalsForLocation as filterLocationTerminals, resolveEffectiveTerminalId } from './pos-terminal-utils.js?v=202612291114';
 
 export function createPanel({
     panelState, client, bizLang, bizT, fmtMoney, isPricesInclVat, getCategoryIconClass,
@@ -543,6 +543,14 @@ export function createPanel({
         if (mobileCartCountEl) mobileCartCountEl.textContent = String(totalQty);
         if (mobileCartTotalEl) mobileCartTotalEl.textContent = totalQty > 0 ? fmtMoney(totalGross) : '';
         mobileCartBar?.classList.toggle('has-items', totalQty > 0);
+        if (animHint.addedKey || animHint.pulsedKey) {
+            [cartCountEl, mobileCartCountEl].forEach((badge) => {
+                if (!badge) return;
+                badge.classList.remove('is-popping');
+                void badge.offsetWidth;
+                badge.classList.add('is-popping');
+            });
+        }
         if (clearCartBtn) clearCartBtn.classList.toggle('is-hidden', cart.length === 0);
 
         if (cartItemsEl) {
@@ -1042,7 +1050,13 @@ export function createPanel({
             closePreviewModal({ instant: true });
             resetForNextCustomer();
             if (typeof openShareReceiptQrModal === 'function') {
+                const shareModalEl = document.getElementById('share-receipt-qr-modal');
+                shareModalEl?.classList.remove('is-fresh-issue');
                 openShareReceiptQrModal(fullReceipt);
+                if (shareModalEl) {
+                    void shareModalEl.offsetWidth;
+                    shareModalEl.classList.add('is-fresh-issue');
+                }
             }
             if (typeof refreshAfterIssue === 'function') {
                 void refreshAfterIssue();
@@ -1207,6 +1221,67 @@ export function createPanel({
 
     closeSheetBtn?.addEventListener('click', () => setMobileSheetOpen(false));
     checkoutBackdrop?.addEventListener('click', () => setMobileSheetOpen(false));
+
+    // Native iOS-style swipe-down to dismiss mobile checkout sheet
+    (() => {
+        const card = document.getElementById('qpos-checkout-card');
+        if (!card || !checkoutPane) return;
+        let dragging = false;
+        let startY = 0;
+        let lastY = 0;
+        let startTs = 0;
+
+        const canStartDrag = (target) => {
+            if (!checkoutPane.classList.contains('is-sheet-open')) return false;
+            if (window.innerWidth > 960) return false;
+            if (target.closest('button, input, select, textarea, a')) return false;
+            if (target.closest('.qpos-sheet-handle, .qpos-card-head')) return true;
+            return card.scrollTop <= 0;
+        };
+
+        card.addEventListener('touchstart', (e) => {
+            if (e.touches.length !== 1 || !canStartDrag(e.target)) return;
+            dragging = true;
+            startY = e.touches[0].clientY;
+            lastY = startY;
+            startTs = Date.now();
+            checkoutPane.classList.add('is-dragging');
+        }, { passive: true });
+
+        card.addEventListener('touchmove', (e) => {
+            if (!dragging || e.touches.length !== 1) return;
+            const dy = e.touches[0].clientY - startY;
+            if (dy <= 0) {
+                card.style.transform = '';
+                if (checkoutBackdrop) checkoutBackdrop.style.opacity = '';
+                return;
+            }
+            lastY = e.touches[0].clientY;
+            card.style.transform = `translate3d(0, ${Math.round(dy)}px, 0)`;
+            if (checkoutBackdrop) {
+                const progress = Math.min(1, dy / 260);
+                checkoutBackdrop.style.opacity = String(Math.max(0.08, 1 - progress * 0.85));
+            }
+        }, { passive: true });
+
+        const finishDrag = () => {
+            if (!dragging) return;
+            dragging = false;
+            const dy = Math.max(0, lastY - startY);
+            const dt = Math.max(1, Date.now() - startTs);
+            const velocity = dy / dt;
+            checkoutPane.classList.remove('is-dragging');
+            card.style.transform = '';
+            if (checkoutBackdrop) checkoutBackdrop.style.opacity = '';
+            if (dy > 80 || (dy > 28 && velocity > 0.45)) {
+                haptic('light');
+                setMobileSheetOpen(false);
+            }
+        };
+
+        card.addEventListener('touchend', finishDrag, { passive: true });
+        card.addEventListener('touchcancel', finishDrag, { passive: true });
+    })();
 
     document.addEventListener('keydown', (e) => {
         if (!viewEl?.classList.contains('is-active')) return;

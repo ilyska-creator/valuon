@@ -7,7 +7,7 @@
     <meta name="robots" content="noindex, nofollow">
     <script defer src="https://telegram.org/js/telegram-web-app.js"></script>
     <script>(function(){var L=["en","et","de","fr","es","ru"];function n(v){var c=String(v||"").toLowerCase().split(/[-_]/)[0];return L.indexOf(c)!==-1?c:"";}function d(){try{var a=(navigator.languages&&navigator.languages.length)?navigator.languages:[navigator.language||""];for(var i=0;i<a.length;i++){var m=n(a[i]);if(m)return m;}}catch(_){}return"en";}function g(){try{var s=n(localStorage.getItem("valuon-lang"));if(s)return s;}catch(_){}return d();}window.getValuonLang=g;try{document.documentElement.lang=g();}catch(_){}})();</script>
-    <script defer src="js/i18n.js?v=202612291106" data-i18n-ns="business"></script>
+    <script defer src="js/i18n.js?v=202612291114" data-i18n-ns="business"></script>
     <title>Valuon — Business Panel</title>
     <meta name="description" content="Valuon — Seller dashboard for issuing cryptographically signed digital receipts.">
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -17,16 +17,16 @@
     <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.111.0/+esm">
     <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800&family=Manrope:wght@400;500;600;700;800&display=swap">
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800&family=Manrope:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800&family=Manrope:wght@400;500;600;700;800&display=swap"></noscript>
-    <link rel="stylesheet" href="css/icons-subset.css?v=202612291106" media="print" onload="this.media='all'">
-    <noscript><link rel="stylesheet" href="css/icons-subset.css?v=202612291106"></noscript>
+    <link rel="stylesheet" href="css/icons-subset.css?v=202612291114" media="print" onload="this.media='all'">
+    <noscript><link rel="stylesheet" href="css/icons-subset.css?v=202612291114"></noscript>
     <link rel="icon" href="/favicon.ico?v=2" sizes="any">
     <link rel="icon" type="image/png" sizes="48x48" href="/assets/icons/favicon-48.png?v=2">
     <link rel="icon" type="image/png" sizes="192x192" href="/assets/icons/icon-192.png?v=2">
-    <link rel="stylesheet" href="css/style.css?v=202612291106">
-    <link rel="stylesheet" href="css/business.css?v=202612291106">
-    <link rel="stylesheet" href="css/toast.css?v=202612291106">
-    <link rel="stylesheet" href="css/custom-select.css?v=202612291106">
-    <link rel="stylesheet" href="css/custom-datepicker.css?v=202612291106">
+    <link rel="stylesheet" href="css/style.css?v=202612291114">
+    <link rel="stylesheet" href="css/business.css?v=202612291114">
+    <link rel="stylesheet" href="css/toast.css?v=202612291114">
+    <link rel="stylesheet" href="css/custom-select.css?v=202612291114">
+    <link rel="stylesheet" href="css/custom-datepicker.css?v=202612291114">
     <script>
         (function () {
             let savedTheme = null; try { savedTheme = localStorage.getItem('valuon-theme'); } catch (_) {}
@@ -42,8 +42,8 @@
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="apple-mobile-web-app-title" content="Valuon">
-    <script defer src="js/icons.js?v=202612291106"></script>
-    <link rel="stylesheet" href="css/buyer-pass.css?v=202612291106">
+    <script defer src="js/icons.js?v=202612291114"></script>
+    <link rel="stylesheet" href="css/buyer-pass.css?v=202612291114">
 </head>
 
 <body class="business-body">
@@ -2455,21 +2455,25 @@
 
                         <div class="settings-legal-contacts-box">
                             <div class="settings-legal-contacts-title" data-i18n="legal_contacts_heading">Legal contacts</div>
-                            <label class="shop-reg-check" for="edit-legal-phone-inherit">
-                                <input type="checkbox" id="edit-legal-phone-inherit" checked>
-                                <span class="team-custom-check" aria-hidden="true"></span>
-                                <span data-i18n="legal_use_business_phone">Use business phone</span>
+                            <label class="settings-ios-toggle-row" for="edit-legal-phone-inherit">
+                                <span class="settings-ios-toggle-label" data-i18n="legal_use_business_phone">Use business phone</span>
+                                <span class="shop-toggle-control">
+                                    <input type="checkbox" id="edit-legal-phone-inherit" class="shop-toggle-input" checked>
+                                    <span class="shop-toggle-track" aria-hidden="true"></span>
+                                </span>
                             </label>
-                            <div class="input-group is-hidden" id="edit-legal-phone-wrap">
+                            <div class="input-group is-hidden settings-reveal-field" id="edit-legal-phone-wrap">
                                 <input type="tel" id="edit-legal-phone" name="legal_contact_phone" maxlength="60" placeholder="+44 20 0000 0000">
                             </div>
 
-                            <label class="shop-reg-check" for="edit-legal-email-inherit">
-                                <input type="checkbox" id="edit-legal-email-inherit" checked>
-                                <span class="team-custom-check" aria-hidden="true"></span>
-                                <span data-i18n="legal_use_business_email">Use business email</span>
+                            <label class="settings-ios-toggle-row" for="edit-legal-email-inherit">
+                                <span class="settings-ios-toggle-label" data-i18n="legal_use_business_email">Use business email</span>
+                                <span class="shop-toggle-control">
+                                    <input type="checkbox" id="edit-legal-email-inherit" class="shop-toggle-input" checked>
+                                    <span class="shop-toggle-track" aria-hidden="true"></span>
+                                </span>
                             </label>
-                            <div class="input-group is-hidden" id="edit-legal-email-wrap">
+                            <div class="input-group is-hidden settings-reveal-field" id="edit-legal-email-wrap">
                                 <input type="email" id="edit-legal-email" name="legal_contact_email" maxlength="255" placeholder="legal@ifix.example">
                             </div>
 
@@ -2710,6 +2714,12 @@
                 </div>
                 <div class="modal-body share-qr-modal-body">
                     <div class="receipt-success-qr-card share-qr-card">
+                        <div class="share-qr-issued-check" aria-hidden="true">
+                            <svg class="share-qr-check-svg" viewBox="0 0 40 40" width="38" height="38" fill="none">
+                                <circle class="share-qr-check-circle" cx="20" cy="20" r="17" stroke="currentColor" stroke-width="2.4" />
+                                <path class="share-qr-check-path" d="M12.5 20.5L17.6 25.4L27.8 14.8" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" />
+                            </svg>
+                        </div>
                         <div class="receipt-success-qr-header">
                             <span class="receipt-qr-badge">
                                 <i class="fa-solid fa-qrcode" aria-hidden="true"></i>
@@ -2913,6 +2923,7 @@
                             </h3>
                             <div class="team-loc-header-actions">
                                 <div id="team-loc-subtabs" class="team-audit-subtabs is-hidden" role="tablist">
+                                    <span class="team-subtab-thumb" aria-hidden="true"></span>
                                     <button type="button" class="team-audit-subtab is-active" data-loc-subtab="active" role="tab" aria-selected="true">
                                         <span data-i18n="loc_tab_active">Active</span> <span id="team-loc-active-count"></span>
                                     </button>
@@ -3043,7 +3054,8 @@
                     <div id="team-tab-audit" class="team-tab-panel is-hidden">
                         <div class="team-audit-head-row">
                             <h3 class="team-section-heading" data-i18n="team_audit_heading">Recent Activity</h3>
-                            <div class="team-audit-subtabs" role="tablist">
+                            <div id="team-audit-subtabs" class="team-audit-subtabs" role="tablist">
+                                <span class="team-subtab-thumb" aria-hidden="true"></span>
                                 <button type="button" class="team-audit-subtab is-active" data-audit-subtab="cashier" role="tab" aria-selected="true" data-i18n="team_activity_tab_cashier">Cashier activity</button>
                                 <button type="button" class="team-audit-subtab" data-audit-subtab="admin" role="tab" aria-selected="false" data-i18n="team_activity_tab_admin">Admin log</button>
                             </div>
@@ -3104,17 +3116,17 @@
 
     <div id="toast-container" class="toast-container"></div>
 
-    <script defer src="js/rotating-loader.js?v=202612291106"></script>
-    <script defer src="js/toast.js?v=202612291106"></script>
-    <script defer src="js/custom-select.js?v=202612291106"></script>
-    <script defer src="js/devices.js?v=202612291106"></script>
-    <script defer src="js/countries.js?v=202612291106"></script>
-    <script defer src="js/currencies.js?v=202612291106"></script>
-    <script defer src="js/custom-datepicker.js?v=202612291106"></script>
-    <script type="module" src="js/business-panel.js?v=202612291106"></script>
-    <script type="module" src="js/dashboard-notifications.js?v=202612291106"></script>
-    <script defer src="js/theme.js?v=202612291106"></script>
-    <script defer src="js/animations.js?v=202612291106"></script>
+    <script defer src="js/rotating-loader.js?v=202612291114"></script>
+    <script defer src="js/toast.js?v=202612291114"></script>
+    <script defer src="js/custom-select.js?v=202612291114"></script>
+    <script defer src="js/devices.js?v=202612291114"></script>
+    <script defer src="js/countries.js?v=202612291114"></script>
+    <script defer src="js/currencies.js?v=202612291114"></script>
+    <script defer src="js/custom-datepicker.js?v=202612291114"></script>
+    <script type="module" src="js/business-panel.js?v=202612291114"></script>
+    <script type="module" src="js/dashboard-notifications.js?v=202612291114"></script>
+    <script defer src="js/theme.js?v=202612291114"></script>
+    <script defer src="js/animations.js?v=202612291114"></script>
     <script>
         document.addEventListener('DOMContentLoaded', () => {
             const el = document.getElementById('business-loader');
@@ -3261,11 +3273,11 @@
         </button>
     </div>
 
-    <script defer src="js/cookie-banner.js?v=202612291106"></script>
+    <script defer src="js/cookie-banner.js?v=202612291114"></script>
     <script>  window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
     </script>
     <script defer src="/_vercel/insights/script.js"></script>
-    <script defer src="js/pwa.js?v=202612291106"></script>
+    <script defer src="js/pwa.js?v=202612291114"></script>
 </body>
 
 </html>
