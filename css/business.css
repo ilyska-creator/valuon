@@ -9198,15 +9198,24 @@ mark.search-hit {
 }
 
 .product-form-fields .input-group input,
-.product-form-fields .cs-trigger {
-    padding: 0.56rem 0.78rem;
-    font-size: 0.88rem;
+.product-form-fields .custom-select-trigger {
+    height: 38px;
     min-height: 38px;
+    padding: 0 0.78rem;
+    font-size: 0.88rem;
+    border-radius: 10px;
+}
+
+.product-form-fields .input-suffix input {
+    padding-right: 2.2rem;
 }
 
 .product-form-fields .catalog-form-row {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 0.65rem;
     margin-bottom: 0.72rem;
+    align-items: start;
 }
 
 .product-form-fields .catalog-form-row:last-child {
@@ -9218,12 +9227,23 @@ mark.search-hit {
 }
 
 .product-form-fields .product-vat-toggle-group {
-    margin-top: -0.25rem;
-    margin-bottom: 0.72rem;
+    margin-top: -0.2rem;
+    margin-bottom: 0.75rem;
 }
 
 .product-form-fields .vat-mode-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 0 !important;
     font-size: 0.8rem;
+    line-height: 1.2;
+    cursor: pointer;
+}
+
+.product-form-fields .vat-mode-toggle .checkbox-custom {
+    margin: 0;
+    flex-shrink: 0;
 }
 
 .product-form-fields .item-kind-toggle {
@@ -9235,14 +9255,93 @@ mark.search-hit {
     font-size: 0.8rem;
 }
 
+/* Monochrome Apple/Stripe warranty input + mo/d segmented control + full-width preset chips */
+.product-form-fields .warranty-input-wrap {
+    position: static;
+    display: flex;
+    align-items: stretch;
+    gap: 0.45rem;
+}
+
+.product-form-fields .warranty-input-wrap input[type="number"] {
+    flex: 1 1 auto;
+    min-width: 0;
+    padding-right: 0.78rem !important;
+}
+
+.product-form-fields .warranty-unit-toggle {
+    position: static !important;
+    right: auto !important;
+    top: auto !important;
+    transform: none !important;
+    display: inline-grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: center;
+    height: 38px;
+    min-width: 92px;
+    padding: 3px;
+    border-radius: 10px;
+    background: var(--bg-subtle);
+    border: 1px solid var(--border);
+    flex-shrink: 0;
+}
+
+.product-form-fields .warranty-unit-btn {
+    height: 100%;
+    padding: 0 0.55rem;
+    border: none;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--text-muted);
+    font-size: 0.78rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.16s ease, color 0.16s ease;
+}
+
+.product-form-fields .warranty-unit-btn.is-active {
+    background: var(--text-main) !important;
+    color: var(--card-bg) !important;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.16);
+}
+
 .product-form-fields .warranty-presets {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(44px, 1fr));
     gap: 0.35rem;
-    margin-top: 0.42rem;
+    margin-top: 0.45rem;
 }
 
 .product-form-fields .warranty-chip {
-    padding: 0.24rem 0.52rem;
-    font-size: 0.75rem;
+    width: 100%;
+    height: 30px;
+    padding: 0 0.35rem;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--bg-subtle);
+    color: var(--text-muted);
+    font-size: 0.76rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease, transform 0.12s ease;
+}
+
+.product-form-fields .warranty-chip:hover {
+    border-color: var(--text-main);
+    color: var(--text-main);
+}
+
+.product-form-fields .warranty-chip:active {
+    transform: scale(0.96);
+}
+
+.product-form-fields .warranty-chip.is-selected {
+    background: var(--text-main) !important;
+    border-color: var(--text-main) !important;
+    color: var(--card-bg) !important;
 }
 
 .product-form-footer {
@@ -9282,6 +9381,18 @@ mark.search-hit {
 
     .product-form-fields {
         padding: 0.8rem 1.1rem 0.9rem;
+    }
+
+    .product-form-fields .catalog-form-row:first-of-type {
+        grid-template-columns: 1.25fr 0.75fr;
+    }
+
+    .product-form-fields .catalog-form-row:last-of-type {
+        grid-template-columns: 1fr;
+    }
+
+    .product-form-fields .warranty-chip {
+        height: 32px;
     }
 
     .product-form-footer {

@@ -1,8 +1,8 @@
-import { escapeHtml, logError } from './security.js?v=202612291624';
-import { haptic } from './ui-effects.js?v=202612291624';
-import { attachModalA11y } from './modal-a11y.js?v=202612291624';
-import { WARRANTY_LIMITS, validateWarrantyInput } from './warranty-utils.js?v=202612291624';
-import { getVisibleTerminalsForLocation as filterLocationTerminals, resolveEffectiveTerminalId } from './pos-terminal-utils.js?v=202612291624';
+import { escapeHtml, logError } from './security.js?v=202612291631';
+import { haptic } from './ui-effects.js?v=202612291631';
+import { attachModalA11y } from './modal-a11y.js?v=202612291631';
+import { WARRANTY_LIMITS, validateWarrantyInput } from './warranty-utils.js?v=202612291631';
+import { getVisibleTerminalsForLocation as filterLocationTerminals, resolveEffectiveTerminalId } from './pos-terminal-utils.js?v=202612291631';
 
 export function createPanel({
     panelState, client, bizLang, bizT, fmtMoney, isPricesInclVat, getCategoryIconClass,
