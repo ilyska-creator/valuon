@@ -1,10 +1,10 @@
 // js/business-team.js
 // Team, Locations, Email Invites & Audit Log modal for Valuon Business Dashboard.
 
-import { attachModalA11y } from './modal-a11y.js?v=202612291208';
-import { attachHoldToConfirm } from './ui-effects.js?v=202612291208';
-import { normalizePhone, splitPhone, getDefaultPhoneCountry, populateDialCodeSelect, wirePhoneInputPair } from './phone-utils.js?v=202612291208';
-import { populateTimezoneSelect } from './timezone-utils.js?v=202612291208';
+import { attachModalA11y } from './modal-a11y.js?v=202612291330';
+import { attachHoldToConfirm } from './ui-effects.js?v=202612291330';
+import { normalizePhone, splitPhone, getDefaultPhoneCountry, populateDialCodeSelect, wirePhoneInputPair } from './phone-utils.js?v=202612291330';
+import { populateTimezoneSelect } from './timezone-utils.js?v=202612291330';
 
 export function createPanel({
     panelState,
@@ -908,7 +908,7 @@ export function createPanel({
                 ${allLocStaff.length > 0 ? `
                     <p class="restore-loc-subnote">${escapeHtml(isRu()
                         ? `Также доступ ко всем точкам есть у ${allLocStaff.length} сотр.`
-                        : `${allLocStaff.length} employee(s) have access to all locations.`)}</p>` : ''}
+                        : `${allLocStaff.length} ${allLocStaff.length === 1 ? 'employee has' : 'employees have'} access to all locations.`)}</p>` : ''}
             </div>` : '';
 
         restoreLocBody.innerHTML = `
@@ -1242,12 +1242,25 @@ export function createPanel({
                     .filter((t) => t.is_active !== false && String(t.location_id || '') === String(locId || ''));
                 if (activeTermsInLoc.length > 0) {
                     const count = activeTermsInLoc.length;
+                    const ruRegAcc = (n) => {
+                        const m10 = n % 10;
+                        const m100 = n % 100;
+                        if (m10 === 1 && m100 !== 11) return `${n} кассу`;
+                        if (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) return `${n} кассы`;
+                        return `${n} касс`;
+                    };
                     const confirmMsg = isRu()
-                        ? `Архивация этой точки также деактивирует ${count} касс(ы). Выданные чеки останутся без изменений. Продолжить?`
-                        : `Archiving this location will also deactivate its ${count} register(s). Existing receipts will remain unchanged. Continue?`;
-                    if (typeof window.confirm === 'function' && !window.confirm(confirmMsg)) {
-                        return;
-                    }
+                        ? `Архивация этой точки также деактивирует ${ruRegAcc(count)}. Выданные чеки останутся без изменений.`
+                        : `Archiving this location will also deactivate its ${count === 1 ? '1 register' : `${count} registers`}. Existing receipts will remain unchanged.`;
+                    const confirmed = typeof window.valuonConfirm === 'function'
+                        ? await window.valuonConfirm({
+                            title: tr('Архивировать точку?', 'Archive location?'),
+                            message: confirmMsg,
+                            confirmLabel: tr('Архивировать', 'Archive'),
+                            danger: true,
+                        })
+                        : (typeof window.confirm === 'function' ? window.confirm(confirmMsg) : true);
+                    if (!confirmed) return;
                 }
                 btn.disabled = true;
                 try {
@@ -1262,7 +1275,7 @@ export function createPanel({
                                         <i class="fa-solid fa-triangle-exclamation"></i>
                                         ${escapeHtml(tr(
                                             `Нельзя архивировать: ${orphans.length} сотр. останутся без точки`,
-                                            `Cannot archive: ${orphans.length} employee(s) would lose access`
+                                            `Cannot archive: ${orphans.length === 1 ? '1 employee' : `${orphans.length} employees`} would lose access`
                                         ))}
                                     </div>
                                     ${listHtml ? `<ul>${listHtml}</ul>` : ''}

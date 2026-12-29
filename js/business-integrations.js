@@ -1,6 +1,6 @@
-import { escapeHtml, logError, copyTextToClipboard } from './security.js?v=202612291208';
-import { attachModalA11y } from './modal-a11y.js?v=202612291208';
-import { haptic, morphCopyButton, bindDelegatedHoldToConfirm } from './ui-effects.js?v=202612291208';
+import { escapeHtml, logError, copyTextToClipboard } from './security.js?v=202612291330';
+import { attachModalA11y } from './modal-a11y.js?v=202612291330';
+import { haptic, morphCopyButton, bindDelegatedHoldToConfirm } from './ui-effects.js?v=202612291330';
 
 export function createPanel({
     panelState, syncBodyModalLock, client, bizLang,
@@ -514,7 +514,15 @@ export function createPanel({
             es: '¿Regenerar la URL del webhook? La URL anterior dejará de recibir eventos inmediatamente hasta que la actualices en tu tienda. ¿Continuar?',
             en: 'Regenerate Webhook URL? The old URL will immediately stop receiving events until you update it in your store settings. Continue?',
         };
-        if (!window.confirm(confirmMsgs[lang] || confirmMsgs.en)) return;
+        const ok = typeof window.valuonConfirm === 'function'
+            ? await window.valuonConfirm({
+                title: lang === 'ru' ? 'Сбросить Webhook URL?' : 'Regenerate Webhook URL?',
+                message: confirmMsgs[lang] || confirmMsgs.en,
+                confirmLabel: lang === 'ru' ? 'Сбросить' : 'Regenerate',
+                danger: true,
+            })
+            : window.confirm(confirmMsgs[lang] || confirmMsgs.en);
+        if (!ok) return;
         try {
             const { data, error } = await client
                 .from('shop_integrations')

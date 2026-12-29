@@ -1,22 +1,22 @@
-import { lazyPanel } from './lazy-panel.js?v=202612291208';
-import { requireAuth } from './dashboard-auth.js?v=202612291208';
-import { loadOfflineSnapshot, removeOfflineSnapshot, saveOfflineSnapshot, showSnapshotStatus } from './offline-cache.js?v=202612291208';
-import { buildBusinessReceiptSnapshot } from './business-receipt-snapshot.js?v=202612291208';
+import { lazyPanel } from './lazy-panel.js?v=202612291330';
+import { requireAuth } from './dashboard-auth.js?v=202612291330';
+import { loadOfflineSnapshot, removeOfflineSnapshot, saveOfflineSnapshot, showSnapshotStatus } from './offline-cache.js?v=202612291330';
+import { buildBusinessReceiptSnapshot } from './business-receipt-snapshot.js?v=202612291330';
 let _receiptGenMod = null;
 let _receiptGenPromise = null;
 function loadReceiptGenerator() {
     if (_receiptGenMod) return Promise.resolve(_receiptGenMod);
     if (!_receiptGenPromise) {
-        _receiptGenPromise = import('./receipt-generator.js?v=202612291208').then((mod) => {
+        _receiptGenPromise = import('./receipt-generator.js?v=202612291330').then((mod) => {
             _receiptGenMod = mod;
             return mod;
         });
     }
     return _receiptGenPromise;
 }
-import { escapeHtml, logError, pluralRu, copyTextToClipboard } from './security.js?v=202612291208';
-import { attachModalA11y } from './modal-a11y.js?v=202612291208';
-import { populateTimezoneSelect } from './timezone-utils.js?v=202612291208';
+import { escapeHtml, logError, pluralRu, copyTextToClipboard } from './security.js?v=202612291330';
+import { attachModalA11y } from './modal-a11y.js?v=202612291330';
+import { populateTimezoneSelect } from './timezone-utils.js?v=202612291330';
 import {
     normalizePhone,
     splitPhone,
@@ -28,11 +28,11 @@ import {
     escapeIlikePattern,
     quotePostgrestLiteral,
     fetchCurrentUserPhone
-} from './phone-utils.js?v=202612291208';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612291208';
-import { parseLocalDate, WARRANTY_LIMITS } from './warranty-utils.js?v=202612291208';
-import { POS_STORAGE_PREFIX, POS_EXPLICIT_NONE, buildPosStorageKey } from './pos-terminal-utils.js?v=202612291208';
-import { haptic, morphCopyButton, openQrFullscreen, attachSheetSwipeToDismiss, animateInspectorDrum } from './ui-effects.js?v=202612291208';
+} from './phone-utils.js?v=202612291330';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612291330';
+import { parseLocalDate, WARRANTY_LIMITS } from './warranty-utils.js?v=202612291330';
+import { POS_STORAGE_PREFIX, POS_EXPLICIT_NONE, buildPosStorageKey } from './pos-terminal-utils.js?v=202612291330';
+import { haptic, morphCopyButton, openQrFullscreen, attachSheetSwipeToDismiss, animateInspectorDrum, attachHoldToConfirm } from './ui-effects.js?v=202612291330';
 
 const round2 = (value) => {
     const cents = value * 100;
@@ -935,7 +935,7 @@ async function initBusinessPanel() {
     };
 
     const analyticsPanel = lazyPanel(
-        () => import('./business-analytics.js?v=202612291208'),
+        () => import('./business-analytics.js?v=202612291330'),
         () => ({
             panelState, getAnalyticsRefDate, activeAnalytics, getActiveAnalyticsReceipts,
             isReceiptClosed, getNetReceiptRevenue, calcLineRefundAmount, bizLang, bizT, navigateAnalyticsOffset,
@@ -944,7 +944,7 @@ async function initBusinessPanel() {
     );
 
     const settingsPanel = lazyPanel(
-        () => import('./business-settings.js?v=202612291208'),
+        () => import('./business-settings.js?v=202612291330'),
         () => ({
             panelState, syncBodyModalLock, client, bizLang, bizT, updateShopInfo, wireClearButton,
             renderVatPresetChips,
@@ -952,14 +952,14 @@ async function initBusinessPanel() {
     );
 
     const integrationsPanel = lazyPanel(
-        () => import('./business-integrations.js?v=202612291208'),
+        () => import('./business-integrations.js?v=202612291330'),
         () => ({
             panelState, syncBodyModalLock, client, bizLang,
         })
     );
 
     const catalogPanel = lazyPanel(
-        () => import('./business-catalog.js?v=202612291208'),
+        () => import('./business-catalog.js?v=202612291330'),
         () => ({
             panelState, syncBodyModalLock, fmtMoney, renderItemCategoryOptions, isPricesInclVat,
             bizLang, bizT, catalogPickerModal, getCategoryIconClass, renderCatalogWidget,
@@ -969,7 +969,7 @@ async function initBusinessPanel() {
     );
 
     const refundsPanel = lazyPanel(
-        () => import('./business-refunds.js?v=202612291208'),
+        () => import('./business-refunds.js?v=202612291330'),
         () => ({
             panelState, syncBodyModalLock, getLifecycleStatus, isReceiptClosed, getVoidRemainingHours,
             calcLineRefundAmount, user, client, stats, list, generateIssueIdempotencyKey,
@@ -977,9 +977,9 @@ async function initBusinessPanel() {
         })
     );
 
-    const loadXlsxExport = () => import('./xlsx-export.js?v=202612291208');
+    const loadXlsxExport = () => import('./xlsx-export.js?v=202612291330');
     const exportsPanel = lazyPanel(
-        () => import('./business-exports.js?v=202612291208'),
+        () => import('./business-exports.js?v=202612291330'),
         () => ({
             panelState, formatPaymentMethodLabel, getLifecycleStatus, getNetReceiptRevenue,
             updateExportMenuState, setExportMenuOpen, fetchReceiptsPage, currentReceiptPageFilters,
@@ -989,7 +989,7 @@ async function initBusinessPanel() {
     );
 
     const cashierPanel = lazyPanel(
-        () => import('./business-cashier.js?v=202612291208'),
+        () => import('./business-cashier.js?v=202612291330'),
         () => ({
             panelState, syncBodyModalLock, formatPaymentMethodLabel, client, forms, modal, itemsList,
             guardEl, emailInput, emailGroup, phoneCountrySelect, phoneInput, modalBody, successScreen,
@@ -1010,14 +1010,14 @@ async function initBusinessPanel() {
     );
 
     const teamPanel = lazyPanel(
-        () => import('./business-team.js?v=202612291208'),
+        () => import('./business-team.js?v=202612291330'),
         () => ({
             panelState, syncBodyModalLock, client, bizLang, refreshBusinessContext,
         })
     );
 
     const quickPosPanel = lazyPanel(
-        () => import('./business-quick-pos.js?v=202612291208'),
+        () => import('./business-quick-pos.js?v=202612291330'),
         () => ({
             panelState, client, bizLang, bizT, fmtMoney, isPricesInclVat, getCategoryIconClass,
             buildReceiptVerifyUrl, buildReceiptSharePayload, loadReceiptGenerator,
@@ -2034,7 +2034,100 @@ async function initBusinessPanel() {
             btn.addEventListener('click', () => setTimeout(() => updateTotalPreview(), 0));
         });
 
-        // Global shortcuts: Cmd/Ctrl+K -> search receipts; N -> Create Receipt; Q -> Quick POS; V -> Verify Receipt; ? -> Shortcuts popover (EN & RU layouts)
+        const bizConfirmModal = document.getElementById('biz-confirm-modal');
+    const bizConfirmTitle = document.getElementById('biz-confirm-title');
+    const bizConfirmMsg = document.getElementById('biz-confirm-message');
+    const bizConfirmOkBtn = document.getElementById('biz-confirm-ok-btn');
+    const bizConfirmOkLabel = document.getElementById('biz-confirm-ok-label');
+    const bizConfirmCancelBtn = document.getElementById('biz-confirm-cancel-btn');
+    let bizConfirmResolve = null;
+    let bizConfirmRequiresHold = true;
+    let bizConfirmCloseTimer = null;
+
+    function finishBizConfirm(result) {
+        if (!bizConfirmModal) return;
+        const resolve = bizConfirmResolve;
+        bizConfirmResolve = null;
+        if (bizConfirmCloseTimer) {
+            clearTimeout(bizConfirmCloseTimer);
+            bizConfirmCloseTimer = null;
+        }
+        if (!bizConfirmModal.classList.contains('is-hidden')) {
+            bizConfirmModal.classList.add('closing');
+            bizConfirmCloseTimer = setTimeout(() => {
+                bizConfirmCloseTimer = null;
+                bizConfirmModal.classList.add('is-hidden');
+                bizConfirmModal.classList.remove('closing');
+                bizConfirmModal.setAttribute('aria-hidden', 'true');
+                syncBodyModalLock();
+            }, 180);
+        }
+        resolve?.(Boolean(result));
+    }
+
+    if (bizConfirmModal) {
+        bizConfirmCancelBtn?.addEventListener('click', () => finishBizConfirm(false));
+        if (bizConfirmOkBtn) {
+            attachHoldToConfirm(bizConfirmOkBtn, {
+                duration: 1200,
+                labelEl: bizConfirmOkLabel,
+                getHintText: () => {
+                    const t = bizT();
+                    return t.hold_to_confirm_hint || (bizLang() !== 'ru' ? 'Hold 1.2s' : 'Удерживайте 1.2с');
+                },
+                canStart: () => Boolean(bizConfirmResolve && bizConfirmRequiresHold && !bizConfirmModal.classList.contains('is-hidden')),
+                onConfirm: () => finishBizConfirm(true),
+            });
+            bizConfirmOkBtn.addEventListener('click', () => {
+                if (bizConfirmResolve && !bizConfirmRequiresHold) {
+                    finishBizConfirm(true);
+                }
+            });
+        }
+        bizConfirmModal.addEventListener('click', (e) => {
+            if (e.target === bizConfirmModal || e.target.classList.contains('modal-backdrop')) finishBizConfirm(false);
+        });
+        attachModalA11y(bizConfirmModal, { mode: 'hidden', onClose: () => finishBizConfirm(false) });
+    }
+
+    window.valuonConfirm = ({ title, message, confirmLabel, cancelLabel, danger = false, hold = danger } = {}) => {
+        if (!bizConfirmModal) {
+            return Promise.resolve(typeof window.confirm === 'function' ? window.confirm(message || title || '') : true);
+        }
+        if (bizConfirmResolve) {
+            const prevResolve = bizConfirmResolve;
+            bizConfirmResolve = null;
+            prevResolve(false);
+        }
+        if (bizConfirmCloseTimer) {
+            clearTimeout(bizConfirmCloseTimer);
+            bizConfirmCloseTimer = null;
+        }
+        bizConfirmRequiresHold = Boolean(hold);
+        const isRu = bizLang() === 'ru';
+        const t = bizT();
+        if (bizConfirmTitle) bizConfirmTitle.textContent = title || (isRu ? 'Подтвердите действие' : 'Confirm action');
+        if (bizConfirmMsg) bizConfirmMsg.textContent = message || '';
+        if (bizConfirmCancelBtn) bizConfirmCancelBtn.textContent = cancelLabel || (isRu ? 'Отмена' : 'Cancel');
+        if (bizConfirmOkBtn) {
+            const baseLabel = confirmLabel || (isRu ? 'Продолжить' : 'Continue');
+            const holdHint = t.hold_to_confirm_hint || (isRu ? 'Удерживайте 1.2с' : 'Hold 1.2s');
+            const labelTarget = bizConfirmOkLabel || bizConfirmOkBtn;
+            labelTarget.textContent = bizConfirmRequiresHold ? `${baseLabel} · ${holdHint}` : baseLabel;
+            bizConfirmOkBtn.classList.toggle('btn-danger', Boolean(danger));
+            bizConfirmOkBtn.classList.toggle('btn-primary', !danger);
+            bizConfirmOkBtn.classList.toggle('btn-hold-confirm', bizConfirmRequiresHold);
+        }
+        bizConfirmModal.classList.remove('closing', 'is-hidden');
+        bizConfirmModal.setAttribute('aria-hidden', 'false');
+        document.documentElement.classList.add('modal-open');
+        requestAnimationFrame(() => bizConfirmCancelBtn?.focus?.());
+        return new Promise((resolve) => {
+            bizConfirmResolve = resolve;
+        });
+    };
+
+    // Global shortcuts: Cmd/Ctrl+K -> search receipts; N -> Create Receipt; Q -> Quick POS; V -> Verify Receipt; ? -> Shortcuts popover (EN & RU layouts)
         const isAnyModalVisible = () => Array.from(document.querySelectorAll('.modal-overlay')).some((el) => {
             if (el.classList.contains('is-hidden')) return false;
             const st = window.getComputedStyle(el);
@@ -3464,10 +3557,15 @@ async function initBusinessPanel() {
         if (normalized && !validActive && !validArchived) return;
         if (String(normalized || '') !== String(activeLocationId || '') && quickPosPanel.current?.hasCartItems?.()) {
             const isRu = bizLang() === 'ru';
-            const msg = isRu
-                ? 'В Быстрой кассе есть незавершённый чек. Переключение точки очистит корзину.'
-                : 'You have an unfinished Quick POS receipt. Switching locations will clear the cart.';
-            if (!window.confirm(msg)) return;
+            const ok = await window.valuonConfirm({
+                title: isRu ? 'Очистить корзину Quick POS?' : 'Clear Quick POS cart?',
+                message: isRu
+                    ? 'В Быстрой кассе есть незавершённый чек. Переключение точки очистит корзину.'
+                    : 'You have an unfinished Quick POS receipt. Switching locations will clear the cart.',
+                confirmLabel: isRu ? 'Переключить' : 'Switch location',
+                danger: true,
+            });
+            if (!ok) return;
         }
         activeLocationId = normalized;
         try {

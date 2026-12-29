@@ -1,8 +1,8 @@
-import { escapeHtml, logError } from './security.js?v=202612291208';
-import { haptic } from './ui-effects.js?v=202612291208';
-import { attachModalA11y } from './modal-a11y.js?v=202612291208';
-import { WARRANTY_LIMITS, validateWarrantyInput } from './warranty-utils.js?v=202612291208';
-import { getVisibleTerminalsForLocation as filterLocationTerminals, resolveEffectiveTerminalId } from './pos-terminal-utils.js?v=202612291208';
+import { escapeHtml, logError } from './security.js?v=202612291330';
+import { haptic } from './ui-effects.js?v=202612291330';
+import { attachModalA11y } from './modal-a11y.js?v=202612291330';
+import { WARRANTY_LIMITS, validateWarrantyInput } from './warranty-utils.js?v=202612291330';
+import { getVisibleTerminalsForLocation as filterLocationTerminals, resolveEffectiveTerminalId } from './pos-terminal-utils.js?v=202612291330';
 
 export function createPanel({
     panelState, client, bizLang, bizT, fmtMoney, isPricesInclVat, getCategoryIconClass,
@@ -217,7 +217,7 @@ export function createPanel({
                 menu: locSwitcherMenu,
                 items,
                 activeValue: effLocId || '',
-                onSelect: (val) => {
+                onSelect: async (val) => {
                     if (issuing) return;
                     if (cart.length > 0 && String(val) !== String(selectedLocationId || '')) {
                         const prevLoc = locs.find((l) => String(l.id) === String(selectedLocationId || ''));
@@ -225,7 +225,15 @@ export function createPanel({
                         const msg = bizLang() === 'ru'
                             ? `У вас есть незавершённый чек в «${prevName}». Переключение точки очистит корзину.`
                             : `You have an unfinished receipt at "${prevName}". Switching locations will clear it.`;
-                        if (!window.confirm(msg)) return;
+                        const ok = typeof window.valuonConfirm === 'function'
+                            ? await window.valuonConfirm({
+                                title: bizLang() === 'ru' ? 'Очистить корзину?' : 'Clear current receipt?',
+                                message: msg,
+                                confirmLabel: bizLang() === 'ru' ? 'Переключить' : 'Switch location',
+                                danger: true,
+                            })
+                            : (typeof window.confirm === 'function' ? window.confirm(msg) : true);
+                        if (!ok) return;
                         resetForNextCustomer();
                     }
                     selectedLocationId = val;
