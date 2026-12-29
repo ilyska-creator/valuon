@@ -1,8 +1,8 @@
-import { escapeHtml, logError } from './security.js?v=202612290933';
-import { haptic } from './ui-effects.js?v=202612290933';
-import { attachModalA11y } from './modal-a11y.js?v=202612290933';
-import { WARRANTY_LIMITS, validateWarrantyInput } from './warranty-utils.js?v=202612290933';
-import { getVisibleTerminalsForLocation as filterLocationTerminals, resolveEffectiveTerminalId } from './pos-terminal-utils.js?v=202612290933';
+import { escapeHtml, logError } from './security.js?v=202612290936';
+import { haptic } from './ui-effects.js?v=202612290936';
+import { attachModalA11y } from './modal-a11y.js?v=202612290936';
+import { WARRANTY_LIMITS, validateWarrantyInput } from './warranty-utils.js?v=202612290936';
+import { getVisibleTerminalsForLocation as filterLocationTerminals, resolveEffectiveTerminalId } from './pos-terminal-utils.js?v=202612290936';
 
 export function createPanel({
     panelState, client, bizLang, bizT, fmtMoney, isPricesInclVat, getCategoryIconClass,
@@ -1247,21 +1247,23 @@ export function createPanel({
         resetForNextCustomer();
     }
 
-    let viewTransitionTimer = null;
-    let isViewTransitioning = false;
+    let viewTransitionPhase1Timer = null;
+    let viewTransitionPhase2Timer = null;
+    let enteredViaPush = false;
 
     function clearViewTransitionClasses() {
-        clearTimeout(viewTransitionTimer);
-        viewTransitionTimer = null;
-        isViewTransitioning = false;
-        viewEl?.classList.remove('qpos-slide-in-right', 'qpos-slide-out-right', 'qpos-instant');
-        views.dashboard?.classList.remove('biz-slide-out-left', 'biz-slide-in-left');
+        clearTimeout(viewTransitionPhase1Timer);
+        clearTimeout(viewTransitionPhase2Timer);
+        viewTransitionPhase1Timer = null;
+        viewTransitionPhase2Timer = null;
+        viewEl?.classList.remove('qpos-enter', 'qpos-leave');
+        views.dashboard?.classList.remove('biz-dash-leave', 'biz-dash-enter');
         document.documentElement.classList.remove('qpos-transitioning');
     }
 
     async function open({ instant = false, syncHash = true } = {}) {
         if (!viewEl || !panelState.currentShop) return;
-        if (isViewTransitioning) return;
+        clearViewTransitionClasses();
         const nextShopId = String(panelState.currentShop.id);
         if (activeShopId && activeShopId !== nextShopId) {
             resetForShopSwitch();
@@ -1287,6 +1289,7 @@ export function createPanel({
         if (syncHash && String(window.location.hash || '').toLowerCase() !== '#quick-pos') {
             try {
                 history.pushState({ qpos: true }, '', `${window.location.pathname}${window.location.search}#quick-pos`);
+                enteredViaPush = true;
             } catch (_) { /* ignore */ }
         }
 
@@ -1294,25 +1297,22 @@ export function createPanel({
         const dashWasActive = Boolean(views.dashboard?.classList.contains('is-active'));
 
         if (instant || reduced || !dashWasActive) {
-            clearViewTransitionClasses();
-            viewEl.classList.add('qpos-instant');
             renderView(viewEl);
             document.documentElement.classList.add('qpos-active');
             window.scrollTo({ top: 0, behavior: 'instant' });
         } else {
-            clearViewTransitionClasses();
-            isViewTransitioning = true;
             document.documentElement.classList.add('qpos-transitioning', 'qpos-active');
-            views.dashboard?.classList.add('biz-slide-out-left');
-            viewEl.classList.add('is-active', 'qpos-slide-in-right');
-            window.scrollTo({ top: 0, behavior: 'instant' });
-            const dur = window.innerWidth <= 768 ? 320 : 280;
-            viewTransitionTimer = setTimeout(() => {
-                views.dashboard?.classList.remove('is-active', 'biz-slide-out-left');
-                viewEl.classList.remove('qpos-slide-in-right');
-                document.documentElement.classList.remove('qpos-transitioning');
-                isViewTransitioning = false;
-            }, dur);
+            views.dashboard?.classList.add('biz-dash-leave');
+            viewTransitionPhase1Timer = setTimeout(() => {
+                views.dashboard?.classList.remove('biz-dash-leave');
+                renderView(viewEl);
+                window.scrollTo({ top: 0, behavior: 'instant' });
+                viewEl.classList.add('qpos-enter');
+                viewTransitionPhase2Timer = setTimeout(() => {
+                    viewEl.classList.remove('qpos-enter');
+                    document.documentElement.classList.remove('qpos-transitioning');
+                }, 290);
+            }, 135);
         }
 
         if (!panelState.catalogLoadedOnce && typeof loadShopProducts === 'function') {
@@ -1324,17 +1324,7 @@ export function createPanel({
         }
     }
 
-    function close({ instant = false, syncHash = true } = {}) {
-        if (issuing) return false;
-        if (isViewTransitioning) return false;
-        setMobileSheetOpen(false);
-
-        if (syncHash && String(window.location.hash || '').toLowerCase() === '#quick-pos') {
-            try {
-                history.replaceState(null, '', `${window.location.pathname}${window.location.search}`);
-            } catch (_) { /* ignore */ }
-        }
-
+    function finishCloseToDashboard(instant) {
         const reduced = Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
         const qposWasActive = Boolean(viewEl?.classList.contains('is-active'));
 
@@ -1344,18 +1334,18 @@ export function createPanel({
             renderView(views.dashboard);
         } else {
             clearViewTransitionClasses();
-            isViewTransitioning = true;
             document.documentElement.classList.add('qpos-transitioning');
             document.documentElement.classList.remove('qpos-active');
-            views.dashboard?.classList.add('is-active', 'biz-slide-in-left');
-            viewEl?.classList.add('qpos-slide-out-right');
-            const dur = window.innerWidth <= 768 ? 290 : 250;
-            viewTransitionTimer = setTimeout(() => {
-                viewEl?.classList.remove('is-active', 'qpos-slide-out-right');
-                views.dashboard?.classList.remove('biz-slide-in-left');
-                document.documentElement.classList.remove('qpos-transitioning');
-                isViewTransitioning = false;
-            }, dur);
+            viewEl?.classList.add('qpos-leave');
+            viewTransitionPhase1Timer = setTimeout(() => {
+                viewEl?.classList.remove('qpos-leave');
+                renderView(views.dashboard);
+                views.dashboard?.classList.add('biz-dash-enter');
+                viewTransitionPhase2Timer = setTimeout(() => {
+                    views.dashboard?.classList.remove('biz-dash-enter');
+                    document.documentElement.classList.remove('qpos-transitioning');
+                }, 270);
+            }, 135);
         }
 
         if (typeof panelState.syncPosSelect === 'function') {
@@ -1365,6 +1355,26 @@ export function createPanel({
             issuedAnyInSession = false;
             void refreshAfterIssue();
         }
+    }
+
+    function close({ instant = false, syncHash = true } = {}) {
+        if (issuing) return false;
+        setMobileSheetOpen(false);
+
+        if (syncHash && String(window.location.hash || '').toLowerCase() === '#quick-pos') {
+            if (enteredViaPush) {
+                enteredViaPush = false;
+                try {
+                    history.back();
+                    return true;
+                } catch (_) { /* fall through */ }
+            }
+            try {
+                history.replaceState(null, '', `${window.location.pathname}${window.location.search}`);
+            } catch (_) { /* ignore */ }
+        }
+        enteredViaPush = false;
+        finishCloseToDashboard(instant);
         return true;
     }
 

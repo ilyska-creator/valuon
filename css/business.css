@@ -15988,46 +15988,40 @@ html.qpos-transitioning .business-main {
     display: flex;
 }
 
-.quick-pos-view.qpos-instant {
-    animation: none !important;
+/* Animate inner panes (never #quick-pos-view itself) so position:fixed children
+   (.qpos-mobile-bar, .qpos-checkout-pane, modals) keep viewport positioning intact */
+.quick-pos-view.qpos-enter .qpos-topbar,
+.quick-pos-view.qpos-enter .qpos-catalog-pane {
+    animation: qposPaneInRight 0.26s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-/* Desktop horizontal slide transitions */
-.quick-pos-view.qpos-slide-in-right {
-    animation: qposSlideInRight 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
-    will-change: transform, opacity;
+.quick-pos-view.qpos-leave .qpos-topbar,
+.quick-pos-view.qpos-leave .qpos-catalog-pane {
+    animation: qposPaneOutRight 0.14s cubic-bezier(0.32, 0.72, 0, 1) both;
 }
 
-.quick-pos-view.qpos-slide-out-right {
-    position: fixed;
-    inset: 0;
-    z-index: 95;
-    padding: 1.15rem 1.25rem 3rem;
-    background: var(--bg-body);
-    pointer-events: none;
-    animation: qposSlideOutRight 0.25s cubic-bezier(0.32, 0.72, 0, 1) both;
-    will-change: transform, opacity;
+@media (min-width: 961px) {
+    .quick-pos-view.qpos-enter .qpos-checkout-pane {
+        animation: qposPaneInRight 0.28s cubic-bezier(0.22, 1, 0.36, 1) 0.03s both;
+    }
+
+    .quick-pos-view.qpos-leave .qpos-checkout-pane {
+        animation: qposPaneOutRight 0.14s cubic-bezier(0.32, 0.72, 0, 1) both;
+    }
 }
 
-.biz-slide-out-left {
-    position: fixed;
-    inset: 0;
-    z-index: 90;
-    padding: inherit;
-    pointer-events: none;
-    animation: bizDashSlideOutLeft 0.25s cubic-bezier(0.32, 0.72, 0, 1) both;
-    will-change: transform, opacity;
+.biz-dash-leave {
+    animation: bizDashOutLeft 0.14s cubic-bezier(0.32, 0.72, 0, 1) both;
 }
 
-.biz-slide-in-left {
-    animation: bizDashSlideInLeft 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
-    will-change: transform, opacity;
+.biz-dash-enter {
+    animation: bizDashInLeft 0.26s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-@keyframes qposSlideInRight {
+@keyframes qposPaneInRight {
     from {
         opacity: 0;
-        transform: translate3d(44px, 0, 0);
+        transform: translate3d(36px, 0, 0);
     }
     to {
         opacity: 1;
@@ -16035,32 +16029,32 @@ html.qpos-transitioning .business-main {
     }
 }
 
-@keyframes qposSlideOutRight {
+@keyframes qposPaneOutRight {
     from {
         opacity: 1;
         transform: translate3d(0, 0, 0);
     }
     to {
         opacity: 0;
-        transform: translate3d(44px, 0, 0);
+        transform: translate3d(32px, 0, 0);
     }
 }
 
-@keyframes bizDashSlideOutLeft {
+@keyframes bizDashOutLeft {
     from {
         opacity: 1;
         transform: translate3d(0, 0, 0);
     }
     to {
         opacity: 0;
-        transform: translate3d(-32px, 0, 0);
+        transform: translate3d(-24px, 0, 0);
     }
 }
 
-@keyframes bizDashSlideInLeft {
+@keyframes bizDashInLeft {
     from {
         opacity: 0;
-        transform: translate3d(-32px, 0, 0);
+        transform: translate3d(-24px, 0, 0);
     }
     to {
         opacity: 1;
@@ -16068,75 +16062,33 @@ html.qpos-transitioning .business-main {
     }
 }
 
-/* Mobile native iOS-style push / pop slide */
+@keyframes qposMobileBarRise {
+    from {
+        opacity: 0;
+        transform: translate3d(0, 24px, 0);
+    }
+    to {
+        opacity: 1;
+        transform: translate3d(0, 0, 0);
+    }
+}
+
 @media (max-width: 768px) {
-    .quick-pos-view.qpos-slide-in-right {
-        animation: qposSlideInRightMobile 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
-    }
-
-    .quick-pos-view.qpos-slide-out-right {
-        padding-top: 74px;
-        animation: qposSlideOutRightMobile 0.28s cubic-bezier(0.32, 0.72, 0, 1) both;
-    }
-
-    .biz-slide-out-left {
-        animation: bizDashSlideOutLeftMobile 0.3s cubic-bezier(0.22, 1, 0.36, 1) both;
-    }
-
-    .biz-slide-in-left {
-        animation: bizDashSlideInLeftMobile 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
-    }
-}
-
-@keyframes qposSlideInRightMobile {
-    from {
-        opacity: 0.92;
-        transform: translate3d(100%, 0, 0);
-    }
-    to {
-        opacity: 1;
-        transform: translate3d(0, 0, 0);
-    }
-}
-
-@keyframes qposSlideOutRightMobile {
-    from {
-        opacity: 1;
-        transform: translate3d(0, 0, 0);
-    }
-    to {
-        opacity: 0.85;
-        transform: translate3d(100%, 0, 0);
-    }
-}
-
-@keyframes bizDashSlideOutLeftMobile {
-    from {
-        opacity: 1;
-        transform: translate3d(0, 0, 0);
-    }
-    to {
-        opacity: 0.45;
-        transform: translate3d(-24%, 0, 0);
-    }
-}
-
-@keyframes bizDashSlideInLeftMobile {
-    from {
-        opacity: 0.45;
-        transform: translate3d(-24%, 0, 0);
-    }
-    to {
-        opacity: 1;
-        transform: translate3d(0, 0, 0);
+    .quick-pos-view.qpos-enter .qpos-mobile-bar.has-items {
+        animation: qposMobileBarRise 0.28s cubic-bezier(0.22, 1, 0.36, 1) 0.06s both;
     }
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .quick-pos-view.qpos-slide-in-right,
-    .quick-pos-view.qpos-slide-out-right,
-    .biz-slide-out-left,
-    .biz-slide-in-left {
+    .quick-pos-view.qpos-enter .qpos-topbar,
+    .quick-pos-view.qpos-enter .qpos-catalog-pane,
+    .quick-pos-view.qpos-enter .qpos-checkout-pane,
+    .quick-pos-view.qpos-enter .qpos-mobile-bar,
+    .quick-pos-view.qpos-leave .qpos-topbar,
+    .quick-pos-view.qpos-leave .qpos-catalog-pane,
+    .quick-pos-view.qpos-leave .qpos-checkout-pane,
+    .biz-dash-leave,
+    .biz-dash-enter {
         animation: none !important;
     }
 }
@@ -16153,7 +16105,7 @@ html.qpos-active .business-main {
 
 /* Smoothly slide mobile bottom-nav out of view while in Quick POS */
 .bottom-nav {
-    transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease;
+    transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease;
     will-change: transform, opacity;
 }
 
@@ -16161,10 +16113,6 @@ html.qpos-active .bottom-nav {
     transform: translate3d(0, calc(100% + 40px), 0);
     opacity: 0;
     pointer-events: none;
-}
-
-html.qpos-active .qpos-mobile-bar {
-    transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1) 0.06s, opacity 0.24s ease 0.06s;
 }
 
 /* Smooth grid-row collapse helper */

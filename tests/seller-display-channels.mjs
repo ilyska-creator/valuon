@@ -187,7 +187,7 @@ assert.match(refundsSrc, /lifecycle-item-serial/, 'Partial refund modal must dis
 // 14. Quick POS #quick-pos hash routing & slide transition guards
 assert.match(bizPanelSrc, /isQuickPosHash/, 'business-panel.js must detect #quick-pos hash on load and hashchange');
 assert.match(qposSrc, /#quick-pos/, 'business-quick-pos.js must sync #quick-pos URL hash on open/close');
-assert.match(bizCssSrc, /qposSlideInRightMobile/, 'business.css must include mobile slide transition for Quick POS');
+assert.match(bizCssSrc, /qposPaneInRight/, 'business.css must animate inner Quick POS panes without breaking position:fixed children');
 
 // 11. Stage 8.10 guards: Quick POS location switch resets terminal, warranty limits synced, 16px mobile inputs, no duplicate prefix catch
 assert.match(qposSrc, /selectedLocationId = val;\s*selectedTerminalId = null;/, 'Switching location in Quick POS must reset selectedTerminalId so new branch loads its own saved register');
