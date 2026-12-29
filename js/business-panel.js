@@ -1,21 +1,21 @@
-import { lazyPanel } from './lazy-panel.js?v=202612291114';
-import { requireAuth } from './dashboard-auth.js?v=202612291114';
-import { loadOfflineSnapshot, removeOfflineSnapshot, saveOfflineSnapshot, showSnapshotStatus } from './offline-cache.js?v=202612291114';
-import { buildBusinessReceiptSnapshot } from './business-receipt-snapshot.js?v=202612291114';
+import { lazyPanel } from './lazy-panel.js?v=202612291144';
+import { requireAuth } from './dashboard-auth.js?v=202612291144';
+import { loadOfflineSnapshot, removeOfflineSnapshot, saveOfflineSnapshot, showSnapshotStatus } from './offline-cache.js?v=202612291144';
+import { buildBusinessReceiptSnapshot } from './business-receipt-snapshot.js?v=202612291144';
 let _receiptGenMod = null;
 let _receiptGenPromise = null;
 function loadReceiptGenerator() {
     if (_receiptGenMod) return Promise.resolve(_receiptGenMod);
     if (!_receiptGenPromise) {
-        _receiptGenPromise = import('./receipt-generator.js?v=202612291114').then((mod) => {
+        _receiptGenPromise = import('./receipt-generator.js?v=202612291144').then((mod) => {
             _receiptGenMod = mod;
             return mod;
         });
     }
     return _receiptGenPromise;
 }
-import { escapeHtml, logError, pluralRu, copyTextToClipboard } from './security.js?v=202612291114';
-import { attachModalA11y } from './modal-a11y.js?v=202612291114';
+import { escapeHtml, logError, pluralRu, copyTextToClipboard } from './security.js?v=202612291144';
+import { attachModalA11y } from './modal-a11y.js?v=202612291144';
 import {
     normalizePhone,
     splitPhone,
@@ -27,11 +27,11 @@ import {
     escapeIlikePattern,
     quotePostgrestLiteral,
     fetchCurrentUserPhone
-} from './phone-utils.js?v=202612291114';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612291114';
-import { parseLocalDate, WARRANTY_LIMITS } from './warranty-utils.js?v=202612291114';
-import { POS_STORAGE_PREFIX, POS_EXPLICIT_NONE, buildPosStorageKey } from './pos-terminal-utils.js?v=202612291114';
-import { haptic, morphCopyButton, openQrFullscreen, attachSheetSwipeToDismiss, animateInspectorDrum } from './ui-effects.js?v=202612291114';
+} from './phone-utils.js?v=202612291144';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612291144';
+import { parseLocalDate, WARRANTY_LIMITS } from './warranty-utils.js?v=202612291144';
+import { POS_STORAGE_PREFIX, POS_EXPLICIT_NONE, buildPosStorageKey } from './pos-terminal-utils.js?v=202612291144';
+import { haptic, morphCopyButton, openQrFullscreen, attachSheetSwipeToDismiss, animateInspectorDrum } from './ui-effects.js?v=202612291144';
 
 const round2 = (value) => {
     const cents = value * 100;
@@ -934,7 +934,7 @@ async function initBusinessPanel() {
     };
 
     const analyticsPanel = lazyPanel(
-        () => import('./business-analytics.js?v=202612291114'),
+        () => import('./business-analytics.js?v=202612291144'),
         () => ({
             panelState, getAnalyticsRefDate, activeAnalytics, getActiveAnalyticsReceipts,
             isReceiptClosed, getNetReceiptRevenue, calcLineRefundAmount, bizLang, bizT, navigateAnalyticsOffset,
@@ -943,7 +943,7 @@ async function initBusinessPanel() {
     );
 
     const settingsPanel = lazyPanel(
-        () => import('./business-settings.js?v=202612291114'),
+        () => import('./business-settings.js?v=202612291144'),
         () => ({
             panelState, syncBodyModalLock, client, bizLang, bizT, updateShopInfo, wireClearButton,
             renderVatPresetChips,
@@ -951,14 +951,14 @@ async function initBusinessPanel() {
     );
 
     const integrationsPanel = lazyPanel(
-        () => import('./business-integrations.js?v=202612291114'),
+        () => import('./business-integrations.js?v=202612291144'),
         () => ({
             panelState, syncBodyModalLock, client, bizLang,
         })
     );
 
     const catalogPanel = lazyPanel(
-        () => import('./business-catalog.js?v=202612291114'),
+        () => import('./business-catalog.js?v=202612291144'),
         () => ({
             panelState, syncBodyModalLock, fmtMoney, renderItemCategoryOptions, isPricesInclVat,
             bizLang, bizT, catalogPickerModal, getCategoryIconClass, renderCatalogWidget,
@@ -968,7 +968,7 @@ async function initBusinessPanel() {
     );
 
     const refundsPanel = lazyPanel(
-        () => import('./business-refunds.js?v=202612291114'),
+        () => import('./business-refunds.js?v=202612291144'),
         () => ({
             panelState, syncBodyModalLock, getLifecycleStatus, isReceiptClosed, getVoidRemainingHours,
             calcLineRefundAmount, user, client, stats, list, generateIssueIdempotencyKey,
@@ -976,9 +976,9 @@ async function initBusinessPanel() {
         })
     );
 
-    const loadXlsxExport = () => import('./xlsx-export.js?v=202612291114');
+    const loadXlsxExport = () => import('./xlsx-export.js?v=202612291144');
     const exportsPanel = lazyPanel(
-        () => import('./business-exports.js?v=202612291114'),
+        () => import('./business-exports.js?v=202612291144'),
         () => ({
             panelState, formatPaymentMethodLabel, getLifecycleStatus, getNetReceiptRevenue,
             updateExportMenuState, setExportMenuOpen, fetchReceiptsPage, currentReceiptPageFilters,
@@ -988,7 +988,7 @@ async function initBusinessPanel() {
     );
 
     const cashierPanel = lazyPanel(
-        () => import('./business-cashier.js?v=202612291114'),
+        () => import('./business-cashier.js?v=202612291144'),
         () => ({
             panelState, syncBodyModalLock, formatPaymentMethodLabel, client, forms, modal, itemsList,
             guardEl, emailInput, emailGroup, phoneCountrySelect, phoneInput, modalBody, successScreen,
@@ -1009,14 +1009,14 @@ async function initBusinessPanel() {
     );
 
     const teamPanel = lazyPanel(
-        () => import('./business-team.js?v=202612291114'),
+        () => import('./business-team.js?v=202612291144'),
         () => ({
             panelState, syncBodyModalLock, client, bizLang, refreshBusinessContext,
         })
     );
 
     const quickPosPanel = lazyPanel(
-        () => import('./business-quick-pos.js?v=202612291114'),
+        () => import('./business-quick-pos.js?v=202612291144'),
         () => ({
             panelState, client, bizLang, bizT, fmtMoney, isPricesInclVat, getCategoryIconClass,
             buildReceiptVerifyUrl, buildReceiptSharePayload, loadReceiptGenerator,
@@ -3028,22 +3028,41 @@ async function initBusinessPanel() {
         labelEl.textContent = activeItem ? activeItem.label : '—';
         menu.replaceChildren();
         for (const it of items) {
+            if (it.sectionLabel) {
+                const sep = document.createElement('div');
+                sep.className = 'biz-switcher-sep';
+                sep.setAttribute('role', 'separator');
+                menu.appendChild(sep);
+                const head = document.createElement('div');
+                head.className = 'biz-switcher-section-label';
+                head.textContent = it.sectionLabel;
+                menu.appendChild(head);
+            }
             const isSelected = String(it.value) === String(activeValue);
             const optBtn = document.createElement('button');
             optBtn.type = 'button';
-            optBtn.className = 'biz-switcher-option' + (isSelected ? ' is-selected' : '');
+            optBtn.className = 'biz-switcher-option'
+                + (isSelected ? ' is-selected' : '')
+                + (it.archived ? ' is-archived' : '');
             optBtn.setAttribute('role', 'option');
             optBtn.setAttribute('aria-selected', String(isSelected));
-            optBtn.innerHTML = `<span class="biz-switcher-option-text">${escapeHtml(it.label)}</span>`
+            optBtn.innerHTML = (it.archived ? '<i class="fa-solid fa-box-archive biz-switcher-arch-ico" aria-hidden="true"></i>' : '')
+                + `<span class="biz-switcher-option-text">${escapeHtml(it.label)}</span>`
                 + (it.badge ? `<span class="biz-switcher-arch-badge">${escapeHtml(it.badge)}</span>` : '')
                 + (it.meta ? `<span class="biz-switcher-option-meta">${escapeHtml(it.meta)}</span>` : '')
-                + `<span class="biz-switcher-option-check" aria-hidden="true">${isSelected ? '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>' : ''}</span>`;
+                + `<span class="biz-switcher-option-check" aria-hidden="true">${isSelected ? '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>' : ''}</span>`;
             optBtn.addEventListener('click', (e) => {
                 e.stopPropagation();
                 closeAllContextSwitchers();
                 if (!isSelected) onSelect(it.value);
             });
             menu.appendChild(optBtn);
+            if (it.dividerAfter) {
+                const sep = document.createElement('div');
+                sep.className = 'biz-switcher-sep';
+                sep.setAttribute('role', 'separator');
+                menu.appendChild(sep);
+            }
         }
     }
 
@@ -3141,7 +3160,11 @@ async function initBusinessPanel() {
             locWrap.classList.toggle('is-hidden', !showLocations);
             if (showLocations) {
                 const items = [];
-                items.push({ value: '', label: isRu ? 'Все доступные точки' : 'All accessible locations' });
+                items.push({
+                    value: '',
+                    label: isRu ? 'Все точки' : 'All locations',
+                    dividerAfter: currentLocations.length > 0 || archivedLocations.length > 0,
+                });
                 for (const loc of currentLocations) {
                     items.push({
                         value: loc.id,
@@ -3149,15 +3172,15 @@ async function initBusinessPanel() {
                         meta: loc.receipt_prefix ? String(loc.receipt_prefix) : '',
                     });
                 }
-                for (const archLoc of archivedLocations) {
-                    const archSuffix = isRu ? 'Архив' : 'Archived';
+                archivedLocations.forEach((archLoc, idx) => {
                     items.push({
                         value: archLoc.id,
                         label: archLoc.name || 'Location',
-                        badge: archSuffix,
+                        archived: true,
+                        sectionLabel: idx === 0 ? (isRu ? 'Архив' : 'Archived') : '',
                         meta: archLoc.receipt_prefix ? String(archLoc.receipt_prefix) : '',
                     });
-                }
+                });
                 populateCustomSwitcher({
                     wrap: locWrap,
                     btn: locBtn,
@@ -4011,9 +4034,20 @@ async function initBusinessPanel() {
                 const willOpen = Boolean(menu?.classList.contains('is-hidden'));
                 closeAllTerminalMenus();
                 if (willOpen && menu) {
-                    menu.classList.remove('is-hidden');
+                    menu.classList.remove('is-dropup', 'is-hidden');
                     wrap?.classList.add('is-open');
                     btn.setAttribute('aria-expanded', 'true');
+                    const container = btn.closest('.modal-content') || terminalsListEl;
+                    if (container) {
+                        const cRect = container.getBoundingClientRect();
+                        const mRect = menu.getBoundingClientRect();
+                        const bRect = btn.getBoundingClientRect();
+                        const overflowsBottom = mRect.bottom > Math.min(cRect.bottom - 10, window.innerHeight - 10);
+                        const fitsAbove = (bRect.top - cRect.top) >= mRect.height;
+                        if (overflowsBottom && (fitsAbove || (bRect.top - cRect.top) > (cRect.bottom - bRect.bottom))) {
+                            menu.classList.add('is-dropup');
+                        }
+                    }
                 }
             });
         });
