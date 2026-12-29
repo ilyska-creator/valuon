@@ -1,9 +1,9 @@
 // Lazy-loaded CSV / Excel product catalog importer for Business Panel
 
-import { escapeHtml } from './security.js?v=202612291602';
-import { attachModalA11y } from './modal-a11y.js?v=202612291602';
-import { attachWindowFileDrop, haptic } from './ui-effects.js?v=202612291602';
-import { buildXlsxBlob } from './xlsx-export.js?v=202612291602';
+import { escapeHtml } from './security.js?v=202612291615';
+import { attachModalA11y } from './modal-a11y.js?v=202612291615';
+import { attachWindowFileDrop, haptic } from './ui-effects.js?v=202612291615';
+import { buildXlsxBlob } from './xlsx-export.js?v=202612291615';
 
 const MAX_FILE_BYTES = 5 * 1024 * 1024; // 5 MB
 const MAX_ROWS = 2000;
@@ -539,7 +539,7 @@ function parseRowsToCatalogEntries(rawRows, existingProducts, lang, defaultPrice
     return { newItems, duplicateItems, rowErrors };
 }
 
-function downloadCatalogTemplate(lang) {
+function buildCatalogTemplateData(lang) {
     const l = ['en', 'ru', 'de', 'es', 'fr', 'et'].includes(lang) ? lang : 'en';
     const copy = {
         en: {
@@ -621,6 +621,12 @@ function downloadCatalogTemplate(lang) {
         [copy.sampleService, copy.service, 'SVC-SCR-15P', 240.00, copy.yes, 20, 0, 30, repairCat],
     ];
 
+    return { l, copy, prodCats, svcCats, samples };
+}
+
+function downloadCatalogTemplate(lang) {
+    const { l, copy, prodCats, svcCats, samples } = buildCatalogTemplateData(lang);
+
     const listRowsCount = Math.max(2, prodCats.length, svcCats.length);
     const listRows = [];
     for (let i = 0; i < listRowsCount; i++) {
@@ -700,6 +706,29 @@ function downloadCatalogTemplate(lang) {
     setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+function downloadCatalogCsvTemplate(lang) {
+    const { l, copy, samples } = buildCatalogTemplateData(lang);
+    const sep = l === 'en' ? ',' : ';';
+    const formatCell = (v, idx) => (idx === 3 && typeof v === 'number' ? v.toFixed(2) : String(v ?? ''));
+    const escapeCell = (s) => (s.includes(sep) || s.includes('"') || s.includes('\n')
+        ? `"${s.replace(/"/g, '""')}"`
+        : s);
+    const csvRows = [
+        copy.headers,
+        ...samples.map((row) => row.map((cell, idx) => formatCell(cell, idx))),
+    ];
+    const lines = csvRows.map((r) => r.map(escapeCell).join(sep)).join('\r\n');
+    const blob = new Blob(['\uFEFF' + lines], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = l === 'en' ? 'valuon-catalog-template.csv' : `valuon-catalog-template-${l}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
 let initialized = false;
 let controller = null;
 
@@ -722,6 +751,7 @@ function createController(modal) {
     const dropzone = document.getElementById('catalog-file-dropzone');
     const fileInput = document.getElementById('catalog-file-input');
     const templateBtn = document.getElementById('catalog-download-template-btn');
+    const csvTemplateBtn = document.getElementById('catalog-download-csv-template-btn');
     const fileChip = document.getElementById('catalog-file-selected');
     const fileNameEl = document.getElementById('catalog-file-name');
     const fileClearBtn = document.getElementById('catalog-file-clear');
@@ -768,7 +798,11 @@ function createController(modal) {
         progressWrap.classList.toggle('is-indeterminate', Boolean(indeterminate));
         progressWrap.classList.toggle('is-complete', Boolean(complete));
         progressWrap.setAttribute('aria-valuenow', String(indeterminate ? 0 : pct));
-        if (progressLabelEl) progressLabelEl.textContent = label;
+        if (progressLabelEl) {
+            progressLabelEl.innerHTML = complete
+                ? `<i class="fa-solid fa-circle-check" aria-hidden="true"></i><span>${escapeHtml(label)}</span>`
+                : `<i class="fa-solid fa-circle-notch fa-spin" aria-hidden="true"></i><span>${escapeHtml(label)}</span>`;
+        }
         if (progressPctEl) progressPctEl.textContent = indeterminate ? '' : `${pct}%`;
         if (progressFillEl && !indeterminate) progressFillEl.style.width = `${pct}%`;
     }
@@ -829,7 +863,7 @@ function createController(modal) {
         clearAnimTimer = setTimeout(() => {
             clearAnimTimer = null;
             resetState({ animateDropzone: true });
-        }, 175);
+        }, 270);
     }
 
     function showError(msg) {
@@ -1271,7 +1305,7 @@ function createController(modal) {
             if (fileClearBtn) fileClearBtn.disabled = false;
             if (cancelBtn) cancelBtn.disabled = false;
             if (succeeded) {
-                setTimeout(() => close(), 340);
+                setTimeout(() => close(), 650);
             } else {
                 setProgress({ visible: false });
                 syncConfirmButton();
@@ -1288,6 +1322,7 @@ function createController(modal) {
     attachModalA11y(modal, { mode: 'hidden', onClose: close });
 
     templateBtn?.addEventListener('click', () => downloadCatalogTemplate(getLang()));
+    csvTemplateBtn?.addEventListener('click', () => downloadCatalogCsvTemplate(getLang()));
     fileClearBtn?.addEventListener('click', clearFileWithAnimation);
     confirmBtn?.addEventListener('click', runImport);
 

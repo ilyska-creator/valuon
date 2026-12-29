@@ -8198,6 +8198,25 @@ mark.search-hit {
     line-height: 1.4;
 }
 
+.cfi-template-links {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    flex-wrap: wrap;
+}
+
+.cfi-template-links-label {
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    margin-right: 0.1rem;
+}
+
+.cfi-template-sep {
+    color: var(--text-muted);
+    opacity: 0.5;
+    user-select: none;
+}
+
 .cfi-template-link {
     display: inline-flex;
     align-items: center;
@@ -8297,15 +8316,79 @@ mark.search-hit {
     white-space: nowrap;
 }
 
-/* File import enter/leave motion & live progress bar */
-@keyframes cfiRevealUp {
-    from {
+/* File import enter/leave motion & live progress bar (Apple Wallet / Stripe style) */
+@keyframes cfiCardSpringIn {
+    0% {
         opacity: 0;
-        transform: translateY(8px) scale(0.99);
+        transform: translateY(18px) scale(0.93);
     }
-    to {
+    62% {
+        opacity: 1;
+        transform: translateY(-2px) scale(1.012);
+    }
+    100% {
         opacity: 1;
         transform: translateY(0) scale(1);
+    }
+}
+
+@keyframes cfiDropzoneBounceIn {
+    0% {
+        opacity: 0;
+        transform: translateY(16px) scale(0.93);
+    }
+    65% {
+        opacity: 1;
+        transform: translateY(-2px) scale(1.01);
+    }
+    100% {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+@keyframes cfiIconFloat {
+    0% {
+        transform: translateY(6px) scale(0.85);
+        opacity: 0.4;
+    }
+    55% {
+        transform: translateY(-5px) scale(1.08);
+        opacity: 1;
+    }
+    100% {
+        transform: translateY(0) scale(1);
+        opacity: 0.85;
+    }
+}
+
+@keyframes cfiPillPop {
+    0% {
+        opacity: 0;
+        transform: translateY(10px) scale(0.84);
+    }
+    68% {
+        opacity: 1;
+        transform: translateY(-1px) scale(1.05);
+    }
+    100% {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+@keyframes cfiFileAcceptedGlow {
+    0% {
+        box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.38);
+        border-color: rgba(16, 185, 129, 0.55);
+    }
+    70% {
+        box-shadow: 0 0 0 8px rgba(16, 185, 129, 0);
+        border-color: rgba(16, 185, 129, 0.35);
+    }
+    100% {
+        box-shadow: 0 0 0 0 rgba(16, 185, 129, 0);
+        border-color: var(--border);
     }
 }
 
@@ -8318,28 +8401,70 @@ mark.search-hit {
     }
 }
 
-.cfi-dropzone.is-entering,
-.cfi-file-chip.is-entering,
+@keyframes cfiSheenSweep {
+    0% {
+        transform: translateX(-120%);
+    }
+    100% {
+        transform: translateX(220%);
+    }
+}
+
+.cfi-dropzone.is-entering {
+    animation: cfiDropzoneBounceIn 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.cfi-dropzone.is-entering .cfi-dropzone-icon {
+    animation: cfiIconFloat 0.52s cubic-bezier(0.22, 1, 0.36, 1) 0.06s both;
+}
+
+.cfi-file-chip.is-entering {
+    animation:
+        cfiCardSpringIn 0.42s cubic-bezier(0.22, 1, 0.36, 1) both,
+        cfiFileAcceptedGlow 0.9s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
 .cfi-reveal {
-    animation: cfiRevealUp 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation: cfiCardSpringIn 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.cfi-summary.cfi-reveal .cfi-pill {
+    animation: cfiPillPop 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.cfi-summary.cfi-reveal .cfi-pill:nth-child(2) {
+    animation-delay: 0.06s;
+}
+
+.cfi-summary.cfi-reveal .cfi-pill:nth-child(3) {
+    animation-delay: 0.12s;
+}
+
+.cfi-preview-wrap.cfi-reveal {
+    animation-delay: 0.08s;
 }
 
 .cfi-is-leaving {
     opacity: 0 !important;
-    transform: translateY(-6px) scale(0.985) !important;
-    transition: opacity 0.17s cubic-bezier(0.32, 0.72, 0, 1), transform 0.17s cubic-bezier(0.32, 0.72, 0, 1) !important;
+    transform: translateY(-14px) scale(0.94) !important;
+    filter: blur(4px);
+    transition:
+        opacity 0.26s cubic-bezier(0.32, 0.72, 0, 1),
+        transform 0.26s cubic-bezier(0.32, 0.72, 0, 1),
+        filter 0.24s ease !important;
     pointer-events: none;
 }
 
 .cfi-progress {
     display: flex;
     flex-direction: column;
-    gap: 0.42rem;
-    padding: 0.68rem 0.85rem;
-    border-radius: 12px;
+    gap: 0.5rem;
+    padding: 0.78rem 0.95rem;
+    border-radius: 13px;
     border: 1px solid var(--border);
     background: var(--bg-subtle, rgba(148, 163, 184, 0.06));
-    animation: cfiRevealUp 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation: cfiCardSpringIn 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+    transition: border-color 0.28s ease, box-shadow 0.32s ease, background-color 0.28s ease;
 }
 
 .cfi-progress-head {
@@ -8347,44 +8472,87 @@ mark.search-hit {
     align-items: center;
     justify-content: space-between;
     gap: 0.5rem;
-    font-size: 0.8rem;
+    font-size: 0.82rem;
     font-weight: 600;
     color: var(--text-main);
+}
+
+.cfi-progress-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
 }
 
 .cfi-progress-pct {
     font-variant-numeric: tabular-nums;
     color: var(--text-muted);
-    font-size: 0.76rem;
+    font-size: 0.78rem;
+    font-weight: 700;
+    transition: color 0.22s ease;
 }
 
 .cfi-progress-track {
     position: relative;
-    height: 6px;
+    height: 8px;
     border-radius: 999px;
     background: var(--border);
     overflow: hidden;
 }
 
 .cfi-progress-fill {
+    position: relative;
     height: 100%;
     width: 0%;
     border-radius: 999px;
     background: var(--text-main);
-    transition: width 0.28s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.2s ease;
+    overflow: hidden;
+    transition: width 0.34s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.25s ease;
+}
+
+.cfi-progress-fill::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    width: 55%;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.35), transparent);
+    animation: cfiSheenSweep 1.25s cubic-bezier(0.4, 0, 0.2, 1) infinite;
 }
 
 .cfi-progress.is-indeterminate .cfi-progress-fill {
-    width: 40% !important;
+    width: 42% !important;
     animation: cfiProgressIndeterminate 1.15s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+.cfi-progress.is-complete {
+    border-color: rgba(16, 185, 129, 0.42);
+    background: rgba(16, 185, 129, 0.08);
+    box-shadow: 0 8px 24px -12px rgba(16, 185, 129, 0.36);
 }
 
 .cfi-progress.is-complete .cfi-progress-fill {
     background: #10b981;
 }
 
-.cfi-progress.is-complete .cfi-progress-pct {
+.cfi-progress.is-complete .cfi-progress-fill::after {
+    display: none;
+}
+
+.cfi-progress.is-complete .cfi-progress-pct,
+.cfi-progress.is-complete .cfi-progress-label i {
     color: #10b981;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .cfi-dropzone.is-entering,
+    .cfi-dropzone.is-entering .cfi-dropzone-icon,
+    .cfi-file-chip.is-entering,
+    .cfi-reveal,
+    .cfi-summary.cfi-reveal .cfi-pill,
+    .cfi-progress,
+    .cfi-progress-fill::after {
+        animation: none !important;
+        transition: none !important;
+    }
 }
 
 .cfi-error-banner {
