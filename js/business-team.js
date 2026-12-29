@@ -1,10 +1,10 @@
 // js/business-team.js
 // Team, Locations, Email Invites & Audit Log modal for Valuon Business Dashboard.
 
-import { attachModalA11y } from './modal-a11y.js?v=202612291657';
-import { attachHoldToConfirm } from './ui-effects.js?v=202612291657';
-import { normalizePhone, splitPhone, getDefaultPhoneCountry, populateDialCodeSelect, wirePhoneInputPair } from './phone-utils.js?v=202612291657';
-import { populateTimezoneSelect } from './timezone-utils.js?v=202612291657';
+import { attachModalA11y } from './modal-a11y.js?v=202612291729';
+import { attachHoldToConfirm } from './ui-effects.js?v=202612291729';
+import { normalizePhone, splitPhone, getDefaultPhoneCountry, populateDialCodeSelect, wirePhoneInputPair } from './phone-utils.js?v=202612291729';
+import { populateTimezoneSelect } from './timezone-utils.js?v=202612291729';
 
 export function createPanel({
     panelState,
@@ -870,6 +870,7 @@ export function createPanel({
     let editingLocOriginalEmailMode = null;
     let locPhoneModeTouched = false;
     let locEmailModeTouched = false;
+    let initialLocFormSnapshot = null;
 
     function getSelectedLocMode(groupEl) {
         return groupEl?.querySelector('input[type="radio"]:checked')?.value || 'inherit';
@@ -879,12 +880,51 @@ export function createPanel({
         const target = (mode === 'custom' || mode === 'hidden') ? mode : 'inherit';
         const radio = groupEl?.querySelector(`input[type="radio"][value="${target}"]`);
         if (radio) radio.checked = true;
+        if (groupEl) groupEl.dataset.mode = target;
     }
 
-    function syncLocationContactModes() {
+    function readLocationFormSnapshot() {
+        return JSON.stringify({
+            name: String(locNameInput?.value || '').trim(),
+            prefix: String(locPrefixInput?.value || '').trim().toUpperCase(),
+            address: String(locAddrInput?.value || '').trim(),
+            timezone: String(locTzInput?.value || '').trim(),
+            phoneMode: getSelectedLocMode(locPhoneModeGroup),
+            phoneCountry: String(locPhoneCountry?.value || '').trim(),
+            phone: String(locPhoneInput?.value || '').trim(),
+            emailMode: getSelectedLocMode(locEmailModeGroup),
+            email: String(locEmailInput?.value || '').trim().toLowerCase(),
+            setDefault: Boolean(locSetDefaultCb?.checked),
+        });
+    }
+
+    function syncLocationSubmitState() {
+        if (!locSubmitBtn) return;
+        const isEdit = Boolean(String(locIdInput?.value || '').trim());
+        const nameOk = Boolean(String(locNameInput?.value || '').trim());
+        const addressOk = Boolean(String(locAddrInput?.value || '').trim());
+        const pMode = getSelectedLocMode(locPhoneModeGroup);
+        const eMode = getSelectedLocMode(locEmailModeGroup);
+        const phoneOk = pMode !== 'custom' || Boolean(String(locPhoneInput?.value || '').trim());
+        const emailOk = eMode !== 'custom' || Boolean(String(locEmailInput?.value || '').trim());
+        const requiredOk = nameOk && addressOk && phoneOk && emailOk;
+        const isDirty = !isEdit || (initialLocFormSnapshot !== null && readLocationFormSnapshot() !== initialLocFormSnapshot);
+        locSubmitBtn.disabled = !(requiredOk && isDirty);
+    }
+
+    function revealLocModeEl(el) {
+        if (!el || el.classList.contains('is-hidden')) return;
+        el.classList.remove('loc-mode-reveal');
+        void el.offsetWidth;
+        el.classList.add('loc-mode-reveal');
+    }
+
+    function syncLocationContactModes({ animatePhone = false, animateEmail = false } = {}) {
         const shop = panelState.currentShop;
         const pMode = getSelectedLocMode(locPhoneModeGroup);
         const eMode = getSelectedLocMode(locEmailModeGroup);
+        if (locPhoneModeGroup) locPhoneModeGroup.dataset.mode = pMode;
+        if (locEmailModeGroup) locEmailModeGroup.dataset.mode = eMode;
         locPhoneCustomWrap?.classList.toggle('is-hidden', pMode !== 'custom');
         locPhoneInheritPreview?.classList.toggle('is-hidden', pMode === 'custom');
         if (locPhoneInheritPreview) {
@@ -898,6 +938,7 @@ export function createPanel({
                     : tr('Телефон бизнеса не указан', 'No business phone set');
             }
         }
+        if (animatePhone) revealLocModeEl(pMode === 'custom' ? locPhoneCustomWrap : locPhoneInheritPreview);
         locEmailCustomWrap?.classList.toggle('is-hidden', eMode !== 'custom');
         locEmailInheritPreview?.classList.toggle('is-hidden', eMode === 'custom');
         if (locEmailInheritPreview) {
@@ -911,16 +952,20 @@ export function createPanel({
                     : tr('Email бизнеса не указан', 'No business email set');
             }
         }
+        if (animateEmail) revealLocModeEl(eMode === 'custom' ? locEmailCustomWrap : locEmailInheritPreview);
+        syncLocationSubmitState();
     }
 
     locPhoneModeGroup?.addEventListener('change', () => {
         locPhoneModeTouched = true;
-        syncLocationContactModes();
+        syncLocationContactModes({ animatePhone: true });
     });
     locEmailModeGroup?.addEventListener('change', () => {
         locEmailModeTouched = true;
-        syncLocationContactModes();
+        syncLocationContactModes({ animateEmail: true });
     });
+    locForm?.addEventListener('input', syncLocationSubmitState);
+    locForm?.addEventListener('change', syncLocationSubmitState);
 
     const locSubtabsWrap = document.getElementById('team-loc-subtabs');
     const locSubtabBtns = modal ? Array.from(modal.querySelectorAll('[data-loc-subtab]')) : [];
@@ -931,7 +976,10 @@ export function createPanel({
     let activeLocSubtab = 'active';
 
     function setLocSubtab(subtab) {
-        activeLocSubtab = subtab === 'archived' ? 'archived' : 'active';
+        const next = subtab === 'archived' ? 'archived' : 'active';
+        const prev = activeLocSubtab;
+        const dirClass = prev !== next ? (next === 'archived' ? 'is-dir-right' : 'is-dir-left') : '';
+        activeLocSubtab = next;
         locSubtabBtns.forEach((btn) => {
             const on = btn.dataset.locSubtab === activeLocSubtab;
             btn.classList.toggle('is-active', on);
@@ -939,6 +987,14 @@ export function createPanel({
         });
         positionSubtabThumb(locSubtabsWrap);
         renderLocations();
+        if (dirClass && locationsListEl) {
+            locationsListEl.classList.remove('is-dir-left', 'is-dir-right');
+            void locationsListEl.offsetWidth;
+            locationsListEl.classList.add(dirClass);
+            locationsListEl.addEventListener('animationend', () => {
+                locationsListEl.classList.remove('is-dir-left', 'is-dir-right');
+            }, { once: true });
+        }
     }
 
     locSubtabBtns.forEach((btn) => {
@@ -1201,6 +1257,8 @@ export function createPanel({
         if (locSubmitLabel) locSubmitLabel.textContent = tr('Добавить точку', 'Add Location');
         if (!locModal) locCancelEditBtn?.classList.add('is-hidden');
         locOrphanAlert?.classList.add('is-hidden');
+        initialLocFormSnapshot = null;
+        syncLocationSubmitState();
     }
 
     function countEmployeesForLocation(locId) {
@@ -1354,6 +1412,8 @@ export function createPanel({
                 if (locSubmitLabel) locSubmitLabel.textContent = tr('Сохранить точку', 'Save Location');
                 locOrphanAlert?.classList.add('is-hidden');
                 locLegalAddrPrompt?.classList.add('is-hidden');
+                initialLocFormSnapshot = readLocationFormSnapshot();
+                syncLocationSubmitState();
                 setLocFormOpen(true, { isEdit: true });
                 setTimeout(() => { locNameInput?.focus?.(); }, 80);
             });

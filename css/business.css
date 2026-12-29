@@ -16529,11 +16529,12 @@ mark.search-hit {
     height: calc(100% - 6px);
     border-radius: 8px;
     background: var(--card-bg, #ffffff);
-    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.12);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
     pointer-events: none;
     z-index: 0;
     opacity: 0;
-    transition: transform 0.26s cubic-bezier(0.32, 0.72, 0, 1), width 0.26s cubic-bezier(0.32, 0.72, 0, 1), opacity 0.15s ease;
+    transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), width 0.3s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.15s ease;
+    will-change: transform, width;
 }
 
 .team-subtab-thumb.is-ready {
@@ -16541,8 +16542,16 @@ mark.search-hit {
 }
 
 [data-theme="dark"] .team-subtab-thumb {
-    background: var(--surface-elevated, #22262e);
-    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    background: rgba(255, 255, 255, 0.12);
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.28);
+}
+
+.team-list.is-dir-right {
+    animation: teamTabSlideRight 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.team-list.is-dir-left {
+    animation: teamTabSlideLeft 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .team-audit-subtab {
@@ -19968,19 +19977,26 @@ html.qpos-sheet-lock {
     color: var(--text-main);
 }
 
-/* Steady height & pinned footer on Invite / Edit Employee modals so toggling Role or All Locations never jumps height */
+/* Steady height & pinned footer on Invite / Edit Employee & Location modals so toggling Role or Contact Modes never jumps height */
 #team-invite-modal .modal-content,
-#team-member-modal .modal-content {
+#team-member-modal .modal-content,
+#team-location-modal .modal-content {
     height: min(84dvh, 610px);
-    max-height: min(86dvh, 640px);
+    max-height: min(86dvh, 660px);
     display: flex;
     flex-direction: column;
     overflow: hidden;
     padding: 0 !important;
 }
 
+#team-location-modal .modal-content {
+    height: min(86dvh, 650px);
+    max-width: 500px !important;
+}
+
 #team-invite-modal .modal-header,
-#team-member-modal .modal-header {
+#team-member-modal .modal-header,
+#team-location-modal .modal-header {
     flex: none;
     padding: 1.05rem 1.25rem 0.85rem;
     margin-bottom: 0;
@@ -19988,13 +20004,149 @@ html.qpos-sheet-lock {
 }
 
 #team-invite-modal .modal-form,
-#team-member-modal .modal-form {
+#team-member-modal .modal-form,
+#team-location-modal .modal-form {
     display: flex;
     flex-direction: column;
     flex: 1 1 auto;
     min-height: 0;
     overflow: hidden;
     padding: 0;
+}
+
+#team-location-modal .team-submodal-fields {
+    padding: 0.95rem 1.25rem 1.05rem;
+}
+
+#team-location-modal .team-form-grid {
+    gap: 0.85rem 0.7rem;
+}
+
+#team-location-modal .custom-select-trigger {
+    height: 38px !important;
+    min-height: 38px !important;
+    padding: 0 0.8rem !important;
+    font-size: 0.88rem !important;
+    border-radius: 10px;
+}
+
+#team-location-modal .loc-mode-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.6rem;
+    margin-bottom: 0.45rem;
+    flex-wrap: wrap;
+}
+
+#team-location-modal .loc-mode-header > label {
+    margin-bottom: 0 !important;
+}
+
+/* 3-segment sliding control for Business | Custom | Hide (matching Settings tabs) */
+#team-location-modal .loc-mode-pills {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-items: center;
+    padding: 3px;
+    border-radius: 10px;
+    background: var(--bg-subtle);
+    border: 1px solid var(--border);
+    isolation: isolate;
+    min-width: 216px;
+}
+
+#team-location-modal .loc-mode-thumb {
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: calc((100% - 6px) / 3);
+    height: calc(100% - 6px);
+    border-radius: 7px;
+    background: var(--card-bg, #ffffff);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    transform: translateX(0);
+    transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+    z-index: 0;
+    pointer-events: none;
+}
+
+[data-theme="dark"] #team-location-modal .loc-mode-thumb {
+    background: rgba(255, 255, 255, 0.12);
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.28);
+}
+
+#team-location-modal .loc-mode-pills[data-mode="custom"] .loc-mode-thumb {
+    transform: translateX(100%);
+}
+
+#team-location-modal .loc-mode-pills[data-mode="hidden"] .loc-mode-thumb {
+    transform: translateX(200%);
+}
+
+#team-location-modal .loc-mode-pill {
+    position: relative;
+    z-index: 1;
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+    height: 28px;
+    margin: 0 !important;
+    padding: 0 0.5rem;
+    border: none !important;
+    border-radius: 7px;
+    background: transparent !important;
+    box-shadow: none !important;
+    color: var(--text-muted);
+    font-size: 0.76rem !important;
+    font-weight: 600;
+    cursor: pointer;
+    user-select: none;
+    transition: color 0.18s ease;
+}
+
+#team-location-modal .loc-mode-pill:has(input:checked) {
+    color: var(--text-main) !important;
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+}
+
+#team-location-modal .loc-mode-pill input[type="radio"] {
+    position: absolute;
+    opacity: 0;
+    width: 1px;
+    height: 1px;
+    pointer-events: none;
+}
+
+#team-location-modal .loc-inherit-preview {
+    min-height: 38px;
+    display: flex;
+    align-items: center;
+    padding: 0.5rem 0.85rem;
+    border-radius: 10px;
+    border: 1px dashed var(--border);
+    background: var(--bg-subtle);
+    color: var(--text-muted);
+    font-size: 0.82rem;
+    line-height: 1.35;
+}
+
+@keyframes locModeReveal {
+    from {
+        opacity: 0;
+        transform: translateY(5px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+#team-location-modal .loc-mode-reveal {
+    animation: locModeReveal 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .team-submodal-fields {
@@ -20021,7 +20173,8 @@ html.qpos-sheet-lock {
 
 @media (max-width: 768px) {
     #team-invite-modal .modal-content,
-    #team-member-modal .modal-content {
+    #team-member-modal .modal-content,
+    #team-location-modal .modal-content {
         height: 88dvh !important;
         max-height: 88dvh !important;
         overflow: hidden !important;
@@ -20029,8 +20182,13 @@ html.qpos-sheet-lock {
     }
 
     #team-invite-modal .modal-header,
-    #team-member-modal .modal-header {
+    #team-member-modal .modal-header,
+    #team-location-modal .modal-header {
         padding: 0.95rem 1.1rem 0.78rem;
+    }
+
+    #team-location-modal .loc-mode-pills {
+        width: 100%;
     }
 
     .team-submodal-fields {
