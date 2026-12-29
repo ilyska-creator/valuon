@@ -94,13 +94,13 @@ function buildWorksheetXml(sheet) {
 
     const rowXmlParts = [];
 
-    // Header row (style s="1": bold + subtle blue-slate fill + bottom border)
+    // Header row (style s="1": bold + subtle fill + bottom border)
     const headerCells = columns.map((col, cIdx) => {
         const ref = `${colIndexToLetter(cIdx)}1`;
         const text = escapeXml(sanitizeTextCell(col.header || ''));
         return `<c r="${ref}" t="inlineStr" s="1"><is><t>${text}</t></is></c>`;
     }).join('');
-    rowXmlParts.push(`<row r="1" ht="24" customHeight="1">${headerCells}</row>`);
+    rowXmlParts.push(`<row r="1" ht="26" customHeight="1">${headerCells}</row>`);
 
     // Data rows
     for (let rIdx = 0; rIdx < rows.length; rIdx++) {
@@ -109,39 +109,61 @@ function buildWorksheetXml(sheet) {
         const cells = columns.map((col, cIdx) => {
             const ref = `${colIndexToLetter(cIdx)}${excelRow}`;
             const raw = row[cIdx];
+            const defaultStyle = col.align === 'center' ? 4 : 0;
             if (raw === null || raw === undefined || raw === '') {
-                return `<c r="${ref}" s="0"/>`;
+                return `<c r="${ref}" s="${defaultStyle}"/>`;
             }
             if (col.type === 'money' || col.type === 'currency' || col.type === 'number' || col.type === 'int') {
                 const num = typeof raw === 'number'
                     ? raw
                     : (typeof raw === 'string' && raw.trim() !== '' ? Number(raw) : NaN);
                 if (Number.isFinite(num)) {
-                    const styleIdx = (col.type === 'money' || col.type === 'currency') ? 2 : col.type === 'int' ? 3 : 0;
+                    const styleIdx = (col.type === 'money' || col.type === 'currency') ? 2 : col.type === 'int' ? 3 : defaultStyle;
                     return `<c r="${ref}" s="${styleIdx}"><v>${num}</v></c>`;
                 }
             }
             const text = escapeXml(sanitizeTextCell(raw));
-            return `<c r="${ref}" t="inlineStr" s="0"><is><t xml:space="preserve">${text}</t></is></c>`;
+            return `<c r="${ref}" t="inlineStr" s="${defaultStyle}"><is><t xml:space="preserve">${text}</t></is></c>`;
         }).join('');
-        rowXmlParts.push(`<row r="${excelRow}">${cells}</row>`);
+        rowXmlParts.push(`<row r="${excelRow}" ht="21" customHeight="1">${cells}</row>`);
     }
 
     const lastCol = colIndexToLetter(Math.max(0, columns.length - 1));
     const lastRow = Math.max(1, rows.length + 1);
+    const freezeXml = sheet.freezeHeader === false
+        ? ''
+        : '<pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/>';
+    const autoFilterXml = sheet.autoFilter === false
+        ? ''
+        : `<autoFilter ref="A1:${lastCol}${lastRow}"/>`;
+    const validations = Array.isArray(sheet.dataValidations) ? sheet.dataValidations : [];
+    const dataValidationsXml = validations.length
+        ? `<dataValidations count="${validations.length}">${validations.map((dv) => {
+            const type = escapeXml(dv.type || 'list');
+            const allowBlank = dv.allowBlank === false ? '0' : '1';
+            const errorStyle = dv.errorStyle ? ` errorStyle="${escapeXml(dv.errorStyle)}"` : '';
+            const errorTitle = dv.errorTitle ? ` errorTitle="${escapeXml(dv.errorTitle)}"` : '';
+            const errorMsg = dv.error ? ` error="${escapeXml(dv.error)}"` : '';
+            const showInput = dv.prompt ? ` showInputMessage="1" prompt="${escapeXml(dv.prompt)}"` : '';
+            const sqref = escapeXml(dv.sqref);
+            const f1 = escapeXml(dv.formula1);
+            return `<dataValidation type="${type}" allowBlank="${allowBlank}" showErrorMessage="1"${errorStyle}${errorTitle}${errorMsg}${showInput} sqref="${sqref}"><formula1>${f1}</formula1></dataValidation>`;
+        }).join('')}</dataValidations>`
+        : '';
 
     return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
   <dimension ref="A1:${lastCol}${lastRow}"/>
   <sheetViews>
     <sheetView workbookViewId="0">
-      <pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/>
+      ${freezeXml}
     </sheetView>
   </sheetViews>
-  <sheetFormatPr defaultRowHeight="19"/>
+  <sheetFormatPr defaultRowHeight="20"/>
   ${colsXml}
   <sheetData>${rowXmlParts.join('')}</sheetData>
-  <autoFilter ref="A1:${lastCol}${lastRow}"/>
+  ${autoFilterXml}
+  ${dataValidationsXml}
 </worksheet>`;
 }
 
@@ -173,11 +195,12 @@ function buildStylesXml() {
   <cellStyleXfs count="1">
     <xf numFmtId="0" fontId="0" fillId="0" borderId="0"/>
   </cellStyleXfs>
-  <cellXfs count="4">
-    <xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment vertical="center"/></xf>
-    <xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center"/></xf>
+  <cellXfs count="5">
+    <xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment horizontal="left" vertical="center"/></xf>
+    <xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center"/></xf>
     <xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1" applyAlignment="1"><alignment horizontal="right" vertical="center"/></xf>
     <xf numFmtId="165" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1" applyAlignment="1"><alignment horizontal="right" vertical="center"/></xf>
+    <xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
   </cellXfs>
   <cellStyles count="1">
     <cellStyle name="Normal" xfId="0" builtinId="0"/>
@@ -301,7 +324,7 @@ export function buildXlsxBlob(sheets) {
 </Relationships>`;
 
     const workbookSheetsXml = safeSheets
-        .map((s, idx) => `<sheet name="${escapeXml(s.safeName)}" sheetId="${idx + 1}" r:id="rId${idx + 1}"/>`)
+        .map((s, idx) => `<sheet name="${escapeXml(s.safeName)}" sheetId="${idx + 1}"${s.hidden ? ' state="hidden"' : ''} r:id="rId${idx + 1}"/>`)
         .join('');
 
     const workbookXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>

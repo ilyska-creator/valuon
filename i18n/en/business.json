@@ -965,5 +965,6 @@
   "team_archived_locations_access_label": "Archived locations access",
   "pick_active_loc_title": "Select an active location",
   "toast_webhook_enabled": "Webhook enabled",
-  "toast_webhook_disabled": "Webhook disabled"
+  "toast_webhook_disabled": "Webhook disabled",
+  "file_import_window_drop_title": "Drop catalog file anywhere"
 }

@@ -965,5 +965,6 @@
   "team_archived_locations_access_label": "Accès aux sites archivés",
   "pick_active_loc_title": "Choisir un site actif",
   "toast_webhook_enabled": "Webhook activé",
-  "toast_webhook_disabled": "Webhook désactivé"
+  "toast_webhook_disabled": "Webhook désactivé",
+  "file_import_window_drop_title": "Déposez le fichier du catalogue ici"
 }

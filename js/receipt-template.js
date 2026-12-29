@@ -5,8 +5,8 @@
 // are in different trust domains (a shop's item/store name ends up
 // rendered in a *buyer's* browser when they download their receipt).
 
-import { getCustomerContactLines, formatPhoneDisplay } from './phone-utils.js?v=202612291504';
-import { resolveReceiptSellerDisplay } from './seller-display.js?v=202612291504';
+import { getCustomerContactLines, formatPhoneDisplay } from './phone-utils.js?v=202612291602';
+import { resolveReceiptSellerDisplay } from './seller-display.js?v=202612291602';
 
 const FONTS_LINK_ID = 'valuon-receipt-fonts';
 const CARD_WIDTH = 800; // css px — the layout units below assume this width

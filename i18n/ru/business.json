@@ -965,5 +965,6 @@
   "team_archived_locations_access_label": "Доступ к архивным точкам",
   "pick_active_loc_title": "Выберите активную точку",
   "toast_webhook_enabled": "Вебхук включён",
-  "toast_webhook_disabled": "Вебхук отключён"
+  "toast_webhook_disabled": "Вебхук отключён",
+  "file_import_window_drop_title": "Отпустите файл каталога здесь"
 }

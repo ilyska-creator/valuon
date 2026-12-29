@@ -1,7 +1,9 @@
 // Lazy-loaded CSV / Excel product catalog importer for Business Panel
 
-import { escapeHtml } from './security.js?v=202612291504';
-import { attachModalA11y } from './modal-a11y.js?v=202612291504';
+import { escapeHtml } from './security.js?v=202612291602';
+import { attachModalA11y } from './modal-a11y.js?v=202612291602';
+import { attachWindowFileDrop, haptic } from './ui-effects.js?v=202612291602';
+import { buildXlsxBlob } from './xlsx-export.js?v=202612291602';
 
 const MAX_FILE_BYTES = 5 * 1024 * 1024; // 5 MB
 const MAX_ROWS = 2000;
@@ -113,39 +115,47 @@ const HEADER_ALIASES = {
     name: [
         'name', 'title', 'product', 'product_name', 'item', 'item_name', 'goods',
         'название', 'наименование', 'товар', 'позиция', 'название товара', 'наименование товара',
+        'bezeichnung', 'artikelname', 'nombre', 'nom', 'nimi',
     ],
     item_kind: [
         'kind', 'item_kind', 'item_type', 'product_type', 'type',
         'тип', 'вид', 'тип позиции',
+        'typ', 'tipo', 'tüüp', 'tuup',
     ],
     sku: [
         'sku', 'code', 'article', 'barcode', 'ean', 'upc', 'part_number',
         'артикул', 'код', 'код товара', 'штрихкод', 'штрих-код', 'sku / артикул', 'sku/артикул',
+        'artikelnummer', 'código', 'codigo', 'référence', 'reference', 'tootekood',
     ],
     price: [
         'price', 'unit_price', 'cost', 'amount', 'retail_price',
         'цена', 'стоимость', 'цена за шт', 'цена, ед.',
+        'preis', 'precio', 'prix', 'hind',
     ],
     price_incl_vat: [
         'price_incl_vat', 'incl_vat', 'incl. vat', 'incl vat', 'with_vat', 'vat_included', 'gross', 'gross_price',
         'с ндс', 'цена с ндс', 'включая ндс', 'ндс включён', 'ндс включен',
+        'inkl. mwst.', 'inkl. mwst', 'inkl mwst', 'iva incl.', 'iva incl', 'ttc', 'km-ga', 'km ga',
     ],
     vat_rate: [
         'vat', 'vat_rate', 'vat %', 'vat%', 'tax', 'tax_rate', 'tax %',
         'ндс', 'ндс %', 'ндс%', 'ставка ндс', 'налог', 'налог %',
+        'mwst.', 'mwst', 'mwst. %', 'mwst %', 'iva', 'iva %', 'tva', 'tva %', 'km', 'km %',
     ],
     warranty_months: [
         'warranty', 'warranty_months', 'warranty_m', 'warranty (months)', 'warranty months',
         'гарантия', 'гарантия мес', 'гарантия мес.', 'гарантия (мес)', 'гарантия (мес.)', 'срок гарантии',
+        'garantie (mon.)', 'garantie monate', 'garantía (meses)', 'garantia (meses)', 'garantie (mois)', 'garantii (kuud)', 'garantii kuud',
     ],
     warranty_days: [
         'warranty_days', 'warranty_d', 'warranty (days)', 'warranty days',
         'гарантия дн', 'гарантия дн.', 'гарантия (дн)', 'гарантия (дн.)', 'гарантия дней',
-        'garantii päevad', 'garantii paevad', 'garantie tage', 'garantie jours', 'garantía días', 'garantia dias',
+        'garantii päevad', 'garantii (päevad)', 'garantii paevad', 'garantie tage', 'garantie (tage)', 'garantie jours', 'garantie (jours)', 'garantía días', 'garantía (días)', 'garantia dias',
     ],
     category: [
         'category', 'group', 'device_type',
         'категория', 'группа',
+        'kategorie', 'categoría', 'categoria', 'catégorie', 'categorie', 'kategooria',
     ],
 };
 
@@ -223,8 +233,8 @@ function parseBoolCell(raw, fallback = false) {
     if (typeof raw === 'number') return raw !== 0;
     const s = String(raw).trim().toLowerCase();
     if (!s) return fallback;
-    if (['1', 'true', 'yes', 'y', 'да', 'д', 'incl', 'gross', '+'].includes(s)) return true;
-    if (['0', 'false', 'no', 'n', 'нет', 'н', 'excl', 'net', '-'].includes(s)) return false;
+    if (['1', 'true', 'yes', 'y', 'да', 'д', 'ja', 'sí', 'si', 'oui', 'jah', 'incl', 'gross', '+'].includes(s)) return true;
+    if (['0', 'false', 'no', 'n', 'нет', 'н', 'nein', 'non', 'ei', 'excl', 'net', '-'].includes(s)) return false;
     return fallback;
 }
 
@@ -529,38 +539,161 @@ function parseRowsToCatalogEntries(rawRows, existingProducts, lang, defaultPrice
     return { newItems, duplicateItems, rowErrors };
 }
 
-function downloadCsvTemplate(lang) {
-    const isRu = lang === 'ru';
-    const sep = isRu ? ';' : ',';
-    const headers = isRu
-        ? ['Название', 'Тип', 'SKU', 'Цена', 'Цена с НДС', 'НДС %', 'Гарантия мес.', 'Гарантия дн.', 'Категория']
-        : ['Name', 'Type', 'SKU', 'Price', 'Incl. VAT', 'VAT %', 'Warranty months', 'Warranty days', 'Category'];
-    const samples = isRu
-        ? [
-            ['iPhone 16 Pro 256GB', 'Товар', 'APL-16P-256', '1199.00', 'Да', '20', '12', '0', 'Смартфон'],
-            ['AirPods Pro 2', 'Товар', 'APL-APP2', '249.50', 'Да', '20', '12', '0', 'Наушники'],
-            ['Замена экрана iPhone 15 Pro', 'Услуга', 'SVC-SCR-15P', '240.00', 'Да', '20', '0', '30', 'Ремонт техники'],
-        ]
-        : [
-            ['iPhone 16 Pro 256GB', 'Product', 'APL-16P-256', '1199.00', 'Yes', '20', '12', '0', 'Phone'],
-            ['AirPods Pro 2', 'Product', 'APL-APP2', '249.50', 'Yes', '20', '12', '0', 'Headphones'],
-            ['iPhone 15 Pro Screen Replacement', 'Service', 'SVC-SCR-15P', '240.00', 'Yes', '20', '0', '30', 'Tech Repair'],
-        ];
+function downloadCatalogTemplate(lang) {
+    const l = ['en', 'ru', 'de', 'es', 'fr', 'et'].includes(lang) ? lang : 'en';
+    const copy = {
+        en: {
+            sheet: 'Catalog',
+            headers: ['Name', 'Type', 'SKU', 'Price', 'Incl. VAT', 'VAT %', 'Warranty months', 'Warranty days', 'Category'],
+            product: 'Product', service: 'Service', yes: 'Yes', no: 'No',
+            sampleService: 'iPhone 15 Pro Screen Replacement',
+            errTypeTitle: 'Invalid type', errType: 'Choose Product or Service from the list.',
+            errVatTitle: 'Invalid value', errVat: 'Choose Yes or No from the list.',
+            errCatTitle: 'Invalid category', errCat: 'Choose an available Valuon category from the list.',
+        },
+        ru: {
+            sheet: 'Каталог',
+            headers: ['Название', 'Тип', 'SKU', 'Цена', 'Цена с НДС', 'НДС %', 'Гарантия мес.', 'Гарантия дн.', 'Категория'],
+            product: 'Товар', service: 'Услуга', yes: 'Да', no: 'Нет',
+            sampleService: 'Замена экрана iPhone 15 Pro',
+            errTypeTitle: 'Неверный тип', errType: 'Выберите «Товар» или «Услуга» из списка.',
+            errVatTitle: 'Неверное значение', errVat: 'Выберите «Да» или «Нет» из списка.',
+            errCatTitle: 'Неверная категория', errCat: 'Выберите доступную категорию Valuon из списка.',
+        },
+        de: {
+            sheet: 'Katalog',
+            headers: ['Name', 'Typ', 'SKU', 'Preis', 'Inkl. MwSt.', 'MwSt. %', 'Garantie (Mon.)', 'Garantie (Tage)', 'Kategorie'],
+            product: 'Produkt', service: 'Dienstleistung', yes: 'Ja', no: 'Nein',
+            sampleService: 'iPhone 15 Pro Display-Austausch',
+            errTypeTitle: 'Ungültiger Typ', errType: 'Wählen Sie Produkt oder Dienstleistung aus der Liste.',
+            errVatTitle: 'Ungültiger Wert', errVat: 'Wählen Sie Ja oder Nein aus der Liste.',
+            errCatTitle: 'Ungültige Kategorie', errCat: 'Wählen Sie eine verfügbare Valuon-Kategorie aus der Liste.',
+        },
+        es: {
+            sheet: 'Catálogo',
+            headers: ['Nombre', 'Tipo', 'SKU', 'Precio', 'IVA incl.', 'IVA %', 'Garantía (meses)', 'Garantía (días)', 'Categoría'],
+            product: 'Producto', service: 'Servicio', yes: 'Sí', no: 'No',
+            sampleService: 'Cambio de pantalla iPhone 15 Pro',
+            errTypeTitle: 'Tipo no válido', errType: 'Selecciona Producto o Servicio de la lista.',
+            errVatTitle: 'Valor no válido', errVat: 'Selecciona Sí o No de la lista.',
+            errCatTitle: 'Categoría no válida', errCat: 'Selecciona una categoría disponible de Valuon.',
+        },
+        fr: {
+            sheet: 'Catalogue',
+            headers: ['Nom', 'Type', 'SKU', 'Prix', 'TTC', 'TVA %', 'Garantie (mois)', 'Garantie (jours)', 'Catégorie'],
+            product: 'Produit', service: 'Service', yes: 'Oui', no: 'Non',
+            sampleService: 'Remplacement écran iPhone 15 Pro',
+            errTypeTitle: 'Type invalide', errType: 'Choisissez Produit ou Service dans la liste.',
+            errVatTitle: 'Valeur invalide', errVat: 'Choisissez Oui ou Non dans la liste.',
+            errCatTitle: 'Catégorie invalide', errCat: 'Choisissez une catégorie Valuon disponible.',
+        },
+        et: {
+            sheet: 'Kataloog',
+            headers: ['Nimi', 'Tüüp', 'SKU', 'Hind', 'KM-ga', 'KM %', 'Garantii (kuud)', 'Garantii (päevad)', 'Kategooria'],
+            product: 'Toode', service: 'Teenus', yes: 'Jah', no: 'Ei',
+            sampleService: 'iPhone 15 Pro ekraani vahetus',
+            errTypeTitle: 'Vigane tüüp', errType: 'Vali loendist Toode või Teenus.',
+            errVatTitle: 'Vigane väärtus', errVat: 'Vali loendist Jah või Ei.',
+            errCatTitle: 'Vigane kategooria', errCat: 'Vali loendist saadaval Valuon kategooria.',
+        },
+    }[l];
 
-    const escapeCell = (v) => {
-        const s = String(v ?? '');
-        if (s.includes(sep) || s.includes('"') || s.includes('\n')) {
-            return `"${s.replace(/"/g, '""')}"`;
-        }
-        return s;
+    const prodCats = typeof window.deviceTypeList === 'function'
+        ? window.deviceTypeList(l, { noEmoji: true, kind: 'product' }).map((x) => x.label)
+        : ['Phone', 'Headphones', 'Laptop'];
+    const svcCats = typeof window.deviceTypeList === 'function'
+        ? window.deviceTypeList(l, { noEmoji: true, kind: 'service' }).map((x) => x.label)
+        : ['Tech Repair', 'Other Service'];
+
+    const findCatLabel = (kind, code, fallback) => {
+        if (typeof window.deviceTypeList !== 'function') return fallback;
+        const found = window.deviceTypeList(l, { noEmoji: true, kind }).find((x) => x.value === code);
+        return found ? found.label : fallback;
     };
 
-    const lines = [headers, ...samples].map((r) => r.map(escapeCell).join(sep)).join('\r\n');
-    const blob = new Blob(['\uFEFF' + lines], { type: 'text/csv;charset=utf-8;' });
+    const phoneCat = findCatLabel('product', 'phone', prodCats[0] || 'Phone');
+    const headphonesCat = findCatLabel('product', 'headphones', prodCats[1] || prodCats[0] || 'Headphones');
+    const repairCat = findCatLabel('service', 'svc_repair', svcCats[0] || 'Tech Repair');
+
+    const samples = [
+        ['iPhone 16 Pro 256GB', copy.product, 'APL-16P-256', 1199.00, copy.yes, 20, 12, 0, phoneCat],
+        ['AirPods Pro 2', copy.product, 'APL-APP2', 249.50, copy.yes, 20, 12, 0, headphonesCat],
+        [copy.sampleService, copy.service, 'SVC-SCR-15P', 240.00, copy.yes, 20, 0, 30, repairCat],
+    ];
+
+    const listRowsCount = Math.max(2, prodCats.length, svcCats.length);
+    const listRows = [];
+    for (let i = 0; i < listRowsCount; i++) {
+        listRows.push([
+            i === 0 ? copy.product : (i === 1 ? copy.service : ''),
+            i === 0 ? copy.yes : (i === 1 ? copy.no : ''),
+            prodCats[i] || '',
+            svcCats[i] || '',
+        ]);
+    }
+
+    const prodEndRow = Math.max(2, prodCats.length + 1);
+    const svcEndRow = Math.max(2, svcCats.length + 1);
+    const svcLiteral = copy.service.replace(/"/g, '""');
+
+    const blob = buildXlsxBlob([
+        {
+            name: copy.sheet,
+            columns: [
+                { header: copy.headers[0], minWidth: 30, maxWidth: 42 },
+                { header: copy.headers[1], align: 'center', minWidth: 14, maxWidth: 18 },
+                { header: copy.headers[2], minWidth: 16, maxWidth: 22 },
+                { header: copy.headers[3], type: 'money', minWidth: 13, maxWidth: 16 },
+                { header: copy.headers[4], align: 'center', minWidth: 13, maxWidth: 16 },
+                { header: copy.headers[5], type: 'int', minWidth: 10, maxWidth: 14 },
+                { header: copy.headers[6], type: 'int', minWidth: 17, maxWidth: 20 },
+                { header: copy.headers[7], type: 'int', minWidth: 16, maxWidth: 20 },
+                { header: copy.headers[8], minWidth: 24, maxWidth: 32 },
+            ],
+            rows: samples,
+            dataValidations: [
+                {
+                    sqref: 'B2:B2001',
+                    formula1: 'Lists!$A$2:$A$3',
+                    errorStyle: 'stop',
+                    errorTitle: copy.errTypeTitle,
+                    error: copy.errType,
+                },
+                {
+                    sqref: 'E2:E2001',
+                    formula1: 'Lists!$B$2:$B$3',
+                    errorStyle: 'stop',
+                    errorTitle: copy.errVatTitle,
+                    error: copy.errVat,
+                },
+                {
+                    sqref: 'I2:I2001',
+                    formula1: `IF($B2="${svcLiteral}",Lists!$D$2:$D$${svcEndRow},Lists!$C$2:$C$${prodEndRow})`,
+                    errorStyle: 'warning',
+                    errorTitle: copy.errCatTitle,
+                    error: copy.errCat,
+                },
+            ],
+        },
+        {
+            name: 'Lists',
+            hidden: true,
+            autoFilter: false,
+            freezeHeader: false,
+            columns: [
+                { header: 'Type', minWidth: 14 },
+                { header: 'YesNo', minWidth: 10 },
+                { header: 'ProductCategories', minWidth: 26 },
+                { header: 'ServiceCategories', minWidth: 26 },
+            ],
+            rows: listRows,
+        },
+    ]);
+
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = isRu ? 'valuon-catalog-template-ru.csv' : 'valuon-catalog-template.csv';
+    a.download = l === 'en' ? 'valuon-catalog-template.xlsx' : `valuon-catalog-template-${l}.xlsx`;
     document.body.appendChild(a);
     a.click();
     a.remove();
@@ -592,6 +725,10 @@ function createController(modal) {
     const fileChip = document.getElementById('catalog-file-selected');
     const fileNameEl = document.getElementById('catalog-file-name');
     const fileClearBtn = document.getElementById('catalog-file-clear');
+    const progressWrap = document.getElementById('catalog-file-progress');
+    const progressLabelEl = document.getElementById('catalog-file-progress-label');
+    const progressPctEl = document.getElementById('catalog-file-progress-pct');
+    const progressFillEl = document.getElementById('catalog-file-progress-fill');
     const errorBanner = document.getElementById('catalog-file-error');
     const summaryEl = document.getElementById('catalog-file-summary');
     const dupModeWrap = document.getElementById('catalog-file-dup-mode');
@@ -609,13 +746,56 @@ function createController(modal) {
     const getLang = () => (currentCtx?.getLang ? currentCtx.getLang() : (window.getValuonLang ? window.getValuonLang() : 'en'));
     const getT = () => (currentCtx?.getT ? currentCtx.getT() : (window.businessTranslations?.[getLang()] || {}));
 
-    function resetState() {
+    let clearAnimTimer = null;
+
+    function triggerReveal(el) {
+        if (!el) return;
+        el.classList.remove('cfi-is-leaving', 'cfi-reveal', 'is-entering');
+        void el.offsetWidth;
+        el.classList.add('cfi-reveal');
+    }
+
+    function setProgress({ visible = false, indeterminate = false, percent = 0, label = '', complete = false } = {}) {
+        if (!progressWrap) return;
+        if (!visible) {
+            progressWrap.classList.add('is-hidden');
+            progressWrap.classList.remove('is-indeterminate', 'is-complete');
+            if (progressFillEl) progressFillEl.style.width = '0%';
+            return;
+        }
+        const pct = Math.max(0, Math.min(100, Math.round(percent)));
+        progressWrap.classList.remove('is-hidden', 'cfi-is-leaving');
+        progressWrap.classList.toggle('is-indeterminate', Boolean(indeterminate));
+        progressWrap.classList.toggle('is-complete', Boolean(complete));
+        progressWrap.setAttribute('aria-valuenow', String(indeterminate ? 0 : pct));
+        if (progressLabelEl) progressLabelEl.textContent = label;
+        if (progressPctEl) progressPctEl.textContent = indeterminate ? '' : `${pct}%`;
+        if (progressFillEl && !indeterminate) progressFillEl.style.width = `${pct}%`;
+    }
+
+    function resetState({ animateDropzone = false } = {}) {
+        if (clearAnimTimer) {
+            clearTimeout(clearAnimTimer);
+            clearAnimTimer = null;
+        }
         ++fileReadSeq;
         parsedState = null;
         duplicateMode = 'skip';
         if (fileInput) fileInput.value = '';
+        [fileChip, progressWrap, errorBanner, summaryEl, dupModeWrap, previewWrap, errorsWrap].forEach((el) => {
+            el?.classList.remove('cfi-is-leaving', 'cfi-reveal', 'is-entering');
+        });
+        setProgress({ visible: false });
         if (fileChip) fileChip.classList.add('is-hidden');
-        if (dropzone) dropzone.classList.remove('is-hidden', 'is-dragover');
+        if (fileClearBtn) fileClearBtn.disabled = false;
+        if (cancelBtn) cancelBtn.disabled = false;
+        if (dropzone) {
+            dropzone.classList.remove('is-hidden', 'is-dragover', 'is-entering');
+            if (animateDropzone) {
+                void dropzone.offsetWidth;
+                dropzone.classList.add('is-entering');
+            }
+        }
         if (errorBanner) {
             errorBanner.textContent = '';
             errorBanner.classList.add('is-hidden');
@@ -633,6 +813,23 @@ function createController(modal) {
             r.checked = r.value === 'skip';
         });
         syncConfirmButton();
+    }
+
+    function clearFileWithAnimation() {
+        if (isImporting) return;
+        haptic('light');
+        const visibleEls = [fileChip, progressWrap, errorBanner, summaryEl, dupModeWrap, previewWrap, errorsWrap]
+            .filter((el) => el && !el.classList.contains('is-hidden'));
+        if (visibleEls.length === 0) {
+            resetState({ animateDropzone: true });
+            return;
+        }
+        visibleEls.forEach((el) => el.classList.add('cfi-is-leaving'));
+        if (clearAnimTimer) clearTimeout(clearAnimTimer);
+        clearAnimTimer = setTimeout(() => {
+            clearAnimTimer = null;
+            resetState({ animateDropzone: true });
+        }, 175);
     }
 
     function showError(msg) {
@@ -681,10 +878,13 @@ function createController(modal) {
             }
             summaryEl.innerHTML = pills.join('');
             summaryEl.classList.remove('is-hidden');
+            triggerReveal(summaryEl);
         }
 
         if (dupModeWrap) {
-            dupModeWrap.classList.toggle('is-hidden', duplicateItems.length === 0);
+            const showDup = duplicateItems.length > 0;
+            dupModeWrap.classList.toggle('is-hidden', !showDup);
+            if (showDup) triggerReveal(dupModeWrap);
         }
 
         const previewRows = duplicateMode === 'update'
@@ -778,8 +978,17 @@ function createController(modal) {
         }
 
         if (fileNameEl) fileNameEl.textContent = file.name;
-        if (fileChip) fileChip.classList.remove('is-hidden');
+        if (fileChip) {
+            fileChip.classList.remove('is-hidden', 'cfi-is-leaving', 'is-entering');
+            void fileChip.offsetWidth;
+            fileChip.classList.add('is-entering');
+        }
         if (dropzone) dropzone.classList.add('is-hidden');
+        setProgress({
+            visible: true,
+            indeterminate: true,
+            label: lang === 'ru' ? 'Чтение файла...' : 'Reading file...',
+        });
 
         try {
             let rawRows;
@@ -830,14 +1039,18 @@ function createController(modal) {
             const shopDefaultVat = Number(currentCtx?.getShop?.()?.default_vat_rate) || 0;
             const res = parseRowsToCatalogEntries(rawRows, existingProducts, lang, defaultPriceInclVat, shopDefaultVat);
             if (seq !== fileReadSeq) return;
+            setProgress({ visible: false });
             if (res.error) {
                 showError(res.error);
                 return;
             }
             parsedState = res;
             renderParsedPreview();
+            if (previewWrap && !previewWrap.classList.contains('is-hidden')) triggerReveal(previewWrap);
+            if (errorsWrap && !errorsWrap.classList.contains('is-hidden')) triggerReveal(errorsWrap);
         } catch (err) {
             if (seq !== fileReadSeq) return;
+            setProgress({ visible: false });
             console.error('[catalog-import] parse error:', err);
             showError(window.t('catalog_msg_read'));
         }
@@ -872,7 +1085,21 @@ function createController(modal) {
         if (toInsert.length === 0 && toUpdate.length === 0) return;
 
         isImporting = true;
+        if (fileClearBtn) fileClearBtn.disabled = true;
+        if (cancelBtn) cancelBtn.disabled = true;
         syncConfirmButton();
+
+        const totalPlanned = toInsert.length + toUpdate.length;
+        const updateImportProgress = (doneCount, isDone = false) => {
+            const pct = isDone
+                ? 100
+                : Math.min(96, Math.max(8, Math.round((doneCount / Math.max(1, totalPlanned)) * 100)));
+            const lbl = isDone
+                ? (lang === 'ru' ? `Готово (${doneCount}/${totalPlanned})` : `Done (${doneCount}/${totalPlanned})`)
+                : (lang === 'ru' ? `Импорт ${doneCount} из ${totalPlanned}...` : `Importing ${doneCount} of ${totalPlanned}...`);
+            setProgress({ visible: true, indeterminate: false, percent: pct, label: lbl, complete: isDone });
+        };
+        updateImportProgress(0, false);
 
         const batchIso = parsedState.importBatchIso || (parsedState.importBatchIso = new Date().toISOString());
         const insertedRows = [];
@@ -954,6 +1181,7 @@ function createController(modal) {
                     .select();
                 if (error) throw error;
                 if (Array.isArray(data)) insertedRows.push(...data);
+                updateImportProgress(insertedRows.length + updatedMap.size, false);
             }
 
             // 2. Update matched duplicates in controlled chunks
@@ -988,11 +1216,14 @@ function createController(modal) {
                     if (r.error) throw r.error;
                     if (r.data) updatedMap.set(r.data.id, r.data);
                 }
+                updateImportProgress(insertedRows.length + updatedMap.size, false);
             }
 
             currentCtx.onImported?.({ insertedRows, updatedMap });
 
             const total = insertedRows.length + updatedMap.size;
+            updateImportProgress(total, true);
+            haptic('success');
             const msg = window.t('catalog_msg_done', { n: insertedRows.length, updated: updatedMap.size });
             window.showToast?.(total > 0 ? msg : (window.t('catalog_msg_nothing')), 'success');
             succeeded = true;
@@ -1037,9 +1268,12 @@ function createController(modal) {
             }
         } finally {
             isImporting = false;
+            if (fileClearBtn) fileClearBtn.disabled = false;
+            if (cancelBtn) cancelBtn.disabled = false;
             if (succeeded) {
-                close();
+                setTimeout(() => close(), 340);
             } else {
+                setProgress({ visible: false });
                 syncConfirmButton();
             }
         }
@@ -1053,8 +1287,8 @@ function createController(modal) {
     });
     attachModalA11y(modal, { mode: 'hidden', onClose: close });
 
-    templateBtn?.addEventListener('click', () => downloadCsvTemplate(getLang()));
-    fileClearBtn?.addEventListener('click', resetState);
+    templateBtn?.addEventListener('click', () => downloadCatalogTemplate(getLang()));
+    fileClearBtn?.addEventListener('click', clearFileWithAnimation);
     confirmBtn?.addEventListener('click', runImport);
 
     dropzone?.addEventListener('click', () => fileInput?.click());
@@ -1081,6 +1315,28 @@ function createController(modal) {
         const file = fileInput.files?.[0];
         if (file) handleFile(file);
     });
+
+    if (!window.__valuonCatalogImportWindowDropBound) {
+        window.__valuonCatalogImportWindowDropBound = true;
+        attachWindowFileDrop({
+            icon: 'fa-solid fa-file-csv',
+            getText: () => {
+                const lang = getLang();
+                const t = getT();
+                return {
+                    title: t.file_import_window_drop_title || (lang === 'ru'
+                        ? 'Отпустите файл каталога здесь'
+                        : 'Drop catalog file anywhere'),
+                    subtitle: t.file_import_drop_sub || 'CSV, XLSX, XLS — up to 2,000 rows (max 5 MB)',
+                };
+            },
+            shouldHandle: () => !isImporting && !modal.classList.contains('is-hidden') && !modal.classList.contains('closing'),
+            onDropFiles: (files) => {
+                const file = files?.[0];
+                if (file) handleFile(file);
+            },
+        });
+    }
 
     modal.querySelectorAll('input[name="catalog-dup-mode"]').forEach((radio) => {
         radio.addEventListener('change', () => {

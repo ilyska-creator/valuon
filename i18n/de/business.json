@@ -965,5 +965,6 @@
   "team_archived_locations_access_label": "Zugriff auf archivierte Standorte",
   "pick_active_loc_title": "Aktiven Standort wählen",
   "toast_webhook_enabled": "Webhook aktiviert",
-  "toast_webhook_disabled": "Webhook deaktiviert"
+  "toast_webhook_disabled": "Webhook deaktiviert",
+  "file_import_window_drop_title": "Katalogdatei hier ablegen"
 }

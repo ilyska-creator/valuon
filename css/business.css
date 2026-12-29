@@ -4838,6 +4838,15 @@ html:not([data-theme="dark"]) .bottom-nav {
     transform: translateX(2px);
 }
 
+.terminal-card--skel {
+    pointer-events: none;
+    cursor: default;
+}
+
+.terminal-card--skel .terminal-card-icon {
+    border-color: transparent;
+}
+
 #terminal-form-modal .modal-content {
     max-width: 480px !important;
     width: min(480px, calc(100vw - 24px));
@@ -8286,6 +8295,96 @@ mark.search-hit {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+}
+
+/* File import enter/leave motion & live progress bar */
+@keyframes cfiRevealUp {
+    from {
+        opacity: 0;
+        transform: translateY(8px) scale(0.99);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+@keyframes cfiProgressIndeterminate {
+    0% {
+        transform: translateX(-100%);
+    }
+    100% {
+        transform: translateX(260%);
+    }
+}
+
+.cfi-dropzone.is-entering,
+.cfi-file-chip.is-entering,
+.cfi-reveal {
+    animation: cfiRevealUp 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.cfi-is-leaving {
+    opacity: 0 !important;
+    transform: translateY(-6px) scale(0.985) !important;
+    transition: opacity 0.17s cubic-bezier(0.32, 0.72, 0, 1), transform 0.17s cubic-bezier(0.32, 0.72, 0, 1) !important;
+    pointer-events: none;
+}
+
+.cfi-progress {
+    display: flex;
+    flex-direction: column;
+    gap: 0.42rem;
+    padding: 0.68rem 0.85rem;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    background: var(--bg-subtle, rgba(148, 163, 184, 0.06));
+    animation: cfiRevealUp 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.cfi-progress-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--text-main);
+}
+
+.cfi-progress-pct {
+    font-variant-numeric: tabular-nums;
+    color: var(--text-muted);
+    font-size: 0.76rem;
+}
+
+.cfi-progress-track {
+    position: relative;
+    height: 6px;
+    border-radius: 999px;
+    background: var(--border);
+    overflow: hidden;
+}
+
+.cfi-progress-fill {
+    height: 100%;
+    width: 0%;
+    border-radius: 999px;
+    background: var(--text-main);
+    transition: width 0.28s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.2s ease;
+}
+
+.cfi-progress.is-indeterminate .cfi-progress-fill {
+    width: 40% !important;
+    animation: cfiProgressIndeterminate 1.15s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+.cfi-progress.is-complete .cfi-progress-fill {
+    background: #10b981;
+}
+
+.cfi-progress.is-complete .cfi-progress-pct {
+    color: #10b981;
 }
 
 .cfi-error-banner {

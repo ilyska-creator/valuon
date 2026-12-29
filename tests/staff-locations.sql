@@ -619,6 +619,57 @@ BEGIN
             WHERE receipt_id = v_arch_rec_id
           ), 'Cashier with archived London assignment must find LON-ARCH-1 with p_location_id = NULL';
 
+          -- Stage 8.13: Cashier receipt filter counts must work without exposing financial analytics
+          DECLARE
+            v_cashier_counts jsonb;
+          BEGIN
+            v_cashier_counts := public.get_shop_receipt_filter_counts(v_shop, NULL);
+            ASSERT (v_cashier_counts->>'total_count')::int >= 1,
+              'Cashier filter counts must return accessible receipts, got: ' || v_cashier_counts::text;
+          END;
+
+          -- Stage 8.14: Manager scoped to active Leeds must have can_manage = true for cashier with active Leeds + archived London
+          RESET ROLE;
+          DECLARE
+            v_mgr_lee_mid uuid;
+            v_mgr_team jsonb;
+            v_can_manage_cashier boolean;
+          BEGIN
+            INSERT INTO public.shop_members (shop_id, user_id, role, display_name, all_locations, status)
+            VALUES (v_shop, v_mgr_lon, 'manager', 'Leeds Manager', false, 'active')
+            ON CONFLICT (shop_id, user_id) DO UPDATE
+              SET role = 'manager', display_name = 'Leeds Manager', all_locations = false, status = 'active', revoked_at = NULL
+            RETURNING id INTO v_mgr_lee_mid;
+            DELETE FROM public.shop_member_locations WHERE member_id = v_mgr_lee_mid;
+            INSERT INTO public.shop_member_locations (shop_id, member_id, location_id)
+            VALUES (v_shop, v_mgr_lee_mid, v_loc_lee);
+
+            SET LOCAL ROLE authenticated;
+            PERFORM set_config('request.jwt.claim.sub', v_mgr_lon::text, true);
+            PERFORM set_config('request.jwt.claims', json_build_object('sub', v_mgr_lon, 'role', 'authenticated', 'email', 'mgr-lon@test.local')::text, true);
+
+            v_mgr_team := public.get_shop_team_and_locations(v_shop);
+            SELECT (el->>'can_manage')::boolean INTO v_can_manage_cashier
+            FROM jsonb_array_elements(v_mgr_team->'members') el
+            WHERE (el->>'id')::uuid = v_cashier_lon_mid;
+
+            ASSERT v_can_manage_cashier IS TRUE,
+              '5.1 can_manage expected true for manager with same active scope (Leeds) when cashier also has archived London';
+
+            -- Updating cashier via manager must preserve archived London assignment
+            PERFORM public.update_shop_member(
+              p_member_id => v_cashier_lon_mid,
+              p_display_name => 'Cashier Leeds Renamed',
+              p_location_ids => ARRAY[v_loc_lee]
+            );
+            RESET ROLE;
+            ASSERT EXISTS (
+              SELECT 1 FROM public.shop_member_locations
+              WHERE member_id = v_cashier_lon_mid AND location_id = v_loc_lon
+            ), 'update_shop_member must preserve archived London assignment';
+            SET LOCAL ROLE authenticated;
+          END;
+
           -- Switch back to owner for remaining assertions
           PERFORM set_config('request.jwt.claim.sub', v_owner::text, true);
           PERFORM set_config('request.jwt.claims', json_build_object('sub', v_owner, 'role', 'authenticated', 'email', 'owner@test.local')::text, true);

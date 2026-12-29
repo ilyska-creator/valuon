@@ -965,5 +965,6 @@
   "team_archived_locations_access_label": "Ligipääs arhiveeritud asukohtadele",
   "pick_active_loc_title": "Vali aktiivne asukoht",
   "toast_webhook_enabled": "Webhook lubatud",
-  "toast_webhook_disabled": "Webhook keelatud"
+  "toast_webhook_disabled": "Webhook keelatud",
+  "file_import_window_drop_title": "Lohista kataloogifail siia"
 }

@@ -1,22 +1,22 @@
-import { lazyPanel } from './lazy-panel.js?v=202612291504';
-import { requireAuth } from './dashboard-auth.js?v=202612291504';
-import { loadOfflineSnapshot, removeOfflineSnapshot, saveOfflineSnapshot, showSnapshotStatus } from './offline-cache.js?v=202612291504';
-import { buildBusinessReceiptSnapshot } from './business-receipt-snapshot.js?v=202612291504';
+import { lazyPanel } from './lazy-panel.js?v=202612291602';
+import { requireAuth } from './dashboard-auth.js?v=202612291602';
+import { loadOfflineSnapshot, removeOfflineSnapshot, saveOfflineSnapshot, showSnapshotStatus } from './offline-cache.js?v=202612291602';
+import { buildBusinessReceiptSnapshot } from './business-receipt-snapshot.js?v=202612291602';
 let _receiptGenMod = null;
 let _receiptGenPromise = null;
 function loadReceiptGenerator() {
     if (_receiptGenMod) return Promise.resolve(_receiptGenMod);
     if (!_receiptGenPromise) {
-        _receiptGenPromise = import('./receipt-generator.js?v=202612291504').then((mod) => {
+        _receiptGenPromise = import('./receipt-generator.js?v=202612291602').then((mod) => {
             _receiptGenMod = mod;
             return mod;
         });
     }
     return _receiptGenPromise;
 }
-import { escapeHtml, logError, pluralRu, copyTextToClipboard } from './security.js?v=202612291504';
-import { attachModalA11y } from './modal-a11y.js?v=202612291504';
-import { populateTimezoneSelect } from './timezone-utils.js?v=202612291504';
+import { escapeHtml, logError, pluralRu, copyTextToClipboard } from './security.js?v=202612291602';
+import { attachModalA11y } from './modal-a11y.js?v=202612291602';
+import { populateTimezoneSelect } from './timezone-utils.js?v=202612291602';
 import {
     normalizePhone,
     splitPhone,
@@ -28,11 +28,11 @@ import {
     escapeIlikePattern,
     quotePostgrestLiteral,
     fetchCurrentUserPhone
-} from './phone-utils.js?v=202612291504';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612291504';
-import { parseLocalDate, WARRANTY_LIMITS } from './warranty-utils.js?v=202612291504';
-import { POS_STORAGE_PREFIX, POS_EXPLICIT_NONE, buildPosStorageKey } from './pos-terminal-utils.js?v=202612291504';
-import { haptic, morphCopyButton, openQrFullscreen, attachSheetSwipeToDismiss, animateInspectorDrum, attachHoldToConfirm, resetHoldToConfirm } from './ui-effects.js?v=202612291504';
+} from './phone-utils.js?v=202612291602';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612291602';
+import { parseLocalDate, WARRANTY_LIMITS } from './warranty-utils.js?v=202612291602';
+import { POS_STORAGE_PREFIX, POS_EXPLICIT_NONE, buildPosStorageKey } from './pos-terminal-utils.js?v=202612291602';
+import { haptic, morphCopyButton, openQrFullscreen, attachSheetSwipeToDismiss, animateInspectorDrum, attachHoldToConfirm, resetHoldToConfirm } from './ui-effects.js?v=202612291602';
 
 const round2 = (value) => {
     const cents = value * 100;
@@ -935,7 +935,7 @@ async function initBusinessPanel() {
     };
 
     const analyticsPanel = lazyPanel(
-        () => import('./business-analytics.js?v=202612291504'),
+        () => import('./business-analytics.js?v=202612291602'),
         () => ({
             panelState, getAnalyticsRefDate, activeAnalytics, getActiveAnalyticsReceipts,
             isReceiptClosed, getNetReceiptRevenue, calcLineRefundAmount, bizLang, bizT, navigateAnalyticsOffset,
@@ -944,7 +944,7 @@ async function initBusinessPanel() {
     );
 
     const settingsPanel = lazyPanel(
-        () => import('./business-settings.js?v=202612291504'),
+        () => import('./business-settings.js?v=202612291602'),
         () => ({
             panelState, syncBodyModalLock, client, bizLang, bizT, updateShopInfo, wireClearButton,
             renderVatPresetChips,
@@ -952,14 +952,14 @@ async function initBusinessPanel() {
     );
 
     const integrationsPanel = lazyPanel(
-        () => import('./business-integrations.js?v=202612291504'),
+        () => import('./business-integrations.js?v=202612291602'),
         () => ({
             panelState, syncBodyModalLock, client, bizLang,
         })
     );
 
     const catalogPanel = lazyPanel(
-        () => import('./business-catalog.js?v=202612291504'),
+        () => import('./business-catalog.js?v=202612291602'),
         () => ({
             panelState, syncBodyModalLock, fmtMoney, renderItemCategoryOptions, isPricesInclVat,
             bizLang, bizT, catalogPickerModal, getCategoryIconClass, renderCatalogWidget,
@@ -969,7 +969,7 @@ async function initBusinessPanel() {
     );
 
     const refundsPanel = lazyPanel(
-        () => import('./business-refunds.js?v=202612291504'),
+        () => import('./business-refunds.js?v=202612291602'),
         () => ({
             panelState, syncBodyModalLock, getLifecycleStatus, isReceiptClosed, getVoidRemainingHours,
             calcLineRefundAmount, user, client, stats, list, generateIssueIdempotencyKey,
@@ -977,9 +977,9 @@ async function initBusinessPanel() {
         })
     );
 
-    const loadXlsxExport = () => import('./xlsx-export.js?v=202612291504');
+    const loadXlsxExport = () => import('./xlsx-export.js?v=202612291602');
     const exportsPanel = lazyPanel(
-        () => import('./business-exports.js?v=202612291504'),
+        () => import('./business-exports.js?v=202612291602'),
         () => ({
             panelState, formatPaymentMethodLabel, getLifecycleStatus, getNetReceiptRevenue,
             updateExportMenuState, setExportMenuOpen, fetchReceiptsPage, currentReceiptPageFilters,
@@ -989,7 +989,7 @@ async function initBusinessPanel() {
     );
 
     const cashierPanel = lazyPanel(
-        () => import('./business-cashier.js?v=202612291504'),
+        () => import('./business-cashier.js?v=202612291602'),
         () => ({
             panelState, syncBodyModalLock, formatPaymentMethodLabel, client, forms, modal, itemsList,
             guardEl, emailInput, emailGroup, phoneCountrySelect, phoneInput, modalBody, successScreen,
@@ -1010,14 +1010,14 @@ async function initBusinessPanel() {
     );
 
     const teamPanel = lazyPanel(
-        () => import('./business-team.js?v=202612291504'),
+        () => import('./business-team.js?v=202612291602'),
         () => ({
             panelState, syncBodyModalLock, client, bizLang, refreshBusinessContext,
         })
     );
 
     const quickPosPanel = lazyPanel(
-        () => import('./business-quick-pos.js?v=202612291504'),
+        () => import('./business-quick-pos.js?v=202612291602'),
         () => ({
             panelState, client, bizLang, bizT, fmtMoney, isPricesInclVat, getCategoryIconClass,
             buildReceiptVerifyUrl, buildReceiptSharePayload, loadReceiptGenerator,
@@ -1036,6 +1036,8 @@ async function initBusinessPanel() {
     let cashierTerminalsReady = null;
     let cashierPosPreference;
     let terminalsLoadFailed = false;
+    let terminalsLoading = false;
+    let terminalsLoadedOnce = false;
     let allowIssueWithoutTerminal = false;
     let unavailableDraftTerminalId = null;
 
@@ -3707,6 +3709,8 @@ async function initBusinessPanel() {
         catalogLoadFailed = false;
         currentTerminals = [];
         terminalsLoadFailed = false;
+        terminalsLoading = false;
+        terminalsLoadedOnce = false;
         serverAnalyticsByPeriod = {};
         historicalAnalytics.clear();
         chartPeriodOffset = 0;
@@ -3883,6 +3887,10 @@ async function initBusinessPanel() {
     async function loadTerminals(shopId, preferredId) {
         if (!shopId) return false;
         let ok = false;
+        terminalsLoading = true;
+        if (terminalsModal && !terminalsModal.classList.contains('is-hidden')) {
+            renderTerminalsList();
+        }
         try {
             const { data, error } = await client
                 .from('pos_terminals')
@@ -3892,6 +3900,7 @@ async function initBusinessPanel() {
             if (error) throw error;
             if (currentShop?.id !== shopId) return false;
             currentTerminals = data || [];
+            terminalsLoadedOnce = true;
             terminalsLoadFailed = false;
             allowIssueWithoutTerminal = false;
             ok = true;
@@ -3901,8 +3910,15 @@ async function initBusinessPanel() {
             currentTerminals = [];
             terminalsLoadFailed = true;
             allowIssueWithoutTerminal = false;
+        } finally {
+            if (currentShop?.id === shopId) {
+                terminalsLoading = false;
+            }
         }
         renderTerminalsWidget();
+        if (terminalsModal && !terminalsModal.classList.contains('is-hidden')) {
+            renderTerminalsList();
+        }
         renderPosSelect(preferredId);
         renderPosFilterSelect();
         syncCashierSubmitState();
@@ -4159,6 +4175,41 @@ async function initBusinessPanel() {
     function renderTerminalsList() {
         if (!terminalsListEl) return;
         const t = bizT();
+        if (terminalsLoading || (cashierTerminalsReady && !terminalsLoadedOnce)) {
+            if (noTerminalsMsg) noTerminalsMsg.style.display = 'none';
+            terminalsListEl.innerHTML = Array.from({ length: 3 }, () => `
+                <div class="terminal-card terminal-card--skel" aria-hidden="true">
+                    <div class="terminal-card-left">
+                        <div class="terminal-card-icon skel"></div>
+                        <div class="terminal-card-info" style="gap:0.42rem;">
+                            <div class="skel" style="height:13px;width:138px;border-radius:6px;"></div>
+                            <div class="skel" style="height:11px;width:190px;border-radius:5px;"></div>
+                        </div>
+                    </div>
+                </div>`).join('');
+            return;
+        }
+        if (terminalsLoadFailed && currentTerminals.length === 0) {
+            if (noTerminalsMsg) noTerminalsMsg.style.display = 'none';
+            const isEn = bizLang() !== 'ru';
+            const errMsg = t.terminals_load_error || (isEn ? 'Failed to load cash registers' : 'Не удалось загрузить кассовые аппараты');
+            const retryTxt = window.t('ui_retry') || (isEn ? 'Try again' : 'Повторить');
+            terminalsListEl.innerHTML = `
+                <div class="empty-state error" style="text-align:center;padding:2rem 1rem;display:flex;flex-direction:column;align-items:center;gap:0.75rem;">
+                    <p style="margin:0;color:var(--text-muted);">${escapeHtml(errMsg)}</p>
+                    <button type="button" class="btn btn-outline btn-sm" id="retry-load-terminals-btn">
+                        <i class="fa-solid fa-rotate-right" aria-hidden="true"></i>
+                        <span>${escapeHtml(retryTxt)}</span>
+                    </button>
+                </div>`;
+            const retryBtn = document.getElementById('retry-load-terminals-btn');
+            retryBtn?.addEventListener('click', () => {
+                if (!currentShop?.id) return;
+                retryBtn.disabled = true;
+                void loadTerminals(currentShop.id);
+            }, { once: true });
+            return;
+        }
         if (currentTerminals.length === 0) {
             terminalsListEl.innerHTML = '';
             if (noTerminalsMsg) noTerminalsMsg.style.display = 'block';
@@ -4451,6 +4502,9 @@ async function initBusinessPanel() {
 
     function openTerminalsModal() {
         if (!terminalsModal || !currentShop) return;
+        if (!terminalsLoadedOnce && !terminalsLoading && !cashierTerminalsReady) {
+            void loadTerminals(currentShop.id);
+        }
         renderTerminalsList();
         terminalsModal.classList.remove('is-hidden');
         terminalsModal.setAttribute('aria-hidden', 'false');
@@ -9648,6 +9702,8 @@ async function initBusinessPanel() {
         catalogLoadFailed = false;
         currentTerminals = [];
         terminalsLoadFailed = false;
+        terminalsLoading = false;
+        terminalsLoadedOnce = false;
         allowIssueWithoutTerminal = false;
         unavailableDraftTerminalId = null;
         cashierTerminalsReady = null;
