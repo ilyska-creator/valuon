@@ -400,7 +400,7 @@
             bottom: 0;
             height: 2px;
             width: 0%;
-            background: var(--primary);
+            background: var(--cta-bg);
             transition: width 0.08s linear;
             pointer-events: none;
         }
@@ -474,8 +474,8 @@
             text-decoration: none;
         }
         .toc a.active {
-            background: var(--primary-soft);
-            color: var(--primary);
+            background: var(--subtle);
+            color: var(--cta-bg);
             font-weight: 600;
         }
 
@@ -509,7 +509,9 @@
                 font-size: 0.8rem;
             }
             .toc a.active {
-                border-color: var(--primary);
+                background: var(--cta-bg);
+                color: var(--cta-text);
+                border-color: var(--cta-bg);
             }
             section {
                 scroll-margin-top: 118px;

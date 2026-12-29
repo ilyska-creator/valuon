@@ -35,116 +35,151 @@ if (document.querySelector('.hero-actions')) {
 }
 
 // Interactive 3-step Receipt Journey (#process-journey on index.html)
-// Desktop (>=901px & >=680px tall): Apple-style sticky scroll runway; Mobile/reduced-motion: tap + auto-cycle
+// Keynote-style single-pass auto-play with real-time progress bar, click-to-switch & Pause/Replay control
 (function initProcessJourney() {
     const root = document.getElementById('process-journey');
-    const section = document.getElementById('process');
-    if (!root || !section) return;
+    if (!root) return;
     const steps = Array.from(root.querySelectorAll('.pj-step[data-pj-step]'));
     if (!steps.length) return;
+    const playbackBtn = document.getElementById('pj-playback-btn');
+
+    const STEP_DURATION_MS = 3500;
+    const reducedMq = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
 
     let activeIdx = 0;
-    let timer = null;
-    let userPaused = false;
+    let elapsedMs = 0;
+    let lastTick = 0;
+    let rafId = 0;
     let isInView = false;
-    let rafId = null;
+    let isEnded = Boolean(reducedMq && reducedMq.matches);
+    let userPaused = false;
 
-    const reducedMq = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
-    const stickyMq = window.matchMedia ? window.matchMedia('(min-width: 901px) and (min-height: 680px)') : null;
+    const isReduced = () => Boolean(reducedMq && reducedMq.matches);
 
-    const isStickyMode = () => Boolean(stickyMq && stickyMq.matches && !(reducedMq && reducedMq.matches));
+    const syncPlaybackBtn = () => {
+        if (!playbackBtn) return;
+        const ended = isEnded || isReduced();
+        const paused = !ended && userPaused;
+        playbackBtn.classList.toggle('is-ended', ended);
+        playbackBtn.classList.toggle('is-paused', paused);
+        playbackBtn.setAttribute('aria-pressed', String(paused));
+        playbackBtn.setAttribute('aria-label', ended ? 'Replay animation' : (paused ? 'Play animation' : 'Pause animation'));
+    };
 
-    const setStep = (idx, stepProgress = 1) => {
-        const nextIdx = Math.max(0, Math.min(steps.length - 1, idx));
+    const setStepProgress = (ratio) => {
+        const activeBtn = steps[activeIdx];
+        if (!activeBtn) return;
+        activeBtn.style.setProperty('--pj-progress', String(Math.max(0, Math.min(1, ratio))));
+    };
+
+    const setStep = (idx, resetElapsed = true) => {
+        const nextIdx = ((idx % steps.length) + steps.length) % steps.length;
         activeIdx = nextIdx;
+        if (resetElapsed) elapsedMs = 0;
         root.setAttribute('data-pj-active', String(activeIdx));
         steps.forEach((btn, i) => {
             const on = i === activeIdx;
             btn.classList.toggle('is-active', on);
             btn.setAttribute('aria-selected', on ? 'true' : 'false');
             if (on) {
-                btn.style.setProperty('--pj-progress', String(Math.max(0.06, Math.min(1, stepProgress))));
+                btn.style.setProperty('--pj-progress', (isEnded || userPaused || isReduced()) ? '1' : String(elapsedMs / STEP_DURATION_MS));
             } else {
                 btn.style.removeProperty('--pj-progress');
             }
         });
     };
 
-    const stopAuto = () => {
-        if (timer) {
-            clearInterval(timer);
-            timer = null;
+    const stopLoop = () => {
+        if (rafId) {
+            cancelAnimationFrame(rafId);
+            rafId = 0;
         }
+        lastTick = 0;
     };
 
-    const startAuto = () => {
-        if (isStickyMode() || (reducedMq && reducedMq.matches) || userPaused || !isInView || timer) return;
-        timer = setInterval(() => setStep((activeIdx + 1) % steps.length, 1), 3600);
+    const finishPlayback = () => {
+        isEnded = true;
+        userPaused = false;
+        stopLoop();
+        setStepProgress(1);
+        syncPlaybackBtn();
     };
 
-    const syncFromScroll = () => {
-        rafId = null;
-        if (!isStickyMode()) return;
-        const rect = section.getBoundingClientRect();
-        const travel = Math.max(1, section.offsetHeight - window.innerHeight);
-        const progress = Math.max(0, Math.min(1, -rect.top / travel));
-        const scaled = progress * steps.length;
-        const idx = Math.min(steps.length - 1, Math.floor(scaled));
-        const localProgress = idx === steps.length - 1 && progress >= 1 ? 1 : (scaled - idx);
-        setStep(idx, localProgress);
-    };
-
-    const onScroll = () => {
-        if (!isStickyMode() || rafId) return;
-        rafId = requestAnimationFrame(syncFromScroll);
-    };
-
-    const updateMode = () => {
-        const sticky = isStickyMode();
-        root.classList.toggle('is-scroll-driven', sticky);
-        if (sticky) {
-            stopAuto();
-            syncFromScroll();
+    const tick = (now) => {
+        rafId = 0;
+        if (!isInView || isEnded || userPaused || isReduced()) {
+            lastTick = 0;
+            return;
+        }
+        if (!lastTick) lastTick = now;
+        const dt = Math.min(120, Math.max(0, now - lastTick));
+        lastTick = now;
+        elapsedMs += dt;
+        if (elapsedMs >= STEP_DURATION_MS) {
+            if (activeIdx >= steps.length - 1) {
+                finishPlayback();
+                return;
+            }
+            setStep(activeIdx + 1, true);
         } else {
-            setStep(activeIdx, 1);
-            startAuto();
+            setStepProgress(elapsedMs / STEP_DURATION_MS);
         }
+        rafId = requestAnimationFrame(tick);
+    };
+
+    const startLoop = () => {
+        if (rafId || !isInView || isEnded || userPaused || isReduced()) return;
+        lastTick = 0;
+        rafId = requestAnimationFrame(tick);
     };
 
     steps.forEach((btn) => {
         btn.addEventListener('click', () => {
             const idx = Number(btn.dataset.pjStep) || 0;
-            if (isStickyMode()) {
-                const sectionTop = section.getBoundingClientRect().top + window.scrollY;
-                const travel = Math.max(1, section.offsetHeight - window.innerHeight);
-                const targetY = sectionTop + ((idx + 0.12) / steps.length) * travel;
-                window.scrollTo({ top: targetY, behavior: 'smooth' });
-            } else {
-                userPaused = true;
-                stopAuto();
-                setStep(idx, 1);
-            }
+            setStep(idx, true);
+            if (!isEnded && !userPaused && !isReduced()) startLoop();
         });
     });
 
-    root.addEventListener('mouseenter', stopAuto);
-    root.addEventListener('mouseleave', () => { if (!userPaused) startAuto(); });
+    if (playbackBtn) {
+        playbackBtn.addEventListener('click', () => {
+            if (isEnded || isReduced()) {
+                isEnded = false;
+                userPaused = false;
+                setStep(0, true);
+                syncPlaybackBtn();
+                startLoop();
+                return;
+            }
+            userPaused = !userPaused;
+            syncPlaybackBtn();
+            if (userPaused) {
+                stopLoop();
+            } else {
+                startLoop();
+            }
+        });
+    }
 
-    window.addEventListener('scroll', onScroll, { passive: true });
-    window.addEventListener('resize', updateMode, { passive: true });
-    if (stickyMq && stickyMq.addEventListener) stickyMq.addEventListener('change', updateMode);
-    if (reducedMq && reducedMq.addEventListener) reducedMq.addEventListener('change', updateMode);
+    if (reducedMq && reducedMq.addEventListener) {
+        reducedMq.addEventListener('change', () => {
+            if (isReduced()) finishPlayback();
+            else syncPlaybackBtn();
+        });
+    }
 
     if ('IntersectionObserver' in window) {
         const io = new IntersectionObserver((entries) => {
             isInView = entries.some((e) => e.isIntersecting);
-            if (isInView) startAuto();
-            else stopAuto();
+            if (isInView) startLoop();
+            else stopLoop();
         }, { threshold: 0.25 });
         io.observe(root);
     } else {
         isInView = true;
     }
 
-    updateMode();
+    syncPlaybackBtn();
+    setStep(0, true);
+    if (isInView) startLoop();
 })();

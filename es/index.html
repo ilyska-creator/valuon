@@ -756,41 +756,80 @@
                         </button>
                     </div>
 
-                    <div class="process-journey-stage" aria-hidden="true">
-                        <div class="pj-node pj-node-pos is-lit" id="pj-node-pos">
-                            <div class="pj-node-head">
-                                <span class="pj-node-tag">Business POS</span>
-                                <span class="pj-node-id">#RCP-10482</span>
+                    <div class="process-journey-stage" data-pj-stage>
+                        <div class="pj-stage-ambient" aria-hidden="true"></div>
+                        <div class="pj-stage-chrome">
+                            <div class="pj-stage-status" aria-live="polite">
+                                <span class="pj-stage-dot" aria-hidden="true"></span>
+                                <span class="pj-stage-label" data-pj-status-label="0">01 · Business POS</span>
+                                <span class="pj-stage-label" data-pj-status-label="1">02 · Ed25519 Signed</span>
+                                <span class="pj-stage-label" data-pj-status-label="2">03 · Valuon Wallet</span>
                             </div>
-                            <div class="pj-node-store" data-i18n="pj_store">Madrid Tech Store</div>
-                            <div class="pj-node-price" data-i18n="pj_price">€1,899.00</div>
-                            <div class="pj-node-sub">MacBook Pro 14" M4 (24 mo)</div>
+                            <button type="button" class="pj-playback-btn" id="pj-playback-btn" aria-label="Pause animation" aria-pressed="false" title="Pause / Replay">
+                                <svg class="pj-icon-pause" width="11" height="11" viewBox="0 0 12 12" fill="currentColor" aria-hidden="true"><rect x="2" y="1.5" width="3" height="9" rx="1"/><rect x="7" y="1.5" width="3" height="9" rx="1"/></svg>
+                                <svg class="pj-icon-play" width="11" height="11" viewBox="0 0 12 12" fill="currentColor" aria-hidden="true"><path d="M3 1.8a.6.6 0 0 1 .9-.52l6.6 4.2a.6.6 0 0 1 0 1.04l-6.6 4.2A.6.6 0 0 1 3 10.2V1.8Z"/></svg>
+                                <svg class="pj-icon-replay" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.2 7.5A4.8 4.8 0 1 1 4.6 11"/><path d="M3.2 3.8v3.7h3.7"/></svg>
+                            </button>
                         </div>
 
-                        <div class="pj-bridge" id="pj-bridge">
-                            <span class="pj-bridge-line"></span>
-                            <span class="pj-crypto-pill">
-                                <i class="fa-solid fa-shield-halved" aria-hidden="true"></i>
-                                <span>Ed25519 8f3a…c91e</span>
-                            </span>
-                            <span class="pj-bridge-line"></span>
-                        </div>
+                        <div class="pj-wallet-deck" aria-hidden="true">
+                            <div class="pj-pass-ghost pj-pass-ghost-back"></div>
+                            <div class="pj-pass-ghost pj-pass-ghost-mid"></div>
 
-                        <div class="pj-node pj-node-wallet" id="pj-node-wallet">
-                            <div class="pj-node-head">
-                                <span class="pj-wallet-brand">
-                                    <img src="/assets/favicon.png" width="20" height="20" alt="" loading="lazy">
-                                    <span>Valuon Wallet</span>
-                                </span>
-                                <span class="pj-verified-pill">✓ Verified</span>
-                            </div>
-                            <div class="pj-node-store">MacBook Pro 14" M4</div>
-                            <div class="pj-warranty-row">
-                                <span>Warranty protection</span>
-                                <strong class="pj-warranty-days">730 days left</strong>
-                            </div>
-                            <div class="pj-warranty-track">
-                                <div class="pj-warranty-fill"></div>
+                            <div class="pj-pass-card">
+                                <div class="pj-pass-sheen"></div>
+                                <div class="pj-pass-scanline"></div>
+
+                                <div class="pj-pass-head">
+                                    <div class="pj-pass-identity">
+                                        <span class="pj-pass-logo">
+                                            <img src="/assets/favicon.png" width="20" height="20" alt="" loading="lazy">
+                                        </span>
+                                        <div class="pj-pass-brand-text">
+                                            <span class="pj-pass-kicker pj-kicker-pos">Business POS</span>
+                                            <span class="pj-pass-kicker pj-kicker-wallet">Valuon Wallet</span>
+                                            <span class="pj-pass-store" data-i18n="pj_store">Madrid Tech Store</span>
+                                        </div>
+                                    </div>
+                                    <div class="pj-pass-head-right">
+                                        <span class="pj-pass-rcp">#RCP-10482</span>
+                                        <span class="pj-verified-pill"><i class="fa-solid fa-check" aria-hidden="true"></i> Verified</span>
+                                    </div>
+                                </div>
+
+                                <div class="pj-pass-amount-block">
+                                    <div class="pj-pass-price" data-i18n="pj_price">€1,899.00</div>
+                                    <div class="pj-pass-item">
+                                        <span>MacBook Pro 14" M4</span>
+                                        <span class="pj-pass-item-sep">·</span>
+                                        <span class="pj-pass-item-meta">24 mo</span>
+                                    </div>
+                                </div>
+
+                                <div class="pj-pass-seal-row">
+                                    <span class="pj-pass-seal-line"></span>
+                                    <span class="pj-crypto-pill">
+                                        <i class="fa-solid fa-shield-halved" aria-hidden="true"></i>
+                                        <span>Ed25519 8f3a…c91e</span>
+                                    </span>
+                                    <span class="pj-pass-seal-line"></span>
+                                </div>
+
+                                <div class="pj-pass-warranty-collapse">
+                                    <div class="pj-pass-warranty-inner">
+                                        <div class="pj-warranty-row">
+                                            <span>Warranty protection</span>
+                                            <strong class="pj-warranty-days">730 days left</strong>
+                                        </div>
+                                        <div class="pj-warranty-track">
+                                            <div class="pj-warranty-fill"></div>
+                                        </div>
+                                        <div class="pj-pass-foot-meta">
+                                            <span><i class="fa-regular fa-bell" aria-hidden="true"></i> 30-day alert armed</span>
+                                            <span class="pj-pass-foot-code">#RCP-10482</span>
+                                        </div>
+                                    </div>
+                                </div>
                             </div>
                         </div>
                     </div>

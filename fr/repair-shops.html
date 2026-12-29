@@ -469,24 +469,229 @@
             transform: scale(0.98);
         }
 
-        /* 15-sec Flow */
+        /* 15-sec Flow — Apple Wallet Stacked Pass Morph + Keynote Auto-Play */
+        #how-it-works {
+            position: relative;
+            padding: var(--space-20) 0;
+        }
+        #how-it-works .rs-flow-sticky-pin {
+            position: static;
+            min-height: auto;
+            padding: 0;
+        }
         .rs-flow-grid {
             display: grid;
-            grid-template-columns: 1.02fr 0.98fr;
+            grid-template-columns: 1.04fr 0.96fr;
             gap: 36px;
             align-items: center;
         }
         @media (max-width: 900px) {
-            .rs-flow-grid { grid-template-columns: 1fr; }
+            .rs-flow-grid { grid-template-columns: 1fr; gap: 24px; }
+        }
+        .rs-pos-stage {
+            position: relative;
+            border-radius: 26px;
+            border: 1px solid var(--border);
+            background: radial-gradient(120% 90% at 50% 0%, rgba(15, 23, 42, 0.03) 0%, var(--bg-subtle) 100%);
+            padding: 20px 22px 24px;
+            overflow: hidden;
+            box-shadow: var(--surface-specular), var(--shadow-md);
+        }
+        [data-theme="dark"] .rs-pos-stage {
+            background: radial-gradient(120% 90% at 50% 0%, #151923 0%, #0b0d12 72%, #090b0f 100%);
+            border-color: rgba(255, 255, 255, 0.09);
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.09), 0 24px 56px -22px rgba(0, 0, 0, 0.78);
+        }
+        .rs-pos-ambient {
+            position: absolute;
+            inset: -30% -15% auto;
+            height: 240px;
+            pointer-events: none;
+            background: radial-gradient(ellipse at 50% 35%, rgba(15, 23, 42, 0.05) 0%, transparent 68%);
+            transition: background 0.55s ease, transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        [data-theme="dark"] .rs-pos-ambient {
+            background: radial-gradient(ellipse at 50% 35%, rgba(255, 255, 255, 0.07) 0%, transparent 68%);
+        }
+        .rs-flow-grid[data-rs-active="2"] .rs-pos-ambient,
+        .rs-flow-grid[data-rs-active="3"] .rs-pos-ambient {
+            background: radial-gradient(ellipse at 50% 35%, rgba(16, 185, 129, 0.14) 0%, transparent 70%);
+            transform: translateY(10px) scale(1.06);
+        }
+        [data-theme="dark"] .rs-flow-grid[data-rs-active="2"] .rs-pos-ambient,
+        [data-theme="dark"] .rs-flow-grid[data-rs-active="3"] .rs-pos-ambient {
+            background: radial-gradient(ellipse at 50% 35%, rgba(16, 185, 129, 0.2) 0%, transparent 70%);
+        }
+        .rs-pos-chrome {
+            position: relative;
+            z-index: 2;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 14px;
+        }
+        .rs-pos-status {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 5px 12px;
+            border-radius: 999px;
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            font-family: var(--font-mono, ui-monospace, SFMono-Regular, monospace);
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--text-muted);
+        }
+        [data-theme="dark"] .rs-pos-status {
+            background: rgba(255, 255, 255, 0.05);
+            border-color: rgba(255, 255, 255, 0.1);
+            color: #cbd5e1;
+        }
+        .rs-pos-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: var(--text-muted);
+            box-shadow: 0 0 0 3px rgba(100, 116, 139, 0.16);
+            transition: background-color 0.3s ease, box-shadow 0.3s ease;
+        }
+        .rs-flow-grid[data-rs-active="2"] .rs-pos-dot,
+        .rs-flow-grid[data-rs-active="3"] .rs-pos-dot {
+            background: #10b981;
+            box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.2);
+        }
+        .rs-pos-status-label { display: none; }
+        .rs-flow-grid[data-rs-active="1"] .rs-pos-status-label[data-rs-status="1"],
+        .rs-flow-grid[data-rs-active="2"] .rs-pos-status-label[data-rs-status="2"],
+        .rs-flow-grid[data-rs-active="3"] .rs-pos-status-label[data-rs-status="3"] {
+            display: inline;
+        }
+        .rs-playback-btn {
+            width: 32px;
+            height: 32px;
+            border-radius: 999px;
+            border: 1px solid var(--border);
+            background: var(--card-bg);
+            color: var(--text-muted);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 11px;
+            cursor: pointer;
+            transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease, transform 0.18s ease;
+        }
+        .rs-playback-btn:hover {
+            border-color: var(--border-strong);
+            color: var(--text-main);
+        }
+        [data-theme="dark"] .rs-playback-btn {
+            background: rgba(255, 255, 255, 0.05);
+            border-color: rgba(255, 255, 255, 0.12);
+            color: #cbd5e1;
+        }
+        [data-theme="dark"] .rs-playback-btn:hover {
+            background: rgba(255, 255, 255, 0.11);
+            border-color: rgba(255, 255, 255, 0.24);
+            color: #ffffff;
+        }
+        .rs-playback-btn:active { transform: scale(0.92); }
+        .rs-playback-btn .rs-icon-play { display: none; margin-left: 1px; }
+        .rs-playback-btn .rs-icon-replay { display: none; }
+        .rs-playback-btn.is-paused .rs-icon-pause { display: none; }
+        .rs-playback-btn.is-paused .rs-icon-play { display: inline; }
+        .rs-playback-btn.is-ended .rs-icon-pause,
+        .rs-playback-btn.is-ended .rs-icon-play { display: none; }
+        .rs-playback-btn.is-ended .rs-icon-replay { display: inline; }
+        .rs-pos-deck {
+            position: relative;
+            z-index: 2;
+            padding-top: 12px;
+        }
+        .rs-pos-ghost {
+            position: absolute;
+            left: 16px;
+            right: 16px;
+            top: 2px;
+            height: 36px;
+            border-radius: 18px 18px 0 0;
+            border: 1px solid var(--border);
+            border-bottom: none;
+            background: var(--card-bg);
+            opacity: 0.65;
+            transform: translateY(4px) scale(0.985);
+            transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.45s ease, border-color 0.4s ease;
+        }
+        [data-theme="dark"] .rs-pos-ghost {
+            background: rgba(255, 255, 255, 0.04);
+            border-color: rgba(255, 255, 255, 0.08);
+        }
+        .rs-flow-grid[data-rs-active="3"] .rs-pos-ghost {
+            opacity: 0.92;
+            transform: translateY(-2px) scale(1);
+            border-color: rgba(16, 185, 129, 0.34);
         }
         .rs-pos-mock {
+            position: relative;
+            overflow: hidden;
             background: var(--card-bg);
             border: 1px solid var(--border);
             border-radius: 20px;
-            padding: 24px;
-            box-shadow: var(--shadow-md);
+            padding: 20px 22px 22px;
+            box-shadow: var(--surface-specular), var(--shadow-lg);
+            transition: border-color 0.45s ease, box-shadow 0.45s ease, transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        [data-theme="dark"] .rs-pos-mock {
+            background: linear-gradient(155deg, rgba(28, 33, 44, 0.96) 0%, rgba(16, 19, 26, 0.98) 60%, rgba(12, 15, 20, 0.99) 100%);
+            border-color: rgba(255, 255, 255, 0.12);
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 22px 48px -18px rgba(0, 0, 0, 0.82);
+        }
+        .rs-flow-grid[data-rs-active="3"] .rs-pos-mock {
+            border-color: rgba(16, 185, 129, 0.42);
+            transform: translateY(-2px);
+            box-shadow: var(--surface-specular), 0 22px 48px -18px rgba(16, 185, 129, 0.22);
+        }
+        .rs-pos-sheen {
+            position: absolute;
+            inset: -40% auto -40% -70%;
+            width: 55%;
+            background: linear-gradient(105deg, transparent 20%, rgba(255, 255, 255, 0.12) 50%, transparent 80%);
+            pointer-events: none;
+            opacity: 0;
+        }
+        .rs-flow-grid[data-rs-active="2"] .rs-pos-sheen,
+        .rs-flow-grid[data-rs-active="3"] .rs-pos-sheen {
+            animation: rsSheenSweep 0.85s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+        @keyframes rsSheenSweep {
+            0% { transform: translateX(0) skewX(-16deg); opacity: 0; }
+            20% { opacity: 1; }
+            100% { transform: translateX(420%) skewX(-16deg); opacity: 0; }
+        }
+        .rs-pos-scanline {
+            position: absolute;
+            left: 0;
+            right: 0;
+            top: 0;
+            height: 2px;
+            background: linear-gradient(90deg, transparent 0%, rgba(16, 185, 129, 0.88) 50%, transparent 100%);
+            box-shadow: 0 0 16px 2px rgba(16, 185, 129, 0.45);
+            opacity: 0;
+            pointer-events: none;
+        }
+        .rs-flow-grid[data-rs-active="2"] .rs-pos-scanline {
+            animation: rsScanSweep 0.92s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+        @keyframes rsScanSweep {
+            0% { opacity: 0; transform: translateY(0); }
+            15% { opacity: 0.95; }
+            85% { opacity: 0.7; }
+            100% { opacity: 0; transform: translateY(250px); }
         }
         .rs-pos-bar {
+            position: relative;
+            z-index: 1;
             display: flex;
             align-items: center;
             justify-content: space-between;
@@ -497,44 +702,84 @@
             font-weight: 700;
             color: var(--text-muted);
         }
+        .rs-pos-bar-right {
+            position: relative;
+            display: inline-flex;
+            align-items: center;
+        }
         .rs-pos-timer {
             color: var(--text-muted);
             font-size: 0.78rem;
             font-weight: 500;
             font-variant-numeric: tabular-nums;
+            transition: opacity 0.28s ease, transform 0.28s ease;
+        }
+        .rs-pos-signed-pill {
+            position: absolute;
+            right: 0;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 3px 9px;
+            border-radius: 999px;
+            background: rgba(16, 185, 129, 0.13);
+            border: 1px solid rgba(16, 185, 129, 0.35);
+            color: #059669;
+            font-size: 11px;
+            font-weight: 700;
+            white-space: nowrap;
+            opacity: 0;
+            transform: scale(0.86);
+            transition: opacity 0.32s ease, transform 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        [data-theme="dark"] .rs-pos-signed-pill {
+            color: #34d399;
+        }
+        .rs-flow-grid[data-rs-active="3"] .rs-pos-timer {
+            opacity: 0;
+            transform: scale(0.9);
+            pointer-events: none;
+        }
+        .rs-flow-grid[data-rs-active="3"] .rs-pos-signed-pill {
+            opacity: 1;
+            transform: scale(1);
         }
         .rs-pos-field {
+            position: relative;
+            z-index: 1;
             display: flex;
             justify-content: space-between;
             align-items: center;
             gap: 12px;
             padding: 11px 13px;
-            border-radius: 10px;
+            border-radius: 12px;
             background: var(--bg-subtle);
             border: 1px solid transparent;
             margin-bottom: 8px;
             font-size: 0.86rem;
-            opacity: 0.62;
-            transition: border-color 0.2s ease, background 0.2s ease, opacity 0.2s ease, box-shadow 0.2s ease;
+            opacity: 0.56;
+            transition: border-color 0.28s ease, background-color 0.28s ease, opacity 0.28s ease, box-shadow 0.28s ease, transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
         }
         .rs-pos-field.is-active {
             opacity: 1;
             background: #ffffff;
-            border-color: rgba(15, 23, 42, 0.28);
-            box-shadow: 0 2px 10px -2px rgba(15, 23, 42, 0.08);
+            border-color: rgba(15, 23, 42, 0.22);
+            box-shadow: 0 6px 18px -6px rgba(15, 23, 42, 0.12);
+            transform: translateY(-1px);
         }
         [data-theme="dark"] .rs-pos-field.is-active {
-            background: rgba(255, 255, 255, 0.09);
-            border-color: rgba(255, 255, 255, 0.34);
+            background: rgba(255, 255, 255, 0.085);
+            border-color: rgba(255, 255, 255, 0.28);
             box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
         }
         .rs-pos-field span { color: var(--text-muted); font-size: 0.78rem; }
         .rs-pos-field strong { color: var(--text-main); font-weight: 700; text-align: right; }
         .rs-pos-cta-btn {
             position: relative;
+            z-index: 1;
             overflow: hidden;
             width: 100%;
-            margin-top: 8px;
+            margin-top: 10px;
         }
         .rs-steps-list {
             display: flex;
@@ -547,37 +792,15 @@
             display: flex;
             gap: 16px;
             align-items: flex-start;
-            padding: 16px 38px 16px 16px;
-            border-radius: 14px;
+            padding: 18px 20px;
+            border-radius: 16px;
             background: rgba(15, 23, 42, 0.02);
             border: 1px solid var(--border);
             cursor: pointer;
-            transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease;
+            transition: background-color 0.24s ease, border-color 0.24s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.24s ease;
         }
         [data-theme="dark"] .rs-step-item {
             background: rgba(255, 255, 255, 0.02);
-        }
-        .rs-step-item::after {
-            content: '';
-            position: absolute;
-            right: 16px;
-            top: 24px;
-            width: 7px;
-            height: 7px;
-            border-right: 1.8px solid var(--text-muted);
-            border-bottom: 1.8px solid var(--text-muted);
-            transform: rotate(-45deg);
-            opacity: 0.55;
-            transition: transform 0.2s ease, opacity 0.2s ease, border-color 0.2s ease;
-        }
-        .rs-step-item:hover::after {
-            opacity: 1;
-            transform: translateX(2px) rotate(-45deg);
-            border-color: var(--text-main);
-        }
-        .rs-step-item.is-active::after {
-            opacity: 1;
-            border-color: var(--primary);
         }
         .rs-step-item:active {
             transform: scale(0.99);
@@ -588,56 +811,27 @@
             right: 0;
             bottom: 0;
             height: 2px;
-            background: var(--text-main);
+            background: linear-gradient(90deg, var(--cta-bg), #10b981);
             transform-origin: left center;
             transform: scaleX(0);
             opacity: 0;
+            will-change: transform, opacity;
         }
         .rs-step-item.is-active .rs-step-bar {
             opacity: 1;
-            transform: scaleX(var(--rs-progress, 1));
+            transform: scaleX(var(--rs-progress, 0));
             transition: opacity 0.2s ease;
         }
-        .rs-flow-grid:not(.is-scroll-driven) .rs-step-item.is-active .rs-step-bar {
-            transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
-        }
-        @media (min-width: 901px) and (min-height: 680px) {
-            #how-it-works {
-                position: relative;
-                min-height: 240vh;
-                padding: 0;
-            }
-            #how-it-works .rs-flow-sticky-pin {
-                position: sticky;
-                top: 0;
-                min-height: 100vh;
-                display: flex;
-                flex-direction: column;
-                justify-content: center;
-                padding: 88px 0 48px;
-            }
-            #how-it-works .section-header {
-                margin-bottom: 32px;
-            }
-            #how-it-works.is-journey-done {
-                min-height: auto;
-                padding: 0;
-            }
-            #how-it-works.is-journey-done .rs-flow-sticky-pin {
-                position: static;
-                min-height: 100vh;
-                padding: 88px 0 48px;
-            }
-        }
         @media (prefers-reduced-motion: reduce) {
-            #how-it-works {
-                min-height: auto;
-                padding: var(--space-20) 0;
+            .rs-pos-sheen,
+            .rs-pos-scanline {
+                animation: none !important;
+                display: none;
             }
-            #how-it-works .rs-flow-sticky-pin {
-                position: static;
-                min-height: auto;
-                padding: 0;
+            .rs-pos-mock,
+            .rs-pos-ghost,
+            .rs-pos-field {
+                transition: none !important;
             }
         }
         .rs-step-item:hover {
@@ -650,13 +844,13 @@
         }
         .rs-step-item.is-active {
             background: var(--card-bg);
-            border-color: var(--primary);
-            box-shadow: 0 0 0 1px rgba(37, 99, 235, 0.14);
+            border-color: var(--border-strong);
+            box-shadow: var(--surface-specular), var(--shadow-md);
         }
         [data-theme="dark"] .rs-step-item.is-active {
-            background: rgba(255, 255, 255, 0.06);
-            border-color: var(--primary);
-            box-shadow: 0 0 0 1px rgba(94, 139, 255, 0.22);
+            background: linear-gradient(180deg, rgba(255, 255, 255, 0.068) 0%, rgba(255, 255, 255, 0.036) 100%);
+            border-color: rgba(255, 255, 255, 0.2);
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 14px 32px -18px rgba(0, 0, 0, 0.72);
         }
         .rs-step-num {
             width: 36px;
@@ -1576,32 +1770,56 @@
                         <p data-i18n="rs_flow_desc">Gardez votre terminal de paiement. Ouvrez Valuon dans un onglet et commencez.</p>
                     </div>
 
-                    <div class="rs-flow-grid" id="rs-flow-grid" data-animate>
-                        <div class="rs-pos-mock" aria-label="Browser counter preview">
-                            <div class="rs-pos-bar">
-                                <span><i class="fa-solid fa-cash-register" aria-hidden="true"></i> <span data-i18n="rs_pos_title">Caisse Web Valuon</span></span>
-                                <span class="rs-pos-timer"><i class="fa-solid fa-stopwatch" aria-hidden="true"></i> <span data-i18n="rs_pos_timer">~15 s</span></span>
+                    <div class="rs-flow-grid" id="rs-flow-grid" data-rs-active="1" data-animate>
+                        <div class="rs-pos-stage">
+                            <div class="rs-pos-ambient" aria-hidden="true"></div>
+                            <div class="rs-pos-chrome">
+                                <div class="rs-pos-status" aria-live="polite">
+                                    <span class="rs-pos-dot" aria-hidden="true"></span>
+                                    <span class="rs-pos-status-label" data-rs-status="1">01 · Catalog Preset</span>
+                                    <span class="rs-pos-status-label" data-rs-status="2">02 · IMEI &amp; Ed25519</span>
+                                    <span class="rs-pos-status-label" data-rs-status="3">03 · Signed Receipt</span>
+                                </div>
+                                <button type="button" class="rs-playback-btn" id="rs-flow-playback-btn" aria-label="Pause animation" aria-pressed="false" title="Pause / Replay">
+                                    <svg class="rs-icon-pause" width="11" height="11" viewBox="0 0 12 12" fill="currentColor" aria-hidden="true"><rect x="2" y="1.5" width="3" height="9" rx="1"/><rect x="7" y="1.5" width="3" height="9" rx="1"/></svg>
+                                    <svg class="rs-icon-play" width="11" height="11" viewBox="0 0 12 12" fill="currentColor" aria-hidden="true"><path d="M3 1.8a.6.6 0 0 1 .9-.52l6.6 4.2a.6.6 0 0 1 0 1.04l-6.6 4.2A.6.6 0 0 1 3 10.2V1.8Z"/></svg>
+                                    <svg class="rs-icon-replay" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.2 7.5A4.8 4.8 0 1 1 4.6 11"/><path d="M3.2 3.8v3.7h3.7"/></svg>
+                                </button>
                             </div>
-                            <div class="rs-pos-field is-active" data-pos-step="1">
-                                <span data-i18n="rs_pos_f1_label">Prestation (catalogue)</span>
-                                <strong data-i18n="rs_pos_f1_val">Écran OLED iPhone 15 Pro, €219</strong>
+                            <div class="rs-pos-deck">
+                                <div class="rs-pos-ghost" aria-hidden="true"></div>
+                                <div class="rs-pos-mock" aria-label="Browser counter preview">
+                                    <div class="rs-pos-sheen" aria-hidden="true"></div>
+                                    <div class="rs-pos-scanline" aria-hidden="true"></div>
+                                    <div class="rs-pos-bar">
+                                        <span><i class="fa-solid fa-cash-register" aria-hidden="true"></i> <span data-i18n="rs_pos_title">Caisse Web Valuon</span></span>
+                                        <span class="rs-pos-bar-right">
+                                            <span class="rs-pos-timer"><i class="fa-solid fa-stopwatch" aria-hidden="true"></i> <span data-i18n="rs_pos_timer">~15 s</span></span>
+                                            <span class="rs-pos-signed-pill"><i class="fa-solid fa-check" aria-hidden="true"></i> Verified</span>
+                                        </span>
+                                    </div>
+                                    <div class="rs-pos-field is-active" data-pos-step="1">
+                                        <span data-i18n="rs_pos_f1_label">Prestation (catalogue)</span>
+                                        <strong data-i18n="rs_pos_f1_val">Écran OLED iPhone 15 Pro, €219</strong>
+                                    </div>
+                                    <div class="rs-pos-field" data-pos-step="2">
+                                        <span data-i18n="rs_pos_f2_label">IMEI / Numéro de série</span>
+                                        <strong>358921094812345</strong>
+                                    </div>
+                                    <div class="rs-pos-field" data-pos-step="2">
+                                        <span data-i18n="rs_pos_f3_label">Durée de garantie</span>
+                                        <strong data-i18n="rs_pos_f3_val">180 jours</strong>
+                                    </div>
+                                    <div class="rs-pos-field" data-pos-step="3">
+                                        <span data-i18n="rs_pos_f4_label">Envoi client</span>
+                                        <strong data-i18n="rs_pos_f4_val">E-mail auto + QR comptoir / WhatsApp</strong>
+                                    </div>
+                                    <a href="/register?redirect=/business" class="btn btn-primary large rs-pos-cta-btn" id="rs-pos-cta-btn">
+                                        <i class="fa-solid fa-check" aria-hidden="true"></i>
+                                        <span data-i18n="rs_pos_cta">Émettre un reçu — Essai gratuit</span>
+                                    </a>
+                                </div>
                             </div>
-                            <div class="rs-pos-field" data-pos-step="2">
-                                <span data-i18n="rs_pos_f2_label">IMEI / Numéro de série</span>
-                                <strong>358921094812345</strong>
-                            </div>
-                            <div class="rs-pos-field" data-pos-step="2">
-                                <span data-i18n="rs_pos_f3_label">Durée de garantie</span>
-                                <strong data-i18n="rs_pos_f3_val">180 jours</strong>
-                            </div>
-                            <div class="rs-pos-field" data-pos-step="3">
-                                <span data-i18n="rs_pos_f4_label">Envoi client</span>
-                                <strong data-i18n="rs_pos_f4_val">E-mail auto + QR comptoir / WhatsApp</strong>
-                            </div>
-                            <a href="/register?redirect=/business" class="btn btn-primary large rs-pos-cta-btn" id="rs-pos-cta-btn">
-                                <i class="fa-solid fa-check" aria-hidden="true"></i>
-                                <span data-i18n="rs_pos_cta">Émettre un reçu — Essai gratuit</span>
-                            </a>
                         </div>
 
                         <div class="rs-steps-list" data-animate-group data-animate-step="70">
@@ -2166,135 +2384,121 @@
             }
 
             // Interactive 15-sec POS Workflow demo
-            // Desktop (>=901px & >=680px tall): Apple-style sticky scroll runway; Mobile/reduced-motion: tap + auto-cycle
+            // Keynote-style single-pass auto-play with real-time progress bar, click-to-switch & Pause/Replay control
             (function () {
                 var flowGrid = document.getElementById('rs-flow-grid');
-                var flowSection = document.getElementById('how-it-works');
-                if (!flowGrid || !flowSection) return;
+                if (!flowGrid) return;
                 var stepItems = Array.prototype.slice.call(flowGrid.querySelectorAll('[data-flow-step]'));
                 var posFields = Array.prototype.slice.call(flowGrid.querySelectorAll('[data-pos-step]'));
                 var posCta = document.getElementById('rs-pos-cta-btn');
-                var currentStep = 1;
-                var flowTimer = null;
-                var isPaused = false;
-                var isVisible = false;
-                var rafId = null;
-                var journeyDone = false;
+                var playbackBtn = document.getElementById('rs-flow-playback-btn');
+                if (!stepItems.length) return;
 
+                var STEP_DURATION_MS = 3500;
                 var reducedMq = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
-                var stickyMq = window.matchMedia ? window.matchMedia('(min-width: 901px) and (min-height: 680px)') : null;
-                function isStickyMode() {
-                    return Boolean(!journeyDone && stickyMq && stickyMq.matches && !(reducedMq && reducedMq.matches));
-                }
-                function completeJourney(compensateScroll) {
-                    if (journeyDone) return;
-                    var shouldCompensate = compensateScroll !== false;
-                    var beforeHeight = flowSection.offsetHeight;
-                    journeyDone = true;
-                    flowSection.classList.add('is-journey-done');
-                    flowGrid.classList.remove('is-scroll-driven');
-                    var afterHeight = flowSection.offsetHeight;
-                    var delta = beforeHeight - afterHeight;
-                    if (shouldCompensate && delta > 0) {
-                        var html = document.documentElement;
-                        var prevBehavior = html.style.scrollBehavior;
-                        html.style.scrollBehavior = 'auto';
-                        window.scrollTo(0, Math.max(0, window.scrollY - delta));
-                        html.style.scrollBehavior = prevBehavior;
-                    }
-                    setStep(stepItems.length, 1);
-                }
-                window.addEventListener('rs:complete-journey', function () {
-                    completeJourney(false);
-                });
-                document.addEventListener('click', function (e) {
-                    if (journeyDone) return;
-                    var link = e.target && e.target.closest ? e.target.closest('a[href^="#"]') : null;
-                    if (!link) return;
-                    var href = link.getAttribute('href');
-                    if (!href || href === '#') return;
-                    var target = document.querySelector(href);
-                    if (!target || target === flowSection || flowSection.contains(target)) return;
-                    if (target.getBoundingClientRect().top > flowSection.getBoundingClientRect().top) {
-                        completeJourney(false);
-                    }
-                }, { capture: true });
+                var currentStep = 1;
+                var elapsedMs = 0;
+                var lastTick = 0;
+                var rafId = 0;
+                var isVisible = false;
+                var isEnded = Boolean(reducedMq && reducedMq.matches);
+                var userPaused = false;
 
-                function setStep(stepNum, stepProgress) {
+                function isReduced() {
+                    return Boolean(reducedMq && reducedMq.matches);
+                }
+
+                function syncPlaybackBtn() {
+                    if (!playbackBtn) return;
+                    var ended = isEnded || isReduced();
+                    var paused = !ended && userPaused;
+                    playbackBtn.classList.toggle('is-ended', ended);
+                    playbackBtn.classList.toggle('is-paused', paused);
+                    playbackBtn.setAttribute('aria-pressed', String(paused));
+                    playbackBtn.setAttribute('aria-label', ended ? 'Replay animation' : (paused ? 'Play animation' : 'Pause animation'));
+                }
+
+                function setStepProgress(ratio) {
+                    var activeEl = stepItems[currentStep - 1];
+                    if (!activeEl) return;
+                    activeEl.style.setProperty('--rs-progress', String(Math.max(0, Math.min(1, ratio))));
+                }
+
+                function setStep(stepNum, resetElapsed) {
                     var prevStep = currentStep;
-                    currentStep = stepNum;
-                    var prog = typeof stepProgress === 'number' ? Math.max(0.06, Math.min(1, stepProgress)) : 1;
+                    currentStep = ((stepNum - 1 + stepItems.length) % stepItems.length) + 1;
+                    if (resetElapsed !== false) elapsedMs = 0;
+                    flowGrid.setAttribute('data-rs-active', String(currentStep));
                     stepItems.forEach(function (el) {
-                        var on = Number(el.getAttribute('data-flow-step')) === stepNum;
+                        var on = Number(el.getAttribute('data-flow-step')) === currentStep;
                         el.classList.toggle('is-active', on);
-                        if (on) el.style.setProperty('--rs-progress', String(prog));
-                        else el.style.removeProperty('--rs-progress');
+                        if (on) {
+                            el.style.setProperty('--rs-progress', (isEnded || userPaused || isReduced()) ? '1' : String(elapsedMs / STEP_DURATION_MS));
+                        } else {
+                            el.style.removeProperty('--rs-progress');
+                        }
                     });
                     posFields.forEach(function (el) {
-                        el.classList.toggle('is-active', Number(el.getAttribute('data-pos-step')) === stepNum);
+                        el.classList.toggle('is-active', Number(el.getAttribute('data-pos-step')) === currentStep);
                     });
-                    if (posCta && prevStep !== stepNum) {
+                    if (posCta && prevStep !== currentStep) {
                         posCta.classList.remove('is-pulse');
-                        if (stepNum === 3 && !(reducedMq && reducedMq.matches)) {
+                        if (currentStep === 3 && !isReduced()) {
                             void posCta.offsetWidth;
                             posCta.classList.add('is-pulse');
                         }
                     }
                 }
-                function startCycle() {
-                    if (journeyDone || isStickyMode() || (reducedMq && reducedMq.matches) || flowTimer || isPaused || !isVisible) return;
-                    flowTimer = setInterval(function () {
-                        setStep(currentStep >= 3 ? 1 : currentStep + 1, 1);
-                    }, 2800);
-                }
-                function stopCycle() {
-                    if (flowTimer) {
-                        clearInterval(flowTimer);
-                        flowTimer = null;
+
+                function stopLoop() {
+                    if (rafId) {
+                        cancelAnimationFrame(rafId);
+                        rafId = 0;
                     }
+                    lastTick = 0;
                 }
-                function syncFromScroll() {
-                    rafId = null;
-                    if (!isStickyMode()) return;
-                    var rect = flowSection.getBoundingClientRect();
-                    if (rect.bottom <= window.innerHeight + 4) {
-                        completeJourney();
+
+                function finishPlayback() {
+                    isEnded = true;
+                    userPaused = false;
+                    stopLoop();
+                    setStepProgress(1);
+                    syncPlaybackBtn();
+                }
+
+                function tick(now) {
+                    rafId = 0;
+                    if (!isVisible || isEnded || userPaused || isReduced()) {
+                        lastTick = 0;
                         return;
                     }
-                    var travel = Math.max(1, flowSection.offsetHeight - window.innerHeight);
-                    var progress = Math.max(0, Math.min(1, -rect.top / travel));
-                    var scaled = progress * stepItems.length;
-                    var idx = Math.min(stepItems.length - 1, Math.floor(scaled));
-                    var localProgress = idx === stepItems.length - 1 && progress >= 1 ? 1 : (scaled - idx);
-                    setStep(idx + 1, localProgress);
-                }
-                function onScroll() {
-                    if (!isStickyMode() || rafId) return;
-                    rafId = requestAnimationFrame(syncFromScroll);
-                }
-                function updateMode() {
-                    var sticky = isStickyMode();
-                    flowGrid.classList.toggle('is-scroll-driven', sticky);
-                    if (sticky) {
-                        stopCycle();
-                        syncFromScroll();
+                    if (!lastTick) lastTick = now;
+                    var dt = Math.min(120, Math.max(0, now - lastTick));
+                    lastTick = now;
+                    elapsedMs += dt;
+                    if (elapsedMs >= STEP_DURATION_MS) {
+                        if (currentStep >= stepItems.length) {
+                            finishPlayback();
+                            return;
+                        }
+                        setStep(currentStep + 1, true);
                     } else {
-                        setStep(currentStep, 1);
-                        startCycle();
+                        setStepProgress(elapsedMs / STEP_DURATION_MS);
                     }
+                    rafId = requestAnimationFrame(tick);
                 }
+
+                function startLoop() {
+                    if (rafId || !isVisible || isEnded || userPaused || isReduced()) return;
+                    lastTick = 0;
+                    rafId = requestAnimationFrame(tick);
+                }
+
                 function activateStep(stepNum) {
-                    if (isStickyMode()) {
-                        var sectionTop = flowSection.getBoundingClientRect().top + window.scrollY;
-                        var travel = Math.max(1, flowSection.offsetHeight - window.innerHeight);
-                        var targetY = sectionTop + ((stepNum - 1 + 0.12) / stepItems.length) * travel;
-                        window.scrollTo({ top: targetY, behavior: 'smooth' });
-                    } else {
-                        setStep(stepNum, 1);
-                        stopCycle();
-                        startCycle();
-                    }
+                    setStep(stepNum, true);
+                    if (!isEnded && !userPaused && !isReduced()) startLoop();
                 }
+
                 stepItems.forEach(function (el) {
                     var stepNum = Number(el.getAttribute('data-flow-step')) || 1;
                     el.addEventListener('click', function () { activateStep(stepNum); });
@@ -2305,23 +2509,47 @@
                         }
                     });
                 });
-                flowGrid.addEventListener('mouseenter', function () { isPaused = true; stopCycle(); });
-                flowGrid.addEventListener('mouseleave', function () { isPaused = false; startCycle(); });
-                window.addEventListener('scroll', onScroll, { passive: true });
-                window.addEventListener('resize', updateMode, { passive: true });
-                if (stickyMq && stickyMq.addEventListener) stickyMq.addEventListener('change', updateMode);
-                if (reducedMq && reducedMq.addEventListener) reducedMq.addEventListener('change', updateMode);
+
+                if (playbackBtn) {
+                    playbackBtn.addEventListener('click', function () {
+                        if (isEnded || isReduced()) {
+                            isEnded = false;
+                            userPaused = false;
+                            setStep(1, true);
+                            syncPlaybackBtn();
+                            startLoop();
+                            return;
+                        }
+                        userPaused = !userPaused;
+                        syncPlaybackBtn();
+                        if (userPaused) {
+                            stopLoop();
+                        } else {
+                            startLoop();
+                        }
+                    });
+                }
+
+                if (reducedMq && reducedMq.addEventListener) {
+                    reducedMq.addEventListener('change', function () {
+                        if (isReduced()) finishPlayback();
+                        else syncPlaybackBtn();
+                    });
+                }
 
                 if ('IntersectionObserver' in window) {
                     var io = new IntersectionObserver(function (entries) {
                         isVisible = entries[0] && entries[0].isIntersecting;
-                        if (isVisible) startCycle(); else stopCycle();
+                        if (isVisible) startLoop(); else stopLoop();
                     }, { threshold: 0.25 });
                     io.observe(flowGrid);
                 } else {
                     isVisible = true;
                 }
-                updateMode();
+
+                syncPlaybackBtn();
+                setStep(1, true);
+                if (isVisible) startLoop();
             })();
 
             // Smooth continuous Savings Calculator (50–600 repairs/month, step=1, rAF throttled)
