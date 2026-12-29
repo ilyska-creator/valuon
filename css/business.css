@@ -14262,6 +14262,87 @@ mark.search-hit {
     margin-bottom: 1.25rem;
 }
 
+#shop-dashboard-view .content-header-actions {
+    gap: 0.5rem;
+}
+
+#shop-dashboard-view .content-header-actions .btn {
+    height: 38px;
+    padding: 0 14px;
+    font-size: 0.84rem;
+    font-weight: 600;
+    line-height: 1;
+    border-radius: 10px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.45rem;
+    white-space: nowrap;
+    box-sizing: border-box;
+}
+
+#shop-dashboard-view .content-header-actions #open-create-receipt-btn {
+    padding: 0 15px;
+}
+
+#shop-dashboard-view .content-header-actions .btn i {
+    font-size: 0.82rem;
+    flex-shrink: 0;
+}
+
+@media (max-width: 768px) {
+    #shop-dashboard-view .content-header {
+        gap: 0.85rem;
+        margin-bottom: 1rem;
+    }
+
+    #shop-dashboard-view .content-header-actions {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.5rem;
+        width: 100%;
+    }
+
+    #shop-dashboard-view .content-header-actions .btn {
+        width: 100%;
+        min-width: 0;
+        padding: 0 10px;
+        font-size: 0.8125rem;
+    }
+
+    #shop-dashboard-view .content-header-actions .btn span {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    #shop-dashboard-view .content-header-actions #open-create-receipt-btn {
+        grid-column: 1 / -1;
+        order: 1;
+        height: 42px;
+        padding: 0 14px;
+        font-size: 0.88rem;
+        border-radius: 11px;
+    }
+
+    #shop-dashboard-view .content-header-actions #open-quick-pos-btn {
+        order: 2;
+        height: 38px;
+    }
+
+    #shop-dashboard-view .content-header-actions .verify-btn {
+        order: 3;
+        height: 38px;
+    }
+
+    #shop-dashboard-view .content-header-actions #continue-draft-btn {
+        grid-column: 1 / -1;
+        order: 4;
+        height: 36px;
+        font-size: 0.8125rem;
+    }
+}
+
 #shop-dashboard-view .mb-6 {
     margin-bottom: 1rem;
 }
