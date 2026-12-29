@@ -1,22 +1,22 @@
-import { lazyPanel } from './lazy-panel.js?v=202612291436';
-import { requireAuth } from './dashboard-auth.js?v=202612291436';
-import { loadOfflineSnapshot, removeOfflineSnapshot, saveOfflineSnapshot, showSnapshotStatus } from './offline-cache.js?v=202612291436';
-import { buildBusinessReceiptSnapshot } from './business-receipt-snapshot.js?v=202612291436';
+import { lazyPanel } from './lazy-panel.js?v=202612291451';
+import { requireAuth } from './dashboard-auth.js?v=202612291451';
+import { loadOfflineSnapshot, removeOfflineSnapshot, saveOfflineSnapshot, showSnapshotStatus } from './offline-cache.js?v=202612291451';
+import { buildBusinessReceiptSnapshot } from './business-receipt-snapshot.js?v=202612291451';
 let _receiptGenMod = null;
 let _receiptGenPromise = null;
 function loadReceiptGenerator() {
     if (_receiptGenMod) return Promise.resolve(_receiptGenMod);
     if (!_receiptGenPromise) {
-        _receiptGenPromise = import('./receipt-generator.js?v=202612291436').then((mod) => {
+        _receiptGenPromise = import('./receipt-generator.js?v=202612291451').then((mod) => {
             _receiptGenMod = mod;
             return mod;
         });
     }
     return _receiptGenPromise;
 }
-import { escapeHtml, logError, pluralRu, copyTextToClipboard } from './security.js?v=202612291436';
-import { attachModalA11y } from './modal-a11y.js?v=202612291436';
-import { populateTimezoneSelect } from './timezone-utils.js?v=202612291436';
+import { escapeHtml, logError, pluralRu, copyTextToClipboard } from './security.js?v=202612291451';
+import { attachModalA11y } from './modal-a11y.js?v=202612291451';
+import { populateTimezoneSelect } from './timezone-utils.js?v=202612291451';
 import {
     normalizePhone,
     splitPhone,
@@ -28,11 +28,11 @@ import {
     escapeIlikePattern,
     quotePostgrestLiteral,
     fetchCurrentUserPhone
-} from './phone-utils.js?v=202612291436';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612291436';
-import { parseLocalDate, WARRANTY_LIMITS } from './warranty-utils.js?v=202612291436';
-import { POS_STORAGE_PREFIX, POS_EXPLICIT_NONE, buildPosStorageKey } from './pos-terminal-utils.js?v=202612291436';
-import { haptic, morphCopyButton, openQrFullscreen, attachSheetSwipeToDismiss, animateInspectorDrum, attachHoldToConfirm, resetHoldToConfirm } from './ui-effects.js?v=202612291436';
+} from './phone-utils.js?v=202612291451';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612291451';
+import { parseLocalDate, WARRANTY_LIMITS } from './warranty-utils.js?v=202612291451';
+import { POS_STORAGE_PREFIX, POS_EXPLICIT_NONE, buildPosStorageKey } from './pos-terminal-utils.js?v=202612291451';
+import { haptic, morphCopyButton, openQrFullscreen, attachSheetSwipeToDismiss, animateInspectorDrum, attachHoldToConfirm, resetHoldToConfirm } from './ui-effects.js?v=202612291451';
 
 const round2 = (value) => {
     const cents = value * 100;
@@ -935,7 +935,7 @@ async function initBusinessPanel() {
     };
 
     const analyticsPanel = lazyPanel(
-        () => import('./business-analytics.js?v=202612291436'),
+        () => import('./business-analytics.js?v=202612291451'),
         () => ({
             panelState, getAnalyticsRefDate, activeAnalytics, getActiveAnalyticsReceipts,
             isReceiptClosed, getNetReceiptRevenue, calcLineRefundAmount, bizLang, bizT, navigateAnalyticsOffset,
@@ -944,7 +944,7 @@ async function initBusinessPanel() {
     );
 
     const settingsPanel = lazyPanel(
-        () => import('./business-settings.js?v=202612291436'),
+        () => import('./business-settings.js?v=202612291451'),
         () => ({
             panelState, syncBodyModalLock, client, bizLang, bizT, updateShopInfo, wireClearButton,
             renderVatPresetChips,
@@ -952,14 +952,14 @@ async function initBusinessPanel() {
     );
 
     const integrationsPanel = lazyPanel(
-        () => import('./business-integrations.js?v=202612291436'),
+        () => import('./business-integrations.js?v=202612291451'),
         () => ({
             panelState, syncBodyModalLock, client, bizLang,
         })
     );
 
     const catalogPanel = lazyPanel(
-        () => import('./business-catalog.js?v=202612291436'),
+        () => import('./business-catalog.js?v=202612291451'),
         () => ({
             panelState, syncBodyModalLock, fmtMoney, renderItemCategoryOptions, isPricesInclVat,
             bizLang, bizT, catalogPickerModal, getCategoryIconClass, renderCatalogWidget,
@@ -969,7 +969,7 @@ async function initBusinessPanel() {
     );
 
     const refundsPanel = lazyPanel(
-        () => import('./business-refunds.js?v=202612291436'),
+        () => import('./business-refunds.js?v=202612291451'),
         () => ({
             panelState, syncBodyModalLock, getLifecycleStatus, isReceiptClosed, getVoidRemainingHours,
             calcLineRefundAmount, user, client, stats, list, generateIssueIdempotencyKey,
@@ -977,9 +977,9 @@ async function initBusinessPanel() {
         })
     );
 
-    const loadXlsxExport = () => import('./xlsx-export.js?v=202612291436');
+    const loadXlsxExport = () => import('./xlsx-export.js?v=202612291451');
     const exportsPanel = lazyPanel(
-        () => import('./business-exports.js?v=202612291436'),
+        () => import('./business-exports.js?v=202612291451'),
         () => ({
             panelState, formatPaymentMethodLabel, getLifecycleStatus, getNetReceiptRevenue,
             updateExportMenuState, setExportMenuOpen, fetchReceiptsPage, currentReceiptPageFilters,
@@ -989,7 +989,7 @@ async function initBusinessPanel() {
     );
 
     const cashierPanel = lazyPanel(
-        () => import('./business-cashier.js?v=202612291436'),
+        () => import('./business-cashier.js?v=202612291451'),
         () => ({
             panelState, syncBodyModalLock, formatPaymentMethodLabel, client, forms, modal, itemsList,
             guardEl, emailInput, emailGroup, phoneCountrySelect, phoneInput, modalBody, successScreen,
@@ -1010,14 +1010,14 @@ async function initBusinessPanel() {
     );
 
     const teamPanel = lazyPanel(
-        () => import('./business-team.js?v=202612291436'),
+        () => import('./business-team.js?v=202612291451'),
         () => ({
             panelState, syncBodyModalLock, client, bizLang, refreshBusinessContext,
         })
     );
 
     const quickPosPanel = lazyPanel(
-        () => import('./business-quick-pos.js?v=202612291436'),
+        () => import('./business-quick-pos.js?v=202612291451'),
         () => ({
             panelState, client, bizLang, bizT, fmtMoney, isPricesInclVat, getCategoryIconClass,
             buildReceiptVerifyUrl, buildReceiptSharePayload, loadReceiptGenerator,
@@ -3340,6 +3340,10 @@ async function initBusinessPanel() {
             switchersWrap.classList.toggle('is-hidden', !showShops && !showLocations);
         }
 
+        const isArchivedSelected = Boolean(getSelectedArchivedLocation());
+        document.getElementById('open-create-receipt-btn')?.classList.toggle('is-archived-guarded', isArchivedSelected);
+        document.getElementById('open-quick-pos-btn')?.classList.toggle('is-archived-guarded', isArchivedSelected);
+
         const teamCountEl = document.getElementById('team-count-label');
         if (teamCountEl) {
             const nLocs = currentLocations.length;
@@ -3449,6 +3453,109 @@ async function initBusinessPanel() {
         }
     }
 
+    function getSelectedArchivedLocation() {
+        if (!activeLocationId || !archivedLocations.length) return null;
+        return archivedLocations.find((l) => String(l.id) === String(activeLocationId)) || null;
+    }
+
+    let pickActiveLocCleanup = null;
+    function openPickActiveLocationModal(archivedLoc, onPicked) {
+        const pickerModal = document.getElementById('pick-active-location-modal');
+        const titleEl = document.getElementById('pick-active-loc-title');
+        const descEl = document.getElementById('pick-active-loc-desc');
+        const listEl = document.getElementById('pick-active-loc-list');
+        const closeBtn = document.getElementById('close-pick-active-loc-modal');
+        const cancelBtn = document.getElementById('cancel-pick-active-loc-btn');
+        if (!pickerModal || !listEl) return;
+        if (pickActiveLocCleanup) pickActiveLocCleanup();
+
+        const isRu = bizLang() === 'ru';
+        const archName = archivedLoc?.name || (isRu ? 'Выбранная точка' : 'Selected location');
+        if (titleEl) {
+            titleEl.textContent = isRu ? 'Выберите активную точку' : 'Select an active location';
+        }
+        if (descEl) {
+            descEl.textContent = currentLocations.length > 0
+                ? (isRu
+                    ? `${archName} находится в архиве. Для выдачи нового чека выберите действующую точку.`
+                    : `${archName} is archived. Choose an active location to issue a new receipt.`)
+                : (isRu
+                    ? `${archName} находится в архиве, и у вас нет доступных активных точек для выдачи чеков.`
+                    : `${archName} is archived and you have no active locations available to issue receipts.`);
+        }
+        if (cancelBtn) cancelBtn.textContent = isRu ? 'Отмена' : 'Cancel';
+
+        const closePicker = () => {
+            if (pickerModal.classList.contains('closing')) return;
+            pickerModal.classList.add('closing');
+            setTimeout(() => {
+                pickerModal.classList.add('is-hidden');
+                pickerModal.classList.remove('closing');
+                pickerModal.setAttribute('aria-hidden', 'true');
+                syncBodyModalLock();
+                if (pickActiveLocCleanup) pickActiveLocCleanup();
+            }, 180);
+        };
+
+        if (currentLocations.length > 0) {
+            listEl.innerHTML = currentLocations.map((loc) => `
+                <button type="button" class="pick-active-loc-item" data-pick-loc-id="${escapeHtml(loc.id)}">
+                    <span class="pick-active-loc-item-main">
+                        <span class="pick-active-loc-dot" aria-hidden="true"></span>
+                        <span class="pick-active-loc-name">${escapeHtml(loc.name || 'Location')}</span>
+                        ${loc.receipt_prefix ? `<span class="pick-active-loc-prefix">${escapeHtml(loc.receipt_prefix)}</span>` : ''}
+                    </span>
+                    <i class="fa-solid fa-chevron-right pick-active-loc-chevron" aria-hidden="true"></i>
+                </button>`).join('');
+            listEl.querySelectorAll('[data-pick-loc-id]').forEach((btn) => {
+                btn.addEventListener('click', async () => {
+                    const chosenId = btn.dataset.pickLocId;
+                    if (!chosenId) return;
+                    closePicker();
+                    await switchActiveLocation(chosenId);
+                    if (typeof onPicked === 'function') onPicked(chosenId);
+                });
+            });
+        } else {
+            listEl.innerHTML = '';
+        }
+
+        const handleOutside = (e) => {
+            if (e.target === pickerModal || e.target.classList.contains('modal-backdrop')) closePicker();
+        };
+        const handleEsc = (e) => {
+            if (e.key === 'Escape' && !pickerModal.classList.contains('is-hidden')) {
+                e.stopPropagation();
+                closePicker();
+            }
+        };
+        closeBtn?.addEventListener('click', closePicker);
+        cancelBtn?.addEventListener('click', closePicker);
+        pickerModal.addEventListener('click', handleOutside);
+        document.addEventListener('keydown', handleEsc, true);
+
+        pickActiveLocCleanup = () => {
+            closeBtn?.removeEventListener('click', closePicker);
+            cancelBtn?.removeEventListener('click', closePicker);
+            pickerModal.removeEventListener('click', handleOutside);
+            document.removeEventListener('keydown', handleEsc, true);
+            pickActiveLocCleanup = null;
+        };
+
+        pickerModal.classList.remove('closing', 'is-hidden');
+        pickerModal.setAttribute('aria-hidden', 'false');
+        document.documentElement.classList.add('modal-open');
+    }
+
+    function guardArchivedLocationIssue(proceedFn) {
+        const selectedArchived = getSelectedArchivedLocation();
+        if (!selectedArchived) {
+            return proceedFn();
+        }
+        openPickActiveLocationModal(selectedArchived, () => proceedFn());
+        return false;
+    }
+
     function renderReceiptLocationSelect(overrideLocationId = null) {
         const group = document.getElementById('receipt-location-group');
         const sel = document.getElementById('receipt-location-select');
@@ -3466,8 +3573,11 @@ async function initBusinessPanel() {
         const validOverride = overrideLocationId && currentLocations.some((l) => String(l.id) === String(overrideLocationId))
             ? String(overrideLocationId)
             : null;
+        const validActiveLoc = activeLocationId && currentLocations.some((l) => String(l.id) === String(activeLocationId))
+            ? String(activeLocationId)
+            : null;
         const preferred = validOverride
-            || activeLocationId
+            || validActiveLoc
             || (currentLocations.find((l) => l.is_default)?.id || currentLocations[0]?.id || '');
         sel.replaceChildren();
         for (const loc of currentLocations) {
@@ -4704,11 +4814,36 @@ async function initBusinessPanel() {
         }
     });
 
+    let activeDeleteTerminalConfirm = null;
+    const confirmDeleteTerminalBtn = document.getElementById('confirm-delete-terminal-btn');
+    const confirmDeleteTerminalLabel = document.getElementById('confirm-delete-terminal-label');
+    if (confirmDeleteTerminalBtn) {
+        attachHoldToConfirm(confirmDeleteTerminalBtn, {
+            duration: 1200,
+            labelEl: confirmDeleteTerminalLabel || confirmDeleteTerminalBtn,
+            getHintText: () => {
+                const t = bizT();
+                return t.hold_to_confirm_hint || (bizLang() !== 'ru' ? 'Hold 1.2s' : 'Удерживайте 1.2с');
+            },
+            canStart: () => Boolean(
+                activeDeleteTerminalConfirm &&
+                !confirmDeleteTerminalBtn.disabled &&
+                deleteTerminalModal &&
+                !deleteTerminalModal.classList.contains('is-hidden')
+            ),
+            onConfirm: () => {
+                const fn = activeDeleteTerminalConfirm;
+                if (typeof fn === 'function') fn();
+            },
+        });
+    }
+
     function openDeleteTerminalModal(terminalId) {
         if (!deleteTerminalModal || !currentShop) return;
         if (terminalsDeleteCleanup) terminalsDeleteCleanup();
         const t = bizT();
-        const confirmBtn = document.getElementById('confirm-delete-terminal-btn');
+        const confirmBtn = confirmDeleteTerminalBtn || document.getElementById('confirm-delete-terminal-btn');
+        const labelEl = confirmDeleteTerminalLabel || document.getElementById('confirm-delete-terminal-label') || confirmBtn;
         const cancelBtn = document.getElementById('cancel-delete-terminal-btn');
         const openedFromForm = Boolean(terminalFormModal && !terminalFormModal.classList.contains('is-hidden'));
         if (openedFromForm) {
@@ -4719,13 +4854,21 @@ async function initBusinessPanel() {
         deleteTerminalModal.classList.remove('is-hidden');
         document.documentElement.classList.add('modal-open');
 
+        const isRu = bizLang() === 'ru';
+        const baseLabel = t.delete_btn || (isRu ? 'Удалить' : 'Delete');
+        const holdHint = t.hold_to_confirm_hint || (isRu ? 'Удерживайте 1.2с' : 'Hold 1.2s');
+        const holdLabel = `${baseLabel} · ${holdHint}`;
+
+        resetHoldToConfirm(confirmBtn);
         confirmBtn.disabled = false;
-        confirmBtn.innerHTML = `<i class="fa-solid fa-trash"></i> ${t.delete_btn || 'Удалить'}`;
+        confirmBtn.classList.add('btn-hold-confirm');
+        labelEl.textContent = holdLabel;
 
         const handleConfirm = async () => {
             if (confirmBtn.disabled) return;
             confirmBtn.disabled = true;
-            confirmBtn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i>';
+            activeDeleteTerminalConfirm = null;
+            labelEl.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i>';
             try {
                 const { data, error } = await client.rpc('manage_pos_terminal_delete_or_archive', {
                     p_terminal_id: terminalId
@@ -4755,12 +4898,16 @@ async function initBusinessPanel() {
                     t.terminal_delete_error || (bizLang() !== 'ru' ? 'Error deleting register' : 'Ошибка при удалении аппарата'),
                     'error'
                 );
+                resetHoldToConfirm(confirmBtn);
                 confirmBtn.disabled = false;
-                confirmBtn.innerHTML = `<i class="fa-solid fa-trash"></i> ${t.delete_btn || 'Удалить'}`;
+                labelEl.textContent = holdLabel;
+                activeDeleteTerminalConfirm = handleConfirm;
             }
         };
 
         const handleCancel = (alsoCloseForm = false) => {
+            resetHoldToConfirm(confirmBtn);
+            activeDeleteTerminalConfirm = null;
             terminalFormModal?.querySelector('.modal-content')?.classList.remove('is-stacked-behind');
             if (alsoCloseForm && terminalFormModal && !terminalFormModal.classList.contains('is-hidden')) {
                 closeTerminalForm();
@@ -4784,13 +4931,13 @@ async function initBusinessPanel() {
         };
 
         const cleanup = () => {
-            confirmBtn.removeEventListener('click', handleConfirm);
+            activeDeleteTerminalConfirm = null;
             cancelBtn.removeEventListener('click', onCancelClick);
             deleteTerminalModal.removeEventListener('click', handleOutside);
             terminalsDeleteCleanup = null;
         };
 
-        confirmBtn.addEventListener('click', handleConfirm);
+        activeDeleteTerminalConfirm = handleConfirm;
         cancelBtn.addEventListener('click', onCancelClick);
         deleteTerminalModal.addEventListener('click', handleOutside);
         terminalsDeleteCleanup = cleanup;
@@ -6080,7 +6227,9 @@ async function initBusinessPanel() {
     const isQuickPosHash = () => String(window.location.hash || '').trim().toLowerCase() === '#quick-pos';
 
     bindPanelPreload(openQuickPosBtn, quickPosPanel);
-    openQuickPosBtn?.addEventListener('click', () => openBusinessPanel(quickPosPanel, panel => panel.open({ instant: false, syncHash: true })));
+    openQuickPosBtn?.addEventListener('click', () => guardArchivedLocationIssue(
+        () => openBusinessPanel(quickPosPanel, panel => panel.open({ instant: false, syncHash: true }))
+    ));
 
     const syncQuickPosFromHash = () => {
         if (!businessSessionActive || !currentShop?.id) return;
@@ -6088,6 +6237,13 @@ async function initBusinessPanel() {
         const isQposOpen = Boolean(views.quickPos?.classList.contains('is-active'))
             || document.documentElement.classList.contains('qpos-active');
         if (wantQpos && !isQposOpen) {
+            if (getSelectedArchivedLocation()) {
+                try {
+                    history.replaceState(null, '', `${window.location.pathname}${window.location.search}`);
+                } catch (_) { /* ignore */ }
+                guardArchivedLocationIssue(() => openBusinessPanel(quickPosPanel, panel => panel.open({ instant: false, syncHash: true })));
+                return;
+            }
             void openBusinessPanel(quickPosPanel, panel => panel.open({ instant: false, syncHash: false }));
         } else if (!wantQpos && isQposOpen) {
             const closed = quickPosPanel.current?.close?.({ instant: false, syncHash: false });
@@ -6711,7 +6867,7 @@ async function initBusinessPanel() {
 
     function openCashier(resumeDraft) {
         const button = resumeDraft ? continueDraftBtn : modal.openBtn;
-        return openBusinessPanel(cashierPanel, panel => panel.toggleModal(true, { resumeDraft }), { button });
+        return guardArchivedLocationIssue(() => openBusinessPanel(cashierPanel, panel => panel.toggleModal(true, { resumeDraft }), { button }));
     }
 
     modal.openBtn?.addEventListener('click', () => openCashier(false));
@@ -9193,7 +9349,17 @@ async function initBusinessPanel() {
         // Searching replaces only the list request. Statistics belong to the shop refresh.
         const generation = serverAnalyticsByPeriod;
         const statsTask = isCashierRole()
-            ? Promise.resolve()
+            ? client.rpc('get_shop_receipt_filter_counts', {
+                p_shop_id: shopId,
+                p_location_id: activeLocationId || null,
+            }).then(({ data, error }) => {
+                if (error || !data || generation !== serverAnalyticsByPeriod || currentShop?.id !== shopId) return;
+                const setCnt = (id, n) => { const el = document.getElementById(id); if (el) el.textContent = String(n); };
+                setCnt('filter-count-all', Number(data.total_count) || 0);
+                setCnt('filter-count-active', Number(data.active_filter_count) || 0);
+                setCnt('filter-count-closed', Number(data.closed_filter_count) || 0);
+                receiptFilterIndicator.update(true);
+            }).catch(error => logError('biz:cashierFilterCounts', error))
             : fetchShopAnalytics(client, shopId, chartPeriod, chartPeriodOffset).then(analytics => {
                 if (generation !== serverAnalyticsByPeriod || currentShop?.id !== shopId) return;
                 applyShopAnalyticsSummary(analytics, statsEl);

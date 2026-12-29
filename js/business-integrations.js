@@ -1,6 +1,6 @@
-import { escapeHtml, logError, copyTextToClipboard } from './security.js?v=202612291436';
-import { attachModalA11y } from './modal-a11y.js?v=202612291436';
-import { haptic, morphCopyButton, bindDelegatedHoldToConfirm } from './ui-effects.js?v=202612291436';
+import { escapeHtml, logError, copyTextToClipboard } from './security.js?v=202612291451';
+import { attachModalA11y } from './modal-a11y.js?v=202612291451';
+import { haptic, morphCopyButton, bindDelegatedHoldToConfirm } from './ui-effects.js?v=202612291451';
 
 export function createPanel({
     panelState, syncBodyModalLock, client, bizLang,
@@ -545,6 +545,88 @@ export function createPanel({
         if (activeApiTab === 'shopify' || activeApiTab === 'woocommerce') {
             delete ecomEventsCache[activeApiTab];
             loadEcomEvents(activeApiTab);
+        }
+    });
+
+    let ecomToggleSyncing = false;
+    ecomActiveToggle?.addEventListener('change', async () => {
+        if (!currentEcomIntegration || !panelState.currentShop?.id) return;
+        const nextActive = Boolean(ecomActiveToggle.checked);
+        const prevActive = !nextActive;
+        if (ecomToggleSyncing) {
+            ecomActiveToggle.checked = prevActive;
+            return;
+        }
+        const { lang, t } = getApiT();
+        const secretVal = String(ecomSecretInput?.value || currentEcomIntegration.signing_secret || '').trim();
+        if (nextActive && !secretVal) {
+            ecomActiveToggle.checked = false;
+            window.showToast(
+                t.ecom_err_secret_required || (lang === 'ru'
+                    ? 'Укажите Signing Secret или отключите вебхук'
+                    : 'Enter a Signing Secret or disable the webhook'),
+                'warning'
+            );
+            requestAnimationFrame(() => {
+                try { ecomSecretInput?.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (_) {}
+                ecomSecretInput?.focus();
+            });
+            return;
+        }
+        const rawWarranty = String(ecomWarrantyInput?.value ?? '').trim();
+        const parsedWarranty = rawWarranty === '' ? (currentEcomIntegration.default_warranty_months ?? 24) : Number(rawWarranty);
+        const warrantyVal = Number.isFinite(parsedWarranty)
+            ? Math.max(0, Math.min(120, Math.trunc(parsedWarranty)))
+            : 24;
+
+        ecomToggleSyncing = true;
+        ecomActiveToggle.disabled = true;
+        if (saveEcomBtn) saveEcomBtn.disabled = true;
+        try {
+            let data, error;
+            if (currentEcomIntegration._unsaved || !currentEcomIntegration.id) {
+                ({ data, error } = await client
+                    .from('shop_integrations')
+                    .insert({
+                        shop_id: panelState.currentShop.id,
+                        provider: currentEcomIntegration.provider,
+                        webhook_token: currentEcomIntegration.webhook_token || generateWebhookTokenHex(),
+                        signing_secret: secretVal,
+                        default_warranty_months: warrantyVal,
+                        is_active: nextActive,
+                    })
+                    .select(ECOM_INTEGRATION_COLUMNS)
+                    .single());
+            } else {
+                ({ data, error } = await client
+                    .from('shop_integrations')
+                    .update({
+                        signing_secret: secretVal,
+                        is_active: nextActive,
+                        updated_at: new Date().toISOString(),
+                    })
+                    .eq('id', currentEcomIntegration.id)
+                    .select(ECOM_INTEGRATION_COLUMNS)
+                    .single());
+            }
+            if (error) throw error;
+            currentEcomIntegration = data;
+            if (data?.provider) ecomIntegrationCache[data.provider] = data;
+            haptic('success');
+            window.showToast(
+                nextActive
+                    ? (t.toast_webhook_enabled || (lang === 'ru' ? 'Вебхук включён' : 'Webhook enabled'))
+                    : (t.toast_webhook_disabled || (lang === 'ru' ? 'Вебхук отключён' : 'Webhook disabled')),
+                'success'
+            );
+        } catch (err) {
+            logError('biz:toggleEcomIntegration', err);
+            ecomActiveToggle.checked = prevActive;
+            window.showToast(window.t('toast_failed_to_save_settings'), 'error');
+        } finally {
+            ecomToggleSyncing = false;
+            ecomActiveToggle.disabled = false;
+            if (saveEcomBtn) saveEcomBtn.disabled = false;
         }
     });
 

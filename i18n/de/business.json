@@ -960,5 +960,10 @@
   "settings_err_tax_number": "Prüfen Sie Handelsregister-, USt-IdNr. oder Steuernummer (max. 80 Zeichen)",
   "settings_err_legal_incomplete": "Geben Sie Firmennamen und eingetragene Adresse zur Bestätigung ein",
   "ecom_err_secret_required": "Geben Sie einen Signing Secret ein oder deaktivieren Sie den Webhook",
-  "ecom_err_warranty_range": "Geben Sie eine Standardgarantie zwischen 0 und 120 Monaten ein"
+  "ecom_err_warranty_range": "Geben Sie eine Standardgarantie zwischen 0 und 120 Monaten ein",
+  "save_btn": "Speichern",
+  "team_archived_locations_access_label": "Zugriff auf archivierte Standorte",
+  "pick_active_loc_title": "Aktiven Standort wählen",
+  "toast_webhook_enabled": "Webhook aktiviert",
+  "toast_webhook_disabled": "Webhook deaktiviert"
 }

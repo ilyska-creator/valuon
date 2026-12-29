@@ -1,10 +1,10 @@
 // js/business-team.js
 // Team, Locations, Email Invites & Audit Log modal for Valuon Business Dashboard.
 
-import { attachModalA11y } from './modal-a11y.js?v=202612291436';
-import { attachHoldToConfirm } from './ui-effects.js?v=202612291436';
-import { normalizePhone, splitPhone, getDefaultPhoneCountry, populateDialCodeSelect, wirePhoneInputPair } from './phone-utils.js?v=202612291436';
-import { populateTimezoneSelect } from './timezone-utils.js?v=202612291436';
+import { attachModalA11y } from './modal-a11y.js?v=202612291451';
+import { attachHoldToConfirm } from './ui-effects.js?v=202612291451';
+import { normalizePhone, splitPhone, getDefaultPhoneCountry, populateDialCodeSelect, wirePhoneInputPair } from './phone-utils.js?v=202612291451';
+import { populateTimezoneSelect } from './timezone-utils.js?v=202612291451';
 
 export function createPanel({
     panelState,
@@ -64,6 +64,9 @@ export function createPanel({
     const memberAllLocsWrap = document.getElementById('team-member-all-locs-wrap');
     const memberEditAllLocsCb = document.getElementById('team-member-edit-all-locs');
     const memberEditLocsBox = document.getElementById('team-member-edit-locs');
+    const memberArchivedLocsWrap = document.getElementById('team-member-archived-locs-wrap');
+    const memberArchivedLocsLabel = document.getElementById('team-member-archived-locs-label');
+    const memberEditArchivedLocsBox = document.getElementById('team-member-edit-archived-locs');
     const memberSaveBtn = document.getElementById('save-team-member-btn');
 
     const invitesListEl = document.getElementById('team-invites-list');
@@ -532,9 +535,12 @@ export function createPanel({
     function syncMemberModalLocsVisibility() {
         const isOwner = state.role === 'owner';
         const isMgr = isOwner && memberEditRoleSelect?.value === 'manager';
+        const allChecked = Boolean(isMgr && memberEditAllLocsCb?.checked);
         memberAllLocsWrap?.classList.toggle('is-hidden', !isMgr);
         if (!isMgr && memberEditAllLocsCb) memberEditAllLocsCb.checked = false;
-        memberEditLocsBox?.classList.toggle('is-hidden', Boolean(isMgr && memberEditAllLocsCb?.checked));
+        memberEditLocsBox?.classList.toggle('is-hidden', allChecked);
+        const showArchived = Boolean(isOwner && memberArchivedLocsWrap?.dataset.hasArchived === '1' && !allChecked);
+        memberArchivedLocsWrap?.classList.toggle('is-hidden', !showArchived);
     }
 
     function openMemberEditModal(member) {
@@ -589,9 +595,31 @@ export function createPanel({
                 <span>${escapeHtml(loc.name)}</span>
             </label>`).join('');
         }
+        const memberArchivedLocs = (state.locations || []).filter((loc) => Boolean(loc.archived_at) && memberLocSet.has(String(loc.id)));
+        if (memberArchivedLocsLabel) {
+            memberArchivedLocsLabel.textContent = tr('Доступ к архивным точкам', 'Archived locations access');
+        }
+        if (memberArchivedLocsWrap && memberEditArchivedLocsBox) {
+            const hasArch = isOwner && memberArchivedLocs.length > 0;
+            memberArchivedLocsWrap.dataset.hasArchived = hasArch ? '1' : '0';
+            if (hasArch) {
+                const archNote = tr('история чеков и возвраты', 'receipt history & refunds');
+                memberEditArchivedLocsBox.innerHTML = memberArchivedLocs.map((loc) => `<label class="team-loc-chip team-loc-chip--archived">
+                    <input type="checkbox" value="${escapeHtml(loc.id)}" checked>
+                    <span class="team-custom-check" aria-hidden="true"></span>
+                    <span>${escapeHtml(loc.name)} <em class="team-loc-arch-note">— ${escapeHtml(archNote)}</em></span>
+                </label>`).join('');
+            } else {
+                memberEditArchivedLocsBox.innerHTML = '';
+            }
+        }
         syncMemberModalLocsVisibility();
 
-        if (memberSaveBtn) memberSaveBtn.disabled = false;
+        if (cancelMemberBtn) cancelMemberBtn.textContent = tr('Отмена', 'Cancel');
+        if (memberSaveBtn) {
+            memberSaveBtn.textContent = tr('Сохранить', 'Save');
+            memberSaveBtn.disabled = false;
+        }
         modal?.querySelector('.modal-content')?.classList.add('is-stacked-behind');
         if (modal) modal.inert = true;
         memberModal.classList.remove('closing', 'is-hidden');
@@ -619,6 +647,9 @@ export function createPanel({
         const locIds = allLocs
             ? []
             : Array.from(memberEditLocsBox?.querySelectorAll('input[type="checkbox"]:checked') || []).map((el) => el.value);
+        const archivedLocIds = (isOwner && !allLocs && memberArchivedLocsWrap?.dataset.hasArchived === '1')
+            ? Array.from(memberEditArchivedLocsBox?.querySelectorAll('input[type="checkbox"]:checked') || []).map((el) => el.value)
+            : null;
 
         memberSaveBtn.disabled = true;
         try {
@@ -629,6 +660,7 @@ export function createPanel({
                 p_location_ids: allLocs ? [] : locIds,
                 p_all_locations: allLocs,
                 p_status: newStatus,
+                p_archived_location_ids: archivedLocIds,
             });
             if (error) throw error;
             closeMemberModal();

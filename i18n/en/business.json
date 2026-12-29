@@ -960,5 +960,10 @@
   "settings_err_tax_number": "Check registration, VAT, or tax ID (max 80 characters)",
   "settings_err_legal_incomplete": "Enter legal name and registered address to confirm",
   "ecom_err_secret_required": "Enter a Signing Secret or disable the webhook",
-  "ecom_err_warranty_range": "Enter a default warranty between 0 and 120 months"
+  "ecom_err_warranty_range": "Enter a default warranty between 0 and 120 months",
+  "save_btn": "Save",
+  "team_archived_locations_access_label": "Archived locations access",
+  "pick_active_loc_title": "Select an active location",
+  "toast_webhook_enabled": "Webhook enabled",
+  "toast_webhook_disabled": "Webhook disabled"
 }

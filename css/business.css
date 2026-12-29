@@ -4143,6 +4143,7 @@ html:not([data-theme="dark"]) .bottom-nav {
     #team-member-modal.modal-overlay,
     #restore-location-modal.modal-overlay,
     #biz-confirm-modal.modal-overlay,
+    #pick-active-location-modal.modal-overlay,
     #qpos-preview-modal.modal-overlay {
         padding: 0;
         align-items: flex-end;
@@ -4167,6 +4168,7 @@ html:not([data-theme="dark"]) .bottom-nav {
     #team-member-modal .modal-content,
     #restore-location-modal .modal-content,
     #biz-confirm-modal .modal-content,
+    #pick-active-location-modal .modal-content,
     #qpos-preview-modal .modal-content {
         width: 100%;
         max-width: 100%;
@@ -4270,6 +4272,8 @@ html:not([data-theme="dark"]) .bottom-nav {
     #restore-location-modal.modal-overlay.closing .modal-content,
     #biz-confirm-modal.modal-overlay.is-hidden .modal-content,
     #biz-confirm-modal.modal-overlay.closing .modal-content,
+    #pick-active-location-modal.modal-overlay.is-hidden .modal-content,
+    #pick-active-location-modal.modal-overlay.closing .modal-content,
     #qpos-preview-modal.modal-overlay.is-hidden .modal-content,
     #qpos-preview-modal.modal-overlay.closing .modal-content {
         transform: translateY(100%);
@@ -4601,6 +4605,118 @@ html:not([data-theme="dark"]) .bottom-nav {
 
 .modal-overlay.biz-confirm-overlay {
     z-index: calc(var(--z-modal-overlay) + 40);
+}
+
+/* Archived location access section inside Edit Employee modal */
+.team-archived-locs-wrap {
+    margin-top: 0.9rem;
+    padding-top: 0.85rem;
+    border-top: 1px dashed var(--border);
+}
+
+.team-loc-chip--archived {
+    border-style: dashed;
+    background: var(--bg-soft, rgba(128, 128, 128, 0.05));
+}
+
+.team-loc-arch-note {
+    font-style: normal;
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    margin-left: 2px;
+}
+
+/* Subtle cue on issue buttons when viewing an archived location */
+#open-create-receipt-btn.is-archived-guarded,
+#open-quick-pos-btn.is-archived-guarded {
+    opacity: 0.72;
+}
+
+/* Active location picker modal (when trying to issue from an archived branch) */
+.pick-active-loc-card {
+    max-width: 440px !important;
+    width: min(440px, calc(100vw - 24px));
+}
+
+.pick-active-loc-desc {
+    margin: 0 0 1rem;
+    font-size: 0.875rem;
+    line-height: 1.5;
+    color: var(--text-muted);
+}
+
+.pick-active-loc-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    margin-bottom: 1.15rem;
+    max-height: 280px;
+    overflow-y: auto;
+}
+
+.pick-active-loc-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    width: 100%;
+    padding: 0.78rem 0.95rem;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    background: var(--card-bg);
+    color: var(--text-main);
+    font-size: 0.9rem;
+    font-weight: 500;
+    text-align: left;
+    cursor: pointer;
+    transition: border-color 0.16s ease, background 0.16s ease, transform 0.14s ease;
+}
+
+.pick-active-loc-item:hover {
+    border-color: var(--text-main);
+    background: var(--bg-soft, rgba(128, 128, 128, 0.06));
+}
+
+.pick-active-loc-item:active {
+    transform: scale(0.985);
+}
+
+.pick-active-loc-item-main {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    min-width: 0;
+}
+
+.pick-active-loc-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #10b981;
+    flex-shrink: 0;
+}
+
+.pick-active-loc-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.pick-active-loc-prefix {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    background: var(--bg-soft, rgba(128, 128, 128, 0.1));
+    padding: 0.12rem 0.42rem;
+    border-radius: 6px;
+    flex-shrink: 0;
+}
+
+.pick-active-loc-chevron {
+    font-size: 0.75rem;
+    color: var(--text-muted);
+    flex-shrink: 0;
 }
 
 #terminals-modal .modal-content {
@@ -13479,8 +13595,14 @@ mark.search-hit {
 }
 
 .shop-toggle-input:focus-visible + .shop-toggle-track {
-    outline: 2px solid var(--success, #10b981);
+    outline: 2px solid var(--text-main);
     outline-offset: 2px;
+}
+
+.shop-toggle-input:disabled + .shop-toggle-track {
+    opacity: 0.5;
+    cursor: not-allowed;
+    pointer-events: none;
 }
 
 /* Upgraded horizontal logo uploader in Shop Settings */

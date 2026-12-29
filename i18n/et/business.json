@@ -960,5 +960,10 @@
   "settings_err_tax_number": "Kontrollige registri-, KMKR- või maksukohustuslase numbrit (kuni 80 tähemärki)",
   "settings_err_legal_incomplete": "Kinnitamiseks sisestage juriidiline nimi ja aadress",
   "ecom_err_secret_required": "Sisestage Signing Secret või keelake webhook",
-  "ecom_err_warranty_range": "Sisestage vaikimisi garantii vahemikus 0 kuni 120 kuud"
+  "ecom_err_warranty_range": "Sisestage vaikimisi garantii vahemikus 0 kuni 120 kuud",
+  "save_btn": "Salvesta",
+  "team_archived_locations_access_label": "Ligipääs arhiveeritud asukohtadele",
+  "pick_active_loc_title": "Vali aktiivne asukoht",
+  "toast_webhook_enabled": "Webhook lubatud",
+  "toast_webhook_disabled": "Webhook keelatud"
 }

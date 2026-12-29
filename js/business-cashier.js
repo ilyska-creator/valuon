@@ -1,7 +1,7 @@
-import { escapeHtml, logError, pluralRu } from './security.js?v=202612291436';
-import { attachModalA11y } from './modal-a11y.js?v=202612291436';
-import { normalizePhone, getCustomerContactLines } from './phone-utils.js?v=202612291436';
-import { haptic, morphCopyButton, openQrFullscreen } from './ui-effects.js?v=202612291436';
+import { escapeHtml, logError, pluralRu } from './security.js?v=202612291451';
+import { attachModalA11y } from './modal-a11y.js?v=202612291451';
+import { normalizePhone, getCustomerContactLines } from './phone-utils.js?v=202612291451';
+import { haptic, morphCopyButton, openQrFullscreen } from './ui-effects.js?v=202612291451';
 
 export function createPanel({
     panelState, syncBodyModalLock, formatPaymentMethodLabel, client, forms, modal, itemsList, guardEl,
@@ -970,7 +970,17 @@ export function createPanel({
             ? rawPurchaseDate
             : new Date(rawPurchaseDate).toISOString();
 
-        const fdLocationId = String(fd.get('location_id') || '').trim() || panelState.issuingLocationId || null;
+        const locationGroup = document.getElementById('receipt-location-group');
+        const locationSelectVisible = Boolean(locationGroup && !locationGroup.classList.contains('is-hidden'));
+        const selectedLocationId = String(fd.get('location_id') || '').trim();
+        if (locationSelectVisible && !selectedLocationId) {
+            window.showToast(
+                bizLang() === 'ru' ? 'Выберите активную точку для выдачи чека' : 'Select an active location to issue a receipt',
+                'warning'
+            );
+            return;
+        }
+        const fdLocationId = selectedLocationId || panelState.issuingLocationId || null;
         const invokeBody = {
             shop_id: panelState.currentShop.id,
             ...(fdLocationId ? { location_id: fdLocationId } : {}),
@@ -1251,7 +1261,7 @@ export function createPanel({
 
                 if (!retryIssue && panelState.contactMode === 'pass') {
                     saveDraft();
-                    const { reviewPass } = await import('./buyer-pass.js?v=202612291436');
+                    const { reviewPass } = await import('./buyer-pass.js?v=202612291451');
                     const payment = formatPaymentMethodLabel(invokeBody.payment_method, bizT(), bizLang());
                     const outcome = await reviewPass(client, invokeBody, items, fmtMoney, payment, async (binding) => {
                         if (panelState.currentShop?.id !== invokeBody.shop_id) return { ok: false };

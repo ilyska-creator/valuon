@@ -960,5 +960,10 @@
   "settings_err_tax_number": "Comprueba el número de registro, IVA o identificación fiscal (máx. 80 caracteres)",
   "settings_err_legal_incomplete": "Introduce la razón social y la dirección fiscal para confirmar",
   "ecom_err_secret_required": "Introduce un Signing Secret o desactiva el webhook",
-  "ecom_err_warranty_range": "Introduce una garantía predeterminada entre 0 y 120 meses"
+  "ecom_err_warranty_range": "Introduce una garantía predeterminada entre 0 y 120 meses",
+  "save_btn": "Guardar",
+  "team_archived_locations_access_label": "Acceso a ubicaciones archivadas",
+  "pick_active_loc_title": "Seleccionar ubicación activa",
+  "toast_webhook_enabled": "Webhook activado",
+  "toast_webhook_disabled": "Webhook desactivado"
 }

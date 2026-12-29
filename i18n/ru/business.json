@@ -960,5 +960,10 @@
   "settings_err_tax_number": "Проверьте регистрационный или налоговый номер (до 80 символов)",
   "settings_err_legal_incomplete": "Для подтверждения заполните юридическое название и адрес",
   "ecom_err_secret_required": "Укажите Signing Secret или отключите вебхук",
-  "ecom_err_warranty_range": "Укажите гарантию по умолчанию от 0 до 120 месяцев"
+  "ecom_err_warranty_range": "Укажите гарантию по умолчанию от 0 до 120 месяцев",
+  "save_btn": "Сохранить",
+  "team_archived_locations_access_label": "Доступ к архивным точкам",
+  "pick_active_loc_title": "Выберите активную точку",
+  "toast_webhook_enabled": "Вебхук включён",
+  "toast_webhook_disabled": "Вебхук отключён"
 }
