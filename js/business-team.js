@@ -1,10 +1,10 @@
 // js/business-team.js
 // Team, Locations, Email Invites & Audit Log modal for Valuon Business Dashboard.
 
-import { attachModalA11y } from './modal-a11y.js?v=202612291649';
-import { attachHoldToConfirm } from './ui-effects.js?v=202612291649';
-import { normalizePhone, splitPhone, getDefaultPhoneCountry, populateDialCodeSelect, wirePhoneInputPair } from './phone-utils.js?v=202612291649';
-import { populateTimezoneSelect } from './timezone-utils.js?v=202612291649';
+import { attachModalA11y } from './modal-a11y.js?v=202612291654';
+import { attachHoldToConfirm } from './ui-effects.js?v=202612291654';
+import { normalizePhone, splitPhone, getDefaultPhoneCountry, populateDialCodeSelect, wirePhoneInputPair } from './phone-utils.js?v=202612291654';
+import { populateTimezoneSelect } from './timezone-utils.js?v=202612291654';
 
 export function createPanel({
     panelState,
@@ -61,8 +61,10 @@ export function createPanel({
     const memberRoleWrap = document.getElementById('team-member-role-wrap');
     const memberRoleRadios = Array.from(document.querySelectorAll('input[name="team-member-edit-role"]'));
     const memberStatusRadios = Array.from(document.querySelectorAll('input[name="team-member-edit-status"]'));
+    const memberAllLocsCollapse = document.getElementById('team-member-all-locs-collapse');
     const memberAllLocsWrap = document.getElementById('team-member-all-locs-wrap');
     const memberEditAllLocsCb = document.getElementById('team-member-edit-all-locs');
+    const memberLocsCollapse = document.getElementById('team-member-locs-collapse');
     const memberEditLocsBox = document.getElementById('team-member-edit-locs');
     const memberArchivedLocsWrap = document.getElementById('team-member-archived-locs-wrap');
     const memberArchivedLocsLabel = document.getElementById('team-member-archived-locs-label');
@@ -628,9 +630,15 @@ export function createPanel({
         const isOwner = state.role === 'owner';
         const isMgr = isOwner && getMemberEditRole() === 'manager';
         const allChecked = Boolean(isMgr && memberEditAllLocsCb?.checked);
-        memberAllLocsWrap?.classList.toggle('is-hidden', !isMgr);
+        if (memberAllLocsCollapse) {
+            memberAllLocsCollapse.classList.toggle('is-collapsed', !isMgr);
+            memberAllLocsCollapse.inert = !isMgr;
+        }
         if (!isMgr && memberEditAllLocsCb) memberEditAllLocsCb.checked = false;
-        memberEditLocsBox?.classList.toggle('is-hidden', allChecked);
+        if (memberLocsCollapse) {
+            memberLocsCollapse.classList.toggle('is-collapsed', allChecked);
+            memberLocsCollapse.inert = allChecked;
+        }
         const showArchived = Boolean(isOwner && memberArchivedLocsWrap?.dataset.hasArchived === '1' && !allChecked);
         memberArchivedLocsWrap?.classList.toggle('is-hidden', !showArchived);
         syncMemberSaveState();

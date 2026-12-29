@@ -16638,18 +16638,20 @@ mark.search-hit {
 
 .team-status-option {
     position: relative;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.42rem;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 0.45rem;
     height: 38px;
+    margin: 0 !important;
     padding: 0 0.65rem;
     border-radius: 10px;
     border: 1px solid var(--border);
     background: var(--bg-subtle);
     color: var(--text-muted);
-    font-size: 0.82rem;
+    font-size: 0.82rem !important;
     font-weight: 600;
+    line-height: 1;
     cursor: pointer;
     user-select: none;
     transition: border-color 0.16s ease, background-color 0.16s ease, color 0.16s ease, transform 0.12s ease;
@@ -19931,6 +19933,76 @@ html.qpos-sheet-lock {
     .qpos-sheet-backdrop {
         transition: none !important;
     }
+}
+
+/* iOS-style All Locations toggle card (matching Cash Register Active toggle) */
+.team-all-locs-card {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between;
+    gap: 0.75rem;
+    min-height: 44px;
+    margin: 0 0 0.5rem !important;
+    padding: 0.5rem 0.85rem;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    background: var(--bg-subtle);
+    color: var(--text-main);
+    cursor: pointer;
+    user-select: none;
+    transition: border-color 0.16s ease, background-color 0.16s ease;
+}
+
+.team-all-locs-card:hover {
+    border-color: var(--border-strong);
+}
+
+.team-all-locs-card:has(input:checked) {
+    background: var(--card-bg);
+    border-color: var(--border-strong);
+}
+
+.team-all-locs-title {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--text-main);
+}
+
+/* Steady height & pinned footer on Invite / Edit Employee modals so toggling Role or All Locations never jumps height */
+#team-invite-modal .modal-content,
+#team-member-modal .modal-content {
+    height: min(84dvh, 610px);
+    max-height: min(86dvh, 640px);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    padding: 0 !important;
+}
+
+#team-invite-modal .modal-header,
+#team-member-modal .modal-header {
+    flex: none;
+    padding: 1.05rem 1.25rem 0.85rem;
+    margin-bottom: 0;
+    border-bottom: 1px solid var(--border);
+}
+
+#team-invite-modal .modal-form,
+#team-member-modal .modal-form {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 0.85rem 1.25rem 0.95rem;
+}
+
+#team-invite-modal .modal-actions,
+#team-member-modal .modal-actions {
+    margin-top: auto;
+    padding-top: 0.85rem;
+    border-top: 1px solid var(--border);
 }
 
 .team-submodal-card {
