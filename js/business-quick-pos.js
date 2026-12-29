@@ -1,8 +1,8 @@
-import { escapeHtml, logError } from './security.js?v=202612290939';
-import { haptic } from './ui-effects.js?v=202612290939';
-import { attachModalA11y } from './modal-a11y.js?v=202612290939';
-import { WARRANTY_LIMITS, validateWarrantyInput } from './warranty-utils.js?v=202612290939';
-import { getVisibleTerminalsForLocation as filterLocationTerminals, resolveEffectiveTerminalId } from './pos-terminal-utils.js?v=202612290939';
+import { escapeHtml, logError } from './security.js?v=202612290944';
+import { haptic } from './ui-effects.js?v=202612290944';
+import { attachModalA11y } from './modal-a11y.js?v=202612290944';
+import { WARRANTY_LIMITS, validateWarrantyInput } from './warranty-utils.js?v=202612290944';
+import { getVisibleTerminalsForLocation as filterLocationTerminals, resolveEffectiveTerminalId } from './pos-terminal-utils.js?v=202612290944';
 
 export function createPanel({
     panelState, client, bizLang, bizT, fmtMoney, isPricesInclVat, getCategoryIconClass,
@@ -1329,7 +1329,7 @@ export function createPanel({
             window.scrollTo({ top: 0, behavior: 'instant' });
             viewTransitionTimer = setTimeout(() => {
                 clearViewTransitionClasses();
-            }, 310);
+            }, 440);
         }
 
         if (!panelState.catalogLoadedOnce && typeof loadShopProducts === 'function') {
@@ -1359,7 +1359,7 @@ export function createPanel({
             views.dashboard?.classList.add('biz-dash-enter');
             viewTransitionTimer = setTimeout(() => {
                 clearViewTransitionClasses();
-            }, 310);
+            }, 440);
         }
 
         if (typeof panelState.syncPosSelect === 'function') {
