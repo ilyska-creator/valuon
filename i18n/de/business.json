@@ -947,5 +947,18 @@
   "kbd_shortcut_close": "Schließen / Zurück",
   "tz_search_placeholder": "Stadt oder Zeitzone suchen...",
   "tz_search_empty": "Keine Zeitzone gefunden",
-  "legal_confirm_req_hint": "Geben Sie oben den eingetragenen Firmennamen und die Adresse ein, um zu bestätigen."
+  "legal_confirm_req_hint": "Geben Sie oben den eingetragenen Firmennamen und die Adresse ein, um zu bestätigen.",
+  "settings_err_business_name": "Geben Sie einen Firmennamen ein",
+  "settings_err_legal_phone_req": "Geben Sie eine rechtliche Telefonnummer ein oder aktivieren Sie „Geschäftstelefon verwenden“",
+  "settings_err_legal_email_req": "Geben Sie eine rechtliche E-Mail-Adresse ein oder aktivieren Sie „Geschäfts-E-Mail verwenden“",
+  "settings_err_legal_email_invalid": "Geben Sie eine gültige rechtliche E-Mail-Adresse ein",
+  "settings_err_invalid_timezone": "Ungültige Zeitzone (z. B. Europe/Berlin)",
+  "settings_err_region_locked": "Land und Währung können nach der Belegausstellung nicht mehr geändert werden",
+  "settings_err_invalid_country": "Geben Sie einen gültigen 2-stelligen ISO-Ländercode ein (z. B. DE, GB)",
+  "settings_err_invalid_currency": "Geben Sie einen gültigen 3-stelligen ISO-Währungscode ein (z. B. EUR, GBP)",
+  "settings_err_reg_country": "Geben Sie einen gültigen 2-stelligen Ländercode für die Registrierung ein (z. B. DE)",
+  "settings_err_tax_number": "Prüfen Sie Handelsregister-, USt-IdNr. oder Steuernummer (max. 80 Zeichen)",
+  "settings_err_legal_incomplete": "Geben Sie Firmennamen und eingetragene Adresse zur Bestätigung ein",
+  "ecom_err_secret_required": "Geben Sie einen Signing Secret ein oder deaktivieren Sie den Webhook",
+  "ecom_err_warranty_range": "Geben Sie eine Standardgarantie zwischen 0 und 120 Monaten ein"
 }

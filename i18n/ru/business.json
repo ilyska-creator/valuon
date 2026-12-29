@@ -947,5 +947,18 @@
   "kbd_shortcut_close": "Закрыть / Назад",
   "tz_search_placeholder": "Поиск города или часового пояса...",
   "tz_search_empty": "Часовой пояс не найден",
-  "legal_confirm_req_hint": "Заполните юридическое название и адрес выше, чтобы подтвердить."
+  "legal_confirm_req_hint": "Заполните юридическое название и адрес выше, чтобы подтвердить.",
+  "settings_err_business_name": "Укажите название бизнеса",
+  "settings_err_legal_phone_req": "Укажите юридический телефон или включите «Использовать телефон бизнеса»",
+  "settings_err_legal_email_req": "Укажите юридический email или включите «Использовать email бизнеса»",
+  "settings_err_legal_email_invalid": "Введите корректный юридический email",
+  "settings_err_invalid_timezone": "Некорректный часовой пояс (напр. Europe/London)",
+  "settings_err_region_locked": "Страну и валюту нельзя изменить после выпуска чеков",
+  "settings_err_invalid_country": "Укажите корректный 2-буквенный ISO-код страны (напр. GB, DE)",
+  "settings_err_invalid_currency": "Укажите корректный 3-буквенный ISO-код валюты (напр. GBP, EUR)",
+  "settings_err_reg_country": "Укажите корректный 2-буквенный код страны регистрации (напр. GB)",
+  "settings_err_tax_number": "Проверьте регистрационный или налоговый номер (до 80 символов)",
+  "settings_err_legal_incomplete": "Для подтверждения заполните юридическое название и адрес",
+  "ecom_err_secret_required": "Укажите Signing Secret или отключите вебхук",
+  "ecom_err_warranty_range": "Укажите гарантию по умолчанию от 0 до 120 месяцев"
 }

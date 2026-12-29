@@ -947,5 +947,18 @@
   "kbd_shortcut_close": "Fermer / Retour",
   "tz_search_placeholder": "Rechercher une ville ou un fuseau...",
   "tz_search_empty": "Aucun fuseau horaire trouvé",
-  "legal_confirm_req_hint": "Saisissez la raison sociale et l’adresse ci-dessus pour confirmer."
+  "legal_confirm_req_hint": "Saisissez la raison sociale et l’adresse ci-dessus pour confirmer.",
+  "settings_err_business_name": "Saisissez le nom de l’entreprise",
+  "settings_err_legal_phone_req": "Saisissez un téléphone légal ou activez « Utiliser le téléphone de l’entreprise »",
+  "settings_err_legal_email_req": "Saisissez un e-mail légal ou activez « Utiliser l’e-mail de l’entreprise »",
+  "settings_err_legal_email_invalid": "Saisissez une adresse e-mail légale valide",
+  "settings_err_invalid_timezone": "Fuseau horaire invalide (ex. Europe/Paris)",
+  "settings_err_region_locked": "Le pays et la devise ne peuvent plus être modifiés après l’émission de reçus",
+  "settings_err_invalid_country": "Saisissez un code pays ISO à 2 lettres valide (ex. FR, GB)",
+  "settings_err_invalid_currency": "Saisissez un code devise ISO à 3 lettres valide (ex. EUR, GBP)",
+  "settings_err_reg_country": "Saisissez un code pays d’immatriculation à 2 lettres valide (ex. FR)",
+  "settings_err_tax_number": "Vérifiez le numéro d’immatriculation, TVA ou fiscal (80 caractères max.)",
+  "settings_err_legal_incomplete": "Saisissez la raison sociale et l’adresse enregistrée pour confirmer",
+  "ecom_err_secret_required": "Saisissez un Signing Secret ou désactivez le webhook",
+  "ecom_err_warranty_range": "Saisissez une garantie par défaut entre 0 et 120 mois"
 }

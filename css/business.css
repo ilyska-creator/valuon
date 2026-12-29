@@ -13183,8 +13183,10 @@ mark.search-hit {
     height: 24px;
 }
 
+.shop-toggle-input,
 #shop-contacts-modal .shop-toggle-input {
     position: absolute;
+    inset: 0;
     opacity: 0;
     width: 44px !important;
     height: 24px !important;

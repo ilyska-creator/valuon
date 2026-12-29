@@ -6,3 +6,6 @@ docs/
 supabase/.temp/
 # Vercel static build output
 dist/
+
+# Local QA credentials
+.env.qa

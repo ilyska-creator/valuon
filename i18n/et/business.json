@@ -947,5 +947,18 @@
   "kbd_shortcut_close": "Sulge / Tagasi",
   "tz_search_placeholder": "Otsi linna või ajavööndit...",
   "tz_search_empty": "Ajavööndit ei leitud",
-  "legal_confirm_req_hint": "Kinnitamiseks sisestage ülalpool juriidiline nimi ja aadress."
+  "legal_confirm_req_hint": "Kinnitamiseks sisestage ülalpool juriidiline nimi ja aadress.",
+  "settings_err_business_name": "Sisestage ettevõtte nimi",
+  "settings_err_legal_phone_req": "Sisestage juriidiline telefon või lülitage sisse „Kasuta ettevõtte telefoni“",
+  "settings_err_legal_email_req": "Sisestage juriidiline e-post või lülitage sisse „Kasuta ettevõtte e-posti“",
+  "settings_err_legal_email_invalid": "Sisestage kehtiv juriidiline e-posti aadress",
+  "settings_err_invalid_timezone": "Vigane ajavöönd (nt Europe/Tallinn)",
+  "settings_err_region_locked": "Riiki ja valuutat ei saa pärast kviitungite väljastamist muuta",
+  "settings_err_invalid_country": "Sisestage kehtiv 2-täheline ISO riigikood (nt EE, GB)",
+  "settings_err_invalid_currency": "Sisestage kehtiv 3-täheline ISO valuutakood (nt EUR, GBP)",
+  "settings_err_reg_country": "Sisestage kehtiv 2-täheline registreerimisriigi kood (nt EE)",
+  "settings_err_tax_number": "Kontrollige registri-, KMKR- või maksukohustuslase numbrit (kuni 80 tähemärki)",
+  "settings_err_legal_incomplete": "Kinnitamiseks sisestage juriidiline nimi ja aadress",
+  "ecom_err_secret_required": "Sisestage Signing Secret või keelake webhook",
+  "ecom_err_warranty_range": "Sisestage vaikimisi garantii vahemikus 0 kuni 120 kuud"
 }

@@ -1,6 +1,6 @@
-import { escapeHtml, logError, copyTextToClipboard } from './security.js?v=202612291403';
-import { attachModalA11y } from './modal-a11y.js?v=202612291403';
-import { haptic, morphCopyButton, bindDelegatedHoldToConfirm } from './ui-effects.js?v=202612291403';
+import { escapeHtml, logError, copyTextToClipboard } from './security.js?v=202612291408';
+import { attachModalA11y } from './modal-a11y.js?v=202612291408';
+import { haptic, morphCopyButton, bindDelegatedHoldToConfirm } from './ui-effects.js?v=202612291408';
 
 export function createPanel({
     panelState, syncBodyModalLock, client, bizLang,
@@ -551,9 +551,38 @@ export function createPanel({
     ecomSettingsForm?.addEventListener('submit', async (e) => {
         e.preventDefault();
         if (!currentEcomIntegration || !panelState.currentShop?.id) return;
+        const { lang, t } = getApiT();
         const secretVal = String(ecomSecretInput?.value || '').trim();
-        const warrantyVal = Math.max(0, Math.min(120, Math.trunc(Number(ecomWarrantyInput?.value ?? 24) || 0)));
+        const rawWarranty = String(ecomWarrantyInput?.value ?? '').trim();
+        const parsedWarranty = rawWarranty === '' ? 24 : Number(rawWarranty);
         const isActiveVal = Boolean(ecomActiveToggle?.checked);
+        if (isActiveVal && !secretVal) {
+            window.showToast(
+                t.ecom_err_secret_required || (lang === 'ru'
+                    ? 'Укажите Signing Secret или отключите вебхук'
+                    : 'Enter a Signing Secret or disable the webhook'),
+                'warning'
+            );
+            requestAnimationFrame(() => {
+                try { ecomSecretInput?.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (_) {}
+                ecomSecretInput?.focus();
+            });
+            return;
+        }
+        if (!Number.isFinite(parsedWarranty) || parsedWarranty < 0 || parsedWarranty > 120) {
+            window.showToast(
+                t.ecom_err_warranty_range || (lang === 'ru'
+                    ? 'Укажите гарантию по умолчанию от 0 до 120 месяцев'
+                    : 'Enter a default warranty between 0 and 120 months'),
+                'warning'
+            );
+            requestAnimationFrame(() => {
+                try { ecomWarrantyInput?.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (_) {}
+                ecomWarrantyInput?.focus();
+            });
+            return;
+        }
+        const warrantyVal = Math.max(0, Math.min(120, Math.trunc(parsedWarranty)));
         if (saveEcomBtn) saveEcomBtn.disabled = true;
         try {
             let data, error;

@@ -1,7 +1,7 @@
-import { logError } from './security.js?v=202612291403';
-import { attachModalA11y } from './modal-a11y.js?v=202612291403';
-import { normalizePhone, splitPhone, getDefaultPhoneCountry, populateDialCodeSelect, wirePhoneInputPair } from './phone-utils.js?v=202612291403';
-import { populateTimezoneSelect } from './timezone-utils.js?v=202612291403';
+import { logError } from './security.js?v=202612291408';
+import { attachModalA11y } from './modal-a11y.js?v=202612291408';
+import { normalizePhone, splitPhone, getDefaultPhoneCountry, populateDialCodeSelect, wirePhoneInputPair } from './phone-utils.js?v=202612291408';
+import { populateTimezoneSelect } from './timezone-utils.js?v=202612291408';
 
 export function createPanel({
     panelState, syncBodyModalLock, client, bizLang, bizT, updateShopInfo, wireClearButton,
@@ -684,97 +684,87 @@ export function createPanel({
         const rawCurrency = String(editShopCurrencyInput?.value || shop.currency || 'EUR').trim().toUpperCase();
         const rawTz = String(editShopTzInput?.value || '').trim();
 
-        let valid = true;
+        const notifyFieldError = (tab, targetEl, message, type = 'warning') => {
+            window.showToast(message, type);
+            if (tab) switchSettingsTab(tab);
+            if (targetEl) {
+                requestAnimationFrame(() => {
+                    try { targetEl.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (_) {}
+                    targetEl.focus?.();
+                });
+            }
+        };
+
         if (!rawName || rawName.length > 120) {
-            if (editShopNameErr) editShopNameErr.textContent = lang === 'ru' ? 'Укажите название бизнеса' : 'Enter a business name';
-            switchSettingsTab('profile');
-            valid = false;
+            notifyFieldError('profile', editShopNameInput, t.settings_err_business_name || (lang === 'ru' ? 'Укажите название бизнеса' : 'Enter a business name'));
+            return;
         }
         if (rawEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(rawEmail)) {
-            if (editShopEmailErr) editShopEmailErr.textContent = t.shop_contacts_err_email || (lang !== 'ru' ? 'Enter a valid email address' : 'Введите корректный email');
-            switchSettingsTab('profile');
-            valid = false;
+            notifyFieldError('profile', editShopEmailInput, t.shop_contacts_err_email || (lang !== 'ru' ? 'Enter a valid email address' : 'Введите корректный email'));
+            return;
         }
         if (rawWebsite && !/^https?:\/\/[^\s/$.?#][^\s]*$/i.test(rawWebsite)) {
-            if (editShopWebsiteErr) editShopWebsiteErr.textContent = t.ui_invalid_website_url || (lang !== 'ru' ? 'Website must start with http:// or https://' : 'Сайт должен начинаться с http:// или https://');
-            switchSettingsTab('profile');
-            valid = false;
+            notifyFieldError('profile', editShopWebsiteInput, t.ui_invalid_website_url || (lang !== 'ru' ? 'Website must start with http:// or https://' : 'Сайт должен начинаться с http:// или https://'));
+            return;
         }
 
         let normalizedPhone = '';
         if (rawLocalPhone) {
             const e164 = normalizePhone(editShopPhoneCountry?.value, rawLocalPhone);
             if (!e164) {
-                if (editShopPhoneErr) editShopPhoneErr.textContent = t.shop_contacts_err_phone || (lang !== 'ru' ? 'Enter a valid phone number' : 'Введите корректный номер телефона');
-                switchSettingsTab('profile');
-                valid = false;
-            } else {
-                normalizedPhone = e164;
+                notifyFieldError('profile', editShopPhoneInput, t.shop_contacts_err_phone || (lang !== 'ru' ? 'Enter a valid phone number' : 'Введите корректный номер телефона'));
+                return;
             }
+            normalizedPhone = e164;
         }
 
         const rawVatStr = String(editShopDefaultVatInput?.value ?? '').trim().replace(',', '.');
         const parsedDefaultVat = rawVatStr === '' ? 0 : Number(rawVatStr);
         if (!Number.isFinite(parsedDefaultVat) || parsedDefaultVat < 0 || parsedDefaultVat > 100) {
-            if (editShopVatErr) {
-                editShopVatErr.textContent = t.default_vat_err || (lang !== 'ru' ? 'Enter a VAT rate between 0 and 100%' : 'Укажите ставку НДС от 0 до 100%');
-            }
-            switchSettingsTab('receipts');
-            valid = false;
+            notifyFieldError('receipts', editShopDefaultVatInput, t.default_vat_err || (lang !== 'ru' ? 'Enter a VAT rate between 0 and 100%' : 'Укажите ставку НДС от 0 до 100%'));
+            return;
         }
         const normalizedDefaultVat = Number.isFinite(parsedDefaultVat)
             ? Math.round(parsedDefaultVat * 100) / 100
             : 0;
 
-        if (valid && loadedLegalShopId === shop.id) {
+        if (loadedLegalShopId === shop.id) {
             const customLegalPhone = !editLegalPhoneInherit?.checked;
             const legalPhoneVal = String(editLegalPhoneInput?.value || '').trim();
             const customLegalEmail = !editLegalEmailInherit?.checked;
             const legalEmailVal = String(editLegalEmailInput?.value || '').trim();
 
             if (customLegalPhone && !legalPhoneVal) {
-                window.showToast(
-                    lang === 'ru'
+                notifyFieldError(
+                    'legal',
+                    editLegalPhoneInput,
+                    t.settings_err_legal_phone_req || (lang === 'ru'
                         ? 'Укажите юридический телефон или включите «Использовать телефон бизнеса»'
-                        : 'Enter a legal contact phone or enable "Use business phone"',
-                    'warning'
+                        : 'Enter a legal contact phone or enable "Use business phone"')
                 );
-                switchSettingsTab('legal');
-                requestAnimationFrame(() => {
-                    editLegalPhoneInput?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                    editLegalPhoneInput?.focus();
-                });
-                valid = false;
-            } else if (customLegalEmail && !legalEmailVal) {
-                window.showToast(
-                    lang === 'ru'
+                return;
+            }
+            if (customLegalEmail && !legalEmailVal) {
+                notifyFieldError(
+                    'legal',
+                    editLegalEmailInput,
+                    t.settings_err_legal_email_req || (lang === 'ru'
                         ? 'Укажите юридический email или включите «Использовать email бизнеса»'
-                        : 'Enter a legal contact email or enable "Use business email"',
-                    'warning'
+                        : 'Enter a legal contact email or enable "Use business email"')
                 );
-                switchSettingsTab('legal');
-                requestAnimationFrame(() => {
-                    editLegalEmailInput?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                    editLegalEmailInput?.focus();
-                });
-                valid = false;
-            } else if (customLegalEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(legalEmailVal)) {
-                window.showToast(
-                    lang === 'ru'
+                return;
+            }
+            if (customLegalEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(legalEmailVal)) {
+                notifyFieldError(
+                    'legal',
+                    editLegalEmailInput,
+                    t.settings_err_legal_email_invalid || (lang === 'ru'
                         ? 'Введите корректный юридический email'
-                        : 'Enter a valid legal contact email address',
-                    'warning'
+                        : 'Enter a valid legal contact email address')
                 );
-                switchSettingsTab('legal');
-                requestAnimationFrame(() => {
-                    editLegalEmailInput?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                    editLegalEmailInput?.focus();
-                });
-                valid = false;
+                return;
             }
         }
-
-        if (!valid) return;
 
         const saveBtn = document.getElementById('save-shop-contacts-btn');
         shopContactsSaving = true;
@@ -913,45 +903,27 @@ export function createPanel({
             logError('biz:saveShopContacts', err);
             const msg = String(err?.message || '');
             if (msg.includes('INVALID_TIMEZONE')) {
-                if (editShopTzErr) editShopTzErr.textContent = lang === 'ru' ? 'Некорректный часовой пояс (напр. Europe/London)' : 'Invalid time zone (e.g. Europe/London)';
-                switchSettingsTab('profile');
+                notifyFieldError('profile', editShopTzInput, t.settings_err_invalid_timezone || (lang === 'ru' ? 'Некорректный часовой пояс (напр. Europe/London)' : 'Invalid time zone (e.g. Europe/London)'), 'error');
             } else if (msg.includes('INVALID_WEBSITE')) {
-                if (editShopWebsiteErr) editShopWebsiteErr.textContent = lang === 'ru' ? 'Сайт должен начинаться с http:// или https://' : 'Website must start with http:// or https://';
-                switchSettingsTab('profile');
+                notifyFieldError('profile', editShopWebsiteInput, t.ui_invalid_website_url || (lang === 'ru' ? 'Сайт должен начинаться с http:// или https://' : 'Website must start with http:// or https://'), 'error');
             } else if (msg.includes('COUNTRY_LOCKED_AFTER_RECEIPTS') || msg.includes('CURRENCY_LOCKED_AFTER_RECEIPTS')) {
-                window.showToast(lang === 'ru' ? 'Страну и валюту нельзя изменить после выпуска чеков' : 'Country and currency cannot be changed after issuing receipts', 'warning');
-                switchSettingsTab('profile');
+                notifyFieldError('profile', editShopCountryInput, t.settings_err_region_locked || (lang === 'ru' ? 'Страну и валюту нельзя изменить после выпуска чеков' : 'Country and currency cannot be changed after issuing receipts'), 'warning');
             } else if (msg.includes('INVALID_COUNTRY')) {
-                window.showToast(lang === 'ru' ? 'Укажите корректный 2-буквенный ISO-код страны (напр. GB, DE)' : 'Enter a valid 2-letter ISO country code (e.g. GB, DE)', 'error');
-                switchSettingsTab('profile');
+                notifyFieldError('profile', editShopCountryInput, t.settings_err_invalid_country || (lang === 'ru' ? 'Укажите корректный 2-буквенный ISO-код страны (напр. GB, DE)' : 'Enter a valid 2-letter ISO country code (e.g. GB, DE)'), 'error');
             } else if (msg.includes('INVALID_CURRENCY')) {
-                window.showToast(lang === 'ru' ? 'Укажите корректный 3-буквенный ISO-код валюты (напр. GBP, EUR)' : 'Enter a valid 3-letter ISO currency code (e.g. GBP, EUR)', 'error');
-                switchSettingsTab('profile');
+                notifyFieldError('profile', editShopCurrencyInput, t.settings_err_invalid_currency || (lang === 'ru' ? 'Укажите корректный 3-буквенный ISO-код валюты (напр. GBP, EUR)' : 'Enter a valid 3-letter ISO currency code (e.g. GBP, EUR)'), 'error');
             } else if (msg.includes('INVALID_CONTACT_EMAIL')) {
-                if (activeTab === 'legal' || !editShopEmailErr) {
-                    if (editLegalErr) editLegalErr.textContent = lang === 'ru' ? 'Введите корректный контактный email' : 'Enter a valid contact email address';
-                    switchSettingsTab('legal');
-                } else {
-                    editShopEmailErr.textContent = lang === 'ru' ? 'Введите корректный email' : 'Enter a valid email address';
-                    switchSettingsTab('profile');
-                }
+                const isLegal = activeTab === 'legal';
+                notifyFieldError(isLegal ? 'legal' : 'profile', isLegal ? editLegalEmailInput : editShopEmailInput, t.shop_contacts_err_email || (lang === 'ru' ? 'Введите корректный email' : 'Enter a valid email address'), 'error');
             } else if (msg.includes('INVALID_CONTACT_PHONE')) {
-                if (activeTab === 'legal' || !editShopPhoneErr) {
-                    if (editLegalErr) editLegalErr.textContent = lang === 'ru' ? 'Введите корректный номер телефона' : 'Enter a valid contact phone number';
-                    switchSettingsTab('legal');
-                } else {
-                    editShopPhoneErr.textContent = lang === 'ru' ? 'Введите корректный номер телефона' : 'Enter a valid phone number';
-                    switchSettingsTab('profile');
-                }
+                const isLegal = activeTab === 'legal';
+                notifyFieldError(isLegal ? 'legal' : 'profile', isLegal ? editLegalPhoneInput : editShopPhoneInput, t.shop_contacts_err_phone || (lang === 'ru' ? 'Введите корректный номер телефона' : 'Enter a valid phone number'), 'error');
             } else if (msg.includes('INVALID_REGISTRATION_COUNTRY')) {
-                if (editLegalErr) editLegalErr.textContent = lang === 'ru' ? 'Укажите корректный 2-буквенный код страны регистрации (напр. GB)' : 'Enter a valid 2-letter registration country code (e.g. GB)';
-                switchSettingsTab('legal');
+                notifyFieldError('legal', editLegalRegCountryInput, t.settings_err_reg_country || (lang === 'ru' ? 'Укажите корректный 2-буквенный код страны регистрации (напр. GB)' : 'Enter a valid 2-letter registration country code (e.g. GB)'), 'error');
             } else if (msg.includes('INVALID_REGISTRATION_NUMBER') || msg.includes('INVALID_VAT_NUMBER') || msg.includes('INVALID_TAX_ID')) {
-                if (editLegalErr) editLegalErr.textContent = lang === 'ru' ? 'Проверьте регистрационный или налоговый номер (до 80 символов)' : 'Check registration, VAT, or tax ID (max 80 characters)';
-                switchSettingsTab('legal');
+                notifyFieldError('legal', editLegalRegNoInput, t.settings_err_tax_number || (lang === 'ru' ? 'Проверьте регистрационный или налоговый номер (до 80 символов)' : 'Check registration, VAT, or tax ID (max 80 characters)'), 'error');
             } else if (msg.includes('LEGAL_PROFILE_INCOMPLETE') || msg.includes('LEGAL_PROFILE_EMPTY')) {
-                if (editLegalErr) editLegalErr.textContent = lang === 'ru' ? 'Для подтверждения заполните юридическое название и адрес' : 'Enter legal name and registered address to confirm';
-                switchSettingsTab('legal');
+                notifyFieldError('legal', !String(editLegalNameInput?.value || '').trim() ? editLegalNameInput : editLegalAddrInput, t.settings_err_legal_incomplete || (lang === 'ru' ? 'Для подтверждения заполните юридическое название и адрес' : 'Enter legal name and registered address to confirm'), 'warning');
             } else {
                 window.showToast(window.t('toast_failed_to_save_settings'), 'error');
             }

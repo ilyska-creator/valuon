@@ -947,5 +947,18 @@
   "kbd_shortcut_close": "Close / Back",
   "tz_search_placeholder": "Search city or time zone...",
   "tz_search_empty": "No time zones found",
-  "legal_confirm_req_hint": "Enter registered company name and address above to confirm."
+  "legal_confirm_req_hint": "Enter registered company name and address above to confirm.",
+  "settings_err_business_name": "Enter a business name",
+  "settings_err_legal_phone_req": "Enter a legal contact phone or enable \"Use business phone\"",
+  "settings_err_legal_email_req": "Enter a legal contact email or enable \"Use business email\"",
+  "settings_err_legal_email_invalid": "Enter a valid legal contact email address",
+  "settings_err_invalid_timezone": "Invalid time zone (e.g. Europe/London)",
+  "settings_err_region_locked": "Country and currency cannot be changed after issuing receipts",
+  "settings_err_invalid_country": "Enter a valid 2-letter ISO country code (e.g. GB, DE)",
+  "settings_err_invalid_currency": "Enter a valid 3-letter ISO currency code (e.g. GBP, EUR)",
+  "settings_err_reg_country": "Enter a valid 2-letter registration country code (e.g. GB)",
+  "settings_err_tax_number": "Check registration, VAT, or tax ID (max 80 characters)",
+  "settings_err_legal_incomplete": "Enter legal name and registered address to confirm",
+  "ecom_err_secret_required": "Enter a Signing Secret or disable the webhook",
+  "ecom_err_warranty_range": "Enter a default warranty between 0 and 120 months"
 }

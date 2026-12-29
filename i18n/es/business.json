@@ -947,5 +947,18 @@
   "kbd_shortcut_close": "Cerrar / Atrás",
   "tz_search_placeholder": "Buscar ciudad o zona horaria...",
   "tz_search_empty": "No se encontraron zonas horarias",
-  "legal_confirm_req_hint": "Introduce el nombre fiscal y la dirección arriba para confirmar."
+  "legal_confirm_req_hint": "Introduce el nombre fiscal y la dirección arriba para confirmar.",
+  "settings_err_business_name": "Introduce el nombre del negocio",
+  "settings_err_legal_phone_req": "Introduce un teléfono legal o activa «Usar teléfono del negocio»",
+  "settings_err_legal_email_req": "Introduce un correo legal o activa «Usar correo del negocio»",
+  "settings_err_legal_email_invalid": "Introduce un correo electrónico legal válido",
+  "settings_err_invalid_timezone": "Zona horaria no válida (p. ej. Europe/Madrid)",
+  "settings_err_region_locked": "El país y la moneda no se pueden cambiar tras emitir recibos",
+  "settings_err_invalid_country": "Introduce un código ISO de país de 2 letras válido (p. ej. ES, GB)",
+  "settings_err_invalid_currency": "Introduce un código ISO de moneda de 3 letras válido (p. ej. EUR, GBP)",
+  "settings_err_reg_country": "Introduce un código de país de registro de 2 letras válido (p. ej. ES)",
+  "settings_err_tax_number": "Comprueba el número de registro, IVA o identificación fiscal (máx. 80 caracteres)",
+  "settings_err_legal_incomplete": "Introduce la razón social y la dirección fiscal para confirmar",
+  "ecom_err_secret_required": "Introduce un Signing Secret o desactiva el webhook",
+  "ecom_err_warranty_range": "Introduce una garantía predeterminada entre 0 y 120 meses"
 }
