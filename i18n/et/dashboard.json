@@ -618,7 +618,7 @@
   "search_snapshot_empty_desc": "Otsiti ainult {n} viimasest salvestatud kviitungist. Korda otsingut, et kontrollida kogu ajalugu.",
   "search_retry_all_btn": "Korda otsingut",
   "qr_load_error": "QR-koodi laadimine ebaõnnestus",
-  "msg_warranty_range_invalid": "Garantii peab olema 0–600 kuud või 0–3650 päeva",
+  "msg_warranty_range_invalid": "Garantii peab olema 0–1200 kuud või 0–3650 päeva",
   "item_refunded_partial_meta": "Tagastatud {ref}/{qty} · alles {rem}",
   "warranty_void_refund": "Garantii kehtetu (tagastatud)",
   "warranty_void_voided": "Garantii kehtetu (kviitung tühistatud)",

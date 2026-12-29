@@ -573,6 +573,56 @@ BEGIN
           )
           WHERE receipt_id = v_arch_rec_id
         ), 'Owner search filtered to archived location_id must find archived location receipt';
+
+        -- Stage 8.12: get_shop_receipt_history_locations returns archived branches per role/assignment
+        DECLARE
+          v_hist_owner jsonb;
+          v_hist_cashier jsonb;
+        BEGIN
+          v_hist_owner := public.get_shop_receipt_history_locations(v_shop);
+          ASSERT EXISTS (
+            SELECT 1 FROM jsonb_array_elements(v_hist_owner) el
+            WHERE (el->>'id')::uuid = v_loc_lon AND el->>'archived_at' IS NOT NULL
+          ), 'Owner history locations must include archived London';
+
+          -- Cashier assigned only to Leeds must NOT see archived London
+          PERFORM set_config('request.jwt.claim.sub', v_cashier_lon::text, true);
+          PERFORM set_config('request.jwt.claims', json_build_object('sub', v_cashier_lon, 'role', 'authenticated', 'email', 'cashier-lon@test.local')::text, true);
+          v_hist_cashier := public.get_shop_receipt_history_locations(v_shop);
+          ASSERT NOT EXISTS (
+            SELECT 1 FROM jsonb_array_elements(v_hist_cashier) el
+            WHERE (el->>'id')::uuid = v_loc_lon
+          ), 'Cashier without London assignment must not see archived London in history locations';
+
+          -- Restore cashier assignment to archived London -> cashier now sees archived London in history locations AND finds LON-ARCH-1
+          RESET ROLE;
+          INSERT INTO public.shop_member_locations (shop_id, member_id, location_id)
+          VALUES (v_shop, v_cashier_lon_mid, v_loc_lon)
+          ON CONFLICT DO NOTHING;
+
+          SET LOCAL ROLE authenticated;
+          PERFORM set_config('request.jwt.claim.sub', v_cashier_lon::text, true);
+          PERFORM set_config('request.jwt.claims', json_build_object('sub', v_cashier_lon, 'role', 'authenticated', 'email', 'cashier-lon@test.local')::text, true);
+          v_hist_cashier := public.get_shop_receipt_history_locations(v_shop);
+          ASSERT EXISTS (
+            SELECT 1 FROM jsonb_array_elements(v_hist_cashier) el
+            WHERE (el->>'id')::uuid = v_loc_lon AND el->>'archived_at' IS NOT NULL
+          ), 'Cashier assigned to archived London must see it in get_shop_receipt_history_locations';
+
+          ASSERT EXISTS (
+            SELECT 1 FROM public.search_shop_receipt_ids(
+              p_shop_id => v_shop,
+              p_status_filter => 'all',
+              p_search => 'LON-ARCH-1',
+              p_location_id => NULL
+            )
+            WHERE receipt_id = v_arch_rec_id
+          ), 'Cashier with archived London assignment must find LON-ARCH-1 with p_location_id = NULL';
+
+          -- Switch back to owner for remaining assertions
+          PERFORM set_config('request.jwt.claim.sub', v_owner::text, true);
+          PERFORM set_config('request.jwt.claims', json_build_object('sub', v_owner, 'role', 'authenticated', 'email', 'owner@test.local')::text, true);
+        END;
       END;
 
       -- Historical prefix lock: issue a prefixed receipt code at Leeds, then changing prefix must fail

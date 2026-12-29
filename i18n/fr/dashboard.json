@@ -618,7 +618,7 @@
   "search_snapshot_empty_desc": "Recherche effectuée uniquement sur les {n} derniers reçus enregistrés. Réessayez pour chercher dans tout l'historique.",
   "search_retry_all_btn": "Relancer la recherche",
   "qr_load_error": "Impossible de charger le code QR",
-  "msg_warranty_range_invalid": "La garantie doit être comprise entre 0 et 600 mois ou 0 et 3650 jours",
+  "msg_warranty_range_invalid": "La garantie doit être comprise entre 0 et 1200 mois ou 0 et 3650 jours",
   "item_refunded_partial_meta": "Remboursé {ref} sur {qty} · {rem} restant(s)",
   "warranty_void_refund": "Garantie annulée (remboursé)",
   "warranty_void_voided": "Garantie annulée (reçu annulé)",

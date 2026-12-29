@@ -144,7 +144,7 @@
   "catalog_msg_price": "Некорректная цена ({n})",
   "catalog_msg_vat": "НДС должен быть от 0 до 100% ({n})",
   "catalog_msg_days": "Гарантия должна быть от 0 до 3650 дней ({n})",
-  "catalog_msg_months": "Гарантия должна быть от 0 до 600 месяцев ({n})",
+  "catalog_msg_months": "Гарантия должна быть от 0 до 1200 месяцев ({n})",
   "catalog_msg_duplicate": "Повтор строки в файле ({n})",
   "catalog_msg_new": "Новых: {n}",
   "catalog_msg_duplicates": "Дубликатов: {n}",

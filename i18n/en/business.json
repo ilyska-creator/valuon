@@ -144,7 +144,7 @@
   "catalog_msg_price": "Invalid price ({n})",
   "catalog_msg_vat": "VAT must be 0–100% ({n})",
   "catalog_msg_days": "Warranty must be 0–3650 days ({n})",
-  "catalog_msg_months": "Warranty must be 0–600 months ({n})",
+  "catalog_msg_months": "Warranty must be 0–1200 months ({n})",
   "catalog_msg_duplicate": "Duplicate row in file ({n})",
   "catalog_msg_new": "New: {n}",
   "catalog_msg_duplicates": "Duplicates: {n}",

@@ -144,7 +144,7 @@
   "catalog_msg_price": "Ungültiger Preis ({n})",
   "catalog_msg_vat": "MwSt. muss 0–100 % betragen ({n})",
   "catalog_msg_days": "Garantie muss 0–3650 Tage betragen ({n})",
-  "catalog_msg_months": "Garantie muss 0–600 Monate betragen ({n})",
+  "catalog_msg_months": "Garantie muss 0–1200 Monate betragen ({n})",
   "catalog_msg_duplicate": "Doppelte Zeile ({n})",
   "catalog_msg_new": "Neu: {n}",
   "catalog_msg_duplicates": "Duplikate: {n}",

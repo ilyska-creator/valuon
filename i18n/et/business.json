@@ -144,7 +144,7 @@
   "catalog_msg_price": "Vigane hind ({n})",
   "catalog_msg_vat": "Käibemaks peab olema 0–100% ({n})",
   "catalog_msg_days": "Garantii peab olema 0–3650 päeva ({n})",
-  "catalog_msg_months": "Garantii peab olema 0–600 kuud ({n})",
+  "catalog_msg_months": "Garantii peab olema 0–1200 kuud ({n})",
   "catalog_msg_duplicate": "Korduv rida failis ({n})",
   "catalog_msg_new": "Uusi: {n}",
   "catalog_msg_duplicates": "Duplikaate: {n}",

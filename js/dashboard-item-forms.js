@@ -1,7 +1,8 @@
-import { escapeHtml, logError, setButtonSuccess, clearButtonSuccess } from './security.js?v=202612290831';
-import { refreshNotifBadge } from './dashboard-notifications.js?v=202612290831';
-import { attachModalA11y } from './modal-a11y.js?v=202612290831';
-import { collapseAndRemove, haptic } from './ui-effects.js?v=202612290831';
+import { escapeHtml, logError, setButtonSuccess, clearButtonSuccess } from './security.js?v=202612290922';
+import { refreshNotifBadge } from './dashboard-notifications.js?v=202612290922';
+import { attachModalA11y } from './modal-a11y.js?v=202612290922';
+import { collapseAndRemove, haptic } from './ui-effects.js?v=202612290922';
+import { WARRANTY_LIMITS, validateWarrantyInput } from './warranty-utils.js?v=202612290922';
 
 export function createPanel({
     currentClient, currentUserId, currentUserObj, state, findItemCard, loadItems, invalidateMineSnapshot, activateItemsTab,
@@ -169,7 +170,7 @@ export function createPanel({
         setFormWarrantyUnit(form, initialUnit);
         const editWarrantyInput = form.querySelector('[name="warranty_months"]');
         if (editWarrantyInput) {
-            const baseMax = initialUnit === 'days' ? 3650 : 600;
+            const baseMax = initialUnit === 'days' ? WARRANTY_LIMITS.days : WARRANTY_LIMITS.months;
             if (initialVal > baseMax) editWarrantyInput.max = String(initialVal);
             editWarrantyInput.value = initialVal;
         }
@@ -364,20 +365,19 @@ export function createPanel({
                         ? { warranty_months: 0, warranty_days: origNum }
                         : { warranty_months: origNum, warranty_days: 0 };
                 } else {
-                    const parsedNum = curRaw ? parseInt(curRaw, 10) : 0;
-                    const maxAllowed = curUnit === 'days' ? 3650 : 600;
-                    if (!Number.isFinite(parsedNum) || parsedNum < 0 || parsedNum > maxAllowed) {
+                    const check = validateWarrantyInput(curRaw, curUnit);
+                    if (!check.ok) {
                         showToast(
                             t.msg_warranty_range_invalid || (lang === 'ru'
-                                ? 'Гарантия должна быть от 0 до 600 мес. или от 0 до 3650 дн.'
-                                : 'Warranty must be 0–600 months or 0–3650 days'),
+                                ? 'Гарантия должна быть от 0 до 1200 мес. или от 0 до 3650 дн.'
+                                : 'Warranty must be 0–1200 months or 0–3650 days'),
                             'warning'
                         );
                         form.querySelector('[name="warranty_months"]')?.focus();
                         resetSubmitState();
                         return;
                     }
-                    editWarranty = readFormWarranty(form);
+                    editWarranty = { warranty_months: check.warrantyMonths, warranty_days: check.warrantyDays };
                 }
                 const { error } = await client.from('items').update({
                     name: trimmedName,

@@ -1,8 +1,8 @@
-import { escapeHtml, logError } from './security.js?v=202612290831';
-import { attachModalA11y } from './modal-a11y.js?v=202612290831';
-import { getCustomerContactSummary } from './phone-utils.js?v=202612290831';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612290831';
-import { attachHoldToConfirm } from './ui-effects.js?v=202612290831';
+import { escapeHtml, logError } from './security.js?v=202612290922';
+import { attachModalA11y } from './modal-a11y.js?v=202612290922';
+import { getCustomerContactSummary } from './phone-utils.js?v=202612290922';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612290922';
+import { attachHoldToConfirm } from './ui-effects.js?v=202612290922';
 
 export function createPanel({
     panelState, syncBodyModalLock, getLifecycleStatus, isReceiptClosed, getVoidRemainingHours,
@@ -195,16 +195,23 @@ export function createPanel({
             const svcBadgeHtml = it.item_kind === 'service'
                 ? ` <span class="service-kind-badge">${escapeHtml(t.kind_service || (lang !== 'ru' ? 'Service' : 'Услуга'))}</span>`
                 : '';
+            const serialStr = typeof it.serial_number === 'string' ? it.serial_number.trim() : '';
+            const serialHtml = serialStr
+                ? `<span class="lifecycle-item-serial">S/N: ${escapeHtml(serialStr)}</span>`
+                : '';
 
             return `
                 <div class="lifecycle-item-row${checked ? ' is-selected' : ''}${exhausted ? ' is-exhausted' : ''}" data-item-id="${escapeHtml(id)}">
                     <input type="checkbox" class="lifecycle-item-check" data-item-id="${escapeHtml(id)}" ${checked ? 'checked' : ''} ${exhausted ? 'disabled' : ''}>
                     <div class="lifecycle-item-info">
                         <span class="lifecycle-item-name" title="${escapeHtml(it.item_name)}">${escapeHtml(it.item_name)}${svcBadgeHtml}</span>
+                        ${serialHtml}
                         <span class="lifecycle-item-sub">${escapeHtml(subText)}</span>
                     </div>
-                    ${stepperHtml}
-                    <span class="lifecycle-item-amount">${exhausted ? '—' : escapeHtml(window.formatCurrency(previewAmt, currency, lang))}</span>
+                    <div class="lifecycle-item-controls">
+                        ${stepperHtml}
+                        <span class="lifecycle-item-amount">${exhausted ? '—' : escapeHtml(window.formatCurrency(previewAmt, currency, lang))}</span>
+                    </div>
                 </div>`;
         }).join('');
 

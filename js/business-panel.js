@@ -1,21 +1,21 @@
-import { lazyPanel } from './lazy-panel.js?v=202612290831';
-import { requireAuth } from './dashboard-auth.js?v=202612290831';
-import { loadOfflineSnapshot, removeOfflineSnapshot, saveOfflineSnapshot, showSnapshotStatus } from './offline-cache.js?v=202612290831';
-import { buildBusinessReceiptSnapshot } from './business-receipt-snapshot.js?v=202612290831';
+import { lazyPanel } from './lazy-panel.js?v=202612290922';
+import { requireAuth } from './dashboard-auth.js?v=202612290922';
+import { loadOfflineSnapshot, removeOfflineSnapshot, saveOfflineSnapshot, showSnapshotStatus } from './offline-cache.js?v=202612290922';
+import { buildBusinessReceiptSnapshot } from './business-receipt-snapshot.js?v=202612290922';
 let _receiptGenMod = null;
 let _receiptGenPromise = null;
 function loadReceiptGenerator() {
     if (_receiptGenMod) return Promise.resolve(_receiptGenMod);
     if (!_receiptGenPromise) {
-        _receiptGenPromise = import('./receipt-generator.js?v=202612290831').then((mod) => {
+        _receiptGenPromise = import('./receipt-generator.js?v=202612290922').then((mod) => {
             _receiptGenMod = mod;
             return mod;
         });
     }
     return _receiptGenPromise;
 }
-import { escapeHtml, logError, pluralRu, copyTextToClipboard } from './security.js?v=202612290831';
-import { attachModalA11y } from './modal-a11y.js?v=202612290831';
+import { escapeHtml, logError, pluralRu, copyTextToClipboard } from './security.js?v=202612290922';
+import { attachModalA11y } from './modal-a11y.js?v=202612290922';
 import {
     normalizePhone,
     splitPhone,
@@ -27,11 +27,11 @@ import {
     escapeIlikePattern,
     quotePostgrestLiteral,
     fetchCurrentUserPhone
-} from './phone-utils.js?v=202612290831';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612290831';
-import { parseLocalDate, WARRANTY_LIMITS } from './warranty-utils.js?v=202612290831';
-import { POS_STORAGE_PREFIX, POS_EXPLICIT_NONE, buildPosStorageKey } from './pos-terminal-utils.js?v=202612290831';
-import { haptic, morphCopyButton, openQrFullscreen, attachSheetSwipeToDismiss, animateInspectorDrum } from './ui-effects.js?v=202612290831';
+} from './phone-utils.js?v=202612290922';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612290922';
+import { parseLocalDate, WARRANTY_LIMITS } from './warranty-utils.js?v=202612290922';
+import { POS_STORAGE_PREFIX, POS_EXPLICIT_NONE, buildPosStorageKey } from './pos-terminal-utils.js?v=202612290922';
+import { haptic, morphCopyButton, openQrFullscreen, attachSheetSwipeToDismiss, animateInspectorDrum } from './ui-effects.js?v=202612290922';
 
 const round2 = (value) => {
     const cents = value * 100;
@@ -934,7 +934,7 @@ async function initBusinessPanel() {
     };
 
     const analyticsPanel = lazyPanel(
-        () => import('./business-analytics.js?v=202612290831'),
+        () => import('./business-analytics.js?v=202612290922'),
         () => ({
             panelState, getAnalyticsRefDate, activeAnalytics, getActiveAnalyticsReceipts,
             isReceiptClosed, getNetReceiptRevenue, calcLineRefundAmount, bizLang, bizT, navigateAnalyticsOffset,
@@ -943,7 +943,7 @@ async function initBusinessPanel() {
     );
 
     const settingsPanel = lazyPanel(
-        () => import('./business-settings.js?v=202612290831'),
+        () => import('./business-settings.js?v=202612290922'),
         () => ({
             panelState, syncBodyModalLock, client, bizLang, bizT, updateShopInfo, wireClearButton,
             renderVatPresetChips,
@@ -951,14 +951,14 @@ async function initBusinessPanel() {
     );
 
     const integrationsPanel = lazyPanel(
-        () => import('./business-integrations.js?v=202612290831'),
+        () => import('./business-integrations.js?v=202612290922'),
         () => ({
             panelState, syncBodyModalLock, client, bizLang,
         })
     );
 
     const catalogPanel = lazyPanel(
-        () => import('./business-catalog.js?v=202612290831'),
+        () => import('./business-catalog.js?v=202612290922'),
         () => ({
             panelState, syncBodyModalLock, fmtMoney, renderItemCategoryOptions, isPricesInclVat,
             bizLang, bizT, catalogPickerModal, getCategoryIconClass, renderCatalogWidget,
@@ -968,7 +968,7 @@ async function initBusinessPanel() {
     );
 
     const refundsPanel = lazyPanel(
-        () => import('./business-refunds.js?v=202612290831'),
+        () => import('./business-refunds.js?v=202612290922'),
         () => ({
             panelState, syncBodyModalLock, getLifecycleStatus, isReceiptClosed, getVoidRemainingHours,
             calcLineRefundAmount, user, client, stats, list, generateIssueIdempotencyKey,
@@ -976,9 +976,9 @@ async function initBusinessPanel() {
         })
     );
 
-    const loadXlsxExport = () => import('./xlsx-export.js?v=202612290831');
+    const loadXlsxExport = () => import('./xlsx-export.js?v=202612290922');
     const exportsPanel = lazyPanel(
-        () => import('./business-exports.js?v=202612290831'),
+        () => import('./business-exports.js?v=202612290922'),
         () => ({
             panelState, formatPaymentMethodLabel, getLifecycleStatus, getNetReceiptRevenue,
             updateExportMenuState, setExportMenuOpen, fetchReceiptsPage, currentReceiptPageFilters,
@@ -988,7 +988,7 @@ async function initBusinessPanel() {
     );
 
     const cashierPanel = lazyPanel(
-        () => import('./business-cashier.js?v=202612290831'),
+        () => import('./business-cashier.js?v=202612290922'),
         () => ({
             panelState, syncBodyModalLock, formatPaymentMethodLabel, client, forms, modal, itemsList,
             guardEl, emailInput, emailGroup, phoneCountrySelect, phoneInput, modalBody, successScreen,
@@ -1009,14 +1009,14 @@ async function initBusinessPanel() {
     );
 
     const teamPanel = lazyPanel(
-        () => import('./business-team.js?v=202612290831'),
+        () => import('./business-team.js?v=202612290922'),
         () => ({
             panelState, syncBodyModalLock, client, bizLang, refreshBusinessContext,
         })
     );
 
     const quickPosPanel = lazyPanel(
-        () => import('./business-quick-pos.js?v=202612290831'),
+        () => import('./business-quick-pos.js?v=202612290922'),
         () => ({
             panelState, client, bizLang, bizT, fmtMoney, isPricesInclVat, getCategoryIconClass,
             buildReceiptVerifyUrl, buildReceiptSharePayload, loadReceiptGenerator,
@@ -2965,6 +2965,7 @@ async function initBusinessPanel() {
             optBtn.setAttribute('role', 'option');
             optBtn.setAttribute('aria-selected', String(isSelected));
             optBtn.innerHTML = `<span class="biz-switcher-option-text">${escapeHtml(it.label)}</span>`
+                + (it.badge ? `<span class="biz-switcher-arch-badge">${escapeHtml(it.badge)}</span>` : '')
                 + (it.meta ? `<span class="biz-switcher-option-meta">${escapeHtml(it.meta)}</span>` : '')
                 + `<span class="biz-switcher-option-check" aria-hidden="true">${isSelected ? '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>' : ''}</span>`;
             optBtn.addEventListener('click', (e) => {
@@ -2986,9 +2987,23 @@ async function initBusinessPanel() {
             const willOpen = menu.classList.contains('is-hidden');
             closeAllContextSwitchers();
             if (willOpen) {
+                menu.style.left = '';
+                menu.style.right = '';
                 menu.classList.remove('is-hidden');
                 btn.setAttribute('aria-expanded', 'true');
                 btn.parentElement?.classList.add('is-open');
+                // Keep dropdown strictly inside viewport on narrow mobile screens (320-375px)
+                const rect = menu.getBoundingClientRect();
+                const vw = window.innerWidth || document.documentElement.clientWidth || 0;
+                if (vw > 0 && rect.right > vw - 12) {
+                    const overflow = Math.ceil(rect.right - (vw - 12));
+                    const curLeft = parseFloat(getComputedStyle(menu).left) || 0;
+                    menu.style.left = `${curLeft - overflow}px`;
+                    const updated = menu.getBoundingClientRect();
+                    if (updated.left < 12) {
+                        menu.style.left = `${(parseFloat(menu.style.left) || 0) + (12 - updated.left)}px`;
+                    }
+                }
             }
         });
     }
@@ -3056,9 +3071,7 @@ async function initBusinessPanel() {
             locWrap.classList.toggle('is-hidden', !showLocations);
             if (showLocations) {
                 const items = [];
-                if (isManagerOrOwner() || archivedLocations.length > 0) {
-                    items.push({ value: '', label: isRu ? 'Все доступные точки' : 'All accessible locations' });
-                }
+                items.push({ value: '', label: isRu ? 'Все доступные точки' : 'All accessible locations' });
                 for (const loc of currentLocations) {
                     items.push({
                         value: loc.id,
@@ -3070,8 +3083,9 @@ async function initBusinessPanel() {
                     const archSuffix = isRu ? 'Архив' : 'Archived';
                     items.push({
                         value: archLoc.id,
-                        label: `${archLoc.name || 'Location'} (${archSuffix})`,
-                        meta: archLoc.receipt_prefix ? String(archLoc.receipt_prefix) : archSuffix,
+                        label: archLoc.name || 'Location',
+                        badge: archSuffix,
+                        meta: archLoc.receipt_prefix ? String(archLoc.receipt_prefix) : '',
                     });
                 }
                 populateCustomSwitcher({
@@ -3083,6 +3097,44 @@ async function initBusinessPanel() {
                     activeValue: activeLocationId || '',
                     onSelect: (val) => { void switchActiveLocation(val); },
                 });
+                const selectedArchived = activeLocationId
+                    ? archivedLocations.find((l) => String(l.id) === String(activeLocationId))
+                    : null;
+                if (locBtn) {
+                    let triggerBadge = locBtn.querySelector('.biz-switcher-arch-badge');
+                    if (selectedArchived) {
+                        if (!triggerBadge) {
+                            triggerBadge = document.createElement('span');
+                            triggerBadge.className = 'biz-switcher-arch-badge';
+                            locLabel?.after(triggerBadge);
+                        }
+                        triggerBadge.textContent = isRu ? 'Архив' : 'Archived';
+                    } else if (triggerBadge) {
+                        triggerBadge.remove();
+                    }
+                }
+                let archBanner = document.getElementById('biz-archived-loc-banner');
+                if (selectedArchived) {
+                    if (!archBanner && switchersWrap?.parentElement) {
+                        archBanner = document.createElement('div');
+                        archBanner.id = 'biz-archived-loc-banner';
+                        archBanner.className = 'biz-archived-loc-banner';
+                        archBanner.setAttribute('role', 'status');
+                        switchersWrap.after(archBanner);
+                    }
+                    if (archBanner) {
+                        archBanner.innerHTML = `<i class="fa-solid fa-box-archive" aria-hidden="true"></i><span>${escapeHtml(
+                            isRu
+                                ? 'Архивная точка · Только история чеков и возвраты'
+                                : 'Archived location · Receipt history and refunds only'
+                        )}</span>`;
+                        archBanner.classList.remove('is-hidden');
+                    }
+                } else if (archBanner) {
+                    archBanner.classList.add('is-hidden');
+                }
+            } else {
+                document.getElementById('biz-archived-loc-banner')?.classList.add('is-hidden');
             }
         }
 
@@ -3256,14 +3308,17 @@ async function initBusinessPanel() {
             return;
         }
         try {
-            const { data, error } = await client
-                .from('shop_locations')
-                .select('id, name, receipt_prefix, archived_at')
-                .eq('shop_id', shopId)
-                .not('archived_at', 'is', null)
-                .order('archived_at', { ascending: false });
+            const { data, error } = await client.rpc('get_shop_receipt_history_locations', { p_shop_id: shopId });
             if (error || String(currentShop?.id || '') !== String(shopId)) return;
-            archivedLocations = Array.isArray(data) ? data : [];
+            const rows = Array.isArray(data) ? data : [];
+            archivedLocations = rows.filter((l) => Boolean(l?.archived_at));
+            const canSwitchLocations = currentLocations.length >= 2 || archivedLocations.length > 0;
+            if (!canSwitchLocations && activeLocationId) {
+                // Never leave a hidden, unchangeable location filter active
+                activeLocationId = null;
+                try { localStorage.removeItem(`${BIZ_LOC_STORAGE_PREFIX}${shopId}`); } catch (_) { }
+                persistCurrentContext();
+            }
             renderContextSwitchers();
         } catch (_) { /* ignore */ }
     }
@@ -3278,16 +3333,13 @@ async function initBusinessPanel() {
             try { localStorage.setItem(BIZ_SHOP_STORAGE_KEY, currentShop.id); } catch (_) { }
             let savedLoc = null;
             try { savedLoc = localStorage.getItem(`${BIZ_LOC_STORAGE_PREFIX}${currentShop.id}`); } catch (_) { }
-            if (savedLoc && currentLocations.some((l) => String(l.id) === String(savedLoc))) {
+            if (currentLocations.length <= 1) {
+                // Keep history/search filter unscoped (null) when <= 1 active branch exists so
+                // historical receipts of archived locations remain searchable for Owner, Manager, and Cashier.
+                // getIssuingLocationId() always resolves to the active location for new receipts.
+                activeLocationId = null;
+            } else if (savedLoc && currentLocations.some((l) => String(l.id) === String(savedLoc))) {
                 activeLocationId = savedLoc;
-            } else if (savedLoc === '' && isManagerOrOwner()) {
-                activeLocationId = null;
-            } else if (currentLocations.length === 1) {
-                // Keep history/search filter unscoped (null) so historical receipts of archived locations remain searchable;
-                // getIssuingLocationId() always resolves to the single active location for new receipts.
-                activeLocationId = null;
-            } else if (isCashierRole() && currentLocations.length > 0) {
-                activeLocationId = currentLocations[0].id;
             } else {
                 activeLocationId = null;
             }
@@ -3722,7 +3774,7 @@ async function initBusinessPanel() {
             ? (t.terminal_toggle_deactivate || (bizLang() !== 'ru' ? 'Deactivate' : 'Деактивировать'))
             : (t.terminal_toggle_activate || (bizLang() !== 'ru' ? 'Activate' : 'Активировать'));
         const editTitle = t.terminal_edit_btn || (bizLang() !== 'ru' ? 'Edit' : 'Редактировать');
-        const deleteTitle = t.delete_terminal_title || (bizLang() !== 'ru' ? 'Delete register' : 'Удалить кассу');
+        const deleteTitle = t.delete_btn || (bizLang() !== 'ru' ? 'Delete' : 'Удалить');
         const menuLabel = t.terminal_actions_menu || (bizLang() !== 'ru' ? 'Register actions' : 'Действия с кассой');
         const isOwner = currentRole === 'owner';
         const isArchivedBranch = Boolean(
@@ -4162,6 +4214,10 @@ async function initBusinessPanel() {
             headingEl.textContent = term
                 ? (t.terminal_edit_title || (bizLang() !== 'ru' ? 'Edit Cash Register' : 'Редактировать кассу'))
                 : (t.terminal_form_title || (bizLang() !== 'ru' ? 'New Cash Register' : 'Новый кассовый аппарат'));
+        }
+        const headingIcon = terminalFormModal.querySelector('.modal-heading-icon i');
+        if (headingIcon) {
+            headingIcon.className = term ? 'fa-solid fa-pen' : 'fa-solid fa-plus';
         }
 
         const editIdEl = document.getElementById('terminal-edit-id');

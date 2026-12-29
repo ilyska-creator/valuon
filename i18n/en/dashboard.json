@@ -618,7 +618,7 @@
   "search_snapshot_empty_desc": "Searched only the {n} most recently saved receipts. Retry to search all receipts.",
   "search_retry_all_btn": "Retry search",
   "qr_load_error": "Couldn't load QR code",
-  "msg_warranty_range_invalid": "Warranty must be 0–600 months or 0–3650 days",
+  "msg_warranty_range_invalid": "Warranty must be 0–1200 months or 0–3650 days",
   "item_refunded_partial_meta": "Returned {ref} of {qty} · {rem} left",
   "warranty_void_refund": "Warranty void (refunded)",
   "warranty_void_voided": "Warranty void (receipt voided)",

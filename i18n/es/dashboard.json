@@ -618,7 +618,7 @@
   "search_snapshot_empty_desc": "Solo se buscó en los {n} recibos guardados más recientes. Reintenta para buscar en todo el historial.",
   "search_retry_all_btn": "Reintentar búsqueda",
   "qr_load_error": "No se pudo cargar el código QR",
-  "msg_warranty_range_invalid": "La garantía debe ser de 0–600 meses o 0–3650 días",
+  "msg_warranty_range_invalid": "La garantía debe ser de 0–1200 meses o 0–3650 días",
   "item_refunded_partial_meta": "Devuelto {ref} de {qty} · quedan {rem}",
   "warranty_void_refund": "Garantía anulada (reembolsado)",
   "warranty_void_voided": "Garantía anulada (recibo anulado)",

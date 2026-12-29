@@ -144,7 +144,7 @@
   "catalog_msg_price": "Precio no válido ({n})",
   "catalog_msg_vat": "El IVA debe ser del 0 al 100 % ({n})",
   "catalog_msg_days": "La garantía debe ser de 0 a 3650 días ({n})",
-  "catalog_msg_months": "La garantía debe ser de 0 a 600 meses ({n})",
+  "catalog_msg_months": "La garantía debe ser de 0 a 1200 meses ({n})",
   "catalog_msg_duplicate": "Fila duplicada ({n})",
   "catalog_msg_new": "Nuevos: {n}",
   "catalog_msg_duplicates": "Duplicados: {n}",

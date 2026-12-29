@@ -1,9 +1,9 @@
 // js/business-team.js
 // Team, Locations, Email Invites & Audit Log modal for Valuon Business Dashboard.
 
-import { attachModalA11y } from './modal-a11y.js?v=202612290831';
-import { attachHoldToConfirm } from './ui-effects.js?v=202612290831';
-import { normalizePhone, splitPhone, getDefaultPhoneCountry, populateDialCodeSelect, wirePhoneInputPair } from './phone-utils.js?v=202612290831';
+import { attachModalA11y } from './modal-a11y.js?v=202612290922';
+import { attachHoldToConfirm } from './ui-effects.js?v=202612290922';
+import { normalizePhone, splitPhone, getDefaultPhoneCountry, populateDialCodeSelect, wirePhoneInputPair } from './phone-utils.js?v=202612290922';
 
 export function createPanel({
     panelState,
@@ -749,12 +749,21 @@ export function createPanel({
                 )}</div>
             </div>` : '';
 
+        const formatRuRegisterCount = (n) => {
+            const mod10 = n % 10;
+            const mod100 = n % 100;
+            if (mod10 === 1 && mod100 !== 11) return `${n} касса останется деактивированной до вашего решения.`;
+            if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return `${n} кассы останутся деактивированными до вашего решения.`;
+            return `${n} касс останутся деактивированными до вашего решения.`;
+        };
         const registersHtml = inactiveTermsCount > 0 ? `
             <div class="restore-loc-section">
                 <div class="restore-loc-section-label">${escapeHtml(tr('Кассы', 'Registers'))}</div>
                 <p class="restore-loc-text">${escapeHtml(isRu()
-                    ? `${inactiveTermsCount} касс(ы) останутся деактивированными до вашего решения.`
-                    : `${inactiveTermsCount} register(s) will remain inactive until you enable them.`)}</p>
+                    ? formatRuRegisterCount(inactiveTermsCount)
+                    : (inactiveTermsCount === 1
+                        ? '1 register will remain inactive until you enable it.'
+                        : `${inactiveTermsCount} registers will remain inactive until you enable them.`))}</p>
             </div>` : '';
 
         const staffRowsHtml = directStaff.map((m) => `

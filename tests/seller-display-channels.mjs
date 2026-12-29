@@ -174,6 +174,16 @@ assert.match(bizPanelSrc, /loadArchivedLocations/, 'business-panel.js must load 
 const catalogImportSrc = readFileSync('js/catalog-import.js', 'utf8');
 assert.match(catalogImportSrc, /Number\.isInteger\(warParsed\.value\)/, 'catalog-import.js must reject fractional warranty values without rounding');
 
+// 12. Stage 8.12 guards: staff archived history locations RPC + buyer dashboard validateWarrantyInput
+assert.match(bizPanelSrc, /get_shop_receipt_history_locations/, 'business-panel.js must load archived history locations via get_shop_receipt_history_locations RPC');
+const dashFormsSrc = readFileSync('js/dashboard-item-forms.js', 'utf8');
+assert.match(dashFormsSrc, /validateWarrantyInput\(curRaw,\s*curUnit\)/, 'dashboard-item-forms.js must validate edited warranty with shared validateWarrantyInput');
+
+// 13. Visual audit guards: zero --bg-card typos in business.css; refund item serial & wrap
+assert.doesNotMatch(bizCssSrc, /--bg-card/, 'business.css must use --card-bg (never nonexistent --bg-card)');
+const refundsSrc = readFileSync('js/business-refunds.js', 'utf8');
+assert.match(refundsSrc, /lifecycle-item-serial/, 'Partial refund modal must display item IMEI/serial number when present');
+
 // 11. Stage 8.10 guards: Quick POS location switch resets terminal, warranty limits synced, 16px mobile inputs, no duplicate prefix catch
 assert.match(qposSrc, /selectedLocationId = val;\s*selectedTerminalId = null;/, 'Switching location in Quick POS must reset selectedTerminalId so new branch loads its own saved register');
 assert.match(qposSrc, /MAX_WARRANTY_DAYS = WARRANTY_LIMITS\.days/, 'Quick POS must use shared WARRANTY_LIMITS.days');

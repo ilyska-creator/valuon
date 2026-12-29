@@ -144,7 +144,7 @@
   "catalog_msg_price": "Prix incorrect ({n})",
   "catalog_msg_vat": "La TVA doit être comprise entre 0 et 100 % ({n})",
   "catalog_msg_days": "La garantie doit durer de 0 à 3650 jours ({n})",
-  "catalog_msg_months": "La garantie doit durer de 0 à 600 mois ({n})",
+  "catalog_msg_months": "La garantie doit durer de 0 à 1200 mois ({n})",
   "catalog_msg_duplicate": "Ligne en double ({n})",
   "catalog_msg_new": "Nouveaux: {n}",
   "catalog_msg_duplicates": "Doublons: {n}",

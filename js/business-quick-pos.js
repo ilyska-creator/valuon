@@ -1,8 +1,8 @@
-import { escapeHtml, logError } from './security.js?v=202612290831';
-import { haptic } from './ui-effects.js?v=202612290831';
-import { attachModalA11y } from './modal-a11y.js?v=202612290831';
-import { WARRANTY_LIMITS, validateWarrantyInput } from './warranty-utils.js?v=202612290831';
-import { getVisibleTerminalsForLocation as filterLocationTerminals, resolveEffectiveTerminalId } from './pos-terminal-utils.js?v=202612290831';
+import { escapeHtml, logError } from './security.js?v=202612290922';
+import { haptic } from './ui-effects.js?v=202612290922';
+import { attachModalA11y } from './modal-a11y.js?v=202612290922';
+import { WARRANTY_LIMITS, validateWarrantyInput } from './warranty-utils.js?v=202612290922';
+import { getVisibleTerminalsForLocation as filterLocationTerminals, resolveEffectiveTerminalId } from './pos-terminal-utils.js?v=202612290922';
 
 export function createPanel({
     panelState, client, bizLang, bizT, fmtMoney, isPricesInclVat, getCategoryIconClass,
@@ -846,7 +846,7 @@ export function createPanel({
 
         if (previewBackLabel) previewBackLabel.textContent = tr('qpos_preview_back', 'Изменить', 'Edit');
         if (previewConfirmLabel) {
-            const confirmTxt = tr('qpos_preview_confirm', 'Подтвердить и выписать', 'Confirm & Issue');
+            const confirmTxt = tr('qpos_preview_confirm', 'Выписать', 'Issue');
             previewConfirmLabel.textContent = `${confirmTxt} · ${fmtMoney(grossSum)}`;
         }
         if (previewConfirmBtn) {

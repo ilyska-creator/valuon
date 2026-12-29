@@ -618,7 +618,7 @@
   "search_snapshot_empty_desc": "Nur die {n} zuletzt gespeicherten Belege wurden durchsucht. Wiederholen Sie die Suche für alle Belege.",
   "search_retry_all_btn": "Suche wiederholen",
   "qr_load_error": "QR-Code konnte nicht geladen werden",
-  "msg_warranty_range_invalid": "Die Garantie muss zwischen 0–600 Monaten oder 0–3650 Tagen liegen",
+  "msg_warranty_range_invalid": "Die Garantie muss zwischen 0–1200 Monaten oder 0–3650 Tagen liegen",
   "item_refunded_partial_meta": "{ref} von {qty} erstattet · {rem} übrig",
   "warranty_void_refund": "Garantie erloschen (erstattet)",
   "warranty_void_voided": "Garantie erloschen (Beleg storniert)",
