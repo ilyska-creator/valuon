@@ -1,10 +1,10 @@
 // js/business-team.js
 // Team, Locations, Email Invites & Audit Log modal for Valuon Business Dashboard.
 
-import { attachModalA11y } from './modal-a11y.js?v=202612291631';
-import { attachHoldToConfirm } from './ui-effects.js?v=202612291631';
-import { normalizePhone, splitPhone, getDefaultPhoneCountry, populateDialCodeSelect, wirePhoneInputPair } from './phone-utils.js?v=202612291631';
-import { populateTimezoneSelect } from './timezone-utils.js?v=202612291631';
+import { attachModalA11y } from './modal-a11y.js?v=202612291647';
+import { attachHoldToConfirm } from './ui-effects.js?v=202612291647';
+import { normalizePhone, splitPhone, getDefaultPhoneCountry, populateDialCodeSelect, wirePhoneInputPair } from './phone-utils.js?v=202612291647';
+import { populateTimezoneSelect } from './timezone-utils.js?v=202612291647';
 
 export function createPanel({
     panelState,
@@ -59,8 +59,8 @@ export function createPanel({
     const memberEditIdInput = document.getElementById('team-member-edit-id');
     const memberEditNameInput = document.getElementById('team-member-edit-name');
     const memberRoleWrap = document.getElementById('team-member-role-wrap');
-    const memberEditRoleSelect = document.getElementById('team-member-edit-role');
-    const memberEditStatusSelect = document.getElementById('team-member-edit-status');
+    const memberRoleRadios = Array.from(document.querySelectorAll('input[name="team-member-edit-role"]'));
+    const memberStatusRadios = Array.from(document.querySelectorAll('input[name="team-member-edit-status"]'));
     const memberAllLocsWrap = document.getElementById('team-member-all-locs-wrap');
     const memberEditAllLocsCb = document.getElementById('team-member-edit-all-locs');
     const memberEditLocsBox = document.getElementById('team-member-edit-locs');
@@ -408,6 +408,44 @@ export function createPanel({
         });
     }
 
+    function renderLocationChecklistRows(locs, checkedSet, { archivedNote = '' } = {}) {
+        return locs.map((loc, idx) => {
+            const isChecked = checkedSet === null
+                ? (locs.length === 1 || idx === 0)
+                : checkedSet.has(String(loc.id));
+            const prefixHtml = loc.receipt_prefix
+                ? `<span class="team-loc-row-prefix">${escapeHtml(loc.receipt_prefix)}</span>`
+                : '';
+            const subHtml = archivedNote
+                ? `<span class="team-loc-row-sub">${escapeHtml(archivedNote)}</span>`
+                : '';
+            return `<label class="team-loc-row${archivedNote ? ' is-archived' : ''}">
+                <input type="checkbox" value="${escapeHtml(loc.id)}" ${isChecked ? 'checked' : ''}>
+                <span class="team-loc-row-main">
+                    <span class="team-loc-row-title">
+                        <span class="team-loc-row-name">${escapeHtml(loc.name)}</span>
+                        ${prefixHtml}
+                    </span>
+                    ${subHtml}
+                </span>
+                <span class="team-custom-check" aria-hidden="true"></span>
+            </label>`;
+        }).join('');
+    }
+
+    function syncInviteSubmitState() {
+        if (!inviteSubmitBtn) return;
+        const email = String(inviteEmailInput?.value || '').trim().toLowerCase();
+        const emailOk = Boolean(email && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email));
+        const nameOk = Boolean(String(inviteNameInput?.value || '').trim());
+        const isOwner = state.role === 'owner';
+        const role = isOwner ? getSelectedInviteRole() : 'cashier';
+        const allLocs = Boolean(isOwner && role === 'manager' && inviteAllLocsCb?.checked);
+        const locCount = inviteLocsList?.querySelectorAll('input[type="checkbox"]:checked').length || 0;
+        const locOk = allLocs || locCount > 0;
+        inviteSubmitBtn.disabled = !(emailOk && nameOk && locOk);
+    }
+
     function syncInviteFormControls() {
         if (!inviteAllLocsWrap || !inviteLocsList) return;
         const isOwner = state.role === 'owner';
@@ -440,14 +478,8 @@ export function createPanel({
         const prevChecked = new Set(
             Array.from(inviteLocsList.querySelectorAll('input[type="checkbox"]:checked')).map((el) => el.value)
         );
-        inviteLocsList.innerHTML = locs.map((loc, idx) => {
-            const checked = prevChecked.size > 0 ? prevChecked.has(String(loc.id)) : (locs.length === 1 || idx === 0);
-            return `<label class="team-loc-chip">
-                <input type="checkbox" value="${escapeHtml(loc.id)}" ${checked ? 'checked' : ''}>
-                <span class="team-custom-check" aria-hidden="true"></span>
-                <span>${escapeHtml(loc.name)}</span>
-            </label>`;
-        }).join('');
+        inviteLocsList.innerHTML = renderLocationChecklistRows(locs, prevChecked.size > 0 ? prevChecked : null);
+        syncInviteSubmitState();
     }
 
     function renderInvites() {
@@ -532,15 +564,76 @@ export function createPanel({
         }, 200);
     }
 
+    let initialMemberFormSnapshot = null;
+
+    function getMemberEditRole() {
+        const checked = memberRoleRadios.find((r) => r.checked);
+        return checked?.value === 'manager' ? 'manager' : 'cashier';
+    }
+
+    function setMemberEditRole(role) {
+        const target = role === 'manager' ? 'manager' : 'cashier';
+        memberRoleRadios.forEach((r) => {
+            r.checked = r.value === target;
+        });
+    }
+
+    function getMemberEditStatus() {
+        const checked = memberStatusRadios.find((r) => r.checked);
+        return checked?.value || 'active';
+    }
+
+    function setMemberEditStatus(status) {
+        const target = ['active', 'suspended', 'revoked'].includes(status) ? status : 'active';
+        memberStatusRadios.forEach((r) => {
+            r.checked = r.value === target;
+        });
+    }
+
+    function readMemberFormSnapshot() {
+        const isOwner = state.role === 'owner';
+        const role = isOwner ? getMemberEditRole() : '';
+        const status = getMemberEditStatus();
+        const allLocs = Boolean(isOwner && role === 'manager' && memberEditAllLocsCb?.checked);
+        const activeLocIds = allLocs
+            ? []
+            : Array.from(memberEditLocsBox?.querySelectorAll('input[type="checkbox"]:checked') || []).map((el) => el.value).sort();
+        const archivedLocIds = (isOwner && !allLocs && memberArchivedLocsWrap?.dataset.hasArchived === '1')
+            ? Array.from(memberEditArchivedLocsBox?.querySelectorAll('input[type="checkbox"]:checked') || []).map((el) => el.value).sort()
+            : null;
+        return JSON.stringify({
+            name: String(memberEditNameInput?.value || '').trim(),
+            role,
+            status,
+            allLocs,
+            activeLocIds,
+            archivedLocIds,
+        });
+    }
+
+    function syncMemberSaveState() {
+        if (!memberSaveBtn) return;
+        const nameOk = Boolean(String(memberEditNameInput?.value || '').trim());
+        const isOwner = state.role === 'owner';
+        const role = isOwner ? getMemberEditRole() : 'cashier';
+        const status = getMemberEditStatus();
+        const allLocs = Boolean(isOwner && role === 'manager' && memberEditAllLocsCb?.checked);
+        const activeCount = memberEditLocsBox?.querySelectorAll('input[type="checkbox"]:checked').length || 0;
+        const locOk = allLocs || status !== 'active' || activeCount > 0;
+        const isDirty = initialMemberFormSnapshot !== null && readMemberFormSnapshot() !== initialMemberFormSnapshot;
+        memberSaveBtn.disabled = !(nameOk && locOk && isDirty);
+    }
+
     function syncMemberModalLocsVisibility() {
         const isOwner = state.role === 'owner';
-        const isMgr = isOwner && memberEditRoleSelect?.value === 'manager';
+        const isMgr = isOwner && getMemberEditRole() === 'manager';
         const allChecked = Boolean(isMgr && memberEditAllLocsCb?.checked);
         memberAllLocsWrap?.classList.toggle('is-hidden', !isMgr);
         if (!isMgr && memberEditAllLocsCb) memberEditAllLocsCb.checked = false;
         memberEditLocsBox?.classList.toggle('is-hidden', allChecked);
         const showArchived = Boolean(isOwner && memberArchivedLocsWrap?.dataset.hasArchived === '1' && !allChecked);
         memberArchivedLocsWrap?.classList.toggle('is-hidden', !showArchived);
+        syncMemberSaveState();
     }
 
     function openMemberEditModal(member) {
@@ -557,43 +650,32 @@ export function createPanel({
         if (nameLbl) nameLbl.textContent = tr('Имя на чеках', 'Display name');
         if (roleLbl) roleLbl.textContent = tr('Роль', 'Role');
         if (statusLbl) statusLbl.textContent = tr('Статус', 'Status');
+        const stActiveLbl = document.getElementById('team-member-status-active-lbl');
+        const stPausedLbl = document.getElementById('team-member-status-paused-lbl');
+        const stRevokedLbl = document.getElementById('team-member-status-revoked-lbl');
+        if (stActiveLbl) stActiveLbl.textContent = tr('Активен', 'Active');
+        if (stPausedLbl) stPausedLbl.textContent = tr('На паузе', 'Paused');
+        if (stRevokedLbl) stRevokedLbl.textContent = tr('Отозван', 'Revoked');
 
         if (memberEditIdInput) memberEditIdInput.value = String(member.id);
         if (memberEditNameInput) memberEditNameInput.value = member.display_name || '';
 
         if (memberRoleWrap) memberRoleWrap.classList.toggle('is-hidden', !isOwner);
-        if (memberEditRoleSelect && isOwner) {
-            memberEditRoleSelect.innerHTML = `
-                <option value="cashier">${escapeHtml(tr('Кассир', 'Cashier'))}</option>
-                <option value="manager">${escapeHtml(tr('Менеджер', 'Manager'))}</option>`;
-            memberEditRoleSelect.value = member.role === 'manager' ? 'manager' : 'cashier';
-        }
-        if (memberEditStatusSelect) {
-            const disableActive = !isOwner && member.status !== 'active';
-            memberEditStatusSelect.innerHTML = `
-                <option value="active"${disableActive ? ' disabled' : ''}>${escapeHtml(tr('Активен', 'Active'))}</option>
-                <option value="suspended">${escapeHtml(tr('На паузе', 'Paused'))}</option>
-                <option value="revoked">${escapeHtml(tr('Отозвать доступ', 'Revoked'))}</option>`;
-            memberEditStatusSelect.value = member.status || 'active';
-        }
+        setMemberEditRole(member.role === 'manager' ? 'manager' : 'cashier');
 
-        /* global CustomSelect */
-        if (typeof CustomSelect !== 'undefined') {
-            [memberEditRoleSelect, memberEditStatusSelect].forEach((sel) => {
-                if (!sel) return;
-                if (sel._cs) sel._cs.refresh();
-                else CustomSelect.init(sel.parentElement || memberModal);
-            });
-        }
+        const disableActive = !isOwner && member.status !== 'active';
+        memberStatusRadios.forEach((r) => {
+            if (r.value === 'active') {
+                r.disabled = disableActive;
+                r.closest('.team-status-option')?.classList.toggle('is-disabled', disableActive);
+            }
+        });
+        setMemberEditStatus(member.status || 'active');
 
         if (memberEditAllLocsCb) memberEditAllLocsCb.checked = Boolean(member.all_locations && member.role === 'manager');
         const memberLocSet = new Set((member.location_ids || []).map(String));
         if (memberEditLocsBox) {
-            memberEditLocsBox.innerHTML = locs.map((loc) => `<label class="team-loc-chip">
-                <input type="checkbox" value="${escapeHtml(loc.id)}" ${memberLocSet.has(String(loc.id)) ? 'checked' : ''}>
-                <span class="team-custom-check" aria-hidden="true"></span>
-                <span>${escapeHtml(loc.name)}</span>
-            </label>`).join('');
+            memberEditLocsBox.innerHTML = renderLocationChecklistRows(locs, memberLocSet);
         }
         const memberArchivedLocs = (state.locations || []).filter((loc) => Boolean(loc.archived_at) && memberLocSet.has(String(loc.id)));
         if (memberArchivedLocsLabel) {
@@ -603,12 +685,8 @@ export function createPanel({
             const hasArch = isOwner && memberArchivedLocs.length > 0;
             memberArchivedLocsWrap.dataset.hasArchived = hasArch ? '1' : '0';
             if (hasArch) {
-                const archNote = tr('история чеков и возвраты', 'receipt history & refunds');
-                memberEditArchivedLocsBox.innerHTML = memberArchivedLocs.map((loc) => `<label class="team-loc-chip team-loc-chip--archived">
-                    <input type="checkbox" value="${escapeHtml(loc.id)}" checked>
-                    <span class="team-custom-check" aria-hidden="true"></span>
-                    <span>${escapeHtml(loc.name)} <em class="team-loc-arch-note">— ${escapeHtml(archNote)}</em></span>
-                </label>`).join('');
+                const archNote = tr('Архив · история чеков и возвраты', 'Archived · receipt history & refunds');
+                memberEditArchivedLocsBox.innerHTML = renderLocationChecklistRows(memberArchivedLocs, memberLocSet, { archivedNote: archNote });
             } else {
                 memberEditArchivedLocsBox.innerHTML = '';
             }
@@ -618,8 +696,9 @@ export function createPanel({
         if (cancelMemberBtn) cancelMemberBtn.textContent = tr('Отмена', 'Cancel');
         if (memberSaveBtn) {
             memberSaveBtn.textContent = tr('Сохранить', 'Save');
-            memberSaveBtn.disabled = false;
         }
+        initialMemberFormSnapshot = readMemberFormSnapshot();
+        syncMemberSaveState();
         modal?.querySelector('.modal-content')?.classList.add('is-stacked-behind');
         if (modal) modal.inert = true;
         memberModal.classList.remove('closing', 'is-hidden');
@@ -627,8 +706,11 @@ export function createPanel({
         setTimeout(() => memberEditNameInput?.focus({ preventScroll: true }), 80);
     }
 
-    memberEditRoleSelect?.addEventListener('change', syncMemberModalLocsVisibility);
+    memberRoleRadios.forEach((r) => r.addEventListener('change', syncMemberModalLocsVisibility));
+    memberStatusRadios.forEach((r) => r.addEventListener('change', syncMemberSaveState));
     memberEditAllLocsCb?.addEventListener('change', syncMemberModalLocsVisibility);
+    memberForm?.addEventListener('input', syncMemberSaveState);
+    memberForm?.addEventListener('change', syncMemberSaveState);
     closeMemberModalBtn?.addEventListener('click', closeMemberModal);
     cancelMemberBtn?.addEventListener('click', closeMemberModal);
     memberModal?.addEventListener('click', (e) => {
@@ -641,8 +723,8 @@ export function createPanel({
         if (!memberId || !memberSaveBtn || memberSaveBtn.disabled) return;
         const isOwner = state.role === 'owner';
         const displayName = memberEditNameInput?.value?.trim() || '';
-        const newRole = isOwner ? (memberEditRoleSelect?.value || null) : null;
-        const newStatus = memberEditStatusSelect?.value || 'active';
+        const newRole = isOwner ? getMemberEditRole() : null;
+        const newStatus = getMemberEditStatus();
         const allLocs = Boolean(isOwner && memberEditAllLocsCb?.checked && newRole === 'manager');
         const locIds = allLocs
             ? []
@@ -702,30 +784,33 @@ export function createPanel({
                 .toUpperCase() || '?';
             const metaRoleLoc = `${roleLabel(m.role)} · ${locText}`;
 
-            return `<div class="team-row-card team-member-card" data-member-id="${escapeHtml(m.id)}">
+            return `<div class="team-row-card team-member-card${canEdit ? ' is-clickable' : ''}" data-member-id="${escapeHtml(m.id)}"${canEdit ? ` role="button" tabindex="0" aria-label="${escapeHtml(tr('Редактировать', 'Edit') + ': ' + memberDisplayName)}"` : ''}>
                 <div class="team-member-avatar${m.role === 'owner' ? ' is-owner' : ''}" aria-hidden="true">${escapeHtml(initials)}</div>
                 <div class="team-row-main">
                     <div class="team-row-title-line">
                         <strong>${escapeHtml(memberDisplayName)}</strong>
                         <span class="team-pill ${statusClass}">${escapeHtml(statusLabel(m.status))}</span>
                     </div>
-                    <div class="team-row-meta">
+                    <div class="team-row-meta team-member-meta-line">
                         <span class="team-member-role-loc">${escapeHtml(metaRoleLoc)}</span>
                         ${m.email ? `<span class="team-member-email">${escapeHtml(m.email)}</span>` : ''}
                     </div>
                 </div>
-                ${canEdit ? `<div class="team-row-actions">
-                    <button type="button" class="btn btn-outline btn-sm team-edit-member-btn" data-id="${escapeHtml(m.id)}">
-                        <i class="fa-solid fa-pen"></i> ${escapeHtml(tr('Изменить', 'Edit'))}
-                    </button>
-                </div>` : ''}
+                ${canEdit ? `<span class="team-member-chevron" aria-hidden="true"><i class="fa-solid fa-chevron-right"></i></span>` : ''}
             </div>`;
         }).join('');
 
-        membersListEl.querySelectorAll('.team-edit-member-btn').forEach((btn) => {
-            btn.addEventListener('click', () => {
-                const member = (state.members || []).find((x) => String(x.id) === String(btn.dataset.id));
+        membersListEl.querySelectorAll('.team-member-card.is-clickable').forEach((card) => {
+            const openEdit = () => {
+                const member = (state.members || []).find((x) => String(x.id) === String(card.dataset.memberId));
                 if (member) openMemberEditModal(member);
+            };
+            card.addEventListener('click', openEdit);
+            card.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    openEdit();
+                }
             });
         });
     }
@@ -1726,6 +1811,7 @@ export function createPanel({
             }
             const emailMatch = raw.match(/[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]{2,}/);
             inviteEmailInput.value = (emailMatch ? emailMatch[0] : raw).trim();
+            syncInviteSubmitState();
             inviteEmailInput.focus();
             inviteEmailPasteBtn.classList.add('is-pasted');
             setTimeout(() => inviteEmailPasteBtn.classList.remove('is-pasted'), 1200);
@@ -1788,6 +1874,9 @@ export function createPanel({
         });
     }
 
+    inviteForm?.addEventListener('input', syncInviteSubmitState);
+    inviteForm?.addEventListener('change', syncInviteSubmitState);
+
     inviteForm?.addEventListener('submit', async (e) => {
         e.preventDefault();
         if (!inviteHoldApproved) return;
@@ -1822,7 +1911,7 @@ export function createPanel({
         } catch (err) {
             window.showToast(translateRpcError(err), 'error');
         } finally {
-            inviteSubmitBtn.disabled = false;
+            syncInviteSubmitState();
         }
     });
 

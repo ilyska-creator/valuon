@@ -1,5 +1,5 @@
-import { escapeHtml, logError } from './security.js?v=202612291631';
-import { attachModalA11y } from './modal-a11y.js?v=202612291631';
+import { escapeHtml, logError } from './security.js?v=202612291647';
+import { attachModalA11y } from './modal-a11y.js?v=202612291647';
 
 export function createPanel({
     panelState, syncBodyModalLock, fmtMoney, renderItemCategoryOptions, isPricesInclVat, bizLang, bizT,
@@ -325,6 +325,7 @@ export function createPanel({
     function setProductWarrantyUnit(unit) {
         const norm = unit === 'days' ? 'days' : 'months';
         if (productWarrantyUnitInput) productWarrantyUnitInput.value = norm;
+        if (productWarrantyUnitToggle) productWarrantyUnitToggle.dataset.unit = norm;
         if (productWarrantyInput) productWarrantyInput.max = norm === 'days' ? '3650' : '1200';
         productWarrantyUnitToggle?.querySelectorAll('.warranty-unit-btn').forEach((btn) => {
             const active = btn.dataset.unit === norm;
@@ -785,7 +786,7 @@ export function createPanel({
     document.getElementById('open-file-import-catalog-btn')?.addEventListener('click', async () => {
         if (!panelState.currentShop || !panelState.currentClient) return;
         try {
-            const { openCatalogFileImportModal } = await import('./catalog-import.js?v=202612291631');
+            const { openCatalogFileImportModal } = await import('./catalog-import.js?v=202612291647');
             openCatalogFileImportModal({
                 getShop: () => panelState.currentShop,
                 getClient: () => panelState.currentClient,

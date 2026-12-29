@@ -1994,19 +1994,27 @@ html:not([data-theme="dark"]) .business-top-bar.scrolled {
 }
 
 .vat-mode-toggle:hover .checkbox-custom {
-    border-color: var(--primary);
-    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+    border-color: var(--text-main);
+    box-shadow: 0 0 0 3px rgba(15, 23, 42, 0.08);
+}
+
+[data-theme="dark"] .vat-mode-toggle:hover .checkbox-custom {
+    box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.1);
 }
 
 .vat-mode-toggle input[type="checkbox"]:focus-visible + .checkbox-custom {
-    outline: 2px solid var(--primary);
+    outline: 2px solid var(--text-main);
     outline-offset: 2px;
 }
 
 .vat-mode-toggle input[type="checkbox"]:checked + .checkbox-custom {
-    background: var(--primary);
-    border-color: var(--primary);
-    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.16);
+    background: var(--cta-bg, var(--text-main));
+    border-color: var(--cta-bg, var(--text-main));
+    box-shadow: 0 0 0 3px rgba(15, 23, 42, 0.08);
+}
+
+[data-theme="dark"] .vat-mode-toggle input[type="checkbox"]:checked + .checkbox-custom {
+    box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.12);
 }
 
 .vat-mode-toggle .checkbox-custom .check-icon {
@@ -2018,7 +2026,7 @@ html:not([data-theme="dark"]) .business-top-bar.scrolled {
     opacity: 0;
     transform: scale(0);
     transition: opacity 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
-    color: #fff;
+    color: var(--cta-text, var(--card-bg));
 }
 
 .vat-mode-toggle input[type="checkbox"]:checked + .checkbox-custom .check-icon {
@@ -9259,50 +9267,91 @@ mark.search-hit {
 .product-form-fields .warranty-input-wrap {
     position: static;
     display: flex;
+    flex-wrap: nowrap !important;
     align-items: stretch;
     gap: 0.45rem;
 }
 
 .product-form-fields .warranty-input-wrap input[type="number"] {
-    flex: 1 1 auto;
+    width: 0 !important;
+    flex: 1 1 auto !important;
     min-width: 0;
     padding-right: 0.78rem !important;
 }
 
 .product-form-fields .warranty-unit-toggle {
-    position: static !important;
+    position: relative !important;
     right: auto !important;
     top: auto !important;
     transform: none !important;
     display: inline-grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    align-items: center;
-    height: 38px;
+    align-items: stretch;
+    height: 38px !important;
+    min-height: 38px !important;
     min-width: 92px;
     padding: 3px;
     border-radius: 10px;
     background: var(--bg-subtle);
     border: 1px solid var(--border);
     flex-shrink: 0;
+    box-sizing: border-box;
+    isolation: isolate;
+}
+
+.product-form-fields .warranty-unit-thumb {
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: calc((100% - 6px) / 2);
+    height: calc(100% - 6px);
+    border-radius: 7px;
+    background: var(--card-bg, #ffffff);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    transform: translateX(0);
+    transition: transform 0.32s cubic-bezier(0.32, 1.15, 0.48, 1);
+    z-index: 0;
+    pointer-events: none;
+}
+
+[data-theme="dark"] .product-form-fields .warranty-unit-thumb {
+    background: rgba(255, 255, 255, 0.12);
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.28);
+}
+
+.product-form-fields .warranty-unit-toggle[data-unit="days"] .warranty-unit-thumb {
+    transform: translateX(100%);
 }
 
 .product-form-fields .warranty-unit-btn {
-    height: 100%;
-    padding: 0 0.55rem;
+    position: relative;
+    z-index: 1;
+    height: 100% !important;
+    min-height: 0 !important;
+    min-width: 0 !important;
+    padding: 0 0.55rem !important;
     border: none;
     border-radius: 7px;
-    background: transparent;
+    background: transparent !important;
     color: var(--text-muted);
     font-size: 0.78rem;
     font-weight: 600;
+    line-height: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     cursor: pointer;
-    transition: background-color 0.16s ease, color 0.16s ease;
+    transition: color 0.18s ease, transform 0.12s ease;
+}
+
+.product-form-fields .warranty-unit-btn:active {
+    transform: scale(0.95);
 }
 
 .product-form-fields .warranty-unit-btn.is-active {
-    background: var(--text-main) !important;
-    color: var(--card-bg) !important;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.16);
+    background: transparent !important;
+    color: var(--text-main) !important;
+    box-shadow: none !important;
 }
 
 .product-form-fields .warranty-presets {
@@ -16523,8 +16572,243 @@ mark.search-hit {
 
 /* Employee monochrome circular avatar (Apple Contacts / Stripe style) */
 .team-member-card {
-    align-items: center;
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: space-between;
     gap: 12px;
+    min-height: 68px;
+    padding: 0.78rem 0.95rem !important;
+    transition: border-color 0.16s ease, background-color 0.16s ease, transform 0.14s ease;
+}
+
+.team-member-card.is-clickable {
+    cursor: pointer;
+}
+
+.team-member-card.is-clickable:hover {
+    border-color: var(--text-main);
+    background: var(--bg-soft, rgba(128, 128, 128, 0.05));
+}
+
+.team-member-card.is-clickable:active {
+    transform: scale(0.992);
+}
+
+.team-member-card .team-row-main {
+    min-width: 0;
+    flex: 1 1 auto;
+}
+
+.team-member-meta-line {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 0.45rem;
+    min-width: 0;
+    overflow: hidden;
+}
+
+.team-member-meta-line .team-member-role-loc,
+.team-member-meta-line .team-member-email {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.team-member-chevron {
+    color: var(--text-muted);
+    font-size: 0.76rem;
+    opacity: 0.65;
+    flex-shrink: 0;
+    transition: transform 0.16s ease, opacity 0.16s ease;
+}
+
+.team-member-card.is-clickable:hover .team-member-chevron {
+    opacity: 1;
+    transform: translateX(2px);
+}
+
+/* 3-option Apple/Stripe status radio strip inside Edit Employee modal */
+.team-status-radios {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.45rem;
+}
+
+.team-status-option {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.42rem;
+    height: 38px;
+    padding: 0 0.65rem;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--bg-subtle);
+    color: var(--text-muted);
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+    user-select: none;
+    transition: border-color 0.16s ease, background-color 0.16s ease, color 0.16s ease, transform 0.12s ease;
+}
+
+.team-status-option input[type="radio"] {
+    position: absolute;
+    opacity: 0;
+    width: 1px;
+    height: 1px;
+    pointer-events: none;
+}
+
+.team-status-option:hover:not(.is-disabled) {
+    border-color: var(--border-strong);
+    color: var(--text-main);
+}
+
+.team-status-option:active:not(.is-disabled) {
+    transform: scale(0.97);
+}
+
+.team-status-option:has(input:checked) {
+    border-color: var(--text-main);
+    background: var(--card-bg);
+    color: var(--text-main);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+}
+
+.team-status-option.is-disabled {
+    opacity: 0.42;
+    cursor: not-allowed;
+}
+
+.team-status-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    flex-shrink: 0;
+}
+
+.team-status-dot.is-active {
+    background: #10b981;
+}
+
+.team-status-dot.is-paused {
+    background: #f59e0b;
+}
+
+.team-status-dot.is-revoked {
+    background: #ef4444;
+}
+
+/* Apple Settings Grouped Inset Checklist for Locations (Invite & Edit Employee) */
+.team-loc-checklist {
+    display: flex;
+    flex-direction: column;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    background: var(--bg-subtle);
+    overflow: hidden;
+    max-height: 205px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+.team-loc-checklist.is-hidden {
+    display: none !important;
+}
+
+.team-loc-row {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    min-height: 44px;
+    padding: 0.55rem 0.85rem;
+    border-bottom: 1px solid var(--border);
+    background: transparent;
+    color: var(--text-main);
+    cursor: pointer;
+    user-select: none;
+    transition: background-color 0.15s ease;
+}
+
+.team-loc-row:last-child {
+    border-bottom: none;
+}
+
+.team-loc-row:hover {
+    background: var(--bg-soft, rgba(128, 128, 128, 0.06));
+}
+
+.team-loc-row:has(input:checked) {
+    background: var(--card-bg);
+}
+
+.team-loc-row input[type="checkbox"] {
+    position: absolute;
+    opacity: 0;
+    width: 1px;
+    height: 1px;
+    pointer-events: none;
+}
+
+.team-loc-row-main {
+    display: flex;
+    flex-direction: column;
+    gap: 0.12rem;
+    min-width: 0;
+    flex: 1 1 auto;
+}
+
+.team-loc-row-title {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    min-width: 0;
+}
+
+.team-loc-row-name {
+    font-size: 0.86rem;
+    font-weight: 600;
+    color: var(--text-main);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.team-loc-row-prefix {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 0.68rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    background: var(--bg-soft, rgba(128, 128, 128, 0.12));
+    padding: 0.08rem 0.38rem;
+    border-radius: 5px;
+    flex-shrink: 0;
+}
+
+.team-loc-row-sub {
+    font-size: 0.74rem;
+    color: var(--text-muted);
+}
+
+.team-loc-row .team-custom-check {
+    flex-shrink: 0;
+}
+
+.team-loc-row input[type="checkbox"]:checked ~ .team-custom-check {
+    background: var(--cta-bg);
+    border-color: var(--cta-bg);
+    color: var(--cta-text);
+}
+
+.team-loc-row input[type="checkbox"]:checked ~ .team-custom-check::after {
+    opacity: 1;
+    transform: rotate(-45deg) scale(1);
 }
 
 .team-member-avatar {
