@@ -16173,10 +16173,6 @@ html.qpos-transitioning .quick-pos-view {
     .biz-dash-enter {
         animation: bizDashInLeftMobile 0.3s cubic-bezier(0.22, 1, 0.36, 1) both;
     }
-
-    .quick-pos-view.qpos-enter .qpos-mobile-cart-bar {
-        animation: qposDockIn 0.32s cubic-bezier(0.22, 1, 0.36, 1) 0.06s both;
-    }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -17566,14 +17562,23 @@ html.qpos-sheet-lock {
         color: var(--text-main);
         box-shadow: var(--shadow-xl), var(--surface-specular);
         cursor: pointer;
-        animation: qposDockIn 0.3s cubic-bezier(0.22, 1, 0.36, 1) both;
+        will-change: transform, opacity;
         transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.2s ease, border-color 0.2s ease;
+    }
+
+    .quick-pos-view.qpos-enter .qpos-mobile-cart-bar {
+        animation: qposDockIn 0.36s cubic-bezier(0.22, 1, 0.36, 1) 0.08s both;
+    }
+
+    .quick-pos-view.qpos-leave .qpos-mobile-cart-bar {
+        animation: qposDockOut 0.24s cubic-bezier(0.32, 0.72, 0, 1) both;
+        pointer-events: none;
     }
 
     @keyframes qposDockIn {
         from {
             opacity: 0;
-            transform: translate3d(0, calc(100% + 32px), 0);
+            transform: translate3d(0, calc(100% + 44px), 0);
         }
         to {
             opacity: 1;

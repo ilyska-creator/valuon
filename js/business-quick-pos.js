@@ -1,8 +1,8 @@
-import { escapeHtml, logError } from './security.js?v=202612291001';
-import { haptic } from './ui-effects.js?v=202612291001';
-import { attachModalA11y } from './modal-a11y.js?v=202612291001';
-import { WARRANTY_LIMITS, validateWarrantyInput } from './warranty-utils.js?v=202612291001';
-import { getVisibleTerminalsForLocation as filterLocationTerminals, resolveEffectiveTerminalId } from './pos-terminal-utils.js?v=202612291001';
+import { escapeHtml, logError } from './security.js?v=202612291008';
+import { haptic } from './ui-effects.js?v=202612291008';
+import { attachModalA11y } from './modal-a11y.js?v=202612291008';
+import { WARRANTY_LIMITS, validateWarrantyInput } from './warranty-utils.js?v=202612291008';
+import { getVisibleTerminalsForLocation as filterLocationTerminals, resolveEffectiveTerminalId } from './pos-terminal-utils.js?v=202612291008';
 
 export function createPanel({
     panelState, client, bizLang, bizT, fmtMoney, isPricesInclVat, getCategoryIconClass,
@@ -1328,7 +1328,7 @@ export function createPanel({
             viewEl.classList.add('qpos-enter');
             viewTransitionTimer = setTimeout(() => {
                 clearViewTransitionClasses();
-            }, 410);
+            }, 470);
         }
 
         if (!panelState.catalogLoadedOnce && typeof loadShopProducts === 'function') {
