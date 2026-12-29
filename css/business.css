@@ -19993,16 +19993,53 @@ html.qpos-sheet-lock {
     flex-direction: column;
     flex: 1 1 auto;
     min-height: 0;
+    overflow: hidden;
+    padding: 0;
+}
+
+.team-submodal-fields {
+    flex: 1 1 auto;
+    min-height: 0;
     overflow-y: auto;
     overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
     padding: 0.85rem 1.25rem 0.95rem;
 }
 
-#team-invite-modal .modal-actions,
-#team-member-modal .modal-actions {
-    margin-top: auto;
-    padding-top: 0.85rem;
+.team-submodal-footer {
+    flex: none;
+    padding: 0.78rem 1.25rem 0.95rem;
+    background: var(--card-bg);
     border-top: 1px solid var(--border);
+}
+
+.team-submodal-footer .modal-actions {
+    margin: 0 !important;
+    padding: 0 !important;
+    border-top: none !important;
+}
+
+@media (max-width: 768px) {
+    #team-invite-modal .modal-content,
+    #team-member-modal .modal-content {
+        height: 88dvh !important;
+        max-height: 88dvh !important;
+        overflow: hidden !important;
+        padding: 0 !important;
+    }
+
+    #team-invite-modal .modal-header,
+    #team-member-modal .modal-header {
+        padding: 0.95rem 1.1rem 0.78rem;
+    }
+
+    .team-submodal-fields {
+        padding: 0.78rem 1.1rem 0.9rem;
+    }
+
+    .team-submodal-footer {
+        padding: 0.72rem 1.1rem calc(0.85rem + env(safe-area-inset-bottom, 0px));
+    }
 }
 
 .team-submodal-card {
