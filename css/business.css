@@ -14221,8 +14221,7 @@ mark.search-hit {
 
 /* Item 2: Unified secondary toolbar buttons */
 .shop-header-actions .btn-edit-shop-contacts,
-.shop-header-actions .shop-export-btn,
-.content-header-actions .verify-btn {
+.shop-header-actions .shop-export-btn {
     background: transparent;
     border: 1px solid var(--border);
     color: var(--text-muted);
@@ -14233,16 +14232,14 @@ mark.search-hit {
 
 .shop-header-actions .btn-edit-shop-contacts:hover,
 .shop-header-actions .shop-export-btn:hover:not(:disabled),
-.shop-header-actions .shop-export-btn[aria-expanded="true"],
-.content-header-actions .verify-btn:hover {
+.shop-header-actions .shop-export-btn[aria-expanded="true"] {
     color: var(--text-main);
     border-color: var(--border-strong);
     background: var(--bg-subtle);
 }
 
 [data-theme="dark"] .shop-header-actions .btn-edit-shop-contacts,
-[data-theme="dark"] .shop-header-actions .shop-export-btn,
-[data-theme="dark"] .content-header-actions .verify-btn {
+[data-theme="dark"] .shop-header-actions .shop-export-btn {
     background: transparent;
     border-color: var(--border);
     color: var(--text-muted);
@@ -14250,8 +14247,7 @@ mark.search-hit {
 
 [data-theme="dark"] .shop-header-actions .btn-edit-shop-contacts:hover,
 [data-theme="dark"] .shop-header-actions .shop-export-btn:hover:not(:disabled),
-[data-theme="dark"] .shop-header-actions .shop-export-btn[aria-expanded="true"],
-[data-theme="dark"] .content-header-actions .verify-btn:hover {
+[data-theme="dark"] .shop-header-actions .shop-export-btn[aria-expanded="true"] {
     color: #ffffff;
     border-color: var(--border-strong);
     background: rgba(255, 255, 255, 0.06);
