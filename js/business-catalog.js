@@ -1,5 +1,5 @@
-import { escapeHtml, logError } from './security.js?v=202612282306';
-import { attachModalA11y } from './modal-a11y.js?v=202612282306';
+import { escapeHtml, logError } from './security.js?v=202612290831';
+import { attachModalA11y } from './modal-a11y.js?v=202612290831';
 
 export function createPanel({
     panelState, syncBodyModalLock, fmtMoney, renderItemCategoryOptions, isPricesInclVat, bizLang, bizT,
@@ -326,7 +326,7 @@ export function createPanel({
     function setProductWarrantyUnit(unit) {
         const norm = unit === 'days' ? 'days' : 'months';
         if (productWarrantyUnitInput) productWarrantyUnitInput.value = norm;
-        if (productWarrantyInput) productWarrantyInput.max = norm === 'days' ? '3650' : '600';
+        if (productWarrantyInput) productWarrantyInput.max = norm === 'days' ? '3650' : '1200';
         productWarrantyUnitToggle?.querySelectorAll('.warranty-unit-btn').forEach((btn) => {
             const active = btn.dataset.unit === norm;
             btn.classList.toggle('is-active', active);
@@ -445,10 +445,12 @@ export function createPanel({
         if (isNaN(vatRate) || vatRate < 0) vatRate = 0;
         if (vatRate > 100) vatRate = 100;
         const prodWarUnit = productWarrantyUnitInput?.value === 'days' ? 'days' : 'months';
-        let rawWarVal = parseInt(productWarrantyInput?.value, 10);
-        if (isNaN(rawWarVal) || rawWarVal < 0) rawWarVal = 0;
-        const warrantyDays = prodWarUnit === 'days' ? Math.min(3650, rawWarVal) : 0;
-        const warrantyMonths = prodWarUnit === 'months' ? Math.min(600, rawWarVal) : 0;
+        const rawWarStr = String(productWarrantyInput?.value ?? '').trim();
+        const maxWar = prodWarUnit === 'days' ? 3650 : 1200;
+        const warIntValid = rawWarStr === '' || (/^\d+$/.test(rawWarStr) && Number(rawWarStr) <= maxWar);
+        const rawWarVal = rawWarStr === '' ? 0 : Number(rawWarStr);
+        const warrantyDays = (warIntValid && prodWarUnit === 'days') ? rawWarVal : 0;
+        const warrantyMonths = (warIntValid && prodWarUnit === 'months') ? rawWarVal : 0;
         const category = String(productCategorySelect?.value || '').trim();
         const sku = String(productSkuInput?.value || '').trim();
 
@@ -464,6 +466,14 @@ export function createPanel({
             valid = false;
         } else {
             setProductFormError('price', '');
+        }
+        if (!warIntValid) {
+            const warErrMsg = prodWarUnit === 'days'
+                ? (t.error_item_warranty_days || (lang !== 'ru' ? 'Warranty must be a whole number from 0 to 3650 days' : 'Гарантия должна быть целым числом от 0 до 3650 дн.'))
+                : (t.error_item_warranty || (lang !== 'ru' ? 'Warranty must be a whole number from 0 to 1200 months' : 'Гарантия должна быть целым числом от 0 до 1200 мес.'));
+            window.showToast(warErrMsg, 'warning');
+            productWarrantyInput?.focus();
+            valid = false;
         }
         if (!valid) return;
 
@@ -776,7 +786,7 @@ export function createPanel({
     document.getElementById('open-file-import-catalog-btn')?.addEventListener('click', async () => {
         if (!panelState.currentShop || !panelState.currentClient) return;
         try {
-            const { openCatalogFileImportModal } = await import('./catalog-import.js?v=202612282306');
+            const { openCatalogFileImportModal } = await import('./catalog-import.js?v=202612290831');
             openCatalogFileImportModal({
                 getShop: () => panelState.currentShop,
                 getClient: () => panelState.currentClient,

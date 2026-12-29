@@ -9538,6 +9538,9 @@ mark.search-hit {
 
 @media (max-width: 768px), (pointer: coarse) {
     .receipt-search-input,
+    .qpos-imei-input,
+    .qpos-custom-input,
+    .qpos-warranty-unit,
     .receipts-search-input,
     .catalog-search-input,
     .receipt-adv-input,
@@ -14914,6 +14917,195 @@ mark.search-hit {
 .team-activity-amount.is-void {
     color: var(--text-muted, #64748b);
     text-decoration: line-through;
+}
+
+.qpos-warranty-input-wrap {
+    display: flex;
+    align-items: stretch;
+    gap: 4px;
+}
+
+.qpos-warranty-input-wrap .qpos-custom-input {
+    width: 68px;
+    min-width: 58px;
+}
+
+.qpos-warranty-unit {
+    height: 38px;
+    padding: 0 8px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--bg-card);
+    color: var(--text-main);
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.qpos-warranty-presets {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 2px;
+}
+
+.qpos-warranty-chip {
+    border: 1px solid var(--border);
+    background: var(--bg-card);
+    color: var(--text-muted);
+    font-size: 0.76rem;
+    font-weight: 600;
+    padding: 4px 10px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.qpos-warranty-chip.is-active {
+    background: var(--text-main);
+    color: var(--bg-card);
+    border-color: var(--text-main);
+}
+
+.team-loc-header-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.team-prefix-conflict {
+    padding: 14px 16px;
+    border-radius: 14px;
+    border: 1px solid rgba(245, 158, 11, 0.35);
+    background: rgba(245, 158, 11, 0.08);
+    margin-bottom: 12px;
+}
+
+.team-prefix-conflict p {
+    margin: 6px 0 12px;
+    font-size: 0.84rem;
+    line-height: 1.45;
+    color: var(--text-main);
+}
+
+.team-prefix-conflict-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.restore-loc-modal-card {
+    max-height: 90dvh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.restore-loc-modal-card .modal-header,
+.restore-loc-modal-card .modal-actions {
+    flex-shrink: 0;
+}
+
+.restore-loc-modal-card .modal-actions {
+    margin-top: 0;
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
+}
+
+.restore-loc-body {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    margin: 4px 0 12px;
+    overflow-y: auto;
+    flex: 1 1 auto;
+    min-height: 0;
+}
+
+.restore-loc-summary {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 12px 14px;
+    border-radius: 12px;
+    background: var(--bg-subtle, rgba(15, 23, 42, 0.04));
+    border: 1px solid var(--border);
+}
+
+.restore-loc-summary strong {
+    font-size: 0.96rem;
+    color: var(--text-main);
+}
+
+.restore-loc-summary span {
+    font-size: 0.82rem;
+    color: var(--text-muted);
+}
+
+.restore-loc-section {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.restore-loc-section-label {
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--text-muted);
+}
+
+.restore-loc-mono {
+    font-family: "SF Mono", "Menlo", "Consolas", monospace;
+    font-size: 0.86rem;
+    font-weight: 600;
+    color: var(--text-main);
+}
+
+.restore-loc-text {
+    margin: 0;
+    font-size: 0.85rem;
+    line-height: 1.45;
+    color: var(--text-main);
+}
+
+.restore-loc-staff-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-top: 4px;
+    padding: 10px 12px;
+    max-height: 180px;
+    overflow-y: auto;
+    border-radius: 10px;
+    background: var(--bg-subtle, rgba(15, 23, 42, 0.03));
+    border: 1px solid var(--border);
+}
+
+.restore-loc-staff-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 0.84rem;
+    color: var(--text-main);
+}
+
+.restore-loc-staff-role {
+    font-size: 0.76rem;
+    font-weight: 600;
+    color: var(--text-muted);
+}
+
+.restore-loc-subnote,
+.restore-loc-footnote {
+    margin: 2px 0 0;
+    font-size: 0.8rem;
+    line-height: 1.4;
+    color: var(--text-muted);
 }
 
 .team-section-heading.mt-4 {

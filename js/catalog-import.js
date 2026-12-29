@@ -1,7 +1,7 @@
 // Lazy-loaded CSV / Excel product catalog importer for Business Panel
 
-import { escapeHtml } from './security.js?v=202612282306';
-import { attachModalA11y } from './modal-a11y.js?v=202612282306';
+import { escapeHtml } from './security.js?v=202612290831';
+import { attachModalA11y } from './modal-a11y.js?v=202612290831';
 
 const MAX_FILE_BYTES = 5 * 1024 * 1024; // 5 MB
 const MAX_ROWS = 2000;
@@ -329,19 +329,20 @@ function parseRowsToCatalogEntries(rawRows, existingProducts, lang, defaultPrice
         const isDaysCell = /(?:^|\d)\s*(?:d|day|days|д|дн|дней|дня|день|t|tag|tage|j|jour|jours|p|päev|päeva)\.?$/i.test(rawWarStr);
         const cleanWarStr = isDaysCell ? rawWarStr.replace(daysUnitRe, '').trim() : rawWarStr;
         const warParsed = hasWarCol ? parseNumberCell(cleanWarStr) : { empty: true, value: 0 };
-        const warNum = warParsed.empty ? 0 : Math.round(warParsed.value);
+        const warIsInt = warParsed.empty || (Number.isFinite(warParsed.value) && Number.isInteger(warParsed.value));
+        const warNum = warParsed.empty ? 0 : warParsed.value;
         let warDays = isDaysCell ? warNum : 0;
         let warVal = isDaysCell ? 0 : warNum;
         if (hasWarCol) {
             if (isDaysCell) {
-                if (!Number.isFinite(warDays) || warDays < 0 || warDays > 3650) {
+                if (!warIsInt || !Number.isFinite(warDays) || warDays < 0 || warDays > 3650) {
                     rowErrors.push({
                         row: rowNum,
                         reason: window.t('catalog_msg_days', { n: rawWarStr }),
                     });
                     return;
                 }
-            } else if (!Number.isFinite(warVal) || warVal < 0 || warVal > 600) {
+            } else if (!warIsInt || !Number.isFinite(warVal) || warVal < 0 || warVal > 1200) {
                 rowErrors.push({
                     row: rowNum,
                     reason: window.t('catalog_msg_months', { n: rawWarStr }),
@@ -352,8 +353,9 @@ function parseRowsToCatalogEntries(rawRows, existingProducts, lang, defaultPrice
         if (hasWarDaysCol && rawWarDaysStr !== '') {
             const cleanDaysStr = rawWarDaysStr.replace(daysUnitRe, '').trim();
             const daysParsed = parseNumberCell(cleanDaysStr);
-            const daysNum = daysParsed.empty ? 0 : Math.round(daysParsed.value);
-            if (!Number.isFinite(daysNum) || daysNum < 0 || daysNum > 3650) {
+            const daysIsInt = daysParsed.empty || (Number.isFinite(daysParsed.value) && Number.isInteger(daysParsed.value));
+            const daysNum = daysParsed.empty ? 0 : daysParsed.value;
+            if (!daysIsInt || !Number.isFinite(daysNum) || daysNum < 0 || daysNum > 3650) {
                 rowErrors.push({
                     row: rowNum,
                     reason: window.t('catalog_msg_days', { n: rawWarDaysStr }),

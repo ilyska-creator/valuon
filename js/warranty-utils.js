@@ -1,3 +1,35 @@
+export const WARRANTY_LIMITS = Object.freeze({
+    months: 1200,
+    days: 3650,
+});
+
+export function validateWarrantyInput(rawValue, unit = 'months') {
+    const normUnit = unit === 'days' ? 'days' : 'months';
+    const max = WARRANTY_LIMITS[normUnit];
+    const str = rawValue === null || rawValue === undefined ? '' : String(rawValue).trim();
+    if (str === '') {
+        return { ok: true, value: 0, unit: normUnit, warrantyMonths: 0, warrantyDays: 0, max };
+    }
+    if (!/^\d+$/.test(str)) {
+        return { ok: false, reason: 'invalid', unit: normUnit, max };
+    }
+    const num = Number(str);
+    if (!Number.isSafeInteger(num) || num < 0) {
+        return { ok: false, reason: 'invalid', unit: normUnit, max };
+    }
+    if (num > max) {
+        return { ok: false, reason: 'exceeds_max', unit: normUnit, max };
+    }
+    return {
+        ok: true,
+        value: num,
+        unit: normUnit,
+        warrantyMonths: normUnit === 'months' ? num : 0,
+        warrantyDays: normUnit === 'days' ? num : 0,
+        max,
+    };
+}
+
 export function parseLocalDate(dateInput) {
     if (dateInput instanceof Date) {
         return Number.isNaN(dateInput.getTime()) ? null : new Date(dateInput.getFullYear(), dateInput.getMonth(), dateInput.getDate());

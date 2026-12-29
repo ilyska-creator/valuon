@@ -152,4 +152,36 @@ assert.match(verifyEdgeSrc, /issuedByName:\s*canManageShopReceipt\s*\?\s*\(recei
 const teamSrc = readFileSync('js/business-team.js', 'utf8');
 assert.match(teamSrc, /get_shop_staff_activity/, 'business-team.js must load get_shop_staff_activity feed');
 
+// 9. Stage 8.8 guards: archived terminal activation guard, Quick POS explicit No register & days warranty presets
+const posUtilsSrc = readFileSync('js/pos-terminal-utils.js', 'utf8');
+assert.match(bizPanelSrc, /CANNOT_ACTIVATE_TERMINAL_IN_ARCHIVED_LOCATION/, 'business-panel.js must handle archived location activation guard');
+assert.match(posUtilsSrc, /savedRaw === POS_EXPLICIT_NONE/, 'Shared POS selector must preserve explicit No register choice');
+assert.match(qposSrc, /resolveEffectiveTerminalId/, 'Quick POS must delegate terminal selection to shared pos-terminal-utils');
+assert.match(qposSrc, /warrantyDays:\s*wDays/, 'Quick POS custom item must persist warrantyDays');
+assert.match(bizHtmlSrc, /id="qpos-custom-warranty-unit"/, 'business.html must include Quick POS custom warranty unit selector');
+assert.match(bizHtmlSrc, /data-qpos-warranty-preset="90:days"/, 'business.html must include Quick POS warranty day presets');
+
+// 10. Stage 8.9–8.11 guards: Restore archived locations UI, Escape/a11y, archived receipt history access, catalog import int validation
+assert.match(bizHtmlSrc, /id="team-loc-subtabs"/, 'business.html must include Active/Archived location tabs');
+assert.match(bizHtmlSrc, /id="team-loc-prefix-conflict"/, 'business.html must include archived prefix conflict prompt');
+assert.match(teamSrc, /restore_shop_location/, 'business-team.js must call restore_shop_location RPC');
+assert.match(teamSrc, /PREFIX_BELONGS_TO_ARCHIVED_LOCATION/, 'business-team.js must handle PREFIX_BELONGS_TO_ARCHIVED_LOCATION prompt');
+assert.match(teamSrc, /PREFIX_LOCKED_AFTER_RECEIPTS/, 'business-team.js must translate PREFIX_LOCKED_AFTER_RECEIPTS');
+assert.match(teamSrc, /REGISTER_INFO_UNAVAILABLE/, 'handleRestoreLocation must fail closed if register list fails to load');
+assert.match(teamSrc, /attachModalA11y\(restoreLocModal/, 'Restore modal must wire attachModalA11y for focus trap and Escape');
+assert.match(bizPanelSrc, /loadArchivedLocations/, 'business-panel.js must load archived locations so historical receipts remain searchable');
+
+const catalogImportSrc = readFileSync('js/catalog-import.js', 'utf8');
+assert.match(catalogImportSrc, /Number\.isInteger\(warParsed\.value\)/, 'catalog-import.js must reject fractional warranty values without rounding');
+
+// 11. Stage 8.10 guards: Quick POS location switch resets terminal, warranty limits synced, 16px mobile inputs, no duplicate prefix catch
+assert.match(qposSrc, /selectedLocationId = val;\s*selectedTerminalId = null;/, 'Switching location in Quick POS must reset selectedTerminalId so new branch loads its own saved register');
+assert.match(qposSrc, /MAX_WARRANTY_DAYS = WARRANTY_LIMITS\.days/, 'Quick POS must use shared WARRANTY_LIMITS.days');
+assert.match(qposSrc, /MAX_WARRANTY_MONTHS = WARRANTY_LIMITS\.months/, 'Quick POS must use shared WARRANTY_LIMITS.months');
+assert.match(bizCssSrc, /\.qpos-custom-input,\s*\.qpos-warranty-unit,/, 'Mobile 16px rule must cover Quick POS custom inputs and warranty unit');
+assert.equal((teamSrc.match(/includes\('PREFIX_BELONGS_TO_ARCHIVED_LOCATION'\) && locPrefixConflictEl/g) || []).length, 1, 'PREFIX_BELONGS_TO_ARCHIVED_LOCATION conflict UI must exist only in location form handler');
+assert.match(teamSrc, /will be able to issue new receipts at this location again/, 'Restore modal must use accurate staff access copy');
+assert.match(bizHtmlSrc, /id="restore-location-modal"/, 'business.html must include dedicated Restore Location modal');
+assert.match(teamSrc, /openRestoreLocationConfirmModal/, 'handleRestoreLocation must open custom modal after fresh server fetch');
+
 console.log('PASS seller-display-channels.mjs');

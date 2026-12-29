@@ -1,7 +1,7 @@
-import { escapeHtml, logError, setButtonSuccess, clearButtonSuccess } from './security.js?v=202612282306';
-import { refreshNotifBadge } from './dashboard-notifications.js?v=202612282306';
-import { attachModalA11y } from './modal-a11y.js?v=202612282306';
-import { collapseAndRemove, haptic } from './ui-effects.js?v=202612282306';
+import { escapeHtml, logError, setButtonSuccess, clearButtonSuccess } from './security.js?v=202612290831';
+import { refreshNotifBadge } from './dashboard-notifications.js?v=202612290831';
+import { attachModalA11y } from './modal-a11y.js?v=202612290831';
+import { collapseAndRemove, haptic } from './ui-effects.js?v=202612290831';
 
 export function createPanel({
     currentClient, currentUserId, currentUserObj, state, findItemCard, loadItems, invalidateMineSnapshot, activateItemsTab,
@@ -20,7 +20,7 @@ export function createPanel({
         const trimmed = String(rawVal ?? '').trim();
         if (!trimmed) return 0;
         const m = parseInt(trimmed, 10);
-        return Number.isFinite(m) && m > 0 ? Math.min(600, m) : 0;
+        return Number.isFinite(m) && m > 0 ? Math.min(1200, m) : 0;
     }
 
     function parseWarrantyDaysInput(rawVal) {
@@ -36,7 +36,7 @@ export function createPanel({
         const hidden = form.querySelector('[name="warranty_unit"]');
         const numInput = form.querySelector('[name="warranty_months"]');
         if (hidden) hidden.value = norm;
-        if (numInput) numInput.max = norm === 'days' ? '3650' : '600';
+        if (numInput) numInput.max = norm === 'days' ? '3650' : '1200';
         form.querySelectorAll('.warranty-unit-btn').forEach((btn) => {
             const active = btn.dataset.unit === norm;
             btn.classList.toggle('is-active', active);

@@ -1,9 +1,9 @@
 // js/business-team.js
 // Team, Locations, Email Invites & Audit Log modal for Valuon Business Dashboard.
 
-import { attachModalA11y } from './modal-a11y.js?v=202612282306';
-import { attachHoldToConfirm } from './ui-effects.js?v=202612282306';
-import { normalizePhone, splitPhone, getDefaultPhoneCountry, populateDialCodeSelect, wirePhoneInputPair } from './phone-utils.js?v=202612282306';
+import { attachModalA11y } from './modal-a11y.js?v=202612290831';
+import { attachHoldToConfirm } from './ui-effects.js?v=202612290831';
+import { normalizePhone, splitPhone, getDefaultPhoneCountry, populateDialCodeSelect, wirePhoneInputPair } from './phone-utils.js?v=202612290831';
 
 export function createPanel({
     panelState,
@@ -225,6 +225,9 @@ export function createPanel({
             return tr('Восстановить доступ сотрудника может только владелец магазина', "Only the shop owner can restore this employee's access");
         }
         if (msg.includes('LOCATION_LIMIT_REACHED')) return tr('Достигнут лимит активных точек (10)', 'Active locations limit reached (10)');
+        if (msg.includes('PREFIX_LOCKED_AFTER_RECEIPTS')) return tr('Префикс нельзя изменить после выдачи чеков с этим префиксом', 'Prefix cannot be changed after receipts have been issued with it');
+        if (msg.includes('PREFIX_BELONGS_TO_ARCHIVED_LOCATION')) return tr('Этот префикс принадлежит архивной точке. Восстановите её или выберите другой префикс.', 'This prefix belongs to an archived location. Restore it or choose another prefix.');
+        if (msg.includes('REGISTER_INFO_UNAVAILABLE')) return tr('Не удалось загрузить актуальные данные о кассах. Попробуйте ещё раз.', 'Couldn\'t load the latest register information. Please try again.');
         if (msg.includes('INVALID_LOCATION_ADDRESS')) return tr('Укажите адрес точки', 'Enter location address');
         if (msg.includes('idx_shop_locations_unique_prefix') || msg.includes('23505')) {
             return tr('Этот префикс чеков уже используется другой точкой (в т.ч. в архиве)', 'This receipt prefix is already used by another location (including archived)');
@@ -672,12 +675,255 @@ export function createPanel({
         syncLocationContactModes();
     });
 
+    const locSubtabsWrap = document.getElementById('team-loc-subtabs');
+    const locSubtabBtns = modal ? Array.from(modal.querySelectorAll('[data-loc-subtab]')) : [];
+    const locActiveCountEl = document.getElementById('team-loc-active-count');
+    const locArchivedCountEl = document.getElementById('team-loc-archived-count');
+    const locPrefixConflictEl = document.getElementById('team-loc-prefix-conflict');
+    const locPrefixLockedHint = document.getElementById('team-loc-prefix-locked-hint');
+    let activeLocSubtab = 'active';
+
+    function setLocSubtab(subtab) {
+        activeLocSubtab = subtab === 'archived' ? 'archived' : 'active';
+        locSubtabBtns.forEach((btn) => {
+            const on = btn.dataset.locSubtab === activeLocSubtab;
+            btn.classList.toggle('is-active', on);
+            btn.setAttribute('aria-selected', String(on));
+        });
+        renderLocations();
+    }
+
+    locSubtabBtns.forEach((btn) => {
+        btn.addEventListener('click', () => setLocSubtab(btn.dataset.locSubtab));
+    });
+
+    const restoreLocModal = document.getElementById('restore-location-modal');
+    const restoreLocBody = document.getElementById('restore-location-body');
+    const closeRestoreLocBtn = document.getElementById('close-restore-loc-modal');
+    const cancelRestoreLocBtn = document.getElementById('cancel-restore-loc-btn');
+    const confirmRestoreLocBtn = document.getElementById('confirm-restore-loc-btn');
+    let restoreInFlight = false;
+    let restoreModalCleanup = null;
+
+    let restoreReturnFocusEl = null;
+
+    function closeRestoreLocationModal() {
+        if (!restoreLocModal || restoreLocModal.classList.contains('is-hidden') || restoreLocModal.classList.contains('closing')) return;
+        modal?.querySelector('.modal-content')?.classList.remove('is-stacked-behind');
+        if (modal) modal.inert = false;
+        restoreLocModal.classList.add('closing');
+        const returnFocusTo = restoreReturnFocusEl;
+        restoreReturnFocusEl = null;
+        setTimeout(() => {
+            restoreLocModal.classList.remove('closing');
+            restoreLocModal.classList.add('is-hidden');
+            restoreLocModal.setAttribute('aria-hidden', 'true');
+            if (restoreModalCleanup) {
+                restoreModalCleanup();
+                restoreModalCleanup = null;
+            }
+            if (returnFocusTo && typeof returnFocusTo.focus === 'function' && document.contains(returnFocusTo)) {
+                returnFocusTo.focus();
+            }
+        }, 180);
+    }
+
+    function openRestoreLocationConfirmModal({ loc, inactiveTermsCount, directStaff, allLocStaff, triggerBtn, onConfirm }) {
+        if (!restoreLocModal || !restoreLocBody || !confirmRestoreLocBtn) {
+            return;
+        }
+        if (restoreModalCleanup) {
+            restoreModalCleanup();
+            restoreModalCleanup = null;
+        }
+        restoreReturnFocusEl = triggerBtn || document.activeElement || null;
+
+        const nextSeq = Number(loc.next_receipt_seq || 1);
+        const numberingHtml = loc.receipt_prefix ? `
+            <div class="restore-loc-section">
+                <div class="restore-loc-section-label">${escapeHtml(tr('Нумерация чеков', 'Receipt numbering'))}</div>
+                <div class="restore-loc-mono">${escapeHtml(
+                    nextSeq > 1
+                        ? `${loc.receipt_prefix}-${String(nextSeq - 1).padStart(4, '0')} → ${loc.receipt_prefix}-${String(nextSeq).padStart(4, '0')}`
+                        : `${loc.receipt_prefix}-${String(nextSeq).padStart(4, '0')}`
+                )}</div>
+            </div>` : '';
+
+        const registersHtml = inactiveTermsCount > 0 ? `
+            <div class="restore-loc-section">
+                <div class="restore-loc-section-label">${escapeHtml(tr('Кассы', 'Registers'))}</div>
+                <p class="restore-loc-text">${escapeHtml(isRu()
+                    ? `${inactiveTermsCount} касс(ы) останутся деактивированными до вашего решения.`
+                    : `${inactiveTermsCount} register(s) will remain inactive until you enable them.`)}</p>
+            </div>` : '';
+
+        const staffRowsHtml = directStaff.map((m) => `
+            <div class="restore-loc-staff-row">
+                <span>${escapeHtml(m.display_name || m.email || 'Staff')}</span>
+                <span class="restore-loc-staff-role">${escapeHtml(roleLabel(m.role))}</span>
+            </div>`).join('');
+
+        const totalStaffCount = directStaff.length + allLocStaff.length;
+        const staffHtml = totalStaffCount > 0 ? `
+            <div class="restore-loc-section">
+                <div class="restore-loc-section-label">${escapeHtml(tr('Доступ сотрудников', 'Staff access'))} (${directStaff.length})</div>
+                ${directStaff.length > 0 ? `
+                    <p class="restore-loc-text">${escapeHtml(tr(
+                        'Следующие сотрудники снова смогут выдавать чеки в этой точке:',
+                        'The following employees will be able to issue new receipts at this location again:'
+                    ))}</p>
+                    <div class="restore-loc-staff-list">${staffRowsHtml}</div>` : ''}
+                ${allLocStaff.length > 0 ? `
+                    <p class="restore-loc-subnote">${escapeHtml(isRu()
+                        ? `Также доступ ко всем точкам есть у ${allLocStaff.length} сотр.`
+                        : `${allLocStaff.length} employee(s) have access to all locations.`)}</p>` : ''}
+            </div>` : '';
+
+        restoreLocBody.innerHTML = `
+            <div class="restore-loc-summary">
+                <strong>${escapeHtml(loc.name)}</strong>
+                ${loc.address ? `<span>${escapeHtml(loc.address)}</span>` : ''}
+            </div>
+            ${numberingHtml}
+            ${registersHtml}
+            ${staffHtml}
+            <p class="restore-loc-footnote">${escapeHtml(tr(
+                'Существующие чеки и история операций останутся без изменений.',
+                'Existing receipts and transaction history will remain unchanged.'
+            ))}</p>`;
+
+        confirmRestoreLocBtn.disabled = false;
+        const confirmLabel = tr('Восстановить точку', 'Restore location');
+        confirmRestoreLocBtn.innerHTML = `<i class="fa-solid fa-rotate-left"></i> <span>${escapeHtml(confirmLabel)}</span>`;
+
+        const handleConfirm = async () => {
+            if (confirmRestoreLocBtn.disabled) return;
+            confirmRestoreLocBtn.disabled = true;
+            confirmRestoreLocBtn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i>';
+            try {
+                await onConfirm();
+                closeRestoreLocationModal();
+            } catch (err) {
+                window.showToast(translateRpcError(err), 'error');
+                confirmRestoreLocBtn.disabled = false;
+                confirmRestoreLocBtn.innerHTML = `<i class="fa-solid fa-rotate-left"></i> <span>${escapeHtml(confirmLabel)}</span>`;
+            }
+        };
+
+        const handleCancel = () => closeRestoreLocationModal();
+        const handleOutside = (e) => {
+            if (e.target === restoreLocModal || e.target.classList.contains('modal-backdrop')) handleCancel();
+        };
+
+        confirmRestoreLocBtn.addEventListener('click', handleConfirm);
+        cancelRestoreLocBtn?.addEventListener('click', handleCancel);
+        closeRestoreLocBtn?.addEventListener('click', handleCancel);
+        restoreLocModal.addEventListener('click', handleOutside);
+
+        restoreModalCleanup = () => {
+            confirmRestoreLocBtn.removeEventListener('click', handleConfirm);
+            cancelRestoreLocBtn?.removeEventListener('click', handleCancel);
+            closeRestoreLocBtn?.removeEventListener('click', handleCancel);
+            restoreLocModal.removeEventListener('click', handleOutside);
+        };
+
+        modal?.querySelector('.modal-content')?.classList.add('is-stacked-behind');
+        if (modal) modal.inert = true;
+        restoreLocModal.classList.remove('is-hidden');
+        restoreLocModal.setAttribute('aria-hidden', 'false');
+        requestAnimationFrame(() => {
+            (cancelRestoreLocBtn || confirmRestoreLocBtn)?.focus?.();
+        });
+    }
+
+    async function handleRestoreLocation(locationId, triggerBtn = null) {
+        const shopId = panelState.currentShop?.id;
+        if (!locationId || !shopId || restoreInFlight) return;
+        restoreInFlight = true;
+        if (triggerBtn) triggerBtn.disabled = true;
+
+        try {
+            // Always fetch fresh location, staff, and register state before showing confirmation
+            const [teamRes, termsRes] = await Promise.all([
+                client.rpc('get_shop_team_and_locations', { p_shop_id: shopId }),
+                client.from('pos_terminals').select('id, location_id, is_active').eq('shop_id', shopId),
+            ]);
+            if (teamRes.error || !teamRes.data) {
+                throw teamRes.error || new Error('FAILED_TO_LOAD_LOCATION');
+            }
+            if (termsRes.error || !Array.isArray(termsRes.data)) {
+                throw new Error('REGISTER_INFO_UNAVAILABLE');
+            }
+            const freshLocations = Array.isArray(teamRes.data.locations) ? teamRes.data.locations : [];
+            const freshMembers = Array.isArray(teamRes.data.members) ? teamRes.data.members : [];
+            const freshTerms = termsRes.data;
+
+            state.locations = freshLocations;
+            state.members = freshMembers;
+            if (Array.isArray(teamRes.data.invites)) state.invites = teamRes.data.invites;
+            if (Array.isArray(teamRes.data.audit_log)) state.audit_log = teamRes.data.audit_log;
+
+            const loc = freshLocations.find((l) => String(l.id) === String(locationId));
+            if (!loc) {
+                throw new Error('LOCATION_NOT_FOUND_OR_FORBIDDEN');
+            }
+            if (!loc.archived_at) {
+                // Already restored in another tab — refresh UI without calling RPC again
+                needsContextRefresh = true;
+                locPrefixConflictEl?.classList.add('is-hidden');
+                activeLocSubtab = 'active';
+                renderLocations();
+                renderAuditLog();
+                window.showToast(tr('Эта точка уже активна', 'This location is already active'), 'info');
+                return;
+            }
+
+            const inactiveTermsCount = freshTerms.filter((t) => String(t.location_id || '') === String(locationId)).length;
+            const activeMembers = freshMembers.filter((m) => m.status === 'active' && m.role !== 'owner');
+            const directStaff = activeMembers.filter((m) => !m.all_locations && Array.isArray(m.location_ids) && m.location_ids.some((id) => String(id) === String(locationId)));
+            const allLocStaff = activeMembers.filter((m) => Boolean(m.all_locations));
+
+            openRestoreLocationConfirmModal({
+                loc,
+                inactiveTermsCount,
+                directStaff,
+                allLocStaff,
+                triggerBtn,
+                onConfirm: async () => {
+                    const { error } = await client.rpc('restore_shop_location', { p_location_id: locationId });
+                    if (error) throw error;
+                    needsContextRefresh = true;
+                    locPrefixConflictEl?.classList.add('is-hidden');
+                    resetLocationForm();
+                    setLocFormOpen(false);
+                    activeLocSubtab = 'active';
+                    panelState.syncPosSelect?.();
+                    window.showToast(
+                        (typeof window.t === 'function' && window.t('loc_restored_toast') !== 'loc_restored_toast')
+                            ? window.t('loc_restored_toast')
+                            : tr('Точка восстановлена. Кассы остаются деактивированными до вашего решения.', 'Location restored. Registers stay deactivated until you enable them.'),
+                        'success'
+                    );
+                    await loadTeamData();
+                },
+            });
+        } catch (err) {
+            window.showToast(translateRpcError(err), 'error');
+        } finally {
+            restoreInFlight = false;
+            if (triggerBtn) triggerBtn.disabled = false;
+        }
+    }
+
     function resetLocationForm() {
         if (!locForm) return;
         locForm.reset();
         if (locIdInput) locIdInput.value = '';
         if (locTzInput) locTzInput.value = '';
         if (locEmailInput) locEmailInput.value = '';
+        if (locPrefixInput) locPrefixInput.disabled = false;
+        locPrefixLockedHint?.classList.add('is-hidden');
+        locPrefixConflictEl?.classList.add('is-hidden');
         editingLocOriginalPhoneMode = null;
         editingLocOriginalEmailMode = null;
         locPhoneModeTouched = false;
@@ -702,20 +948,63 @@ export function createPanel({
         }).length;
     }
 
+    function formatArchivedDate(iso) {
+        if (!iso) return '';
+        const d = new Date(iso);
+        if (Number.isNaN(d.getTime())) return '';
+        try {
+            return new Intl.DateTimeFormat(isRu() ? 'ru-RU' : 'en-GB', {
+                day: 'numeric',
+                month: 'long',
+                year: 'numeric',
+            }).format(d);
+        } catch (_) {
+            return d.toISOString().slice(0, 10);
+        }
+    }
+
     function renderLocations() {
         if (!locationsListEl) return;
         const locs = state.locations || [];
-        const activeCount = locs.filter((l) => !l.archived_at).length;
+        const activeLocs = locs.filter((l) => !l.archived_at);
+        const archivedLocs = locs.filter((l) => Boolean(l.archived_at));
+        const activeCount = activeLocs.length;
         if (locationsCountEl) locationsCountEl.textContent = activeCount > 0 ? `(${activeCount})` : '';
 
-        if (locs.length === 0) {
-            locationsListEl.innerHTML = `<div class="team-empty-note">${escapeHtml(tr('Точек пока нет', 'No locations yet'))}</div>`;
+        if (locActiveCountEl) locActiveCountEl.textContent = `(${activeCount})`;
+        if (locArchivedCountEl) locArchivedCountEl.textContent = `(${archivedLocs.length})`;
+        if (locSubtabsWrap) {
+            locSubtabsWrap.classList.toggle('is-hidden', archivedLocs.length === 0);
+        }
+        if (archivedLocs.length === 0 && activeLocSubtab === 'archived') {
+            activeLocSubtab = 'active';
+        }
+        locSubtabBtns.forEach((btn) => {
+            const on = btn.dataset.locSubtab === activeLocSubtab;
+            btn.classList.toggle('is-active', on);
+            btn.setAttribute('aria-selected', String(on));
+        });
+
+        const visibleLocs = activeLocSubtab === 'archived' ? archivedLocs : activeLocs;
+
+        if (visibleLocs.length === 0) {
+            locationsListEl.innerHTML = `<div class="team-empty-note">${escapeHtml(
+                activeLocSubtab === 'archived'
+                    ? tr('Архивных точек нет', 'No archived locations')
+                    : tr('Точек пока нет', 'No locations yet')
+            )}</div>`;
             return;
         }
 
-        locationsListEl.innerHTML = locs.map((loc) => {
+        const isOwner = state.role === 'owner';
+
+        locationsListEl.innerHTML = visibleLocs.map((loc) => {
             const isArchived = Boolean(loc.archived_at);
-            const prefixSample = loc.receipt_prefix ? `${loc.receipt_prefix}-${String(loc.next_receipt_seq || 1).padStart(4, '0')}` : '';
+            const nextSeq = Number(loc.next_receipt_seq || 1);
+            const prefixSample = loc.receipt_prefix ? `${loc.receipt_prefix}-${String(nextSeq).padStart(4, '0')}` : '';
+            const lastReceiptCode = (loc.receipt_prefix && nextSeq > 1)
+                ? `${loc.receipt_prefix}-${String(nextSeq - 1).padStart(4, '0')}`
+                : '';
             const empCount = !isArchived ? countEmployeesForLocation(loc.id) : 0;
             const empText = empCount > 0
                 ? (bizLang() === 'ru' ? `${empCount} сотр.` : `${empCount} ${empCount === 1 ? 'employee' : 'employees'}`)
@@ -724,19 +1013,26 @@ export function createPanel({
             const effEmail = loc.effective_email ?? loc.contact_email;
             const phoneInherited = (loc.phone_mode === 'inherit') && effPhone;
             const emailInherited = (loc.email_mode === 'inherit') && effEmail;
+            const archivedDateStr = isArchived ? formatArchivedDate(loc.archived_at) : '';
+            const restoreLabel = (typeof window.t === 'function' && window.t('loc_restore_btn') !== 'loc_restore_btn')
+                ? window.t('loc_restore_btn')
+                : tr('Восстановить', 'Restore');
             return `<div class="team-row-card ${isArchived ? 'is-archived' : ''}" data-loc-id="${escapeHtml(loc.id)}">
                 <div class="team-row-main">
                     <div class="team-row-title-line">
                         <strong>${escapeHtml(loc.name)}</strong>
                         ${loc.is_default ? `<span class="team-pill is-active">${escapeHtml(tr('Основная', 'Default'))}</span>` : ''}
-                        ${prefixSample ? `<span class="team-pill is-role">${escapeHtml(prefixSample)}</span>` : ''}
+                        ${!isArchived && prefixSample ? `<span class="team-pill is-role">${escapeHtml(prefixSample)}</span>` : ''}
                         ${isArchived ? `<span class="team-pill is-revoked">${escapeHtml(tr('Архив', 'Archived'))}</span>` : ''}
                     </div>
                     <div class="team-row-meta">
                         ${loc.address ? `<span><i class="fa-solid fa-location-dot"></i> ${escapeHtml(loc.address)}</span>` : ''}
+                        ${isArchived && loc.receipt_prefix ? `<span><i class="fa-solid fa-hashtag"></i> ${escapeHtml(tr('Префикс', 'Prefix'))}: ${escapeHtml(loc.receipt_prefix)}</span>` : ''}
+                        ${isArchived && lastReceiptCode ? `<span><i class="fa-solid fa-receipt"></i> ${escapeHtml(tr('Последний чек', 'Last receipt'))}: ${escapeHtml(lastReceiptCode)}</span>` : ''}
+                        ${isArchived && archivedDateStr ? `<span><i class="fa-regular fa-calendar"></i> ${escapeHtml(tr('В архиве с', 'Archived'))}: ${escapeHtml(archivedDateStr)}</span>` : ''}
                         ${empText ? `<span><i class="fa-regular fa-user"></i> ${escapeHtml(empText)}</span>` : ''}
-                        ${effPhone ? `<span><i class="fa-solid fa-phone"></i> ${escapeHtml(effPhone)}${phoneInherited ? ` <em class="loc-inherited-tag">${escapeHtml(tr('общий', 'inherited'))}</em>` : ''}</span>` : ''}
-                        ${effEmail ? `<span><i class="fa-regular fa-envelope"></i> ${escapeHtml(effEmail)}${emailInherited ? ` <em class="loc-inherited-tag">${escapeHtml(tr('общий', 'inherited'))}</em>` : ''}</span>` : ''}
+                        ${!isArchived && effPhone ? `<span><i class="fa-solid fa-phone"></i> ${escapeHtml(effPhone)}${phoneInherited ? ` <em class="loc-inherited-tag">${escapeHtml(tr('общий', 'inherited'))}</em>` : ''}</span>` : ''}
+                        ${!isArchived && effEmail ? `<span><i class="fa-regular fa-envelope"></i> ${escapeHtml(effEmail)}${emailInherited ? ` <em class="loc-inherited-tag">${escapeHtml(tr('общий', 'inherited'))}</em>` : ''}</span>` : ''}
                     </div>
                 </div>
                 ${!isArchived ? `<div class="team-row-actions">
@@ -746,9 +1042,17 @@ export function createPanel({
                     ${activeCount > 1 ? `<button type="button" class="btn btn-outline btn-sm is-danger team-archive-loc-btn" data-id="${escapeHtml(loc.id)}">
                         ${escapeHtml(tr('В архив', 'Archive'))}
                     </button>` : ''}
-                </div>` : ''}
+                </div>` : (isOwner ? `<div class="team-row-actions">
+                    <button type="button" class="btn btn-outline btn-sm team-restore-loc-btn" data-id="${escapeHtml(loc.id)}">
+                        <i class="fa-solid fa-rotate-left"></i> ${escapeHtml(restoreLabel)}
+                    </button>
+                </div>` : '')}
             </div>`;
         }).join('');
+
+        locationsListEl.querySelectorAll('.team-restore-loc-btn').forEach((btn) => {
+            btn.addEventListener('click', () => { void handleRestoreLocation(btn.dataset.id, btn); });
+        });
 
         locationsListEl.querySelectorAll('.team-edit-loc-btn').forEach((btn) => {
             btn.addEventListener('click', () => {
@@ -768,7 +1072,13 @@ export function createPanel({
                 if (locEmailInput) locEmailInput.value = loc.email_mode === 'custom' ? (loc.contact_email || '') : '';
                 locEmailClear.sync();
                 syncLocationContactModes();
-                if (locPrefixInput) locPrefixInput.value = loc.receipt_prefix || '';
+                const prefixLocked = Boolean(loc.receipt_prefix && Number(loc.next_receipt_seq || 1) > 1);
+                if (locPrefixInput) {
+                    locPrefixInput.value = loc.receipt_prefix || '';
+                    locPrefixInput.disabled = prefixLocked;
+                }
+                locPrefixLockedHint?.classList.toggle('is-hidden', !prefixLocked);
+                locPrefixConflictEl?.classList.add('is-hidden');
                 if (locSetDefaultCb) locSetDefaultCb.checked = false;
                 locDefaultWrap?.classList.toggle('is-hidden', Boolean(loc.is_default));
                 if (locSubmitLabel) locSubmitLabel.textContent = tr('Сохранить точку', 'Save Location');
@@ -866,6 +1176,7 @@ export function createPanel({
                 location_contact_mode_updated: 'Изменён режим контактов точки',
                 default_location_changed: 'Изменена основная точка',
                 location_archived: 'Архивирована точка',
+                location_restored: 'Восстановлена точка',
                 member_invited: 'Отправлено приглашение',
                 invite_created: 'Отправлено приглашение',
                 invite_accepted: 'Принято приглашение',
@@ -893,6 +1204,7 @@ export function createPanel({
                 location_contact_mode_updated: 'Location contact mode updated',
                 default_location_changed: 'Default location changed',
                 location_archived: 'Location archived',
+                location_restored: 'Location restored',
                 member_invited: 'Invite sent',
                 invite_created: 'Invite created',
                 invite_accepted: 'Invite accepted',
@@ -1295,7 +1607,7 @@ export function createPanel({
                 const locPatch = {
                     name,
                     address,
-                    receipt_prefix: prefix,
+                    ...(locPrefixInput?.disabled ? {} : { receipt_prefix: prefix }),
                     timezone: tz,
                     ...(preserveHiddenPhone ? {} : { phone_mode: phoneMode, contact_phone: phone }),
                     ...(preserveHiddenEmail ? {} : { email_mode: emailMode, contact_email: email }),
@@ -1330,6 +1642,40 @@ export function createPanel({
             setLocFormOpen(false);
             await loadTeamData();
         } catch (err) {
+            if (String(err?.message || '').includes('PREFIX_BELONGS_TO_ARCHIVED_LOCATION') && locPrefixConflictEl) {
+                let conflict = null;
+                try { conflict = JSON.parse(err.details || 'null'); } catch (_) { }
+                if (conflict?.id) {
+                    const cName = conflict.name || 'Archived location';
+                    const cPref = conflict.receipt_prefix || prefix || '';
+                    const titleText = tr('Этот префикс принадлежит архивной точке', 'This prefix belongs to an archived location');
+                    const bodyText = isRu()
+                        ? `Точка «${cName}» ранее использовала префикс ${cPref}. Восстановите её, чтобы продолжить нумерацию чеков, или выберите другой префикс.`
+                        : `${cName} previously used the prefix ${cPref}. Restore this location to continue its receipt numbering or choose another prefix.`;
+                    const restoreBtnText = tr('Восстановить точку', 'Restore location');
+                    const chooseBtnText = tr('Выбрать другой префикс', 'Choose another prefix');
+                    locPrefixConflictEl.innerHTML = `
+                        <div class="team-orphan-title">
+                            <i class="fa-solid fa-box-archive"></i>
+                            ${escapeHtml(titleText)}
+                        </div>
+                        <p>${escapeHtml(bodyText)}</p>
+                        <div class="team-prefix-conflict-actions">
+                            <button type="button" class="btn btn-primary btn-sm team-conflict-restore-btn">${escapeHtml(restoreBtnText)}</button>
+                            <button type="button" class="btn btn-outline btn-sm team-conflict-dismiss-btn">${escapeHtml(chooseBtnText)}</button>
+                        </div>`;
+                    locPrefixConflictEl.classList.remove('is-hidden');
+                    locPrefixConflictEl.querySelector('.team-conflict-restore-btn')?.addEventListener('click', (ev) => {
+                        void handleRestoreLocation(conflict.id, ev.currentTarget);
+                    });
+                    locPrefixConflictEl.querySelector('.team-conflict-dismiss-btn')?.addEventListener('click', () => {
+                        locPrefixConflictEl.classList.add('is-hidden');
+                        locPrefixInput?.focus?.();
+                        locPrefixInput?.select?.();
+                    });
+                    return;
+                }
+            }
             window.showToast(translateRpcError(err), 'error');
         } finally {
             locSubmitBtn.disabled = false;
@@ -1341,6 +1687,7 @@ export function createPanel({
     });
 
     function close() {
+        if (restoreLocModal && !restoreLocModal.classList.contains('is-hidden')) return;
         if (!modal || modal.classList.contains('is-hidden') || modal.classList.contains('closing')) return;
         const shouldRefresh = needsContextRefresh;
         needsContextRefresh = false;
@@ -1377,6 +1724,9 @@ export function createPanel({
 
     if (modal) {
         attachModalA11y(modal, { mode: 'hidden', onClose: close });
+    }
+    if (restoreLocModal) {
+        attachModalA11y(restoreLocModal, { mode: 'hidden', onClose: closeRestoreLocationModal });
     }
     window.addEventListener('resize', () => {
         if (modal && !modal.classList.contains('is-hidden')) updateTabIndicator(true);

@@ -1,6 +1,8 @@
-import { escapeHtml, logError } from './security.js?v=202612282306';
-import { haptic } from './ui-effects.js?v=202612282306';
-import { attachModalA11y } from './modal-a11y.js?v=202612282306';
+import { escapeHtml, logError } from './security.js?v=202612290831';
+import { haptic } from './ui-effects.js?v=202612290831';
+import { attachModalA11y } from './modal-a11y.js?v=202612290831';
+import { WARRANTY_LIMITS, validateWarrantyInput } from './warranty-utils.js?v=202612290831';
+import { getVisibleTerminalsForLocation as filterLocationTerminals, resolveEffectiveTerminalId } from './pos-terminal-utils.js?v=202612290831';
 
 export function createPanel({
     panelState, client, bizLang, bizT, fmtMoney, isPricesInclVat, getCategoryIconClass,
@@ -34,6 +36,8 @@ export function createPanel({
     const customNameInput = document.getElementById('qpos-custom-name');
     const customPriceInput = document.getElementById('qpos-custom-price');
     const customWarrantyInput = document.getElementById('qpos-custom-warranty');
+    const customWarrantyUnitSelect = document.getElementById('qpos-custom-warranty-unit');
+    const customWarrantyPresetBtns = Array.from(document.querySelectorAll('[data-qpos-warranty-preset]'));
 
     const checkoutPane = document.getElementById('qpos-checkout-pane');
     const checkoutBackdrop = document.getElementById('qpos-checkout-backdrop');
@@ -115,18 +119,15 @@ export function createPanel({
     }
 
     function getEffectiveTerminalId(locId) {
-        const terms = getVisibleTerminalsForLocation(locId);
-        if (terms.length === 0) return null;
-        if (selectedTerminalId && terms.some((t) => String(t.id) === String(selectedTerminalId))) {
-            return selectedTerminalId;
-        }
         const savedRaw = typeof panelState.getSavedPosTerminalId === 'function'
             ? panelState.getSavedPosTerminalId(locId)
             : '';
-        if (savedRaw && savedRaw !== panelState.posExplicitNone && terms.some((t) => String(t.id) === String(savedRaw))) {
-            return String(savedRaw);
-        }
-        return terms[0]?.id || null;
+        return resolveEffectiveTerminalId({
+            terminals: panelState.currentTerminals,
+            locationId: locId,
+            selectedTerminalId,
+            savedRaw,
+        });
     }
 
     function closeQposSwitchers() {
@@ -179,12 +180,7 @@ export function createPanel({
     }
 
     function getVisibleTerminalsForLocation(locId) {
-        const terms = Array.isArray(panelState.currentTerminals) ? panelState.currentTerminals : [];
-        return terms.filter((t) => {
-            if (t.is_active === false) return false;
-            if (!locId) return true;
-            return !t.location_id || String(t.location_id) === String(locId);
-        });
+        return filterLocationTerminals(panelState.currentTerminals, locId);
     }
 
     function setCustomFormOpen(open) {
@@ -233,6 +229,7 @@ export function createPanel({
                         resetForNextCustomer();
                     }
                     selectedLocationId = val;
+                    selectedTerminalId = null;
                     cartLocationId = val;
                     syncTopBar();
                 },
@@ -247,14 +244,18 @@ export function createPanel({
         const effTermId = getEffectiveTerminalId(effLocId);
         selectedTerminalId = effTermId;
 
-        if (terms.length >= 2 && posWrap && posLabel && posMenu) {
+        if (terms.length >= 1 && posWrap && posLabel && posMenu) {
             posStaticPill?.classList.add('is-hidden');
             posWrap.classList.remove('is-hidden');
-            const items = terms.map((term) => ({
-                value: term.id,
-                label: term.name || term.serial_number,
-                meta: term.name ? term.serial_number : '',
-            }));
+            const noRegLabel = tr('pos_no_terminal', 'Без кассы', 'No register');
+            const items = [
+                { value: '', label: noRegLabel, meta: '' },
+                ...terms.map((term) => ({
+                    value: String(term.id),
+                    label: term.name || term.serial_number,
+                    meta: term.name ? term.serial_number : '',
+                })),
+            ];
             renderQposSwitcherMenu({
                 labelEl: posLabel,
                 menu: posMenu,
@@ -268,11 +269,6 @@ export function createPanel({
                     syncTopBar();
                 },
             });
-        } else if (terms.length === 1 && posStaticPill && posBadge) {
-            posWrap?.classList.add('is-hidden');
-            posStaticPill.classList.remove('is-hidden');
-            const t = terms[0];
-            posBadge.textContent = t.name ? `${t.name} (${t.serial_number})` : t.serial_number;
         } else {
             posWrap?.classList.add('is-hidden');
             posStaticPill?.classList.add('is-hidden');
@@ -480,11 +476,13 @@ export function createPanel({
         renderCart(animHint);
     }
 
-    function addCustomItemToCart(name, price, warrantyMonths) {
+    function addCustomItemToCart(name, price, warrantyMonths, warrantyDays = 0) {
         if (issuing) return;
         if (lastIssued) resetForNextCustomer();
         const inclVat = Boolean(isPricesInclVat());
         const newKey = `c_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+        const wDays = Math.max(0, Number(warrantyDays) || 0);
+        const wMonths = wDays > 0 ? 0 : Math.max(0, Number(warrantyMonths) || 0);
         cart.push({
             key: newKey,
             productId: null,
@@ -494,8 +492,8 @@ export function createPanel({
             enteredPrice: price,
             priceInclVat: inclVat,
             vatRate: getDefaultVatRate(),
-            warrantyMonths: Math.max(0, warrantyMonths),
-            warrantyDays: 0,
+            warrantyMonths: wMonths,
+            warrantyDays: wDays,
             category: 'other',
             qty: 1,
             serialNumber: '',
@@ -1100,20 +1098,62 @@ export function createPanel({
         emailInput?.focus();
     });
 
+    const MAX_WARRANTY_DAYS = WARRANTY_LIMITS.days;
+    const MAX_WARRANTY_MONTHS = WARRANTY_LIMITS.months;
+
+    function syncCustomWarrantyPresetState() {
+        const curUnit = customWarrantyUnitSelect?.value === 'days' ? 'days' : 'months';
+        const maxAllowed = curUnit === 'days' ? MAX_WARRANTY_DAYS : MAX_WARRANTY_MONTHS;
+        if (customWarrantyInput) {
+            customWarrantyInput.max = String(maxAllowed);
+        }
+        const curVal = String(parseInt(customWarrantyInput?.value || '0', 10) || 0);
+        customWarrantyPresetBtns.forEach((btn) => {
+            const [pVal, pUnit] = String(btn.dataset.qposWarrantyPreset || '').split(':');
+            const active = (curVal === '0' && pVal === '0') || (curVal === pVal && curUnit === pUnit);
+            btn.classList.toggle('is-active', active);
+        });
+    }
+
+    customWarrantyPresetBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+            const [pVal, pUnit] = String(btn.dataset.qposWarrantyPreset || '0:months').split(':');
+            if (customWarrantyInput) customWarrantyInput.value = pVal || '0';
+            if (customWarrantyUnitSelect && (pUnit === 'days' || pUnit === 'months')) {
+                customWarrantyUnitSelect.value = pUnit;
+            }
+            syncCustomWarrantyPresetState();
+        });
+    });
+    customWarrantyInput?.addEventListener('input', syncCustomWarrantyPresetState);
+    customWarrantyUnitSelect?.addEventListener('change', syncCustomWarrantyPresetState);
+    syncCustomWarrantyPresetState();
+
     customForm?.addEventListener('submit', (e) => {
         e.preventDefault();
         const name = String(customNameInput?.value || '').trim();
         const price = Number(String(customPriceInput?.value || '').replace(',', '.'));
-        const warranty = parseInt(customWarrantyInput?.value || '0', 10) || 0;
+        const warrantyUnit = customWarrantyUnitSelect?.value === 'days' ? 'days' : 'months';
+        const warrantyCheck = validateWarrantyInput(customWarrantyInput?.value, warrantyUnit);
         if (!name || !Number.isFinite(price) || price < 0) {
             window.showToast(tr('qpos_custom_invalid', 'Укажите название и цену', 'Enter item name and price'), 'warning');
             return;
         }
+        if (!warrantyCheck.ok) {
+            const msg = warrantyUnit === 'days'
+                ? tr('error_item_warranty_days', 'Гарантия должна быть целым числом от 0 до 3650 дн.', 'Warranty must be a whole number from 0 to 3650 days')
+                : tr('error_item_warranty', 'Гарантия должна быть целым числом от 0 до 1200 мес.', 'Warranty must be a whole number from 0 to 1200 months');
+            window.showToast(msg, 'warning');
+            customWarrantyInput?.focus();
+            return;
+        }
         haptic('light');
-        addCustomItemToCart(name, price, warranty);
+        addCustomItemToCart(name, price, warrantyCheck.warrantyMonths, warrantyCheck.warrantyDays);
         if (customNameInput) customNameInput.value = '';
         if (customPriceInput) customPriceInput.value = '';
         if (customWarrantyInput) customWarrantyInput.value = '12';
+        if (customWarrantyUnitSelect) customWarrantyUnitSelect.value = 'months';
+        syncCustomWarrantyPresetState();
         setCustomFormOpen(false);
     });
 

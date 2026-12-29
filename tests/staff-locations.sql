@@ -442,6 +442,153 @@ BEGIN
         'Terminal of archived location must be auto-deactivated';
       ASSERT (SELECT location_id FROM public.pos_terminals WHERE id = v_term_arch) = v_loc_new,
         'Terminal of archived location must preserve historical location_id';
+
+      -- Stage 8.8: Reactivating a terminal in an archived location must be blocked
+      v_err := NULL;
+      BEGIN
+        UPDATE public.pos_terminals SET is_active = true WHERE id = v_term_arch;
+      EXCEPTION WHEN OTHERS THEN
+        v_err := SQLERRM;
+      END;
+      ASSERT v_err IS NOT NULL AND v_err LIKE '%CANNOT_ACTIVATE_TERMINAL_IN_ARCHIVED_LOCATION%',
+        'Activating terminal in archived location must fail, got: ' || COALESCE(v_err, '<no error>');
+
+      -- Moving it to an active location first allows owner to activate it
+      UPDATE public.pos_terminals SET location_id = v_loc_lee, is_active = true WHERE id = v_term_arch;
+      ASSERT (SELECT is_active FROM public.pos_terminals WHERE id = v_term_arch) IS TRUE;
+
+      -- Stage 8.9: Creating a new location with archived location's prefix raises PREFIX_BELONGS_TO_ARCHIVED_LOCATION
+      v_err := NULL;
+      BEGIN
+        PERFORM public.create_shop_location(v_shop, 'Bristol 2', '2 King St', NULL, NULL, 'BRI');
+      EXCEPTION WHEN OTHERS THEN
+        v_err := SQLERRM;
+      END;
+      ASSERT v_err IS NOT NULL AND v_err LIKE '%PREFIX_BELONGS_TO_ARCHIVED_LOCATION%',
+        'Expected PREFIX_BELONGS_TO_ARCHIVED_LOCATION, got: ' || COALESCE(v_err, '<no error>');
+
+      -- Restore archived Bristol location: preserves ID & prefix, logs location_restored
+      -- First verify non-owner (cashier) CANNOT restore an archived location
+      PERFORM set_config('request.jwt.claim.sub', v_cashier_lon::text, true);
+      PERFORM set_config('request.jwt.claims', json_build_object('sub', v_cashier_lon, 'role', 'authenticated', 'email', 'cashier-lon@test.local')::text, true);
+      v_err := NULL;
+      BEGIN
+        PERFORM public.restore_shop_location(v_loc_new);
+      EXCEPTION WHEN OTHERS THEN
+        v_err := SQLERRM;
+      END;
+      ASSERT v_err IS NOT NULL AND v_err LIKE '%LOCATION_NOT_FOUND_OR_FORBIDDEN%',
+        'Cashier must NOT be able to restore location, got: ' || COALESCE(v_err, '<no error>');
+
+      -- Create a second terminal bound to Bristol before restoring to verify it stays inactive after restore
+      PERFORM set_config('request.jwt.claim.sub', v_owner::text, true);
+      PERFORM set_config('request.jwt.claims', json_build_object('sub', v_owner, 'role', 'authenticated', 'email', 'owner@test.local')::text, true);
+      RESET ROLE;
+      UPDATE public.shop_locations SET next_receipt_seq = 5 WHERE id = v_loc_new;
+      INSERT INTO public.pos_terminals (shop_id, location_id, name, serial_number, is_active)
+      VALUES (v_shop, v_loc_new, 'Bristol Inactive Reg', 'BRI-002', false);
+      SET LOCAL ROLE authenticated;
+      PERFORM set_config('request.jwt.claim.sub', v_owner::text, true);
+      PERFORM set_config('request.jwt.claims', json_build_object('sub', v_owner, 'role', 'authenticated', 'email', 'owner@test.local')::text, true);
+
+      PERFORM public.restore_shop_location(v_loc_new);
+      ASSERT (SELECT archived_at FROM public.shop_locations WHERE id = v_loc_new) IS NULL,
+        'Restored location must have archived_at = NULL';
+      ASSERT (SELECT receipt_prefix FROM public.shop_locations WHERE id = v_loc_new) = 'BRI',
+        'Restored location must preserve receipt_prefix';
+      ASSERT (SELECT next_receipt_seq FROM public.shop_locations WHERE id = v_loc_new) = 5,
+        'Restored location must preserve next_receipt_seq';
+      ASSERT (SELECT is_default FROM public.shop_locations WHERE id = v_loc_lee) IS TRUE,
+        'Restoring an archived location must not hijack current default location';
+      ASSERT (SELECT is_active FROM public.pos_terminals WHERE shop_id = v_shop AND serial_number = 'BRI-002') IS FALSE,
+        'Terminals of restored location must remain deactivated until explicitly enabled';
+      -- Now owner CAN activate the terminal after location is restored
+      UPDATE public.pos_terminals SET is_active = true WHERE shop_id = v_shop AND serial_number = 'BRI-002';
+      ASSERT (SELECT is_active FROM public.pos_terminals WHERE shop_id = v_shop AND serial_number = 'BRI-002') IS TRUE;
+
+      -- Idempotent second restore call preserves next_receipt_seq
+      PERFORM public.restore_shop_location(v_loc_new);
+      ASSERT (SELECT next_receipt_seq FROM public.shop_locations WHERE id = v_loc_new) = 5;
+
+      -- Next receipt code after restore continues sequence (BRI-0005)
+      RESET ROLE;
+      ASSERT public.allocate_location_receipt_code(v_loc_new) = 'BRI-0005',
+        'Next allocated receipt code after restore must continue sequence';
+      SET LOCAL ROLE authenticated;
+      PERFORM set_config('request.jwt.claim.sub', v_owner::text, true);
+      PERFORM set_config('request.jwt.claims', json_build_object('sub', v_owner, 'role', 'authenticated', 'email', 'owner@test.local')::text, true);
+
+      ASSERT EXISTS (
+        SELECT 1 FROM public.shop_audit_log
+        WHERE shop_id = v_shop AND action = 'location_restored' AND target_id = v_loc_new::text
+      ), 'Restoring location must log location_restored';
+
+      -- Archived location receipt refund check: owner can refund receipt from archived London; cashier assigned only to Leeds CANNOT
+      DECLARE
+        v_arch_rec_id uuid;
+      BEGIN
+        RESET ROLE;
+        INSERT INTO public.business_receipts (
+          shop_id, location_id, location_receipt_code, net_total, vat_amount, gross_total, purchase_date, status, lifecycle_status
+        ) VALUES (
+          v_shop, v_loc_lon, 'LON-ARCH-1', 50, 0, 50, now(), 'verified', 'active'
+        ) RETURNING id INTO v_arch_rec_id;
+
+        -- Cashier is assigned only to Leeds now -> must NOT be able to refund archived London receipt
+        SET LOCAL ROLE authenticated;
+        PERFORM set_config('request.jwt.claim.sub', v_cashier_lon::text, true);
+        PERFORM set_config('request.jwt.claims', json_build_object('sub', v_cashier_lon, 'role', 'authenticated', 'email', 'cashier-lon@test.local')::text, true);
+        v_err := NULL;
+        BEGIN
+          PERFORM public.change_receipt_lifecycle(v_arch_rec_id, 'refund', 'Unauthorized cross-branch refund');
+        EXCEPTION WHEN OTHERS THEN
+          v_err := SQLERRM;
+        END;
+        ASSERT v_err IS NOT NULL, 'Cashier without access to archived branch must not refund its receipt';
+
+        -- Owner CAN refund historical receipt from archived London branch
+        PERFORM set_config('request.jwt.claim.sub', v_owner::text, true);
+        PERFORM set_config('request.jwt.claims', json_build_object('sub', v_owner, 'role', 'authenticated', 'email', 'owner@test.local')::text, true);
+        PERFORM public.change_receipt_lifecycle(v_arch_rec_id, 'refund', 'Customer return');
+        ASSERT (SELECT lifecycle_status FROM public.business_receipts WHERE id = v_arch_rec_id) = 'refunded',
+          'Owner must be able to refund historical receipt of archived location';
+
+        -- Search historical receipt of archived London when p_location_id IS NULL (All accessible locations) AND when filtered to v_loc_lon
+        ASSERT EXISTS (
+          SELECT 1 FROM public.search_shop_receipt_ids(
+            p_shop_id => v_shop,
+            p_status_filter => 'all',
+            p_search => 'LON-ARCH-1',
+            p_location_id => NULL
+          )
+          WHERE receipt_id = v_arch_rec_id
+        ), 'Owner search with p_location_id = NULL must find archived location receipt';
+
+        ASSERT EXISTS (
+          SELECT 1 FROM public.search_shop_receipt_ids(
+            p_shop_id => v_shop,
+            p_status_filter => 'all',
+            p_search => 'LON-ARCH-1',
+            p_location_id => v_loc_lon
+          )
+          WHERE receipt_id = v_arch_rec_id
+        ), 'Owner search filtered to archived location_id must find archived location receipt';
+      END;
+
+      -- Historical prefix lock: issue a prefixed receipt code at Leeds, then changing prefix must fail
+      RESET ROLE;
+      UPDATE public.shop_locations SET next_receipt_seq = 2 WHERE id = v_loc_lee;
+      SET LOCAL ROLE authenticated;
+      PERFORM set_config('request.jwt.claim.sub', v_owner::text, true);
+      PERFORM set_config('request.jwt.claims', json_build_object('sub', v_owner, 'role', 'authenticated', 'email', 'owner@test.local')::text, true);
+      v_err := NULL;
+      BEGIN
+        PERFORM public.patch_shop_location(v_loc_lee, jsonb_build_object('receipt_prefix', 'LDS'));
+      EXCEPTION WHEN OTHERS THEN
+        v_err := SQLERRM;
+      END;
+      ASSERT v_err IS NOT NULL AND v_err LIKE '%PREFIX_LOCKED_AFTER_RECEIPTS%',
+        'Expected PREFIX_LOCKED_AFTER_RECEIPTS when changing used prefix, got: ' || COALESCE(v_err, '<no error>');
     END;
 
     -- 11. Stage 8.7: get_shop_staff_activity returns receipt + refund events for owner, blocks cashier

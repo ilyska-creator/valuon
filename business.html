@@ -7,7 +7,7 @@
     <meta name="robots" content="noindex, nofollow">
     <script defer src="https://telegram.org/js/telegram-web-app.js"></script>
     <script>(function(){var L=["en","et","de","fr","es","ru"];function n(v){var c=String(v||"").toLowerCase().split(/[-_]/)[0];return L.indexOf(c)!==-1?c:"";}function d(){try{var a=(navigator.languages&&navigator.languages.length)?navigator.languages:[navigator.language||""];for(var i=0;i<a.length;i++){var m=n(a[i]);if(m)return m;}}catch(_){}return"en";}function g(){try{var s=n(localStorage.getItem("valuon-lang"));if(s)return s;}catch(_){}return d();}window.getValuonLang=g;try{document.documentElement.lang=g();}catch(_){}})();</script>
-    <script defer src="js/i18n.js?v=202612282306" data-i18n-ns="business"></script>
+    <script defer src="js/i18n.js?v=202612290831" data-i18n-ns="business"></script>
     <title>Valuon — Business Panel</title>
     <meta name="description" content="Valuon — Seller dashboard for issuing cryptographically signed digital receipts.">
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -17,16 +17,16 @@
     <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.111.0/+esm">
     <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800&family=Manrope:wght@400;500;600;700;800&display=swap">
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800&family=Manrope:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800&family=Manrope:wght@400;500;600;700;800&display=swap"></noscript>
-    <link rel="stylesheet" href="css/icons-subset.css?v=202612282306" media="print" onload="this.media='all'">
-    <noscript><link rel="stylesheet" href="css/icons-subset.css?v=202612282306"></noscript>
+    <link rel="stylesheet" href="css/icons-subset.css?v=202612290831" media="print" onload="this.media='all'">
+    <noscript><link rel="stylesheet" href="css/icons-subset.css?v=202612290831"></noscript>
     <link rel="icon" href="/favicon.ico?v=2" sizes="any">
     <link rel="icon" type="image/png" sizes="48x48" href="/assets/icons/favicon-48.png?v=2">
     <link rel="icon" type="image/png" sizes="192x192" href="/assets/icons/icon-192.png?v=2">
-    <link rel="stylesheet" href="css/style.css?v=202612282306">
-    <link rel="stylesheet" href="css/business.css?v=202612282306">
-    <link rel="stylesheet" href="css/toast.css?v=202612282306">
-    <link rel="stylesheet" href="css/custom-select.css?v=202612282306">
-    <link rel="stylesheet" href="css/custom-datepicker.css?v=202612282306">
+    <link rel="stylesheet" href="css/style.css?v=202612290831">
+    <link rel="stylesheet" href="css/business.css?v=202612290831">
+    <link rel="stylesheet" href="css/toast.css?v=202612290831">
+    <link rel="stylesheet" href="css/custom-select.css?v=202612290831">
+    <link rel="stylesheet" href="css/custom-datepicker.css?v=202612290831">
     <script>
         (function () {
             let savedTheme = null; try { savedTheme = localStorage.getItem('valuon-theme'); } catch (_) {}
@@ -42,8 +42,8 @@
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="apple-mobile-web-app-title" content="Valuon">
-    <script defer src="js/icons.js?v=202612282306"></script>
-    <link rel="stylesheet" href="css/buyer-pass.css?v=202612282306">
+    <script defer src="js/icons.js?v=202612290831"></script>
+    <link rel="stylesheet" href="css/buyer-pass.css?v=202612290831">
 </head>
 
 <body class="business-body">
@@ -943,15 +943,29 @@
                                     <input type="number" id="qpos-custom-price" class="qpos-custom-input qpos-custom-num"
                                         step="0.01" min="0" inputmode="decimal" placeholder="0.00" required>
                                 </div>
-                                <div class="qpos-custom-field">
-                                    <label for="qpos-custom-warranty" data-i18n="qpos_custom_warranty_ph">Warranty (m)</label>
-                                    <input type="number" id="qpos-custom-warranty" class="qpos-custom-input qpos-custom-num"
-                                        min="0" max="120" inputmode="numeric" value="12" placeholder="12">
+                                <div class="qpos-custom-field qpos-custom-field-warranty">
+                                    <label for="qpos-custom-warranty" data-i18n="qpos_custom_warranty_label">Warranty</label>
+                                    <div class="qpos-warranty-input-wrap">
+                                        <input type="number" id="qpos-custom-warranty" class="qpos-custom-input qpos-custom-num"
+                                            min="0" max="1200" step="1" inputmode="numeric" value="12" placeholder="12">
+                                        <select id="qpos-custom-warranty-unit" class="qpos-warranty-unit" aria-label="Warranty unit">
+                                            <option value="months" data-i18n="qpos_warranty_unit_months">mo</option>
+                                            <option value="days" data-i18n="qpos_warranty_unit_days">days</option>
+                                        </select>
+                                    </div>
                                 </div>
                                 <button type="submit" class="btn btn-primary qpos-custom-add-btn">
                                     <i class="fa-solid fa-plus" aria-hidden="true"></i>
                                     <span data-i18n="qpos_add_btn">Add</span>
                                 </button>
+                                <div class="qpos-warranty-presets" role="group" aria-label="Warranty presets">
+                                    <button type="button" class="qpos-warranty-chip" data-qpos-warranty-preset="0:months" data-i18n="qpos_warranty_preset_none">None</button>
+                                    <button type="button" class="qpos-warranty-chip" data-qpos-warranty-preset="30:days" data-i18n="qpos_warranty_preset_30d">30d</button>
+                                    <button type="button" class="qpos-warranty-chip" data-qpos-warranty-preset="60:days" data-i18n="qpos_warranty_preset_60d">60d</button>
+                                    <button type="button" class="qpos-warranty-chip" data-qpos-warranty-preset="90:days" data-i18n="qpos_warranty_preset_90d">90d</button>
+                                    <button type="button" class="qpos-warranty-chip" data-qpos-warranty-preset="180:days" data-i18n="qpos_warranty_preset_180d">180d</button>
+                                    <button type="button" class="qpos-warranty-chip is-active" data-qpos-warranty-preset="12:months" data-i18n="qpos_warranty_preset_1y">1y</button>
+                                </div>
                             </form>
                         </div>
                     </div>
@@ -1345,7 +1359,7 @@
                                         <div class="input-group item-warranty">
                                             <label data-i18n="warranty_months_label">Warranty</label>
                                             <div class="warranty-input-wrap">
-                                                <input type="number" data-field="warranty_months" aria-label="Warranty" min="0" max="600"
+                                                <input type="number" data-field="warranty_months" aria-label="Warranty" min="0" max="1200" step="1"
                                                     step="1" data-i18n-placeholder="warranty_months_placeholder"
                                                     placeholder="12">
                                                 <div class="warranty-unit-toggle" role="group" data-i18n-aria-label="a11y_unit" aria-label="Warranty unit">
@@ -2113,7 +2127,7 @@
                     <div class="input-group">
                         <label for="product-warranty-input" data-i18n="warranty_months_label">Warranty</label>
                         <div class="warranty-input-wrap">
-                            <input type="number" id="product-warranty-input" name="warranty_months" min="0" max="600"
+                            <input type="number" id="product-warranty-input" name="warranty_months" min="0" max="1200" step="1"
                                 step="1" placeholder="12">
                             <div class="warranty-unit-toggle" id="product-warranty-unit-toggle" role="group" data-i18n-aria-label="a11y_unit" aria-label="Warranty unit">
                                 <button type="button" class="warranty-unit-btn is-active" data-unit="months" data-i18n-aria-label="a11y_months" aria-label="Months"
@@ -2895,10 +2909,20 @@
                                 <span data-i18n="team_locations_list_heading">Locations</span>
                                 <span id="team-locations-count" class="team-heading-count"></span>
                             </h3>
-                            <button type="button" id="team-toggle-loc-btn" class="btn btn-outline btn-sm team-toggle-form-btn" aria-expanded="false" aria-controls="team-loc-collapse">
-                                <i class="fa-solid fa-plus" aria-hidden="true"></i>
-                                <span id="team-toggle-loc-label" data-i18n="team_add_loc_short">Add</span>
-                            </button>
+                            <div class="team-loc-header-actions">
+                                <div id="team-loc-subtabs" class="team-audit-subtabs is-hidden" role="tablist">
+                                    <button type="button" class="team-audit-subtab is-active" data-loc-subtab="active" role="tab" aria-selected="true">
+                                        <span data-i18n="loc_tab_active">Active</span> <span id="team-loc-active-count"></span>
+                                    </button>
+                                    <button type="button" class="team-audit-subtab" data-loc-subtab="archived" role="tab" aria-selected="false">
+                                        <span data-i18n="loc_tab_archived">Archived</span> <span id="team-loc-archived-count"></span>
+                                    </button>
+                                </div>
+                                <button type="button" id="team-toggle-loc-btn" class="btn btn-outline btn-sm team-toggle-form-btn" aria-expanded="false" aria-controls="team-loc-collapse">
+                                    <i class="fa-solid fa-plus" aria-hidden="true"></i>
+                                    <span id="team-toggle-loc-label" data-i18n="team_add_loc_short">Add</span>
+                                </button>
+                            </div>
                         </div>
 
                         <div class="team-collapse is-collapsed" id="team-loc-collapse" inert>
@@ -2914,6 +2938,7 @@
                                         <div class="input-group team-field">
                                             <label for="team-loc-prefix" data-i18n="team_loc_prefix_label">Receipt Prefix (optional)</label>
                                             <input type="text" id="team-loc-prefix" maxlength="6" placeholder="MAN">
+                                            <small id="team-loc-prefix-locked-hint" class="field-hint is-hidden" data-i18n="loc_prefix_locked_hint">Prefix cannot be changed after receipts have been issued.</small>
                                         </div>
                                         <div class="input-group team-field team-field-wide">
                                             <label for="team-loc-address" data-i18n="team_loc_address_label">Address</label>
@@ -3009,6 +3034,7 @@
                             </div>
                         </div>
                         <div id="team-loc-orphan-alert" class="team-orphan-alert is-hidden" role="alert"></div>
+                        <div id="team-loc-prefix-conflict" class="team-prefix-conflict is-hidden" role="alert"></div>
                         <div id="team-locations-list" class="team-rows-stack"></div>
                     </div>
 
@@ -3023,6 +3049,30 @@
                         <div id="team-cashier-activity-list" class="team-rows-stack"></div>
                         <div id="team-audit-list" class="team-rows-stack is-hidden"></div>
                     </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="restore-location-modal" class="modal-overlay is-hidden z-overlay" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="restore-loc-modal-title">
+            <div class="modal-backdrop"></div>
+            <div class="modal-content max-w-md restore-loc-modal-card">
+                <div class="modal-header">
+                    <div class="modal-heading">
+                        <span class="modal-heading-icon"><i class="fa-solid fa-rotate-left"></i></span>
+                        <div class="modal-heading-text">
+                            <h2 id="restore-loc-modal-title" data-i18n="loc_restore_modal_title">Restore location?</h2>
+                        </div>
+                    </div>
+                    <button type="button" id="close-restore-loc-modal" class="btn-close" aria-label="Close">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+                <div id="restore-location-body" class="restore-loc-body"></div>
+                <div class="modal-actions confirm-actions">
+                    <button type="button" id="cancel-restore-loc-btn" class="btn btn-outline w-full" data-i18n="cancel_btn">Cancel</button>
+                    <button type="button" id="confirm-restore-loc-btn" class="btn btn-primary w-full">
+                        <i class="fa-solid fa-rotate-left"></i> <span data-i18n="loc_restore_confirm_btn">Restore location</span>
+                    </button>
                 </div>
             </div>
         </div>
@@ -3052,17 +3102,17 @@
 
     <div id="toast-container" class="toast-container"></div>
 
-    <script defer src="js/rotating-loader.js?v=202612282306"></script>
-    <script defer src="js/toast.js?v=202612282306"></script>
-    <script defer src="js/custom-select.js?v=202612282306"></script>
-    <script defer src="js/devices.js?v=202612282306"></script>
-    <script defer src="js/countries.js?v=202612282306"></script>
-    <script defer src="js/currencies.js?v=202612282306"></script>
-    <script defer src="js/custom-datepicker.js?v=202612282306"></script>
-    <script type="module" src="js/business-panel.js?v=202612282306"></script>
-    <script type="module" src="js/dashboard-notifications.js?v=202612282306"></script>
-    <script defer src="js/theme.js?v=202612282306"></script>
-    <script defer src="js/animations.js?v=202612282306"></script>
+    <script defer src="js/rotating-loader.js?v=202612290831"></script>
+    <script defer src="js/toast.js?v=202612290831"></script>
+    <script defer src="js/custom-select.js?v=202612290831"></script>
+    <script defer src="js/devices.js?v=202612290831"></script>
+    <script defer src="js/countries.js?v=202612290831"></script>
+    <script defer src="js/currencies.js?v=202612290831"></script>
+    <script defer src="js/custom-datepicker.js?v=202612290831"></script>
+    <script type="module" src="js/business-panel.js?v=202612290831"></script>
+    <script type="module" src="js/dashboard-notifications.js?v=202612290831"></script>
+    <script defer src="js/theme.js?v=202612290831"></script>
+    <script defer src="js/animations.js?v=202612290831"></script>
     <script>
         document.addEventListener('DOMContentLoaded', () => {
             const el = document.getElementById('business-loader');
@@ -3166,11 +3216,11 @@
         <div id="inspector-foot" class="biz-inspector-foot"></div>
     </aside>
 
-    <script defer src="js/cookie-banner.js?v=202612282306"></script>
+    <script defer src="js/cookie-banner.js?v=202612290831"></script>
     <script>  window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
     </script>
     <script defer src="/_vercel/insights/script.js"></script>
-    <script defer src="js/pwa.js?v=202612282306"></script>
+    <script defer src="js/pwa.js?v=202612290831"></script>
 </body>
 
 </html>
