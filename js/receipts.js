@@ -4441,6 +4441,7 @@ function createUploadModal(client, userId) {
         updateHintText(selectedLinkedItemIds.length);
         if (storeInput) storeInput.required = !editingReceiptId || selectedLinkedItemIds.length === 0;
         syncOcrBarVisibility();
+        syncUploadSubmitState();
     }
 
     function autofillFromSelectedItems({ preserveExisting = false } = {}) {
@@ -4487,6 +4488,7 @@ function createUploadModal(client, userId) {
             updateAmountSuffix();
         }
         setFieldsLocked(false);
+        syncUploadSubmitState();
     }
 
     function clearLockedFields() {
@@ -4496,6 +4498,7 @@ function createUploadModal(client, userId) {
             if (typeof CustomSelect !== 'undefined') CustomSelect.refreshAll();
             updateAmountSuffix();
         }
+        syncUploadSubmitState();
     }
 
     function setUploadModalMode(isEdit) {
@@ -4535,12 +4538,50 @@ function createUploadModal(client, userId) {
     let editBase = null;
     let editBlocked = false;
 
+    function hasEditChanges() {
+        if (!editingReceiptId || !editBase) return true;
+        const fieldsChanged = editFields.some(([input], i) => (input?.value ?? '') !== editBase.fields[i]);
+        const linksChanged = selectedLinkedItemIds.join(',') !== editBase.ids.join(',');
+        const filesChanged = selectedFiles.some((f) => f.kind === 'new')
+            || pendingRemovalPaths.size > 0
+            || selectedFiles.length !== editBase.paths.length
+            || selectedFiles.some((f, i) => f.path !== editBase.paths[i]);
+        return fieldsChanged || linksChanged || filesChanged;
+    }
+
+    function syncUploadSubmitState() {
+        if (!modalSubmitBtn) return;
+        if (isSubmitting || editBlocked) {
+            modalSubmitBtn.disabled = true;
+            return;
+        }
+        const receiptNameOk = Boolean(String(receiptNameInput?.value || '').trim());
+        const storeOk = Boolean(String(storeInput?.value || '').trim())
+            || (Boolean(editingReceiptId) && selectedLinkedItemIds.length > 0);
+        const rawAmountStr = String(amountInput?.value ?? '').trim();
+        const parsedAmount = rawAmountStr === '' ? NaN : Number(rawAmountStr);
+        const amountOk = rawAmountStr !== ''
+            && Number.isFinite(parsedAmount)
+            && parsedAmount >= 0
+            && !amountInput?.validity?.badInput;
+        const dateOk = Boolean(String(dateInput?.value || '').trim());
+        const filesOk = editingReceiptId
+            ? selectedFiles.length > 0
+            : selectedFiles.some((entry) => entry.kind === 'new');
+        const requiredOk = receiptNameOk && storeOk && amountOk && dateOk && filesOk;
+        const isDirty = !editingReceiptId || hasEditChanges();
+        modalSubmitBtn.disabled = !(requiredOk && isDirty);
+    }
+
+    form.addEventListener('input', syncUploadSubmitState);
+    form.addEventListener('change', syncUploadSubmitState);
+
     function resetEditReview() {
         editBase = null;
         editBlocked = false;
-        modalSubmitBtn.disabled = false;
         review.replaceChildren();
         review.hidden = true;
+        syncUploadSubmitState();
     }
 
     function reviewLine(text, action) {
@@ -4660,6 +4701,7 @@ function createUploadModal(client, userId) {
             if (typeof CustomSelect !== 'undefined') CustomSelect.refreshAll();
         }
         updateAmountSuffix();
+        syncUploadSubmitState();
         populateItemSelect(userId, client, { selectedItemIds: selectedLinkedItemIds })
             .then(() => renderLinkedItemChips())
             .catch(() => { });
@@ -4817,12 +4859,14 @@ function createUploadModal(client, userId) {
 
         if (!filesListEl) {
             syncOcrBarVisibility();
+            syncUploadSubmitState();
             return;
         }
         if (count === 0) {
             filesListEl.innerHTML = '';
             filesListEl.classList.add('hidden');
             syncOcrBarVisibility();
+            syncUploadSubmitState();
             return;
         }
         const primaryLabel = window.t('receipt_file_primary');
@@ -4869,6 +4913,7 @@ function createUploadModal(client, userId) {
                 </div>`;
         }).join('');
         syncOcrBarVisibility();
+        syncUploadSubmitState();
     }
 
     const ocrBarEl = document.getElementById('receipt-ocr-bar');
@@ -5095,6 +5140,7 @@ function createUploadModal(client, userId) {
                 }
             } finally {
                 isApplyingOcr = false;
+                syncUploadSubmitState();
             }
 
             setPreviewScanningState(false);
@@ -5429,7 +5475,7 @@ function createUploadModal(client, userId) {
     form.addEventListener('submit', async (e) => {
         e.preventDefault();
 
-        if (isSubmitting || editBlocked || modal.classList.contains('closing')) return;
+        if (isSubmitting || editBlocked || modal.classList.contains('closing') || modalSubmitBtn?.disabled) return;
 
         const btn = form.querySelector('button[type="submit"]');
         const originalHTML = btn.innerHTML;
@@ -5654,7 +5700,7 @@ function createUploadModal(client, userId) {
                 isSubmitting = false;
                 form.classList.remove('is-submitting');
                 btn.innerHTML = originalHTML;
-                btn.disabled = editBlocked;
+                syncUploadSubmitState();
             }
             return;
         }
@@ -5759,7 +5805,7 @@ function createUploadModal(client, userId) {
             isSubmitting = false;
             form.classList.remove('is-submitting');
             btn.innerHTML = originalHTML;
-            btn.disabled = false;
+            syncUploadSubmitState();
         }
     });
 
@@ -5773,6 +5819,8 @@ function createUploadModal(client, userId) {
             .then((res) => { if (res?.ok) renderLinkedItemChips(); })
             .catch(() => {});
     });
+
+    syncUploadSubmitState();
 
     return { open, openEdit, setFile, addFiles };
 }
