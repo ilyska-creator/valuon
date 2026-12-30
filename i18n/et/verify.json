@@ -212,5 +212,6 @@
   "claim_correction_expired": "E-posti muutmise aeg on aegunud.",
   "timeline_pass_verified": "Ostja kinnitatud (Valuon Pass)",
   "timeline_pass_verified_legacy": "Sellel tšekil kasutati Valuon Passi (tehing täpsustamata)",
-  "back_home": "Avaleht"
+  "back_home": "Avaleht",
+  "detail_last_refund_reason": "Viimase tagastuse põhjus"
 }

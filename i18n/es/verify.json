@@ -212,5 +212,6 @@
   "claim_correction_expired": "El tiempo para cambiar el correo ha expirado.",
   "timeline_pass_verified": "Verificado por el comprador (Valuon Pass)",
   "timeline_pass_verified_legacy": "Se usó Valuon Pass para este recibo (operación no especificada)",
-  "back_home": "Inicio"
+  "back_home": "Inicio",
+  "detail_last_refund_reason": "Motivo del último reembolso"
 }

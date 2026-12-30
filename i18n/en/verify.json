@@ -212,5 +212,6 @@
   "claim_correction_expired": "Email change window has expired.",
   "timeline_pass_verified": "Buyer verified (Valuon Pass)",
   "timeline_pass_verified_legacy": "Valuon Pass used for this receipt (operation not specified)",
-  "back_home": "Home"
+  "back_home": "Home",
+  "detail_last_refund_reason": "Last refund reason"
 }

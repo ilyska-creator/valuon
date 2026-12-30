@@ -4622,6 +4622,16 @@ body[data-verify-ambient="danger"] .verify-result::before {
 }
 
 
+.verify-timeline-reason {
+    flex-basis: 100%;
+    font-size: 0.78rem;
+    line-height: 1.4;
+    color: var(--text-muted);
+    margin-top: 2px;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+}
+
 .verify-timeline-badge-row {
     flex: 1 0 100%;
     display: flex;

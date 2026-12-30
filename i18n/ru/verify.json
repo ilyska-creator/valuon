@@ -212,5 +212,6 @@
   "claim_correction_expired": "Время для смены почты истекло.",
   "timeline_pass_verified": "Подтверждено покупателем (Valuon Pass)",
   "timeline_pass_verified_legacy": "Valuon Pass использовался для этого чека (операция не указана)",
-  "back_home": "На главную"
+  "back_home": "На главную",
+  "detail_last_refund_reason": "Причина последнего возврата"
 }

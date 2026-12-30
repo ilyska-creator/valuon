@@ -1,8 +1,8 @@
-import { escapeHtml, logError } from './security.js?v=202612301534';
-import { attachModalA11y } from './modal-a11y.js?v=202612301534';
-import { getCustomerContactSummary } from './phone-utils.js?v=202612301534';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612301534';
-import { attachHoldToConfirm } from './ui-effects.js?v=202612301534';
+import { escapeHtml, logError } from './security.js?v=202612301554';
+import { attachModalA11y } from './modal-a11y.js?v=202612301554';
+import { getCustomerContactSummary } from './phone-utils.js?v=202612301554';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612301554';
+import { attachHoldToConfirm } from './ui-effects.js?v=202612301554';
 
 export function createPanel({
     panelState, syncBodyModalLock, getLifecycleStatus, isReceiptClosed, getVoidRemainingHours,
@@ -557,6 +557,34 @@ export function createPanel({
         setLifecycleError('');
         renderLifecyclePresets();
     });
+
+    function ensureReasonInputVisible() {
+        if (!lcForm || !lcReasonInput || !lcModal || lcModal.classList.contains('is-hidden')) return;
+        const actionsEl = lcForm.querySelector('.modal-actions.confirm-actions');
+        const isSticky = actionsEl && window.getComputedStyle(actionsEl).position === 'sticky';
+        const stickyHeight = isSticky ? actionsEl.getBoundingClientRect().height : 0;
+        const formRect = lcForm.getBoundingClientRect();
+        const inputRect = lcReasonInput.getBoundingClientRect();
+        const visibleBottom = formRect.bottom - stickyHeight - 12;
+        const visibleTop = formRect.top + 12;
+        if (inputRect.bottom > visibleBottom) {
+            lcForm.scrollTop += (inputRect.bottom - visibleBottom);
+        } else if (inputRect.top < visibleTop) {
+            lcForm.scrollTop -= (visibleTop - inputRect.top);
+        }
+    }
+
+    lcReasonInput?.addEventListener('focus', () => {
+        requestAnimationFrame(ensureReasonInputVisible);
+    });
+
+    if (typeof window !== 'undefined' && window.visualViewport) {
+        window.visualViewport.addEventListener('resize', () => {
+            if (document.activeElement === lcReasonInput) {
+                requestAnimationFrame(ensureReasonInputVisible);
+            }
+        });
+    }
 
     lcReasonInput?.addEventListener('input', () => {
         setLifecycleError('');

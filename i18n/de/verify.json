@@ -212,5 +212,6 @@
   "claim_correction_expired": "Zeitfenster zur E-Mail-Änderung abgelaufen.",
   "timeline_pass_verified": "Vom Käufer bestätigt (Valuon Pass)",
   "timeline_pass_verified_legacy": "Valuon Pass für diesen Beleg verwendet (Vorgang nicht angegeben)",
-  "back_home": "Startseite"
+  "back_home": "Startseite",
+  "detail_last_refund_reason": "Grund der letzten Rückerstattung"
 }

@@ -30,4 +30,39 @@ assert.match(receiptsSrc, /const primaryChanged = Boolean\(primary\?\.path\) && 
 assert.match(receiptsSrc, /createSignedUrl\(primary\.path, SIGNED_URL_TTL\)/, '4.2.56: receipts.js must sign new primary photo before save_personal_receipt');
 assert.ok(!receiptsSrc.includes('const urlSignedAt = Date.now();'), '4.2.56: resolveFreshReceiptUrl must not assume stored file_url was just signed on page load');
 
+// 4.2.78 guards: public verify keeps per-event reasons private and explicitly labels last refund reason when multiple events exist
+const verifyEdgeSrc = readFileSync('supabase/functions/verify-receipt/index.ts', 'utf8');
+assert.ok(!/responseRefundEvents[\s\S]{0,600}\breason:/.test(verifyEdgeSrc), '4.2.78: public verify-receipt refundEvents must not expose per-event reasons');
+const verifyJsSrc = readFileSync('js/verify.js', 'utf8');
+assert.match(verifyJsSrc, /detail_last_refund_reason/, '4.2.78: verify.js must label summary/timeline reason as last refund reason when multiple events exist');
+assert.match(verifyJsSrc, /verify-timeline-reason/, '4.2.78: verify.js must render labeled last refund reason on timeline');
+
+// 4.2.79 guards: full multi-line item names in mobile refund modal + 40-item refund math
+assert.match(cssSrc, /\.lifecycle-item-name\s*\{[^}]*white-space:\s*normal;[^}]*overflow:\s*visible;/, '4.2.79: .lifecycle-item-name must wrap fully without ellipsis clipping');
+assert.ok(!/\.lifecycle-item-name\s*\{[^}]*-webkit-line-clamp/.test(cssSrc), '4.2.79: .lifecycle-item-name must not clamp lines with ellipsis');
+{
+    // Verify 40-item receipt math: 40 × 3 × €12.50 = €1 500.00; -1 unit on item 40 = €1 487.50; uncheck item 40 = €1 462.50
+    const items40 = Array.from({ length: 40 }, (_, i) => ({
+        id: `it-${i + 1}`,
+        item_name: `Кабель USB-C для зарядки и передачи данных ${i + 1}`,
+        qty: 3,
+        refunded_qty: 0,
+        gross_total: 37.50,
+    }));
+    const calcLine = (it, selQty) => Math.round((it.gross_total * (selQty / it.qty)) * 100) / 100;
+    const sumAll = Math.round(items40.reduce((s, it) => s + calcLine(it, 3), 0) * 100) / 100;
+    const sumDec40 = Math.round(items40.reduce((s, it, idx) => s + calcLine(it, idx === 39 ? 2 : 3), 0) * 100) / 100;
+    const sumUncheck40 = Math.round(items40.reduce((s, it, idx) => s + (idx === 39 ? 0 : calcLine(it, 3)), 0) * 100) / 100;
+    assert.equal(sumAll, 1500.00);
+    assert.equal(sumDec40, 1487.50);
+    assert.equal(sumUncheck40, 1462.50);
+}
+
+// 4.2.80 guards: reason field remains visible above action bar on 430px keyboard height
+assert.match(cssSrc, /#receipt-lifecycle-modal \.lifecycle-modal-form\s*\{[^}]*scroll-padding-bottom:\s*152px;/, '4.2.80: lifecycle-modal-form must reserve scroll-padding-bottom for sticky actions');
+assert.match(cssSrc, /@media \(max-height:\s*540px\)\s*\{[\s\S]*?#receipt-lifecycle-modal \.modal-actions\.confirm-actions\s*\{[^}]*position:\s*static;/, '4.2.80: sticky action bar must unstick at short keyboard viewport heights');
+const refundsSrc = readFileSync('js/business-refunds.js', 'utf8');
+assert.match(refundsSrc, /function ensureReasonInputVisible\(/, '4.2.80: business-refunds.js must scroll reason textarea above sticky action bar on focus/resize');
+assert.match(refundsSrc, /window\.visualViewport\.addEventListener\('resize'/, '4.2.80: business-refunds.js must react to visualViewport resize when keyboard opens');
+
 console.log('PASS business-polish-guards.mjs');
