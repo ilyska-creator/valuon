@@ -1,27 +1,28 @@
-import { readPages, readCursorPrefix } from './read-pages.js?v=202612301525';
-import { requireAuth, setupLogout, getCurrentProfile } from './dashboard-auth.js?v=202612301525';
-import { escapeHtml, logError, pluralRu, copyTextToClipboard } from './security.js?v=202612301525';
-import { attachModalA11y } from './modal-a11y.js?v=202612301525';
-import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612301525';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612301525';
-import { parseLocalDate } from './warranty-utils.js?v=202612301525';
-import { collapseAndRemove, haptic, morphCopyButton, pulseHighlight, openQrFullscreen, attachWindowFileDrop, attachSheetSwipeToDismiss, animateInspectorDrum, cancelInspectorDrum } from './ui-effects.js?v=202612301525';
-import { isTelegramMiniApp, downloadFileInMiniApp } from './telegram-miniapp.js?v=202612301525';
-import { invalidatePersonalReceipt, upsertPersonalReceiptSnapshot, saveOfflineSnapshot, loadOfflineSnapshot, showSnapshotStatus } from './offline-cache.js?v=202612301525';
+import { readPages, readCursorPrefix } from './read-pages.js?v=202612301534';
+import { requireAuth, setupLogout, getCurrentProfile } from './dashboard-auth.js?v=202612301534';
+import { escapeHtml, logError, pluralRu, copyTextToClipboard } from './security.js?v=202612301534';
+import { attachModalA11y } from './modal-a11y.js?v=202612301534';
+import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612301534';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612301534';
+import { parseLocalDate } from './warranty-utils.js?v=202612301534';
+import { collapseAndRemove, haptic, morphCopyButton, pulseHighlight, openQrFullscreen, attachWindowFileDrop, attachSheetSwipeToDismiss, animateInspectorDrum, cancelInspectorDrum } from './ui-effects.js?v=202612301534';
+import { isTelegramMiniApp, downloadFileInMiniApp } from './telegram-miniapp.js?v=202612301534';
+import { invalidatePersonalReceipt, upsertPersonalReceiptSnapshot, saveOfflineSnapshot, loadOfflineSnapshot, showSnapshotStatus } from './offline-cache.js?v=202612301534';
 import {
     buildConfirmedPersonalReceipt,
     upsertReceiptInList,
     shouldBlockPersonalReceiptEdit,
     filterDeletedReceipts,
     resolveAttachmentsViewerSyncAction,
-} from './personal-receipt-sync.js?v=202612301525';
+    reconcileEditConflictAttachments,
+} from './personal-receipt-sync.js?v=202612301534';
 import {
     collectReceiptAttachmentPaths,
     loadPendingDeleteCleanups,
     executePersonalReceiptDelete,
     reconcilePendingDeleteCleanups,
-} from './personal-receipt-delete.js?v=202612301525';
-import { resolveReceiptSellerDisplay } from './seller-display.js?v=202612301525';
+} from './personal-receipt-delete.js?v=202612301534';
+import { resolveReceiptSellerDisplay } from './seller-display.js?v=202612301534';
 
 let pendingDeleteId = null;
 let pendingDeleteRevision = null;
@@ -256,9 +257,9 @@ function initBuyerQrModal() {
 
     document.getElementById('buyer-qr-pass-btn')?.addEventListener('click', async () => {
         try {
-            const { showBuyerPass } = await import('./buyer-pass.js?v=202612301525');
+            const { showBuyerPass } = await import('./buyer-pass.js?v=202612301534');
             if (!document.getElementById('buyer-pass-modal')) {
-                const client = currentClient || (await import('./supabase-client.js?v=202612301525')).supabase;
+                const client = currentClient || (await import('./supabase-client.js?v=202612301534')).supabase;
                 showBuyerPass(client);
             }
         } catch (err) {
@@ -637,7 +638,7 @@ async function verifyReceiptMagicBytes(file) {
     }
 }
 
-const loadReceiptGenerator = () => import('./receipt-generator.js?v=202612301525');
+const loadReceiptGenerator = () => import('./receipt-generator.js?v=202612301534');
 
 function bindReceiptLibraryPreload(button, prepare) {
     const preload = () => loadReceiptGenerator().then(prepare).catch(() => {});
@@ -5220,7 +5221,7 @@ function createUploadModal(client, userId) {
         );
 
         try {
-            const ocrMod = await import('./receipt-ocr.js?v=202612301525');
+            const ocrMod = await import('./receipt-ocr.js?v=202612301534');
             ocrModRef = ocrMod;
             const { scanReceiptFile } = ocrMod;
             if (signal.aborted) return;
@@ -5642,7 +5643,48 @@ function createUploadModal(client, userId) {
         const receiptId = editingReceiptId;
         const baseline = editBase;
         const uploadedPaths = [];
+        let editRemovedPaths = [];
+        let editExpectedFinalPaths = [];
         let saveState = 'uploading';
+
+        function collectAllFormUploadedPaths() {
+            const set = new Set(uploadedPaths);
+            selectedFiles.forEach((entry) => {
+                if (entry?.kind === 'new' && entry?.uploaded?.path) {
+                    set.add(entry.uploaded.path);
+                }
+            });
+            return [...set];
+        }
+
+        async function cleanupStoragePaths(paths, logTag = 'receipts:cleanup') {
+            const list = [...new Set((paths || []).filter(Boolean))];
+            if (!list.length) return;
+            try {
+                const { error } = await client.storage.from('receipts').remove(list);
+                if (error) logError(logTag, error);
+            } catch (cleanupError) {
+                logError(logTag, cleanupError);
+            }
+        }
+
+        async function finalizeAlreadyCommittedEdit(latestReceipt, oldToRemove) {
+            await applyConfirmedPersonalReceipt(userId, client, latestReceipt, { keepFreshRevision: true });
+            window.dispatchEvent(new CustomEvent('valuon:items-receipt-link-changed', { detail: { receiptId } }));
+            if (oldToRemove.length > 0) {
+                await cleanupStoragePaths(oldToRemove, 'receipts:editStorageDelete');
+                oldToRemove.forEach((p) => pendingRemovalPaths.delete(p));
+            }
+            if (activeBuyerReceiptInspector?.direct && activeBuyerReceiptInspector.kind === 'personal'
+                && activeBuyerReceiptInspector.id === String(receiptId)) {
+                document.getElementById('br-sheet-close-btn')?.click();
+            }
+            showToast(window.t('receipt_msg_updated'), 'success');
+            close(true);
+            await loadAllReceipts(currentUserEmail, userId, client, { silent: true });
+            await populateItemSelect(userId, client);
+        }
+
         async function persistReceipt(payload, ids, finalAttachments = null) {
             // A lost response can mean a committed transaction. Never remove its files.
             saveState = 'unknown';
@@ -5686,17 +5728,54 @@ function createUploadModal(client, userId) {
                 showToast(window.t('receipt_msg_unknown'), 'warning');
                 return;
             }
-            if (uploadedPaths.length) {
+            if (receiptId && err?.message === 'RECEIPT_VERSION_CONFLICT') {
+                // Verify actual DB state BEFORE removing uploaded files (4.2.58):
+                // a lost response before headers can cause a retry that hits RECEIPT_VERSION_CONFLICT
+                // even though the first request already committed our new attachment paths.
+                const { data: latestReceipt, error: verifyErr } = await fetchSingleReceipt(client, userId, null, receiptId, 'personal')
+                    .catch((e) => ({ data: null, error: e }));
+                if (verifyErr) {
+                    // Fail closed: cannot confirm DB state -> keep uploaded files for retry.
+                    showToast(window.t('receipt_msg_unknown'), 'warning');
+                    return;
+                }
+                if (!latestReceipt) {
+                    if (uploadedPaths.length) {
+                        const removedSet = new Set(uploadedPaths);
+                        selectedFiles.forEach(entry => {
+                            if (entry?.uploaded && removedSet.has(entry.uploaded.path)) entry.uploaded = null;
+                        });
+                        await cleanupStoragePaths(uploadedPaths);
+                    }
+                    return blockEdit('receipt_edit_missing', false);
+                }
+                const reconciled = reconcileEditConflictAttachments({
+                    latestReceipt,
+                    attemptedUploadedPaths: collectAllFormUploadedPaths(),
+                    removedPaths: editRemovedPaths,
+                    expectedFinalPaths: editExpectedFinalPaths,
+                });
+                if (reconciled.outcome === 'already_committed') {
+                    await finalizeAlreadyCommittedEdit(latestReceipt, reconciled.oldToRemove);
+                    return;
+                }
+                if (reconciled.uploadedToRemove.length) {
+                    const removedSet = new Set(reconciled.uploadedToRemove);
+                    selectedFiles.forEach(entry => {
+                        if (entry?.uploaded && removedSet.has(entry.uploaded.path)) {
+                            entry.uploaded = null;
+                        }
+                    });
+                    await cleanupStoragePaths(reconciled.uploadedToRemove);
+                }
+            } else if (uploadedPaths.length) {
                 const removedSet = new Set(uploadedPaths);
                 selectedFiles.forEach(entry => {
                     if (entry?.uploaded && removedSet.has(entry.uploaded.path)) {
                         entry.uploaded = null;
                     }
                 });
-                try {
-                    const { error } = await client.storage.from('receipts').remove(uploadedPaths);
-                    if (error) logError('receipts:cleanup', error);
-                } catch (cleanupError) { logError('receipts:cleanup', cleanupError); }
+                await cleanupStoragePaths(uploadedPaths);
             }
             if (receiptId && err?.message === 'RECEIPT_NOT_AVAILABLE') {
                 return blockEdit('receipt_edit_missing', false);
@@ -5731,6 +5810,7 @@ function createUploadModal(client, userId) {
 
         if (receiptId) {
             const removedPaths = [...pendingRemovalPaths];
+            editRemovedPaths = removedPaths;
             const receiptName = form.querySelector('[name="receipt_name"]').value.trim();
             const storeName = form.querySelector('[name="store_name"]').value.trim();
             const amount = form.querySelector('[name="amount"]').value;
@@ -5781,7 +5861,25 @@ function createUploadModal(client, userId) {
                     if (!data) return blockEdit('receipt_edit_missing', false);
                     const ids = getLinkedItemIds(data);
                     if (data.revision !== baseline.revision || ids.length !== baseline.ids.length ||
-                        ids.some(id => !baseline.ids.includes(id))) return blockEdit('receipt_edit_conflict');
+                        ids.some(id => !baseline.ids.includes(id))) {
+                        const priorUploaded = collectAllFormUploadedPaths();
+                        if (priorUploaded.length > 0) {
+                            const plannedPaths = entriesSnapshot.map((entry) =>
+                                entry.kind === 'existing' ? entry.path : (entry.uploaded?.path || '')
+                            );
+                            const reconciled = reconcileEditConflictAttachments({
+                                latestReceipt: data,
+                                attemptedUploadedPaths: priorUploaded,
+                                removedPaths,
+                                expectedFinalPaths: plannedPaths,
+                            });
+                            if (reconciled.outcome === 'already_committed') {
+                                await finalizeAlreadyCommittedEdit(data, reconciled.oldToRemove);
+                                return;
+                            }
+                        }
+                        return blockEdit('receipt_edit_conflict');
+                    }
                 }
 
                 if (linkedIdsSnapshot.length > 0) {
@@ -5825,6 +5923,7 @@ function createUploadModal(client, userId) {
                     }
                     return entry.uploaded;
                 });
+                editExpectedFinalPaths = finalAttachments.map(a => a?.path).filter(Boolean);
 
                 const primary = finalAttachments[0];
                 const primaryChanged = Boolean(primary?.path) && primary.path !== (baseline?.paths?.[0] || '');

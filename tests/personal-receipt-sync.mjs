@@ -8,6 +8,7 @@ import {
     filterDeletedReceipts,
     removePersonalReceiptFromSnapshot,
     resolveAttachmentsViewerSyncAction,
+    reconcileEditConflictAttachments,
 } from '../js/personal-receipt-sync.js';
 
 function makeLampReceipt() {
@@ -231,7 +232,80 @@ function stripLinks(rec) {
     );
 }
 
-// 5. 4.2.64–4.2.67 Wiring guards in js/receipts.js and js/offline-cache.js
+// 5. 4.2.58: Attachment replacement drop before headers, drop after body, and real two-tab conflict
+{
+    const p1 = 'user-1/png-1.png';
+    const old2 = 'user-1/png-2-old.png';
+    const new2 = 'user-1/png-2-new.png';
+    const tab2New = 'user-1/png-2-tab2.png';
+
+    // 5a: Drop before headers -> retry returns RECEIPT_VERSION_CONFLICT while DB already has [p1, new2]
+    const afterBeforeHeadersDrop = reconcileEditConflictAttachments({
+        latestReceipt: {
+            id: 'rec-58',
+            revision: 2,
+            file_path: p1,
+            attachments: [{ path: p1 }, { path: new2 }],
+        },
+        attemptedUploadedPaths: [new2],
+        removedPaths: [old2],
+        expectedFinalPaths: [p1, new2],
+    });
+    assert.equal(afterBeforeHeadersDrop.outcome, 'already_committed');
+    assert.deepEqual(afterBeforeHeadersDrop.uploadedToRemove, [], 'Committed new2.png MUST NOT be deleted from storage');
+    assert.deepEqual(afterBeforeHeadersDrop.oldToRemove, [old2], 'Replaced old2.png must be cleaned up');
+
+    // 5b: Drop after body started -> retry from same form (reusing entry.uploaded without re-upload)
+    // Pre-check sees revision=2 with [p1, new2] -> recognized as already_committed and cleans up old2.png
+    const afterMidBodyDrop = reconcileEditConflictAttachments({
+        latestReceipt: {
+            id: 'rec-58',
+            revision: 2,
+            file_path: p1,
+            attachments: [{ path: p1 }, { path: new2 }],
+        },
+        attemptedUploadedPaths: [new2],
+        removedPaths: [old2],
+        expectedFinalPaths: [p1, new2],
+    });
+    assert.equal(afterMidBodyDrop.outcome, 'already_committed');
+    assert.deepEqual(afterMidBodyDrop.uploadedToRemove, []);
+    assert.deepEqual(afterMidBodyDrop.oldToRemove, [old2]);
+
+    // 5c: Real two-tab conflict — Tab 2 committed [p1, tab2New], Tab 1 tried to commit [p1, new2]
+    const realConflict = reconcileEditConflictAttachments({
+        latestReceipt: {
+            id: 'rec-58',
+            revision: 2,
+            file_path: p1,
+            attachments: [{ path: p1 }, { path: tab2New }],
+        },
+        attemptedUploadedPaths: [new2],
+        removedPaths: [old2],
+        expectedFinalPaths: [p1, new2],
+    });
+    assert.equal(realConflict.outcome, 'conflict');
+    assert.deepEqual(realConflict.uploadedToRemove, [new2], 'Only Tab 1 unreferenced upload may be removed on real conflict');
+    assert.deepEqual(realConflict.oldToRemove, [], 'Must NOT delete removedPaths on real conflict');
+
+    // 5d: Safety — if old2 is still referenced in latestReceipt, never schedule it for removal
+    const oldStillReferenced = reconcileEditConflictAttachments({
+        latestReceipt: {
+            id: 'rec-58',
+            revision: 2,
+            file_path: p1,
+            attachments: [{ path: p1 }, { path: old2 }, { path: new2 }],
+        },
+        attemptedUploadedPaths: [new2],
+        removedPaths: [old2],
+        expectedFinalPaths: [p1, new2],
+    });
+    assert.equal(oldStillReferenced.outcome, 'conflict');
+    assert.deepEqual(oldStillReferenced.uploadedToRemove, [], 'Referenced new2 must never be removed');
+    assert.deepEqual(oldStillReferenced.oldToRemove, [], 'Referenced old2 must never be removed');
+}
+
+// 6. 4.2.58 & 4.2.64–4.2.67 Wiring guards in js/receipts.js and js/offline-cache.js
 {
     const receiptsSrc = readFileSync(new URL('../js/receipts.js', import.meta.url), 'utf8');
     const cacheSrc = readFileSync(new URL('../js/offline-cache.js', import.meta.url), 'utf8');
@@ -248,4 +322,6 @@ function stripLinks(rec) {
     assert.match(receiptsSrc, /filterDeletedReceipts\(/, 'displaySavedReceipts must filter out deletedPersonalReceiptIds');
     assert.match(receiptsSrc, /resolveAttachmentsViewerSyncAction\(/, 'loadAllReceipts must check attachments viewer against refreshed feed');
     assert.match(receiptsSrc, /if \(!attViewerItems\.length\) \{\s*setAttViewerActionState\(openBtn, dlBtn, ''\);/, 'syncCurrentAttDownloadBtn must disable download button when viewer is cleared');
+    assert.match(receiptsSrc, /reconcileEditConflictAttachments\(/, 'receipts.js must verify uploaded paths against DB before cleanup on conflict');
+    assert.match(receiptsSrc, /finalizeAlreadyCommittedEdit\(/, 'receipts.js must recover already-committed attachment replacement and clean up old file');
 }

@@ -140,3 +140,53 @@ export function resolveAttachmentsViewerSyncAction({
     if (!hasSearch && !hasNextPage) return 'close';
     return 'verify_single';
 }
+
+export function reconcileEditConflictAttachments({
+    latestReceipt,
+    attemptedUploadedPaths = [],
+    removedPaths = [],
+    expectedFinalPaths = [],
+}) {
+    const liveOrdered = [];
+    if (latestReceipt && typeof latestReceipt === 'object') {
+        if (Array.isArray(latestReceipt.attachments) && latestReceipt.attachments.length > 0) {
+            for (const a of latestReceipt.attachments) {
+                if (a?.path) liveOrdered.push(String(a.path));
+            }
+        } else if (latestReceipt.file_path) {
+            liveOrdered.push(String(latestReceipt.file_path));
+        }
+    }
+    const liveSet = new Set(liveOrdered);
+    if (latestReceipt?.file_path) liveSet.add(String(latestReceipt.file_path));
+
+    const cleanUploaded = [...new Set(
+        (Array.isArray(attemptedUploadedPaths) ? attemptedUploadedPaths : []).filter((p) => typeof p === 'string' && p)
+    )];
+    const cleanRemoved = [...new Set(
+        (Array.isArray(removedPaths) ? removedPaths : []).filter((p) => typeof p === 'string' && p)
+    )];
+    const cleanExpected = (Array.isArray(expectedFinalPaths) ? expectedFinalPaths : []).filter((p) => typeof p === 'string' && p);
+
+    const unreferencedUploaded = cleanUploaded.filter((p) => !liveSet.has(p));
+    const allUploadedCommitted = cleanUploaded.length > 0 && unreferencedUploaded.length === 0;
+    const expectedMatchesLive = cleanExpected.length > 0
+        && cleanExpected.length === liveOrdered.length
+        && cleanExpected.every((p, idx) => p === liveOrdered[idx]);
+
+    if (allUploadedCommitted && expectedMatchesLive) {
+        return {
+            outcome: 'already_committed',
+            uploadedToRemove: [],
+            oldToRemove: cleanRemoved.filter((p) => !liveSet.has(p)),
+            livePaths: liveOrdered,
+        };
+    }
+
+    return {
+        outcome: 'conflict',
+        uploadedToRemove: unreferencedUploaded,
+        oldToRemove: [],
+        livePaths: liveOrdered,
+    };
+}
