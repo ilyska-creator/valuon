@@ -23,7 +23,7 @@
     backdrop-filter: blur(16px);
     -webkit-backdrop-filter: blur(16px);
     pointer-events: auto;
-    animation: toastSlideIn 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    animation: toastSlideIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
     will-change: transform;
     position: relative;
     overflow: hidden;
@@ -118,6 +118,30 @@
     line-height: 1.4;
     overflow-wrap: anywhere;
     word-break: break-word;
+}
+
+.toast-action-btn {
+    margin-top: 8px;
+    padding: 5px 11px;
+    font-family: inherit;
+    font-size: 0.8rem;
+    font-weight: 600;
+    line-height: 1.25;
+    border-radius: 8px;
+    border: 1px solid var(--border-strong, var(--border));
+    background: var(--bg-subtle);
+    color: var(--text-main);
+    cursor: pointer;
+    transition: background-color 0.16s ease, border-color 0.16s ease, transform 0.12s ease;
+}
+
+.toast-action-btn:hover {
+    background: var(--card-bg);
+    border-color: var(--text-muted);
+}
+
+.toast-action-btn:active {
+    transform: scale(0.97);
 }
 
 .toast-close {

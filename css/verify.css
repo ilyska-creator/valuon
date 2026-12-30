@@ -968,7 +968,8 @@ html.verify-auto-hash .verify-hash-loading,
 
 .verify-hash-loader .rotating-loader-spinner {
     font-size: 1.1rem;
-    color: var(--primary);
+    color: var(--text-main);
+    opacity: 0.82;
     flex-shrink: 0;
 }
 
@@ -2434,9 +2435,9 @@ html.verify-modal-open {
     align-items: center;
     justify-content: center;
     padding: 20px;
-    background: rgba(0, 0, 0, 0.56);
-    backdrop-filter: blur(10px);
-    -webkit-backdrop-filter: blur(10px);
+    background: rgba(0, 0, 0, 0.62);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
     opacity: 0;
     visibility: hidden;
     pointer-events: none;
@@ -2466,7 +2467,7 @@ html.verify-modal-open {
     text-align: left;
     background: var(--card-bg, #ffffff);
     border: 1px solid var(--border);
-    border-radius: 24px;
+    border-radius: 20px;
     padding: 18px 24px 24px;
     box-shadow: 0 28px 68px -18px rgba(0, 0, 0, 0.35);
     transform: translateY(20px) scale(0.96);

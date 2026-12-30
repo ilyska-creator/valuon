@@ -1,16 +1,16 @@
-import { supabase, setSessionOnly } from './supabase-client.js?v=202612301554';
-import { mountGoogleGsi } from './google-gsi.js?v=202612301554';
-import { checkLoginRateLimit, resetLoginRateLimit, checkPasswordResetRateLimit, clearPasswordResetEmailCooldown, setLoadingButton, resetLoadingButton, isValidEmail, logError, mountTurnstile, executeTurnstileOnDemand, clearTurnstileOnDemand, getResendCooldownLeft, setResendCooldown } from './security.js?v=202612301554';
-import { populateDialCodeSelect, wirePhoneInputPair, getDefaultPhoneCountry } from './phone-utils.js?v=202612301554';
-import { createSegmentedIndicator, prefersReducedMotion } from './segmented-indicator.js?v=202612301554';
-import { attachModalA11y } from './modal-a11y.js?v=202612301554';
+import { supabase, setSessionOnly } from './supabase-client.js?v=202612301646';
+import { mountGoogleGsi } from './google-gsi.js?v=202612301646';
+import { checkLoginRateLimit, resetLoginRateLimit, checkPasswordResetRateLimit, clearPasswordResetEmailCooldown, setLoadingButton, resetLoadingButton, isValidEmail, logError, mountTurnstile, executeTurnstileOnDemand, clearTurnstileOnDemand, getResendCooldownLeft, setResendCooldown } from './security.js?v=202612301646';
+import { populateDialCodeSelect, wirePhoneInputPair, getDefaultPhoneCountry } from './phone-utils.js?v=202612301646';
+import { createSegmentedIndicator, prefersReducedMotion } from './segmented-indicator.js?v=202612301646';
+import { attachModalA11y } from './modal-a11y.js?v=202612301646';
 import {
     isTelegramMiniApp,
     linkTelegramInMiniApp,
     startTelegramWebLogin,
     pollTelegramWebLogin,
     renderTelegramLoginQr,
-} from './telegram-miniapp.js?v=202612301554';
+} from './telegram-miniapp.js?v=202612301646';
 
 function tr(key, fallback, params) {
     const res = typeof window.t === 'function' ? window.t(key, params) : key;
@@ -805,7 +805,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             if (googleOAuthBtn.disabled) return;
             const origHtml = googleOAuthBtn.innerHTML;
             googleOAuthBtn.disabled = true;
-            googleOAuthBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
+            googleOAuthBtn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i>';
             try {
                 setSessionOnly(false);
                 const targetUrl = new URL(getSafeRedirect(), window.location.href);
@@ -860,7 +860,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             if (tgWebBtn.disabled) return;
             const origHtml = tgWebBtn.innerHTML;
             tgWebBtn.disabled = true;
-            tgWebBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
+            tgWebBtn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i>';
             try {
                 setSessionOnly(false);
                 const lang = window.getValuonLang ? window.getValuonLang() : 'en';

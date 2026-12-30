@@ -1,8 +1,8 @@
-import { escapeHtml, logError, setButtonSuccess, clearButtonSuccess } from './security.js?v=202612301554';
-import { refreshNotifBadge } from './dashboard-notifications.js?v=202612301554';
-import { attachModalA11y } from './modal-a11y.js?v=202612301554';
-import { collapseAndRemove, haptic } from './ui-effects.js?v=202612301554';
-import { WARRANTY_LIMITS, validateWarrantyInput } from './warranty-utils.js?v=202612301554';
+import { escapeHtml, logError, setButtonSuccess, clearButtonSuccess } from './security.js?v=202612301646';
+import { refreshNotifBadge } from './dashboard-notifications.js?v=202612301646';
+import { attachModalA11y } from './modal-a11y.js?v=202612301646';
+import { collapseAndRemove, haptic } from './ui-effects.js?v=202612301646';
+import { WARRANTY_LIMITS, validateWarrantyInput } from './warranty-utils.js?v=202612301646';
 
 export function createPanel({
     currentClient, currentUserId, currentUserObj, state, findItemCard, loadItems, invalidateMineSnapshot, activateItemsTab,
@@ -343,7 +343,7 @@ export function createPanel({
             submitBtnOriginalHTML = btn.innerHTML;
 
             btn.disabled = true;
-            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
+            btn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i>';
 
             try {
                 const itemId = form.querySelector('[name="item_id"]').value;
@@ -445,7 +445,7 @@ export function createPanel({
             const t = window.dashboardTranslations?.[lang] || window.dashboardTranslations?.en || {};
             const originalHTML = confirmBtn.innerHTML;
             confirmBtn.disabled = true;
-            confirmBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
+            confirmBtn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i>';
 
             try {
                 const { error } = await client.from('items').delete()
@@ -602,7 +602,7 @@ export function createPanel({
                 }
 
                 btn.disabled = true;
-                btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
+                btn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i>';
 
                 const nameInput = form.querySelector('input[name="name"]');
                 const typeSelect = form.querySelector('select[name="type"]');

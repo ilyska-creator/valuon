@@ -35,7 +35,7 @@
             guide_sub: 'Launches like a native app and sends warranty expiry alerts — no App Store needed.',
             inapp_title: 'Open Valuon in Safari',
             inapp_sub: 'iOS in-app browsers don’t allow installing apps to the Home Screen.',
-            inapp_s1_t: 'Tap the menu button (··· or 🧭)',
+            inapp_s1_t: 'Tap the menu button (··· or {compass})',
             inapp_s1_d: 'Choose “Open in Safari” to continue.',
             inapp_s2_t: 'Add to Home Screen in Safari',
             inapp_s2_d: 'Tap Share (↑) → “Add to Home Screen”.',
@@ -69,7 +69,7 @@
             guide_sub: 'Запускается как обычное приложение и присылает напоминания о гарантиях — без App Store.',
             inapp_title: 'Откройте Valuon в Safari',
             inapp_sub: 'Во встроенном браузере iOS нельзя установить приложение на экран «Домой».',
-            inapp_s1_t: 'Нажмите кнопку меню (··· или 🧭)',
+            inapp_s1_t: 'Нажмите кнопку меню (··· или {compass})',
             inapp_s1_d: 'В углу экрана выберите «Открыть в Safari».',
             inapp_s2_t: 'Добавьте на экран «Домой» в Safari',
             inapp_s2_d: 'Поделиться (↑) → «На экран „Домой“».',
@@ -103,7 +103,7 @@
             guide_sub: 'Avaneb nagu päris rakendus ja saadab garantiiteavitusi — ilma App Store’ita.',
             inapp_title: 'Ava Valuon Safaris',
             inapp_sub: 'iOS-i rakendusesisene brauser ei luba rakendusi avakuvale lisada.',
-            inapp_s1_t: 'Puuduta menüünuppu (··· või 🧭)',
+            inapp_s1_t: 'Puuduta menüünuppu (··· või {compass})',
             inapp_s1_d: 'Vali jätkamiseks «Ava Safaris».',
             inapp_s2_t: 'Lisa Safaris avakuvale',
             inapp_s2_d: 'Puuduta Jaga (↑) → «Lisa avakuvale».',
@@ -137,7 +137,7 @@
             guide_sub: 'Startet wie eine native App und sendet Garantieerinnerungen — ganz ohne App Store.',
             inapp_title: 'Valuon in Safari öffnen',
             inapp_sub: 'In-App-Browser unter iOS erlauben kein Hinzufügen zum Home-Bildschirm.',
-            inapp_s1_t: 'Menü-Symbol antippen (··· oder 🧭)',
+            inapp_s1_t: 'Menü-Symbol antippen (··· oder {compass})',
             inapp_s1_d: 'Wähle „In Safari öffnen“, um fortzufahren.',
             inapp_s2_t: 'In Safari zum Home-Bildschirm hinzufügen',
             inapp_s2_d: 'Teilen (↑) → „Zum Home-Bildschirm“.',
@@ -171,7 +171,7 @@
             guide_sub: 'S’ouvre comme une application native et envoie des alertes de garantie — sans App Store.',
             inapp_title: 'Ouvrir Valuon dans Safari',
             inapp_sub: 'Les navigateurs intégrés sur iOS ne permettent pas l’ajout à l’écran d’accueil.',
-            inapp_s1_t: 'Appuyez sur le bouton de menu (··· ou 🧭)',
+            inapp_s1_t: 'Appuyez sur le bouton de menu (··· ou {compass})',
             inapp_s1_d: 'Choisissez « Ouvrir dans Safari » pour continuer.',
             inapp_s2_t: 'Ajoutez à l’écran d’accueil dans Safari',
             inapp_s2_d: 'Partager (↑) → « Sur l’écran d’accueil ».',
@@ -205,7 +205,7 @@
             guide_sub: 'Funciona como una app nativa y envía alertas de garantía — sin App Store.',
             inapp_title: 'Abre Valuon en Safari',
             inapp_sub: 'Los navegadores integrados en iOS no permiten añadir apps a la pantalla de inicio.',
-            inapp_s1_t: 'Pulsa el botón de menú (··· o 🧭)',
+            inapp_s1_t: 'Pulsa el botón de menú (··· o {compass})',
             inapp_s1_d: 'Elige «Abrir en Safari» para continuar.',
             inapp_s2_t: 'Añádelo a la pantalla de inicio en Safari',
             inapp_s2_d: 'Pulsa Compartir (↑) → «Añadir a pantalla de inicio».',
@@ -478,7 +478,8 @@
             document.body.appendChild(modal);
         }
 
-        const shareSvg = `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M8 7l4-4 4 4"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>`;
+        const shareSvg = `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M8 7l4-4 4 4"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>`;
+        const compassSvg = `<span class="pwa-inline-icon"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg></span>`;
 
         let title = pwaT('guide_title');
         let subtitle = pwaT('guide_sub');
@@ -492,7 +493,7 @@
                     <div class="pwa-guide-step">
                         <span class="pwa-step-num">1</span>
                         <div class="pwa-step-body">
-                            <strong>${pwaT('inapp_s1_t')}</strong>
+                            <strong>${pwaT('inapp_s1_t').replace('{compass}', compassSvg)}</strong>
                             <span>${pwaT('inapp_s1_d')}</span>
                         </div>
                     </div>

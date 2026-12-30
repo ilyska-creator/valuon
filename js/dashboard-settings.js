@@ -1,18 +1,18 @@
-import { readPages } from './read-pages.js?v=202612301554';
-import { requireAuth, invalidateProfileCache, markExplicitLogout, resolveAppRoute } from './dashboard-auth.js?v=202612301554';
-import { isValidEmail, logError, copyTextToClipboard, setButtonSuccess, clearButtonSuccess } from './security.js?v=202612301554';
-import { refreshNotifBadge } from './dashboard-notifications.js?v=202612301554';
+import { readPages } from './read-pages.js?v=202612301646';
+import { requireAuth, invalidateProfileCache, markExplicitLogout, resolveAppRoute } from './dashboard-auth.js?v=202612301646';
+import { isValidEmail, logError, copyTextToClipboard, setButtonSuccess, clearButtonSuccess } from './security.js?v=202612301646';
+import { refreshNotifBadge } from './dashboard-notifications.js?v=202612301646';
 import {
     checkPasswordStrength,
     initPasswordStrength,
     initPasswordMatch
-} from './password-strength.js?v=202612301554';
-import { formatPhoneDisplay, buildBuyerReceiptOrFilter } from './phone-utils.js?v=202612301554';
-import { attachModalA11y } from './modal-a11y.js?v=202612301554';
-import { subscribeWebPush } from './push-helper.js?v=202612301554';
-import { isNoWarranty, calculateDaysLeft } from './warranty-utils.js?v=202612301554';
-import { isTelegramMiniApp } from './telegram-miniapp.js?v=202612301554';
-import { attachHoldToConfirm, morphCopyButton } from './ui-effects.js?v=202612301554';
+} from './password-strength.js?v=202612301646';
+import { formatPhoneDisplay, buildBuyerReceiptOrFilter } from './phone-utils.js?v=202612301646';
+import { attachModalA11y } from './modal-a11y.js?v=202612301646';
+import { subscribeWebPush } from './push-helper.js?v=202612301646';
+import { isNoWarranty, calculateDaysLeft } from './warranty-utils.js?v=202612301646';
+import { isTelegramMiniApp } from './telegram-miniapp.js?v=202612301646';
+import { attachHoldToConfirm, morphCopyButton } from './ui-effects.js?v=202612301646';
 
 function getSettingsLang() {
     return (window.getValuonLang ? window.getValuonLang() : 'en');
@@ -639,7 +639,7 @@ async function initSettings() {
             isSavingProfile = true;
             saveBtn.disabled = true;
             const originalHTML = saveBtn.innerHTML;
-            saveBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
+            saveBtn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i>';
 
             const currency = currencySelect?.value || 'EUR';
 
@@ -980,7 +980,7 @@ async function initSettings() {
 
             confirmEmailChange.disabled = true;
             const originalHTML = confirmEmailChange.innerHTML;
-            confirmEmailChange.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
+            confirmEmailChange.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i>';
 
             try {
                 const dashPath = window.location.pathname || '/dashboard';
@@ -1068,7 +1068,7 @@ async function initSettings() {
             isConfirmingRemovePhone = false;
             removePhoneBtn.classList.remove('is-confirming');
             removePhoneBtn.disabled = true;
-            removePhoneBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
+            removePhoneBtn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i>';
 
             try {
                 const { error } = await client
@@ -1534,7 +1534,7 @@ async function initSettings() {
         if (exportXlsxBtn) exportXlsxBtn.disabled = true;
         if (triggerBtn) triggerBtn.disabled = true;
         if (btn) {
-            btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i> <span>${t.export_data_preparing || (isRu ? 'Собираем данные…' : 'Preparing export…')}</span>`;
+            btn.innerHTML = `<i class="fa-solid fa-circle-notch fa-spin" aria-hidden="true"></i> <span>${t.export_data_preparing || (isRu ? 'Собираем данные…' : 'Preparing export…')}</span>`;
         }
 
         try {
@@ -1548,7 +1548,7 @@ async function initSettings() {
                     window.showToast(t.export_data_success_json || (isRu ? 'Данные экспортированы в JSON' : 'Data exported to JSON'), 'success');
                 }
             } else {
-                const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612301554');
+                const { buildXlsxBlob } = await import('./xlsx-export.js?v=202612301646');
                 const p = payload.profile || {};
                 const sheets = [
                     {
@@ -1936,7 +1936,7 @@ async function initSettings() {
             const origLabel = confirmDeleteAccBtn?.textContent || '';
             if (confirmDeleteAccBtn) {
                 confirmDeleteAccBtn.disabled = true;
-                confirmDeleteAccBtn.innerHTML = `<i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i> <span>${t.delete_acc_deleting || (isRu ? 'Удаляем аккаунт…' : 'Deleting account…')}</span>`;
+                confirmDeleteAccBtn.innerHTML = `<i class="fa-solid fa-circle-notch fa-spin" aria-hidden="true"></i> <span>${t.delete_acc_deleting || (isRu ? 'Удаляем аккаунт…' : 'Deleting account…')}</span>`;
             }
 
             try {

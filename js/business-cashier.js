@@ -1,8 +1,8 @@
-import { escapeHtml, logError, pluralRu } from './security.js?v=202612301554';
-import { resolveAuthoritativeIssuedReceipt } from './receipt-issue-utils.js?v=202612301554';
-import { attachModalA11y } from './modal-a11y.js?v=202612301554';
-import { normalizePhone, getCustomerContactLines } from './phone-utils.js?v=202612301554';
-import { haptic, morphCopyButton, openQrFullscreen } from './ui-effects.js?v=202612301554';
+import { escapeHtml, logError, pluralRu } from './security.js?v=202612301646';
+import { resolveAuthoritativeIssuedReceipt } from './receipt-issue-utils.js?v=202612301646';
+import { attachModalA11y } from './modal-a11y.js?v=202612301646';
+import { normalizePhone, getCustomerContactLines } from './phone-utils.js?v=202612301646';
+import { haptic, morphCopyButton, openQrFullscreen } from './ui-effects.js?v=202612301646';
 
 export function createPanel({
     panelState, syncBodyModalLock, formatPaymentMethodLabel, client, forms, modal, itemsList, guardEl,
@@ -1209,7 +1209,7 @@ export function createPanel({
 
                 if (!retryIssue && panelState.contactMode === 'pass') {
                     saveDraft();
-                    const { reviewPass } = await import('./buyer-pass.js?v=202612301554');
+                    const { reviewPass } = await import('./buyer-pass.js?v=202612301646');
                     const payment = formatPaymentMethodLabel(invokeBody.payment_method, bizT(), bizLang());
                     const outcome = await reviewPass(client, invokeBody, items, fmtMoney, payment, async (binding) => {
                         if (panelState.currentShop?.id !== invokeBody.shop_id) return { ok: false };

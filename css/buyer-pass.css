@@ -89,8 +89,8 @@
     height:22px;
     flex-shrink:0;
     border-radius:50%;
-    border:2.5px solid color-mix(in srgb, var(--primary, #2563eb) 22%, transparent);
-    border-top-color:var(--primary, #2563eb);
+    border:2px solid color-mix(in srgb, var(--text-main, #0f1115) 18%, transparent);
+    border-top-color:var(--text-main, #0f1115);
     animation:vp-turn .85s linear infinite;
 }
 .vp-bound-text { display:grid; gap:2px; min-width:0 }

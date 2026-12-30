@@ -1,7 +1,7 @@
-import { supabase, SUPABASE_URL, SUPABASE_ANON_KEY } from './supabase-client.js?v=202612301554';
-import { logError } from './security.js?v=202612301554';
-import { getTelegramWebApp, isTelegramMiniApp, tryTelegramMiniAppAuth, initTelegramMiniAppUI } from './telegram-miniapp.js?v=202612301554';
-import { clearOfflineSnapshots } from './offline-cache.js?v=202612301554';
+import { supabase, SUPABASE_URL, SUPABASE_ANON_KEY } from './supabase-client.js?v=202612301646';
+import { logError } from './security.js?v=202612301646';
+import { getTelegramWebApp, isTelegramMiniApp, tryTelegramMiniAppAuth, initTelegramMiniAppUI } from './telegram-miniapp.js?v=202612301646';
+import { clearOfflineSnapshots } from './offline-cache.js?v=202612301646';
 
 if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
     console.error('Missing VITE_SUPABASE_URL or VITE_SUPABASE_ANON_KEY');
@@ -167,44 +167,59 @@ function promptPendingLogoutWarning() {
         overlay.setAttribute('aria-hidden', 'false');
         overlay.setAttribute('aria-labelledby', 'logout-pending-title');
         overlay.style.zIndex = '10050';
-        overlay.style.padding = '16px';
 
         const card = document.createElement('div');
-        card.className = 'modal-content';
-        card.style.cssText = 'width:100%;max-width:400px;padding:22px;border-radius:16px;background:var(--card-bg,#fff);border:1px solid var(--border,rgba(148,163,184,0.28));box-shadow:0 20px 50px rgba(0,0,0,0.28);color:var(--text-main,#0f172a);display:flex;flex-direction:column;gap:14px;';
+        card.className = 'modal-content modal-sm';
 
         const head = document.createElement('div');
-        head.style.cssText = 'display:flex;align-items:center;gap:10px;';
+        head.className = 'modal-header';
+
+        const heading = document.createElement('div');
+        heading.className = 'modal-heading';
+
+        const iconWrap = document.createElement('span');
+        iconWrap.className = 'modal-heading-icon is-warning';
+        iconWrap.setAttribute('aria-hidden', 'true');
         const icon = document.createElement('i');
         icon.className = 'fa-solid fa-triangle-exclamation';
         icon.setAttribute('aria-hidden', 'true');
-        icon.style.cssText = 'color:#f59e0b;font-size:1.15rem;flex-shrink:0;';
-        const h3 = document.createElement('h3');
-        h3.id = 'logout-pending-title';
-        h3.textContent = title;
-        h3.style.cssText = 'margin:0;font-size:1.02rem;font-weight:700;line-height:1.3;color:var(--text-main,#0f172a);';
-        head.append(icon, h3);
+        iconWrap.appendChild(icon);
+
+        const headingText = document.createElement('div');
+        headingText.className = 'modal-heading-text';
+        const h2 = document.createElement('h2');
+        h2.id = 'logout-pending-title';
+        h2.textContent = title;
+        headingText.appendChild(h2);
+
+        heading.append(iconWrap, headingText);
+
+        const closeBtn = document.createElement('button');
+        closeBtn.type = 'button';
+        closeBtn.className = 'btn-close';
+        closeBtn.setAttribute('aria-label', tr('btn_close', 'Close'));
+        closeBtn.innerHTML = '<i class="fa-solid fa-xmark" aria-hidden="true"></i>';
+
+        head.append(heading, closeBtn);
 
         const p = document.createElement('p');
+        p.className = 'modal-desc';
         p.textContent = desc;
-        p.style.cssText = 'margin:0;font-size:0.88rem;line-height:1.5;color:var(--text-muted,#64748b);';
 
         const actions = document.createElement('div');
-        actions.style.cssText = 'display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin-top:4px;';
+        actions.className = 'modal-actions confirm-actions';
 
         const signOutBtn = document.createElement('button');
         signOutBtn.type = 'button';
         signOutBtn.id = 'logout-pending-signout-btn';
         signOutBtn.className = 'btn btn-outline';
         signOutBtn.textContent = signOutLabel;
-        signOutBtn.style.cssText = 'min-height:44px;touch-action:manipulation;flex:1 1 auto;';
 
         const checkBtn = document.createElement('button');
         checkBtn.type = 'button';
         checkBtn.id = 'logout-pending-check-btn';
         checkBtn.className = 'btn btn-primary';
         checkBtn.textContent = checkLabel;
-        checkBtn.style.cssText = 'min-height:44px;touch-action:manipulation;flex:1 1 auto;';
 
         actions.append(signOutBtn, checkBtn);
         card.append(head, p, actions);
@@ -246,6 +261,7 @@ function promptPendingLogoutWarning() {
         overlay.addEventListener('click', (e) => {
             if (e.target === overlay) finish('cancel');
         });
+        closeBtn.addEventListener('click', () => finish('cancel'));
         checkBtn.addEventListener('click', () => finish('check'));
         signOutBtn.addEventListener('click', () => finish('signout'));
         checkBtn.focus();

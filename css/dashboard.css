@@ -1928,6 +1928,34 @@ html:not([data-theme="dark"]) .bottom-nav {
     color: var(--text-main);
 }
 
+.modal-desc {
+    margin: 0 0 var(--space-6);
+    color: var(--text-muted);
+    font-size: 0.92rem;
+    line-height: 1.55;
+}
+
+.modal-heading-icon.is-warning {
+    background: rgba(245, 158, 11, 0.12);
+    border-color: rgba(245, 158, 11, 0.24);
+    color: var(--warning, #d97706);
+}
+
+.modal-heading-icon.is-danger {
+    background: rgba(239, 68, 68, 0.1);
+    border-color: rgba(239, 68, 68, 0.22);
+    color: var(--error, #dc2626);
+}
+
+.snapshot-notice.is-cleanup {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 12px;
+}
+
 /* Заголовок модалки с иконкой и подзаголовком — тот же паттерн, что и на
    странице "Для бизнеса" (.modal-heading / .modal-heading-icon /
    .modal-heading-text), чтобы модалки "Мои вещи" и "Чеки" выглядели
@@ -1947,10 +1975,10 @@ html:not([data-theme="dark"]) .bottom-nav {
     align-items: center;
     justify-content: center;
     font-size: 1.15rem;
-    color: var(--primary);
-    background: linear-gradient(135deg, rgba(59, 130, 246, 0.14), rgba(59, 130, 246, 0.04));
-    border: 1px solid rgba(59, 130, 246, 0.18);
-    border-radius: 13px;
+    color: var(--text-main);
+    background: var(--bg-subtle);
+    border: 1px solid var(--border);
+    border-radius: 12px;
 }
 
 .modal-heading-text {

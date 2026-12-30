@@ -603,7 +603,7 @@
             btn.innerHTML =
                 `<span class="lang-dropdown-code">${meta.code}</span>` +
                 `<span class="lang-dropdown-name">${meta.name}</span>` +
-                `<span class="lang-dropdown-check" aria-hidden="true">${isActive ? '✓' : ''}</span>`;
+                `<span class="lang-dropdown-check" aria-hidden="true">${isActive ? '<i class="fa-solid fa-check" aria-hidden="true"></i>' : ''}</span>`;
             btn.addEventListener('click', (ev) => {
                 ev.preventDefault();
                 ev.stopPropagation();

@@ -521,9 +521,9 @@
                 es: 'Tu cuenta y tus datos personales han sido eliminados',
             };
             const banner = document.createElement('div');
+            banner.className = 'account-deleted-toast';
             banner.setAttribute('role', 'status');
-            banner.style.cssText = 'position:fixed;bottom:24px;left:50%;transform:translateX(-50%);z-index:9999;background:var(--card-bg,#0f172a);color:var(--text-main,#fff);border:1px solid var(--border,rgba(255,255,255,0.14));padding:12px 18px;border-radius:14px;box-shadow:0 12px 32px rgba(0,0,0,0.22);font-size:0.9rem;font-weight:600;display:flex;align-items:center;gap:10px;max-width:92vw;';
-            banner.innerHTML = `<i class="fa-solid fa-circle-check" style="color:#10b981;"></i><span>${deletedMessages[langCode] || deletedMessages.en}</span>`;
+            banner.innerHTML = `<i class="fa-solid fa-circle-check account-deleted-toast-icon" aria-hidden="true"></i><span>${deletedMessages[langCode] || deletedMessages.en}</span>`;
             document.body.appendChild(banner);
             setTimeout(() => banner.remove(), 5500);
         }

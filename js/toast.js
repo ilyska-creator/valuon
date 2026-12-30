@@ -50,7 +50,7 @@ function showToast(message, type = 'error', duration = 4000) {
     toast.setAttribute('aria-live', safeType === 'error' ? 'assertive' : 'polite');
     const safeDuration = Math.max(1000, Number.isFinite(Number(rawDuration)) && Number(rawDuration) > 0 ? Number(rawDuration) : (opts.actionLabel ? 6500 : 4000));
     const actionHtml = (opts.actionLabel && typeof opts.onAction === 'function')
-        ? `<button type="button" class="toast-action-btn" style="margin-top:0.4rem;padding:0.25rem 0.65rem;font-size:0.8rem;font-weight:600;border-radius:6px;border:1px solid currentColor;background:transparent;color:inherit;cursor:pointer;">${escapeToastHtml(opts.actionLabel)}</button>`
+        ? `<button type="button" class="toast-action-btn">${escapeToastHtml(opts.actionLabel)}</button>`
         : '';
     toast.innerHTML = `
         <div class="toast-icon" aria-hidden="true"><i class="${icons[safeType]}"></i></div>

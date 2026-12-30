@@ -1,13 +1,13 @@
-import { readPages, readCursorPrefix } from './read-pages.js?v=202612301554';
-import { requireAuth, setupLogout, getCurrentProfile } from './dashboard-auth.js?v=202612301554';
-import { escapeHtml, logError, pluralRu, copyTextToClipboard } from './security.js?v=202612301554';
-import { attachModalA11y } from './modal-a11y.js?v=202612301554';
-import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612301554';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612301554';
-import { parseLocalDate } from './warranty-utils.js?v=202612301554';
-import { collapseAndRemove, haptic, morphCopyButton, pulseHighlight, openQrFullscreen, attachWindowFileDrop, attachSheetSwipeToDismiss, animateInspectorDrum, cancelInspectorDrum } from './ui-effects.js?v=202612301554';
-import { isTelegramMiniApp, downloadFileInMiniApp } from './telegram-miniapp.js?v=202612301554';
-import { invalidatePersonalReceipt, upsertPersonalReceiptSnapshot, saveOfflineSnapshot, loadOfflineSnapshot, showSnapshotStatus } from './offline-cache.js?v=202612301554';
+import { readPages, readCursorPrefix } from './read-pages.js?v=202612301646';
+import { requireAuth, setupLogout, getCurrentProfile } from './dashboard-auth.js?v=202612301646';
+import { escapeHtml, logError, pluralRu, copyTextToClipboard } from './security.js?v=202612301646';
+import { attachModalA11y } from './modal-a11y.js?v=202612301646';
+import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612301646';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612301646';
+import { parseLocalDate } from './warranty-utils.js?v=202612301646';
+import { collapseAndRemove, haptic, morphCopyButton, pulseHighlight, openQrFullscreen, attachWindowFileDrop, attachSheetSwipeToDismiss, animateInspectorDrum, cancelInspectorDrum } from './ui-effects.js?v=202612301646';
+import { isTelegramMiniApp, downloadFileInMiniApp } from './telegram-miniapp.js?v=202612301646';
+import { invalidatePersonalReceipt, upsertPersonalReceiptSnapshot, saveOfflineSnapshot, loadOfflineSnapshot, showSnapshotStatus } from './offline-cache.js?v=202612301646';
 import {
     buildConfirmedPersonalReceipt,
     upsertReceiptInList,
@@ -15,14 +15,14 @@ import {
     filterDeletedReceipts,
     resolveAttachmentsViewerSyncAction,
     reconcileEditConflictAttachments,
-} from './personal-receipt-sync.js?v=202612301554';
+} from './personal-receipt-sync.js?v=202612301646';
 import {
     collectReceiptAttachmentPaths,
     loadPendingDeleteCleanups,
     executePersonalReceiptDelete,
     reconcilePendingDeleteCleanups,
-} from './personal-receipt-delete.js?v=202612301554';
-import { resolveReceiptSellerDisplay } from './seller-display.js?v=202612301554';
+} from './personal-receipt-delete.js?v=202612301646';
+import { resolveReceiptSellerDisplay } from './seller-display.js?v=202612301646';
 
 let pendingDeleteId = null;
 let pendingDeleteRevision = null;
@@ -257,9 +257,9 @@ function initBuyerQrModal() {
 
     document.getElementById('buyer-qr-pass-btn')?.addEventListener('click', async () => {
         try {
-            const { showBuyerPass } = await import('./buyer-pass.js?v=202612301554');
+            const { showBuyerPass } = await import('./buyer-pass.js?v=202612301646');
             if (!document.getElementById('buyer-pass-modal')) {
-                const client = currentClient || (await import('./supabase-client.js?v=202612301554')).supabase;
+                const client = currentClient || (await import('./supabase-client.js?v=202612301646')).supabase;
                 showBuyerPass(client);
             }
         } catch (err) {
@@ -638,7 +638,7 @@ async function verifyReceiptMagicBytes(file) {
     }
 }
 
-const loadReceiptGenerator = () => import('./receipt-generator.js?v=202612301554');
+const loadReceiptGenerator = () => import('./receipt-generator.js?v=202612301646');
 
 function bindReceiptLibraryPreload(button, prepare) {
     const preload = () => loadReceiptGenerator().then(prepare).catch(() => {});
@@ -1233,12 +1233,12 @@ function setAttViewerActionState(openBtn, dlBtn, url, downloadKey = '') {
         }
     }
     if (dlBtn) {
-        if (!attViewerDlOrigHtml && !dlBtn.querySelector('.fa-spinner')) {
+        if (!attViewerDlOrigHtml && !dlBtn.querySelector('.fa-circle-notch')) {
             attViewerDlOrigHtml = dlBtn.innerHTML;
         }
         dlBtn.disabled = !url || isDownloading;
         dlBtn.innerHTML = isDownloading
-            ? '<i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i>'
+            ? '<i class="fa-solid fa-circle-notch fa-spin" aria-hidden="true"></i>'
             : (attViewerDlOrigHtml || dlBtn.innerHTML);
     }
 }
@@ -3040,7 +3040,7 @@ function restoreListeners(client, userId) {
             const name = btn.dataset.name || 'receipt';
             const originalHTML = btn.innerHTML;
             btn.disabled = true;
-            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
+            btn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i>';
 
             try {
                 const url = await resolveFreshReceiptUrl(btn);
@@ -3144,7 +3144,7 @@ function restoreListeners(client, userId) {
         const iconSlot = btn.querySelector('.sig-act-circle') || btn;
         const originalHTML = iconSlot.innerHTML;
         btn.disabled = true;
-        iconSlot.innerHTML = '<i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i>';
+        iconSlot.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin" aria-hidden="true"></i>';
         try {
             for (let i = 0; i < targets.length; i++) {
                 const att = targets[i];
@@ -3352,22 +3352,22 @@ function restoreListeners(client, userId) {
 
         let heroTone = 'is-verified';
         let pillClass = 'is-ok';
-        let pillIcon = '✓';
+        let pillIcon = '<i class="fa-solid fa-check" aria-hidden="true"></i>';
         let pillLabel = window.t('email_verified_badge');
         if (lc === 'voided') {
             heroTone = 'is-danger';
             pillClass = 'is-danger';
-            pillIcon = '✕';
+            pillIcon = '<i class="fa-solid fa-xmark" aria-hidden="true"></i>';
             pillLabel = window.t('lifecycle_voided');
         } else if (lc === 'refunded') {
             heroTone = 'is-danger';
             pillClass = 'is-danger';
-            pillIcon = '↩';
+            pillIcon = '<i class="fa-solid fa-rotate-left" aria-hidden="true"></i>';
             pillLabel = window.t('lifecycle_refunded');
         } else if (isPartial) {
             heroTone = 'is-warning';
             pillClass = 'is-warn';
-            pillIcon = '↩';
+            pillIcon = '<i class="fa-solid fa-rotate-left" aria-hidden="true"></i>';
             pillLabel = `${window.t('lifecycle_partially_refunded')} (−${fmtCur(refundedVal)})`;
         }
 
@@ -3953,7 +3953,7 @@ function restoreListeners(client, userId) {
         const iconSlot = btn.querySelector('.sig-act-circle') || btn;
         const originalHTML = iconSlot.innerHTML;
         btn.disabled = true;
-        iconSlot.innerHTML = '<i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i>';
+        iconSlot.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin" aria-hidden="true"></i>';
         try {
             const cachedReceipt = lastBusinessReceipts.find((x) => String(x.id) === String(receiptId))
                 || (activeBuyerReceiptInspector?.kind === 'business' && String(activeBuyerReceiptInspector.id) === String(receiptId)
@@ -4253,9 +4253,8 @@ function renderPendingDeleteCleanupBanner(client, userId) {
 
     const banner = existingEl || document.createElement('div');
     banner.id = 'receipts-pending-cleanup-banner';
-    banner.className = 'snapshot-notice';
+    banner.className = 'snapshot-notice is-cleanup';
     banner.setAttribute('role', 'status');
-    banner.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px;';
     banner.innerHTML = `
         <span><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> ${escapeHtml(tpl.replace('{count}', String(totalFiles)))}</span>
         <button type="button" class="btn btn-outline btn-sm" id="receipts-retry-cleanup-btn">
@@ -4269,7 +4268,7 @@ function renderPendingDeleteCleanupBanner(client, userId) {
         if (retryBtn.disabled) return;
         retryBtn.disabled = true;
         const origHtml = retryBtn.innerHTML;
-        retryBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i>';
+        retryBtn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin" aria-hidden="true"></i>';
         let anyRemaining = false;
         let anyCompleted = false;
         try {
@@ -4344,7 +4343,7 @@ function setupDeleteModal(client, userId) {
         const cachedPaths = collectReceiptAttachmentPaths(userId, cachedRec);
         const originalHTML = confirmBtn.innerHTML;
         confirmBtn.disabled = true;
-        confirmBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
+        confirmBtn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i>';
 
         try {
             const res = await executePersonalReceiptDelete({
@@ -5221,7 +5220,7 @@ function createUploadModal(client, userId) {
         );
 
         try {
-            const ocrMod = await import('./receipt-ocr.js?v=202612301554');
+            const ocrMod = await import('./receipt-ocr.js?v=202612301646');
             ocrModRef = ocrMod;
             const { scanReceiptFile } = ocrMod;
             if (signal.aborted) return;
@@ -5839,7 +5838,7 @@ function createUploadModal(client, userId) {
             isSubmitting = true;
             form.classList.add('is-submitting');
             btn.disabled = true;
-            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
+            btn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i>';
 
             try {
                 for (const entry of newEntries) {
@@ -5998,7 +5997,7 @@ function createUploadModal(client, userId) {
         isSubmitting = true;
         form.classList.add('is-submitting');
         btn.disabled = true;
-        btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
+        btn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i>';
 
         try {
             for (const f of filesToUpload) {

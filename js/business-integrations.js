@@ -1,6 +1,6 @@
-import { escapeHtml, logError, copyTextToClipboard } from './security.js?v=202612301554';
-import { attachModalA11y } from './modal-a11y.js?v=202612301554';
-import { haptic, morphCopyButton, bindDelegatedHoldToConfirm } from './ui-effects.js?v=202612301554';
+import { escapeHtml, logError, copyTextToClipboard } from './security.js?v=202612301646';
+import { attachModalA11y } from './modal-a11y.js?v=202612301646';
+import { haptic, morphCopyButton, bindDelegatedHoldToConfirm } from './ui-effects.js?v=202612301646';
 
 export function createPanel({
     panelState, syncBodyModalLock, client, bizLang,
@@ -779,7 +779,7 @@ export function createPanel({
                 if (!keyId) return;
                 const { lang, t } = getApiT();
                 btn.disabled = true;
-                btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
+                btn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i>';
                 try {
                     const { error } = await client.rpc('revoke_shop_api_key', { p_key_id: keyId });
                     if (error) throw error;

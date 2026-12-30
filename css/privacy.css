@@ -58,7 +58,8 @@
     gap: var(--space-3);
 }
 
-.legal-card h2 i {
+.legal-card h2 i,
+.legal-card h2 .v-icon {
     color: var(--primary);
     font-size: 1.2rem;
 }
@@ -194,7 +195,8 @@
     margin-top: var(--space-4);
 }
 
-.legal-callout i {
+.legal-callout i,
+.legal-callout .v-icon {
     color: var(--primary);
     margin-top: 3px;
 }
@@ -286,7 +288,8 @@
     color: var(--primary);
 }
 
-.legal-print-btn i {
+.legal-print-btn i,
+.legal-print-btn .v-icon {
     color: var(--primary);
 }
 

@@ -1,18 +1,18 @@
-import { readPages } from './read-pages.js?v=202612301554';
-import { requireAuth, setupLogout, getCurrentProfile } from './dashboard-auth.js?v=202612301554';
-import { escapeHtml, logError, copyTextToClipboard } from './security.js?v=202612301554';
-import { lazyPanel } from './lazy-panel.js?v=202612301554';
-import { calculateDaysLeft, isNoWarranty, parseLocalDate, getWarrantyTotalDays } from './warranty-utils.js?v=202612301554';
-import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612301554';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612301554';
-import { haptic, morphCopyButton, pulseHighlight, attachSheetSwipeToDismiss, animateInspectorDrum, cancelInspectorDrum } from './ui-effects.js?v=202612301554';
-import { saveOfflineSnapshot, loadOfflineSnapshot, removeOfflineSnapshot, showSnapshotStatus } from './offline-cache.js?v=202612301554';
+import { readPages } from './read-pages.js?v=202612301646';
+import { requireAuth, setupLogout, getCurrentProfile } from './dashboard-auth.js?v=202612301646';
+import { escapeHtml, logError, copyTextToClipboard } from './security.js?v=202612301646';
+import { lazyPanel } from './lazy-panel.js?v=202612301646';
+import { calculateDaysLeft, isNoWarranty, parseLocalDate, getWarrantyTotalDays } from './warranty-utils.js?v=202612301646';
+import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612301646';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612301646';
+import { haptic, morphCopyButton, pulseHighlight, attachSheetSwipeToDismiss, animateInspectorDrum, cancelInspectorDrum } from './ui-effects.js?v=202612301646';
+import { saveOfflineSnapshot, loadOfflineSnapshot, removeOfflineSnapshot, showSnapshotStatus } from './offline-cache.js?v=202612301646';
 import {
     buildFilteredSortedItemsList,
     findItemIndexInList,
     getInspectorNavState,
     resolveInspectorStep,
-} from './dashboard-items-list.js?v=202612301554';
+} from './dashboard-items-list.js?v=202612301646';
 
 let currentClient = null;
 let currentUserId = null;
@@ -77,12 +77,20 @@ function renderItemTypeSelects() {
 let lastHandledItemsLang = (window.getValuonLang ? window.getValuonLang() : 'en');
 let isHandlingItemsLangChange = false;
 
+function safeT(key, fallback = '', params) {
+    if (typeof window.t === 'function') {
+        const res = window.t(key, params);
+        if (res && res !== key) return res;
+    }
+    return fallback || key;
+}
+
 function formatProgressLabel(t, lang, progressTextKey, daysLeft) {
     let text = t?.[progressTextKey] || '';
     if (!text) {
-        if (progressTextKey === 'days_left') text = window.t('days_left');
-        else if (progressTextKey === 'warranty_expires_today') text = window.t('warranty_expires_today');
-        else text = window.t('warranty_expired_text');
+        if (progressTextKey === 'days_left') text = safeT('days_left', lang === 'ru' ? 'Осталось {count} дней' : '{count} days left');
+        else if (progressTextKey === 'warranty_expires_today') text = safeT('warranty_expires_today', lang === 'ru' ? 'Истекает сегодня' : 'Expires today');
+        else text = safeT('warranty_expired_text', lang === 'ru' ? 'Гарантия истекла' : 'Warranty expired');
     }
     if (daysLeft > 0) {
         const count = Math.trunc(daysLeft);
@@ -735,12 +743,12 @@ const state = {
 };
 
 const itemForms = lazyPanel(
-    () => import('./dashboard-item-forms.js?v=202612301554'),
+    () => import('./dashboard-item-forms.js?v=202612301646'),
     () => ({ currentClient, currentUserId, currentUserObj, state, findItemCard, loadItems, invalidateMineSnapshot, activateItemsTab }),
     'load_error'
 );
 const itemInspector = lazyPanel(
-    () => import('./dashboard-item-inspector.js?v=202612301554'),
+    () => import('./dashboard-item-inspector.js?v=202612301646'),
     () => ({
         currentClient, state, shopPublicInfoCache, formatProgressLabel, formatCardDate, getStatusInfo,
         getPassSheetEls, updateItemPassInspectorPosition, openEditModal,
@@ -749,7 +757,7 @@ const itemInspector = lazyPanel(
     'load_error'
 );
 const itemDocuments = lazyPanel(
-    () => import('./dashboard-item-documents.js?v=202612301554'),
+    () => import('./dashboard-item-documents.js?v=202612301646'),
     () => ({ currentClient, currentUserId, currentUserEmail, state, verifiedReceiptPdfCache }),
     'load_error'
 );
@@ -926,7 +934,7 @@ async function loadItems(userId, client, { silent = false, warm = false } = {}) 
         mineRenderKey = null;
         if (mineSnapshotInvalidated && activePassInspector?.kind === 'mine') closeItemPassInspector();
         showSnapshotStatus(grid, null);
-        grid.innerHTML = '<p class="empty-state error">' + (window.t('ui_data_load_error')) + '</p>';
+        grid.innerHTML = '<p class="empty-state error">' + safeT('ui_data_load_error', 'Failed to load data') + '</p>';
         return;
     }
 
@@ -1017,7 +1025,7 @@ function showReceiptLinksPartialNotice(grid, onRetry) {
     const dt = window.dashboardTranslations?.[lang] || window.dashboardTranslations?.en || {};
     const msg = dt.receipt_links_partial_error
         || (lang !== 'ru' ? 'Could not verify all receipt links. Retry to refresh.' : 'Не удалось проверить все связи с чеками. Повторите загрузку.');
-    const retryTxt = window.t('ui_retry') || (lang !== 'ru' ? 'Try again' : 'Повторить');
+    const retryTxt = safeT('ui_retry', lang !== 'ru' ? 'Try again' : 'Повторить');
     const notice = document.createElement('div');
     notice.id = id;
     notice.className = 'snapshot-notice';
@@ -1236,7 +1244,7 @@ function wireMineGridHandlers(grid, t) {
                 await copyTextToClipboard(serial);
                 morphCopyButton(btn, 1500);
                 showToast(
-                    window.t('receipt_msg_copied', { n: serial }),
+                    safeT('receipt_msg_copied', `Copied: ${serial}`, { n: serial }),
                     'success'
                 );
             } catch (_) { /* ignore clipboard errors */ }
@@ -1258,7 +1266,7 @@ function wireMineGridHandlers(grid, t) {
                 return;
             }
             try {
-                const { downloadICS } = await import('./calendar-export.js?v=202612301554');
+                const { downloadICS } = await import('./calendar-export.js?v=202612301646');
                 downloadICS(item);
             } catch (err) {
                 logError('items:calendarImport', err);
@@ -1508,12 +1516,12 @@ function buildVerifiedItemCardHtml(item, t, lang) {
 
         const itemName = escapeHtml(item.item_name || (t.item_name_unknown || 'Товар'));
         const isSvc = item.item_kind === 'service';
-        const svcBadgeHtml = isSvc ? `<span class="service-kind-badge">${escapeHtml(window.t('pass_label_service'))}</span>` : '';
+        const svcBadgeHtml = isSvc ? `<span class="service-kind-badge">${escapeHtml(safeT('pass_label_service', 'Service'))}</span>` : '';
         const itemQty = Math.max(1, parseInt(item.qty, 10) || 1);
         const qtyBadgeHtml = itemQty > 1 ? `<span class="item-qty-badge">×${itemQty}</span>` : '';
 
         const verifiedLabel = escapeHtml(t.verified_badge || 'Confirmed');
-        const qrPassLabel = escapeHtml(window.t('pass_label_qr_pass'));
+        const qrPassLabel = escapeHtml(safeT('pass_label_qr_pass', 'QR Pass'));
         const qrQuickButtonHtml = item.receipt_id ? `
                     <div class="mine-item-actions-wrap verified-actions-wrap">
                         <div class="mine-item-actions verified-actions">
@@ -1563,7 +1571,7 @@ function wireVerifiedGridHandlers(grid, t) {
                 return;
             }
             try {
-                const { downloadICS } = await import('./calendar-export.js?v=202612301554');
+                const { downloadICS } = await import('./calendar-export.js?v=202612301646');
                 downloadICS(item);
             } catch (err) {
                 logError('items:calendarImport', err);
@@ -1772,7 +1780,7 @@ async function openVerifiedQrPassFromBtn(btn, receiptId) {
     const origHtml = iconSlot ? iconSlot.innerHTML : '';
     if (btn && iconSlot) {
         btn.disabled = true;
-        iconSlot.innerHTML = '<i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i>';
+        iconSlot.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin" aria-hidden="true"></i>';
     }
     try {
         const mod = await window.__valuonLoadReceipts();
@@ -2134,7 +2142,7 @@ async function loadVerifiedItems(userEmail, client, { silent = false, warm = fal
         logError('items:loadVerified', error);
         showSnapshotStatus(grid, null);
         verifiedRenderKey = null;
-        grid.innerHTML = `<p class="empty-state error">${window.t('ui_data_load_error')}</p>`;
+        grid.innerHTML = `<p class="empty-state error">${safeT('ui_data_load_error', 'Failed to load data')}</p>`;
         return;
     }
     setItemsSnapshotStatus(grid, null);
@@ -2430,7 +2438,7 @@ async function persistCalendarPromoDismissed({ showHintToast = false } = {}) {
         if (active.length === 0) return 0;
         let exported = 0;
         try {
-            const { downloadAllICS } = await import('./calendar-export.js?v=202612301554');
+            const { downloadAllICS } = await import('./calendar-export.js?v=202612301646');
             exported = downloadAllICS(active);
         } catch (err) {
             logError('items:calendarAllImport', err);

@@ -261,7 +261,7 @@ export function openQrFullscreen(imgSrc, caption = '') {
                 background: #ffffff;
                 padding: 20px;
                 border-radius: 26px;
-                box-shadow: 0 28px 80px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(255, 255, 255, 0.18), 0 0 64px rgba(59, 130, 246, 0.22);
+                box-shadow: 0 28px 80px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(255, 255, 255, 0.12);
                 transform: scale(0.84);
                 transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
             }

@@ -1,11 +1,11 @@
-import { supabase, SUPABASE_URL } from './supabase-client.js?v=202612301554';
-import { logError, copyTextToClipboard, executeTurnstileOnDemand, clearTurnstileOnDemand, preloadTurnstileScript } from './security.js?v=202612301554';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612301554';
-import { morphCopyButton, haptic, attachWindowFileDrop } from './ui-effects.js?v=202612301554';
-import { mountGoogleGsi } from './google-gsi.js?v=202612301554';
-import { attachModalA11y } from './modal-a11y.js?v=202612301554';
-import { resolveReceiptSellerDisplay } from './seller-display.js?v=202612301554';
-import './telegram-miniapp.js?v=202612301554';
+import { supabase, SUPABASE_URL } from './supabase-client.js?v=202612301646';
+import { logError, copyTextToClipboard, executeTurnstileOnDemand, clearTurnstileOnDemand, preloadTurnstileScript } from './security.js?v=202612301646';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612301646';
+import { morphCopyButton, haptic, attachWindowFileDrop } from './ui-effects.js?v=202612301646';
+import { mountGoogleGsi } from './google-gsi.js?v=202612301646';
+import { attachModalA11y } from './modal-a11y.js?v=202612301646';
+import { resolveReceiptSellerDisplay } from './seller-display.js?v=202612301646';
+import './telegram-miniapp.js?v=202612301646';
 
 const verifyTabsWrap = document.querySelector('.verify-tabs');
 const verifyTabIndicatorEl = document.getElementById('verify-tab-indicator');
@@ -2836,7 +2836,7 @@ scanFileInput?.addEventListener('change', async () => {
 
     scanArea?.classList.add('has-qr');
     const icon = scanArea?.querySelector('.scanner-content i');
-    if (icon) icon.className = 'fa-solid fa-spinner fa-spin';
+    if (icon) icon.className = 'fa-solid fa-circle-notch fa-spin';
     if (scanHint) setScanLoader([
         window.t('decoding'),
         window.t('scanning'),
