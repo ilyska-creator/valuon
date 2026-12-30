@@ -278,8 +278,14 @@ html.modal-open:has(.auth-body) {
 .input-group input:focus,
 .input-group input:focus-visible {
     outline: none;
-    border-color: var(--primary);
-    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.18);
+    border-color: var(--cta-bg, #0f1115);
+    box-shadow: 0 0 0 3px rgba(15, 23, 42, 0.1);
+}
+
+[data-theme="dark"] .input-group input:focus,
+[data-theme="dark"] .input-group input:focus-visible {
+    border-color: rgba(255, 255, 255, 0.42);
+    box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.1);
 }
 
 .password-wrapper {
@@ -946,9 +952,15 @@ html.modal-open:has(.auth-body) {
 .input-wrap input:focus,
 .input-wrap input:focus-visible {
     outline: none;
-    border-color: var(--primary) !important;
-    box-shadow: 0 0 0 1000px var(--card-bg) inset, 0 0 0 3px rgba(59, 130, 246, 0.18) !important;
-    background: color-mix(in srgb, var(--card-bg) 98%, var(--primary));
+    border-color: var(--cta-bg, #0f1115) !important;
+    box-shadow: 0 0 0 1000px var(--card-bg) inset, 0 0 0 3px rgba(15, 23, 42, 0.1) !important;
+    background: var(--card-bg);
+}
+
+[data-theme="dark"] .input-wrap input:focus,
+[data-theme="dark"] .input-wrap input:focus-visible {
+    border-color: rgba(255, 255, 255, 0.42) !important;
+    box-shadow: 0 0 0 1000px var(--card-bg) inset, 0 0 0 3px rgba(255, 255, 255, 0.1) !important;
 }
 
 .input-wrap input:-webkit-autofill,
@@ -1458,8 +1470,13 @@ html.modal-open:has(.auth-body) {
 
 .phone-input-group input[type="tel"]:focus {
     outline: none;
-    border-color: var(--primary);
-    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
+    border-color: var(--cta-bg, #0f1115);
+    box-shadow: 0 0 0 3px rgba(15, 23, 42, 0.1);
+}
+
+[data-theme="dark"] .phone-input-group input[type="tel"]:focus {
+    border-color: rgba(255, 255, 255, 0.42);
+    box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.1);
 }
 
 @media (max-width: 600px) {
@@ -1855,9 +1872,14 @@ html.modal-open:has(.auth-body) {
 }
 
 .otp-digit:focus {
-    border-color: var(--primary);
-    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2);
+    border-color: var(--cta-bg, #0f1115);
+    box-shadow: 0 0 0 3px rgba(15, 23, 42, 0.1);
     transform: translateY(-2px);
+}
+
+[data-theme="dark"] .otp-digit:focus {
+    border-color: rgba(255, 255, 255, 0.42);
+    box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.1);
 }
 
 .otp-digit:focus:not(.is-filled) {

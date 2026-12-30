@@ -899,8 +899,9 @@ html:not([data-theme="dark"]) .business-top-bar.scrolled {
 .shop-icon {
     width: 60px;
     height: 60px;
-    background: linear-gradient(135deg, #eff6ff, #dbeafe);
-    color: var(--primary);
+    background: var(--bg-subtle);
+    border: 1px solid var(--border);
+    color: var(--text-main);
     border-radius: 16px;
     display: flex;
     align-items: center;
@@ -1003,8 +1004,9 @@ html:not([data-theme="dark"]) .business-top-bar.scrolled {
 }
 
 [data-theme="dark"] .shop-icon {
-    background: linear-gradient(135deg, rgba(59, 130, 246, 0.2), rgba(59, 130, 246, 0.08));
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+    background: var(--bg-subtle);
+    border-color: var(--border);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
 }
 
 .shop-details {
@@ -2206,8 +2208,13 @@ html:not([data-theme="dark"]) .business-top-bar.scrolled {
 
 .receipt-item-row:focus-within {
     z-index: 25;
-    border-color: rgba(59, 130, 246, 0.45);
-    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+    border-color: var(--border-strong);
+    box-shadow: 0 0 0 3px rgba(15, 23, 42, 0.08);
+}
+
+[data-theme="dark"] .receipt-item-row:focus-within {
+    border-color: rgba(255, 255, 255, 0.26);
+    box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.07);
 }
 
 .receipt-item-row.item-row-flash {
@@ -4572,18 +4579,18 @@ html:not([data-theme="dark"]) .bottom-nav {
     width: 48px;
     height: 48px;
     border-radius: 14px;
-    background: linear-gradient(135deg, #e0f2fe, #dbeafe);
-    color: var(--primary);
+    background: var(--bg-subtle);
+    border: 1px solid var(--border);
+    color: var(--text-main);
     display: flex;
     align-items: center;
     justify-content: center;
     font-size: 1.3rem;
     flex-shrink: 0;
-    box-shadow: 0 4px 12px rgba(59, 130, 246, 0.12);
 }
 
 [data-theme="dark"] .terminals-widget-icon {
-    background: rgba(59, 130, 246, 0.18);
+    background: var(--bg-subtle);
 }
 
 .terminals-widget-info {
@@ -6019,8 +6026,13 @@ html:not([data-theme="dark"]) .bottom-nav {
 
 .lifecycle-reason-group textarea:focus {
     outline: none;
-    border-color: var(--primary);
-    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.14);
+    border-color: var(--cta-bg, #0f1115);
+    box-shadow: 0 0 0 3px rgba(15, 23, 42, 0.1);
+}
+
+[data-theme="dark"] .lifecycle-reason-group textarea:focus {
+    border-color: rgba(255, 255, 255, 0.42);
+    box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.1);
 }
 
 .lifecycle-warning-box {
@@ -10375,8 +10387,13 @@ mark.search-hit {
 
 .receipt-adv-input:focus {
     outline: none;
-    border-color: var(--primary);
-    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
+    border-color: var(--cta-bg, #0f1115);
+    box-shadow: 0 0 0 3px rgba(15, 23, 42, 0.1);
+}
+
+[data-theme="dark"] .receipt-adv-input:focus {
+    border-color: rgba(255, 255, 255, 0.42);
+    box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.1);
 }
 
 .receipt-adv-group .custom-select-wrapper .custom-select-trigger {
@@ -14549,8 +14566,13 @@ mark.search-hit {
 
 .lifecycle-pass-input:focus {
     outline: none;
-    border-color: var(--primary);
-    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.18);
+    border-color: var(--cta-bg, #0f1115);
+    box-shadow: 0 0 0 3px rgba(15, 23, 42, 0.1);
+}
+
+[data-theme="dark"] .lifecycle-pass-input:focus {
+    border-color: rgba(255, 255, 255, 0.42);
+    box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.1);
 }
 
 [data-theme="dark"] .lifecycle-pass-input {

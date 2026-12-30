@@ -2695,8 +2695,13 @@ html:not([data-theme="dark"]) .bottom-nav {
 
 .input-group select:focus {
     outline: none;
-    border-color: var(--primary);
-    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
+    border-color: var(--cta-bg, #0f1115);
+    box-shadow: 0 0 0 3px rgba(15, 23, 42, 0.1);
+}
+
+[data-theme="dark"] .input-group select:focus {
+    border-color: rgba(255, 255, 255, 0.42);
+    box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.1);
 }
 
 .mobile-top-bar {
@@ -4144,8 +4149,8 @@ html:not([data-theme="dark"]) .mobile-top-bar.scrolled {
 [data-theme="dark"] .sort-control-wrap .custom-select-trigger:focus,
 [data-theme="dark"] .sort-control-wrap .custom-select-trigger:focus-visible {
     background: rgba(255, 255, 255, 0.07);
-    border-color: var(--primary);
-    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2);
+    border-color: rgba(255, 255, 255, 0.42);
+    box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.1);
 }
 
 .items-tabs {
@@ -5428,8 +5433,15 @@ html:not([data-theme="dark"]) .mobile-top-bar.scrolled {
 .password-change-form .password-wrapper input:focus,
 .delete-account-form .password-wrapper input:focus,
 .delete-account-form input[type="email"]:focus {
-    border-color: var(--primary);
-    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.14);
+    border-color: var(--cta-bg, #0f1115);
+    box-shadow: 0 0 0 3px rgba(15, 23, 42, 0.1);
+}
+
+[data-theme="dark"] .password-change-form .password-wrapper input:focus,
+[data-theme="dark"] .delete-account-form .password-wrapper input:focus,
+[data-theme="dark"] .delete-account-form input[type="email"]:focus {
+    border-color: rgba(255, 255, 255, 0.42);
+    box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.1);
 }
 
 .pw-eye-btn {

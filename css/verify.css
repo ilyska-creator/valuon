@@ -556,8 +556,14 @@ html.verify-auto-hash .verify-recent-section,
 
 .code-input-field:focus,
 .code-input-field:focus-visible {
-    border-color: var(--primary);
-    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.16);
+    border-color: var(--cta-bg, #0f1115);
+    box-shadow: 0 0 0 3px rgba(15, 23, 42, 0.1);
+}
+
+[data-theme="dark"] .code-input-field:focus,
+[data-theme="dark"] .code-input-field:focus-visible {
+    border-color: rgba(255, 255, 255, 0.42);
+    box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.1);
 }
 
 @media (max-width: 768px), (pointer: coarse) {
@@ -2989,8 +2995,13 @@ html.verify-modal-open {
 
 .verify-magic-input:focus {
     outline: none;
-    border-color: var(--primary);
-    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.18);
+    border-color: var(--cta-bg, #0f1115);
+    box-shadow: 0 0 0 3px rgba(15, 23, 42, 0.1);
+}
+
+[data-theme="dark"] .verify-magic-input:focus {
+    border-color: rgba(255, 255, 255, 0.42);
+    box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.1);
 }
 
 .verify-magic-btn {
@@ -3068,8 +3079,13 @@ html.verify-modal-open {
 
 .verify-otp-input:focus {
     outline: none;
-    border-color: var(--primary);
-    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2);
+    border-color: var(--cta-bg, #0f1115);
+    box-shadow: 0 0 0 3px rgba(15, 23, 42, 0.1);
+}
+
+[data-theme="dark"] .verify-otp-input:focus {
+    border-color: rgba(255, 255, 255, 0.42);
+    box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.1);
 }
 
 .verify-otp-btn {

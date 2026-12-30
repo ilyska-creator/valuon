@@ -1,10 +1,10 @@
-import { escapeHtml, logError } from './security.js?v=202612301646';
-import { haptic } from './ui-effects.js?v=202612301646';
-import { attachModalA11y } from './modal-a11y.js?v=202612301646';
-import { WARRANTY_LIMITS, validateWarrantyInput } from './warranty-utils.js?v=202612301646';
-import { getVisibleTerminalsForLocation as filterLocationTerminals, resolveEffectiveTerminalId } from './pos-terminal-utils.js?v=202612301646';
-import { calculateReceiptLine, calculateReceiptTotals, calculateReceipt, formatReceiptLineQtySummary } from './receipt-money.js?v=202612301646';
-import { resolveAuthoritativeIssuedReceipt } from './receipt-issue-utils.js?v=202612301646';
+import { escapeHtml, logError } from './security.js?v=202612301653';
+import { haptic } from './ui-effects.js?v=202612301653';
+import { attachModalA11y } from './modal-a11y.js?v=202612301653';
+import { WARRANTY_LIMITS, validateWarrantyInput } from './warranty-utils.js?v=202612301653';
+import { getVisibleTerminalsForLocation as filterLocationTerminals, resolveEffectiveTerminalId } from './pos-terminal-utils.js?v=202612301653';
+import { calculateReceiptLine, calculateReceiptTotals, calculateReceipt, formatReceiptLineQtySummary } from './receipt-money.js?v=202612301653';
+import { resolveAuthoritativeIssuedReceipt } from './receipt-issue-utils.js?v=202612301653';
 import {
     buildQuickPosPendingPrefix,
     buildQuickPosResolutionPrefix,
@@ -20,7 +20,7 @@ import {
     classifyQuickPosIssueOutcome,
     checkQuickPosPendingStatus,
     cancelQuickPosPendingAttempt,
-} from './quick-pos-pending.js?v=202612301646';
+} from './quick-pos-pending.js?v=202612301653';
 
 export function createPanel({
     panelState, client, bizLang, bizT, fmtMoney, isPricesInclVat, getCategoryIconClass,

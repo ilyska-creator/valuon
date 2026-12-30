@@ -1114,7 +1114,7 @@ html.scroll-locked {
 
 .feature-item.feature-accent-blue { --feat-accent: #3b82f6; }
 .feature-item.feature-accent-green { --feat-accent: #10b981; }
-.feature-item.feature-accent-indigo { --feat-accent: #6366f1; }
+.feature-item.feature-accent-indigo { --feat-accent: var(--text-main); }
 
 [data-theme="dark"] .feature-item,
 [data-theme="dark"] .scenario-card,
@@ -1140,9 +1140,9 @@ html.scroll-locked {
 }
 
 .feature-bento-preview:hover {
-    border-color: rgba(99, 102, 241, 0.45);
+    border-color: var(--border-strong);
     transform: translateY(-2px);
-    box-shadow: 0 10px 26px rgba(99, 102, 241, 0.12);
+    box-shadow: var(--shadow-md);
 }
 
 .feature-bento-preview:active {
@@ -1156,8 +1156,8 @@ html.scroll-locked {
 }
 
 [data-theme="dark"] .feature-bento-preview:hover {
-    border-color: rgba(129, 140, 248, 0.48);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 10px 28px rgba(99, 102, 241, 0.18);
+    border-color: rgba(255, 255, 255, 0.22);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), var(--shadow-md);
 }
 
 .bento-receipt-top,
@@ -1271,12 +1271,13 @@ html.scroll-locked {
     font-size: 0.72rem;
     padding: 2px 7px;
     border-radius: 6px;
-    background: rgba(99, 102, 241, 0.12);
-    color: #6366f1;
+    background: var(--bg-subtle);
+    border: 1px solid var(--border);
+    color: var(--text-muted);
 }
 
 [data-theme="dark"] .bento-sig-chip {
-    color: #a5b4fc;
+    color: var(--text-muted);
 }
 
 .business-section {
@@ -2007,10 +2008,18 @@ input:-webkit-autofill:focus,
 input:autofill:focus,
 textarea:-webkit-autofill:focus,
 select:-webkit-autofill:focus {
-    -webkit-box-shadow: 0 0 0 1000px var(--card-bg) inset, 0 0 0 3px rgba(59, 130, 246, 0.15) !important;
-    box-shadow: 0 0 0 1000px var(--card-bg) inset, 0 0 0 3px rgba(59, 130, 246, 0.15) !important;
+    -webkit-box-shadow: 0 0 0 1000px var(--card-bg) inset, 0 0 0 3px rgba(15, 23, 42, 0.1) !important;
+    box-shadow: 0 0 0 1000px var(--card-bg) inset, 0 0 0 3px rgba(15, 23, 42, 0.1) !important;
     -webkit-text-fill-color: var(--text-main) !important;
     caret-color: var(--text-main);
+}
+
+[data-theme="dark"] input:-webkit-autofill:focus,
+[data-theme="dark"] input:autofill:focus,
+[data-theme="dark"] textarea:-webkit-autofill:focus,
+[data-theme="dark"] select:-webkit-autofill:focus {
+    -webkit-box-shadow: 0 0 0 1000px var(--card-bg) inset, 0 0 0 3px rgba(255, 255, 255, 0.1) !important;
+    box-shadow: 0 0 0 1000px var(--card-bg) inset, 0 0 0 3px rgba(255, 255, 255, 0.1) !important;
 }
 
 [data-theme="dark"] {
