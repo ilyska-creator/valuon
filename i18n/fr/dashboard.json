@@ -645,5 +645,9 @@
   "refund_pass_verified_partial": "Confirmé par Valuon Pass : {verified} sur {total}",
   "refund_pass_verified_legacy": "Valuon Pass utilisé pour ce reçu (opération non précisée)",
   "receipt_msg_item_unavailable": "L'article « {names} » n'est plus disponible et a été retiré des liens. Cliquez à nouveau sur Enregistrer.",
-  "receipt_msg_delete_files_retry": "Reçu supprimé, mais certains fichiers n'ont pas pu être supprimés du stockage. Cliquez à nouveau sur Supprimer pour réessayer."
+  "receipt_msg_delete_files_retry": "Reçu supprimé, mais certains fichiers n'ont pas pu être supprimés du stockage. Cliquez à nouveau sur Supprimer pour réessayer.",
+  "receipt_cleanup_pending_notice": "Reçu supprimé, mais {count} fichier(s) n’ont pas pu être supprimés du stockage. Réessayez le nettoyage.",
+  "receipt_cleanup_retry_btn": "Réessayer le nettoyage",
+  "receipt_delete_conflict": "Ce reçu a été modifié dans un autre onglet. Chargement de la dernière version.",
+  "receipt_delete_storage_unavailable": "Impossible de préparer la suppression sécurisée des fichiers : le stockage du navigateur est plein ou indisponible. Libérez de l’espace et réessayez."
 }

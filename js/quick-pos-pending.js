@@ -11,7 +11,7 @@ import {
     AUTHORITATIVE_RECEIPT_SELECT,
     buildAuthoritativeIssuedReceipt,
     resolveAuthoritativeIssuedReceipt,
-} from './receipt-issue-utils.js?v=202612301441';
+} from './receipt-issue-utils.js?v=202612301514';
 
 export const QPOS_PENDING_PREFIX = 'valuon_qpos_pending:';
 export const QPOS_RESOLUTION_PREFIX = 'valuon_qpos_resolution:';

@@ -16,7 +16,7 @@ function run(file, tz = 'UTC') {
 }
 
 for (const tz of ['UTC', 'Europe/Tallinn', 'America/Los_Angeles']) run('warranty-days.mjs', tz);
-for (const file of ['receipt-money.mjs', 'quick-pos-pending.mjs', 'dashboard-items-navigation.mjs', 'personal-receipt-sync.mjs', 'business-loader.mjs', 'business-receipt-snapshot.mjs', 'business-team-smoke.mjs', 'business-polish-guards.mjs', 'seller-display-channels.mjs', 'quick-pos-terminal.mjs', 'signature-v4.mjs', 'receipt-prefix.mjs', 'receipt-motion.mjs', 'pass-receipt.mjs', 'pwa-offline.mjs', 'account-cleanup.mjs']) run(file);
+for (const file of ['receipt-money.mjs', 'quick-pos-pending.mjs', 'dashboard-items-navigation.mjs', 'personal-receipt-sync.mjs', 'personal-receipt-delete.mjs', 'business-loader.mjs', 'business-receipt-snapshot.mjs', 'business-team-smoke.mjs', 'business-polish-guards.mjs', 'seller-display-channels.mjs', 'quick-pos-terminal.mjs', 'signature-v4.mjs', 'receipt-prefix.mjs', 'receipt-motion.mjs', 'pass-receipt.mjs', 'pwa-offline.mjs', 'account-cleanup.mjs']) run(file);
 
 // PostgreSQL supplies gen_random_uuid. Cron and outbound http are not used in this fixture.
 const schema = execFileSync('python3', ['supabase/bootstrap/build.py'], {encoding: 'utf8'})

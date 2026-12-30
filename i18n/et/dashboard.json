@@ -645,5 +645,9 @@
   "refund_pass_verified_partial": "Valuon Passiga kinnitatud: {verified} / {total}",
   "refund_pass_verified_legacy": "Sellel tšekil kasutati Valuon Passi (tehing täpsustamata)",
   "receipt_msg_item_unavailable": "Toode „{names}“ pole enam saadaval ja eemaldati seostest. Klõpsa uuesti Salvesta.",
-  "receipt_msg_delete_files_retry": "Tšekk on kustutatud, kuid mõnda faili ei õnnestunud salvestusruumist kustutada. Klõpsa uuesti Kustuta, et puhastamist korrata."
+  "receipt_msg_delete_files_retry": "Tšekk on kustutatud, kuid mõnda faili ei õnnestunud salvestusruumist kustutada. Klõpsa uuesti Kustuta, et puhastamist korrata.",
+  "receipt_cleanup_pending_notice": "Tšekk on kustutatud, kuid {count} faili ei õnnestunud salvestusruumist eemaldada. Proovi puhastust uuesti.",
+  "receipt_cleanup_retry_btn": "Proovi uuesti",
+  "receipt_delete_conflict": "Seda tšekki muudeti teises vahekaardis. Laadime uusima versiooni.",
+  "receipt_delete_storage_unavailable": "Manuste turvalist kustutamist ei saa ette valmistada, kuna brauseri salvestusruum on täis või pole saadaval. Vabasta ruumi ja proovi uuesti."
 }

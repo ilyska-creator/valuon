@@ -645,5 +645,9 @@
   "refund_pass_verified_partial": "Mit Valuon Pass bestätigt: {verified} von {total}",
   "refund_pass_verified_legacy": "Valuon Pass für diesen Beleg verwendet (Vorgang nicht angegeben)",
   "receipt_msg_item_unavailable": "Artikel „{names}“ ist nicht mehr verfügbar und wurde aus den Verknüpfungen entfernt. Klicke erneut auf Speichern.",
-  "receipt_msg_delete_files_retry": "Beleg gelöscht, aber einige Dateien konnten nicht aus dem Speicher entfernt werden. Klicke erneut auf Löschen, um es wieder zu versuchen."
+  "receipt_msg_delete_files_retry": "Beleg gelöscht, aber einige Dateien konnten nicht aus dem Speicher entfernt werden. Klicke erneut auf Löschen, um es wieder zu versuchen.",
+  "receipt_cleanup_pending_notice": "Beleg gelöscht, aber {count} Datei(en) konnten nicht aus dem Speicher entfernt werden. Bereinigung wiederholen.",
+  "receipt_cleanup_retry_btn": "Bereinigung wiederholen",
+  "receipt_delete_conflict": "Dieser Beleg wurde in einem anderen Tab geändert. Aktuelle Version wird geladen.",
+  "receipt_delete_storage_unavailable": "Anhänge können nicht sicher gelöscht werden, da der Browserspeicher voll oder nicht verfügbar ist. Schaffen Sie Platz und versuchen Sie es erneut."
 }

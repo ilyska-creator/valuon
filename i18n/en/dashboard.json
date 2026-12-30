@@ -645,5 +645,9 @@
   "refund_pass_verified_partial": "Valuon Pass verified: {verified} of {total}",
   "refund_pass_verified_legacy": "Valuon Pass used for this receipt (operation not specified)",
   "receipt_msg_item_unavailable": "Item \"{names}\" is no longer available and was removed from links. Click Save again.",
-  "receipt_msg_delete_files_retry": "Receipt removed, but some files could not be deleted from storage. Click Delete again to retry cleanup."
+  "receipt_msg_delete_files_retry": "Receipt removed, but some files could not be deleted from storage. Click Delete again to retry cleanup.",
+  "receipt_cleanup_pending_notice": "Receipt deleted, but {count} file(s) could not be removed from storage. Retry cleanup.",
+  "receipt_cleanup_retry_btn": "Retry cleanup",
+  "receipt_delete_conflict": "This receipt was modified in another tab. Refreshing the latest version.",
+  "receipt_delete_storage_unavailable": "Cannot safely delete attachments because browser storage is full or unavailable. Free up space and try again."
 }

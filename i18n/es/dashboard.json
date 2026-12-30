@@ -645,5 +645,9 @@
   "refund_pass_verified_partial": "Verificado con Valuon Pass: {verified} de {total}",
   "refund_pass_verified_legacy": "Se usó Valuon Pass para este recibo (operación no especificada)",
   "receipt_msg_item_unavailable": "El artículo «{names}» ya no está disponible y se quitó de los vínculos. Pulsa Guardar de nuevo.",
-  "receipt_msg_delete_files_retry": "Recibo eliminado, pero algunos archivos no pudieron borrarse del almacenamiento. Pulsa Eliminar de nuevo para reintentar."
+  "receipt_msg_delete_files_retry": "Recibo eliminado, pero algunos archivos no pudieron borrarse del almacenamiento. Pulsa Eliminar de nuevo para reintentar.",
+  "receipt_cleanup_pending_notice": "Recibo eliminado, pero no se pudieron borrar {count} archivo(s) del almacenamiento. Reintenta la limpieza.",
+  "receipt_cleanup_retry_btn": "Reintentar limpieza",
+  "receipt_delete_conflict": "Este recibo se modificó en otra pestaña. Cargando la versión actual.",
+  "receipt_delete_storage_unavailable": "No se puede preparar el borrado seguro de archivos porque el almacenamiento del navegador está lleno o no disponible. Libera espacio e inténtalo de nuevo."
 }

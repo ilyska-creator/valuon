@@ -1,17 +1,24 @@
-import { readPages, readCursorPrefix } from './read-pages.js?v=202612301441';
-import { requireAuth, setupLogout, getCurrentProfile } from './dashboard-auth.js?v=202612301441';
-import { escapeHtml, logError, pluralRu, copyTextToClipboard } from './security.js?v=202612301441';
-import { attachModalA11y } from './modal-a11y.js?v=202612301441';
-import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612301441';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612301441';
-import { parseLocalDate } from './warranty-utils.js?v=202612301441';
-import { collapseAndRemove, haptic, morphCopyButton, pulseHighlight, openQrFullscreen, attachWindowFileDrop, attachSheetSwipeToDismiss, animateInspectorDrum, cancelInspectorDrum } from './ui-effects.js?v=202612301441';
-import { isTelegramMiniApp, downloadFileInMiniApp } from './telegram-miniapp.js?v=202612301441';
-import { invalidatePersonalReceipt, upsertPersonalReceiptSnapshot, saveOfflineSnapshot, loadOfflineSnapshot, showSnapshotStatus } from './offline-cache.js?v=202612301441';
-import { buildConfirmedPersonalReceipt, upsertReceiptInList, shouldBlockPersonalReceiptEdit } from './personal-receipt-sync.js?v=202612301441';
-import { resolveReceiptSellerDisplay } from './seller-display.js?v=202612301441';
+import { readPages, readCursorPrefix } from './read-pages.js?v=202612301514';
+import { requireAuth, setupLogout, getCurrentProfile } from './dashboard-auth.js?v=202612301514';
+import { escapeHtml, logError, pluralRu, copyTextToClipboard } from './security.js?v=202612301514';
+import { attachModalA11y } from './modal-a11y.js?v=202612301514';
+import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612301514';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612301514';
+import { parseLocalDate } from './warranty-utils.js?v=202612301514';
+import { collapseAndRemove, haptic, morphCopyButton, pulseHighlight, openQrFullscreen, attachWindowFileDrop, attachSheetSwipeToDismiss, animateInspectorDrum, cancelInspectorDrum } from './ui-effects.js?v=202612301514';
+import { isTelegramMiniApp, downloadFileInMiniApp } from './telegram-miniapp.js?v=202612301514';
+import { invalidatePersonalReceipt, upsertPersonalReceiptSnapshot, saveOfflineSnapshot, loadOfflineSnapshot, showSnapshotStatus } from './offline-cache.js?v=202612301514';
+import { buildConfirmedPersonalReceipt, upsertReceiptInList, shouldBlockPersonalReceiptEdit } from './personal-receipt-sync.js?v=202612301514';
+import {
+    collectReceiptAttachmentPaths,
+    loadPendingDeleteCleanups,
+    executePersonalReceiptDelete,
+    reconcilePendingDeleteCleanups,
+} from './personal-receipt-delete.js?v=202612301514';
+import { resolveReceiptSellerDisplay } from './seller-display.js?v=202612301514';
 
 let pendingDeleteId = null;
+let pendingDeleteRevision = null;
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
 const SIGNED_URL_TTL = 60 * 60;
 
@@ -243,9 +250,9 @@ function initBuyerQrModal() {
 
     document.getElementById('buyer-qr-pass-btn')?.addEventListener('click', async () => {
         try {
-            const { showBuyerPass } = await import('./buyer-pass.js?v=202612301441');
+            const { showBuyerPass } = await import('./buyer-pass.js?v=202612301514');
             if (!document.getElementById('buyer-pass-modal')) {
-                const client = currentClient || (await import('./supabase-client.js?v=202612301441')).supabase;
+                const client = currentClient || (await import('./supabase-client.js?v=202612301514')).supabase;
                 showBuyerPass(client);
             }
         } catch (err) {
@@ -624,7 +631,7 @@ async function verifyReceiptMagicBytes(file) {
     }
 }
 
-const loadReceiptGenerator = () => import('./receipt-generator.js?v=202612301441');
+const loadReceiptGenerator = () => import('./receipt-generator.js?v=202612301514');
 
 function bindReceiptLibraryPreload(button, prepare) {
     const preload = () => loadReceiptGenerator().then(prepare).catch(() => {});
@@ -3145,6 +3152,8 @@ function restoreListeners(client, userId) {
 
     function openDeletePersonalReceiptModal(recId) {
         pendingDeleteId = recId;
+        const cached = (lastPersonalReceipts || []).find(x => String(x.id) === String(recId));
+        pendingDeleteRevision = cached?.revision ?? null;
         const delModal = document.getElementById('delete-receipt-modal');
         if (delModal?._closeTimer) {
             clearTimeout(delModal._closeTimer);
@@ -4020,6 +4029,8 @@ function restoreListeners(client, userId) {
     document.querySelectorAll('.btn-delete-receipt').forEach(btn => {
         btn.addEventListener('click', () => {
             pendingDeleteId = btn.dataset.id;
+            const cached = (lastPersonalReceipts || []).find(x => String(x.id) === String(btn.dataset.id));
+            pendingDeleteRevision = cached?.revision ?? null;
             const delModal = document.getElementById('delete-receipt-modal');
             if (delModal?._closeTimer) {
                 clearTimeout(delModal._closeTimer);
@@ -4185,6 +4196,78 @@ function syncModalOpenClass() {
     }
 }
 
+function renderPendingDeleteCleanupBanner(client, userId) {
+    const existingEl = document.getElementById('receipts-pending-cleanup-banner');
+    const entries = loadPendingDeleteCleanups(userId).filter((e) => e.dbDeleted && e.paths.length > 0);
+    if (!entries.length) {
+        existingEl?.remove();
+        return;
+    }
+    const feedRoot = document.getElementById('receipts-feed-root');
+    if (!feedRoot) return;
+
+    const totalFiles = entries.reduce((sum, e) => sum + e.paths.length, 0);
+    const tpl = window.t('receipt_cleanup_pending_notice')
+        || 'Receipt deleted, but {count} file(s) could not be removed from storage. Retry cleanup.';
+    const retryLabel = window.t('receipt_cleanup_retry_btn') || 'Retry cleanup';
+
+    const banner = existingEl || document.createElement('div');
+    banner.id = 'receipts-pending-cleanup-banner';
+    banner.className = 'snapshot-notice';
+    banner.setAttribute('role', 'status');
+    banner.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px;';
+    banner.innerHTML = `
+        <span><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> ${escapeHtml(tpl.replace('{count}', String(totalFiles)))}</span>
+        <button type="button" class="btn btn-outline btn-sm" id="receipts-retry-cleanup-btn">
+            <i class="fa-solid fa-rotate-right" aria-hidden="true"></i>
+            <span>${escapeHtml(retryLabel)}</span>
+        </button>`;
+    if (!existingEl) feedRoot.before(banner);
+
+    const retryBtn = banner.querySelector('#receipts-retry-cleanup-btn');
+    retryBtn?.addEventListener('click', async () => {
+        if (retryBtn.disabled) return;
+        retryBtn.disabled = true;
+        const origHtml = retryBtn.innerHTML;
+        retryBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i>';
+        let anyRemaining = false;
+        let anyCompleted = false;
+        try {
+            const currentEntries = loadPendingDeleteCleanups(userId).filter((e) => e.dbDeleted && e.paths.length > 0);
+            for (const entry of currentEntries) {
+                const res = await executePersonalReceiptDelete({
+                    client,
+                    userId,
+                    receiptId: entry.receiptId,
+                    receiptName: entry.receiptName,
+                    cachedPaths: entry.paths,
+                });
+                if (res.status === 'deleted') anyCompleted = true;
+                else anyRemaining = true;
+            }
+            renderPendingDeleteCleanupBanner(client, userId);
+            if (!anyRemaining && anyCompleted) {
+                haptic(10);
+                showToast(window.t('receipt_msg_deleted'), 'success');
+            } else if (anyRemaining) {
+                showToast(
+                    window.t('receipt_msg_delete_files_retry')
+                        || 'Receipt removed, but some files could not be deleted from storage. Retry cleanup.',
+                    'warning'
+                );
+            }
+        } catch (err) {
+            logError('receipts:retryStorageCleanup', err);
+            showToast(window.t('receipt_msg_delete_files_retry') || window.t('receipt_msg_delete_error'), 'warning');
+        } finally {
+            if (retryBtn.isConnected) {
+                retryBtn.innerHTML = origHtml;
+                retryBtn.disabled = false;
+            }
+        }
+    });
+}
+
 function setupDeleteModal(client, userId) {
     const modal = document.getElementById('delete-receipt-modal');
     const confirmBtn = document.getElementById('confirm-delete-receipt');
@@ -4198,6 +4281,7 @@ function setupDeleteModal(client, userId) {
             modal?.classList.remove('active', 'closing');
             syncModalOpenClass();
             pendingDeleteId = null;
+            pendingDeleteRevision = null;
         }, 250);
     }
 
@@ -4206,99 +4290,79 @@ function setupDeleteModal(client, userId) {
     cancelBtn?.addEventListener('click', closeDeleteModal);
     modal?.addEventListener('click', (e) => { if (e.target === modal) closeDeleteModal(); });
 
-    const pendingDeleteCleanupPaths = new Map();
+    reconcilePendingDeleteCleanups({ client, userId })
+        .then(() => renderPendingDeleteCleanupBanner(client, userId))
+        .catch(() => renderPendingDeleteCleanupBanner(client, userId));
 
     confirmBtn?.addEventListener('click', async () => {
         const deletedId = pendingDeleteId;
         if (!deletedId) return;
 
         const deletedIdKey = String(deletedId);
+        const cachedRec = (lastPersonalReceipts || []).find(x => String(x.id) === deletedIdKey) || null;
+        const expectedRevision = pendingDeleteRevision ?? cachedRec?.revision ?? null;
+        const cachedPaths = collectReceiptAttachmentPaths(userId, cachedRec);
         const originalHTML = confirmBtn.innerHTML;
         confirmBtn.disabled = true;
         confirmBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
 
         try {
-            // Preserve known attachment paths before DELETE so retries after a lost response
-            // can still clean up Storage even when the DB row is already gone.
-            let pathsToRemove = pendingDeleteCleanupPaths.get(deletedIdKey);
-            if (!pathsToRemove) {
-                pathsToRemove = new Set();
-                const cachedRec = (lastPersonalReceipts || []).find(x => String(x.id) === deletedIdKey);
-                if (cachedRec?.file_path) pathsToRemove.add(cachedRec.file_path);
-                if (Array.isArray(cachedRec?.attachments)) {
-                    cachedRec.attachments.forEach(a => { if (a?.path) pathsToRemove.add(a.path); });
-                }
-                pendingDeleteCleanupPaths.set(deletedIdKey, pathsToRemove);
+            const res = await executePersonalReceiptDelete({
+                client,
+                userId,
+                receiptId: deletedId,
+                receiptName: cachedRec?.receipt_name || '',
+                expectedRevision,
+                cachedPaths,
+            });
+
+            if (res.status === 'storage_unavailable') {
+                showToast(
+                    window.t('receipt_delete_storage_unavailable')
+                        || 'Cannot prepare safe file cleanup because browser storage is full or unavailable. Free up space and try deleting again.',
+                    'warning'
+                );
+                return;
             }
 
-            // Atomic DELETE ... RETURNING guarantees we receive the exact attachment paths
-            // committed at the moment of deletion (including any concurrent upload from another tab).
-            const { data: delReceipt, error: dbError } = await client
-                .from('receipts')
-                .delete()
-                .eq('id', deletedId)
-                .eq('user_id', userId)
-                .select('file_path, attachments')
-                .maybeSingle();
+            if (res.status === 'conflict') {
+                showToast(
+                    window.t('receipt_delete_conflict')
+                        || 'This receipt was modified in another tab. Refreshing the latest version.',
+                    'warning'
+                );
+                closeDeleteModal();
+                await loadAllReceipts(currentUserEmail, userId, client, { silent: true });
+                await populateItemSelect(userId, client);
+                return;
+            }
 
-            if (dbError) throw dbError;
             await invalidateSavedReceipt(userId, deletedId);
             lastPersonalReceipts = lastPersonalReceipts.filter(r => String(r.id) !== deletedIdKey);
             closeAttachmentsViewerForReceipt(deletedIdKey);
-
-            if (delReceipt?.file_path) pathsToRemove.add(delReceipt.file_path);
-            if (Array.isArray(delReceipt?.attachments)) {
-                delReceipt.attachments.forEach(a => { if (a?.path) pathsToRemove.add(a.path); });
-            }
-
-            if (pathsToRemove.size > 0) {
-                const batch = [...pathsToRemove];
-                const { data: removedRows, error: storageError } = await client.storage
-                    .from('receipts')
-                    .remove(batch);
-
-                if (storageError) {
-                    logError('receipts:storageDelete', storageError);
-                    if (Array.isArray(removedRows) && removedRows.length > 0) {
-                        const removedNames = new Set(removedRows.map(r => r?.name).filter(Boolean));
-                        batch.forEach(p => { if (removedNames.has(p)) pathsToRemove.delete(p); });
-                    }
-                    showToast(
-                        window.t('receipt_msg_delete_files_retry')
-                            || 'Receipt removed, but some files could not be deleted from storage. Click Delete again to retry cleanup.',
-                        'warning'
-                    );
-                    await loadAllReceipts(currentUserEmail, userId, client, { silent: true });
-                    await populateItemSelect(userId, client);
-                    window.dispatchEvent(new CustomEvent('valuon:items-receipt-link-changed'));
-                    return;
-                }
-                if (Array.isArray(removedRows)) {
-                    const removedNames = new Set(removedRows.map(r => r?.name).filter(Boolean));
-                    if (removedNames.size > 0 && removedNames.size < batch.length) {
-                        batch.forEach(p => { if (removedNames.has(p)) pathsToRemove.delete(p); });
-                        if (pathsToRemove.size > 0) {
-                            showToast(
-                                window.t('receipt_msg_delete_files_retry')
-                                    || 'Receipt removed, but some files could not be deleted from storage. Click Delete again to retry cleanup.',
-                                'warning'
-                            );
-                            await loadAllReceipts(currentUserEmail, userId, client, { silent: true });
-                            await populateItemSelect(userId, client);
-                            window.dispatchEvent(new CustomEvent('valuon:items-receipt-link-changed'));
-                            return;
-                        }
-                    }
-                }
-            }
-
-            pendingDeleteCleanupPaths.delete(deletedIdKey);
-            haptic(10);
-            showToast(window.t('receipt_msg_deleted'), 'success');
-            closeDeleteModal();
             if (activeBuyerReceiptInspector?.kind === 'personal' && activeBuyerReceiptInspector.id === deletedIdKey) {
                 document.getElementById('br-sheet-close-btn')?.click();
             }
+
+            if (res.status === 'cleanup_incomplete') {
+                logError('receipts:storageDelete', res.error || new Error('storage_remove_unconfirmed'));
+                showToast(
+                    window.t('receipt_msg_delete_files_retry')
+                        || 'Receipt removed, but some files could not be deleted from storage. Retry cleanup.',
+                    'warning'
+                );
+                closeDeleteModal();
+                renderPendingDeleteCleanupBanner(client, userId);
+                await loadAllReceipts(currentUserEmail, userId, client, { silent: true });
+                await populateItemSelect(userId, client);
+                window.dispatchEvent(new CustomEvent('valuon:items-receipt-link-changed'));
+                return;
+            }
+
+            renderPendingDeleteCleanupBanner(client, userId);
+            haptic(10);
+            showToast(window.t('receipt_msg_deleted'), 'success');
+            closeDeleteModal();
 
             const deletedCard = findReceiptCard(deletedId, '#receipts-feed-root');
             if (deletedCard) {
@@ -5117,7 +5181,7 @@ function createUploadModal(client, userId) {
         );
 
         try {
-            const ocrMod = await import('./receipt-ocr.js?v=202612301441');
+            const ocrMod = await import('./receipt-ocr.js?v=202612301514');
             ocrModRef = ocrMod;
             const { scanReceiptFile } = ocrMod;
             if (signal.aborted) return;
@@ -5968,6 +6032,9 @@ if (typeof window !== 'undefined') {
             showSnapshotStatus(feed, null);
             feed.replaceChildren();
         }
+        pendingDeleteId = null;
+        pendingDeleteRevision = null;
+        document.getElementById('receipts-pending-cleanup-banner')?.remove();
         for (const id of ['br-sheet-title', 'br-sheet-sub', 'br-sheet-body', 'br-sheet-foot',
             'receipts-count-all', 'receipts-count-business', 'receipts-count-personal']) {
             document.getElementById(id)?.replaceChildren();
