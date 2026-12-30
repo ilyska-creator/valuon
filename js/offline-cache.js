@@ -145,3 +145,38 @@ export async function invalidatePersonalReceipt(userId, receiptId) {
         return false;
     }
 }
+
+// Patch a single confirmed personal receipt into the cached offline snapshot
+// without replacing the rest of the cached feed (critical for search/offline/refresh errors).
+export async function upsertPersonalReceiptSnapshot(userId, receipt) {
+    if (!userId || !receipt || receipt.id == null) return false;
+    const targetId = String(receipt.id);
+    try {
+        const db = await openOfflineDb();
+        if (!db) return false;
+        return await new Promise(resolve => {
+            const tx = db.transaction(STORE_NAME, 'readwrite');
+            const store = tx.objectStore(STORE_NAME);
+            const req = store.get(`${userId}:receipts_split`);
+            req.onsuccess = () => {
+                const row = req.result;
+                if (!Array.isArray(row?.payload?.personalReceipts)) return;
+                const list = row.payload.personalReceipts.slice();
+                const idx = list.findIndex(r => String(r?.id) === targetId);
+                if (idx >= 0) {
+                    list[idx] = receipt;
+                } else {
+                    list.unshift(receipt);
+                }
+                row.payload.personalReceipts = list;
+                row.payload.personalSummary = null;
+                row.savedAt = Date.now();
+                store.put(row);
+            };
+            tx.oncomplete = () => resolve(true);
+            tx.onerror = tx.onabort = () => resolve(false);
+        });
+    } catch (_) {
+        return false;
+    }
+}

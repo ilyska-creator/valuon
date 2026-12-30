@@ -108,7 +108,14 @@ try {
         assert.deepEqual(result.p_item_ids, []);
         assert.deepEqual(result.p_receipt.attachments.map(f => f.path), ['user/new.png']);
         const snap = await page.evaluate(async () => (await cache.loadOfflineSnapshot('user','receipts_split')).payload);
-        assert.deepEqual(snap.personalReceipts, [{id:'two'}]);
+        assert.equal(snap.personalReceipts.length, 2);
+        assert.equal(snap.personalReceipts[0].id, 'one');
+        assert.equal(snap.personalReceipts[0].receipt_name, 'Edited');
+        assert.equal(snap.personalReceipts[0].amount, 99);
+        assert.equal(snap.personalReceipts[0].revision, null);
+        assert.deepEqual(snap.personalReceipts[0].attachments.map(f => f.path), ['user/new.png']);
+        assert.equal(snap.personalReceipts[0].item_id, null);
+        assert.deepEqual(snap.personalReceipts[1], {id:'two'});
         assert.deepEqual(snap.businessReceipts, [{id:'shop'}]);
         assert.equal(snap.personalSummary, null);
         await page.locator('.toast-close').first().click();

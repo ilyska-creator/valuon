@@ -1,5 +1,5 @@
 // Valuon Service Worker — Stage 1 (App Shell + Static Cache + Offline Fallback + Web Push)
-const CACHE_VERSION = 'valuon-static-202612301416';
+const CACHE_VERSION = 'valuon-static-202612301441';
 const ASSET_VERSION = CACHE_VERSION.replace(/^valuon-static-/, '');
 const OFFLINE_URL = '/offline.html';
 
@@ -59,7 +59,7 @@ const SHELL_URLS = [
         'animations', 'cookie-banner', 'supabase-client', 'security', 'telegram-miniapp',
         'receipt-generator', 'receipt-template', 'seller-display', 'password-strength', 'calendar-export',
         'offline-cache', 'read-pages', 'modal-a11y', 'phone-utils', 'push-helper',
-        'segmented-indicator', 'ui-effects', 'warranty-utils', 'receipts', 'dashboard-settings',
+        'segmented-indicator', 'ui-effects', 'warranty-utils', 'personal-receipt-sync', 'receipts', 'dashboard-settings',
     ].map(name => '/js/' + name + '.js?v=' + ASSET_VERSION),
     ...CDN_MODULES,
     `/css/style.css?v=${ASSET_VERSION}`,

@@ -176,4 +176,100 @@ BEGIN
     ASSERT (SELECT receipt_name='Original' AND revision=1 FROM public.receipts
             WHERE id='cccccccc-cccc-cccc-cccc-cccccccccccc');
 END $$;
+
+-- 4.2.67: Two-tab edit conflict on Lamp receipt (€23, 2 PNGs, linked to Lamp).
+-- Tab 1 saves Lamp changed (€99, 1 PNG, unlinked); Tab 2 submits stale expected_revision=1 -> RECEIPT_VERSION_CONFLICT.
+SET LOCAL ROLE authenticated;
+DO $$
+DECLARE
+    uid uuid := auth.uid();
+    p1 text := auth.uid()::text || '/lamp-1.png';
+    p2 text := auth.uid()::text || '/lamp-2.png';
+    lamp_item_id bigint;
+    lamp_receipt_id uuid;
+    tab2_conflict boolean := false;
+BEGIN
+    INSERT INTO public.items (user_id, name, price, currency, purchase_date)
+    VALUES (uid, 'Lamp', 23, 'EUR', '2026-12-01')
+    RETURNING id INTO lamp_item_id;
+
+    lamp_receipt_id := public.save_personal_receipt(
+        NULL,
+        jsonb_build_object(
+            'receipt_name', 'Lamp receipt',
+            'store_name', 'IKEA',
+            'amount', 23,
+            'purchase_date', '2026-12-01',
+            'currency', 'EUR',
+            'file_path', p1,
+            'file_url', 'https://example.test/lamp-1.png',
+            'file_type', 'image/png',
+            'attachments', jsonb_build_array(
+                jsonb_build_object('path', p1, 'type', 'image/png', 'name', 'lamp-1.png'),
+                jsonb_build_object('path', p2, 'type', 'image/png', 'name', 'lamp-2.png')
+            )
+        ),
+        ARRAY[lamp_item_id]
+    );
+
+    -- Tab 1 commits: rename to Lamp changed, €99, delete 2nd PNG, unlink Lamp
+    PERFORM public.save_personal_receipt(
+        lamp_receipt_id,
+        jsonb_build_object(
+            'expected_revision', 1,
+            'expected_item_ids', jsonb_build_array(lamp_item_id::text),
+            'receipt_name', 'Lamp changed',
+            'store_name', 'IKEA',
+            'amount', 99,
+            'purchase_date', '2026-12-01',
+            'currency', 'EUR',
+            'file_path', p1,
+            'file_url', 'https://example.test/lamp-1.png',
+            'file_type', 'image/png',
+            'attachments', jsonb_build_array(
+                jsonb_build_object('path', p1, 'type', 'image/png', 'name', 'lamp-1.png')
+            )
+        ),
+        ARRAY[]::bigint[]
+    );
+
+    -- Tab 2 submits stale form (expected_revision = 1)
+    BEGIN
+        PERFORM public.save_personal_receipt(
+            lamp_receipt_id,
+            jsonb_build_object(
+                'expected_revision', 1,
+                'expected_item_ids', jsonb_build_array(lamp_item_id::text),
+                'receipt_name', 'Lamp stale overwrite',
+                'store_name', 'IKEA',
+                'amount', 23,
+                'purchase_date', '2026-12-01',
+                'currency', 'EUR',
+                'file_path', p1,
+                'file_url', 'https://example.test/lamp-1.png',
+                'file_type', 'image/png',
+                'attachments', jsonb_build_array(
+                    jsonb_build_object('path', p1, 'type', 'image/png', 'name', 'lamp-1.png'),
+                    jsonb_build_object('path', p2, 'type', 'image/png', 'name', 'lamp-2.png')
+                )
+            ),
+            ARRAY[lamp_item_id]
+        );
+    EXCEPTION WHEN raise_exception THEN
+        IF SQLERRM = 'RECEIPT_VERSION_CONFLICT' THEN
+            tab2_conflict := true;
+        ELSE
+            RAISE;
+        END IF;
+    END;
+
+    ASSERT tab2_conflict, 'Tab 2 stale submit must fail with RECEIPT_VERSION_CONFLICT';
+    ASSERT (SELECT receipt_name = 'Lamp changed' AND amount = 99 AND revision = 2
+               AND item_id IS NULL AND jsonb_array_length(attachments) = 1
+            FROM public.receipts WHERE id = lamp_receipt_id),
+        'Tab 1 saved data and single PNG must remain intact after Tab 2 conflict';
+    ASSERT (SELECT count(*) = 0 FROM public.receipt_item_links WHERE receipt_id = lamp_receipt_id),
+        'Lamp unlink from Tab 1 must remain intact after Tab 2 conflict';
+END $$;
+RESET ROLE;
 ROLLBACK;
