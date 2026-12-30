@@ -151,4 +151,38 @@ BEGIN
     ASSERT (SELECT id FROM public.business_receipts WHERE shop_id=shop AND idempotency_key='write-before-cancel') = sale;
 END $$;
 
+-- 4.2.22: SKU snapshot persisted on receipt_items independent of serial_number and catalog edits/deletes
+DO $$
+DECLARE
+    shop uuid;
+    prod_a01 uuid;
+    prod_a02 uuid;
+    sale uuid;
+    sku_lines jsonb := '[
+        {"item_name":"Service A","item_kind":"service","sku":"A01","serial_number":null,"qty":1,"unit_price":120,"discount_rate":0,"vat_rate":0,"net_total":120,"vat_amount":0,"gross_total":120,"sort_order":0},
+        {"item_name":"Service A","item_kind":"service","sku":"A02","serial_number":null,"qty":1,"unit_price":120,"discount_rate":0,"vat_rate":0,"net_total":120,"vat_amount":0,"gross_total":120,"sort_order":1},
+        {"item_name":"Manual Service","item_kind":"service","qty":1,"unit_price":50,"discount_rate":0,"vat_rate":0,"net_total":50,"vat_amount":0,"gross_total":50,"sort_order":2}
+    ]';
+BEGIN
+    SELECT id INTO STRICT shop FROM public.shops WHERE owner_id=auth.uid();
+
+    INSERT INTO public.shop_products(shop_id, name, item_kind, price, sku)
+    VALUES (shop, 'Service A', 'service', 120, 'A01') RETURNING id INTO prod_a01;
+    INSERT INTO public.shop_products(shop_id, name, item_kind, price, sku)
+    VALUES (shop, 'Service A', 'service', 120, 'A02') RETURNING id INTO prod_a02;
+
+    SET LOCAL ROLE service_role;
+    sale := pg_temp.issue_test_receipt(shop, 'sku-snapshot-4222', sku_lines);
+    RESET ROLE;
+
+    -- Edit one catalog product's SKU and delete the other
+    UPDATE public.shop_products SET name='Service A Renamed', sku='Z99' WHERE id=prod_a01;
+    DELETE FROM public.shop_products WHERE id=prod_a02;
+
+    -- Receipt items must preserve the sale-time SKU snapshot and keep serial_number untouched (NULL)
+    ASSERT (SELECT sku='A01' AND serial_number IS NULL FROM public.receipt_items WHERE receipt_id=sale AND sort_order=0);
+    ASSERT (SELECT sku='A02' AND serial_number IS NULL FROM public.receipt_items WHERE receipt_id=sale AND sort_order=1);
+    ASSERT (SELECT sku IS NULL AND serial_number IS NULL FROM public.receipt_items WHERE receipt_id=sale AND sort_order=2);
+END $$;
+
 ROLLBACK;

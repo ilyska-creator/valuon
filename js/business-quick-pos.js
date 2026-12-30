@@ -1,10 +1,10 @@
-import { escapeHtml, logError } from './security.js?v=202612301653';
-import { haptic } from './ui-effects.js?v=202612301653';
-import { attachModalA11y } from './modal-a11y.js?v=202612301653';
-import { WARRANTY_LIMITS, validateWarrantyInput } from './warranty-utils.js?v=202612301653';
-import { getVisibleTerminalsForLocation as filterLocationTerminals, resolveEffectiveTerminalId } from './pos-terminal-utils.js?v=202612301653';
-import { calculateReceiptLine, calculateReceiptTotals, calculateReceipt, formatReceiptLineQtySummary } from './receipt-money.js?v=202612301653';
-import { resolveAuthoritativeIssuedReceipt } from './receipt-issue-utils.js?v=202612301653';
+import { escapeHtml, logError } from './security.js?v=202612301924';
+import { haptic } from './ui-effects.js?v=202612301924';
+import { attachModalA11y } from './modal-a11y.js?v=202612301924';
+import { WARRANTY_LIMITS, validateWarrantyInput } from './warranty-utils.js?v=202612301924';
+import { getVisibleTerminalsForLocation as filterLocationTerminals, resolveEffectiveTerminalId } from './pos-terminal-utils.js?v=202612301924';
+import { calculateReceiptLine, calculateReceiptTotals, calculateReceipt, formatReceiptLineQtySummary } from './receipt-money.js?v=202612301924';
+import { resolveAuthoritativeIssuedReceipt } from './receipt-issue-utils.js?v=202612301924';
 import {
     buildQuickPosPendingPrefix,
     buildQuickPosResolutionPrefix,
@@ -20,7 +20,7 @@ import {
     classifyQuickPosIssueOutcome,
     checkQuickPosPendingStatus,
     cancelQuickPosPendingAttempt,
-} from './quick-pos-pending.js?v=202612301653';
+} from './quick-pos-pending.js?v=202612301924';
 
 export function createPanel({
     panelState, client, bizLang, bizT, fmtMoney, isPricesInclVat, getCategoryIconClass,
@@ -238,6 +238,7 @@ export function createPanel({
                 return {
                     item_name: it.itemName,
                     item_kind: it.itemKind || 'product',
+                    ...(it.sku && it.sku.trim() ? { sku: it.sku.trim().slice(0, 80) } : {}),
                     ...(it.serialNumber && it.serialNumber.trim() ? { serial_number: it.serialNumber.trim() } : {}),
                     qty: line.qty,
                     unit_price: line.unitPrice,
@@ -996,6 +997,7 @@ export function createPanel({
                 productId: prod.id,
                 itemName: String(prod.name || '').trim(),
                 itemKind: prod.item_kind === 'service' ? 'service' : 'product',
+                sku: String(prod.sku || '').trim().slice(0, 80),
                 unitPrice: rawPrice,
                 enteredPrice: rawPrice,
                 priceInclVat: inclVat,
@@ -1028,6 +1030,7 @@ export function createPanel({
             productId: null,
             itemName: name,
             itemKind: 'product',
+            sku: '',
             unitPrice: price,
             enteredPrice: price,
             priceInclVat: inclVat,
@@ -1515,6 +1518,7 @@ export function createPanel({
                 return {
                     item_name: it.itemName,
                     item_kind: it.itemKind || 'product',
+                    ...(it.sku && it.sku.trim() ? { sku: it.sku.trim().slice(0, 80) } : {}),
                     ...(it.serialNumber && it.serialNumber.trim() ? { serial_number: it.serialNumber.trim() } : {}),
                     qty: line.qty,
                     unit_price: line.unitPrice,

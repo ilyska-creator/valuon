@@ -145,7 +145,7 @@ export async function testAuthoritativeIssueReceipt(db) {
                                     faults.omitEmbeddedItemsOnce = false;
                                 } else {
                                     const { rows: itemRows } = await db.query(
-                                        'SELECT item_name, item_kind, serial_number, qty, unit_price, vat_rate, discount_rate, net_total, vat_amount, gross_total, warranty_months, warranty_days, category, sort_order FROM public.receipt_items WHERE receipt_id=$1 ORDER BY sort_order ASC',
+                                        'SELECT item_name, item_kind, serial_number, sku, qty, unit_price, vat_rate, discount_rate, net_total, vat_amount, gross_total, warranty_months, warranty_days, category, sort_order FROM public.receipt_items WHERE receipt_id=$1 ORDER BY sort_order ASC',
                                         [row.id]
                                     );
                                     row.receipt_items = itemRows;
@@ -172,7 +172,7 @@ export async function testAuthoritativeIssueReceipt(db) {
                                     return;
                                 }
                                 const { rows } = await db.query(
-                                    'SELECT item_name, item_kind, serial_number, qty, unit_price, vat_rate, discount_rate, net_total, vat_amount, gross_total, warranty_months, warranty_days, category, sort_order FROM public.receipt_items WHERE receipt_id=$1 ORDER BY sort_order ASC',
+                                    'SELECT item_name, item_kind, serial_number, sku, qty, unit_price, vat_rate, discount_rate, net_total, vat_amount, gross_total, warranty_months, warranty_days, category, sort_order FROM public.receipt_items WHERE receipt_id=$1 ORDER BY sort_order ASC',
                                     [filters.receipt_id]
                                 );
                                 resolve({ data: rows, error: null });
@@ -258,7 +258,7 @@ export async function testAuthoritativeIssueReceipt(db) {
 
         // Verify saved DB items match response.items field-for-field
         const { rows: dbItems1 } = await db.query(
-            'SELECT item_name, item_kind, serial_number, qty, unit_price, vat_rate, discount_rate, net_total, vat_amount, gross_total, warranty_months, warranty_days, category, sort_order FROM public.receipt_items WHERE receipt_id=$1 ORDER BY sort_order ASC',
+            'SELECT item_name, item_kind, serial_number, sku, qty, unit_price, vat_rate, discount_rate, net_total, vat_amount, gross_total, warranty_months, warranty_days, category, sort_order FROM public.receipt_items WHERE receipt_id=$1 ORDER BY sort_order ASC',
             [resReg.data.id]
         );
         assert.deepEqual(resReg.data.items, normalizeServerReceiptItems(dbItems1));
@@ -566,6 +566,35 @@ export async function testAuthoritativeIssueReceipt(db) {
 
         const genSrc = readFileSync('js/receipt-generator.js', 'utf8');
         assert.match(genSrc, /receipt\?\.items_unloaded === true/, 'downloadReceiptPDF must guard against items_unloaded');
+
+        // 14. 4.2.22: Two identical-name services with SKUs A01/A02 + manual item without SKU remain distinguishable
+        // via authoritative response and DB storage, while serial_number stays untouched.
+        const skuPayloadItems = [
+            { item_name: 'Service A', item_kind: 'service', sku: 'A01', qty: 1, unit_price: 120, vat_rate: 0, discount: 0, warranty_months: 0, warranty_days: 0 },
+            { item_name: 'Service A', item_kind: 'service', sku: 'A02', qty: 1, unit_price: 120, vat_rate: 0, discount: 0, warranty_months: 0, warranty_days: 0 },
+            { item_name: 'Manual Service', item_kind: 'service', qty: 1, unit_price: 40, vat_rate: 0, discount: 0, warranty_months: 0, warranty_days: 0 },
+        ];
+        const resSku = await invoke(owner, {
+            shop_id: shopId,
+            location_id: mainLocId,
+            idempotency_key: `sku4222_${crypto.randomUUID()}`,
+            purchase_date: nowIso,
+            payment_method: 'card',
+            pos_terminal_id: posId,
+            walk_in: true,
+            items: skuPayloadItems,
+        });
+        assert.equal(resSku.status, 200, JSON.stringify(resSku.data));
+        assert.equal(resSku.data.items.length, 3);
+        assert.equal(resSku.data.items[0].item_name, 'Service A');
+        assert.equal(resSku.data.items[0].sku, 'A01');
+        assert.equal(resSku.data.items[0].serial_number, null);
+        assert.equal(resSku.data.items[1].item_name, 'Service A');
+        assert.equal(resSku.data.items[1].sku, 'A02');
+        assert.equal(resSku.data.items[1].serial_number, null);
+        assert.equal(resSku.data.items[2].item_name, 'Manual Service');
+        assert.equal(resSku.data.items[2].sku, null);
+        assert.equal(resSku.data.items[2].serial_number, null);
     } finally {
         await db.exec('ROLLBACK');
     }

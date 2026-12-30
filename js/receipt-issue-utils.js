@@ -3,7 +3,7 @@
 // and PDF download (business-panel.js).
 
 export const AUTHORITATIVE_RECEIPT_ITEM_SELECT =
-    'item_name, item_kind, serial_number, qty, unit_price, vat_rate, discount_rate, net_total, vat_amount, gross_total, warranty_months, warranty_days, category, sort_order';
+    'item_name, item_kind, sku, serial_number, qty, unit_price, vat_rate, discount_rate, net_total, vat_amount, gross_total, warranty_months, warranty_days, category, sort_order';
 
 export const AUTHORITATIVE_RECEIPT_SELECT =
     `id, delivery_channel, receipt_number, purchase_date, payment_method, currency, shop_id, shop_name, address, location_id, location_name, location_phone, location_email, location_receipt_code, issued_by_name, issued_by_role, sig_version, seller_snapshot, warranty_terms, status, customer_email, customer_phone, customer_user_id, fiscal_hash, net_total, vat_amount, gross_total, pos_serial, short_code, claim_token, claim_expires_at, receipt_items(${AUTHORITATIVE_RECEIPT_ITEM_SELECT})`;
@@ -28,6 +28,9 @@ export function normalizeServerReceiptItems(rawItems) {
     return rawItems
         .filter((it) => Boolean(it && typeof it === 'object'))
         .map((it, idx) => {
+            const skuRaw = typeof it.sku === 'string'
+                ? it.sku.trim().slice(0, 80)
+                : '';
             const serialRaw = typeof it.serial_number === 'string'
                 ? it.serial_number.trim().slice(0, 80)
                 : '';
@@ -43,6 +46,7 @@ export function normalizeServerReceiptItems(rawItems) {
             return {
                 item_name: String(it.item_name ?? '').trim(),
                 item_kind: it.item_kind === 'service' ? 'service' : 'product',
+                sku: skuRaw || null,
                 serial_number: serialRaw || null,
                 qty: toFiniteNumber(it.qty, 0),
                 unit_price: toFiniteNumber(it.unit_price, 0),

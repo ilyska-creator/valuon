@@ -4,6 +4,7 @@
 export interface AuthoritativeReceiptItem {
   item_name: string;
   item_kind: "product" | "service";
+  sku: string | null;
   serial_number: string | null;
   qty: number;
   unit_price: number;
@@ -19,7 +20,7 @@ export interface AuthoritativeReceiptItem {
 }
 
 export const AUTHORITATIVE_RECEIPT_ITEM_SELECT =
-  "item_name, item_kind, serial_number, qty, unit_price, vat_rate, discount_rate, net_total, vat_amount, gross_total, warranty_months, warranty_days, category, sort_order";
+  "item_name, item_kind, sku, serial_number, qty, unit_price, vat_rate, discount_rate, net_total, vat_amount, gross_total, warranty_months, warranty_days, category, sort_order";
 
 export const EXISTING_RECEIPT_SELECT =
   `id, delivery_channel, receipt_number, purchase_date, payment_method, currency, shop_name, address, location_id, location_name, location_phone, location_email, location_receipt_code, issued_by_name, issued_by_role, sig_version, seller_snapshot, warranty_terms, status, customer_email, customer_phone, customer_user_id, fiscal_hash, net_total, vat_amount, gross_total, pos_serial, short_code, claim_token, claim_expires_at, receipt_items(${AUTHORITATIVE_RECEIPT_ITEM_SELECT})`;
@@ -39,6 +40,9 @@ export function normalizeAuthoritativeReceiptItem(
   raw: Record<string, unknown>,
   fallbackSortOrder = 0,
 ): AuthoritativeReceiptItem {
+  const skuRaw = typeof raw?.sku === "string"
+    ? raw.sku.trim().slice(0, 80)
+    : "";
   const serialRaw = typeof raw?.serial_number === "string"
     ? raw.serial_number.trim().slice(0, 80)
     : "";
@@ -54,6 +58,7 @@ export function normalizeAuthoritativeReceiptItem(
   return {
     item_name: String(raw?.item_name ?? "").trim(),
     item_kind: raw?.item_kind === "service" ? "service" : "product",
+    sku: skuRaw || null,
     serial_number: serialRaw || null,
     qty: toFiniteNumber(raw?.qty, 0),
     unit_price: toFiniteNumber(raw?.unit_price, 0),

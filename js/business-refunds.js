@@ -1,8 +1,8 @@
-import { escapeHtml, logError } from './security.js?v=202612301653';
-import { attachModalA11y } from './modal-a11y.js?v=202612301653';
-import { getCustomerContactSummary } from './phone-utils.js?v=202612301653';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612301653';
-import { attachHoldToConfirm } from './ui-effects.js?v=202612301653';
+import { escapeHtml, logError } from './security.js?v=202612301924';
+import { attachModalA11y } from './modal-a11y.js?v=202612301924';
+import { getCustomerContactSummary } from './phone-utils.js?v=202612301924';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612301924';
+import { attachHoldToConfirm } from './ui-effects.js?v=202612301924';
 
 export function createPanel({
     panelState, syncBodyModalLock, getLifecycleStatus, isReceiptClosed, getVoidRemainingHours,
@@ -195,6 +195,10 @@ export function createPanel({
             const svcBadgeHtml = it.item_kind === 'service'
                 ? ` <span class="service-kind-badge">${escapeHtml(t.kind_service || (lang !== 'ru' ? 'Service' : 'Услуга'))}</span>`
                 : '';
+            const skuStr = typeof it.sku === 'string' ? it.sku.trim() : '';
+            const skuHtml = skuStr
+                ? `<span class="lifecycle-item-sku">SKU: ${escapeHtml(skuStr)}</span>`
+                : '';
             const serialStr = typeof it.serial_number === 'string' ? it.serial_number.trim() : '';
             const serialHtml = serialStr
                 ? `<span class="lifecycle-item-serial">S/N: ${escapeHtml(serialStr)}</span>`
@@ -205,6 +209,7 @@ export function createPanel({
                     <input type="checkbox" class="lifecycle-item-check" data-item-id="${escapeHtml(id)}" ${checked ? 'checked' : ''} ${exhausted ? 'disabled' : ''}>
                     <div class="lifecycle-item-info">
                         <span class="lifecycle-item-name" title="${escapeHtml(it.item_name)}">${escapeHtml(it.item_name)}${svcBadgeHtml}</span>
+                        ${skuHtml}
                         ${serialHtml}
                         <span class="lifecycle-item-sub">${escapeHtml(subText)}</span>
                     </div>

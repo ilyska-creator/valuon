@@ -65,4 +65,17 @@ const refundsSrc = readFileSync('js/business-refunds.js', 'utf8');
 assert.match(refundsSrc, /function ensureReasonInputVisible\(/, '4.2.80: business-refunds.js must scroll reason textarea above sticky action bar on focus/resize');
 assert.match(refundsSrc, /window\.visualViewport\.addEventListener\('resize'/, '4.2.80: business-refunds.js must react to visualViewport resize when keyboard opens');
 
+// 4.2.22 guards: sale-time SKU snapshot across regular cashier, Quick POS, refund modal, and signature compatibility
+const cashierSrc = readFileSync('js/business-cashier.js', 'utf8');
+assert.match(cashierSrc, /catalogSku[\s\S]{0,80}sku:/, '4.2.22: regular cashier must send catalogSku as sku in issue-receipt payload');
+const qposSrc = readFileSync('js/business-quick-pos.js', 'utf8');
+assert.match(qposSrc, /sku:\s*String\(prod\.sku \|\| ''\)\.trim\(\)\.slice\(0,\s*80\)/, '4.2.22: Quick POS must capture catalog prod.sku on cart items');
+assert.match(qposSrc, /it\.sku[\s\S]{0,60}sku:/, '4.2.22: Quick POS must send item sku in issue-receipt payload');
+assert.match(panelSrc, /receipt_items\([\s\S]{0,200}\bsku\b/, '4.2.22: business-panel RECEIPTS_SELECT_FULL must select receipt_items.sku');
+assert.match(refundsSrc, /lifecycle-item-sku/, '4.2.22: refund modal must render SKU badge when item.sku is present');
+assert.match(refundsSrc, /SKU:\s*\$\{escapeHtml\(skuStr\)\}/, '4.2.22: refund modal must display SKU separately from serial_number');
+assert.match(cssSrc, /\.lifecycle-item-sku\b/, '4.2.22: business.css must style .lifecycle-item-sku');
+const sigSrc = readFileSync('supabase/functions/_shared/receipt-signature.ts', 'utf8');
+assert.ok(!/\bsku\b/.test(sigSrc), '4.2.22: receipt-signature.ts must not include sku so historical Ed25519 signatures remain valid');
+
 console.log('PASS business-polish-guards.mjs');
