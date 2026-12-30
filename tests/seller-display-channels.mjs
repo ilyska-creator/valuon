@@ -95,15 +95,19 @@ assert.equal(legacyDisplay.email, 'live@cityrepairs.test');
 
 // 4. Wiring guards across regular cashier, Buyer Dashboard, and issue-receipt replay
 const cashierSrc = readFileSync('js/business-cashier.js', 'utf8');
-assert.match(cashierSrc, /seller_snapshot:\s*hasSnapshot\s*\?\s*issued\.seller_snapshot\s*:\s*null/, 'business-cashier.js must pass issued.seller_snapshot to showSuccessScreen');
+assert.match(cashierSrc, /resolveAuthoritativeIssuedReceipt\(/, 'business-cashier.js must assemble success receipt via resolveAuthoritativeIssuedReceipt');
+const issueUtilsSrc = readFileSync('js/receipt-issue-utils.js', 'utf8');
+assert.match(issueUtilsSrc, /seller_snapshot:\s*sellerSnapshot/, 'receipt-issue-utils.js must preserve seller_snapshot');
 
 const receiptsSrc = readFileSync('js/receipts.js', 'utf8');
 assert.match(receiptsSrc, /resolveReceiptSellerDisplay\(r,\s*info \|\| null\)/, 'receipts.js must resolve Buyer Dashboard contacts via resolveReceiptSellerDisplay');
 assert.match(receiptsSrc, /\[sellerDisplay\.phone,\s*sellerDisplay\.email\]/, 'receipts.js must read sellerDisplay.phone and sellerDisplay.email');
 
 const issueSrc = readFileSync('supabase/functions/issue-receipt/index.ts', 'utf8');
-assert.match(issueSrc, /sig_version,\s*seller_snapshot,\s*warranty_terms/, 'findExistingIdempotentReceipt must select seller_snapshot');
-assert.ok((issueSrc.match(/seller_snapshot:\s*existing\.seller_snapshot\s*\?\?\s*null/g) || []).length >= 2, 'Both idempotent_replay branches in issue-receipt must return seller_snapshot');
+const issueRespSrc = readFileSync('supabase/functions/_shared/issue-receipt-response.ts', 'utf8');
+assert.match(issueRespSrc, /sig_version,\s*seller_snapshot,\s*warranty_terms/, 'EXISTING_RECEIPT_SELECT must select seller_snapshot');
+assert.match(issueRespSrc, /seller_snapshot:\s*existing\.seller_snapshot\s*\?\?\s*null/, 'buildReplayIssueResponse must return seller_snapshot');
+assert.ok((issueSrc.match(/buildReplayIssueResponse\(/g) || []).length >= 3, 'All idempotent_replay branches in issue-receipt must use buildReplayIssueResponse');
 
 // 5. Stage 8.4 guards: legacy receipt with shop=null never throws; PDF badge; mobile CSS; dashboard i18n
 const legacyNullShopDisplay = resolveReceiptSellerDisplay(legacyReceipt, null, { lang: 'en' });

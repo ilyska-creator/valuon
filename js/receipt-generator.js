@@ -1,6 +1,6 @@
-import { SUPABASE_URL } from './supabase-client.js?v=202612291744';
-import { logError } from './security.js?v=202612291744';
-import { buildReceiptCard, ensureReceiptFontsLoaded } from './receipt-template.js?v=202612291744';
+import { SUPABASE_URL } from './supabase-client.js?v=202612301416';
+import { logError } from './security.js?v=202612301416';
+import { buildReceiptCard, ensureReceiptFontsLoaded } from './receipt-template.js?v=202612301416';
 
 let pdfLibsPromise = null;
 let qrLibPromise = null;
@@ -355,6 +355,18 @@ export async function downloadReceiptPDF(receipt, shop) {
     const toastError = (msg) => {
         if (typeof window.showToast === 'function') window.showToast(msg, 'error');
     };
+
+    const hasLineItems = Array.isArray(receipt?.receipt_items) && receipt.receipt_items.length > 0;
+    if (!hasLineItems && receipt?.items_unloaded === true) {
+        if (typeof window !== 'undefined' && typeof window.showToast === 'function') {
+            const translated = typeof window.t === 'function' ? window.t('pdf_items_temporarily_unavailable') : '';
+            const msg = (translated && translated !== 'pdf_items_temporarily_unavailable')
+                ? translated
+                : 'Receipt was created, but its items could not be loaded right now. Please try downloading again.';
+            window.showToast(msg, 'warning');
+        }
+        return;
+    }
 
     const island = typeof window !== 'undefined' ? window.ValuonIsland : null;
     island?.start('pdf', {

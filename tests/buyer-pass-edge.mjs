@@ -36,10 +36,37 @@ export async function testBuyerPass(db) {
                             );
                             return {data:rows[0] ?? null};
                         }
+                        if (table === 'business_receipts') {
+                            const {rows} = filters.id
+                                ? await db.query('SELECT * FROM public.business_receipts WHERE id=$1', [filters.id])
+                                : await db.query('SELECT * FROM public.business_receipts WHERE shop_id=$1 AND idempotency_key=$2',
+                                    [filters.shop_id,filters.idempotency_key]);
+                            const row = rows[0] ?? null;
+                            if (row) {
+                                const {rows: itemRows} = await db.query(
+                                    'SELECT item_name, item_kind, serial_number, qty, unit_price, vat_rate, discount_rate, net_total, vat_amount, gross_total, warranty_months, warranty_days, category, sort_order FROM public.receipt_items WHERE receipt_id=$1 ORDER BY sort_order ASC',
+                                    [row.id]
+                                );
+                                row.receipt_items = itemRows;
+                            }
+                            return {data:row};
+                        }
                         assert.equal(table,'business_receipts');
-                        const {rows} = await db.query('SELECT * FROM public.business_receipts WHERE shop_id=$1 AND idempotency_key=$2',
-                            [filters.shop_id,filters.idempotency_key]);
-                        return {data:rows[0]};
+                    },
+                    async then(resolve, reject) {
+                        try {
+                            if (table === 'receipt_items') {
+                                const {rows} = await db.query(
+                                    'SELECT item_name, item_kind, serial_number, qty, unit_price, vat_rate, discount_rate, net_total, vat_amount, gross_total, warranty_months, warranty_days, category, sort_order FROM public.receipt_items WHERE receipt_id=$1 ORDER BY sort_order ASC',
+                                    [filters.receipt_id]
+                                );
+                                resolve({data:rows,error:null});
+                                return;
+                            }
+                            resolve({data:null,error:null});
+                        } catch (err) {
+                            reject(err);
+                        }
                     }
                 };
             },
@@ -57,7 +84,7 @@ export async function testBuyerPass(db) {
         const runtime = { env:{get:()=>'test-only'},serve:fn=>{handler=fn;} };
         const source = readFileSync('supabase/functions/issue-receipt/index.ts','utf8')
             .replace(/^import[\s\S]*?;\s*$/gm,'');
-        const shared = await Promise.all(['cors','buyer-pass','receipt-money','receipt-signature'].map(
+        const shared = await Promise.all(['cors','buyer-pass','receipt-money','receipt-signature','issue-receipt-response'].map(
             path=>import('../supabase/functions/_shared/'+path+'.ts')));
         const bindings = Object.assign({Deno:runtime,createClient:()=>client},...shared);
         globalThis.Deno = runtime;
@@ -88,13 +115,18 @@ export async function testBuyerPass(db) {
         assert.equal(issued.gross_total,120);
         assert.equal(issued.status,'verified');
         assert.equal(issued.customer_user_id,undefined);
+        assert.equal(Array.isArray(issued.items), true);
+        assert.equal(issued.items.length, 1);
+        assert.equal(issued.items[0].gross_total, 120);
         const received = await send(buyer,{pass_action:'status',id:pass.id});
         assert.equal(received.receipt,issued.id);
         const replay = await send(owner,payload);
         assert.equal(replay.id,issued.id);
+        assert.deepEqual(replay.items, issued.items);
         const cancelled = await send(owner,{shop_id:shop,idempotency_key:payload.idempotency_key},'PUT');
         assert.equal(cancelled.id,issued.id);
         assert.equal(cancelled.customer_user_id,null);
+        assert.deepEqual(cancelled.items, issued.items);
 
         // Successful manual 6-digit resolves must NOT hit the 5/min failure cap.
         for (let i = 0; i < 6; i++) {

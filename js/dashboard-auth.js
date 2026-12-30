@@ -1,7 +1,7 @@
-import { supabase, SUPABASE_URL, SUPABASE_ANON_KEY } from './supabase-client.js?v=202612291744';
-import { logError } from './security.js?v=202612291744';
-import { getTelegramWebApp, isTelegramMiniApp, tryTelegramMiniAppAuth, initTelegramMiniAppUI } from './telegram-miniapp.js?v=202612291744';
-import { clearOfflineSnapshots } from './offline-cache.js?v=202612291744';
+import { supabase, SUPABASE_URL, SUPABASE_ANON_KEY } from './supabase-client.js?v=202612301416';
+import { logError } from './security.js?v=202612301416';
+import { getTelegramWebApp, isTelegramMiniApp, tryTelegramMiniAppAuth, initTelegramMiniAppUI } from './telegram-miniapp.js?v=202612301416';
+import { clearOfflineSnapshots } from './offline-cache.js?v=202612301416';
 
 if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
     console.error('Missing VITE_SUPABASE_URL or VITE_SUPABASE_ANON_KEY');
@@ -119,14 +119,172 @@ export function resolveAppRoute(slug) {
     return isLocal ? `${slug}.html` : `/${slug}`;
 }
 
+const QPOS_PENDING_PREFIX = 'valuon_qpos_pending:';
+const QPOS_RESOLUTION_PREFIX = 'valuon_qpos_resolution:';
+const QPOS_PENDING_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+
+export function hasCurrentUserPendingQuickPos(userId, storage = (typeof window !== 'undefined' ? window.localStorage : null), nowMs = Date.now()) {
+    const uid = String(userId || '').trim();
+    if (!uid || !storage || typeof storage.key !== 'function' || typeof storage.getItem !== 'function') return false;
+    const userPrefix = `${QPOS_PENDING_PREFIX}${uid}:`;
+    try {
+        const len = Number(storage.length) || 0;
+        for (let i = 0; i < len; i++) {
+            const k = storage.key(i);
+            if (!k || !k.startsWith(userPrefix)) continue;
+            try {
+                const parsed = JSON.parse(storage.getItem(k) || 'null');
+                if (!parsed || typeof parsed !== 'object') continue;
+                if (String(parsed.userId || '') !== uid || !parsed.idempotencyKey) continue;
+                const createdAt = Number(parsed.createdAt) || 0;
+                if (createdAt > 0 && nowMs - createdAt > QPOS_PENDING_TTL_MS) continue;
+                return true;
+            } catch (_) { /* ignore corrupted entry */ }
+        }
+    } catch (_) {
+        return false;
+    }
+    return false;
+}
+
+function promptPendingLogoutWarning() {
+    return new Promise((resolve) => {
+        const tr = (key, fallback) => {
+            const val = typeof window.t === 'function' ? window.t(key) : '';
+            return (val && val !== key) ? val : fallback;
+        };
+        const title = tr('logout_pending_title', 'Unfinished transaction');
+        const desc = tr('logout_pending_desc', 'You have an unconfirmed receipt. Check its status before signing out.');
+        const checkLabel = tr('logout_pending_check_btn', 'Check status');
+        const signOutLabel = tr('logout_pending_signout_btn', 'Sign out anyway');
+
+        const overlay = document.createElement('div');
+        overlay.id = 'logout-pending-modal';
+        // Standard modal open class (`active`) matches css/dashboard.css, css/style.css, and css/business.css
+        overlay.className = 'modal-overlay active';
+        overlay.setAttribute('role', 'dialog');
+        overlay.setAttribute('aria-modal', 'true');
+        overlay.setAttribute('aria-hidden', 'false');
+        overlay.setAttribute('aria-labelledby', 'logout-pending-title');
+        overlay.style.zIndex = '10050';
+        overlay.style.padding = '16px';
+
+        const card = document.createElement('div');
+        card.className = 'modal-content';
+        card.style.cssText = 'width:100%;max-width:400px;padding:22px;border-radius:16px;background:var(--card-bg,#fff);border:1px solid var(--border,rgba(148,163,184,0.28));box-shadow:0 20px 50px rgba(0,0,0,0.28);color:var(--text-main,#0f172a);display:flex;flex-direction:column;gap:14px;';
+
+        const head = document.createElement('div');
+        head.style.cssText = 'display:flex;align-items:center;gap:10px;';
+        const icon = document.createElement('i');
+        icon.className = 'fa-solid fa-triangle-exclamation';
+        icon.setAttribute('aria-hidden', 'true');
+        icon.style.cssText = 'color:#f59e0b;font-size:1.15rem;flex-shrink:0;';
+        const h3 = document.createElement('h3');
+        h3.id = 'logout-pending-title';
+        h3.textContent = title;
+        h3.style.cssText = 'margin:0;font-size:1.02rem;font-weight:700;line-height:1.3;color:var(--text-main,#0f172a);';
+        head.append(icon, h3);
+
+        const p = document.createElement('p');
+        p.textContent = desc;
+        p.style.cssText = 'margin:0;font-size:0.88rem;line-height:1.5;color:var(--text-muted,#64748b);';
+
+        const actions = document.createElement('div');
+        actions.style.cssText = 'display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin-top:4px;';
+
+        const signOutBtn = document.createElement('button');
+        signOutBtn.type = 'button';
+        signOutBtn.id = 'logout-pending-signout-btn';
+        signOutBtn.className = 'btn btn-outline';
+        signOutBtn.textContent = signOutLabel;
+        signOutBtn.style.cssText = 'min-height:44px;touch-action:manipulation;flex:1 1 auto;';
+
+        const checkBtn = document.createElement('button');
+        checkBtn.type = 'button';
+        checkBtn.id = 'logout-pending-check-btn';
+        checkBtn.className = 'btn btn-primary';
+        checkBtn.textContent = checkLabel;
+        checkBtn.style.cssText = 'min-height:44px;touch-action:manipulation;flex:1 1 auto;';
+
+        actions.append(signOutBtn, checkBtn);
+        card.append(head, p, actions);
+        overlay.appendChild(card);
+        document.body.appendChild(overlay);
+        document.documentElement.classList.add('modal-open');
+
+        let closed = false;
+        const prevFocus = document.activeElement;
+        const finish = (choice) => {
+            if (closed) return;
+            closed = true;
+            document.removeEventListener('keydown', onKey);
+            overlay.setAttribute('aria-hidden', 'true');
+            overlay.classList.add('closing');
+            overlay.classList.remove('active');
+            document.documentElement.classList.remove('modal-open');
+            const reduced = Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+            const cleanup = () => {
+                overlay.remove();
+                if (prevFocus && typeof prevFocus.focus === 'function') {
+                    try { prevFocus.focus(); } catch (_) { /* ignore */ }
+                }
+                resolve(choice);
+            };
+            if (reduced || choice === 'check' || choice === 'signout') {
+                cleanup();
+            } else {
+                setTimeout(cleanup, 180);
+            }
+        };
+        const onKey = (e) => {
+            if (e.key === 'Escape') {
+                e.preventDefault();
+                finish('cancel');
+            }
+        };
+        document.addEventListener('keydown', onKey);
+        overlay.addEventListener('click', (e) => {
+            if (e.target === overlay) finish('cancel');
+        });
+        checkBtn.addEventListener('click', () => finish('check'));
+        signOutBtn.addEventListener('click', () => finish('signout'));
+        checkBtn.focus();
+    });
+}
+
 export function setupLogout(currentClient) {
     if (logoutBound) return;
     logoutBound = true;
     document.querySelectorAll('#logout-btn, #logout-btn-mobile').forEach(btn => {
         btn.addEventListener('click', async () => {
             if (isExplicitLogout) return;
-            isExplicitLogout = true;
             const clientToSignOut = currentClient || supabase;
+
+            // Voluntary logout warning when the current user has an unconfirmed Quick POS receipt.
+            let activeUserId = dashboardUserId;
+            if (!activeUserId) {
+                try {
+                    const sess = await clientToSignOut.auth.getSession();
+                    activeUserId = sess?.data?.session?.user?.id || null;
+                } catch (_) { /* ignore */ }
+            }
+            if (activeUserId && hasCurrentUserPendingQuickPos(activeUserId)) {
+                const choice = await promptPendingLogoutWarning();
+                if (choice === 'check') {
+                    const qposBtn = document.getElementById('open-quick-pos-btn');
+                    if (qposBtn) {
+                        qposBtn.click();
+                    } else {
+                        window.location.href = `${resolveAppRoute('business')}#quick-pos`;
+                    }
+                    return;
+                }
+                if (choice !== 'signout') {
+                    return;
+                }
+            }
+
+            isExplicitLogout = true;
             try {
                 const { error } = await clientToSignOut.auth.signOut({ scope: 'local' });
                 if (error) throw error;
@@ -145,6 +303,10 @@ export function setupLogout(currentClient) {
                 localStorage.removeItem('valuon-remember-email');
                 localStorage.removeItem('valuon-remember-login');
                 localStorage.removeItem('valuon-sidebar-profile');
+                for (let i = localStorage.length - 1; i >= 0; i--) {
+                    const k = localStorage.key(i);
+                    if (k && (k.startsWith(QPOS_PENDING_PREFIX) || k.startsWith(QPOS_RESOLUTION_PREFIX))) localStorage.removeItem(k);
+                }
                 sessionStorage.clear();
             } finally {
                 window.location.href = resolveAppRoute(isTelegramMiniApp() ? 'login' : 'index');

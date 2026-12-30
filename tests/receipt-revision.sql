@@ -61,6 +61,95 @@ BEGIN
 END $$;
 ROLLBACK;
 
+-- 4.2.56: Promoting second photo to primary or deleting first photo must update
+-- attachments[0], file_path, and file_url atomically, preserve original files on
+-- error, and keep second-tab conflict protection intact.
+BEGIN;
+SET LOCAL ROLE authenticated;
+DO $$
+DECLARE
+    rid uuid;
+    p192 text := auth.uid()::text || '/photo-192.png';
+    p512 text := auth.uid()::text || '/photo-512.png';
+    initial jsonb := jsonb_build_object(
+        'receipt_name', 'Dual Photo Receipt',
+        'store_name', 'Test Store',
+        'amount', 42,
+        'currency', 'EUR',
+        'file_path', p192,
+        'file_url', 'https://signed.test/photo-192.png',
+        'file_type', 'image/png',
+        'attachments', jsonb_build_array(
+            jsonb_build_object('path', p192, 'type', 'image/png', 'name', 'photo-192.png'),
+            jsonb_build_object('path', p512, 'type', 'image/png', 'name', 'photo-512.png')
+        )
+    );
+BEGIN
+    rid := public.save_personal_receipt(null, initial, '{}');
+
+    -- Passing NULL file_url when primary file_path changes must fail cleanly (NOT NULL)
+    -- and leave the original receipt completely untouched.
+    BEGIN
+        PERFORM public.save_personal_receipt(rid, initial || jsonb_build_object(
+            'expected_revision', 1,
+            'expected_item_ids', '[]'::jsonb,
+            'file_path', p512,
+            'file_url', null,
+            'attachments', jsonb_build_array(
+                jsonb_build_object('path', p512, 'type', 'image/png', 'name', 'photo-512.png'),
+                jsonb_build_object('path', p192, 'type', 'image/png', 'name', 'photo-192.png')
+            )
+        ), '{}');
+        RAISE EXCEPTION 'Null file_url on primary change was accepted';
+    EXCEPTION WHEN not_null_violation THEN
+        NULL;
+    END;
+    ASSERT (SELECT revision = 1 AND file_path = p192 AND file_url = 'https://signed.test/photo-192.png'
+        AND attachments->0->>'path' = p192 FROM public.receipts WHERE id = rid);
+
+    -- Promoting 512x512 photo to primary with its fresh signed URL succeeds.
+    PERFORM public.save_personal_receipt(rid, initial || jsonb_build_object(
+        'expected_revision', 1,
+        'expected_item_ids', '[]'::jsonb,
+        'file_path', p512,
+        'file_url', 'https://signed.test/photo-512.png',
+        'attachments', jsonb_build_array(
+            jsonb_build_object('path', p512, 'type', 'image/png', 'name', 'photo-512.png'),
+            jsonb_build_object('path', p192, 'type', 'image/png', 'name', 'photo-192.png')
+        )
+    ), '{}');
+    ASSERT (SELECT revision = 2 AND file_path = p512 AND file_url = 'https://signed.test/photo-512.png'
+        AND attachments->0->>'path' = p512 AND jsonb_array_length(attachments) = 2
+        FROM public.receipts WHERE id = rid);
+
+    -- Stale second tab with expected_revision=1 must be rejected with RECEIPT_VERSION_CONFLICT.
+    BEGIN
+        PERFORM public.save_personal_receipt(rid, initial || jsonb_build_object(
+            'expected_revision', 1,
+            'expected_item_ids', '[]'::jsonb,
+            'receipt_name', 'Stale Tab Edit'
+        ), '{}');
+        RAISE EXCEPTION 'Stale second-tab edit accepted after primary reorder';
+    EXCEPTION WHEN raise_exception THEN
+        IF SQLERRM <> 'RECEIPT_VERSION_CONFLICT' THEN RAISE; END IF;
+    END;
+
+    -- Deleting the old 192x192 photo leaves 512x512 as sole primary with valid file_url.
+    PERFORM public.save_personal_receipt(rid, initial || jsonb_build_object(
+        'expected_revision', 2,
+        'expected_item_ids', '[]'::jsonb,
+        'file_path', p512,
+        'file_url', 'https://signed.test/photo-512-only.png',
+        'attachments', jsonb_build_array(
+            jsonb_build_object('path', p512, 'type', 'image/png', 'name', 'photo-512.png')
+        )
+    ), '{}');
+    ASSERT (SELECT revision = 3 AND file_path = p512 AND file_url = 'https://signed.test/photo-512-only.png'
+        AND attachments->0->>'path' = p512 AND jsonb_array_length(attachments) = 1
+        FROM public.receipts WHERE id = rid);
+END $$;
+ROLLBACK;
+
 -- A different owner's ID must look unavailable, even with a matching version.
 BEGIN;
 ALTER TABLE auth.users DISABLE TRIGGER on_auth_user_created;

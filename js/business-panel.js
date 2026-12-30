@@ -1,22 +1,22 @@
-import { lazyPanel } from './lazy-panel.js?v=202612291744';
-import { requireAuth } from './dashboard-auth.js?v=202612291744';
-import { loadOfflineSnapshot, removeOfflineSnapshot, saveOfflineSnapshot, showSnapshotStatus } from './offline-cache.js?v=202612291744';
-import { buildBusinessReceiptSnapshot } from './business-receipt-snapshot.js?v=202612291744';
+import { lazyPanel } from './lazy-panel.js?v=202612301416';
+import { requireAuth } from './dashboard-auth.js?v=202612301416';
+import { loadOfflineSnapshot, removeOfflineSnapshot, saveOfflineSnapshot, showSnapshotStatus } from './offline-cache.js?v=202612301416';
+import { buildBusinessReceiptSnapshot } from './business-receipt-snapshot.js?v=202612301416';
 let _receiptGenMod = null;
 let _receiptGenPromise = null;
 function loadReceiptGenerator() {
     if (_receiptGenMod) return Promise.resolve(_receiptGenMod);
     if (!_receiptGenPromise) {
-        _receiptGenPromise = import('./receipt-generator.js?v=202612291744').then((mod) => {
+        _receiptGenPromise = import('./receipt-generator.js?v=202612301416').then((mod) => {
             _receiptGenMod = mod;
             return mod;
         });
     }
     return _receiptGenPromise;
 }
-import { escapeHtml, logError, pluralRu, copyTextToClipboard } from './security.js?v=202612291744';
-import { attachModalA11y } from './modal-a11y.js?v=202612291744';
-import { populateTimezoneSelect } from './timezone-utils.js?v=202612291744';
+import { escapeHtml, logError, pluralRu, copyTextToClipboard } from './security.js?v=202612301416';
+import { attachModalA11y } from './modal-a11y.js?v=202612301416';
+import { populateTimezoneSelect } from './timezone-utils.js?v=202612301416';
 import {
     normalizePhone,
     splitPhone,
@@ -28,16 +28,13 @@ import {
     escapeIlikePattern,
     quotePostgrestLiteral,
     fetchCurrentUserPhone
-} from './phone-utils.js?v=202612291744';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612291744';
-import { parseLocalDate, WARRANTY_LIMITS } from './warranty-utils.js?v=202612291744';
-import { POS_STORAGE_PREFIX, POS_EXPLICIT_NONE, buildPosStorageKey } from './pos-terminal-utils.js?v=202612291744';
-import { haptic, morphCopyButton, openQrFullscreen, attachSheetSwipeToDismiss, animateInspectorDrum, attachHoldToConfirm, resetHoldToConfirm } from './ui-effects.js?v=202612291744';
-
-const round2 = (value) => {
-    const cents = value * 100;
-    return Math.round(cents + Math.abs(cents) * Number.EPSILON) / 100;
-};
+} from './phone-utils.js?v=202612301416';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612301416';
+import { parseLocalDate, WARRANTY_LIMITS } from './warranty-utils.js?v=202612301416';
+import { POS_STORAGE_PREFIX, POS_EXPLICIT_NONE, buildPosStorageKey } from './pos-terminal-utils.js?v=202612301416';
+import { round2, calculateReceiptLine, calculateReceiptTotals } from './receipt-money.js?v=202612301416';
+import { prepareReceiptForPdfDownload } from './receipt-issue-utils.js?v=202612301416';
+import { haptic, morphCopyButton, openQrFullscreen, attachSheetSwipeToDismiss, animateInspectorDrum, attachHoldToConfirm, resetHoldToConfirm } from './ui-effects.js?v=202612301416';
 
 function toSafeIsoDate(raw) {
     if (!raw) return '';
@@ -863,6 +860,7 @@ async function initBusinessPanel() {
         get chartPeriodOffset() { return chartPeriodOffset; },
         get currentShop() { return currentShop; },
         set currentShop(value) { currentShop = value; },
+        get currentUserId() { return user?.id || null; },
         get currentMembership() { return currentMembership; },
         get currentRole() { return currentRole; },
         get currentLocations() { return currentLocations; },
@@ -941,7 +939,7 @@ async function initBusinessPanel() {
     };
 
     const analyticsPanel = lazyPanel(
-        () => import('./business-analytics.js?v=202612291744'),
+        () => import('./business-analytics.js?v=202612301416'),
         () => ({
             panelState, getAnalyticsRefDate, activeAnalytics, getActiveAnalyticsReceipts,
             isReceiptClosed, getNetReceiptRevenue, calcLineRefundAmount, bizLang, bizT, navigateAnalyticsOffset,
@@ -950,7 +948,7 @@ async function initBusinessPanel() {
     );
 
     const settingsPanel = lazyPanel(
-        () => import('./business-settings.js?v=202612291744'),
+        () => import('./business-settings.js?v=202612301416'),
         () => ({
             panelState, syncBodyModalLock, client, bizLang, bizT, updateShopInfo, wireClearButton,
             renderVatPresetChips,
@@ -958,14 +956,14 @@ async function initBusinessPanel() {
     );
 
     const integrationsPanel = lazyPanel(
-        () => import('./business-integrations.js?v=202612291744'),
+        () => import('./business-integrations.js?v=202612301416'),
         () => ({
             panelState, syncBodyModalLock, client, bizLang,
         })
     );
 
     const catalogPanel = lazyPanel(
-        () => import('./business-catalog.js?v=202612291744'),
+        () => import('./business-catalog.js?v=202612301416'),
         () => ({
             panelState, syncBodyModalLock, fmtMoney, renderItemCategoryOptions, isPricesInclVat,
             bizLang, bizT, catalogPickerModal, getCategoryIconClass, renderCatalogWidget,
@@ -975,7 +973,7 @@ async function initBusinessPanel() {
     );
 
     const refundsPanel = lazyPanel(
-        () => import('./business-refunds.js?v=202612291744'),
+        () => import('./business-refunds.js?v=202612301416'),
         () => ({
             panelState, syncBodyModalLock, getLifecycleStatus, isReceiptClosed, getVoidRemainingHours,
             calcLineRefundAmount, user, client, stats, list, generateIssueIdempotencyKey,
@@ -983,9 +981,9 @@ async function initBusinessPanel() {
         })
     );
 
-    const loadXlsxExport = () => import('./xlsx-export.js?v=202612291744');
+    const loadXlsxExport = () => import('./xlsx-export.js?v=202612301416');
     const exportsPanel = lazyPanel(
-        () => import('./business-exports.js?v=202612291744'),
+        () => import('./business-exports.js?v=202612301416'),
         () => ({
             panelState, formatPaymentMethodLabel, getLifecycleStatus, getNetReceiptRevenue,
             updateExportMenuState, setExportMenuOpen, fetchReceiptsPage, currentReceiptPageFilters,
@@ -995,7 +993,7 @@ async function initBusinessPanel() {
     );
 
     const cashierPanel = lazyPanel(
-        () => import('./business-cashier.js?v=202612291744'),
+        () => import('./business-cashier.js?v=202612301416'),
         () => ({
             panelState, syncBodyModalLock, formatPaymentMethodLabel, client, forms, modal, itemsList,
             guardEl, emailInput, emailGroup, phoneCountrySelect, phoneInput, modalBody, successScreen,
@@ -1016,14 +1014,14 @@ async function initBusinessPanel() {
     );
 
     const teamPanel = lazyPanel(
-        () => import('./business-team.js?v=202612291744'),
+        () => import('./business-team.js?v=202612301416'),
         () => ({
             panelState, syncBodyModalLock, client, bizLang, refreshBusinessContext,
         })
     );
 
     const quickPosPanel = lazyPanel(
-        () => import('./business-quick-pos.js?v=202612291744'),
+        () => import('./business-quick-pos.js?v=202612301416'),
         () => ({
             panelState, client, bizLang, bizT, fmtMoney, isPricesInclVat, getCategoryIconClass,
             buildReceiptVerifyUrl, buildReceiptSharePayload, loadReceiptGenerator,
@@ -1803,45 +1801,55 @@ async function initBusinessPanel() {
             const rawPrice = parseFloat(row.querySelector('[data-field="price"]').value);
             const catalogPrice = getCatalogLinePrice(row);
             const enteredPrice = catalogPrice?.price ?? (Number.isFinite(rawPrice) && rawPrice > 0 ? rawPrice : 0);
-            let vatRate = parseFloat(row.querySelector('[data-field="vat_rate"]').value);
-            if (isNaN(vatRate) || vatRate < 0) vatRate = 0;
-            if (vatRate > 100) vatRate = 100;
+            const rawVatRate = parseFloat(row.querySelector('[data-field="vat_rate"]').value);
             const inclVat = catalogPrice?.inclusive ?? isPricesInclVat();
-            const unitPrice = (inclVat && vatRate > 0 && enteredPrice > 0)
-                ? Math.round((enteredPrice / (1 + vatRate / 100)) * 10000) / 10000
-                : enteredPrice;
             const warrantyUnit = row.querySelector('[data-field="warranty_unit"]')?.value === 'days' ? 'days' : 'months';
             let rawWarranty = parseInt(row.querySelector('[data-field="warranty_months"]').value, 10);
             if (isNaN(rawWarranty) || rawWarranty < 1) rawWarranty = 0;
             const warrantyDays = warrantyUnit === 'days' ? Math.min(3650, rawWarranty) : 0;
             const warrantyMonths = warrantyUnit === 'months' ? Math.min(1200, rawWarranty) : 0;
-            let discount = parseFloat(row.querySelector('[data-field="discount"]').value);
-            if (isNaN(discount) || discount < 0) discount = 0;
-            if (discount > 100) discount = 100;
+            const rawDiscount = parseFloat(row.querySelector('[data-field="discount"]').value);
             const category = (row.querySelector('[data-field="category"]').value || '').trim();
             const serialNumber = (row.querySelector('[data-field="serial_number"]')?.value || '').trim().slice(0, 80);
             const catalogProductId = String(row.dataset.catalogProductId || '');
             const catalogSku = String(row.dataset.catalogSku || '');
 
-            let discountAmount, displayDiscountAmount, netTotal, vatAmount, grossTotal;
-            if (inclVat && vatRate > 0 && enteredPrice > 0) {
-                const baseGross = round2(qty * enteredPrice);
-                const grossDiscount = round2(baseGross * (discount / 100));
-                grossTotal = round2(baseGross - grossDiscount);
-                netTotal = round2(grossTotal / (1 + vatRate / 100));
-                vatAmount = round2(grossTotal - netTotal);
-                discountAmount = round2(grossDiscount / (1 + vatRate / 100));
-                displayDiscountAmount = grossDiscount;
-            } else {
-                const baseTotal = round2(qty * unitPrice);
-                discountAmount = round2(baseTotal * (discount / 100));
-                displayDiscountAmount = discountAmount;
-                netTotal = round2(baseTotal - discountAmount);
-                vatAmount = round2(netTotal * (vatRate / 100));
-                grossTotal = round2(netTotal + vatAmount);
-            }
+            const lineMoney = calculateReceiptLine({
+                qty,
+                enteredPrice,
+                unitPrice: enteredPrice,
+                priceInclVat: inclVat,
+                vatRate: rawVatRate,
+                discount: rawDiscount,
+            });
 
-            return { itemName, itemKind, serialNumber, catalogProductId, catalogSku, qty, enteredPrice, unitPrice, priceInclVat: inclVat, vatRate, warrantyMonths, warrantyDays, discount, category, discountAmount, displayDiscountAmount, netTotal, vatAmount, grossTotal, sortOrder: index };
+            return {
+                itemName,
+                itemKind,
+                serialNumber,
+                catalogProductId,
+                catalogSku,
+                qty: lineMoney.qty,
+                enteredPrice: lineMoney.enteredPrice,
+                unitPrice: lineMoney.unitPrice,
+                priceInclVat: lineMoney.priceInclVat,
+                vatRate: lineMoney.vatRate,
+                warrantyMonths,
+                warrantyDays,
+                discount: lineMoney.discount,
+                category,
+                discountAmount: lineMoney.discountAmount,
+                displayDiscountAmount: lineMoney.displayDiscountAmount,
+                netTotal: lineMoney.netTotal,
+                vatAmount: lineMoney.vatAmount,
+                grossTotal: lineMoney.grossTotal,
+                discountAmountCents: lineMoney.discountAmountCents,
+                displayDiscountAmountCents: lineMoney.displayDiscountAmountCents,
+                netTotalCents: lineMoney.netTotalCents,
+                vatAmountCents: lineMoney.vatAmountCents,
+                grossTotalCents: lineMoney.grossTotalCents,
+                sortOrder: index,
+            };
         });
     }
 
@@ -1887,7 +1895,8 @@ async function initBusinessPanel() {
     function updateTotalPreview() {
         if (!totalPreviewEl) return;
         const items = readItemRows();
-        const gross = items.reduce((sum, it) => sum + it.grossTotal, 0);
+        const totals = calculateReceiptTotals(items);
+        const gross = totals.grossTotal;
         const totalStr = fmtMoney(gross);
         if (lastTotalPreviewStr !== totalStr) {
             const goingUp = gross >= lastTotalPreviewGross;
@@ -1941,8 +1950,8 @@ async function initBusinessPanel() {
             const filled = items.filter((it) => it.itemName || it.unitPrice > 0);
             const positions = filled.length;
             const totalQty = items.reduce((s, it) => s + it.qty, 0);
-            const vat = items.reduce((s, it) => s + it.vatAmount, 0);
-            const discTotal = items.reduce((s, it) => s + (it.displayDiscountAmount ?? it.discountAmount), 0);
+            const vat = totals.vatAmount;
+            const discTotal = totals.displayDiscountTotal;
             const word = gj !== 'ru'
                 ? (positions === 1 ? (t.units?.one || 'item') : (t.units?.many || 'items'))
                 : (t.units
@@ -1968,10 +1977,10 @@ async function initBusinessPanel() {
         }
 
         updateSubmitLabel();
-        syncTerminalLivePreview(items, gross);
+        syncTerminalLivePreview(items, totals);
     }
 
-    function syncTerminalLivePreview(items, gross) {
+    function syncTerminalLivePreview(items, totalsOrGross) {
         const card = document.getElementById('terminal-live-receipt');
         if (!card) return;
         const shopNameEl = document.getElementById('terminal-preview-shop-name');
@@ -1990,8 +1999,12 @@ async function initBusinessPanel() {
         const gj = (window.getValuonLang ? window.getValuonLang() : 'en');
         const t = window.businessTranslations?.[gj] || {};
         const filled = (items || []).filter((it) => (it.itemName && it.itemName.trim()) || it.unitPrice > 0);
-        const vat = (items || []).reduce((s, it) => s + (it.vatAmount || 0), 0);
-        const net = Math.max(0, (gross || 0) - vat);
+        const totals = (totalsOrGross && typeof totalsOrGross === 'object')
+            ? totalsOrGross
+            : calculateReceiptTotals(items);
+        const net = totals.netTotal;
+        const vat = totals.vatAmount;
+        const gross = totals.grossTotal;
 
         if (itemsWrap) {
             if (!filled.length) {
@@ -2844,7 +2857,7 @@ async function initBusinessPanel() {
         if (!submitLabelEl) return;
         const t = bizT();
         const base = contactMode === 'pass' ? window.t('vp_scan') : t.issue_receipt_submit || (bizLang() !== 'ru' ? 'Issue Receipt' : 'Выписать чек');
-        const gross = readItemRows().reduce((sum, it) => sum + it.grossTotal, 0);
+        const gross = calculateReceiptTotals(readItemRows()).grossTotal;
         submitLabelEl.textContent = gross > 0 ? `${base} — ${fmtMoney(gross)}` : base;
     }
 
@@ -3051,8 +3064,18 @@ async function initBusinessPanel() {
             btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
         }
         try {
+            const prep = await prepareReceiptForPdfDownload(currentClient, receipt, shop);
+            if (!prep.ok) {
+                if (prep.reason === 'items_unloaded') {
+                    window.showToast(
+                        window.t('pdf_items_temporarily_unavailable'),
+                        'warning'
+                    );
+                }
+                return;
+            }
             const { downloadReceiptPDF } = await loadReceiptGenerator();
-            await downloadReceiptPDF(receipt, shop);
+            await downloadReceiptPDF(prep.receipt, shop);
         } catch (err) {
             logError('biz:downloadPdf', err);
             window.showToast(

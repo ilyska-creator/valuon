@@ -9,6 +9,13 @@ import { buildSignaturePayloadV3, buildSignaturePayloadV4, hashSellerSnapshot, n
 import { sendReceiptEmailWithQuota } from "../_shared/receipt-email.ts";
 import { digest, passAction, uuid } from "../_shared/buyer-pass.ts";
 import { round2 } from "../_shared/receipt-money.ts";
+import {
+  AUTHORITATIVE_RECEIPT_ITEM_SELECT,
+  EXISTING_RECEIPT_SELECT,
+  buildBuyerPassIssueResponse,
+  buildFreshIssueResponse,
+  buildReplayIssueResponse,
+} from "../_shared/issue-receipt-response.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY")!;
@@ -163,27 +170,100 @@ function json(body: unknown, status: number, corsHeaders: Record<string, string>
   });
 }
 
+type SavedItemsResult =
+  | { ok: true; items: Record<string, unknown>[] }
+  | { ok: false; error: unknown };
+
+type SavedReceiptLookupResult =
+  | { ok: true; receipt: Record<string, unknown> | null }
+  | { ok: false; error: unknown };
+
+async function fetchSavedReceiptItems(
+  serviceClient: ReturnType<typeof createClient>,
+  receiptId: string,
+): Promise<SavedItemsResult> {
+  try {
+    const { data, error } = await serviceClient
+      .from("receipt_items")
+      .select(AUTHORITATIVE_RECEIPT_ITEM_SELECT)
+      .eq("receipt_id", receiptId)
+      .order("sort_order", { ascending: true });
+    if (error) {
+      console.error("[issue-receipt] saved receipt_items lookup failed:", error);
+      return { ok: false, error };
+    }
+    if (!Array.isArray(data)) {
+      return { ok: false, error: "invalid_receipt_items_response" };
+    }
+    return { ok: true, items: data as Record<string, unknown>[] };
+  } catch (error) {
+    console.error("[issue-receipt] saved receipt_items lookup threw:", error);
+    return { ok: false, error };
+  }
+}
+
+async function hydrateSavedReceiptRow(
+  serviceClient: ReturnType<typeof createClient>,
+  row: Record<string, unknown>,
+): Promise<SavedReceiptLookupResult> {
+  if (!Array.isArray(row.receipt_items)) {
+    if (!row.id) return { ok: false, error: "missing_receipt_id" };
+    const itemsRes = await fetchSavedReceiptItems(serviceClient, String(row.id));
+    if (!itemsRes.ok) return { ok: false, error: itemsRes.error };
+    row.receipt_items = itemsRes.items;
+  }
+  return { ok: true, receipt: row };
+}
+
 async function findExistingIdempotentReceipt(
   serviceClient: ReturnType<typeof createClient>,
   shopId: string,
   idempotencyKey: string,
-): Promise<Record<string, unknown> | null> {
-  const { data, error } = await serviceClient
-    .from("business_receipts")
-    .select(
-      "id, delivery_channel, receipt_number, purchase_date, location_id, location_name, location_phone, location_email, location_receipt_code, issued_by_name, issued_by_role, sig_version, seller_snapshot, warranty_terms, status, customer_email, customer_phone, customer_user_id, fiscal_hash, net_total, vat_amount, gross_total, pos_serial, short_code, claim_token, claim_expires_at",
-    )
-    .eq("shop_id", shopId)
-    .eq("idempotency_key", idempotencyKey)
-    .maybeSingle();
+): Promise<SavedReceiptLookupResult> {
+  try {
+    const { data, error } = await serviceClient
+      .from("business_receipts")
+      .select(EXISTING_RECEIPT_SELECT)
+      .eq("shop_id", shopId)
+      .eq("idempotency_key", idempotencyKey)
+      .maybeSingle();
 
-  if (error) {
-    if (String(error.code || "") !== "42703") {
+    if (error) {
+      if (String(error.code || "") === "42703") {
+        return { ok: true, receipt: null };
+      }
       console.error("[issue-receipt] idempotency lookup failed:", error);
+      return { ok: false, error };
     }
-    return null;
+    if (!data) return { ok: true, receipt: null };
+    return await hydrateSavedReceiptRow(serviceClient, data as Record<string, unknown>);
+  } catch (error) {
+    console.error("[issue-receipt] idempotency lookup threw:", error);
+    return { ok: false, error };
   }
-  return data ? (data as Record<string, unknown>) : null;
+}
+
+async function findExistingReceiptById(
+  serviceClient: ReturnType<typeof createClient>,
+  receiptId: string,
+): Promise<SavedReceiptLookupResult> {
+  try {
+    const { data, error } = await serviceClient
+      .from("business_receipts")
+      .select(EXISTING_RECEIPT_SELECT)
+      .eq("id", receiptId)
+      .maybeSingle();
+
+    if (error) {
+      console.error("[issue-receipt] receipt lookup by id failed:", error);
+      return { ok: false, error };
+    }
+    if (!data) return { ok: true, receipt: null };
+    return await hydrateSavedReceiptRow(serviceClient, data as Record<string, unknown>);
+  } catch (error) {
+    console.error("[issue-receipt] receipt lookup by id threw:", error);
+    return { ok: false, error };
+  }
 }
 
 Deno.serve(async (req: Request) => {
@@ -412,10 +492,19 @@ Deno.serve(async (req: Request) => {
     if (cancelled) return json({ issue_cancelled: true }, 200, corsHeaders);
   }
 
-  // Fast-path idempotency replay before allocating a receipt number or signing
-  const existing = idempotencyKey
+  // Fast-path idempotency replay before allocating a receipt number or signing.
+  // Distinguish a genuine "not found" from a technical read error: never fall through to fresh issuance on read failure.
+  const existingLookup: SavedReceiptLookupResult = idempotencyKey
     ? await findExistingIdempotentReceipt(serviceClient, shopId, idempotencyKey)
-    : null;
+    : { ok: true, receipt: null };
+  if (!existingLookup.ok) {
+    return json(
+      { error: cancelPendingIssue ? "receipt_issue_cancel_unconfirmed" : "issue_unknown" },
+      503,
+      corsHeaders,
+    );
+  }
+  const existing = existingLookup.receipt;
   if (!pass && existing) {
     if (recovering && existing.delivery_channel !== "buyer_pass") {
       return json({error:"issue_conflict"},409,corsHeaders);
@@ -424,35 +513,7 @@ Deno.serve(async (req: Request) => {
       return json({error:"issue_conflict"},409,corsHeaders);
     }
     if (existing?.id) {
-      return json({
-        id: existing.id,
-        receipt_number: existing.receipt_number,
-        purchase_date: existing.purchase_date ?? null,
-        location_id: existing.location_id ?? null,
-        location_name: existing.location_name ?? null,
-        location_phone: existing.location_phone ?? null,
-        location_email: existing.location_email ?? null,
-        location_receipt_code: existing.location_receipt_code ?? null,
-        issued_by_name: existing.issued_by_name ?? null,
-        issued_by_role: existing.issued_by_role ?? null,
-        sig_version: Number(existing.sig_version ?? 2),
-        seller_snapshot: existing.seller_snapshot ?? null,
-        warranty_terms: existing.warranty_terms ?? null,
-        status: existing.status,
-        customer_email: existing.customer_email ?? null,
-        customer_phone: existing.customer_phone ?? null,
-        customer_user_id: existing.delivery_channel === "buyer_pass" ? null : existing.customer_user_id ?? null,
-        delivery_channel: existing.delivery_channel,
-        fiscal_hash: existing.fiscal_hash,
-        net_total: Number(existing.net_total),
-        vat_amount: Number(existing.vat_amount),
-        gross_total: Number(existing.gross_total),
-        pos_serial: existing.pos_serial ?? null,
-        short_code: existing.short_code ?? null,
-        claim_token: existing.claim_token ?? null,
-        claim_expires_at: existing.claim_expires_at ?? null,
-        idempotent_replay: true,
-      }, 200, corsHeaders);
+      return json(buildReplayIssueResponse(existing), 200, corsHeaders);
     }
   }
 
@@ -555,7 +616,23 @@ Deno.serve(async (req: Request) => {
       p_actor: callerUserId, p_binding: body.pass_binding_id, p_draft: body.draft, p_digest: passDigest,
       p: {p_shop_id:shopId, p_idempotency_key:idempotencyKey},
     });
-    if (replay.data?.id) return json(replay.data,200,corsHeaders);
+    if (replay.data?.id) {
+      let savedItems: Record<string, unknown>[];
+      if (Array.isArray(existing.receipt_items)) {
+        savedItems = existing.receipt_items as Record<string, unknown>[];
+      } else {
+        const itemsRes = await fetchSavedReceiptItems(serviceClient, String(replay.data.id));
+        if (!itemsRes.ok) return json({ error: "issue_unknown" }, 503, corsHeaders);
+        savedItems = itemsRes.items;
+      }
+      return json(buildBuyerPassIssueResponse(replay.data as Record<string, unknown>, {
+        purchaseDate: existing.purchase_date,
+        paymentMethod: existing.payment_method,
+        shopName: existing.shop_name,
+        address: existing.address,
+        items: savedItems,
+      }), 200, corsHeaders);
+    }
     if (replay.error?.message === "issue_conflict") return json({error:"issue_conflict"},409,corsHeaders);
     return json({error:"issue_unknown"},503,corsHeaders);
   }
@@ -776,7 +853,30 @@ Deno.serve(async (req: Request) => {
   }
 
   if (pass) {
-    if (result?.id && !rpcError) return json(result,200,corsHeaders);
+    if (result?.id && !rpcError) {
+      const rpcObj = result as Record<string, unknown>;
+      if (rpcObj.idempotent_replay === true) {
+        const savedLookup = await findExistingReceiptById(serviceClient, String(rpcObj.id));
+        if (!savedLookup.ok || !savedLookup.receipt?.id) {
+          return json({ error: "issue_unknown" }, 503, corsHeaders);
+        }
+        const saved = savedLookup.receipt;
+        return json(buildBuyerPassIssueResponse(rpcObj, {
+          purchaseDate: saved.purchase_date ?? null,
+          paymentMethod: saved.payment_method ?? null,
+          shopName: saved.shop_name ?? null,
+          address: saved.address ?? null,
+          items: saved.receipt_items,
+        }), 200, corsHeaders);
+      }
+      return json(buildBuyerPassIssueResponse(rpcObj, {
+        purchaseDate,
+        paymentMethod,
+        shopName: shop.shop_name,
+        address: resolvedLocationAddress,
+        items: computedItems,
+      }), 200, corsHeaders);
+    }
     const reason = rpcError?.message || "";
     if (["receipt_issue_cancelled","pass_unavailable","issue_conflict"].includes(reason)) {
       return json({error:reason},409,corsHeaders);
@@ -784,42 +884,18 @@ Deno.serve(async (req: Request) => {
     return json({error:"issue_unknown"},503,corsHeaders);
   }
 
-  // Concurrent race handling: another identical request won the unique idempotency index
+  // Concurrent race handling: another identical request won the unique idempotency index.
+  // Fail closed with 503 issue_unknown if the saved receipt or its items cannot be read.
   if (rpcError && String(rpcError.code || "") === "23505" && idempotencyKey) {
-    const existing = await findExistingIdempotentReceipt(serviceClient, shopId, idempotencyKey);
-    if (existing?.delivery_channel === "buyer_pass" && !cancelPendingIssue && !recovering) {
+    const raceLookup = await findExistingIdempotentReceipt(serviceClient, shopId, idempotencyKey);
+    if (!raceLookup.ok || !raceLookup.receipt?.id) {
+      return json({ error: "issue_unknown" }, 503, corsHeaders);
+    }
+    const raceExisting = raceLookup.receipt;
+    if (raceExisting.delivery_channel === "buyer_pass" && !cancelPendingIssue && !recovering) {
       return json({error:"issue_conflict"},409,corsHeaders);
     }
-    if (existing?.id) {
-      return json({
-        id: existing.id,
-        receipt_number: existing.receipt_number,
-        purchase_date: existing.purchase_date ?? null,
-        location_id: existing.location_id ?? null,
-        location_name: existing.location_name ?? null,
-        location_phone: existing.location_phone ?? null,
-        location_email: existing.location_email ?? null,
-        location_receipt_code: existing.location_receipt_code ?? null,
-        issued_by_name: existing.issued_by_name ?? null,
-        issued_by_role: existing.issued_by_role ?? null,
-        sig_version: Number(existing.sig_version ?? 2),
-        seller_snapshot: existing.seller_snapshot ?? null,
-        warranty_terms: existing.warranty_terms ?? null,
-        status: existing.status,
-        customer_email: existing.customer_email ?? resolvedEmail,
-        customer_phone: existing.customer_phone ?? resolvedPhone,
-        customer_user_id: existing.customer_user_id ?? customerUserId,
-        fiscal_hash: existing.fiscal_hash,
-        net_total: Number(existing.net_total),
-        vat_amount: Number(existing.vat_amount),
-        gross_total: Number(existing.gross_total),
-        pos_serial: existing.pos_serial ?? null,
-        short_code: existing.short_code ?? null,
-        claim_token: existing.claim_token ?? null,
-        claim_expires_at: existing.claim_expires_at ?? null,
-        idempotent_replay: true,
-      }, 200, corsHeaders);
-    }
+    return json(buildReplayIssueResponse(raceExisting), 200, corsHeaders);
   }
 
   if (rpcError || !result?.id) {
@@ -838,6 +914,32 @@ Deno.serve(async (req: Request) => {
     }
     console.error("[issue-receipt] db write failed:", rpcError);
     return json({ error: "db_error" }, 500, corsHeaders);
+  }
+
+  // Internal RPC idempotent replay (a concurrent request committed between the fast-path SELECT and lock_receipt_issue).
+  // Fail-closed: once idempotent_replay === true is confirmed, NEVER fall through to email sending or fresh issuance.
+  if (result.idempotent_replay === true) {
+    const byKeyLookup: SavedReceiptLookupResult = idempotencyKey
+      ? await findExistingIdempotentReceipt(serviceClient, shopId, idempotencyKey)
+      : { ok: true, receipt: null };
+    const savedLookup: SavedReceiptLookupResult = (byKeyLookup.ok && byKeyLookup.receipt?.id)
+      ? byKeyLookup
+      : await findExistingReceiptById(serviceClient, String(result.id));
+
+    if (!savedLookup.ok || !savedLookup.receipt?.id) {
+      console.error("[issue-receipt] idempotent replay read failed:", {
+        receiptId: result.id,
+        byKeyError: byKeyLookup.ok ? null : byKeyLookup.error,
+        byIdError: savedLookup.ok ? null : savedLookup.error,
+      });
+      return json({ error: "issue_unknown" }, 503, corsHeaders);
+    }
+
+    const saved = savedLookup.receipt;
+    if (saved.delivery_channel === "buyer_pass") {
+      return json({ error: "issue_conflict" }, 409, corsHeaders);
+    }
+    return json(buildReplayIssueResponse(saved), 200, corsHeaders);
   }
 
   shortCode = (result.short_code as string | null) ?? shortCode;
@@ -864,35 +966,35 @@ Deno.serve(async (req: Request) => {
       })
     : { sent: false, provider: null, reason: "no_email" };
 
-  return json({
-    id: result.id,
-    receipt_number: result.receipt_number,
-    purchase_date: result.purchase_date ?? purchaseDate,
-    location_id: result.location_id ?? targetLocation.id,
-    location_name: result.location_name ?? targetLocation.name,
-    location_phone: resolvedLocationPhone,
-    location_email: resolvedLocationEmail,
-    location_receipt_code: result.location_receipt_code ?? null,
-    issued_by_name: result.issued_by_name ?? actorName,
-    issued_by_role: result.issued_by_role ?? actorRole,
-    sig_version: targetSigVersion,
-    seller_snapshot: result.seller_snapshot ?? (targetSigVersion === 4 ? sellerSnapshot : null),
-    warranty_terms: snapshotWarrantyTerms,
+  return json(buildFreshIssueResponse({
+    result: result as Record<string, unknown>,
+    purchaseDate,
+    paymentMethod,
+    currency: shopCurrency,
+    shopName: shop.shop_name,
+    address: resolvedLocationAddress,
+    targetLocationId: targetLocation.id,
+    targetLocationName: targetLocation.name,
+    resolvedLocationPhone,
+    resolvedLocationEmail,
+    actorName,
+    actorRole,
+    targetSigVersion,
+    sellerSnapshot: targetSigVersion === 4 ? sellerSnapshot : null,
+    warrantyTerms: snapshotWarrantyTerms,
     status,
-    customer_email: resolvedEmail,
-    customer_phone: resolvedPhone,
-    customer_user_id: customerUserId,
-    fiscal_hash: fiscalSignature,
-    net_total: netTotal,
-    vat_amount: vatAmount,
-    gross_total: grossTotal,
-    pos_serial: posSerial,
-    short_code: shortCode,
-    claim_token: claimToken,
-    claim_expires_at: claimExpiresAt,
-    email_sent: emailResult.sent,
-    email_provider: emailResult.provider,
-    email_reason: emailResult.reason ?? null,
-    email_quota: emailResult.quota ?? null,
-  }, 200, corsHeaders);
+    customerEmail: resolvedEmail,
+    customerPhone: resolvedPhone,
+    customerUserId,
+    fiscalHash: fiscalSignature,
+    netTotal,
+    vatAmount,
+    grossTotal,
+    posSerial,
+    shortCode,
+    claimToken,
+    claimExpiresAt,
+    items: computedItems,
+    emailResult,
+  }), 200, corsHeaders);
 });

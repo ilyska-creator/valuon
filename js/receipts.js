@@ -1,14 +1,14 @@
-import { readPages, readCursorPrefix } from './read-pages.js?v=202612291744';
-import { requireAuth, setupLogout, getCurrentProfile } from './dashboard-auth.js?v=202612291744';
-import { escapeHtml, logError, pluralRu, copyTextToClipboard } from './security.js?v=202612291744';
-import { attachModalA11y } from './modal-a11y.js?v=202612291744';
-import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612291744';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612291744';
-import { parseLocalDate } from './warranty-utils.js?v=202612291744';
-import { collapseAndRemove, haptic, morphCopyButton, pulseHighlight, openQrFullscreen, attachWindowFileDrop, attachSheetSwipeToDismiss, animateInspectorDrum, cancelInspectorDrum } from './ui-effects.js?v=202612291744';
-import { isTelegramMiniApp, downloadFileInMiniApp } from './telegram-miniapp.js?v=202612291744';
-import { invalidatePersonalReceipt, saveOfflineSnapshot, loadOfflineSnapshot, showSnapshotStatus } from './offline-cache.js?v=202612291744';
-import { resolveReceiptSellerDisplay } from './seller-display.js?v=202612291744';
+import { readPages, readCursorPrefix } from './read-pages.js?v=202612301416';
+import { requireAuth, setupLogout, getCurrentProfile } from './dashboard-auth.js?v=202612301416';
+import { escapeHtml, logError, pluralRu, copyTextToClipboard } from './security.js?v=202612301416';
+import { attachModalA11y } from './modal-a11y.js?v=202612301416';
+import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612301416';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612301416';
+import { parseLocalDate } from './warranty-utils.js?v=202612301416';
+import { collapseAndRemove, haptic, morphCopyButton, pulseHighlight, openQrFullscreen, attachWindowFileDrop, attachSheetSwipeToDismiss, animateInspectorDrum, cancelInspectorDrum } from './ui-effects.js?v=202612301416';
+import { isTelegramMiniApp, downloadFileInMiniApp } from './telegram-miniapp.js?v=202612301416';
+import { invalidatePersonalReceipt, saveOfflineSnapshot, loadOfflineSnapshot, showSnapshotStatus } from './offline-cache.js?v=202612301416';
+import { resolveReceiptSellerDisplay } from './seller-display.js?v=202612301416';
 
 let pendingDeleteId = null;
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
@@ -242,9 +242,9 @@ function initBuyerQrModal() {
 
     document.getElementById('buyer-qr-pass-btn')?.addEventListener('click', async () => {
         try {
-            const { showBuyerPass } = await import('./buyer-pass.js?v=202612291744');
+            const { showBuyerPass } = await import('./buyer-pass.js?v=202612301416');
             if (!document.getElementById('buyer-pass-modal')) {
-                const client = currentClient || (await import('./supabase-client.js?v=202612291744')).supabase;
+                const client = currentClient || (await import('./supabase-client.js?v=202612301416')).supabase;
                 showBuyerPass(client);
             }
         } catch (err) {
@@ -623,7 +623,7 @@ async function verifyReceiptMagicBytes(file) {
     }
 }
 
-const loadReceiptGenerator = () => import('./receipt-generator.js?v=202612291744');
+const loadReceiptGenerator = () => import('./receipt-generator.js?v=202612301416');
 
 function bindReceiptLibraryPreload(button, prepare) {
     const preload = () => loadReceiptGenerator().then(prepare).catch(() => {});
@@ -2900,12 +2900,11 @@ function restoreListeners(client, userId) {
     document.getElementById('empty-upload-receipt-btn')?.addEventListener('click', () => uploadModal?.open());
     document.getElementById('ghost-upload-receipt-card')?.addEventListener('click', () => uploadModal?.open());
 
-    const urlSignedAt = Date.now();
     const resolveFreshReceiptUrl = async (btn) => {
         const filePath = btn.dataset.filePath;
         const currentUrl = btn.dataset.url;
-        const signedAt = Number(btn.dataset.signedAt) || urlSignedAt;
-        const isExpiring = Date.now() - signedAt > (SIGNED_URL_TTL - 300) * 1000;
+        const signedAt = Number(btn.dataset.signedAt) || 0;
+        const isExpiring = !signedAt || (Date.now() - signedAt > (SIGNED_URL_TTL - 300) * 1000);
         if (filePath && (!currentUrl || isExpiring)) {
             const { data, error } = await client.storage
                 .from('receipts')
@@ -3026,6 +3025,7 @@ function restoreListeners(client, userId) {
                 rec._signedAt = Date.now();
                 return data.signedUrl;
             }
+            return '';
         }
         return currentUrl || '';
     }
@@ -5070,7 +5070,7 @@ function createUploadModal(client, userId) {
         );
 
         try {
-            const ocrMod = await import('./receipt-ocr.js?v=202612291744');
+            const ocrMod = await import('./receipt-ocr.js?v=202612301416');
             ocrModRef = ocrMod;
             const { scanReceiptFile } = ocrMod;
             if (signal.aborted) return;
@@ -5665,6 +5665,23 @@ function createUploadModal(client, userId) {
                 });
 
                 const primary = finalAttachments[0];
+                const primaryChanged = Boolean(primary?.path) && primary.path !== (baseline?.paths?.[0] || '');
+                const primaryIsFreshUpload = entriesSnapshot[0]?.kind === 'new' && Boolean(primary?.url);
+                let primaryUrl = primary?.url || '';
+                if (primary?.path && !primaryIsFreshUpload && (primaryChanged || !primaryUrl)) {
+                    const { data: signedPrimary, error: signPrimaryErr } = await client.storage
+                        .from('receipts')
+                        .createSignedUrl(primary.path, SIGNED_URL_TTL);
+                    if (!signPrimaryErr && signedPrimary?.signedUrl) {
+                        primaryUrl = signedPrimary.signedUrl;
+                        primary.url = primaryUrl;
+                    } else if (primaryChanged) {
+                        throw signPrimaryErr || new Error('Failed to sign primary receipt URL');
+                    }
+                }
+                if (primaryChanged && !primaryUrl) {
+                    throw new Error('Failed to resolve primary receipt URL');
+                }
                 const updatePayload = {
                     receipt_name: receiptName,
                     store_name: storeName,
@@ -5672,7 +5689,7 @@ function createUploadModal(client, userId) {
                     purchase_date: purchaseDateVal || null,
                     currency: currencySelect?.value || userDefaultCurrency,
                     file_path: primary.path || '',
-                    file_url: primary.url || null,
+                    file_url: primaryUrl || null,
                     file_type: primary.type || '',
                     attachments: finalAttachments.map(({ path, type, name }) => ({ path, type, name })),
                 };

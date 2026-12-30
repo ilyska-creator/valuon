@@ -1,12 +1,18 @@
-import { readPages } from './read-pages.js?v=202612291744';
-import { requireAuth, setupLogout, getCurrentProfile } from './dashboard-auth.js?v=202612291744';
-import { escapeHtml, logError, copyTextToClipboard } from './security.js?v=202612291744';
-import { lazyPanel } from './lazy-panel.js?v=202612291744';
-import { calculateDaysLeft, isNoWarranty, parseLocalDate, getWarrantyTotalDays } from './warranty-utils.js?v=202612291744';
-import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612291744';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612291744';
-import { haptic, morphCopyButton, pulseHighlight, attachSheetSwipeToDismiss, animateInspectorDrum, cancelInspectorDrum } from './ui-effects.js?v=202612291744';
-import { saveOfflineSnapshot, loadOfflineSnapshot, removeOfflineSnapshot, showSnapshotStatus } from './offline-cache.js?v=202612291744';
+import { readPages } from './read-pages.js?v=202612301416';
+import { requireAuth, setupLogout, getCurrentProfile } from './dashboard-auth.js?v=202612301416';
+import { escapeHtml, logError, copyTextToClipboard } from './security.js?v=202612301416';
+import { lazyPanel } from './lazy-panel.js?v=202612301416';
+import { calculateDaysLeft, isNoWarranty, parseLocalDate, getWarrantyTotalDays } from './warranty-utils.js?v=202612301416';
+import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612301416';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612301416';
+import { haptic, morphCopyButton, pulseHighlight, attachSheetSwipeToDismiss, animateInspectorDrum, cancelInspectorDrum } from './ui-effects.js?v=202612301416';
+import { saveOfflineSnapshot, loadOfflineSnapshot, removeOfflineSnapshot, showSnapshotStatus } from './offline-cache.js?v=202612301416';
+import {
+    buildFilteredSortedItemsList,
+    findItemIndexInList,
+    getInspectorNavState,
+    resolveInspectorStep,
+} from './dashboard-items-list.js?v=202612301416';
 
 let currentClient = null;
 let currentUserId = null;
@@ -449,17 +455,6 @@ function focusAndHighlightItemCard(itemId) {
     return true;
 }
 
-function matchesStatusFilter(item) {
-    if (!currentStatusFilter || currentStatusFilter === 'all') return true;
-    if (isNoWarranty(item)) return false;
-    const daysLeft = calculateDaysLeft(item.warranty_end_date);
-    const status = getStatusInfo(daysLeft);
-    if (currentStatusFilter === 'warning') {
-        return status?.class === 'warning' || status?.class === 'urgent';
-    }
-    return status?.class === currentStatusFilter;
-}
-
 function updateKpiFilterUI() {
     const bar = document.getElementById('dashboard-kpi-bar');
     if (!bar) return;
@@ -637,14 +632,6 @@ function setupItemsViewToggle() {
     });
 }
 
-function matchesItemSearch(item, isVerified) {
-    if (!currentItemsSearch) return true;
-    const fields = isVerified
-        ? [item.item_name, item.name, item.shop_name, item.category, item.serial_number, item.receipt_number]
-        : [item.name, item.brand, item.store_name, item.serial_number, item.location, item.type];
-    return fields.some(v => v && String(v).toLowerCase().includes(currentItemsSearch));
-}
-
 function renderItemsSearchEmpty(grid, t) {
     grid.innerHTML = `
         <div class="empty-state">
@@ -698,27 +685,6 @@ function setupItemsSort() {
     });
 }
 
-function getItemDateTs(item) {
-    const raw = item.purchase_date || item.created_at;
-    if (!raw) return 0;
-    const dt = (typeof raw === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(raw.trim()))
-        ? parseLocalDate(raw)
-        : new Date(raw);
-    const ms = dt ? dt.getTime() : NaN;
-    return Number.isFinite(ms) ? ms : 0;
-}
-
-const APPROX_EUR_RATES = {
-    EUR: 1, USD: 0.92, GBP: 1.17, CHF: 1.06, PLN: 0.23, SEK: 0.088, NOK: 0.086,
-    DKK: 0.134, CZK: 0.04, HUF: 0.0025, RON: 0.2, BGN: 0.51, RSD: 0.0085,
-    RUB: 0.01, UAH: 0.022, KZT: 0.0019, BYN: 0.28, GEL: 0.34, AMD: 0.0024,
-    AZN: 0.54, UZS: 0.000072, MDL: 0.052, KGS: 0.0105, TRY: 0.026,
-    JPY: 0.006, CNY: 0.13, KRW: 0.00067, INR: 0.011, THB: 0.027, VND: 0.000036,
-    IDR: 0.000058, MYR: 0.21, PHP: 0.016, CAD: 0.66, AUD: 0.60, NZD: 0.54,
-    AED: 0.25, SAR: 0.25, QAR: 0.25, ILS: 0.25, EGP: 0.019, ZAR: 0.05,
-    BRL: 0.16, MXN: 0.046, CLP: 0.00095, COP: 0.00022, PEN: 0.25, ISK: 0.0066,
-};
-
 const CARD_DATE_LOCALES = {
     en: 'en-GB',
     ru: 'ru-RU',
@@ -741,44 +707,6 @@ function formatCardDate(isoStr, lang) {
     } catch (_) {
         return `${d[2]}.${d[1]}.${d[0]}`;
     }
-}
-
-function sortDashboardItems(items, mode, isVerified) {
-    const copy = [...(items || [])];
-    const getPrice = (it) => {
-        const verified = isVerified === 'mixed' ? Boolean(it._isVerified) : Boolean(isVerified);
-        const val = parseFloat(verified ? it.gross_total : it.price);
-        if (!Number.isFinite(val) || val <= 0) return null;
-        const cur = String(it.currency || 'EUR').trim().toUpperCase();
-        const rate = APPROX_EUR_RATES[cur] || 1;
-        return val * rate;
-    };
-
-    copy.sort((a, b) => {
-        if (mode === 'warranty_asc') {
-            const noA = isNoWarranty(a);
-            const noB = isNoWarranty(b);
-            const daysA = noA ? null : calculateDaysLeft(a.warranty_end_date);
-            const daysB = noB ? null : calculateDaysLeft(b.warranty_end_date);
-            const bucketA = noA ? 2 : (daysA >= 0 ? 0 : 1);
-            const bucketB = noB ? 2 : (daysB >= 0 ? 0 : 1);
-            if (bucketA !== bucketB) return bucketA - bucketB;
-            if (bucketA === 0 && daysA !== daysB) return daysA - daysB;
-            if (bucketA === 1 && daysA !== daysB) return daysB - daysA;
-            return getItemDateTs(b) - getItemDateTs(a);
-        }
-        if (mode === 'price_desc' || mode === 'price_asc') {
-            const pa = getPrice(a);
-            const pb = getPrice(b);
-            if (pa === null && pb === null) return getItemDateTs(b) - getItemDateTs(a);
-            if (pa === null) return 1;
-            if (pb === null) return -1;
-            if (pa !== pb) return mode === 'price_desc' ? pb - pa : pa - pb;
-            return getItemDateTs(b) - getItemDateTs(a);
-        }
-        return getItemDateTs(b) - getItemDateTs(a);
-    });
-    return copy;
 }
 
 // Lists and preferences can change while a panel is loading or already open.
@@ -807,12 +735,12 @@ const state = {
 };
 
 const itemForms = lazyPanel(
-    () => import('./dashboard-item-forms.js?v=202612291744'),
+    () => import('./dashboard-item-forms.js?v=202612301416'),
     () => ({ currentClient, currentUserId, currentUserObj, state, findItemCard, loadItems, invalidateMineSnapshot, activateItemsTab }),
     'load_error'
 );
 const itemInspector = lazyPanel(
-    () => import('./dashboard-item-inspector.js?v=202612291744'),
+    () => import('./dashboard-item-inspector.js?v=202612301416'),
     () => ({
         currentClient, state, shopPublicInfoCache, formatProgressLabel, formatCardDate, getStatusInfo,
         getPassSheetEls, updateItemPassInspectorPosition, openEditModal,
@@ -821,7 +749,7 @@ const itemInspector = lazyPanel(
     'load_error'
 );
 const itemDocuments = lazyPanel(
-    () => import('./dashboard-item-documents.js?v=202612291744'),
+    () => import('./dashboard-item-documents.js?v=202612301416'),
     () => ({ currentClient, currentUserId, currentUserEmail, state, verifiedReceiptPdfCache }),
     'load_error'
 );
@@ -1330,7 +1258,7 @@ function wireMineGridHandlers(grid, t) {
                 return;
             }
             try {
-                const { downloadICS } = await import('./calendar-export.js?v=202612291744');
+                const { downloadICS } = await import('./calendar-export.js?v=202612301416');
                 downloadICS(item);
             } catch (err) {
                 logError('items:calendarImport', err);
@@ -1390,20 +1318,19 @@ function renderItems(items, opts = {}) {
             document.getElementById('ghost-add-item-card')?.addEventListener('click', triggerAdd);
         }
         if (!opts.skipAllSync) renderAllItems({ animateCount: opts.animateCount, skipLangApply: opts.skipLangApply });
+        syncItemPassInspectorAfterRender();
         return;
     }
 
-    const filteredItems = items.filter(it =>
-        (!currentItemsSearch || matchesItemSearch(it, false)) && matchesStatusFilter(it)
-    );
+    const sortedItems = getFilteredActiveItemsList('mine', items);
 
-    if (filteredItems.length === 0) {
+    if (sortedItems.length === 0) {
         renderItemsSearchEmpty(grid, t);
         if (!opts.skipAllSync) renderAllItems({ animateCount: opts.animateCount, skipLangApply: opts.skipLangApply });
+        syncItemPassInspectorAfterRender();
         return;
     }
 
-    const sortedItems = sortDashboardItems(filteredItems, currentItemsSort, false);
     const visibleItems = sortedItems.slice(0, visibleMineItemsLimit);
 
     grid.innerHTML = visibleItems.map(item => buildMineItemCardHtml(item, t, lang)).join('')
@@ -1636,7 +1563,7 @@ function wireVerifiedGridHandlers(grid, t) {
                 return;
             }
             try {
-                const { downloadICS } = await import('./calendar-export.js?v=202612291744');
+                const { downloadICS } = await import('./calendar-export.js?v=202612301416');
                 downloadICS(item);
             } catch (err) {
                 logError('items:calendarImport', err);
@@ -1686,11 +1613,9 @@ function renderVerifiedItems(receipts, t, opts = {}) {
         return;
     }
 
-    const filteredVerified = allItems.filter(it =>
-        (!currentItemsSearch || matchesItemSearch(it, true)) && matchesStatusFilter(it)
-    );
+    const sortedItems = getFilteredActiveItemsList('verified', allItems);
 
-    if (filteredVerified.length === 0) {
+    if (sortedItems.length === 0) {
         lastVerifiedItems = [];
         syncItemPassInspectorAfterRender();
         renderItemsSearchEmpty(grid, t);
@@ -1698,7 +1623,6 @@ function renderVerifiedItems(receipts, t, opts = {}) {
         return;
     }
 
-    const sortedItems = sortDashboardItems(filteredVerified, currentItemsSort, true);
     lastVerifiedItems = sortedItems;
     const visibleItems = sortedItems.slice(0, visibleVerifiedItemsLimit);
 
@@ -1767,24 +1691,18 @@ function renderAllItems(opts = {}) {
     if (totalCount === 0) {
         if (mineRenderKey === null && verifiedRenderKey === null) return;
         renderNewUserOnboarding(grid, t, lang);
+        syncItemPassInspectorAfterRender();
         return;
     }
 
-    const combined = [
-        ...verifiedSrc
-            .filter(it => (!currentItemsSearch || matchesItemSearch(it, true)) && matchesStatusFilter(it))
-            .map(it => ({ ...it, _isVerified: true })),
-        ...mineSrc
-            .filter(it => (!currentItemsSearch || matchesItemSearch(it, false)) && matchesStatusFilter(it))
-            .map(it => ({ ...it, _isVerified: false })),
-    ];
+    const sortedItems = getFilteredActiveItemsList('all');
 
-    if (combined.length === 0) {
+    if (sortedItems.length === 0) {
         renderItemsSearchEmpty(grid, t);
+        syncItemPassInspectorAfterRender();
         return;
     }
 
-    const sortedItems = sortDashboardItems(combined, currentItemsSort, 'mixed');
     const visibleItems = sortedItems.slice(0, visibleAllItemsLimit);
 
     grid.innerHTML = visibleItems.map(item =>
@@ -1832,6 +1750,7 @@ function renderAllItems(opts = {}) {
         window.applyDashboardLang(lang);
     }
     syncPassInspectorCardHighlight();
+    syncItemPassInspectorAfterRender();
 }
 
 async function openVerifiedQrPassFromBtn(btn, receiptId) {
@@ -1873,9 +1792,29 @@ async function openVerifiedQrPassFromBtn(btn, receiptId) {
 }
 
 
-function getFilteredActiveItemsList(kind) {
-    const src = kind === 'verified' ? lastVerifiedItems : lastMineItems;
-    return Array.isArray(src) ? src : [];
+function getActiveInspectorTab(fallbackKind = 'all') {
+    const active = document.querySelector('#items-tabs .items-tab.active');
+    const tab = active?.dataset?.itemsTab;
+    if (tab === 'all' || tab === 'mine' || tab === 'verified') return tab;
+    return (fallbackKind === 'mine' || fallbackKind === 'verified') ? fallbackKind : 'all';
+}
+
+function getFilteredActiveItemsList(scope, overrideItems = null) {
+    const tab = (scope === 'mine' || scope === 'verified' || scope === 'all')
+        ? scope
+        : getActiveInspectorTab(scope);
+    return buildFilteredSortedItemsList({
+        tab,
+        mineItems: tab === 'mine' && Array.isArray(overrideItems) ? overrideItems : lastMineItems,
+        verifiedItems: tab === 'verified' && Array.isArray(overrideItems) ? overrideItems : lastAllVerifiedItems,
+        search: currentItemsSearch,
+        statusFilter: currentStatusFilter,
+        sortMode: currentItemsSort,
+        isNoWarranty,
+        calculateDaysLeft,
+        getStatusInfo,
+        parseLocalDate,
+    });
 }
 
 function getPassSheetEls() {
@@ -1913,10 +1852,11 @@ function itemInspectorKey(kind, item) {
 
 function updateItemPassInspectorPosition(kind, item) {
     const els = getPassSheetEls();
-    const list = getFilteredActiveItemsList(kind);
-    const idx = list.findIndex(x => String(x.id) === String(item.id));
-    if (els.prevBtn) els.prevBtn.disabled = idx <= 0;
-    if (els.nextBtn) els.nextBtn.disabled = idx === -1 || idx >= list.length - 1;
+    const tab = getActiveInspectorTab(kind);
+    const list = getFilteredActiveItemsList(tab);
+    const nav = getInspectorNavState(list, kind, item.id, tab);
+    if (els.prevBtn) els.prevBtn.disabled = nav.prevDisabled;
+    if (els.nextBtn) els.nextBtn.disabled = nav.nextDisabled;
     syncPassInspectorCardHighlight();
 }
 
@@ -1961,27 +1901,34 @@ function closeItemPassInspector() {
 function stepItemPassInspector(delta) {
     if (!activePassInspector) return;
     const active = activePassInspector;
-    const list = getFilteredActiveItemsList(active.kind);
-    const idx = list.findIndex((x) => String(x.id) === active.id);
-    if (idx === -1) return;
-    const nextIdx = idx + delta;
-    const next = list[nextIdx];
-    if (!next) return;
-    if (active.kind === 'verified' && nextIdx >= visibleVerifiedItemsLimit) {
+    const tab = getActiveInspectorTab(active.kind);
+    const list = getFilteredActiveItemsList(tab);
+    const step = resolveInspectorStep(list, active.kind, active.id, delta, tab);
+    if (!step) return;
+    const { nextIdx, item: next, kind: nextKind } = step;
+    if (tab === 'all' && nextIdx >= visibleAllItemsLimit) {
+        const prevLimit = visibleAllItemsLimit;
+        visibleAllItemsLimit = nextIdx + 1;
+        renderAllItems({ animateCount: false, prevVisibleCount: prevLimit });
+    } else if (tab === 'verified' && nextIdx >= visibleVerifiedItemsLimit) {
+        const prevLimit = visibleVerifiedItemsLimit;
         visibleVerifiedItemsLimit = nextIdx + 1;
         const lang = (window.getValuonLang ? window.getValuonLang() : 'en');
         const t = window.dashboardTranslations?.[lang] || window.dashboardTranslations?.en || {};
-        renderVerifiedItems(lastVerifiedReceipts, t, { animateCount: false });
-    } else if (active.kind === 'mine' && nextIdx >= visibleMineItemsLimit) {
+        renderVerifiedItems(lastVerifiedReceipts, t, { animateCount: false, prevVisibleCount: prevLimit, skipAllSync: true });
+    } else if (tab === 'mine' && nextIdx >= visibleMineItemsLimit) {
+        const prevLimit = visibleMineItemsLimit;
         visibleMineItemsLimit = nextIdx + 1;
-        renderItems(lastMineItems, { animateCount: false });
+        renderItems(lastMineItems, { animateCount: false, prevVisibleCount: prevLimit, skipAllSync: true });
     }
     const els = getPassSheetEls();
     animateInspectorDrum(els.body, delta, () => {
         if (activePassInspector !== active) return;
-        openItemPassInspector(active.kind, next);
-        const gridSelector = active.kind === 'verified' ? '#items-grid-verified' : '#items-grid-mine';
-        const nextCard = findItemCard(next.id, gridSelector);
+        openItemPassInspector(nextKind, next);
+        const escapedNextId = CSS.escape(String(next.id));
+        const nextCard = tab === 'all'
+            ? document.querySelector(`#items-grid-all .mine-item-card[data-item-id="${escapedNextId}"][data-item-kind="${nextKind}"]`)
+            : findItemCard(next.id, nextKind === 'verified' ? '#items-grid-verified' : '#items-grid-mine');
         if (nextCard) {
             try { nextCard.scrollIntoView({ block: 'nearest' }); } catch (_) { /* ignore */ }
             if (passKeyboardTrigger) {
@@ -1993,8 +1940,10 @@ function stepItemPassInspector(delta) {
 
 function syncItemPassInspectorAfterRender() {
     if (!activePassInspector) return;
-    const list = getFilteredActiveItemsList(activePassInspector.kind);
-    const fresh = list.find((x) => String(x.id) === String(activePassInspector.id));
+    const tab = getActiveInspectorTab(activePassInspector.kind);
+    const list = getFilteredActiveItemsList(tab);
+    const idx = findItemIndexInList(list, activePassInspector.kind, activePassInspector.id, tab);
+    const fresh = idx >= 0 ? list[idx] : null;
     if (fresh) {
         const key = itemInspectorKey(activePassInspector.kind, fresh);
         if (key === activePassInspector.key) {
@@ -2023,7 +1972,7 @@ function setupItemPassInspector() {
             const card = e.target.closest('.mine-item-card[data-item-id]');
             if (!card) return;
             const kind = fixedKind === 'all'
-                ? (card.classList.contains('verified') ? 'verified' : 'mine')
+                ? ((card.dataset.itemKind === 'verified' || card.classList.contains('verified')) ? 'verified' : 'mine')
                 : fixedKind;
             const itemId = card.dataset.itemId;
             if (activePassInspector && activePassInspector.kind === kind && String(activePassInspector.id) === String(itemId)) {
@@ -2033,7 +1982,9 @@ function setupItemPassInspector() {
             const trigger = e.detail === 0 ? e.target.closest('.mine-item-open') : null;
             itemInspector.run(() => {
                 if (!document.getElementById('view-items')?.classList.contains('active') || grid.classList.contains('hidden')) return;
-                const item = getFilteredActiveItemsList(kind).find(x => String(x.id) === String(itemId));
+                const list = getFilteredActiveItemsList(fixedKind);
+                const idx = findItemIndexInList(list, kind, itemId, fixedKind);
+                const item = idx >= 0 ? list[idx] : null;
                 if (!item) return;
                 haptic?.(8);
                 passKeyboardTrigger = trigger;
@@ -2299,6 +2250,7 @@ function activateItemsTab(target, { instant = false } = {}) {
         });
         switchGridTab(oldGrid, newGrid);
     }
+    syncItemPassInspectorAfterRender();
 }
 
 function setupItemsTabs(userId, userEmail, client) {
@@ -2478,7 +2430,7 @@ async function persistCalendarPromoDismissed({ showHintToast = false } = {}) {
         if (active.length === 0) return 0;
         let exported = 0;
         try {
-            const { downloadAllICS } = await import('./calendar-export.js?v=202612291744');
+            const { downloadAllICS } = await import('./calendar-export.js?v=202612301416');
             exported = downloadAllICS(active);
         } catch (err) {
             logError('items:calendarAllImport', err);

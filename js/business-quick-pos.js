@@ -1,8 +1,26 @@
-import { escapeHtml, logError } from './security.js?v=202612291744';
-import { haptic } from './ui-effects.js?v=202612291744';
-import { attachModalA11y } from './modal-a11y.js?v=202612291744';
-import { WARRANTY_LIMITS, validateWarrantyInput } from './warranty-utils.js?v=202612291744';
-import { getVisibleTerminalsForLocation as filterLocationTerminals, resolveEffectiveTerminalId } from './pos-terminal-utils.js?v=202612291744';
+import { escapeHtml, logError } from './security.js?v=202612301416';
+import { haptic } from './ui-effects.js?v=202612301416';
+import { attachModalA11y } from './modal-a11y.js?v=202612301416';
+import { WARRANTY_LIMITS, validateWarrantyInput } from './warranty-utils.js?v=202612301416';
+import { getVisibleTerminalsForLocation as filterLocationTerminals, resolveEffectiveTerminalId } from './pos-terminal-utils.js?v=202612301416';
+import { calculateReceiptLine, calculateReceiptTotals, calculateReceipt, formatReceiptLineQtySummary } from './receipt-money.js?v=202612301416';
+import { resolveAuthoritativeIssuedReceipt } from './receipt-issue-utils.js?v=202612301416';
+import {
+    buildQuickPosPendingPrefix,
+    buildQuickPosResolutionPrefix,
+    hashQuickPosFingerprint,
+    saveQuickPosPending,
+    updateQuickPosPendingStatus,
+    saveQuickPosResolution,
+    reconcileQuickPosCrossTabState,
+    loadQuickPosPending,
+    clearQuickPosPending,
+    acquireQuickPosIssueLock,
+    extractEdgeInvokeError,
+    classifyQuickPosIssueOutcome,
+    checkQuickPosPendingStatus,
+    cancelQuickPosPendingAttempt,
+} from './quick-pos-pending.js?v=202612301416';
 
 export function createPanel({
     panelState, client, bizLang, bizT, fmtMoney, isPricesInclVat, getCategoryIconClass,
@@ -27,6 +45,13 @@ export function createPanel({
     const terminalsWarnMsgEl = document.getElementById('qpos-terminals-warning-msg');
     const retryTerminalsBtn = document.getElementById('qpos-retry-terminals-btn');
     const allowNoTerminalBtn = document.getElementById('qpos-allow-no-terminal-btn');
+    const pendingRecoveryEl = document.getElementById('qpos-pending-recovery');
+    const pendingRecoveryTitleEl = document.getElementById('qpos-pending-recovery-title');
+    const pendingRecoveryDescEl = document.getElementById('qpos-pending-recovery-desc');
+    const pendingRecoveryMetaEl = document.getElementById('qpos-pending-recovery-meta');
+    const pendingCheckBtn = document.getElementById('qpos-pending-check-btn');
+    const pendingHistoryBtn = document.getElementById('qpos-pending-history-btn');
+    const pendingCancelBtn = document.getElementById('qpos-pending-cancel-btn');
     const staffBadge = document.getElementById('qpos-staff-badge');
 
     const searchInput = document.getElementById('qpos-search-input');
@@ -93,6 +118,11 @@ export function createPanel({
     let idempotencyKey = null;
     let idempotencyFingerprint = null;
     let idempotencyPurchaseIso = null;
+    let pendingOp = null;
+    let recoveringPending = false;
+    let pendingNotFoundOnce = false;
+    let pendingCancelArmed = false;
+    const resolvedPendingKeys = new Set();
     let lastIssued = null;
     let issuedAnyInSession = false;
 
@@ -101,6 +131,443 @@ export function createPanel({
         if (t && t[key]) return t[key];
         return bizLang() === 'ru' ? fallbackRu : fallbackEn;
     };
+
+    function getCurrentUserId() {
+        return panelState.currentUserId ? String(panelState.currentUserId) : null;
+    }
+
+    function isPendingBlocked() {
+        return Boolean(pendingOp);
+    }
+
+    function notifyPendingBlocked() {
+        window.showToast(
+            tr(
+                'qpos_pending_blocked_edit',
+                'Сначала проверьте статус предыдущего чека перед новой выдачей',
+                'Check the status of your previous receipt before making changes'
+            ),
+            'warning'
+        );
+        pendingCheckBtn?.focus();
+    }
+
+    function syncPendingRecoveryUI() {
+        if (!pendingRecoveryEl) return;
+        if (!pendingOp) {
+            pendingRecoveryEl.classList.add('is-hidden');
+            if (pendingCancelBtn) {
+                pendingCancelBtn.classList.add('is-hidden');
+                pendingCancelBtn.classList.remove('is-danger');
+                pendingCancelBtn.disabled = false;
+            }
+            if (pendingCheckBtn) pendingCheckBtn.disabled = false;
+            if (pendingHistoryBtn) pendingHistoryBtn.disabled = false;
+            return;
+        }
+
+        pendingRecoveryEl.classList.remove('is-hidden');
+        if (pendingRecoveryTitleEl) {
+            pendingRecoveryTitleEl.textContent = tr(
+                'qpos_pending_title',
+                'Предыдущий чек требует подтверждения',
+                'Previous receipt needs confirmation'
+            );
+        }
+        if (pendingRecoveryDescEl) {
+            pendingRecoveryDescEl.textContent = pendingNotFoundOnce
+                ? tr(
+                    'qpos_pending_not_found_desc',
+                    'Чек пока не найден на сервере. Проверьте ещё раз, откройте историю или отмените незавершённую попытку.',
+                    "We couldn't find this receipt on the server yet. Check again, view history, or cancel the pending attempt."
+                )
+                : tr(
+                    'qpos_pending_desc',
+                    'Не удалось подтвердить, был ли выписан прошлый чек. Проверьте его статус перед новой выдачей.',
+                    "We couldn't confirm whether your last receipt was issued. Check its status before issuing another one."
+                );
+        }
+        if (pendingRecoveryMetaEl) {
+            const parts = [];
+            if (pendingOp.grossTotal > 0) parts.push(fmtMoney(pendingOp.grossTotal));
+            if (pendingOp.itemCount > 0) {
+                const countTxt = bizLang() === 'ru' ? `${pendingOp.itemCount} поз.` : `${pendingOp.itemCount} ${pendingOp.itemCount === 1 ? 'item' : 'items'}`;
+                parts.push(countTxt);
+            }
+            pendingRecoveryMetaEl.textContent = parts.join(' · ');
+            pendingRecoveryMetaEl.classList.toggle('is-hidden', parts.length === 0);
+        }
+        if (pendingCheckBtn) {
+            pendingCheckBtn.disabled = recoveringPending || issuing;
+            pendingCheckBtn.textContent = recoveringPending
+                ? tr('qpos_pending_checking', 'Проверяем…', 'Checking…')
+                : tr('qpos_pending_check_btn', 'Проверить статус чека', 'Check receipt status');
+        }
+        if (pendingHistoryBtn) {
+            pendingHistoryBtn.disabled = recoveringPending || issuing;
+            pendingHistoryBtn.textContent = tr('qpos_pending_history_btn', 'Открыть историю чеков', 'View receipt history');
+        }
+        if (pendingCancelBtn) {
+            pendingCancelBtn.classList.toggle('is-hidden', !pendingNotFoundOnce);
+            pendingCancelBtn.classList.toggle('is-danger', pendingCancelArmed);
+            pendingCancelBtn.disabled = recoveringPending || issuing;
+            pendingCancelBtn.textContent = pendingCancelArmed
+                ? tr('qpos_pending_cancel_confirm', 'Подтвердить отмену', 'Confirm cancellation')
+                : tr('qpos_pending_cancel_btn', 'Отменить попытку', 'Cancel pending receipt');
+        }
+    }
+
+    function computeCurrentCartFingerprint() {
+        if (!panelState.currentShop || cart.length === 0) return null;
+        const locId = getEffectiveLocationId();
+        const selectedPosId = getEffectiveTerminalId(locId);
+        const posTerm = selectedPosId
+            ? (panelState.currentTerminals || []).find((x) => String(x.id) === String(selectedPosId) && x.is_active !== false) || null
+            : null;
+        const email = deliveryMode === 'email'
+            ? String(emailInput?.value || '').trim().toLowerCase()
+            : null;
+        const calc = calculateReceipt(cart.map((it) => toMoneyLineInput(it)));
+        return hashQuickPosFingerprint({
+            shop_id: panelState.currentShop.id,
+            ...(locId ? { location_id: locId } : {}),
+            payment_method: paymentMethod,
+            pos_terminal_id: posTerm ? posTerm.id : null,
+            items: cart.map((it, idx) => {
+                const line = calc.items[idx];
+                return {
+                    item_name: it.itemName,
+                    item_kind: it.itemKind || 'product',
+                    ...(it.serialNumber && it.serialNumber.trim() ? { serial_number: it.serialNumber.trim() } : {}),
+                    qty: line.qty,
+                    unit_price: line.unitPrice,
+                    ...(line.priceInclVat ? { price_incl_vat: true, entered_price: line.enteredPrice } : {}),
+                    vat_rate: line.vatRate,
+                    warranty_months: it.warrantyMonths,
+                    warranty_days: it.warrantyDays,
+                    discount: line.discount,
+                    category: it.category || 'other',
+                };
+            }),
+            ...(email ? { customer_email: email } : { walk_in: true }),
+        });
+    }
+
+    function hydratePendingOp({ fromCrossTabEvent = false } = {}) {
+        const uid = getCurrentUserId();
+        const sid = panelState.currentShop?.id ? String(panelState.currentShop.id) : null;
+        if (!uid || !sid) {
+            pendingOp = null;
+            syncPendingRecoveryUI();
+            return;
+        }
+
+        if (fromCrossTabEvent && pendingOp?.idempotencyKey) {
+            const reconciled = reconcileQuickPosCrossTabState({
+                userId: uid,
+                shopId: sid,
+                currentPending: pendingOp,
+                currentCartFingerprint: computeCurrentCartFingerprint(),
+                ignoredKeys: resolvedPendingKeys,
+            });
+
+            if (reconciled.action === 'resolved_issued') {
+                resolvedPendingKeys.add(reconciled.idempotencyKey);
+                pendingOp = reconciled.pending;
+                pendingNotFoundOnce = false;
+                pendingCancelArmed = false;
+                if (reconciled.shouldClearCart) {
+                    closePreviewModal({ instant: true });
+                    cart = [];
+                    lastIssued = null;
+                    if (emailInput) emailInput.value = '';
+                    syncEmailClear();
+                    deliveryMode = 'qr';
+                    syncDeliveryUI();
+                    setMobileSheetOpen(false);
+                    syncTileBadges();
+                }
+                if (pendingOp) {
+                    idempotencyKey = pendingOp.idempotencyKey;
+                    idempotencyFingerprint = pendingOp.fingerprint || null;
+                    idempotencyPurchaseIso = pendingOp.purchaseDate || null;
+                } else {
+                    idempotencyKey = null;
+                    idempotencyFingerprint = null;
+                    idempotencyPurchaseIso = null;
+                }
+                syncPendingRecoveryUI();
+                const rcpLabel = reconciled.receiptNumber ? ` #RCP-${reconciled.receiptNumber}` : '';
+                window.showToast(
+                    tr(
+                        'qpos_pending_issued_other_tab',
+                        'Чек{num} уже выписан в другой вкладке',
+                        'Receipt{num} was already issued in another tab'
+                    ).replace('{num}', rcpLabel),
+                    'success'
+                );
+                if (typeof refreshAfterIssue === 'function') {
+                    void refreshAfterIssue();
+                }
+                return;
+            }
+
+            if (reconciled.action === 'resolved_cancelled') {
+                resolvedPendingKeys.add(reconciled.idempotencyKey);
+                pendingOp = reconciled.pending;
+                pendingNotFoundOnce = false;
+                pendingCancelArmed = false;
+                if (pendingOp) {
+                    idempotencyKey = pendingOp.idempotencyKey;
+                    idempotencyFingerprint = pendingOp.fingerprint || null;
+                    idempotencyPurchaseIso = pendingOp.purchaseDate || null;
+                } else {
+                    idempotencyKey = null;
+                    idempotencyFingerprint = null;
+                    idempotencyPurchaseIso = null;
+                }
+                // Preserve cart items on cancellation so cashier can safely edit/re-issue
+                syncPendingRecoveryUI();
+                return;
+            }
+
+            if (reconciled.action === 'keep_locked_unknown' || reconciled.action === 'keep_pending') {
+                pendingOp = reconciled.pending;
+                syncPendingRecoveryUI();
+                return;
+            }
+        }
+
+        const loaded = loadQuickPosPending(uid, sid, undefined, { ignoredKeys: resolvedPendingKeys });
+        const changedKey = loaded?.idempotencyKey !== pendingOp?.idempotencyKey;
+        pendingOp = loaded;
+        if (loaded) {
+            idempotencyKey = loaded.idempotencyKey;
+            idempotencyFingerprint = loaded.fingerprint || null;
+            idempotencyPurchaseIso = loaded.purchaseDate || null;
+        } else if (changedKey) {
+            idempotencyKey = null;
+            idempotencyFingerprint = null;
+            idempotencyPurchaseIso = null;
+        }
+        if (changedKey) {
+            pendingNotFoundOnce = false;
+            pendingCancelArmed = false;
+        }
+        syncPendingRecoveryUI();
+    }
+
+    function clearPendingOpState(opUserId = null, opShopId = null, opIdempotencyKey = null, resolutionMeta = null) {
+        const uid = opUserId ? String(opUserId) : getCurrentUserId();
+        const sid = opShopId ? String(opShopId) : (panelState.currentShop?.id ? String(panelState.currentShop.id) : activeShopId);
+        const keyToClear = opIdempotencyKey || pendingOp?.idempotencyKey || idempotencyKey;
+        if (keyToClear) resolvedPendingKeys.add(String(keyToClear));
+        // Write confirmed resolution BEFORE deleting pending key so sibling tabs
+        // immediately observe the exact outcome ('issued' vs 'cancelled') on the storage event.
+        if (uid && sid && keyToClear && resolutionMeta?.outcome) {
+            saveQuickPosResolution({
+                userId: uid,
+                shopId: sid,
+                idempotencyKey: keyToClear,
+                outcome: resolutionMeta.outcome,
+                fingerprint: resolutionMeta.fingerprint || pendingOp?.fingerprint || idempotencyFingerprint || '',
+                receiptId: resolutionMeta.receiptId || null,
+                receiptNumber: resolutionMeta.receiptNumber ?? null,
+            });
+        }
+        if (uid && sid && keyToClear) {
+            clearQuickPosPending(uid, sid, keyToClear);
+        }
+        // Only clear in-memory active state if it belongs to this exact operation (or no other op is pending).
+        if (!keyToClear || !pendingOp || pendingOp.idempotencyKey === keyToClear) {
+            pendingOp = null;
+            pendingNotFoundOnce = false;
+            pendingCancelArmed = false;
+            if (!idempotencyKey || !keyToClear || idempotencyKey === keyToClear) {
+                idempotencyKey = null;
+                idempotencyFingerprint = null;
+                idempotencyPurchaseIso = null;
+            }
+            // Re-hydrate in case another tab left a different pending operation for this shop
+            hydratePendingOp();
+        } else {
+            syncPendingRecoveryUI();
+        }
+    }
+
+    async function handleCheckPendingStatus() {
+        if (!pendingOp || recoveringPending || issuing || !panelState.currentShop) return;
+        const targetPending = { ...pendingOp };
+        const opUserId = targetPending.userId || getCurrentUserId();
+        const opShopId = targetPending.shopId || String(panelState.currentShop.id);
+        const opKey = targetPending.idempotencyKey;
+        const isSameContext = () => String(getCurrentUserId() || '') === String(opUserId)
+            && String(panelState.currentShop?.id || '') === String(opShopId);
+        const snapshotShop = { ...panelState.currentShop };
+        const snapshotLoc = targetPending.locationId
+            ? (panelState.currentLocations || []).find((l) => String(l.id) === String(targetPending.locationId)) || null
+            : null;
+
+        recoveringPending = true;
+        pendingCancelArmed = false;
+        syncPendingRecoveryUI();
+
+        try {
+            const res = await checkQuickPosPendingStatus(client, targetPending, {
+                shop: snapshotShop,
+                location: snapshotLoc,
+            });
+            if (res.state === 'found' && res.receipt) {
+                clearPendingOpState(opUserId, opShopId, opKey, {
+                    outcome: 'issued',
+                    fingerprint: targetPending.fingerprint || '',
+                    receiptId: res.receipt.id,
+                    receiptNumber: res.receipt.receipt_number,
+                });
+                if (!isSameContext()) return;
+                haptic('success');
+                issuedAnyInSession = true;
+                closePreviewModal({ instant: true });
+                const curFp = computeCurrentCartFingerprint();
+                if (!curFp || !targetPending.fingerprint || curFp === targetPending.fingerprint) {
+                    resetForNextCustomer();
+                }
+                window.showToast(
+                    tr('qpos_pending_recovered', 'Предыдущий чек найден и открыт', 'Previous receipt found and opened'),
+                    'success'
+                );
+                if (typeof openShareReceiptQrModal === 'function') {
+                    openShareReceiptQrModal(res.receipt);
+                }
+                if (typeof refreshAfterIssue === 'function') {
+                    void refreshAfterIssue();
+                }
+                return;
+            }
+            if (!isSameContext()) return;
+            if (res.state === 'not_found') {
+                pendingNotFoundOnce = true;
+                window.showToast(
+                    tr(
+                        'qpos_pending_not_found_toast',
+                        'Чек пока не найден. Вы можете проверить ещё раз или отменить попытку.',
+                        'Receipt not found yet. You can check again or cancel the pending attempt.'
+                    ),
+                    'warning'
+                );
+                return;
+            }
+            if (res.state === 'forbidden') {
+                window.showToast(
+                    tr('qpos_err_access_revoked', 'Доступ к этой точке отозван', 'Access to this location has been revoked'),
+                    'error'
+                );
+                return;
+            }
+            window.showToast(
+                tr(
+                    'qpos_pending_check_failed',
+                    'Не удалось проверить статус чека. Проверьте соединение и повторите.',
+                    "Couldn't check receipt status. Check your connection and try again."
+                ),
+                'warning'
+            );
+        } finally {
+            recoveringPending = false;
+            syncPendingRecoveryUI();
+            renderCart();
+        }
+    }
+
+    async function handleCancelPendingAttempt() {
+        if (!pendingOp || recoveringPending || issuing || !panelState.currentShop) return;
+        if (!pendingCancelArmed) {
+            pendingCancelArmed = true;
+            syncPendingRecoveryUI();
+            return;
+        }
+        const targetPending = { ...pendingOp };
+        const opUserId = targetPending.userId || getCurrentUserId();
+        const opShopId = targetPending.shopId || String(panelState.currentShop.id);
+        const opKey = targetPending.idempotencyKey;
+        const isSameContext = () => String(getCurrentUserId() || '') === String(opUserId)
+            && String(panelState.currentShop?.id || '') === String(opShopId);
+        const snapshotShop = { ...panelState.currentShop };
+        const snapshotLoc = targetPending.locationId
+            ? (panelState.currentLocations || []).find((l) => String(l.id) === String(targetPending.locationId)) || null
+            : null;
+
+        recoveringPending = true;
+        syncPendingRecoveryUI();
+
+        try {
+            const res = await cancelQuickPosPendingAttempt(client, targetPending, {
+                shop: snapshotShop,
+                location: snapshotLoc,
+            });
+            if (res.state === 'cancelled') {
+                clearPendingOpState(opUserId, opShopId, opKey, {
+                    outcome: 'cancelled',
+                    fingerprint: targetPending.fingerprint || '',
+                });
+                if (!isSameContext()) return;
+                window.showToast(
+                    window.t('issue_pending_cancelled') || tr('qpos_pending_cancelled', 'Незавершённая выдача отменена', 'Pending receipt cancelled'),
+                    'success'
+                );
+                return;
+            }
+            if (res.state === 'found' && res.receipt) {
+                clearPendingOpState(opUserId, opShopId, opKey, {
+                    outcome: 'issued',
+                    fingerprint: targetPending.fingerprint || '',
+                    receiptId: res.receipt.id,
+                    receiptNumber: res.receipt.receipt_number,
+                });
+                if (!isSameContext()) return;
+                haptic('success');
+                issuedAnyInSession = true;
+                closePreviewModal({ instant: true });
+                const curFp = computeCurrentCartFingerprint();
+                if (!curFp || !targetPending.fingerprint || curFp === targetPending.fingerprint) {
+                    resetForNextCustomer();
+                }
+                window.showToast(
+                    tr('qpos_pending_recovered', 'Предыдущий чек найден и открыт', 'Previous receipt found and opened'),
+                    'success'
+                );
+                if (typeof openShareReceiptQrModal === 'function') {
+                    openShareReceiptQrModal(res.receipt);
+                }
+                if (typeof refreshAfterIssue === 'function') {
+                    void refreshAfterIssue();
+                }
+                return;
+            }
+            if (!isSameContext()) return;
+            if (res.state === 'forbidden') {
+                pendingCancelArmed = false;
+                window.showToast(
+                    tr('qpos_err_access_revoked', 'Доступ к этой точке отозван', 'Access to this location has been revoked'),
+                    'error'
+                );
+                return;
+            }
+            pendingCancelArmed = false;
+            window.showToast(
+                window.t('issue_pending_cancel_failed') || tr(
+                    'qpos_pending_cancel_failed',
+                    'Не удалось подтвердить отмену. Проверьте статус чека ещё раз.',
+                    "Couldn't confirm cancellation. Please check receipt status again."
+                ),
+                'warning'
+            );
+        } finally {
+            recoveringPending = false;
+            syncPendingRecoveryUI();
+            renderCart();
+        }
+    }
 
     function genIdempotencyKey() {
         if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
@@ -343,18 +810,27 @@ export function createPanel({
         return tr('ledger_no_warranty', 'Без гарантии', 'No warranty');
     }
 
+    function toMoneyLineInput(item) {
+        return {
+            qty: Math.max(1, Number(item.qty) || 1),
+            enteredPrice: item.enteredPrice ?? item.unitPrice,
+            unitPrice: item.unitPrice,
+            priceInclVat: Boolean(item.priceInclVat),
+            vatRate: item.vatRate,
+            discount: item.discount ?? 0,
+        };
+    }
+
     function calcItemGross(item) {
-        const qty = Math.max(1, Number(item.qty) || 1);
-        const price = Math.max(0, Number(item.unitPrice) || 0);
-        const vat = Math.max(0, Number(item.vatRate) || 0);
-        if (item.priceInclVat) {
-            return price * qty;
-        }
-        return price * qty * (1 + vat / 100);
+        return calculateReceiptLine(toMoneyLineInput(item)).grossTotal;
+    }
+
+    function calcCartTotals() {
+        return calculateReceiptTotals(cart.map((it) => calculateReceiptLine(toMoneyLineInput(it))));
     }
 
     function calcCartTotal() {
-        return cart.reduce((sum, it) => sum + calcItemGross(it), 0);
+        return calcCartTotals().grossTotal;
     }
 
     function formatCategoryLabel(cat) {
@@ -439,7 +915,14 @@ export function createPanel({
             const rawPrice = Number(p.unit_price ?? p.price ?? 0);
             const vatRate = Number.isFinite(Number(p.vat_rate)) ? Number(p.vat_rate) : getDefaultVatRate();
             const inclVat = typeof p.price_incl_vat === 'boolean' ? p.price_incl_vat : Boolean(isPricesInclVat());
-            const displayPrice = inclVat ? rawPrice : rawPrice * (1 + vatRate / 100);
+            const displayPrice = calculateReceiptLine({
+                qty: 1,
+                enteredPrice: rawPrice,
+                unitPrice: rawPrice,
+                priceInclVat: inclVat,
+                vatRate,
+                discount: 0,
+            }).grossTotal;
             const warrantyTxt = formatWarrantyShort(p.warranty_months, p.warranty_days);
             return `
                 <button type="button" class="qpos-tile${isService ? ' is-service' : ''}${qtyInCart > 0 ? ' is-in-cart' : ''}" data-product-id="${escapeHtml(p.id)}">
@@ -493,6 +976,10 @@ export function createPanel({
 
     function addProductToCart(prod) {
         if (issuing) return;
+        if (isPendingBlocked()) {
+            notifyPendingBlocked();
+            return;
+        }
         if (lastIssued) resetForNextCustomer();
         const existing = cart.find((it) => it.productId && String(it.productId) === String(prod.id) && !it.serialNumber);
         let animHint = {};
@@ -527,6 +1014,10 @@ export function createPanel({
 
     function addCustomItemToCart(name, price, warrantyMonths, warrantyDays = 0) {
         if (issuing) return;
+        if (isPendingBlocked()) {
+            notifyPendingBlocked();
+            return;
+        }
         if (lastIssued) resetForNextCustomer();
         const inclVat = Boolean(isPricesInclVat());
         const newKey = `c_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
@@ -652,6 +1143,8 @@ export function createPanel({
                         if (!item) return;
 
                         row.querySelector('[data-act="dec"]')?.addEventListener('click', () => {
+                            if (issuing) return;
+                            if (isPendingBlocked()) { notifyPendingBlocked(); return; }
                             haptic('light');
                             if (item.qty > 1) {
                                 item.qty -= 1;
@@ -665,6 +1158,7 @@ export function createPanel({
                         });
                         row.querySelector('[data-act="inc"]')?.addEventListener('click', () => {
                             if (issuing) return;
+                            if (isPendingBlocked()) { notifyPendingBlocked(); return; }
                             if (item.serialNumber && item.serialNumber.trim()) return;
                             haptic('light');
                             item.qty += 1;
@@ -673,6 +1167,7 @@ export function createPanel({
                         });
                         row.querySelector('[data-act="rem"]')?.addEventListener('click', () => {
                             if (issuing) return;
+                            if (isPendingBlocked()) { notifyPendingBlocked(); return; }
                             haptic('light');
                             cart = cart.filter((x) => x.key !== key);
                             syncTileBadges(item.productId);
@@ -722,13 +1217,14 @@ export function createPanel({
             totalAmountEl.textContent = fmtMoney(totalGross);
         }
 
+        syncPendingRecoveryUI();
         syncTerminalsGuardUI();
         if (issueBtn && issueBtnLabel) {
             const baseLabel = tr('qpos_issue_btn', 'Выписать чек', 'Issue Receipt');
             issueBtnLabel.textContent = cart.length > 0
                 ? `${baseLabel} · ${fmtMoney(totalGross)}`
                 : baseLabel;
-            issueBtn.disabled = issuing || cart.length === 0 || isTerminalsBlocked();
+            issueBtn.disabled = issuing || recoveringPending || isPendingBlocked() || cart.length === 0 || isTerminalsBlocked();
         }
     }
 
@@ -797,7 +1293,11 @@ export function createPanel({
     }
 
     function openPreviewModal() {
-        if (issuing || cart.length === 0 || !panelState.currentShop || !previewModal) return;
+        if (issuing || recoveringPending || cart.length === 0 || !panelState.currentShop || !previewModal) return;
+        if (isPendingBlocked()) {
+            notifyPendingBlocked();
+            return;
+        }
         if (isTerminalsBlocked()) {
             syncTerminalsGuardUI();
             window.showToast(
@@ -858,21 +1358,20 @@ export function createPanel({
             previewMetaEl.innerHTML = pills.join('');
         }
 
-        let netSum = 0;
-        let vatSum = 0;
-        let grossSum = 0;
+        const previewCalc = calculateReceipt(cart.map((it) => toMoneyLineInput(it)));
+        const { netTotal: netSum, vatAmount: vatSum, grossTotal: grossSum, vatAmountCents } = previewCalc.totals;
 
         if (previewItemsEl) {
-            previewItemsEl.innerHTML = cart.map((it) => {
-                const gross = Math.round(calcItemGross(it) * 100) / 100;
-                const vat = Math.max(0, Number(it.vatRate) || 0);
-                const net = vat > 0 ? Math.round((gross / (1 + vat / 100)) * 100) / 100 : gross;
-                const vatAmt = Math.round((gross - net) * 100) / 100;
-                netSum += net;
-                vatSum += vatAmt;
-                grossSum += gross;
-                const unitGross = it.qty > 0 ? gross / it.qty : gross;
-                const qtyText = it.qty > 1 ? `${it.qty} × ${fmtMoney(unitGross)}` : '';
+            const plusVatTemplate = tr('qpos_unit_plus_vat', '+{rate}% НДС', '+{rate}% VAT');
+            const inclVatTemplate = tr('qpos_unit_incl_vat', 'с НДС {rate}%', 'incl. {rate}% VAT');
+            previewItemsEl.innerHTML = cart.map((it, idx) => {
+                const line = previewCalc.items[idx];
+                const gross = line.grossTotal;
+                const qtyText = formatReceiptLineQtySummary(line, {
+                    formatMoney: fmtMoney,
+                    plusVatTemplate,
+                    inclVatTemplate,
+                });
                 const warrantyTxt = formatWarrantyShort(it.warrantyMonths, it.warrantyDays);
                 const serial = (it.serialNumber || '').trim();
                 return `
@@ -891,7 +1390,7 @@ export function createPanel({
         }
 
         if (previewTotalsEl) {
-            const hasVat = vatSum > 0.004;
+            const hasVat = vatAmountCents > 0;
             const totalLabel = tr('total_label', 'Итого:', 'Total:').replace(/:$/, '');
             const subtotalLabel = tr('qpos_subtotal', 'Без НДС', 'Subtotal');
             const vatLabel = tr('qpos_vat', 'НДС', 'VAT');
@@ -942,6 +1441,9 @@ export function createPanel({
         idempotencyKey = null;
         idempotencyFingerprint = null;
         idempotencyPurchaseIso = null;
+        pendingOp = null;
+        pendingNotFoundOnce = false;
+        pendingCancelArmed = false;
         if (emailInput) emailInput.value = '';
         syncEmailClear();
         closePreviewModal({ instant: true });
@@ -949,6 +1451,7 @@ export function createPanel({
         setCustomFormOpen(false);
         syncPaymentUI();
         syncDeliveryUI();
+        hydratePendingOp();
         if (viewEl?.classList.contains('is-active')) {
             syncTopBar();
             renderCategoryChips();
@@ -958,7 +1461,12 @@ export function createPanel({
     }
 
     async function handleIssue() {
-        if (issuing || cart.length === 0 || !panelState.currentShop) return;
+        if (issuing || recoveringPending || cart.length === 0 || !panelState.currentShop) return;
+        if (isPendingBlocked()) {
+            closePreviewModal({ instant: true });
+            notifyPendingBlocked();
+            return;
+        }
 
         let email = null;
         if (deliveryMode === 'email') {
@@ -994,160 +1502,301 @@ export function createPanel({
             ? (panelState.currentTerminals || []).find((x) => String(x.id) === String(selectedPosId) && x.is_active !== false) || null
             : null;
 
+        const issueCalc = calculateReceipt(cartSnapshot.map((it) => toMoneyLineInput(it)));
+
         const invokeBody = {
             shop_id: snapshotShop.id,
             ...(locId ? { location_id: locId } : {}),
             lang: bizLang(),
             payment_method: snapshotPayment,
             pos_terminal_id: posTerm ? posTerm.id : null,
-            items: cartSnapshot.map((it) => ({
-                item_name: it.itemName,
-                item_kind: it.itemKind || 'product',
-                ...(it.serialNumber && it.serialNumber.trim() ? { serial_number: it.serialNumber.trim() } : {}),
-                qty: it.qty,
-                unit_price: it.unitPrice,
-                ...(it.priceInclVat ? { price_incl_vat: true, entered_price: it.enteredPrice } : {}),
-                vat_rate: it.vatRate,
-                warranty_months: it.warrantyMonths,
-                warranty_days: it.warrantyDays,
-                discount: 0,
-                category: it.category || 'other',
-            })),
+            items: cartSnapshot.map((it, idx) => {
+                const line = issueCalc.items[idx];
+                return {
+                    item_name: it.itemName,
+                    item_kind: it.itemKind || 'product',
+                    ...(it.serialNumber && it.serialNumber.trim() ? { serial_number: it.serialNumber.trim() } : {}),
+                    qty: line.qty,
+                    unit_price: line.unitPrice,
+                    ...(line.priceInclVat ? { price_incl_vat: true, entered_price: line.enteredPrice } : {}),
+                    vat_rate: line.vatRate,
+                    warranty_months: it.warrantyMonths,
+                    warranty_days: it.warrantyDays,
+                    discount: line.discount,
+                    category: it.category || 'other',
+                };
+            }),
             ...(snapshotEmail ? { customer_email: snapshotEmail } : { walk_in: true }),
         };
 
-        const fp = JSON.stringify({ ...invokeBody, lang: undefined });
+        const opUserId = getCurrentUserId();
+        const opShopId = String(snapshotShop.id);
+        const isSameContext = () => String(getCurrentUserId() || '') === String(opUserId)
+            && String(panelState.currentShop?.id || '') === String(opShopId);
+
+        const fp = hashQuickPosFingerprint({ ...invokeBody, lang: undefined });
+        const hadPriorPending = Boolean(pendingOp);
         if (!idempotencyKey || idempotencyFingerprint !== fp) {
+            if (hadPriorPending) {
+                closePreviewModal({ instant: true });
+                notifyPendingBlocked();
+                return;
+            }
             idempotencyKey = genIdempotencyKey();
             idempotencyFingerprint = fp;
             idempotencyPurchaseIso = new Date().toISOString();
         }
+        const opKey = idempotencyKey;
         const purchaseIso = idempotencyPurchaseIso || new Date().toISOString();
         invokeBody.purchase_date = purchaseIso;
-        invokeBody.idempotency_key = idempotencyKey;
+        invokeBody.idempotency_key = opKey;
 
-        issuing = true;
-        if (viewEl) viewEl.inert = true;
-        if (issueBtn) {
-            issueBtn.disabled = true;
-            issueBtn.classList.add('is-loading');
-        }
-        if (previewConfirmBtn) {
-            previewConfirmBtn.disabled = true;
-            previewConfirmBtn.classList.add('is-loading');
-        }
-        if (previewBackBtn) previewBackBtn.disabled = true;
-        if (previewCloseBtn) previewCloseBtn.disabled = true;
-
-        try {
-            const { data, error } = await client.functions.invoke('issue-receipt', { body: invokeBody });
-            if (error || !data?.id) {
-                const code = String(data?.error || error?.message || '');
-                const errMsg = code.includes('location_archived')
-                    ? tr('qpos_err_loc_archived', 'Выбранная точка архивирована', 'Selected location is archived')
-                    : code.includes('location_access_revoked')
-                        ? tr('qpos_err_access_revoked', 'Доступ к этой точке отозван', 'Access to this location has been revoked')
-                        : (data?.error || error?.message || tr('qpos_issue_failed', 'Не удалось выписать чек', 'Failed to issue receipt'));
-                window.showToast(errMsg, 'error');
+        // Acquire per-(userId, shopId) cross-tab lock before persisting & issuing
+        const lockResult = await acquireQuickPosIssueLock(opUserId, opShopId, async () => {
+            // Re-check storage inside the lock in case another tab started an operation
+            const concurrentPending = loadQuickPosPending(opUserId, opShopId, undefined, { ignoredKeys: resolvedPendingKeys });
+            if (concurrentPending && concurrentPending.idempotencyKey !== opKey) {
+                pendingOp = concurrentPending;
+                closePreviewModal({ instant: true });
+                syncPendingRecoveryUI();
+                notifyPendingBlocked();
                 return;
             }
-            haptic('success');
-            if (snapshotEmail && data.email_sent !== true) {
-                const emailFailMsg = data.email_sent === false
-                    ? (data.email_reason === 'quota_exceeded'
-                        ? tr(
-                            'qpos_email_quota_warn',
-                            'Чек создан, но дневной лимит писем исчерпан — покажите QR-код или поделитесь ссылкой.',
-                            'Receipt created, but daily email limit was reached — show the QR code or share the link.'
-                        )
-                        : tr(
-                            'qpos_email_failed_warn',
-                            'Чек создан, но письмо не доставлено — покажите QR-код или поделитесь ссылкой.',
-                            'Receipt created, but email delivery failed — show the QR code or share manually.'
-                        ))
-                    : tr(
-                        'qpos_email_unknown_warn',
-                        'Чек создан, но статус отправки письма не подтверждён — покажите QR-код или поделитесь ссылкой.',
-                        "Receipt created. Email delivery couldn't be confirmed. Share the QR code or receipt link."
-                    );
-                window.showToast(emailFailMsg, 'warning');
-            }
-            const builtItems = cartSnapshot.map((it, idx) => {
-                const gross = Math.round(calcItemGross(it) * 100) / 100;
-                const vat = Math.max(0, Number(it.vatRate) || 0);
-                const net = vat > 0 ? Math.round((gross / (1 + vat / 100)) * 100) / 100 : gross;
-                const vatAmt = Math.round((gross - net) * 100) / 100;
-                const unitNet = it.priceInclVat && vat > 0
-                    ? Math.round((it.unitPrice / (1 + vat / 100)) * 10000) / 10000
-                    : it.unitPrice;
-                return {
-                    item_name: it.itemName,
-                    item_kind: it.itemKind || 'product',
-                    serial_number: it.serialNumber?.trim() || null,
-                    qty: it.qty,
-                    unit_price: unitNet,
-                    vat_rate: vat,
-                    warranty_months: it.warrantyDays > 0 ? 0 : it.warrantyMonths,
-                    warranty_days: it.warrantyDays,
-                    discount_rate: 0,
-                    category: it.category || 'other',
-                    net_total: net,
-                    vat_amount: vatAmt,
-                    gross_total: gross,
-                    sort_order: idx,
-                };
-            });
-            const grossTotal = Math.round(builtItems.reduce((s, it) => s + (Number(it.gross_total) || 0), 0) * 100) / 100;
-            const netTotal = Math.round(builtItems.reduce((s, it) => s + (Number(it.net_total) || 0), 0) * 100) / 100;
-            const vatTotal = Math.round(builtItems.reduce((s, it) => s + (Number(it.vat_amount) || 0), 0) * 100) / 100;
-            const fullReceipt = {
-                ...data,
-                shop_id: snapshotShop.id,
-                shop_name: snapshotShop.shop_name,
+
+            // Persist minimal non-PII pending state BEFORE sending the network request.
+            // If browser storage cannot persist recovery state (QuotaExceededError / SecurityError / unavailable),
+            // refuse to send a new unrecoverable network request and preserve the cart for retry.
+            const pendingRecord = {
+                userId: opUserId,
+                shopId: opShopId,
+                locationId: locId || null,
+                posTerminalId: posTerm ? posTerm.id : null,
+                idempotencyKey: opKey,
+                purchaseDate: purchaseIso,
+                fingerprint: fp,
+                status: 'sending',
+                createdAt: Date.now(),
+                itemCount: cartSnapshot.length,
+                grossTotal: issueCalc.totals.grossTotal,
                 currency: snapshotShop.currency || 'EUR',
-                purchase_date: data.purchase_date || purchaseIso,
-                payment_method: snapshotPayment,
-                gross_total: data.gross_total ?? grossTotal,
-                net_total: data.net_total ?? netTotal,
-                vat_amount: data.vat_amount ?? vatTotal,
-                customer_email: snapshotEmail || data.customer_email || null,
-                walk_in: !snapshotEmail,
-                address: snapshotLoc?.address || snapshotShop.address || null,
-                location_phone: snapshotLoc?.contact_phone || snapshotShop.contact_phone || null,
-                location_email: snapshotLoc?.contact_email || snapshotShop.contact_email || null,
-                receipt_items: builtItems,
+                paymentMethod: snapshotPayment,
             };
-            issuedAnyInSession = true;
-            closePreviewModal({ instant: true });
-            resetForNextCustomer();
-            if (typeof openShareReceiptQrModal === 'function') {
-                const shareModalEl = document.getElementById('share-receipt-qr-modal');
-                shareModalEl?.classList.remove('is-fresh-issue');
-                openShareReceiptQrModal(fullReceipt);
-                if (shareModalEl) {
-                    void shareModalEl.offsetWidth;
-                    shareModalEl.classList.add('is-fresh-issue');
-                }
+            const saveRes = saveQuickPosPending(pendingRecord);
+            if (!saveRes.ok) {
+                window.showToast(
+                    tr(
+                        'qpos_pending_storage_error',
+                        'Не удалось сохранить состояние операции в браузере. Освободите место или проверьте настройки приватности и повторите.',
+                        "Couldn't save recovery state in browser storage. Free up space or check browser privacy settings, then try again."
+                    ),
+                    'warning'
+                );
+                return;
             }
-            if (typeof refreshAfterIssue === 'function') {
-                void refreshAfterIssue();
-            }
-        } catch (err) {
-            logError('qpos:issue', err);
-            window.showToast(tr('qpos_issue_failed', 'Не удалось выписать чек', 'Failed to issue receipt'), 'error');
-        } finally {
-            issuing = false;
-            if (viewEl) viewEl.inert = false;
+
+            issuing = true;
+            if (viewEl) viewEl.inert = true;
             if (issueBtn) {
-                issueBtn.classList.remove('is-loading');
-                issueBtn.disabled = cart.length === 0;
+                issueBtn.disabled = true;
+                issueBtn.classList.add('is-loading');
             }
             if (previewConfirmBtn) {
-                previewConfirmBtn.classList.remove('is-loading');
-                previewConfirmBtn.disabled = false;
+                previewConfirmBtn.disabled = true;
+                previewConfirmBtn.classList.add('is-loading');
             }
-            if (previewBackBtn) previewBackBtn.disabled = false;
-            if (previewCloseBtn) previewCloseBtn.disabled = false;
+            if (previewBackBtn) previewBackBtn.disabled = true;
+            if (previewCloseBtn) previewCloseBtn.disabled = true;
+
+            try {
+                let { data, error } = await client.functions.invoke('issue-receipt', { body: invokeBody });
+
+                // On 401 (stale/expired access token), refresh session once and retry with the SAME idempotency_key
+                if (error && error.context?.status === 401 && client.auth?.refreshSession) {
+                    try {
+                        const { data: refreshed } = await client.auth.refreshSession();
+                        if (refreshed?.session) {
+                            ({ data, error } = await client.functions.invoke('issue-receipt', { body: invokeBody }));
+                        }
+                    } catch (_) { /* fall through to error classification */ }
+                }
+
+                const { status: errStatus, code: errCode } = await extractEdgeInvokeError(data, error);
+                const classified = classifyQuickPosIssueOutcome({
+                    data,
+                    error,
+                    status: errStatus,
+                    code: errCode,
+                    hadPriorPending,
+                });
+
+                if (classified.outcome === 'cancelled') {
+                    clearPendingOpState(opUserId, opShopId, opKey, {
+                        outcome: 'cancelled',
+                        fingerprint: fp,
+                    });
+                    if (isSameContext()) {
+                        window.showToast(
+                            window.t('issue_pending_cancelled') || tr('qpos_pending_cancelled', 'Незавершённая выдача отменена', 'Pending receipt cancelled'),
+                            'success'
+                        );
+                    }
+                    return;
+                }
+
+                if (classified.outcome === 'rejected') {
+                    clearPendingOpState(opUserId, opShopId, opKey, {
+                        outcome: 'cancelled',
+                        fingerprint: fp,
+                    });
+                    if (isSameContext()) {
+                        const codeStr = String(errCode || error?.message || '');
+                        const errMsg = codeStr.includes('location_archived')
+                            ? tr('qpos_err_loc_archived', 'Выбранная точка архивирована', 'Selected location is archived')
+                            : (codeStr.includes('location_access_revoked') || codeStr.includes('staff_access_revoked'))
+                                ? tr('qpos_err_access_revoked', 'Доступ к этой точке отозван', 'Access to this location has been revoked')
+                                : (errCode || error?.message || tr('qpos_issue_failed', 'Не удалось выписать чек', 'Failed to issue receipt'));
+                        window.showToast(errMsg, 'error');
+                    }
+                    return;
+                }
+
+                if (classified.outcome !== 'confirmed') {
+                    const unknownRecord = { ...pendingRecord, status: 'unknown' };
+                    // Update ONLY this exact operation key (never touches another tab's operation)
+                    updateQuickPosPendingStatus(opUserId, opShopId, opKey, 'unknown');
+                    if (isSameContext() && (!pendingOp || pendingOp.idempotencyKey === opKey)) {
+                        pendingOp = unknownRecord;
+                        pendingNotFoundOnce = false;
+                        pendingCancelArmed = false;
+                        closePreviewModal({ instant: true });
+                        syncPendingRecoveryUI();
+                        window.showToast(
+                            tr(
+                                'qpos_pending_desc',
+                                'Не удалось подтвердить, был ли выписан прошлый чек. Проверьте его статус перед новой выдачей.',
+                                "We couldn't confirm whether your last receipt was issued. Check its status before issuing another one."
+                            ),
+                            'warning'
+                        );
+                    }
+                    return;
+                }
+
+                // Confirmed: broadcast 'issued' resolution and clear ONLY this exact operation key
+                clearPendingOpState(opUserId, opShopId, opKey, {
+                    outcome: 'issued',
+                    fingerprint: fp,
+                    receiptId: data.id,
+                    receiptNumber: data.receipt_number,
+                });
+                if (!isSameContext()) {
+                    // User switched business or account while request was in flight:
+                    // never open the old business's receipt modal over the new context.
+                    return;
+                }
+                haptic('success');
+                if (snapshotEmail && data.email_sent !== true) {
+                    const emailFailMsg = data.email_sent === false
+                        ? (data.email_reason === 'quota_exceeded'
+                            ? tr(
+                                'qpos_email_quota_warn',
+                                'Чек создан, но дневной лимит писем исчерпан — покажите QR-код или поделитесь ссылкой.',
+                                'Receipt created, but daily email limit was reached — show the QR code or share the link.'
+                            )
+                            : tr(
+                                'qpos_email_failed_warn',
+                                'Чек создан, но письмо не доставлено — покажите QR-код или поделитесь ссылкой.',
+                                'Receipt created, but email delivery failed — show the QR code or share manually.'
+                            ))
+                        : tr(
+                            'qpos_email_unknown_warn',
+                            'Чек создан, но статус отправки письма не подтверждён — покажите QR-код или поделитесь ссылкой.',
+                            "Receipt created. Email delivery couldn't be confirmed. Share the QR code or receipt link."
+                        );
+                    window.showToast(emailFailMsg, 'warning');
+                }
+                const fullReceipt = await resolveAuthoritativeIssuedReceipt(client, data, {
+                    shop: snapshotShop,
+                    location: snapshotLoc,
+                    requestBody: invokeBody,
+                });
+                if (!isSameContext()) return;
+                issuedAnyInSession = true;
+                closePreviewModal({ instant: true });
+                const curFp = computeCurrentCartFingerprint();
+                if (!curFp || curFp === fp) {
+                    resetForNextCustomer();
+                }
+                if (typeof openShareReceiptQrModal === 'function') {
+                    const shareModalEl = document.getElementById('share-receipt-qr-modal');
+                    shareModalEl?.classList.remove('is-fresh-issue');
+                    openShareReceiptQrModal(fullReceipt);
+                    if (shareModalEl) {
+                        void shareModalEl.offsetWidth;
+                        shareModalEl.classList.add('is-fresh-issue');
+                    }
+                }
+                if (typeof refreshAfterIssue === 'function') {
+                    void refreshAfterIssue();
+                }
+            } catch (err) {
+                logError('qpos:issue', err);
+                const unknownRecord = { ...pendingRecord, status: 'unknown' };
+                updateQuickPosPendingStatus(opUserId, opShopId, opKey, 'unknown');
+                if (isSameContext()) {
+                    pendingOp = unknownRecord;
+                    pendingNotFoundOnce = false;
+                    pendingCancelArmed = false;
+                    closePreviewModal({ instant: true });
+                    syncPendingRecoveryUI();
+                    window.showToast(
+                        tr(
+                            'qpos_pending_desc',
+                            'Не удалось подтвердить, был ли выписан прошлый чек. Проверьте его статус перед новой выдачей.',
+                            "We couldn't confirm whether your last receipt was issued. Check its status before issuing another one."
+                        ),
+                        'warning'
+                    );
+                }
+            } finally {
+                issuing = false;
+                if (viewEl) viewEl.inert = false;
+                if (issueBtn) {
+                    issueBtn.classList.remove('is-loading');
+                    issueBtn.disabled = cart.length === 0 || isTerminalsBlocked() || isPendingBlocked();
+                }
+                if (previewConfirmBtn) {
+                    previewConfirmBtn.classList.remove('is-loading');
+                    previewConfirmBtn.disabled = false;
+                }
+                if (previewBackBtn) previewBackBtn.disabled = false;
+                if (previewCloseBtn) previewCloseBtn.disabled = false;
+                syncPendingRecoveryUI();
+            }
+        });
+
+        if (!lockResult.acquired) {
+            hydratePendingOp();
+            if (lockResult.reason === 'lock_busy') {
+                closePreviewModal({ instant: true });
+                window.showToast(
+                    tr(
+                        'qpos_pending_other_tab',
+                        'Выдача чека уже выполняется в другой вкладке. Подождите завершения или проверьте статус.',
+                        'A receipt is already being issued in another tab. Wait for it to finish or check its status.'
+                    ),
+                    'warning'
+                );
+            } else {
+                window.showToast(
+                    tr(
+                        'qpos_pending_storage_error',
+                        'Не удалось сохранить состояние операции в браузере. Освободите место или проверьте настройки приватности и повторите.',
+                        "Couldn't save recovery state in browser storage. Free up space or check browser privacy settings, then try again."
+                    ),
+                    'warning'
+                );
+            }
         }
     }
 
@@ -1243,6 +1892,7 @@ export function createPanel({
     });
 
     clearCartBtn?.addEventListener('click', () => {
+        if (isPendingBlocked()) { notifyPendingBlocked(); return; }
         haptic('light');
         cart = [];
         syncTileBadges();
@@ -1251,6 +1901,7 @@ export function createPanel({
 
     payBtns.forEach((btn) => {
         btn.addEventListener('click', () => {
+            if (isPendingBlocked()) { notifyPendingBlocked(); return; }
             haptic('light');
             paymentMethod = btn.dataset.pay || 'card';
             syncPaymentUI();
@@ -1259,11 +1910,45 @@ export function createPanel({
 
     deliveryBtns.forEach((btn) => {
         btn.addEventListener('click', () => {
+            if (isPendingBlocked()) { notifyPendingBlocked(); return; }
             haptic('light');
             deliveryMode = btn.dataset.delivery || 'qr';
             syncDeliveryUI();
             if (deliveryMode === 'email') emailInput?.focus();
         });
+    });
+
+    pendingCheckBtn?.addEventListener('click', () => {
+        void handleCheckPendingStatus();
+    });
+
+    pendingHistoryBtn?.addEventListener('click', () => {
+        if (recoveringPending || issuing) return;
+        close();
+    });
+
+    pendingCancelBtn?.addEventListener('click', () => {
+        void handleCancelPendingAttempt();
+    });
+
+    window.addEventListener('storage', (e) => {
+        const uid = getCurrentUserId();
+        const sid = panelState.currentShop?.id;
+        const pendingPrefix = buildQuickPosPendingPrefix(uid, sid);
+        const resPrefix = buildQuickPosResolutionPrefix(uid, sid);
+        const relevant = e.key === null
+            || (pendingPrefix && e.key.startsWith(pendingPrefix))
+            || (resPrefix && e.key.startsWith(resPrefix));
+        if (relevant) {
+            hydratePendingOp({ fromCrossTabEvent: true });
+            if (viewEl?.classList.contains('is-active')) {
+                renderCart();
+            }
+        }
+    });
+
+    window.addEventListener('business-lang-changed', () => {
+        if (pendingOp) syncPendingRecoveryUI();
     });
 
     issueBtn?.addEventListener('click', () => {
@@ -1443,6 +2128,7 @@ export function createPanel({
         }
         cartLocationId = nextLocId || null;
         issuedAnyInSession = false;
+        hydratePendingOp();
         syncTopBar();
         syncPaymentUI();
         syncDeliveryUI();

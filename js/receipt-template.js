@@ -5,8 +5,8 @@
 // are in different trust domains (a shop's item/store name ends up
 // rendered in a *buyer's* browser when they download their receipt).
 
-import { getCustomerContactLines, formatPhoneDisplay } from './phone-utils.js?v=202612291744';
-import { resolveReceiptSellerDisplay } from './seller-display.js?v=202612291744';
+import { getCustomerContactLines, formatPhoneDisplay } from './phone-utils.js?v=202612301416';
+import { resolveReceiptSellerDisplay } from './seller-display.js?v=202612301416';
 
 const FONTS_LINK_ID = 'valuon-receipt-fonts';
 const CARD_WIDTH = 800; // css px — the layout units below assume this width
@@ -924,7 +924,13 @@ export function buildReceiptCard(receipt, shop, opts = {}) {
     const lang = resolveReceiptLang(opts.lang);
     const dict = getReceiptDict(lang);
     const safeShop = shop || {};
-    const items = Array.isArray(receipt.receipt_items) && receipt.receipt_items.length > 0
+    const hasLineItems = Array.isArray(receipt.receipt_items) && receipt.receipt_items.length > 0;
+    if (!hasLineItems && receipt.items_unloaded === true) {
+        const err = new Error('receipt_items_unloaded');
+        err.code = 'RECEIPT_ITEMS_UNLOADED';
+        throw err;
+    }
+    const items = hasLineItems
         ? receipt.receipt_items
         : [{ item_name: safeShop.shop_name || dict.digitalReceipt, qty: 1, unit_price: Number(receipt.net_total) || Number(receipt.gross_total) || 0, vat_rate: 0, net_total: Number(receipt.net_total) || 0, gross_total: Number(receipt.gross_total) || 0 }];
 

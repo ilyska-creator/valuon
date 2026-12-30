@@ -3,6 +3,7 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { testBuyerPass } from './buyer-pass-edge.mjs';
+import { testAuthoritativeIssueReceipt } from './issue-receipt-authoritative.mjs';
 import { PGlite } from '@electric-sql/pglite';
 import { pg_trgm } from '@electric-sql/pglite/contrib/pg_trgm';
 
@@ -15,7 +16,7 @@ function run(file, tz = 'UTC') {
 }
 
 for (const tz of ['UTC', 'Europe/Tallinn', 'America/Los_Angeles']) run('warranty-days.mjs', tz);
-for (const file of ['business-loader.mjs', 'business-receipt-snapshot.mjs', 'business-team-smoke.mjs', 'business-polish-guards.mjs', 'seller-display-channels.mjs', 'quick-pos-terminal.mjs', 'signature-v4.mjs', 'receipt-prefix.mjs', 'receipt-motion.mjs', 'pass-receipt.mjs', 'pwa-offline.mjs', 'account-cleanup.mjs']) run(file);
+for (const file of ['receipt-money.mjs', 'quick-pos-pending.mjs', 'dashboard-items-navigation.mjs', 'business-loader.mjs', 'business-receipt-snapshot.mjs', 'business-team-smoke.mjs', 'business-polish-guards.mjs', 'seller-display-channels.mjs', 'quick-pos-terminal.mjs', 'signature-v4.mjs', 'receipt-prefix.mjs', 'receipt-motion.mjs', 'pass-receipt.mjs', 'pwa-offline.mjs', 'account-cleanup.mjs']) run(file);
 
 // PostgreSQL supplies gen_random_uuid. Cron and outbound http are not used in this fixture.
 const schema = execFileSync('python3', ['supabase/bootstrap/build.py'], {encoding: 'utf8'})
@@ -30,7 +31,10 @@ try {
     stage = 'buyer-pass-edge';
     await testBuyerPass(db);
     console.log('PASS',stage);
-    for (stage of ['receipt-revision', 'receipt-atomic', 'receipt-lifecycle', 'buyer-pass', 'manual-refund', 'receipt-pages', 'buyer-pages', 'account-cleanup', 'staff-locations', 'business-identity']) {
+    stage = 'issue-receipt-authoritative';
+    await testAuthoritativeIssueReceipt(db);
+    console.log('PASS',stage);
+    for (stage of ['receipt-revision', 'receipt-atomic', 'receipt-lifecycle', 'buyer-pass', 'manual-refund', 'receipt-pages', 'buyer-pages', 'account-cleanup', 'staff-locations', 'business-identity', 'warranty-notifications']) {
         await db.exec(readFileSync('tests/' + stage + '.sql', 'utf8'));
         console.log('PASS', stage + '.sql');
     }

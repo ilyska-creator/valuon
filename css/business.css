@@ -19291,6 +19291,77 @@ html.qpos-sheet-lock {
     padding-right: 2.3rem;
 }
 
+.qpos-pending-recovery {
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+    padding: 0.72rem 0.85rem;
+    border-radius: 12px;
+    border: 1px solid rgba(245, 158, 11, 0.38);
+    background: rgba(245, 158, 11, 0.09);
+    color: var(--text-main);
+    font-size: 0.8rem;
+}
+
+.qpos-pending-recovery-head {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.5rem;
+}
+
+.qpos-pending-recovery-head i {
+    color: #f59e0b;
+    flex-shrink: 0;
+    margin-top: 2px;
+}
+
+.qpos-pending-recovery-copy {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+    min-width: 0;
+}
+
+.qpos-pending-recovery-copy strong {
+    font-size: 0.82rem;
+    font-weight: 650;
+    line-height: 1.3;
+    color: var(--text-main);
+}
+
+.qpos-pending-recovery-copy p {
+    margin: 0;
+    font-size: 0.76rem;
+    line-height: 1.4;
+    color: var(--text-muted);
+}
+
+.qpos-pending-recovery-meta {
+    font-size: 0.74rem;
+    font-weight: 600;
+    color: var(--text-main);
+    font-variant-numeric: tabular-nums;
+}
+
+.qpos-pending-recovery-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+}
+
+.qpos-warn-btn.is-primary {
+    border-color: rgba(245, 158, 11, 0.5);
+    background: rgba(245, 158, 11, 0.16);
+    font-weight: 600;
+}
+
+.qpos-warn-btn.is-danger {
+    border-color: rgba(239, 68, 68, 0.45);
+    background: rgba(239, 68, 68, 0.12);
+    color: #ef4444;
+    font-weight: 600;
+}
+
 .qpos-terminals-warning {
     display: flex;
     flex-direction: column;

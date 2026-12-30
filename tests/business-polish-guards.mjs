@@ -24,4 +24,10 @@ const cssSrc = readFileSync('css/business.css', 'utf8');
 assert.match(cssSrc, /\.shop-reg-check input\[type="checkbox"\]:checked \+ \.team-custom-check::after[\s\S]*?rotate\(-45deg\)/, 'Legal checkbox checkmark must rotate(-45deg)');
 assert.match(cssSrc, /@media \(prefers-reduced-motion: reduce\)[\s\S]*?\.is-field-error/, 'Reduced motion media query must disable shake/modal animations');
 
+// 4.2.56 guards: personal receipt primary photo re-signing before save & fail-closed download signing
+const receiptsSrc = readFileSync('js/receipts.js', 'utf8');
+assert.match(receiptsSrc, /const primaryChanged = Boolean\(primary\?\.path\) && primary\.path !== \(baseline\?\.paths\?\.\[0\] \|\| ''\)/, '4.2.56: receipts.js must detect primary photo change before save_personal_receipt');
+assert.match(receiptsSrc, /createSignedUrl\(primary\.path, SIGNED_URL_TTL\)/, '4.2.56: receipts.js must sign new primary photo before save_personal_receipt');
+assert.ok(!receiptsSrc.includes('const urlSignedAt = Date.now();'), '4.2.56: resolveFreshReceiptUrl must not assume stored file_url was just signed on page load');
+
 console.log('PASS business-polish-guards.mjs');

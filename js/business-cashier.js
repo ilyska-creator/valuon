@@ -1,7 +1,8 @@
-import { escapeHtml, logError, pluralRu } from './security.js?v=202612291744';
-import { attachModalA11y } from './modal-a11y.js?v=202612291744';
-import { normalizePhone, getCustomerContactLines } from './phone-utils.js?v=202612291744';
-import { haptic, morphCopyButton, openQrFullscreen } from './ui-effects.js?v=202612291744';
+import { escapeHtml, logError, pluralRu } from './security.js?v=202612301416';
+import { resolveAuthoritativeIssuedReceipt } from './receipt-issue-utils.js?v=202612301416';
+import { attachModalA11y } from './modal-a11y.js?v=202612301416';
+import { normalizePhone, getCustomerContactLines } from './phone-utils.js?v=202612301416';
+import { haptic, morphCopyButton, openQrFullscreen } from './ui-effects.js?v=202612301416';
 
 export function createPanel({
     panelState, syncBodyModalLock, formatPaymentMethodLabel, client, forms, modal, itemsList, guardEl,
@@ -129,10 +130,14 @@ export function createPanel({
         }
         if (itemsCountEl) {
             const items = receiptData.receipt_items || [];
-            const count = Array.isArray(items) ? items.length : 1;
-            itemsCountEl.textContent = bizLang() !== 'ru'
-                ? (count === 1 ? '1 item' : `${count} items`)
-                : `${count} ${pluralRu(count, 'позиция', 'позиции', 'позиций')}`;
+            if (receiptData.items_unloaded && (!Array.isArray(items) || items.length === 0)) {
+                itemsCountEl.textContent = '—';
+            } else {
+                const count = Array.isArray(items) ? items.length : 1;
+                itemsCountEl.textContent = bizLang() !== 'ru'
+                    ? (count === 1 ? '1 item' : `${count} items`)
+                    : `${count} ${pluralRu(count, 'позиция', 'позиции', 'позиций')}`;
+            }
         }
         if (statusEl) {
             const isWalkInPending = receiptData.status !== 'verified' && Boolean(receiptData.claim_token);
@@ -1168,20 +1173,6 @@ export function createPanel({
                     clearDraft();
                     setIssueRetry(null);
 
-                    const resolvedEmail = issued.customer_email || reqBody.customer_email || null;
-                    const resolvedPhone = issued.customer_phone || reqBody.customer_phone || null;
-
-                    if (panelState.customerHistory) {
-                        if (resolvedEmail) {
-                            panelState.customerHistory.emails = panelState.customerHistory.emails.filter((c) => c.email !== resolvedEmail);
-                            panelState.customerHistory.emails.unshift({ email: resolvedEmail, status: issued.status });
-                        }
-                        if (resolvedPhone) {
-                            panelState.customerHistory.phones = panelState.customerHistory.phones.filter((c) => c.phone !== resolvedPhone);
-                            panelState.customerHistory.phones.unshift({ phone: resolvedPhone, status: issued.status, email: resolvedEmail || '' });
-                        }
-                    }
-
                     if (issued.email_quota && typeof issued.email_quota.limit === 'number') {
                         renderEmailQuotaPill(issued.email_quota);
                     }
@@ -1189,70 +1180,27 @@ export function createPanel({
                     const resolvedLoc = resolvedLocId
                         ? (panelState.currentLocations || []).find((l) => String(l.id) === String(resolvedLocId)) || null
                         : null;
-                    const hasSnapshot = Boolean(issued.seller_snapshot && typeof issued.seller_snapshot === 'object');
-                    const snapLoc = hasSnapshot ? (issued.seller_snapshot.location || {}) : null;
-                    const resolvedPhoneForSuccess = hasSnapshot
-                        ? (snapLoc?.phone ?? null)
-                        : ('location_phone' in issued
-                            ? (issued.location_phone ?? null)
-                            : (resolvedLoc?.phone_mode === 'hidden'
-                                ? null
-                                : (resolvedLoc?.effective_phone ?? resolvedLoc?.contact_phone ?? panelState.currentShop.contact_phone ?? null)));
-                    const resolvedEmailForSuccess = hasSnapshot
-                        ? (snapLoc?.email ?? null)
-                        : ('location_email' in issued
-                            ? (issued.location_email ?? null)
-                            : (resolvedLoc?.email_mode === 'hidden'
-                                ? null
-                                : (resolvedLoc?.effective_email ?? resolvedLoc?.contact_email ?? panelState.currentShop.contact_email ?? null)));
-                    showSuccessScreen({
-                        id: issued.id,
-                        delivery_channel: issued.delivery_channel,
-                        receipt_number: issued.receipt_number,
-                        location_id: resolvedLocId,
-                        location_name: issued.location_name || resolvedLoc?.name || null,
-                        location_receipt_code: issued.location_receipt_code || null,
-                        location_phone: resolvedPhoneForSuccess,
-                        location_email: resolvedEmailForSuccess,
-                        address: snapLoc?.address || resolvedLoc?.address || panelState.currentShop.address || null,
-                        issued_by_name: issued.issued_by_name || null,
-                        issued_by_role: issued.issued_by_role || null,
-                        sig_version: issued.sig_version ?? (hasSnapshot ? 4 : 3),
-                        seller_snapshot: hasSnapshot ? issued.seller_snapshot : null,
-                        warranty_terms: issued.warranty_terms ?? null,
-                        short_code: issued.short_code || null,
-                        customer_email: resolvedEmail,
-                        customer_phone: resolvedPhone,
-                        customer_user_id: issued.customer_user_id || null,
-                        email_sent: Boolean(issued.email_sent),
-                        email_reason: issued.email_reason || (issued.idempotent_replay ? 'delivery_unknown' : null),
-                        claim_token: issued.claim_token || null,
-                        claim_expires_at: issued.claim_expires_at || null,
-                        payment_method: reqBody.payment_method,
-                        purchase_date: issued.purchase_date || reqBody.purchase_date,
-                        status: issued.status,
-                        net_total: issued.net_total,
-                        vat_amount: issued.vat_amount,
-                        gross_total: issued.gross_total,
-                        fiscal_hash: issued.fiscal_hash,
-                        pos_serial: issued.pos_serial,
-                        shop_id: panelState.currentShop.id,
-                        shop_name: panelState.currentShop.shop_name,
-                        receipt_items: reqItems.map((it) => ({
-                            item_name: it.itemName,
-                            item_kind: it.itemKind,
-                            serial_number: it.serialNumber || null,
-                            qty: it.qty,
-                            unit_price: it.unitPrice,
-                            vat_rate: it.vatRate,
-                            warranty_months: it.warrantyMonths,
-                            warranty_days: it.warrantyDays,
-                            discount_rate: it.discount,
-                            net_total: it.netTotal,
-                            vat_amount: it.vatAmount,
-                            gross_total: it.grossTotal,
-                        })),
+                    const authoritativeReceipt = await resolveAuthoritativeIssuedReceipt(client, issued, {
+                        shop: panelState.currentShop,
+                        location: resolvedLoc,
+                        requestBody: reqBody,
                     });
+
+                    const resolvedEmail = authoritativeReceipt.customer_email || null;
+                    const resolvedPhone = authoritativeReceipt.customer_phone || null;
+
+                    if (panelState.customerHistory) {
+                        if (resolvedEmail) {
+                            panelState.customerHistory.emails = panelState.customerHistory.emails.filter((c) => c.email !== resolvedEmail);
+                            panelState.customerHistory.emails.unshift({ email: resolvedEmail, status: authoritativeReceipt.status });
+                        }
+                        if (resolvedPhone) {
+                            panelState.customerHistory.phones = panelState.customerHistory.phones.filter((c) => c.phone !== resolvedPhone);
+                            panelState.customerHistory.phones.unshift({ phone: resolvedPhone, status: authoritativeReceipt.status, email: resolvedEmail || '' });
+                        }
+                    }
+
+                    showSuccessScreen(authoritativeReceipt);
 
                     panelState.issuingClose = false;
                     refreshDashboard(client, panelState.currentShop.id, stats, list).catch(() => {});
@@ -1261,7 +1209,7 @@ export function createPanel({
 
                 if (!retryIssue && panelState.contactMode === 'pass') {
                     saveDraft();
-                    const { reviewPass } = await import('./buyer-pass.js?v=202612291744');
+                    const { reviewPass } = await import('./buyer-pass.js?v=202612301416');
                     const payment = formatPaymentMethodLabel(invokeBody.payment_method, bizT(), bizLang());
                     const outcome = await reviewPass(client, invokeBody, items, fmtMoney, payment, async (binding) => {
                         if (panelState.currentShop?.id !== invokeBody.shop_id) return { ok: false };
