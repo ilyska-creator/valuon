@@ -5,6 +5,9 @@ import {
     upsertReceiptInList,
     applyConfirmedPersonalReceiptToSnapshot,
     shouldBlockPersonalReceiptEdit,
+    filterDeletedReceipts,
+    removePersonalReceiptFromSnapshot,
+    resolveAttachmentsViewerSyncAction,
 } from '../js/personal-receipt-sync.js';
 
 function makeLampReceipt() {
@@ -139,7 +142,96 @@ function stripLinks(rec) {
     assert.equal(shouldBlockPersonalReceiptEdit(offlineSnapshot.personalReceipts[0], new Set()), false);
 }
 
-// 3. 4.2.66 & 4.2.67 Wiring guards in js/receipts.js and js/offline-cache.js
+// 3. 4.2.64: Delete followed by personal_receipt_page_v2 error & delete from search followed by offline reload
+{
+    const lamp = makeLampReceipt();
+    const desk = { id: 'rec-desk-2', receipt_name: 'Desk', amount: 120, revision: 1 };
+    const snapshotBeforeDelete = {
+        businessReceipts: [{ id: 'biz-1' }],
+        personalReceipts: [stripLinks(lamp), desk],
+        personalSummary: { total: 2, months: [] },
+    };
+
+    const deletedIds = new Set([String(lamp.id)]);
+    const snapshotAfterDelete = removePersonalReceiptFromSnapshot(snapshotBeforeDelete, lamp.id);
+    assert.deepEqual(snapshotAfterDelete.personalReceipts.map((r) => r.id), ['rec-desk-2']);
+    assert.equal(snapshotAfterDelete.personalSummary, null, 'Summary count must be invalidated on delete');
+
+    // Even if a stale snapshot copy still contained the deleted receipt, deletedIds tombstone prevents resurrection:
+    const recoveredFromStale = filterDeletedReceipts(snapshotBeforeDelete.personalReceipts, deletedIds);
+    assert.deepEqual(recoveredFromStale.map((r) => r.id), ['rec-desk-2']);
+    assert.equal(recoveredFromStale.length, 1);
+
+    // Delete from search results + offline reload from cache: Lamp must not reappear
+    const recoveredOffline = filterDeletedReceipts(snapshotAfterDelete.personalReceipts, deletedIds);
+    assert.deepEqual(recoveredOffline.map((r) => r.id), ['rec-desk-2']);
+}
+
+// 4. 4.2.65: Cross-tab attachments viewer sync on delete vs temporary network error
+{
+    const lamp = makeLampReceipt();
+    const desk = { id: 'rec-desk-2', receipt_name: 'Desk', amount: 120, revision: 1 };
+
+    // Single page, no search, Lamp missing after refresh -> confirmed deleted -> close immediately
+    assert.equal(
+        resolveAttachmentsViewerSyncAction({
+            viewerReceiptId: lamp.id,
+            loadedPersonalReceipts: [desk],
+            hasSearch: false,
+            hasNextPage: false,
+            isOfflineOrError: false,
+        }),
+        'close'
+    );
+
+    // Multi-page OR active search, Lamp missing -> must verify via fetchSingleReceipt before closing
+    assert.equal(
+        resolveAttachmentsViewerSyncAction({
+            viewerReceiptId: lamp.id,
+            loadedPersonalReceipts: [desk],
+            hasSearch: false,
+            hasNextPage: true,
+            isOfflineOrError: false,
+        }),
+        'verify_single'
+    );
+    assert.equal(
+        resolveAttachmentsViewerSyncAction({
+            viewerReceiptId: lamp.id,
+            loadedPersonalReceipts: [desk],
+            hasSearch: true,
+            hasNextPage: false,
+            isOfflineOrError: false,
+        }),
+        'verify_single'
+    );
+
+    // Temporary network error / offline -> keep access to existing receipt
+    assert.equal(
+        resolveAttachmentsViewerSyncAction({
+            viewerReceiptId: lamp.id,
+            loadedPersonalReceipts: [],
+            hasSearch: false,
+            hasNextPage: false,
+            isOfflineOrError: true,
+        }),
+        'keep'
+    );
+
+    // Receipt still present -> keep open
+    assert.equal(
+        resolveAttachmentsViewerSyncAction({
+            viewerReceiptId: lamp.id,
+            loadedPersonalReceipts: [lamp, desk],
+            hasSearch: false,
+            hasNextPage: false,
+            isOfflineOrError: false,
+        }),
+        'keep'
+    );
+}
+
+// 5. 4.2.64–4.2.67 Wiring guards in js/receipts.js and js/offline-cache.js
 {
     const receiptsSrc = readFileSync(new URL('../js/receipts.js', import.meta.url), 'utf8');
     const cacheSrc = readFileSync(new URL('../js/offline-cache.js', import.meta.url), 'utf8');
@@ -152,4 +244,8 @@ function stripLinks(rec) {
     assert.match(receiptsSrc, /RECEIPT_VERSION_CONFLICT/, 'receipts.js must handle RECEIPT_VERSION_CONFLICT');
     assert.match(receiptsSrc, /blockEdit\('receipt_edit_conflict'\)/, 'receipts.js must block stale form on RECEIPT_VERSION_CONFLICT');
     assert.match(receiptsSrc, /await applyConfirmedPersonalReceipt\(userId, client, data, \{ keepFreshRevision: true \}\)/, 'reloadEdit must sync fresh server revision into local feed and snapshot');
+    assert.match(receiptsSrc, /deletedPersonalReceiptIds\.add\(idKey\)/, 'invalidateSavedReceipt must record deletedPersonalReceiptIds tombstone');
+    assert.match(receiptsSrc, /filterDeletedReceipts\(/, 'displaySavedReceipts must filter out deletedPersonalReceiptIds');
+    assert.match(receiptsSrc, /resolveAttachmentsViewerSyncAction\(/, 'loadAllReceipts must check attachments viewer against refreshed feed');
+    assert.match(receiptsSrc, /if \(!attViewerItems\.length\) \{\s*setAttViewerActionState\(openBtn, dlBtn, ''\);/, 'syncCurrentAttDownloadBtn must disable download button when viewer is cleared');
 }

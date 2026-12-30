@@ -1,21 +1,27 @@
-import { readPages, readCursorPrefix } from './read-pages.js?v=202612301514';
-import { requireAuth, setupLogout, getCurrentProfile } from './dashboard-auth.js?v=202612301514';
-import { escapeHtml, logError, pluralRu, copyTextToClipboard } from './security.js?v=202612301514';
-import { attachModalA11y } from './modal-a11y.js?v=202612301514';
-import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612301514';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612301514';
-import { parseLocalDate } from './warranty-utils.js?v=202612301514';
-import { collapseAndRemove, haptic, morphCopyButton, pulseHighlight, openQrFullscreen, attachWindowFileDrop, attachSheetSwipeToDismiss, animateInspectorDrum, cancelInspectorDrum } from './ui-effects.js?v=202612301514';
-import { isTelegramMiniApp, downloadFileInMiniApp } from './telegram-miniapp.js?v=202612301514';
-import { invalidatePersonalReceipt, upsertPersonalReceiptSnapshot, saveOfflineSnapshot, loadOfflineSnapshot, showSnapshotStatus } from './offline-cache.js?v=202612301514';
-import { buildConfirmedPersonalReceipt, upsertReceiptInList, shouldBlockPersonalReceiptEdit } from './personal-receipt-sync.js?v=202612301514';
+import { readPages, readCursorPrefix } from './read-pages.js?v=202612301525';
+import { requireAuth, setupLogout, getCurrentProfile } from './dashboard-auth.js?v=202612301525';
+import { escapeHtml, logError, pluralRu, copyTextToClipboard } from './security.js?v=202612301525';
+import { attachModalA11y } from './modal-a11y.js?v=202612301525';
+import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612301525';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612301525';
+import { parseLocalDate } from './warranty-utils.js?v=202612301525';
+import { collapseAndRemove, haptic, morphCopyButton, pulseHighlight, openQrFullscreen, attachWindowFileDrop, attachSheetSwipeToDismiss, animateInspectorDrum, cancelInspectorDrum } from './ui-effects.js?v=202612301525';
+import { isTelegramMiniApp, downloadFileInMiniApp } from './telegram-miniapp.js?v=202612301525';
+import { invalidatePersonalReceipt, upsertPersonalReceiptSnapshot, saveOfflineSnapshot, loadOfflineSnapshot, showSnapshotStatus } from './offline-cache.js?v=202612301525';
+import {
+    buildConfirmedPersonalReceipt,
+    upsertReceiptInList,
+    shouldBlockPersonalReceiptEdit,
+    filterDeletedReceipts,
+    resolveAttachmentsViewerSyncAction,
+} from './personal-receipt-sync.js?v=202612301525';
 import {
     collectReceiptAttachmentPaths,
     loadPendingDeleteCleanups,
     executePersonalReceiptDelete,
     reconcilePendingDeleteCleanups,
-} from './personal-receipt-delete.js?v=202612301514';
-import { resolveReceiptSellerDisplay } from './seller-display.js?v=202612301514';
+} from './personal-receipt-delete.js?v=202612301525';
+import { resolveReceiptSellerDisplay } from './seller-display.js?v=202612301525';
 
 let pendingDeleteId = null;
 let pendingDeleteRevision = null;
@@ -250,9 +256,9 @@ function initBuyerQrModal() {
 
     document.getElementById('buyer-qr-pass-btn')?.addEventListener('click', async () => {
         try {
-            const { showBuyerPass } = await import('./buyer-pass.js?v=202612301514');
+            const { showBuyerPass } = await import('./buyer-pass.js?v=202612301525');
             if (!document.getElementById('buyer-pass-modal')) {
-                const client = currentClient || (await import('./supabase-client.js?v=202612301514')).supabase;
+                const client = currentClient || (await import('./supabase-client.js?v=202612301525')).supabase;
                 showBuyerPass(client);
             }
         } catch (err) {
@@ -631,7 +637,7 @@ async function verifyReceiptMagicBytes(file) {
     }
 }
 
-const loadReceiptGenerator = () => import('./receipt-generator.js?v=202612301514');
+const loadReceiptGenerator = () => import('./receipt-generator.js?v=202612301525');
 
 function bindReceiptLibraryPreload(button, prepare) {
     const preload = () => loadReceiptGenerator().then(prepare).catch(() => {});
@@ -1240,7 +1246,11 @@ function syncCurrentAttDownloadBtn() {
     const openBtn = document.getElementById('att-viewer-open-btn');
     const dlBtn = document.getElementById('att-viewer-download-btn');
     const stage = document.getElementById('att-viewer-stage');
-    if (!dlBtn || !attViewerItems.length) return;
+    if (!dlBtn) return;
+    if (!attViewerItems.length) {
+        setAttViewerActionState(openBtn, dlBtn, '');
+        return;
+    }
     const current = attViewerItems[attViewerIdx] || attViewerItems[0];
     const hasStageError = Boolean(stage?.querySelector('.att-viewer-retry-btn'));
     const safeUrl = hasStageError ? '' : getSafeReceiptUrl(current?.url);
@@ -1578,6 +1588,7 @@ let receiptQueryPending = false;
 let renderedFeedHtml = null;
 let renderedReceiptCounts = null;
 const invalidatedPersonalReceiptIds = new Set();
+const deletedPersonalReceiptIds = new Set();
 
 function stripReceiptFileLinks(receipt) {
     const { _signedAt, ...record } = receipt;
@@ -1596,11 +1607,14 @@ function displaySavedReceipts(snapshot, client, userId, showNotice) {
     const data = snapshot?.payload;
     if (!data || (!Array.isArray(data.businessReceipts) && !Array.isArray(data.personalReceipts))) return false;
     const business = Array.isArray(data.businessReceipts) ? data.businessReceipts : [];
-    const personal = Array.isArray(data.personalReceipts) ? data.personalReceipts : [];
+    const personal = filterDeletedReceipts(
+        Array.isArray(data.personalReceipts) ? data.personalReceipts : [],
+        deletedPersonalReceiptIds
+    );
     if (!showNotice && !business.length && !personal.length) return false;
     receiptSnapshot = { savedAt: data.syncedAt || snapshot.savedAt, showNotice };
     businessPage = data.businessSummary || null;
-    personalPage = data.personalSummary || null;
+    personalPage = deletedPersonalReceiptIds.size > 0 ? null : (data.personalSummary || null);
     lastBusinessReceipts = business;
     lastPersonalReceipts = personal.map(r => normalizePersonalReceipt(stripReceiptFileLinks(r)));
     receiptsLoaded = true;
@@ -1626,9 +1640,16 @@ async function requestReceiptPage(client, kind, signal, cursor = null) {
     return { ...meta, next, records: rows.map(row => kind === 'business' ? row.receipt : normalizePersonalReceipt(row.receipt)) };
 }
 
-async function invalidateSavedReceipt(userId, receiptId) {
+async function invalidateSavedReceipt(userId, receiptId, { deleted = false } = {}) {
     // Don't let a read started before the mutation overwrite the cache after it.
-    if (receiptId != null) invalidatedPersonalReceiptIds.add(String(receiptId));
+    if (receiptId != null) {
+        const idKey = String(receiptId);
+        invalidatedPersonalReceiptIds.add(idKey);
+        if (deleted) {
+            deletedPersonalReceiptIds.add(idKey);
+            personalPage = null;
+        }
+    }
     ++loadReceiptsSeq;
     receiptRequest?.abort();
     receiptQueryPending = false;
@@ -1804,11 +1825,29 @@ async function loadAllReceipts(userEmail, userId, client, { silent = false, save
                 }
             }
         }
-        if (!currentReceiptsSearch && !personalPage?.next && attViewerLastContext?.receipt?.id != null) {
-            const viewerRecId = String(attViewerLastContext.receipt.id);
-            if (!lastPersonalReceipts.some(r => String(r.id) === viewerRecId)) {
-                closeAttachmentsViewer({ clearState: true });
-            }
+        const viewerRecId = attViewerLastContext?.receipt?.id != null
+            ? String(attViewerLastContext.receipt.id)
+            : null;
+        const viewerAction = resolveAttachmentsViewerSyncAction({
+            viewerReceiptId: viewerRecId,
+            loadedPersonalReceipts: lastPersonalReceipts,
+            hasSearch: Boolean(currentReceiptsSearch),
+            hasNextPage: Boolean(personalPage?.next),
+            isOfflineOrError: false,
+        });
+        if (viewerAction === 'close') {
+            closeAttachmentsViewer({ clearState: true });
+        } else if (viewerAction === 'verify_single' && viewerRecId) {
+            fetchSingleReceipt(client, userId, userEmail, viewerRecId, 'personal')
+                .then(({ data, error }) => {
+                    if (seq !== loadReceiptsSeq || error || data) return;
+                    closeAttachmentsViewerForReceipt(viewerRecId);
+                    if (activeBuyerReceiptInspector?.kind === 'personal' && activeBuyerReceiptInspector.id === viewerRecId) {
+                        closeBuyerReceiptInspector({ historyAction: 'replace' });
+                    }
+                    void invalidatePersonalReceipt(userId, viewerRecId);
+                })
+                .catch((verifyErr) => logError('receipts:verifyDeletedViewer', verifyErr));
         }
         receiptsLoaded = true;
         cacheReceiptPages(userId);
@@ -3859,8 +3898,8 @@ function restoreListeners(client, userId) {
         const fresh = list.find(x => String(x.id) === active.id);
         if (!fresh) {
             if (!active.direct) {
-                const invalidated = active.kind === 'personal' && invalidatedPersonalReceiptIds.has(active.id);
-                if (!receiptSnapshot || invalidated) {
+                const confirmedDeleted = active.kind === 'personal' && deletedPersonalReceiptIds.has(active.id);
+                if (!receiptSnapshot || confirmedDeleted) {
                     if (active.kind === 'personal') closeAttachmentsViewerForReceipt(active.id);
                     closeBuyerReceiptInspector({ historyAction: 'replace' });
                 }
@@ -4337,7 +4376,7 @@ function setupDeleteModal(client, userId) {
                 return;
             }
 
-            await invalidateSavedReceipt(userId, deletedId);
+            await invalidateSavedReceipt(userId, deletedId, { deleted: true });
             lastPersonalReceipts = lastPersonalReceipts.filter(r => String(r.id) !== deletedIdKey);
             closeAttachmentsViewerForReceipt(deletedIdKey);
             if (activeBuyerReceiptInspector?.kind === 'personal' && activeBuyerReceiptInspector.id === deletedIdKey) {
@@ -5181,7 +5220,7 @@ function createUploadModal(client, userId) {
         );
 
         try {
-            const ocrMod = await import('./receipt-ocr.js?v=202612301514');
+            const ocrMod = await import('./receipt-ocr.js?v=202612301525');
             ocrModRef = ocrMod;
             const { scanReceiptFile } = ocrMod;
             if (signal.aborted) return;
@@ -6018,6 +6057,8 @@ if (typeof window !== 'undefined') {
         currentClient = currentUserId = currentUserEmail = null;
         lastBusinessReceipts = [];
         lastPersonalReceipts = [];
+        invalidatedPersonalReceiptIds.clear();
+        deletedPersonalReceiptIds.clear();
         businessPage = personalPage = receiptSnapshot = null;
         renderedFeedHtml = renderedReceiptCounts = null;
         receiptsLoaded = false;

@@ -105,3 +105,38 @@ export function shouldBlockPersonalReceiptEdit(rec, invalidatedIds = null) {
     if (invalidatedIds && rec.id != null && invalidatedIds.has(String(rec.id))) return true;
     return false;
 }
+
+export function filterDeletedReceipts(list, deletedIds) {
+    const safeList = Array.isArray(list) ? list : [];
+    if (!deletedIds || deletedIds.size === 0) return safeList.slice();
+    return safeList.filter((r) => r != null && !deletedIds.has(String(r.id)));
+}
+
+export function removePersonalReceiptFromSnapshot(snapshotPayload, receiptId) {
+    if (!snapshotPayload || !Array.isArray(snapshotPayload.personalReceipts) || receiptId == null) {
+        return snapshotPayload;
+    }
+    const targetId = String(receiptId);
+    return {
+        ...snapshotPayload,
+        personalReceipts: snapshotPayload.personalReceipts.filter((r) => String(r?.id) !== targetId),
+        personalSummary: null,
+    };
+}
+
+export function resolveAttachmentsViewerSyncAction({
+    viewerReceiptId,
+    loadedPersonalReceipts = [],
+    hasSearch = false,
+    hasNextPage = false,
+    isOfflineOrError = false,
+}) {
+    if (viewerReceiptId == null || String(viewerReceiptId).trim() === '') return 'noop';
+    if (isOfflineOrError) return 'keep';
+    const targetId = String(viewerReceiptId);
+    const present = Array.isArray(loadedPersonalReceipts)
+        && loadedPersonalReceipts.some((r) => String(r?.id) === targetId);
+    if (present) return 'keep';
+    if (!hasSearch && !hasNextPage) return 'close';
+    return 'verify_single';
+}

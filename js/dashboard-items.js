@@ -1,18 +1,18 @@
-import { readPages } from './read-pages.js?v=202612301514';
-import { requireAuth, setupLogout, getCurrentProfile } from './dashboard-auth.js?v=202612301514';
-import { escapeHtml, logError, copyTextToClipboard } from './security.js?v=202612301514';
-import { lazyPanel } from './lazy-panel.js?v=202612301514';
-import { calculateDaysLeft, isNoWarranty, parseLocalDate, getWarrantyTotalDays } from './warranty-utils.js?v=202612301514';
-import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612301514';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202612301514';
-import { haptic, morphCopyButton, pulseHighlight, attachSheetSwipeToDismiss, animateInspectorDrum, cancelInspectorDrum } from './ui-effects.js?v=202612301514';
-import { saveOfflineSnapshot, loadOfflineSnapshot, removeOfflineSnapshot, showSnapshotStatus } from './offline-cache.js?v=202612301514';
+import { readPages } from './read-pages.js?v=202612301525';
+import { requireAuth, setupLogout, getCurrentProfile } from './dashboard-auth.js?v=202612301525';
+import { escapeHtml, logError, copyTextToClipboard } from './security.js?v=202612301525';
+import { lazyPanel } from './lazy-panel.js?v=202612301525';
+import { calculateDaysLeft, isNoWarranty, parseLocalDate, getWarrantyTotalDays } from './warranty-utils.js?v=202612301525';
+import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202612301525';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202612301525';
+import { haptic, morphCopyButton, pulseHighlight, attachSheetSwipeToDismiss, animateInspectorDrum, cancelInspectorDrum } from './ui-effects.js?v=202612301525';
+import { saveOfflineSnapshot, loadOfflineSnapshot, removeOfflineSnapshot, showSnapshotStatus } from './offline-cache.js?v=202612301525';
 import {
     buildFilteredSortedItemsList,
     findItemIndexInList,
     getInspectorNavState,
     resolveInspectorStep,
-} from './dashboard-items-list.js?v=202612301514';
+} from './dashboard-items-list.js?v=202612301525';
 
 let currentClient = null;
 let currentUserId = null;
@@ -735,12 +735,12 @@ const state = {
 };
 
 const itemForms = lazyPanel(
-    () => import('./dashboard-item-forms.js?v=202612301514'),
+    () => import('./dashboard-item-forms.js?v=202612301525'),
     () => ({ currentClient, currentUserId, currentUserObj, state, findItemCard, loadItems, invalidateMineSnapshot, activateItemsTab }),
     'load_error'
 );
 const itemInspector = lazyPanel(
-    () => import('./dashboard-item-inspector.js?v=202612301514'),
+    () => import('./dashboard-item-inspector.js?v=202612301525'),
     () => ({
         currentClient, state, shopPublicInfoCache, formatProgressLabel, formatCardDate, getStatusInfo,
         getPassSheetEls, updateItemPassInspectorPosition, openEditModal,
@@ -749,7 +749,7 @@ const itemInspector = lazyPanel(
     'load_error'
 );
 const itemDocuments = lazyPanel(
-    () => import('./dashboard-item-documents.js?v=202612301514'),
+    () => import('./dashboard-item-documents.js?v=202612301525'),
     () => ({ currentClient, currentUserId, currentUserEmail, state, verifiedReceiptPdfCache }),
     'load_error'
 );
@@ -1258,7 +1258,7 @@ function wireMineGridHandlers(grid, t) {
                 return;
             }
             try {
-                const { downloadICS } = await import('./calendar-export.js?v=202612301514');
+                const { downloadICS } = await import('./calendar-export.js?v=202612301525');
                 downloadICS(item);
             } catch (err) {
                 logError('items:calendarImport', err);
@@ -1563,7 +1563,7 @@ function wireVerifiedGridHandlers(grid, t) {
                 return;
             }
             try {
-                const { downloadICS } = await import('./calendar-export.js?v=202612301514');
+                const { downloadICS } = await import('./calendar-export.js?v=202612301525');
                 downloadICS(item);
             } catch (err) {
                 logError('items:calendarImport', err);
@@ -2430,7 +2430,7 @@ async function persistCalendarPromoDismissed({ showHintToast = false } = {}) {
         if (active.length === 0) return 0;
         let exported = 0;
         try {
-            const { downloadAllICS } = await import('./calendar-export.js?v=202612301514');
+            const { downloadAllICS } = await import('./calendar-export.js?v=202612301525');
             exported = downloadAllICS(active);
         } catch (err) {
             logError('items:calendarAllImport', err);
