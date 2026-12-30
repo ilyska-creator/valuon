@@ -5,6 +5,8 @@ Disallow: /dashboard
 Disallow: /dashboard.html
 Disallow: /business
 Disallow: /business.html
+Disallow: /founder
+Disallow: /founder.html
 Disallow: /receipts
 Disallow: /receipts.html
 Disallow: /reset-password

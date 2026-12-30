@@ -463,7 +463,7 @@ function setTurnstileSkeletonError(skeletonEl, onRetry) {
 /**
  * Mounts a Cloudflare Turnstile widget with timeout/error handling and a retry button.
  */
-export function mountTurnstile({ containerId, skeletonId, sitekey, theme = 'auto', timeoutMs = 6000, onRender, shouldRender, onAbort }) {
+export function mountTurnstile({ containerId, skeletonId, sitekey, theme = 'auto', timeoutMs = 6000, onRender, shouldRender, onAbort, onToken, onExpired, onError }) {
     const container = document.getElementById(containerId);
     const skeleton = skeletonId ? document.getElementById(skeletonId) : null;
     if (!container) return;
@@ -491,8 +491,18 @@ export function mountTurnstile({ containerId, skeletonId, sitekey, theme = 'auto
             theme: resolvedTheme,
             language: resolvedLang,
             size: 'flexible',
-            'error-callback': () => {
+            callback: (token) => {
+                if (typeof onToken === 'function') onToken(token);
+            },
+            'expired-callback': () => {
+                if (typeof onExpired === 'function') onExpired();
+            },
+            'timeout-callback': () => {
+                if (typeof onExpired === 'function') onExpired();
+            },
+            'error-callback': (code) => {
                 setTurnstileSkeletonError(skeleton, retry);
+                if (typeof onError === 'function') onError(code);
             },
         });
         skeleton?.classList.remove('is-error');
@@ -504,6 +514,7 @@ export function mountTurnstile({ containerId, skeletonId, sitekey, theme = 'auto
         const ready = await waitForTurnstileReady(timeoutMs);
         if (!ready) {
             setTurnstileSkeletonError(skeleton, retry);
+            if (typeof onError === 'function') onError('script_timeout');
             return;
         }
         renderWidget();

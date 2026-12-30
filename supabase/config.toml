@@ -47,3 +47,9 @@ verify_jwt = false
 
 [functions.verify-receipt]
 verify_jwt = false
+
+[functions.founder-api]
+verify_jwt = true
+
+[functions.founder-login]
+verify_jwt = false

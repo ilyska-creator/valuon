@@ -178,7 +178,7 @@ self.addEventListener('notificationclick', (event) => {
                 if (!c.url.startsWith(self.location.origin) || !('focus' in c)) return false;
                 try {
                     const p = new URL(c.url).pathname;
-                    return p !== '/business' && p !== '/business.html';
+                    return p !== '/business' && p !== '/business.html' && p !== '/founder' && p !== '/founder.html';
                 } catch (_) {
                     return false;
                 }
@@ -198,6 +198,7 @@ function isCacheableStaticAsset(url) {
     if (url.origin !== self.location.origin) return false;
     const p = url.pathname;
     if (p === '/sw.js') return false;
+    if (p === '/js/founder.js' || p === '/js/founder-supabase.js' || p === '/css/founder.css') return false;
     return p.startsWith('/css/')
         || p.startsWith('/js/')
         || p.startsWith('/i18n/')
@@ -258,6 +259,7 @@ self.addEventListener('fetch', (event) => {
     if (url.origin !== self.location.origin) return;
     if (url.pathname.startsWith('/_vercel/')) return;
     if (url.pathname === '/sw.js') return;
+    if (url.pathname === '/founder' || url.pathname === '/founder.html' || url.pathname.startsWith('/founder/')) return;
 
     // HTML navigations: Network-First; cache only allowlisted public pages by pathname (no query strings)
     if (req.mode === 'navigate') {
