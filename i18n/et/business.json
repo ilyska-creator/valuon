@@ -994,5 +994,16 @@
   "logout_pending_title": "Lõpetamata tehing",
   "logout_pending_desc": "Sul on kinnitamata kviitung. Kontrolli selle staatust enne väljalogimist.",
   "logout_pending_check_btn": "Kontrolli staatust",
-  "logout_pending_signout_btn": "Logi siiski välja"
+  "logout_pending_signout_btn": "Logi siiski välja",
+  "biz_access_suspended_or_revoked": "Sinu ligipääs sellele ettevõttele on peatatud või tühistatud.",
+  "biz_access_check_failed": "Ligipääsuõigusi ei õnnestunud praegu kontrollida. Kontrolli ligipääsu uuesti enne väljastamist.",
+  "biz_retry_access_check_btn": "Kontrolli ligipääsu uuesti",
+  "qpos_loc_revoked_blocked": "Ligipääs asukohale {name} on tühistatud. Väljastamine on blokeeritud ja ostukorv säilitati. Tühjenda ostukorv või vali saadaolev asukoht.",
+  "qpos_loc_archived_blocked": "{name} on arhiveeritud. Väljastamine on blokeeritud ja ostukorv säilitati. Tühjenda ostukorv või vali saadaolev asukoht.",
+  "qpos_loc_unavailable_none": "Ligipääs asukohale {name} on tühistatud ja saadaolevaid asukohti enam pole.",
+  "qpos_clear_cart_btn": "Tühjenda ostukorv",
+  "qpos_loc_unavailable_pill": "Asukoht pole saadaval",
+  "qpos_loc_revoked_blocked_unnamed": "Ligipääs valitud asukohale on tühistatud. Väljastamine on blokeeritud ja ostukorv säilitati. Tühjenda ostukorv või vali saadaolev asukoht.",
+  "qpos_loc_archived_blocked_unnamed": "Valitud asukoht on arhiveeritud. Väljastamine on blokeeritud ja ostukorv säilitati. Tühjenda ostukorv või vali saadaolev asukoht.",
+  "qpos_loc_unavailable_none_unnamed": "Ligipääs valitud asukohale on tühistatud ja saadaolevaid asukohti enam pole."
 }

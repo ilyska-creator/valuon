@@ -1,8 +1,8 @@
-import { escapeHtml, logError, pluralRu } from './security.js?v=202612301924';
-import { resolveAuthoritativeIssuedReceipt } from './receipt-issue-utils.js?v=202612301924';
-import { attachModalA11y } from './modal-a11y.js?v=202612301924';
-import { normalizePhone, getCustomerContactLines } from './phone-utils.js?v=202612301924';
-import { haptic, morphCopyButton, openQrFullscreen } from './ui-effects.js?v=202612301924';
+import { escapeHtml, logError, pluralRu } from './security.js?v=202612301953';
+import { resolveAuthoritativeIssuedReceipt, shouldVerifyAccessOnIssueError } from './receipt-issue-utils.js?v=202612301953';
+import { attachModalA11y } from './modal-a11y.js?v=202612301953';
+import { normalizePhone, getCustomerContactLines } from './phone-utils.js?v=202612301953';
+import { haptic, morphCopyButton, openQrFullscreen } from './ui-effects.js?v=202612301953';
 
 export function createPanel({
     panelState, syncBodyModalLock, formatPaymentMethodLabel, client, forms, modal, itemsList, guardEl,
@@ -21,10 +21,58 @@ export function createPanel({
     let successQrRenderSeq = 0;
     let retryIssue = null;
     let cancelForceConfirm = false;
+    let accessCheckFailed = null;
+    let accessCheckRetrying = false;
     const issueStatusEl = document.getElementById('issue-receipt-unknown');
     const cancelIssueBtn = document.getElementById('cancel-pending-issue-btn');
+    const accessWarnEl = document.getElementById('issue-receipt-access-warning');
+    const accessWarnMsgEl = document.getElementById('issue-receipt-access-warning-msg');
+    const retryAccessBtn = document.getElementById('issue-receipt-retry-access-btn');
     const editableReceipt = forms.receipt?.querySelector('.terminal-form-col');
     const saveDraftBtn = document.getElementById('header-save-draft-btn');
+
+    function syncCashierAccessGuardUI() {
+        const blocked = Boolean(accessCheckFailed);
+        panelState.cashierAccessBlocked = blocked;
+        accessWarnEl?.classList.toggle('is-hidden', !blocked);
+        if (accessWarnMsgEl) {
+            accessWarnMsgEl.textContent = blocked ? window.t('biz_access_check_failed') : '';
+        }
+        if (retryAccessBtn) {
+            retryAccessBtn.textContent = window.t('biz_retry_access_check_btn');
+            retryAccessBtn.disabled = accessCheckRetrying;
+        }
+    }
+
+    retryAccessBtn?.addEventListener('click', async () => {
+        if (!accessCheckFailed || accessCheckRetrying || typeof panelState.verifyAndSyncBusinessAccess !== 'function') return;
+        const target = { ...accessCheckFailed };
+        accessCheckRetrying = true;
+        syncCashierAccessGuardUI();
+        try {
+            const res = await panelState.verifyAndSyncBusinessAccess({
+                shopId: target.shopId,
+                locationId: target.locationId,
+            });
+            if (res.status === 'access_revoked') {
+                accessCheckFailed = null;
+                window.showToast(window.t('biz_access_suspended_or_revoked'), 'error');
+            } else if (res.status === 'location_revoked') {
+                accessCheckFailed = null;
+                window.showToast(
+                    window.t(target.code === 'location_archived' ? 'issue_validation_failed' : 'issue_forbidden'),
+                    'error'
+                );
+            } else if (res.status === 'active') {
+                accessCheckFailed = null;
+            } else {
+                window.showToast(window.t('biz_access_check_failed'), 'warning');
+            }
+        } finally {
+            accessCheckRetrying = false;
+            syncCashierAccessGuardUI();
+        }
+    });
 
     function setIssueRetry(pending) {
         retryIssue = pending;
@@ -48,6 +96,7 @@ export function createPanel({
 
     window.addEventListener('business-lang-changed', () => {
         if (retryIssue && issueStatusEl) issueStatusEl.textContent = window.t('issue_result_unknown');
+        if (accessCheckFailed) syncCashierAccessGuardUI();
     });
 
     function getPendingIssue(draft) {
@@ -666,6 +715,9 @@ export function createPanel({
 
     function forceClose() {
         const el = modal.el;
+        accessCheckFailed = null;
+        accessCheckRetrying = false;
+        syncCashierAccessGuardUI();
         if (!el || el.classList.contains('closing')) return;
         hideGuard();
         el.classList.add('closing');
@@ -1156,6 +1208,41 @@ export function createPanel({
                             setIssueRetry(null);
                             if (terminalRejected) await loadTerminals(reqBody.shop_id, '');
                         }
+                        if (!retryIssue && shouldVerifyAccessOnIssueError(status, resolvedCode)
+                            && typeof panelState.verifyAndSyncBusinessAccess === 'function') {
+                            const accessRes = await panelState.verifyAndSyncBusinessAccess({
+                                shopId: reqBody.shop_id,
+                                locationId: reqBody.location_id || null,
+                            });
+                            if (accessRes.status === 'access_revoked') {
+                                accessCheckFailed = null;
+                                syncCashierAccessGuardUI();
+                                window.showToast(window.t('biz_access_suspended_or_revoked'), 'error');
+                                logError('biz:issueReceipt', issueError || code);
+                                return { ok: false };
+                            }
+                            if (accessRes.status === 'check_failed') {
+                                accessCheckFailed = {
+                                    shopId: reqBody.shop_id,
+                                    locationId: reqBody.location_id || null,
+                                    code: resolvedCode,
+                                };
+                                syncCashierAccessGuardUI();
+                                window.showToast(window.t('biz_access_check_failed'), 'warning');
+                                logError('biz:issueReceipt', issueError || code);
+                                return { ok: false };
+                            }
+                            if (accessRes.status === 'location_revoked') {
+                                accessCheckFailed = null;
+                                syncCashierAccessGuardUI();
+                                window.showToast(
+                                    window.t(resolvedCode === 'location_archived' ? 'issue_validation_failed' : 'issue_forbidden'),
+                                    'error'
+                                );
+                                logError('biz:issueReceipt', issueError || code);
+                                return { ok: false };
+                            }
+                        }
                         if (inlinePass && resolvedCode === 'pass_unavailable') {
                             logError('biz:issueReceipt', issueError || code);
                             return { ok: false, retryScan: true, errorMessage: window.t('vp_expired') };
@@ -1210,7 +1297,7 @@ export function createPanel({
 
                 if (!retryIssue && panelState.contactMode === 'pass') {
                     saveDraft();
-                    const { reviewPass } = await import('./buyer-pass.js?v=202612301924');
+                    const { reviewPass } = await import('./buyer-pass.js?v=202612301953');
                     const payment = formatPaymentMethodLabel(invokeBody.payment_method, bizT(), bizLang());
                     const outcome = await reviewPass(client, invokeBody, items, fmtMoney, payment, async (binding) => {
                         if (panelState.currentShop?.id !== invokeBody.shop_id) return { ok: false };
@@ -1242,5 +1329,5 @@ export function createPanel({
         });
     }
 
-    return { toggleModal };
+    return { toggleModal, forceClose };
 }

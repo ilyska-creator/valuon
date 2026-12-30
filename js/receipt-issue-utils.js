@@ -277,3 +277,117 @@ export async function prepareReceiptForPdfDownload(client, receipt, shop = null)
 
     return { ok: true, receipt };
 }
+
+/**
+ * Determine whether an issue-receipt error requires verifying live access via
+ * `get_my_business_context` (4.2.84 / 4.2.85):
+ * - 404 / `shop_not_found` (may happen when a staff member was suspended/removed,
+ *   but must NEVER be treated as proof of revocation without checking context)
+ * - 403 / `staff_access_revoked` or `location_access_revoked`
+ * - 400 / `location_archived`
+ */
+export function shouldVerifyAccessOnIssueError(status, code) {
+    const codeStr = String(code || '').trim().toLowerCase();
+    if (
+        codeStr === 'shop_not_found'
+        || codeStr === 'staff_access_revoked'
+        || codeStr === 'location_access_revoked'
+        || codeStr === 'location_archived'
+    ) {
+        return true;
+    }
+    return status === 404;
+}
+
+/**
+ * Verify live shop and location access via `get_my_business_context` RPC.
+ * Never treats a failed RPC check as proof of revoked access.
+ *
+ * Returns one of:
+ * - `{ ok: false, status: 'check_failed', error }`
+ * - `{ ok: true, status: 'access_revoked', membership: null, memberships, pendingInvites, activeLocations: [], hasLocationAccess: false }`
+ * - `{ ok: true, status: 'location_revoked', membership, memberships, pendingInvites, activeLocations, hasLocationAccess: false }`
+ * - `{ ok: true, status: 'active', membership, memberships, pendingInvites, activeLocations, hasLocationAccess: true }`
+ */
+export async function verifyShopAccessFromContext(client, expectedShopId, expectedLocationId = null) {
+    if (!client || typeof client.rpc !== 'function') {
+        return { ok: false, status: 'check_failed', error: new Error('missing_rpc_client') };
+    }
+    try {
+        const res = await client.rpc('get_my_business_context');
+        if (!res || res.error || !res.data || !Array.isArray(res.data.memberships)) {
+            return { ok: false, status: 'check_failed', error: res?.error || new Error('invalid_business_context') };
+        }
+        const memberships = res.data.memberships;
+        const pendingInvites = Array.isArray(res.data.pending_invites) ? res.data.pending_invites : [];
+        const membership = expectedShopId
+            ? (memberships.find((m) => String(m?.shop?.id || '') === String(expectedShopId)) || null)
+            : (memberships[0] || null);
+
+        if (!membership) {
+            return {
+                ok: true,
+                status: 'access_revoked',
+                membership: null,
+                memberships,
+                pendingInvites,
+                activeLocations: [],
+                hasLocationAccess: false,
+            };
+        }
+
+        const rawLocations = Array.isArray(membership.locations) ? membership.locations : [];
+        const activeLocations = rawLocations.filter((l) => l && !l.archived_at);
+        const targetLoc = expectedLocationId ? String(expectedLocationId) : '';
+        const hasLocationAccess = targetLoc
+            ? activeLocations.some((l) => String(l.id) === targetLoc)
+            : activeLocations.length > 0 || rawLocations.length === 0;
+
+        if (!hasLocationAccess) {
+            return {
+                ok: true,
+                status: 'location_revoked',
+                membership,
+                memberships,
+                pendingInvites,
+                activeLocations,
+                hasLocationAccess: false,
+            };
+        }
+
+        return {
+            ok: true,
+            status: 'active',
+            membership,
+            memberships,
+            pendingInvites,
+            activeLocations,
+            hasLocationAccess: true,
+        };
+    } catch (error) {
+        return { ok: false, status: 'check_failed', error };
+    }
+}
+
+/**
+ * Resolve the localized warning key and interpolation params for a revoked/archived
+ * Quick POS location (4.2.84 / 4.2.86). Uses dedicated unnamed keys when the
+ * location name is unknown so the UI never displays awkward placeholder text.
+ */
+export function resolveRevokedLocationWarning({ name = '', reason = 'revoked', hasAvailableLocations = true } = {}) {
+    const cleanName = String(name || '').trim();
+    const isArchived = reason === 'archived';
+    if (!hasAvailableLocations) {
+        return cleanName
+            ? { key: 'qpos_loc_unavailable_none', params: { name: cleanName } }
+            : { key: 'qpos_loc_unavailable_none_unnamed', params: null };
+    }
+    if (isArchived) {
+        return cleanName
+            ? { key: 'qpos_loc_archived_blocked', params: { name: cleanName } }
+            : { key: 'qpos_loc_archived_blocked_unnamed', params: null };
+    }
+    return cleanName
+        ? { key: 'qpos_loc_revoked_blocked', params: { name: cleanName } }
+        : { key: 'qpos_loc_revoked_blocked_unnamed', params: null };
+}

@@ -994,5 +994,16 @@
   "logout_pending_title": "Transacción sin finalizar",
   "logout_pending_desc": "Tienes un recibo sin confirmar. Comprueba su estado antes de cerrar sesión.",
   "logout_pending_check_btn": "Comprobar estado",
-  "logout_pending_signout_btn": "Cerrar sesión igualmente"
+  "logout_pending_signout_btn": "Cerrar sesión igualmente",
+  "biz_access_suspended_or_revoked": "Tu acceso a este negocio ha sido suspendido o revocado.",
+  "biz_access_check_failed": "No se pudo verificar tu acceso ahora mismo. Vuelve a comprobar el acceso antes de emitir.",
+  "biz_retry_access_check_btn": "Reintentar verificación de acceso",
+  "qpos_loc_revoked_blocked": "Se revocó el acceso a {name}. La emisión está bloqueada y el carrito se conserva. Vacía el carrito o cambia a una sucursal disponible.",
+  "qpos_loc_archived_blocked": "{name} fue archivada. La emisión está bloqueada y el carrito se conserva. Vacía el carrito o cambia a una sucursal disponible.",
+  "qpos_loc_unavailable_none": "Se revocó el acceso a {name} y no quedan sucursales disponibles.",
+  "qpos_clear_cart_btn": "Vaciar carrito",
+  "qpos_loc_unavailable_pill": "Sucursal no disponible",
+  "qpos_loc_revoked_blocked_unnamed": "Se revocó el acceso a la sucursal seleccionada. La emisión está bloqueada y el carrito se conserva. Vacía el carrito o cambia a una sucursal disponible.",
+  "qpos_loc_archived_blocked_unnamed": "La sucursal seleccionada fue archivada. La emisión está bloqueada y el carrito se conserva. Vacía el carrito o cambia a una sucursal disponible.",
+  "qpos_loc_unavailable_none_unnamed": "Se revocó el acceso a la sucursal seleccionada y no quedan sucursales disponibles."
 }

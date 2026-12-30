@@ -994,5 +994,16 @@
   "logout_pending_title": "Unfinished transaction",
   "logout_pending_desc": "You have an unconfirmed receipt. Check its status before signing out.",
   "logout_pending_check_btn": "Check status",
-  "logout_pending_signout_btn": "Sign out anyway"
+  "logout_pending_signout_btn": "Sign out anyway",
+  "biz_access_suspended_or_revoked": "Your access to this business has been suspended or revoked.",
+  "biz_access_check_failed": "Couldn't verify your access right now. Retry access check before issuing.",
+  "biz_retry_access_check_btn": "Retry access check",
+  "qpos_loc_revoked_blocked": "Access to {name} was revoked. Issuing is blocked and your cart is kept. Clear the cart or switch to an available location.",
+  "qpos_loc_archived_blocked": "{name} was archived. Issuing is blocked and your cart is kept. Clear the cart or switch to an available location.",
+  "qpos_loc_unavailable_none": "Access to {name} was revoked and no available locations remain.",
+  "qpos_clear_cart_btn": "Clear cart",
+  "qpos_loc_unavailable_pill": "Location unavailable",
+  "qpos_loc_revoked_blocked_unnamed": "Access to the selected location was revoked. Issuing is blocked and your cart is kept. Clear the cart or switch to an available location.",
+  "qpos_loc_archived_blocked_unnamed": "The selected location was archived. Issuing is blocked and your cart is kept. Clear the cart or switch to an available location.",
+  "qpos_loc_unavailable_none_unnamed": "Access to the selected location was revoked and no available locations remain."
 }

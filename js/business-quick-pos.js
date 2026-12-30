@@ -1,10 +1,10 @@
-import { escapeHtml, logError } from './security.js?v=202612301924';
-import { haptic } from './ui-effects.js?v=202612301924';
-import { attachModalA11y } from './modal-a11y.js?v=202612301924';
-import { WARRANTY_LIMITS, validateWarrantyInput } from './warranty-utils.js?v=202612301924';
-import { getVisibleTerminalsForLocation as filterLocationTerminals, resolveEffectiveTerminalId } from './pos-terminal-utils.js?v=202612301924';
-import { calculateReceiptLine, calculateReceiptTotals, calculateReceipt, formatReceiptLineQtySummary } from './receipt-money.js?v=202612301924';
-import { resolveAuthoritativeIssuedReceipt } from './receipt-issue-utils.js?v=202612301924';
+import { escapeHtml, logError } from './security.js?v=202612301953';
+import { haptic } from './ui-effects.js?v=202612301953';
+import { attachModalA11y } from './modal-a11y.js?v=202612301953';
+import { WARRANTY_LIMITS, validateWarrantyInput } from './warranty-utils.js?v=202612301953';
+import { getVisibleTerminalsForLocation as filterLocationTerminals, resolveEffectiveTerminalId } from './pos-terminal-utils.js?v=202612301953';
+import { calculateReceiptLine, calculateReceiptTotals, calculateReceipt, formatReceiptLineQtySummary } from './receipt-money.js?v=202612301953';
+import { resolveAuthoritativeIssuedReceipt, resolveRevokedLocationWarning, shouldVerifyAccessOnIssueError } from './receipt-issue-utils.js?v=202612301953';
 import {
     buildQuickPosPendingPrefix,
     buildQuickPosResolutionPrefix,
@@ -20,7 +20,7 @@ import {
     classifyQuickPosIssueOutcome,
     checkQuickPosPendingStatus,
     cancelQuickPosPendingAttempt,
-} from './quick-pos-pending.js?v=202612301924';
+} from './quick-pos-pending.js?v=202612301953';
 
 export function createPanel({
     panelState, client, bizLang, bizT, fmtMoney, isPricesInclVat, getCategoryIconClass,
@@ -45,6 +45,10 @@ export function createPanel({
     const terminalsWarnMsgEl = document.getElementById('qpos-terminals-warning-msg');
     const retryTerminalsBtn = document.getElementById('qpos-retry-terminals-btn');
     const allowNoTerminalBtn = document.getElementById('qpos-allow-no-terminal-btn');
+    const accessWarnEl = document.getElementById('qpos-access-warning');
+    const accessWarnMsgEl = document.getElementById('qpos-access-warning-msg');
+    const accessRetryBtn = document.getElementById('qpos-access-retry-btn');
+    const accessClearCartBtn = document.getElementById('qpos-access-clear-cart-btn');
     const pendingRecoveryEl = document.getElementById('qpos-pending-recovery');
     const pendingRecoveryTitleEl = document.getElementById('qpos-pending-recovery-title');
     const pendingRecoveryDescEl = document.getElementById('qpos-pending-recovery-desc');
@@ -110,6 +114,9 @@ export function createPanel({
     let selectedCategory = 'all';
     let selectedLocationId = null;
     let selectedTerminalId = null;
+    let revokedLocationState = null;
+    let accessCheckFailedState = null;
+    let accessRetrying = false;
     let searchQuery = '';
     let cart = [];
     let paymentMethod = 'card';
@@ -583,12 +590,159 @@ export function createPanel({
     }
 
     function getEffectiveLocationId() {
+        if (revokedLocationState) return null;
         const locs = Array.isArray(panelState.currentLocations) ? panelState.currentLocations : [];
         if (selectedLocationId && locs.some((l) => String(l.id) === String(selectedLocationId))) {
             return selectedLocationId;
         }
         return panelState.issuingLocationId || panelState.activeLocationId || locs.find((l) => l.is_default)?.id || locs[0]?.id || null;
     }
+
+    function isAccessBlocked() {
+        return Boolean(revokedLocationState) || Boolean(accessCheckFailedState);
+    }
+
+    function syncAccessGuardUI() {
+        if (!accessWarnEl) return;
+        const show = isAccessBlocked();
+        accessWarnEl.classList.toggle('is-hidden', !show);
+        if (!show) return;
+
+        if (accessCheckFailedState) {
+            if (accessWarnMsgEl) {
+                accessWarnMsgEl.textContent = window.t?.('biz_access_check_failed')
+                    || tr(
+                        'biz_access_check_failed',
+                        'Не удалось проверить права доступа. Повторите проверку доступа перед выпиской.',
+                        "Couldn't verify your access right now. Retry access check before issuing."
+                    );
+            }
+            if (accessRetryBtn) {
+                accessRetryBtn.textContent = window.t?.('biz_retry_access_check_btn')
+                    || tr('biz_retry_access_check_btn', 'Повторить проверку доступа', 'Retry access check');
+                accessRetryBtn.classList.remove('is-hidden');
+                accessRetryBtn.disabled = accessRetrying;
+            }
+            accessClearCartBtn?.classList.add('is-hidden');
+            return;
+        }
+
+        const locs = Array.isArray(panelState.currentLocations) ? panelState.currentLocations : [];
+        const locName = String(revokedLocationState?.name || '').trim();
+        const isArchived = revokedLocationState?.reason === 'archived';
+        if (accessWarnMsgEl) {
+            const warning = resolveRevokedLocationWarning({
+                name: locName,
+                reason: isArchived ? 'archived' : 'revoked',
+                hasAvailableLocations: locs.length > 0,
+            });
+            const tpl = warning.params ? window.t?.(warning.key, warning.params) : window.t?.(warning.key);
+            if (tpl && tpl !== warning.key) {
+                accessWarnMsgEl.textContent = tpl;
+            } else if (locs.length === 0) {
+                accessWarnMsgEl.textContent = locName
+                    ? (bizLang() === 'ru'
+                        ? `Доступ к точке «${locName}» отозван, доступных точек больше нет.`
+                        : `Access to ${locName} was revoked and no available locations remain.`)
+                    : (bizLang() === 'ru'
+                        ? 'Доступ к выбранной точке отозван, доступных точек больше нет.'
+                        : 'Access to the selected location was revoked and no available locations remain.');
+            } else if (isArchived) {
+                accessWarnMsgEl.textContent = locName
+                    ? (bizLang() === 'ru'
+                        ? `Точка «${locName}» архивирована. Выдача заблокирована, корзина сохранена. Очистите корзину или переключитесь на доступную точку.`
+                        : `${locName} was archived. Issuing is blocked and your cart is kept. Clear the cart or switch to an available location.`)
+                    : (bizLang() === 'ru'
+                        ? 'Выбранная точка архивирована. Выдача заблокирована, корзина сохранена. Очистите корзину или переключитесь на доступную точку.'
+                        : 'The selected location was archived. Issuing is blocked and your cart is kept. Clear the cart or switch to an available location.');
+            } else {
+                accessWarnMsgEl.textContent = locName
+                    ? (bizLang() === 'ru'
+                        ? `Доступ к точке «${locName}» отозван. Выдача заблокирована, корзина сохранена. Очистите корзину или переключитесь на доступную точку.`
+                        : `Access to ${locName} was revoked. Issuing is blocked and your cart is kept. Clear the cart or switch to an available location.`)
+                    : (bizLang() === 'ru'
+                        ? 'Доступ к выбранной точке отозван. Выдача заблокирована, корзина сохранена. Очистите корзину или переключитесь на доступную точку.'
+                        : 'Access to the selected location was revoked. Issuing is blocked and your cart is kept. Clear the cart or switch to an available location.');
+            }
+        }
+        if (accessRetryBtn) {
+            accessRetryBtn.textContent = window.t?.('biz_retry_access_check_btn')
+                || tr('biz_retry_access_check_btn', 'Повторить проверку доступа', 'Retry access check');
+            accessRetryBtn.classList.toggle('is-hidden', locs.length > 0);
+            accessRetryBtn.disabled = accessRetrying;
+        }
+        if (accessClearCartBtn) {
+            accessClearCartBtn.textContent = window.t?.('qpos_clear_cart_btn')
+                || tr('qpos_clear_cart_btn', 'Очистить корзину', 'Clear cart');
+            accessClearCartBtn.classList.toggle('is-hidden', cart.length === 0);
+        }
+    }
+
+    accessRetryBtn?.addEventListener('click', async () => {
+        if (accessRetrying || typeof panelState.verifyAndSyncBusinessAccess !== 'function') return;
+        const targetShopId = accessCheckFailedState?.shopId || panelState.currentShop?.id || null;
+        const targetLocId = accessCheckFailedState?.locationId || revokedLocationState?.id || null;
+        const targetLocName = String(
+            accessCheckFailedState?.locationName
+            || revokedLocationState?.name
+            || (panelState.currentLocations || []).find((l) => String(l.id) === String(targetLocId || ''))?.name
+            || ''
+        ).trim();
+        const targetCode = accessCheckFailedState?.code || '';
+        accessRetrying = true;
+        syncAccessGuardUI();
+        try {
+            const res = await panelState.verifyAndSyncBusinessAccess({
+                shopId: targetShopId,
+                locationId: targetLocId,
+            });
+            if (res.status === 'access_revoked') {
+                accessCheckFailedState = null;
+                revokedLocationState = null;
+                window.showToast(
+                    window.t?.('biz_access_suspended_or_revoked')
+                        || tr('biz_access_suspended_or_revoked', 'Ваш доступ к этому магазину приостановлен или отозван.', 'Your access to this business has been suspended or revoked.'),
+                    'error'
+                );
+            } else if (res.status === 'location_revoked') {
+                accessCheckFailedState = null;
+                revokedLocationState = {
+                    id: String(targetLocId || ''),
+                    name: targetLocName || String(revokedLocationState?.name || '').trim(),
+                    reason: targetCode.includes('location_archived') ? 'archived' : (revokedLocationState?.reason || 'revoked'),
+                };
+                selectedLocationId = null;
+                selectedTerminalId = null;
+            } else if (res.status === 'active') {
+                accessCheckFailedState = null;
+                revokedLocationState = null;
+            } else {
+                window.showToast(
+                    window.t?.('biz_access_check_failed')
+                        || tr('biz_access_check_failed', 'Не удалось проверить права доступа. Повторите проверку доступа перед выпиской.', "Couldn't verify your access right now. Retry access check before issuing."),
+                    'warning'
+                );
+            }
+        } finally {
+            accessRetrying = false;
+            syncTopBar();
+            renderCart();
+        }
+    });
+
+    accessClearCartBtn?.addEventListener('click', () => {
+        if (issuing) return;
+        const locs = Array.isArray(panelState.currentLocations) ? panelState.currentLocations : [];
+        if (locs.length > 0) {
+            revokedLocationState = null;
+            selectedLocationId = null;
+            selectedTerminalId = null;
+        }
+        resetForNextCustomer();
+        cartLocationId = getEffectiveLocationId();
+        syncTopBar();
+        renderCart();
+    });
 
     function getEffectiveTerminalId(locId) {
         const savedRaw = typeof panelState.getSavedPosTerminalId === 'function'
@@ -711,9 +865,11 @@ export function createPanel({
 
         const locs = Array.isArray(panelState.currentLocations) ? panelState.currentLocations : [];
         const effLocId = getEffectiveLocationId();
-        selectedLocationId = effLocId;
+        selectedLocationId = revokedLocationState ? null : effLocId;
 
-        if (locs.length >= 2 && locSwitcherWrap && locSwitcherLabel && locSwitcherMenu) {
+        const showLocSwitcher = (locs.length >= 2 || (Boolean(revokedLocationState) && locs.length >= 1))
+            && locSwitcherWrap && locSwitcherLabel && locSwitcherMenu;
+        if (showLocSwitcher) {
             locStaticPill?.classList.add('is-hidden');
             locSwitcherWrap.classList.remove('is-hidden');
             const items = locs.map((loc) => ({
@@ -725,11 +881,13 @@ export function createPanel({
                 labelEl: locSwitcherLabel,
                 menu: locSwitcherMenu,
                 items,
-                activeValue: effLocId || '',
+                activeValue: revokedLocationState ? '' : (effLocId || ''),
                 onSelect: async (val) => {
                     if (issuing) return;
-                    if (cart.length > 0 && String(val) !== String(selectedLocationId || '')) {
-                        const prevLoc = locs.find((l) => String(l.id) === String(selectedLocationId || ''));
+                    if (cart.length > 0 && (Boolean(revokedLocationState) || String(val) !== String(selectedLocationId || ''))) {
+                        const prevLoc = revokedLocationState
+                            ? { name: revokedLocationState.name }
+                            : locs.find((l) => String(l.id) === String(selectedLocationId || ''));
                         const prevName = prevLoc?.name || tr('qpos_current_loc', 'текущей точке', 'current location');
                         const msg = bizLang() === 'ru'
                             ? `У вас есть незавершённый чек в «${prevName}». Переключение точки очистит корзину.`
@@ -743,18 +901,30 @@ export function createPanel({
                             })
                             : (typeof window.confirm === 'function' ? window.confirm(msg) : true);
                         if (!ok) return;
+                        revokedLocationState = null;
                         resetForNextCustomer();
+                    } else if (revokedLocationState) {
+                        revokedLocationState = null;
                     }
                     selectedLocationId = val;
                     selectedTerminalId = null;
                     cartLocationId = val;
                     syncTopBar();
+                    renderCart();
                 },
             });
+            if (revokedLocationState && locSwitcherLabel) {
+                locSwitcherLabel.textContent = window.t?.('qpos_loc_unavailable_pill')
+                    || tr('qpos_loc_unavailable_pill', 'Точка недоступна', 'Location unavailable');
+            }
         } else {
             locSwitcherWrap?.classList.add('is-hidden');
             locStaticPill?.classList.remove('is-hidden');
-            if (locBadge) locBadge.textContent = locs[0]?.name || panelState.currentShop?.shop_name || 'Main';
+            if (locBadge) {
+                locBadge.textContent = revokedLocationState
+                    ? (window.t?.('qpos_loc_unavailable_pill') || tr('qpos_loc_unavailable_pill', 'Точка недоступна', 'Location unavailable'))
+                    : (locs[0]?.name || panelState.currentShop?.shop_name || 'Main');
+            }
         }
 
         const terms = getVisibleTerminalsForLocation(effLocId);
@@ -981,6 +1151,10 @@ export function createPanel({
             notifyPendingBlocked();
             return;
         }
+        if (isAccessBlocked()) {
+            syncAccessGuardUI();
+            return;
+        }
         if (lastIssued) resetForNextCustomer();
         const existing = cart.find((it) => it.productId && String(it.productId) === String(prod.id) && !it.serialNumber);
         let animHint = {};
@@ -1018,6 +1192,10 @@ export function createPanel({
         if (issuing) return;
         if (isPendingBlocked()) {
             notifyPendingBlocked();
+            return;
+        }
+        if (isAccessBlocked()) {
+            syncAccessGuardUI();
             return;
         }
         if (lastIssued) resetForNextCustomer();
@@ -1221,13 +1399,14 @@ export function createPanel({
         }
 
         syncPendingRecoveryUI();
+        syncAccessGuardUI();
         syncTerminalsGuardUI();
         if (issueBtn && issueBtnLabel) {
             const baseLabel = tr('qpos_issue_btn', 'Выписать чек', 'Issue Receipt');
             issueBtnLabel.textContent = cart.length > 0
                 ? `${baseLabel} · ${fmtMoney(totalGross)}`
                 : baseLabel;
-            issueBtn.disabled = issuing || recoveringPending || isPendingBlocked() || cart.length === 0 || isTerminalsBlocked();
+            issueBtn.disabled = issuing || recoveringPending || isPendingBlocked() || isAccessBlocked() || cart.length === 0 || isTerminalsBlocked();
         }
     }
 
@@ -1299,6 +1478,10 @@ export function createPanel({
         if (issuing || recoveringPending || cart.length === 0 || !panelState.currentShop || !previewModal) return;
         if (isPendingBlocked()) {
             notifyPendingBlocked();
+            return;
+        }
+        if (isAccessBlocked()) {
+            syncAccessGuardUI();
             return;
         }
         if (isTerminalsBlocked()) {
@@ -1434,6 +1617,9 @@ export function createPanel({
         selectedCategory = 'all';
         selectedLocationId = null;
         selectedTerminalId = null;
+        revokedLocationState = null;
+        accessCheckFailedState = null;
+        accessRetrying = false;
         searchQuery = '';
         if (searchInput) searchInput.value = '';
         if (searchClearBtn) searchClearBtn.style.display = 'none';
@@ -1468,6 +1654,11 @@ export function createPanel({
         if (isPendingBlocked()) {
             closePreviewModal({ instant: true });
             notifyPendingBlocked();
+            return;
+        }
+        if (isAccessBlocked()) {
+            closePreviewModal({ instant: true });
+            syncAccessGuardUI();
             return;
         }
 
@@ -1654,11 +1845,67 @@ export function createPanel({
                     });
                     if (isSameContext()) {
                         const codeStr = String(errCode || error?.message || '');
+                        if (shouldVerifyAccessOnIssueError(errStatus, errCode)
+                            && typeof panelState.verifyAndSyncBusinessAccess === 'function') {
+                            closePreviewModal({ instant: true });
+                            const accessRes = await panelState.verifyAndSyncBusinessAccess({
+                                shopId: opShopId,
+                                locationId: locId || null,
+                            });
+                            if (accessRes.status === 'access_revoked') {
+                                revokedLocationState = null;
+                                accessCheckFailedState = null;
+                                window.showToast(
+                                    window.t?.('biz_access_suspended_or_revoked')
+                                        || tr('biz_access_suspended_or_revoked', 'Ваш доступ к этому магазину приостановлен или отозван.', 'Your access to this business has been suspended or revoked.'),
+                                    'error'
+                                );
+                                return;
+                            }
+                            if (!isSameContext()) return;
+                            if (accessRes.status === 'check_failed') {
+                                accessCheckFailedState = {
+                                    shopId: opShopId,
+                                    locationId: locId || null,
+                                    locationName: snapshotLoc?.name || '',
+                                    code: codeStr,
+                                };
+                                syncAccessGuardUI();
+                                renderCart();
+                                window.showToast(
+                                    window.t?.('biz_access_check_failed')
+                                        || tr('biz_access_check_failed', 'Не удалось проверить права доступа. Повторите проверку доступа перед выпиской.', "Couldn't verify your access right now. Retry access check before issuing."),
+                                    'warning'
+                                );
+                                return;
+                            }
+                            if (accessRes.status === 'location_revoked') {
+                                accessCheckFailedState = null;
+                                revokedLocationState = {
+                                    id: String(locId || ''),
+                                    name: snapshotLoc?.name || '',
+                                    reason: codeStr.includes('location_archived') ? 'archived' : 'revoked',
+                                };
+                                selectedLocationId = null;
+                                selectedTerminalId = null;
+                                syncTopBar();
+                                renderCart();
+                                window.showToast(
+                                    codeStr.includes('location_archived')
+                                        ? tr('qpos_err_loc_archived', 'Выбранная точка архивирована', 'Selected location is archived')
+                                        : tr('qpos_err_access_revoked', 'Доступ к этой точке отозван', 'Access to this location has been revoked'),
+                                    'error'
+                                );
+                                return;
+                            }
+                        }
                         const errMsg = codeStr.includes('location_archived')
                             ? tr('qpos_err_loc_archived', 'Выбранная точка архивирована', 'Selected location is archived')
                             : (codeStr.includes('location_access_revoked') || codeStr.includes('staff_access_revoked'))
                                 ? tr('qpos_err_access_revoked', 'Доступ к этой точке отозван', 'Access to this location has been revoked')
-                                : (errCode || error?.message || tr('qpos_issue_failed', 'Не удалось выписать чек', 'Failed to issue receipt'));
+                                : codeStr === 'shop_not_found'
+                                    ? (window.t?.('issue_shop_not_found') || tr('issue_shop_not_found', 'Магазин не найден', 'Shop not found'))
+                                    : (errCode || error?.message || tr('qpos_issue_failed', 'Не удалось выписать чек', 'Failed to issue receipt'));
                         window.showToast(errMsg, 'error');
                     }
                     return;
@@ -1767,7 +2014,7 @@ export function createPanel({
                 if (viewEl) viewEl.inert = false;
                 if (issueBtn) {
                     issueBtn.classList.remove('is-loading');
-                    issueBtn.disabled = cart.length === 0 || isTerminalsBlocked() || isPendingBlocked();
+                    issueBtn.disabled = cart.length === 0 || isTerminalsBlocked() || isPendingBlocked() || isAccessBlocked();
                 }
                 if (previewConfirmBtn) {
                     previewConfirmBtn.classList.remove('is-loading');
@@ -2078,6 +2325,9 @@ export function createPanel({
     function resetForLocationSwitch() {
         selectedLocationId = null;
         selectedTerminalId = null;
+        revokedLocationState = null;
+        accessCheckFailedState = null;
+        accessRetrying = false;
         cartLocationId = null;
         resetForNextCustomer();
     }
@@ -2126,6 +2376,10 @@ export function createPanel({
         // If dashboard location changed while cart had items from another branch, clear the cart.
         selectedLocationId = null;
         selectedTerminalId = null;
+        accessCheckFailedState = null;
+        if (cart.length === 0 && (panelState.currentLocations || []).length > 0) {
+            revokedLocationState = null;
+        }
         const nextLocId = getEffectiveLocationId();
         if (cart.length > 0 && cartLocationId && nextLocId && String(cartLocationId) !== String(nextLocId)) {
             resetForNextCustomer();

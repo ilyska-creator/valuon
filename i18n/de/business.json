@@ -994,5 +994,16 @@
   "logout_pending_title": "Unvollständige Transaktion",
   "logout_pending_desc": "Sie haben einen unbestätigten Beleg. Prüfen Sie dessen Status, bevor Sie sich abmelden.",
   "logout_pending_check_btn": "Status prüfen",
-  "logout_pending_signout_btn": "Trotzdem abmelden"
+  "logout_pending_signout_btn": "Trotzdem abmelden",
+  "biz_access_suspended_or_revoked": "Ihr Zugriff auf dieses Unternehmen wurde ausgesetzt oder entzogen.",
+  "biz_access_check_failed": "Ihre Zugriffsrechte konnten derzeit nicht geprüft werden. Bitte prüfen Sie den Zugriff erneut.",
+  "biz_retry_access_check_btn": "Zugriff erneut prüfen",
+  "qpos_loc_revoked_blocked": "Der Zugriff auf {name} wurde entzogen. Die Ausstellung ist gesperrt und Ihr Warenkorb bleibt erhalten. Leeren Sie den Warenkorb oder wechseln Sie zu einem verfügbaren Standort.",
+  "qpos_loc_archived_blocked": "{name} wurde archiviert. Die Ausstellung ist gesperrt und Ihr Warenkorb bleibt erhalten. Leeren Sie den Warenkorb oder wechseln Sie zu einem verfügbaren Standort.",
+  "qpos_loc_unavailable_none": "Der Zugriff auf {name} wurde entzogen und es gibt keine verfügbaren Standorte mehr.",
+  "qpos_clear_cart_btn": "Warenkorb leeren",
+  "qpos_loc_unavailable_pill": "Standort nicht verfügbar",
+  "qpos_loc_revoked_blocked_unnamed": "Der Zugriff auf den ausgewählten Standort wurde entzogen. Die Ausstellung ist gesperrt und Ihr Warenkorb bleibt erhalten. Leeren Sie den Warenkorb oder wechseln Sie zu einem verfügbaren Standort.",
+  "qpos_loc_archived_blocked_unnamed": "Der ausgewählte Standort wurde archiviert. Die Ausstellung ist gesperrt und Ihr Warenkorb bleibt erhalten. Leeren Sie den Warenkorb oder wechseln Sie zu einem verfügbaren Standort.",
+  "qpos_loc_unavailable_none_unnamed": "Der Zugriff auf den ausgewählten Standort wurde entzogen und es gibt keine verfügbaren Standorte mehr."
 }

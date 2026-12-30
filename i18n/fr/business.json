@@ -994,5 +994,16 @@
   "logout_pending_title": "Transaction non terminée",
   "logout_pending_desc": "Vous avez un reçu non confirmé. Vérifiez son statut avant de vous déconnecter.",
   "logout_pending_check_btn": "Vérifier le statut",
-  "logout_pending_signout_btn": "Se déconnecter quand même"
+  "logout_pending_signout_btn": "Se déconnecter quand même",
+  "biz_access_suspended_or_revoked": "Votre accès à cette entreprise a été suspendu ou révoqué.",
+  "biz_access_check_failed": "Impossible de vérifier votre accès pour le moment. Réessayez la vérification d'accès avant d'émettre.",
+  "biz_retry_access_check_btn": "Réessayer la vérification",
+  "qpos_loc_revoked_blocked": "L'accès à {name} a été révoqué. L'émission est bloquée et votre panier est conservé. Videz le panier ou passez à un point de vente disponible.",
+  "qpos_loc_archived_blocked": "{name} a été archivé. L'émission est bloquée et votre panier est conservé. Videz le panier ou passez à un point de vente disponible.",
+  "qpos_loc_unavailable_none": "L'accès à {name} a été révoqué et aucun point de vente disponible ne reste.",
+  "qpos_clear_cart_btn": "Vider le panier",
+  "qpos_loc_unavailable_pill": "Point de vente indisponible",
+  "qpos_loc_revoked_blocked_unnamed": "L'accès au point de vente sélectionné a été révoqué. L'émission est bloquée et votre panier est conservé. Videz le panier ou passez à un point de vente disponible.",
+  "qpos_loc_archived_blocked_unnamed": "Le point de vente sélectionné a été archivé. L'émission est bloquée et votre panier est conservé. Videz le panier ou passez à un point de vente disponible.",
+  "qpos_loc_unavailable_none_unnamed": "L'accès au point de vente sélectionné a été révoqué et aucun point de vente disponible ne reste."
 }
