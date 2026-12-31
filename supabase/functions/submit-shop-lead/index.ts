@@ -229,6 +229,8 @@ Deno.serve(async (req: Request) => {
             signedUrl = signed?.signedUrl || null;
         }
 
+        const channel = String(formData.get("utm_source") || "").trim().toLowerCase();
+        const campaign = String(formData.get("utm_campaign") || "").trim();
         const { error: insErr } = await admin.from("shop_leads").insert({
             id: leadId,
             shop_name: shopName,
@@ -238,6 +240,8 @@ Deno.serve(async (req: Request) => {
             pricelist_name: pricelistName,
             lang,
             source,
+            channel: /^[a-z0-9_-]{1,40}$/.test(channel) ? channel : "website",
+            campaign: /^[a-z0-9_-]{1,80}$/i.test(campaign) ? campaign : null,
             ip_hash: ipHash,
             status: "new",
         });

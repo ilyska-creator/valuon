@@ -380,6 +380,8 @@ export async function testFounderApi(db) {
         const tokCashierAal2 = registerToken(cashierId, 'cashier@test.local', { aal: 'aal2', amr: [{ method: 'totp' }] }).jwt;
 
         const allDataActions = [
+            ...['overview','directory','business','save_business','create_lead','save_lead','complete_task']
+                .map(action => ({ action, id: shopId })),
             { action: 'session' },
             { action: 'list_leads' },
             { action: 'get_lead', lead_id: leadRepairId },
@@ -501,6 +503,45 @@ export async function testFounderApi(db) {
         const rAnalytics = await callApi(aal2Jwt, { action: 'analytics', days: 30 });
         assert.equal(rAnalytics.status, 200);
         assert.equal(rAnalytics.data.analytics.pilot_summary.linked_pilots_count, 1);
+
+        const run = async (action, params = {}) => {
+            const response = await callApi(aal2Jwt, { action, ...params });
+            assert.equal(response.status, 200, action + ': ' + response.data.error);
+            return response.data;
+        };
+        const task = { follow_action: 'Call back', follow_at: '2027-01-03T11:00:00Z' };
+        const id = '40000000-0000-4000-8000-000000000075';
+        const lead = { id, name: 'IG repair', channel: 'instagram', ...task };
+        await run('create_lead', lead);
+        await run('create_lead', lead);
+        assert.equal((await run('list_leads')).total, 4);
+        assert.equal((await run('overview')).tasks[0].id, id);
+        await run('save_lead', { ...lead, status: 'contacted', notes: 'Demo booked' });
+        assert.equal((await run('get_lead', {lead_id:id})).lead.channel, 'instagram');
+        assert.equal((await run('complete_task', {id, target:'lead', ...task})).result.completed, true);
+        assert.equal((await run('overview')).task_count, 0);
+        await run('update_lead', { lead_id: id, linked_shop_id: shopId });
+        assert.equal((await run('analytics')).analytics.pilot_summary.linked_pilots_count, 1);
+        assert.equal((await run('directory', {pilots:true})).total, 1);
+        assert.equal((await run('business', {id:shopId})).staff, 1);
+        await run('save_business', { id:shopId, kind:'qa', direct_pilot:false, ...task });
+        assert.equal((await run('analytics')).analytics.pilot_summary.linked_pilots_count, 0);
+        assert.equal((await run('analytics', {include_tests:true})).analytics.pilot_summary.linked_pilots_count, 1);
+        assert.equal((await run('overview')).task_count, 0);
+        assert.equal((await run('overview', {include_tests:true})).task_count, 1);
+        assert.equal((await run('directory', {search:'Salford'})).total, 0);
+        assert.equal((await run('directory', {search:'Salford', include_tests:true})).total, 1);
+        assert.equal((await callApi(aal2Jwt,{action:'save_business', id:shopId, kind:'no'})).status,400);
+
+        for (const lead_id of [leadRepairId,id]) await run('update_lead',{lead_id,linked_shop_id:null});
+        await run('save_business',{id:shopId,kind:'real',direct_pilot:true,channel:'direct'});
+        const direct = await run('directory',{pilots:true});
+        assert.equal(direct.total,1);
+        assert.equal(direct.items[0].id,null);
+        assert.match(direct.items[0].shop_name,/Salford/);
+        assert.equal((await run('analytics')).analytics.pilot_summary.linked_pilots_count,1);
+        await run('save_business',{id:shopId,kind:'real',direct_pilot:false});
+        assert.equal((await run('directory',{pilots:true})).total,0);
 
         // --- TEST 9: Explicit logout revokes server-side session binding ---
         const rLogout = await callApi(aal2Jwt, { action: 'logout' });

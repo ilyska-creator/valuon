@@ -27,6 +27,9 @@ BEGIN
 
     -- Check authenticated (buyer/owner/cashier) on shop_leads and founder RPCs
     SET LOCAL ROLE authenticated;
+    ASSERT NOT has_function_privilege('authenticated','public.founder_manage(text,jsonb)','execute');
+    ASSERT NOT has_function_privilege('anon','public.founder_overview(boolean)','execute');
+    ASSERT NOT has_table_privilege('authenticated','public.founder_shop_settings','select');
     v_denied := false;
     BEGIN
         PERFORM count(*) FROM public.shop_leads;
@@ -245,6 +248,7 @@ BEGIN
     -- In real Supabase Postgres, service_role has BYPASSRLS; mirror that inside this rolled-back test transaction
     ALTER ROLE service_role BYPASSRLS;
     GRANT SELECT ON public.shops, public.business_receipts, public.receipt_events, public.verify_attempts, public.shop_products TO service_role;
+    GRANT SELECT ON public.shop_locations, public.pos_terminals, public.shop_members TO service_role;
     SET LOCAL ROLE service_role;
 
     -- List all repair-shops leads (must include old + new, exclude other)
@@ -301,6 +305,14 @@ BEGIN
     ASSERT (v_analytics->'pilot_summary'->>'opened_within_7d')::integer = 3, 'Expected 3 opens in summary';
     ASSERT (v_analytics->'pilot_summary'->>'claimed_within_7d')::integer = 2, 'Expected 2 claims in summary';
     ASSERT position('secret_ip_hash' IN v_analytics::text) = 0, 'Analytics must never contain ip_hash';
+
+    ASSERT public.founder_business(v_shop)->>'shop_name' = 'Manchester Phone Fix';
+    ASSERT (public.founder_overview(false)->>'pilots')::int = 1;
+    ASSERT (public.founder_directory_page('', 'all',1,false,true)->>'total')::int=1;
+    ASSERT (v_analytics->'by_channel'->0->>'leads')::int=2;
+    PERFORM public.founder_manage('save_business',jsonb_build_object('id',v_shop,'kind','qa','direct_pilot',false));
+    ASSERT (public.founder_analytics(0,false)->'pilot_summary'->>'linked_pilots_count')::int=0;
+    ASSERT (public.founder_analytics(0,true)->'pilot_summary'->>'linked_pilots_count')::int=1;
 
     RESET ROLE;
 END $$;

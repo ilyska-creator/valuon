@@ -27,6 +27,7 @@ try {
         if (hostname !== 'valuon.test') return route.abort();
         if (pathname === '/js/founder-supabase.js') return script(`
             let verified = false;
+            const shop = { id:'test-shop', shop_name:'Workshop', kind:'real', activity:'active', pilot:{}, channel:'direct' };
             export const founderSupabase = { auth: { getSession: async () => ({ data: null }) } };
             export async function founderLoginWithUsername() {}
             export async function founderSignOut() { verified = false; }
@@ -38,6 +39,16 @@ try {
                     id: 'a', shop_name: args.search || 'Test Repairs', email: 'shop@example.com',
                     status: 'new', lang: 'en', created_at: '2026-12-30',
                 };
+                if (args.action === 'overview') return { businesses:1, new_leads:1, tasks:[], events:[] };
+                if (args.action === 'directory') return { items:[shop], total:1, total_pages:1 };
+                if (args.action === 'business') return shop;
+                if (args.action === 'save_business') {
+                    Object.assign(shop, args);
+                    return { result: shop };
+                }
+                if (args.action === 'create_lead' || args.action === 'save_lead') {
+                    return {result:{...lead,shop_name:args.name || 'Manual',channel:args.channel}};
+                }
                 if (args.search === 'old') await new Promise(resolve => window.finishSearch = resolve);
                 if (args.action === 'get_lead') await new Promise(resolve => window.finishDrawer = resolve);
                 return { items: [lead], lead, total: 1, counts: { all: 1, new: 1 },
@@ -60,6 +71,38 @@ try {
     assert.match(await page.innerText('#founder-totp-error'), /six/);
     await page.fill('#founder-totp-code', '123456');
     await page.click('#founder-totp-btn');
+    await page.waitForSelector('[data-queue=new]');
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 320);
+    assert.ok(await page.locator('.founder-nav').evaluate(n => n.scrollWidth <= n.clientWidth));
+    assert.equal(await page.innerText('.brand-pill'), 'CRM');
+    for (const width of [390, 900, 901, 1280, 320]) {
+        await page.setViewportSize({ width, height: 680 });
+        await page.waitForSelector(width <= 900 ? '.bottom-nav' : '.sidebar-nav');
+        assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
+        assert.equal(await page.locator('.founder-tab:visible').count(), 5);
+        assert.equal(await page.locator('.founder-tab.active').innerText(), 'Обзор');
+    }
+    await page.click('[data-tab=businesses]');
+    await page.click('[data-shop-id]');
+    await page.check('#direct-pilot');
+    await page.selectOption('#shop-kind','demo');
+    await page.fill('#follow-action','Call back');
+    await page.click('#workspace-form button[type=submit]');
+    assert.match(await page.innerText('#workspace-message'), /время/);
+    await page.fill('#follow-at','2027-01-03T14:00');
+    await page.click('#workspace-form button[type=submit]');
+    await page.waitForSelector('#workspace-message.is-saved');
+    await page.click('#drawer-close-btn');
+    await page.click('[data-tab=leads]');
+    await page.click('#new-lead');
+    await page.fill('#contact-name','Manual');
+    await page.selectOption('#follow-channel','instagram');
+    await page.click('#workspace-form button[type=submit]');
+    await page.waitForSelector('#drawer-save-btn');
+    assert.equal(await page.inputValue('#follow-channel'), 'instagram');
+    await page.click('#drawer-save-btn');
+    await page.waitForSelector('#drawer-save-msg.is-saved');
+    await page.click('#drawer-close-btn');
     await page.waitForSelector('tr[data-lead-id]');
     assert.equal(await page.getAttribute('html', 'lang'), 'ru');
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 320);
@@ -78,7 +121,7 @@ try {
     assert.equal(await page.innerHTML('#drawer-body'), '');
     await page.click('[data-tab=pilots]');
     await page.keyboard.press('ArrowRight');
-    await page.waitForSelector('.founder-kpi');
+    await page.waitForSelector('#analytics-content .founder-kpi');
     await page.click('#founder-logout-btn');
     await page.waitForSelector('#founder-login-form');
     assert.equal(await page.inputValue('#leads-search'), '');

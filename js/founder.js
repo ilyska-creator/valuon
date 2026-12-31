@@ -18,7 +18,7 @@ const STATUS_LABELS = {
 
 const state = {
     founder: null,
-    tab: 'leads',
+    tab: 'overview',
     turnstileWidgetId: null,
     turnstileToken: '',
     turnstileError: false,
@@ -171,7 +171,7 @@ function showAuthStep(step) {
 
 function showAppShell(founder) {
     document.documentElement.lang = 'ru';
-    document.title = 'Valuon — Кабинет основателя';
+    document.title = 'Valuon CRM — Кабинет основателя';
     state.founder = founder;
     $('founder-user-email').textContent = founder?.username || founder?.id || '';
     $('founder-auth-shell').classList.add('is-hidden');
@@ -179,7 +179,7 @@ function showAppShell(founder) {
 }
 
 // Ignore late responses after another search, drawer change or session end.
-const requests = { leads: 0, pilots: 0, analytics: 0, drawer: 0, shops: 0 };
+const requests = { overview: 0, businesses: 0, leads: 0, pilots: 0, analytics: 0, drawer: 0, shops: 0 };
 let leadsSearchTimer, pilotsSearchTimer, drawerOrigin;
 
 function hidePassword() {
@@ -191,6 +191,14 @@ function clearRuntimeData() {
     for (const key of Object.keys(requests)) requests[key]++;
     clearTimeout(leadsSearchTimer);
     clearTimeout(pilotsSearchTimer);
+    clearTimeout(businessTimer);
+    $('overview-content').replaceChildren();
+    $('business-rows').replaceChildren();
+    $('business-page').textContent = '';
+    $('business-search').value = '';
+    $('business-filter').value = 'all';
+    $('include-tests').checked = false;
+    businessPage = 1;
     for (const tab of ['leads', 'pilots']) {
         Object.assign(state[tab], { search: '', page: 1, totalPages: 1, total: 0, status: 'all' });
         $(tab + '-search').value = '';
@@ -282,7 +290,7 @@ async function handleApiError(err, fallbackTarget) {
 function initFromUrl() {
     const params = new URLSearchParams(window.location.search);
     const tab = params.get('tab');
-    if (tab === 'leads' || tab === 'pilots' || tab === 'analytics') {
+    if (['overview','leads','businesses','pilots','analytics'].includes(tab)) {
         state.tab = tab;
     }
     const status = params.get('status');
@@ -313,15 +321,17 @@ function applyTabUi() {
     document.querySelectorAll('.founder-tab').forEach((btn) => {
         const active = btn.dataset.tab === state.tab;
         btn.classList.toggle('is-active', active);
+        btn.classList.toggle('active', active);
         btn.setAttribute('aria-selected', active ? 'true' : 'false');
         btn.tabIndex = active ? 0 : -1;
         btn.id = 'nav-' + btn.dataset.tab;
         btn.setAttribute('aria-controls', 'tab-' + btn.dataset.tab);
         $('tab-' + btn.dataset.tab).setAttribute('aria-labelledby', btn.id);
     });
-    $('tab-leads').classList.toggle('is-hidden', state.tab !== 'leads');
-    $('tab-pilots').classList.toggle('is-hidden', state.tab !== 'pilots');
-    $('tab-analytics').classList.toggle('is-hidden', state.tab !== 'analytics');
+    document.querySelectorAll('.founder-main > section').forEach(section => {
+        section.classList.toggle('is-hidden', section.id !== 'tab-' + state.tab);
+    });
+    document.querySelector('.workspace-scope').classList.toggle('is-hidden', state.tab === 'leads');
 
     for (const tab of ['leads', 'pilots']) {
         document.querySelectorAll('#' + tab + '-status-filters .founder-chip').forEach(btn => {
@@ -335,6 +345,8 @@ function applyTabUi() {
 }
 
 async function loadCurrentTab() {
+    if (state.tab === 'overview') return loadOverview();
+    if (state.tab === 'businesses') return loadBusinesses();
     if (state.tab === 'leads') return loadLeads();
     if (state.tab === 'pilots') return loadPilots();
     return loadAnalytics();
@@ -447,10 +459,9 @@ async function loadPilots() {
     tbody.innerHTML = '<tr><td colspan="8" class="founder-empty">Загрузка пилотов...</td></tr>';
     try {
         const res = await callFounderApi({
-            action: 'list_leads',
-            status: state.pilots.status,
+            action: 'directory', pilots: true, include_tests: includeTests(),
+            filter: state.pilots.status,
             search: state.pilots.search,
-            linked: 'linked',
             page: state.pilots.page,
             page_size: state.pilots.pageSize,
         });
@@ -476,7 +487,7 @@ function renderPilotsTable() {
     const items = state.pilots.items;
 
     if (!items.length) {
-        tbody.innerHTML = '<tr><td colspan="8" class="founder-empty">Привязанных пилотных магазинов пока нет. Откройте любую заявку во вкладке «Заявки» и свяжите её с магазином вручную.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="8" class="founder-empty">Пилотов по этим условиям нет. Добавьте бизнес в пилот через его карточку или привяжите заявку.</td></tr>';
     } else {
         tbody.innerHTML = items.map((lead) => {
             const p = lead.pilot || {};
@@ -489,12 +500,12 @@ function renderPilotsTable() {
                 ? `${p.opened_within_7d ?? 0} откр. (${p.open_rate_7d_pct ?? 0}%) / ${p.claimed_within_7d ?? 0} сохр. (${p.claim_rate_7d_pct ?? 0}%)`
                 : `0 зрелых (всего сохр.: ${p.claimed_total ?? 0})`;
             return `
-                <tr class="founder-row-clickable" tabindex="0" data-lead-id="${escapeHtml(lead.id)}">
+                <tr class="founder-row-clickable" tabindex="0" data-shop-id="${escapeHtml(lead.shop_id)}">
                     <td>
                         <div class="founder-cell-primary">${escapeHtml(p.shop_name || lead.shop_name)}</div>
-                        <div class="founder-cell-secondary">Заявка: ${escapeHtml(lead.shop_name)} (${escapeHtml(lead.email)})</div>
+                        <div class="founder-cell-secondary">${escapeHtml(lead.email || p.contact_email || 'Без заявки')}</div>
                     </td>
-                    <td>${renderStatusBadge(lead.status)}</td>
+                    <td>${lead.id ? renderStatusBadge(lead.status) : 'Прямой пилот'}</td>
                     <td class="mono">${firstLast}</td>
                     <td><strong>${p.total_receipts ?? 0}</strong><div class="founder-cell-secondary">7д: ${p.receipts_last_7d ?? 0}</div></td>
                     <td>${escapeHtml(actText)}</td>
@@ -520,7 +531,7 @@ async function loadAnalytics() {
     container.innerHTML = '<div class="founder-panel"><div class="founder-empty">Загрузка аналитики...</div></div>';
     try {
         const res = await callFounderApi({
-            action: 'analytics',
+            action: 'analytics', include_tests: includeTests(),
             days: state.analytics.days,
         });
         if (request !== requests.analytics) return;
@@ -576,7 +587,7 @@ function renderSvgSeriesChart(series) {
 
     return `
         <div class="founder-chart-legend">
-            <span><span class="founder-legend-dot" style="background:var(--f-primary)"></span>Заявки (/repair-shops)</span>
+            <span><span class="founder-legend-dot" style="background:var(--f-primary)"></span>Заявки</span>
             <span><span class="founder-legend-dot" style="background:var(--f-success)"></span>Чеки пилотных точек</span>
         </div>
         <svg viewBox="0 0 ${width} ${height}" width="100%" height="${height}" role="img" aria-label="Динамика заявок и пилотных чеков">
@@ -613,30 +624,31 @@ function renderAnalytics(a) {
         : 'Нет чеков с окном 7 дн.';
 
     $('analytics-content').innerHTML = `
+        <p class="workspace-caption">Период меняет воронку заявок и график. Показатели пилотов учитывают всю историю каждой мастерской.</p>
         <div class="founder-kpi-grid">
-            <div class="founder-kpi">
-                <div class="founder-kpi-label">Заявки за период</div>
-                <div class="founder-kpi-value">${f.total_leads ?? 0}</div>
+            <div class="founder-kpi stat-card">
+                <div class="founder-kpi-label stat-label">Заявки за период</div>
+                <div class="founder-kpi-value stat-value">${f.total_leads ?? 0}</div>
             </div>
-            <div class="founder-kpi">
-                <div class="founder-kpi-label">С прайс-листом</div>
-                <div class="founder-kpi-value">${f.with_pricelist ?? 0}</div>
+            <div class="founder-kpi stat-card">
+                <div class="founder-kpi-label stat-label">С прайс-листом</div>
+                <div class="founder-kpi-value stat-value">${f.with_pricelist ?? 0}</div>
             </div>
-            <div class="founder-kpi">
-                <div class="founder-kpi-label">Привязано к магазину</div>
-                <div class="founder-kpi-value">${ps.linked_pilots_count ?? 0}</div>
+            <div class="founder-kpi stat-card">
+                <div class="founder-kpi-label stat-label">Пилотных бизнесов</div>
+                <div class="founder-kpi-value stat-value">${ps.linked_pilots_count ?? 0}</div>
             </div>
-            <div class="founder-kpi">
-                <div class="founder-kpi-label">Активированы (5+ за 7д)</div>
-                <div class="founder-kpi-value">${ps.activated_count ?? 0} / ${ps.activated_target ?? 3}</div>
+            <div class="founder-kpi stat-card">
+                <div class="founder-kpi-label stat-label">Активированы (5+ за 7д)</div>
+                <div class="founder-kpi-value stat-value">${ps.activated_count ?? 0} / ${ps.activated_target ?? 3}</div>
             </div>
-            <div class="founder-kpi">
-                <div class="founder-kpi-label">Повторяемость (2-я нед.)</div>
-                <div class="founder-kpi-value">${ps.week2_repeat_count ?? 0} / ${ps.week2_repeat_target ?? 2}</div>
+            <div class="founder-kpi stat-card">
+                <div class="founder-kpi-label stat-label">Повторяемость (2-я нед.)</div>
+                <div class="founder-kpi-value stat-value">${ps.week2_repeat_count ?? 0} / ${ps.week2_repeat_target ?? 2}</div>
             </div>
-            <div class="founder-kpi">
-                <div class="founder-kpi-label">Чеков у пилотов</div>
-                <div class="founder-kpi-value">${ps.total_pilot_receipts ?? 0}</div>
+            <div class="founder-kpi stat-card">
+                <div class="founder-kpi-label stat-label">Чеков у пилотов</div>
+                <div class="founder-kpi-value stat-value">${ps.total_pilot_receipts ?? 0}</div>
             </div>
         </div>
 
@@ -655,13 +667,13 @@ function renderAnalytics(a) {
                         <tbody>
                             <tr>
                                 <td class="founder-cell-primary">Активация</td>
-                                <td>${ps.activated_count ?? 0} из ${ps.linked_pilots_count ?? 0} точек с 5+ выдачами за первые 7 дней</td>
-                                <td>3 точки по 5 и более выдач</td>
+                                <td>${ps.activated_count ?? 0} из ${ps.linked_pilots_count ?? 0} мастерских с 5+ выдачами за первые 7 дней</td>
+                                <td>3 мастерские по 5 и более выдач</td>
                             </tr>
                             <tr>
                                 <td class="founder-cell-primary">Повторяемость (2-я неделя)</td>
-                                <td>${ps.week2_repeat_count ?? 0} из ${ps.linked_pilots_count ?? 0} точек (10+ выдач в 3+ разные даты)</td>
-                                <td>Минимум 2 из 3 точек, каждая >=50% при >=10 выдачах в >=3 даты</td>
+                                <td>${ps.week2_repeat_count ?? 0} из ${ps.linked_pilots_count ?? 0} мастерских (10+ выдач в 3+ разные даты)</td>
+                                <td>Минимум 2 мастерские с 10 выдачами в 3 разных дня второй недели</td>
                             </tr>
                             <tr>
                                 <td class="founder-cell-primary">Польза для покупателя (открытия /verify за 7 дн.)</td>
@@ -689,9 +701,20 @@ function renderAnalytics(a) {
             </div>
         </div>
 
+        <div class="founder-section">
+            <h2 class="founder-section-title">Источники заявок за период</h2>
+            <div class="founder-panel founder-table-wrap">
+                <table class="founder-table">
+                    <thead><tr><th>Источник</th><th>Заявки</th><th>Связанные бизнесы</th></tr></thead>
+                    <tbody>${(a.by_channel || []).map(c => `<tr><td>${channelLabel(c.channel)}</td><td>${c.leads}</td><td>${c.shops}</td></tr>`).join('') || '<tr><td colspan="3">Нет заявок за период</td></tr>'}</tbody>
+                </table>
+            </div>
+            <p class="workspace-caption">Один бизнес учитывается один раз в каждом источнике, где у него есть заявки.</p>
+        </div>
+
         <div class="founder-section founder-analytics-split">
             <div class="founder-chart-box">
-                <h2 class="founder-section-title">Динамика по дням</h2>
+                <h2 class="founder-section-title">Динамика по дням · Лондон${a.period_days === 0 ? ' · последние 30 дней' : ''}</h2>
                 ${renderSvgSeriesChart(a.series)}
             </div>
 
@@ -718,12 +741,12 @@ function renderAnalytics(a) {
             </div>
         </div>
     `;
-    labelMobileRows($('analytics-content').querySelector('.founder-table-wrap tbody'));
+    $('analytics-content').querySelectorAll('.founder-table-wrap tbody').forEach(labelMobileRows);
 }
 
 // ---------- Lead / Pilot Detail Drawer ----------
 
-async function openLeadDrawer(leadId) {
+function startDrawer() {
     const request = ++requests.drawer;
     drawerOrigin = document.activeElement;
     $('lead-drawer-backdrop').classList.remove('is-hidden');
@@ -733,6 +756,11 @@ async function openLeadDrawer(leadId) {
     $('drawer-title').textContent = 'Загрузка...';
     $('drawer-body').innerHTML = '<div class="founder-empty">Загрузка карточки...</div>';
 
+    return request;
+}
+
+async function openLeadDrawer(leadId) {
+    const request = startDrawer();
     try {
         const res = await callFounderApi({ action: 'get_lead', lead_id: leadId });
         if (request !== requests.drawer) return;
@@ -838,7 +866,8 @@ function renderLeadDrawer(lead) {
             <dt>Мастерская</dt>
             <dd>${escapeHtml(lead.shop_name)}</dd>
             <dt>Email</dt>
-            <dd><a href="mailto:${encodeURIComponent(lead.email)}">${escapeHtml(lead.email)}</a></dd>
+            <dd>${lead.email ? `<a href="mailto:${encodeURIComponent(lead.email)}">${escapeHtml(lead.email)}</a>` : '—'}</dd>
+            ${lead.campaign ? `<dt>Кампания</dt><dd>${escapeHtml(lead.campaign)}</dd>` : ''}
             <dt>Дата</dt>
             <dd class="mono">${escapeHtml(formatDateTime(lead.created_at))}</dd>
             <dt>Язык</dt>
@@ -865,6 +894,7 @@ function renderLeadDrawer(lead) {
                 <label for="drawer-founder-notes">Заметки основателя</label>
                 <textarea id="drawer-founder-notes" class="founder-textarea" maxlength="4000" placeholder="Личные заметки по пилоту, замерам времени, договорённостям...">${escapeHtml(lead.founder_notes || '')}</textarea>
             </div>
+            ${followFields(lead)}
             <p id="drawer-save-msg" class="founder-error" role="status"></p>
             <button type="submit" id="drawer-save-btn" class="founder-btn founder-btn--primary">Сохранить изменения</button>
         </form>
@@ -878,6 +908,7 @@ function renderLeadDrawer(lead) {
     `;
 
     $('drawer-edit-form').addEventListener('input', () => {
+        $('drawer-edit-form').dataset.dirty = 'yes';
         $('drawer-save-msg').classList.remove('is-saved');
         $('drawer-save-msg').textContent = '';
     });
@@ -927,14 +958,13 @@ async function saveLeadChanges(e, leadId) {
 
     try {
         const res = await callFounderApi({
-            action: 'update_lead',
-            lead_id: leadId,
+            action: 'save_lead', id: leadId, ...readFollowFields(),
             status: $('drawer-status').value,
-            founder_notes: $('drawer-founder-notes').value,
+            notes: $('drawer-founder-notes').value,
         });
         if (request !== requests.drawer) return;
-        state.activeLead = res.lead;
-        renderLeadDrawer(res.lead);
+        state.activeLead = res.result;
+        renderLeadDrawer(res.result);
         $('drawer-save-msg').classList.add('is-saved');
         $('drawer-save-msg').textContent = 'Изменения сохранены';
         await loadCurrentTab();
@@ -990,7 +1020,7 @@ async function searchShopsForDrawer(leadId) {
 async function linkShopToLead(leadId, shopId) {
     const request = requests.drawer;
     const draft = { status: $('drawer-status').value, notes: $('drawer-founder-notes').value };
-    const dirty = draft.notes !== (state.activeLead.founder_notes || '') || draft.status !== state.activeLead.status;
+    const dirty = $('drawer-edit-form').dataset.dirty || draft.notes !== (state.activeLead.founder_notes || '') || draft.status !== state.activeLead.status;
     if (dirty) {
         $('drawer-save-msg').textContent = 'Сохраните изменения перед привязкой или отвязкой магазина.';
         $('drawer-save-btn').focus();
@@ -1014,9 +1044,255 @@ async function linkShopToLead(leadId, shopId) {
     }
 }
 
+// Founder workspace
+const kinds = { real: 'Реальный', demo: 'Демо', internal: 'Внутренний', qa: 'QA' };
+const channels = { unknown: 'Неизвестно', website: 'Сайт', instagram: 'Instagram', email: 'Email',
+    whatsapp: 'WhatsApp', google: 'Google', referral: 'Рекомендация', direct: 'Напрямую', other: 'Другое' };
+const activity = { empty: 'Нет чеков', active: 'Активен', quiet: 'Пауза 3+ дня', idle: 'Пауза 7+ дней' };
+let businessPage = 1, businessTimer;
+const includeTests = () => $('include-tests').checked;
+const channelLabel = key => escapeHtml(Object.hasOwn(channels, key) ? channels[key] : key || channels.unknown);
+
+function options(dict, selected) {
+    return Object.entries(dict).map(([key, title]) =>
+        `<option value="${escapeHtml(key)}" ${key === selected ? 'selected' : ''}>${escapeHtml(title)}</option>`).join('');
+}
+
+function followFields(item) {
+    const channel = item.channel || 'unknown';
+    const choices = Object.hasOwn(channels, channel) ? channels : { ...channels, [channel]: channel };
+    const date = item.follow_at && new Date(item.follow_at);
+    const local = date ? new Date(date.getTime() - date.getTimezoneOffset()*60000).toISOString().slice(0,16) : '';
+    return `<label class="founder-field">Источник<select class="founder-select" id="follow-channel">${options(choices,channel)}</select></label>
+        <label class="founder-field">Следующее действие<input class="founder-input" id="follow-action" maxlength="240" placeholder="Например, обсудить первую выдачу" value="${escapeHtml(item.follow_action || '')}"></label>
+        <label class="founder-field">Когда · местное время<input type="datetime-local" class="founder-input" id="follow-at" value="${local}"></label>
+        <span class="founder-cell-secondary">Для напоминания заполните действие и время. Очистите оба поля, чтобы снять напоминание.</span>`;
+}
+
+function readFollowFields() {
+    const action = $('follow-action').value.trim();
+    const date = $('follow-at').value;
+    if (Boolean(action) !== Boolean(date)) throw new Error('Укажите и действие, и время напоминания.');
+    return { channel: $('follow-channel').value, follow_action: action, follow_at: date ? new Date(date).toISOString() : null };
+}
+
+function showSection(tab) {
+    document.querySelector('[data-tab="' + tab + '"]').click();
+}
+
+async function loadOverview() {
+    const request = ++requests.overview;
+    const target = $('overview-content');
+    target.innerHTML = '<div class="founder-empty">Загрузка обзора…</div>';
+    try {
+        const d = await callFounderApi({ action: 'overview', include_tests: includeTests() });
+        if (request !== requests.overview) return;
+        const metrics = [['Чеки сегодня', d.today], ['Чеки за 7 дней', d.receipts_week],
+            ['Бизнесы', d.businesses], ['Новые сегодня', d.joined], ['Пилоты', d.pilots], ['Выдавали в 3+ дня за неделю', d.regular]];
+        const attention = [['new','Новые заявки',d.new_leads], ['waiting','Без первого чека больше суток',d.waiting],
+            ['inactive','Без выдач больше трёх дней',d.inactive]];
+        const events = { registered: 'Регистрация бизнеса', issued: 'Первый чек', lead: 'Новая заявка' };
+        const tasks = d.tasks || [];
+        target.innerHTML = `
+            <p class="workspace-caption">Сегодня по Лондону · активность за последние 7 дней</p>
+            <div class="founder-kpi-grid">${metrics.map(([label,value]) => `<div class="founder-kpi stat-card">
+                <span class="founder-kpi-label stat-label">${label}</span><strong class="founder-kpi-value stat-value">${value ?? 0}</strong></div>`).join('')}</div>
+            <div class="workspace-columns">
+                <div>
+                    <h2 class="founder-section-title">Требуют внимания</h2>
+                    <div class="founder-panel">${attention.map(([key,label,count]) => `<button class="workspace-row" data-queue="${key}">
+                        <span>${label}</span><strong>${count ?? 0} →</strong></button>`).join('')}</div>
+                    <h2 class="founder-section-title">Следующие действия · ${d.task_count || 0}</h2>
+                    <div class="founder-panel">${tasks.map((t,i) => {
+                        const due = new Date(t.follow_at);
+                        const late = due < new Date();
+                        const title = late ? 'Просрочено · ' : due.toDateString() === new Date().toDateString() ? 'Сегодня · ' : '';
+                        return `<div class="workspace-row">
+                            <button class="workspace-open" data-${t.target}-id="${escapeHtml(t.id)}">
+                                <b>${escapeHtml(t.shop_name)}</b><span>${escapeHtml(t.follow_action)}</span>
+                                <small class="${late ? 'is-late' : ''}">${title}${formatDateTime(t.follow_at)}</small>
+                            </button><button class="founder-btn founder-btn--sm" data-done="${i}">Готово</button></div>`;
+                    }).join('') || '<div class="founder-empty">Нет запланированных действий</div>'}</div>
+                    ${d.task_count > 100 ? '<p>Показаны ближайшие 100 действий.</p>' : ''}
+                    <p class="workspace-caption">Напоминания по местному времени. Для переноса откройте карточку.</p>
+                </div>
+                <div><h2 class="founder-section-title">Последние события</h2><div class="founder-panel">
+                    ${(d.events || []).map(e => `<button class="workspace-row" data-${e.target}-id="${escapeHtml(e.id)}">
+                        <span><b>${escapeHtml(e.shop_name)}</b><small>${events[e.event]}</small></span>
+                        <small>${formatDateTime(e.at_time)}</small></button>`).join('') || '<div class="founder-empty">Событий пока нет</div>'}
+                </div></div>
+            </div>`;
+        target.querySelectorAll('[data-done]').forEach(btn => btn.onclick = async () => {
+            btn.disabled = true;
+            const t = tasks[Number(btn.dataset.done)];
+            try {
+                await callFounderApi({ action: 'complete_task', id: t.id, target:t.target,
+                    follow_at:t.follow_at, follow_action:t.follow_action });
+                if (request === requests.overview) await loadOverview();
+            } catch (error) {
+                if (request !== requests.overview) return;
+                await handleApiError(error);
+                btn.textContent = 'Повторить';
+                btn.disabled = false;
+            }
+        });
+    } catch (error) {
+        if (request === requests.overview) await handleApiError(error, target);
+    }
+}
+
+async function loadBusinesses() {
+    const request = ++requests.businesses;
+    const rows = $('business-rows');
+    rows.innerHTML = '<tr><td class="founder-empty" colspan="6">Загрузка…</td></tr>';
+    $('business-back').disabled = $('business-next').disabled = true;
+    $('business-page').textContent = '';
+    try {
+        const data = await callFounderApi({ action: 'directory', search: $('business-search').value,
+            filter: $('business-filter').value, page: businessPage, include_tests: includeTests() });
+        if (request !== requests.businesses) return;
+        if (businessPage > data.total_pages) {
+            businessPage = Math.max(1,data.total_pages);
+            return loadBusinesses();
+        }
+        rows.innerHTML = data.items.map(s => `<tr tabindex="0" class="founder-row-clickable" data-shop-id="${escapeHtml(s.id)}">
+            <td><b>${escapeHtml(s.shop_name)}</b><div class="founder-cell-secondary">
+            ${[s.country,s.contact_email,s.kind !== 'real' && kinds[s.kind],s.is_pilot && 'Пилот'].filter(Boolean).map(escapeHtml).join(' · ')}</div></td>
+            <td>${escapeHtml(s.plan)}</td><td>${channelLabel(s.channel)}</td>
+            <td>${s.week_count || 0} / ${s.receipts || 0}</td><td>${formatDateTime(s.last_at)}</td>
+            <td><span class="founder-status founder-status--${s.activity === 'active' ? 'imported' : 'archived'}">${activity[s.activity]}</span></td></tr>`).join('')
+            || '<tr><td colspan="6" class="founder-empty">Нет бизнесов по выбранным условиям</td></tr>';
+        labelMobileRows(rows);
+        $('business-page').textContent = `Страница ${businessPage} из ${data.total_pages} · всего ${data.total}`;
+        $('business-back').disabled = businessPage <= 1;
+        $('business-next').disabled = businessPage >= data.total_pages;
+    } catch (error) {
+        if (request !== requests.businesses) return;
+        rows.innerHTML = '<tr><td colspan="6" class="founder-empty">Не удалось загрузить бизнесы. Нажмите «Обновить».</td></tr>';
+        await handleApiError(error);
+    }
+}
+
+async function openBusiness(id) {
+    const request = startDrawer();
+    try {
+        const s = await callFounderApi({ action:'business', id });
+        if (request === requests.drawer) renderWorkspaceForm(s);
+    } catch (error) {
+        if (request === requests.drawer) await handleApiError(error, $('drawer-body'));
+    }
+}
+
+function renderWorkspaceForm(shop) {
+    const request = requests.drawer;
+    const id = shop?.id || crypto.randomUUID();
+    $('drawer-title').textContent = shop ? shop.shop_name : 'Новая заявка';
+    const summary = shop ? [
+        ['ID',shop.id],['Регистрация',formatDateTime(shop.created_at)],['Страна / валюта',[shop.country,shop.currency].filter(Boolean).join(' · ')],
+        ['Тариф',shop.plan],['Email',shop.contact_email],['Телефон',shop.contact_phone],['Логотип',shop.logo ? 'Есть' : 'Нет'],
+        ['Точки / кассы',shop.locations+' / '+shop.terminals],['Сотрудники',shop.staff],['Товары и услуги',shop.products],
+        ['Чеки сегодня · Лондон',shop.today],['Дни выдач за неделю',shop.active_days || 0],
+    ] : [];
+    $('drawer-body').innerHTML = `
+        ${shop ? `<dl class="founder-dl">${summary.map(([k,v])=>`<dt>${k}</dt><dd>${escapeHtml(v ?? '—') || '—'}</dd>`).join('')}</dl>
+            ${renderPilotMetricsBlock(shop.pilot)}` : ''}
+        <form class="founder-form" id="workspace-form">
+            ${shop ? `<label class="founder-field">Тип бизнеса<select id="shop-kind" class="founder-select">${options(kinds,shop.kind)}</select></label>
+                ${shop.lead_id ? '<button class="founder-btn" type="button" id="linked-contact">Открыть привязанную заявку →</button>' : ''}
+                <label><input id="direct-pilot" type="checkbox" ${shop.direct_pilot ? 'checked' : ''}> Участие в пилоте без заявки</label>
+                ${shop.lead_id ? '<small>Пока к бизнесу привязана заявка, он также учитывается в пилоте по ней.</small>' : ''}`
+            : `<label class="founder-field">Мастерская<input class="founder-input" id="contact-name" maxlength="160" required></label>
+                <label class="founder-field">Email · необязательно<input class="founder-input" type="email" id="contact-email" maxlength="254"></label>`}
+            ${followFields(shop || {})}
+            <label class="founder-field">Заметки основателя<textarea class="founder-textarea" id="workspace-notes" maxlength="4000">${escapeHtml(shop?.notes || '')}</textarea></label>
+            <p id="workspace-message" class="founder-error" role="status"></p>
+            <button type="submit" class="founder-btn founder-btn--primary">${shop ? 'Сохранить изменения' : 'Создать заявку'}</button>
+        </form>`;
+    $('linked-contact')?.addEventListener('click', () => openLeadDrawer(shop.lead_id));
+    if (!shop) $('contact-name').focus();
+    $('workspace-form').oninput = () => {
+        $('workspace-message').textContent = '';
+        $('workspace-message').classList.remove('is-saved');
+    };
+    $('workspace-form').onsubmit = async e => {
+        e.preventDefault();
+        const button = e.currentTarget.querySelector('[type=submit]');
+        if (button.disabled) return;
+        button.disabled = true;
+        const msg = $('workspace-message');
+        try {
+            const payload = shop ? { action:'save_business', kind:$('shop-kind').value, direct_pilot:$('direct-pilot').checked }
+                : { action:'create_lead', name:$('contact-name').value.trim(), email:$('contact-email').value.trim() };
+            const res = await callFounderApi({ ...payload, id, ...readFollowFields(), notes:$('workspace-notes').value });
+            if (request !== requests.drawer) return;
+            if (shop) {
+                msg.classList.add('is-saved');
+                msg.textContent = 'Изменения сохранены';
+            } else {
+                state.leads.page = 1;
+                state.leads.status = 'all';
+                $('leads-search').value = state.leads.search = '';
+                applyTabUi();
+                syncUrl();
+                renderLeadDrawer(res.result);
+                state.activeLead = res.result;
+            }
+            await loadCurrentTab();
+        } catch (error) {
+            if (request !== requests.drawer) return;
+            await handleApiError(error);
+            msg.classList.remove('is-saved');
+            msg.textContent = error.message || 'Не удалось сохранить изменения';
+        } finally { button.disabled = false; }
+    };
+}
+
+function bindWorkspace() {
+    $('overview-refresh').onclick = loadOverview;
+    $('business-refresh').onclick = loadBusinesses;
+    $('new-lead').onclick = () => { startDrawer(); renderWorkspaceForm(null); };
+    $('business-back').onclick = () => { businessPage--; loadBusinesses(); };
+    $('business-next').onclick = () => { businessPage++; loadBusinesses(); };
+    $('business-filter').onchange = () => {
+        businessPage = 1;
+        if (['demo','qa','internal'].includes($('business-filter').value)) $('include-tests').checked = true;
+        loadBusinesses();
+    };
+    $('business-search').oninput = () => {
+        requests.businesses++;
+        clearTimeout(businessTimer);
+        businessPage = 1;
+        businessTimer = setTimeout(loadBusinesses,250);
+    };
+    $('include-tests').onchange = () => {
+        if (!includeTests() && ['demo','qa','internal'].includes($('business-filter').value)) $('business-filter').value = 'all';
+        state.pilots.page = businessPage = 1;
+        loadCurrentTab();
+    };
+    $('founder-app').addEventListener('click', e => {
+        const el = e.target.closest('[data-shop-id],[data-queue],#overview-content [data-lead-id]');
+        if (!el) return;
+        if (el.dataset.shopId) return openBusiness(el.dataset.shopId);
+        if (el.dataset.leadId) return openLeadDrawer(el.dataset.leadId);
+        if (el.dataset.queue === 'new') {
+            clearTimeout(leadsSearchTimer);
+            state.leads.status = 'new';
+            state.leads.page = 1;
+            $('leads-search').value = state.leads.search = '';
+            showSection('leads');
+        } else {
+            businessPage = 1;
+            $('business-search').value = '';
+            $('business-filter').value = el.dataset.queue;
+            showSection('businesses');
+        }
+    });
+}
+
 // ---------- Event Wiring ----------
 
 function bindEvents() {
+    bindWorkspace();
     for (const step of ['login', 'totp']) {
         $('founder-' + step + '-form').addEventListener('input', () => {
             $('founder-' + step + '-error').textContent = '';
@@ -1123,17 +1399,34 @@ function bindEvents() {
         }
     }));
 
-    document.querySelector('.founder-nav').addEventListener('keydown', e => {
+    const compact = window.matchMedia('(max-width: 900px)');
+    const nav = document.querySelector('.founder-nav');
+    function layoutNavigation() {
+        const mobile = compact.matches;
+        document.querySelector('.crm-shell').classList.toggle('sidebar', !mobile);
+        document.querySelector('.crm-top').classList.toggle('mobile-top-bar', mobile);
+        nav.classList.toggle('sidebar-nav', !mobile);
+        nav.classList.toggle('bottom-nav', mobile);
+        nav.setAttribute('aria-orientation', mobile ? 'horizontal' : 'vertical');
+        nav.querySelectorAll('.founder-tab').forEach(button => {
+            button.classList.toggle('nav-item', !mobile);
+            button.classList.toggle('bottom-nav-item', mobile);
+        });
+    }
+    compact.addEventListener('change', layoutNavigation);
+    layoutNavigation();
+    nav.addEventListener('keydown', e => {
+        if (compact.matches && ['ArrowDown','ArrowUp'].includes(e.key)) return;
         const tabs = [...document.querySelectorAll('.founder-tab')];
         const i = tabs.indexOf(e.target);
-        const index = { ArrowRight: (i+1)%tabs.length, ArrowLeft: (i+tabs.length-1)%tabs.length, Home: 0, End: tabs.length-1 }[e.key];
+        const index = { ArrowDown: (i+1)%tabs.length, ArrowUp: (i+tabs.length-1)%tabs.length, ArrowRight: (i+1)%tabs.length, ArrowLeft: (i+tabs.length-1)%tabs.length, Home: 0, End: tabs.length-1 }[e.key];
         if (index === undefined) return;
         e.preventDefault();
         tabs[index].focus();
         tabs[index].click();
     });
     $('founder-app').addEventListener('keydown', e => {
-        if (e.target.matches('tr[data-lead-id]') && ['Enter',' '].includes(e.key)) {
+        if (e.target.matches('tr[data-lead-id], tr[data-shop-id]') && ['Enter',' '].includes(e.key)) {
             e.preventDefault();
             e.target.click();
         }
@@ -1142,6 +1435,7 @@ function bindEvents() {
     document.querySelectorAll('.founder-tab').forEach((btn) => {
         btn.addEventListener('click', () => {
             state.tab = btn.dataset.tab;
+            window.scrollTo({ top: 0, behavior: 'instant' });
             applyTabUi();
             syncUrl();
             loadCurrentTab();
@@ -1224,10 +1518,7 @@ function bindEvents() {
         }
     });
 
-    $('pilots-tbody').addEventListener('click', (e) => {
-        const tr = e.target.closest('tr[data-lead-id]');
-        if (tr?.dataset.leadId) openLeadDrawer(tr.dataset.leadId);
-    });
+
 
     // Analytics period selector
     document.querySelectorAll('#analytics-period-filters .founder-chip').forEach((btn) => {

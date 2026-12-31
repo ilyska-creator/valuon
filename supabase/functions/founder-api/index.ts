@@ -474,6 +474,54 @@ Deno.serve(async (req: Request) => {
   }
 
   try {
+    const includeTests = body.include_tests === true;
+    if (action === "overview" || action === "directory" || action === "business") {
+      const id = String(body.id || "");
+      if (action === "business" && !UUID_RE.test(id)) return jsonResp(req, 400, { error: "invalid_shop_id" });
+      const { data, error } = action === "overview"
+        ? await admin.rpc("founder_overview", { p_include_tests: includeTests })
+        : action === "business"
+        ? await admin.rpc("founder_business", { p_id: id })
+        : await admin.rpc("founder_directory_page", {
+          p_query: String(body.search || "").slice(0, 120),
+          p_filter: String(body.filter || "all").slice(0, 32),
+          p_page: Math.min(100000, Math.max(1, Math.floor(Number(body.page) || 1))),
+          p_include_tests: includeTests,
+          p_pilots: body.pilots === true,
+        });
+      if (error) return jsonResp(req, 500, { error: "query_failed" });
+      if (!data) return jsonResp(req, 404, { error: "shop_not_found" });
+      return jsonResp(req, 200, stripForbiddenFields({ ok: true, ...data }));
+    }
+
+    if (["save_business", "create_lead", "save_lead", "complete_task"].includes(action)) {
+      const id = String(body.id || "");
+      const followAt = String(body.follow_at || "");
+      const task = String(body.follow_action || "").trim();
+      const email = String(body.email || "").trim();
+      const notes = String(body.notes ?? "");
+      const name = String(body.name || "").trim();
+      const channel = String(body.channel || "unknown");
+      if (!UUID_RE.test(id) || notes.length > 4000 || task.length > 240 ||
+        !/^[a-z0-9_-]{1,40}$/.test(channel) || Boolean(followAt) !== Boolean(task) ||
+        (followAt && !Number.isFinite(Date.parse(followAt))) ||
+        (action === "save_lead" && !ALLOWED_STATUSES.has(String(body.status))) ||
+        (action === "save_business" && (!["real", "qa", "internal", "demo"].includes(String(body.kind)) ||
+          typeof body.direct_pilot !== "boolean")) ||
+        (action === "complete_task" && (!task || !["lead", "shop"].includes(String(body.target)))) ||
+        (action === "create_lead" && (!name || name.length > 160 || email.length > 254 ||
+          (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))))) {
+        return jsonResp(req, 400, { error: "invalid_input" });
+      }
+      const { data, error } = await admin.rpc("founder_manage", {
+        p_action: action,
+        p_data: { id, channel, notes, name, email, kind: body.kind, direct_pilot: body.direct_pilot,
+          status: body.status, target: body.target, follow_at: followAt || null, follow_action: task || null },
+      });
+      if (error || !data) return jsonResp(req, 400, { error: "update_failed" });
+      return jsonResp(req, 200, stripForbiddenFields({ ok: true, result: data }));
+    }
+
     if (action === "list_leads") {
       const rawStatus = String(body.status || "all").trim().toLowerCase();
       const status = rawStatus === "all" || ALLOWED_STATUSES.has(rawStatus) ? rawStatus : "all";
@@ -641,7 +689,7 @@ Deno.serve(async (req: Request) => {
     if (action === "analytics") {
       const rawDays = Number(body.days ?? 30);
       const days = ALLOWED_DAYS.has(rawDays) ? rawDays : 30;
-      const { data, error } = await admin.rpc("founder_get_analytics", { p_days: days });
+      const { data, error } = await admin.rpc("founder_analytics", { p_days: days, p_include_tests: includeTests });
       if (error) {
         console.error("[founder-api] analytics error");
         return jsonResp(req, 500, { error: "query_failed" });

@@ -3008,6 +3008,11 @@
                     var curLang = (typeof window.getValuonLang === 'function' ? window.getValuonLang() : document.documentElement.lang) || 'en';
                     fd.set('lang', curLang);
                     fd.set('source', 'repair-shops');
+                    var attribution = new URLSearchParams(location.search);
+                    for (var field of ['utm_source', 'utm_campaign']) {
+                        var tag = attribution.get(field);
+                        if (tag && /^[a-z0-9_-]{1,80}$/i.test(tag)) fd.set(field, tag);
+                    }
 
                     var origHtml = leadSubmitBtn ? leadSubmitBtn.innerHTML : '';
                     var progressEl = document.getElementById('rs-lead-progress');
