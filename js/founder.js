@@ -105,7 +105,7 @@ function mountFounderTurnstile() {
             state.turnstileToken = String(token || '');
             state.turnstileError = false;
             const errEl = $('founder-login-error');
-            if (errEl && /безопасности|капч/i.test(errEl.textContent || '')) {
+            if (errEl && /security check/i.test(errEl.textContent || '')) {
                 errEl.textContent = '';
             }
         },
@@ -113,7 +113,7 @@ function mountFounderTurnstile() {
             state.turnstileToken = '';
             const errEl = $('founder-login-error');
             if (errEl && !$('founder-login-form').classList.contains('is-hidden')) {
-                errEl.textContent = 'Проверка безопасности истекла. Подтвердите её снова.';
+                errEl.textContent = 'Your security check expired. Please try again.';
             }
             resetFounderTurnstile();
         },
@@ -122,7 +122,7 @@ function mountFounderTurnstile() {
             state.turnstileError = true;
             const errEl = $('founder-login-error');
             if (errEl && !$('founder-login-form').classList.contains('is-hidden')) {
-                errEl.textContent = 'Не удалось загрузить проверку безопасности. Нажмите «Повторить».';
+                errEl.textContent = 'The security check could not load. Select Retry.';
             }
         },
     });
@@ -148,6 +148,11 @@ function getFreshTurnstileToken() {
 }
 
 function showAuthStep(step) {
+    document.documentElement.lang = 'en';
+    const title = { login: 'Founder sign in', totp: 'Two-factor authentication', blocked: 'Sign-in unavailable' }[step];
+    document.title = 'Valuon — ' + title;
+    $('founder-auth-title').textContent = title;
+    $('founder-login-btn').disabled = false;
     $('founder-auth-shell').classList.remove('is-hidden');
     $('founder-app').classList.add('is-hidden');
     $('founder-login-form').classList.toggle('is-hidden', step !== 'login');
@@ -165,13 +170,39 @@ function showAuthStep(step) {
 }
 
 function showAppShell(founder) {
+    document.documentElement.lang = 'ru';
+    document.title = 'Valuon — Кабинет основателя';
     state.founder = founder;
     $('founder-user-email').textContent = founder?.username || founder?.id || '';
     $('founder-auth-shell').classList.add('is-hidden');
     $('founder-app').classList.remove('is-hidden');
 }
 
+// Ignore late responses after another search, drawer change or session end.
+const requests = { leads: 0, pilots: 0, analytics: 0, drawer: 0, shops: 0 };
+let leadsSearchTimer, pilotsSearchTimer, drawerOrigin;
+
+function hidePassword() {
+    $('founder-password').type = 'password';
+    $('founder-show-password').setAttribute('aria-label', 'Show password');
+}
+
 function clearRuntimeData() {
+    for (const key of Object.keys(requests)) requests[key]++;
+    clearTimeout(leadsSearchTimer);
+    clearTimeout(pilotsSearchTimer);
+    for (const tab of ['leads', 'pilots']) {
+        Object.assign(state[tab], { search: '', page: 1, totalPages: 1, total: 0, status: 'all' });
+        $(tab + '-search').value = '';
+        $(tab + '-page-info').textContent = '';
+        $(tab + '-prev-btn').disabled = $(tab + '-next-btn').disabled = true;
+    }
+    state.leads.counts = null;
+    document.querySelectorAll('#leads-status-filters button').forEach(btn => {
+        btn.textContent = btn.textContent.replace(/ [(]\d+[)]$/, '');
+    });
+    $('founder-user-email').textContent = '';
+    hidePassword();
     state.founder = null;
     state.leads.items = [];
     state.pilots.items = [];
@@ -184,8 +215,12 @@ function clearRuntimeData() {
 }
 
 async function handleSignOut(message = '') {
-    await founderSignOut();
+    $('founder-app').classList.add('is-hidden');
+    $('founder-auth-shell').classList.add('is-hidden');
+    $('founder-totp-code').value = '';
     clearRuntimeData();
+    $('founder-username').value = '';
+    await founderSignOut();
     showAuthStep('login');
     $('founder-password').value = '';
     $('founder-totp-code').value = '';
@@ -217,11 +252,11 @@ async function verifySessionWithServer() {
             return;
         }
         if (err.code === 'mfa_check_unavailable') {
-            await handleSignOut('Сервер временно не может проверить второй фактор. Попробуйте позже.');
+            await handleSignOut('Two-factor verification is temporarily unavailable. Please try again later.');
             return;
         }
         if (err.status === 403) {
-            await handleSignOut('Доступ запрещён для этой учётной записи.');
+            await handleSignOut('This account does not have access.');
             return;
         }
         await handleSignOut('');
@@ -234,7 +269,7 @@ async function handleApiError(err, fallbackTarget) {
             promptTotpStep(err.payload?.mfa_configured !== false);
             return;
         }
-        await handleSignOut('Сессия истекла или доступ запрещён.');
+        await handleSignOut('Your session expired or access was denied. Please sign in again.');
         return;
     }
     if (fallbackTarget) {
@@ -279,17 +314,24 @@ function applyTabUi() {
         const active = btn.dataset.tab === state.tab;
         btn.classList.toggle('is-active', active);
         btn.setAttribute('aria-selected', active ? 'true' : 'false');
+        btn.tabIndex = active ? 0 : -1;
+        btn.id = 'nav-' + btn.dataset.tab;
+        btn.setAttribute('aria-controls', 'tab-' + btn.dataset.tab);
+        $('tab-' + btn.dataset.tab).setAttribute('aria-labelledby', btn.id);
     });
     $('tab-leads').classList.toggle('is-hidden', state.tab !== 'leads');
     $('tab-pilots').classList.toggle('is-hidden', state.tab !== 'pilots');
     $('tab-analytics').classList.toggle('is-hidden', state.tab !== 'analytics');
 
-    document.querySelectorAll('#leads-status-filters .founder-chip').forEach((btn) => {
-        btn.classList.toggle('is-active', btn.dataset.status === state.leads.status);
-    });
+    for (const tab of ['leads', 'pilots']) {
+        document.querySelectorAll('#' + tab + '-status-filters .founder-chip').forEach(btn => {
+            btn.classList.toggle('is-active', btn.dataset.status === state[tab].status);
+        });
+    }
     document.querySelectorAll('#analytics-period-filters .founder-chip').forEach((btn) => {
         btn.classList.toggle('is-active', Number(btn.dataset.days) === state.analytics.days);
     });
+    document.querySelectorAll('.founder-chip').forEach(btn => btn.setAttribute('aria-pressed', btn.classList.contains('is-active')));
 }
 
 async function loadCurrentTab() {
@@ -301,6 +343,7 @@ async function loadCurrentTab() {
 // ---------- Tab 1: Leads ----------
 
 async function loadLeads() {
+    const request = ++requests.leads;
     const tbody = $('leads-tbody');
     tbody.innerHTML = '<tr><td colspan="6" class="founder-empty">Загрузка заявок...</td></tr>';
     try {
@@ -312,6 +355,12 @@ async function loadLeads() {
             page: state.leads.page,
             page_size: state.leads.pageSize,
         });
+        if (request !== requests.leads) return;
+        const lastPage = Math.max(1, Number(res.total_pages) || 1);
+        if (state.leads.page > lastPage) {
+            state.leads.page = lastPage;
+            return loadLeads();
+        }
         state.leads.items = Array.isArray(res.items) ? res.items : [];
         state.leads.total = Number(res.total || 0);
         state.leads.totalPages = Number(res.total_pages || 1);
@@ -319,6 +368,7 @@ async function loadLeads() {
         renderLeadsCounts();
         renderLeadsTable();
     } catch (err) {
+        if (request !== requests.leads) return;
         await handleApiError(err, null);
         tbody.innerHTML = `<tr><td colspan="6" class="founder-empty">Не удалось загрузить заявки (${escapeHtml(err.message)})</td></tr>`;
     }
@@ -340,6 +390,15 @@ function renderLeadsCounts() {
     });
 }
 
+// Reuse the column headings when rows stack on small screens.
+function labelMobileRows(tbody) {
+    const headers = tbody.closest('table').tHead.rows[0].cells;
+    for (const row of tbody.rows) {
+        if (row.cells.length !== headers.length) continue;
+        for (const cell of row.cells) cell.dataset.label = headers[cell.cellIndex].textContent;
+    }
+}
+
 function renderLeadsTable() {
     const tbody = $('leads-tbody');
     const items = state.leads.items;
@@ -355,7 +414,7 @@ function renderLeadsTable() {
                 ? `<span class="founder-cell-primary">${escapeHtml(lead.pricelist_name || 'Файл')}</span>`
                 : '<span class="founder-cell-secondary">Нет</span>';
             return `
-                <tr class="founder-row-clickable" data-lead-id="${escapeHtml(lead.id)}">
+                <tr class="founder-row-clickable" tabindex="0" data-lead-id="${escapeHtml(lead.id)}">
                     <td>
                         <div class="founder-cell-primary">${escapeHtml(lead.shop_name)}</div>
                         <div class="founder-cell-secondary">${escapeHtml(lead.email)}</div>
@@ -374,6 +433,7 @@ function renderLeadsTable() {
         }).join('');
     }
 
+    labelMobileRows(tbody);
     $('leads-page-info').textContent = `Страница ${state.leads.page} из ${state.leads.totalPages} (всего ${state.leads.total})`;
     $('leads-prev-btn').disabled = state.leads.page <= 1;
     $('leads-next-btn').disabled = state.leads.page >= state.leads.totalPages;
@@ -382,6 +442,7 @@ function renderLeadsTable() {
 // ---------- Tab 2: Pilots ----------
 
 async function loadPilots() {
+    const request = ++requests.pilots;
     const tbody = $('pilots-tbody');
     tbody.innerHTML = '<tr><td colspan="8" class="founder-empty">Загрузка пилотов...</td></tr>';
     try {
@@ -393,11 +454,18 @@ async function loadPilots() {
             page: state.pilots.page,
             page_size: state.pilots.pageSize,
         });
+        if (request !== requests.pilots) return;
+        const lastPage = Math.max(1, Number(res.total_pages) || 1);
+        if (state.pilots.page > lastPage) {
+            state.pilots.page = lastPage;
+            return loadPilots();
+        }
         state.pilots.items = Array.isArray(res.items) ? res.items : [];
         state.pilots.total = Number(res.total || 0);
         state.pilots.totalPages = Number(res.total_pages || 1);
         renderPilotsTable();
     } catch (err) {
+        if (request !== requests.pilots) return;
         await handleApiError(err, null);
         tbody.innerHTML = `<tr><td colspan="8" class="founder-empty">Не удалось загрузить пилоты (${escapeHtml(err.message)})</td></tr>`;
     }
@@ -421,7 +489,7 @@ function renderPilotsTable() {
                 ? `${p.opened_within_7d ?? 0} откр. (${p.open_rate_7d_pct ?? 0}%) / ${p.claimed_within_7d ?? 0} сохр. (${p.claim_rate_7d_pct ?? 0}%)`
                 : `0 зрелых (всего сохр.: ${p.claimed_total ?? 0})`;
             return `
-                <tr class="founder-row-clickable" data-lead-id="${escapeHtml(lead.id)}">
+                <tr class="founder-row-clickable" tabindex="0" data-lead-id="${escapeHtml(lead.id)}">
                     <td>
                         <div class="founder-cell-primary">${escapeHtml(p.shop_name || lead.shop_name)}</div>
                         <div class="founder-cell-secondary">Заявка: ${escapeHtml(lead.shop_name)} (${escapeHtml(lead.email)})</div>
@@ -438,6 +506,7 @@ function renderPilotsTable() {
         }).join('');
     }
 
+    labelMobileRows(tbody);
     $('pilots-page-info').textContent = `Страница ${state.pilots.page} из ${state.pilots.totalPages} (всего ${state.pilots.total})`;
     $('pilots-prev-btn').disabled = state.pilots.page <= 1;
     $('pilots-next-btn').disabled = state.pilots.page >= state.pilots.totalPages;
@@ -446,6 +515,7 @@ function renderPilotsTable() {
 // ---------- Tab 3: Analytics ----------
 
 async function loadAnalytics() {
+    const request = ++requests.analytics;
     const container = $('analytics-content');
     container.innerHTML = '<div class="founder-panel"><div class="founder-empty">Загрузка аналитики...</div></div>';
     try {
@@ -453,9 +523,11 @@ async function loadAnalytics() {
             action: 'analytics',
             days: state.analytics.days,
         });
+        if (request !== requests.analytics) return;
         state.analytics.data = res.analytics;
         renderAnalytics(res.analytics);
     } catch (err) {
+        if (request !== requests.analytics) return;
         await handleApiError(err, container);
     }
 }
@@ -524,7 +596,10 @@ function renderSvgSeriesChart(series) {
 }
 
 function renderAnalytics(a) {
-    if (!a) return;
+    if (!a) {
+        $('analytics-content').textContent = 'Нет данных за выбранный период.';
+        return;
+    }
     const f = a.funnel || {};
     const ps = a.pilot_summary || {};
     const pl = a.platform || {};
@@ -643,25 +718,40 @@ function renderAnalytics(a) {
             </div>
         </div>
     `;
+    labelMobileRows($('analytics-content').querySelector('.founder-table-wrap tbody'));
 }
 
 // ---------- Lead / Pilot Detail Drawer ----------
 
 async function openLeadDrawer(leadId) {
+    const request = ++requests.drawer;
+    drawerOrigin = document.activeElement;
     $('lead-drawer-backdrop').classList.remove('is-hidden');
+    $('founder-app').inert = true;
+    $('drawer-close-btn').focus();
+    $('drawer-body').scrollTop = 0;
     $('drawer-title').textContent = 'Загрузка...';
     $('drawer-body').innerHTML = '<div class="founder-empty">Загрузка карточки...</div>';
 
     try {
         const res = await callFounderApi({ action: 'get_lead', lead_id: leadId });
+        if (request !== requests.drawer) return;
         state.activeLead = res.lead;
         renderLeadDrawer(res.lead);
     } catch (err) {
+        if (request !== requests.drawer) return;
         await handleApiError(err, $('drawer-body'));
     }
 }
 
 function closeDrawer() {
+    requests.drawer++;
+    requests.shops++;
+    $('founder-app').inert = false;
+    $('drawer-body').replaceChildren();
+    $('drawer-title').textContent = '';
+    if (drawerOrigin?.isConnected) drawerOrigin.focus();
+    drawerOrigin = null;
     $('lead-drawer-backdrop').classList.add('is-hidden');
     state.activeLead = null;
 }
@@ -787,6 +877,10 @@ function renderLeadDrawer(lead) {
         </div>
     `;
 
+    $('drawer-edit-form').addEventListener('input', () => {
+        $('drawer-save-msg').classList.remove('is-saved');
+        $('drawer-save-msg').textContent = '';
+    });
     $('drawer-download-pricelist')?.addEventListener('click', () => downloadPricelist(lead.id));
     $('drawer-edit-form')?.addEventListener('submit', (e) => saveLeadChanges(e, lead.id));
     $('drawer-unlink-shop')?.addEventListener('click', () => linkShopToLead(lead.id, null));
@@ -800,6 +894,7 @@ function renderLeadDrawer(lead) {
 }
 
 async function downloadPricelist(leadId) {
+    const request = requests.drawer;
     const btn = $('drawer-download-pricelist');
     if (btn) btn.disabled = true;
     try {
@@ -807,10 +902,12 @@ async function downloadPricelist(leadId) {
             action: 'pricelist_download_url',
             lead_id: leadId,
         });
+        if (request !== requests.drawer) return;
         if (res?.url) {
             window.open(res.url, '_blank', 'noopener,noreferrer');
         }
     } catch (err) {
+        if (request !== requests.drawer) return;
         await handleApiError(err, null);
         const msg = $('drawer-save-msg');
         if (msg) msg.textContent = `Не удалось получить ссылку: ${err.message}`;
@@ -820,10 +917,12 @@ async function downloadPricelist(leadId) {
 }
 
 async function saveLeadChanges(e, leadId) {
+    const request = requests.drawer;
     e.preventDefault();
     const btn = $('drawer-save-btn');
     const msg = $('drawer-save-msg');
     btn.disabled = true;
+    msg.classList.remove('is-saved');
     msg.textContent = '';
 
     try {
@@ -833,10 +932,14 @@ async function saveLeadChanges(e, leadId) {
             status: $('drawer-status').value,
             founder_notes: $('drawer-founder-notes').value,
         });
+        if (request !== requests.drawer) return;
         state.activeLead = res.lead;
         renderLeadDrawer(res.lead);
+        $('drawer-save-msg').classList.add('is-saved');
+        $('drawer-save-msg').textContent = 'Изменения сохранены';
         await loadCurrentTab();
     } catch (err) {
+        if (request !== requests.drawer) return;
         await handleApiError(err, null);
         msg.textContent = `Ошибка сохранения: ${err.message}`;
     } finally {
@@ -845,6 +948,7 @@ async function saveLeadChanges(e, leadId) {
 }
 
 async function searchShopsForDrawer(leadId) {
+    const request = ++requests.shops;
     const query = $('drawer-shop-query')?.value || '';
     const box = $('drawer-shop-results');
     if (!box) return;
@@ -856,6 +960,7 @@ async function searchShopsForDrawer(leadId) {
             query,
             limit: 20,
         });
+        if (request !== requests.shops) return;
         const items = Array.isArray(res.items) ? res.items : [];
         if (!items.length) {
             box.innerHTML = '<div class="founder-cell-secondary">Магазины не найдены.</div>';
@@ -876,22 +981,33 @@ async function searchShopsForDrawer(leadId) {
             btn.addEventListener('click', () => linkShopToLead(leadId, btn.dataset.linkShopId));
         });
     } catch (err) {
+        if (request !== requests.shops) return;
         await handleApiError(err, null);
         box.innerHTML = `<div class="founder-error">Ошибка поиска: ${escapeHtml(err.message)}</div>`;
     }
 }
 
 async function linkShopToLead(leadId, shopId) {
+    const request = requests.drawer;
+    const draft = { status: $('drawer-status').value, notes: $('drawer-founder-notes').value };
+    const dirty = draft.notes !== (state.activeLead.founder_notes || '') || draft.status !== state.activeLead.status;
+    if (dirty) {
+        $('drawer-save-msg').textContent = 'Сохраните изменения перед привязкой или отвязкой магазина.';
+        $('drawer-save-btn').focus();
+        return;
+    }
     try {
         const res = await callFounderApi({
             action: 'update_lead',
             lead_id: leadId,
             linked_shop_id: shopId,
         });
+        if (request !== requests.drawer) return;
         state.activeLead = res.lead;
         renderLeadDrawer(res.lead);
         await loadCurrentTab();
     } catch (err) {
+        if (request !== requests.drawer) return;
         await handleApiError(err, null);
         const msg = $('drawer-save-msg');
         if (msg) msg.textContent = `Ошибка привязки: ${err.message}`;
@@ -901,24 +1017,30 @@ async function linkShopToLead(leadId, shopId) {
 // ---------- Event Wiring ----------
 
 function bindEvents() {
+    for (const step of ['login', 'totp']) {
+        $('founder-' + step + '-form').addEventListener('input', () => {
+            $('founder-' + step + '-error').textContent = '';
+        });
+    }
     $('founder-login-form').addEventListener('submit', async (e) => {
         e.preventDefault();
         const username = $('founder-username').value.trim();
         const password = $('founder-password').value;
         const errEl = $('founder-login-error');
         const btn = $('founder-login-btn');
+        if (btn.disabled) return;
         errEl.textContent = '';
 
         if (!username || !password) {
-            errEl.textContent = 'Введите имя пользователя и пароль.';
+            errEl.textContent = 'Enter your username and password.';
             return;
         }
 
         const captchaToken = getFreshTurnstileToken();
         if (!captchaToken) {
             errEl.textContent = state.turnstileError
-                ? 'Не удалось загрузить проверку безопасности. Нажмите «Повторить».'
-                : 'Подтвердите проверку безопасности и попробуйте снова.';
+                ? 'The security check could not load. Select Retry.'
+                : 'Complete the security check and try again.';
             return;
         }
 
@@ -929,15 +1051,15 @@ function bindEvents() {
             await verifySessionWithServer();
         } catch (err) {
             if (err?.code === 'captcha_failed') {
-                errEl.textContent = 'Проверка безопасности не пройдена. Повторите попытку.';
+                errEl.textContent = 'Security check failed. Please try again.';
             } else if (err?.code === 'rate_limited' || err?.status === 429) {
-                errEl.textContent = 'Слишком много попыток входа. Попробуйте через 15 минут.';
+                errEl.textContent = 'Too many sign-in attempts. Try again in 15 minutes.';
             } else if (err?.code === 'founder_auth_not_configured') {
-                errEl.textContent = 'Вход в кабинет основателя не настроен на сервере.';
+                errEl.textContent = 'Sign-in is temporarily unavailable.';
             } else if (err?.status === 401 || err?.code === 'invalid_credentials') {
-                errEl.textContent = 'Неверное имя пользователя или пароль.';
+                errEl.textContent = 'Incorrect username or password.';
             } else {
-                errEl.textContent = 'Ошибка соединения при входе.';
+                errEl.textContent = 'Unable to sign in. Check your connection and try again.';
             }
         } finally {
             resetFounderTurnstile();
@@ -950,32 +1072,33 @@ function bindEvents() {
         const code = $('founder-totp-code').value.replace(/\s+/g, '');
         const errEl = $('founder-totp-error');
         const btn = $('founder-totp-btn');
+        if (btn.disabled) return;
         errEl.textContent = '';
 
         if (!/^\d{6}$/.test(code)) {
-            errEl.textContent = 'Введите 6-значный код.';
+            errEl.textContent = 'Enter the six-digit code.';
             return;
         }
 
-        btn.disabled = true;
+        btn.disabled = $('founder-totp-cancel').disabled = true;
         try {
             await verifyFounderTotp(code);
             $('founder-totp-code').value = '';
             await verifySessionWithServer();
         } catch (err) {
             if (err?.code === 'rate_limited' || err?.status === 429) {
-                errEl.textContent = 'Слишком много попыток проверки кода. Попробуйте через 15 минут.';
+                errEl.textContent = 'Too many attempts. Try again in 15 minutes.';
             } else if (err?.code === 'mfa_required' && err?.payload?.mfa_configured === false) {
                 promptTotpStep(false);
             } else if (err?.status === 401 || err?.code === 'invalid_totp_code') {
-                errEl.textContent = 'Неверный код TOTP. Попробуйте ещё раз.';
+                errEl.textContent = 'Invalid code. Try again.';
                 $('founder-totp-code').value = '';
                 $('founder-totp-code').focus();
             } else {
-                errEl.textContent = 'Ошибка проверки кода. Попробуйте ещё раз.';
+                errEl.textContent = 'Unable to verify the code. Please try again.';
             }
         } finally {
-            btn.disabled = false;
+            btn.disabled = $('founder-totp-cancel').disabled = false;
         }
     });
 
@@ -983,11 +1106,37 @@ function bindEvents() {
     $('founder-blocked-cancel').addEventListener('click', () => handleSignOut(''));
     $('founder-logout-btn').addEventListener('click', () => handleSignOut(''));
 
-    $('founder-theme-btn').addEventListener('click', () => {
+    $('founder-show-password').addEventListener('click', e => {
+        const input = $('founder-password');
+        if (input.type === 'text') return hidePassword();
+        input.type = 'text';
+        e.currentTarget.setAttribute('aria-label', 'Hide password');
+    });
+    document.querySelectorAll('.founder-theme').forEach(button => button.addEventListener('click', () => {
         const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
         const next = isDark ? 'light' : 'dark';
         document.documentElement.setAttribute('data-theme', next);
         try { localStorage.setItem('valuon-theme', next); } catch (_) { /* ignore */ }
+        if (!$('founder-login-form').classList.contains('is-hidden') && !state.founder) {
+            state.turnstileToken = '';
+            window.dispatchEvent(new Event('themeChange'));
+        }
+    }));
+
+    document.querySelector('.founder-nav').addEventListener('keydown', e => {
+        const tabs = [...document.querySelectorAll('.founder-tab')];
+        const i = tabs.indexOf(e.target);
+        const index = { ArrowRight: (i+1)%tabs.length, ArrowLeft: (i+tabs.length-1)%tabs.length, Home: 0, End: tabs.length-1 }[e.key];
+        if (index === undefined) return;
+        e.preventDefault();
+        tabs[index].focus();
+        tabs[index].click();
+    });
+    $('founder-app').addEventListener('keydown', e => {
+        if (e.target.matches('tr[data-lead-id]') && ['Enter',' '].includes(e.key)) {
+            e.preventDefault();
+            e.target.click();
+        }
     });
 
     document.querySelectorAll('.founder-tab').forEach((btn) => {
@@ -1000,8 +1149,9 @@ function bindEvents() {
     });
 
     // Leads filters & pagination
-    let leadsSearchTimer = null;
+
     $('leads-search').addEventListener('input', (e) => {
+        requests.leads++;
         clearTimeout(leadsSearchTimer);
         leadsSearchTimer = setTimeout(() => {
             state.leads.search = e.target.value.trim();
@@ -1040,8 +1190,9 @@ function bindEvents() {
     });
 
     // Pilots filters & pagination
-    let pilotsSearchTimer = null;
+
     $('pilots-search').addEventListener('input', (e) => {
+        requests.pilots++;
         clearTimeout(pilotsSearchTimer);
         pilotsSearchTimer = setTimeout(() => {
             state.pilots.search = e.target.value.trim();
@@ -1054,9 +1205,7 @@ function bindEvents() {
         btn.addEventListener('click', () => {
             state.pilots.status = btn.dataset.status;
             state.pilots.page = 1;
-            document.querySelectorAll('#pilots-status-filters .founder-chip').forEach((c) => {
-                c.classList.toggle('is-active', c.dataset.status === state.pilots.status);
-            });
+            applyTabUi();
             loadPilots();
         });
     });
@@ -1097,7 +1246,16 @@ function bindEvents() {
         if (e.target === $('lead-drawer-backdrop')) closeDrawer();
     });
     document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape' && !$('lead-drawer-backdrop').classList.contains('is-hidden')) {
+        if ($('lead-drawer-backdrop').classList.contains('is-hidden')) return;
+        if (e.key === 'Tab') {
+            const controls = $('lead-drawer-backdrop').querySelectorAll('button:enabled, input:enabled, textarea:enabled, select:enabled, a[href]');
+            const first = controls[0], last = controls[controls.length - 1];
+            if (document.activeElement === (e.shiftKey ? first : last)) {
+                e.preventDefault();
+                (e.shiftKey ? last : first).focus();
+            }
+        }
+        if (e.key === 'Escape') {
             closeDrawer();
         }
     });
@@ -1105,7 +1263,7 @@ function bindEvents() {
 
 async function boot() {
     bindEvents();
-    const { data } = await founderSupabase.auth.getSession();
+    const { data } = await founderSupabase.auth.getSession().catch(() => ({ data: null }));
     if (!data?.session?.access_token) {
         showAuthStep('login');
         return;
