@@ -548,6 +548,10 @@ export async function testFounderApi(db) {
         assert.equal((await run('directory', {search:'Salford', include_tests:true})).total, 1);
         assert.equal((await callApi(aal2Jwt,{action:'save_business', id:shopId, kind:'no'})).status,400);
 
+        const visible = await run('list_leads');
+        assert.equal(visible.total,2);
+        assert.equal(visible.counts.all,2);
+        assert.equal((await run('list_leads',{include_tests:true})).total,4);
         for (const lead_id of [leadRepairId,id]) await run('update_lead',{lead_id,linked_shop_id:null});
         await run('save_business',{id:shopId,kind:'real',direct_pilot:true,channel:'direct'});
         const direct = await run('directory',{pilots:true});
@@ -557,6 +561,19 @@ export async function testFounderApi(db) {
         assert.equal((await run('analytics')).analytics.pilot_summary.linked_pilots_count,1);
         await run('save_business',{id:shopId,kind:'real',direct_pilot:false});
         assert.equal((await run('directory',{pilots:true})).total,0);
+
+        const stopped = { ...change, revision:1, progress:{ updated:43,status:8 } };
+        await run('save_prospects',{changes:[stopped]});
+        const resume = { ...change, revision:2, progress:{ updated:44,status:0,permission:'hold' } };
+        assert.equal((await callApi(aal2Jwt,{action:'save_prospects',changes:[resume]})).status,409);
+        await run('save_prospects',{changes:[{...resume,resume:true}]});
+        const pilot = { ...change, revision:3, enroll:true, progress:{updated:45,status:5,next:'2020-01-01'} };
+        await run('save_prospects',{changes:[pilot]});
+        assert.equal((await run('prospects')).items[1].is_pilot,true);
+        assert.equal((await run('directory',{pilots:true})).total,1);
+        assert.equal((await run('overview')).partner_tasks[0].id,'two');
+        assert.equal((await run('analytics')).analytics.pilot_summary.linked_pilots_count,1);
+        await run('save_business',{id:shopId,kind:'real',direct_pilot:false});
 
         // --- TEST 9: Explicit logout revokes server-side session binding ---
         const rLogout = await callApi(aal2Jwt, { action: 'logout' });

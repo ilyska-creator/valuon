@@ -498,7 +498,7 @@ Deno.serve(async (req: Request) => {
               !h || !Number.isSafeInteger(h.time) || typeof h.s !== "string") ||
             Object.entries(p).some(([k,v]) => !["history","via","status","updated"].includes(k) &&
               (typeof v !== "string" || !/^[a-zA-Z][a-zA-Z0-9_]*$/.test(k)))) return invalid();
-        batch.set(row.id, row);
+        batch.set(row.id, { ...row, resume: row.resume === true, enroll: row.enroll === true });
       }
       const { data, error } = await admin.rpc("founder_prospect_save", { p_changes: Object.fromEntries(batch) });
       if (error) return jsonResp(req, 400, { error: "update_failed" });
@@ -563,7 +563,8 @@ Deno.serve(async (req: Request) => {
       const page = Math.max(1, Math.floor(Number(body.page) || 1));
       const pageSize = Math.min(100, Math.max(1, Math.floor(Number(body.page_size) || 25)));
 
-      const { data, error } = await admin.rpc("founder_list_leads", {
+      const { data, error } = await admin.rpc("founder_scoped_leads", {
+        p_include_tests: includeTests,
         p_status: status === "all" ? null : status,
         p_search: search || null,
         p_linked: linked,

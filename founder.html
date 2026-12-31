@@ -14,10 +14,10 @@
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800&family=Manrope:wght@400;500;600;700;800&display=swap">
     <link rel="icon" href="/favicon.ico?v=2" sizes="any">
     <link rel="icon" type="image/png" sizes="48x48" href="/assets/icons/favicon-48.png?v=2">
-    <link rel="stylesheet" href="css/style.css?v=202612301953">
-    <link rel="stylesheet" href="css/dashboard.css?v=202612301953">
-    <link rel="stylesheet" href="css/auth.css?v=202612301953">
-    <link rel="stylesheet" href="css/founder.css?v=202612301953">
+    <link rel="stylesheet" href="css/style.css?v=202612311455">
+    <link rel="stylesheet" href="css/dashboard.css?v=202612311455">
+    <link rel="stylesheet" href="css/auth.css?v=202612311455">
+    <link rel="stylesheet" href="css/founder.css?v=202612311455">
     <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
     <script>
         (function () {
@@ -116,6 +116,7 @@
         </aside>
 
         <main class="main-content founder-main">
+            <button hidden class="founder-btn" id="partner-warning" type="button">Есть несохранённые изменения в партнёрах →</button>
             <div class="workspace-scope">
                 <label><input id="include-tests" type="checkbox"> Включить внутренние, демо и QA</label>
             </div>
@@ -293,12 +294,12 @@
         </div>
     </div>
 
-    <script type="module" src="js/founder.js?v=202612301953"></script>
+    <script type="module" src="js/founder.js?v=202612311455"></script>
     <template id="partners-template">
 <meta charset="utf-8">
 <meta name="referrer" content="no-referrer">
 <link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800&family=JetBrains+Mono:wght@400;500;600&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/css/founder-partners.css?v=202612301953">
+<link rel="stylesheet" href="/css/founder-partners.css?v=202612311455">
 <header>
   <div class="header-inner">
     <div class="brand-wrap"><h2>Поиск партнёров</h2><button type="button" class="saved-pill" id="saved" title="Обновить справочник" aria-live="polite">База Valuon ↻</button></div>
@@ -311,12 +312,12 @@
     </div>
   </div>
 </header>
-<div id="syncError" role="alert" hidden><span id="syncText"></span><button id="retrySave">Повторить</button><button id="exportDesk">Скачать JSON</button><button id="reloadDesk">Перезагрузить</button></div>
+<div id="syncError" role="alert" hidden><span id="syncText"></span><button id="resolveConflict" hidden>Сравнить версии</button><button id="retrySave">Повторить</button><button id="exportDesk">Скачать JSON</button><button id="reloadDesk">Перезагрузить</button></div>
 <div class="wrap"><div id="undoBar" role="status" hidden><span id="notice"></span><button onclick="undoMove()">Отменить шаг</button><button aria-label="Закрыть" onclick="this.parentElement.hidden=true">×</button></div><div class="toolbar"><div id="plan"></div><div class="stats" id="stats"></div></div><main><aside><div class="filters"><input type="search" placeholder="Поиск по названию, городу, @нику…" id="search"><div class="row filter-bar"><small id="count" class="grow"></small><button type="button" id="toggleFilters" class="filter-toggle" aria-expanded="false">Фильтры</button><button type="button" id="reset">Сбросить</button></div><div id="filterDrawer" class="filter-drawer" hidden><div class="row"><select id="channel"><option value="">Все каналы</option><option value="ig">Instagram</option><option value="email">Email</option><option value="both">Email и Instagram</option><option value="kind">IG · независимые и семейные</option><option value="extra">Новые 220</option><option value="old">Из Excel</option></select><select id="stage"></select></div><div class="row"><select id="city"></select><select id="sort"><option>По приоритету</option><option>По дате связи</option><option>По названию</option></select></div><select id="risk" aria-label="Проверка контакта"></select></div></div><div id="list"></div></aside><article id="card"></article></main></div>
 <dialog id="guide"><h2>Как начать</h2><p>В задачах дня нажимай на результат действия. CRM назначит следующий шаг и откроет другую мастерскую, когда текущая задача закончена. Если пришёл ответ раньше, открой «Жду ответа». «Отменить шаг» возвращает предыдущий этап, уже отправленное письмо останется у получателя.</p><p>Фильтр проверки отделяет готовые контакты от кандидатов. Нажми «Проверить» в строке под названием мастерской. Сверь номер и статус Active, сайт и владельца канала. Совпадения названия недостаточно. Для sole trader или личного аккаунта сохрани согласие на конкретный канал. При отказе удерживай «Не беспокоить».</p><p><b>1. Открой задачи дня.</b> Вверху идут разговоры, к которым пора вернуться. Затем до пяти новых контактов с проверенным каналом. Согласие учитывается только для выбранного канала. Пять — ориентир для работы, можно выбрать другие записи во всей базе.</p><p><b>2. Выбери один канал.</b> Проверь сайт или профиль. Отправь вручную и удерживай «Я отправил». База предложит проверить ответ через пять дней. Даты можно менять.</p><p><b>3. Зафиксируй результат.</b> Найди мастерскую в разделе «Вся база». Если попросили образец, удерживай «Попросили демо». Скачай макет, прикрепи сам и отметь отправку. Через три дня обсуди пилот, через семь дней пилота — результаты. Уведомления видны только на странице.</p><p>Нажми на мастерскую, открой её сайт и сверь контакт. Ссылки Instagram взяты с сайтов. Активность профиля, доступность Direct, объём ремонтов и интерес к Valuon не подтверждены. Города включают районы обслуживания.</p><p>Выше стоят мастерские с подходящими гарантийными условиями, доступными контактами и признаками независимого бизнеса. Это порядок проверки. Фильтр независимых учитывает только явные указания на сайте.</p><p>Выбери один канал. Проверь, что обращение допустимо. Персонализируй текст и отправь вручную. PDF прикрепляется отдельно. После отправки отметь статус и дату следующего контакта. При отказе останови переписку.</p><p>Прогресс сохраняется в закрытом кабинете. Чтобы перенести заметки и статусы из старой базы, нажми там «Сохранить JSON», затем здесь «Импорт». Связи с бизнесами хранятся в Valuon отдельно. Импорт объединяет записи по сайту, оставляя более свежую версию каждой. CSV выгружает текущую выборку.</p><button class="primary" onclick="this.parentNode.close()">Понятно</button></dialog>
 <dialog id="modal" class="modal"><div class="modal-head"><h2 id="modalTitle"></h2><button type="button" class="modal-close" aria-label="Закрыть" onclick="$('modal').close()">×</button></div><div id="modalBody" class="modal-body"></div></dialog>
 <div id="toast" hidden></div>
-<script src="/js/founder-partners.js?v=202612301953"></script>
+<script src="/js/founder-partners.js?v=202612311455"></script>
     </template>
 </body>
 

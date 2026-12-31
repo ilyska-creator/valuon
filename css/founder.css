@@ -559,7 +559,7 @@ body:has(.founder-drawer-backdrop:not(.is-hidden)) { overflow: hidden; }
 .founder-error.is-saved { color: var(--f-success); }
 .founder-search-wrap input { background: var(--input-bg); }
 .founder-table .founder-cell-primary, .founder-cell-secondary { overflow-wrap: anywhere; }
-@media (max-width: 720px) {
+@container (max-width: 860px) {
     .founder-table-wrap :is(table, tbody, tr, td) { display: block; }
     .founder-table-wrap thead {
         position: absolute;
@@ -747,4 +747,30 @@ button.workspace-row:hover { background: var(--bg-subtle); }
 @media(max-width:400px) {
     .founder-nav.bottom-nav { left:3px; right:3px; }
     .founder-tab.bottom-nav-item > span:not(.icon-badge-wrap) { font-size:clamp(8px,2.45vw,10px); }
+}
+
+#partner-warning[hidden], .founder-main:has(#tab-partners:not(.is-hidden)) #partner-warning { display:none; }
+#partner-warning { margin-bottom:12px; white-space:normal; height:auto; }
+.founder-table-wrap { container-type:inline-size; }
+.founder-table-wrap .founder-table :is(th,td) { white-space:normal; overflow-wrap:anywhere; }
+@container (min-width:861px) and (max-width:1190px) {
+    .founder-table :is(td,th) { padding:10px 8px; }
+    #pilots-tbody td { font-size:.8rem; }
+}
+@media (max-width: 440px) {
+    .founder-nav.bottom-nav {
+        display:grid; grid-template-columns:repeat(3,minmax(0,1fr));
+        width:auto; left:8px; right:8px; height:auto; gap:2px; padding:4px; border-radius:20px;
+    }
+    .founder-tab.bottom-nav-item { width:100%; height:40px; flex-direction:row; gap:4px; padding:0; }
+    .founder-tab.bottom-nav-item svg { width:15px; height:15px; }
+    .founder-tab.bottom-nav-item > span:not(.icon-badge-wrap) { font-size:11px; }
+    .founder-main.main-content, .founder-main:has(#tab-partners:not(.is-hidden)) {
+        padding-bottom:calc(118px + env(safe-area-inset-bottom,0px));
+    }
+}
+@container (min-width:861px) {
+    .founder-table-wrap .founder-table th { overflow-wrap:normal; }
+    .founder-table .founder-status { white-space:nowrap; }
+    #pilots-tbody td:first-child { width:19%; }
 }

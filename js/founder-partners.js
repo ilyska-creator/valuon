@@ -7,91 +7,167 @@ const data = items.map(r => r.profile), checks = items.map(r => r.evidence)
 const records = new Map(items.map(r => [r.profile.id, r]))
 const dbInitial = Object.fromEntries(items.filter(r => r.progress.updated).map(r => [r.profile.id, r.progress]))
 const original = new Map(items.map(r => [r.profile.id, JSON.stringify(r.progress)]))
-let saveTimer, pending, dirty = false, conflict = false
+const conflicts = new Map()
+let saveTimer, pending, dirty = false
+function changesForSave(includeConflicts = false) {
+  const changes = []
+  for (const [id, progress] of Object.entries(db)) {
+    const row = records.get(id)
+    if (!row || (!includeConflicts && conflicts.has(id))) continue
+    if (original.get(id) === JSON.stringify(progress) && !row.linkChanged) continue
+    if(![5,6].includes(progress.status) || !row.shop_id)row.enroll=false
+    changes.push({id, revision:row.revision, progress:structuredClone(progress), shop_id:row.shop_id,
+      enroll:!!row.enroll, resume:!!row.resume})
+  }
+  return changes
+}
+window.partnerDraft = () => changesForSave(true).map(c=>({...c,shop_name:records.get(c.id).shop_name}))
 function save() {
   dirty = true
   clearTimeout(saveTimer)
-  if (conflict) return
   $('saved').dataset.state='busy'
-  $('saved').textContent = 'Сохраняем…'
-  saveTimer = setTimeout(flushDesk, 450)
+  $('saved').textContent='Сохраняем…'
+  saveTimer = setTimeout(flushDesk,450)
 }
-function flushDesk() {
-  if (pending) return pending
-  if (conflict || !dirty) return Promise.resolve(!dirty)
-  clearTimeout(saveTimer)
-  pending = (async () => {
-    while (dirty) {
-      dirty = false
-      const changes = []
-      for (const [id, progress] of Object.entries(db)) {
-        const row = records.get(id)
-        if (!row || (original.get(id) === JSON.stringify(progress) && !row.linkChanged)) continue
-        changes.push({id, revision: row.revision, progress:structuredClone(progress), shop_id:row.shop_id})
-        row.linkChanged = false
-      }
-      if (!changes.length) break
-      try {
-        await request({action:'save_prospects', changes})
-        for (const change of changes) {
-          records.get(change.id).revision++
-          original.set(change.id, JSON.stringify(change.progress))
-        }
-      } catch (err) {
-        dirty = true
-        conflict = err.status === 409
-        $('syncError').hidden = false
-        $('retrySave').hidden = conflict
-        $('saved').dataset.state='failed'
-        $('saved').textContent = 'Не сохранено'
-        $('syncText').textContent = conflict
-          ? 'Карточка изменилась в другой вкладке. Скачай JSON перед перезагрузкой.'
-          : 'Нет подтверждения сохранения. Повтори или скачай JSON.'
-        return false
-      }
+function syncStatus(failed=false) {
+  const n=conflicts.size
+  $('syncError').hidden = !failed && !n
+  $('retrySave').hidden = !failed
+  $('resolveConflict').hidden = !n
+  $('syncText').textContent = n ? 'Конфликт версий · '+n+' · '+records.get(conflicts.keys().next().value).profile.name : 'Нет подтверждения сохранения. Повтори или скачай JSON.'
+  desk.warning?.(failed || n>0)
+  $('saved').dataset.state = failed || n ? 'failed' : 'ok'
+  $('saved').textContent = failed || n ? 'Не всё сохранено' : 'Сохранено · '+new Date().toLocaleTimeString('ru-RU')
+}
+function resolveConflict() {
+  const [id,remote]=conflicts.entries().next().value
+  const row=records.get(id)
+  openModal('Конфликт · '+row.profile.name, zone=>{
+    const describe=(progress,name)=>esc(JSON.stringify({business:name,...progress},null,2))
+    zone.innerHTML='<h3>В Supabase</h3><pre>'+describe(remote.progress,remote.shop_name)+'</pre>'+
+      '<h3>В этой вкладке</h3><pre>'+describe(db[id],row.shop_name)+'</pre>'+
+      '<button id="takeRemote">Загрузить с сервера</button><button id="takeLocal">Сохранить мою версию</button>'
+    function resolve(local) {
+      if(!confirm(local?'Заменить серверную версию этой карточки?':'Отменить местные изменения этой карточки?'))return
+      conflicts.delete(id)
+      original.set(id,JSON.stringify(remote.progress))
+      row.revision=remote.revision
+      if(!local){
+        Object.assign(row,remote,{linkChanged:false,resume:false,enroll:false})
+        if(remote.progress.updated)db[id]=remote.progress
+        else delete db[id]
+      }else row.linkChanged=true
+      $('modal').close()
+      reset(0);pick(row.profile.i);save();flushDesk()
     }
-    $('syncError').hidden = true
-    channel?.postMessage('saved')
-    $('saved').dataset.state='ok'
-    $('saved').textContent = 'Сохранено · '+new Date().toLocaleTimeString('ru-RU')
-    return true
-  })().finally(() => { pending = null })
+    $('takeRemote').onclick=()=>resolve(false)
+    $('takeLocal').disabled=remote.progress.status===8 && db[id].status!==8
+    $('takeLocal').onclick=()=>resolve(true)
+  })
+}
+$('resolveConflict').onclick=resolveConflict
+function flushDesk() {
+  if(pending)return pending
+  if(!dirty)return Promise.resolve(!conflicts.size)
+  clearTimeout(saveTimer)
+  pending = (async()=>{
+    try {
+      while(dirty){
+        dirty=false
+        const changes=changesForSave()
+        if(!changes.length)break
+        try {
+          await request({action:'save_prospects',changes})
+        } catch(err) {
+          if(err.status!==409)throw err
+          // The rejected transaction wrote nothing. Retry only unaffected rows.
+          const latest=new Map((await request({action:'prospects'})).items.map(r=>[r.profile.id,r]))
+          let isolated=false
+          for(const c of changes){
+            const remote=latest.get(c.id)
+            if(!remote)throw err
+            if(remote.revision!==c.revision || remote.progress.status===8 && c.progress.status!==8 && !c.resume){
+              conflicts.set(c.id,remote)
+              isolated=true
+            }
+          }
+          if(!isolated)throw err
+          dirty=true
+          continue
+        }
+        for(const c of changes){
+          const row=records.get(c.id)
+          row.revision++
+          original.set(c.id,JSON.stringify(c.progress))
+          if(row.shop_id===c.shop_id){
+            if(c.enroll){row.is_pilot=true;row.enroll=false}
+            row.linkChanged=!!row.enroll
+          }
+          if(c.resume)row.resume=false
+        }
+        channel?.postMessage('saved')
+      }
+      syncStatus()
+      return !conflicts.size
+    }catch{
+      dirty=true
+      syncStatus(true)
+      return false
+    }
+  })().finally(()=>{pending=null})
   return pending
 }
 // Notify other open founder tabs without putting contact data in browser storage.
 const channel = typeof BroadcastChannel === 'function' ? new BroadcastChannel('valuon-founder-prospects') : null
 if(channel) channel.onmessage=()=>{
-  if (!dirty && !pending) {
+  if (!window.isDirty()) {
     $('saved').textContent='Есть обновления ↻'
     $('saved').dataset.state='busy'
   }
 }
 window.flushDesk = flushDesk
-window.isDirty = () => dirty || !!pending
+window.isDirty = () => dirty || !!pending || conflicts.size>0
 $('retrySave').onclick = flushDesk
 $('reloadDesk').onclick = () => {
   if (!window.isDirty() || confirm('Загрузить данные сервера? Несохранённые изменения пропадут.')) reloadDirectory()
 }
-$('saved').onclick = () => { if(!dirty&&!pending)reloadDirectory() }
+$('saved').onclick = () => { if(!window.isDirty())reloadDirectory() }
 $('exportDesk').onclick = () => $('backup').click()
 document.addEventListener('visibilitychange', () => { if (document.hidden) flushDesk() })
 
-function openBusinessLink() {
+function openBusinessLink(enroll=false) {
   const b = cur, row = records.get(b.id)
-  openModal('Бизнес в Valuon', zone => {
-    zone.innerHTML = '<p>Связь с бизнесом сохраняет историю общения отдельно от входящих заявок. Участие в пилоте включается в карточке бизнеса.</p>'+
+  openModal(enroll?'Добавить в пилоты':'Бизнес в Valuon', zone => {
+    zone.innerHTML = (enroll?'<p>Выбери зарегистрированный бизнес. Он появится в пилотах и аналитике. Настройки и заявки сохранятся.</p>':'<p>Привязка сохраняет переписку отдельно от входящих заявок. Отвязка не завершает пилот.</p>')+
       (row.shop_id ? '<div class="row"><button id="linkedBusiness" class="primary">Открыть '+esc(row.shop_name)+'</button><button id="unlinkBusiness">Отвязать</button></div>' :
       '<form class="row" id="findBusiness"><input class="grow" id="businessName" placeholder="Название или email"><button>Найти</button></form><div id="businessResults"></div>')
-    function setLink(shop) {
+    async function setLink(shop) {
+      if(enroll){
+        if(!confirm('Добавить «'+shop.shop_name+'» в пилоты и связать с '+b.name+'?'))return
+        row.enroll=true
+      }
+      if(row.shop_id!==shop?.id){row.is_pilot=false;row.enroll=enroll}
       row.shop_id = shop?.id ?? null
       row.shop_name = shop?.shop_name ?? null
       row.linkChanged = true
-      log(shop ? 'Привязан бизнес · '+row.shop_name : 'Бизнес отвязан')
+      if(enroll){
+        if(st(b)!==5) Object.assign(db[b.id]??={}, {status:5,next:after(7),reviewSent:'',request:''})
+        lastMove=null
+        $('undoBar').hidden=true
+        log('Пилот начался · '+row.shop_name)
+      }else log(shop ? 'Привязан бизнес · '+row.shop_name : 'Бизнес отвязан')
       $('modal').close()
-      redraw()
-      flushDesk()
+      reset(0);pick(b.i)
+      await flushDesk()
+      if(enroll && row.is_pilot && cur===b){card();toast('Бизнес добавлен в пилоты')}
     }
     if (row.shop_id) {
+      if(enroll){
+        $('unlinkBusiness').remove()
+        $('linkedBusiness').textContent='Добавить · '+row.shop_name
+        $('linkedBusiness').onclick=()=>setLink({id:row.shop_id,shop_name:row.shop_name})
+        return
+      }
       $('linkedBusiness').onclick = () => { $('modal').close(); showBusiness(row.shop_id) }
       $('unlinkBusiness').onclick = () => { if(confirm('Отвязать бизнес от контакта?')) setLink(null) }
       return
@@ -110,7 +186,7 @@ function openBusinessLink() {
           const btn = document.createElement('button')
           btn.className='match-business'
           btn.textContent = [shop.shop_name, shop.contact_email, shop.id].filter(Boolean).join(' · ')
-          btn.onclick = () => { if(confirm('Привязать '+shop.shop_name+'?')) setLink(shop) }
+          btn.onclick = () => { if(enroll||confirm('Привязать '+shop.shop_name+'?')) setLink(shop) }
           results.append(btn)
         }
       } catch { if(current===sequence)results.textContent = 'Ошибка поиска. Попробуй ещё раз.' }
@@ -150,8 +226,9 @@ const registry='https://find-and-update.company-information.service.gov.uk/'
 const lookup=b=>registry+'search/companies?q='+encodeURIComponent(b.name)
 function basis(b){
  const a=state(b),r=checks[b.i]
+ if(conflicts.get(b.id)?.progress.status===8)return 'stop'
  if(stopped(b))return st(b)===9?'archive':'stop'
- if(a.permission==='hold')return 'review'
+ if(a.permission==='hold'||[3,4].includes(a.via))return 'review'
  if(a.permission==='sole')return 'sole'
  if(a.proof&&a.permission==='consent')return 'consent'
  if(a.proof&&a.permission==='corp'&&r.type!=='sole')return 'ready'
@@ -163,7 +240,7 @@ function allowed(b,v){
  if(!['ready','consent'].includes(k))return false
  return v===(a.proof&&['consent','corp'].includes(a.permission)?Number(a.approved):1)&&!!({1:b.email,2:b.ig,5:b.phone})[v]
 }
-function via(b){return state(b).via||Number(state(b).approved)|| (b.email?1:b.ig?2:0)}
+function via(b){return ([1,2,5].includes(state(b).via)?state(b).via:0)||Number(state(b).approved)|| (b.email?1:b.ig?2:0)}
 function eligible(b){return allowed(b,via(b))}
 function bucket(b){const k=basis(b);return ['ready','consent'].includes(k)&&!eligible(b)?'review':k}
 function priority(b){return ({consent:0,ready:1,review:checks[b.i].type==='corp'?2:3,sole:4,archive:5,stop:6})[bucket(b)]}
@@ -200,7 +277,8 @@ function openProofModal(){
    <label>Основание<textarea id="evidence" rows="2" placeholder="Ссылки на реестр и контакт компании или дата, источник и объём согласия">${esc(a.proof||'')}</textarea></label>
    <div class="row"><button class="primary">Сохранить проверку</button>${stopped(b)?'':'<button type="button" id="stopContact">Не беспокоить</button>'}</div></form>
    <small>Проверка по открытым данным. Уточни актуальность перед отправкой. ${link('https://ico.org.uk/for-organisations/direct-marketing-and-privacy-and-electronic-communications/business-to-business-marketing/','Правила ICO ↗')}</small></div>`
-  $('verify').onsubmit=e=>{verify(e);if($('modal').open&&eligible(cur))$('modal').close()}
+  $('verify').onsubmit=verify
+  $('verify').insertAdjacentHTML('beforeend','<p id="proofError" role="alert"></p>')
   $('evidence').oninput=e=>{
    if(r.type!=='sole'&&/https:\/\/find-and-update\.company-information\.service\.gov\.uk\/company\/[A-Z0-9]{8}\b/i.test(e.target.value)&&$('decision').value!=='corp'){
     $('decision').value='corp'
@@ -231,23 +309,28 @@ function openManualModal(){
   '<div class="manual-section"><h3>О мастерской</h3><div class="note" style="margin:0"><p>'+esc(p.note)+'</p>'+(b.why?'<small>'+esc(b.why)+'</small>':'')+'</div></div>'+
   '<div class="manual-section"><h3>Ручная правка этапа</h3><div class="fields"><label>Статус<select id="status">'+options(stages,st(b))+'</select></label><label>Канал<select id="via">'+options(channels,via(b))+'</select></label><label>Следующий контакт<input id="next" type="date" value="'+esc(a.next||'')+'"></label></div></div>'
   if(b.email)$('addr').onclick=e=>copy(b.email,e.currentTarget)
-  $('status').onchange=e=>{statusChange(+e.target.value);$('modal').close()}
+  for(const opt of [...$('via').options]){
+    if(![0,1,2,5].includes(+opt.value) || (+opt.value && !({1:b.email,2:b.ig,5:b.phone})[opt.value]))opt.remove()
+  }
+  $('status').onchange=e=>{const n=+e.target.value;$('modal').close();statusChange(n)}
   $('next').onchange=e=>{change('next',e.target.value);work()}
   $('via').onchange=e=>{change('via',+e.target.value);work()}
  })
 }
-function verify(e){
+async function verify(e){
  e.preventDefault()
+ if(records.get(cur.id).resume){toast("Сначала сохрани возобновление контакта");return}
+ const invalid=message=>{$("proofError").textContent=message}
  let permission=$('decision').value,approved=$('approved').value,proof=$('evidence').value.trim()
  if(['consent','corp'].includes(permission)){
-  if(!approved||!proof)return toast('Укажи канал и основание')
-  if(permission==='corp'&&(approved==='5'||! /https:\/\/find-and-update\.company-information\.service\.gov\.uk\/company\/[A-Z0-9]{8}\b/i.test(proof)))return toast('Для компании добавь ссылку на карточку Companies House. WhatsApp — только по согласию.')
+  if(!approved||!proof)return invalid('Укажи канал и основание')
+  if(permission==='corp'&&(approved==='5'||! /https:\/\/find-and-update\.company-information\.service\.gov\.uk\/company\/[A-Z0-9]{8}\b/i.test(proof)))return invalid('Для компании добавь ссылку на карточку Companies House. WhatsApp — только по согласию.')
   change('via',Number(approved))
  }else approved=''
  change('approved',approved);change('proof',proof);change('permission',permission)
  log('Проверка · '+$('decision').selectedOptions[0].text+' '+(channels[approved]||'')+' '+proof)
  $('modal').close()
- work();toast('Проверка сохранена')
+ work();if(await flushDesk())toast('Проверка сохранена')
 }
 function blocked(el,b){
  el.innerHTML='<section class="task"><h2>'+labels[bucket(b)]+'</h2><p>Отправка по этому каналу не рекомендована. Открой проверку компании и уточни основание для связи.</p><button type="button" onclick="openProofModal()">Открыть проверку</button></section>'
@@ -295,6 +378,7 @@ function undoMove(){
  if(!lastMove)return
  const {b,prev,post,mode:oldMode}=lastMove
  const a=state(b)
+ if(a.status===8 || prev.status===8){toast('Сними запрет вручную в настройках контакта');return}
  if(a.history!==post.history||['status','via','permission','next'].some(k=>a[k]!==post[k])){
   toast('Запись уже изменилась. Проверь историю.');return
  }
@@ -381,8 +465,12 @@ function savePos(){
 }
 function statusChange(n){
  if(n===st(cur))return
+ if(records.get(cur.id).resume && n!==8){toast('Дождись сохранения перед сменой этапа');return}
+ if(st(cur)===8 && n!==0 && n!==1){toast('Для возобновления выбери «Новая» и заново проверь канал');return}
+ if(n===5&&eligible(cur))return openBusinessLink(true)
  if(n>=2&&n<=6&&!eligible(cur)){toast('Сначала проверь контакт и канал');card();return}
  if(stopped(cur)&&n<7){if(!confirm('Возобновить только после проверки основания для связи?')){card();return}
+ records.get(cur.id).resume=st(cur)===8
  return complete('Возобновить после проверки',{permission:'hold',approved:'',proof:'',status:n,next:'',request:''})}
 
  updateStep(n,stages[n],({2:5,4:3,5:7})[n]??null,n===2?{firstSent:state(cur).firstSent||date(),reminded:''}:n<2?{reminded:'',asked:'',firstSent:''}:n===3?{asked:''}:{})
@@ -440,8 +528,9 @@ function focusTask(){
   field='trial';draft='Would you be up for trying this on your next ten repairs? I can help set up five common services first. Who would handle pickup?'
   if(!a.offered)add('Предложил пилот',()=>updateStep(4,'Пилот предложен',3,{offered:'yes'}))
   else{field='';title='Проверь ответ на предложение пилота';desc='Если согласились, отметь начало. Повторять предложение не нужно.';opt('Нет ответа · в архив',()=>statusChange(9),'danger')}
-  add('Пилот начался · итоги через неделю',()=>updateStep(5,'Пилот начался',7,{reviewSent:''}))
+  add('Пилот начался · итоги через неделю',()=>openBusinessLink(true))
  }else if(s===5){
+  if(!records.get(b.id).is_pilot && !records.get(b.id).enroll)opt('Добавить бизнес в пилоты',()=>openBusinessLink(true))
   title='Подведи итоги пилота';desc='Запиши в заметках, сколько чеков выдали из десяти, сколько времени занимала выдача и хотят ли продолжать.'
   field='review';draft='How many of the last ten repairs got a digital warranty? What slowed you down at pickup, and would you like to keep using it?'
   if(!a.reviewSent)add('Запросил результаты',()=>updateStep(5,'Запросил результаты',3,{reviewSent:'yes'}))
@@ -589,7 +678,7 @@ function card(){
  $('card').innerHTML='<div class="row card-nav"><button class="back" onclick="document.body.classList.remove(\'detail\')">← Список</button><small class="grow">№ '+(b.i+1)+' · '+esc(b.city)+' · '+esc(b.origin)+'</small><button type="button" class="tool-btn" onclick="openDemoModal()">Демо-чек</button><button type="button" class="tool-btn" onclick="openScriptsModal()">Скрипты</button><button type="button" class="icon-tool" title="Контакты и ручная настройка" aria-label="Контакты и ручная настройка" onclick="openManualModal()">⚙</button><button type="button" class="icon-tool" aria-label="Предыдущая" onclick="move(-1)">←</button><button type="button" class="tool-btn" aria-label="Дальше" onclick="move(1)">Дальше →</button></div>'+
  '<div class="row"><h1 class="grow">'+esc(b.name)+'</h1><button type="button" class="tool-btn" id="businessLink">'+(records.get(b.id).shop_id?'Бизнес ↗':'Связать с бизнесом')+'</button></div>'+subRow+proofBar(b)+
  '<div id="tabs" class="tabs"></div><div id="content"></div><label style="margin-top:8px">Заметки и договорённости<textarea rows="3" placeholder="Кто ответил, как выдают гарантии, что обсудили…" id="notes">'+esc(a.notes??b.notes??'')+'</textarea></label>'
- $('businessLink').onclick=openBusinessLink
+ $('businessLink').onclick=()=>openBusinessLink()
  $('openProofBtn').onclick=openProofModal
  if($('recipient'))$('recipient').onclick=e=>copy(v===1?b.email:v===2?'@'+b.ig:b.phone,e.currentTarget)
  $('card').querySelectorAll('.ch-switch button').forEach(btn=>btn.onclick=()=>{const ch=Number(btn.dataset.ch);if(ch!==via(b)){change('via',ch);work()}})
@@ -1398,16 +1487,32 @@ async function preview(){
 }
 
 
-$('backup').onclick=()=>download('Valuon-progress-'+date()+'.json',new Blob([JSON.stringify({version:1,db})],{type:'application/json'}))
+$('backup').onclick=()=>download('Valuon-progress-'+date()+'.json',new Blob([JSON.stringify({version:1,db,links:Object.fromEntries(items.filter(r=>r.shop_id).map(r=>[r.profile.id,r.shop_id]))})],{type:'application/json'}))
 $('restore').onclick=()=>$('upload').click()
 $('upload').onchange=async e=>{try{
  let file=e.target.files[0];if(!file)return;if(file.size>2000000)throw Error()
  let o=JSON.parse(await file.text());if(o.version!==1||!o.db||typeof o.db!=='object'||Array.isArray(o.db))throw Error()
- let next={...db},n=0
- for(let b of data){let a=o.db[b.id];if(!a||!(a.updated>(state(b).updated||0)))continue
+ let n=0,stops=0,protectedCount=0
+ const links=[]
+ if(window.isDirty()&&!await flushDesk())return toast('Сначала сохрани изменения и разреши конфликты')
+ const next={...db}
+ for(let b of data){let a=o.db[b.id];if(!a)continue
+ const local=state(b), incomingStop=a.status===8&&local.status!==8
+ if(local.status===8 && a.status!==8){protectedCount++;continue}
+ if(!incomingStop && !(a.updated>(local.updated||0)))continue
  if(!Number.isSafeInteger(a.updated)||Object.entries(a).some(([k,v])=>!['updated','history','status','via'].includes(k)&&(typeof v!=='string'||!/^[a-zA-Z][a-zA-Z0-9_]*$/.test(k)))||!Number.isInteger(a.status??0)||!stages[a.status??0]||!Number.isInteger(a.via??0)||!channels[a.via??0]||!Array.isArray(a.history||[])||(a.history||[]).some(h=>!h||typeof h.s!=='string'||!Number.isSafeInteger(h.time)))throw Error()
- next[b.id]=a;n++}
- if(confirm('Более свежих записей: '+n+'. Объединить с текущими?')){db=next;save();filter();if(await flushDesk())toast('Импортировано: '+n)}
+ const latest=a.updated>(local.updated||0)
+ if(incomingStop)stops++
+ const history=[...(local.history||[]),...(a.history||[])]
+ const unique=new Map(history.map(h=>[JSON.stringify([h.time,h.s]),h]))
+ next[b.id]={...(latest?a:local),history:[...unique.values()].sort((x,y)=>y.time-x.time)}
+ if(incomingStop)Object.assign(next[b.id],{status:8,next:'',updated:Math.max(Date.now(),a.updated,local.updated||0)})
+ const link=o.links?.[b.id]
+ if(!records.get(b.id).shop_id&&typeof link==='string'&&/^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(link))links.push([b.id,link])
+ n++}
+ if(confirm('Изменений: '+n+'. Новых запретов: '+stops+'. Сохранено запретов: '+protectedCount+'. Привязок: '+links.length+'. Объединить?')){
+ for(const [id,shop_id] of links)Object.assign(records.get(id),{shop_id,shop_name:shop_id,linkChanged:true})
+ lastMove=null;$('undoBar').hidden=true;db=next;save();filter();if(await flushDesk())toast('Импортировано: '+n)}
  }catch{toast('Не удалось прочитать резервную копию')}finally{e.target.value=''}}
 $('csv').onclick=()=>{
  let a=[['№','Название','Город','Сайт','Instagram','Email','Телефон','Статус','Канал','Следующая дата','Заметки','Тема','Письмо','Direct','Проверка','Юрлицо или кандидат','Номер','Статус CH','Реестр','Основание','Дата проверки','Решение','Источник','Проверенный канал'],...view.map(b=>{let s=state(b),p=info(b);return [b.i+1,b.name,b.city,b.url,b.ig?'https://www.instagram.com/'+b.ig+'/':'',b.email,b.phone,stages[st(b)],channels[via(b)],s.next,s.notes,allowed(b,1)?s.subject??p.subject:'',allowed(b,1)?s.body??p.body:'',allowed(b,2)?s.direct??p.dm:'',labels[bucket(b)],checks[b.i].name,checks[b.i].num,checks[b.i].status,checks[b.i].num?registry+'company/'+checks[b.i].num:lookup(b),checks[b.i].reason,checks[b.i].checked,[s.permission,s.proof].filter(Boolean).join(' · '),checks[b.i].source,eligible(b)?channels[via(b)]:'']})]
@@ -1439,4 +1544,20 @@ $('toggleFilters').onclick=()=>{
 }
 for(const dlg of [$('modal'),$('guide')]){dlg.addEventListener('click',e=>{if(e.target===dlg)dlg.close()})}
 
+window.refreshPilot=(id,active)=>{
+ for(const row of items)if(row.shop_id===id)row.is_pilot=active
+ if(records.get(cur.id).shop_id===id)card()
+}
+window.openPartner=id=>{const row=records.get(id);if(row){reset(0);pick(row.profile.i)}}
+if(desk.draft?.length){
+ for(const c of desk.draft){
+   const row=records.get(c.id)
+   if(!row)continue
+   if(c.revision!==row.revision)conflicts.set(c.id,structuredClone(row))
+   Object.assign(row,{shop_id:c.shop_id,shop_name:c.shop_name,enroll:c.enroll,resume:c.resume,linkChanged:true})
+   db[c.id]=c.progress
+ }
+ window.openPartner(desk.draft[0].id)
+ save()
+}
 desk.ready()

@@ -140,8 +140,27 @@ try {
     await page.waitForFunction(()=>window.savedChanges[0].progress.notes==='Legacy note');
     await desk.locator('#list .item').first().click();
     assert.equal(await desk.locator('#notes').inputValue(),'Legacy note');
+    await desk.locator('#openProofBtn').click();
+    await desk.locator('#decision').selectOption('corp');
+    await desk.locator('#evidence').fill('bad input');
+    await desk.locator('#verify .primary').click();
+    assert.equal(await desk.locator('#modal').isVisible(),true);
+    assert.equal(await desk.locator('#evidence').inputValue(),'bad input');
+    await desk.locator('#stopContact').click({delay:1500});
+    await page.waitForFunction(()=>window.savedChanges[0].progress.status===8);
+    page.once('dialog',d=>d.accept());
+    await desk.locator('#upload').setInputFiles({
+        name:'overwrite.json',mimeType:'application/json',
+        buffer:Buffer.from(JSON.stringify({version:1,db:{[prospectId]:{updated:Date.now()+5000,status:0}}}))
+    });
+    await desk.locator('#toast').filter({hasText:'Импортировано: 0'}).waitFor();
+    assert.equal(await page.evaluate(()=>window.savedChanges[0].progress.status),8);
     await page.click('[data-tab=businesses]');
     await page.click('[data-shop-id]');
+    await page.fill('#workspace-notes','Keep this note');
+    page.once('dialog',d=>d.dismiss());
+    await page.keyboard.press('Escape');
+    assert.equal(await page.inputValue('#workspace-notes'),'Keep this note');
     await page.check('#direct-pilot');
     await page.selectOption('#shop-kind','demo');
     await page.fill('#follow-action','Call back');

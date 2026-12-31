@@ -221,10 +221,26 @@ function clearRuntimeData() {
     $('leads-tbody').innerHTML = '';
     $('pilots-tbody').innerHTML = '';
     $('analytics-content').innerHTML = '';
-    closeDrawer();
+    closeDrawer(true);
 }
 
-async function handleSignOut(message = '') {
+// Never persist founder drafts or contacts in browser storage.
+let recovery, recoveryTimer, requestedPartner
+function forgetDraft() {
+    clearTimeout(recoveryTimer)
+    recovery = null
+}
+async function handleSignOut(message = '', expired = false) {
+    if (!expired) forgetDraft()
+    else if (state.founder?.id) {
+        const draft = partnersFrame?.contentWindow?.partnerDraft?.()
+        if (draft?.length) {
+            forgetDraft()
+            recovery = { id:state.founder.id, draft, until:Date.now()+600000 }
+            recoveryTimer = setTimeout(forgetDraft,600000)
+        }
+    }
+    requestedPartner = null
     $('founder-app').classList.add('is-hidden');
     $('founder-auth-shell').classList.add('is-hidden');
     $('founder-totp-code').value = '';
@@ -255,6 +271,11 @@ async function verifySessionWithServer() {
         const res = await callFounderApi({ action: 'session' });
         showAppShell(res.founder);
         initFromUrl();
+        if (recovery) {
+            if (recovery.id !== res.founder.id || recovery.until <= Date.now() ||
+                !confirm('Восстановить несохранённые карточки партнёров ('+recovery.draft.length+')?')) forgetDraft()
+            else { state.tab='partners'; applyTabUi(); syncUrl() }
+        }
         await loadCurrentTab();
     } catch (err) {
         if (err.code === 'mfa_required') {
@@ -279,7 +300,7 @@ async function handleApiError(err, fallbackTarget) {
             promptTotpStep(err.payload?.mfa_configured !== false);
             return;
         }
-        await handleSignOut('Your session expired or access was denied. Please sign in again.');
+        await handleSignOut('Your session expired or access was denied. Please sign in again.', err.status === 401);
         return;
     }
     if (fallbackTarget) {
@@ -333,7 +354,7 @@ function applyTabUi() {
     document.querySelectorAll('.founder-main > section').forEach(section => {
         section.classList.toggle('is-hidden', section.id !== 'tab-' + state.tab);
     });
-    document.querySelector('.workspace-scope').classList.toggle('is-hidden', ['leads','partners'].includes(state.tab));
+    document.querySelector('.workspace-scope').classList.toggle('is-hidden', state.tab==='partners');
 
     for (const tab of ['leads', 'pilots']) {
         document.querySelectorAll('#' + tab + '-status-filters .founder-chip').forEach(btn => {
@@ -354,6 +375,7 @@ function resetPartners() {
     partnersFrame?.remove();
     partnersFrame = null;
     $('partners-state').replaceChildren();
+    $('partner-warning').hidden = true;
 }
 function syncPartnersTheme() {
     const root = partnersFrame?.contentDocument?.documentElement;
@@ -363,7 +385,7 @@ new MutationObserver(syncPartnersTheme).observe(document.documentElement, {
     attributes:true, attributeFilter:['data-theme']
 });
 window.addEventListener('beforeunload', event => {
-    if (partnersFrame?.contentWindow?.isDirty?.()) {
+    if (drawerDirty() || partnersFrame?.contentWindow?.isDirty?.()) {
         event.preventDefault();
         event.returnValue = '';
     }
@@ -396,6 +418,8 @@ async function loadPartners() {
         frame.setAttribute('allow','clipboard-write');
         frame.desk = {
             items,
+            draft: recovery?.id===state.founder?.id ? recovery?.draft : null,
+            warning(value) { if(version===partnersVersion) $('partner-warning').hidden=!value },
             showBusiness:openBusiness,
             reloadDirectory() { resetPartners(); loadPartners(); },
             async request(payload) {
@@ -408,6 +432,10 @@ async function loadPartners() {
             },
             ready() {
                 if (version !== partnersVersion) return;
+                forgetDraft()
+                frame.desk.draft=null
+                if(requestedPartner)frame.contentWindow.openPartner(requestedPartner)
+                requestedPartner=null
                 syncPartnersTheme();
                 partnersLoading = false;
                 message.hidden = true;
@@ -446,7 +474,7 @@ async function loadLeads() {
     tbody.innerHTML = '<tr><td colspan="6" class="founder-empty">Загрузка заявок...</td></tr>';
     try {
         const res = await callFounderApi({
-            action: 'list_leads',
+            action: 'list_leads', include_tests: includeTests(),
             status: state.leads.status,
             search: state.leads.search,
             linked: 'all',
@@ -858,7 +886,14 @@ async function openLeadDrawer(leadId) {
     }
 }
 
-function closeDrawer() {
+function drawerDirty() {
+    return !!$('drawer-body').querySelector('form[data-dirty="yes"]')
+}
+function allowDiscard() {
+    return !drawerDirty() || confirm('Закрыть без сохранения изменений?')
+}
+function closeDrawer(force=false) {
+    if (force!==true && !allowDiscard()) return
     requests.drawer++;
     requests.shops++;
     $('founder-app').inert = false;
@@ -1179,6 +1214,7 @@ async function loadOverview() {
             ['inactive','Без выдач больше трёх дней',d.inactive]];
         const events = { registered: 'Регистрация бизнеса', issued: 'Первый чек', lead: 'Новая заявка' };
         const tasks = d.tasks || [];
+        const followUps = d.partner_tasks || [];
         target.innerHTML = `
             <p class="workspace-caption">Сегодня по Лондону · активность за последние 7 дней</p>
             <div class="founder-kpi-grid">${metrics.map(([label,value]) => `<div class="founder-kpi stat-card">
@@ -1188,6 +1224,8 @@ async function loadOverview() {
                     <h2 class="founder-section-title">Требуют внимания</h2>
                     <div class="founder-panel">${attention.map(([key,label,count]) => `<button class="workspace-row" data-queue="${key}">
                         <span>${label}</span><strong>${count ?? 0} →</strong></button>`).join('')}</div>
+                    <h2 class="founder-section-title">Партнёры · запланировано на сегодня и ранее · ${followUps.length}</h2>
+                    <div class="founder-panel">${followUps.map(t=>`<button class="workspace-row" data-partner-id="${escapeHtml(t.id)}"><span>${escapeHtml(t.name)}</span><small>${escapeHtml(t.due)} →</small></button>`).join('') || '<div class="founder-empty">Нет запланированных контактов</div>'}</div>
                     <h2 class="founder-section-title">Следующие действия · ${d.task_count || 0}</h2>
                     <div class="founder-panel">${tasks.map((t,i) => {
                         const due = new Date(t.follow_at);
@@ -1294,9 +1332,10 @@ function renderWorkspaceForm(shop) {
             <p id="workspace-message" class="founder-error" role="status"></p>
             <button type="submit" class="founder-btn founder-btn--primary">${shop ? 'Сохранить изменения' : 'Создать заявку'}</button>
         </form>`;
-    $('linked-contact')?.addEventListener('click', () => openLeadDrawer(shop.lead_id));
+    $('linked-contact')?.addEventListener('click', () => allowDiscard() && openLeadDrawer(shop.lead_id));
     if (!shop) $('contact-name').focus();
     $('workspace-form').oninput = () => {
+        $('workspace-form').dataset.dirty='yes';
         $('workspace-message').textContent = '';
         $('workspace-message').classList.remove('is-saved');
     };
@@ -1312,6 +1351,8 @@ function renderWorkspaceForm(shop) {
             const res = await callFounderApi({ ...payload, id, ...readFollowFields(), notes:$('workspace-notes').value });
             if (request !== requests.drawer) return;
             if (shop) {
+                delete $('workspace-form').dataset.dirty
+                partnersFrame?.contentWindow?.refreshPilot?.(id,$('direct-pilot').checked || !!shop.lead_id)
                 msg.classList.add('is-saved');
                 msg.textContent = 'Изменения сохранены';
             } else {
@@ -1334,6 +1375,17 @@ function renderWorkspaceForm(shop) {
 }
 
 function bindWorkspace() {
+    $('partner-warning').onclick=()=>showSection('partners')
+    $('overview-content').addEventListener('click',e=>{
+        const target=e.target.closest('[data-partner-id]')
+        if(!target)return
+        requestedPartner=target.dataset.partnerId
+        showSection('partners')
+        if(partnersFrame?.contentWindow?.openPartner){
+            partnersFrame.contentWindow.openPartner(requestedPartner)
+            requestedPartner=null
+        }
+    })
     $('overview-refresh').onclick = loadOverview;
     $('business-refresh').onclick = loadBusinesses;
     $('new-lead').onclick = () => { startDrawer(); renderWorkspaceForm(null); };
@@ -1352,7 +1404,7 @@ function bindWorkspace() {
     };
     $('include-tests').onchange = () => {
         if (!includeTests() && ['demo','qa','internal'].includes($('business-filter').value)) $('business-filter').value = 'all';
-        state.pilots.page = businessPage = 1;
+        state.leads.page = state.pilots.page = businessPage = 1;
         loadCurrentTab();
     };
     $('founder-app').addEventListener('click', e => {

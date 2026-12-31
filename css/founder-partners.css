@@ -1097,3 +1097,21 @@ header { background:var(--bg); border:0; position:static; }
   html { scroll-behavior:auto; }
   *,*::before,*::after { transition-duration:0s!important; animation-duration:0s!important; }
 }
+
+#syncError[hidden], #syncError button[hidden] {display:none}
+.modal-body pre { white-space:pre-wrap; overflow-wrap:anywhere; font-size:13px; }
+#proofError { color:var(--err-text); }
+.modal-head h2 { white-space:normal; overflow-wrap:anywhere; line-height:1.3; }
+.modal-close { flex:none; }
+@media(max-width:600px){
+  dialog.modal { max-height:calc(100dvh - 12px); width:calc(100vw - 12px); }
+  .modal-head,.modal-body { padding:12px; }
+  .modal-body :is(input,textarea,select) { font-size:16px; }
+  .modal-body .demo-grid { gap:8px; }
+  #undoBar:not([hidden]) { position:static; }
+  #toast { bottom:auto; top:6px; pointer-events:none; }
+}
+@media(max-width:440px){
+  .row:has(> #businessLink) { flex-wrap:wrap; }
+  .row:has(> #businessLink) h1 { flex-basis:100%; overflow-wrap:anywhere; }
+}
