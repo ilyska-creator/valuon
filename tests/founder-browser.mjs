@@ -27,6 +27,9 @@ try {
         if (hostname !== 'valuon.test') return route.abort();
         if (pathname === '/js/founder-supabase.js') return script(`
             let verified = false;
+            const prospects = [{profile:{id:'repair.test',name:'Test Repairs',url:'https://repair.test',city:'London',
+                email:'test@repair.test', ig:'test_repairs',features:['screen'],origin:'Test',ask:'How do you handle repairs?'},
+                evidence:{type:'corp',ok:true,num:'12345678',name:'Test Ltd'},progress:{},revision:0,shop_id:null}];
             const shop = { id:'test-shop', shop_name:'Workshop', kind:'real', activity:'active', pilot:{}, channel:'direct' };
             export const founderSupabase = { auth: { getSession: async () => ({ data: null }) } };
             export async function founderLoginWithUsername() {}
@@ -39,6 +42,13 @@ try {
                     id: 'a', shop_name: args.search || 'Test Repairs', email: 'shop@example.com',
                     status: 'new', lang: 'en', created_at: '2026-12-30',
                 };
+                if (args.action === 'prospects') return {items:structuredClone(prospects)};
+                if (args.action === 'search_shops') return {items:[shop]};
+                if (args.action === 'save_prospects') {
+                    if (window.failSave) throw {status:503};
+                    window.savedChanges=args.changes;
+                    return {ok:true};
+                }
                 if (args.action === 'overview') return { businesses:1, new_leads:1, tasks:[], events:[] };
                 if (args.action === 'directory') return { items:[shop], total:1, total_pages:1 };
                 if (args.action === 'business') return shop;
@@ -59,6 +69,9 @@ try {
         return route.fulfill({ path: process.cwd() + pathname });
     });
     await page.goto('https://valuon.test/founder.html');
+    assert.equal(await page.innerText('#founder-auth-title'), 'Sign in');
+    assert.equal(await page.locator('#founder-login-form .input-wrap').count(), 2);
+    assert.equal(await page.locator('#founder-login-form .auth-btn').count(), 1);
     await page.click('#founder-login-btn');
     assert.match(await page.innerText('#founder-login-error'), /Enter/);
     await page.fill('#founder-username', 'tester');
@@ -79,9 +92,54 @@ try {
         await page.setViewportSize({ width, height: 680 });
         await page.waitForSelector(width <= 900 ? '.bottom-nav' : '.sidebar-nav');
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
-        assert.equal(await page.locator('.founder-tab:visible').count(), 5);
+        assert.equal(await page.locator('.founder-tab:visible').count(), 6);
         assert.equal(await page.locator('.founder-tab.active').innerText(), 'Обзор');
     }
+    await page.click('[data-tab=partners]');
+    const desk=page.frameLocator('#partners-frame');
+    await desk.locator('#list .item').first().click();
+    await desk.locator('#notes').fill('Contact next week');
+    await page.waitForFunction(()=>window.savedChanges?.[0].progress.notes==='Contact next week');
+    await desk.locator('#businessLink').click();
+    page.once('dialog',d=>d.accept());
+    await desk.locator('.match-business').click();
+    await page.waitForFunction(()=>window.savedChanges?.[0].shop_id==='test-shop');
+    await desk.getByText('Демо-чек',{exact:true}).first().click();
+    await desk.locator('#price').fill('79.99');
+    const pdf = page.waitForEvent('download');
+    await desk.locator('#download').click();
+    assert.match((await pdf).suggestedFilename(),/\.pdf$/);
+    await desk.locator('#modal .modal-close').click();
+    await desk.locator('#tabs button').nth(2).click();
+    await desk.locator('#tabs button').last().click();
+    assert.match(await desk.locator('#content').innerText(),/Привязан бизнес/);
+    await desk.locator('#tabs button').first().click();
+    await desk.locator('#results .hold-primary').first().click({delay:1150});
+    await desk.locator('#undoBar button').first().click();
+    await desk.locator('#notes').waitFor();
+    await page.evaluate(()=>window.failSave=true);
+    await desk.locator('#notes').fill('Offline');
+    await desk.locator('#retrySave').waitFor();
+    await page.evaluate(()=>window.failSave=false);
+    await desk.locator('#retrySave').click();
+    await page.waitForFunction(()=>window.savedChanges[0].progress.notes==='Offline');
+    await desk.locator('.back').click();
+    for(const id of ['csv','backup']) {
+        const exported=page.waitForEvent('download');
+        await desk.locator('#'+id).click();
+        assert.ok((await exported).suggestedFilename().endsWith(id==='csv'?'.csv':'.json'));
+    }
+    const prospectId=await page.evaluate(()=>window.savedChanges[0].id);
+    page.once('dialog',d=>d.accept());
+    await desk.locator('#upload').setInputFiles({
+        name:'legacy.json',mimeType:'application/json',
+        buffer:Buffer.from(JSON.stringify({version:1,db:{[prospectId]:{
+            updated:Date.now()+1000,notes:'Legacy note',via:1,status:1,history:[{time:123,s:'Old action'}]
+        }}}))
+    });
+    await page.waitForFunction(()=>window.savedChanges[0].progress.notes==='Legacy note');
+    await desk.locator('#list .item').first().click();
+    assert.equal(await desk.locator('#notes').inputValue(),'Legacy note');
     await page.click('[data-tab=businesses]');
     await page.click('[data-shop-id]');
     await page.check('#direct-pilot');
@@ -124,6 +182,7 @@ try {
     await page.waitForSelector('#analytics-content .founder-kpi');
     await page.click('#founder-logout-btn');
     await page.waitForSelector('#founder-login-form');
+    assert.equal(await page.locator('#partners-frame').count(),0);
     assert.equal(await page.inputValue('#leads-search'), '');
     assert.equal(await page.getAttribute('html', 'lang'), 'en');
     assert.deepEqual(errors, []);

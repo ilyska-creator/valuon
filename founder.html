@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Valuon — Founder sign in</title>
+    <title>Valuon — Sign in</title>
     <meta name="robots" content="noindex, nofollow, noarchive">
     <meta name="referrer" content="no-referrer">
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -40,51 +40,55 @@
         </div>
         <div class="auth-container">
             <div class="auth-card">
-                <div class="auth-logo">
-                    <img class="auth-brand-icon" src="assets/favicon.png" width="50" height="50" alt="Valuon">
-                    <h1 id="founder-auth-title">Founder sign in</h1>
+                <div class="auth-logo auth-logo--settle">
+                    <img class="auth-brand-icon" src="assets/favicon.png" width="54" height="54" alt="Valuon">
+                    <h1 id="founder-auth-title">Sign in</h1>
                 </div>
 
                 <!-- Step 1: Username + Password -->
-                <form id="founder-login-form" class="founder-form" method="post" novalidate>
-                    <div class="founder-field">
+                <form id="founder-login-form" class="auth-form no-required-mark" method="post" novalidate>
+                    <div class="input-group">
                         <label for="founder-username">Username</label>
-                        <input type="text" id="founder-username" name="username" class="founder-input" required autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Enter your username" enterkeyhint="next">
+                        <div class="input-wrap">
+                            <span class="input-icon" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="7" r="4"/><path d="M4 21v-2a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v2"/></svg></span>
+                            <input type="text" id="founder-username" name="username" required autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Enter your username" enterkeyhint="next">
+                        </div>
                     </div>
-                    <div class="founder-field">
+                    <div class="input-group">
                         <label for="founder-password">Password</label>
-                        <div class="founder-password-wrap">
-                            <input type="password" id="founder-password" name="password" class="founder-input" required placeholder="Enter your password" autocomplete="current-password" enterkeyhint="go">
-                            <button type="button" id="founder-show-password" aria-label="Show password" aria-controls="founder-password">
+                        <div class="input-wrap">
+                            <span class="input-icon" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><rect x="4" y="10" width="16" height="12" rx="3"/><path d="M7 11V7a5 5 0 0 1 10 0v4" fill="none" stroke="currentColor" stroke-width="3"/></svg></span>
+                            <input type="password" id="founder-password" name="password" required placeholder="••••••••" autocomplete="current-password" enterkeyhint="go">
+                            <button type="button" id="founder-show-password" class="toggle-password" aria-label="Show password" aria-controls="founder-password">
                                 <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="eye-slash" d="M3 3l18 18"/></svg>
                             </button>
                         </div>
                     </div>
-                    <div class="founder-turnstile-wrap">
+                    <div class="turnstile-wrap">
                         <div class="turnstile-skel" id="founder-turnstile-skel">
-                            <span>Checking your browser…</span>
+                            <span>Verifying...</span>
                         </div>
                         <div id="founder-turnstile"></div>
                     </div>
                     <p id="founder-login-error" class="founder-error" role="alert"></p>
-                    <button type="submit" id="founder-login-btn" disabled class="founder-btn founder-btn--primary">Sign in</button>
+                    <button type="submit" id="founder-login-btn" disabled class="btn btn-primary auth-btn">Sign In</button>
                 </form>
 
                 <!-- Step 2: Pinned TOTP Verification -->
-                <form id="founder-totp-form" class="founder-form is-hidden" method="post" novalidate>
-                    <div class="founder-field">
+                <form id="founder-totp-form" class="auth-form no-required-mark is-hidden" method="post" novalidate>
+                    <div class="input-group">
                         <label for="founder-totp-code">6-digit code from your authenticator app</label>
-                        <input type="text" id="founder-totp-code" name="code" class="founder-input founder-totp-input" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" enterkeyhint="done" placeholder="000000" required>
+                        <input type="text" id="founder-totp-code" name="code" class="founder-totp-input" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" enterkeyhint="done" placeholder="000000" required>
                     </div>
                     <p id="founder-totp-error" class="founder-error" role="alert"></p>
-                    <button type="submit" id="founder-totp-btn" class="founder-btn founder-btn--primary">Verify code</button>
-                    <button type="button" id="founder-totp-cancel" class="founder-btn">Back to sign in</button>
+                    <button type="submit" id="founder-totp-btn" class="btn btn-primary auth-btn">Verify code</button>
+                    <button type="button" id="founder-totp-cancel" class="btn btn-outline auth-btn">Back to sign in</button>
                 </form>
 
                 <!-- Blocked state when pinned TOTP factor is not configured -->
-                <div id="founder-mfa-blocked" class="founder-form is-hidden" role="alert">
+                <div id="founder-mfa-blocked" class="auth-form no-required-mark is-hidden" role="alert">
                     <p id="founder-mfa-blocked-msg" class="founder-error">Two-factor authentication is not set up for this account. Contact your administrator to finish setup.</p>
-                    <button type="button" id="founder-blocked-cancel" class="founder-btn">Back to sign in</button>
+                    <button type="button" id="founder-blocked-cancel" class="btn btn-outline auth-btn">Back to sign in</button>
                 </div>
             </div>
         </div>
@@ -103,6 +107,7 @@
             </div>
             <nav class="founder-nav" role="tablist" aria-label="Разделы">
                     <button type="button" class="founder-tab is-active" role="tab" aria-selected="true" data-tab="overview"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3h7v8H3z M14 3h7v5h-7z M3 15h7v6H3z M14 12h7v9h-7z"/></svg><span>Обзор</span></button>
+                    <button type="button" class="founder-tab" role="tab" aria-selected="false" data-tab="partners"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2 21v-2a6 6 0 0 1 6-6h2a6 6 0 0 1 6 6v2 M16 4a4 4 0 0 1 0 8 M18 14a6 6 0 0 1 4 6"/></svg><span>Партнёры</span></button>
                     <button type="button" class="founder-tab" role="tab" aria-selected="false" data-tab="leads"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18v14H3z M3 6l9 7 9-7"/></svg><span>Заявки</span></button>
                     <button type="button" class="founder-tab" role="tab" aria-selected="false" data-tab="businesses"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11v10h16V11 M2 9l2-6h16l2 6a3.33 3.33 0 0 1-6.66 0 3.34 3.34 0 0 1-6.68 0A3.33 3.33 0 0 1 2 9 M10 21v-6h4v6"/></svg><span>Бизнесы</span></button>
                     <button type="button" class="founder-tab" role="tab" aria-selected="false" data-tab="pilots"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22a10 10 0 1 1 0-20 10 10 0 1 1 0 20 M12 18a6 6 0 1 1 0-12 6 6 0 1 1 0 12 M12 12l8-8"/></svg><span>Пилоты</span></button>
@@ -114,6 +119,9 @@
             <div class="workspace-scope">
                 <label><input id="include-tests" type="checkbox"> Включить внутренние, демо и QA</label>
             </div>
+            <section id="tab-partners" class="is-hidden" role="tabpanel">
+                <div id="partners-state" class="founder-empty" role="status"></div>
+            </section>
             <section id="tab-overview" role="tabpanel">
                 <div class="workspace-title">
                     <h1 class="founder-heading">Обзор</h1>
@@ -286,6 +294,30 @@
     </div>
 
     <script type="module" src="js/founder.js?v=202612301953"></script>
+    <template id="partners-template">
+<meta charset="utf-8">
+<meta name="referrer" content="no-referrer">
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800&family=JetBrains+Mono:wght@400;500;600&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/css/founder-partners.css?v=202612301953">
+<header>
+  <div class="header-inner">
+    <div class="brand-wrap"><h2>Поиск партнёров</h2><button type="button" class="saved-pill" id="saved" title="Обновить справочник" aria-live="polite">База Valuon ↻</button></div>
+    <div class="header-actions">
+      <button type="button" id="backup" title="Скачать резервную копию прогресса">JSON ↓</button>
+      <button type="button" id="restore">Импорт</button>
+      <button type="button" id="csv">CSV ↓</button>
+      <button type="button" id="help">Как работать</button>
+      <input id="upload" type="file" accept=".json" hidden>
+    </div>
+  </div>
+</header>
+<div id="syncError" role="alert" hidden><span id="syncText"></span><button id="retrySave">Повторить</button><button id="exportDesk">Скачать JSON</button><button id="reloadDesk">Перезагрузить</button></div>
+<div class="wrap"><div id="undoBar" role="status" hidden><span id="notice"></span><button onclick="undoMove()">Отменить шаг</button><button aria-label="Закрыть" onclick="this.parentElement.hidden=true">×</button></div><div class="toolbar"><div id="plan"></div><div class="stats" id="stats"></div></div><main><aside><div class="filters"><input type="search" placeholder="Поиск по названию, городу, @нику…" id="search"><div class="row filter-bar"><small id="count" class="grow"></small><button type="button" id="toggleFilters" class="filter-toggle" aria-expanded="false">Фильтры</button><button type="button" id="reset">Сбросить</button></div><div id="filterDrawer" class="filter-drawer" hidden><div class="row"><select id="channel"><option value="">Все каналы</option><option value="ig">Instagram</option><option value="email">Email</option><option value="both">Email и Instagram</option><option value="kind">IG · независимые и семейные</option><option value="extra">Новые 220</option><option value="old">Из Excel</option></select><select id="stage"></select></div><div class="row"><select id="city"></select><select id="sort"><option>По приоритету</option><option>По дате связи</option><option>По названию</option></select></div><select id="risk" aria-label="Проверка контакта"></select></div></div><div id="list"></div></aside><article id="card"></article></main></div>
+<dialog id="guide"><h2>Как начать</h2><p>В задачах дня нажимай на результат действия. CRM назначит следующий шаг и откроет другую мастерскую, когда текущая задача закончена. Если пришёл ответ раньше, открой «Жду ответа». «Отменить шаг» возвращает предыдущий этап, уже отправленное письмо останется у получателя.</p><p>Фильтр проверки отделяет готовые контакты от кандидатов. Нажми «Проверить» в строке под названием мастерской. Сверь номер и статус Active, сайт и владельца канала. Совпадения названия недостаточно. Для sole trader или личного аккаунта сохрани согласие на конкретный канал. При отказе удерживай «Не беспокоить».</p><p><b>1. Открой задачи дня.</b> Вверху идут разговоры, к которым пора вернуться. Затем до пяти новых контактов с проверенным каналом. Согласие учитывается только для выбранного канала. Пять — ориентир для работы, можно выбрать другие записи во всей базе.</p><p><b>2. Выбери один канал.</b> Проверь сайт или профиль. Отправь вручную и удерживай «Я отправил». База предложит проверить ответ через пять дней. Даты можно менять.</p><p><b>3. Зафиксируй результат.</b> Найди мастерскую в разделе «Вся база». Если попросили образец, удерживай «Попросили демо». Скачай макет, прикрепи сам и отметь отправку. Через три дня обсуди пилот, через семь дней пилота — результаты. Уведомления видны только на странице.</p><p>Нажми на мастерскую, открой её сайт и сверь контакт. Ссылки Instagram взяты с сайтов. Активность профиля, доступность Direct, объём ремонтов и интерес к Valuon не подтверждены. Города включают районы обслуживания.</p><p>Выше стоят мастерские с подходящими гарантийными условиями, доступными контактами и признаками независимого бизнеса. Это порядок проверки. Фильтр независимых учитывает только явные указания на сайте.</p><p>Выбери один канал. Проверь, что обращение допустимо. Персонализируй текст и отправь вручную. PDF прикрепляется отдельно. После отправки отметь статус и дату следующего контакта. При отказе останови переписку.</p><p>Прогресс сохраняется в закрытом кабинете. Чтобы перенести заметки и статусы из старой базы, нажми там «Сохранить JSON», затем здесь «Импорт». Связи с бизнесами хранятся в Valuon отдельно. Импорт объединяет записи по сайту, оставляя более свежую версию каждой. CSV выгружает текущую выборку.</p><button class="primary" onclick="this.parentNode.close()">Понятно</button></dialog>
+<dialog id="modal" class="modal"><div class="modal-head"><h2 id="modalTitle"></h2><button type="button" class="modal-close" aria-label="Закрыть" onclick="$('modal').close()">×</button></div><div id="modalBody" class="modal-body"></div></dialog>
+<div id="toast" hidden></div>
+<script src="/js/founder-partners.js?v=202612301953"></script>
+    </template>
 </body>
 
 </html>

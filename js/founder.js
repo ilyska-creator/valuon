@@ -149,7 +149,7 @@ function getFreshTurnstileToken() {
 
 function showAuthStep(step) {
     document.documentElement.lang = 'en';
-    const title = { login: 'Founder sign in', totp: 'Two-factor authentication', blocked: 'Sign-in unavailable' }[step];
+    const title = { login: 'Sign in', totp: 'Two-factor authentication', blocked: 'Sign-in unavailable' }[step];
     document.title = 'Valuon — ' + title;
     $('founder-auth-title').textContent = title;
     $('founder-login-btn').disabled = false;
@@ -188,6 +188,8 @@ function hidePassword() {
 }
 
 function clearRuntimeData() {
+    resetPartners();
+    try { sessionStorage.removeItem('valuon-founder-pos'); sessionStorage.removeItem('valuon-founder-demo'); } catch {}
     for (const key of Object.keys(requests)) requests[key]++;
     clearTimeout(leadsSearchTimer);
     clearTimeout(pilotsSearchTimer);
@@ -290,7 +292,7 @@ async function handleApiError(err, fallbackTarget) {
 function initFromUrl() {
     const params = new URLSearchParams(window.location.search);
     const tab = params.get('tab');
-    if (['overview','leads','businesses','pilots','analytics'].includes(tab)) {
+    if (['overview','partners','leads','businesses','pilots','analytics'].includes(tab)) {
         state.tab = tab;
     }
     const status = params.get('status');
@@ -331,7 +333,7 @@ function applyTabUi() {
     document.querySelectorAll('.founder-main > section').forEach(section => {
         section.classList.toggle('is-hidden', section.id !== 'tab-' + state.tab);
     });
-    document.querySelector('.workspace-scope').classList.toggle('is-hidden', state.tab === 'leads');
+    document.querySelector('.workspace-scope').classList.toggle('is-hidden', ['leads','partners'].includes(state.tab));
 
     for (const tab of ['leads', 'pilots']) {
         document.querySelectorAll('#' + tab + '-status-filters .founder-chip').forEach(btn => {
@@ -344,7 +346,91 @@ function applyTabUi() {
     document.querySelectorAll('.founder-chip').forEach(btn => btn.setAttribute('aria-pressed', btn.classList.contains('is-active')));
 }
 
+// Keep the partner desk's dialogs, shortcuts and receipt renderer scoped to its tab.
+let partnersFrame, partnersLoading = false, partnersVersion = 0;
+function resetPartners() {
+    partnersVersion++;
+    partnersLoading = false;
+    partnersFrame?.remove();
+    partnersFrame = null;
+    $('partners-state').replaceChildren();
+}
+function syncPartnersTheme() {
+    const root = partnersFrame?.contentDocument?.documentElement;
+    if (root) root.dataset.theme = document.documentElement.dataset.theme || 'light';
+}
+new MutationObserver(syncPartnersTheme).observe(document.documentElement, {
+    attributes:true, attributeFilter:['data-theme']
+});
+window.addEventListener('beforeunload', event => {
+    if (partnersFrame?.contentWindow?.isDirty?.()) {
+        event.preventDefault();
+        event.returnValue = '';
+    }
+});
+async function loadPartners() {
+    if (partnersLoading || partnersFrame) return;
+    partnersLoading = true;
+    const version = ++partnersVersion;
+    const message = $('partners-state');
+    message.hidden = false;
+    message.textContent = 'Загружаем мастерские…';
+    function failed(text) {
+        if (version !== partnersVersion) return;
+        resetPartners();
+        message.hidden = false;
+        message.textContent = text + ' ';
+        const retry = document.createElement('button');
+        retry.className = 'founder-btn founder-btn--sm';
+        retry.textContent = 'Обновить';
+        retry.onclick = loadPartners;
+        message.append(retry);
+    }
+    try {
+        const {items} = await callFounderApi({action:'prospects'});
+        if (version !== partnersVersion) return;
+        if (!items?.length) return failed('Справочник мастерских пока пуст.');
+        const frame = partnersFrame = document.createElement('iframe');
+        frame.title = 'Поиск партнёров';
+        frame.id = 'partners-frame';
+        frame.setAttribute('allow','clipboard-write');
+        frame.desk = {
+            items,
+            showBusiness:openBusiness,
+            reloadDirectory() { resetPartners(); loadPartners(); },
+            async request(payload) {
+                if (version !== partnersVersion) throw new Error('expired');
+                try { return await callFounderApi(payload); }
+                catch (err) {
+                    if (version === partnersVersion) await handleApiError(err);
+                    throw err;
+                }
+            },
+            ready() {
+                if (version !== partnersVersion) return;
+                syncPartnersTheme();
+                partnersLoading = false;
+                message.hidden = true;
+            }
+        };
+        frame.onload = () => {
+            if (partnersLoading) failed('Не удалось открыть рабочую область.');
+        };
+        frame.srcdoc = '<!doctype html><html lang="ru" data-theme="' +
+            (document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light') +
+            '"><head><title>Поиск партнёров</title></head><body id="top">' +
+            $('partners-template').innerHTML + '</body></html>';
+        $('tab-partners').append(frame);
+    } catch (err) {
+        if (version !== partnersVersion) return;
+        await handleApiError(err);
+        failed(err.code === 'unknown_action' ? 'Обнови founder-api в Supabase.' : 'Ошибка загрузки мастерских.');
+    }
+}
+
 async function loadCurrentTab() {
+    if (state.tab === 'partners') return loadPartners();
+    partnersFrame?.contentWindow?.flushDesk?.();
     if (state.tab === 'overview') return loadOverview();
     if (state.tab === 'businesses') return loadBusinesses();
     if (state.tab === 'leads') return loadLeads();
@@ -1380,7 +1466,11 @@ function bindEvents() {
 
     $('founder-totp-cancel').addEventListener('click', () => handleSignOut(''));
     $('founder-blocked-cancel').addEventListener('click', () => handleSignOut(''));
-    $('founder-logout-btn').addEventListener('click', () => handleSignOut(''));
+    $('founder-logout-btn').addEventListener('click', async () => {
+        if (partnersFrame?.contentWindow?.isDirty?.() && !await partnersFrame.contentWindow.flushDesk()
+            && !confirm('Есть несохранённые изменения в поиске партнёров. Выйти без сохранения?')) return;
+        await handleSignOut('');
+    });
 
     $('founder-show-password').addEventListener('click', e => {
         const input = $('founder-password');

@@ -47,28 +47,12 @@ body.founder-body {
 }
 
 /* Auth Gate */
-.founder-auth-shell.auth-body { padding: 82px 16px 54px; }
-.founder-auth-shell .auth-logo { gap: 6px; margin-bottom: 24px; }
-.founder-auth-shell .founder-form { text-align: left; }
-.founder-auth-shell .founder-btn { height: 46px; font-size: 1rem; }
 .founder-auth-shell .founder-error:empty { display: none; }
-.founder-password-wrap { position: relative; }
-#founder-password { padding-right: 46px; }
-#founder-show-password {
-    position: absolute;
-    inset: 0 0 0 auto;
-    width: 44px;
-    background: transparent;
-    border: 0;
-    color: var(--text-muted);
-    cursor: pointer;
-    display: grid;
-    place-items: center;
-}
+.founder-auth-shell .input-group { margin-bottom: 0; }
 #founder-password[type=password] + button .eye-slash,
 :root:not([data-theme=dark]) .founder-theme .sun,
 [data-theme=dark] .founder-theme .moon { display: none; }
-.founder-body .founder-theme { width: 36px; height: 36px; padding: 0; display: grid; place-items: center; }
+#founder-app .founder-theme { width: 36px; height: 36px; padding: 0; display: grid; place-items: center; }
 .founder-body button:focus-visible, .founder-row-clickable:focus-visible {
     outline: 2px solid var(--primary);
     outline-offset: -2px;
@@ -131,59 +115,6 @@ body.founder-body {
     font-size: 0.875rem;
     color: var(--f-danger);
     min-height: 1.25em;
-}
-
-.founder-turnstile-wrap {
-    position: relative;
-    min-height: 65px;
-    width: 100%;
-}
-
-.founder-turnstile-wrap .turnstile-skel {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 10px;
-    min-height: 65px;
-    padding: 10px 12px;
-    border-radius: var(--radius-md);
-    border: 1px solid var(--f-border);
-    background: var(--f-bg);
-    color: var(--f-muted);
-    font-size: 0.85rem;
-}
-
-.founder-turnstile-wrap .turnstile-skel.loaded {
-    display: none;
-}
-
-.founder-turnstile-wrap .turnstile-skel.is-error {
-    display: flex;
-    flex-direction: column;
-    align-items: stretch;
-    gap: 8px;
-    border-color: rgba(220, 38, 38, 0.35);
-    color: var(--f-danger);
-}
-
-.founder-turnstile-wrap .turnstile-error-msg {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    font-size: 0.84rem;
-}
-
-.founder-turnstile-wrap .turnstile-retry-btn {
-    align-self: flex-start;
-    padding: 6px 12px;
-    border-radius: 6px;
-    border: 1px solid var(--f-border-strong);
-    background: var(--f-surface);
-    color: var(--f-text);
-    font: inherit;
-    font-size: 0.82rem;
-    font-weight: 600;
-    cursor: pointer;
 }
 
 /* Buttons */
@@ -597,11 +528,6 @@ body.founder-body {
     }
 }
 
-.founder-auth-shell .founder-input {
-    background: var(--input-bg);
-    border-radius: 12px;
-    height: 46px;
-}
 .founder-heading { margin: 8px 0 22px; font-size: clamp(1.45rem, 3vw, 2rem); letter-spacing: -.04em; }
 .founder-panel, .founder-kpi, .founder-chart-box, .founder-search-wrap { min-width: 0; }
 .founder-kpi-value { letter-spacing: -.035em; overflow-wrap: anywhere; }
@@ -625,7 +551,7 @@ body:has(.founder-drawer-backdrop:not(.is-hidden)) { overflow: hidden; }
 }
 
 @media (prefers-reduced-motion: no-preference) {
-    .founder-auth-shell .auth-card, #founder-app [role=tabpanel] { animation: founder-appear .24s ease-out; }
+    #founder-app [role=tabpanel] { animation: founder-appear .24s ease-out; }
     .founder-drawer { animation: founder-slide .25s cubic-bezier(.22,1,.36,1); }
     @keyframes founder-appear { from { opacity: 0; transform: translateY(6px); } }
     @keyframes founder-slide { from { transform: translateX(100%); } }
@@ -803,4 +729,22 @@ button.workspace-row:hover { background: var(--bg-subtle); }
 @media (max-width: 380px) {
     .founder-tab.bottom-nav-item > span:not(.icon-badge-wrap) { font-size: 9px; }
     .founder-nav.bottom-nav { left: 6px; right: 6px; }
+}
+
+.founder-main:has(#tab-partners:not(.is-hidden)) {
+    max-width:none;
+    padding: 24px clamp(16px,2.4vw,40px);
+    height:100dvh;
+}
+#tab-partners { height:100%; }
+#partners-frame { display:block; width:100%; height:100%; border:0; }
+#partners-state:not([hidden]) + #partners-frame { visibility:hidden; position:absolute; inset:0; }
+@media(max-width:900px) {
+    .founder-main:has(#tab-partners:not(.is-hidden)) {
+        padding: 84px 14px calc(84px + env(safe-area-inset-bottom,0px));
+    }
+}
+@media(max-width:400px) {
+    .founder-nav.bottom-nav { left:3px; right:3px; }
+    .founder-tab.bottom-nav-item > span:not(.icon-badge-wrap) { font-size:clamp(8px,2.45vw,10px); }
 }

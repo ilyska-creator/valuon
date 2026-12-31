@@ -474,6 +474,38 @@ Deno.serve(async (req: Request) => {
   }
 
   try {
+    if (action === "prospects") {
+      const { data, error } = await admin.rpc("founder_prospect_list");
+      if (error || !Array.isArray(data)) return jsonResp(req, 500, { error: "query_failed" });
+      return jsonResp(req, 200, { ok: true, items: data });
+    }
+    if (action === "save_prospects") {
+      const changes = body.changes;
+      const invalid = () => jsonResp(req, 400, { error: "invalid_changes" });
+      if (!Array.isArray(changes) || !changes.length || changes.length > 500 ||
+          JSON.stringify(changes).length > 2_000_000) return invalid();
+      const batch = new Map();
+      for (const row of changes) {
+        if (!row || typeof row.id !== "string" || !row.id || row.id.length > 256 ||
+            batch.has(row.id) || !Number.isSafeInteger(row.revision) || row.revision < 0 ||
+            (row.shop_id !== null && (typeof row.shop_id !== "string" || !UUID_RE.test(row.shop_id)))) return invalid();
+        const p = row.progress;
+        if (!p || typeof p !== "object" || Array.isArray(p) ||
+            !Number.isSafeInteger(p.updated) || p.updated < 0 ||
+            !Number.isInteger(p.status ?? 0) || (p.status ?? 0) < 0 || p.status > 9 ||
+            !Number.isInteger(p.via ?? 0) || (p.via ?? 0) < 0 || p.via > 5 ||
+            !Array.isArray(p.history ?? []) || (p.history ?? []).some((h: {time: number; s: string}) =>
+              !h || !Number.isSafeInteger(h.time) || typeof h.s !== "string") ||
+            Object.entries(p).some(([k,v]) => !["history","via","status","updated"].includes(k) &&
+              (typeof v !== "string" || !/^[a-zA-Z][a-zA-Z0-9_]*$/.test(k)))) return invalid();
+        batch.set(row.id, row);
+      }
+      const { data, error } = await admin.rpc("founder_prospect_save", { p_changes: Object.fromEntries(batch) });
+      if (error) return jsonResp(req, 400, { error: "update_failed" });
+      if (data !== true) return jsonResp(req, 409, { error: "stale_prospect" });
+      return jsonResp(req, 200, { ok: true });
+    }
+
     const includeTests = body.include_tests === true;
     if (action === "overview" || action === "directory" || action === "business") {
       const id = String(body.id || "");

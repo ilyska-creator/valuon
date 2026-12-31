@@ -380,7 +380,7 @@ export async function testFounderApi(db) {
         const tokCashierAal2 = registerToken(cashierId, 'cashier@test.local', { aal: 'aal2', amr: [{ method: 'totp' }] }).jwt;
 
         const allDataActions = [
-            ...['overview','directory','business','save_business','create_lead','save_lead','complete_task']
+            ...['prospects','save_prospects','overview','directory','business','save_business','create_lead','save_lead','complete_task']
                 .map(action => ({ action, id: shopId })),
             { action: 'session' },
             { action: 'list_leads' },
@@ -509,6 +509,21 @@ export async function testFounderApi(db) {
             assert.equal(response.status, 200, action + ': ' + response.data.error);
             return response.data;
         };
+        await db.exec(`INSERT INTO public.founder_prospects (id,position,profile,evidence)
+            VALUES ('one',1,'{"id":"one"}','{}'), ('two',2,'{"id":"two"}','{}')`);
+        assert.equal((await run('prospects')).items.length, 2);
+        const change = {id:'two', shop_id:shopId, revision:0, progress:{updated:42,status:2,notes:'Test'}};
+        await run('save_prospects',{changes:[change]});
+        const stale = await callApi(aal2Jwt,{action:'save_prospects',changes:[{...change,id:'one'},change]});
+        assert.equal(stale.status,409);
+        const saved = (await run('prospects')).items;
+        assert.equal(saved[0].revision,0);
+        assert.equal(saved[1].progress.notes,'Test');
+        assert.equal(saved[1].shop_id,shopId);
+        assert.equal((await callApi(aal2Jwt,{action:'save_prospects',changes:[{...change,progress:{status:44,updated:5}}]})).status,400);
+        const rights = await db.query(`SELECT has_table_privilege('authenticated','public.founder_prospects','select') AS direct,
+            has_function_privilege('anon','public.founder_prospect_list()','execute') AS rpc`);
+        assert.deepEqual(rights.rows[0],{direct:false,rpc:false});
         const task = { follow_action: 'Call back', follow_at: '2027-01-03T11:00:00Z' };
         const id = '40000000-0000-4000-8000-000000000075';
         const lead = { id, name: 'IG repair', channel: 'instagram', ...task };
