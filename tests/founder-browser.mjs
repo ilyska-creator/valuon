@@ -88,12 +88,18 @@ try {
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 320);
     assert.ok(await page.locator('.founder-nav').evaluate(n => n.scrollWidth <= n.clientWidth));
     assert.equal(await page.innerText('.brand-pill'), 'CRM');
-    for (const width of [390, 900, 901, 1280, 320]) {
+    for (const width of [360, 390, 430, 900, 901, 1280, 320]) {
         await page.setViewportSize({ width, height: 680 });
         await page.waitForSelector(width <= 900 ? '.bottom-nav' : '.sidebar-nav');
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
         assert.equal(await page.locator('.founder-tab:visible').count(), 6);
         assert.equal(await page.locator('.founder-tab.active').innerText(), 'Обзор');
+        if (width <= 900) {
+            const nav = await page.locator('.bottom-nav').boundingBox();
+            const main = await page.locator('.founder-main').boundingBox();
+            assert.ok(main.y + main.height <= nav.y && nav.y + nav.height <= 680, JSON.stringify({width,main,nav}));
+            assert.ok(await page.locator('.founder-tab span').evaluateAll(labels => labels.every(el => el.scrollWidth <= el.clientWidth)));
+        }
     }
     await page.click('[data-tab=partners]');
     const desk=page.frameLocator('#partners-frame');

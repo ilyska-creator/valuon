@@ -1661,6 +1661,7 @@ function bindEvents() {
     document.querySelectorAll('.founder-tab').forEach((btn) => {
         btn.addEventListener('click', () => {
             state.tab = btn.dataset.tab;
+            document.querySelector('.founder-main').scrollTop = 0;
             window.scrollTo({ top: 0, behavior: 'instant' });
             applyTabUi();
             syncUrl();
