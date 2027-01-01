@@ -340,6 +340,17 @@ function syncUrl() {
     window.history.replaceState(null, '', next);
 }
 
+function updateNavIndicator() {
+    const nav = document.querySelector('.founder-nav');
+    const active = nav.querySelector('.nav-item.active');
+    const pill = nav.querySelector('.sidebar-nav-indicator');
+    const ready = !!active?.offsetHeight;
+    nav.classList.toggle('has-sliding-pill',ready);
+    pill.classList.toggle('is-ready',ready);
+    if (!ready) return;
+    pill.style.height = active.offsetHeight+'px';
+    pill.style.transform = 'translateY('+active.offsetTop+'px)';
+}
 function applyTabUi() {
     document.querySelectorAll('.founder-tab').forEach((btn) => {
         const active = btn.dataset.tab === state.tab;
@@ -354,6 +365,7 @@ function applyTabUi() {
     document.querySelectorAll('.founder-main > section').forEach(section => {
         section.classList.toggle('is-hidden', section.id !== 'tab-' + state.tab);
     });
+    updateNavIndicator();
     document.querySelector('.workspace-scope').classList.toggle('is-hidden', state.tab==='partners');
 
     for (const tab of ['leads', 'pilots']) {
@@ -369,7 +381,37 @@ function applyTabUi() {
 
 // Keep the partner desk's dialogs, shortcuts and receipt renderer scoped to its tab.
 let partnersFrame, partnersLoading = false, partnersVersion = 0;
+// Expand only while a native dialog is open, so the iframe doesn't clip its backdrop.
+function syncModalViewport() {
+    const viewport = window.visualViewport;
+    const overlay = $('lead-drawer-backdrop');
+    const target = partnersFrame?.classList.contains('dialog-open') ? partnersFrame :
+        !overlay.classList.contains('is-hidden') ? overlay : null;
+    if (!target) return;
+    target.style.setProperty('--crm-height', (viewport?.height || innerHeight) + 'px');
+    target.style.setProperty('--crm-top', (viewport?.offsetTop || 0) + 'px');
+}
+window.visualViewport?.addEventListener('resize', syncModalViewport);
+window.visualViewport?.addEventListener('scroll', syncModalViewport);
+window.addEventListener('resize', syncModalViewport);
+
+function partnerDialog(open) {
+    if (!partnersFrame || partnersFrame.classList.contains('dialog-open') === open) return;
+    const bounds = $('tab-partners').getBoundingClientRect();
+    const root = partnersFrame.contentDocument.documentElement;
+    if (open) {
+        root.style.setProperty('--desk-x', bounds.left+'px');
+        root.style.setProperty('--desk-y', bounds.top+'px');
+        root.style.setProperty('--desk-width', bounds.width+'px');
+        root.style.setProperty('--desk-height', bounds.height+'px');
+    }
+    root.classList.toggle('dialog-open',open);
+    document.querySelector('.crm-shell').inert = open;
+    partnersFrame.classList.toggle('dialog-open',open);
+    syncModalViewport();
+}
 function resetPartners() {
+    partnerDialog(false);
     partnersVersion++;
     partnersLoading = false;
     partnersFrame?.remove();
@@ -379,7 +421,17 @@ function resetPartners() {
 }
 function syncPartnersTheme() {
     const root = partnersFrame?.contentDocument?.documentElement;
-    if (root) root.dataset.theme = document.documentElement.dataset.theme || 'light';
+    if (!root) return;
+    root.dataset.theme = document.documentElement.dataset.theme || 'light';
+    const palette = getComputedStyle(document.documentElement);
+    for(const [local,shared] of Object.entries({
+        bg:'bg-body',card:'card-bg',subtle:'bg-subtle',text:'text-main',muted:'text-muted',
+        border:'border','border-strong':'border-strong','cta-bg':'cta-bg','cta-text':'cta-text',
+        'radius-xl':'radius-xl','shadow':'shadow-sm','shadow-lg':'shadow-lg'
+    })) {
+        const value = palette.getPropertyValue('--'+shared);
+        if(value) root.style.setProperty('--'+local,value);
+    }
 }
 new MutationObserver(syncPartnersTheme).observe(document.documentElement, {
     attributes:true, attributeFilter:['data-theme']
@@ -420,6 +472,7 @@ async function loadPartners() {
             items,
             draft: recovery?.id===state.founder?.id ? recovery?.draft : null,
             warning(value) { if(version===partnersVersion) $('partner-warning').hidden=!value },
+            dialog(open) { if(version===partnersVersion) partnerDialog(open) },
             showBusiness:openBusiness,
             reloadDirectory() { resetPartners(); loadPartners(); },
             async request(payload) {
@@ -863,7 +916,10 @@ function renderAnalytics(a) {
 function startDrawer() {
     const request = ++requests.drawer;
     drawerOrigin = document.activeElement;
-    $('lead-drawer-backdrop').classList.remove('is-hidden');
+    const overlay = $('lead-drawer-backdrop');
+    overlay.classList.remove('is-hidden');
+    syncModalViewport();
+    overlay.classList.add('active');
     $('founder-app').inert = true;
     $('drawer-close-btn').focus();
     $('drawer-body').scrollTop = 0;
@@ -901,6 +957,7 @@ function closeDrawer(force=false) {
     $('drawer-title').textContent = '';
     if (drawerOrigin?.isConnected) drawerOrigin.focus();
     drawerOrigin = null;
+    $('lead-drawer-backdrop').classList.remove('active');
     $('lead-drawer-backdrop').classList.add('is-hidden');
     state.activeLead = null;
 }
@@ -1314,12 +1371,13 @@ function renderWorkspaceForm(shop) {
     const summary = shop ? [
         ['ID',shop.id],['Регистрация',formatDateTime(shop.created_at)],['Страна / валюта',[shop.country,shop.currency].filter(Boolean).join(' · ')],
         ['Тариф',shop.plan],['Email',shop.contact_email],['Телефон',shop.contact_phone],['Логотип',shop.logo ? 'Есть' : 'Нет'],
-        ['Точки / кассы',shop.locations+' / '+shop.terminals],['Сотрудники',shop.staff],['Товары и услуги',shop.products],
+        ['Точки / кассы',(shop.locations ?? '—')+' / '+(shop.terminals ?? '—')],['Сотрудники',shop.staff],['Товары и услуги',shop.products],
         ['Чеки сегодня · Лондон',shop.today],['Дни выдач за неделю',shop.active_days || 0],
     ] : [];
     $('drawer-body').innerHTML = `
-        ${shop ? `<dl class="founder-dl">${summary.map(([k,v])=>`<dt>${k}</dt><dd>${escapeHtml(v ?? '—') || '—'}</dd>`).join('')}</dl>
-            ${renderPilotMetricsBlock(shop.pilot)}` : ''}
+        ${shop ? `<details><summary>Данные бизнеса</summary><dl class="founder-dl">${summary.map(([k,v])=>`<dt>${k}</dt><dd>${escapeHtml(v ?? '—') || '—'}</dd>`).join('')}</dl>
+            </details>
+            ${shop.pilot ? `<details ${state.tab==='pilots'?'open':''}><summary>Показатели пилота</summary>${renderPilotMetricsBlock(shop.pilot)}</details>` : ''}` : ''}
         <form class="founder-form" id="workspace-form">
             ${shop ? `<label class="founder-field">Тип бизнеса<select id="shop-kind" class="founder-select">${options(kinds,shop.kind)}</select></label>
                 ${shop.lead_id ? '<button class="founder-btn" type="button" id="linked-contact">Открыть привязанную заявку →</button>' : ''}
@@ -1530,21 +1588,46 @@ function bindEvents() {
         input.type = 'text';
         e.currentTarget.setAttribute('aria-label', 'Hide password');
     });
-    document.querySelectorAll('.founder-theme').forEach(button => button.addEventListener('click', () => {
-        const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
-        const next = isDark ? 'light' : 'dark';
-        document.documentElement.setAttribute('data-theme', next);
-        try { localStorage.setItem('valuon-theme', next); } catch (_) { /* ignore */ }
-        if (!$('founder-login-form').classList.contains('is-hidden') && !state.founder) {
-            state.turnstileToken = '';
-            window.dispatchEvent(new Event('themeChange'));
-        }
-    }));
+    $('theme-toggle-btn').addEventListener('click', e => window.toggleValuonTheme(e.currentTarget));
+    window.addEventListener('themeChange', () => {
+        if (!$('founder-login-form').classList.contains('is-hidden') && !state.founder) state.turnstileToken = '';
+    });
 
     const compact = window.matchMedia('(max-width: 900px)');
+    const profile = $('founder-profile');
+    const actions = $('founder-actions');
+    const footer = profile.parentElement;
+    function setProfileOpen(open) {
+        profile.setAttribute('aria-expanded', String(open));
+        profile.classList.toggle('is-open',open);
+        actions.classList.toggle('is-open',open);
+        actions.inert = !compact.matches && !open;
+    }
+    profile.onclick = () => setProfileOpen(!actions.classList.contains('is-open'));
+    for (const event of ['pointerdown','focusin']) {
+        document.addEventListener(event,e=>{
+            if(actions.classList.contains('is-open') && !footer.contains(e.target)) setProfileOpen(false);
+        });
+    }
+    footer.addEventListener('keydown',e=>{
+        if(e.key==='Escape' && actions.classList.contains('is-open')){
+            setProfileOpen(false);
+            profile.focus();
+        }
+    });
+    $('founder-logout-btn').addEventListener('click',()=>setProfileOpen(false));
     const nav = document.querySelector('.founder-nav');
     function layoutNavigation() {
         const mobile = compact.matches;
+        footer.classList.toggle('sidebar-footer',!mobile);
+        actions.classList.toggle('sidebar-profile-menu',!mobile);
+        for(const button of actions.querySelectorAll('button')){
+            button.classList.toggle('sidebar-menu-item',!mobile);
+            button.classList.toggle('founder-btn',mobile);
+        }
+        $('founder-logout-btn').classList.toggle('is-danger',!mobile);
+        $('founder-logout-btn').classList.toggle('founder-btn--danger',mobile);
+        setProfileOpen(false);
         document.querySelector('.crm-shell').classList.toggle('sidebar', !mobile);
         document.querySelector('.crm-top').classList.toggle('mobile-top-bar', mobile);
         nav.classList.toggle('sidebar-nav', !mobile);
@@ -1555,6 +1638,7 @@ function bindEvents() {
             button.classList.toggle('bottom-nav-item', mobile);
         });
     }
+    new ResizeObserver(updateNavIndicator).observe(nav);
     compact.addEventListener('change', layoutNavigation);
     layoutNavigation();
     nav.addEventListener('keydown', e => {

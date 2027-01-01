@@ -196,7 +196,15 @@ function openBusinessLink(enroll=false) {
 }
 const stages=['Новая','Избранное','Написал','Ответили','Демо отправлено','Пилот','Клиент','Отказ','Не писать','Нет ответа'],tabs=['Письмо','Instagram','Демо-чек','Переговоры','История','Что делать']
 let db=dbInitial,cur=data[0],view=[],mode=6,tab=5,timer
-function toast(s){$('toast').textContent=s;$('toast').hidden=false;clearTimeout(timer);timer=setTimeout(()=>$('toast').hidden=true,3200)}
+function toast(s){
+ const notice=$('toast')
+ const container=document.querySelector('dialog[open]')||document.body
+ if(notice.parentNode!==container)container.append(notice)
+ notice.textContent=s
+ notice.hidden=false
+ clearTimeout(timer)
+ timer=setTimeout(()=>notice.hidden=true,3200)
+}
 const state=b=>db[b.id]||{},st=b=>state(b).status||0,date=(d=new Date())=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-'),due=b=>state(b).next&&state(b).next<=date()&&st(b)<7
 function change(k,v){let a=db[cur.id]??={};a[k]=v;a.updated=Date.now();save()}
 function log(s){change('history',[{time:Date.now(),s},...(state(cur).history||[])])}
@@ -250,7 +258,8 @@ function openModal(title,renderFn,{wide=false}={}){
  m.classList.toggle('is-wide',!!wide)
  body.innerHTML=''
  renderFn(body)
- if(!m.open)m.showModal()
+ body.scrollTop=0
+ if(!m.open){desk.dialog(true);m.showModal()}
 }
 function proofBar(b){
  const r=checks[b.i],k=bucket(b),v=via(b)
@@ -269,7 +278,7 @@ function openProofModal(){
    <div class="proof-status ${eligible(b)?'pass':''}"><strong>${labels[k]}${eligible(b)?' · '+channels[v]:''}</strong><p style="margin:4px 0 0">${esc(hint)}</p></div>
    <b>${esc(title)}</b> ${r.num?link(registry+'company/'+r.num,'№ '+r.num+' ↗'):''}
    <small>${esc([r.status,r.kind,r.checked,r.indexed?'Статус по поисковой копии реестра':''].filter(Boolean).join(' · '))}</small>
-   <p style="margin-top:8px">${esc(r.reason)} ${r.hits<0?'':r.hits===0?'По бренду нет результатов.':'Результатов поиска по бренду (до 10) · '+r.hits}</p>
+   <p style="margin-top:8px">${esc(r.reason)} ${!Number.isInteger(r.hits)||r.hits<0?'':r.hits===0?'По бренду нет результатов.':'Результатов поиска по бренду (до 10) · '+r.hits}</p>
    <div class="refs">${refs}</div>
    <p>Email · ${r.ok?'общий адрес на домене':r.email?'есть на сайте, проверь владельца':'не подтверждён'}<br>Instagram · ${r.ig?'ссылка на сайте, проверь владельца':'не подтверждён'}</p>
    <form id="verify"><label>Решение по контакту<select id="decision">${Object.entries({auto:'По результатам проверки',hold:'Нужно проверить',sole:'Требуется согласие',corp:'Проверил компанию и её канал',consent:'Получено согласие на канал'}).filter(([x])=>x!=='corp'||r.type!=='sole').map(([x,t])=>'<option value="'+x+'" '+(a.permission===x?'selected':'')+'>'+t+'</option>').join('')}</select></label>
@@ -633,7 +642,7 @@ function move(step){let i=view.indexOf(cur);if(view.length)pick(view[(i<0?0:(i+s
 data.forEach((b,i)=>b.i=i)
 for(let id of ['search','channel','stage','risk','city','sort'])$(id).oninput=()=>{if(mode===6&&id!=='sort')mode=0;filter()}
 $('reset').onclick=()=>reset()
-$('help').onclick=()=>$('guide').showModal()
+$('help').onclick=()=>{desk.dialog(true);$('guide').showModal()}
 
 
 function info(b){
@@ -1542,7 +1551,20 @@ $('toggleFilters').onclick=()=>{
   $('filterDrawer').hidden=!open
   $('toggleFilters').setAttribute('aria-expanded',String(open))
 }
-for(const dlg of [$('modal'),$('guide')]){dlg.addEventListener('click',e=>{if(e.target===dlg)dlg.close()})}
+for(const dlg of [$('modal'),$('guide')]){
+ dlg.addEventListener('close',()=>{
+   if(dlg.contains($('toast'))){
+     $('toast').hidden=true
+     document.body.append($('toast'))
+   }
+   if(!document.querySelector('dialog[open]'))desk.dialog(false)
+ })
+ dlg.addEventListener('click',e=>{
+   if(e.target!==dlg)return
+   const r=dlg.getBoundingClientRect()
+   if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dlg.close()
+ })
+}
 
 window.refreshPilot=(id,active)=>{
  for(const row of items)if(row.shop_id===id)row.is_pilot=active

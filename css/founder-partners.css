@@ -1115,3 +1115,66 @@ header { background:var(--bg); border:0; position:static; }
   .row:has(> #businessLink) { flex-wrap:wrap; }
   .row:has(> #businessLink) h1 { flex-basis:100%; overflow-wrap:anywhere; }
 }
+
+/* Match dashboard dialogs. Keep the desk in place when its host expands. */
+html.dialog-open {
+  overflow:hidden;
+  background:transparent;
+}
+html.dialog-open body {
+  margin:var(--desk-y) 0 0 var(--desk-x);
+  width:var(--desk-width);
+  height:var(--desk-height);
+  background:transparent;
+}
+dialog.modal {
+  --pad:clamp(16px,4vw,32px);
+  width:min(540px,calc(100vw - 32px));
+  max-width:calc(100vw - 24px);
+  max-height:min(92dvh,calc(100dvh - 24px));
+  margin:auto;
+  border-radius:22px;
+  box-shadow:var(--shadow-lg);
+}
+dialog.modal::backdrop { background:rgba(0,0,0,.62); }
+.modal-head { padding:var(--pad) var(--pad) 16px; border:0; }
+.modal-head h2 { font-size:1.15rem; font-weight:800; letter-spacing:-.01em; min-width:0; max-height:3.9em; overflow:auto; }
+.modal-head .modal-close {
+  width:32px; height:32px; border-radius:50%; border:1px solid var(--border);
+  color:var(--muted); background:var(--subtle); padding:0;
+}
+.modal-head .modal-close:hover { color:var(--err-text); background:var(--err-soft); }
+.modal-body {
+  padding:2px var(--pad) var(--pad);
+  min-height:0;
+  overscroll-behavior:contain;
+  overflow-wrap:anywhere;
+}
+.modal-body :is(.fields, label, .row, .demo-grid, .demo-side, form, details) { min-width:0; max-width:100%; }
+.modal-body :is(button,a) { max-width:100%; white-space:normal; overflow-wrap:anywhere; }
+.modal-body button { margin-top:0; min-height:38px; }
+.modal-body form, .modal-body .proof { display:grid; gap:12px; grid-template-columns:minmax(0,1fr); }
+.modal-body #findBusiness { grid-template-columns:minmax(0,1fr) auto; }
+.modal-body #proofError:empty { display:none; }
+.modal-body .match-business { margin-top:8px; }
+.modal-body .demo-grid { grid-template-columns:minmax(0,285px) minmax(0,1fr); }
+.modal-body .demo-actions button { min-height:42px; }
+@media(max-width:780px) {
+  dialog.modal { --pad:clamp(14px,5vw,24px); border-radius:16px; }
+  dialog.modal::backdrop { background:rgba(0,0,0,.72); backdrop-filter:none; }
+  .modal-head .modal-close { width:40px; height:40px; }
+  .modal-body .demo-grid,.modal-body .fields { grid-template-columns:minmax(0,1fr); }
+  .modal-body .fields label:last-child { grid-column:auto; }
+  .modal-body :is(input,textarea,select) { font-size:16px; }
+}
+@media(prefers-reduced-motion:no-preference) {
+  dialog[open] { animation:dialog-in .22s cubic-bezier(.22,1,.36,1); }
+  @keyframes dialog-in { from { opacity:0; transform:translateY(8px) scale(.96); } }
+}
+dialog.modal #toast {
+  position:static; flex:none; transform:none; margin:0 var(--pad) 14px;
+  max-width:100%; width:auto; overflow-wrap:anywhere; text-align:center;
+}
+.modal-body .proof :is(small,.refs,p):empty { display:none; }
+.modal-body .proof > p { margin:0; }
+.modal-body .proof { gap:8px; }

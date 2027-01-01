@@ -105,6 +105,13 @@ try {
     await desk.locator('.match-business').click();
     await page.waitForFunction(()=>window.savedChanges?.[0].shop_id==='test-shop');
     await desk.getByText('Демо-чек',{exact:true}).first().click();
+    const modal = desk.locator('#modal');
+    await modal.waitFor();
+    assert.equal((await page.locator('#partners-frame').boundingBox()).width,320);
+    assert.ok(await modal.evaluate(el=>el.scrollWidth<=el.clientWidth));
+    await desk.locator('#price').fill('invalid');
+    await desk.locator('#download').click();
+    await modal.locator('#toast').waitFor();
     await desk.locator('#price').fill('79.99');
     const pdf = page.waitForEvent('download');
     await desk.locator('#download').click();
@@ -157,6 +164,8 @@ try {
     assert.equal(await page.evaluate(()=>window.savedChanges[0].progress.status),8);
     await page.click('[data-tab=businesses]');
     await page.click('[data-shop-id]');
+    assert.ok(await page.locator('#drawer-body').evaluate(el=>el.scrollWidth<=el.clientWidth));
+    assert.equal(await page.locator('#drawer-body').evaluate(el=>el.textContent.includes('undefined')),false);
     await page.fill('#workspace-notes','Keep this note');
     page.once('dialog',d=>d.dismiss());
     await page.keyboard.press('Escape');
@@ -184,7 +193,12 @@ try {
     assert.equal(await page.getAttribute('html', 'lang'), 'ru');
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 320);
     await page.setViewportSize({ width: 1180, height: 770 });
-    await page.click('#founder-theme-btn');
+    assert.equal(await page.locator('.founder-theme .valuon-theme-glyph').count(),2);
+    await page.click('#founder-profile');
+    await page.click('#theme-toggle');
+    await page.waitForFunction(()=>document.documentElement.dataset.theme!=='dark');
+    await page.keyboard.press('Escape');
+    assert.equal(await page.getAttribute('#founder-profile','aria-expanded'),'false');
     await page.fill('#leads-search', 'old');
     await page.waitForFunction(() => !!window.finishSearch);
     await page.fill('#leads-search', 'newest');
@@ -199,6 +213,7 @@ try {
     await page.click('[data-tab=pilots]');
     await page.keyboard.press('ArrowRight');
     await page.waitForSelector('#analytics-content .founder-kpi');
+    await page.click('#founder-profile');
     await page.click('#founder-logout-btn');
     await page.waitForSelector('#founder-login-form');
     assert.equal(await page.locator('#partners-frame').count(),0);
