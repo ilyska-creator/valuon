@@ -1,9 +1,9 @@
-import { escapeHtml, logError, pluralRu } from './security.js?v=202701020450';
-import { resolveAuthoritativeIssuedReceipt, shouldVerifyAccessOnIssueError } from './receipt-issue-utils.js?v=202701020450';
-import { attachModalA11y } from './modal-a11y.js?v=202701020450';
-import { normalizePhone, getCustomerContactLines } from './phone-utils.js?v=202701020450';
-import { haptic, morphCopyButton, openQrFullscreen } from './ui-effects.js?v=202701020450';
-import { extractEdgeInvokeError } from './quick-pos-pending.js?v=202701020450';
+import { escapeHtml, logError, pluralRu } from './security.js?v=202701020458';
+import { resolveAuthoritativeIssuedReceipt, shouldVerifyAccessOnIssueError } from './receipt-issue-utils.js?v=202701020458';
+import { attachModalA11y } from './modal-a11y.js?v=202701020458';
+import { normalizePhone, getCustomerContactLines } from './phone-utils.js?v=202701020458';
+import { haptic, morphCopyButton, openQrFullscreen } from './ui-effects.js?v=202701020458';
+import { extractEdgeInvokeError } from './quick-pos-pending.js?v=202701020458';
 import {
     normalizeCartCurrency,
     resolveInitialCartCurrency,
@@ -12,7 +12,7 @@ import {
     buildCurrencyConflictMessage,
     formatMoneyInCurrency,
     refreshShopCurrencyFromServer,
-} from './cart-currency-guard.js?v=202701020450';
+} from './cart-currency-guard.js?v=202701020458';
 
 export function createPanel({
     panelState, syncBodyModalLock, formatPaymentMethodLabel, client, forms, modal, itemsList, guardEl,
@@ -1525,7 +1525,7 @@ export function createPanel({
 
                 if (!retryIssue && panelState.contactMode === 'pass') {
                     saveDraft();
-                    const { reviewPass } = await import('./buyer-pass.js?v=202701020450');
+                    const { reviewPass } = await import('./buyer-pass.js?v=202701020458');
                     const payment = formatPaymentMethodLabel(invokeBody.payment_method, bizT(), bizLang());
                     const fmtPassMoney = (v) => formatMoneyInCurrency(v, invokeBody.expected_currency, bizLang());
                     const outcome = await reviewPass(client, invokeBody, items, fmtPassMoney, payment, async (binding) => {

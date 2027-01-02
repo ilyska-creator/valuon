@@ -1,11 +1,11 @@
-import { supabase, SUPABASE_URL } from './supabase-client.js?v=202701020450';
-import { logError, copyTextToClipboard, executeTurnstileOnDemand, clearTurnstileOnDemand, preloadTurnstileScript } from './security.js?v=202701020450';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202701020450';
-import { morphCopyButton, haptic, attachWindowFileDrop } from './ui-effects.js?v=202701020450';
-import { mountGoogleGsi } from './google-gsi.js?v=202701020450';
-import { attachModalA11y } from './modal-a11y.js?v=202701020450';
-import { resolveReceiptSellerDisplay } from './seller-display.js?v=202701020450';
-import './telegram-miniapp.js?v=202701020450';
+import { supabase, SUPABASE_URL } from './supabase-client.js?v=202701020458';
+import { logError, copyTextToClipboard, executeTurnstileOnDemand, clearTurnstileOnDemand, preloadTurnstileScript } from './security.js?v=202701020458';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202701020458';
+import { morphCopyButton, haptic, attachWindowFileDrop } from './ui-effects.js?v=202701020458';
+import { mountGoogleGsi } from './google-gsi.js?v=202701020458';
+import { attachModalA11y } from './modal-a11y.js?v=202701020458';
+import { resolveReceiptSellerDisplay } from './seller-display.js?v=202701020458';
+import './telegram-miniapp.js?v=202701020458';
 
 const verifyTabsWrap = document.querySelector('.verify-tabs');
 const verifyTabIndicatorEl = document.getElementById('verify-tab-indicator');
@@ -22,7 +22,6 @@ const resultBlockWrapper = document.getElementById('result-block');
 const retryRequestBtn = document.getElementById('verify-retry-request-btn');
 const retryBtn = document.getElementById('verify-retry-btn');
 const ctaBtn = document.getElementById('verify-cta-btn');
-const ctaIcon = document.getElementById('verify-cta-icon');
 const ctaLabel = document.getElementById('verify-cta-label');
 const flipStageEl = document.getElementById('verify-flip-stage');
 const flipInnerEl = document.getElementById('verify-flip-inner');
@@ -847,6 +846,16 @@ function updateShopOwnerBar(visible) {
     bar.style.display = '';
 }
 
+function setVerifyCtaIcon(name) {
+    // icons.js replaces <i> with SVG and observes newly inserted elements.
+    const current = document.getElementById('verify-cta-icon');
+    if (!current || current.classList.contains(name)) return;
+    const icon = document.createElement('i');
+    icon.id = current.id;
+    icon.className = 'fa-solid ' + name;
+    current.replaceWith(icon);
+}
+
 function updateVerifyCta(visible) {
     const ctaHint = document.getElementById('verify-cta-hint');
     const claimActive = updateClaimCard(visible);
@@ -867,12 +876,12 @@ function updateVerifyCta(visible) {
             return;
         }
         ctaBtn.href = '/dashboard#view-receipts';
-        if (ctaIcon) ctaIcon.className = 'fa-solid fa-table-columns';
+        setVerifyCtaIcon('fa-table-columns');
         if (ctaLabel) ctaLabel.textContent = window.t('cta_open_dashboard');
         if (ctaHint) ctaHint.style.display = 'none';
     } else {
         ctaBtn.href = '/register?redirect=%2Fdashboard';
-        if (ctaIcon) ctaIcon.className = 'fa-solid fa-user-plus';
+        setVerifyCtaIcon('fa-user-plus');
         if (ctaLabel) ctaLabel.textContent = window.t('cta_login_track');
         if (ctaHint) {
             ctaHint.textContent = window.t('cta_login_hint');
@@ -1470,6 +1479,11 @@ function normalizeLifecycleStatus(raw) {
         : 'active';
 }
 
+function verifyDateLocale() {
+    const locale = window.getVerifyLocale();
+    return /^en(?:-|$)/i.test(locale) ? 'en-GB' : locale;
+}
+
 function formatVerifyDate(isoStr) {
     if (!isoStr) return '';
     const trimmed = String(isoStr).trim();
@@ -1478,7 +1492,7 @@ function formatVerifyDate(isoStr) {
         ? new Date(Number(dateOnly[1]), Number(dateOnly[2]) - 1, Number(dateOnly[3]))
         : new Date(trimmed);
     if (Number.isNaN(d.getTime())) return '';
-    return d.toLocaleDateString(window.getVerifyLocale(), {
+    return d.toLocaleDateString(verifyDateLocale(), {
         day: 'numeric', month: 'numeric', year: 'numeric',
     });
 }
@@ -1629,7 +1643,7 @@ function computeWarrantyStatus(purchaseDateRaw, wMonths, wDays, warrantyEndDateR
     if (Number.isNaN(end.getTime())) return null;
     const now = new Date();
     const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-    const loc = typeof window.getValuonLocale === 'function' ? window.getValuonLocale() : 'en-GB';
+    const loc = verifyDateLocale();
     const formatted = end.toLocaleDateString(loc, { year: 'numeric', month: '2-digit', day: '2-digit' });
     return {
         endDate: end,
@@ -2074,13 +2088,11 @@ function showResult(status, data, { isRerender = false, retryable = false, error
             setVerifyCardFlipped(false, { instant: true });
         }
         if (sigDisplay) {
-            const rawSigVer = Number(data?.receipt?.sigVersion ?? data?.receipt?.sig_version);
-            const sigVer = rawSigVer === 3 ? 3 : (rawSigVer === 2 ? 2 : 1);
+            const sigVer = Number(data?.receipt?.sigVersion ?? data?.receipt?.sig_version ?? 1);
+            const knownVersion = [1, 2, 3, 4].includes(sigVer);
             if (cryptoVersionEl) {
-                cryptoVersionEl.textContent = sigVer === 3
-                    ? window.t('crypto_version_v3')
-                    : (sigVer === 2 ? window.t('crypto_version_v2') : window.t('crypto_version_v1'));
-                cryptoVersionEl.classList.toggle('verify-crypto-chip--legacy', sigVer < 2);
+                cryptoVersionEl.textContent = knownVersion ? window.t(`crypto_version_v${sigVer}`) : '—';
+                cryptoVersionEl.classList.toggle('verify-crypto-chip--legacy', sigVer === 1);
             }
             const posVal = data?.receipt?.posSerial || data?.receipt?.pos_serial || '';
             if (cryptoPosRowEl && cryptoPosEl) {
@@ -2092,14 +2104,12 @@ function showResult(status, data, { isRerender = false, retryable = false, error
                 }
             }
             if (cryptoScopeEl) {
-                cryptoScopeEl.textContent = sigVer === 3
-                    ? window.t('crypto_scope_v3')
-                    : (sigVer === 2 ? window.t('crypto_scope_v2') : window.t('crypto_scope_v1'));
+                cryptoScopeEl.textContent = knownVersion ? window.t(`crypto_scope_v${sigVer}`) : '—';
             }
             if (cryptoSigEl) cryptoSigEl.textContent = sigDisplay;
             if (cryptoCopySigBtn) cryptoCopySigBtn.style.display = sigVal ? '' : 'none';
             if (cryptoTimeEl) {
-                const loc = typeof window.getValuonLocale === 'function' ? window.getValuonLocale() : 'en-GB';
+                const loc = verifyDateLocale();
                 const ts = lastVerifiedAt || new Date();
                 cryptoTimeEl.textContent = ts.toLocaleString(loc, {
                     year: 'numeric', month: '2-digit', day: '2-digit',

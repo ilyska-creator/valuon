@@ -452,7 +452,7 @@ BEGIN
       p_shop_name := 'iFix'::text,
       p_tax_id := NULL::text,
       p_address := '15 Briggate, Leeds'::text,
-      p_logo_path := NULL::text,
+      p_logo_path := 'old/logo.png'::text,
       p_country := 'GB'::text,
       p_currency := 'GBP'::text,
       p_pos_terminal_id := NULL::uuid,
@@ -475,11 +475,18 @@ BEGIN
         AND seller_snapshot->'location'->>'phone' IS NULL
     ), 'issue_business_receipt must keep location_phone NULL when phone_mode=hidden and persist seller_snapshot';
 
+    UPDATE public.shops SET logo_path = 'new/logo.png' WHERE id = v_shop;
     SELECT * INTO v_verify_row FROM public.verify_get_receipt(p_fiscal_hash := 'hash-v4-rpc-test') LIMIT 1;
     ASSERT v_verify_row.found IS TRUE
       AND v_verify_row.receipt->'seller_snapshot' IS NOT NULL
       AND v_verify_row.receipt->'seller_snapshot'->'business'->>'name' = 'iFix',
       'verify_get_receipt must return seller_snapshot for v4 receipt';
+    ASSERT v_verify_row.shop->>'logo_path' = 'old/logo.png', 'Verify must preserve the issued logo';
+    INSERT INTO public.business_receipts(shop_id, short_code, currency, net_total, vat_amount, gross_total, purchase_date)
+      VALUES (v_shop, 'nologotest', 'GBP', 10, 0, 10, now());
+    SELECT * INTO v_verify_row FROM public.verify_get_receipt(p_short_code := 'nologotest');
+    ASSERT v_verify_row.found AND v_verify_row.shop->>'logo_path' IS NULL, 'No fallback to current branding';
+    UPDATE public.shops SET logo_path = NULL WHERE id = v_shop;
   END;
 
   -- 8d. Verify Stage 5.7: explicit p_confirm=false clears confirmed_at & update_shop_settings_atomic rolls back both on error

@@ -1,10 +1,10 @@
 // Lazy-loaded CSV / Excel product catalog importer for Business Panel
 
-import { escapeHtml } from './security.js?v=202701020450';
-import { attachModalA11y } from './modal-a11y.js?v=202701020450';
-import { normalizeCartCurrency, refreshShopCurrencyFromServer } from './cart-currency-guard.js?v=202701020450';
-import { attachWindowFileDrop, haptic } from './ui-effects.js?v=202701020450';
-import { buildXlsxBlob } from './xlsx-export.js?v=202701020450';
+import { escapeHtml } from './security.js?v=202701020458';
+import { attachModalA11y } from './modal-a11y.js?v=202701020458';
+import { normalizeCartCurrency, refreshShopCurrencyFromServer } from './cart-currency-guard.js?v=202701020458';
+import { attachWindowFileDrop, haptic } from './ui-effects.js?v=202701020458';
+import { buildXlsxBlob } from './xlsx-export.js?v=202701020458';
 
 const MAX_FILE_BYTES = 5 * 1024 * 1024; // 5 MB
 const MAX_ROWS = 2000;
