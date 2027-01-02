@@ -494,7 +494,7 @@ Deno.serve(async (req: Request) => {
         status: receipt.status,
         lifecycleStatus: receipt.lifecycle_status ?? "active",
         statusChangedAt: receipt.status_changed_at ?? null,
-        statusReason: receipt.status_reason ?? null,
+        statusReason: null,
         refundedAmount: Number(receipt.refunded_amount ?? 0) || 0,
         refundPassVerified: Boolean(receipt.refund_pass_verified),
         refundEvents: responseRefundEvents,

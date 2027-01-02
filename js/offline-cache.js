@@ -34,8 +34,60 @@ function openOfflineDb() {
     return dbPromise;
 }
 
+// F05: Strip internal business refund/void reasons from buyer offline snapshots
+// without deleting user receipts, drafts, attachments, or pending operations.
+export function stripInternalReceiptReasons(payload) {
+    if (!payload || typeof payload !== 'object') {
+        return { payload, mutated: false };
+    }
+    let mutated = false;
+    const sanitizeReceipt = (row) => {
+        if (!row || typeof row !== 'object') return row;
+        let rowChanged = false;
+        const copy = { ...row };
+        if ('status_reason' in copy) {
+            delete copy.status_reason;
+            rowChanged = true;
+        }
+        if ('statusReason' in copy) {
+            delete copy.statusReason;
+            rowChanged = true;
+        }
+        if (Array.isArray(copy.receipt_events)) {
+            let eventsChanged = false;
+            const cleanEvents = copy.receipt_events.map((ev) => {
+                if (!ev || typeof ev !== 'object') return ev;
+                if ('reason' in ev) {
+                    eventsChanged = true;
+                    const evCopy = { ...ev };
+                    delete evCopy.reason;
+                    return evCopy;
+                }
+                return ev;
+            });
+            if (eventsChanged) {
+                copy.receipt_events = cleanEvents;
+                rowChanged = true;
+            }
+        }
+        if (rowChanged) mutated = true;
+        return rowChanged ? copy : row;
+    };
+
+    if (Array.isArray(payload.businessReceipts)) {
+        const cleanList = payload.businessReceipts.map(sanitizeReceipt);
+        if (mutated) {
+            return { payload: { ...payload, businessReceipts: cleanList }, mutated: true };
+        }
+    }
+    return { payload, mutated: false };
+}
+
 export async function saveOfflineSnapshot(userId, key, payload) {
     if (!userId || !key) return false;
+    const cleanPayload = key === 'receipts_split'
+        ? stripInternalReceiptReasons(payload).payload
+        : payload;
     try {
         const db = await openOfflineDb();
         if (!db) return false;
@@ -44,7 +96,7 @@ export async function saveOfflineSnapshot(userId, key, payload) {
             tx.objectStore(STORE_NAME).put({
                 k: `${userId}:${key}`,
                 userId: String(userId),
-                payload,
+                payload: cleanPayload,
                 savedAt: Date.now(),
             });
             tx.oncomplete = () => resolve(true);
@@ -61,7 +113,7 @@ export async function loadOfflineSnapshot(userId, key) {
     try {
         const db = await openOfflineDb();
         if (!db) return null;
-        return await new Promise((resolve) => {
+        const result = await new Promise((resolve) => {
             const tx = db.transaction(STORE_NAME, 'readonly');
             const req = tx.objectStore(STORE_NAME).get(`${userId}:${key}`);
             req.onsuccess = () => {
@@ -74,6 +126,16 @@ export async function loadOfflineSnapshot(userId, key) {
             };
             req.onerror = () => resolve(null);
         });
+        if (!result) return null;
+        if (key === 'receipts_split') {
+            const { payload: sanitized, mutated } = stripInternalReceiptReasons(result.payload);
+            if (mutated) {
+                // Scrub previously cached internal reasons in place without touching personal receipts/drafts.
+                saveOfflineSnapshot(userId, key, sanitized).catch(() => {});
+                return { payload: sanitized, savedAt: result.savedAt };
+            }
+        }
+        return result;
     } catch (_) {
         return null;
     }

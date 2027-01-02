@@ -1,13 +1,13 @@
-import { readPages, readCursorPrefix } from './read-pages.js?v=202701020402';
-import { requireAuth, setupLogout, getCurrentProfile } from './dashboard-auth.js?v=202701020402';
-import { escapeHtml, logError, pluralRu, copyTextToClipboard } from './security.js?v=202701020402';
-import { attachModalA11y } from './modal-a11y.js?v=202701020402';
-import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202701020402';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202701020402';
-import { parseLocalDate } from './warranty-utils.js?v=202701020402';
-import { collapseAndRemove, haptic, morphCopyButton, pulseHighlight, openQrFullscreen, attachWindowFileDrop, attachSheetSwipeToDismiss, animateInspectorDrum, cancelInspectorDrum } from './ui-effects.js?v=202701020402';
-import { isTelegramMiniApp, downloadFileInMiniApp } from './telegram-miniapp.js?v=202701020402';
-import { invalidatePersonalReceipt, upsertPersonalReceiptSnapshot, saveOfflineSnapshot, loadOfflineSnapshot, showSnapshotStatus } from './offline-cache.js?v=202701020402';
+import { readPages, readCursorPrefix } from './read-pages.js?v=202701020450';
+import { requireAuth, setupLogout, getCurrentProfile } from './dashboard-auth.js?v=202701020450';
+import { escapeHtml, logError, pluralRu, copyTextToClipboard } from './security.js?v=202701020450';
+import { attachModalA11y } from './modal-a11y.js?v=202701020450';
+import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202701020450';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202701020450';
+import { parseLocalDate } from './warranty-utils.js?v=202701020450';
+import { collapseAndRemove, haptic, morphCopyButton, pulseHighlight, openQrFullscreen, attachWindowFileDrop, attachSheetSwipeToDismiss, animateInspectorDrum, cancelInspectorDrum } from './ui-effects.js?v=202701020450';
+import { isTelegramMiniApp, downloadFileInMiniApp } from './telegram-miniapp.js?v=202701020450';
+import { invalidatePersonalReceipt, upsertPersonalReceiptSnapshot, saveOfflineSnapshot, loadOfflineSnapshot, showSnapshotStatus } from './offline-cache.js?v=202701020450';
 import {
     buildConfirmedPersonalReceipt,
     upsertReceiptInList,
@@ -15,14 +15,14 @@ import {
     filterDeletedReceipts,
     resolveAttachmentsViewerSyncAction,
     reconcileEditConflictAttachments,
-} from './personal-receipt-sync.js?v=202701020402';
+} from './personal-receipt-sync.js?v=202701020450';
 import {
     collectReceiptAttachmentPaths,
     loadPendingDeleteCleanups,
     executePersonalReceiptDelete,
     reconcilePendingDeleteCleanups,
-} from './personal-receipt-delete.js?v=202701020402';
-import { resolveReceiptSellerDisplay } from './seller-display.js?v=202701020402';
+} from './personal-receipt-delete.js?v=202701020450';
+import { resolveReceiptSellerDisplay } from './seller-display.js?v=202701020450';
 
 let pendingDeleteId = null;
 let pendingDeleteRevision = null;
@@ -257,9 +257,9 @@ function initBuyerQrModal() {
 
     document.getElementById('buyer-qr-pass-btn')?.addEventListener('click', async () => {
         try {
-            const { showBuyerPass } = await import('./buyer-pass.js?v=202701020402');
+            const { showBuyerPass } = await import('./buyer-pass.js?v=202701020450');
             if (!document.getElementById('buyer-pass-modal')) {
-                const client = currentClient || (await import('./supabase-client.js?v=202701020402')).supabase;
+                const client = currentClient || (await import('./supabase-client.js?v=202701020450')).supabase;
                 showBuyerPass(client);
             }
         } catch (err) {
@@ -434,6 +434,10 @@ export async function openBuyerReceiptQrModal(receipt) {
     await loadBuyerQr();
 }
 
+const BUYER_BUSINESS_RECEIPT_SELECT = 'id, shop_id, customer_email, customer_phone, customer_user_id, net_total, vat_amount, gross_total, purchase_date, payment_method, status, fiscal_hash, created_at, shop_name, tax_id, address, receipt_number, logo_path, country, pos_terminal_id, pos_serial, currency, lifecycle_status, status_changed_at, refunded_amount, sig_version, short_code, claimed_at, delivery_channel, refund_pass_verified, warranty_terms, location_id, location_name, location_receipt_code, location_phone, location_email, seller_snapshot';
+const BUYER_BUSINESS_RECEIPT_WITH_EVENTS_SELECT = `${BUYER_BUSINESS_RECEIPT_SELECT}, receipt_items(*), receipt_events(id, event_type, amount_delta, pass_verified, created_at)`;
+const BUYER_BUSINESS_RECEIPT_WITH_ITEMS_SELECT = `${BUYER_BUSINESS_RECEIPT_SELECT}, receipt_items(*)`;
+
 export async function openBuyerReceiptQrById(receiptId) {
     if (!receiptId) return;
     let r = lastBusinessReceipts.find((x) => String(x.id) === String(receiptId));
@@ -449,7 +453,7 @@ export async function openBuyerReceiptQrById(receiptId) {
             try {
                 const { data } = await client
                     .from('business_receipts')
-                    .select('*, receipt_items(*), receipt_events(id, event_type, reason, amount_delta, pass_verified, created_at)')
+                    .select(BUYER_BUSINESS_RECEIPT_WITH_EVENTS_SELECT)
                     .eq('id', receiptId)
                     .single();
                 if (data) r = data;
@@ -638,7 +642,7 @@ async function verifyReceiptMagicBytes(file) {
     }
 }
 
-const loadReceiptGenerator = () => import('./receipt-generator.js?v=202701020402');
+const loadReceiptGenerator = () => import('./receipt-generator.js?v=202701020450');
 
 function bindReceiptLibraryPreload(button, prepare) {
     const preload = () => loadReceiptGenerator().then(prepare).catch(() => {});
@@ -851,7 +855,7 @@ async function fetchSingleReceipt(client, userId, email, receiptId, kind) {
     if (!filter) return { data: null, error: null };
     const { data, error } = await client
         .from('business_receipts')
-        .select('*, receipt_items(*), receipt_events(id, event_type, reason, amount_delta, pass_verified, created_at)')
+        .select(BUYER_BUSINESS_RECEIPT_WITH_EVENTS_SELECT)
         .eq('id', receiptId)
         .or(filter)
         .order('sort_order', { referencedTable: 'receipt_items', ascending: true })
@@ -2604,7 +2608,6 @@ function summarizeBuyerRefundPass(r) {
         .map((ev) => ({
             id: ev.id || null,
             event_type: String(ev.event_type || ''),
-            reason: typeof ev.reason === 'string' ? ev.reason : '',
             amount_delta: Number(ev.amount_delta) || 0,
             pass_verified: Boolean(ev.pass_verified),
             created_at: ev.created_at || null,
@@ -2705,10 +2708,9 @@ function renderBusinessCard(r, t) {
     const shopName = escapeHtml(r.shop_name || '—');
 
     let lifecycleNoteHtml = '';
-    if (lc !== 'active' && (r.status_reason || r.status_changed_at || refundedVal > 0)) {
+    if (lc !== 'active' && (r.status_changed_at || refundedVal > 0 || r.refund_pass_verified)) {
         const changedDateObj = r.status_changed_at ? parseLocalDate(r.status_changed_at) : null;
         const changedStr = changedDateObj ? changedDateObj.toLocaleDateString(locale) : '';
-        const reasonStr = r.status_reason ? escapeHtml(r.status_reason) : '';
         const passSummary = summarizeBuyerRefundPass(r);
         let passVerifiedHtml = '';
         if (passSummary.mode === 'all') {
@@ -2722,12 +2724,13 @@ function renderBusinessCard(r, t) {
         } else if (passSummary.mode === 'legacy') {
             passVerifiedHtml = `<span class="receipt-pass-verified-badge is-legacy"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> ${escapeHtml(window.t('refund_pass_verified_legacy') || 'Valuon Pass used for this receipt (operation not specified)')}</span>`;
         }
-        lifecycleNoteHtml = `
+        if (changedStr || passVerifiedHtml) {
+            lifecycleNoteHtml = `
             <div class="receipt-lifecycle-meta is-${escapeHtml(lc)}">
                 ${changedStr ? `<span><strong>${statusLabel}</strong>, ${escapeHtml(changedStr)}</span>` : ''}
-                ${reasonStr ? `<span>${escapeHtml(t.lifecycle_reason_prefix || 'Причина:')} ${reasonStr}</span>` : ''}
                 ${passVerifiedHtml}
             </div>`;
+        }
     }
 
     return `
@@ -3453,7 +3456,7 @@ function restoreListeners(client, userId) {
                     : (ev.event_type === 'partially_refunded' ? 'lifecycle_partially_refunded' : 'lifecycle_refunded');
                 const evDt = ev.created_at ? parseLocalDate(ev.created_at) : null;
                 const evDateStr = evDt ? evDt.toLocaleDateString(locale) : '';
-                const evSub = [evDateStr, ev.reason].filter(Boolean).join(' — ');
+                const evSub = evDateStr;
                 return `
                 <div class="sig-ios-row">
                     <div class="sig-ios-l">
@@ -3473,7 +3476,7 @@ function restoreListeners(client, userId) {
                 <div class="sig-ios-row">
                     <div class="sig-ios-l">
                         <span class="sig-ios-title">${escapeHtml(lc === 'voided' ? window.t('lifecycle_voided') : (isPartial ? window.t('lifecycle_partially_refunded') : window.t('lifecycle_refunded')))}</span>
-                        ${r.status_reason ? `<span class="sig-ios-sub">${escapeHtml(r.status_reason)}</span>` : ''}
+                        ${r.status_changed_at ? `<span class="sig-ios-sub">${escapeHtml(parseLocalDate(r.status_changed_at)?.toLocaleDateString(locale) || '')}</span>` : ''}
                         ${r.refund_pass_verified ? `<span class="receipt-pass-verified-badge"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> ${escapeHtml(window.t('refund_pass_verified_badge') || 'Buyer verified (Valuon Pass)')}</span>` : ''}
                     </div>
                     ${refundedVal > 0 ? `<span class="sig-ios-r is-warn">−${escapeHtml(fmtCur(refundedVal))}</span>` : ''}
@@ -3968,7 +3971,7 @@ function restoreListeners(client, userId) {
                     let [pdfRes] = await Promise.all([
                         pdfOrFilter ? client
                             .from('business_receipts')
-                            .select('*, receipt_items(*)')
+                            .select(BUYER_BUSINESS_RECEIPT_WITH_ITEMS_SELECT)
                             .eq('id', receiptId)
                             .or(pdfOrFilter)
                             .order('sort_order', { referencedTable: 'receipt_items', ascending: true })
@@ -3980,7 +3983,7 @@ function restoreListeners(client, userId) {
                     if (pdfRes.error && pdfRes.error.code === '42703' && currentUserEmail) {
                         pdfRes = await client
                             .from('business_receipts')
-                            .select('*, receipt_items(*)')
+                            .select(BUYER_BUSINESS_RECEIPT_WITH_ITEMS_SELECT)
                             .eq('id', receiptId)
                             .eq('customer_email', currentUserEmail)
                             .order('sort_order', { referencedTable: 'receipt_items', ascending: true })
@@ -5220,7 +5223,7 @@ function createUploadModal(client, userId) {
         );
 
         try {
-            const ocrMod = await import('./receipt-ocr.js?v=202701020402');
+            const ocrMod = await import('./receipt-ocr.js?v=202701020450');
             ocrModRef = ocrMod;
             const { scanReceiptFile } = ocrMod;
             if (signal.aborted) return;

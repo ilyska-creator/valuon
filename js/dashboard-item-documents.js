@@ -1,5 +1,5 @@
-import { logError } from './security.js?v=202701020402';
-import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202701020402';
+import { logError } from './security.js?v=202701020450';
+import { buildBuyerReceiptOrFilter, fetchCurrentUserPhone } from './phone-utils.js?v=202701020450';
 
 export function createPanel({
     currentClient, currentUserId, currentUserEmail, state, verifiedReceiptPdfCache,
@@ -30,7 +30,7 @@ export function createPanel({
                 state.links.set(String(itemId), data);
                 if (!stillCurrent()) return;
             }
-            const { openPersonalReceiptViewer } = await import('./receipts.js?v=202701020402');
+            const { openPersonalReceiptViewer } = await import('./receipts.js?v=202701020450');
             if (!stillCurrent()) return;
             await openPersonalReceiptViewer(receipt, currentClient);
         } catch (e) {
@@ -52,7 +52,7 @@ export function createPanel({
         iconSlot.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin" aria-hidden="true"></i>';
 
         try {
-            const { ensurePdfLibsLoaded, downloadReceiptPDF } = await import('./receipt-generator.js?v=202701020402');
+            const { ensurePdfLibsLoaded, downloadReceiptPDF } = await import('./receipt-generator.js?v=202701020450');
             await ensurePdfLibsLoaded();
             let receipt = verifiedReceiptPdfCache.get(String(receiptId));
 
@@ -63,7 +63,7 @@ export function createPanel({
                 let pdfRes = buyerOrFilter
                     ? await currentClient
                         .from('business_receipts')
-                        .select('*, receipt_items(*)')
+                        .select('id, shop_id, receipt_number, sig_version, warranty_terms, short_code, status, lifecycle_status, status_changed_at, refunded_amount, refund_pass_verified, purchase_date, customer_email, customer_phone, customer_user_id, claimed_at, gross_total, net_total, vat_amount, currency, fiscal_hash, created_at, shop_name, tax_id, address, logo_path, country, payment_method, pos_terminal_id, pos_serial, delivery_channel, location_id, location_name, location_phone, location_email, location_receipt_code, seller_snapshot, receipt_items(*)')
                         .eq('id', receiptId)
                         .or(buyerOrFilter)
                         .order('sort_order', { referencedTable: 'receipt_items', ascending: true })
@@ -73,7 +73,7 @@ export function createPanel({
                 if (pdfRes.error && pdfRes.error.code === '42703' && currentUserEmail) {
                     pdfRes = await currentClient
                         .from('business_receipts')
-                        .select('*, receipt_items(*)')
+                        .select('id, shop_id, receipt_number, sig_version, warranty_terms, short_code, status, lifecycle_status, status_changed_at, refunded_amount, refund_pass_verified, purchase_date, customer_email, customer_phone, customer_user_id, claimed_at, gross_total, net_total, vat_amount, currency, fiscal_hash, created_at, shop_name, tax_id, address, logo_path, country, payment_method, pos_terminal_id, pos_serial, delivery_channel, location_id, location_name, location_phone, location_email, location_receipt_code, seller_snapshot, receipt_items(*)')
                         .eq('id', receiptId)
                         .eq('customer_email', currentUserEmail)
                         .order('sort_order', { referencedTable: 'receipt_items', ascending: true })

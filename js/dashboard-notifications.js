@@ -1,8 +1,8 @@
-import { requireAuth, getCurrentProfile } from './dashboard-auth.js?v=202701020402';
-import { escapeHtml, logError } from './security.js?v=202701020402';
-import { calculateDaysLeft, parseLocalDate } from './warranty-utils.js?v=202701020402';
-import { collapseAndRemove, haptic, pulseHighlight, ringNotificationBell } from './ui-effects.js?v=202701020402';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202701020402';
+import { requireAuth, getCurrentProfile } from './dashboard-auth.js?v=202701020450';
+import { escapeHtml, logError } from './security.js?v=202701020450';
+import { calculateDaysLeft, parseLocalDate } from './warranty-utils.js?v=202701020450';
+import { collapseAndRemove, haptic, pulseHighlight, ringNotificationBell } from './ui-effects.js?v=202701020450';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202701020450';
 
 function getNotifLang() {
     return (window.getValuonLang ? window.getValuonLang() : 'en');
@@ -135,9 +135,8 @@ function formatDbNotification(row, t) {
                 : `#${String(p.receipt_id || row.entity_id || '').slice(0, 8).toUpperCase()}`
         );
         const shopName = escapeHtml(p.shop_name || '—');
-        const reasonPart = p.reason
-            ? ` ${escapeHtml(t.lifecycle_reason_prefix || 'Причина:')} ${escapeHtml(p.reason)}`
-            : '';
+        // F05: Internal refund/void reasons are never displayed to buyers, including historical notifications.
+        const reasonPart = '';
         const currency = p.currency || 'EUR';
 
         if (type === 'receipt_claimed') {
@@ -859,7 +858,7 @@ function bindNotificationActions(container) {
             haptic(10);
             markOneRead(id);
             try {
-                const { downloadICS } = await import('./calendar-export.js?v=202701020402');
+                const { downloadICS } = await import('./calendar-export.js?v=202701020450');
                 downloadICS({
                     name: row.payload.item_name || 'Item',
                     warranty_end_date: row.payload.warranty_end_date,
@@ -880,7 +879,7 @@ function bindNotificationActions(container) {
                 receiptsNav.click();
                 const loadMod = typeof window.__valuonLoadReceipts === 'function'
                     ? window.__valuonLoadReceipts()
-                    : import('./receipts.js?v=202701020402');
+                    : import('./receipts.js?v=202701020450');
                 loadMod
                     .then((m) => m.highlightReceiptCard(receiptId))
                     .catch((err) => logError('notif:openReceipt', err));
@@ -948,7 +947,7 @@ function bindNotificationActions(container) {
                 ? Notification.requestPermission()
                 : Promise.resolve('denied');
             if (btnEl) btnEl.disabled = true;
-            import('./push-helper.js?v=202701020402')
+            import('./push-helper.js?v=202701020450')
                 .then(({ subscribeWebPush }) => subscribeWebPush(cachedClient, cachedUserId, lang, { permissionPromise: permPromise }))
                 .then((res) => {
                     if (res?.ok) {

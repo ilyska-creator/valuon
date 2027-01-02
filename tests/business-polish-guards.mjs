@@ -30,12 +30,13 @@ assert.match(receiptsSrc, /const primaryChanged = Boolean\(primary\?\.path\) && 
 assert.match(receiptsSrc, /createSignedUrl\(primary\.path, SIGNED_URL_TTL\)/, '4.2.56: receipts.js must sign new primary photo before save_personal_receipt');
 assert.ok(!receiptsSrc.includes('const urlSignedAt = Date.now();'), '4.2.56: resolveFreshReceiptUrl must not assume stored file_url was just signed on page load');
 
-// 4.2.78 guards: public verify keeps per-event reasons private and explicitly labels last refund reason when multiple events exist
+// 4.2.78 + F05 guards: public verify keeps ALL refund/void internal reasons private (neither statusReason nor per-event reasons)
 const verifyEdgeSrc = readFileSync('supabase/functions/verify-receipt/index.ts', 'utf8');
-assert.ok(!/responseRefundEvents[\s\S]{0,600}\breason:/.test(verifyEdgeSrc), '4.2.78: public verify-receipt refundEvents must not expose per-event reasons');
+assert.ok(!/responseRefundEvents[\s\S]{0,600}\breason:/.test(verifyEdgeSrc), 'F05: public verify-receipt refundEvents must not expose per-event reasons');
+assert.ok(verifyEdgeSrc.includes('statusReason: null,'), 'F05: public verify-receipt must return statusReason: null');
 const verifyJsSrc = readFileSync('js/verify.js', 'utf8');
-assert.match(verifyJsSrc, /detail_last_refund_reason/, '4.2.78: verify.js must label summary/timeline reason as last refund reason when multiple events exist');
-assert.match(verifyJsSrc, /verify-timeline-reason/, '4.2.78: verify.js must render labeled last refund reason on timeline');
+assert.ok(!verifyJsSrc.includes('lastResultData.statusReason'), 'F05: verify.js must not copy internal statusReason');
+assert.ok(!verifyJsSrc.includes('fallbackStatusReason'), 'F05: verify.js timeline must not render internal statusReason');
 
 // 4.2.79 guards: full multi-line item names in mobile refund modal + 40-item refund math
 assert.match(cssSrc, /\.lifecycle-item-name\s*\{[^}]*white-space:\s*normal;[^}]*overflow:\s*visible;/, '4.2.79: .lifecycle-item-name must wrap fully without ellipsis clipping');

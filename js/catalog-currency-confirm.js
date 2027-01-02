@@ -4,7 +4,7 @@
 // items (including hidden/inactive items) requires explicit owner confirmation.
 // Prices are NEVER auto-converted.
 
-import { normalizeCartCurrency, formatMoneyInCurrency } from './cart-currency-guard.js?v=202701020402';
+import { normalizeCartCurrency, formatMoneyInCurrency } from './cart-currency-guard.js?v=202701020450';
 
 /**
  * Fetch authoritative total count of ALL catalog items (active + hidden/archived)

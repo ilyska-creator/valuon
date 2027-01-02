@@ -1,11 +1,11 @@
-import { supabase, SUPABASE_URL } from './supabase-client.js?v=202701020402';
-import { logError, copyTextToClipboard, executeTurnstileOnDemand, clearTurnstileOnDemand, preloadTurnstileScript } from './security.js?v=202701020402';
-import { createSegmentedIndicator } from './segmented-indicator.js?v=202701020402';
-import { morphCopyButton, haptic, attachWindowFileDrop } from './ui-effects.js?v=202701020402';
-import { mountGoogleGsi } from './google-gsi.js?v=202701020402';
-import { attachModalA11y } from './modal-a11y.js?v=202701020402';
-import { resolveReceiptSellerDisplay } from './seller-display.js?v=202701020402';
-import './telegram-miniapp.js?v=202701020402';
+import { supabase, SUPABASE_URL } from './supabase-client.js?v=202701020450';
+import { logError, copyTextToClipboard, executeTurnstileOnDemand, clearTurnstileOnDemand, preloadTurnstileScript } from './security.js?v=202701020450';
+import { createSegmentedIndicator } from './segmented-indicator.js?v=202701020450';
+import { morphCopyButton, haptic, attachWindowFileDrop } from './ui-effects.js?v=202701020450';
+import { mountGoogleGsi } from './google-gsi.js?v=202701020450';
+import { attachModalA11y } from './modal-a11y.js?v=202701020450';
+import { resolveReceiptSellerDisplay } from './seller-display.js?v=202701020450';
+import './telegram-miniapp.js?v=202701020450';
 
 const verifyTabsWrap = document.querySelector('.verify-tabs');
 const verifyTabIndicatorEl = document.getElementById('verify-tab-indicator');
@@ -1496,7 +1496,7 @@ function buildViewDataFromVerified(receipt, shop) {
     const currency = receipt.currency || 'EUR';
     const lifecycleStatus = normalizeLifecycleStatus(receipt.lifecycleStatus ?? receipt.lifecycle_status);
     const statusChangedAt = receipt.statusChangedAt ?? receipt.status_changed_at ?? null;
-    const statusReason = String(receipt.statusReason ?? receipt.status_reason ?? '').trim() || null;
+    const statusReason = null;
     const refundedNum = parseFloat(receipt.refundedAmount ?? receipt.refunded_amount ?? 0);
     const refundedAmountNum = Number.isFinite(refundedNum) && refundedNum > 0 ? refundedNum : 0;
 
@@ -1722,12 +1722,7 @@ function showResult(status, data, { isRerender = false, retryable = false, error
 
         if (resultDetails) resultDetails.style.display = 'block';
         setRowVisibility(resultLifecycleDt, resultLifecycleDd, lc !== 'active' && !!view.lifecycleLabel, view.lifecycleLabel || '—');
-        if (resultReasonDt) {
-            const reasonKey = (view.refundEventCount || 0) > 1 ? 'detail_last_refund_reason' : 'detail_reason';
-            resultReasonDt.setAttribute('data-i18n', reasonKey);
-            resultReasonDt.textContent = window.t(reasonKey) || (reasonKey === 'detail_last_refund_reason' ? 'Last refund reason' : 'Reason');
-        }
-        setRowVisibility(resultReasonDt, resultReasonDd, lc !== 'active' && !!view.statusReason, view.statusReason || '—');
+        setRowVisibility(resultReasonDt, resultReasonDd, false, '');
         setRowVisibility(
             resultRefundedDt,
             resultRefundedDd,
@@ -2198,7 +2193,7 @@ function buildDemoReceiptPayload(mode = 'active') {
             status: 'verified',
             lifecycleStatus: isRefunded ? 'refunded' : (isPartial ? 'partially_refunded' : 'active'),
             statusChangedAt: (isRefunded || isPartial) ? refundedDateIso : null,
-            statusReason: isRefunded ? fullReason : (isPartial ? partialReason : null),
+            statusReason: null,
             refundedAmount: isRefunded ? 1597.00 : (isPartial ? 99.00 : 0),
             posSerial: 'POS-LON-042',
             sigVersion: 2,
@@ -2743,9 +2738,6 @@ copyBtn?.addEventListener('click', async () => {
     ];
     if (lastResultData.lifecycleStatus !== 'active' && lastResultData.lifecycleLabel) {
         lines.push(window.t('detail_lifecycle_status') + ': ' + lastResultData.lifecycleLabel);
-    }
-    if (lastResultData.lifecycleStatus !== 'active' && lastResultData.statusReason) {
-        lines.push(window.t('detail_reason') + ': ' + lastResultData.statusReason);
     }
     if (lastResultData.registerSerial) {
         lines.push(window.t('detail_register') + ': ' + lastResultData.registerSerial);
@@ -3447,20 +3439,15 @@ function renderVerifyTimeline(view, data) {
         .map((ev) => ({
             eventType: String(ev.eventType ?? ev.event_type ?? ''),
             amountDelta: Number(ev.amountDelta ?? ev.amount_delta ?? 0) || 0,
-            reason: String(ev.reason ?? '').trim() || null,
             passVerified: Boolean(ev.passVerified ?? ev.pass_verified),
             createdAt: ev.createdAt ?? ev.created_at ?? null,
         }))
         .filter((ev) => ev.eventType === 'partially_refunded' || ev.eventType === 'refunded' || ev.eventType === 'voided')
         .sort((a, b) => (Date.parse(a.createdAt || '') || 0) - (Date.parse(b.createdAt || '') || 0));
 
-    const fallbackStatusReason = String(view.statusReason || data?.receipt?.statusReason || data?.receipt?.status_reason || '').trim() || null;
-
     if (lc !== 'active' && refundEvents.length > 0) {
         const anyEventPass = refundEvents.some((ev) => ev.passVerified);
-        const anyEventReason = refundEvents.some((ev) => Boolean(ev.reason));
         const isLegacyPass = !anyEventPass && passVerified;
-        const lastReasonPrefix = tr('detail_last_refund_reason', 'Last refund reason');
         refundEvents.forEach((ev, idx) => {
             const evTime = ev.createdAt ? (formatVerifyDate(ev.createdAt) || '') : (changedStr || nowTime);
             const evAmtFmt = ev.amountDelta > 0 && typeof window.formatCurrency === 'function'
@@ -3476,16 +3463,10 @@ function renderVerifyTimeline(view, data) {
                 tone = 'is-red';
                 label = formatWithOptAmount(tr('timeline_refunded', 'Refunded ({amount})'), evAmtFmt || cleanRefundAmt || fallbackGrossAmt);
             }
-            const stepReason = ev.reason || (!anyEventReason && isLast && fallbackStatusReason ? fallbackStatusReason : '');
-            const stepReasonPrefix = (!ev.reason && !anyEventReason && isLast && fallbackStatusReason && refundEvents.length > 1)
-                ? lastReasonPrefix
-                : '';
             steps.push({
                 tone,
                 label,
                 time: evTime,
-                reason: stepReason,
-                reasonPrefix: stepReasonPrefix,
                 badge: ev.passVerified ? passBadgeText : (isLegacyPass && isLast ? legacyPassBadgeText : ''),
                 badgeTone: (!ev.passVerified && isLegacyPass && isLast) ? 'is-legacy' : '',
             });
@@ -3495,7 +3476,6 @@ function renderVerifyTimeline(view, data) {
             tone: 'is-amber',
             label: formatWithOptAmount(tr('timeline_partial', 'Partial refund ({amount})'), cleanRefundAmt),
             time: changedStr || nowTime,
-            reason: fallbackStatusReason || '',
             badge: passVerified ? passBadgeText : '',
         });
     } else if (lc === 'refunded') {
@@ -3503,7 +3483,6 @@ function renderVerifyTimeline(view, data) {
             tone: 'is-red',
             label: formatWithOptAmount(tr('timeline_refunded', 'Refunded ({amount})'), cleanRefundAmt || fallbackGrossAmt),
             time: changedStr || nowTime,
-            reason: fallbackStatusReason || '',
             badge: passVerified ? passBadgeText : '',
         });
     } else if (lc === 'voided') {
@@ -3511,7 +3490,6 @@ function renderVerifyTimeline(view, data) {
             tone: 'is-red',
             label: tr('timeline_voided', 'Voided by store'),
             time: changedStr || nowTime,
-            reason: fallbackStatusReason || '',
             badge: passVerified ? passBadgeText : '',
         });
     } else {

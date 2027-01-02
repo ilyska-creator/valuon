@@ -18,7 +18,7 @@ function run(file, tz = 'UTC') {
 }
 
 for (const tz of ['UTC', 'Europe/Tallinn', 'America/Los_Angeles']) run('warranty-days.mjs', tz);
-for (const file of ['receipt-money.mjs', 'quick-pos-pending.mjs', 'cashier-access-guard.mjs', 'dashboard-items-navigation.mjs', 'personal-receipt-sync.mjs', 'personal-receipt-delete.mjs', 'business-loader.mjs', 'business-receipt-snapshot.mjs', 'business-team-smoke.mjs', 'business-polish-guards.mjs', 'business-terminals-race.mjs', 'pos-currency-guard.mjs', 'catalog-currency-confirm.mjs', 'catalog-import-currency.mjs', 'currency-rollback.mjs', 'seller-display-channels.mjs', 'quick-pos-terminal.mjs', 'signature-v4.mjs', 'receipt-prefix.mjs', 'receipt-motion.mjs', 'pass-receipt.mjs', 'pwa-offline.mjs', 'account-cleanup.mjs']) run(file);
+for (const file of ['receipt-money.mjs', 'quick-pos-pending.mjs', 'cashier-access-guard.mjs', 'dashboard-items-navigation.mjs', 'personal-receipt-sync.mjs', 'personal-receipt-delete.mjs', 'business-loader.mjs', 'business-receipt-snapshot.mjs', 'business-team-smoke.mjs', 'business-polish-guards.mjs', 'business-terminals-race.mjs', 'pos-currency-guard.mjs', 'catalog-currency-confirm.mjs', 'catalog-import-currency.mjs', 'currency-rollback.mjs', 'refund-reason-privacy.mjs', 'seller-display-channels.mjs', 'quick-pos-terminal.mjs', 'signature-v4.mjs', 'receipt-prefix.mjs', 'receipt-motion.mjs', 'pass-receipt.mjs', 'pwa-offline.mjs', 'account-cleanup.mjs']) run(file);
 
 // PostgreSQL supplies gen_random_uuid. Cron and outbound http are not used in this fixture.
 const schema = execFileSync('python3', ['supabase/bootstrap/build.py'], {encoding: 'utf8', maxBuffer: 8 * 1024 * 1024})
@@ -42,7 +42,7 @@ try {
     stage = 'founder-api';
     await testFounderApi(db);
     console.log('PASS',stage);
-    for (stage of ['receipt-revision', 'receipt-atomic', 'receipt-lifecycle', 'buyer-pass', 'manual-refund', 'receipt-pages', 'buyer-pages', 'account-cleanup', 'staff-locations', 'business-identity', 'warranty-notifications', 'founder-cabinet', 'currency-integrity']) {
+    for (stage of ['receipt-revision', 'receipt-atomic', 'receipt-lifecycle', 'buyer-pass', 'manual-refund', 'receipt-pages', 'buyer-pages', 'account-cleanup', 'staff-locations', 'business-identity', 'warranty-notifications', 'founder-cabinet', 'currency-integrity', 'refund-reason-privacy']) {
         await db.exec(readFileSync('tests/' + stage + '.sql', 'utf8'));
         console.log('PASS', stage + '.sql');
     }

@@ -6036,6 +6036,14 @@ html:not([data-theme="dark"]) .bottom-nav {
     box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.1);
 }
 
+.lifecycle-reason-hint {
+    display: block;
+    font-size: 0.78rem;
+    line-height: 1.4;
+    color: var(--text-muted, #64748b);
+    margin-top: 0.15rem;
+}
+
 .lifecycle-warning-box {
     display: flex;
     align-items: flex-start;
