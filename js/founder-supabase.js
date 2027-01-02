@@ -1,5 +1,5 @@
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.111.0/+esm';
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from './supabase-client.js?v=202612301953';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from './supabase-client.js?v=202701020402';
 
 // Dedicated storage key & sessionStorage so /founder sign-in and sign-out
 // never affect the regular buyer/business cabinet session.

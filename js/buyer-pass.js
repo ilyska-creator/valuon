@@ -1,5 +1,5 @@
-import { haptic, openQrFullscreen } from './ui-effects.js?v=202612301953';
-import { attachModalA11y } from './modal-a11y.js?v=202612301953';
+import { haptic, openQrFullscreen } from './ui-effects.js?v=202701020402';
+import { attachModalA11y } from './modal-a11y.js?v=202701020402';
 
 const t = (key, fallback = '') => {
     const val = window.t?.('vp_' + key);
@@ -18,7 +18,23 @@ async function call(client, action, params = {}) {
     const { data, error } = await client.functions.invoke('issue-receipt', {
         body: { ...params, pass_action: action }
     });
-    if (error || !data) throw new Error(t(error?.context?.status === 429 ? 'limit' : 'error'));
+    if (error || !data) {
+        let body = (data && typeof data === 'object') ? data : null;
+        if (!body && error?.context && typeof error.context.json === 'function') {
+            try {
+                body = await (typeof error.context.clone === 'function' ? error.context.clone().json() : error.context.json());
+            } catch (_) { /* non-JSON body */ }
+        }
+        if (body?.error === 'currency_mismatch') {
+            const err = new Error('currency_mismatch');
+            err.code = 'currency_mismatch';
+            err.expectedCurrency = typeof body.expected_currency === 'string' ? body.expected_currency.trim().toUpperCase() : null;
+            err.receivedCurrency = typeof body.received_currency === 'string' ? body.received_currency.trim().toUpperCase() : null;
+            err.receiptExists = typeof body.receipt_exists === 'boolean' ? body.receipt_exists : null;
+            throw err;
+        }
+        throw new Error(t(error?.context?.status === 429 ? 'limit' : 'error'));
+    }
     return data;
 }
 
@@ -413,7 +429,7 @@ export async function showBuyerPass(client) {
             update();
         }, 'verified');
         if (!hasInstantQr) {
-            import('./receipt-generator.js?v=202612301953').then(async qr => {
+            import('./receipt-generator.js?v=202701020402').then(async qr => {
                 await qr.ensureQrLibLoaded();
                 if (!image.isConnected) return;
                 const src = qr.generateQRDataURL('valuon:u:' + data.token, 280);
@@ -543,7 +559,7 @@ export async function showBuyerPass(client) {
                         open.setAttribute('aria-busy', 'true');
                         body.querySelector('[role="alert"]')?.remove();
                         try {
-                            const receipts = await (window.__valuonLoadReceipts?.() ?? import('./receipts.js?v=202612301953'));
+                            const receipts = await (window.__valuonLoadReceipts?.() ?? import('./receipts.js?v=202701020402'));
                             if (!await receipts.openPassReceipt(data.receipt, signal)) throw new Error('Receipt unavailable');
                             dialog.close();
                         } catch {
@@ -898,6 +914,17 @@ export function reviewPass(client, payload, items, fmtMoney, payment, onIssue) {
                 haptic('light');
                 renderReview(data);
             } catch (error) {
+                if (error?.code === 'currency_mismatch') {
+                    approved = {
+                        handled: true,
+                        currencyMismatch: {
+                            expectedCurrency: error.expectedCurrency || null,
+                            receivedCurrency: error.receivedCurrency || null,
+                        },
+                    };
+                    dialog.close();
+                    return;
+                }
                 feedback.textContent = error.message;
                 otpWrap.classList.remove('is-shake');
                 void otpWrap.offsetWidth;
@@ -1006,7 +1033,11 @@ export function reviewPass(client, payload, items, fmtMoney, payment, onIssue) {
                     }
                     issuing = false;
                     closeBtn.disabled = false;
-                    approved = { ...passBinding, handled: true };
+                    approved = {
+                        ...passBinding,
+                        handled: true,
+                        ...(outcome?.currencyMismatch ? { currencyMismatch: outcome.currencyMismatch } : {}),
+                    };
                     dialog.close();
                 } catch {
                     issuing = false;

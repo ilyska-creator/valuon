@@ -21158,3 +21158,105 @@ html.qpos-sheet-lock {
         animation: none !important;
     }
 }
+
+.currency-confirm-card {
+    text-align: left;
+}
+
+.currency-confirm-card .currency-confirm-icon {
+    margin: 0 auto 0.85rem;
+    background: rgba(245, 158, 11, 0.12);
+    color: #d97706;
+}
+
+[data-theme="dark"] .currency-confirm-card .currency-confirm-icon {
+    background: rgba(251, 191, 36, 0.14);
+    color: #fbbf24;
+}
+
+.currency-confirm-card h2 {
+    text-align: center;
+    margin-bottom: 0.5rem;
+}
+
+.currency-confirm-desc,
+.currency-confirm-note {
+    font-size: 0.9rem;
+    line-height: 1.45;
+    color: var(--text-muted);
+    margin: 0 0 0.65rem;
+}
+
+.currency-confirm-examples {
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+    margin: 0.85rem 0 1rem;
+    padding: 0.75rem;
+    border-radius: 12px;
+    border: 1px solid var(--border-color);
+    background: var(--bg-subtle, rgba(148, 163, 184, 0.08));
+}
+
+.currency-confirm-example-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.75rem;
+    min-width: 0;
+}
+
+.currency-confirm-example-name {
+    font-size: 0.86rem;
+    font-weight: 500;
+    color: var(--text-primary);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    min-width: 0;
+    flex: 1 1 auto;
+}
+
+.currency-confirm-example-prices {
+    font-size: 0.84rem;
+    font-weight: 600;
+    color: var(--text-primary);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+
+.currency-confirm-example-prices .currency-arrow {
+    color: var(--text-muted);
+    margin: 0 0.25rem;
+}
+
+.currency-confirm-check {
+    margin: 0 0 1.1rem;
+    align-items: flex-start;
+}
+
+@media (max-width: 420px) {
+    .currency-confirm-example-row {
+        flex-direction: column;
+        gap: 0.15rem;
+    }
+}
+
+.currency-review-banner-toast {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.65rem;
+    flex-wrap: wrap;
+}
+
+.currency-review-banner-btn {
+    padding: 0.25rem 0.65rem;
+    border-radius: 8px;
+    border: 1px solid currentColor;
+    background: transparent;
+    color: inherit;
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+}

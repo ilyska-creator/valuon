@@ -11,7 +11,7 @@ import {
     AUTHORITATIVE_RECEIPT_SELECT,
     buildAuthoritativeIssuedReceipt,
     resolveAuthoritativeIssuedReceipt,
-} from './receipt-issue-utils.js?v=202612301953';
+} from './receipt-issue-utils.js?v=202701020402';
 
 export const QPOS_PENDING_PREFIX = 'valuon_qpos_pending:';
 export const QPOS_RESOLUTION_PREFIX = 'valuon_qpos_resolution:';
@@ -36,6 +36,8 @@ const DEFINITIVE_REJECTION_CODES = new Set([
     'shop_not_found',
     'shop_key_missing',
     'signing_failed',
+    'currency_mismatch',
+    'invalid_currency',
 ]);
 
 function getDefaultStorage() {
@@ -524,9 +526,21 @@ export async function acquireQuickPosIssueLock(userId, shopId, fn, locksApi = ge
 export async function extractEdgeInvokeError(data, error) {
     let status = null;
     let code = null;
+    let expectedCurrency = null;
+    let receivedCurrency = null;
+    let receiptExists = null;
 
-    if (data && typeof data === 'object' && typeof data.error === 'string' && data.error.trim()) {
-        code = data.error.trim();
+    if (data && typeof data === 'object') {
+        if (typeof data.error === 'string' && data.error.trim()) code = data.error.trim();
+        if (typeof data.expected_currency === 'string' && data.expected_currency.trim()) {
+            expectedCurrency = data.expected_currency.trim().toUpperCase();
+        }
+        if (typeof data.received_currency === 'string' && data.received_currency.trim()) {
+            receivedCurrency = data.received_currency.trim().toUpperCase();
+        }
+        if (typeof data.receipt_exists === 'boolean') {
+            receiptExists = data.receipt_exists;
+        }
     }
 
     const ctx = error?.context;
@@ -534,11 +548,22 @@ export async function extractEdgeInvokeError(data, error) {
         if (typeof ctx.status === 'number' && Number.isFinite(ctx.status)) {
             status = ctx.status;
         }
-        if (!code && typeof ctx.json === 'function') {
+        if ((!code || !expectedCurrency || receiptExists === null) && typeof ctx.json === 'function') {
             try {
                 const body = await (typeof ctx.clone === 'function' ? ctx.clone().json() : ctx.json());
-                if (body && typeof body.error === 'string' && body.error.trim()) {
-                    code = body.error.trim();
+                if (body && typeof body === 'object') {
+                    if (!code && typeof body.error === 'string' && body.error.trim()) {
+                        code = body.error.trim();
+                    }
+                    if (!expectedCurrency && typeof body.expected_currency === 'string' && body.expected_currency.trim()) {
+                        expectedCurrency = body.expected_currency.trim().toUpperCase();
+                    }
+                    if (!receivedCurrency && typeof body.received_currency === 'string' && body.received_currency.trim()) {
+                        receivedCurrency = body.received_currency.trim().toUpperCase();
+                    }
+                    if (receiptExists === null && typeof body.receipt_exists === 'boolean') {
+                        receiptExists = body.receipt_exists;
+                    }
                 }
             } catch (_) { /* non-JSON body */ }
         }
@@ -549,24 +574,37 @@ export async function extractEdgeInvokeError(data, error) {
     }
 
     const isNetwork = Boolean(error) && status === null && !code;
-    return { status, code, isNetwork };
+    return { status, code, isNetwork, expectedCurrency, receivedCurrency, receiptExists };
 }
 
 /**
  * Classify the outcome of an `issue-receipt` POST response.
  */
-export function classifyQuickPosIssueOutcome({ data, error, status = null, code = null, hadPriorPending = false }) {
+export function classifyQuickPosIssueOutcome({
+    data,
+    error,
+    status = null,
+    code = null,
+    hadPriorPending = false,
+    receiptExists = null,
+}) {
     if (!error && data && data.id) {
         return { outcome: 'confirmed', status: 200, code: null };
     }
     if (status === 409 && code === 'receipt_issue_cancelled') {
         return { outcome: 'cancelled', status, code };
     }
+    // If the server explicitly reports that a receipt ALREADY exists for this
+    // idempotency_key (e.g. 409 currency_mismatch with receipt_exists: true),
+    // NEVER treat it as a definitive rejection and NEVER clear pending state.
+    if (code === 'currency_mismatch' && receiptExists === true) {
+        return { outcome: 'unknown', status, code, receiptExists: true };
+    }
     if (hadPriorPending) {
-        return { outcome: 'unknown', status, code };
+        return { outcome: 'unknown', status, code, ...(receiptExists !== null ? { receiptExists } : {}) };
     }
     if (code && DEFINITIVE_REJECTION_CODES.has(code)) {
-        return { outcome: 'rejected', status, code };
+        return { outcome: 'rejected', status, code, ...(receiptExists !== null ? { receiptExists } : {}) };
     }
     if (status === 400 || status === 401 || status === 403 || status === 404) {
         return { outcome: 'rejected', status, code };

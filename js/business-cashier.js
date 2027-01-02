@@ -1,8 +1,18 @@
-import { escapeHtml, logError, pluralRu } from './security.js?v=202612301953';
-import { resolveAuthoritativeIssuedReceipt, shouldVerifyAccessOnIssueError } from './receipt-issue-utils.js?v=202612301953';
-import { attachModalA11y } from './modal-a11y.js?v=202612301953';
-import { normalizePhone, getCustomerContactLines } from './phone-utils.js?v=202612301953';
-import { haptic, morphCopyButton, openQrFullscreen } from './ui-effects.js?v=202612301953';
+import { escapeHtml, logError, pluralRu } from './security.js?v=202701020402';
+import { resolveAuthoritativeIssuedReceipt, shouldVerifyAccessOnIssueError } from './receipt-issue-utils.js?v=202701020402';
+import { attachModalA11y } from './modal-a11y.js?v=202701020402';
+import { normalizePhone, getCustomerContactLines } from './phone-utils.js?v=202701020402';
+import { haptic, morphCopyButton, openQrFullscreen } from './ui-effects.js?v=202701020402';
+import { extractEdgeInvokeError } from './quick-pos-pending.js?v=202701020402';
+import {
+    normalizeCartCurrency,
+    resolveInitialCartCurrency,
+    hasMonetaryValues,
+    evaluateCartCurrencyConflict,
+    buildCurrencyConflictMessage,
+    formatMoneyInCurrency,
+    refreshShopCurrencyFromServer,
+} from './cart-currency-guard.js?v=202701020402';
 
 export function createPanel({
     panelState, syncBodyModalLock, formatPaymentMethodLabel, client, forms, modal, itemsList, guardEl,
@@ -23,13 +33,184 @@ export function createPanel({
     let cancelForceConfirm = false;
     let accessCheckFailed = null;
     let accessCheckRetrying = false;
+    let currencyConflict = null;
     const issueStatusEl = document.getElementById('issue-receipt-unknown');
     const cancelIssueBtn = document.getElementById('cancel-pending-issue-btn');
     const accessWarnEl = document.getElementById('issue-receipt-access-warning');
     const accessWarnMsgEl = document.getElementById('issue-receipt-access-warning-msg');
     const retryAccessBtn = document.getElementById('issue-receipt-retry-access-btn');
+    const currencyWarnEl = document.getElementById('issue-receipt-currency-warning');
+    const currencyWarnMsgEl = document.getElementById('issue-receipt-currency-warning-msg');
+    const currencyReviewBtn = document.getElementById('issue-receipt-currency-review-btn');
+    const currencyClearBtn = document.getElementById('issue-receipt-currency-clear-btn');
+    const currencyCancelClearBtn = document.getElementById('issue-receipt-currency-cancel-clear-btn');
     const editableReceipt = forms.receipt?.querySelector('.terminal-form-col');
     const saveDraftBtn = document.getElementById('header-save-draft-btn');
+
+    function syncCashierCurrencyGuardUI() {
+        const active = Boolean(currencyConflict);
+        panelState.cashierCurrencyBlocked = active;
+        currencyWarnEl?.classList.toggle('is-hidden', !active);
+        if (!active) {
+            if (currencyWarnMsgEl) currencyWarnMsgEl.textContent = '';
+            currencyCancelClearBtn?.classList.add('is-hidden');
+            return;
+        }
+        const msg = currencyConflict.refreshFailed
+            ? (window.t('biz_currency_profile_refresh_failed') || "Couldn't refresh the business currency right now. Try again before issuing.")
+            : buildCurrencyConflictMessage((k, p) => window.t(k, p), {
+                fromCurrency: currencyConflict.fromCurrency,
+                toCurrency: currencyConflict.toCurrency,
+                legacyUnknown: currencyConflict.legacyUnknown,
+            });
+        if (currencyWarnMsgEl) currencyWarnMsgEl.textContent = msg;
+        if (currencyReviewBtn) {
+            currencyReviewBtn.textContent = currencyConflict.reviewingPrices
+                ? window.t('biz_currency_confirm_prices_btn', { to: currencyConflict.toCurrency })
+                : window.t('biz_currency_review_prices_btn');
+        }
+        if (currencyClearBtn) {
+            currencyClearBtn.textContent = currencyConflict.confirmClear
+                ? window.t('biz_currency_clear_confirm_btn')
+                : window.t('qpos_clear_cart_btn');
+        }
+        currencyCancelClearBtn?.classList.toggle('is-hidden', !currencyConflict.confirmClear);
+        if (currencyCancelClearBtn) {
+            currencyCancelClearBtn.textContent = window.t('biz_currency_clear_cancel_btn');
+        }
+    }
+
+    function checkCashierCurrencyState() {
+        if (retryIssue || !panelState.currentShop) {
+            if (!retryIssue) {
+                currencyConflict = null;
+                syncCashierCurrencyGuardUI();
+            }
+            return false;
+        }
+        const items = readItemRows();
+        const evaluation = evaluateCartCurrencyConflict({
+            cartCurrency: panelState.cashierCartCurrency,
+            shopCurrency: panelState.currentShop.currency,
+            hasItems: items.length > 0 && hasMonetaryValues(items),
+            hasMonetary: hasMonetaryValues(items),
+            legacyUnknownCurrency: panelState.cashierDraftLegacyUnknownCurrency,
+        });
+        if (evaluation.conflict) {
+            const sameConflict = currencyConflict
+                && currencyConflict.fromCurrency === evaluation.fromCurrency
+                && currencyConflict.toCurrency === evaluation.toCurrency
+                && currencyConflict.legacyUnknown === (evaluation.reason === 'legacy_unknown');
+            if (!sameConflict) {
+                currencyConflict = {
+                    fromCurrency: evaluation.fromCurrency,
+                    toCurrency: evaluation.toCurrency,
+                    legacyUnknown: evaluation.reason === 'legacy_unknown',
+                    reviewingPrices: false,
+                    confirmClear: false,
+                    refreshFailed: false,
+                };
+            }
+            syncCashierCurrencyGuardUI();
+            return true;
+        }
+        if (currencyConflict && !currencyConflict.reviewingPrices) {
+            currencyConflict = null;
+            syncCashierCurrencyGuardUI();
+        }
+        return Boolean(currencyConflict);
+    }
+
+    async function handleServerCurrencyMismatch(shopId, receivedCurr, expectedCurrFromServer) {
+        const refreshed = await refreshShopCurrencyFromServer(client, shopId);
+        if (panelState.currentShop?.id !== shopId) return; // stale response after shop switch
+        const nextShopCurr = refreshed.currency
+            || normalizeCartCurrency(expectedCurrFromServer)
+            || resolveInitialCartCurrency(panelState.currentShop.currency);
+        if (nextShopCurr && panelState.currentShop) {
+            panelState.currentShop.currency = nextShopCurr;
+            if (refreshed.country) panelState.currentShop.country = refreshed.country;
+        }
+        const fromCurr = normalizeCartCurrency(receivedCurr)
+            || panelState.cashierCartCurrency
+            || null;
+        if (fromCurr) {
+            panelState.cashierCartCurrency = fromCurr;
+            panelState.cashierDraftLegacyUnknownCurrency = false;
+        }
+        currencyConflict = {
+            fromCurrency: fromCurr,
+            toCurrency: nextShopCurr,
+            legacyUnknown: !fromCurr,
+            reviewingPrices: false,
+            confirmClear: false,
+            refreshFailed: !refreshed.ok && !normalizeCartCurrency(expectedCurrFromServer),
+        };
+        syncCashierCurrencyGuardUI();
+        updateTotalPreview();
+        saveDraft();
+        window.showToast(
+            currencyConflict.refreshFailed
+                ? window.t('biz_currency_profile_refresh_failed')
+                : buildCurrencyConflictMessage((k, p) => window.t(k, p), {
+                    fromCurrency: currencyConflict.fromCurrency,
+                    toCurrency: currencyConflict.toCurrency,
+                    legacyUnknown: currencyConflict.legacyUnknown,
+                }),
+            'warning'
+        );
+    }
+
+    currencyReviewBtn?.addEventListener('click', () => {
+        if (!currencyConflict) return;
+        currencyConflict.confirmClear = false;
+        if (!currencyConflict.reviewingPrices) {
+            // Step 1: Enter explicit price review mode in the new business currency.
+            // Issuing stays blocked until the user explicitly confirms prices in the new currency.
+            currencyConflict.reviewingPrices = true;
+            panelState.cashierCartCurrency = currencyConflict.toCurrency;
+            panelState.cashierDraftLegacyUnknownCurrency = false;
+            syncCashierCurrencyGuardUI();
+            updateTotalPreview();
+            const firstPriceInput = itemsList?.querySelector('[data-field="price"]');
+            firstPriceInput?.focus();
+            firstPriceInput?.select?.();
+            return;
+        }
+        // Step 2: User explicitly confirmed prices in the new business currency.
+        const confirmedCurr = currencyConflict.toCurrency;
+        panelState.cashierCartCurrency = confirmedCurr;
+        panelState.cashierDraftLegacyUnknownCurrency = false;
+        currencyConflict = null;
+        resetPendingIssueKey();
+        syncCashierCurrencyGuardUI();
+        updateTotalPreview();
+        saveDraft();
+    });
+
+    currencyClearBtn?.addEventListener('click', () => {
+        if (!currencyConflict) return;
+        if (!currencyConflict.confirmClear) {
+            currencyConflict.confirmClear = true;
+            syncCashierCurrencyGuardUI();
+            return;
+        }
+        currencyConflict = null;
+        panelState.cashierCartCurrency = null;
+        panelState.cashierDraftLegacyUnknownCurrency = false;
+        resetPendingIssueKey();
+        clearDraft();
+        forms.receipt?.reset();
+        resetItemRows();
+        syncCashierCurrencyGuardUI();
+        updateTotalPreview();
+    });
+
+    currencyCancelClearBtn?.addEventListener('click', () => {
+        if (!currencyConflict) return;
+        currencyConflict.confirmClear = false;
+        syncCashierCurrencyGuardUI();
+    });
 
     function syncCashierAccessGuardUI() {
         const blocked = Boolean(accessCheckFailed);
@@ -97,6 +278,12 @@ export function createPanel({
     window.addEventListener('business-lang-changed', () => {
         if (retryIssue && issueStatusEl) issueStatusEl.textContent = window.t('issue_result_unknown');
         if (accessCheckFailed) syncCashierAccessGuardUI();
+        if (currencyConflict) syncCashierCurrencyGuardUI();
+    });
+
+    window.addEventListener('business-shop-updated', () => {
+        checkCashierCurrencyState();
+        updateTotalPreview();
     });
 
     function getPendingIssue(draft) {
@@ -839,6 +1026,9 @@ export function createPanel({
             if (draft) {
                 applyDraft(draft);
             } else {
+                currencyConflict = null;
+                panelState.cashierCartCurrency = null;
+                panelState.cashierDraftLegacyUnknownCurrency = false;
                 forms.receipt?.reset();
                 renderReceiptLocationSelect?.();
                 resetItemRows();
@@ -847,6 +1037,7 @@ export function createPanel({
                 setContactMode(getSavedShopContactMode(), { instant: true });
                 expandClientSection();
             }
+            checkCashierCurrencyState();
 
             const dateInput = forms.receipt?.querySelector('[name="purchase_date"]');
             if (!draft?.purchase_date && dateInput) {
@@ -1038,9 +1229,19 @@ export function createPanel({
             return;
         }
         const fdLocationId = selectedLocationId || panelState.issuingLocationId || null;
+        if (checkCashierCurrencyState()) {
+            currencyReviewBtn?.focus();
+            return null;
+        }
+        const expectedCurrency = panelState.cashierCartCurrency
+            || resolveInitialCartCurrency(panelState.currentShop.currency);
+        if (!panelState.cashierCartCurrency) {
+            panelState.cashierCartCurrency = expectedCurrency;
+        }
         const invokeBody = {
             shop_id: panelState.currentShop.id,
             ...(fdLocationId ? { location_id: fdLocationId } : {}),
+            expected_currency: expectedCurrency,
             lang: bizLang(),
             purchase_date: isoPurchaseDate,
             payment_method: fd.get('payment_method'),
@@ -1145,8 +1346,8 @@ export function createPanel({
                         } catch (_) { /* refresh failed — fall through to error handler */ }
                     }
 
-                    let code = null;
-                    try { code = (await issueError?.context?.json())?.error; } catch (_) { /* no body */ }
+                    const extractedErr = await extractEdgeInvokeError(issued, issueError);
+                    const code = extractedErr.code;
                     if ((!issueError && isCancel && issued?.issue_cancelled === true) ||
                         (issueError?.context?.status === 409 && code === 'receipt_issue_cancelled')) {
                         resetPendingIssueKey();
@@ -1158,7 +1359,7 @@ export function createPanel({
                     }
 
                     if (issueError || !issued?.id) {
-                        const status = issueError?.context?.status;
+                        const status = extractedErr.status ?? issueError?.context?.status;
                         const isUnauth = status === 401;
                         if (isCancel) {
                             if (retryIssue?.pass_binding_id || retryIssue?.pass_action === 'recover') {
@@ -1175,6 +1376,33 @@ export function createPanel({
                             return { ok: false };
                         }
                         const resolvedCode = (isUnauth || code === 'unauthorized') ? 'unauthorized' : code;
+                        if (resolvedCode === 'currency_mismatch') {
+                            if (retryIssue || extractedErr.receiptExists === true) {
+                                // Prior attempt outcome is unknown OR server confirmed a receipt ALREADY exists
+                                // for this idempotency_key: NEVER drop pendingIssue or mint a fresh idempotency_key.
+                                setIssueRetry(reqBody.pass_binding_id
+                                    ? { ...JSON.parse(panelState.pendingIssueFingerprint), idempotency_key: reqBody.idempotency_key }
+                                    : reqBody);
+                                window.showToast(window.t('issue_result_unknown'), 'warning');
+                                logError('biz:issueReceiptCurrencyRetryUnknown', issueError || code);
+                                return { ok: false };
+                            }
+                            resetPendingIssueKey();
+                            setIssueRetry(null);
+                            await handleServerCurrencyMismatch(
+                                reqBody.shop_id,
+                                extractedErr.receivedCurrency || reqBody.expected_currency,
+                                extractedErr.expectedCurrency
+                            );
+                            logError('biz:issueReceiptCurrencyMismatch', issueError || code);
+                            return {
+                                ok: false,
+                                currencyMismatch: {
+                                    expectedCurrency: extractedErr.expectedCurrency,
+                                    receivedCurrency: extractedErr.receivedCurrency || reqBody.expected_currency,
+                                },
+                            };
+                        }
                         const issueErrorMap = {
                             pass_unavailable: { key: 'vp_expired', type: 'warning' },
                             pass_disabled: { key: 'vp_error', type: 'warning' },
@@ -1297,12 +1525,24 @@ export function createPanel({
 
                 if (!retryIssue && panelState.contactMode === 'pass') {
                     saveDraft();
-                    const { reviewPass } = await import('./buyer-pass.js?v=202612301953');
+                    const { reviewPass } = await import('./buyer-pass.js?v=202701020402');
                     const payment = formatPaymentMethodLabel(invokeBody.payment_method, bizT(), bizLang());
-                    const outcome = await reviewPass(client, invokeBody, items, fmtMoney, payment, async (binding) => {
+                    const fmtPassMoney = (v) => formatMoneyInCurrency(v, invokeBody.expected_currency, bizLang());
+                    const outcome = await reviewPass(client, invokeBody, items, fmtPassMoney, payment, async (binding) => {
                         if (panelState.currentShop?.id !== invokeBody.shop_id) return { ok: false };
                         return await executeIssue({ ...invokeBody, ...binding }, items, false, { inlinePass: true });
                     });
+                    if (outcome?.currencyMismatch && !outcome.issued) {
+                        // Resolve-phase currency_mismatch (before executeIssue ran)
+                        if (!currencyConflict) {
+                            await handleServerCurrencyMismatch(
+                                invokeBody.shop_id,
+                                outcome.currencyMismatch.receivedCurrency || invokeBody.expected_currency,
+                                outcome.currencyMismatch.expectedCurrency
+                            );
+                        }
+                        return;
+                    }
                     if (!outcome || outcome.issued || outcome.handled || panelState.currentShop?.id !== invokeBody.shop_id) return;
                     Object.assign(invokeBody, outcome);
                 }

@@ -1,5 +1,5 @@
 // Valuon Service Worker — Stage 1 (App Shell + Static Cache + Offline Fallback + Web Push)
-const CACHE_VERSION = 'valuon-static-202612301953';
+const CACHE_VERSION = 'valuon-static-202701020402';
 const ASSET_VERSION = CACHE_VERSION.replace(/^valuon-static-/, '');
 const OFFLINE_URL = '/offline.html';
 
@@ -72,6 +72,8 @@ const SHELL_URLS = [
 
 const OPTIONAL_URLS = [
     `/js/landing.min.js?v=${ASSET_VERSION}`,
+    `/js/cart-currency-guard.js?v=${ASSET_VERSION}`,
+    `/js/catalog-currency-confirm.js?v=${ASSET_VERSION}`,
     '/index.html',
     '/manifest.webmanifest',
     '/assets/icons/icon-192.png',

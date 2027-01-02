@@ -40,8 +40,8 @@ BEGIN
   ALTER TABLE auth.users ENABLE TRIGGER on_auth_user_created;
 
   -- 1. Atomic shop creation trigger provisions default location & owner membership
-  INSERT INTO public.shops (owner_id, shop_name, tax_id, address)
-  VALUES (v_owner, 'London Repairs', 'GB123456', '10 Oxford St')
+  INSERT INTO public.shops (owner_id, shop_name, tax_id, address, country, currency)
+  VALUES (v_owner, 'London Repairs', 'GB123456', '10 Oxford St', 'GB', 'GBP')
   RETURNING id INTO v_shop;
 
   SELECT id INTO STRICT v_loc_lon FROM public.shop_locations WHERE shop_id = v_shop AND is_default IS TRUE;
@@ -386,9 +386,9 @@ BEGIN
     -- Attach a receipt to v_term_used -> delete must archive instead of physically deleting
     RESET ROLE;
     INSERT INTO public.business_receipts (
-      shop_id, location_id, pos_terminal_id, net_total, vat_amount, gross_total, purchase_date
+      shop_id, location_id, pos_terminal_id, net_total, vat_amount, gross_total, currency, purchase_date
     ) VALUES (
-      v_shop, v_loc_lee, v_term_used, 10, 0, 10, now()
+      v_shop, v_loc_lee, v_term_used, 10, 0, 10, 'GBP', now()
     );
 
     SET LOCAL ROLE authenticated;
@@ -529,9 +529,9 @@ BEGIN
       BEGIN
         RESET ROLE;
         INSERT INTO public.business_receipts (
-          shop_id, location_id, location_receipt_code, net_total, vat_amount, gross_total, purchase_date, status, lifecycle_status
+          shop_id, location_id, location_receipt_code, net_total, vat_amount, gross_total, currency, purchase_date, status, lifecycle_status
         ) VALUES (
-          v_shop, v_loc_lon, 'LON-ARCH-1', 50, 0, 50, now(), 'verified', 'active'
+          v_shop, v_loc_lon, 'LON-ARCH-1', 50, 0, 50, 'GBP', now(), 'verified', 'active'
         ) RETURNING id INTO v_arch_rec_id;
 
         -- Cashier is assigned only to Leeds now -> must NOT be able to refund archived London receipt

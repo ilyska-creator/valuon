@@ -10,6 +10,12 @@ import { sendReceiptEmailWithQuota } from "../_shared/receipt-email.ts";
 import { digest, passAction, uuid } from "../_shared/buyer-pass.ts";
 import { round2 } from "../_shared/receipt-money.ts";
 import {
+  fetchFreshShopCurrency,
+  isCurrencyMismatchRpcError,
+  normalizeShopCurrency,
+  parseCurrencyCode,
+} from "../_shared/currency.ts";
+import {
   AUTHORITATIVE_RECEIPT_ITEM_SELECT,
   EXISTING_RECEIPT_SELECT,
   buildBuyerPassIssueResponse,
@@ -100,6 +106,8 @@ interface IssuePayload {
   purchase_date: string;
   payment_method: string;
   pos_terminal_id: string | null;
+  expected_currency?: unknown;
+  currency?: unknown;
   items: ItemInput[];
 }
 
@@ -404,6 +412,16 @@ Deno.serve(async (req: Request) => {
     return json({ error: "shop_not_found" }, 404, corsHeaders);
   }
 
+  let clientExpectedCurrency: string | null = null;
+  const rawClientCurrency = body.expected_currency !== undefined ? body.expected_currency : body.currency;
+  if (!cancelPendingIssue && !recovering && rawClientCurrency !== undefined && rawClientCurrency !== null) {
+    const parsedCurrency = parseCurrencyCode(rawClientCurrency);
+    if (!parsedCurrency.ok) {
+      return json({ error: "invalid_currency" }, 400, corsHeaders);
+    }
+    clientExpectedCurrency = parsedCurrency.value;
+  }
+
   // Authorize caller: owner OR active staff member (manager / cashier)
   const { data: actorRows, error: actorErr } = await serviceClient.rpc("resolve_shop_actor_info", {
     p_shop_id: shopId,
@@ -514,6 +532,14 @@ Deno.serve(async (req: Request) => {
       return json({error:"issue_conflict"},409,corsHeaders);
     }
     if (existing?.id) {
+      if (clientExpectedCurrency && normalizeShopCurrency(existing.currency) !== clientExpectedCurrency) {
+        return json({
+          error: "currency_mismatch",
+          expected_currency: normalizeShopCurrency(existing.currency),
+          received_currency: clientExpectedCurrency,
+          receipt_exists: true,
+        }, 409, corsHeaders);
+      }
       return json(buildReplayIssueResponse(existing), 200, corsHeaders);
     }
   }
@@ -602,8 +628,25 @@ Deno.serve(async (req: Request) => {
   const netTotal = round2(computedItems.reduce((s, it) => s + it.net_total, 0));
   const vatAmount = round2(computedItems.reduce((s, it) => s + it.vat_amount, 0));
   const grossTotal = round2(netTotal + vatAmount);
-  const shopCurrency = String(shop.currency || "EUR").trim().toUpperCase();
+  const shopCurrency = normalizeShopCurrency(shop.currency);
   const snapshotWarrantyTerms = normalizeWarrantyTerms(shop.warranty_terms);
+
+  if (pass && existing && clientExpectedCurrency && normalizeShopCurrency(existing.currency) !== clientExpectedCurrency) {
+    return json({
+      error: "currency_mismatch",
+      expected_currency: normalizeShopCurrency(existing.currency),
+      received_currency: clientExpectedCurrency,
+      receipt_exists: true,
+    }, 409, corsHeaders);
+  }
+  if (!existing && clientExpectedCurrency && clientExpectedCurrency !== shopCurrency) {
+    return json({
+      error: "currency_mismatch",
+      expected_currency: shopCurrency,
+      received_currency: clientExpectedCurrency,
+      receipt_exists: false,
+    }, 409, corsHeaders);
+  }
 
   const passDigest = pass ? await digest(JSON.stringify([shopId, body.draft, purchaseDate, paymentMethod,
     validatedPosTerminalId, posSerial, shopCurrency, computedItems, grossTotal, snapshotWarrantyTerms])) : null;
@@ -881,6 +924,15 @@ Deno.serve(async (req: Request) => {
       }), 200, corsHeaders);
     }
     const reason = rpcError?.message || "";
+    if (isCurrencyMismatchRpcError(rpcError)) {
+      const freshCurrency = await fetchFreshShopCurrency(serviceClient, shopId, shopCurrency);
+      return json({
+        error: "currency_mismatch",
+        expected_currency: freshCurrency,
+        received_currency: clientExpectedCurrency ?? shopCurrency,
+        receipt_exists: false,
+      }, 409, corsHeaders);
+    }
     if (["receipt_issue_cancelled","pass_unavailable","issue_conflict"].includes(reason)) {
       return json({error:reason},409,corsHeaders);
     }
@@ -903,6 +955,15 @@ Deno.serve(async (req: Request) => {
 
   if (rpcError || !result?.id) {
     const errMsg = String(rpcError?.message || "");
+    if (isCurrencyMismatchRpcError(rpcError)) {
+      const freshCurrency = await fetchFreshShopCurrency(serviceClient, shopId, shopCurrency);
+      return json({
+        error: "currency_mismatch",
+        expected_currency: freshCurrency,
+        received_currency: clientExpectedCurrency ?? shopCurrency,
+        receipt_exists: false,
+      }, 409, corsHeaders);
+    }
     if (errMsg === "receipt_issue_cancelled") {
       return json({ error: "receipt_issue_cancelled" }, 409, corsHeaders);
     }

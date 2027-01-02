@@ -37,13 +37,18 @@ BEGIN
 END $$;
 RESET ROLE;
 DO $$
-DECLARE shop uuid; p jsonb; q jsonb;
+DECLARE shop uuid; shop_usd uuid; usd_owner uuid := '99999999-9999-4999-8999-999999999999'; p jsonb; q jsonb;
 BEGIN
     SELECT id INTO shop FROM public.shops WHERE owner_id = auth.uid() LIMIT 1;
+    ALTER TABLE auth.users DISABLE TRIGGER on_auth_user_created;
+    INSERT INTO auth.users(id, email) VALUES (usd_owner, 'mixcur-usd@test.local') ON CONFLICT DO NOTHING;
+    ALTER TABLE auth.users ENABLE TRIGGER on_auth_user_created;
+    INSERT INTO public.shops(owner_id,shop_name,tax_id,address,country,currency)
+    VALUES(usd_owner,'MixCur','US123','NY','US','USD') RETURNING id INTO shop_usd;
     INSERT INTO public.business_receipts(shop_id,customer_user_id,shop_name,net_total,vat_amount,gross_total,currency,lifecycle_status,refunded_amount,purchase_date)
     VALUES(shop,auth.uid(),'MixCur',120,0,120,'EUR','partially_refunded',21,now() - interval '30 minutes');
     INSERT INTO public.business_receipts(shop_id,customer_user_id,shop_name,net_total,vat_amount,gross_total,currency,purchase_date)
-    SELECT shop,auth.uid(),'MixCur',100,0,100,'USD',now() - (n || ' minutes')::interval FROM generate_series(1,20) n;
+    SELECT shop_usd,auth.uid(),'MixCur',100,0,100,'USD',now() - (n || ' minutes')::interval FROM generate_series(1,20) n;
     SET LOCAL ROLE authenticated;
     p := public.buyer_receipt_page('mixcur','price_desc','UTC',NULL);
     ASSERT jsonb_array_length(p->'rows')=20 AND (p->>'more')::boolean;

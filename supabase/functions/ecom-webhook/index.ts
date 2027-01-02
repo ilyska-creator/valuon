@@ -14,6 +14,12 @@ import { buildSignaturePayloadV3, buildSignaturePayloadV4, hashSellerSnapshot, n
 import { extractClientIp } from "../_shared/ip.ts";
 import { sendReceiptEmailWithQuota } from "../_shared/receipt-email.ts";
 import { round2 } from "../_shared/receipt-money.ts";
+import {
+  fetchFreshShopCurrency,
+  isCurrencyMismatchRpcError,
+  normalizeShopCurrency,
+  parseCurrencyCode,
+} from "../_shared/currency.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -153,7 +159,8 @@ interface NormalizedOrder {
   idempotency_key: string;
   customer_email: string;
   customer_phone: string;
-  currency: string;
+  currency: string | null;
+  currency_error: "missing_currency" | "invalid_currency" | null;
   purchase_date: string;
   items: NormalizedLineItem[];
 }
@@ -162,7 +169,6 @@ function parseShopifyOrder(
   payload: Record<string, unknown>,
   shopDefaultVat: number,
   defaultWarrantyMonths: number,
-  shopCurrency: string,
 ): NormalizedOrder | null {
   const orderId = payload.id ? String(payload.id).trim() : "";
   if (!orderId) return null;
@@ -181,9 +187,14 @@ function parseShopifyOrder(
   const customerCountry = billing.country_code || shipping.country_code || "";
   const customerPhone = sanitizePhone(payload.phone || billing.phone || shipping.phone || customer.phone, customerCountry);
   const taxesIncluded = payload.taxes_included === true;
-  const currency = typeof payload.currency === "string" && payload.currency.trim()
-    ? payload.currency.trim().toUpperCase()
-    : shopCurrency;
+  // Shopify line_items[].price, total_discount, and discount_allocations[].amount
+  // are always denominated in payload.currency (shop money), NOT presentment_currency.
+  // Never silently substitute business currency if payload.currency is missing or invalid.
+  const parsedCurrency = parseCurrencyCode(payload.currency);
+  const currency = parsedCurrency.ok ? parsedCurrency.value : null;
+  const currencyError = parsedCurrency.ok
+    ? null
+    : (parsedCurrency.reason === "missing" ? "missing_currency" : "invalid_currency");
   const purchaseDate = typeof payload.processed_at === "string" && payload.processed_at.trim()
     ? payload.processed_at.trim()
     : (typeof payload.created_at === "string" && payload.created_at.trim()
@@ -241,6 +252,7 @@ function parseShopifyOrder(
     customer_email: customerEmail,
     customer_phone: customerPhone,
     currency,
+    currency_error: currencyError,
     purchase_date: purchaseDate,
     items,
   };
@@ -250,7 +262,6 @@ function parseWooCommerceOrder(
   payload: Record<string, unknown>,
   shopDefaultVat: number,
   defaultWarrantyMonths: number,
-  shopCurrency: string,
 ): NormalizedOrder | null {
   const orderId = payload.id ? String(payload.id).trim() : "";
   if (!orderId) return null;
@@ -261,9 +272,13 @@ function parseWooCommerceOrder(
 
   const customerEmail = sanitizeEmail(billing.email);
   const customerPhone = sanitizePhone(billing.phone, billing.country);
-  const currency = typeof payload.currency === "string" && payload.currency.trim()
-    ? payload.currency.trim().toUpperCase()
-    : shopCurrency;
+  // WooCommerce line_items[].total and total_tax are denominated in payload.currency.
+  // Never silently substitute business currency if payload.currency is missing or invalid.
+  const parsedCurrency = parseCurrencyCode(payload.currency);
+  const currency = parsedCurrency.ok ? parsedCurrency.value : null;
+  const currencyError = parsedCurrency.ok
+    ? null
+    : (parsedCurrency.reason === "missing" ? "missing_currency" : "invalid_currency");
   const rawDate = typeof payload.date_paid_gmt === "string" && payload.date_paid_gmt.trim()
     ? payload.date_paid_gmt.trim()
     : (typeof payload.date_created_gmt === "string" && payload.date_created_gmt.trim()
@@ -305,6 +320,7 @@ function parseWooCommerceOrder(
     customer_email: customerEmail,
     customer_phone: customerPhone,
     currency,
+    currency_error: currencyError,
     purchase_date: purchaseDate,
     items,
   };
@@ -320,9 +336,9 @@ async function logWebhookEvent(admin: any, params: {
   status: "processed" | "ignored" | "duplicate" | "error";
   receiptNumber?: number | null;
   errorMessage?: string | null;
-}) {
+}): Promise<{ ok: boolean; error?: unknown }> {
   const nowIso = new Date().toISOString();
-  await Promise.allSettled([
+  const [insertRes, updateRes] = await Promise.all([
     admin.from("ecom_webhook_events").insert({
       shop_id: params.shopId,
       provider: params.provider,
@@ -338,6 +354,87 @@ async function logWebhookEvent(admin: any, params: {
       updated_at: nowIso,
     }).eq("id", params.integrationId),
   ]);
+  if (insertRes?.error) {
+    console.error("[ecom-webhook] failed to persist ecom_webhook_events:", insertRes.error);
+    return { ok: false, error: insertRes.error };
+  }
+  if (updateRes?.error) {
+    console.warn("[ecom-webhook] failed to update shop_integrations metadata:", updateRes.error);
+  }
+  return { ok: true };
+}
+
+// Persist a permanent order error (e.g. currency_mismatch / missing_currency / invalid_currency)
+// without creating unbounded duplicate rows on provider retries.
+// Returns HTTP 200 ONLY after the error record is reliably persisted in ecom_webhook_events;
+// returns HTTP 503 if persistence fails so the provider retries and no order info is lost.
+// deno-lint-ignore no-explicit-any
+async function respondPermanentOrderError(admin: any, params: {
+  shopId: string;
+  integrationId: string;
+  provider: "shopify" | "woocommerce";
+  topic: string;
+  externalOrderId: string;
+  reason: "currency_mismatch" | "missing_currency" | "invalid_currency";
+  errorMessage: string;
+  expectedCurrency: string;
+  receivedCurrency: string | null;
+}): Promise<Response> {
+  const { data: priorErr, error: priorLookupErr } = await admin
+    .from("ecom_webhook_events")
+    .select("id")
+    .eq("shop_id", params.shopId)
+    .eq("provider", params.provider)
+    .eq("external_order_id", params.externalOrderId)
+    .eq("status", "error")
+    .eq("error_message", params.errorMessage.slice(0, 400))
+    .limit(1)
+    .maybeSingle();
+
+  if (priorLookupErr) {
+    console.error("[ecom-webhook] prior error lookup failed:", priorLookupErr);
+    return json({ error: "webhook_event_log_failed" }, 503);
+  }
+
+  if (priorErr?.id) {
+    // Already recorded for this exact order + reason; avoid flooding ecom_webhook_events on redelivery.
+    const nowIso = new Date().toISOString();
+    await admin.from("shop_integrations").update({
+      last_event_at: nowIso,
+      last_error: params.errorMessage.slice(0, 400),
+      updated_at: nowIso,
+    }).eq("id", params.integrationId);
+    return json({
+      ok: false,
+      skipped: true,
+      duplicate: true,
+      reason: params.reason,
+      expected_currency: params.expectedCurrency,
+      received_currency: params.receivedCurrency,
+    }, 200);
+  }
+
+  const persisted = await logWebhookEvent(admin, {
+    shopId: params.shopId,
+    integrationId: params.integrationId,
+    provider: params.provider,
+    topic: params.topic,
+    externalOrderId: params.externalOrderId,
+    status: "error",
+    errorMessage: params.errorMessage,
+  });
+
+  if (!persisted.ok) {
+    return json({ error: "webhook_event_log_failed" }, 503);
+  }
+
+  return json({
+    ok: false,
+    skipped: true,
+    reason: params.reason,
+    expected_currency: params.expectedCurrency,
+    received_currency: params.receivedCurrency,
+  }, 200);
 }
 
 // deno-lint-ignore no-explicit-any
@@ -356,8 +453,42 @@ async function issueReceiptForOrder(
     .maybeSingle();
 
   if (existing?.id) {
-    return { ok: true, duplicate: true, receipt_number: Number(existing.receipt_number) };
+    return { ok: true as const, duplicate: true, receipt_number: Number(existing.receipt_number) };
   }
+
+  const shopCurrency = normalizeShopCurrency(shop.currency);
+  const providerLabel = provider === "shopify" ? "Shopify" : "WooCommerce";
+  if (order.currency_error === "missing_currency") {
+    return {
+      ok: false as const,
+      permanent: true as const,
+      reason: "missing_currency" as const,
+      expected_currency: shopCurrency,
+      received_currency: null,
+      error: `Missing order currency in ${providerLabel} order ${order.external_order_id} (business currency ${shopCurrency}). No receipt was issued.`,
+    };
+  }
+  if (order.currency_error === "invalid_currency" || !order.currency) {
+    return {
+      ok: false as const,
+      permanent: true as const,
+      reason: "invalid_currency" as const,
+      expected_currency: shopCurrency,
+      received_currency: null,
+      error: `Invalid order currency in ${providerLabel} order ${order.external_order_id} (business currency ${shopCurrency}). No receipt was issued.`,
+    };
+  }
+  if (order.currency !== shopCurrency) {
+    return {
+      ok: false as const,
+      permanent: true as const,
+      reason: "currency_mismatch" as const,
+      expected_currency: shopCurrency,
+      received_currency: order.currency,
+      error: `Currency mismatch: order currency ${order.currency} does not match business currency ${shopCurrency}. No receipt was issued.`,
+    };
+  }
+  const validatedCurrency = order.currency;
 
   const computedItems = order.items.map((it, index) => {
     const qty = it.qty;
@@ -477,7 +608,7 @@ async function issueReceiptForOrder(
     ? buildSignaturePayloadV4({
         taxId: null,
         receiptNumber,
-        currency: order.currency,
+        currency: validatedCurrency,
         posSerial: null,
         paymentMethod: "online",
         purchaseDate: order.purchase_date,
@@ -491,7 +622,7 @@ async function issueReceiptForOrder(
     : buildSignaturePayloadV3({
         taxId: shop.tax_id,
         receiptNumber,
-        currency: order.currency,
+        currency: validatedCurrency,
         posSerial: null,
         paymentMethod: "online",
         purchaseDate: order.purchase_date,
@@ -521,7 +652,7 @@ async function issueReceiptForOrder(
     p_address: (resolvedProfile.address as string | null) ?? shop.address,
     p_logo_path: shop.logo_path,
     p_country: (resolvedProfile.country as string | null) ?? shop.country,
-    p_currency: order.currency,
+    p_currency: validatedCurrency,
     p_pos_terminal_id: null,
     p_pos_serial: null,
     p_items: computedItems,
@@ -562,7 +693,18 @@ async function issueReceiptForOrder(
   }
 
   if (rpcError || !result?.id) {
-    return { ok: false, error: rpcError?.message || "issue_failed" };
+    if (isCurrencyMismatchRpcError(rpcError)) {
+      const freshCurrency = await fetchFreshShopCurrency(admin, String(shop.id), shopCurrency);
+      return {
+        ok: false as const,
+        permanent: true as const,
+        reason: "currency_mismatch" as const,
+        expected_currency: freshCurrency,
+        received_currency: validatedCurrency,
+        error: `Currency mismatch: order currency ${validatedCurrency} does not match business currency ${freshCurrency}. No receipt was issued.`,
+      };
+    }
+    return { ok: false as const, permanent: false as const, error: rpcError?.message || "issue_failed" };
   }
 
   const finalShortCode = (result.short_code as string | null) ?? shortCode;
@@ -578,7 +720,7 @@ async function issueReceiptForOrder(
       replyTo: resolvedReplyTo,
       toEmail: resolvedEmail,
       receiptNumber: finalReceiptNumber,
-      currency: order.currency,
+      currency: validatedCurrency,
       grossTotal,
       purchaseDate: order.purchase_date,
       shortCode: finalShortCode,
@@ -902,14 +1044,13 @@ Deno.serve(async (req: Request) => {
   }
 
   const shopDefaultVat = Number(shop.default_vat_rate ?? 0);
-  const shopCurrency = String(shop.currency || "EUR").trim().toUpperCase();
   const defaultWarranty = Math.max(0, Math.min(120, Number(integration.default_warranty_months ?? 24) || 0));
 
   try {
     // === SHOPIFY ===
     if (route.provider === "shopify") {
       if (topic === "orders/paid" || (topic === "orders/create" && payload.financial_status === "paid")) {
-        const order = parseShopifyOrder(payload, shopDefaultVat, defaultWarranty, shopCurrency);
+        const order = parseShopifyOrder(payload, shopDefaultVat, defaultWarranty);
         if (!order) {
           await logWebhookEvent(admin, {
             shopId: shop.id,
@@ -923,6 +1064,19 @@ Deno.serve(async (req: Request) => {
         }
         const res = await issueReceiptForOrder(admin, shop, order, "shopify");
         if (!res.ok) {
+          if (res.permanent) {
+            return await respondPermanentOrderError(admin, {
+              shopId: String(shop.id),
+              integrationId: String(integration.id),
+              provider: "shopify",
+              topic,
+              externalOrderId: order.external_order_id,
+              reason: res.reason,
+              errorMessage: res.error,
+              expectedCurrency: res.expected_currency,
+              receivedCurrency: res.received_currency,
+            });
+          }
           await logWebhookEvent(admin, {
             shopId: shop.id,
             integrationId: integration.id,
@@ -1007,7 +1161,7 @@ Deno.serve(async (req: Request) => {
     const wcExtId = wcOrderId ? `wc:${wcOrderId}` : null;
 
     if (wcStatus === "processing" || wcStatus === "completed") {
-      const order = parseWooCommerceOrder(payload, shopDefaultVat, defaultWarranty, shopCurrency);
+      const order = parseWooCommerceOrder(payload, shopDefaultVat, defaultWarranty);
       if (!order) {
         await logWebhookEvent(admin, {
           shopId: shop.id,
@@ -1022,6 +1176,19 @@ Deno.serve(async (req: Request) => {
       }
       const res = await issueReceiptForOrder(admin, shop, order, "woocommerce");
       if (!res.ok) {
+        if (res.permanent) {
+          return await respondPermanentOrderError(admin, {
+            shopId: String(shop.id),
+            integrationId: String(integration.id),
+            provider: "woocommerce",
+            topic,
+            externalOrderId: order.external_order_id,
+            reason: res.reason,
+            errorMessage: res.error,
+            expectedCurrency: res.expected_currency,
+            receivedCurrency: res.received_currency,
+          });
+        }
         await logWebhookEvent(admin, {
           shopId: shop.id,
           integrationId: integration.id,

@@ -1,5 +1,6 @@
-import { escapeHtml, logError } from './security.js?v=202612301953';
-import { attachModalA11y } from './modal-a11y.js?v=202612301953';
+import { escapeHtml, logError } from './security.js?v=202701020402';
+import { attachModalA11y } from './modal-a11y.js?v=202701020402';
+import { refreshShopCurrencyFromServer } from './cart-currency-guard.js?v=202701020402';
 
 export function createPanel({
     panelState, syncBodyModalLock, fmtMoney, renderItemCategoryOptions, isPricesInclVat, bizLang, bizT,
@@ -32,6 +33,7 @@ export function createPanel({
     const productSkuInput = document.getElementById('product-sku-input');
 
     let editingProductId = null;
+    let productFormOpenedCurrency = null;
     let catalogSearchQuery = '';
     let catalogCategoryFilter = 'all';
 
@@ -351,6 +353,7 @@ export function createPanel({
         const t = bizT();
         const lang = bizLang();
         editingProductId = product ? product.id : null;
+        productFormOpenedCurrency = String(panelState.currentShop?.currency || 'EUR').trim().toUpperCase();
         if (productFormTitle) {
             productFormTitle.textContent = editingProductId
                 ? (t.product_form_title_edit || (lang !== 'ru' ? 'Edit Product' : 'Редактировать товар'))
@@ -437,6 +440,19 @@ export function createPanel({
     productForm?.addEventListener('submit', async (e) => {
         e.preventDefault();
         if (productSubmitting || !panelState.currentShop || !panelState.currentClient) return;
+        const currentShopCurr = String(panelState.currentShop.currency || 'EUR').trim().toUpperCase();
+        if (productFormOpenedCurrency && productFormOpenedCurrency !== currentShopCurr) {
+            productFormOpenedCurrency = currentShopCurr;
+            const tCurr = bizT();
+            const msg = (tCurr.currency_product_form_changed || (bizLang() === 'ru'
+                ? 'Валюта бизнеса изменилась на {to}. Проверьте цену перед сохранением.'
+                : 'Business currency changed to {to}. Review the price before saving.'))
+                .replace('{to}', currentShopCurr);
+            setProductFormError('price', msg);
+            window.showToast(msg, 'warning');
+            productPriceInput?.focus();
+            return;
+        }
         const t = bizT();
         const lang = bizLang();
         const name = String(productNameInput?.value || '').trim();
@@ -482,8 +498,8 @@ export function createPanel({
         if (saveBtn) saveBtn.disabled = true;
 
         try {
+            const expectedCurrency = productFormOpenedCurrency || currentShopCurr;
             const payload = {
-                shop_id: panelState.currentShop.id,
                 name,
                 item_kind: productKindInput?.value === 'service' ? 'service' : 'product',
                 sku,
@@ -493,29 +509,22 @@ export function createPanel({
                 warranty_months: warrantyMonths,
                 warranty_days: warrantyDays,
                 category,
-                updated_at: new Date().toISOString(),
             };
 
+            const { data, error } = await panelState.currentClient.rpc('save_shop_product', {
+                p_shop_id: panelState.currentShop.id,
+                p_product_id: editingProductId || null,
+                p_expected_currency: expectedCurrency,
+                p_payload: payload,
+            });
+            if (error) throw error;
+
             if (editingProductId) {
-                const { data, error } = await panelState.currentClient
-                    .from('shop_products')
-                    .update(payload)
-                    .eq('id', editingProductId)
-                    .eq('shop_id', panelState.currentShop.id)
-                    .select()
-                    .single();
-                if (error) throw error;
                 panelState.currentShopProducts = panelState.currentShopProducts
                     .map(p => (p.id === editingProductId ? data : p))
                     .sort((a, b) => String(a.name).localeCompare(String(b.name)));
                 window.showToast(t.product_updated_toast || (lang !== 'ru' ? 'Product updated' : 'Товар обновлён'), 'success');
             } else {
-                const { data, error } = await panelState.currentClient
-                    .from('shop_products')
-                    .insert(payload)
-                    .select()
-                    .single();
-                if (error) throw error;
                 panelState.currentShopProducts = [...panelState.currentShopProducts, data]
                     .sort((a, b) => String(a.name).localeCompare(String(b.name)));
                 window.showToast(t.product_saved_toast || (lang !== 'ru' ? 'Product added to catalog' : 'Товар сохранён в ассортимент'), 'success');
@@ -524,6 +533,29 @@ export function createPanel({
             renderCatalogList();
             closeProductFormModal();
         } catch (err) {
+            const errMsg = String(err?.message || '');
+            if (errMsg.includes('CURRENCY_MISMATCH')) {
+                const shopIdAtSave = panelState.currentShop?.id;
+                const refreshed = await refreshShopCurrencyFromServer(panelState.currentClient, shopIdAtSave);
+                if (panelState.currentShop?.id === shopIdAtSave) {
+                    const freshCurr = refreshed.currency || String(panelState.currentShop.currency || 'EUR').trim().toUpperCase();
+                    if (refreshed.currency) {
+                        panelState.currentShop.currency = refreshed.currency;
+                        if (refreshed.country) panelState.currentShop.country = refreshed.country;
+                        window.dispatchEvent(new CustomEvent('business-shop-updated'));
+                    }
+                    productFormOpenedCurrency = freshCurr;
+                    const msg = (t.currency_product_form_changed || (lang === 'ru'
+                        ? 'Валюта бизнеса изменилась на {to}. Проверьте цену перед сохранением.'
+                        : 'Business currency changed to {to}. Review the price before saving.'))
+                        .replace('{to}', freshCurr);
+                    setProductFormError('price', msg);
+                    window.showToast(msg, 'warning');
+                    productPriceInput?.focus();
+                    productPriceInput?.select?.();
+                }
+                return;
+            }
             logError('biz:saveProduct', err);
             window.showToast(window.t('toast_failed_to_save_product'), 'error');
         } finally {
@@ -786,7 +818,7 @@ export function createPanel({
     document.getElementById('open-file-import-catalog-btn')?.addEventListener('click', async () => {
         if (!panelState.currentShop || !panelState.currentClient) return;
         try {
-            const { openCatalogFileImportModal } = await import('./catalog-import.js?v=202612301953');
+            const { openCatalogFileImportModal } = await import('./catalog-import.js?v=202701020402');
             openCatalogFileImportModal({
                 getShop: () => panelState.currentShop,
                 getClient: () => panelState.currentClient,
@@ -856,6 +888,12 @@ export function createPanel({
             renderCatalogList();
         }
     }
+
+    window.addEventListener('business-shop-updated', () => {
+        if (!panelState.currentShop) return;
+        renderCatalogWidget();
+        renderCatalogList();
+    });
 
     return { open: openCatalogModal, translate };
 }

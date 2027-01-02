@@ -1,13 +1,118 @@
 // Lazy-loaded CSV / Excel product catalog importer for Business Panel
 
-import { escapeHtml } from './security.js?v=202612301953';
-import { attachModalA11y } from './modal-a11y.js?v=202612301953';
-import { attachWindowFileDrop, haptic } from './ui-effects.js?v=202612301953';
-import { buildXlsxBlob } from './xlsx-export.js?v=202612301953';
+import { escapeHtml } from './security.js?v=202701020402';
+import { attachModalA11y } from './modal-a11y.js?v=202701020402';
+import { normalizeCartCurrency, refreshShopCurrencyFromServer } from './cart-currency-guard.js?v=202701020402';
+import { attachWindowFileDrop, haptic } from './ui-effects.js?v=202701020402';
+import { buildXlsxBlob } from './xlsx-export.js?v=202701020402';
 
 const MAX_FILE_BYTES = 5 * 1024 * 1024; // 5 MB
 const MAX_ROWS = 2000;
 const INSERT_BATCH_SIZE = 100;
+
+/**
+ * Execute batched catalog inserts and duplicate updates through the atomic
+ * server RPC `save_shop_products_batch`, checking `expectedCurrency` under
+ * `FOR SHARE` on `public.shops` for EVERY batch.
+ * Never silently replaces `expectedCurrency` on mismatch.
+ */
+export async function runCurrencyCheckedCatalogImportBatches({
+    client,
+    shopId,
+    expectedCurrency,
+    inserts = [],
+    updates = [],
+    batchSize = INSERT_BATCH_SIZE,
+    batchIso = new Date().toISOString(),
+    onBatchDone = null,
+}) {
+    const insertedRows = [];
+    const updatedMap = new Map();
+    const normExpected = normalizeCartCurrency(expectedCurrency);
+    if (!normExpected) {
+        return {
+            ok: false,
+            currencyMismatch: true,
+            insertedRows,
+            updatedMap,
+            error: new Error('CURRENCY_MISMATCH'),
+        };
+    }
+
+    try {
+        // 1. Batched inserts
+        for (let i = 0; i < inserts.length; i += batchSize) {
+            const slice = inserts.slice(i, i + batchSize);
+            const chunk = slice.map((it) => ({
+                name: it.name,
+                item_kind: it.item_kind === 'service' ? 'service' : 'product',
+                sku: it.sku,
+                price: it.price,
+                price_incl_vat: Boolean(it.price_incl_vat),
+                vat_rate: it.vat_rate,
+                warranty_months: it.warranty_months,
+                warranty_days: it.warranty_days || 0,
+                category: it.category,
+                updated_at: batchIso,
+            }));
+            const { data, error } = await client.rpc('save_shop_products_batch', {
+                p_shop_id: shopId,
+                p_expected_currency: normExpected,
+                p_inserts: chunk,
+                p_updates: [],
+            });
+            if (error) {
+                const isCurr = String(error.message || '').includes('CURRENCY_MISMATCH');
+                return { ok: false, currencyMismatch: isCurr, insertedRows, updatedMap, error };
+            }
+            if (Array.isArray(data?.inserted)) insertedRows.push(...data.inserted);
+            onBatchDone?.({ insertedRows, updatedMap });
+        }
+
+        // 2. Batched duplicate updates
+        for (let i = 0; i < updates.length; i += batchSize) {
+            const slice = updates.slice(i, i + batchSize);
+            const chunk = slice.map((it) => ({
+                id: it.existingId,
+                patch: it.updatePatch
+                    ? { ...it.updatePatch, updated_at: batchIso }
+                    : {
+                        name: it.name,
+                        item_kind: it.item_kind === 'service' ? 'service' : 'product',
+                        sku: it.sku,
+                        price: it.price,
+                        price_incl_vat: Boolean(it.price_incl_vat),
+                        vat_rate: it.vat_rate,
+                        warranty_months: it.warranty_months,
+                        warranty_days: it.warranty_days || 0,
+                        category: it.category,
+                        updated_at: batchIso,
+                    },
+            }));
+            const { data, error } = await client.rpc('save_shop_products_batch', {
+                p_shop_id: shopId,
+                p_expected_currency: normExpected,
+                p_inserts: [],
+                p_updates: chunk,
+            });
+            if (error) {
+                const isCurr = String(error.message || '').includes('CURRENCY_MISMATCH');
+                return { ok: false, currencyMismatch: isCurr, insertedRows, updatedMap, error };
+            }
+            if (Array.isArray(data?.updated)) {
+                for (const row of data.updated) {
+                    if (row?.id) updatedMap.set(row.id, row);
+                }
+            }
+            onBatchDone?.({ insertedRows, updatedMap });
+        }
+
+        return { ok: true, currencyMismatch: false, insertedRows, updatedMap, error: null };
+    } catch (error) {
+        const isCurr = String(error?.message || '').includes('CURRENCY_MISMATCH');
+        return { ok: false, currencyMismatch: isCurr, insertedRows, updatedMap, error };
+    }
+}
 const UPDATE_CONCURRENCY = 10;
 const XLSX_CDN_URL = 'https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js';
 const XLSX_CDN_SRI = 'sha384-EnyY0/GSHQGSxSgMwaIPzSESbqoOLSexfnSMN2AP+39Ckmn92stwABZynq1JyzdT';
@@ -768,6 +873,8 @@ function createController(modal) {
     const errorsList = document.getElementById('catalog-file-errors-list');
 
     let currentCtx = null;
+    let importOpenedCurrency = null;
+    let importCurrencyConflict = null;
     let parsedState = null; // { newItems, duplicateItems, rowErrors }
     let duplicateMode = 'skip'; // 'skip' | 'update'
     let previewShownCount = 50;
@@ -1212,72 +1319,55 @@ function createController(modal) {
         }
 
         let remainingInserts = toInsert.slice();
+        let batchOutcome = null;
 
         try {
+            // If a currency conflict was previously raised, only advance importOpenedCurrency
+            // after explicit user confirmation via the confirmation prompt (never silently!).
+            if (importCurrencyConflict) {
+                const t = currentCtx?.bizT?.() || {};
+                const lang = currentCtx?.bizLang?.() || 'en';
+                const confirmText = (t.biz_currency_confirm_prices_btn || (lang === 'ru'
+                    ? 'Подтвердить цены в {to}'
+                    : 'Confirm prices in {to}')).replace('{to}', importCurrencyConflict.toCurrency);
+                const detailText = (t.currency_product_form_changed || (lang === 'ru'
+                    ? 'Валюта бизнеса изменилась на {to}. Проверьте цены перед сохранением.'
+                    : 'Business currency changed to {to}. Review prices before saving.')).replace('{to}', importCurrencyConflict.toCurrency);
+                const accepted = typeof window.confirm === 'function'
+                    ? window.confirm(`${detailText}\n\n${confirmText}?`)
+                    : false;
+                if (!accepted) {
+                    return;
+                }
+                importOpenedCurrency = importCurrencyConflict.toCurrency;
+                importCurrencyConflict = null;
+            }
+
+            const expectedImportCurr = importOpenedCurrency || normalizeCartCurrency(shop.currency) || 'EUR';
             if (parsedState.importNeedsReconcile && remainingInserts.length > 0) {
                 const rec = await reconcileCommittedInserts(remainingInserts);
                 if (rec.alreadySaved.length > 0) insertedRows.push(...rec.alreadySaved);
                 remainingInserts = rec.missing;
             }
 
-            // 1. Insert new rows in batches of INSERT_BATCH_SIZE
-            for (let i = 0; i < remainingInserts.length; i += INSERT_BATCH_SIZE) {
-                const slice = remainingInserts.slice(i, i + INSERT_BATCH_SIZE);
-                const chunk = slice.map((it) => ({
-                    shop_id: shop.id,
-                    name: it.name,
-                    item_kind: it.item_kind === 'service' ? 'service' : 'product',
-                    sku: it.sku,
-                    price: it.price,
-                    price_incl_vat: Boolean(it.price_incl_vat),
-                    vat_rate: it.vat_rate,
-                    warranty_months: it.warranty_months,
-                    warranty_days: it.warranty_days || 0,
-                    category: it.category,
-                    updated_at: batchIso,
-                }));
-                const { data, error } = await client
-                    .from('shop_products')
-                    .insert(chunk)
-                    .select();
-                if (error) throw error;
-                if (Array.isArray(data)) insertedRows.push(...data);
-                updateImportProgress(insertedRows.length + updatedMap.size, false);
-            }
+            batchOutcome = await runCurrencyCheckedCatalogImportBatches({
+                client,
+                shopId: shop.id,
+                expectedCurrency: expectedImportCurr,
+                inserts: remainingInserts,
+                updates: toUpdate,
+                batchSize: INSERT_BATCH_SIZE,
+                batchIso,
+                onBatchDone: ({ insertedRows: batchIns, updatedMap: batchUpd }) => {
+                    updateImportProgress(insertedRows.length + batchIns.length + batchUpd.size, false);
+                },
+            });
 
-            // 2. Update matched duplicates in controlled chunks
-            for (let i = 0; i < toUpdate.length; i += UPDATE_CONCURRENCY) {
-                const chunk = toUpdate.slice(i, i + UPDATE_CONCURRENCY);
-                const results = await Promise.all(
-                    chunk.map((it) => {
-                        const patch = it.updatePatch
-                            ? { ...it.updatePatch, updated_at: batchIso }
-                            : {
-                                name: it.name,
-                                item_kind: it.item_kind === 'service' ? 'service' : 'product',
-                                sku: it.sku,
-                                price: it.price,
-                                price_incl_vat: Boolean(it.price_incl_vat),
-                                vat_rate: it.vat_rate,
-                                warranty_months: it.warranty_months,
-                                warranty_days: it.warranty_days || 0,
-                                category: it.category,
-                                updated_at: batchIso,
-                            };
-                        return client
-                            .from('shop_products')
-                            .update(patch)
-                            .eq('id', it.existingId)
-                            .eq('shop_id', shop.id)
-                            .select()
-                            .single();
-                    })
-                );
-                for (const r of results) {
-                    if (r.error) throw r.error;
-                    if (r.data) updatedMap.set(r.data.id, r.data);
-                }
-                updateImportProgress(insertedRows.length + updatedMap.size, false);
+            if (batchOutcome.insertedRows.length > 0) insertedRows.push(...batchOutcome.insertedRows);
+            for (const [id, row] of batchOutcome.updatedMap.entries()) updatedMap.set(id, row);
+
+            if (!batchOutcome.ok) {
+                throw batchOutcome.error || new Error('catalog_import_failed');
             }
 
             currentCtx.onImported?.({ insertedRows, updatedMap });
@@ -1290,10 +1380,12 @@ function createController(modal) {
             succeeded = true;
         } catch (err) {
             console.error('[catalog-import] save error:', err);
+            const isCurrencyMismatch = Boolean(batchOutcome?.currencyMismatch)
+                || String(err?.message || '').includes('CURRENCY_MISMATCH');
             if (parsedState) parsedState.importNeedsReconcile = true;
 
             let unconfirmedInserts = toInsert.slice(insertedRows.length);
-            if (unconfirmedInserts.length > 0) {
+            if (!isCurrencyMismatch && unconfirmedInserts.length > 0) {
                 try {
                     const rec = await reconcileCommittedInserts(unconfirmedInserts);
                     if (rec.alreadySaved.length > 0) insertedRows.push(...rec.alreadySaved);
@@ -1320,12 +1412,33 @@ function createController(modal) {
                         renderParsedPreview();
                     }
                 }
-                window.showToast?.(
-                    partialTotal > 0
-                        ? (window.t('catalog_msg_partial', { n: partialTotal }))
-                        : (window.t('catalog_msg_failed')),
-                    'error'
-                );
+                if (isCurrencyMismatch) {
+                    // Never silently overwrite importOpenedCurrency! Record conflict so user must explicitly confirm.
+                    const freshRes = await refreshShopCurrencyFromServer(client, shop.id);
+                    const freshCurr = freshRes.currency || normalizeCartCurrency(shop.currency) || 'EUR';
+                    if (freshRes.currency && shop) {
+                        shop.currency = freshRes.currency;
+                        window.dispatchEvent(new CustomEvent('business-shop-updated'));
+                    }
+                    importCurrencyConflict = {
+                        fromCurrency: importOpenedCurrency,
+                        toCurrency: freshCurr,
+                    };
+                    const t = currentCtx?.bizT?.() || {};
+                    const lang = currentCtx?.bizLang?.() || 'en';
+                    const currNotice = (t.currency_product_form_changed || (lang === 'ru'
+                        ? 'Валюта бизнеса изменилась на {to}. Проверьте цены перед сохранением.'
+                        : 'Business currency changed to {to}. Review prices before saving.')).replace('{to}', freshCurr);
+                    const partialPrefix = partialTotal > 0 ? `${window.t('catalog_msg_partial', { n: partialTotal })} ` : '';
+                    window.showToast?.(`${partialPrefix}${currNotice}`, 'warning');
+                } else {
+                    window.showToast?.(
+                        partialTotal > 0
+                            ? (window.t('catalog_msg_partial', { n: partialTotal }))
+                            : (window.t('catalog_msg_failed')),
+                        'error'
+                    );
+                }
             }
         } finally {
             isImporting = false;
@@ -1411,6 +1524,8 @@ function createController(modal) {
     return {
         open(ctx) {
             currentCtx = ctx;
+            importOpenedCurrency = normalizeCartCurrency(ctx?.shop?.currency) || 'EUR';
+            importCurrencyConflict = null;
             resetState();
             const catalogModal = document.getElementById('catalog-modal');
             catalogModal?.querySelector('.modal-content')?.classList.add('is-stacked-behind');

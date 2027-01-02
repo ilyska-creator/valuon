@@ -1,10 +1,10 @@
-import { escapeHtml, logError } from './security.js?v=202612301953';
-import { haptic } from './ui-effects.js?v=202612301953';
-import { attachModalA11y } from './modal-a11y.js?v=202612301953';
-import { WARRANTY_LIMITS, validateWarrantyInput } from './warranty-utils.js?v=202612301953';
-import { getVisibleTerminalsForLocation as filterLocationTerminals, resolveEffectiveTerminalId } from './pos-terminal-utils.js?v=202612301953';
-import { calculateReceiptLine, calculateReceiptTotals, calculateReceipt, formatReceiptLineQtySummary } from './receipt-money.js?v=202612301953';
-import { resolveAuthoritativeIssuedReceipt, resolveRevokedLocationWarning, shouldVerifyAccessOnIssueError } from './receipt-issue-utils.js?v=202612301953';
+import { escapeHtml, logError } from './security.js?v=202701020402';
+import { haptic } from './ui-effects.js?v=202701020402';
+import { attachModalA11y } from './modal-a11y.js?v=202701020402';
+import { WARRANTY_LIMITS, validateWarrantyInput } from './warranty-utils.js?v=202701020402';
+import { getVisibleTerminalsForLocation as filterLocationTerminals, resolveEffectiveTerminalId } from './pos-terminal-utils.js?v=202701020402';
+import { calculateReceiptLine, calculateReceiptTotals, calculateReceipt, formatReceiptLineQtySummary } from './receipt-money.js?v=202701020402';
+import { resolveAuthoritativeIssuedReceipt, resolveRevokedLocationWarning, shouldVerifyAccessOnIssueError } from './receipt-issue-utils.js?v=202701020402';
 import {
     buildQuickPosPendingPrefix,
     buildQuickPosResolutionPrefix,
@@ -20,7 +20,16 @@ import {
     classifyQuickPosIssueOutcome,
     checkQuickPosPendingStatus,
     cancelQuickPosPendingAttempt,
-} from './quick-pos-pending.js?v=202612301953';
+} from './quick-pos-pending.js?v=202701020402';
+import {
+    normalizeCartCurrency,
+    resolveInitialCartCurrency,
+    hasMonetaryValues,
+    evaluateCartCurrencyConflict,
+    buildCurrencyConflictMessage,
+    formatMoneyInCurrency,
+    refreshShopCurrencyFromServer,
+} from './cart-currency-guard.js?v=202701020402';
 
 export function createPanel({
     panelState, client, bizLang, bizT, fmtMoney, isPricesInclVat, getCategoryIconClass,
@@ -47,6 +56,11 @@ export function createPanel({
     const allowNoTerminalBtn = document.getElementById('qpos-allow-no-terminal-btn');
     const accessWarnEl = document.getElementById('qpos-access-warning');
     const accessWarnMsgEl = document.getElementById('qpos-access-warning-msg');
+    const currencyWarnEl = document.getElementById('qpos-currency-warning');
+    const currencyWarnMsgEl = document.getElementById('qpos-currency-warning-msg');
+    const currencyReviewBtn = document.getElementById('qpos-currency-review-btn');
+    const currencyClearBtn = document.getElementById('qpos-currency-clear-btn');
+    const currencyCancelClearBtn = document.getElementById('qpos-currency-cancel-clear-btn');
     const accessRetryBtn = document.getElementById('qpos-access-retry-btn');
     const accessClearCartBtn = document.getElementById('qpos-access-clear-cart-btn');
     const pendingRecoveryEl = document.getElementById('qpos-pending-recovery');
@@ -117,6 +131,8 @@ export function createPanel({
     let revokedLocationState = null;
     let accessCheckFailedState = null;
     let accessRetrying = false;
+    let cartCurrency = null;
+    let currencyConflict = null;
     let searchQuery = '';
     let cart = [];
     let paymentMethod = 'card';
@@ -146,6 +162,175 @@ export function createPanel({
     function isPendingBlocked() {
         return Boolean(pendingOp);
     }
+
+    function isCurrencyBlocked() {
+        return Boolean(currencyConflict);
+    }
+
+    function fmtCartMoney(amount) {
+        const curr = cartCurrency || resolveInitialCartCurrency(panelState.currentShop?.currency);
+        return formatMoneyInCurrency(amount, curr, bizLang());
+    }
+
+    function syncCurrencyGuardUI() {
+        const active = Boolean(currencyConflict);
+        currencyWarnEl?.classList.toggle('is-hidden', !active);
+        if (!active) {
+            if (currencyWarnMsgEl) currencyWarnMsgEl.textContent = '';
+            currencyCancelClearBtn?.classList.add('is-hidden');
+            return;
+        }
+        const tLookup = (key, params) => (window.t ? window.t(key, params) : key);
+        const msg = currencyConflict.refreshFailed
+            ? (tLookup('biz_currency_profile_refresh_failed') || tr('biz_currency_profile_refresh_failed', 'Не удалось обновить валюту бизнеса. Повторите попытку перед выдачей.', "Couldn't refresh the business currency right now. Try again before issuing."))
+            : buildCurrencyConflictMessage(tLookup, {
+                fromCurrency: currencyConflict.fromCurrency,
+                toCurrency: currencyConflict.toCurrency,
+                legacyUnknown: currencyConflict.legacyUnknown,
+            });
+        if (currencyWarnMsgEl) currencyWarnMsgEl.textContent = msg;
+        if (currencyReviewBtn) {
+            currencyReviewBtn.textContent = currencyConflict.reviewingPrices
+                ? tLookup('biz_currency_confirm_prices_btn', { to: currencyConflict.toCurrency })
+                : tLookup('biz_currency_review_prices_btn');
+        }
+        if (currencyClearBtn) {
+            currencyClearBtn.textContent = currencyConflict.confirmClear
+                ? tLookup('biz_currency_clear_confirm_btn')
+                : tLookup('qpos_clear_cart_btn');
+        }
+        currencyCancelClearBtn?.classList.toggle('is-hidden', !currencyConflict.confirmClear);
+        if (currencyCancelClearBtn) {
+            currencyCancelClearBtn.textContent = tLookup('biz_currency_clear_cancel_btn');
+        }
+    }
+
+    function checkQuickPosCurrencyState() {
+        if (!panelState.currentShop) return false;
+        if (cart.length === 0) {
+            if (!pendingOp) cartCurrency = null;
+            currencyConflict = null;
+            syncCurrencyGuardUI();
+            return false;
+        }
+        if (!cartCurrency) {
+            cartCurrency = resolveInitialCartCurrency(panelState.currentShop.currency);
+        }
+        const evalRes = evaluateCartCurrencyConflict({
+            cartCurrency,
+            shopCurrency: panelState.currentShop.currency,
+            hasItems: cart.length > 0,
+            hasMonetary: hasMonetaryValues(cart),
+        });
+        if (evalRes.conflict) {
+            const same = currencyConflict
+                && currencyConflict.fromCurrency === evalRes.fromCurrency
+                && currencyConflict.toCurrency === evalRes.toCurrency;
+            if (!same) {
+                currencyConflict = {
+                    fromCurrency: evalRes.fromCurrency,
+                    toCurrency: evalRes.toCurrency,
+                    legacyUnknown: false,
+                    reviewingPrices: false,
+                    confirmClear: false,
+                    refreshFailed: false,
+                };
+            }
+            if (previewModal && !previewModal.classList.contains('is-hidden')) {
+                closePreviewModal({ instant: true });
+            }
+            syncCurrencyGuardUI();
+            return true;
+        }
+        if (currencyConflict && !currencyConflict.reviewingPrices) {
+            currencyConflict = null;
+            syncCurrencyGuardUI();
+        }
+        return Boolean(currencyConflict);
+    }
+
+    async function handleQuickPosServerCurrencyMismatch(shopId, receivedCurr, expectedCurrFromServer) {
+        const refreshed = await refreshShopCurrencyFromServer(client, shopId);
+        if (String(panelState.currentShop?.id || '') !== String(shopId)) return; // stale response
+        const nextShopCurr = refreshed.currency
+            || normalizeCartCurrency(expectedCurrFromServer)
+            || resolveInitialCartCurrency(panelState.currentShop?.currency);
+        if (nextShopCurr && panelState.currentShop) {
+            panelState.currentShop.currency = nextShopCurr;
+            if (refreshed.country) panelState.currentShop.country = refreshed.country;
+        }
+        const fromCurr = normalizeCartCurrency(receivedCurr) || cartCurrency || null;
+        if (fromCurr) cartCurrency = fromCurr;
+        currencyConflict = {
+            fromCurrency: fromCurr,
+            toCurrency: nextShopCurr,
+            legacyUnknown: !fromCurr,
+            reviewingPrices: false,
+            confirmClear: false,
+            refreshFailed: !refreshed.ok && !normalizeCartCurrency(expectedCurrFromServer),
+        };
+        renderCart();
+        const tLookup = (key, params) => (window.t ? window.t(key, params) : key);
+        window.showToast(
+            currencyConflict.refreshFailed
+                ? tLookup('biz_currency_profile_refresh_failed')
+                : buildCurrencyConflictMessage(tLookup, {
+                    fromCurrency: currencyConflict.fromCurrency,
+                    toCurrency: currencyConflict.toCurrency,
+                    legacyUnknown: currencyConflict.legacyUnknown,
+                }),
+            'warning'
+        );
+    }
+
+    currencyReviewBtn?.addEventListener('click', () => {
+        if (!currencyConflict) return;
+        currencyConflict.confirmClear = false;
+        if (!currencyConflict.reviewingPrices) {
+            currencyConflict.reviewingPrices = true;
+            cartCurrency = currencyConflict.toCurrency;
+            renderCart();
+            return;
+        }
+        cartCurrency = currencyConflict.toCurrency;
+        currencyConflict = null;
+        idempotencyKey = null;
+        idempotencyFingerprint = null;
+        idempotencyPurchaseIso = null;
+        renderCart();
+    });
+
+    currencyClearBtn?.addEventListener('click', () => {
+        if (!currencyConflict) return;
+        if (!currencyConflict.confirmClear) {
+            currencyConflict.confirmClear = true;
+            syncCurrencyGuardUI();
+            return;
+        }
+        currencyConflict = null;
+        cartCurrency = null;
+        resetForNextCustomer();
+        renderCart();
+    });
+
+    currencyCancelClearBtn?.addEventListener('click', () => {
+        if (!currencyConflict) return;
+        currencyConflict.confirmClear = false;
+        syncCurrencyGuardUI();
+    });
+
+    window.addEventListener('business-shop-updated', () => {
+        if (!panelState.currentShop) return;
+        checkQuickPosCurrencyState();
+        if (viewEl?.classList.contains('is-active')) {
+            renderTiles();
+            renderCart();
+        }
+    });
+
+    window.addEventListener('business-lang-changed', () => {
+        if (currencyConflict) syncCurrencyGuardUI();
+    });
 
     function notifyPendingBlocked() {
         window.showToast(
@@ -292,7 +477,12 @@ export function createPanel({
                     syncEmailClear();
                     deliveryMode = 'qr';
                     syncDeliveryUI();
-                    setMobileSheetOpen(false);
+                    if (checkQuickPosCurrencyState()) {
+            currencyReviewBtn?.focus();
+            return;
+        }
+
+        setMobileSheetOpen(false);
                     syncTileBadges();
                 }
                 if (pendingOp) {
@@ -1391,22 +1581,30 @@ export function createPanel({
             });
         }
 
+        if (cart.length > 0 && !cartCurrency) {
+            cartCurrency = resolveInitialCartCurrency(panelState.currentShop?.currency);
+        } else if (cart.length === 0 && !pendingOp) {
+            cartCurrency = null;
+            currencyConflict = null;
+        }
+
         if (totalsCollapse && totalAmountEl) {
             const hasItems = cart.length > 0;
             totalsCollapse.classList.toggle('is-collapsed', !hasItems);
             totalsCollapse.inert = !hasItems;
-            totalAmountEl.textContent = fmtMoney(totalGross);
+            totalAmountEl.textContent = fmtCartMoney(totalGross);
         }
 
         syncPendingRecoveryUI();
+        syncCurrencyGuardUI();
         syncAccessGuardUI();
         syncTerminalsGuardUI();
         if (issueBtn && issueBtnLabel) {
             const baseLabel = tr('qpos_issue_btn', 'Выписать чек', 'Issue Receipt');
             issueBtnLabel.textContent = cart.length > 0
-                ? `${baseLabel} · ${fmtMoney(totalGross)}`
+                ? `${baseLabel} · ${fmtCartMoney(totalGross)}`
                 : baseLabel;
-            issueBtn.disabled = issuing || recoveringPending || isPendingBlocked() || isAccessBlocked() || cart.length === 0 || isTerminalsBlocked();
+            issueBtn.disabled = issuing || recoveringPending || isPendingBlocked() || isCurrencyBlocked() || isAccessBlocked() || cart.length === 0 || isTerminalsBlocked();
         }
     }
 
@@ -1443,6 +1641,8 @@ export function createPanel({
 
     function resetForNextCustomer() {
         cart = [];
+        cartCurrency = null;
+        currencyConflict = null;
         lastIssued = null;
         idempotencyKey = null;
         idempotencyFingerprint = null;
@@ -1451,6 +1651,11 @@ export function createPanel({
         syncEmailClear();
         deliveryMode = 'qr';
         syncDeliveryUI();
+        if (checkQuickPosCurrencyState()) {
+            currencyReviewBtn?.focus();
+            return;
+        }
+
         setMobileSheetOpen(false);
         syncTileBadges();
         renderCart();
@@ -1505,6 +1710,11 @@ export function createPanel({
             }
         }
 
+        if (checkQuickPosCurrencyState()) {
+            currencyReviewBtn?.focus();
+            return;
+        }
+
         setMobileSheetOpen(false);
 
         const locId = getEffectiveLocationId();
@@ -1554,7 +1764,7 @@ export function createPanel({
                 const line = previewCalc.items[idx];
                 const gross = line.grossTotal;
                 const qtyText = formatReceiptLineQtySummary(line, {
-                    formatMoney: fmtMoney,
+                    formatMoney: fmtCartMoney,
                     plusVatTemplate,
                     inclVatTemplate,
                 });
@@ -1570,7 +1780,7 @@ export function createPanel({
                                 ${serial ? `<span class="qpos-preview-serial">${escapeHtml(serial)}</span>` : ''}
                             </div>
                         </div>
-                        <div class="qpos-preview-row-price">${escapeHtml(fmtMoney(gross))}</div>
+                        <div class="qpos-preview-row-price">${escapeHtml(fmtCartMoney(gross))}</div>
                     </div>`;
             }).join('');
         }
@@ -1584,23 +1794,23 @@ export function createPanel({
                 ${hasVat ? `
                     <div class="qpos-preview-total-line is-sub">
                         <span>${escapeHtml(subtotalLabel)}</span>
-                        <span>${escapeHtml(fmtMoney(netSum))}</span>
+                        <span>${escapeHtml(fmtCartMoney(netSum))}</span>
                     </div>
                     <div class="qpos-preview-total-line is-sub">
                         <span>${escapeHtml(vatLabel)}</span>
-                        <span>${escapeHtml(fmtMoney(vatSum))}</span>
+                        <span>${escapeHtml(fmtCartMoney(vatSum))}</span>
                     </div>
                 ` : ''}
                 <div class="qpos-preview-total-line is-grand">
                     <span>${escapeHtml(totalLabel)}</span>
-                    <span>${escapeHtml(fmtMoney(grossSum))}</span>
+                    <span>${escapeHtml(fmtCartMoney(grossSum))}</span>
                 </div>`;
         }
 
         if (previewBackLabel) previewBackLabel.textContent = tr('qpos_preview_back', 'Изменить', 'Edit');
         if (previewConfirmLabel) {
             const confirmTxt = tr('qpos_preview_confirm', 'Выписать', 'Issue');
-            previewConfirmLabel.textContent = `${confirmTxt} · ${fmtMoney(grossSum)}`;
+            previewConfirmLabel.textContent = `${confirmTxt} · ${fmtCartMoney(grossSum)}`;
         }
         if (previewConfirmBtn) {
             previewConfirmBtn.disabled = false;
@@ -1626,6 +1836,8 @@ export function createPanel({
         paymentMethod = 'card';
         deliveryMode = 'qr';
         cart = [];
+        cartCurrency = null;
+        currencyConflict = null;
         lastIssued = null;
         idempotencyKey = null;
         idempotencyFingerprint = null;
@@ -1636,6 +1848,11 @@ export function createPanel({
         if (emailInput) emailInput.value = '';
         syncEmailClear();
         closePreviewModal({ instant: true });
+        if (checkQuickPosCurrencyState()) {
+            currencyReviewBtn?.focus();
+            return;
+        }
+
         setMobileSheetOpen(false);
         setCustomFormOpen(false);
         syncPaymentUI();
@@ -1683,8 +1900,16 @@ export function createPanel({
             return;
         }
 
+        if (checkQuickPosCurrencyState()) {
+            closePreviewModal({ instant: true });
+            currencyReviewBtn?.focus();
+            return;
+        }
+
         // Freeze immutable snapshots before the async request so mid-flight UI edits can never diverge from server state.
-        const snapshotShop = { ...panelState.currentShop };
+        const effectiveCurrency = cartCurrency || resolveInitialCartCurrency(panelState.currentShop?.currency);
+        if (!cartCurrency) cartCurrency = effectiveCurrency;
+        const snapshotShop = { ...panelState.currentShop, currency: effectiveCurrency };
         const cartSnapshot = cart.map((it) => ({ ...it }));
         const snapshotPayment = paymentMethod;
         const snapshotEmail = email;
@@ -1701,6 +1926,7 @@ export function createPanel({
         const invokeBody = {
             shop_id: snapshotShop.id,
             ...(locId ? { location_id: locId } : {}),
+            expected_currency: effectiveCurrency,
             lang: bizLang(),
             payment_method: snapshotPayment,
             pos_terminal_id: posTerm ? posTerm.id : null,
@@ -1815,13 +2041,20 @@ export function createPanel({
                     } catch (_) { /* fall through to error classification */ }
                 }
 
-                const { status: errStatus, code: errCode } = await extractEdgeInvokeError(data, error);
+                const {
+                    status: errStatus,
+                    code: errCode,
+                    expectedCurrency: errExpectedCurrency,
+                    receivedCurrency: errReceivedCurrency,
+                    receiptExists: errReceiptExists,
+                } = await extractEdgeInvokeError(data, error);
                 const classified = classifyQuickPosIssueOutcome({
                     data,
                     error,
                     status: errStatus,
                     code: errCode,
                     hadPriorPending,
+                    receiptExists: errReceiptExists,
                 });
 
                 if (classified.outcome === 'cancelled') {
@@ -1845,6 +2078,15 @@ export function createPanel({
                     });
                     if (isSameContext()) {
                         const codeStr = String(errCode || error?.message || '');
+                        if (errCode === 'currency_mismatch') {
+                            closePreviewModal({ instant: true });
+                            await handleQuickPosServerCurrencyMismatch(
+                                opShopId,
+                                errReceivedCurrency || effectiveCurrency,
+                                errExpectedCurrency
+                            );
+                            return;
+                        }
                         if (shouldVerifyAccessOnIssueError(errStatus, errCode)
                             && typeof panelState.verifyAndSyncBusinessAccess === 'function') {
                             closePreviewModal({ instant: true });
@@ -2282,7 +2524,12 @@ export function createPanel({
             if (checkoutBackdrop) checkoutBackdrop.style.opacity = '';
             if (dy > 80 || (dy > 28 && velocity > 0.45)) {
                 haptic('light');
-                setMobileSheetOpen(false);
+                if (checkQuickPosCurrencyState()) {
+            currencyReviewBtn?.focus();
+            return;
+        }
+
+        setMobileSheetOpen(false);
             }
         };
 
@@ -2306,7 +2553,12 @@ export function createPanel({
         const shareModal = document.getElementById('share-receipt-qr-modal');
         if (shareModal && !shareModal.classList.contains('is-hidden')) return;
         if (checkoutPane?.classList.contains('is-sheet-open')) {
-            setMobileSheetOpen(false);
+            if (checkQuickPosCurrencyState()) {
+            currencyReviewBtn?.focus();
+            return;
+        }
+
+        setMobileSheetOpen(false);
             return;
         }
         const tag = String(document.activeElement?.tagName || '').toLowerCase();
@@ -2468,6 +2720,11 @@ export function createPanel({
 
     function close({ instant = false, syncHash = true } = {}) {
         if (issuing) return false;
+        if (checkQuickPosCurrencyState()) {
+            currencyReviewBtn?.focus();
+            return;
+        }
+
         setMobileSheetOpen(false);
 
         if (syncHash && String(window.location.hash || '').toLowerCase() === '#quick-pos') {

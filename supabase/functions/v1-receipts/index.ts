@@ -20,6 +20,12 @@ import {
 import { extractClientIp } from "../_shared/ip.ts";
 import { sendReceiptEmailWithQuota } from "../_shared/receipt-email.ts";
 import { round2 } from "../_shared/receipt-money.ts";
+import {
+  fetchFreshShopCurrency,
+  isCurrencyMismatchRpcError,
+  normalizeShopCurrency,
+  parseCurrencyCode,
+} from "../_shared/currency.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -532,6 +538,18 @@ Deno.serve(async (req: Request) => {
     return json({ error: "too_many_items" }, 400);
   }
 
+  let requestedCurrency: string | null = null;
+  if (body.currency !== undefined && body.currency !== null) {
+    const parsedCurrency = parseCurrencyCode(body.currency);
+    if (!parsedCurrency.ok) {
+      return json({
+        error: "invalid_currency",
+        message: "Currency must be a valid 3-letter ISO 4217 code (e.g. EUR, GBP, USD).",
+      }, 400);
+    }
+    requestedCurrency = parsedCurrency.value;
+  }
+
   const shopDefaultVat = Number(auth.shop.default_vat_rate ?? 0);
   for (const rawIt of items) {
     const it = rawIt as Record<string, unknown>;
@@ -569,8 +587,26 @@ Deno.serve(async (req: Request) => {
       .maybeSingle();
 
     if (existing?.id) {
+      if (requestedCurrency && normalizeShopCurrency(existing.currency) !== requestedCurrency) {
+        return json({
+          error: "currency_mismatch",
+          expected_currency: normalizeShopCurrency(existing.currency),
+          received_currency: requestedCurrency,
+          receipt_exists: true,
+        }, 422);
+      }
       return json(formatReceiptResponse(existing as Record<string, unknown>, { idempotent_replay: true }), 200);
     }
+  }
+
+  const shopCurrency = normalizeShopCurrency(auth.shop.currency);
+  if (requestedCurrency && requestedCurrency !== shopCurrency) {
+    return json({
+      error: "currency_mismatch",
+      expected_currency: shopCurrency,
+      received_currency: requestedCurrency,
+      receipt_exists: false,
+    }, 422);
   }
 
   const rawLocationId = typeof body.location_id === "string" ? body.location_id.trim() : "";
@@ -656,7 +692,6 @@ Deno.serve(async (req: Request) => {
   const netTotal = round2(computedItems.reduce((s, it) => s + it.net_total, 0));
   const vatAmount = round2(computedItems.reduce((s, it) => s + it.vat_amount, 0));
   const grossTotal = round2(netTotal + vatAmount);
-  const shopCurrency = String(auth.shop.currency || "EUR").trim().toUpperCase();
 
   let matchedProfile: { id: string; email: string | null; phone: string | null } | null = null;
   if (!isWalkIn) {
@@ -851,12 +886,29 @@ Deno.serve(async (req: Request) => {
       .eq("idempotency_key", idempotencyKey)
       .maybeSingle();
     if (existing?.id) {
+      if (requestedCurrency && normalizeShopCurrency(existing.currency) !== requestedCurrency) {
+        return json({
+          error: "currency_mismatch",
+          expected_currency: normalizeShopCurrency(existing.currency),
+          received_currency: requestedCurrency,
+          receipt_exists: true,
+        }, 422);
+      }
       return json(formatReceiptResponse(existing as Record<string, unknown>, { idempotent_replay: true }), 200);
     }
   }
 
   if (rpcError || !result?.id) {
     const rpcErrMsg = String(rpcError?.message || "");
+    if (isCurrencyMismatchRpcError(rpcError)) {
+      const freshCurrency = await fetchFreshShopCurrency(serviceClient, auth.shopId, shopCurrency);
+      return json({
+        error: "currency_mismatch",
+        expected_currency: freshCurrency,
+        received_currency: requestedCurrency ?? shopCurrency,
+        receipt_exists: false,
+      }, 422);
+    }
     if (rpcErrMsg.includes("LOCATION_ARCHIVED_OR_INVALID")) {
       return json({ error: "invalid_location_id" }, 400);
     }

@@ -1395,7 +1395,7 @@
             }
         }
     </style>
-    <script defer src="js/icons.js?v=202612301953"></script>
+    <script defer src="js/icons.js?v=202701020402"></script>
 </head>
 
 <body>
@@ -1630,6 +1630,7 @@ Idempotency-Key: order-10042</pre>
                             <tr><td><code class="inline">customer_email</code></td><td>string</td><td data-ru="Email покупателя (опционально; без email и телефона создаётся Walk-in чек с claim_url)" data-en="Customer email (optional; omit both email &amp; phone for walk-in QR claim)">Customer email (optional; omit both email &amp; phone for walk-in QR claim)</td></tr>
                             <tr><td><code class="inline">customer_phone</code></td><td>string</td><td data-ru="Телефон в формате E.164, напр. +37255512345 (опционально)" data-en="Phone in E.164 format, e.g. +37255512345 (optional)">Phone in E.164 format, e.g. +37255512345 (optional)</td></tr>
                             <tr><td><code class="inline">payment_method</code></td><td>string</td><td data-ru="online, card, cash, transfer, bank_transfer, other (по умолчанию online)" data-en="online, card, cash, transfer, bank_transfer, other (default: online)">online, card, cash, transfer, bank_transfer, other (default: online)</td></tr>
+                            <tr><td><code class="inline">currency</code></td><td>string</td><td data-ru="Опциональный 3-буквенный ISO 4217 код (напр. EUR, GBP). Если не указан, используется валюта бизнеса. Должен совпадать с валютой бизнеса — автоматическая конвертация не выполняется; при неверном формате возвращается 400 invalid_currency, при несовпадении — 422 currency_mismatch." data-en="Optional 3-letter ISO 4217 code (e.g. EUR, GBP). Defaults to the business currency when omitted. Must match the business currency — no automatic conversion is performed; invalid format returns 400 invalid_currency, mismatch returns 422 currency_mismatch.">Optional 3-letter ISO 4217 code (e.g. EUR, GBP). Defaults to the business currency when omitted. Must match the business currency — no automatic conversion is performed; invalid format returns 400 invalid_currency, mismatch returns 422 currency_mismatch.</td></tr>
                             <tr><td><code class="inline">items[]</code></td><td>array*</td><td data-ru="item_name*, item_kind (product | service), qty, unit_price*, price_incl_vat, vat_rate, warranty_months, warranty_days, discount" data-en="item_name*, item_kind (product | service), qty, unit_price*, price_incl_vat, vat_rate, warranty_months, warranty_days, discount">item_name*, item_kind (product | service), qty, unit_price*, price_incl_vat, vat_rate, warranty_months, warranty_days, discount</td></tr>
                         </tbody>
                     </table>
@@ -1641,6 +1642,7 @@ Idempotency-Key: order-10042</pre>
                         <div class="code-card-tabs">
                             <button type="button" class="code-mini-tab active" data-res-status="201"><span class="status-dot is-ok"></span>201 Created</button>
                             <button type="button" class="code-mini-tab" data-res-status="400"><span class="status-dot is-warn"></span>400 Error</button>
+                            <button type="button" class="code-mini-tab" data-res-status="422"><span class="status-dot is-warn"></span>422 Currency</button>
                             <button type="button" class="code-mini-tab" data-res-status="401"><span class="status-dot is-err"></span>401 Auth</button>
                             <button type="button" class="code-mini-tab" data-res-status="429"><span class="status-dot is-err"></span>429 Limit</button>
                         </div>
@@ -2313,7 +2315,8 @@ Data: (JSON payload from Issue Receipt section above)</pre>
             var DOCS_RESPONSES = {
                 issue: {
                     '201': '{\n  "id": "ea740878-f851-4a1c-bb1b-b1e1b2f59db7",\n  "receipt_number": 100149,\n  "external_order_id": "ORDER-10042",\n  "status": "verified",\n  "lifecycle_status": "active",\n  "net_total": 100,\n  "vat_amount": 20,\n  "gross_total": 120,\n  "currency": "EUR",\n  "verify_url": "https://valuon.online/r/tcZw8q0c8P",\n  "claim_url": null,\n  "idempotent_replay": false\n}',
-                    '400': '{\n  "error": "validation_error",\n  "field": "items[0].unit_price",\n  "message": "Must be a positive number"\n}',
+                    '400': '{\n  "error": "invalid_currency",\n  "message": "Currency must be a valid 3-letter ISO 4217 code (e.g. EUR, GBP, USD)."\n}',
+                    '422': '{\n  "error": "currency_mismatch",\n  "expected_currency": "EUR",\n  "received_currency": "USD",\n  "receipt_exists": false\n}',
                     '401': '{\n  "error": "unauthorized",\n  "message": "Invalid or revoked API key"\n}',
                     '429': '{\n  "error": "rate_limit_exceeded",\n  "retry_after_seconds": 30\n}'
                 },
@@ -3024,8 +3027,8 @@ Data: (JSON payload from Issue Receipt section above)</pre>
             })();
         })();
     </script>
-    <script defer src="js/pwa.js?v=202612301953"></script>
-    <script defer src="js/cookie-banner.js?v=202612301953"></script>
+    <script defer src="js/pwa.js?v=202701020402"></script>
+    <script defer src="js/cookie-banner.js?v=202701020402"></script>
     <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
     <script defer src="/_vercel/insights/script.js"></script>
 </body>

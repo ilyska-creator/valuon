@@ -84,7 +84,7 @@ export async function testBuyerPass(db) {
         const runtime = { env:{get:()=>'test-only'},serve:fn=>{handler=fn;} };
         const source = readFileSync('supabase/functions/issue-receipt/index.ts','utf8')
             .replace(/^import[\s\S]*?;\s*$/gm,'');
-        const shared = await Promise.all(['cors','buyer-pass','receipt-money','receipt-signature','issue-receipt-response'].map(
+        const shared = await Promise.all(['cors','buyer-pass','receipt-money','receipt-signature','issue-receipt-response','currency'].map(
             path=>import('../supabase/functions/_shared/'+path+'.ts')));
         const bindings = Object.assign({Deno:runtime,createClient:()=>client},...shared);
         globalThis.Deno = runtime;

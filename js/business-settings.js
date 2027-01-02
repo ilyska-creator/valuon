@@ -1,7 +1,12 @@
-import { logError } from './security.js?v=202612301953';
-import { attachModalA11y } from './modal-a11y.js?v=202612301953';
-import { normalizePhone, splitPhone, getDefaultPhoneCountry, populateDialCodeSelect, wirePhoneInputPair } from './phone-utils.js?v=202612301953';
-import { populateTimezoneSelect } from './timezone-utils.js?v=202612301953';
+import { logError, escapeHtml } from './security.js?v=202701020402';
+import { attachModalA11y } from './modal-a11y.js?v=202701020402';
+import { normalizePhone, splitPhone, getDefaultPhoneCountry, populateDialCodeSelect, wirePhoneInputPair } from './phone-utils.js?v=202701020402';
+import { populateTimezoneSelect } from './timezone-utils.js?v=202701020402';
+import {
+    fetchCatalogCurrencyImpact,
+    buildCatalogPriceExamples,
+    decideCatalogCurrencyConfirm,
+} from './catalog-currency-confirm.js?v=202701020402';
 
 export function createPanel({
     panelState, syncBodyModalLock, client, bizLang, bizT, updateShopInfo, wireClearButton,
@@ -28,6 +33,138 @@ export function createPanel({
     const editShopCountryInput = document.getElementById('edit-shop-country');
     const editShopCurrencyInput = document.getElementById('edit-shop-currency');
     const settingsRegionLockHint = document.getElementById('settings-region-lock-hint');
+    const currencyConfirmModal = document.getElementById('currency-change-confirm-modal');
+    const currencyConfirmTitle = document.getElementById('currency-confirm-title');
+    const currencyConfirmDesc = document.getElementById('currency-confirm-desc');
+    const currencyConfirmNote = document.getElementById('currency-confirm-note');
+    const currencyConfirmExamples = document.getElementById('currency-confirm-examples');
+    const currencyConfirmCheck = document.getElementById('currency-confirm-checkbox');
+    const currencyConfirmCheckLabel = document.getElementById('currency-confirm-checkbox-label');
+    const cancelCurrencyConfirmBtn = document.getElementById('cancel-currency-confirm-btn');
+    const submitCurrencyConfirmBtn = document.getElementById('submit-currency-confirm-btn');
+    const submitCurrencyConfirmLabel = document.getElementById('submit-currency-confirm-label');
+    let currencyConfirmCleanup = null;
+    let currencyConfirmResolver = null;
+    let currencyConfirmSubmitting = false;
+
+    function closeCurrencyConfirmModal(confirmed = false) {
+        if (!currencyConfirmModal) return;
+        currencyConfirmCleanup?.();
+        currencyConfirmCleanup = null;
+        currencyConfirmModal.classList.add('is-hidden');
+        currencyConfirmModal.setAttribute('aria-hidden', 'true');
+        syncBodyModalLock();
+        const resolve = currencyConfirmResolver;
+        currencyConfirmResolver = null;
+        currencyConfirmSubmitting = false;
+        if (resolve) resolve(Boolean(confirmed));
+    }
+
+    function openCurrencyConfirmModal({ count, fromCurrency, toCurrency, items }) {
+        if (!currencyConfirmModal) return Promise.resolve(false);
+        const t = bizT();
+        const lang = bizLang();
+        const examples = buildCatalogPriceExamples(items, fromCurrency, toCurrency, lang);
+        if (currencyConfirmTitle) {
+            currencyConfirmTitle.textContent = t.currency_confirm_title || (lang === 'ru' ? 'Изменить валюту бизнеса?' : 'Change business currency?');
+        }
+        const descTpl = count === 1
+            ? (t.currency_confirm_desc_one || (lang === 'ru'
+                ? 'В вашем каталоге 1 позиция с ценой в {from}.'
+                : 'Your catalogue contains 1 product or service priced in {from}.'))
+            : (t.currency_confirm_desc_many || (lang === 'ru'
+                ? 'В вашем каталоге {count} позиций с ценами в {from}.'
+                : 'Your catalogue contains {count} products and services priced in {from}.'));
+        if (currencyConfirmDesc) {
+            currencyConfirmDesc.textContent = descTpl
+                .replaceAll('{count}', String(count))
+                .replaceAll('{from}', fromCurrency)
+                .replaceAll('{to}', toCurrency);
+        }
+        const noteTpl = t.currency_confirm_note || (lang === 'ru'
+            ? 'При смене валюты на {to} числовые значения цен сохранятся. Цены не конвертируются автоматически.'
+            : 'Changing your currency to {to} will keep the existing price amounts. Prices will not be converted automatically.');
+        if (currencyConfirmNote) {
+            currencyConfirmNote.textContent = noteTpl
+                .replaceAll('{from}', fromCurrency)
+                .replaceAll('{to}', toCurrency);
+        }
+        if (currencyConfirmExamples) {
+            currencyConfirmExamples.innerHTML = examples.map((ex) => `
+                <div class="currency-confirm-example-row">
+                    <span class="currency-confirm-example-name" title="${escapeHtml(ex.name)}">${escapeHtml(ex.name)}</span>
+                    <span class="currency-confirm-example-prices">${escapeHtml(ex.fromFormatted)}<span class="currency-arrow" aria-hidden="true">→</span>${escapeHtml(ex.toFormatted)}</span>
+                </div>
+            `).join('');
+            currencyConfirmExamples.classList.toggle('is-hidden', examples.length === 0);
+        }
+        if (currencyConfirmCheckLabel) {
+            currencyConfirmCheckLabel.textContent = t.currency_confirm_checkbox || (lang === 'ru'
+                ? 'Я понимаю, что существующие цены сохранят свои числовые значения.'
+                : 'I understand that existing prices will keep their numeric values.');
+        }
+        if (submitCurrencyConfirmLabel) {
+            submitCurrencyConfirmLabel.textContent = t.currency_confirm_submit_btn || (lang === 'ru' ? 'Изменить валюту' : 'Change currency');
+        }
+        if (cancelCurrencyConfirmBtn) {
+            cancelCurrencyConfirmBtn.textContent = t.cancel_btn || (lang === 'ru' ? 'Отмена' : 'Cancel');
+        }
+        if (currencyConfirmCheck) currencyConfirmCheck.checked = false;
+        if (submitCurrencyConfirmBtn) submitCurrencyConfirmBtn.disabled = true;
+        currencyConfirmSubmitting = false;
+
+        currencyConfirmModal.classList.remove('is-hidden');
+        currencyConfirmModal.setAttribute('aria-hidden', 'false');
+        syncBodyModalLock();
+        currencyConfirmCleanup?.();
+        currencyConfirmCleanup = attachModalA11y(currencyConfirmModal, {
+            onClose: () => closeCurrencyConfirmModal(false),
+            initialFocus: currencyConfirmCheck || cancelCurrencyConfirmBtn,
+        });
+
+        return new Promise((resolve) => {
+            currencyConfirmResolver = resolve;
+        });
+    }
+
+    currencyConfirmCheck?.addEventListener('change', () => {
+        if (submitCurrencyConfirmBtn && !currencyConfirmSubmitting) {
+            submitCurrencyConfirmBtn.disabled = !currencyConfirmCheck.checked;
+        }
+    });
+    cancelCurrencyConfirmBtn?.addEventListener('click', () => closeCurrencyConfirmModal(false));
+    currencyConfirmModal?.querySelector('.modal-backdrop')?.addEventListener('click', () => closeCurrencyConfirmModal(false));
+    submitCurrencyConfirmBtn?.addEventListener('click', () => {
+        if (currencyConfirmSubmitting || !currencyConfirmCheck?.checked) return;
+        currencyConfirmSubmitting = true;
+        submitCurrencyConfirmBtn.disabled = true;
+        closeCurrencyConfirmModal(true);
+    });
+
+    function showCurrencyChangedCatalogToast(toCurrency) {
+        const t = bizT();
+        const lang = bizLang();
+        const msg = (t.currency_changed_review_toast || (lang === 'ru'
+            ? 'Валюта бизнеса изменена на {to}. Проверьте цены в каталоге.'
+            : 'Business currency changed to {to}. Review your catalogue prices.'))
+            .replaceAll('{to}', toCurrency);
+        const btnLabel = t.currency_review_catalogue_btn || (lang === 'ru' ? 'Проверить каталог' : 'Review catalogue');
+        window.showToast(msg, 'success');
+        // Attach a clean non-intrusive action button inside the active toast if rendered in DOM
+        const toasts = document.querySelectorAll('.toast, .valuon-toast, [role="status"]');
+        const latest = toasts[toasts.length - 1];
+        if (latest && latest.textContent?.includes(toCurrency) && !latest.querySelector('.currency-review-banner-btn')) {
+            const actBtn = document.createElement('button');
+            actBtn.type = 'button';
+            actBtn.className = 'currency-review-banner-btn';
+            actBtn.textContent = btnLabel;
+            actBtn.addEventListener('click', () => {
+                window.dispatchEvent(new CustomEvent('open-business-catalog'));
+            });
+            latest.appendChild(document.createTextNode(' '));
+            latest.appendChild(actBtn);
+        }
+    }
     const editShopTzInput = document.getElementById('edit-shop-timezone');
     const editShopTzErr = document.getElementById('shop-settings-tz-error');
     const editShopEmailErr = document.getElementById('shop-contacts-email-error');
@@ -799,7 +936,46 @@ export function createPanel({
             if (!editShopCountryInput?.disabled && rawCountry && rawCountry !== (shop.country || '').toUpperCase()) {
                 bizPatch.country = rawCountry;
             }
-            if (!editShopCurrencyInput?.disabled && rawCurrency && rawCurrency !== (shop.currency || '').toUpperCase()) {
+            let currencyChangedWithCatalog = false;
+            const prevShopCurrency = (shop.currency || 'EUR').toUpperCase();
+            if (!editShopCurrencyInput?.disabled && rawCurrency && rawCurrency !== prevShopCurrency) {
+                const hasReceiptsNow = Boolean(shop.has_receipts)
+                    || Number(panelState.receiptsAllCount || 0) > 0;
+                const impact = hasReceiptsNow ? null : await fetchCatalogCurrencyImpact(client, shop.id);
+                const decision = decideCatalogCurrencyConfirm({
+                    oldCurrency: prevShopCurrency,
+                    newCurrency: rawCurrency,
+                    hasReceipts: hasReceiptsNow,
+                    impact,
+                });
+                if (decision.action === 'locked_after_receipts') {
+                    notifyFieldError('profile', editShopCurrencyInput, t.settings_err_region_locked || (lang === 'ru' ? 'Страну и валюту нельзя изменить после выпуска чеков' : 'Country and currency cannot be changed after issuing receipts'), 'warning');
+                    return;
+                }
+                if (decision.action === 'error_loading_catalog') {
+                    window.showToast(
+                        t.currency_catalog_check_failed || (lang === 'ru'
+                            ? 'Не удалось проверить каталог товаров. Повторите попытку перед сменой валюты.'
+                            : "Couldn't check your catalogue right now. Try again before changing currency."),
+                        'warning'
+                    );
+                    return;
+                }
+                if (decision.action === 'require_confirm') {
+                    const confirmed = await openCurrencyConfirmModal(decision);
+                    if (!confirmed) {
+                        return;
+                    }
+                    currencyChangedWithCatalog = true;
+                    bizPatch.confirm_catalog_currency_change = true;
+                    bizPatch.expected_current_currency = decision.fromCurrency || prevShopCurrency;
+                    bizPatch.expected_catalog_count = decision.count;
+                    if (decision.fingerprint) {
+                        bizPatch.expected_catalog_fingerprint = decision.fingerprint;
+                    }
+                } else {
+                    bizPatch.expected_current_currency = prevShopCurrency;
+                }
                 bizPatch.currency = rawCurrency;
             }
 
@@ -898,11 +1074,22 @@ export function createPanel({
             updateShopInfo(panelState.currentShop);
             window.dispatchEvent(new CustomEvent('business-shop-updated'));
             closeShopContactsModal();
-            window.showToast(t.shop_contacts_saved || (lang !== 'ru' ? 'Business settings saved' : 'Настройки бизнеса сохранены'), 'success');
+            if (currencyChangedWithCatalog && bizPatch.currency) {
+                showCurrencyChangedCatalogToast(bizPatch.currency);
+            } else {
+                window.showToast(t.shop_contacts_saved || (lang !== 'ru' ? 'Business settings saved' : 'Настройки бизнеса сохранены'), 'success');
+            }
         } catch (err) {
             logError('biz:saveShopContacts', err);
             const msg = String(err?.message || '');
-            if (msg.includes('INVALID_TIMEZONE')) {
+            if (msg.includes('CATALOG_CHANGED_DURING_CONFIRM') || msg.includes('CATALOG_CURRENCY_CONFIRM_REQUIRED') || msg.includes('CURRENCY_CHANGED_CONCURRENTLY')) {
+                window.showToast(
+                    t.currency_concurrent_change_err || (lang === 'ru'
+                        ? 'Каталог или валюта бизнеса изменились. Проверьте данные и подтвердите смену валюты снова.'
+                        : 'Your catalogue or business currency changed in the meantime. Review and confirm again.'),
+                    'warning'
+                );
+            } else if (msg.includes('INVALID_TIMEZONE')) {
                 notifyFieldError('profile', editShopTzInput, t.settings_err_invalid_timezone || (lang === 'ru' ? 'Некорректный часовой пояс (напр. Europe/London)' : 'Invalid time zone (e.g. Europe/London)'), 'error');
             } else if (msg.includes('INVALID_WEBSITE')) {
                 notifyFieldError('profile', editShopWebsiteInput, t.ui_invalid_website_url || (lang === 'ru' ? 'Сайт должен начинаться с http:// или https://' : 'Website must start with http:// or https://'), 'error');

@@ -4,8 +4,8 @@ import {
     verifyFounderTotp,
     callFounderApi,
     founderSignOut,
-} from './founder-supabase.js?v=202612301953';
-import { mountTurnstile } from './security.js?v=202612301953';
+} from './founder-supabase.js?v=202701020402';
+import { mountTurnstile } from './security.js?v=202701020402';
 
 const TURNSTILE_SITEKEY = '0x4AAAAAADxC9yNLOh3uKLe-';
 
