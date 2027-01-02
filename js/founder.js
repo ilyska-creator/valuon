@@ -499,7 +499,11 @@ async function loadPartners() {
         };
         frame.srcdoc = '<!doctype html><html lang="ru" data-theme="' +
             (document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light') +
-            '"><head><title>Поиск партнёров</title></head><body id="top">' +
+            '"><head><meta charset="utf-8"><meta name="referrer" content="no-referrer">' +
+            '<title>Поиск партнёров</title>' +
+            '<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800&family=JetBrains+Mono:wght@400;500;600&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">' +
+            '<link rel="stylesheet" href="/css/founder-partners.css?v=202701010241">' +
+            '</head><body id="top">' +
             $('partners-template').innerHTML + '</body></html>';
         $('tab-partners').append(frame);
     } catch (err) {
@@ -1204,6 +1208,7 @@ async function linkShopToLead(leadId, shopId) {
         $('drawer-save-btn').focus();
         return;
     }
+    const prevShopId = state.activeLead?.linked_shop_id || null;
     try {
         const res = await callFounderApi({
             action: 'update_lead',
@@ -1213,6 +1218,14 @@ async function linkShopToLead(leadId, shopId) {
         if (request !== requests.drawer) return;
         state.activeLead = res.lead;
         renderLeadDrawer(res.lead);
+        if (partnersFrame?.contentWindow?.refreshPilot) {
+            if (shopId) partnersFrame.contentWindow.refreshPilot(shopId, true);
+            if (prevShopId && prevShopId !== shopId) {
+                callFounderApi({ action: 'business', id: prevShopId })
+                    .then((b) => partnersFrame?.contentWindow?.refreshPilot?.(prevShopId, Boolean(b?.is_pilot)))
+                    .catch(() => {});
+            }
+        }
         await loadCurrentTab();
     } catch (err) {
         if (request !== requests.drawer) return;

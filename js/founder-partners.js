@@ -205,7 +205,8 @@ function toast(s){
  clearTimeout(timer)
  timer=setTimeout(()=>notice.hidden=true,3200)
 }
-const state=b=>db[b.id]||{},st=b=>state(b).status||0,date=(d=new Date())=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-'),due=b=>state(b).next&&state(b).next<=date()&&st(b)<7
+const londonDateFmt=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/London',year:'numeric',month:'2-digit',day:'2-digit'})
+const state=b=>db[b.id]||{},st=b=>state(b).status||0,date=(d=new Date())=>{const p=Object.fromEntries(londonDateFmt.formatToParts(d).map(x=>[x.type,x.value]));return p.year+'-'+p.month+'-'+p.day},due=b=>state(b).next&&state(b).next<=date()&&st(b)<7
 function change(k,v){let a=db[cur.id]??={};a[k]=v;a.updated=Date.now();save()}
 function log(s){change('history',[{time:Date.now(),s},...(state(cur).history||[])])}
 function download(name,blob){let a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)}
@@ -346,7 +347,7 @@ function blocked(el,b){
 }
 
 const pretty=v=>v?new Date(v+'T12:00:00').toLocaleDateString('ru-RU',{day:'numeric',month:'short'}):''
-function after(n){let d=new Date();d.setDate(d.getDate()+n);return date(d)}
+function after(n){const [y,m,day]=date().split('-').map(Number);return new Date(Date.UTC(y,m-1,day+n)).toISOString().slice(0,10)}
 function action(b){
  let s=st(b),a=state(b)
  if(stopped(b))return stages[s]
@@ -427,8 +428,9 @@ function updateStep(s,label,days,extra={}){
  complete(label,{via:via(cur),status:s,next:days===null?'':after(days),request:'',...extra})
 }
 function nextMonday(){
- const d=new Date(),diff=(8-d.getDay())%7||7
- return after(diff)
+ const [y,m,day]=date().split('-').map(Number)
+ const wd=new Date(Date.UTC(y,m-1,day)).getUTCDay()
+ return after((8-wd)%7||7)
 }
 function postpone(days=1,label=''){
  const target=days==='mon'?nextMonday():after(days)
@@ -1519,8 +1521,22 @@ $('upload').onchange=async e=>{try{
  const link=o.links?.[b.id]
  if(!records.get(b.id).shop_id&&typeof link==='string'&&/^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(link))links.push([b.id,link])
  n++}
- if(confirm('Изменений: '+n+'. Новых запретов: '+stops+'. Сохранено запретов: '+protectedCount+'. Привязок: '+links.length+'. Объединить?')){
- for(const [id,shop_id] of links)Object.assign(records.get(id),{shop_id,shop_name:shop_id,linkChanged:true})
+ const verifiedLinks=[]
+ const shopNames=new Map()
+ for(const [id,shop_id] of links){
+  if(!shopNames.has(shop_id)){
+   try{
+    const res=await request({action:'search_shops',query:shop_id,limit:1})
+    const match=(res.items||[]).find(s=>s.id===shop_id)
+    shopNames.set(shop_id,match?match.shop_name:null)
+   }catch{shopNames.set(shop_id,null)}
+  }
+  const resolvedName=shopNames.get(shop_id)
+  if(resolvedName)verifiedLinks.push([id,shop_id,resolvedName])
+ }
+ const skippedLinks=links.length-verifiedLinks.length
+ if(confirm('Изменений: '+n+'. Новых запретов: '+stops+'. Сохранено запретов: '+protectedCount+'. Привязок: '+verifiedLinks.length+(skippedLinks?' (пропущено несуществующих: '+skippedLinks+')':'')+'. Объединить?')){
+ for(const [id,shop_id,shop_name] of verifiedLinks)Object.assign(records.get(id),{shop_id,shop_name,linkChanged:true})
  lastMove=null;$('undoBar').hidden=true;db=next;save();filter();if(await flushDesk())toast('Импортировано: '+n)}
  }catch{toast('Не удалось прочитать резервную копию')}finally{e.target.value=''}}
 $('csv').onclick=()=>{

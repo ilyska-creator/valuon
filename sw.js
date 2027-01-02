@@ -198,7 +198,13 @@ function isCacheableStaticAsset(url) {
     if (url.origin !== self.location.origin) return false;
     const p = url.pathname;
     if (p === '/sw.js') return false;
-    if (p === '/js/founder.js' || p === '/js/founder-supabase.js' || p === '/css/founder.css') return false;
+    if (
+        p === '/js/founder.js'
+        || p === '/js/founder-supabase.js'
+        || p === '/js/founder-partners.js'
+        || p === '/css/founder.css'
+        || p === '/css/founder-partners.css'
+    ) return false;
     return p.startsWith('/css/')
         || p.startsWith('/js/')
         || p.startsWith('/i18n/')
